@@ -28,6 +28,11 @@ export const TITAN_RISE = {
   /** More than its ~1400 height: it climbs out of the lava from below. */
   depth: 1500,
   riseS: 2.2,
+  /**
+   * Climbing out again mid-fight after the rider's view left it (level 5's turntable, #1101): quicker, so its weak points are
+   * back in the frame about a second after it went.
+   */
+  resurfaceS: 1.1,
   /** Knee-deep in the lava, and on the rock once it wades out. */
   wadeDepth: 150,
 } as const
@@ -93,6 +98,18 @@ export function poundBetween(prev: number, now: number): boolean {
   return crossedInCycle(a, b, q) || crossedInCycle(a, b, 3 * q)
 }
 
+/**
+ * Whether a weak point is shut at `t` on the beat (#1059): the heart shows only while the chest is open, and the vents choke
+ * shut once the pounding fists have parted it (until the heart is out), so the rider tracks from its shoulders to its chest
+ * and back. The crown never shuts.
+ */
+export function titanShut(id: string, t: number, heartLive: boolean): boolean {
+  const u = windowCycle(TITAN_BEAT, t)
+  if (id === 'heart') return !(u >= 0 && u < TITAN_BEAT.openS)
+  if (id === 'crown') return false
+  return heartLive && u >= TITAN_BEAT.poundS && u < TITAN_BEAT.openS
+}
+
 /** Whether the cycle position passed `at` going from `a` to `b` (b < a: wrapped into a new window). */
 function crossedInCycle(a: number, b: number, at: number): boolean {
   return b < a ? b >= at : a < at && b >= at
@@ -116,9 +133,9 @@ export function defeatHeat(sinceDefeat: number): number {
   return f < 1 ? 2.5 * Math.sin(f * Math.PI) : 0
 }
 
-/** Below the lava at first, climbing out over `riseS`. */
-export function riseOffset(age: number): number {
-  const t = smooth(age / TITAN_RISE.riseS)
+/** Below the lava at first, climbing out over `riseS` (`resurfaceS` when it climbs out again mid-fight). */
+export function riseOffset(age: number, riseS: number = TITAN_RISE.riseS): number {
+  const t = smooth(age / riseS)
   return -TITAN_RISE.depth * (1 - t) - TITAN_RISE.wadeDepth
 }
 

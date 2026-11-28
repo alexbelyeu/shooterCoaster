@@ -99,7 +99,7 @@ import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDr
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, rideMsPerFrame, WATCHDOG_FACTOR } from './shardTime.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
@@ -547,6 +547,11 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   // target and the recoil depend on frame timing (#158).
   const weapon = await weaponProblems(page, 'desktop', { aim: false })
   problems.push(...weapon.problems)
+  // That box depends on which enemy the last shot hit and how wide the meter was then (#1079): the HUD
+  // check proper is the sweep's fixed aims, game time frozen, under the widest live meter (5x, two digits).
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
+  problems.push(...(await weaponAimSweepProblems(page, 'desktop', COMBO_WIDEST_PRIME)))
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
   // Release the hold and let the trauma decay; it must return exactly to 0.
   await page.evaluate(() => { window.__SC_TEST__.holdFeedback = false })
   const settleStart = await getFrames(page)
@@ -575,6 +580,11 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const played = await page.evaluate(() => ({ levelTime: window.__SC_TEST__.nextWave()?.levelTime ?? null, boss: window.__SC_TEST__.boss().stage }))
   if (played.boss !== 'none' && played.boss !== 'waiting') problems.push(`the boss arrived during play (stage ${played.boss} at ${played.levelTime?.toFixed(1)} s of level time)`)
 
+  // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
+  if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
+    await frozenEnemyTarget(page)
+    await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  }
   // With `leaderboard`, seed nine entries so this run places 4th, in the same turn as the end so the score can't move.
   const seeding = await page.evaluate(
     ([lid, seed, endpoint, medal]) => {
@@ -840,17 +850,24 @@ async function ghostProblems(page, id) {
  * the ride between waves with nothing on screen, so game time runs until an enemy shows (up to 20 s wall clock),
  * then freezes and reads it again once the frozen frame has rendered. The combat checks hold the level timer, so no
  * wave comes due: when they have shot every enemy in view, the search lets the level timer run too (#1028: on a slow
- * runner it found nothing for 20 s at a held 11 s of level1), and holds it again as it returns.
+ * runner it found nothing for 20 s at a held 11 s of level1), and holds it again as it returns. Level 1's balloons slip
+ * away a few game seconds after they are seen (#1059), so on a slow runner the screen can be empty until the next wave:
+ * past 20 s the search goes on (up to 90 s) while that wave is not yet in and a few seconds old.
  */
 async function frozenEnemyTarget(page) {
-  const deadline = Date.now() + 20000
+  const start = Date.now()
   const held = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
+  let waitFor = null
   try {
     for (;;) {
       await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
       await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
       const [target] = await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1))
-      if (target || Date.now() > deadline || (await page.evaluate(() => window.__SC_TEST__.phase())) !== 'playing') return target ?? null
+      if (target || (await page.evaluate(() => window.__SC_TEST__.phase())) !== 'playing') return target ?? null
+      const wave = await page.evaluate(() => window.__SC_TEST__.nextWave())
+      waitFor ??= wave?.due ?? null
+      const waveDue = waitFor !== null && wave !== null && wave.levelTime < waitFor + 4
+      if (Date.now() - start > (waveDue ? 90000 : 20000)) return null
       await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
       await waitFrames(page, 2, { minMs: 250, maxMs: 4000, pollMs: 40 })
     }
@@ -1515,9 +1532,12 @@ async function weaponProblems(page, label, { aim = true } = {}) {
 /** Shot points (NDC) that swing the gun furthest: the screen's left edge high, mid and low, and the top right. */
 const WEAPON_SWEEP_AIMS = [[-0.95, 0.9], [-0.95, 0], [-0.95, -0.85], [0.95, 0.9]]
 
-/** The gun's box depends on its aim (#223): weapon checks at each sweep aim, combo meter showing (leaves a live chain). */
-async function weaponAimSweepProblems(page, label) {
-  await page.evaluate(() => window.__SC_TEST__.primeCombo(3))
+/** A chain in the top tier with a two-digit count: the widest live combo meter (src/combat/comboTiers.ts). */
+const COMBO_WIDEST_PRIME = 20
+
+/** The gun's box depends on its aim (#223): weapon checks at each sweep aim, combo meter showing (leaves a live chain of `combo`). */
+async function weaponAimSweepProblems(page, label, combo = 3) {
+  await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), combo)
   if (!(await waitVisible(page, '.hud-combo', 15000))) return [`${label}: combo meter never showed for the aim sweep`]
   const problems = []
   for (const [x, y] of WEAPON_SWEEP_AIMS) {
@@ -1969,6 +1989,37 @@ async function photoModeProblems(page, levelId) {
   }
 }
 
+/** Pause rebound to P in the pause menu's Settings (#998): P pauses mid-ride and Esc doesn't; Reset gives Esc back. */
+async function rebindPauseInRun(page) {
+  const problems = []
+  const phaseIs = (want) =>
+    page.waitForFunction((p) => window.__SC_TEST__.phase() === p, want, { timeout: 10000, polling: 100 }).then(() => true, () => false)
+  const viaSettings = async (key) => {
+    await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
+    await page.getByRole('button', { name: 'Settings', exact: true }).click({ timeout: 30000 })
+    await rebindPause(page, key)
+    await page.locator('.settings-back').click({ timeout: 30000 })
+    await page.keyboard.press('Escape')
+    return phaseIs('playing')
+  }
+  if (!(await viaSettings('p'))) return ['rebinding pause in the pause menu\'s Settings did not get back to the ride']
+  await page.keyboard.press('Escape')
+  await waitFrames(page, 3, { minMs: 500, maxMs: 5000 })
+  if ((await page.evaluate(() => window.__SC_TEST__.phase())) !== 'playing') problems.push('Esc still paused with pause bound to P')
+  await page.keyboard.press('p')
+  if (!(await phaseIs('paused'))) problems.push('P did not pause with pause bound to P')
+  await waitVisible(page, '.pause-card', 30000)
+  await page.keyboard.press('p')
+  if (!(await phaseIs('playing'))) problems.push('P did not resume with pause bound to P')
+  if (!(await viaSettings(null))) problems.push('Reset in Settings did not get back to the ride')
+  await page.keyboard.press('Escape')
+  if (!(await phaseIs('paused'))) problems.push('Esc did not pause after Reset')
+  await waitVisible(page, '.pause-card', 30000)
+  await page.keyboard.press('Escape')
+  await phaseIs('playing')
+  return problems
+}
+
 /**
  * The pause menu (#36), opened through the hook: a card inside the viewport with the level name, Resume focused (pause.png);
  * ArrowDown moves focus, Esc resumes through the Ready / GO countdown, and Restart starts the level over.
@@ -1998,6 +2049,7 @@ async function pauseMenuCheck(page, levelId) {
     .waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 15000, polling: 100 })
     .then(() => true, () => false)
   if (!resumed) problems.push('Esc did not resume the run')
+  problems.push(...(await rebindPauseInRun(page)))
 
   await waitFrames(page, 2, { maxMs: 10000 })
   const rideBefore = await page.evaluate(() => window.__SC_TEST__.rideProgress)
@@ -2378,7 +2430,9 @@ async function waveCheck(page) {
       problems.push(`the tell came late: the wave tick at ${tickBefore.toFixed(2)} s was already within ${tellS} s of the wave at ${due} s`)
     }
   }
-  const events = log.map((e) => `${e.kind} "${e.label}"`)
+  // Labelled events only: an unlabelled wave's events carry no label, and their `due` is the spawner's next wave, which two
+  // tells fired in one tick share (level2's waves at 6 and 7 s), so they can't be told from a repeat.
+  const events = log.filter((e) => e.label !== 'undefined').map((e) => `${e.kind} "${e.label}"`)
   const repeated = [...new Set(events.filter((e, i) => events.indexOf(e) !== i))]
   if (repeated.length) problems.push(`wave events fired twice after a pause and Resume: ${repeated.join(', ')}`)
   if (flock.length < minOnScreen) problems.push(`only ${flock.length} ${type}s on screen after the wave flew in (want ≥ ${minOnScreen})`)
@@ -2449,6 +2503,9 @@ async function pacingCheck(page, id) {
       const st = s.stats()
       // No step until the level's waves are registered: the scene, its timer and ride mount together, settled.
       if (!w && !run.samples.length) return 'hold'
+      // The challenge measures (#1058) read the run's score and enemies as they stand at its last step.
+      run.score = st.score
+      run.tally = s.runTally()
       if (st.phase === 'playing' && w) {
         run.end ??= w.levelTime + st.timeRemaining
         // What the rider can shoot (#925): in view, readable and in sight, not every enemy whose centre projects on screen.
@@ -2456,13 +2513,14 @@ async function pacingCheck(page, id) {
         run.samples.push({
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
-          bossStage: v.bossStage, bossFramed: v.bossFramed,
+          bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch,
         })
       } else if (run.samples.length) {
         run.done = true
         return false
       }
     })
+    run.maxScore = s.levels().find((l) => l.id === lid)?.maxScore ?? 0
     s.startLevel(lid, seed)
     return s.frames
   }, [id, SEED, PACING_STEP, PLAYER_HITS_PER_SECOND])
@@ -2498,10 +2556,11 @@ async function pacingCheck(page, id) {
       break
     }
   }
-  const { samples, end, stepper } = await page.evaluate(() => window.__SC_TEST__.pacingRun)
+  const { samples, end, stepper, score, maxScore, tally } = await page.evaluate(() => window.__SC_TEST__.pacingRun)
   if (!samples.length) return { id: 'pacing', level: id, problems: [...problems, 'no playing frame sampled'], pacing: null, timeline: [] }
   const pacing = pacingMetrics(samples, end)
   pacing.boss = bossFraming(samples, end)
+  pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
   if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
@@ -2513,6 +2572,10 @@ async function pacingCheck(page, id) {
     : pacingGate(budget, pacingBudgetProblems(id, pacing, budget), bossFramingProblems(pacing.boss, budget))
   if (warn.length) console.log(`     WARN pacing over budget (known, ${budget.knownOver}): ${warn.join('; ')}`)
   problems.push(...fail)
+  const challenge = challengeBudget(BUDGETS, id)
+  const hard = challengeGate(pacing.challenge, challenge)
+  if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)
+  problems.push(...hard.fail)
   return { id: 'pacing', level: id, problems, placeholder, samples: samples.length, heldFrames: stepper.heldFrames, pacing, timeline: pacingTimeline(samples), shaders }
 }
 
@@ -2664,18 +2727,29 @@ async function bossCheck(page, check) {
     bulletKills = (await getStats(page)).kills - killsBefore
   }
 
-  // Clear the first phase through processHit: what is left of its hp.
-  const firstHp = (await boss()).exposed.reduce((sum, e) => sum + e.hp, 0)
-  const phaseOneHits = await page.evaluate((n) => window.__SC_TEST__.bossHit(n), firstHp)
-  // Phases between the first and the last (the Medusa's second four snakes): each let surface, then cleared.
+  // Clear the first phase through processHit: what is left of its hp, in rounds while a weak point shut for now (`retract`:
+  // the Kraken's pads while their arm slams, #1059) is no target until it opens again.
+  const openingPhase = (await boss()).phase
+  let phaseOneHits = 0
+  for (let round = 0; round < 8 && (await boss()).phase === openingPhase; round++) {
+    if (round > 0) await stepBoss(page, 0.5, { exposed: 1 })
+    const hp = (await boss()).exposed.reduce((sum, e) => sum + e.hp, 0)
+    phaseOneHits += await page.evaluate((n) => window.__SC_TEST__.bossHit(n), hp)
+  }
+  // Phases between the first and the last (the Medusa's second four snakes): each let surface, then cleared, in rounds
+  // while a snake is shut between its strikes (`snakeShut`, #1059).
   let midHits = 0
   let midSurfaced = 0
   for (let i = 0; i < midPhases; i++) {
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     midSurfaced += (await stepBoss(page, midSettleS, { exposed: 1 })) ?? midSettleS
-    const hp = (await boss()).exposed.reduce((sum, e) => sum + e.hp, 0)
-    midHits += hp
-    await page.evaluate((n) => window.__SC_TEST__.bossHit(n), hp)
+    const midPhase = (await boss()).phase
+    for (let round = 0; round < 8 && (await boss()).phase === midPhase; round++) {
+      if (round > 0) await stepBoss(page, 0.5, { exposed: 1 })
+      const hp = (await boss()).exposed.reduce((sum, e) => sum + e.hp, 0)
+      midHits += hp
+      await page.evaluate((n) => window.__SC_TEST__.bossHit(n), hp)
+    }
   }
   const midway = await boss()
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
@@ -3053,7 +3127,9 @@ async function switchCheck(page, { darkShots = false } = {}) {
     const before = await branchArrivals()
     await toLevelTime(branchWave.at)
     if ((await branchArrivals()) === before) problems.push(`the hard route's wave (${branchWave.label}) never arrived at ${branchWave.at} s`)
-    result.totals.hard = (await read()).totalEnemies
+    // The total leaves out the ones that slipped away (#1059), which differ run to run: counted back in.
+    const hardCount = await read()
+    result.totals.hard = hardCount.totalEnemies + hardCount.escaped
     await rideTo(mid)
     sw = await read()
     result.hard = sw.riding
@@ -3079,7 +3155,8 @@ async function switchCheck(page, { darkShots = false } = {}) {
   const before = await branchArrivals()
   await toLevelTime(branchWave.at)
   if ((await branchArrivals()) !== before) problems.push(`the easy route met the hard route's wave (${branchWave.label})`)
-  result.totals.easy = (await read()).totalEnemies
+  const easyCount = await read()
+  result.totals.easy = easyCount.totalEnemies + easyCount.escaped
   if (result.totals.hard != null && result.totals.hard - result.totals.easy !== branchWave.count)
     problems.push(`the hard run's kill count has ${result.totals.hard} enemies, the easy run's ${result.totals.easy}: not ${branchWave.count} apart`)
   return { id: 'switch', problems, trackSwitch: result, darkSection: dark.result }
@@ -3155,6 +3232,35 @@ async function levelSelectCheck(page, levels) {
   const target = levels[Math.min(2, levels.length - 1)].id
   problems.push(...featsProblems(await page.evaluate(shownFeats), target, 'at open'))
   if (layout.focused !== target) problems.push(`initial focus on ${layout.focused}, expected ${target}`)
+
+  // #1057: the bullseye stands in for the hidden pointer, so it draws over the screen.
+  const pointer = await page.evaluate(() => {
+    const z = (sel) => Number(getComputedStyle(document.querySelector(sel) ?? document.body).zIndex) || 0
+    return { crosshair: z('.crosshair-svg'), screen: z('.level-select') }
+  })
+  if (!(pointer.crosshair > pointer.screen)) problems.push(`the crosshair (z ${pointer.crosshair}) draws under level select (z ${pointer.screen})`)
+
+  // #1057: the 3-star first level's sun/moon switch, on its board's corner, turns that board to night.
+  const nightId = levels[0].id
+  await page.locator(`[data-night="${nightId}"]`).click({ timeout: 10000 }).catch((e) => problems.push(`Night Ride switch: ${e.message}`))
+  const night = await page.evaluate((id) => {
+    const sw = document.querySelector(`[data-night="${id}"]`)
+    const card = document.querySelector(`.level-card[data-level="${id}"]`)
+    const s = sw?.getBoundingClientRect()
+    const c = card?.getBoundingClientRect()
+    return {
+      checked: sw?.getAttribute('aria-checked') ?? null,
+      cardNight: !!card?.classList.contains('is-night'),
+      postcardNight: !!card?.querySelector('.level-postcard.is-night'),
+      onCorner: !!s && !!c && s.left >= c.left - 8 && s.right <= c.right + 8 && s.top >= c.top - 8 && s.top <= c.top + 24 && s.right >= c.right - 24,
+      switches: document.querySelectorAll('[data-night]').length,
+    }
+  }, nightId)
+  await page.screenshot({ path: path.join(OUT, 'levelSelect-night.png'), timeout: SHOT_TIMEOUT })
+  if (night.switches !== 1) problems.push(`${night.switches} Night Ride switches, expected 1 (only ${nightId} has its three stars)`)
+  if (night.checked !== 'true' || !night.cardNight || !night.postcardNight || !night.onCorner)
+    problems.push(`Night Ride switch on ${nightId} ${JSON.stringify(night)}, expected it checked, on the board's top corner, the board and its postcard at night`)
+  await page.locator(`.level-card[data-level="${target}"]`).focus()
   let keyboard = null
   if (levels.length >= 4) {
     await page.keyboard.press('ArrowLeft')
@@ -3187,25 +3293,37 @@ async function levelSelectCheck(page, levels) {
   return { id: 'levelSelect', ok: problems.length === 0, problems, levelSelect: { ...layout, keyboard } }
 }
 
-/** The level select's medal tickets on screen (#978): each shown one's card, feat count and whether it stays in the viewport. */
+/**
+ * The level select's medal tickets on screen (#978): each shown one's level, feat count, whether it stays in the viewport,
+ * and the cards and switches it covers (#1057: none; the desktop's one ticket sits over the grid, a phone's in its card).
+ */
 function shownFeats() {
   return [...document.querySelectorAll('.level-feats')]
-    .filter((t) => t.getBoundingClientRect().height > 0)
+    .filter((t) => t.getBoundingClientRect().height > 0 && getComputedStyle(t).visibility !== 'hidden')
     .map((t) => {
       const r = t.getBoundingClientRect()
+      const own = t.closest('.level-card')
+      const covers = [...document.querySelectorAll('.level-card, .level-night, .level-select-back')].filter((c) => {
+        if (c === own) return false
+        const q = c.getBoundingClientRect()
+        return r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top
+      })
       return {
-        level: t.closest('.level-card')?.dataset.level ?? null,
+        level: t.dataset.level ?? own?.dataset.level ?? null,
         feats: [...t.querySelectorAll('.level-feat-line')].filter((l) => l.textContent.trim()).length,
         inView: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight,
+        covers: covers.map((c) => c.dataset.level ?? c.dataset.night ?? c.className),
       }
     })
 }
 
-/** One ticket out, the focused card's, with its three feats on screen. */
+/** One ticket out, the focused card's, with its three feats on screen, covering no card or control. */
 function featsProblems(shown, level, when) {
   if (shown.length !== 1 || shown[0].level !== level) return [`medal tickets ${when} ${JSON.stringify(shown)}, expected only ${level}'s`]
   const [t] = shown
-  return t.feats === 3 && t.inView ? [] : [`${level}'s medal ticket ${when} ${JSON.stringify(t)}, expected 3 feats on screen`]
+  return t.feats === 3 && t.inView && t.covers.length === 0
+    ? []
+    : [`${level}'s medal ticket ${when} ${JSON.stringify(t)}, expected 3 feats on screen covering nothing`]
 }
 
 /** Click the level select's Daily card (#184) and return the run it started and its spawnDigest(). */
@@ -3222,6 +3340,24 @@ async function startDailyFromCard(page, savedScores) {
     return { ...s.daily(), phase: s.phase(), runSeed: s.stats().runSeed, currentLevel: s.stats().currentLevel }
   })
   return { run, digest: await nextSpawnDigest(page, null) }
+}
+
+/**
+ * Kill up to three of the nearest enemies, again every half second until the run has a score (at most `timeoutMs`), so a
+ * run ended next is a New best. The daily's level opens with nothing in reach on a slow runner sometimes; a 0 score is
+ * no record and sends nothing (the 2026-11-26 nightly's `record null, 0 submission(s)`, #1074). Returns the score.
+ */
+async function scoreSomething(page, timeoutMs = 20000) {
+  const until = Date.now() + timeoutMs
+  for (;;) {
+    const score = await page.evaluate(() => {
+      const s = window.__SC_TEST__
+      if (s.stats().score <= 0) s.killNearest(3)
+      return s.stats().score
+    })
+    if (score > 0 || Date.now() > until) return score
+    await page.waitForTimeout(500)
+  }
 }
 
 /**
@@ -3253,11 +3389,9 @@ async function dailyCheck(newPage) {
     problems.push(`daily ghost: fetched for ${JSON.stringify(online.ghostGets)}, expected once for ${run?.dateKey}`)
 
   // Score something so the day's first result is a new best, then end the run: it goes on the (stubbed) day's World board (#854).
-  await first.page.evaluate(() => {
-    const s = window.__SC_TEST__
-    s.setLeaderboards({}, 'DAY')
-    s.killNearest(3)
-  })
+  await first.page.evaluate(() => window.__SC_TEST__.setLeaderboards({}, 'DAY'))
+  const firstScore = await scoreSomething(first.page)
+  if (!(firstScore > 0)) problems.push(`the daily's first run scored nothing in 20 s (killNearest found no enemy), so its results can't be a New best`)
   await waitFrames(first.page, 2, { maxMs: 20000 })
   await first.page.evaluate(() => window.__SC_TEST__.endLevel())
   const resultsShown = await first.page
@@ -3321,7 +3455,8 @@ async function dailyCheck(newPage) {
   // No ghost from a board that's down, and nothing errors.
   const noGhost = await readGhost(second.page)
   if (noGhost.shown || down.ghostGets.length !== 1) problems.push(`daily ghost with the board's API down: ${down.ghostGets.length} fetch(es), ring ${noGhost.shown ? 'shown' : 'hidden'}; expected 1, hidden`)
-  await second.page.evaluate(() => window.__SC_TEST__.killNearest(3))
+  const secondScore = await scoreSomething(second.page)
+  if (!(secondScore > 0)) problems.push(`the daily's second load scored nothing in 20 s (killNearest found no enemy), so its results can't be a New best`)
   await waitFrames(second.page, 2, { maxMs: 20000 })
   await second.page.evaluate(() => window.__SC_TEST__.endLevel())
   await second.page
@@ -3457,6 +3592,48 @@ async function settingsLayout(page, label, { fromTitle = false } = {}) {
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
 
+const savedPauseKey = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('shootercoaster-bindings') ?? 'null')?.keys.pause ?? 'Escape')
+
+/** Rebind pause to `key` in the open Settings' Controls (#998); null clicks Reset. */
+async function rebindPause(page, key) {
+  if (key === null) await page.getByRole('button', { name: 'Reset', exact: true }).click({ timeout: 30000 })
+  else {
+    await page.getByRole('button', { name: /^Pause key:/ }).click({ timeout: 30000 })
+    await page.keyboard.press(key)
+  }
+}
+
+/**
+ * Settings' Controls (#998): Esc in the key prompt backs out of the prompt, not Settings; a pressed key binds and
+ * saves; Reset clears it; at 390 px wide (no touch, so the list shows) the card keeps to the width
+ * (settings-controls.png, settings-phone.png).
+ */
+async function controlsProblems(page) {
+  const problems = []
+  await page.getByRole('button', { name: /^Pause key:/ }).click({ timeout: 30000 })
+  await page.screenshot({ path: path.join(OUT, 'settings-controls.png'), timeout: SHOT_TIMEOUT })
+  await page.keyboard.press('Escape')
+  await waitFrames(page, 2, { maxMs: 5000 })
+  if (!(await page.locator('.settings-card').isVisible())) return ['Esc in the Controls key prompt closed Settings']
+  await rebindPause(page, 'p')
+  if ((await savedPauseKey(page)) !== 'p') problems.push(`pause bound to P saved as "${await savedPauseKey(page)}"`)
+  await rebindPause(page, null)
+  if ((await savedPauseKey(page)) !== 'Escape') problems.push('Reset left pause off Esc')
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await waitFrames(page, 2, { minMs: 300, maxMs: 5000 })
+  const phone = await page.evaluate(() => {
+    const root = document.querySelector('.settings-screen')
+    const card = document.querySelector('.settings-card')?.getBoundingClientRect()
+    return { controls: !!document.querySelector('.settings-binds'), hScroll: root ? root.scrollWidth > root.clientWidth : true, right: card?.right ?? 0 }
+  })
+  await page.screenshot({ path: path.join(OUT, 'settings-phone.png'), timeout: SHOT_TIMEOUT })
+  if (!phone.controls) problems.push('no Controls list in Settings on a desktop browser')
+  if (phone.hScroll || phone.right > 390) problems.push('Settings with Controls scroll sideways at 390 px')
+  await page.setViewportSize(viewport)
+  return problems
+}
+
 /**
  * Settings from the title (settings.png): the card's layout, Esc back to the title, and the quality +
  * music volume picked there still set after a reload; the internal-device toggle (#446), last in the card,
@@ -3471,6 +3648,7 @@ async function settingsCheck(page) {
   const layout = await settingsLayout(page, 'desktop 1280x720', { fromTitle: true })
   problems.push(...layout.problems)
   await page.screenshot({ path: path.join(OUT, 'settings.png'), timeout: SHOT_TIMEOUT })
+  problems.push(...(await controlsProblems(page)))
   const internalSwitch = page.locator('.settings-card input[role="switch"]').last()
   const lastRow = await internalSwitch.evaluate((el) => {
     const rows = [...document.querySelectorAll('.settings-card .settings-row')]
@@ -5124,7 +5302,7 @@ async function run() {
       : r.id === 'night'
         ? ` ${r.level} skyLuma=${r.skyLuma} draws=${r.drawCalls} tris=${r.triangles}${sceneSummary(r.scene)} enemiesOnScreen=${r.enemies?.onScreen ?? '-'} readable=${r.enemies?.readable ?? '-'} largestPx=${r.enemies?.largestPx ?? '-'}${programGrowthSummary(r.programs)}`
       : r.id === 'pacing'
-        ? ` ${r.pacing ? pacingSummary(r.level, r.pacing) : r.level} (${r.samples ?? 0} steps, ${r.heldFrames ?? 0} held frames)${programGrowthSummary(r.shaders)}`
+        ? ` ${r.pacing ? `${pacingSummary(r.level, r.pacing)}; ${challengeSummary(r.pacing.challenge)}` : r.level} (${r.samples ?? 0} steps, ${r.heldFrames ?? 0} held frames)${programGrowthSummary(r.shaders)}`
       : r.engine
         ? ` title=${r.engine.title} nodes ${r.engine.nodes.join('->')} position ${r.engine.position.map((p) => p.toFixed(1)).join('->')}s` +
           ` sfxNodes ${r.engine.sfxNodes.join('->')} voices ${r.engine.voices ? `peak ${r.engine.voices.peak}/${r.engine.voices.budget} stolen ${r.engine.voices.stolen} dropped ${r.engine.voices.rejected}` : 'none'}` +

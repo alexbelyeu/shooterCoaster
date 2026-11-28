@@ -1,5 +1,5 @@
 import { createRng } from '@/utils/rng'
-import { DEFAULT_BACK, TREE_GAP, treeHeadLean, type PieceOf } from './blockout'
+import { DEFAULT_BACK, TREE_GAP, TREE_ROOT_SPREAD, treeHeadLean, type PieceOf } from './blockout'
 import { pushTri, type PanelSpec, type V3 } from './wallPanels'
 
 /** The caves' back wall and the headwall (#519) as rendered: `caves` in the Tree's frame, `head` in one moved to `headAt`. */
@@ -150,7 +150,7 @@ export function buildTreeWood(t: PieceOf<'tree'>): TreeWood {
   // Two buttress roots: thin fins along the caves' mouths, tall in their own plane, climbing into the trunk's foot.
   for (const sx of [-1, 1]) {
     const z = lip + 0.75
-    const path = bezier([sx * (half * 0.56), -0.3, z], [sx * (half * 0.38), 0.4, z], [sx * 2.6, 1.4, z], [sx * 1.5, 2.8, z], 9)
+    const path = bezier([sx * (half * TREE_ROOT_SPREAD), -0.3, z], [sx * (half * 0.38), 0.4, z], [sx * 2.6, 1.4, z], [sx * 1.5, 2.8, z], 9)
     loft(out, path, path.map((_, j) => [0.5, lerp(1.3, 0.85, j / 8)]), [0, 0, 1], seed++)
   }
 

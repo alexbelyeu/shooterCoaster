@@ -19,14 +19,17 @@ import {
 } from './bossAssets'
 import {
   MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_RISE, MEDUSA_SIZE, SNAKE, SNAKE_SLOTS, MEDUSA_HUB, bodyPlacement, defeatSink, laughShake, laySnake, yawToward,
-  snakeLength, snakeRadius, strikeLandsBetween,
+  snakeLength, snakeRadius, snakeShut, strikeLandsBetween,
 } from './medusaMotion'
 
 const N = SNAKE.segments
 const SEGMENTS = SNAKE_SLOTS.length * N
 const TELL_SECONDS = MEDUSA.tell.seconds
-/** Phase 0's snakes uncoil as she finishes rising. */
-const FIRST_SNAKES_AT = MEDUSA_RISE.riseS * 0.5
+/**
+ * Phase 0's snakes uncoil as she starts rising, so they are targets while the car comes round the helix to her (#1033):
+ * from halfway through the rise they were targets only once she had risen, 1.8 s into a 10 s fight.
+ */
+const FIRST_SNAKES_AT = 0
 const CROWN_HEAD_SCALE = 1.5
 /** A snake becomes a target once it is this far out of her curls. */
 const SNAKE_TARGET_GROWN = 0.8
@@ -185,8 +188,8 @@ export default function Medusa(props: BossProps) {
         const w = MEDUSA.weakPoints[i]
         const alive = weakPointHp(state, w.id) > 0
         const grown = alive ? snakeLength(s, s.phase <= phase ? sim.phaseAt[s.phase] : null, age, true) : SNAKE.stub * (1 - sunk)
-        // Still uncoiling inside her curls: not a target yet.
-        retract(w.id, fighting && alive && s.phase === phase && grown < SNAKE_TARGET_GROWN)
+        // Still uncoiling inside her curls, or coiled between strikes (`snakeShut`): not a target.
+        retract(w.id, fighting && alive && s.phase === phase && (grown < SNAKE_TARGET_GROWN || snakeShut(i, age, state.hp)))
         _b.set(_camLocal.x - s.root[0], _camLocal.y - s.root[1], _camLocal.z - s.root[2]).normalize()
         _dir[0] = _b.x
         _dir[1] = _b.y

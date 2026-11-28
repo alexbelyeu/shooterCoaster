@@ -43,7 +43,7 @@ const blimpBalloons: WeakPointSpec[] = BLIMP_LAYOUT.balloons.map(([x, y], i) => 
   id: `balloon-${i}`,
   radius: 62,
   offset: [x, y, 0],
-  hp: 2,
+  hp: 5,
   score: GOLDEN_BALLOON_SCORE,
   phase: 0,
 }))
@@ -54,7 +54,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   reward: 400,
   weakPoints: [
     ...blimpBalloons,
-    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 3, score: 0, phase: 1 },
+    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1 },
   ],
 }
 
@@ -63,16 +63,20 @@ const krakenPads: WeakPointSpec[] = Array.from({ length: KRAKEN_TENTACLE.count }
   id: `pad-${i}`,
   radius: 40,
   offset: [0, 0, 0],
-  hp: 2,
+  hp: 4,
   score: 60,
   phase: 0,
 }))
 
+/**
+ * The pads first (each shut while its arm slams, `padShut`, #1059), then the eye. Hp for a fight of 12 s or more at the pacing
+ * step's `PLAYER_HITS_PER_SECOND`.
+ */
 export const KRAKEN: BossSpec = {
   name: 'The Kraken',
   tell: { seconds: 2, label: 'The Kraken Rises!' },
   reward: 400,
-  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: [0, 0, 0], hp: 3, score: 0, phase: 1 }],
+  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: [0, 0, 0], hp: 7, score: 0, phase: 1 }],
 }
 
 /** Placed every frame on its arm or along the tail (GiantScorpion.tsx), so no offset. */
@@ -85,7 +89,8 @@ const scorpionTail: WeakPointSpec[] = Array.from({ length: SCORPION_TAIL.segment
   phase: 0,
 }))
 
-const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 2, score: 60, phase: 0 })
+/** Claws 3 and the stinger 6, each open only in its moment of the strike (`scorpionShut`): ~12 s on level 2 (#1059), from the flats' slalom until just before the final lift turns the view away. */
+const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 3, score: 60, phase: 0 })
 
 export const GIANT_SCORPION: BossSpec = {
   name: 'The Giant Scorpion',
@@ -95,12 +100,12 @@ export const GIANT_SCORPION: BossSpec = {
     scorpionClaw('claw-l'),
     scorpionClaw('claw-r'),
     ...scorpionTail,
-    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 3, score: 0, phase: 1 },
+    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 6, score: 0, phase: 1 },
   ],
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 2, score: 60, phase: 0 })
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 8 and chest 6 keep it fighting ~14 s (#1059). */
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 8, score: 60, phase: 0 })
 
 /** Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. */
 export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
@@ -112,17 +117,20 @@ export const YETI: BossSpec = {
   weakPoints: [
     yetiFist('fist-l'),
     yetiFist('fist-r'),
-    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 4, score: 0, phase: 1 },
+    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 6, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
 }
 
 const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
   const [x, y, z] = TITAN_BODY.vent
-  return { id, radius: 105, offset: [side * x, y, z], hp: 2, score: 60, phase: 0 }
+  return { id, radius: 105, offset: [side * x, y, z], hp: 3, score: 60, phase: 0 }
 }
 
-/** The vents and the heart first (the heart only while it beats its chest open), then the crown. */
+/**
+ * The vents and the heart first, then the crown: the heart open only on the beat and the vents shut while it is (`titanShut`,
+ * #1059). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`.
+ */
 export const MAGMA_TITAN: BossSpec = {
   name: 'The Magma Titan',
   tell: { seconds: 3, label: 'Final Eruption!' },
@@ -130,19 +138,22 @@ export const MAGMA_TITAN: BossSpec = {
   weakPoints: [
     titanVent('vent-l', 1),
     titanVent('vent-r', -1),
-    { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 2, score: 60, phase: 0 },
-    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 4, score: 0, phase: 1 },
+    { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 6, score: 60, phase: 0 },
+    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 12, score: 0, phase: 1 },
   ],
 }
 
 /** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */
 const medusaSnakes: WeakPointSpec[] = SNAKE_SLOTS.map((s, i) =>
   s.phase === 2
-    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 4, score: 0, phase: 2 }
+    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 12, score: 0, phase: 2 }
     : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
 )
 
-/** Four snakes, four more, then the crown snake: shoot every snake in her hair. */
+/**
+ * Four snakes, four more, then the crown snake: shoot every snake in her hair, each only as it strikes (`snakeShut`, #1059).
+ * Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`.
+ */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
   tell: { seconds: 2.5, label: 'The Starr Awakens!' },
@@ -165,9 +176,9 @@ export const HELICOPTER: BossSpec = {
   tell: { seconds: 2.5, label: 'Searchlight Incoming!' },
   reward: 400,
   weakPoints: [
-    { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 2, score: 60, phase: 0 },
-    { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 2, score: 60, phase: 0 },
-    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 4, score: 0, phase: 1 },
+    { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 3, score: 60, phase: 0 },
+    { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
+    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 14, score: 0, phase: 1 },
   ],
 }
 
