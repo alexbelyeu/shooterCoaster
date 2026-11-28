@@ -230,7 +230,11 @@ export const TREE_GAP = { halfAlong: 2.8, minF: 0.75, maxF: 2.85, height: 5 } as
  * `wallPanels.test.ts` holds it there): the trunk in front of the gap, its buttress roots along the caves' mouths, the
  * surface roots on their floor.
  */
-const TREE_WOOD = { trunkHalf: 3.3, frontRootHalf: 5.8, floorRootTop: 0.6 } as const
+const TREE_WOOD = { trunkHalf: 3.3, floorRootTop: 0.6 } as const
+/** Where the buttress roots start along the caves' mouths, as a share of the Tree's half width (`treeTrunk.ts`). */
+export const TREE_ROOT_SPREAD = 0.56
+/** How far past that start a root's fin reaches, its bark included. */
+const TREE_ROOT_REACH = 0.82
 
 /**
  * The Tree as the ride sees it (#613): its footprint less the gap and the caves. The back wall, the headwall and the
@@ -257,7 +261,7 @@ export function treeSolidBoxes(t: PieceOf<'tree'>): OrientedBox[] {
     box('back', -half, half, -DEFAULT_BACK, TREE_GAP.minF, -2, t.height),
     box('head', -half, half, -DEFAULT_BACK, front, TREE_GAP.height, t.height),
     box('trunk', -w.trunkHalf, w.trunkHalf, TREE_GAP.maxF, front, -2, t.height),
-    box('roots', -w.frontRootHalf, w.frontRootHalf, TREE_GAP.maxF, front, -2, t.caveHeight),
+    box('roots', -(half * TREE_ROOT_SPREAD + TREE_ROOT_REACH), half * TREE_ROOT_SPREAD + TREE_ROOT_REACH, TREE_GAP.maxF, front, -2, t.caveHeight),
     box('floor', -half, half, -DEFAULT_BACK, front, -2, w.floorRootTop),
   ]
 }
