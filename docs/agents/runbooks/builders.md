@@ -43,7 +43,8 @@ Read only what picking and claiming needs: this runbook, the runbooks README rul
 4. **Verify every claim.** Wait about 20 seconds, then re-read each issue's/PR's
    comments, ordered by their GitHub `created_at` (as in runbooks README "Live claims").
    For an issue, back off only if another run's claim is **live and earlier than yours**.
-   Check every `Claimed by builder run` comment before yours, not just the newest: it is
+   Check every claim comment before yours (`Claimed by builder run` or `Claimed by maintainer run`),
+   not just the newest: it is
    live while it is under 6 hours old and its run hasn't ended it. A `Handoff:` or
    `Blocked:` comment ends every claim posted before it (the work it held has stopped); a
    `Backing off` comment ends only the claim of the run it names. On 25 Nov the 6-hour rule
