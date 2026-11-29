@@ -21,7 +21,7 @@ pressed Run now), reply "No PR event — nothing to do" and stop.
    no builder reply after it), reply "Already being fixed" and stop. Otherwise comment
    `Builder run <ISO timestamp> is on it`, wait about 20 seconds and re-read the
    comments. If another live `… is on it` claim is earlier than yours, comment
-   `Backing off — already claimed by another run` and stop.
+   `Backing off — builder run <your claim's ISO timestamp>, already claimed by another run` and stop.
 4. Read `.claude/agents/builder.md` and carry it out yourself. Your assignment: PR #<n>,
    returned by QA — address every QA comment. Your claim above is the builder claim.
    If the issue the PR closes is labelled `type:audio`, read
