@@ -1,13 +1,10 @@
 {
-  "name": "theme-level7-undercity-boss",
+  "name": "music-level7",
   "kind": "music",
   "request": {
-    "kind": "score",
-    "seconds": 20,
-    "chain": "game",
-    "seam": false,
-    "score": "src/audio/scores/themes/level7.undercity.scrim with `loop X Y` (its boss section)",
-    "engine": "port"
+    "kind": "music",
+    "track": "level7",
+    "seam": false
   },
   "seed": 1,
   "sampleRate": 44100,
@@ -15,69 +12,61 @@
   "events": [
     {
       "t": 0.15,
-      "name": "render score"
+      "name": "level7 score"
     },
     {
-      "t": 2.9406976744186046,
+      "t": 3.307894736842105,
       "name": "loop starts"
     }
   ],
-  "seams": [
-    14.103488372093024
-  ],
+  "seams": [],
   "bar": {
-    "startS": 2.9406976744186046,
-    "barS": 1.3953488372093024
+    "startS": 3.307894736842105,
+    "barS": 1.5789473684210527
   },
   "metrics": {
-    "seconds": 20,
-    "integrated": -17.6,
-    "shortTermMax": -17.2,
-    "lra": 0.5,
+    "seconds": 30,
+    "integrated": -17.3,
+    "shortTermMax": -16.9,
+    "lra": 0.4,
     "truePeak": -9.4,
     "clipped": 0,
-    "silence": 0.8,
-    "correlation": 0.986,
-    "below30Db": -30.6,
+    "silence": 0.5,
+    "correlation": 0.989,
+    "below30Db": -31,
     "bands": {
       "sub": {
-        "pct": 20.8,
-        "db": -6.8
+        "pct": 28.5,
+        "db": -5.5
       },
       "low": {
-        "pct": 57,
-        "db": -2.4
+        "pct": 34.5,
+        "db": -4.6
       },
       "mid": {
-        "pct": 19.6,
-        "db": -7.1
+        "pct": 33.3,
+        "db": -4.8
       },
       "presence": {
-        "pct": 1.4,
-        "db": -18.7
+        "pct": 2.5,
+        "db": -15.9
       },
       "air": {
-        "pct": 1.2,
-        "db": -19.3
+        "pct": 1.1,
+        "db": -19.7
       },
       "below30": {
         "pct": 0.1,
-        "db": -30.6
+        "db": -31
       }
     },
-    "seamJumps": [
-      {
-        "at": 14.103,
-        "db": 0.38,
-        "vsBars": 0.02
-      }
-    ],
-    "seamJumpMax": 0.02
+    "seamJumps": [],
+    "seamJumpMax": null
   },
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -17.6,
+      "value": -17.3,
       "unit": "LUFS",
       "min": -18,
       "max": -16,
@@ -85,7 +74,7 @@
     },
     {
       "label": "Short-term max",
-      "value": -17.2,
+      "value": -16.9,
       "unit": "LUFS",
       "status": "info"
     },
@@ -105,34 +94,27 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -30.6,
+      "value": -31,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.986,
+      "value": 0.989,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
-      "label": "Loop-seam jump vs bar lines",
-      "value": 0.02,
-      "unit": "dB",
-      "max": 1,
-      "status": "pass"
-    },
-    {
       "label": "Loudness range",
-      "value": 0.5,
+      "value": 0.4,
       "unit": "LU",
       "status": "info"
     },
     {
       "label": "Digital silence",
-      "value": 0.8,
+      "value": 0.5,
       "unit": "%",
       "status": "info"
     }

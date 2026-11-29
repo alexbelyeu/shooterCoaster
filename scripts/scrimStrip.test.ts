@@ -7,7 +7,8 @@ import { stripScrim } from './scrimStrip.mjs'
 const SCORES = path.resolve(__dirname, '../src/audio/scores')
 const files = [
   ...fs.readdirSync(SCORES).filter((f) => f.endsWith('.scrim')),
-  ...fs.readdirSync(path.join(SCORES, 'themes')).map((f) => `themes/${f}`),
+  // themes/ holds only a listening round's options, and git drops it when it is empty
+  ...(fs.existsSync(path.join(SCORES, 'themes')) ? fs.readdirSync(path.join(SCORES, 'themes')).map((f) => `themes/${f}`) : []),
 ]
 // Line numbers only label errors; `about` is the one field stripped on purpose
 const comparable = (text: string) => JSON.stringify(compile(text), (key, value) => (key === 'ln' || key === 'about' ? undefined : value))
