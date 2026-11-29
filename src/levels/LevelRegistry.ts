@@ -196,7 +196,7 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 76 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3180 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 3700
+    maxScore: 24 * 15 + 82 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3270 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 3790
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The ride kit's (#866, `arcticTrack.ts`).
@@ -212,7 +212,10 @@ const LEVELS: LevelConfig[] = [
         snowmen('snowmanScout', undefined, 8),
         skuas('Skuas!'),
         skuas(),
-        snowmen('snowmanScout', undefined, 8),
+        { ...snowmen('snowmanScout', undefined, 8), weight: 1.9 },
+        // A small hoop round the rails low on the first drop, with the crest's skuas: pitched down the dive, the rider's
+        // frame holds nothing farther than ~200 units ahead, so everything else leaves the top of it (#937).
+        { ...skuas(undefined, 6), formationOrigin: { ahead: 150, side: 0, up: 0 }, formationSpread: 0.5, weight: 0.1 },
         skuas(),
         snowmen('snowman'),
         skuas(),
