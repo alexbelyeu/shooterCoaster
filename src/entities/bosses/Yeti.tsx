@@ -21,7 +21,7 @@ import {
   SNOWBALL_GEO, SNOWBALL_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
   YETI_FUR_MAT, YETI_HEAD_GEO, YETI_LIMB_GEO, YETI_MOUTH_GEO, YETI_MOUTH_OFFSET,
 } from './bossAssets'
-import { approachAngle, firstSlot, pickPerch, pickSeenPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
+import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
 import { aimAtRider, flatForward } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount, windowNowEpoch } from './bossCycle.hot'
 import {
@@ -106,6 +106,8 @@ export default function Yeti(props: BossProps) {
       heading: new THREE.Vector3(),
       headed: false,
       perch: { x: 0, z: 0, slot: 0, sign: 1 } as Perch,
+      /** Where it lays its slots: the rider's look turned on into the turn it is in (`leadLook`). */
+      lead: { x: 0, z: -1, sign: 1 as 1 | -1 },
       placed: false,
       anchorX: 0,
       anchorZ: 0,
@@ -220,16 +222,34 @@ export default function Yeti(props: BossProps) {
     }
   }, [sim, dropBall])
 
-  /** `repick` moves `sim.perch` to a clear ridge ahead. */
+  /**
+   * `repick` moves `sim.perch` to a clear ridge ahead; `lead` lays its slots ahead of the turn the rider is in (`leadLook`,
+   * from the eased heading before this frame's aim), for the rise: level 4's Yeti rises as the helix lets out, and a ridge
+   * picked on the look as it was then left the frame as the car came round, so it was lost and loped its first two
+   * seconds (#937). Not for a lope: once the helix is behind, the eased heading's lag points at the turn just made.
+   */
   const aim = useCallback(
-    (dt: number, repick: boolean) => {
+    (dt: number, repick: boolean, lead = false) => {
+      const lagX = sim.heading.x
+      const lagZ = sim.heading.z
       aimAtRider(camera, _cam, sim, input, dt)
       if (!repick) return
-      for (let i = 0; i < YETI_ROAM.pickTops.length; i++) {
-        sim.top = YETI_ROAM.pickTops[i]
-        if (pickSeenPerch(sim.perch, input, YETI_PERCH)) return
+      const lookX = input.forwardX
+      const lookZ = input.forwardZ
+      if (lead) {
+        leadLook(sim.lead, lagX, lagZ, lookX, lookZ, sim.perch.sign)
+        sim.perch.sign = sim.lead.sign
+        input.forwardX = sim.lead.x
+        input.forwardZ = sim.lead.z
       }
-      if (!pickPerch(sim.perch, input, YETI_PERCH)) firstSlot(sim.perch, input, YETI_PERCH)
+      let seen = false
+      for (let i = 0; i < YETI_ROAM.pickTops.length && !seen; i++) {
+        sim.top = YETI_ROAM.pickTops[i]
+        seen = pickSeenPerch(sim.perch, input, YETI_PERCH)
+      }
+      if (!seen && !pickPerch(sim.perch, input, YETI_PERCH)) firstSlot(sim.perch, input, YETI_PERCH)
+      input.forwardX = lookX
+      input.forwardZ = lookZ
     },
     [camera, sim, input],
   )
@@ -276,7 +296,7 @@ export default function Yeti(props: BossProps) {
 
       if (!sim.placed) {
         sim.headed = false
-        aim(0, true)
+        aim(0, true, true)
         sim.anchorX = sim.perch.x
         sim.anchorZ = sim.perch.z
         sim.holdStart = age

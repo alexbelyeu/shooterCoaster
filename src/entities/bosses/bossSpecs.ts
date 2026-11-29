@@ -104,8 +104,8 @@ export const GIANT_SCORPION: BossSpec = {
   ],
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 8 and chest 6 keep it fighting ~14 s (#1059). */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 8, score: 60, phase: 0 })
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 11 and chest 6 keep it fighting 12 s now its rise stays in sight (#937: fists 8 fell to 10.5 s); 28 hp is also the most the boss step's 20 s window at 2 hits a second allows. */
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 11, score: 60, phase: 0 })
 
 /** Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. */
 export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
