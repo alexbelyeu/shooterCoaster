@@ -198,19 +198,47 @@ const holdFragment = /* glsl */ `
 `
 
 /**
- * The hall's sky reflection from its irradiance (#1149): at the hall's roughness (0.9) three bends the reflection
- * 81% of the way to the normal and reads the env map at its blurriest, which is the irradiance's own look-up over pi.
- * One env look-up per pixel in place of two (the reflection's blends two levels), on the surface that fills the frame;
- * the frames match main's to the pixel.
+ * The hall's sky light, per vertex (#1149, #1153): at the hall's roughness (0.9) three bends the reflection 81% of the
+ * way to the normal and reads the env map at its blurriest, which is the irradiance's own look-up over pi; and the
+ * irradiance is a function of the normal alone. The hall is flat-shaded and its normals are its faces' (`buildHall`),
+ * so each face's three vertices read the same value the face's pixels would: the env map is read per vertex, not per
+ * pixel, on the surface that fills the frame. The vertex stage gets the cube-UV atlas' defines three gives only the
+ * fragment stage (`cubeUvDefines`, three's own `generateCubeUVSize`).
  */
+const hallEnvVertexHead = /* glsl */ `
+varying vec3 vHallIrradiance;
+#ifdef HALL_ENV_CUBE_UV
+#define ENVMAP_TYPE_CUBE_UV
+uniform sampler2D envMap;
+uniform float envMapIntensity;
+uniform mat3 envMapRotation;
+#include <cube_uv_reflection_fragment>
+#endif
+`
+
+const hallEnvVertex = /* glsl */ `
+#ifdef HALL_ENV_CUBE_UV
+vHallIrradiance = PI * textureCubeUV( envMap, envMapRotation * inverseTransformDirection( transformedNormal, viewMatrix ), 1.0 ).rgb * envMapIntensity;
+#else
+vHallIrradiance = vec3( 0.0 );
+#endif
+`
+
 const hallEnvFragment = /* glsl */ `
 #if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )
-  iblIrradiance += getIBLIrradiance( geometryNormal );
+  iblIrradiance += vHallIrradiance;
   #if defined( RE_IndirectSpecular )
-  radiance += iblIrradiance * RECIPROCAL_PI;
+  radiance += vHallIrradiance * RECIPROCAL_PI;
   #endif
 #endif
 `
+
+/** Three's `CUBEUV_*` defines for an env atlas `height` texels tall (`WebGLProgram` `generateCubeUVSize`). */
+function cubeUvDefines(height: number): string {
+  const maxMip = Math.log2(height) - 2
+  const texelWidth = 1 / (3 * Math.max(2 ** maxMip, 7 * 16))
+  return `#define HALL_ENV_CUBE_UV\n#define CUBEUV_TEXEL_WIDTH ${texelWidth}\n#define CUBEUV_TEXEL_HEIGHT ${1 / height}\n#define CUBEUV_MAX_MIP ${maxMip}.0\n`
+}
 
 const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
@@ -220,7 +248,13 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
     shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', surface)
-    if (cheapEnv) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', hallEnvFragment)
+    if (cheapEnv) {
+      const atlas = shader.envMap && shader.envMapCubeUVHeight !== null ? cubeUvDefines(shader.envMapCubeUVHeight) : ''
+      shader.vertexShader = inject(shader.vertexShader, '#include <common>', atlas + hallEnvVertexHead)
+      shader.vertexShader = inject(shader.vertexShader, '#include <defaultnormal_vertex>', hallEnvVertex)
+      shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', 'varying vec3 vHallIrradiance;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', hallEnvFragment)
+    }
     if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${fireFragment}`)
     shader.uniforms.uFireFlicker = FIRE_FLICKER
     shader.uniforms.uDarkness = DARKNESS

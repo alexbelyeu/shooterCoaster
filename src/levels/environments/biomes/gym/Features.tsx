@@ -20,6 +20,12 @@ export default function GymFeatures({ atmosphere }: BiomeFeaturesProps) {
   useContactShadows(useMemo(() => gymShadowCasters(), []))
   const materials = useMemo(
     () => ({
+      /**
+       * The solid's depth prepass (#1153): its depth alone, drawn first and a hair behind it, so the hall's grime and
+       * light run once per pixel and only where nothing is in front, not on every wall, boulder and volume behind
+       * the nearest. Its triangles are the solid's; `sceneStats` counts no mesh that writes no colour.
+       */
+      depth: new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
       solid: withHallGrime(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })),
       light: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(LIGHT_BOOST, LIGHT_BOOST, LIGHT_BOOST), toneMapped: false }),
       glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.3, depthWrite: false }),
@@ -48,6 +54,7 @@ export default function GymFeatures({ atmosphere }: BiomeFeaturesProps) {
 
   return (
     <>
+      <mesh geometry={hall.solid} material={materials.depth} renderOrder={-1} />
       <mesh geometry={hall.solid} material={materials.solid} />
       <mesh geometry={hall.light} material={materials.light} />
       <mesh geometry={hall.glass} material={materials.glass} />

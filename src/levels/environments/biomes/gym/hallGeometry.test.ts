@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type * as THREE from 'three'
+import { Vector3, type BufferGeometry } from 'three'
 import { GYM_SCALE, HALL, PIT, toWorld } from './blockout'
 import { gymFloor } from './config'
 import { buildHall } from './hallGeometry'
 import { scatterOn } from './holds'
 
 const hall = buildHall()
-const triangles = (g: THREE.BufferGeometry) => g.attributes.position.count / 3
+const triangles = (g: BufferGeometry) => g.attributes.position.count / 3
 
 describe('the Climbing Gym hall', () => {
   it('floor: the main floor at 0, the Starr pit 2.45 m down', () => {
@@ -40,6 +40,26 @@ describe('the Climbing Gym hall', () => {
   it('studs the climbing faces with holds', () => {
     expect(hall.holds.matrices.length).toBeGreaterThan(800)
     expect(hall.holds.colors).toHaveLength(hall.holds.matrices.length)
+  })
+
+  it("gives the solid its faces' normals, wound to face out: its sky light is read per vertex (#1153)", () => {
+    const p = hall.solid.attributes.position
+    const n = hall.solid.attributes.normal
+    const a = new Vector3()
+    const b = new Vector3()
+    const c = new Vector3()
+    const face = new Vector3()
+    let worst = 1
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i)
+      b.fromBufferAttribute(p, i + 1)
+      c.fromBufferAttribute(p, i + 2)
+      face.subVectors(c, b).cross(a.sub(b))
+      if (face.lengthSq() === 0) continue
+      face.normalize()
+      for (let k = 0; k < 3; k++) worst = Math.min(worst, face.dot(a.fromBufferAttribute(n, i + k)))
+    }
+    expect(worst).toBeGreaterThan(0.9999)
   })
 })
 
