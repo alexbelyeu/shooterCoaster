@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createRng, hashString } from '@/utils/rng'
 import {
   BIOME_REVERB, roomImpulse, roomLength,
-  CHAIN, FIREWORK_BIOMES, FIREWORK_SFX, KILL_KEY_TRIM_DB_PER_SEMITONE, RUMBLE, SCORE_KEYS, killKeyTrimDb, fireworkWhistleS, nextClankAt, rumbleGain, rumbleHz, WIND, windGain, windHz, windUpdateDue,
+  CHAIN, FIREWORK_BIOMES, FIREWORK_SFX, KILL_KEY_TRIM_DB_PER_SEMITONE, RUMBLE, SCORE_KEYS, keyNote, killKeyTrimDb, fireworkWhistleS, nextClankAt, rumbleGain, rumbleHz, WIND, windGain, windHz, windUpdateDue,
 } from './sfxDesign'
 
 describe('wind', () => {
@@ -129,10 +129,18 @@ describe('biome rooms (#802)', () => {
 })
 
 describe('kill key trim (#1152)', () => {
-  it('takes more off the kills the higher the tonic sits above C, by pitch class', () => {
+  it('takes more off the kills the higher the tonic sits above C', () => {
     expect(killKeyTrimDb(SCORE_KEYS.level5)).toBeCloseTo(0)
     expect(killKeyTrimDb(SCORE_KEYS.level7)).toBeCloseTo(7 * KILL_KEY_TRIM_DB_PER_SEMITONE)
     expect(killKeyTrimDb(SCORE_KEYS.level7)).toBeLessThan(killKeyTrimDb(SCORE_KEYS.level1))
-    expect(killKeyTrimDb({ tonic: 48, minor: false })).toBe(killKeyTrimDb({ tonic: 60, minor: false }))
+  })
+
+  it('follows the pitch the kill is baked at, so it never wraps at C (#1161)', () => {
+    const c = killKeyTrimDb({ tonic: 60, minor: false })
+    expect(killKeyTrimDb({ tonic: 59, minor: false }) - c).toBeCloseTo(-KILL_KEY_TRIM_DB_PER_SEMITONE)
+    expect(killKeyTrimDb({ tonic: 61, minor: false }) - c).toBeCloseTo(KILL_KEY_TRIM_DB_PER_SEMITONE)
+    // B4's keyed layers bake eleven semitones over C4's, and its trim says so.
+    expect(keyNote({ tonic: 71, minor: false }, 0) - keyNote({ tonic: 60, minor: false }, 0)).toBe(11)
+    expect(killKeyTrimDb({ tonic: 71, minor: false })).toBeCloseTo(11 * KILL_KEY_TRIM_DB_PER_SEMITONE)
   })
 })

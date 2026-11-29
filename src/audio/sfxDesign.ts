@@ -71,7 +71,10 @@ export function fireworkWhistleS(flightS: number, timeScale: number): number {
   return Math.min(Math.max(s, minS), maxS)
 }
 
-/** Tonic as a MIDI note in octave 4 (C4 = 60). */
+/**
+ * Tonic as a MIDI note (C4 = 60). The keyed arcade SFX bake at this exact pitch (`keyNote`), and the kill trim follows
+ * it, so a key from F# up can sit below C4 (B3 = 59) to keep its SFX, and its kills' level, next to C's.
+ */
 export interface MusicKey {
   tonic: number
   minor: boolean
@@ -221,14 +224,15 @@ export function pickVoice(voices: readonly VoiceState[], prio: number, now: numb
 }
 
 /**
- * Kills are baked in the score's key, so a higher tonic pitches their body up into the band K-weighting hears more
- * (#1152): the same peak reads louder, and a busy combat mix in G went over the short-term ceiling. Each semitone of
- * the tonic above C takes this much off the kill (its body and tier layers), dB.
+ * A kill's tier layers are baked in the score's key, so a higher tonic pitches them up into the band K-weighting hears
+ * more (#1152): the same peak reads louder, and a busy combat mix in G went over the short-term ceiling. Each semitone
+ * the tonic is baked above C4 takes this much off the kill (its body and tier layers), dB; one below gives it back.
+ * The bake's own pitch, not its pitch class (#1161): B3 sits a semitone under C4, B4 eleven over.
  */
 export const KILL_KEY_TRIM_DB_PER_SEMITONE = -0.3
 
 export function killKeyTrimDb(key: MusicKey): number {
-  return (((key.tonic - 60) % 12) + 12) % 12 * KILL_KEY_TRIM_DB_PER_SEMITONE
+  return (key.tonic - 60) * KILL_KEY_TRIM_DB_PER_SEMITONE
 }
 
 /** Steps with the combo tier (`combat/comboTiers.ts`), like every combo feedback. */
