@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { FAIL_FACTOR, MAX_RUNNER_SLOWNESS, NORMAL_RUNNER_MS_PER_FRAME, WATCHDOG_FACTOR, judgeShardTime, rideMsPerFrame, runnerSlowness } from './shardTime.mjs'
+import { FAIL_FACTOR, MAX_RUNNER_SLOWNESS, WATCHDOG_FACTOR, judgeShardTime, rideMsPerFrame, runnerSlowness } from './shardTime.mjs'
 
+const NORMAL = 300
 const judge = (seconds: number, msPerFrame: number | null, enforced = true) =>
-  judgeShardTime({ shard: 'level5', seconds, budget: 180, msPerFrame, enforced })
+  judgeShardTime({ shard: 'level5', seconds, budget: 180, msPerFrame, normalMsPerFrame: NORMAL, enforced })
 
 describe('rideMsPerFrame', () => {
   it('takes the slowest ride and ignores results without one', () => {
@@ -14,13 +15,20 @@ describe('rideMsPerFrame', () => {
 
 describe('runnerSlowness', () => {
   it('is 1 on a normal or fast runner, or with no ride', () => {
-    expect(runnerSlowness(null)).toBe(1)
-    expect(runnerSlowness(NORMAL_RUNNER_MS_PER_FRAME)).toBe(1)
-    expect(runnerSlowness(200)).toBe(1)
+    expect(runnerSlowness(null, NORMAL)).toBe(1)
+    expect(runnerSlowness(NORMAL, NORMAL)).toBe(1)
+    expect(runnerSlowness(200, NORMAL)).toBe(1)
   })
-  it('scales with the ride frame time, capped', () => {
-    expect(runnerSlowness(450)).toBeCloseTo(1.5)
-    expect(runnerSlowness(5000)).toBe(MAX_RUNNER_SLOWNESS)
+  it('scales with the ride frame time over a normal one, capped', () => {
+    expect(runnerSlowness(450, NORMAL)).toBeCloseTo(1.5)
+    expect(runnerSlowness(5000, NORMAL)).toBe(MAX_RUNNER_SLOWNESS)
+  })
+  it('reads a level that is costly to render as a normal runner, not a slow one (#1148)', () => {
+    expect(runnerSlowness(1000, 900)).toBeCloseTo(1.11)
+    expect(runnerSlowness(1763, 900)).toBeCloseTo(1.96)
+  })
+  it('is 1 with no normal ride for the shard', () => {
+    expect(runnerSlowness(450, undefined)).toBe(1)
   })
 })
 
@@ -33,7 +41,7 @@ describe('judgeShardTime', () => {
     const r = judge(252, 525)
     expect(r).toMatchObject({ ok: true, level: 'warning' })
     expect(r.allowed).toBeCloseTo(315)
-    expect(r.text).toBe('level5 shard took 4.2 min, budget 3.0: over, within what a slow runner (ride 525 ms/frame, 1.8x normal) allows 5.3')
+    expect(r.text).toBe('level5 shard took 4.2 min, budget 3.0: over, within what a slow runner (ride 525 ms/frame, 1.8x a normal 300) allows 5.3')
   })
 
   it('passes a shard a little over its budget with a warning (#487)', () => {
@@ -47,10 +55,10 @@ describe('judgeShardTime', () => {
   })
 
   it('fails a slow runner past FAIL_FACTOR times its allowance, and warns between', () => {
-    expect(judge(400, 450)).toMatchObject({ ok: true, level: 'warning', text: 'level5 shard took 6.7 min, budget 3.0, and a slow runner (ride 450 ms/frame, 1.5x normal) allows 4.5: over, fails past 6.8' })
+    expect(judge(400, 450)).toMatchObject({ ok: true, level: 'warning', text: 'level5 shard took 6.7 min, budget 3.0, and a slow runner (ride 450 ms/frame, 1.5x a normal 300) allows 4.5: over, fails past 6.8' })
     const slow = judge(410, 450)
     expect(slow).toMatchObject({ ok: false, level: 'error' })
-    expect(slow.text).toBe('level5 shard took 6.8 min, budget 3.0, and a slow runner (ride 450 ms/frame, 1.5x normal) allows 4.5, fails past 6.8')
+    expect(slow.text).toBe('level5 shard took 6.8 min, budget 3.0, and a slow runner (ride 450 ms/frame, 1.5x a normal 300) allows 4.5, fails past 6.8')
   })
 
   it('only warns off CI', () => {
