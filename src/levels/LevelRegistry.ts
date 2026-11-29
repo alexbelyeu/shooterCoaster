@@ -7,9 +7,12 @@ import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 
-/** Level 4's chain-lift skuas (#1060): the car pitches ~34° up the lift and every snowman is under the frame. */
-function liftSkuas(waveLabel?: string): PacedWave {
-  return { type: 'skua', count: 8, waveLabel, formation: 'ring', formationOrigin: { ahead: 600, side: 200, up: 120 }, formationSpread: 1.25, weight: 2 }
+/**
+ * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
+ * and every snowman is under the frame or behind the ridge; down the helix the glacier wall hides the brutes.
+ */
+function skuas(waveLabel?: string, count = 8): PacedWave {
+  return { type: 'skua', count, waveLabel, formation: 'ring', formationOrigin: { ahead: 600, side: 200, up: 120 }, formationSpread: 1.25, weight: 2 }
 }
 
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
@@ -193,32 +196,35 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 32 * 15 + 16 * 15 + 63 * 30 + 28 * 50 + 2 * 60 + 400, // 4010 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 4530
+    maxScore: 24 * 15 + 76 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3180 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 3700
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The ride kit's (#866, `arcticTrack.ts`).
     ...paceLevel({
       waves: [
         // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
-        // wheeling in front of the chain lift (#1060), scouts down into the ice cave, snowmen out of it, through the blizzard's ridge and over the crest, then
-        // brutes down the helix to the Yeti. A snowman falls to one hit, but more come than a player can shoot
-        // (about four a second against three) and each sinks back into the snow soon after it is seen (#1059).
+        // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen in the ice cave, skuas out of it,
+        // snowmen with the blizzard, then skuas up onto the ridge, where it hid every snowman, snowmen over the airtime
+        // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of twelve beside the brutes to
+        // the Yeti. A snowman falls to one hit, but more come than a player can shoot (about four a second against three)
+        // and each sinks back into the snow soon after it is seen (#1059).
         snowmen('snowmanScout', 'Scout Party', 8),
         snowmen('snowmanScout', undefined, 8),
-        liftSkuas('Skuas!'),
-        liftSkuas(),
+        skuas('Skuas!'),
+        skuas(),
         snowmen('snowmanScout', undefined, 8),
-        snowmen('snowmanScout', undefined, 8),
+        skuas(),
         snowmen('snowman'),
-        snowmen('snowman'),
+        skuas(),
         { ...snowmen('snowman', 'Snowmen Incoming!'), weather: 'blizzard' },
+        skuas(),
+        skuas(),
         snowmen('snowman'),
         snowmen('snowman'),
-        snowmen('snowman'),
-        snowmen('snowman'),
-        snowmen('snowmanBrute', 'Brutes!', 8),
-        snowmen('snowmanBrute', undefined, 8),
-        { ...snowmen('snowmanBrute', undefined, 12), weight: 11 },
+        skuas(),
+        skuas(),
+        { ...skuas(undefined, 12), formationSpread: 2, weight: 0.5 },
+        { ...snowmen('snowmanBrute', 'Brutes!', 12), weight: 10.5 },
       ],
       boss: 'yeti',
     }),
