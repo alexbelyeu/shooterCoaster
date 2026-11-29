@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_WIN_HOLD_SECONDS, FLY_BACK_GAIN, FOLLOWS_RIDER, bossWinEndsAt, tooFarToFlyBack, nothingLeft, outOfReach, runReach, type RunReach } from './bossWin'
+import { BOSS_WIN_HOLD_SECONDS, FLY_BACK_GAIN, FOLLOWS_RIDER, bossWinEndsAt, tooFarToFlyBack, nothingLeft, outOfReach, runReach, LANDSCAPE_REACH_TAN, PORTRAIT_REACH_TAN, type RunReach } from './bossWin'
 import type { ArcTable } from '@/track/arcLength'
 import { rideSpeeds } from '@/track/ridePhysics'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -107,6 +107,30 @@ describe('outOfReach', () => {
     expect(out({ x: 6000, y: 0, z: -1500 }, reachAt(400), late, 50, range)).toBe(true)
   })
 
+  /** A run on the profile at `speed` that is at `at` along the track at 50 s. */
+  const reachFrom = (at: number, speed: number): RunReach => {
+    const reach = reachAt(speed)
+    for (let k = 0; k < reach.profile.length; k++) reach.profile[k] = at + speed * (k / 10 - 50)
+    return reach
+  }
+
+  it('walks no further than where the run ends, slow-mo slack or not (#1133)', () => {
+    // 50 s at 18 000, the run ends at 19 000 (x = 1500 on the return leg, heading -x); a quarter more would reach x ~1170.
+    const p = { x: -700, y: 0, z: 500 }
+    expect(out(p, reachFrom(18000, 100), 18000 / 21000, 50, range)).toBe(true)
+    expect(out({ x: -400, y: 0, z: 500 }, reachFrom(18000, 100), 18000 / 21000, 50, range)).toBe(false)
+    // A rider behind its profile still walks to the run's end.
+    expect(out({ x: -400, y: 0, z: 500 }, reachFrom(18000, 100), 17800 / 21000, 50, range)).toBe(false)
+  })
+
+  it("never wraps past the seam to the track's start on a run that ends before it (#1133)", () => {
+    // At 59 s at 20 200, the run ends at 20 800 (x = 0, z = 200, heading -z): the start at (0, 0) is never ridden again.
+    const p = { x: 1700, y: 0, z: -900 }
+    expect(out(p, reachFrom(20200 - 600 * 9, 600), 20200 / 21000, 59, range)).toBe(true)
+    // A run that does go round sees it from the start.
+    expect(out(p, reachFrom(20200 - 900 * 9, 900), 20200 / 21000, 59, range)).toBe(false)
+  })
+
   it('counts an enemy behind a hill from every point of the rest of the ride as out of reach', () => {
     const p = { x: 8000, y: 0, z: -1800 }
     // A ridge along z = -900 under x 6000..9500, higher than the line of sight.
@@ -127,6 +151,20 @@ describe('outOfReach', () => {
     expect(out({ x: 5500, y: 1000, z: 0 }, reachAt(0), t, 60, range)).toBe(false)
     expect(out({ x: 5000, y: 1900, z: 0 }, reachAt(0), t, 60, range)).toBe(true)
     expect(out({ x: 6500, y: 0, z: 500 }, reachAt(0), t, 60, range)).toBe(false)
+  })
+
+  it('counts an enemy high over the rails ahead, above any frame the camera shows, as out of reach (#1133)', () => {
+    // 74° over the heading: inside the 78° cone, above any screen's frame (62° on a portrait phone, 60° on any other).
+    expect(out({ x: 5400, y: 1400, z: 0 }, reachAt(0), t, 60, range)).toBe(true)
+    expect(out({ x: 5800, y: 1000, z: 0 }, reachAt(0), t, 60, range)).toBe(false)
+    expect(LANDSCAPE_REACH_TAN).toBeCloseTo(Math.tan((60 * Math.PI) / 180))
+    expect(PORTRAIT_REACH_TAN).toBeCloseTo(Math.tan((62 * Math.PI) / 180))
+  })
+
+  it('keeps an enemy 61° up only where a portrait screen shows it, not far off to the side (#1133)', () => {
+    // 61° up, 400 ahead of the rider's sample (x ~4963): a portrait phone frames it straight ahead; 1200 to the side (72°) no screen does.
+    expect(out({ x: 5363, y: 722, z: 0 }, reachAt(0), t, 60, range)).toBe(false)
+    expect(out({ x: 5363, y: 722, z: 1200 }, reachAt(0), t, 60, range)).toBe(true)
   })
 
   it('counts an enemy close behind the seat, which the view never turns back to, as out of reach', () => {
