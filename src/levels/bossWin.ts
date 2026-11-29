@@ -6,8 +6,6 @@
  */
 import { RUN_SECONDS } from './pacing'
 import { distanceAtT, indexAtT, tAtDistance, type ArcTable } from '@/track/arcLength'
-import { BASE_VERTICAL_FOV, MAX_FOV_KICK_DEG, MAX_VERTICAL_FOV } from '@/track/cameraFov.hot'
-import { MAX_LOOK_AHEAD_DEG } from '@/track/cameraRig.hot'
 import { rideProfile, riddenAt, type RideSpeeds } from '@/track/ridePhysics'
 import type { EnemyType } from '@/types/level'
 import type { Vec3 } from '@/utils/vec3'
@@ -48,18 +46,6 @@ export const FLY_BACK_GAIN = 108
 export function tooFarToFlyBack(distance: number, levelTime: number, runSeconds = RUN_SECONDS): boolean {
   return distance > FLY_BACK_GAIN * (runSeconds - levelTime)
 }
-
-const tanDeg = (deg: number) => Math.tan((deg * Math.PI) / 180)
-
-/**
- * How far off the track's heading the view reaches (#1133), as tangents: the camera follows the track and the player
- * never turns it, so its frame plus the most its look leads the track (`MAX_LOOK_AHEAD_DEG`) is all a rider ever sees.
- * A landscape screen, however wide, shows at most the base FOV and its kicks up and down (`LANDSCAPE_REACH_TAN`); a
- * portrait one, widened to the cap, a little more up and down but no more than that to the side (`PORTRAIT_REACH_TAN`,
- * both ways). Level 1's balloons rise high over the rails, where the cone alone counted them in view.
- */
-export const LANDSCAPE_REACH_TAN = tanDeg((BASE_VERTICAL_FOV + MAX_FOV_KICK_DEG) / 2 + MAX_LOOK_AHEAD_DEG)
-export const PORTRAIT_REACH_TAN = tanDeg(MAX_VERTICAL_FOV / 2 + MAX_LOOK_AHEAD_DEG)
 
 /** Track samples `outOfReach` walks: the loop's arc in this many even steps. */
 export const REACH_SAMPLES = 512
@@ -103,8 +89,7 @@ export function runReach(table: ArcTable, speeds: RideSpeeds, runSeconds = RUN_S
  * wrapping round the loop) is it within `range` (its kind's shootable distance, `maxReadableDistance`), in view and in
  * sight. In view: less than ~78° off the track's heading (cosine 0.2; the view looks along the track, never back, but
  * leads it into a turn), back along it where the seat rides backwards (#1124: level 5 rides out its boss fight facing
- * back, and an enemy ahead of the rails is behind the rider), either way where the seat turns round, and inside some screen's
- * frame (`LANDSCAPE_REACH_TAN`, `PORTRAIT_REACH_TAN`, #1133; on a near-vertical stretch, a loop, the cone alone). In sight: no `ground` over the line from the eye
+ * back, and an enemy ahead of the rails is behind the rider), either way where the seat turns round. In sight: no `ground` over the line from the eye
  * (`eyeLift` over the rails) to the enemy's top (`top` over `p`). The rider's own spot is the first point. The walk
  * ends at the run's real end (#1133): the point the profile reaches at `runSeconds`, from GO at the track's start, so it
  * goes round past the seam only on a run that laps. Within that, the ride left is the profile's with a quarter more, as
@@ -129,15 +114,9 @@ export function outOfReach(
     const y = points[i + 1] + eyeLift
     const z = points[i + 2]
     const d = Math.hypot(p.x - x, p.y - y, p.z - z)
-    const hy = points[i + 4]
-    const along = (p.x - x) * points[i + 3] + (p.y - y) * hy + (p.z - z) * points[i + 5]
+    const along = (p.x - x) * points[i + 3] + (p.y - y) * points[i + 4] + (p.z - z) * points[i + 5]
     const ahead = facing[s] === 0 ? Math.abs(along) : facing[s] * along
-    // Height off the heading: along the world's up made square to it.
-    const flat = 1 - hy * hy
-    const rise = flat > 0.2 ? Math.abs(p.y - y - hy * along) / Math.sqrt(flat) : 0
-    const side = Math.sqrt(Math.max(0, d * d - along * along - rise * rise))
-    const framed = rise <= LANDSCAPE_REACH_TAN * ahead || (rise <= PORTRAIT_REACH_TAN * ahead && side <= PORTRAIT_REACH_TAN * ahead)
-    if (d <= range && ahead >= 0.2 * d && framed && sightClear(ground, x, y, z, p.x, p.y + top, p.z)) return false
+    if (d <= range && ahead >= 0.2 * d && sightClear(ground, x, y, z, p.x, p.y + top, p.z)) return false
   }
   return true
 }
