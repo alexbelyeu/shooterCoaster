@@ -2,9 +2,9 @@ import { useMemo, useState, useCallback, useEffect, useRef, useContext } from 'r
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { DarkSectionSpec, EnemyType, EnemyWave, LevelConfig, WallSurface } from '@/types/level'
-import { indexAtT, type ArcTable } from '@/track/arcLength'
+import { indexAtT, tAtDistance, type ArcTable } from '@/track/arcLength'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { RideSpeeds } from '@/track/ridePhysics'
+import { riddenAt, type RideSpeeds } from '@/track/ridePhysics'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { FOLLOWS_RIDER, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
 import { getCollisionTargets } from '@/combat/CollisionManager'
@@ -16,6 +16,8 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import { useWorld } from '@/levels/environments/worlds'
 import GoldenBalloon from '../enemies/GoldenBalloon'
 import BossSpawner from '../bosses/BossSpawner'
+import { BOSS_SPECS } from '../bosses/bossSpecs'
+import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
 import { GOLDEN_BALLOON, SCORE_VALUES } from '@/levels/scoring'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eState'
@@ -385,6 +387,11 @@ export default function EnemySpawner({
   /** Level time of the next boss-win check, every quarter second once the boss is beaten (#983). */
   const nextClearCheck = useRef(0)
   const reach = useMemo(() => runReach(trackTable, rideSpeeds), [trackTable, rideSpeeds])
+  const bossRideAt = useMemo(() => {
+    if (!boss || !BOSS_SPECS[boss.type].arriveOnRide) return undefined
+    const t = (s: number) => tAtDistance(trackTable, riddenAt(reach.profile, s - RIDE_ARRIVAL_LEAD_S))
+    return { tell: t(boss.at - BOSS_SPECS[boss.type].tell.seconds), arrive: t(boss.at) }
+  }, [boss, trackTable, reach])
   /** The counted enemies' kinds by id, to find them among the collision targets. */
   const enemyTypes = useMemo(() => new Map(enemies.flatMap((e) => (e.bystander ? [] : [[e.id, e.type as EnemyType] as const]))), [enemies])
   // A hard-route wave's members join the count when it arrives (`joinedEnemies`): an easy-route run never meets them.
@@ -601,6 +608,7 @@ export default function EnemySpawner({
           boss={boss}
           track={trackTable}
           groundFn={groundFn}
+          rideAt={bossRideAt}
         />
       )}
     </>

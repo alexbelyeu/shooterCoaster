@@ -5,6 +5,8 @@ import { eventBus } from '@/core/EventBus'
 import type { LevelConfig } from '@/types/level'
 import { e2eBoss, isE2E, type E2EBossStage } from '@/testing/e2eState'
 import { BOSS_SPECS } from './bossSpecs'
+import { stageDue } from './bossModel'
+import { rideProgress } from '@/track/rideProgress.hot'
 import { useWorld } from '@/levels/environments/worlds'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -16,13 +18,16 @@ interface BossSpawnerProps {
   boss: NonNullable<LevelConfig['boss']>
   track: ArcTable
   groundFn: HeightFunction
+  /** The track parameters its tell and arrival come at, for a boss that `arriveOnRide`. */
+  rideAt?: { tell: number; arrive: number }
 }
 
 /**
- * Tell and arrival run on GameTimer's `timeRemaining`, which holds through pauses and the countdown. The boss's
+ * Tell and arrival run on GameTimer's `timeRemaining`, which holds through pauses and the countdown, or on the ride's
+ * progress for a boss that `arriveOnRide` (`stageDue`). The boss's
  * component comes from the level's world chunk (#862).
  */
-export default function BossSpawner({ boss, track, groundFn }: BossSpawnerProps) {
+export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawnerProps) {
   const Boss = useWorld().bosses[boss.type]
   const spec = BOSS_SPECS[boss.type]
   const [stage, setStage] = useState<Stage>('waiting')
@@ -50,12 +55,13 @@ export default function BossSpawner({ boss, track, groundFn }: BossSpawnerProps)
     if (summoned) e2eBoss.summon = null
     // Read live: the first playing frame already has this run's reset timer (GameTimer's layout effect).
     const elapsed = RUN_SECONDS - s.timeRemaining
-    if (stageRef.current === 'waiting' && (summoned || elapsed >= boss.at - spec.tell.seconds)) {
+    const t = rideProgress()
+    if (stageRef.current === 'waiting' && (summoned || stageDue(elapsed, boss.at - spec.tell.seconds, t, rideAt?.tell))) {
       advance('incoming')
       eventBus.emit('wave:incoming', spec.tell.label)
       if (!summoned) return
     }
-    if (stageRef.current === 'incoming' && (summoned || elapsed >= boss.at)) advance('active')
+    if (stageRef.current === 'incoming' && (summoned || stageDue(elapsed, boss.at, t, rideAt?.arrive))) advance('active')
   })
 
   const onDone = useCallback(() => {

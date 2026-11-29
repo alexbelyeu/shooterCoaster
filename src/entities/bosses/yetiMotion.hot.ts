@@ -1,4 +1,4 @@
-import { clamp01, inWindow, smooth } from './bossCycle.hot'
+import { clamp01, inWindow, smooth, windowCycle } from './bossCycle.hot'
 import type { PerchConfig } from './scorpionMotion.hot'
 
 /** The Yeti's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left. */
@@ -70,6 +70,10 @@ export const YETI_ROAM = {
   /** … and while it holds one (or as high as it picked): past it the rider closing in has its fists over the top of
    * the frame, and once it has been there `unseenS` it lopes on. */
   holdTop: 0.75,
+  /** A ridge it picks keeps its head under `holdTop` until the rider is this much nearer when one does (#1145): level 4's
+   * valley rides at ~150 a second under ridges ~850 above the eye, so the nearest seen slot went over the top of the frame
+   * in a second or two, and it lost the rider mid-roar. */
+  closeIn: 450,
 } as const
 
 /** Whether a point `rise` above the eye per unit away sits at most `topTan` (tan of the angle to the frame's top edge × how far up it) up a frame looking `pitch` up (radians). */
@@ -94,6 +98,22 @@ export const YETI_PERCH: PerchConfig = {
   ],
   footprint: 230,
   clearance: 45,
+}
+
+/**
+ * Seconds a hit on its chest holds the last phase's roar open (#1145): pounded, it roars on, and the chest shuts only
+ * once the rider lets up. A roar that closed on a chest with a hit point left cost a whole closed half and the next roar,
+ * so the fight ran 12 s or 19.5 s on whether six hits fitted one window, and the long one rode into the valley's turn
+ * with nothing to shoot.
+ */
+export const CHEST_HOLD_S = 0.75
+
+/** The roar's time, held where its close starts (`rampS` before `openS`) while the chest has been hit within `CHEST_HOLD_S`. */
+export function heldRoarT(lastPhase: boolean, roarT: number, sinceChestHit: number): number {
+  if (!lastPhase || sinceChestHit >= CHEST_HOLD_S) return roarT
+  const u = windowCycle(YETI_ROAR, roarT)
+  const closing = YETI_ROAR.openS - YETI_ROAR.rampS
+  return u > closing && u < YETI_ROAR.openS ? roarT - (u - closing) : roarT
 }
 
 /** Never retracted before the last phase (its phase hides it), so the hit that breaks the last fist exposes it in the same turn. */

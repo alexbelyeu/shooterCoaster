@@ -7,7 +7,7 @@ import {
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { inWindow, windowNowEpoch } from './bossCycle.hot'
 import {
-  THROW_S, YETI_ROAM, YETI_ROAR, YETI_THROW, chestRetracted, elbowPose, fistPose, lopeAt, passedCamera, riseOffset, snowballAt,
+  CHEST_HOLD_S, THROW_S, YETI_ROAM, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, passedCamera, riseOffset, snowballAt,
   throwArmAlive, throwSwing, toppleAngle, underFrameTop, type Point3,
 } from './yetiMotion.hot'
 
@@ -134,5 +134,19 @@ describe('yetiMotion', () => {
     // Looking up a lift, the same ridge sits lower in the frame; looking down a drop, higher.
     expect(underFrameTop(0.7, 0.3, top)).toBe(true)
     expect(underFrameTop(0.3, -0.3, top)).toBe(false)
+  })
+})
+
+describe('heldRoarT (#1145)', () => {
+  const closing = YETI_ROAR.first + YETI_ROAR.openS - YETI_ROAR.rampS
+  it('holds the last phase roar at the start of its close while the chest is being hit', () => {
+    expect(heldRoarT(true, closing + 0.2, 0.1)).toBeCloseTo(closing)
+    expect(inWindow(YETI_ROAR, heldRoarT(true, closing + 0.2, 0.1))).toBe(true)
+  })
+  it('lets it close once the rider lets up, before the last phase, and leaves an earlier roar time alone', () => {
+    expect(heldRoarT(true, closing + 0.2, CHEST_HOLD_S)).toBe(closing + 0.2)
+    expect(heldRoarT(false, closing + 0.2, 0)).toBe(closing + 0.2)
+    expect(heldRoarT(true, closing - 1, 0)).toBe(closing - 1)
+    expect(heldRoarT(true, YETI_ROAR.first + YETI_ROAR.openS + 0.5, 0)).toBe(YETI_ROAR.first + YETI_ROAR.openS + 0.5)
   })
 })
