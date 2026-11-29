@@ -97,7 +97,7 @@ export function pacingSummary(level, m) {
     ? `longest gap ${m.longestGap.seconds.toFixed(1)} s at ${m.longestGap.start.toFixed(0)} s (track ${m.longestGap.track.toFixed(2)})`
     : 'no gap'
   const boss = m.boss
-    ? `, boss shootable ${m.boss.framedSeconds.toFixed(1)} of ${m.boss.fightSeconds.toFixed(0)} s${m.boss.beatenAt != null ? ` (beaten at ${m.boss.beatenAt.toFixed(0)} s)` : ''}`
+    ? `, boss shootable ${m.boss.framedSeconds.toFixed(1)} of ${m.boss.fightSeconds.toFixed(0)} s${m.boss.beatenAt != null ? ` (beaten at ${m.boss.beatenAt.toFixed(0)} s${m.bossTail ? `, run ends ${m.bossTail.seconds.toFixed(1)} s later` : ''})` : ''}`
     : ''
   return `${level} pacing: no target ${(m.noTargetShare * 100).toFixed(0)}% of ${m.runSeconds.toFixed(0)} s, ${gap}${boss}`
 }
@@ -161,6 +161,33 @@ export function bossFraming(samples, end, fightSeconds = BOSS_FIGHT_SECONDS) {
     longestUnframed: { start: round(longest.start, 2), seconds: round(longest.seconds, 2) },
     unframedSeconds: round(gap, 2),
   }
+}
+
+/**
+ * The run after its boss falls (#1006): a boss win with nothing left ends the run 3 s later (#961), but an enemy left
+ * alive that the rest of the ride can still bring into reach keeps it going to the timer, often
+ * with nothing to shoot. `seconds` runs from the defeat to the run's last sampled moment (`step` past the last sample);
+ * `liveAtDefeat` / `liveAtEnd` are the enemies alive then (null when the samples carry no `live`). Null while the boss stands.
+ * @param {{ t: number, bossStage?: string, live?: number }[]} samples
+ */
+export function bossTail(samples, step) {
+  const beaten = samples.findIndex((s) => BEATEN.has(s.bossStage))
+  if (beaten < 0) return null
+  const from = samples[beaten].t
+  const last = samples.at(-1)
+  return {
+    beatenAt: round(from, 2),
+    endedAt: round(last.t + step, 2),
+    seconds: round(last.t + step - from, 2),
+    liveAtDefeat: samples[beaten].live ?? null,
+    liveAtEnd: last.live ?? null,
+  }
+}
+
+export function bossTailSummary(tail) {
+  if (!tail) return 'boss never beaten'
+  const live = tail.liveAtDefeat != null ? `, ${tail.liveAtDefeat} alive at the defeat, ${tail.liveAtEnd} at the end` : ''
+  return `run ends ${tail.seconds.toFixed(1)} s after it falls (${tail.beatenAt.toFixed(1)} s to ${tail.endedAt.toFixed(1)} s)${live}`
 }
 
 /**

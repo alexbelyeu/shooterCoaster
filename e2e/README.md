@@ -227,7 +227,9 @@ shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px v
 limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier takes it to 1.7–4.3 times `maxScore`, so the ceiling is on the base share; `bunchingP90Max`, `bossSecondsMin`) under each level's own entry; a level over them fails, unless its
 entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, so it never excuses a `pacing` ceiling) (`challengeGate`).
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
-why. Besides the nightly, CI runs this step on a PR for every level the PR can change
+why. Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
+the review as `after the boss:` with the enemies alive at the defeat and at the end.
+Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
 `src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts` or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
 (~260 frames; ~4.5 min in a 2-core session; its summary line prints both), so run one at a time: `--steps pacing --levels level4`.
