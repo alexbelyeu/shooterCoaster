@@ -71,7 +71,10 @@ export function fireworkWhistleS(flightS: number, timeScale: number): number {
   return Math.min(Math.max(s, minS), maxS)
 }
 
-/** Tonic as a MIDI note in octave 4 (C4 = 60). */
+/**
+ * Tonic as a MIDI note (C4 = 60). The keyed arcade SFX bake at this exact pitch (`keyNote`), and the kill trim follows
+ * it, so a key from F# up can sit below C4 (B3 = 59) to keep its SFX, and its kills' level, next to C's.
+ */
 export interface MusicKey {
   tonic: number
   minor: boolean
@@ -87,14 +90,11 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level4: { tonic: 62, minor: true }, // D minor
   level5: { tonic: 60, minor: true }, // C minor
   level6: { tonic: 64, minor: true }, // E minor
-  level7: { tonic: 60, minor: true }, // level5's score, aliased until Neon Metropolis's theme round
+  level7: { tonic: 67, minor: true }, // G minor
   level8: { tonic: 67, minor: false }, // level3's score, aliased until Jungle Ruins's theme round
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
   // Theme options waiting on Alex's pick (`?theme=`, scores/themes/) get a row each: `'<slot>.<name>': key`
-  'level7.robot': { tonic: 62, minor: true }, // D Dorian
-  'level7.undercity': { tonic: 61, minor: true }, // C-sharp minor
-  'level7.noir': { tonic: 67, minor: true }, // G minor
 }
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
@@ -174,14 +174,14 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   'kill.payout': { prio: PRIO.kill, db: -15, send: 0.2 },
   comboBreak: { prio: PRIO.cue, db: -13, send: 0.2 },
   penalty: { prio: PRIO.event, db: -9, send: 0.1 },
-  frenzy: { prio: PRIO.event, db: -5, send: 0.3 },
+  frenzy: { prio: PRIO.event, db: -6.5, send: 0.3 },
   frenzyLift: { prio: PRIO.event, db: -21, send: 0.1 },
   waveTell: { prio: PRIO.event, db: -8, send: 0.25 },
   goldenBalloon: { prio: PRIO.event, db: -6, send: 0.3 },
   // Placed at the boss (#802): 3 dB under their unplaced level, which `panGain` gives back at the centre.
   bossArrival: { prio: PRIO.event, db: -9, send: 0.35 },
   bossHit: { prio: PRIO.cue, db: -11, send: 0.1 },
-  bossDefeat: { prio: PRIO.event, db: -7, send: 0.35 },
+  bossDefeat: { prio: PRIO.event, db: -10, send: 0.35 },
   fireworkWhistle: { prio: PRIO.hit, db: -22, send: 0.3 },
   fireworkPop: { prio: PRIO.cue, db: -12, send: 0.35 },
   star1: { prio: PRIO.event, db: -12, send: 0.35 },
@@ -221,6 +221,18 @@ export function pickVoice(voices: readonly VoiceState[], prio: number, now: numb
     if (best < 0 || v.prio < voices[best].prio || (v.prio === voices[best].prio && v.startedAt < voices[best].startedAt)) best = i
   }
   return best
+}
+
+/**
+ * A kill's tier layers are baked in the score's key, so a higher tonic pitches them up into the band K-weighting hears
+ * more (#1152): the same peak reads louder, and a busy combat mix in G went over the short-term ceiling. Each semitone
+ * the tonic is baked above C4 takes this much off the kill (its body and tier layers), dB; one below gives it back.
+ * The bake's own pitch, not its pitch class (#1161): B3 sits a semitone under C4, B4 eleven over.
+ */
+export const KILL_KEY_TRIM_DB_PER_SEMITONE = -0.3
+
+export function killKeyTrimDb(key: MusicKey): number {
+  return (key.tonic - 60) * KILL_KEY_TRIM_DB_PER_SEMITONE
 }
 
 /** Steps with the combo tier (`combat/comboTiers.ts`), like every combo feedback. */

@@ -9,7 +9,7 @@
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
  *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss), the gaps with
- *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`), how hard the run was for the player
+ *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each labelled with its time, track and counts (a red
@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, bossFraming, challengeMetrics, challengeSummary, pacingMetrics } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, bossFraming, bossTail, bossTailSummary, challengeMetrics, challengeSummary, pacingMetrics } from '../e2e/pacingMetric.mjs'
 import { flickerSpikes, pngLuma } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
@@ -189,11 +189,12 @@ try {
   const r = await run(browser, given ?? preview.url)
   const pacing = pacingMetrics(r.samples, r.end)
   const boss = bossFraming(r.samples, r.end)
+  const tail = bossTail(r.samples, STEP_MS / 1000)
   const challenge = challengeMetrics(r.samples, r.result, boss)
   const flicker = flickerSpikes(r.probes)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, challenge, flicker,
+    pacing, boss, bossTail: tail, challenge, flicker,
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -207,6 +208,7 @@ try {
     console.log(`  boss: arrives ${boss.arrivedAt.toFixed(1)} s, shootable ${boss.framedSeconds.toFixed(1)} of ${boss.fightSeconds.toFixed(0)} s, ` +
       `longest out of sight ${boss.longestUnframed.seconds.toFixed(1)} s from ${boss.longestUnframed.start.toFixed(1)} s`)
   } else console.log('  boss: never reached its fight')
+  console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)

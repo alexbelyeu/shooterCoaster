@@ -1,10 +1,14 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { bossMaxScore, maxHp } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_RISE, SNAKE, SNAKE_SLOTS, bodyPlacement, defeatSink, laughShake, laySnake, riseAmount,
-  snakeLength, snakeShut, strikeLandsBetween, strikePose,
+  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, SNAKE_SLOTS, type RootPose,
 } from './medusaMotion'
+import {
+  armPlant, bodyPlacement, defeatSink, handBasis, hubToRoot, laughShake, laySnake, riseAmount, snakeLength, snakeShut, solveArm,
+  strikeLandsBetween, strikePose,
+} from './medusaMotion.hot'
 
 const N = SNAKE.segments
 const pts = new Float32Array((N + 1) * 3)
@@ -134,5 +138,101 @@ describe('snakes', () => {
     laySnake(s, t, 1, true, FORWARD, pts)
     const struck = head()
     expect(struck[2] - rest[2]).toBeGreaterThan(s.length)
+  })
+})
+
+describe('her arms (#952)', () => {
+  const place = { y: 0, z: 0, scale: 1, pitch: 0 }
+  const grip = [0, 0, 0]
+  const elbow = [0, 0, 0]
+  const wrist = [0, 0, 0]
+  const wall = [0, 0, 0]
+  /** Her arm on `side` solved to its grip on the wall, risen, leant out or ducked, turned `yaw`; `wall` the wall's normal. */
+  const solve = (side: number, lean: number, duck: number, yaw: number) => {
+    bodyPlacement(5, lean, duck, -1, place)
+    const pose: RootPose = { ...place, yaw, roll: 0 }
+    hubToRoot(0, 0, 1, pose, wall, false)
+    hubToRoot(side * MEDUSA_ARM.grip[0], MEDUSA_ARM.grip[1], MEDUSA_ARM.grip[2], pose, grip)
+    const shoulder = [side * MEDUSA_ARM.shoulder[0], MEDUSA_ARM.shoulder[1], MEDUSA_ARM.shoulder[2]]
+    solveArm(shoulder, grip, [side * MEDUSA_ARM.pole[0], MEDUSA_ARM.pole[1], MEDUSA_ARM.pole[2]], MEDUSA_ARM.upper, MEDUSA_ARM.fore, elbow, wrist)
+    return shoulder
+  }
+  const poses = [[0, 0], [1, 0], [0, 1]].flatMap(([lean, duck]) =>
+    [-1, 1].flatMap((side) => [-1, -0.5, 0, 0.5, 1].map((k) => [side, lean, duck, k * MEDUSA_MAX_YAW] as const)))
+
+  it('takes a point from the hub into her root the way three places her (YXZ turn, pitch, roll, offset, scale)', () => {
+    const pose: RootPose = { y: -30, z: 50, scale: 0.7, pitch: 0.2, yaw: -0.3, roll: 0.05 }
+    const root = new THREE.Object3D()
+    root.rotation.order = 'YXZ'
+    root.rotation.set(pose.pitch, pose.yaw, pose.roll)
+    root.position.set(0, pose.y, pose.z)
+    root.scale.setScalar(pose.scale)
+    root.updateMatrixWorld()
+    const out = [0, 0, 0]
+    hubToRoot(120, -40, -20, pose, out)
+    const want = root.worldToLocal(new THREE.Vector3(120, -40, -20))
+    expect(dist(out, want.toArray())).toBeLessThan(1e-9)
+    hubToRoot(0, 0, 1, pose, out, false)
+    const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion.clone().invert())
+    expect(dist(out, dir.toArray())).toBeLessThan(1e-9)
+  })
+
+  it('keeps her bones their length, and stops short on the line to a target out of reach', () => {
+    const shoulder = [0, 0, 0]
+    solveArm(shoulder, [400, 0, 0], [0, -1, 0], 98, 88, elbow, wrist)
+    expect(wrist[0]).toBeCloseTo(186, 1)
+    expect(wrist[1]).toBeCloseTo(0, 6)
+    solveArm(shoulder, [80, 60, -40], [0, -1, 0], 98, 88, elbow, wrist)
+    expect(dist(shoulder, elbow)).toBeCloseTo(98, 6)
+    expect(dist(elbow, wrist)).toBeCloseTo(88, 6)
+    expect(dist(wrist, [80, 60, -40])).toBeLessThan(1e-6)
+    expect(elbow[1]).toBeLessThan(0)
+  })
+
+  it('pins each hand to its grip on the wall however far she turns, leant out or ducked, elbows out and back, behind her bust', () => {
+    const shouldersFront = MEDUSA_BUST.shoulders.at[2] + MEDUSA_BUST.shoulders.radii[2]
+    const misses: string[] = []
+    for (const [side, lean, duck, yaw] of poses) {
+      const shoulder = solve(side, lean, duck, yaw)
+      const pose = `side ${side} lean ${lean} duck ${duck} yaw ${yaw.toFixed(2)}`
+      if (dist(wrist, grip) > 0.01) misses.push(`${pose}: short of the wall by ${dist(wrist, grip).toFixed(1)}`)
+      if (elbow[0] * side < shoulder[0] * side) misses.push(`${pose}: elbow inside her shoulder`)
+      if (elbow[2] > shoulder[2]) misses.push(`${pose}: elbow in front of her shoulder`)
+      if (Math.max(elbow[2], wrist[2]) > shouldersFront) misses.push(`${pose}: arm in front of her bust`)
+    }
+    expect(misses).toEqual([])
+  })
+
+  it('turns each hand from the rider to the wall as it plants, an orthonormal right-handed basis with its fingers along the forearm', () => {
+    const x = [0, 0, 0]
+    const y = [0, 0, 0]
+    const z = [0, 0, 0]
+    const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    let worst = 0
+    const misses: string[] = []
+    for (const [side, lean, duck, yaw] of poses) {
+      solve(side, lean, duck, yaw)
+      const fore = [wrist[0] - elbow[0], wrist[1] - elbow[1], wrist[2] - elbow[2]]
+      for (const plant of [0, 0.25, 0.5, 0.75, 1]) {
+        handBasis(wall, elbow, wrist, plant, x, y, z)
+        const cross = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]]
+        worst = Math.max(worst, ...[dot(x, x) - 1, dot(y, y) - 1, dot(z, z) - 1, dot(x, y), dot(y, z), dot(z, x), dist(x, cross)].map(Math.abs))
+        const pose = `side ${side} lean ${lean} duck ${duck} yaw ${yaw.toFixed(2)} plant ${plant}`
+        if (dot(z, fore) <= 0) misses.push(`${pose}: fingers back up the forearm`)
+        if (plant === 0 && dist(y, MEDUSA_REST_BACK) > 1e-9) misses.push(`${pose}: back not at rest`)
+        if (plant === 1 && dist(y, wall) > 1e-9) misses.push(`${pose}: back not out of the wall`)
+      }
+    }
+    expect(misses).toEqual([])
+    expect(worst).toBeLessThan(1e-9)
+  })
+
+  it('plants her hands late in her rise and lets go once she has laughed, as she sinks', () => {
+    expect(armPlant(0, -1)).toBe(0)
+    expect(armPlant(MEDUSA_ARM.plantAt, -1)).toBe(0)
+    expect(armPlant(MEDUSA_RISE.riseS, -1)).toBeGreaterThan(0.5)
+    expect(armPlant(MEDUSA_ARM.plantAt + MEDUSA_ARM.plantS, -1)).toBe(1)
+    expect(armPlant(20, MEDUSA_DEFEAT.laughS)).toBe(1)
+    expect(armPlant(20, MEDUSA_DEFEAT.laughS + MEDUSA_ARM.letGoS)).toBe(0)
   })
 })

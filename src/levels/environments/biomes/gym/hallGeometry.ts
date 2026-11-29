@@ -579,5 +579,8 @@ export function buildHall(): Hall {
   const volume = new THREE.ConeGeometry(1, 1, 4).rotateX(Math.PI / 2).translate(0, 0, 0.5)
   volumes.matrices.forEach((m, i) => out.solid.push(paint(volume.clone(), volumes.colors[i], fromWorld.clone().multiply(m))))
   volume.dispose()
-  return { solid: merge(out.solid), light: merge(out.light), glass: merge(out.glass), holds }
+  const solid = merge(out.solid)
+  // Face normals: the solid is flat-shaded and reads its sky light per vertex (`grimeShader` `hallEnvVertex`).
+  solid.computeVertexNormals()
+  return { solid, light: merge(out.light), glass: merge(out.glass), holds }
 }

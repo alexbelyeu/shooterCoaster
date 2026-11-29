@@ -24,7 +24,7 @@ npm test                  # vitest unit tests for pure modules (~1s; `npm run te
 npm run lint              # ESLint + the repo's `sc/*` rules (scripts/eslint/) + `scripts/uiTells.mjs` (fails when the UI's banned tells, docs/art/PERSONALITY.md "Never", go above `scripts/uiTells.baseline.json`)
 npm run build             # `npm run typecheck` (`tsc -b . scripts/new-world`: the game and the new-world templates, the one place that list is written) + production build -> dist/
 npm run build:portal      # the web-portal build (itch.io / Newgrounds / CrazyGames): relative paths, no analytics, share card or results Share button (#254: its link would take the portal's players off it; `__PORTAL_BUILD__`) -> dist-portal/ + dist-portal.zip (checked by scripts/portal/rules.mjs, which also fails a `go/share` link left in it; needs the zip CLI)
-npm run check:bundle      # bundle-size budgets (budgets.json): total, largest chunk, and the startup JS (what index.html loads, `startupJsGzipKB`)
+npm run check:bundle      # bundle-size budgets (budgets.json): total (what a player can download: the `?e2e=1`-only `e2eHook-*.js` chunk is listed but not counted, and fails if index.html loads it, #1114), largest chunk, and the startup JS (what index.html loads, `startupJsGzipKB`)
 npm run smoke             # headless playtest, the full run (the nightly's depth): title + every step on every level + the phone run (needs a build); `-- --shard <name>` runs one CI shard, the PR depth (e2e/shards.mjs)
 npm run smoke:portal      # smoke the portal build served under /nested/path/ (the title and level1's ride, shot and results, ~5 min; CI `portal` job, only on PRs touching the portal's inputs (`vite.config.ts`, `index.html`, `public/`, `scripts/portal/`, `package*.json`, `ci.yml`) and nightly on main, which then keeps the zip as the 30-day artifact `dist-portal`; needs build:portal)
 npm run prod-check -- --url https://scoaster.com   # deploy health check (#352; run after every production deploy by prod-smoke.yml): every built file served with its headers, /go + 404 routes, title, level1 to a kill, a phone run, the service worker offline; needs a build (its file list), no --url serves dist/ the way vercel.json says; `--checks assets,routes,offline` is CI's `offline (service worker)` job, on PRs touching the worker's inputs (#1004)
@@ -51,7 +51,8 @@ and `nextLevel` chain, and the curve/terrain tests sample its track automaticall
 the smoke fails it until it has a `scene` entry in `budgets.json` (perf gate below).
 
 Headless browser in Claude cloud sessions: the Playwright CDN is blocked, so run
-`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke`.
+`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke` (`--match-ci` for a Chromium whose
+`pacing` / review figures match CI's exactly; the image's newer Chrome reads them differently, #1107).
 The smoke test writes PNG screenshots + `results.json` (frames, draw calls, triangles,
 avg frame ms, kills, score, combat stats, on-screen enemies, errors) to `e2e-results/`:
 `title.png` (and `title-attract.png`, attract mode), then per level `<id>.png` (the ride), `<id>-enemy.png`, `<id>-combat.png`,
@@ -63,7 +64,7 @@ The smoke has two depths (#372). On a PR, CI runs the rendering and integration 
 (`e2e/shards.mjs`: the UI steps, the ride and combat on every level, level1's frozen shot, results screen, quality
 and speed, the phone run's touch play), each under a `smokeSeconds` budget in `budgets.json` (over it is a warning; on CI the shard
 fails only past 1.5x it: `level3 shard took 11.0 min, budget 7.0, fails past 10.5`; a level shard's budget is scaled up, at most 2x, on a runner whose ride rendered
-slower than a normal one's, `e2e/shardTime.mjs`). The deep checks (full boss fights, waves, the weather pulses, the Night Rides (levels 1–6), FRENZY end, initials entry,
+slower than a normal one's, `budgets.json` `smokeRideMsPerFrame`, `e2e/shardTime.mjs`). The deep checks (full boss fights, waves, the weather pulses, the Night Rides (levels 1–6), FRENZY end, initials entry,
 share, daily, Boss Rush, pause, countdown, pickups, scrim, the phone menus, and `pacing`: every level's whole run played as a player (#925), failing a level whose
 time with nothing it can shoot is over its `budgets.json` `pacing` ceilings, or whose run is too easy for that player (#1058: base score share, enemies bunched in one aim-assist circle, boss time to kill) against `budgets.json` `challenge`, `e2e-results/pacing.json`; game logic among them has unit tests next to its
 pure module) run in the full smoke, nightly on production (`prod-smoke.yml`, as four parallel parts, `--nightly-part <main|rides|deep|pacing>` (`rides`: levels 5 on, #1046), plus `slow`, level1 and level3's ride + results under cpu 4x (#539); a red one opens `agent:prod-broken`).

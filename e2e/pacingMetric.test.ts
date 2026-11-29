@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossFraming, bossFramingProblems, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossFraming, bossFramingProblems, bossTail, bossTailSummary, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -142,6 +142,37 @@ describe('bossFraming', () => {
     expect(m?.framedShare).toBe(0.9)
     expect(bossFramingProblems(m, { bossFramedShare: 0.6 })).toEqual([])
     expect(bossFramingProblems(m, {})).toEqual([])
+  })
+})
+
+describe('bossTail', () => {
+  const run = (beatenAt: number | null, endsAt: number, live?: (t: number) => number) =>
+    Array.from({ length: Math.round(endsAt * 2) }, (_, i) => {
+      const t = i / 2
+      return { t, targets: 1, track: t / 60, bossStage: beatenAt != null && t >= beatenAt ? 'defeated' : t >= 40 ? 'active' : 'none', ...(live ? { live: live(t) } : {}) }
+    })
+
+  it('measures the run from the defeat to its last moment, with the enemies alive then', () => {
+    const tail = bossTail(run(44, 60, (t) => (t < 44 ? 20 : 9)), 0.5)
+    expect(tail).toEqual({ beatenAt: 44, endedAt: 60, seconds: 16, liveAtDefeat: 9, liveAtEnd: 9 })
+    expect(bossTailSummary(tail)).toBe('run ends 16.0 s after it falls (44.0 s to 60.0 s), 9 alive at the defeat, 9 at the end')
+  })
+
+  it('is the hold alone when the boss win ends the run early, and leaves out counts the samples lack', () => {
+    const tail = bossTail(run(51.5, 54.5), 0.5)
+    expect(tail).toMatchObject({ seconds: 3, liveAtDefeat: null })
+    expect(bossTailSummary(tail)).toBe('run ends 3.0 s after it falls (51.5 s to 54.5 s)')
+  })
+
+  it('is null while the boss stands', () => {
+    expect(bossTail(run(null, 60), 0.5)).toBeNull()
+    expect(bossTailSummary(null)).toBe('boss never beaten')
+  })
+
+  it('reaches the pacing line', () => {
+    const samples = run(44, 60)
+    const m = { ...pacingMetrics(samples, 60), boss: bossFraming(samples, 60), bossTail: bossTail(samples, 0.5) }
+    expect(pacingSummary('level7', m)).toContain('(beaten at 44 s, run ends 16.0 s later)')
   })
 })
 

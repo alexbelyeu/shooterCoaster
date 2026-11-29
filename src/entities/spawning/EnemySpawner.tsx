@@ -2,11 +2,11 @@ import { useMemo, useState, useCallback, useEffect, useRef, useContext } from 'r
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { DarkSectionSpec, EnemyType, EnemyWave, LevelConfig, WallSurface } from '@/types/level'
-import { indexAtT, type ArcTable } from '@/track/arcLength'
+import { indexAtT, tAtDistance, type ArcTable } from '@/track/arcLength'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { RideSpeeds } from '@/track/ridePhysics'
+import { riddenAt, type RideSpeeds } from '@/track/ridePhysics'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { FOLLOWS_RIDER, nothingLeft, outOfReach, runReach } from '@/levels/bossWin'
+import { FOLLOWS_RIDER, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { ENEMY_SILHOUETTE, maxReadableDistance } from '../enemies/enemyReadability'
 import { useGameStore } from '@/store/useGameStore'
@@ -16,9 +16,11 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import { useWorld } from '@/levels/environments/worlds'
 import GoldenBalloon from '../enemies/GoldenBalloon'
 import BossSpawner from '../bosses/BossSpawner'
+import { BOSS_SPECS } from '../bosses/bossSpecs'
+import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
 import { GOLDEN_BALLOON, SCORE_VALUES } from '@/levels/scoring'
 import { createRng, hashString, type Rng } from '@/utils/rng'
-import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eHook'
+import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eState'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { HOP } from '../enemies/hopGlideMotion'
@@ -101,6 +103,7 @@ const RADII: Record<EnemyType, number> = {
   balloon: 45,
   crow: 65,
   toucan: 70,
+  skua: 66,
   scorpion: 55,
   shark: 50,
   jellyfish: 40,
@@ -384,6 +387,11 @@ export default function EnemySpawner({
   /** Level time of the next boss-win check, every quarter second once the boss is beaten (#983). */
   const nextClearCheck = useRef(0)
   const reach = useMemo(() => runReach(trackTable, rideSpeeds), [trackTable, rideSpeeds])
+  const bossRideAt = useMemo(() => {
+    if (!boss || !BOSS_SPECS[boss.type].arriveOnRide) return undefined
+    const t = (s: number) => tAtDistance(trackTable, riddenAt(reach.profile, s - RIDE_ARRIVAL_LEAD_S))
+    return { tell: t(boss.at - BOSS_SPECS[boss.type].tell.seconds), arrive: t(boss.at) }
+  }, [boss, trackTable, reach])
   /** The counted enemies' kinds by id, to find them among the collision targets. */
   const enemyTypes = useMemo(() => new Map(enemies.flatMap((e) => (e.bystander ? [] : [[e.id, e.type as EnemyType] as const]))), [enemies])
   // A hard-route wave's members join the count when it arrives (`joinedEnemies`): an easy-route run never meets them.
@@ -492,7 +500,8 @@ export default function EnemySpawner({
     tickWaves(waveDelays, levelTime, waveProgress.current, tellWave, activateWave)
     lastWaveTick.current = levelTime
     // The boss beaten with nothing left to shoot or still to come: GameTimer ends the run after the defeat's hold (#961).
-    // An enemy the rest of the run never has in range, in view and in sight counts as gone (#983); a follower never does.
+    // An enemy the rest of the run never has in range, in view and in sight counts as gone (#983); a follower only when it
+    // is also too far behind to fly back before the run ends (#1124).
     if (cleared.current || !bossBeaten.current || levelTime < nextClearCheck.current) return
     nextClearCheck.current = levelTime + 0.25
     const targets = getCollisionTargets()
@@ -502,7 +511,9 @@ export default function EnemySpawner({
     let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current.size)
     for (let i = 0; i < targets.length; i++) {
       const type = enemyTypes.get(targets[i].id)
-      if (type && !FOLLOWS_RIDER.has(type) && outOfReach(targets[i].getPosition(), ENEMY_SILHOUETTE[type], reach, groundFn, eyeLift, t, levelTime, maxReadableDistance(type))) left--
+      const p = targets[i].getPosition()
+      if (type && outOfReach(p, ENEMY_SILHOUETTE[type], reach, groundFn, eyeLift, t, levelTime, maxReadableDistance(type)) &&
+        (!FOLLOWS_RIDER.has(type) || tooFarToFlyBack(eye.distanceTo(p), levelTime))) left--
     }
     if (!nothingLeft(bossBeaten.current, left, goldenBalloons.length - goneGolden.current.size, nextWaveDue(waveDelays, waveProgress.current))) return
     cleared.current = true
@@ -597,6 +608,7 @@ export default function EnemySpawner({
           boss={boss}
           track={trackTable}
           groundFn={groundFn}
+          rideAt={bossRideAt}
         />
       )}
     </>

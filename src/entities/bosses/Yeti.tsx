@@ -11,7 +11,7 @@ import { BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, 
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
-import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eHook'
+import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
@@ -21,11 +21,11 @@ import {
   SNOWBALL_GEO, SNOWBALL_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
   YETI_FUR_MAT, YETI_HEAD_GEO, YETI_LIMB_GEO, YETI_MOUTH_GEO, YETI_MOUTH_OFFSET,
 } from './bossAssets'
-import { approachAngle, firstSlot, pickPerch, pickSeenPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
+import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
 import { aimAtRider, flatForward } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount, windowNowEpoch } from './bossCycle.hot'
 import {
-  YETI_BODY, YETI_PERCH, YETI_RISE, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, elbowPose, fistPose, lopeAt, underFrameTop,
+  YETI_BODY, YETI_PERCH, YETI_RISE, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
   passedCamera, riseOffset, snowballAt, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope, type Point3,
 } from './yetiMotion.hot'
 
@@ -55,11 +55,15 @@ const _look = new THREE.Vector3()
  * Its chest in sight of the rider's eye and its head at most `top` up the frame (1 is the top edge) for the rider's look
  * and FOV now: a ridge behind a valley wall, or one up a wall over the rider, is passed over for one in view (#937).
  */
-function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, top: number): boolean {
+function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, top: number, nearer = 0): boolean {
   const ground = groundFn(x, z)
   camera.getWorldDirection(_look)
   const tanHalfFov = Math.tan(((camera as THREE.PerspectiveCamera).fov ?? 60) * (Math.PI / 360))
-  return underFrameTop((ground + YETI_BODY.head[1] - _cam.y) / Math.hypot(x - _cam.x, z - _cam.z), Math.asin(_look.y), tanHalfFov * top)
+  const rise = ground + YETI_BODY.head[1] - _cam.y
+  const pitch = Math.asin(_look.y)
+  const away = Math.hypot(x - _cam.x, z - _cam.z)
+  return underFrameTop(rise / away, pitch, tanHalfFov * top)
+    && (nearer <= 0 || underFrameTop(rise / Math.max(away - nearer, 1), pitch, tanHalfFov * YETI_ROAM.holdTop))
     && sightClear(groundFn, _cam.x, _cam.y, _cam.z, x, ground + YETI_BODY.chest[1], z)
 }
 
@@ -106,14 +110,23 @@ export default function Yeti(props: BossProps) {
       heading: new THREE.Vector3(),
       headed: false,
       perch: { x: 0, z: 0, slot: 0, sign: 1 } as Perch,
+      /** Where it lays its slots: the rider's look turned on into the turn it is in (`leadLook`). */
+      lead: { x: 0, z: -1, sign: 1 as 1 | -1 },
       placed: false,
       anchorX: 0,
       anchorZ: 0,
       holdStart: 0,
       /** Last game age its chest was in the rider's look and sight (or it was on its way to a new ridge). */
       seenAt: 0,
+      /** Its weak points' hp last frame: a hit since means the rider has it in sight, whatever its head height says. */
+      hp: 0,
+      /** When its chest last took a hit, for `heldRoarT`. */
+      chestHp: 0,
+      chestHitAt: -Infinity,
       /** How far up the frame `input.seen` lets its head stand (one of `YETI_ROAM.pickTops`): the last ridge's, once picked. */
       top: 1 as number,
+      /** How much nearer the rider may come before its head must still stand under `holdTop` (`YETI_ROAM.closeIn` while picking). */
+      closeIn: 0 as number,
       lopeStart: -1,
       fromX: 0,
       fromZ: 0,
@@ -154,7 +167,7 @@ export default function Yeti(props: BossProps) {
       camera: { x: 0, z: 0 },
       forwardX: 0,
       forwardZ: -1,
-      seen: (x, z) => inFrame(camera, groundFn, x, z, sim.top),
+      seen: (x, z) => inFrame(camera, groundFn, x, z, sim.top, sim.closeIn),
     }),
     [track, groundFn, camera, sim],
   )
@@ -220,16 +233,38 @@ export default function Yeti(props: BossProps) {
     }
   }, [sim, dropBall])
 
-  /** `repick` moves `sim.perch` to a clear ridge ahead. */
+  /**
+   * `repick` moves `sim.perch` to a clear ridge ahead; `lead` lays its slots ahead of the turn the rider is in (`leadLook`,
+   * from the eased heading before this frame's aim), for the rise: level 4's Yeti rises as the helix lets out, and a ridge
+   * picked on the look as it was then left the frame as the car came round, so it was lost and loped its first two
+   * seconds (#937). Not for a lope: once the helix is behind, the eased heading's lag points at the turn just made.
+   */
   const aim = useCallback(
-    (dt: number, repick: boolean) => {
+    (dt: number, repick: boolean, lead = false) => {
+      const lagX = sim.heading.x
+      const lagZ = sim.heading.z
       aimAtRider(camera, _cam, sim, input, dt)
       if (!repick) return
-      for (let i = 0; i < YETI_ROAM.pickTops.length; i++) {
-        sim.top = YETI_ROAM.pickTops[i]
-        if (pickSeenPerch(sim.perch, input, YETI_PERCH)) return
+      const lookX = input.forwardX
+      const lookZ = input.forwardZ
+      if (lead) {
+        leadLook(sim.lead, lagX, lagZ, lookX, lookZ, sim.perch.sign)
+        sim.perch.sign = sim.lead.sign
+        input.forwardX = sim.lead.x
+        input.forwardZ = sim.lead.z
       }
-      if (!pickPerch(sim.perch, input, YETI_PERCH)) firstSlot(sim.perch, input, YETI_PERCH)
+      let seen = false
+      for (let c = 0; c < 2 && !seen; c++) {
+        sim.closeIn = c === 0 ? YETI_ROAM.closeIn : 0
+        for (let i = 0; i < YETI_ROAM.pickTops.length && !seen; i++) {
+          sim.top = YETI_ROAM.pickTops[i]
+          seen = pickSeenPerch(sim.perch, input, YETI_PERCH)
+        }
+      }
+      sim.closeIn = 0
+      if (!seen && !pickPerch(sim.perch, input, YETI_PERCH)) firstSlot(sim.perch, input, YETI_PERCH)
+      input.forwardX = lookX
+      input.forwardZ = lookZ
     },
     [camera, sim, input],
   )
@@ -266,7 +301,11 @@ export default function Yeti(props: BossProps) {
         sim.roarEpoch = windowNowEpoch(YETI_ROAR, age)
         sim.throwArm = -1
       }
-      const roarT = age - sim.roarEpoch
+      const chestHp = weakPointHp(state, 'chest')
+      if (chestHp < sim.chestHp) sim.chestHitAt = age
+      sim.chestHp = chestHp
+      const roarT = heldRoarT(lastPhase, age - sim.roarEpoch, age - sim.chestHitAt)
+      sim.roarEpoch = age - roarT
       const roaring = fighting && inWindow(YETI_ROAR, roarT)
       if (roaring !== sim.roaring) {
         sim.roaring = roaring
@@ -274,24 +313,29 @@ export default function Yeti(props: BossProps) {
       }
       retract('chest', chestRetracted(lastPhase, roarT))
 
+      const hp = weakPointHp(state, FISTS[0]) + weakPointHp(state, FISTS[1]) + weakPointHp(state, 'chest')
       if (!sim.placed) {
         sim.headed = false
-        aim(0, true)
+        aim(0, true, true)
         sim.anchorX = sim.perch.x
         sim.anchorZ = sim.perch.z
         sim.holdStart = age
         sim.seenAt = age
-      } else if (sim.lopeStart >= 0 || inSight(camera, groundFn, sim.anchorX, sim.anchorZ, Math.max(YETI_ROAM.holdTop, sim.top))) {
+      } else if (sim.lopeStart >= 0 || hp < sim.hp || inSight(camera, groundFn, sim.anchorX, sim.anchorZ, Math.max(YETI_ROAM.holdTop, sim.top))) {
         sim.seenAt = age
       }
+      sim.hp = hp
       const lost = age - sim.seenAt >= YETI_ROAM.unseenS
+      // The rider closing in will soon have its head over the top of the frame: on before it does, roar or not.
+      const crowded = sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && age - sim.holdStart >= YETI_ROAM.unseenS
+        && !inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, YETI_ROAM.holdTop, YETI_ROAM.closeIn)
       // A roar the rider can't see is no use: lost, it lopes on even through one.
-      if (sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || (!roaring && timeToWindow(YETI_ROAR, roarT) > YETI_ROAM.lopeS))) {
+      if (sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(YETI_ROAR, roarT) > YETI_ROAM.lopeS))) {
         const dx = sim.anchorX - _cam.x
         const dz = sim.anchorZ - _cam.z
         const ahead = dx * sim.heading.x + dz * sim.heading.z
         const side = dz * sim.heading.x - dx * sim.heading.z
-        if (lost || needsRelocate(YETI_ROAM, age - sim.holdStart, ahead, side)) {
+        if (lost || crowded || needsRelocate(YETI_ROAM, age - sim.holdStart, ahead, side)) {
           // Lost behind a wall or a turn: the eased heading still points the old way, so take the rider's look as it is now.
           if (lost) sim.headed = false
           aim(0, true)

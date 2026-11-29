@@ -104,8 +104,8 @@ export const GIANT_SCORPION: BossSpec = {
   ],
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 8 and chest 6 keep it fighting ~14 s (#1059). */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 8, score: 60, phase: 0 })
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 11 and chest 6 keep it fighting 12 s now its rise stays in sight (#937: fists 8 fell to 10.5 s); 28 hp is also the most the boss step's 20 s window at 2 hits a second allows. */
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 11, score: 60, phase: 0 })
 
 /** Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. */
 export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
@@ -120,16 +120,19 @@ export const YETI: BossSpec = {
     { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 6, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
+  arriveOnRide: true,
 }
 
 const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
   const [x, y, z] = TITAN_BODY.vent
-  return { id, radius: 105, offset: [side * x, y, z], hp: 3, score: 60, phase: 0 }
+  return { id, radius: 105, offset: [side * x, y, z], hp: 5, score: 60, phase: 0 }
 }
 
 /**
  * The vents and the heart first, then the crown: the heart open only on the beat and the vents shut while it is (`titanShut`,
- * #1059). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`.
+ * #1059). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`: the vents outlast the first beat, so
+ * something is open from the first beat on, and the heart goes in one window; a fight much past 14 s runs into the
+ * turntable, where the Titan is out of view.
  */
 export const MAGMA_TITAN: BossSpec = {
   name: 'The Magma Titan',
@@ -138,8 +141,8 @@ export const MAGMA_TITAN: BossSpec = {
   weakPoints: [
     titanVent('vent-l', 1),
     titanVent('vent-r', -1),
-    { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 6, score: 60, phase: 0 },
-    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 12, score: 0, phase: 1 },
+    { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 4, score: 60, phase: 0 },
+    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 13, score: 0, phase: 1 },
   ],
 }
 

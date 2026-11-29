@@ -1,14 +1,11 @@
 /**
- * The Medusa of the Starr's motion, pure and allocation-free per frame. Root-local frame: the origin at the star's hub,
- * +z out of the star towards the hall (the rider), y up. She rises out of the hub, leans out for her second phase, ducks
- * back for her last, and laughs and sinks back on defeat; each snake grows from a slot in her curls, sways, rears and
- * strikes at the camera.
+ * The Medusa of the Starr: her sizes, timings, snake slots and arm rig, root-local (the origin at the star's hub, +z out of
+ * the star towards the hall (the rider), y up). Her per-frame motion, built on these, is in `medusaMotion.hot.ts`.
  */
 
 import { GYM_SCALE, STAR, toWorld } from '@/levels/environments/biomes/gym/blockout'
-import { smooth } from './bossCycle.hot'
 
-type V3 = readonly [number, number, number]
+export type V3 = readonly [number, number, number]
 
 /** The star's front at its hub (world): her root's origin before she rises out. */
 export const MEDUSA_HUB: V3 = (() => {
@@ -65,11 +62,6 @@ export const MEDUSA_BUST = {
   head: { at: [0, 40, 0], radii: [66, 80, 68] },
   curls: { at: [0, 54, -12], radii: [113, 117, 105] },
 } as const satisfies Record<string, Ellipsoid>
-
-/** Her turn towards a point `side` across and `out` in front of the hub (root-local x / z), clamped to `MEDUSA_MAX_YAW`. */
-export function yawToward(x: number, z: number): number {
-  return Math.max(-MEDUSA_MAX_YAW, Math.min(MEDUSA_MAX_YAW, Math.atan2(x, z)))
-}
 
 /**
  * The smallest of `p`'s (root-local) distances from each bust shape grown by `margin`, in units of that shape's
@@ -150,123 +142,42 @@ export const SNAKE_SLOTS: readonly SnakeSlot[] = [
   slot([0, 172, -5], [0, -0.26, 0.97], 2, 2.6, 0.6, 130, 25),
 ]
 
-/** 0 inside the hub → 1 risen. */
-export function riseAmount(age: number): number {
-  return smooth(age / MEDUSA_RISE.riseS)
+/** Her root's pose against the hub (her units, as `Medusa.tsx` places it): `bodyPlacement`'s offset, scale and pitch, her turn and roll. */
+export interface RootPose {
+  y: number
+  z: number
+  scale: number
+  pitch: number
+  yaw: number
+  roll: number
 }
 
-/** 0 while she fights → 1 sunk back into the star, after her laugh. */
-export function defeatSink(sinceDefeat: number): number {
-  return sinceDefeat < 0 ? 0 : smooth((sinceDefeat - MEDUSA_DEFEAT.laughS) / MEDUSA_DEFEAT.sinkS)
-}
-
-/** Her laugh: a shake of the shoulders that fades out over `laughS`, 0 while she fights. */
-export function laughShake(sinceDefeat: number): number {
-  if (sinceDefeat < 0 || sinceDefeat > MEDUSA_DEFEAT.laughS) return 0
-  return Math.sin(sinceDefeat * 34) * (1 - sinceDefeat / MEDUSA_DEFEAT.laughS)
-}
-
-/** Root-local placement: rise, lean (0..1), duck (0..1) and sink folded into an offset and a scale. */
-export function bodyPlacement(age: number, lean: number, duck: number, sinceDefeat: number, out: { y: number; z: number; scale: number; pitch: number }) {
-  const r = riseAmount(age) * (1 - defeatSink(sinceDefeat))
-  const [, fy, fz] = MEDUSA_RISE.from
-  out.y = fy - fy * r - MEDUSA_RISE.duck * duck * r
-  out.z = MEDUSA_BODY.out * r + fz * (1 - r) + MEDUSA_RISE.leanOut * lean * r
-  out.scale = MEDUSA_RISE.fromScale + (1 - MEDUSA_RISE.fromScale) * r
-  out.pitch = MEDUSA_RISE.leanPitch * lean - (sinceDefeat >= 0 ? 0.35 * smooth(sinceDefeat / 0.3) * (1 - defeatSink(sinceDefeat)) : 0)
-}
-
-/** Its strike cycle at `t` seconds: −windup..0 rearing back, 0..1 the strike out towards the camera. */
-export function strikePose(s: SnakeSlot, t: number): number {
-  const f = ((((t + s.offset) / s.period) % 1) + 1) % 1
-  const { windupAt, strikeAt, holdAt, recoilAt, windup } = SNAKE
-  if (f < windupAt) return 0
-  if (f < strikeAt) return -windup * smooth((f - windupAt) / (strikeAt - windupAt))
-  if (f < holdAt) return -windup + (1 + windup) * smooth((f - strikeAt) / (holdAt - strikeAt))
-  if (f < recoilAt) return 1
-  return 1 - smooth((f - recoilAt) / (1 - recoilAt))
-}
-
-const coiled = (s: SnakeSlot, t: number): boolean => (((((t + s.offset) / s.period) % 1) + 1) % 1) < SNAKE.windupAt
+/** The wall the Starr stands on, as z in the hub's frame (her units): the hub is the star's front, its depth behind. */
+const WALL_Z = -(STAR.depth * GYM_SCALE + 2) / MEDUSA_SIZE
 
 /**
- * Whether snake `i` is shut at `t` (#1059): one of her first four, coiled and swaying in her curls while another of them
- * still alive (`hp`, by slot) rears or strikes, so the rider shoots each as it strikes. Half a cycle each and taking turns,
- * so one is open whenever one strikes, and with none striking they all are. The next four never shut: they leave the
- * frame as the ride turns at ~49 s, and CI's pacing step, slower to kill than the review, still had them alive there.
- * The crown snake, alone, never shuts.
+ * Her arms (#952): two bones from each shoulder (root-local, x by side), solved every frame so her hands stay pinned to
+ * the wall beside her while she turns, leans out and ducks. Her hands come out of the hub at her sides as she rises,
+ * plant on the wall, and let go as she sinks.
  */
-export function snakeShut(i: number, t: number, hp: readonly number[]): boolean {
-  const s = SNAKE_SLOTS[i]
-  if (s.phase !== 0 || !coiled(s, t)) return false
-  for (let j = 0; j < SNAKE_SLOTS.length; j++) {
-    if (j !== i && SNAKE_SLOTS[j].phase === s.phase && hp[j] > 0 && !coiled(SNAKE_SLOTS[j], t)) return true
-  }
-  return false
-}
+export const MEDUSA_ARM = {
+  shoulder: [122, -96, -4] as V3,
+  upper: 98,
+  fore: 88,
+  /** Each bone's radius at its root; it tapers to `0.75×`. */
+  upperRadius: 28,
+  foreRadius: 21,
+  /** Where her wrists pin her hands to the wall, in the hub's frame (x by side), the palm's half thickness off it. */
+  grip: [212, -62, WALL_Z + 6] as V3,
+  /** Her wrists before they plant and once they let go, root-local (x by side): low at her sides. */
+  rest: [168, -200, 40] as V3,
+  /** The way her elbows bend, root-local (x by side): out and back towards the wall. */
+  pole: [0.8, 0.5, -0.6] as V3,
+  /** Seconds into her rise when her hands reach for the wall, and how long they take to plant; to let go on defeat. */
+  plantAt: 0.8,
+  plantS: 0.6,
+  letGoS: 0.4,
+} as const
 
-/** True when the strike lands (reaches full reach) between game seconds `t0` and `t1`. */
-export function strikeLandsBetween(s: SnakeSlot, t0: number, t1: number): boolean {
-  if (t1 <= t0) return false
-  const land = SNAKE.holdAt * s.period - s.offset
-  const n = Math.ceil((t0 - land) / s.period)
-  const at = land + n * s.period
-  return at > t0 && at <= t1
-}
-
-/** How far out of the curls the snake is: its phase's emergence, or its stub once destroyed. */
-export function snakeLength(s: SnakeSlot, phaseStarted: number | null, age: number, alive: boolean): number {
-  if (!alive) return SNAKE.stub
-  if (phaseStarted === null) return 0
-  return smooth((age - phaseStarted) / SNAKE.emergeS)
-}
-
-/** Radius of segment boundary `k` (0 at the root, `SNAKE.segments` at the head). */
-export function snakeRadius(s: SnakeSlot, k: number): number {
-  return s.radius * (1 - 0.6 * (k / SNAKE.segments))
-}
-
-/**
- * Lays the snake's centreline into `points` (`SNAKE.segments + 1` xyz triples, root-local), a quadratic curve from its
- * root out along `out` to its head: rearing over the root, swaying, then struck along `dir` (unit, towards the camera).
- * `grown` 0..1 scales it about its root; a dead stub (`alive` false) hooks back into the hair.
- */
-export function laySnake(s: SnakeSlot, t: number, grown: number, alive: boolean, dir: V3, points: Float32Array): void {
-  const L = s.length * grown
-  const [rx, ry, rz] = s.root
-  const [ox, oy, oz] = s.out
-  const sway = Math.sin(t * SNAKE.swayHz * 2 * Math.PI + s.offset * 2.1) * SNAKE.sway
-  // Sideways for the sway: out × up (or x when it grows straight up).
-  let sx = -oz
-  let sz = ox
-  const sl = Math.hypot(sx, sz)
-  if (sl < 1e-3) {
-    sx = 1
-    sz = 0
-  } else {
-    sx /= sl
-    sz /= sl
-  }
-  const strike = alive ? strikePose(s, t) : 0
-  const curl = alive ? 0 : -0.6
-  // Control point: out along its growth; head: reared up and swayed, then thrown along `dir`.
-  const cx = rx + ox * L * 0.6
-  const cy = ry + oy * L * 0.6
-  const cz = rz + oz * L * 0.6
-  const reach = strike * SNAKE.reach * L
-  const hx = rx + ox * L * 0.7 + sx * sway * L + dir[0] * reach
-  const hy = ry + oy * L * 0.7 + (SNAKE.rear + curl) * L + dir[1] * reach
-  const hz = rz + oz * L * 0.7 + sz * sway * L + dir[2] * reach + curl * L * 0.5
-  const n = SNAKE.segments
-  for (let k = 0; k <= n; k++) {
-    const u = k / n
-    const a = (1 - u) * (1 - u)
-    const b = 2 * u * (1 - u)
-    const c = u * u
-    // A slither: a small wave along the body, out of phase with the sway.
-    const wave = Math.sin(u * Math.PI * 2 - t * 5 + s.offset) * 0.06 * L * u * (1 - u) * 4
-    points[k * 3] = a * rx + b * cx + c * hx + sx * wave
-    points[k * 3 + 1] = a * ry + b * cy + c * hy
-    points[k * 3 + 2] = a * rz + b * cz + c * hz + sz * wave
-  }
-}
+/** Her hands' back before they plant and once they let go (root-local): towards the rider, the fingers hanging. */
+export const MEDUSA_REST_BACK: V3 = norm(0, 0.4, 1)

@@ -43,6 +43,14 @@ describe('smoke shards (#353, #372)', () => {
     for (const s of Object.values(seconds)) expect(s).toBeGreaterThan(0)
   })
 
+  it('each with a ride has a normal ride ms/frame, and only those (#1148)', () => {
+    const { _comment, ...ms } = budgets.smokeRideMsPerFrame
+    expect(_comment).toBeTypeOf('string')
+    const riding = shardNames.filter((s) => (SHARDS as Record<string, { steps: string[] }>)[s].steps.includes('ride'))
+    expect(Object.keys(ms).sort()).toEqual(riding.sort())
+    for (const v of Object.values(ms)) expect(v).toBeGreaterThan(0)
+  })
+
   it('are the matrix of the smoke job in ci.yml', () => {
     const ci = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8')
     const line = ci.match(/^\s+shard: \[(.*)\]$/m)

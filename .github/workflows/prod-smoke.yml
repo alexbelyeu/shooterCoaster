@@ -145,7 +145,7 @@ jobs:
   # The suite's verdict and alert (studio-health.cjs reads this job's conclusion as the nightly's). A part cancelled by
   # a newer nightly (its concurrency group) leaves the verdict to that run.
   nightly:
-    needs: nightly-part
+    needs: [prod-ref, nightly-part]
     if: ${{ !cancelled() && needs.nightly-part.result != 'cancelled' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'nightly')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -166,6 +166,8 @@ jobs:
         env:
           SUITE: nightly
           EXIT_CODE: ${{ steps.check.outputs.exit_code }}
+          # The issue names the build the parts tested, not the workflow's own commit (main's head).
+          TESTED_SHA: ${{ needs.prod-ref.outputs.sha }}
         with:
           script: |
             const run = require(`${process.env.GITHUB_WORKSPACE}/scripts/prod-alert.cjs`)

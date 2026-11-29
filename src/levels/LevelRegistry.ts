@@ -7,11 +7,22 @@ import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 
+/**
+ * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
+ * and every snowman is under the frame or behind the ridge; down the helix the glacier wall hides the brutes.
+ */
+function skuas(waveLabel?: string, count = 8): PacedWave {
+  return { type: 'skua', count, waveLabel, formation: 'ring', formationOrigin: { ahead: 600, side: 200, up: 120 }, formationSpread: 1.25, weight: 2 }
+}
+
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
 const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 
-/** Level 7's drone rings, nearer than a ring's default 700: further off, a ring of six fits in one aim-assist circle (#1059). */
-const NEAR_RING = { ahead: 450, side: 0, up: 10 }
+/**
+ * Level 7's near drone rings, spread into each wave with its count and weight: nearer than a ring's default 700, since
+ * further off a ring of six fits in one aim-assist circle (#1059).
+ */
+const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 1.25 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -107,12 +118,14 @@ const LEVELS: LevelConfig[] = [
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
     ...withFight(paceLevel({
       // Weights are seconds (45 over the wave span). Two scorpion packs so the straight run to the lift doesn't put all of
-      // them in view (#864: draws); Vs up the lift hill (2, 6 and 7 s: one wave per V of nine, so a second group doesn't
-      // fly in with the first), holding the sky to the crest; a small second pack on the sand before the door (9 s, in
-      // view over the drop: a big one is still there as the rider reaches the door, in line with the passage), and two
-      // on the passage's floor in the dark each second from 13 s (the passage is straight and narrow, so walkers further
-      // than the flash lights stand in one aim-assist circle: `darkFloor.ts` places each wave within its reach); the
-      // sandstorm's murder in two wide Vs out of the Pyramid (16 and 17 s), More Crows over the airtime crest (22 s);
+      // them in view (#864: draws); Vs of nine up the lift hill (1, 4 and 7 s: a player shoots about two a second, so
+      // each is still up as the next arrives, and the last holds the sky to the crest, #1130); a small second pack on the
+      // sand before the door (9 s, in view over the drop: a big one is still there as the rider reaches the door, in line
+      // with the passage), and two on the passage's floor in the dark at 12, 13 and 15 s, the first standing inside the
+      // doorway as the drop reaches it (the passage is straight and narrow, so walkers further than the flash lights stand
+      // in one aim-assist circle: `darkFloor.ts` places each wave within its reach); the sandstorm's murder in two wide Vs
+      // out of the Pyramid (14 and 17 s: a V takes ~2 s to fly into view, so the first is there as the car leaves the east
+      // face, #1130), More Crows over the airtime crest (22 s);
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
       // at 32 s, across the flats' slalom: its fight ends before the final lift (~46 s) turns the view away from it
       // (#1059: at 40 s, a 12 s fight spent its last phase behind the dunes), with a small V of crows every 3 s of it.
@@ -120,17 +133,17 @@ const LEVELS: LevelConfig[] = [
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
       waves: [
-        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, weight: 2 },
-        { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 4 },
-        { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 1 },
-        { type: 'crow', count: 6, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, weight: 4 },
+        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, weight: 1 },
+        { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
+        { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
+        { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, weight: 3 },
         { type: 'scorpion', count: 2, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
         { type: 'scorpion', count: 2, darkFloor: true, weight: 1 },
-        { type: 'scorpion', count: 2, darkFloor: true, weight: 1 },
         { type: 'crow', count: 26, waveLabel: 'A Murder of Crows!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
+        { type: 'scorpion', count: 2, darkFloor: true, weight: 2 },
         { type: 'crow', count: 26, formation: 'v', formationSpread: 6, weight: 5 },
-        { type: 'crow', count: 12, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
+        { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
         { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
         { type: 'crow', count: 18, formation: 'v', formationSpread: 5, weight: 1 },
         { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
@@ -139,7 +152,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'giantScorpion',
       bossAt: 32,
-    }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }),
+    }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
     },
@@ -183,32 +196,40 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 48 * 15 + 63 * 30 + 28 * 50 + 2 * 60 + 400, // 4010 + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 4530
+    maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 3880
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The ride kit's (#866, `arcticTrack.ts`).
     ...paceLevel({
       waves: [
-        // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station up the
-        // lift and down into the ice cave, snowmen out of it, through the blizzard's ridge and over the crest, then
-        // brutes down the helix to the Yeti. A snowman falls to one hit, but more come than a player can shoot
-        // (about four a second against three) and each sinks back into the snow soon after it is seen (#1059).
+        // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
+        // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen in the ice cave, skuas out of it,
+        // snowmen with the blizzard, then skuas up onto the ridge, where it hid every snowman, snowmen over the airtime
+        // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of twelve beside the brutes to
+        // the Yeti. A snowman falls to one hit, but more come than a player can shoot (about four a second against three)
+        // and each sinks back into the snow soon after it is seen (#1059).
         snowmen('snowmanScout', 'Scout Party', 8),
         snowmen('snowmanScout', undefined, 8),
-        snowmen('snowmanScout', undefined, 8),
-        snowmen('snowmanScout', undefined, 8),
-        snowmen('snowmanScout', undefined, 8),
-        snowmen('snowmanScout', undefined, 8),
+        skuas('Skuas!'),
+        skuas(),
+        { ...snowmen('snowmanScout', undefined, 8), weight: 1.9 },
+        // A small hoop round the rails low on the first drop, with the crest's skuas: pitched down the dive, the rider's
+        // frame holds nothing farther than ~200 units ahead, so everything else leaves the top of it (#937).
+        { ...skuas(undefined, 6), formationOrigin: { ahead: 150, side: 0, up: 0 }, formationSpread: 0.5, weight: 0.1 },
+        skuas(),
+        snowmen('snowman'),
+        skuas(),
+        { ...snowmen('snowman', 'Snowmen Incoming!'), weather: 'blizzard', weight: 0.5 },
+        // A ring up on the ridge ahead of the blizzard's snowmen, for the stretches up it that had nothing to shoot (#1145).
+        { ...skuas(undefined, 6), formationOrigin: { ahead: 300, side: 100, up: 120 }, formationSpread: 1 },
+        { ...skuas(), weight: 1.5 },
+        skuas(),
         snowmen('snowman'),
         snowmen('snowman'),
-        { ...snowmen('snowman', 'Snowmen Incoming!'), weather: 'blizzard' },
-        snowmen('snowman'),
-        snowmen('snowman'),
-        snowmen('snowman'),
-        snowmen('snowman'),
-        snowmen('snowmanBrute', 'Brutes!', 8),
-        snowmen('snowmanBrute', undefined, 8),
-        { ...snowmen('snowmanBrute', undefined, 12), weight: 11 },
+        skuas(),
+        skuas(),
+        { ...skuas(undefined, 12), formationSpread: 2, weight: 0.5 },
+        { ...snowmen('snowmanBrute', 'Brutes!', 12), weight: 10.5 },
       ],
       boss: 'yeti',
     }),
@@ -233,32 +254,38 @@ const LEVELS: LevelConfig[] = [
       waves: [
         // A wave to each stretch of the storyboard (weights in seconds of the 45 s wave span), so no element rides empty
         // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
-        // then the turntable, where what is left stands along the track the car faces once it turns. Each spiral and line spread twice its
-        // formation's spacing (the Eruption 1.5x, #1059; a column stays single file on the rails), so no more than two sit in one aim-assist circle. A full group a wave
-        // (12 embers, 7 in a line, 9 in a `v`), so each lasts until the next is in view: a player clears about 3 a second.
+        // then the turntable, where what is left stands along the track the car faces once it turns. Spread so no more than two sit
+        // in one aim-assist circle (#1059): spirals 3x their formation's spacing (the near one 2x: wider, its embers leave the
+        // frame before the Eruption shows; the Eruption 3.5x), imp lines 4x, golem lines 3x, the last drakes' `v` 3x, in two
+        // groups a second apart so some are still up as the tell starts; a column stays single file on the rails, so the tube's
+        // and the exit hole's come as two columns of 4 a second or so apart. Most waves a full group (12 embers, 7 in a line, 9 in a `v`), so each lasts
+        // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
         // runs down the rails into the entry hole between them, the one place the flank leaves in view there; the imps
         // come two seconds before the drop, so they are on the cone's floor as the car falls and stand in the entry hole's view; a spiral straight down the
         // track ahead of the exit hole, then a column through it (single file down the rails, the one shape the rider sees in
         // there), then the imps out on the plain. The tube's own wave is a column too: anything off the rails' line is in the rock.
-        { type: 'emberWisp', count: 8, waveLabel: 'Embers Rise!', formation: 'column', weight: 1 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2, weight: 3 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2, weight: 4 },
+        { type: 'emberWisp', count: 4, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
+        { type: 'emberWisp', count: 4, formation: 'column', weight: 0.5 },
+        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
+        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 4 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2, formationOrigin: NEAR_EMBERS, weight: 4 },
         { type: 'emberWisp', count: 12, formation: 'column', weight: 2 },
-        { type: 'emberWisp', count: 16, waveLabel: 'Eruption!', isEruption: true, formation: 'spiral', formationSpread: 1.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
-        { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, weight: 4 },
-        { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 2, formationOrigin: EXIT_EMBERS, weight: 1 },
-        { type: 'emberWisp', count: 8, formation: 'column', weight: 1.5 },
-        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 2, weight: 0.5 },
+        { type: 'emberWisp', count: 16, waveLabel: 'Eruption!', isEruption: true, formation: 'spiral', formationSpread: 3.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
+        { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 4, weight: 4 },
+        { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
+        { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
+        { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
+        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
         { type: 'infernalDrake', count: 4, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
-        { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 2, weight: 2 },
-        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 2, weight: 2 },
-        { type: 'lavaGolem', count: 6, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 2, weight: 1 },
-        { type: 'lavaGolem', count: 6, formation: 'line', formationSpread: 2, weight: 1 },
-        { type: 'lavaGolem', count: 7, formation: 'line', formationSpread: 2, weight: 1 },
-        { type: 'infernalDrake', count: 9, formation: 'v', weight: 13 },
+        { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 3, weight: 2 },
+        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 2 },
+        { type: 'lavaGolem', count: 6, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 3, weight: 1 },
+        { type: 'lavaGolem', count: 6, formation: 'line', formationSpread: 3, weight: 1 },
+        { type: 'lavaGolem', count: 7, formation: 'line', formationSpread: 3, weight: 1 },
+        { type: 'infernalDrake', count: 5, formation: 'v', formationSpread: 3, weight: 1 },
+        { type: 'infernalDrake', count: 4, formation: 'v', formationSpread: 3, weight: 12 },
       ],
       boss: 'magmaTitan',
     }),
@@ -318,7 +345,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    maxScore: 99 * 15 + 25 * 20 + 60 + 60 + 400, // 99 drones and 25 bots, 1985, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 2505
+    maxScore: 111 * 15 + 25 * 20 + 60 + 60 + 400, // 111 drones and 25 bots, 2165, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 2685
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -330,8 +357,10 @@ const LEVELS: LevelConfig[] = [
     // a ring's anchor is on the rails ahead, where the rider looks, and a spiral's 260 off to the side, behind the
     // towers. A skill again (#1059): drones climb out of the canyon and bots drop through the street a few seconds after the
     // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, and the
-    // street sweep and lockdown come as nine rings of eight every two to three seconds from 15 s to 32 s, 450 ahead and a quarter wider
+    // street sweep and lockdown come as nine rings every two to three seconds from 15 s to 33 s, 450 ahead and a quarter wider
     // (`NEAR_RING`: further off, a ring fits in one aim-assist circle), and a Rooftop Patrol ring on the lift fills its empty stretch.
+    // The street sweep's three rings are of ten and the last of fourteen, so the frame holds drones to the Helicopter's tell at
+    // 38 s; Street March comes a second sooner, as the patrol thins (#950: the pacing step's gaps at 23 s and 34–38 s).
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (44 s), so each is the seconds to the next wave.
     ...paceLevel({
@@ -339,17 +368,17 @@ const LEVELS: LevelConfig[] = [
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2.5, formationSpread: 3 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 3.5, formationSpread: 1.5 },
         { type: 'hoverDrone', count: 10, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 3.5 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 3 },
-        { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 2.5, formationSpread: 2 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Street Sweep!', formation: 'ring', weight: 3, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Lockdown!', formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 12, formationOrigin: NEAR_RING, formationSpread: 1.25 },
+        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5 },
+        { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 3, formationSpread: 2 },
+        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 3, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, waveLabel: 'Lockdown!', weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 12, count: 14 },
       ],
       boss: 'helicopter',
     }),

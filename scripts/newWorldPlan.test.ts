@@ -90,6 +90,7 @@ describe('npm run new-world (#460)', () => {
     const budgets = JSON.parse(edit(EDITED_FILES.budgets))
     expect(budgets.smokeSeconds[id]).toBe(budgets.smokeSeconds[last.id])
     expect(Object.keys(budgets.smokeSeconds).indexOf(id)).toBe(Object.keys(budgets.smokeSeconds).indexOf(last.id) + 1)
+    expect(budgets.smokeRideMsPerFrame[id]).toBe(budgets.smokeRideMsPerFrame[last.id])
     expect(budgets.scene[id]).toEqual(PLACEHOLDER)
     expect(budgets.pacing[id]).toEqual(PLACEHOLDER)
     expect(edit(EDITED_FILES.shards)).toContain(`\n  ${id}: { levels: ['${id}'], steps: ['ride'] },`)

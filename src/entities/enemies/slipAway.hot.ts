@@ -26,6 +26,18 @@ export const CROW_FLEE: SlipAway = { near: 2600, seenCos: 0.7, linger: 2.5, goS:
 /** Level 8's toucans climb out of the top of the frame. */
 export const TOUCAN_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 3, goS: 1.2, distance: 900 }
 
+/** Level 4's skuas climb out of the top of the frame, past the chain lift's sky: the toucan's timing on purpose, its own name to tune apart. */
+export const SKUA_FLEE: SlipAway = TOUCAN_FLEE
+
+/** Level 5's embers rise on the heat out of the top of the frame (#1059). */
+export const EMBER_RISE: SlipAway = { near: 1300, seenCos: 0.7, linger: 6, goS: 1.2, distance: 900 }
+
+/** Level 5's drakes climb out of the top of the frame. */
+export const DRAKE_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 6, goS: 1.2, distance: 900 }
+
+/** Level 5's imps and golems sink back into the lava crust, past the golem's head (~70 at its scale). */
+export const LAVA_SINK: SlipAway = { near: 1300, seenCos: 0.7, linger: 4, goS: 0.8, distance: 120 }
+
 /** Level 7's hover drones climb out of the street canyon, over the towers and out of the top of the frame. */
 export const DRONE_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 4, goS: 1.2, distance: 900 }
 

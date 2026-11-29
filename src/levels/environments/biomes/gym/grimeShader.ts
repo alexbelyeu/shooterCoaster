@@ -18,6 +18,8 @@ import { PATHS } from './floorPaths'
  */
 
 const f = (n: number) => n.toFixed(4)
+/** 1 / r², to six significant figures (`f`'s four decimals would round 1 / 11² by 0.4%). */
+const invSquare = (r: number) => (1 / (r * r)).toPrecision(6)
 /** The strip-light rows' spacing: they are evenly spaced (`config.test.ts`), so the nearest row is a snap. */
 const ROW_GAP = STRIP_LIGHTS.rows[1] - STRIP_LIGHTS.rows[0]
 const glslColor = (hex: string) => {
@@ -82,10 +84,16 @@ const heightAboveFloor = /* glsl */ `
   float grimeH = vGrimePos.y - inPit * ${f(PIT.floorY)};
 `
 
-/** Faces' orientation in the world from the view-space `normal` three has just worked out. */
+/**
+ * The world-space normal, turned once from the view-space `normal` three has just worked out (#1156): the surfaces,
+ * pools and firelight all compare it with world directions, rather than turning each direction into view space.
+ */
+const worldNormal = 'vec3 grimeWorldN = inverseTransformDirection(normal, viewMatrix);'
+
+/** Faces' orientation in the world. */
 const orientation = /* glsl */ `
-  float upness = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-  float facesX = abs(dot(normal, normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz)));
+  float upness = grimeWorldN.y;
+  float facesX = abs(grimeWorldN.x);
   float vertical = 1.0 - smoothstep(0.5, 0.8, abs(upness));
   vec2 grimeUv = mix(vGrimePos.xz, facesX > 0.7 ? vGrimePos.zy : vGrimePos.xy, step(0.5, vertical));
 `
@@ -94,17 +102,27 @@ const hallFragment = /* glsl */ `
 {
   ${heightAboveFloor}
   ${orientation}
+  // Each term's noise is read only where its mask is non-zero (#1149): the hall fills the frame, so every
+  // pixel skipped is the frame's cost; the masks are the terms' own, so the output is the same.
   float blotch = smoothstep(0.42, 0.82, grimeFbm(grimeUv * 0.3));
-  float drips = smoothstep(0.5, 0.78, vnoise(vec2(grimeUv.x * 2.6, grimeUv.y * 0.09)) * (0.6 + 0.6 * vnoise(grimeUv * 0.4 + 3.1))) * vertical;
-  float foot = (1.0 - smoothstep(0.0, ${f(GRIME.footHeight)}, grimeH)) * vertical;
-  float chalk = smoothstep(0.64, 0.82, vnoise(grimeUv * 1.4 + 7.0)) * smoothstep(0.8, 1.6, grimeH) * (1.0 - smoothstep(5.0, 9.0, grimeH)) * vertical;
-  float floorStain = smoothstep(0.45, 0.85, grimeFbm(vGrimePos.xz * 0.5 + 21.0)) * smoothstep(0.7, 0.95, upness);
+  float drips = 0.0;
+  float foot = 0.0;
+  float chalk = 0.0;
+  if (vertical > 0.0) {
+    drips = smoothstep(0.5, 0.78, vnoise(vec2(grimeUv.x * 2.6, grimeUv.y * 0.09)) * (0.6 + 0.6 * vnoise(grimeUv * 0.4 + 3.1))) * vertical;
+    foot = (1.0 - smoothstep(0.0, ${f(GRIME.footHeight)}, grimeH)) * vertical;
+    chalk = smoothstep(0.8, 1.6, grimeH) * (1.0 - smoothstep(5.0, 9.0, grimeH)) * vertical;
+    if (chalk > 0.0) chalk *= smoothstep(0.64, 0.82, vnoise(grimeUv * 1.4 + 7.0));
+  }
+  float floorStain = smoothstep(0.7, 0.95, upness);
+  if (floorStain > 0.0) floorStain *= smoothstep(0.45, 0.85, grimeFbm(vGrimePos.xz * 0.5 + 21.0));
   vec3 c = diffuseColor.rgb * (1.0 - ${f(GRIME.blotch)} * blotch - ${f(GRIME.drips)} * drips - ${f(GRIME.foot)} * foot - ${f(GRIME.floorStain)} * floorStain);
   c = mix(c, ${glslColor(GRIME.chalk)}, ${f(GRIME.chalkSmudge)} * chalk);
   // Soot over the Flame's top, patchy, thickest where the fire licks over its lip
   vec3 flameLocal = fireLocal(vGrimePos);
   float onFlame = (1.0 - smoothstep(${f(FLAME_TOP.halfLength)}, ${f(FLAME_TOP.halfLength + 0.6)}, abs(flameLocal.x))) * (1.0 - smoothstep(${f(FLAME_TOP.halfWidth)}, ${f(FLAME_TOP.halfWidth + 0.6)}, abs(flameLocal.z)));
-  float soot = onFlame * smoothstep(${f(flameBase + FLAME_TOP.y * 0.35)}, ${f(flameBase + FLAME_TOP.y * 0.9)}, vGrimePos.y) * (1.0 - smoothstep(${f(flameBase + FLAME_TOP.y + 0.3)}, ${f(flameBase + FLAME_TOP.y + 1)}, vGrimePos.y)) * (0.45 + 0.55 * grimeFbm(grimeUv * 0.9 + 13.0));
+  float soot = onFlame * smoothstep(${f(flameBase + FLAME_TOP.y * 0.35)}, ${f(flameBase + FLAME_TOP.y * 0.9)}, vGrimePos.y) * (1.0 - smoothstep(${f(flameBase + FLAME_TOP.y + 0.3)}, ${f(flameBase + FLAME_TOP.y + 1)}, vGrimePos.y));
+  if (soot > 0.0) soot *= 0.45 + 0.55 * grimeFbm(grimeUv * 0.9 + 13.0);
   c = mix(c, ${glslColor(FIRE_LIGHT.soot)}, ${f(FIRE_LIGHT.sootAmount)} * soot);
   c *= mix(1.0, ${f(GRIME.roofShade)}, smoothstep(${f(HALL.h * 0.4)}, ${f(HALL.h * 0.95)}, vGrimePos.y));
   diffuseColor.rgb = c;
@@ -137,8 +155,8 @@ const matFragment = /* glsl */ `
   float sheen = 0.93 + 0.12 * vnoise(floorXz * 0.6 + cell * 3.7);
   vec3 mat = ${glslColor(FLOOR.mat)} * (1.0 - ${f(FLOOR.shade)} * tint) * sheen * mix(0.7, 1.0, bevel);
   mat = mix(mat, ${glslColor(FLOOR.seam)}, seam);
-  vec3 walkway = ${glslColor(FLOOR.path)} * (0.85 + 0.3 * vnoise(floorXz * 1.7 + 4.2));
-  diffuseColor.rgb = mix(mat, walkway, path);
+  diffuseColor.rgb = mat;
+  if (path > 0.0) diffuseColor.rgb = mix(mat, ${glslColor(FLOOR.path)} * (0.85 + 0.3 * vnoise(floorXz * 1.7 + 4.2)), path);
 }
 `
 
@@ -150,11 +168,12 @@ const poolFragment = /* glsl */ `
   lampX += clamp(vGrimePos.x - lampX, ${f(-STRIP_LIGHTS.length / 2)}, ${f(STRIP_LIGHTS.length / 2)});
   float lampZ = clamp(floor((vGrimePos.z - ${f(STRIP_LIGHTS.rows[0])}) / ${f(ROW_GAP)} + 0.5) * ${f(ROW_GAP)} + ${f(STRIP_LIGHTS.rows[0])}, ${f(STRIP_LIGHTS.rows[0])}, ${f(STRIP_LIGHTS.rows[STRIP_LIGHTS.rows.length - 1])});
   vec3 toLamp = vec3(lampX, ${f(stripLightY)}, lampZ) - vGrimePos;
-  float dist = max(length(toLamp), 0.5);
-  vec3 dir = toLamp / dist;
-  float facing = max(dot(normal, normalize((viewMatrix * vec4(dir, 0.0)).xyz)), 0.0);
-  float cone = smoothstep(0.35, 0.85, dir.y) + ${f(STRIP_LIGHTS.uplight)} * smoothstep(0.2, 0.8, -dir.y);
-  float pool = ${f(STRIP_LIGHTS.pool)} * facing * cone / (1.0 + dist * dist / ${f(STRIP_LIGHTS.reach * STRIP_LIGHTS.reach)});
+  float dist2 = max(dot(toLamp, toLamp), 0.25);
+  float invDist = inversesqrt(dist2);
+  float dirY = toLamp.y * invDist;
+  float facing = max(dot(grimeWorldN, toLamp), 0.0) * invDist;
+  float cone = smoothstep(0.35, 0.85, dirY) + ${f(STRIP_LIGHTS.uplight)} * smoothstep(0.2, 0.8, -dirY);
+  float pool = ${f(STRIP_LIGHTS.pool)} * facing * cone / (1.0 + dist2 * ${invSquare(STRIP_LIGHTS.reach)});
   pool *= mix(1.0, ${f(BLACKLIGHT.pools)}, uDarkness) * uHouseLights;
   reflectedLight.directDiffuse += diffuseColor.rgb * (${glslColor(STRIP_LIGHTS.color)} * pool + ${glslColor(BLACKLIGHT.fill)} * ${f(BLACKLIGHT.fillStrength)} * uDarkness);
 }
@@ -165,12 +184,12 @@ const fireFragment = /* glsl */ `
 {
   vec3 local = fireLocal(vGrimePos);
   vec3 toFire = vec3(clamp(local.x, ${f(-fire.halfLength)}, ${f(fire.halfLength)}), clamp(local.y, ${f(fire.minY)}, ${f(fire.maxY)}), 0.0) - local;
-  float dist = max(length(toFire), 0.5);
-  vec3 dir = toFire / dist;
-  dir = vec3(dir.x * ${f(fireCos)} + dir.z * ${f(fireSin)}, dir.y, -dir.x * ${f(fireSin)} + dir.z * ${f(fireCos)});
-  float facing = max(dot(normal, normalize((viewMatrix * vec4(dir, 0.0)).xyz)), 0.0);
-  facing = mix(1.0, facing, smoothstep(${f(FIRE_LIGHT.shell)}, ${f(FIRE_LIGHT.shell + 2)}, dist));
-  float fireLight = ${f(FIRE_LIGHT.strength)} * clamp(uFireFlicker, 0.0, 1.5) * facing / (1.0 + dist * dist / ${f(FIRE_LIGHT.reach * FIRE_LIGHT.reach)});
+  float dist2 = max(dot(toFire, toFire), 0.25);
+  float invDist = inversesqrt(dist2);
+  vec3 worldToFire = vec3(toFire.x * ${f(fireCos)} + toFire.z * ${f(fireSin)}, toFire.y, -toFire.x * ${f(fireSin)} + toFire.z * ${f(fireCos)});
+  float facing = max(dot(grimeWorldN, worldToFire), 0.0) * invDist;
+  facing = mix(1.0, facing, smoothstep(${f(FIRE_LIGHT.shell)}, ${f(FIRE_LIGHT.shell + 2)}, dist2 * invDist));
+  float fireLight = ${f(FIRE_LIGHT.strength)} * clamp(uFireFlicker, 0.0, 1.5) * facing / (1.0 + dist2 * ${invSquare(FIRE_LIGHT.reach)});
   reflectedLight.directDiffuse += diffuseColor.rgb * ${glslColor(FIRE_LIGHT.color)} * fireLight;
 }
 `
@@ -179,21 +198,72 @@ const fireFragment = /* glsl */ `
 const holdFragment = /* glsl */ `
 {
   ${orientation}
-  float caked = smoothstep(0.0, 0.7, upness) * smoothstep(0.3, 0.7, vnoise(vGrimePos.xy * 9.0 + vGrimePos.zz * 5.0));
+  float caked = smoothstep(0.0, 0.7, upness);
+  if (caked > 0.0) caked *= smoothstep(0.3, 0.7, vnoise(vGrimePos.xy * 9.0 + vGrimePos.zz * 5.0));
   vec3 plastic = diffuseColor.rgb;
   diffuseColor.rgb = mix(diffuseColor.rgb, ${glslColor(GRIME.chalk)}, ${f(GRIME.holdChalk)} * caked);
   totalEmissiveRadiance += (plastic * plastic * 1.6 + 0.12 * caked) * ${f(BLACKLIGHT.holdGlow)} * uDarkness;
 }
 `
 
+/**
+ * The hall's sky light, per vertex (#1149, #1153): at the hall's roughness (0.9) three bends the reflection 81% of the
+ * way to the normal and reads the env map at its blurriest, which is the irradiance's own look-up over pi; and the
+ * irradiance is a function of the normal alone. The hall is flat-shaded and its normals are its faces' (`buildHall`),
+ * so each face's three vertices read the same value the face's pixels would: the env map is read per vertex, not per
+ * pixel, on the surface that fills the frame. The vertex stage gets the cube-UV atlas' defines three gives only the
+ * fragment stage (`cubeUvDefines`, three's own `generateCubeUVSize`).
+ */
+const hallEnvVertexHead = /* glsl */ `
+varying vec3 vHallIrradiance;
+#ifdef HALL_ENV_CUBE_UV
+#define ENVMAP_TYPE_CUBE_UV
+uniform sampler2D envMap;
+uniform float envMapIntensity;
+uniform mat3 envMapRotation;
+#include <cube_uv_reflection_fragment>
+#endif
+`
+
+const hallEnvVertex = /* glsl */ `
+#ifdef HALL_ENV_CUBE_UV
+vHallIrradiance = PI * textureCubeUV( envMap, envMapRotation * inverseTransformDirection( transformedNormal, viewMatrix ), 1.0 ).rgb * envMapIntensity;
+#else
+vHallIrradiance = vec3( 0.0 );
+#endif
+`
+
+const hallEnvFragment = /* glsl */ `
+#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )
+  iblIrradiance += vHallIrradiance;
+  #if defined( RE_IndirectSpecular )
+  radiance += vHallIrradiance * RECIPROCAL_PI;
+  #endif
+#endif
+`
+
+/** Three's `CUBEUV_*` defines for an env atlas `height` texels tall (`WebGLProgram` `generateCubeUVSize`). */
+function cubeUvDefines(height: number): string {
+  const maxMip = Math.log2(height) - 2
+  const texelWidth = 1 / (3 * Math.max(2 ** maxMip, 7 * 16))
+  return `#define HALL_ENV_CUBE_UV\n#define CUBEUV_TEXEL_WIDTH ${texelWidth}\n#define CUBEUV_TEXEL_HEIGHT ${1 / height}\n#define CUBEUV_MAX_MIP ${maxMip}.0\n`
+}
+
 const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
-function patch(material: THREE.Material, key: string, surface: string, pool: boolean): void {
+function patch(material: THREE.Material, key: string, surface: string, pool: boolean, cheapEnv = false): void {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
-    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', surface)
+    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', `${worldNormal}\n${surface}`)
+    if (cheapEnv) {
+      const atlas = shader.envMap && shader.envMapCubeUVHeight !== null ? cubeUvDefines(shader.envMapCubeUVHeight) : ''
+      shader.vertexShader = inject(shader.vertexShader, '#include <common>', atlas + hallEnvVertexHead)
+      shader.vertexShader = inject(shader.vertexShader, '#include <defaultnormal_vertex>', hallEnvVertex)
+      shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', 'varying vec3 vHallIrradiance;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', hallEnvFragment)
+    }
     if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${fireFragment}`)
     shader.uniforms.uFireFlicker = FIRE_FLICKER
     shader.uniforms.uDarkness = DARKNESS
@@ -202,9 +272,9 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
   material.customProgramCacheKey = () => key
 }
 
-/** The hall's painted solid: grime, drips, chalk, roof shade, the strip lights' pools and the firelight. */
+/** The hall's painted solid: grime, drips, chalk, roof shade, the strip lights' pools and the firelight, its sky reflection from its irradiance. */
 export function withHallGrime<M extends THREE.Material>(material: M): M {
-  patch(material, 'gym-hall-grime', hallFragment, true)
+  patch(material, 'gym-hall-grime', hallFragment, true, true)
   return material
 }
 

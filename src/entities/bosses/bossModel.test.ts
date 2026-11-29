@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyHit, bossMaxScore, createBossState, currentPhase, destroyScore, exposedWeakPoints, hpFraction,
-  isDefeated, isExposed, maxHp, setRetracted, weakPointHp, type BossSpec, type BossState,
+  isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, type BossSpec, type BossState,
 } from './bossModel'
 import { BLIMP_LAYOUT, BOSS_SPECS, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
 
@@ -84,6 +84,19 @@ describe('bossModel', () => {
     next = applyHit(s, 'core')
     expect(destroyScore(s, next, 'core')).toBe(100)
     expect(bossMaxScore(spec)).toBe(120)
+  })
+})
+
+describe('stageDue', () => {
+  it('comes at its seconds without a ride point', () => {
+    expect(stageDue(39.9, 40, 0.9)).toBe(false)
+    expect(stageDue(40, 40, 0)).toBe(true)
+  })
+
+  it('comes where the ride reaches, early or late, and waits at most the grace (#1145)', () => {
+    expect(stageDue(39, 40, 0.494, 0.494)).toBe(true)
+    expect(stageDue(41, 40, 0.48, 0.494)).toBe(false)
+    expect(stageDue(40 + RIDE_ARRIVAL_GRACE_S, 40, 0.48, 0.494)).toBe(true)
   })
 })
 

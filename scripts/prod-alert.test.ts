@@ -118,4 +118,24 @@ describe('a run sequence against GitHub', () => {
     await alert({ github, context: context(4), core, env: env(0) })
     expect(comments).toHaveLength(1)
   })
+
+  it('names the build the suite tested (TESTED_SHA, the nightly\'s prod-ref), not the workflow\'s commit', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prod-alert-'))
+    fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify([{ id: 'pacing', ok: false, problems: ['no target 15%'] }]))
+    const { github, issues, comments } = fakeGitHub()
+    const env = (exitCode: number) => ({ SUITE: 'nightly', EXIT_CODE: String(exitCode), CAP_MINUTES: '60', RESULTS_DIR: dir, TESTED_SHA: '42c8130ffff' })
+    await alert({ github, context: context(1), core, env: env(1) })
+    expect(issues[0].body).toContain('`42c8130`')
+    expect(issues[0].body).not.toContain('abcdef1')
+    await alert({ github, context: context(2), core, env: env(0) })
+    expect(comments[0].body).toContain('green again at `42c8130`')
+  })
+
+  it('ignores a TESTED_SHA that is no commit (deployedRef prints `main` when it finds none)', () => {
+    const context = { sha: 'abcdef1234567' }
+    expect(alert.testedSha({ TESTED_SHA: 'main' }, context)).toBe('abcdef1234567')
+    expect(alert.testedSha({ TESTED_SHA: '' }, context)).toBe('abcdef1234567')
+    expect(alert.testedSha({}, context)).toBe('abcdef1234567')
+    expect(alert.testedSha({ TESTED_SHA: '42c8130ffff' }, context)).toBe('42c8130ffff')
+  })
 })
