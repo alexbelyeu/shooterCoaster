@@ -270,3 +270,109 @@ export function laySnake(s: SnakeSlot, t: number, grown: number, alive: boolean,
     points[k * 3 + 2] = a * rz + b * cz + c * hz + sz * wave
   }
 }
+
+/** Her root's pose against the hub (her units, as `Medusa.tsx` places it): `bodyPlacement`'s offset, scale and pitch, her turn and roll. */
+export interface RootPose {
+  y: number
+  z: number
+  scale: number
+  pitch: number
+  yaw: number
+  roll: number
+}
+
+/** The wall the Starr stands on, as z in the hub's frame (her units): the hub is the star's front, its depth behind. */
+const WALL_Z = -(STAR.depth * GYM_SCALE + 2) / MEDUSA_SIZE
+
+/**
+ * Her arms (#952): two bones from each shoulder (root-local, x by side), solved every frame so her hands stay pinned to
+ * the wall beside her while she turns, leans out and ducks. Her hands come out of the hub at her sides as she rises,
+ * plant on the wall, and let go as she sinks.
+ */
+export const MEDUSA_ARM = {
+  shoulder: [122, -96, -4] as V3,
+  upper: 98,
+  fore: 88,
+  /** Each bone's radius at its root; it tapers to `0.75×`. */
+  upperRadius: 28,
+  foreRadius: 21,
+  /** Where her wrists pin her hands to the wall, in the hub's frame (x by side), the palm's half thickness off it. */
+  grip: [212, -62, WALL_Z + 6] as V3,
+  /** Her wrists before they plant and once they let go, root-local (x by side): low at her sides. */
+  rest: [168, -200, 40] as V3,
+  /** The way her elbows bend, root-local (x by side): out and back towards the wall. */
+  pole: [0.8, 0.5, -0.6] as V3,
+  /** Seconds into her rise when her hands reach for the wall, and how long they take to plant; to let go on defeat. */
+  plantAt: 0.8,
+  plantS: 0.6,
+  letGoS: 0.4,
+} as const
+
+/** 0 at her sides → 1 pinned to the wall: planted late in her rise, let go once she has laughed and starts to sink. */
+export function armPlant(age: number, sinceDefeat: number): number {
+  const planted = smooth((age - MEDUSA_ARM.plantAt) / MEDUSA_ARM.plantS)
+  return sinceDefeat < 0 ? planted : planted * (1 - smooth((sinceDefeat - MEDUSA_DEFEAT.laughS) / MEDUSA_ARM.letGoS))
+}
+
+/**
+ * `(x, y, z)` in the hub's frame (her units) into her root's frame posed by `pose`, written to `out`; a direction
+ * (`point` false) is only turned.
+ */
+export function hubToRoot(x: number, y: number, z: number, pose: RootPose, out: number[], point = true): void {
+  if (point) {
+    y -= pose.y
+    z -= pose.z
+  }
+  // Undo her turn, then her pitch, then her roll (`Medusa.tsx` sets them in YXZ order).
+  let c = Math.cos(pose.yaw)
+  let s = Math.sin(pose.yaw)
+  const x1 = x * c - z * s
+  const z1 = x * s + z * c
+  c = Math.cos(pose.pitch)
+  s = Math.sin(pose.pitch)
+  const y2 = y * c + z1 * s
+  const z2 = -y * s + z1 * c
+  c = Math.cos(pose.roll)
+  s = Math.sin(pose.roll)
+  const k = point ? 1 / pose.scale : 1
+  out[0] = (x1 * c + y2 * s) * k
+  out[1] = (-x1 * s + y2 * c) * k
+  out[2] = z2 * k
+}
+
+/**
+ * Two-bone IK: the elbow and wrist of an arm from `shoulder` (bones `upper`, `fore`) reaching for `target`, its elbow
+ * bent towards `pole`; out of reach, the wrist stops on the line to the target. All in one frame, written to `elbow`
+ * and `wrist`.
+ */
+export function solveArm(
+  shoulder: readonly number[], target: readonly number[], pole: readonly number[], upper: number, fore: number,
+  elbow: number[], wrist: number[],
+): void {
+  let dx = target[0] - shoulder[0]
+  let dy = target[1] - shoulder[1]
+  let dz = target[2] - shoulder[2]
+  const d = Math.hypot(dx, dy, dz) || 1e-6
+  dx /= d
+  dy /= d
+  dz /= d
+  const reach = Math.min(upper + fore - 1e-3, Math.max(Math.abs(upper - fore) + 1e-3, d))
+  const cos = (upper * upper + reach * reach - fore * fore) / (2 * upper * reach)
+  const along = upper * cos
+  const h = upper * Math.sqrt(Math.max(0, 1 - cos * cos))
+  // The pole, square to the reach.
+  const pd = pole[0] * dx + pole[1] * dy + pole[2] * dz
+  let px = pole[0] - pd * dx
+  let py = pole[1] - pd * dy
+  let pz = pole[2] - pd * dz
+  const pl = Math.hypot(px, py, pz) || 1
+  px /= pl
+  py /= pl
+  pz /= pl
+  wrist[0] = shoulder[0] + dx * reach
+  wrist[1] = shoulder[1] + dy * reach
+  wrist[2] = shoulder[2] + dz * reach
+  elbow[0] = shoulder[0] + dx * along + px * h
+  elbow[1] = shoulder[1] + dy * along + py * h
+  elbow[2] = shoulder[2] + dz * along + pz * h
+}
