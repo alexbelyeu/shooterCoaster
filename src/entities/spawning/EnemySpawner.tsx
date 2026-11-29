@@ -6,7 +6,7 @@ import { indexAtT, type ArcTable } from '@/track/arcLength'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { FOLLOWS_RIDER, nothingLeft, outOfReach, runReach } from '@/levels/bossWin'
+import { FOLLOWS_RIDER, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { ENEMY_SILHOUETTE, maxReadableDistance } from '../enemies/enemyReadability'
 import { useGameStore } from '@/store/useGameStore'
@@ -492,7 +492,8 @@ export default function EnemySpawner({
     tickWaves(waveDelays, levelTime, waveProgress.current, tellWave, activateWave)
     lastWaveTick.current = levelTime
     // The boss beaten with nothing left to shoot or still to come: GameTimer ends the run after the defeat's hold (#961).
-    // An enemy the rest of the run never has in range, in view and in sight counts as gone (#983); a follower never does.
+    // An enemy the rest of the run never has in range, in view and in sight counts as gone (#983); a follower only when it
+    // is also too far behind to fly back before the run ends (#1006).
     if (cleared.current || !bossBeaten.current || levelTime < nextClearCheck.current) return
     nextClearCheck.current = levelTime + 0.25
     const targets = getCollisionTargets()
@@ -502,7 +503,9 @@ export default function EnemySpawner({
     let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current.size)
     for (let i = 0; i < targets.length; i++) {
       const type = enemyTypes.get(targets[i].id)
-      if (type && !FOLLOWS_RIDER.has(type) && outOfReach(targets[i].getPosition(), ENEMY_SILHOUETTE[type], reach, groundFn, eyeLift, t, levelTime, maxReadableDistance(type))) left--
+      const p = targets[i].getPosition()
+      if (type && outOfReach(p, ENEMY_SILHOUETTE[type], reach, groundFn, eyeLift, t, levelTime, maxReadableDistance(type)) &&
+        (!FOLLOWS_RIDER.has(type) || tooFarToFlyBack(eye.distanceTo(p), levelTime))) left--
     }
     if (!nothingLeft(bossBeaten.current, left, goldenBalloons.length - goneGolden.current.size, nextWaveDue(waveDelays, waveProgress.current))) return
     cleared.current = true
