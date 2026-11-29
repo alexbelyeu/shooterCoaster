@@ -160,7 +160,7 @@ export default function EnemyBase({
     return () => unregisterE2EEnemy(id)
   }, [alive, waiting, id, type])
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()
     if (!meshRef.current || phase !== 'playing') return
     if (timeScale === 0) return
@@ -188,7 +188,7 @@ export default function EnemyBase({
         setAlive(false)
         onEscape?.(id)
       }
-    } else if (tickKillPop(pop, delta * timeScale)) {
+    } else if (tickKillPop(pop, moved)) {
       // Frozen in the white pop until it is over.
       finishKill()
     }

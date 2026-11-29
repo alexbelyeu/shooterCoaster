@@ -58,6 +58,8 @@ function createSet(name: string, perSlot: number, geometry: THREE.BufferGeometry
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
   mesh.instanceColor.setUsage(THREE.DynamicDrawUsage)
   mesh.frustumCulled = false
+  // Debris hides nothing a player could shoot, and it ages on the frame's time: the smoke's line of sight skips it (#1107).
+  mesh.userData.seeThrough = true
   const zero = new THREE.Matrix4().makeScale(0, 0, 0)
   for (let i = 0; i < cap; i++) mesh.setMatrixAt(i, zero)
   return {
@@ -164,7 +166,7 @@ function styleName(style: DeathStyle): string {
   return style === BOSS_PART_DEATH_STYLE || style === KRAKEN_SPLASH_DEATH_STYLE ? 'bossPart' : 'custom'
 }
 
-/** Every death effect: two InstancedMeshes shared by all slots (unlit glow shapes, lit chunks), ageing on game time. */
+/** Every death effect: two InstancedMeshes shared by all slots (unlit glow shapes, lit chunks), ageing on the frame's time scaled by the slow-mo, so they play out on the results screen too. */
 export default function ParticleExplosionPool() {
   const pool = useMemo(() => {
     const glowMat = new THREE.MeshBasicMaterial({ toneMapped: false })

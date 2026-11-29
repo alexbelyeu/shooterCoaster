@@ -189,7 +189,10 @@ These frame captures are nightly only, like the tour's (#766: the dark shots too
 `switch` step from ~90 s to ~260 s on a 2-core box). The ride no longer goes through the Tree's gap (#926), so there is no gap still.
 **Settled steps** (#471, `settledSteps.mjs`): the ride and the pacing run advance level time one fixed step on one frame,
 then hold it (`timerStep` 0) until React has gone quiet (no commit on a held frame, and a message posted on the frame before
-answered), and only then take the next step. Waves, enemy mounts, fly-ins ending and boss arrivals go through React state
+answered) and at least `MIN_HELD_FRAMES` (3) frames have passed, and only then take the next step (#1107: on the first quiet frame a boss's
+weak points could still stand where the step began, and level 4's pacing share moved 4 points between a local session and CI). What the pacing
+run counts must not depend on wall time either: the kill pop, the pickups' bob and the camera shake's wobble run on the game clock or a fixed
+sequence, and the death debris, which ages on the frame's time, is `userData.seeThrough` to `sight()`. Waves, enemy mounts, fly-ins ending and boss arrivals go through React state
 and land a frame or more after the frame that caused them, more frames on a slow runner; on fixed steps alone that moved
 enemies by whole steps, so the ride shot's enemy count and the pacing gaps differed run to run and between a local session
 and CI. React reports commits to a devtools hook `newPage` defines before the page loads (`ctx.addInitScript`). Bosses move
