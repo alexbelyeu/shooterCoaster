@@ -30,10 +30,10 @@ export function bossWinEndsAt(clearedAt: number, runSeconds = RUN_SECONDS): numb
 }
 
 /**
- * Enemies that follow the rider (#983): a crow or a toucan the rider has passed flies back round in front of it
+ * Enemies that follow the rider (#983): a crow, toucan or skua the rider has passed flies back round in front of it
  * (`FlapBird`, `leftBehind.hot.ts`), so it is never out of reach.
  */
-export const FOLLOWS_RIDER: ReadonlySet<string> = new Set<EnemyType>(['crow', 'toucan'])
+export const FOLLOWS_RIDER: ReadonlySet<string> = new Set<EnemyType>(['crow', 'toucan', 'skua'])
 
 /** How much faster than the ride a follower flies back (`leftBehind.hot.ts`: 1.8 units a 60 Hz frame), units a second. */
 export const FLY_BACK_GAIN = 108
