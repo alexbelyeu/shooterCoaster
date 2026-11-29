@@ -1,13 +1,11 @@
 {
-  "name": "theme-level7-noir-boss",
+  "name": "music-level7-seam",
   "kind": "music",
   "request": {
-    "kind": "score",
-    "seconds": 20,
-    "chain": "game",
-    "seam": false,
-    "score": "src/audio/scores/themes/level7.noir.scrim with `loop X Y` (its boss section)",
-    "engine": "port"
+    "kind": "music",
+    "track": "level7",
+    "layers": 3,
+    "seam": true
   },
   "seed": 1,
   "sampleRate": 44100,
@@ -15,64 +13,64 @@
   "events": [
     {
       "t": 0.15,
-      "name": "render score"
+      "name": "level7 score from 43.68 s"
     },
     {
-      "t": 3.307894736842105,
-      "name": "loop starts"
+      "t": 0.15,
+      "name": "intensity 3"
     }
   ],
   "seams": [
-    15.939473684210528
+    10.149999999999999
   ],
   "bar": {
-    "startS": 3.307894736842105,
+    "startS": 0.6763157894736835,
     "barS": 1.5789473684210527
   },
   "metrics": {
-    "seconds": 20,
+    "seconds": 30,
     "integrated": -17.3,
     "shortTermMax": -17,
-    "lra": 0.3,
+    "lra": 0.4,
     "truePeak": -9.5,
     "clipped": 0,
-    "silence": 0.8,
-    "correlation": 0.986,
-    "below30Db": -30.9,
+    "silence": 0.7,
+    "correlation": 0.988,
+    "below30Db": -31.1,
     "bands": {
       "sub": {
-        "pct": 18.6,
-        "db": -7.3
+        "pct": 29.2,
+        "db": -5.4
       },
       "low": {
-        "pct": 58.2,
-        "db": -2.4
+        "pct": 33.6,
+        "db": -4.7
       },
       "mid": {
-        "pct": 20.7,
-        "db": -6.8
+        "pct": 33.5,
+        "db": -4.7
       },
       "presence": {
-        "pct": 1.7,
-        "db": -17.7
+        "pct": 2.6,
+        "db": -15.8
       },
       "air": {
-        "pct": 0.8,
-        "db": -20.8
+        "pct": 1.1,
+        "db": -19.7
       },
       "below30": {
         "pct": 0.1,
-        "db": -30.9
+        "db": -31.1
       }
     },
     "seamJumps": [
       {
-        "at": 15.939,
-        "db": -0.93,
-        "vsBars": 0.08
+        "at": 10.15,
+        "db": 0.83,
+        "vsBars": 0.01
       }
     ],
-    "seamJumpMax": 0.08
+    "seamJumpMax": 0.01
   },
   "targets": [
     {
@@ -105,34 +103,34 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -30.9,
+      "value": -31.1,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.986,
+      "value": 0.988,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
       "label": "Loop-seam jump vs bar lines",
-      "value": 0.08,
+      "value": 0.01,
       "unit": "dB",
       "max": 1,
       "status": "pass"
     },
     {
       "label": "Loudness range",
-      "value": 0.3,
+      "value": 0.4,
       "unit": "LU",
       "status": "info"
     },
     {
       "label": "Digital silence",
-      "value": 0.8,
+      "value": 0.7,
       "unit": "%",
       "status": "info"
     }

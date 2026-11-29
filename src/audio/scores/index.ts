@@ -6,12 +6,13 @@ import level3 from './level3.scrim?raw'
 import level4 from './level4.scrim?raw'
 import level5 from './level5.scrim?raw'
 import level6 from './level6.scrim?raw'
+import level7 from './level7.scrim?raw'
 import resultsWin from './results-win.scrim?raw'
 import resultsLose from './results-lose.scrim?raw'
 
 /**
  * Theme options waiting on Alex's pick (`Listen:` issue, sound bible "taste gate"): `themes/<slot>.<name>.scrim`, keyed
- * `<slot>.<name>`. Now level7's three of round 2 (#1053). They never play by default: `?theme=<name>` puts one in its slot's place
+ * `<slot>.<name>`. None right now. They never play by default: `?theme=<name>` puts one in its slot's place
  * (`themesFromQuery`). Once Alex picks, the winner replaces `<slot>.scrim` and the options are deleted.
  */
 const THEME_OPTIONS: Record<string, string> = Object.fromEntries(
@@ -20,8 +21,8 @@ const THEME_OPTIONS: Record<string, string> = Object.fromEntries(
   ),
 )
 
-// Neon Metropolis plays Inferno's score and Jungle Ruins Ocean's until their own theme rounds (#323, #870): the same strings, not copies, so no bytes.
-export const SCORES: Record<string, string> = { title, level1, level2, level3, level4, level5, level6, level7: level5, level8: level3, 'results-win': resultsWin, 'results-lose': resultsLose, ...THEME_OPTIONS }
+// Jungle Ruins plays Ocean's score until its own theme round (#870): the same string, not a copy, so no bytes.
+export const SCORES: Record<string, string> = { title, level1, level2, level3, level4, level5, level6, level7, level8: level3, 'results-win': resultsWin, 'results-lose': resultsLose, ...THEME_OPTIONS }
 
 /** `?theme=neon,carousel` → `{ title: 'title.neon', level1: 'level1.carousel' }`: each named option replaces its slot's score; unknown names are ignored. */
 export function themesFromQuery(search: string, options: readonly string[] = Object.keys(THEME_OPTIONS)): Record<string, string> {
