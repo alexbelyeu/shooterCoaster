@@ -107,6 +107,30 @@ describe('outOfReach', () => {
     expect(out({ x: 6000, y: 0, z: -1500 }, reachAt(400), late, 50, range)).toBe(true)
   })
 
+  /** A run on the profile at `speed` that is at `at` along the track at 50 s. */
+  const reachFrom = (at: number, speed: number): RunReach => {
+    const reach = reachAt(speed)
+    for (let k = 0; k < reach.profile.length; k++) reach.profile[k] = at + speed * (k / 10 - 50)
+    return reach
+  }
+
+  it('walks no further than where the run ends, slow-mo slack or not (#1133)', () => {
+    // 50 s at 18 000, the run ends at 19 000 (x = 1500 on the return leg, heading -x); a quarter more would reach x ~1170.
+    const p = { x: -700, y: 0, z: 500 }
+    expect(out(p, reachFrom(18000, 100), 18000 / 21000, 50, range)).toBe(true)
+    expect(out({ x: -400, y: 0, z: 500 }, reachFrom(18000, 100), 18000 / 21000, 50, range)).toBe(false)
+    // A rider behind its profile still walks to the run's end.
+    expect(out({ x: -400, y: 0, z: 500 }, reachFrom(18000, 100), 17800 / 21000, 50, range)).toBe(false)
+  })
+
+  it("never wraps past the seam to the track's start on a run that ends before it (#1133)", () => {
+    // At 59 s at 20 200, the run ends at 20 800 (x = 0, z = 200, heading -z): the start at (0, 0) is never ridden again.
+    const p = { x: 1700, y: 0, z: -900 }
+    expect(out(p, reachFrom(20200 - 600 * 9, 600), 20200 / 21000, 59, range)).toBe(true)
+    // A run that does go round sees it from the start.
+    expect(out(p, reachFrom(20200 - 900 * 9, 900), 20200 / 21000, 59, range)).toBe(false)
+  })
+
   it('counts an enemy behind a hill from every point of the rest of the ride as out of reach', () => {
     const p = { x: 8000, y: 0, z: -1800 }
     // A ridge along z = -900 under x 6000..9500, higher than the line of sight.

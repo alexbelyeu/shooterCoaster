@@ -6,7 +6,7 @@
  */
 import { RUN_SECONDS } from './pacing'
 import { distanceAtT, indexAtT, tAtDistance, type ArcTable } from '@/track/arcLength'
-import { rideProfile, riddenBetween, type RideSpeeds } from '@/track/ridePhysics'
+import { rideProfile, riddenAt, type RideSpeeds } from '@/track/ridePhysics'
 import type { EnemyType } from '@/types/level'
 import type { Vec3 } from '@/utils/vec3'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
@@ -90,10 +90,11 @@ export function runReach(table: ArcTable, speeds: RideSpeeds, runSeconds = RUN_S
  * sight. In view: less than ~78° off the track's heading (cosine 0.2; the view looks along the track, never back, but
  * leads it into a turn), back along it where the seat rides backwards (#1124: level 5 rides out its boss fight facing
  * back, and an enemy ahead of the rails is behind the rider), either way where the seat turns round. In sight: no `ground` over the line from the eye
- * (`eyeLift` over the rails) to the enemy's top (`top` over `p`). The rider's own spot is the first point. The ride
- * left is the profile's with a quarter more, as a run that fell behind its profile (slow-mo) may make some up on a fast
- * stretch. Such an enemy could never be shot: it counts as gone for the boss win. Called a few times a second, it
- * allocates nothing.
+ * (`eyeLift` over the rails) to the enemy's top (`top` over `p`). The rider's own spot is the first point. The walk
+ * ends at the run's real end (#1133): the point the profile reaches at `runSeconds`, from GO at the track's start, so it
+ * goes round past the seam only on a run that laps. Within that, the ride left is the profile's with a quarter more, as
+ * a run that fell behind its profile (slow-mo) has further to its end. Such an enemy could never be shot: it counts as
+ * gone for the boss win. Called a few times a second, it allocates nothing.
  */
 export function outOfReach(
   p: Vec3, top: number, reach: RunReach, ground: HeightFunction, eyeLift: number, t: number, levelTime: number, range: number, runSeconds = RUN_SECONDS,
@@ -101,7 +102,11 @@ export function outOfReach(
   const { table, points, facing } = reach
   const step = table.length / REACH_SAMPLES
   const from = Math.floor(distanceAtT(table, ((t % 1) + 1) % 1) / step)
-  const steps = Math.min(REACH_SAMPLES, Math.ceil((1.25 * riddenBetween(reach.profile, levelTime, runSeconds)) / step) + 2)
+  const now = riddenAt(reach.profile, levelTime) / step
+  const left = Math.max(0, riddenAt(reach.profile, runSeconds) / step - now)
+  // How far behind its profile the rider is, in samples (0 when on it or ahead).
+  const behind = Math.max(0, now - from - REACH_SAMPLES * Math.round((now - from) / REACH_SAMPLES))
+  const steps = Math.max(1, Math.min(REACH_SAMPLES, Math.ceil(1.25 * left) + 2, Math.floor(left + behind) + 1))
   for (let n = 0; n < steps; n++) {
     const s = (from + n) % REACH_SAMPLES
     const i = s * 6
