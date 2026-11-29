@@ -31,7 +31,7 @@ no enemy is on screen at that probe, or fewer than min(2, on screen) are ≥ 12 
 enemies, the `killNearest` hits never produce an `enemy:killed` (skipped if the
 level timer already ran out), the level's boss arrives during these checks (they are the boss step's), the camera translates off the track pose at all
 (kill feedback is rotation-only trauma, ≤ 1°, back to 0), the first-person weapon is off
-screen / covers the centre / overlaps the HUD (on the kill frame, then at four extreme aims with game time frozen under the widest combo meter, 5× with a two-digit chain, #1079) / points > 25° off the tracer of the frozen fixed-point shot or of a second shot on the far side of the screen without `holdFeedback` (`aimJump=`; the gun snaps to every shot) (also
+screen / covers the centre / overlaps the HUD (on the kill frame, then at four extreme aims with game time frozen under the widest combo meter, 5× with a two-digit chain, #1079, at 1280x720 and again at 4:3 1024x768, #1083) / points > 25° off the tracer of the frozen fixed-point shot or of a second shot on the far side of the screen without `holdFeedback` (`aimJump=`; the gun snaps to every shot) (also
 checked in mobile portrait + landscape, and in portrait at four extreme aims with the combo meter showing),
 the camera aspect doesn't match the canvas (±0.01), any drawn bullet's screen radius exceeds 2% of the
 canvas height (also checked on the phone run), a fresh shot isn't drawn at the muzzle tip, or the results screen never finishes its
@@ -229,7 +229,7 @@ entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, s
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
 why. Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
-`src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts` or this metric, #761). A level takes 120 steps plus about one held frame each
+`src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts` or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
 (~260 frames; ~4.5 min in a 2-core session; its summary line prints both), so run one at a time: `--steps pacing --levels level4`.
 `drawCalls`/`triangles` depend on where the camera happens to be (frustum culling,
 spawned enemies) and vary run to run; for before/after comparisons use the

@@ -34,12 +34,33 @@ function pacingLevels(files) {
 }
 
 /**
+ * The levels whose budgets.json `pacing` or `challenge` gate a PR changes (#1090): a lowered ceiling is first checked by
+ * the PR's own pacing job, not the nightly on main. `budgets` is the file at the PR's base and head, parsed; a level's
+ * challenge is its own entry over `_default`, so a `_default` change counts for every level it reaches. `_comment` counts
+ * for none. Without the contents (a read failed) every level runs.
+ */
+function budgetPacingLevels(budgets) {
+  const levels = Object.values(BIOME_LEVEL)
+  if (!budgets?.base || !budgets?.head) return levels
+  const gates = (b, id) => JSON.stringify([b.pacing?.[id], { ...b.challenge?._default, ...b.challenge?.[id] }])
+  return levels.filter((id) => gates(budgets.base, id) !== gates(budgets.head, id))
+}
+
+/** Every level the PR's code or its budgets.json gates can change, in registry order. */
+function pacing(files, budgets) {
+  const levels = new Set(pacingLevels(files))
+  if (files.includes('budgets.json')) for (const id of budgetPacingLevels(budgets)) levels.add(id)
+  return Object.values(BIOME_LEVEL).filter((id) => levels.has(id))
+}
+
+/**
  * `game`: unit + build, Lighthouse and the smoke shards; `pacing`: the levels to run the pacing step on (off only on a docs-only PR; a docs-only PR touching
  * `scripts/` still runs `unit`). `portal`: on a PR touching its inputs, nightly, or a hand-started run. `offline`: prod-check's
  * `assets`, `routes` and `offline` checks on the local build (the only PR job that registers the service worker), when the same holds for its inputs.
- * Pushes to main and the post-merge runs (`merged` set) run the game jobs, not portal or offline.
+ * Pushes to main and the post-merge runs (`merged` set) run the game jobs, not portal or offline. `budgets`: budgets.json at
+ * the PR's base and head (`budgetPacingLevels`), read by ci.yml only when the PR changes it.
  */
-function ciPlan({ event, files = [], merged = '' }) {
+function ciPlan({ event, files = [], merged = '', budgets }) {
   if (event !== 'pull_request') {
     // main's pacing is the nightly's (prod-smoke.yml); a PR checks the levels it touches.
     const nightlyOrByHand = event === 'schedule' || (event === 'workflow_dispatch' && !merged)
@@ -51,7 +72,7 @@ function ciPlan({ event, files = [], merged = '' }) {
     unit: game || files.some((f) => f.startsWith('scripts/')),
     portal: files.some((f) => PORTAL_INPUT.test(f)),
     offline: files.some((f) => SW_INPUT.test(f) && !isTest(f)),
-    pacing: game ? pacingLevels(files) : [],
+    pacing: game ? pacing(files, budgets) : [],
   }
 }
 

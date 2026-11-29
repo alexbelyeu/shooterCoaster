@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TREE_GAP, pieceToBlockout, piece, treeHeadLean, treeSolidBoxes } from './blockout'
+import { PIECES, PIT, STAR, TREE_GAP, pieceToBlockout, piece, treeHeadLean, treeSolidBoxes } from './blockout'
 import { EPS, outsideBox, trackDistance, vertices } from './geometryChecks'
 import { RAIL_CLEARANCE } from './gymTrack'
 import { buildTreeWood, treePanelSpecs } from './treeTrunk'
@@ -53,3 +53,30 @@ describe('the Tree (#519)', () => {
     expect(trunk.some(([, y, f]) => y > TREE_GAP.height && f < TREE_GAP.maxF)).toBe(true)
   })
 })
+
+describe('the Tree at the end of the hall (Alex, 28 Nov)', () => {
+  const starr = PIECES.find((p) => p.id === 'w-starr')
+  const shield = PIECES.find((p) => p.id === 'w-shield')
+  if (starr?.kind !== 'sport' || shield?.kind !== 'sport') throw new Error('blockout has no Starr or Shield wall')
+
+  it('runs from the Starr wall to the pit\'s end, no gap between them', () => {
+    expect(tree.x - tree.width / 2).toBeCloseTo(starr.x, 6)
+    expect(tree.x + tree.width / 2).toBeLessThanOrEqual(PIT.maxX)
+  })
+
+  it('leaves the star in the middle of the end wall in view, from its front to the Shield\'s face at the star\'s height', () => {
+    const treeFront = tree.z + tree.caveDepth + treeHeadLean(tree)
+    // The Shield's overhang at the star's height: its profile's segments, each `len` up the wall at `angle` off vertical.
+    let up = 0
+    let out = 0
+    for (const seg of shield.profile) {
+      const a = (seg.angle * Math.PI) / 180
+      const rise = Math.min(seg.len * Math.cos(a), Math.max(0, STAR.centre.y - shield.base - up))
+      out += rise * Math.tan(a)
+      up += seg.len * Math.cos(a)
+    }
+    const shieldFace = shield.z - out
+    expect(Math.abs(STAR.centre.z - (treeFront + shieldFace) / 2)).toBeLessThan(0.1)
+  })
+})
+
