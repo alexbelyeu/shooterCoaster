@@ -312,6 +312,9 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
   const shardSeconds = budgets.smokeSeconds[previous]
   if (shardSeconds === undefined) throw new NewWorldError(`budgets.json: no smokeSeconds.${previous} to start ${id} from`)
   budgets.smokeSeconds = insertKeyAfter(budgets.smokeSeconds, previous, id, shardSeconds)
+  const rideMs = budgets.smokeRideMsPerFrame[previous]
+  if (rideMs === undefined) throw new NewWorldError(`budgets.json: no smokeRideMsPerFrame.${previous} to start ${id} from`)
+  budgets.smokeRideMsPerFrame = insertKeyAfter(budgets.smokeRideMsPerFrame, previous, id, rideMs)
   budgets.scene[id] = { ...PLACEHOLDER }
   budgets.pacing[id] = { ...PLACEHOLDER }
 
@@ -353,7 +356,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     { path: F.sfx, content: sfx, what: `BIOME_REVERB.${biome}, SCORE_KEYS.${id} (${scoreFrom}'s key)` },
     { path: F.scores, content: scores, what: `SCORES.${id}` },
     { path: F.medals, content: insertInObject(text(F.medals), /export const LEVEL_MEDALS\b/, medalsEntry(id), F.medals), what: `LEVEL_MEDALS.${id}: starter medals (${STARTER_MEDALS.map((m) => m.name).join(', ')})` },
-    { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} (${previous}'s), scene.${id} + pacing.${id} placeholders` },
+    { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} and smokeRideMsPerFrame.${id} = ${rideMs} (${previous}'s), scene.${id} + pacing.${id} placeholders` },
     { path: F.shards, content: shards, what: `the ${id} shard (ride)` },
     { path: F.ci, content: ci, what: `the smoke matrix + ${id}` },
     { path: F.indexHtml, content: html, what: `#about: ${name}, ${NUMBER_WORDS[worlds + 1]} worlds` },
