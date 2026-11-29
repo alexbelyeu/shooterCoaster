@@ -17,10 +17,11 @@ import {
   MEDUSA_JEWEL_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS,
   MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT,
 } from './bossAssets'
+import { MEDUSA_ARM, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_RISE, MEDUSA_SIZE, SNAKE, SNAKE_SLOTS, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import {
-  MEDUSA_ARM, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_RISE, MEDUSA_SIZE, SNAKE, SNAKE_SLOTS, MEDUSA_HUB, armPlant, bodyPlacement, defeatSink,
-  hubToRoot, laughShake, laySnake, yawToward, snakeLength, snakeRadius, snakeShut, solveArm, strikeLandsBetween, type RootPose,
-} from './medusaMotion'
+  armPlant, bodyPlacement, defeatSink, handBasis, hubToRoot, laughShake, laySnake, yawToward, snakeLength, snakeRadius, snakeShut, solveArm,
+  strikeLandsBetween,
+} from './medusaMotion.hot'
 
 const N = SNAKE.segments
 const SEGMENTS = SNAKE_SLOTS.length * N
@@ -62,8 +63,6 @@ const _dir: [number, number, number] = [0, 0, 1]
 const _place = { y: 0, z: 0, scale: 1, pitch: 0 }
 const _pose: RootPose = { y: 0, z: 0, scale: 1, pitch: 0, yaw: 0, roll: 0 }
 const SIDES = [-1, 1] as const
-/** Her hands' back before they plant and once they let go (root-local): towards the rider, the fingers hanging. */
-const REST_BACK = new THREE.Vector3(0, 0.4, 1).normalize()
 const _shoulder = [0, 0, 0]
 const _target = [0, 0, 0]
 const _grip = [0, 0, 0]
@@ -71,6 +70,9 @@ const _wall = [0, 0, 0]
 const _pole = [0, 0, 0]
 const _elbow = [0, 0, 0]
 const _wrist = [0, 0, 0]
+const _handX = [0, 0, 0]
+const _handY = [0, 0, 0]
+const _handZ = [0, 0, 0]
 const _hx = new THREE.Vector3()
 const _hy = new THREE.Vector3()
 const _hz = new THREE.Vector3()
@@ -209,15 +211,12 @@ export default function Medusa(props: BossProps) {
           layBone(arms, i * 2, _shoulder, _elbow, MEDUSA_ARM.upperRadius)
           layBone(arms, i * 2 + 1, _elbow, _wrist, MEDUSA_ARM.foreRadius)
         }
-        // The hand on the wrist: its back turned from the rider to out of the wall as it plants, its fingers on along the forearm.
+        // The hand on the wrist: its back turned from the rider to out of the wall as it plants, its fingers along the forearm.
         const hand = hands[i]
         if (!hand) continue
-        _hy.fromArray(_wall).sub(REST_BACK).multiplyScalar(plant).add(REST_BACK).normalize()
-        _hz.set(_wrist[0] - _elbow[0], _wrist[1] - _elbow[1], _wrist[2] - _elbow[2])
-        _hz.addScaledVector(_hy, -_hz.dot(_hy)).normalize()
-        _hx.crossVectors(_hy, _hz)
+        handBasis(_wall, _elbow, _wrist, plant, _handX, _handY, _handZ)
         hand.position.fromArray(_wrist)
-        hand.quaternion.setFromRotationMatrix(_m.makeBasis(_hx, _hy, _hz))
+        hand.quaternion.setFromRotationMatrix(_m.makeBasis(_hx.fromArray(_handX), _hy.fromArray(_handY), _hz.fromArray(_handZ)))
       }
       if (arms) arms.instanceMatrix.needsUpdate = true
 
