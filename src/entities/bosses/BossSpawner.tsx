@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import type { LevelConfig } from '@/types/level'
-import { e2eBoss, isE2E, type E2EBossStage } from '@/testing/e2eState'
+import { e2eBoss, isE2E, levelTimeHeld, type E2EBossStage } from '@/testing/e2eState'
 import { BOSS_SPECS } from './bossSpecs'
 import { stageDue } from './bossModel'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -56,12 +56,15 @@ export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawn
     // Read live: the first playing frame already has this run's reset timer (GameTimer's layout effect).
     const elapsed = RUN_SECONDS - s.timeRemaining
     const t = rideProgress()
-    if (stageRef.current === 'waiting' && (summoned || stageDue(elapsed, boss.at - spec.tell.seconds, t, rideAt?.tell))) {
+    // While a test holds the level timer the ride still moves on the frame time, as far as its checks take on that
+    // runner (#1158): a ride-keyed boss then waits on its seconds, which the hold stops, like every other boss.
+    const rideKey = levelTimeHeld() ? undefined : rideAt
+    if (stageRef.current === 'waiting' && (summoned || stageDue(elapsed, boss.at - spec.tell.seconds, t, rideKey?.tell))) {
       advance('incoming')
       eventBus.emit('wave:incoming', spec.tell.label)
       if (!summoned) return
     }
-    if (stageRef.current === 'incoming' && (summoned || stageDue(elapsed, boss.at, t, rideAt?.arrive))) advance('active')
+    if (stageRef.current === 'incoming' && (summoned || stageDue(elapsed, boss.at, t, rideKey?.arrive))) advance('active')
   })
 
   const onDone = useCallback(() => {
