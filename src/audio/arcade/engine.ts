@@ -11,7 +11,7 @@ import { upmixPanner } from '../scrim/synth'
 import { SCORES, scoreIdFor } from '../scores'
 import {
   ARCADE_SOUNDS, AUTO_FIRE_DB, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
-  CHAIN, RUMBLE, WIND, bossHitRate, fireworkWhistleS, hitRate, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
+  CHAIN, RUMBLE, WIND, bossHitRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
   rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
   type ArcadeSoundId, type BiomeReverb, type VoiceState, type WindRamp,
 } from '../sfxDesign'
@@ -413,12 +413,13 @@ function setLift(on: boolean) {
 let killsPlayed = 0
 
 function playKill(body: ArcadeSoundId, combo: number, at: Placement | null) {
-  if (play(body, 0, 0, killRate(combo), 0, at)) killsPlayed++
+  const db = bankSpec ? killKeyTrimDb(bankSpec.key) : 0
+  if (play(body, 0, 0, killRate(combo), db, at)) killsPlayed++
   // The combo tier: 0 = the body (1×), 1 = + thump (2×), 2 = + ring (3×), 3 = + payout (5×).
   const tier = comboTierIndex(combo)
-  if (tier >= 1) play('kill.thump', 0, 0, 1, 0, at)
-  if (tier >= 2) play('kill.ring', 0, 0, 1, 0, at)
-  if (tier >= 3) play('kill.payout', 0, 0, 1, 0, at)
+  if (tier >= 1) play('kill.thump', 0, 0, 1, db, at)
+  if (tier >= 2) play('kill.ring', 0, 0, 1, db, at)
+  if (tier >= 3) play('kill.payout', 0, 0, 1, db, at)
 }
 
 let fireVariant = 0
