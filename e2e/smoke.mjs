@@ -551,6 +551,14 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   // check proper is the sweep's fixed aims, game time frozen, under the widest live meter (5x, two digits).
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
   problems.push(...(await weaponAimSweepProblems(page, 'desktop', COMBO_WIDEST_PRIME)))
+  // 4:3 (#1083): the row between the meter and the mute button is too short for the full-size gun.
+  const desktopViewport = page.viewportSize()
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
+  problems.push(...(await weaponAimSweepProblems(page, 'desktop 1024x768', COMBO_WIDEST_PRIME)))
+  await page.screenshot({ path: path.join(OUT, `${id}-weapon-4x3.png`), timeout: SHOT_TIMEOUT })
+  await page.setViewportSize(desktopViewport)
+  await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
   // Release the hold and let the trauma decay; it must return exactly to 0.
   await page.evaluate(() => { window.__SC_TEST__.holdFeedback = false })

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  COMBO_HALF_PX, CORNER_BUTTON_PX, WEAPON_LANDSCAPE, WEAPON_REACH, WEAPON_MAX_TILT, WEAPON_MIN_AIM_DIST, WEAPON_MIN_DEPTH, WEAPON_MIN_TILT, WEAPON_RECOIL_PITCH, clampWeaponAim, recoilEnvelope, recoilKickAxis, weaponDepth, weaponLayout,
+  COMBO_HALF_PX, CORNER_BUTTON_PX, WEAPON_LANDSCAPE, WEAPON_MIN_FIT, WEAPON_REACH, WEAPON_MAX_TILT, WEAPON_MIN_AIM_DIST, WEAPON_MIN_DEPTH, WEAPON_MIN_TILT, WEAPON_RECOIL_PITCH, clampWeaponAim, recoilEnvelope, recoilKickAxis, weaponDepth, weaponLayout,
   type WeaponDepth, type WeaponLayout,
 } from './weaponLayout'
 
@@ -28,18 +28,29 @@ describe('weaponLayout', () => {
     })
   }
 
-  it('keeps a landscape gun clear of the widest combo meter where the bottom row has room (#1079)', () => {
-    for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 1080], [844, 390], [1024, 768]]) {
+  it('keeps a landscape gun clear of the widest combo meter and the corner button (#1079, #1083)', () => {
+    const cases = [[1280, 720], [1366, 768], [1920, 1080], [2560, 1080], [844, 390], [1024, 768], [1152, 864], [1280, 1024], [667, 375]]
+    for (const [w, h] of cases) {
       const m = Math.min(w, h)
       const l = weaponLayout(w, h, layoutOut())
+      const fit = l.unitPx / (m * WEAPON_LANDSCAPE.unit)
+      const reach = m * WEAPON_REACH * fit
       expect(l.x).toBeGreaterThanOrEqual(w - m * WEAPON_LANDSCAPE.right)
-      const room = w - CORNER_BUTTON_PX - m * WEAPON_REACH >= w / 2 + COMBO_HALF_PX + m * WEAPON_REACH
-      if (room) {
-        expect(l.x - m * WEAPON_REACH).toBeGreaterThanOrEqual(w / 2 + COMBO_HALF_PX - 1e-9)
-        expect(l.x + m * WEAPON_REACH).toBeLessThanOrEqual(w - CORNER_BUTTON_PX + 1e-9)
+      expect(fit).toBeGreaterThanOrEqual(WEAPON_MIN_FIT)
+      expect(fit).toBeLessThanOrEqual(1)
+      if (fit > WEAPON_MIN_FIT) {
+        expect(l.x - reach).toBeGreaterThanOrEqual(w / 2 + COMBO_HALF_PX - 1e-9)
+        expect(l.x + reach).toBeLessThanOrEqual(w - CORNER_BUTTON_PX + 1e-9)
       }
     }
+    // Wide screens keep the full-size gun; 4:3 shrinks it just enough to fit the row.
+    expect(weaponLayout(1280, 720, layoutOut()).unitPx).toBeCloseTo(720 * WEAPON_LANDSCAPE.unit)
     expect(weaponLayout(1280, 720, layoutOut()).x).toBeCloseTo(640 + COMBO_HALF_PX + 720 * WEAPON_REACH)
+    const fit43 = weaponLayout(1024, 768, layoutOut()).unitPx / (768 * WEAPON_LANDSCAPE.unit)
+    expect(fit43).toBeGreaterThan(WEAPON_MIN_FIT)
+    expect(fit43).toBeLessThan(0.75)
+    // Squarer than the floor allows: the gun stays at the floor size.
+    expect(weaponLayout(800, 600, layoutOut()).unitPx).toBeCloseTo(600 * WEAPON_LANDSCAPE.unit * WEAPON_MIN_FIT)
   })
 
   it('keeps the gun beyond the near plane and matches the requested size', () => {
