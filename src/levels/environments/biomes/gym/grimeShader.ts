@@ -94,17 +94,27 @@ const hallFragment = /* glsl */ `
 {
   ${heightAboveFloor}
   ${orientation}
+  // Each term's noise is read only where its mask is non-zero (#1149): the hall fills the frame, so every
+  // pixel skipped is the frame's cost; the masks are the terms' own, so the output is the same.
   float blotch = smoothstep(0.42, 0.82, grimeFbm(grimeUv * 0.3));
-  float drips = smoothstep(0.5, 0.78, vnoise(vec2(grimeUv.x * 2.6, grimeUv.y * 0.09)) * (0.6 + 0.6 * vnoise(grimeUv * 0.4 + 3.1))) * vertical;
-  float foot = (1.0 - smoothstep(0.0, ${f(GRIME.footHeight)}, grimeH)) * vertical;
-  float chalk = smoothstep(0.64, 0.82, vnoise(grimeUv * 1.4 + 7.0)) * smoothstep(0.8, 1.6, grimeH) * (1.0 - smoothstep(5.0, 9.0, grimeH)) * vertical;
-  float floorStain = smoothstep(0.45, 0.85, grimeFbm(vGrimePos.xz * 0.5 + 21.0)) * smoothstep(0.7, 0.95, upness);
+  float drips = 0.0;
+  float foot = 0.0;
+  float chalk = 0.0;
+  if (vertical > 0.0) {
+    drips = smoothstep(0.5, 0.78, vnoise(vec2(grimeUv.x * 2.6, grimeUv.y * 0.09)) * (0.6 + 0.6 * vnoise(grimeUv * 0.4 + 3.1))) * vertical;
+    foot = (1.0 - smoothstep(0.0, ${f(GRIME.footHeight)}, grimeH)) * vertical;
+    chalk = smoothstep(0.8, 1.6, grimeH) * (1.0 - smoothstep(5.0, 9.0, grimeH)) * vertical;
+    if (chalk > 0.0) chalk *= smoothstep(0.64, 0.82, vnoise(grimeUv * 1.4 + 7.0));
+  }
+  float floorStain = smoothstep(0.7, 0.95, upness);
+  if (floorStain > 0.0) floorStain *= smoothstep(0.45, 0.85, grimeFbm(vGrimePos.xz * 0.5 + 21.0));
   vec3 c = diffuseColor.rgb * (1.0 - ${f(GRIME.blotch)} * blotch - ${f(GRIME.drips)} * drips - ${f(GRIME.foot)} * foot - ${f(GRIME.floorStain)} * floorStain);
   c = mix(c, ${glslColor(GRIME.chalk)}, ${f(GRIME.chalkSmudge)} * chalk);
   // Soot over the Flame's top, patchy, thickest where the fire licks over its lip
   vec3 flameLocal = fireLocal(vGrimePos);
   float onFlame = (1.0 - smoothstep(${f(FLAME_TOP.halfLength)}, ${f(FLAME_TOP.halfLength + 0.6)}, abs(flameLocal.x))) * (1.0 - smoothstep(${f(FLAME_TOP.halfWidth)}, ${f(FLAME_TOP.halfWidth + 0.6)}, abs(flameLocal.z)));
-  float soot = onFlame * smoothstep(${f(flameBase + FLAME_TOP.y * 0.35)}, ${f(flameBase + FLAME_TOP.y * 0.9)}, vGrimePos.y) * (1.0 - smoothstep(${f(flameBase + FLAME_TOP.y + 0.3)}, ${f(flameBase + FLAME_TOP.y + 1)}, vGrimePos.y)) * (0.45 + 0.55 * grimeFbm(grimeUv * 0.9 + 13.0));
+  float soot = onFlame * smoothstep(${f(flameBase + FLAME_TOP.y * 0.35)}, ${f(flameBase + FLAME_TOP.y * 0.9)}, vGrimePos.y) * (1.0 - smoothstep(${f(flameBase + FLAME_TOP.y + 0.3)}, ${f(flameBase + FLAME_TOP.y + 1)}, vGrimePos.y));
+  if (soot > 0.0) soot *= 0.45 + 0.55 * grimeFbm(grimeUv * 0.9 + 13.0);
   c = mix(c, ${glslColor(FIRE_LIGHT.soot)}, ${f(FIRE_LIGHT.sootAmount)} * soot);
   c *= mix(1.0, ${f(GRIME.roofShade)}, smoothstep(${f(HALL.h * 0.4)}, ${f(HALL.h * 0.95)}, vGrimePos.y));
   diffuseColor.rgb = c;
@@ -137,8 +147,8 @@ const matFragment = /* glsl */ `
   float sheen = 0.93 + 0.12 * vnoise(floorXz * 0.6 + cell * 3.7);
   vec3 mat = ${glslColor(FLOOR.mat)} * (1.0 - ${f(FLOOR.shade)} * tint) * sheen * mix(0.7, 1.0, bevel);
   mat = mix(mat, ${glslColor(FLOOR.seam)}, seam);
-  vec3 walkway = ${glslColor(FLOOR.path)} * (0.85 + 0.3 * vnoise(floorXz * 1.7 + 4.2));
-  diffuseColor.rgb = mix(mat, walkway, path);
+  diffuseColor.rgb = mat;
+  if (path > 0.0) diffuseColor.rgb = mix(mat, ${glslColor(FLOOR.path)} * (0.85 + 0.3 * vnoise(floorXz * 1.7 + 4.2)), path);
 }
 `
 
@@ -179,21 +189,38 @@ const fireFragment = /* glsl */ `
 const holdFragment = /* glsl */ `
 {
   ${orientation}
-  float caked = smoothstep(0.0, 0.7, upness) * smoothstep(0.3, 0.7, vnoise(vGrimePos.xy * 9.0 + vGrimePos.zz * 5.0));
+  float caked = smoothstep(0.0, 0.7, upness);
+  if (caked > 0.0) caked *= smoothstep(0.3, 0.7, vnoise(vGrimePos.xy * 9.0 + vGrimePos.zz * 5.0));
   vec3 plastic = diffuseColor.rgb;
   diffuseColor.rgb = mix(diffuseColor.rgb, ${glslColor(GRIME.chalk)}, ${f(GRIME.holdChalk)} * caked);
   totalEmissiveRadiance += (plastic * plastic * 1.6 + 0.12 * caked) * ${f(BLACKLIGHT.holdGlow)} * uDarkness;
 }
 `
 
+/**
+ * The hall's sky reflection from its irradiance (#1149): at the hall's roughness (0.9) three bends the reflection
+ * 81% of the way to the normal and reads the env map at its blurriest, which is the irradiance's own look-up over pi.
+ * One env look-up per pixel in place of two (the reflection's blends two levels), on the surface that fills the frame;
+ * the frames match main's to the pixel.
+ */
+const hallEnvFragment = /* glsl */ `
+#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )
+  iblIrradiance += getIBLIrradiance( geometryNormal );
+  #if defined( RE_IndirectSpecular )
+  radiance += iblIrradiance * RECIPROCAL_PI;
+  #endif
+#endif
+`
+
 const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
-function patch(material: THREE.Material, key: string, surface: string, pool: boolean): void {
+function patch(material: THREE.Material, key: string, surface: string, pool: boolean, cheapEnv = false): void {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', surface)
+    if (cheapEnv) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', hallEnvFragment)
     if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${fireFragment}`)
     shader.uniforms.uFireFlicker = FIRE_FLICKER
     shader.uniforms.uDarkness = DARKNESS
@@ -202,9 +229,9 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
   material.customProgramCacheKey = () => key
 }
 
-/** The hall's painted solid: grime, drips, chalk, roof shade, the strip lights' pools and the firelight. */
+/** The hall's painted solid: grime, drips, chalk, roof shade, the strip lights' pools and the firelight, its sky reflection from its irradiance. */
 export function withHallGrime<M extends THREE.Material>(material: M): M {
-  patch(material, 'gym-hall-grime', hallFragment, true)
+  patch(material, 'gym-hall-grime', hallFragment, true, true)
   return material
 }
 
