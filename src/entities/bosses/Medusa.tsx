@@ -73,9 +73,6 @@ const _wrist = [0, 0, 0]
 const _handX = [0, 0, 0]
 const _handY = [0, 0, 0]
 const _handZ = [0, 0, 0]
-const _hx = new THREE.Vector3()
-const _hy = new THREE.Vector3()
-const _hz = new THREE.Vector3()
 
 /** Arm bone `i` of `arms` from `from` to `to`, `radius` thick at its root. */
 function layBone(arms: THREE.InstancedMesh, i: number, from: readonly number[], to: readonly number[], radius: number) {
@@ -216,7 +213,10 @@ export default function Medusa(props: BossProps) {
         if (!hand) continue
         handBasis(_wall, _elbow, _wrist, plant, _handX, _handY, _handZ)
         hand.position.fromArray(_wrist)
-        hand.quaternion.setFromRotationMatrix(_m.makeBasis(_hx.fromArray(_handX), _hy.fromArray(_handY), _hz.fromArray(_handZ)))
+        const [xx, xy, xz] = _handX
+        const [yx, yy, yz] = _handY
+        const [zx, zy, zz] = _handZ
+        hand.quaternion.setFromRotationMatrix(_m.set(xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, 0, 0, 0, 1))
       }
       if (arms) arms.instanceMatrix.needsUpdate = true
 

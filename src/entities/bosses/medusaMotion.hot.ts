@@ -204,6 +204,7 @@ export function solveArm(
   elbow[1] = shoulder[1] + dy * along + py * h
   elbow[2] = shoulder[2] + dz * along + pz * h
 }
+
 /**
  * Her hand's basis on the wrist (#1135), written to `x`, `y`, `z` (unit, root-local): its back `y` turned from
  * `MEDUSA_REST_BACK` to `wall` (the wall's normal, unit) as it plants (`plant` 0..1), its fingers `z` on along the
