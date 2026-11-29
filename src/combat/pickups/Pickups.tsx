@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { WEAPONS, type PickupWeaponId } from '@/combat/weapons/weaponTypes'
 import { useGameStore } from '@/store/useGameStore'
+import { gameClockStep } from '@/core/gameClock'
 import { sfx } from '@/audio/sfx'
-import { e2ePickups, isE2E } from '@/testing/e2eHook'
+import { e2ePickups, isE2E } from '@/testing/e2eState'
 import {
   PICKUP_BOB, PICKUP_GEM_RADIUS, PICKUP_HIT_RADIUS, PICKUP_RING_RADIUS, PICKUP_RING_TUBE, placePickups,
 } from './pickupPlacement'
@@ -82,6 +83,7 @@ export default function Pickups({ levelId, ids, pointAt, trackScale }: PickupsPr
     [levelId, ids, pointAt, trackScale],
   )
   const clock = useRef(0)
+  const [gameStep] = useState(gameClockStep)
 
   useEffect(
     () => () => {
@@ -119,11 +121,12 @@ export default function Pickups({ levelId, ids, pointAt, trackScale }: PickupsPr
     }
   }, [pickups, runId, trackScale])
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     const mesh = meshRef.current
     if (!mesh) return
-    const { phase, timeScale } = useGameStore.getState()
-    const dt = phase === 'playing' ? delta * timeScale : 0
+    // On the game clock (playing frames, slow-mo scaled), like the enemies: a pickup is a target, so on the frame's
+    // delta its bob changed what the smoke's pacing run could shoot with the runner's frame rate (#1107).
+    const dt = gameStep()
     clock.current += dt
     const t = clock.current
     let colorsChanged = false

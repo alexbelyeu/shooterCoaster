@@ -28,6 +28,13 @@ export const WEAPON_PORTRAIT = { right: 0.2, bottom: 0.54, unit: 0.28 }
 export const WEAPON_REACH = 0.27
 export const COMBO_HALF_PX = 130
 export const CORNER_BUTTON_PX = 90
+/**
+ * Smallest landscape gun, as a fraction of its full size (#1083). Where the row between the meter
+ * and the corner is narrower than the gun's full reach both ways (4:3 and squarer windows, small
+ * landscape phones), the gun shrinks to fit it, down to this: 1024x768 needs 0.70. Squarer still
+ * (800x600) keeps this size and may touch the meter: a smaller gun stops reading as the gun.
+ */
+export const WEAPON_MIN_FIT = 0.7
 
 /** Min on-screen heading from straight up (rad): pointing straight up, the gun is seen end-on. */
 export const WEAPON_MIN_TILT = 0.15
@@ -69,14 +76,15 @@ export function weaponLayout(width: number, height: number, out: WeaponLayout): 
   const m = Math.min(w, h)
   const p = h > w ? WEAPON_PORTRAIT : WEAPON_LANDSCAPE
   out.x = w - m * p.right
+  let fit = 1
   if (p === WEAPON_LANDSCAPE) {
-    // Right of the combo meter where the row has room; never left of the default pivot.
-    const clearOfMeter = w / 2 + COMBO_HALF_PX + m * WEAPON_REACH
-    const clearOfCorner = w - CORNER_BUTTON_PX - m * WEAPON_REACH
-    out.x = Math.max(out.x, Math.min(clearOfMeter, clearOfCorner))
+    // Right of the combo meter, shrunk to the row where it is short; never left of the default pivot.
+    const reach = m * WEAPON_REACH
+    fit = Math.min(1, Math.max(WEAPON_MIN_FIT, (w / 2 - (COMBO_HALF_PX + CORNER_BUTTON_PX)) / (2 * reach)))
+    out.x = Math.max(out.x, Math.min(w / 2 + COMBO_HALF_PX + reach * fit, w - CORNER_BUTTON_PX - reach * fit))
   }
   out.y = h - m * p.bottom
-  out.unitPx = m * p.unit
+  out.unitPx = m * p.unit * fit
   return out
 }
 

@@ -7,7 +7,10 @@ checks, and when a smoke failure needs more than its summary line.
 ## Smoke test (`npm run smoke`, `node e2e/smoke.mjs`)
 
 Headless browser in Claude cloud sessions: the Playwright CDN is blocked, so run
-`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke`.
+`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke`. The `pacing` step and the ride
+review give the same figures on every runner of one Chromium build, but not across builds: the image's Chrome 158 read
+level 2 at 8% with nothing to shoot where CI's Chromium 145 reads 14% (#1107). For figures to compare with CI's, or to set
+a budget from, use `scripts/ensure-browser.sh --match-ci` (@sparticuz/chromium 147, which matched CI's level 2 and 4 lines exactly, ~2x slower).
 This section is the full run (`npm run smoke`, and the nightly production smoke); a PR's CI shards run only part of it
 ("Two depths" below says which). The smoke test writes PNG screenshots + `results.json` (frames, draw calls,
 triangles, avg frame ms, kills, score, combat stats, on-screen enemy counts/sizes, errors)
@@ -31,7 +34,7 @@ no enemy is on screen at that probe, or fewer than min(2, on screen) are ≥ 12 
 enemies, the `killNearest` hits never produce an `enemy:killed` (skipped if the
 level timer already ran out), the level's boss arrives during these checks (they are the boss step's), the camera translates off the track pose at all
 (kill feedback is rotation-only trauma, ≤ 1°, back to 0), the first-person weapon is off
-screen / covers the centre / overlaps the HUD (on the kill frame, then at four extreme aims with game time frozen under the widest combo meter, 5× with a two-digit chain, #1079) / points > 25° off the tracer of the frozen fixed-point shot or of a second shot on the far side of the screen without `holdFeedback` (`aimJump=`; the gun snaps to every shot) (also
+screen / covers the centre / overlaps the HUD (on the kill frame, then at four extreme aims with game time frozen under the widest combo meter, 5× with a two-digit chain, #1079, at 1280x720 and again at 4:3 1024x768, #1083) / points > 25° off the tracer of the frozen fixed-point shot or of a second shot on the far side of the screen without `holdFeedback` (`aimJump=`; the gun snaps to every shot) (also
 checked in mobile portrait + landscape, and in portrait at four extreme aims with the combo meter showing),
 the camera aspect doesn't match the canvas (±0.01), any drawn bullet's screen radius exceeds 2% of the
 canvas height (also checked on the phone run), a fresh shot isn't drawn at the muzzle tip, or the results screen never finishes its
@@ -65,7 +68,7 @@ before it must stay (no killed enemy back); the world is frozen while paused (tr
 the same spot and the next wave arrives at its original level time (slack: 1 s for the whole-second timer store plus two of the longest
 frames since Resume, `maxFrameMs`); a window `blur` must pause too.
 A `pause-menu` step on the same page opens the menu through the hook (`pause.png`): the card inside 1280×720 with the level
-name, Resume focused, ArrowDown moves focus, then photo mode (#828): Photo hides the card and every HUD element, a mouse drag and the wheel must turn and zoom the orbit (`photo` in the hook: yaw, radius, height over the terrain), `level1-photo.png` is the orbited frame, Save must download a non-blank `scoaster-<level>-<YYYYMMDD-HHMMSS>.png` (kept as `level1-photo-save.png`) and Back must bring the card back with the ride camera on the same pose (`cameraPose()`, within 1e-4); then Esc resumes, and Restart starts the level over (kills, score, timer, ride; paused again, the card's `[data-stat="hits"]` reads `0 of …`). The
+name, Resume focused, ArrowDown moves focus, then photo mode (#828): Photo hides the card and every HUD element, a mouse drag and the wheel must turn and zoom the orbit (`photo` in the hook: yaw, radius, height over the terrain), `level1-photo.png` is the orbited frame, Save must download a non-blank `scoaster-<level>-<YYYYMMDD-HHMMSS>.png` (kept as `level1-photo-save.png`) and Back must bring the card back with the ride camera on the same pose (`cameraPose()`, within 1e-4); then Esc resumes; pause is rebound to P in the card's Settings (#998: Esc then must not pause, P must pause and resume) and Reset there gives Esc back; and Restart starts the level over (kills, score, timer, ride; paused again, the card's `[data-stat="hits"]` reads `0 of …`). The
 phone run checks the card after its Pause tap in landscape and portrait (`mobile-pause-landscape.png`, `mobile-pause.png`: inside
 the viewport, no sideways scroll, 44 px buttons), then taps its Settings (`mobile-settings.png`: fits 390 px, 44 px targets)
 and Back to the menu, then ends the level and enters initials by tapping ▲, a letter, ▲ and OK (BBA; 44 px buttons, the pad in view: `mobile-results-entry.png`), then the results buttons must fit and not overlap in portrait and landscape
@@ -74,7 +77,7 @@ switch (there, title → level, and the `audio` step's) the incoming track's fir
 faded to 0 (`audio().music.fades` log each ramp's start and the incoming `firstNote`; tracks start on the next beat, `musicBus.ts`).
 A `settings` step opens Settings from the title (`settings.png`: the card inside 1280×720 with the four quality
 options, two volume sliders and three switches, the last row the "Internal device" toggle, #446; the pause menu's Settings has
-no such row), turns that toggle on, picks Low and a music volume, cycles Med / High / Low three times
+no such row), checks Controls (#998: `settings-controls.png` is the Pause key's prompt; Esc there backs out of the prompt and not Settings, P binds and saves pause, Reset clears it; at 390 px wide, `settings-phone.png`, the card with Controls doesn't scroll sideways), turns that toggle on, picks Low and a music volume, cycles Med / High / Low three times
 and fails if the renderer's GPU textures grew over the last two cycles (each change rebuilds the post composer, #249),
 closes with Esc, and requires both to survive a reload and the title's "Internal device, not tracked" marker to show after it. A `quality` step loads the first level at device dpr 2 with the default quality and with
 `?quality=low` (any preset name works as a URL override and is saved like the setting) on the same seed and frozen
@@ -189,7 +192,10 @@ These frame captures are nightly only, like the tour's (#766: the dark shots too
 `switch` step from ~90 s to ~260 s on a 2-core box). The ride no longer goes through the Tree's gap (#926), so there is no gap still.
 **Settled steps** (#471, `settledSteps.mjs`): the ride and the pacing run advance level time one fixed step on one frame,
 then hold it (`timerStep` 0) until React has gone quiet (no commit on a held frame, and a message posted on the frame before
-answered), and only then take the next step. Waves, enemy mounts, fly-ins ending and boss arrivals go through React state
+answered) and at least `MIN_HELD_FRAMES` (3) frames have passed, and only then take the next step (#1107: on the first quiet frame a boss's
+weak points could still stand where the step began, and level 4's pacing share moved 4 points between a local session and CI). What the pacing
+run counts must not depend on wall time either: the kill pop, the pickups' bob and the camera shake's wobble run on the game clock or a fixed
+sequence, and the death debris, which ages on the frame's time, is `userData.seeThrough` to `sight()`. Waves, enemy mounts, fly-ins ending and boss arrivals go through React state
 and land a frame or more after the frame that caused them, more frames on a slow runner; on fixed steps alone that moved
 enemies by whole steps, so the ride shot's enemy count and the pacing gaps differed run to run and between a local session
 and CI. React reports commits to a devtools hook `newPage` defines before the page loads (`ctx.addInitScript`). Bosses move
@@ -227,9 +233,11 @@ shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px v
 limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier takes it to 1.7–4.3 times `maxScore`, so the ceiling is on the base share; `bunchingP90Max`, `bossSecondsMin`) under each level's own entry; a level over them fails, unless its
 entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, so it never excuses a `pacing` ceiling) (`challengeGate`).
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
-why. Besides the nightly, CI runs this step on a PR for every level the PR can change
+why. Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
+the review as `after the boss:` with the enemies alive at the defeat and at the end.
+Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
-`src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts` or this metric, #761). A level takes 120 steps plus about one held frame each
+`src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts` or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
 (~260 frames; ~4.5 min in a 2-core session; its summary line prints both), so run one at a time: `--steps pacing --levels level4`.
 `drawCalls`/`triangles` depend on where the camera happens to be (frustum culling,
 spawned enemies) and vary run to run; for before/after comparisons use the
@@ -367,6 +375,10 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   `deep` wave / weather / boss / pickup / switch / dark / audio, `pacing`; `shards.test.ts` holds the parts to the full run and to the workflow's matrix).
   A fifth, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
   (the part sets it), writing `throttle.json`. `slow` and `pacing` set `gatePrograms`: a shader compiled after the warm-up fails the level.
+  The parts check out **the commit production serves** (the `prod-ref` job, `scripts/deployedRef.cjs`: the newest `Production`
+  deployment whose newest status is `success`; main's head if none is found), not main's head: production deploys once a day,
+  so main's newer checks would otherwise run against an older build and fail on what it never had (#1074). A fix to a check
+  therefore reaches the nightly with the next deploy.
   Each part's artifact is `prod-e2e-results-<part>` (its screenshots, `results.json` and `exit-code`); the `nightly` job folds
   them into one verdict with `scripts/nightlyParts.cjs` (a part that hit its cap or left nothing shows as a failed `part <name>`).
   A part that nears its cap splits again the same way. A step that throws (a dropped connection to production, a page
@@ -374,7 +386,7 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   with the contexts it opened closed (`e2e/runStep.mjs`, #707: one `ERR_CONNECTION_RESET` in `daily` used to cost the
   `main` part every step after it). An exception outside a step (the title's page, a level's ride) still escapes the run,
   which writes `results.json` with what finished, plus a failed `crash` check naming it.
-  **Production redeploys mid-run** (#822): `main` deploys whenever an approved PR merges, and Vercel's atomic deploy removes
+  **Production redeploys mid-run** (#822): `deploy.yml` can deploy main at any time (the daily deploy, Deploy now), and Vercel's atomic deploy removes
   the old build's hashed chunks, so a part can fail on a lazy chunk that no longer exists (`Failed to fetch dynamically
   imported module`). With `--url`, the smoke fingerprints the deployed build at the start (`index.html`'s entry script and
   modulepreloads, `e2e/buildFingerprint.mjs`, printed as `build under test: …`) and again when the run fails or throws.
@@ -393,7 +405,7 @@ Actions → Production smoke → `suite` (deploy / nightly), `dry_run` to open o
 
 ## Test hook (`?e2e=1` → `window.__SC_TEST__`)
 
-Test hook: load the game with `?e2e=1` and use `window.__SC_TEST__`
+Test hook: load the game with `?e2e=1` and use `window.__SC_TEST__` (`src/testing/e2eHook.tsx`, a lazy chunk players never load: `main.tsx` imports and installs it before React mounts, so it is there once the page boots; game modules write the counters it reads into `e2eState.ts`, #1113)
 (`levels()` (each with its `maxScore`, `nextLevel`, `unlocked` now and `weather`: kind, wave time `at`, `seconds`, or null), `startLevel(id, seed?)` (synchronous; under `?e2e=1` the run is `playing` at once, before its lazy scene may have loaded), `levelReady()` (the current level's scene has loaded, mounted and warmed up: a step that measures a level waits for it first, #464), `primeCombo(n)` (live chain of n kills, last one now), `setPhase(phase)`, `setSavedScores(scores)`, `setLeaderboards(boards, lastInitials?)` / `leaderboards()` (local top 10s), `onlineBoard(endpoint | null)` (the results screen's online board on that endpoint, for a stubbed API; null is off, as every `?e2e=1` page starts), `daily()` (today's UTC key, seed, level; the run's mode, saved daily bests, streak), `shareText()` (what the results Share button sends for the current level + score), `scoreCard(size)` (the results share image for the current run, `feed` or `story`: pixel size, PNG data URL, file name), `spawnDigest()` → hash of the run's spawn positions (formation members: their seeded slots), `waveEvents` (every `wave:incoming` / `wave:announce` with its time, level time, due wave and the wave tick before it), `nextWave()` → level time now + when the next wave is due + the last wave tick, `waveTellSeconds`, `timerStep` (seconds of level time + game clock per frame; null is the frame time), `timerStepMax` (a cap on that per frame: slower frames count as this much; null is none), `rideRate` (seconds of ride per second of level time; null rides the frame time), `titleTime` (seconds since the title appeared, held: the title camera stays at that pose; null runs it; `npm run og -- --poster` renders the posters with it), `titleAttractIdleMs` (idle ms before the title's attract mode, #419; null, as every `?e2e=1` page starts, never enters it; `npm run clip -- --title --attract` sets 0), `holdLevelTime` (true holds the level timer, so no time runs out and no wave or boss comes due, while the game clock, enemies, effects and combo keep running), `frames`, `drawCalls`, `triangles`, `avgFrameMs`, `maxFrameMs` (longest frame since a test set it to 0), `longFrames` (frames of 100 ms or more, telemetry's `LONG_FRAME_MS`, since a test set it to 0), `programs()` (compiled shader programs), `programGrowth` (frames that compiled programs past the level's warm-up: level time, phase, added, total, events; cleared when a warm-up starts), `cameraPose()` (position + view direction), `pointCentreColour(name)` (the linear RGBA a scene `Points`' first point blends to over opaque grey with its centre exactly on a pixel centre, in a 1×1 float target),
 `errors`, `phase()`, `enemies()` → on-screen enemies with projected px, `stats()` → score/kills/combo/multiplier/timeScale/frenzy/timeRemaining/phase/liveEnemies/
 onScreenEnemies/onScreenBystanders/levelBystanders/bystandersHit/shotsFired/hits/bestCombo/runSeed/currentLevel, `autoFire(on)`, `shootBystander()` (the nearest live

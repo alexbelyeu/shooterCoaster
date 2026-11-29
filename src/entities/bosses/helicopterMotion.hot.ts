@@ -10,9 +10,11 @@ export const HELI = {
   /**
    * Its anchor ahead of the rider on the rider's heading, `above` the point the camera looks at that far ahead (so it
    * stays in frame as the car pitches down a descent, #966), and never lower than `minClearance` over the street.
+   * `above` is 100 (10° over the look point), not 40, so the rider's line to it clears the towers between: at 40 the
+   * blocks beside the avenue hid it for 2.5 s of the fight's first lunges after the helix (#989).
    */
   ahead: 560,
-  above: 40,
+  above: 100,
   minClearance: 120,
   /** The camera's pitch it follows, as a slope (rise over run), is held within this either way. */
   maxLookSlope: 0.4,

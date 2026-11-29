@@ -5,7 +5,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { gameTime } from '@/core/gameClock'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import type { EnemyType } from '@/types/level'
-import { registerE2EEnemy, unregisterE2EEnemy } from '@/testing/e2eHook'
+import { registerE2EEnemy, unregisterE2EEnemy } from '@/testing/e2eState'
 import { entryPoint, type FormationMotion } from '@/entities/spawning/spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
 import type { WallSlot } from '@/entities/spawning/enemyPlacement'
@@ -160,7 +160,7 @@ export default function EnemyBase({
     return () => unregisterE2EEnemy(id)
   }, [alive, waiting, id, type])
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()
     if (!meshRef.current || phase !== 'playing') return
     if (timeScale === 0) return
@@ -188,7 +188,7 @@ export default function EnemyBase({
         setAlive(false)
         onEscape?.(id)
       }
-    } else if (tickKillPop(pop, delta * timeScale)) {
+    } else if (tickKillPop(pop, moved)) {
       // Frozen in the white pop until it is over.
       finishKill()
     }

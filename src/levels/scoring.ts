@@ -11,6 +11,7 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   balloon: 13,
   crow: 15,
   toucan: 15,
+  skua: 15,
   scorpion: 20,
   shark: 25,
   jellyfish: 18,

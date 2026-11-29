@@ -54,6 +54,7 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   crow: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   blenderCrow: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   toucan: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
+  skua: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   scorpion: { front: 0, holdHeading: 'model', motion: at(cycle(2.5)), animated: true },
   shark: { front: 0, motion: at(cycle(4.5)), animated: true },
   jellyfish: { front: 0, motion: at(cycle(1.2)), animated: true },

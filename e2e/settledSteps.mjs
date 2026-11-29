@@ -8,8 +8,9 @@
  * between a local session and CI.
  *
  * `__SC_STEP_SETTLED__(step, settled)` advances level time `step` seconds on one frame, then holds it (`timerStep` 0:
- * level timer, game clock and ride all stand still) until React has gone quiet: a held frame with no commit since the
- * last one and a message posted on that frame answered (so the tasks React queued before it have run). Then it calls
+ * level timer, game clock and ride all stand still) until React has gone quiet: a held frame, at least `MIN_HELD_FRAMES` after
+ * the step, with no commit since the last one and a message posted on that frame answered (so the tasks React queued
+ * before it have run). Then it calls
  * `settled()`, which samples, holds on (`'hold'`: no step yet, e.g. while the level scene loads) or stops the run
  * (`false`, handing level time back to the frame time), and takes the next step. Every step is thus taken from the same
  * settled state whatever the frame rate; only the number of held frames between steps varies.
@@ -18,6 +19,11 @@
  * (`ctx.addInitScript`); React reads it once, as it loads. Passed to the page as a function, so it is self-contained.
  */
 export function installSettledStepper() {
+  // Held frames a step waits at least, quiet or not (#1107): a step's effect can take more than one frame to reach what is
+  // sampled without any React commit (the game clock advanced by one frame callback and read by another that ran before
+  // it, then a world matrix only the next render updates). On the first quiet frame the Yeti's fists were sampled where a
+  // swing began on a fast runner and where it went on a slow one, and the pacing gate's share moved 4 points on CI.
+  const MIN_HELD_FRAMES = 3
   const probe = { commits: 0 }
   if (!window.__REACT_DEVTOOLS_GLOBAL_HOOK__) {
     window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
@@ -38,6 +44,7 @@ export function installSettledStepper() {
     let answered = true
     channel.port1.onmessage = () => { answered = true }
     let stepped = false
+    let heldSinceStep = 0
     let seen = probe.commits
     let quiet = false
     s.timerStep = 0
@@ -48,9 +55,11 @@ export function installSettledStepper() {
         s.timerStep = 0
         stepped = false
         quiet = false
+        heldSinceStep = 0
       } else {
         run.heldFrames++
-        quiet = answered && probe.commits === seen
+        heldSinceStep++
+        quiet = heldSinceStep >= MIN_HELD_FRAMES && answered && probe.commits === seen
       }
       seen = probe.commits
       if (answered) {

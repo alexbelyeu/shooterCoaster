@@ -40,9 +40,9 @@ type FlapBirdProps = EnemyProps & {
 )
 
 /**
- * A bird with the crow's wings in two draw calls, feathers and eyes (the crow, the toucan); its wings flap in the
+ * A bird with the crow's wings in two draw calls, feathers and eyes (the crow, the toucan, the skua); its wings flap in the
  * feather material's vertex shader. It takes turns hovering (slow flap, body bob) and diving (fast flap, nose down),
- * banking into its sway. One the rider has gone past unshot flies back round in front of it (`flyBack`; every crow and toucan
+ * banking into its sway. One the rider has gone past unshot flies back round in front of it (`flyBack`; every bird
  * flies in a formation wave, placed ahead of the rider for that stretch alone). With `flee`, one left too long once seen
  * climbs out of the frame instead, unscored, and never flies back.
  */
