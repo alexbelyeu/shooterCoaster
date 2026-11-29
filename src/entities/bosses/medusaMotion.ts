@@ -297,11 +297,11 @@ export const MEDUSA_ARM = {
   upperRadius: 28,
   foreRadius: 21,
   /** Where her wrists pin her hands to the wall, in the hub's frame (x by side), the palm's half thickness off it. */
-  grip: [210, -25, WALL_Z + 6] as V3,
+  grip: [212, -62, WALL_Z + 6] as V3,
   /** Her wrists before they plant and once they let go, root-local (x by side): low at her sides. */
   rest: [168, -200, 40] as V3,
   /** The way her elbows bend, root-local (x by side): out and back towards the wall. */
-  pole: [1, -0.2, -0.8] as V3,
+  pole: [0.8, 0.5, -0.6] as V3,
   /** Seconds into her rise when her hands reach for the wall, and how long they take to plant; to let go on defeat. */
   plantAt: 0.8,
   plantS: 0.6,
