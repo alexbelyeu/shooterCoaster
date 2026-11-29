@@ -120,6 +120,7 @@ export const YETI: BossSpec = {
     { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 6, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
+  arriveOnRide: true,
 }
 
 const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {

@@ -17,6 +17,27 @@ export interface BossSpec {
   weakPoints: readonly WeakPointSpec[]
   /** Optional bonus kills it throws (the Yeti's snowballs): left out of `maxScore`, counted in the server's score limits. */
   projectiles?: { score: number; max: number }
+  /**
+   * Arrives at a point on the track, not at its `at` seconds (#1145): kills before it slow the ride (FRENZY, the last
+   * kill's slow-mo) but not the level timer, so a timed arrival met the rider up to ~1.5 s of track apart from run to run,
+   * and it fought on other ridges into a blind turn or clear of it. The point is where the ride is `RIDE_ARRIVAL_LEAD_S`
+   * before `at` at full speed; the tell keys to the track the same way.
+   */
+  arriveOnRide?: boolean
+}
+
+/** A ride-keyed arrival's point is the full-speed ride this long before its seconds: a run's slow-mo has the ride ~1.3 s short of it by 40 s. */
+export const RIDE_ARRIVAL_LEAD_S = 1.5
+/** A ride-keyed arrival waits for the rider at most this long past its seconds. */
+export const RIDE_ARRIVAL_GRACE_S = 3
+
+/**
+ * Whether a boss stage due at `at` level seconds has come: once the ride reaches track parameter `rideT` when the boss
+ * arrives on the ride, else at `at`.
+ */
+export function stageDue(elapsed: number, at: number, progress: number, rideT?: number): boolean {
+  if (rideT === undefined) return elapsed >= at
+  return progress >= rideT || elapsed >= at + RIDE_ARRIVAL_GRACE_S
 }
 
 export interface BossState {
