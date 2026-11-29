@@ -326,6 +326,13 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 2, scale: 1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'flutter',
   },
+  skua: {
+    layers: [
+      layer({ shape: 'feather', count: 28, colors: ['#4a3122', '#2c1c13', '#f2ead8'], glow: 1, speed: [25, 80], up: 10, drag: 3.2, gravity: 14, size: 7, spin: 7, hold: 0.65 }),
+      layer({ shape: 'mote', count: 8, colors: ['#bfb4a4'], glow: 1, speed: [10, 40], drag: 3, gravity: -4, size: 2.5, hold: 0.1 }),
+    ],
+    lifetime: 2, scale: 1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'flutter',
+  },
   scorpion: {
     layers: [
       layer({ shape: 'chunk', count: 10, colors: ['#3a2416', '#7a4a22', '#c08a3a'], speed: [30, 80], up: 45, drag: 0.6, gravity: 160, size: 5, spin: 10, hold: 0.7 }),

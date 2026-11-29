@@ -156,9 +156,10 @@ describe('outOfReach', () => {
     expect(tooFarToFlyBack(FLY_BACK_GAIN * 10 - 1, RUN_SECONDS - 10)).toBe(false)
   })
 
-  it('names the followers: crows and toucans fly back to the rider', () => {
+  it('names the followers: crows, toucans and skuas fly back to the rider', () => {
     expect(FOLLOWS_RIDER.has('crow')).toBe(true)
     expect(FOLLOWS_RIDER.has('toucan')).toBe(true)
+    expect(FOLLOWS_RIDER.has('skua')).toBe(true)
     expect(FOLLOWS_RIDER.has('snowman')).toBe(false)
   })
 })
