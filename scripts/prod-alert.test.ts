@@ -130,4 +130,12 @@ describe('a run sequence against GitHub', () => {
     await alert({ github, context: context(2), core, env: env(0) })
     expect(comments[0].body).toContain('green again at `42c8130`')
   })
+
+  it('ignores a TESTED_SHA that is no commit (deployedRef prints `main` when it finds none)', () => {
+    const context = { sha: 'abcdef1234567' }
+    expect(alert.testedSha({ TESTED_SHA: 'main' }, context)).toBe('abcdef1234567')
+    expect(alert.testedSha({ TESTED_SHA: '' }, context)).toBe('abcdef1234567')
+    expect(alert.testedSha({}, context)).toBe('abcdef1234567')
+    expect(alert.testedSha({ TESTED_SHA: '42c8130ffff' }, context)).toBe('42c8130ffff')
+  })
 })
