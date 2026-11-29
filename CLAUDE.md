@@ -51,7 +51,8 @@ and `nextLevel` chain, and the curve/terrain tests sample its track automaticall
 the smoke fails it until it has a `scene` entry in `budgets.json` (perf gate below).
 
 Headless browser in Claude cloud sessions: the Playwright CDN is blocked, so run
-`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke`.
+`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke` (`--match-ci` for a Chromium whose
+`pacing` / review figures match CI's exactly; the image's newer Chrome reads them differently, #1107).
 The smoke test writes PNG screenshots + `results.json` (frames, draw calls, triangles,
 avg frame ms, kills, score, combat stats, on-screen enemies, errors) to `e2e-results/`:
 `title.png` (and `title-attract.png`, attract mode), then per level `<id>.png` (the ride), `<id>-enemy.png`, `<id>-combat.png`,
