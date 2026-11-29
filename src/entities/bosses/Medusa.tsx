@@ -213,10 +213,12 @@ export default function Medusa(props: BossProps) {
         if (!hand) continue
         handBasis(_wall, _elbow, _wrist, plant, _handX, _handY, _handZ)
         hand.position.fromArray(_wrist)
-        const [xx, xy, xz] = _handX
-        const [yx, yy, yz] = _handY
-        const [zx, zy, zz] = _handZ
-        hand.quaternion.setFromRotationMatrix(_m.set(xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, 0, 0, 0, 1))
+        hand.quaternion.setFromRotationMatrix(_m.set(
+          _handX[0], _handY[0], _handZ[0], 0,
+          _handX[1], _handY[1], _handZ[1], 0,
+          _handX[2], _handY[2], _handZ[2], 0,
+          0, 0, 0, 1,
+        ))
       }
       if (arms) arms.instanceMatrix.needsUpdate = true
 
