@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createRng, hashString } from '@/utils/rng'
 import {
   BIOME_REVERB, roomImpulse, roomLength,
-  CHAIN, FIREWORK_BIOMES, FIREWORK_SFX, RUMBLE, fireworkWhistleS, nextClankAt, rumbleGain, rumbleHz, WIND, windGain, windHz, windUpdateDue,
+  CHAIN, FIREWORK_BIOMES, FIREWORK_SFX, KILL_KEY_TRIM_DB_PER_SEMITONE, RUMBLE, SCORE_KEYS, killKeyTrimDb, fireworkWhistleS, nextClankAt, rumbleGain, rumbleHz, WIND, windGain, windHz, windUpdateDue,
 } from './sfxDesign'
 
 describe('wind', () => {
@@ -125,5 +125,14 @@ describe('biome rooms (#802)', () => {
   it('is the same room for the same seed', () => {
     const r = BIOME_REVERB.desert
     expect(roomImpulse(r, SR, createRng(1))[1]).toEqual(roomImpulse(r, SR, createRng(1))[1])
+  })
+})
+
+describe('kill key trim (#1152)', () => {
+  it('takes more off the kills the higher the tonic sits above C, by pitch class', () => {
+    expect(killKeyTrimDb(SCORE_KEYS.level5)).toBeCloseTo(0)
+    expect(killKeyTrimDb(SCORE_KEYS.level7)).toBeCloseTo(7 * KILL_KEY_TRIM_DB_PER_SEMITONE)
+    expect(killKeyTrimDb(SCORE_KEYS.level7)).toBeLessThan(killKeyTrimDb(SCORE_KEYS.level1))
+    expect(killKeyTrimDb({ tonic: 48, minor: false })).toBe(killKeyTrimDb({ tonic: 60, minor: false }))
   })
 })

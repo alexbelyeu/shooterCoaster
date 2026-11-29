@@ -171,14 +171,14 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   'kill.payout': { prio: PRIO.kill, db: -15, send: 0.2 },
   comboBreak: { prio: PRIO.cue, db: -13, send: 0.2 },
   penalty: { prio: PRIO.event, db: -9, send: 0.1 },
-  frenzy: { prio: PRIO.event, db: -5, send: 0.3 },
+  frenzy: { prio: PRIO.event, db: -6.5, send: 0.3 },
   frenzyLift: { prio: PRIO.event, db: -21, send: 0.1 },
   waveTell: { prio: PRIO.event, db: -8, send: 0.25 },
   goldenBalloon: { prio: PRIO.event, db: -6, send: 0.3 },
   // Placed at the boss (#802): 3 dB under their unplaced level, which `panGain` gives back at the centre.
   bossArrival: { prio: PRIO.event, db: -9, send: 0.35 },
   bossHit: { prio: PRIO.cue, db: -11, send: 0.1 },
-  bossDefeat: { prio: PRIO.event, db: -7, send: 0.35 },
+  bossDefeat: { prio: PRIO.event, db: -10, send: 0.35 },
   fireworkWhistle: { prio: PRIO.hit, db: -22, send: 0.3 },
   fireworkPop: { prio: PRIO.cue, db: -12, send: 0.35 },
   star1: { prio: PRIO.event, db: -12, send: 0.35 },
@@ -218,6 +218,17 @@ export function pickVoice(voices: readonly VoiceState[], prio: number, now: numb
     if (best < 0 || v.prio < voices[best].prio || (v.prio === voices[best].prio && v.startedAt < voices[best].startedAt)) best = i
   }
   return best
+}
+
+/**
+ * Kills are baked in the score's key, so a higher tonic pitches their body up into the band K-weighting hears more
+ * (#1152): the same peak reads louder, and a busy combat mix in G went over the short-term ceiling. Each semitone of
+ * the tonic above C takes this much off the kill (its body and tier layers), dB.
+ */
+export const KILL_KEY_TRIM_DB_PER_SEMITONE = -0.3
+
+export function killKeyTrimDb(key: MusicKey): number {
+  return (((key.tonic - 60) % 12) + 12) % 12 * KILL_KEY_TRIM_DB_PER_SEMITONE
 }
 
 /** Steps with the combo tier (`combat/comboTiers.ts`), like every combo feedback. */
