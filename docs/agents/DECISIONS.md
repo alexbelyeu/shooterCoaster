@@ -3328,3 +3328,11 @@ Tightening the cone or dropping the sight test would cut off enemies a player co
 **Context:** #1113 moves `window.__SC_TEST__` (`src/testing/e2eHook.tsx`) out of the startup JS into a chunk only `?e2e=1` loads: startup JS -19356 B gz, but total JS +3554 B (1642 B over `jsTotalGzipKB` 668), because the hook now compresses alone (8260 B) and the modules it held at startup sit in small shared chunks. No player ever downloads the hook chunk; it ships in `dist/` only because the smoke and prod-check drive the production build with `?e2e=1`.
 **Decision:** `scripts/check-bundle.mjs` prints the e2e hook's chunk (identified by its name, `e2eHook-*.js`) but leaves it out of the `jsTotalGzipKB` sum, and fails if that chunk is ever in the startup JS (index.html). `jsTotalGzipKB` stays 668: it measures what a player can download. Without the hook, #1113's branch totals 661.5 KB, below `main`'s 666.1. No budget is raised. Only that one named chunk is excluded; anything else test-only that wants out needs its own entry.
 **Consequences:** If the hook chunk is renamed, it is counted again (stricter, never looser). Once #1115 (#1113) and #1002 (#998) are on `main`, the next Director lowers `startupJsGzipKB` to the measured startup + ~2 KB (it should land near 361, from 378/380), so the 19 KB that #1113 frees stays a real saving.
+
+## 2026-11-29 — Level 4's lift skuas take two scout slots, eight birds each (builder, #1060)
+
+**Context:** Antarctica's chain lift (5.5–9 s) pitches the car ~34° up, so every snowman is under the frame. The Director picked an arctic flier (#1060). Adding waves re-times every later wave, and growing a wave's count shifts every later enemy's seeded id: with two skua waves of 12 the pacing step's lift filled but a 3.5 s gap opened at 22 s, over the 3 s ceiling.
+
+**Decision:** The 3rd and 4th scout waves (4 s and 7 s) became skua rings of 8 (`liftSkuas` in `LevelRegistry.ts`), the same weights and counts, so later waves keep their seconds and ids and `maxScore` stays 4530. Skuas fly off once seen like the crow (`SKUA_FLEE`) and follow the rider (`FOLLOWS_RIDER`).
+
+**Consequences:** Pacing step (seed 1337): the lift's longest gap is 1 s (main: 2 s from 6.5 s), no-target share 26% as on main. A retune of level 4's roster should keep the skua slots on the lift.
