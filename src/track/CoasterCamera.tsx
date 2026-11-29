@@ -11,7 +11,7 @@ import {
   type RideState,
 } from './ridePhysics'
 import { planFastestLeadT } from './rideV2'
-import { e2eRideSeconds, levelTimeStep } from '@/testing/e2eHook'
+import { e2eRideSeconds, levelTimeStep } from '@/testing/e2eState'
 import { useGameStore } from '@/store/useGameStore'
 import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
@@ -161,8 +161,9 @@ export default function CoasterCamera({
   useEffect(() => {
     const add = (amount: number, durationMs?: number) => {
       const k = shake.current
-      // eslint-disable-next-line sc/no-math-random -- cosmetic: each shake's wobble pattern
-      if (k.trauma === 0) k.seed = (Math.random() * 1000) | 0
+      // Each shake its own wobble pattern, from a fixed sequence, not `Math.random`: the shake turns the view, so a
+      // random one changed what the smoke's pacing run could see from run to run (#1107).
+      if (k.trauma === 0) k.seed = (k.seed * 31 + 577) % 1000
       addTrauma(k, amount, durationMs)
     }
     const onKill = (data: unknown) =>

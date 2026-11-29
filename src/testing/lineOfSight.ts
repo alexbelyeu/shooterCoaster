@@ -48,8 +48,12 @@ function opaque(m: THREE.Material): boolean {
   return m.visible && m.depthWrite && m.colorWrite && (!m.transparent || m.opacity >= 0.9) && !m.alphaTest
 }
 
+/**
+ * A drawn opaque mesh, unless it is marked `userData.seeThrough`: the death debris (`ParticleExplosion`), which a player
+ * shoots through and which ages on the frame's time, so the sight it took depended on the runner's frame rate (#1107).
+ */
 function occludes(o: THREE.Object3D, camera: THREE.Camera): boolean {
-  if (!(o instanceof THREE.Mesh) || !o.layers.test(camera.layers)) return false
+  if (!(o instanceof THREE.Mesh) || !o.layers.test(camera.layers) || o.userData.seeThrough) return false
   const m = o.material as THREE.Material | THREE.Material[]
   return Array.isArray(m) ? m.some(opaque) : opaque(m)
 }

@@ -7,7 +7,10 @@ checks, and when a smoke failure needs more than its summary line.
 ## Smoke test (`npm run smoke`, `node e2e/smoke.mjs`)
 
 Headless browser in Claude cloud sessions: the Playwright CDN is blocked, so run
-`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke`.
+`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke`. The `pacing` step and the ride
+review give the same figures on every runner of one Chromium build, but not across builds: the image's Chrome 158 read
+level 2 at 8% with nothing to shoot where CI's Chromium 145 reads 14% (#1107). For figures to compare with CI's, or to set
+a budget from, use `scripts/ensure-browser.sh --match-ci` (@sparticuz/chromium 147, which matched CI's level 2 and 4 lines exactly, ~2x slower).
 This section is the full run (`npm run smoke`, and the nightly production smoke); a PR's CI shards run only part of it
 ("Two depths" below says which). The smoke test writes PNG screenshots + `results.json` (frames, draw calls,
 triangles, avg frame ms, kills, score, combat stats, on-screen enemy counts/sizes, errors)
@@ -189,7 +192,10 @@ These frame captures are nightly only, like the tour's (#766: the dark shots too
 `switch` step from ~90 s to ~260 s on a 2-core box). The ride no longer goes through the Tree's gap (#926), so there is no gap still.
 **Settled steps** (#471, `settledSteps.mjs`): the ride and the pacing run advance level time one fixed step on one frame,
 then hold it (`timerStep` 0) until React has gone quiet (no commit on a held frame, and a message posted on the frame before
-answered), and only then take the next step. Waves, enemy mounts, fly-ins ending and boss arrivals go through React state
+answered) and at least `MIN_HELD_FRAMES` (3) frames have passed, and only then take the next step (#1107: on the first quiet frame a boss's
+weak points could still stand where the step began, and level 4's pacing share moved 4 points between a local session and CI). What the pacing
+run counts must not depend on wall time either: the kill pop, the pickups' bob and the camera shake's wobble run on the game clock or a fixed
+sequence, and the death debris, which ages on the frame's time, is `userData.seeThrough` to `sight()`. Waves, enemy mounts, fly-ins ending and boss arrivals go through React state
 and land a frame or more after the frame that caused them, more frames on a slow runner; on fixed steps alone that moved
 enemies by whole steps, so the ride shot's enemy count and the pacing gaps differed run to run and between a local session
 and CI. React reports commits to a devtools hook `newPage` defines before the page loads (`ctx.addInitScript`). Bosses move
@@ -227,7 +233,9 @@ shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px v
 limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier takes it to 1.7–4.3 times `maxScore`, so the ceiling is on the base share; `bunchingP90Max`, `bossSecondsMin`) under each level's own entry; a level over them fails, unless its
 entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, so it never excuses a `pacing` ceiling) (`challengeGate`).
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
-why. Besides the nightly, CI runs this step on a PR for every level the PR can change
+why. Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
+the review as `after the boss:` with the enemies alive at the defeat and at the end.
+Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
 `src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts` or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
 (~260 frames; ~4.5 min in a 2-core session; its summary line prints both), so run one at a time: `--steps pacing --levels level4`.
@@ -397,7 +405,7 @@ Actions → Production smoke → `suite` (deploy / nightly), `dry_run` to open o
 
 ## Test hook (`?e2e=1` → `window.__SC_TEST__`)
 
-Test hook: load the game with `?e2e=1` and use `window.__SC_TEST__`
+Test hook: load the game with `?e2e=1` and use `window.__SC_TEST__` (`src/testing/e2eHook.tsx`, a lazy chunk players never load: `main.tsx` imports and installs it before React mounts, so it is there once the page boots; game modules write the counters it reads into `e2eState.ts`, #1113)
 (`levels()` (each with its `maxScore`, `nextLevel`, `unlocked` now and `weather`: kind, wave time `at`, `seconds`, or null), `startLevel(id, seed?)` (synchronous; under `?e2e=1` the run is `playing` at once, before its lazy scene may have loaded), `levelReady()` (the current level's scene has loaded, mounted and warmed up: a step that measures a level waits for it first, #464), `primeCombo(n)` (live chain of n kills, last one now), `setPhase(phase)`, `setSavedScores(scores)`, `setLeaderboards(boards, lastInitials?)` / `leaderboards()` (local top 10s), `onlineBoard(endpoint | null)` (the results screen's online board on that endpoint, for a stubbed API; null is off, as every `?e2e=1` page starts), `daily()` (today's UTC key, seed, level; the run's mode, saved daily bests, streak), `shareText()` (what the results Share button sends for the current level + score), `scoreCard(size)` (the results share image for the current run, `feed` or `story`: pixel size, PNG data URL, file name), `spawnDigest()` → hash of the run's spawn positions (formation members: their seeded slots), `waveEvents` (every `wave:incoming` / `wave:announce` with its time, level time, due wave and the wave tick before it), `nextWave()` → level time now + when the next wave is due + the last wave tick, `waveTellSeconds`, `timerStep` (seconds of level time + game clock per frame; null is the frame time), `timerStepMax` (a cap on that per frame: slower frames count as this much; null is none), `rideRate` (seconds of ride per second of level time; null rides the frame time), `titleTime` (seconds since the title appeared, held: the title camera stays at that pose; null runs it; `npm run og -- --poster` renders the posters with it), `titleAttractIdleMs` (idle ms before the title's attract mode, #419; null, as every `?e2e=1` page starts, never enters it; `npm run clip -- --title --attract` sets 0), `holdLevelTime` (true holds the level timer, so no time runs out and no wave or boss comes due, while the game clock, enemies, effects and combo keep running), `frames`, `drawCalls`, `triangles`, `avgFrameMs`, `maxFrameMs` (longest frame since a test set it to 0), `longFrames` (frames of 100 ms or more, telemetry's `LONG_FRAME_MS`, since a test set it to 0), `programs()` (compiled shader programs), `programGrowth` (frames that compiled programs past the level's warm-up: level time, phase, added, total, events; cleared when a warm-up starts), `cameraPose()` (position + view direction), `pointCentreColour(name)` (the linear RGBA a scene `Points`' first point blends to over opaque grey with its centre exactly on a pixel centre, in a 1×1 float target),
 `errors`, `phase()`, `enemies()` → on-screen enemies with projected px, `stats()` → score/kills/combo/multiplier/timeScale/frenzy/timeRemaining/phase/liveEnemies/
 onScreenEnemies/onScreenBystanders/levelBystanders/bystandersHit/shotsFired/hits/bestCombo/runSeed/currentLevel, `autoFire(on)`, `shootBystander()` (the nearest live

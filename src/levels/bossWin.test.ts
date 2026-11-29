@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_WIN_HOLD_SECONDS, FOLLOWS_RIDER, bossWinEndsAt, nothingLeft, outOfReach, runReach, type RunReach } from './bossWin'
+import { BOSS_WIN_HOLD_SECONDS, FLY_BACK_GAIN, FOLLOWS_RIDER, bossWinEndsAt, tooFarToFlyBack, nothingLeft, outOfReach, runReach, type RunReach } from './bossWin'
 import type { ArcTable } from '@/track/arcLength'
 import { rideSpeeds } from '@/track/ridePhysics'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -133,13 +133,30 @@ describe('outOfReach', () => {
     expect(out({ x: 4000, y: 0, z: -300 }, reachAt(100), t, 50, range)).toBe(true)
   })
 
-  it('keeps an enemy behind the seat on a stretch the seat rides backwards', () => {
+  /** The rider's ride with the seat facing back from 4500 to 6000 along the track. */
+  const riddenBack = () => {
     const reach = reachAt(100)
-    const back = runReach({ ...reach.table, backwards: [{ from: 4500, to: 6000 }] }, rideSpeeds({ rollerSpeed: 0.001, minRollerSpeed: 0.001 }))
-    expect(out({ x: 4000, y: 0, z: -300 }, { ...back, profile: reach.profile }, t, 50, range)).toBe(false)
+    return { ...runReach({ ...reach.table, backwards: [{ from: 4500, to: 6000 }] }, rideSpeeds({ rollerSpeed: 0.001, minRollerSpeed: 0.001 })), profile: reach.profile }
+  }
+
+  it('keeps an enemy behind the seat on a stretch the seat rides backwards', () => {
+    expect(out({ x: 4000, y: 0, z: -300 }, riddenBack(), t, 50, range)).toBe(false)
   })
 
-  it('never counts a follower: crows and toucans fly back to the rider', () => {
+  it('counts an enemy ahead of the rails as out of reach while the seat faces back, until it turns round', () => {
+    // At 55 s the rest of the run rides from 5000 to ~5600, all of it facing back (-x): the enemy is behind the rider's view.
+    expect(out({ x: 5900, y: 0, z: 300 }, riddenBack(), t, 55, range)).toBe(true)
+    // At 50 s it reaches the turntable at 6000, where the seat turns round: then it comes into view.
+    expect(out({ x: 5900, y: 0, z: 300 }, riddenBack(), t, 50, range)).toBe(false)
+  })
+
+  it('counts a follower gone only when it is too far to fly back before the run ends', () => {
+    expect(tooFarToFlyBack(2000, 54)).toBe(true)
+    expect(tooFarToFlyBack(500, 54)).toBe(false)
+    expect(tooFarToFlyBack(FLY_BACK_GAIN * 10 - 1, RUN_SECONDS - 10)).toBe(false)
+  })
+
+  it('names the followers: crows and toucans fly back to the rider', () => {
     expect(FOLLOWS_RIDER.has('crow')).toBe(true)
     expect(FOLLOWS_RIDER.has('toucan')).toBe(true)
     expect(FOLLOWS_RIDER.has('snowman')).toBe(false)

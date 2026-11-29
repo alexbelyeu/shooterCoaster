@@ -10,8 +10,11 @@ const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
 const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 
-/** Level 7's drone rings, nearer than a ring's default 700: further off, a ring of six fits in one aim-assist circle (#1059). */
-const NEAR_RING = { ahead: 450, side: 0, up: 10 }
+/**
+ * Level 7's near drone rings, spread into each wave with its count and weight: nearer than a ring's default 700, since
+ * further off a ring of six fits in one aim-assist circle (#1059).
+ */
+const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 1.25 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -107,12 +110,14 @@ const LEVELS: LevelConfig[] = [
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
     ...withFight(paceLevel({
       // Weights are seconds (45 over the wave span). Two scorpion packs so the straight run to the lift doesn't put all of
-      // them in view (#864: draws); Vs up the lift hill (2, 6 and 7 s: one wave per V of nine, so a second group doesn't
-      // fly in with the first), holding the sky to the crest; a small second pack on the sand before the door (9 s, in
-      // view over the drop: a big one is still there as the rider reaches the door, in line with the passage), and two
-      // on the passage's floor in the dark each second from 13 s (the passage is straight and narrow, so walkers further
-      // than the flash lights stand in one aim-assist circle: `darkFloor.ts` places each wave within its reach); the
-      // sandstorm's murder in two wide Vs out of the Pyramid (16 and 17 s), More Crows over the airtime crest (22 s);
+      // them in view (#864: draws); Vs of nine up the lift hill (1, 4 and 7 s: a player shoots about two a second, so
+      // each is still up as the next arrives, and the last holds the sky to the crest, #1130); a small second pack on the
+      // sand before the door (9 s, in view over the drop: a big one is still there as the rider reaches the door, in line
+      // with the passage), and two on the passage's floor in the dark at 12, 13 and 15 s, the first standing inside the
+      // doorway as the drop reaches it (the passage is straight and narrow, so walkers further than the flash lights stand
+      // in one aim-assist circle: `darkFloor.ts` places each wave within its reach); the sandstorm's murder in two wide Vs
+      // out of the Pyramid (14 and 17 s: a V takes ~2 s to fly into view, so the first is there as the car leaves the east
+      // face, #1130), More Crows over the airtime crest (22 s);
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
       // at 32 s, across the flats' slalom: its fight ends before the final lift (~46 s) turns the view away from it
       // (#1059: at 40 s, a 12 s fight spent its last phase behind the dunes), with a small V of crows every 3 s of it.
@@ -120,17 +125,17 @@ const LEVELS: LevelConfig[] = [
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
       waves: [
-        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, weight: 2 },
-        { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 4 },
-        { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 1 },
-        { type: 'crow', count: 6, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, weight: 4 },
+        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, weight: 1 },
+        { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
+        { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
+        { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, weight: 3 },
         { type: 'scorpion', count: 2, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
         { type: 'scorpion', count: 2, darkFloor: true, weight: 1 },
-        { type: 'scorpion', count: 2, darkFloor: true, weight: 1 },
         { type: 'crow', count: 26, waveLabel: 'A Murder of Crows!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
+        { type: 'scorpion', count: 2, darkFloor: true, weight: 2 },
         { type: 'crow', count: 26, formation: 'v', formationSpread: 6, weight: 5 },
-        { type: 'crow', count: 12, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
+        { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
         { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
         { type: 'crow', count: 18, formation: 'v', formationSpread: 5, weight: 1 },
         { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
@@ -139,7 +144,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'giantScorpion',
       bossAt: 32,
-    }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }),
+    }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
     },
@@ -318,7 +323,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    maxScore: 99 * 15 + 25 * 20 + 60 + 60 + 400, // 99 drones and 25 bots, 1985, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 2505
+    maxScore: 111 * 15 + 25 * 20 + 60 + 60 + 400, // 111 drones and 25 bots, 2165, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 2685
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -330,8 +335,10 @@ const LEVELS: LevelConfig[] = [
     // a ring's anchor is on the rails ahead, where the rider looks, and a spiral's 260 off to the side, behind the
     // towers. A skill again (#1059): drones climb out of the canyon and bots drop through the street a few seconds after the
     // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, and the
-    // street sweep and lockdown come as nine rings of eight every two to three seconds from 15 s to 32 s, 450 ahead and a quarter wider
+    // street sweep and lockdown come as nine rings every two to three seconds from 15 s to 33 s, 450 ahead and a quarter wider
     // (`NEAR_RING`: further off, a ring fits in one aim-assist circle), and a Rooftop Patrol ring on the lift fills its empty stretch.
+    // The street sweep's three rings are of ten and the last of fourteen, so the frame holds drones to the Helicopter's tell at
+    // 38 s; Street March comes a second sooner, as the patrol thins (#950: the pacing step's gaps at 23 s and 34–38 s).
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (44 s), so each is the seconds to the next wave.
     ...paceLevel({
@@ -339,17 +346,17 @@ const LEVELS: LevelConfig[] = [
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2.5, formationSpread: 3 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 3.5, formationSpread: 1.5 },
         { type: 'hoverDrone', count: 10, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 3.5 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 3 },
-        { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 2.5, formationSpread: 2 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Street Sweep!', formation: 'ring', weight: 3, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Lockdown!', formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 12, formationOrigin: NEAR_RING, formationSpread: 1.25 },
+        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5 },
+        { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 3, formationSpread: 2 },
+        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 3, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, waveLabel: 'Lockdown!', weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 12, count: 14 },
       ],
       boss: 'helicopter',
     }),
