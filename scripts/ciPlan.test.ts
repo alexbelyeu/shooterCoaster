@@ -73,6 +73,29 @@ describe('ciPlan', () => {
     expect(ciPlan({ event: 'push' }).pacing).toEqual([])
   })
 
+  it('runs pacing for a level whose budgets.json pacing or challenge entry changed (#1090)', () => {
+    const head = JSON.parse(readFileSync(new URL('../budgets.json', import.meta.url), 'utf8'))
+    const edit = (fn: (b: typeof head) => void) => {
+      const base = structuredClone(head)
+      fn(base)
+      return ciPlan({ event: 'pull_request', files: ['budgets.json'], budgets: { base, head } }).pacing
+    }
+    expect(edit(() => {})).toEqual([])
+    expect(edit((b) => { b.pacing._comment = 'older' })).toEqual([])
+    expect(edit((b) => { b.challenge._comment = 'older' })).toEqual([])
+    expect(edit((b) => { b.pacing.level5.noTargetShare += 0.05 })).toEqual(['level5'])
+    expect(edit((b) => { b.challenge.level3 = {} })).toEqual(['level3'])
+    expect(edit((b) => { b.challenge._default.bossSecondsMin += 1 })).toEqual(Object.values(BIOME_LEVEL))
+    expect(edit((b) => { delete b.pacing.level8 })).toEqual(['level8'])
+    // Merged with the levels the code changes, in registry order.
+    const both = { base: structuredClone(head), head }
+    both.base.pacing.level5.noTargetShare += 0.05
+    expect(ciPlan({ event: 'pull_request', files: ['src/levels/environments/biomes/desert/x.ts', 'budgets.json'], budgets: both }).pacing).toEqual(['level2', 'level5'])
+    // A budgets.json change it could not read runs every level; a PR not touching it ignores budgets.
+    expect(pr('budgets.json').pacing).toEqual(Object.values(BIOME_LEVEL))
+    expect(ciPlan({ event: 'pull_request', files: ['src/ui/HUD.tsx'], budgets: both }).pacing).toEqual([])
+  })
+
   it('maps every level\'s biome folder', async () => {
     const { getAllLevels } = await import('@/levels/LevelRegistry')
     expect(Object.fromEntries(getAllLevels().map((l) => [l.biome, l.id]))).toEqual(BIOME_LEVEL)
