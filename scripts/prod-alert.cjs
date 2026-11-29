@@ -2,6 +2,7 @@
 // state. Opened on green → red, silent while open, closed on the next green run; CI's red-main issue is never touched.
 // EXIT_CODE is the check step's: 0 green, 124 / 137 stopped by `timeout` at the cap, INCONCLUSIVE when production
 // redeployed mid-run and no single build was tested (#822: neither opens nor closes the issue), anything else red.
+// TESTED_SHA, when set, is the commit the suite tested (the nightly's prod-ref, #1118); else the workflow's own commit.
 
 const fs = require('node:fs')
 
@@ -97,7 +98,7 @@ module.exports = async function run({ github, context, core, env = process.env }
   const open = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: 'open', labels: LABEL, per_page: 100 })
   const issue = ownIssue(open, suite)
   const action = decide(red, issue)
-  const facts = { suite, exitCode, capMinutes: Number(env.CAP_MINUTES), results: readResults(env.RESULTS_DIR || 'e2e-results', suite), runUrl, sha: context.sha, event: context.eventName }
+  const facts = { suite, exitCode, capMinutes: Number(env.CAP_MINUTES), results: readResults(env.RESULTS_DIR || 'e2e-results', suite), runUrl, sha: env.TESTED_SHA || context.sha, event: context.eventName }
   if (action === 'open') {
     const created = await github.rest.issues.create({
       ...context.repo, title: SUITES[suite].title, body: issueBody(facts), labels: [LABEL, 'P1', 'type:bug'],
