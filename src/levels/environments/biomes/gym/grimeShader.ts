@@ -18,6 +18,8 @@ import { PATHS } from './floorPaths'
  */
 
 const f = (n: number) => n.toFixed(4)
+/** 1 / r², to six significant figures (`f`'s four decimals would round 1 / 11² by 0.4%). */
+const invSquare = (r: number) => (1 / (r * r)).toPrecision(6)
 /** The strip-light rows' spacing: they are evenly spaced (`config.test.ts`), so the nearest row is a snap. */
 const ROW_GAP = STRIP_LIGHTS.rows[1] - STRIP_LIGHTS.rows[0]
 const glslColor = (hex: string) => {
@@ -82,10 +84,16 @@ const heightAboveFloor = /* glsl */ `
   float grimeH = vGrimePos.y - inPit * ${f(PIT.floorY)};
 `
 
-/** Faces' orientation in the world from the view-space `normal` three has just worked out. */
+/**
+ * The world-space normal, turned once from the view-space `normal` three has just worked out (#1156): the surfaces,
+ * pools and firelight all compare it with world directions, rather than turning each direction into view space.
+ */
+const worldNormal = 'vec3 grimeWorldN = inverseTransformDirection(normal, viewMatrix);'
+
+/** Faces' orientation in the world. */
 const orientation = /* glsl */ `
-  float upness = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-  float facesX = abs(dot(normal, normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz)));
+  float upness = grimeWorldN.y;
+  float facesX = abs(grimeWorldN.x);
   float vertical = 1.0 - smoothstep(0.5, 0.8, abs(upness));
   vec2 grimeUv = mix(vGrimePos.xz, facesX > 0.7 ? vGrimePos.zy : vGrimePos.xy, step(0.5, vertical));
 `
@@ -160,11 +168,12 @@ const poolFragment = /* glsl */ `
   lampX += clamp(vGrimePos.x - lampX, ${f(-STRIP_LIGHTS.length / 2)}, ${f(STRIP_LIGHTS.length / 2)});
   float lampZ = clamp(floor((vGrimePos.z - ${f(STRIP_LIGHTS.rows[0])}) / ${f(ROW_GAP)} + 0.5) * ${f(ROW_GAP)} + ${f(STRIP_LIGHTS.rows[0])}, ${f(STRIP_LIGHTS.rows[0])}, ${f(STRIP_LIGHTS.rows[STRIP_LIGHTS.rows.length - 1])});
   vec3 toLamp = vec3(lampX, ${f(stripLightY)}, lampZ) - vGrimePos;
-  float dist = max(length(toLamp), 0.5);
-  vec3 dir = toLamp / dist;
-  float facing = max(dot(normal, normalize((viewMatrix * vec4(dir, 0.0)).xyz)), 0.0);
-  float cone = smoothstep(0.35, 0.85, dir.y) + ${f(STRIP_LIGHTS.uplight)} * smoothstep(0.2, 0.8, -dir.y);
-  float pool = ${f(STRIP_LIGHTS.pool)} * facing * cone / (1.0 + dist * dist / ${f(STRIP_LIGHTS.reach * STRIP_LIGHTS.reach)});
+  float dist2 = max(dot(toLamp, toLamp), 0.25);
+  float invDist = inversesqrt(dist2);
+  float dirY = toLamp.y * invDist;
+  float facing = max(dot(grimeWorldN, toLamp), 0.0) * invDist;
+  float cone = smoothstep(0.35, 0.85, dirY) + ${f(STRIP_LIGHTS.uplight)} * smoothstep(0.2, 0.8, -dirY);
+  float pool = ${f(STRIP_LIGHTS.pool)} * facing * cone / (1.0 + dist2 * ${invSquare(STRIP_LIGHTS.reach)});
   pool *= mix(1.0, ${f(BLACKLIGHT.pools)}, uDarkness) * uHouseLights;
   reflectedLight.directDiffuse += diffuseColor.rgb * (${glslColor(STRIP_LIGHTS.color)} * pool + ${glslColor(BLACKLIGHT.fill)} * ${f(BLACKLIGHT.fillStrength)} * uDarkness);
 }
@@ -175,12 +184,12 @@ const fireFragment = /* glsl */ `
 {
   vec3 local = fireLocal(vGrimePos);
   vec3 toFire = vec3(clamp(local.x, ${f(-fire.halfLength)}, ${f(fire.halfLength)}), clamp(local.y, ${f(fire.minY)}, ${f(fire.maxY)}), 0.0) - local;
-  float dist = max(length(toFire), 0.5);
-  vec3 dir = toFire / dist;
-  dir = vec3(dir.x * ${f(fireCos)} + dir.z * ${f(fireSin)}, dir.y, -dir.x * ${f(fireSin)} + dir.z * ${f(fireCos)});
-  float facing = max(dot(normal, normalize((viewMatrix * vec4(dir, 0.0)).xyz)), 0.0);
-  facing = mix(1.0, facing, smoothstep(${f(FIRE_LIGHT.shell)}, ${f(FIRE_LIGHT.shell + 2)}, dist));
-  float fireLight = ${f(FIRE_LIGHT.strength)} * clamp(uFireFlicker, 0.0, 1.5) * facing / (1.0 + dist * dist / ${f(FIRE_LIGHT.reach * FIRE_LIGHT.reach)});
+  float dist2 = max(dot(toFire, toFire), 0.25);
+  float invDist = inversesqrt(dist2);
+  vec3 worldToFire = vec3(toFire.x * ${f(fireCos)} + toFire.z * ${f(fireSin)}, toFire.y, -toFire.x * ${f(fireSin)} + toFire.z * ${f(fireCos)});
+  float facing = max(dot(grimeWorldN, worldToFire), 0.0) * invDist;
+  facing = mix(1.0, facing, smoothstep(${f(FIRE_LIGHT.shell)}, ${f(FIRE_LIGHT.shell + 2)}, dist2 * invDist));
+  float fireLight = ${f(FIRE_LIGHT.strength)} * clamp(uFireFlicker, 0.0, 1.5) * facing / (1.0 + dist2 * ${invSquare(FIRE_LIGHT.reach)});
   reflectedLight.directDiffuse += diffuseColor.rgb * ${glslColor(FIRE_LIGHT.color)} * fireLight;
 }
 `
@@ -247,7 +256,7 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
-    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', surface)
+    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', `${worldNormal}\n${surface}`)
     if (cheapEnv) {
       const atlas = shader.envMap && shader.envMapCubeUVHeight !== null ? cubeUvDefines(shader.envMapCubeUVHeight) : ''
       shader.vertexShader = inject(shader.vertexShader, '#include <common>', atlas + hallEnvVertexHead)
