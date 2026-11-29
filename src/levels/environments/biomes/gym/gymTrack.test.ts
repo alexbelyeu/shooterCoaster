@@ -22,11 +22,9 @@ import {
   MEDUSA_SIZE,
   SNAKE,
   SNAKE_SLOTS,
-  bodyPlacement,
   bustClearance,
-  laySnake,
-  yawToward,
 } from '@/entities/bosses/medusaMotion'
+import { bodyPlacement, laySnake, yawToward } from '@/entities/bosses/medusaMotion.hot'
 import {
   ARCH,
   BLOCKOUT_BOXES,
