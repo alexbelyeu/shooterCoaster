@@ -5361,14 +5361,15 @@ async function redeployedMidRun() {
 
 /**
  * A --shard run's smokeSeconds budget (#353), judged by `shardTime.mjs` (#394: scaled up on a runner whose ride rendered
- * slowly; #487: over it warns, past FAIL_FACTOR times it fails): enforced on CI only, where WATCHDOG_FACTOR times the
- * budget also stops the run before the job timeout.
+ * slower than its level's `smokeRideMsPerFrame`, #1148; #487: over it warns, past FAIL_FACTOR times it fails): enforced
+ * on CI only, where WATCHDOG_FACTOR times the budget also stops the run before the job timeout.
  */
 function startTimeBudget(runStarted) {
   if (!arg('shard')) return null
   const shard = arg('shard')
   const budget = BUDGETS.smokeSeconds?.[shard]
   if (!budget) throw new Error(`no smokeSeconds budget for shard ${shard} in budgets.json`)
+  const normalMsPerFrame = BUDGETS.smokeRideMsPerFrame?.[shard]
   const enforced = !!process.env.CI
   const annotate = (level, text) => process.env.GITHUB_ACTIONS && console.log(`::${level} title=smoke ${shard}::${text}`)
   if (enforced) {
@@ -5386,7 +5387,7 @@ function startTimeBudget(runStarted) {
   return {
     result(seconds) {
       const msPerFrame = rideMsPerFrame(results)
-      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, enforced })
+      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced })
       annotate(level, text)
       return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, msPerFrame, slowness, allowed, failsAt, errors: [] }
     },

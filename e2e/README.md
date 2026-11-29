@@ -319,15 +319,17 @@ Each results entry records its wall time (`seconds`). A `--shard` run ends with 
 took 4.2 min, budget 7.0`) and a GitHub annotation of the same text (pure rules in `shardTime.mjs`). A shard's
 allowance is its `smokeSeconds` budget, scaled up on a slow runner (#394): CI runners differ ~2x in speed and a level
 shard's time follows how fast its ride rendered, so the budget is multiplied by the ride's wall ms per frame
-(`rideMsPerFrame` in its results entry) over a normal runner's 300 ms, capped at 2x; a shard on a normal-speed runner,
+(`rideMsPerFrame` in its results entry) over a normal runner's ride of that level (`budgets.json`
+`smokeRideMsPerFrame`, #1148: level 6's hall renders at ~2x level 1's cost on every runner, so one figure for all read
+the level as the runner), capped at 2x; a shard on a normal-speed runner,
 or with no ride (`ui`, `menus`, `mobile`, `level1-steps`), keeps its plain budget. Over the budget is a **warning**, not a
 failure (#487: shared runners swing ±60%, and runs failed by seconds with every check green): a warning annotation and
 the time entry's `level: 'warning'` in `results.json` (`… budget 3.0: over, within what a slow runner (ride 525 ms/frame,
-1.8x normal) allows 5.3`, or `… budget 2.0: over, fails past 3.0`). On CI (`CI` set) a shard fails only past 1.5x its
+1.8x a normal 300) allows 5.3`, or `… budget 2.0: over, fails past 3.0`). On CI (`CI` set) a shard fails only past 1.5x its
 allowance (`FAIL_FACTOR`, `failsAt` in the entry); a slow creep under that is the watchdog's `creep:` finding. One still
 running at 3.45x its budget writes `results.json` with what ran and exits (`still running after …: stopped`), inside
 the job's timeout; locally it only warns, since a 2-core session is slower than a CI runner. Budgets, the normal
-runner's ms per frame, the 2x cap and the 1.5x fail line: only the Director changes them.
+rides' ms per frame, the 2x cap and the 1.5x fail line: only the Director changes them.
 
 CI's required `verify` check is a gate job that needs `changes`, `unit + build`, `lighthouse` and every shard, and passes only if
 all of them passed or were skipped by the plan. GitHub creates its check run only when those end, so `scripts/automerge.cjs` and
