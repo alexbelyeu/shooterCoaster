@@ -1458,6 +1458,8 @@ function collectSceneStats(scene: THREE.Scene): SceneStats {
     const g = m.geometry
     const verts = g.index ? g.index.count : (g.attributes.position?.count ?? 0)
     const tris = Math.floor(verts / 3) * (m.isInstancedMesh ? (m.count ?? 1) : 1)
+    // A depth prepass (the gym hall's, #1153) draws a mesh's own geometry again with no colour: not another object.
+    if (!Array.isArray(m.material) && !m.material.colorWrite) return
     stats.objects += 1
     stats.triangles += tris
     if (m.name) {
