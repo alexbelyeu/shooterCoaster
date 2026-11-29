@@ -14,9 +14,11 @@ import { dismissPoster, posterShown } from '@/app/poster'
 import { perfRequested } from '@/perf/perfFlag'
 import { loadLevelScene } from './loadLevelScene'
 import { installAerialFog } from '@/levels/environments/shared/aerialFog'
+import { installDarkLightSkip } from './darkLightSkip'
 
 // Before any program compiles: three caches a built-in material's program by its parameters, not its source
 installAerialFog()
+installDarkLightSkip()
 
 const PerfProbe = lazy(() => import('@/perf/PerfProbe'))
 // Already loaded under ?e2e=1: main.tsx imports the hook before React mounts (#1113).
