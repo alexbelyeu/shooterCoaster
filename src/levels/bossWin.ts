@@ -30,10 +30,10 @@ export function bossWinEndsAt(clearedAt: number, runSeconds = RUN_SECONDS): numb
 }
 
 /**
- * Enemies that follow the rider (#983): a crow or a toucan the rider has passed flies back round in front of it
+ * Enemies that follow the rider (#983): a crow, toucan or skua the rider has passed flies back round in front of it
  * (`FlapBird`, `leftBehind.hot.ts`), so it is never out of reach.
  */
-export const FOLLOWS_RIDER: ReadonlySet<string> = new Set<EnemyType>(['crow', 'toucan'])
+export const FOLLOWS_RIDER: ReadonlySet<string> = new Set<EnemyType>(['crow', 'toucan', 'skua'])
 
 /** Track samples `outOfReach` walks: the loop's arc in this many even steps. */
 export const REACH_SAMPLES = 512

@@ -7,6 +7,11 @@ import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 
+/** Level 4's chain-lift skuas (#1060): the car pitches ~34° up the lift and every snowman is under the frame. */
+function liftSkuas(waveLabel?: string): PacedWave {
+  return { type: 'skua', count: 8, waveLabel, formation: 'ring', formationOrigin: { ahead: 600, side: 200, up: 120 }, formationSpread: 1.25, weight: 2 }
+}
+
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
 const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 
@@ -188,20 +193,20 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 48 * 15 + 63 * 30 + 28 * 50 + 2 * 60 + 400, // 4010 + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 4530
+    maxScore: 32 * 15 + 16 * 15 + 63 * 30 + 28 * 50 + 2 * 60 + 400, // 4010 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 4530
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The ride kit's (#866, `arcticTrack.ts`).
     ...paceLevel({
       waves: [
-        // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station up the
-        // lift and down into the ice cave, snowmen out of it, through the blizzard's ridge and over the crest, then
+        // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
+        // wheeling in front of the chain lift (#1060), scouts down into the ice cave, snowmen out of it, through the blizzard's ridge and over the crest, then
         // brutes down the helix to the Yeti. A snowman falls to one hit, but more come than a player can shoot
         // (about four a second against three) and each sinks back into the snow soon after it is seen (#1059).
         snowmen('snowmanScout', 'Scout Party', 8),
         snowmen('snowmanScout', undefined, 8),
-        snowmen('snowmanScout', undefined, 8),
-        snowmen('snowmanScout', undefined, 8),
+        liftSkuas('Skuas!'),
+        liftSkuas(),
         snowmen('snowmanScout', undefined, 8),
         snowmen('snowmanScout', undefined, 8),
         snowmen('snowman'),

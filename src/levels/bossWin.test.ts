@@ -139,9 +139,10 @@ describe('outOfReach', () => {
     expect(out({ x: 4000, y: 0, z: -300 }, { ...back, profile: reach.profile }, t, 50, range)).toBe(false)
   })
 
-  it('never counts a follower: crows and toucans fly back to the rider', () => {
+  it('never counts a follower: crows, toucans and skuas fly back to the rider', () => {
     expect(FOLLOWS_RIDER.has('crow')).toBe(true)
     expect(FOLLOWS_RIDER.has('toucan')).toBe(true)
+    expect(FOLLOWS_RIDER.has('skua')).toBe(true)
     expect(FOLLOWS_RIDER.has('snowman')).toBe(false)
   })
 })

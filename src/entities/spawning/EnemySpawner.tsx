@@ -101,6 +101,7 @@ const RADII: Record<EnemyType, number> = {
   balloon: 45,
   crow: 65,
   toucan: 70,
+  skua: 66,
   scorpion: 55,
   shark: 50,
   jellyfish: 40,

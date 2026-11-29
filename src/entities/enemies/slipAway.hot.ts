@@ -26,6 +26,9 @@ export const CROW_FLEE: SlipAway = { near: 2600, seenCos: 0.7, linger: 2.5, goS:
 /** Level 8's toucans climb out of the top of the frame. */
 export const TOUCAN_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 3, goS: 1.2, distance: 900 }
 
+/** Level 4's skuas climb out of the top of the frame, past the chain lift's sky. */
+export const SKUA_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 3, goS: 1.2, distance: 900 }
+
 /** Level 7's hover drones climb out of the street canyon, over the towers and out of the top of the frame. */
 export const DRONE_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 4, goS: 1.2, distance: 900 }
 
