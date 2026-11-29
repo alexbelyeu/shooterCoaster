@@ -10,8 +10,11 @@ const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
 const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 
-/** Level 7's drone rings, nearer than a ring's default 700: further off, a ring of six fits in one aim-assist circle (#1059). */
-const NEAR_RING = { ahead: 450, side: 0, up: 10 }
+/**
+ * Level 7's near drone rings, spread into each wave with its count and weight: nearer than a ring's default 700, since
+ * further off a ring of six fits in one aim-assist circle (#1059).
+ */
+const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 1.25 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -345,15 +348,15 @@ const LEVELS: LevelConfig[] = [
         { type: 'hoverDrone', count: 10, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 3.5 },
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5 },
         { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 3, formationSpread: 2 },
-        { type: 'hoverDrone', count: 10, waveLabel: 'Street Sweep!', formation: 'ring', weight: 3, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 10, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 10, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Lockdown!', formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2, formationOrigin: NEAR_RING, formationSpread: 1.25 },
-        { type: 'hoverDrone', count: 14, formation: 'ring', weight: 12, formationOrigin: NEAR_RING, formationSpread: 1.25 },
+        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 3, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 10 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, waveLabel: 'Lockdown!', weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 2, count: 8 },
+        { ...NEAR_RING, weight: 12, count: 14 },
       ],
       boss: 'helicopter',
     }),
