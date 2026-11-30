@@ -300,6 +300,8 @@ export interface SCTestApi {
   primeCombo: (count: number) => void
   /** Force the results phase. */
   endLevel: () => void
+  /** The lazy medals chunk (`levels/medals.ts`) has loaded: the medal calls below throw until it has, so a step waits on this first (#1201). */
+  medalsReady: () => boolean
   /** The medal ids the current run has won so far (`levels/medals.ts` `medalsWon`, #879). */
   medalsWon: () => string[]
   /** A level's medal ids in order, and the saved medals to put in the store (and so localStorage). */
@@ -998,7 +1000,7 @@ function logRunChanges(api: SCTestApi) {
 export function installE2EApi() {
   if (!isE2E || window.__SC_TEST__) return
   eventBus.taps.add((event) => frameEvents.add(event))
-  // The medal table loads with the screens, not with this hook; it has arrived long before a run ends.
+  // The medal table loads with the screens, not with this hook: a step that calls a medal API waits on `medalsReady()` first (#1201).
   let medals: typeof import('@/levels/medals') | null = null
   void import('@/levels/medals').then((m) => (medals = m))
   // Throw rather than answer "no medals" while the chunk is on its way: a slow runner's failure then says so.
@@ -1182,6 +1184,7 @@ export function installE2EApi() {
       autoFireEnabled = false
       useGameStore.getState().setPhase('results')
     },
+    medalsReady: () => medals !== null,
     medalsWon: () => {
       const s = useGameStore.getState()
       return s.currentLevel ? loadedMedals().medalsWon(s.currentLevel, medalRun(s)) : []

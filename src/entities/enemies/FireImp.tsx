@@ -7,7 +7,7 @@ import { TerrainContext } from '@/levels/environments/TerrainContext'
 import {
   FIRE_IMP_ARMS_GEO, FIRE_IMP_BODY_GEO, FIRE_IMP_EYE_MAT, FIRE_IMP_EYES_GEO, FIRE_IMP_MAT,
   FIRE_IMP_RUMP, FIRE_IMP_SHOULDER, FIRE_IMP_TAIL_GEO,
-} from './SharedEnemyAssets'
+} from './infernoEnemyAssets'
 import { FIRE_IMP_LIFT, FIRE_IMP_SCALE, HOP_HEIGHT, HOP_RATE, fireImpHop, hopScaleXZ, hopScaleY, type HopPose } from './fireImpHop.hot'
 import { leashedHeading } from './wanderLeash.hot'
 import { LAVA_SINK } from './slipAway.hot'

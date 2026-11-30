@@ -326,6 +326,15 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 2, scale: 1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'flutter',
   },
+  // Shredded leaves (#1179): green blades and pink-red scraps of its mouth, a few white teeth.
+  snapjaw: {
+    layers: [
+      layer({ shape: 'feather', count: 26, colors: ['#2f6a22', '#4f8f2e', '#9ccc3a'], glow: 1, speed: [25, 85], up: 25, drag: 3, gravity: 18, size: 7, spin: 8, hold: 0.65 }),
+      layer({ shape: 'confetti', count: 12, colors: ['#e8325a', '#c4224a'], glow: 1.3, speed: [30, 80], up: 30, drag: 2.6, gravity: 40, size: 4, spin: 9, hold: 0.55 }),
+      layer({ shape: 'chunk', count: 5, colors: ['#f6f2e4'], speed: [30, 70], up: 30, drag: 0.8, gravity: 120, size: 2.5, spin: 9, hold: 0.5 }),
+    ],
+    lifetime: 2, scale: 1.2, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'snap',
+  },
   skua: {
     layers: [
       layer({ shape: 'feather', count: 28, colors: ['#4a3122', '#2c1c13', '#f2ead8'], glow: 1, speed: [25, 80], up: 10, drag: 3.2, gravity: 14, size: 7, spin: 7, hold: 0.65 }),

@@ -13,9 +13,19 @@ import { COLOR_RAMP as GYM_RAMP, WALL_PAINT } from '@/levels/environments/biomes
 import { COLOR_RAMP as CITY_RAMP } from '@/levels/environments/biomes/city/config'
 import { COLOR_RAMP as JUNGLE_RAMP } from '@/levels/environments/biomes/jungle/config'
 import { WATER_COLOURS } from '@/levels/environments/shared/waterSurface'
-import * as A from './SharedEnemyAssets'
+import * as shared from './SharedEnemyAssets'
+import * as birds from './birdEnemyAssets'
+import * as desert from './desertEnemyAssets'
+import * as ocean from './oceanEnemyAssets'
+import * as arctic from './arcticEnemyAssets'
+import * as inferno from './infernoEnemyAssets'
+import * as gym from './gymEnemyAssets'
+import * as city from './cityEnemyAssets'
+import * as jungle from './jungleEnemyAssets'
 import * as P from './enemyPalette'
 import type { RimUniforms } from './enemyRim'
+
+const A = { ...shared, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle }
 import { MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, type Vision } from './colourVision'
 
 // Colour-blind safety of the enemies' palettes (#838): each enemy against what it is seen against, each gym target
@@ -72,6 +82,7 @@ const ENEMIES: Read[] = [
   enemy('goldenBalloon', 'balloon', 'themePark', null, A.GOLDEN_BODY_MAT),
   enemy('crow', 'crow', 'desert', A.BIRD_FEATHER_MAT, P.CROW_BODY, P.CROW_SHEEN),
   enemy('toucan', 'toucan', 'jungle', A.BIRD_FEATHER_MAT, P.TOUCAN_BODY, P.TOUCAN_BIB, P.TOUCAN_BILL),
+  enemy('snapjaw', 'snapjaw', 'jungle', A.SNAPJAW_MAT, P.SNAPJAW_MOUTH, P.SNAPJAW_LIP, P.SNAPJAW_TOOTH),
   enemy('skua', 'skua', 'arctic', A.BIRD_FEATHER_MAT, P.SKUA_BODY, P.SKUA_FLASH),
   enemy('scorpion', 'scorpion', 'desert', A.SCORPION_SHELL_MAT, P.SCORPION_BODY_COLOR, P.SCORPION_PINCER_COLOR, P.SCORPION_LEG_COLOR),
   ...P.JELLY_COLORS.map((c, i) => enemy(`jellyfish ${c}`, 'jellyfish', 'ocean', null, A.JELLY_MATS[i], glowColour(hex(c), hex(c), 1.5))),

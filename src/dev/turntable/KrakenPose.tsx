@@ -5,7 +5,7 @@ import { gameTime } from '@/core/gameClock'
 import { layTentacle } from '@/entities/bosses/Kraken'
 import {
   KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
-} from '@/entities/bosses/bossAssets'
+} from '@/entities/bosses/krakenAssets'
 import {
   KRAKEN_HEAD, KRAKEN_TENTACLE, createChain, headFrame, layChain, tentacleFrame, type HeadFrame, type TentacleFrame,
 } from '@/entities/bosses/krakenMotion'

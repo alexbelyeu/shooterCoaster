@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE } from './seaDive.hot'
-import { SHARK_BODY_GEO, SHARK_MAT, SHARK_TAIL_GEO, SHARK_TAIL_ROOT } from './SharedEnemyAssets'
+import { SHARK_BODY_GEO, SHARK_MAT, SHARK_TAIL_GEO, SHARK_TAIL_ROOT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 
 /** Tail beats (radians of swim phase per game second) and the sweep's amplitude; the body yaws against it. */
