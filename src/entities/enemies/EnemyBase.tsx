@@ -6,6 +6,7 @@ import { gameTime } from '@/core/gameClock'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import type { EnemyType } from '@/types/level'
 import { registerE2EEnemy, unregisterE2EEnemy } from '@/testing/e2eState'
+import { PHOTO_SUBJECT } from '@/canvas/ridePhotoPose.hot'
 import { entryPoint, type FormationMotion } from '@/entities/spawning/spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
 import type { WallSlot } from '@/entities/spawning/enemyPlacement'
@@ -197,7 +198,7 @@ export default function EnemyBase({
   if (!alive) return null
 
   return (
-    <group ref={meshRef} position={startPosition} visible={!waiting}>
+    <group ref={meshRef} name={PHOTO_SUBJECT} position={startPosition} visible={!waiting}>
       {children}
     </group>
   )

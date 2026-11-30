@@ -591,6 +591,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const played = await page.evaluate(() => ({ levelTime: window.__SC_TEST__.nextWave()?.levelTime ?? null, boss: window.__SC_TEST__.boss().stage }))
   if (played.boss !== 'none' && played.boss !== 'waiting') problems.push(`the boss arrived during play (stage ${played.boss} at ${played.levelTime?.toFixed(1)} s of level time)`)
 
+  const photo = await ridePhotoProblems(page, id)
+  problems.push(...photo.problems)
   // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
@@ -642,6 +644,11 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       { timeout: 30000, polling: 250 },
     )
     .then(() => true, () => false)
+  if (resultsScreen && photo.result?.taken) {
+    const developed = await ridePhotoDeveloped(page)
+    problems.push(...developed.problems)
+    Object.assign(photo.result, developed.photo)
+  }
   if (resultsScreen) {
     // Let the buttons' fade-in settle (a frame can take ~1 s headless) before the screenshot.
     await page.waitForTimeout(1500)
@@ -698,12 +705,83 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       freshShot: shot.result,
       gamepad: pad?.result ?? null,
       ghost: ghost?.result ?? null,
+      ridePhoto: photo.result,
       endLevelTime: played.levelTime,
     },
     kills: combat.kills,
     score: combat.score,
     results: results.screen,
   }
+}
+
+/**
+ * Track fraction short of the photo marker the ride is put at: it must then ride past it (#701). Several frames short
+ * even at CI's ~800 ms frames (a frame there rides up to ~0.02).
+ */
+const PHOTO_APPROACH = 0.03
+/** Frames the ride is held frozen after the jump, so the jumped-to place has drawn before it moves on. */
+const PHOTO_SETTLE_FRAMES = 5
+/**
+ * Most ms writing the photo's moment may take on the marker's frame (#701: the camera, the level time and the enemy
+ * parts in view, written in place). The ride renders nothing for the photo; it is developed behind the results.
+ */
+const PHOTO_POSE_MAX_MS = 8
+
+/**
+ * The on-ride photo's moment (#701): unless the ride already passed the level's marker, put it just short and let it
+ * ride past. The flash must show and writing the moment stay under `PHOTO_POSE_MAX_MS`; the photo itself is the results
+ * screen's (`ridePhotoDeveloped`).
+ */
+async function ridePhotoProblems(page, id) {
+  // The jump is made with the ride frozen: on a slow runner one frame rides further than the approach, and a jump and
+  // a pass on the same frame read as one jump, never a pass. Frozen, `RidePhoto` sees the car short of the marker first.
+  const start = await page.evaluate((approach) => {
+    const s = window.__SC_TEST__
+    if (s.ridePhoto.at == null) return null
+    const taken = s.ridePhoto.taken
+    if (!taken) {
+      s.ridePhoto.flashed = false
+      s.setTimeScale(0)
+      s.rideTo = Math.max(0, s.ridePhoto.at - approach)
+    }
+    return { taken, frames: s.frames }
+  }, PHOTO_APPROACH)
+  if (!start) return { problems: ['on-ride photo: no marker (RidePhoto not mounted)'], result: null }
+  let jumpedTo = null
+  if (!start.taken) {
+    await page.waitForFunction((f) => window.__SC_TEST__.frames >= f, start.frames + PHOTO_SETTLE_FRAMES, { timeout: 30000, polling: 50 }).catch(() => {})
+    jumpedTo = await page.evaluate(() => {
+      const s = window.__SC_TEST__
+      s.setTimeScale(1)
+      return s.rideProgress
+    })
+  }
+  const flash = start.taken
+    ? null
+    : page.waitForFunction(() => window.__SC_TEST__.ridePhoto.flashed, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)
+  const taken = await page
+    .waitForFunction(() => window.__SC_TEST__.ridePhoto.taken, null, { timeout: 60000, polling: 100 })
+    .then(() => true, () => false)
+  const result = await page.evaluate(() => ({ ...window.__SC_TEST__.ridePhoto, avgFrameMs: window.__SC_TEST__.avgFrameMs }))
+  const problems = []
+  if (!taken) problems.push(`on-ride photo not taken (marker at track ${result.at?.toFixed(4)}, ride at ${(await page.evaluate(() => window.__SC_TEST__.rideProgress)).toFixed(4)}; jumped to ${jumpedTo?.toFixed(4)})`)
+  else {
+    if (flash && !(await flash)) problems.push('on-ride photo: no flash on screen')
+    if (result.poseMs > PHOTO_POSE_MAX_MS) problems.push(`on-ride photo: writing its moment took ${result.poseMs.toFixed(1)} ms, over ${PHOTO_POSE_MAX_MS} (${result.parts} enemy parts)`)
+  }
+  return { problems, result: { ...result, flash: flash ? await flash : null, id } }
+}
+
+/** The run's photo, developed behind the results (#701): its JPEG must arrive, at most 1280 px on its longer side. */
+async function ridePhotoDeveloped(page) {
+  const developed = await page
+    .waitForFunction(() => window.__SC_TEST__.ridePhoto.bytes != null, null, { timeout: 30000, polling: 100 })
+    .then(() => true, () => false)
+  const p = await page.evaluate(() => window.__SC_TEST__.ridePhoto)
+  const photo = { width: p.width, height: p.height, bytes: p.bytes }
+  if (!developed) return { problems: [`on-ride photo not developed behind the results (moment taken: ${p.taken})`], photo }
+  if (Math.max(p.width, p.height) > 1280 || p.bytes < 5000) return { problems: [`on-ride photo is ${p.width}x${p.height}, ${p.bytes} bytes`], photo }
+  return { problems: [], photo }
 }
 
 /**
@@ -1016,6 +1094,12 @@ async function resultsScreenProblems(page, id, stats, { share }) {
       nextLevel: next ? { id: next.id, unlocked: next.unlocked } : null,
       keys: el.querySelector('.results-keys')?.textContent ?? '',
       score: el.querySelector('.results-score-value')?.textContent ?? '', text: el.textContent,
+      photo: (() => {
+        const img = el.querySelector('.results-photo img')
+        if (!img) return null
+        const p = img.getBoundingClientRect()
+        return { loaded: img.complete && img.naturalWidth > 0, inView: p.width > 0 && p.left >= 0 && p.top >= 0 && p.right <= window.innerWidth && p.bottom <= window.innerHeight }
+      })(),
       medals: [...el.querySelectorAll('.results-medal')].map((m) => m.dataset.medal), medalsWon: s.medalsWon(),
       saved: Object.keys(JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state?.savedMedals ?? {}),
     }
@@ -1041,10 +1125,13 @@ async function resultsScreenProblems(page, id, stats, { share }) {
     const menu = await shareMenuProblems(page, 'desktop', { shot: `${id}-share.png`, expectClipboard: screen.shareText, download: `shootercoaster-${id}-${stats.score}.png` })
     problems.push(...menu.problems)
     shown.shareMenu = menu.targets
-    const cards = await scoreCardProblems(page, id, `shootercoaster-${id}-${stats.score}.png`)
+    const cards = await scoreCardProblems(page, id, `shootercoaster-${id}-${stats.score}.png`, { photo: true })
     problems.push(...cards.problems)
     shown.scoreCards = cards.sizes
   }
+  // #701: the run's on-ride photo as a print beside the score.
+  if (!screen.photo) problems.push('results screen shows no on-ride photo')
+  else if (!screen.photo.loaded || !screen.photo.inView) problems.push(`results on-ride photo ${screen.photo.loaded ? 'not inside the viewport' : 'not loaded'}`)
   if (/NaN|undefined|Infinity/.test(text)) problems.push(`results screen shows NaN/undefined: "${text}"`)
   // #879: the board shows the medals the run won (the run primed a medal chain, so at least one) and saves them.
   if (screen.medals.length === 0) problems.push(`results board shows no medal (the run won ${JSON.stringify(screen.medalsWon)})`)
@@ -1321,7 +1408,8 @@ const CARD_SIZES = { feed: { width: 1200, height: 630, shot: 'card' }, story: { 
 // A blank or text-only card compresses to a few KB; the art alone is far more.
 const CARD_MIN_BYTES = 20000
 
-async function scoreCardProblems(page, prefix, fileName) {
+/** `photo`: the run took its on-ride photo, so the cards must carry it (#701). */
+async function scoreCardProblems(page, prefix, fileName, { photo = false } = {}) {
   const problems = []
   const sizes = {}
   for (const [size, want] of Object.entries(CARD_SIZES)) {
@@ -1338,6 +1426,7 @@ async function scoreCardProblems(page, prefix, fileName) {
       problems.push(`score card ${size} is ${dims?.join('x') ?? 'not a PNG'} (bitmap ${card.width}x${card.height}), expected ${want.width}x${want.height}`)
     if (png.length < CARD_MIN_BYTES) problems.push(`score card ${size} is only ${png.length} bytes: blank?`)
     if (card.fileName !== fileName) problems.push(`score card ${size} file name ${card.fileName}, expected ${fileName}`)
+    if (photo && !card.photo) problems.push(`score card ${size} has the postcard, not the run's on-ride photo`)
     sizes[size] = { bytes: png.length }
   }
   return { problems, sizes }

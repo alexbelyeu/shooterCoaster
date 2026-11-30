@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { buildArcTable, tAtLoopDistance } from '@/track/arcLength'
+import { buildArcTable, distanceAtT, tAtLoopDistance } from '@/track/arcLength'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { BEAT_TOLERANCE_SECONDS } from '@/track/rideV2'
 import { seatUp } from '@/track/trackGeometry'
@@ -215,6 +215,14 @@ describe('the gym track', () => {
       return Math.abs(archAxial(p)) <= ARCH.depth / 2 && archOpeningClearance(p) > 0
     })
     expect(underArch.map((beat) => beat.second)).toEqual([2])
+  })
+
+  it('takes the on-ride photo in the run, the rider upright (#701)', () => {
+    const photo = GYM_TRACK.photo ?? -1
+    const i = Math.round((distanceAtT(table, photo) / table.length) * N)
+    expect(photo).toBeGreaterThan(0)
+    expect(seatUp(curve, photo, new THREE.Vector3()).y).toBeGreaterThan(0.9)
+    expect(secondsAt(i)).toBeLessThan(RUN_SECONDS)
   })
 
   it("tours the hall into the seat in the station clear of every piece, riding the track's turn in (#659, #675, #700)", () => {
