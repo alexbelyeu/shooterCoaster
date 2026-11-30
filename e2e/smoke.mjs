@@ -127,7 +127,7 @@ const COMBAT_STEP_MAX = 0.25
 const RIDE_RATE = Number(arg('ride-rate', 0.14))
 // Fixed run seed (enemy spawns) so screenshots are comparable run to run.
 const SEED = Number(arg('seed', 1337))
-// --level-chunk-delay <ms>: every page gets the lazy level chunk this late, the slow runner of #464; every step must pass with it.
+// --level-chunk-delay <ms>: every page gets the lazy level chunk (and the medals chunk, #1201) this late, the slow runner of #464; every step must pass with it.
 const LEVEL_CHUNK_DELAY_MS = Number(arg('level-chunk-delay', 0))
 const DIST = arg('dist', 'dist')
 // Level the speed check rides (default: the first level in the run), e.g. a water level for the streaks over the sea.
@@ -294,7 +294,7 @@ async function captureEnemyCloseup(page, id, ridePng) {
 const getStats = (page) => page.evaluate(() => window.__SC_TEST__.stats())
 
 async function delayLevelChunk(page) {
-  await page.route(/\/(LevelScene|world-\w+)-[^/]*\.js$/, async (route) => {
+  await page.route(/\/(LevelScene|world-\w+|medals)-[^/]*\.js$/, async (route) => {
     await new Promise((r) => setTimeout(r, LEVEL_CHUNK_DELAY_MS))
     await route.continue()
   })
@@ -304,6 +304,9 @@ async function delayLevelChunk(page) {
 const LEVEL_READY_MS = 60000
 const levelReady = (page) =>
   page.waitForFunction(() => window.__SC_TEST__.levelReady(), null, { timeout: LEVEL_READY_MS, polling: 100 }).then(() => true, () => false)
+
+/** `levelMedalIds`, `medalsWon` and `longestComboMedal` throw until the hook's lazy medals chunk has loaded (#1201). */
+const medalsReady = (page) => page.waitForFunction(() => window.__SC_TEST__.medalsReady(), null, { timeout: 30000, polling: 100 })
 
 async function startLevelReady(page, id) {
   await page.evaluate(([lid, seed]) => window.__SC_TEST__.startLevel(lid, seed), [id, SEED])
@@ -595,6 +598,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   }
   const photo = await ridePhotoProblems(page, id)
   problems.push(...photo.problems)
+  if (resultsScreen) await medalsReady(page)
   // With `leaderboard`, seed nine entries so this run places 4th, in the same turn as the end so the score can't move.
   const seeding = await page.evaluate(
     ([lid, seed, endpoint, medal]) => {
@@ -3277,6 +3281,7 @@ async function levelSelectCheck(page, levels) {
   // Reloaded so the cards come back from localStorage.
   // #879: the first level has won two of its three medals.
   const firstMedals = 2
+  await medalsReady(page)
   await page.evaluate(([s, b, lid, n]) => {
     window.__SC_TEST__.setSavedScores(s)
     window.__SC_TEST__.setLeaderboards(b)

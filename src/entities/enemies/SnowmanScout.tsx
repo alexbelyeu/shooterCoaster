@@ -13,7 +13,7 @@ import {
   SNOWMAN_FACE_GEO, SNOWMAN_COAL_MAT,
   SNOWMAN_NOSE_GEO, SNOWMAN_NOSE_MAT,
   SNOWMAN_SCOUT_CROWN_GEO, SNOWMAN_SCOUT_SHARD_MAT,
-} from './SharedEnemyAssets'
+} from './arcticEnemyAssets'
 
 /** Per 60 fps frame: slow enough that a rank is still ahead when the rider reaches it. */
 const MARCH_SPEED = 0.6
