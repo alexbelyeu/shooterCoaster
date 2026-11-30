@@ -2,9 +2,8 @@
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { PALETTE, PATH_HALF_WIDTH, STALL_DEPTH, STALL_WIDTH, type PathRow, type Placement, type Pole, type Stall, type Wire, wirePoint } from '@/levels/environments/biomes/themePark/parkSpec'
+import { PALETTE, PATH_HALF_WIDTH, STALL_DEPTH, STALL_WIDTH, type PathRow, type Placement, type Pole, type Stall, type Visitor, type Wire, wirePoint } from '@/levels/environments/biomes/themePark/parkSpec'
 import { CROSSING_LOOP, MAIN_LOOP, type TitleLoop, loopTrack } from './titleCoaster'
-import { smoothstep } from '@/utils/ease'
 
 export interface Spot {
   x: number
@@ -56,11 +55,6 @@ const HEDGE_STEP = HEDGE_LENGTH + 4
 const HEDGES_FROM = 122
 const PLANTER_COLORS = 4
 
-export interface Person extends Placement {
-  shirt: number
-  skin: number
-}
-
 export interface Tree extends Placement {
   scale: number
   tint: number
@@ -81,7 +75,7 @@ export interface TitleParkLayout {
   buntingPoles: Pole[]
   buntingWires: Wire[]
   flags: Placement[]
-  people: Person[]
+  people: Visitor[]
   trees: Tree[]
   forest: Tree[]
   tents: Scaled[]
@@ -251,8 +245,8 @@ function buildLights(layout: Pick<TitleParkLayout, 'lightPoles' | 'lightWires' |
   }
 }
 
-function buildPeople(rng: ReturnType<typeof createRng>): Person[] {
-  const people: Person[] = []
+function buildPeople(rng: ReturnType<typeof createRng>): Visitor[] {
+  const people: Visitor[] = []
   const lengths = [...RING_PATHS.map((r) => Math.PI * 2 * r), ...AVENUE_ANGLES.map(() => AVENUE_TO - AVENUE_FROM)]
   const total = lengths.reduce((a, b) => a + b, 0)
   let guard = 0
@@ -358,52 +352,6 @@ function buildPlanters(rng: ReturnType<typeof createRng>, stalls: readonly Spot[
 
 /** Ground plane: wide enough that the chase shots never see its edge. */
 export const GROUND_SIZE = 2400
-export const GRASS_TEXELS = 512
-
-function lattice(ix: number, iy: number, seed: number): number {
-  let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 2147483647)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-function valueNoise(x: number, y: number, cell: number, seed: number): number {
-  const fx = x / cell
-  const fy = y / cell
-  const ix = Math.floor(fx)
-  const iy = Math.floor(fy)
-  const sx = (fx - ix) ** 2 * (3 - 2 * (fx - ix))
-  const sy = (fy - iy) ** 2 * (3 - 2 * (fy - iy))
-  const a = lattice(ix, iy, seed)
-  const b = lattice(ix, iy + 1, seed)
-  const top = a + (lattice(ix + 1, iy, seed) - a) * sx
-  const bottom = b + (lattice(ix + 1, iy + 1, seed) - b) * sx
-  return top + (bottom - top) * sy
-}
-
-const smooth = (a: number, b: number, x: number) => smoothstep((x - a) / (b - a))
-
-/** sRGB RGBA texels of the grass: broad light and dark swathes, drier patches, a fine mottle. */
-export function grassTexels(size: number): Uint8Array {
-  const out = new Uint8Array(size * size * 4)
-  const dark = [0x2a, 0x55, 0x1a]
-  const light = [0x48, 0x75, 0x26]
-  const dry = [0x76, 0x74, 0x34]
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const broad = smooth(0.3, 0.7, valueNoise(x, y, 20, 1))
-      const patches = 0.55 * smooth(0.55, 0.8, valueNoise(x, y, 6, 2))
-      const fine = 0.9 + 0.2 * valueNoise(x, y, 1.5, 3)
-      const o = (y * size + x) * 4
-      for (let c = 0; c < 3; c++) {
-        const grass = dark[c] + (light[c] - dark[c]) * broad
-        out[o + c] = Math.round(Math.min(255, (grass + (dry[c] - grass) * patches) * fine))
-      }
-      out[o + 3] = 255
-    }
-  }
-  return out
-}
-
 export const DROP_TOWER_HEIGHT = 104
 const DROP_CAR_LOW = 4
 const DROP_CAR_HIGH = 92
