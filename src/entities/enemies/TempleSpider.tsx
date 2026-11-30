@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
-import { TEMPLE_SPIDER_FEET, TEMPLE_SPIDER_GEO, TEMPLE_SPIDER_MAT } from './SharedEnemyAssets'
+import { TEMPLE_SPIDER_FEET, TEMPLE_SPIDER_GEO, TEMPLE_SPIDER_MAT } from './jungleEnemyAssets'
 import { CRAWL, crawlClock, crawlRoute, newCrawlPose } from './templeSpiderMotion'
 import { crawlPose } from './templeSpiderMotion.hot'
 import { freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
