@@ -3,6 +3,7 @@ import type { WebGLRenderTarget } from 'three'
 interface ComposerTargets {
   inputBuffer: WebGLRenderTarget
   outputBuffer: WebGLRenderTarget
+  render?(deltaTime?: number): void
 }
 
 let live: ComposerTargets | null = null
@@ -25,4 +26,11 @@ export function freeComposerTargets(composer: ComposerTargets | null) {
 /** The target the composer's render pass draws the scene into (its samples, format and depth attachment), if one is mounted. */
 export function composerSceneTarget(): WebGLRenderTarget | null {
   return live?.inputBuffer ?? null
+}
+
+/** Renders the mounted composer once more, outside its own frame callback (the on-ride photo's develop, #701); false if none is mounted. */
+export function renderComposer(): boolean {
+  if (!live?.render) return false
+  live.render(0)
+  return true
 }
