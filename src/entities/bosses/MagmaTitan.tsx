@@ -15,7 +15,7 @@ import { MAGMA_TITAN } from './bossSpecs'
 import {
   TITAN_ARM_GEO, TITAN_BODY_GEO, TITAN_CRACK_UNIFORMS, TITAN_CROWN_GEO, TITAN_HEAD_GEO, TITAN_HEART_OPEN_GEO,
   TITAN_HEART_SHUT_GEO, TITAN_LEG_GEO, TITAN_OBSIDIAN_MAT, TITAN_VENT_GEO,
-} from './bossAssets'
+} from './titanAssets'
 import { approachAngle, firstSlot, pickPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
 import { flatForward } from './bossAim.hot'
 import { needsRelocate, windowAmount } from './bossCycle.hot'

@@ -74,6 +74,13 @@ export interface PathRow {
   open: boolean
 }
 
+/** One of the fair's toy visitors (`crowd.ts`): `shirt` indexes SHIRTS, `skin` SKINS. */
+export interface Visitor extends Placement {
+  scale?: number
+  shirt: number
+  skin: number
+}
+
 export interface Arch extends Placement {
   /** World XZ of the two posts. */
   feet: readonly { x: number; z: number }[]
@@ -96,6 +103,10 @@ export interface ThemeParkLayout {
   tents: (Placement & { color: number })[]
   hedges: Placement[]
   flagPoles: (Placement & { color: number })[]
+  /** Promenades along both sides of the track where it runs low (#1192): open strips, like `path`. */
+  walks: PathRow[][]
+  visitors: Visitor[]
+  flowerBeds: (Placement & { scale: number; color: number })[]
 }
 
 export function wirePoint(w: Wire, u: number): [number, number, number] {

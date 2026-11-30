@@ -387,7 +387,7 @@ function checklist({ id, biome, kind }, previous) {
     `Look: ${dir}/config.ts palette, ATMOSPHERES.${biome} (atmosphere.ts), the hero landmark in Features.tsx and its hero shot in index.ts, props in Decorations.tsx (seeded, off the track), contact shadows.`,
     `Level select: draw the landmark in LevelPostcard.tsx SCENES.${biome}, pick the BIOME_UI.${biome} accent (theme.ts).`,
     `Roster: swap the starter waves for the world's own enemies; a boss goes in LevelConfig.boss. maxScore and the finales row in LevelRegistry.test.ts follow, then node scripts/gen-level-limits.mjs.`,
-    `New enemies: SharedEnemyAssets.ts, ${dir}/world.ts (its chunk; a boss too), enemyComponents.ts (the turntable's), ENEMY_PLACEMENT, SCORE_VALUES, deathStyles.ts, sfxDesign.ts, the turntable subjects.ts, a brief in docs/art/ENEMIES.md.`,
+    `New enemies: their geometry and materials in an asset module only this world imports (\`src/entities/enemies/<world>EnemyAssets.ts\`, a boss's \`src/entities/bosses/<boss>Assets.ts\`; SharedEnemyAssets.ts is the core's, for what every world shares), ${dir}/world.ts (its chunk: the components, a boss too, and those modules in \`assets\`, #1188), enemyComponents.ts (the turntable's), ENEMY_PLACEMENT, SCORE_VALUES, deathStyles.ts, sfxDesign.ts, the turntable subjects.ts, a brief in docs/art/ENEMIES.md.`,
     `Music: src/audio/scores/${id}.scrim is a copy; a theme round for Alex (Listen: issue) replaces it, with its SCORE_KEYS row.`,
     `Medals: rename LEVEL_MEDALS.${id}'s starter three (medals.ts) for the world, a boss / golden / hard-route feat once it has one; medals.test.ts checks the roster can win each.`,
     `#about: rewrite ${id}'s line in index.html once the world has its enemies and landmark.`,

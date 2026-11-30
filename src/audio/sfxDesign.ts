@@ -91,7 +91,7 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level5: { tonic: 60, minor: true }, // C minor
   level6: { tonic: 64, minor: true }, // E minor
   level7: { tonic: 67, minor: true }, // G minor
-  level8: { tonic: 67, minor: false }, // level3's score, aliased until Jungle Ruins's theme round
+  level8: { tonic: 66, minor: true }, // F sharp minor
   level9: { tonic: 65, minor: false }, // level1's score, copied until Sky Harbour's theme round
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major

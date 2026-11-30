@@ -9,6 +9,8 @@ export const BALLOON_COLORS = [
   '#f65d53', '#ff6633', '#f6c61c', '#33cc33', '#3399ff',
   '#9933ff', '#ff33cc', '#fa79a1', '#1bc5c5', '#52ed06',
 ]
+
+// birdEnemyAssets.ts
 export const CROW_BODY = '#15131a'
 export const CROW_SHEEN = '#3a2a55'
 export const TOUCAN_BODY = '#141216'
@@ -18,12 +20,18 @@ export const TOUCAN_TIP = '#d42e2a'
 export const SKUA_BODY = '#4a3122'
 export const SKUA_FLASH = '#f2ead8'
 export const SKUA_BILL = '#141214'
+
+// desertEnemyAssets.ts
 export const SCORPION_BODY_COLOR = '#2a1626'
 export const SCORPION_PINCER_COLOR = '#3a1622'
 export const SCORPION_LEG_COLOR = '#e0701e'
+
+// oceanEnemyAssets.ts
 export const JELLY_COLORS = ['#ff88cc', '#88ccff', '#cc88ff', '#78f0be']
 export const FFISH_BODY = '#7aa8cc'
 export const FFISH_BELLY = '#dce8f0'
+
+// gymEnemyAssets.ts
 export const CLIMBER_SHIRT = '#1fa898'
 export const CLIMBER_TROUSERS = '#d8e2e2'
 export const RAT_FUR = '#6b6058'
@@ -35,6 +43,12 @@ export const DUST_CHALK = '#f6f5f0'
 export const LANTERNFLY_FOREWING = '#c9b8a0'
 export const LANTERNFLY_RED = '#d8282a'
 export const LANTERNFLY_BODY = '#1d1a1a'
+
+// jungleEnemyAssets.ts
+export const SNAPJAW_MOUTH = '#e8325a'
+export const SNAPJAW_LIP = '#9ccc3a'
+export const SNAPJAW_TOOTH = '#f6f2e4'
+export const SNAPJAW_STALK = '#3f7d2a'
 
 // oceanEnemyAssets.ts
 export const SHARK_TOP = '#3a5f7a'

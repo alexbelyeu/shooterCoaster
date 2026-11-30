@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { EnemyFleet } from './enemyFleet'
 import { withRim } from './enemyRim'
+import type { Warmable } from './warmable'
 import { KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR } from './enemyPalette'
 
 // Sky Harbour's enemies (briefs in docs/art/ENEMIES.md): the kite raider (#1172). +z faces the rider, +y is up.
@@ -65,3 +66,5 @@ export const KITE_MAT = withRim(new THREE.MeshStandardMaterial({
 
 /** Every live kite raider in one draw call. */
 export const KITE_FLEET = new EnemyFleet(KITE_GEO, KITE_MAT, FLEET_SIZE)
+
+export const SKY_ENEMY_WARMUP: readonly Warmable[] = [KITE_MAT, KITE_FLEET]

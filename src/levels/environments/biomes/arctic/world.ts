@@ -6,11 +6,15 @@ import SnowmanBrute from '@/entities/enemies/SnowmanBrute'
 import Skua from '@/entities/enemies/Skua'
 import Yeti from '@/entities/bosses/Yeti'
 import { rides } from './rides'
+import { ARCTIC_ENEMY_WARMUP } from '@/entities/enemies/arcticEnemyAssets'
+import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
+import { YETI_WARMUP } from '@/entities/bosses/yetiAssets'
 
 /** The arctic world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
   biome: arctic,
   enemies: { snowman: Snowman, snowmanScout: SnowmanScout, snowmanBrute: SnowmanBrute, skua: Skua },
   bosses: { yeti: Yeti },
+  warmup: [...ARCTIC_ENEMY_WARMUP, ...BIRD_WARMUP, ...YETI_WARMUP],
   rides,
 }
