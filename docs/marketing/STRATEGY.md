@@ -111,10 +111,10 @@ not a problem to fix with a post.
 | Loads fast | ✅ | **360 KB gz startup JS (budget 365)**, down from 436 (#884, #979, #1028, #1115); total 665 of 668 KB with two worlds to come (#1188, #1189). Each world loads in its own chunk (#889). The poster paints before any JS (#420); installable and playable offline (#1003). |
 | Runs smoothly | ✅ | **Alex's re-run on the MacBook Neo (#561, 25 Nov): no frame over 50 ms in play or the countdown.** M3 closed. Phones: no real-player frame data until the telemetry migrations run. |
 | Plays on a phone | ✅ / ❓ | Smoke `mobile` shard passes on every merge; phone haptics (#996). Mobile start rate without the US iPhones: 5 of 27 visitor-days since 22 Oct (W48: 1 of 1). The iPhones themselves finished 6 of 9 runs on levels 6–8, so the phone path works end to end on iOS. A post with volume decides the rate. |
-| First 10 seconds exciting | ✅ / ❓ | The title is the fair's front; PLAY goes straight to the next unlocked level (#811), through a loading screen and a 10 s intro tour (#690) before Ready / Set / GO. Stranger start rate W48: 4 of 10 visitor-days (40 %; W47 15 %, W46 21 %). **Open:** 4 of 7 stranger starts ended with the tab closed, 3 on level1, stage unknown (#1208); the Director reads level 1's first 10 s as emptier than the title (#1192). |
+| First 10 seconds exciting | ✅ / ❓ | The title is the fair's front; PLAY goes straight to the next unlocked level (#811), through a loading screen and a 10 s intro tour (#690) before Ready / Set / GO. Stranger start rate W48: 4 of 10 visitor-days (40 %; W47 15 %, W46 21 %). **Open:** 4 of 7 stranger starts ended with the tab closed, 3 on level1, stage unknown (#1208); the Director read level 1's first 10 s as emptier than the title; #1192 (paths, crowds, rides, a spread first wave) closed 30 Nov. |
 | Production smoke green | ⚠️ | Green 29 Nov after three red nights; #1203 opened 30 Nov. Not a launch blocker while on hold; it must be green in launch week. |
 | A clip to post | ⏳ (by design) | Every committed clip predates the fair UI, the ride kit, the intro tour and this week's harder pacing, and shows six worlds. Re-render in launch week only (media README policy; launch kit above). |
-| Share-your-score | ✅ | #253 text share + #368 score-card image + #445 World rank on the line and the card. `share` events: 0 in W48; 2 ever, both Alex testing. Strangers' completes W46–W48: 8. |
+| Share-your-score | ✅ | #253 text share + #368 score-card image + #445 World rank on the line and the card. `share` events: 0 in W48; 2 ever, both Alex testing. Strangers' completes W46–W48: 6 (2, 1, 3). |
 | Portal build | ✅ | #251 `dist-portal.zip` + #349: kept as the `dist-portal` artifact of every green `main` CI run (README "Portal zip"). Ready to upload when Stage 2 opens. |
 | Alex's own bar | ⏳ | **Ten levels "at the highest degree" (#610, 18 Nov) = M4, due 8 Jan.** Eight playable: 1–6 with his notes done, 7 content-complete but the emptiest run (#1185), 8 a slice (#1179–#1183, #1193); 9 (#1170) and 10 (#1171) designed. His 25 Nov "too easy" (#1058, #1059) retuned every level. This row is the gate for every post. |
 
@@ -141,7 +141,7 @@ not a problem to fix with a post.
 6. **Share button use** — `share` events ÷ `level_complete`, and visitors on `/go/share`. 2 of
    28 so far, both Alex's test on 9 Nov; 0 from players (2 player completes). If it stays near
    0 over 50 real completes, the button needs a prompt (a "beat me" nudge on NEW RECORD). The
-   World-rank share line (#445) is live since 14 Nov. W48: 0 shares, 3 stranger completes (8
+   World-rank share line (#445) is live since 14 Nov. W48: 0 shares, 3 stranger completes (6
    since W46).
 7. **Organic baseline without posts** (new, passive) — non-Mac visitors who start a level, and
    google.com referrals, per week. W46: 4 of 19 started (21 %), 1 search visit; **W47: 2 of 13
