@@ -83,6 +83,7 @@ const ENEMIES: Read[] = [
   enemy('crow', 'crow', 'desert', A.BIRD_FEATHER_MAT, P.CROW_BODY, P.CROW_SHEEN),
   enemy('toucan', 'toucan', 'jungle', A.BIRD_FEATHER_MAT, P.TOUCAN_BODY, P.TOUCAN_BIB, P.TOUCAN_BILL),
   enemy('snapjaw', 'snapjaw', 'jungle', A.SNAPJAW_MAT, P.SNAPJAW_MOUTH, P.SNAPJAW_LIP, P.SNAPJAW_TOOTH),
+  enemy('templeSpider', 'templeSpider', 'jungle', A.TEMPLE_SPIDER_MAT, P.TEMPLE_SPIDER_BODY, P.TEMPLE_SPIDER_BAND),
   enemy('skua', 'skua', 'arctic', A.BIRD_FEATHER_MAT, P.SKUA_BODY, P.SKUA_FLASH),
   enemy('scorpion', 'scorpion', 'desert', A.SCORPION_SHELL_MAT, P.SCORPION_BODY_COLOR, P.SCORPION_PINCER_COLOR, P.SCORPION_LEG_COLOR),
   ...P.JELLY_COLORS.map((c, i) => enemy(`jellyfish ${c}`, 'jellyfish', 'ocean', null, A.JELLY_MATS[i], glowColour(hex(c), hex(c), 1.5))),
