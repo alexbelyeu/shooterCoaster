@@ -55,7 +55,11 @@ export const TREES: BiomeTreeConfig = {
   fill: 0.12,
 }
 
-const TERRACES = (BIOME_TERRAIN_CONFIGS.jungle as NoiseTerrainConfig).terraces!
+const TERRAIN = BIOME_TERRAIN_CONFIGS.jungle as NoiseTerrainConfig
+const TERRACES = TERRAIN.terraces!
+
+/** The ravine level 8's ride jumps (#1181): a gorge cut east–west across the east valley, its floor far under the rails. */
+export const RAVINE = TERRAIN.ravines![0]
 
 /** The stepped temple, the hero landmark (`templeGeometry.ts`): on its terrace, its stair turned to face the ride. */
 export const TEMPLE = {

@@ -8,7 +8,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import type { TrackParams } from '@/types/level'
 import { buildJungleRide, JUNGLE_TRACK } from './jungleTrack'
 import { CLIFF } from './jungleLayout'
-import { FALLS, TEMPLE } from './config'
+import { FALLS, RAVINE, TEMPLE } from './config'
 
 const DEG = 180 / Math.PI
 
@@ -69,6 +69,19 @@ describe.each([
     const crest = ride.markers.find((m) => m.kind === 'slowMotion')!
     const p = ride.points[Math.round((crest.from + crest.to) / 2)]
     expect(Math.hypot(p.x - FALLS.x, p.z - FALLS.z)).toBeLessThan(450)
+  })
+
+  it('jumps the ravine: its flight crosses the gorge from beyond one wall to beyond the other (#1181)', () => {
+    const jump = track.mechanics!.find((m) => m.kind === 'jumpGap')!
+    const [dx, dz] = [RAVINE.bx - RAVINE.ax, RAVINE.bz - RAVINE.az]
+    /** Signed distance from the ravine's line, positive on its north side. */
+    const off = (t: number) => {
+      const p = curve.getPointAt(t)
+      return ((p.x - RAVINE.ax) * dz - (p.z - RAVINE.az) * dx) / Math.hypot(dx, dz)
+    }
+    const clear = RAVINE.halfWidth + RAVINE.wall / 2
+    expect(Math.sign(off(jump.from))).toBe(-Math.sign(off(jump.to)))
+    expect(Math.min(Math.abs(off(jump.from)), Math.abs(off(jump.to)))).toBeGreaterThan(clear)
   })
 
   it('never passes another stretch of itself within 8 eye heights', () => {

@@ -12,22 +12,24 @@
  * - **~17–24 s, the valley run**: towards the temple's foot through the mist, then round east under it, high enough on
  *   the hillsides that the toucans beside it show over the hills (`DROP.floor`).
  * - **26 s, the airtime crest** in front of the waterfall, on the valley floor south of it.
- * - **~29–40 s, the helix**: round south down the east valley, then a climbing turn and a quarter out of it as the boss
- *   arrives (40 s).
+ * - **~30 s, the jump gap**: round south down the east valley and boosted over the ravine cut across it (`RAVINE`), the
+ *   rails broken over the gorge (#1181).
+ * - **~33–40 s, the helix**: on south, then a climbing turn and a quarter out of it as the boss arrives (40 s).
  * - **40–60 s, the finale**: a slow run west over the jungle, one long straight, the boss hovering ahead for the fight.
  * - **After the run, home**: round into the station.
  *
- * `jungleTrack.test.ts` holds it to the beats, the drop's framing and its clearances (the temple, the falls, itself).
+ * `jungleTrack.test.ts` holds it to the beats, the drop's framing, the jump over the ravine and its clearances (the temple,
+ * the falls, itself).
  */
 import type { RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams } from '@/types/level'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
 import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
 import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
 import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/climbing'
-import { placeMechanics, station } from '@/track/elements/mechanicElements'
+import { jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { FALLS, TEMPLE } from './config'
+import { FALLS, RAVINE, TEMPLE } from './config'
 
 /** Level 8's structure scale. */
 const SCALAR = 20
@@ -69,6 +71,13 @@ const EAST_RUN = { toX: 1750 } as const
 const CREST = { rise: 35, crestRadius: 160, angle: 26 * DEG } as const
 /** South down the east valley to the helix. */
 const SOUTH_RUN = { toZ: -150 } as const
+/**
+ * The jump over `RAVINE` on the south run: its booster and ramps, its flight at `speed`, and `lead` from the booster's
+ * start to the flight's middle, which lands over the ravine's line (`jungleTrack.test.ts` holds the flight over both rims).
+ */
+const JUMP = { speed: 350, booster: 10 * EYE, ramp: 12 * EYE, lead: 240 } as const
+/** The ravine's line's z where it crosses x. */
+const ravineZ = (x: number) => RAVINE.az + ((x - RAVINE.ax) / (RAVINE.bx - RAVINE.ax)) * (RAVINE.bz - RAVINE.az)
 const HELIX = { radius: 220, turns: 1.25, climb: 110, bank: 30 * DEG } as const
 /** The finale's height, eased into along its straight. */
 const RUN = { y: 60 } as const
@@ -127,8 +136,10 @@ export function buildJungleRide(): JungleRide {
   zone('lift', SPEED.valley, () => {
     b.mark('straight', () => straightTo(b, 'x', EAST_RUN.toX - CORNER))
     corner(RIGHT)
-    b.mark('straight', () => straightTo(b, 'z', SOUTH_RUN.toZ))
+    b.mark('straight', () => straightTo(b, 'z', ravineZ(b.position.x) - JUMP.lead))
   })
+  mechanics.push(jumpGap(b, { speed: JUMP.speed, booster: JUMP.booster, ramp: JUMP.ramp }))
+  zone('lift', SPEED.valley, () => b.mark('straight', () => straightTo(b, 'z', SOUTH_RUN.toZ)))
   zone('lift', SPEED.helix, () => helix(b, { radius: HELIX.radius, turns: HELIX.turns, drop: -HELIX.climb, bank: HELIX.bank, hand: -1 }))
   const home = STATION.x + 2 * SPACING
   zone('brake', SPEED.run, () => b.mark('straight', () => straightTo(b, 'x', home + 2 * CORNER, { rise: RUN.y - y(), ease: 10 * EYE })))
