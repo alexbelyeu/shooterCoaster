@@ -3363,6 +3363,8 @@ async function levelSelectCheck(page, levels) {
   if (night.switches !== 1) problems.push(`${night.switches} Night Ride switches, expected 1 (only ${nightId} has its three stars)`)
   if (night.checked !== 'true' || !night.cardNight || !night.postcardNight || !night.onCorner)
     problems.push(`Night Ride switch on ${nightId} ${JSON.stringify(night)}, expected it checked, on the board's top corner, the board and its postcard at night`)
+  const wall = await wallCheck(page, levels)
+  problems.push(...wall.problems)
   await page.locator(`.level-card[data-level="${target}"]`).focus()
   let keyboard = null
   if (levels.length >= 4) {
@@ -3393,7 +3395,55 @@ async function levelSelectCheck(page, levels) {
     if (!after.sawLaunch) problems.push('no launch transition before the run started')
     if (after.phase !== 'playing' || after.level !== target) problems.push(`Enter started ${after.level} (${after.phase}), expected ${target}`)
   }
-  return { id: 'levelSelect', ok: problems.length === 0, problems, levelSelect: { ...layout, keyboard } }
+  return { id: 'levelSelect', ok: problems.length === 0, problems, levelSelect: { ...layout, keyboard, wall: wall.figures } }
+}
+
+/** The worlds the board wall is built to hold on one 1280x720 screen (#1191). */
+const WALL_WORLDS = 10
+
+/** #1191: reopened with stand-in worlds up to `WALL_WORLDS`, every card fits 1280x720, none overlaps and ArrowRight reaches each one. */
+async function wallCheck(page, levels) {
+  const problems = []
+  const extra = Math.max(0, WALL_WORLDS - levels.length)
+  const reopen = async (n) => {
+    await page.evaluate((n) => {
+      window.__SC_TEST__.setExtraWorlds(n)
+      window.__SC_TEST__.setPhase('title')
+    }, n)
+    await page.waitForFunction(() => !document.querySelector('.level-select'), null, { timeout: 10000 }).catch(() => {})
+    await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+    await waitVisible(page, '.level-select-back')
+    await page.waitForTimeout(800) // fade-in
+  }
+  await reopen(extra)
+  const figures = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.level-card')]
+    const rects = cards.map((c) => c.getBoundingClientRect())
+    const name = (i) => cards[i].dataset.level ?? (cards[i].classList.contains('level-card-daily') ? 'daily' : 'bossRush')
+    const overlaps = []
+    rects.forEach((a, i) =>
+      rects.slice(i + 1).forEach((b, k) => {
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) overlaps.push(`${name(i)}/${name(i + 1 + k)}`)
+      }),
+    )
+    const off = rects.flatMap((r, i) => (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight ? [name(i)] : []))
+    return { cards: cards.length, overlaps, off }
+  })
+  await page.screenshot({ path: path.join(OUT, 'levelSelect-wall.png'), timeout: SHOT_TIMEOUT })
+  const expectCards = levels.length + extra + 2
+  if (figures.cards !== expectCards) problems.push(`wall: ${figures.cards} cards for ${levels.length + extra} worlds + Daily + Boss Rush`)
+  if (figures.off.length) problems.push(`wall: cards off a 1280x720 screen at ${WALL_WORLDS} worlds: ${figures.off.join(',')}`)
+  if (figures.overlaps.length) problems.push(`wall: cards overlap at ${WALL_WORLDS} worlds: ${figures.overlaps.join(' ')}`)
+  await page.locator('.level-card').first().focus()
+  const reached = new Set()
+  for (let i = 0; i < expectCards; i++) {
+    reached.add(await page.evaluate(() => document.activeElement?.dataset?.level ?? document.activeElement?.className ?? null))
+    await page.keyboard.press('ArrowRight')
+  }
+  figures.reached = reached.size
+  if (reached.size !== expectCards) problems.push(`wall: ArrowRight from the first card reached ${reached.size} of ${expectCards} cards`)
+  await reopen(0)
+  return { problems, figures }
 }
 
 /**
