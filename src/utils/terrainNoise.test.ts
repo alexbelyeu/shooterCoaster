@@ -5,6 +5,7 @@ import {
   createHeightFunction,
   type NoiseTerrainConfig,
   getTerrainSlope,
+  inRavines,
   sampleTrackPath,
   sightClear,
 } from './terrainNoise'
@@ -151,5 +152,17 @@ describe('getTerrainSlope', () => {
   it('is zero on flat ground and steep on a known slope', () => {
     expect(getTerrainSlope(() => 0, 10, 10)).toBe(0)
     expect(getTerrainSlope((x) => x, 0, 0)).toBeCloseTo(Math.PI / 4, 9)
+  })
+})
+
+describe('inRavines (#1181)', () => {
+  const ravine = { ax: 0, az: 0, bx: 100, bz: 0, y: -50, halfWidth: 10, wall: 20 }
+  it('cuts its floor down to y, eases its walls back into the ground and never raises it', () => {
+    expect(inRavines([ravine], 50, 5, 100)).toBe(-50)
+    const wall = inRavines([ravine], 50, 20, 100)
+    expect(wall).toBeGreaterThan(-50)
+    expect(wall).toBeLessThan(100)
+    expect(inRavines([ravine], 50, 31, 100)).toBe(100)
+    expect(inRavines([ravine], 50, 0, -80)).toBe(-80)
   })
 })
