@@ -12,6 +12,7 @@ import { COLOR_RAMP as VOLCANIC_RAMP } from '@/levels/environments/biomes/volcan
 import { COLOR_RAMP as GYM_RAMP, WALL_PAINT } from '@/levels/environments/biomes/gym/config'
 import { COLOR_RAMP as CITY_RAMP } from '@/levels/environments/biomes/city/config'
 import { COLOR_RAMP as JUNGLE_RAMP } from '@/levels/environments/biomes/jungle/config'
+import { COLOR_RAMP as SKY_RAMP } from '@/levels/environments/biomes/sky/config'
 import { WATER_COLOURS } from '@/levels/environments/shared/waterSurface'
 import * as A from './SharedEnemyAssets'
 import * as P from './enemyPalette'
@@ -87,13 +88,14 @@ const ENEMIES: Read[] = [
   enemy('rat', 'rat', 'gym', A.RAT_MAT, P.RAT_FUR, P.RAT_BELLY),
   enemy('dustBunny', 'dustBunny', 'gym', A.DUST_BUNNY_MAT, P.DUST_GREY, P.DUST_CHALK),
   enemy('lanternfly', 'lanternfly', 'gym', A.LANTERNFLY_MAT, P.LANTERNFLY_FOREWING, P.LANTERNFLY_RED, P.LANTERNFLY_BODY),
+  enemy('kiteRaider', 'kiteRaider', 'sky', A.KITE_MAT, P.KITE_SAIL, P.KITE_COAT),
   enemy('hoverDrone', 'hoverDrone', 'city', A.DRONE_MAT, P.DRONE_BODY, P.DRONE_DOME, glowColour(0, hex(P.DRONE_GLOW), 1.8)),
   enemy('billboardBot', 'billboardBot', 'city', A.BOT_MAT, P.DRONE_BODY, glowColour(0, hex(P.BOT_FACE), 1.8)),
 ]
 
 const RAMPS: Record<BiomeType, ColorRamp> = {
   themePark: THEME_PARK_RAMP, desert: DESERT_RAMP, ocean: OCEAN_RAMP,
-  arctic: ARCTIC_RAMP, volcanic: VOLCANIC_RAMP, gym: GYM_RAMP, city: CITY_RAMP, jungle: JUNGLE_RAMP,
+  arctic: ARCTIC_RAMP, volcanic: VOLCANIC_RAMP, gym: GYM_RAMP, city: CITY_RAMP, jungle: JUNGLE_RAMP, sky: SKY_RAMP,
 }
 
 /**

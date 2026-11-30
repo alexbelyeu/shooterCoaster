@@ -1,11 +1,16 @@
 import type { World } from '@/levels/environments/worlds'
-import Balloon from '@/entities/enemies/Balloon'
-import Crow from '@/entities/enemies/Crow'
+import KiteRaider from '@/entities/enemies/KiteRaider'
+import GoldenBlimp from '@/entities/bosses/GoldenBlimp'
 import { sky } from '.'
+import { rides } from './rides'
 
-/** Sky Harbour's chunk (#862): its biome and the starter roster's enemies. Each enemy and the boss its level gains goes here too. */
+/**
+ * Sky Harbour's chunk (#862): its biome, its kite raiders, its boss (the Golden Blimp holds the slot until the Storm Roc,
+ * #1170) and level 9's ride (#1172).
+ */
 export const world: World = {
   biome: sky,
-  enemies: { balloon: Balloon, crow: Crow },
-  bosses: {},
+  enemies: { kiteRaider: KiteRaider },
+  bosses: { goldenBlimp: GoldenBlimp },
+  rides,
 }

@@ -440,6 +440,14 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 1.6, scale: 1, lift: 0, flash: 6, flashColor: '#ff2fb0', sound: 'shatter',
   },
+  // A kite torn apart (#1172): red and yellow sail scraps fluttering down, the spars and the raider's coat falling.
+  kiteRaider: {
+    layers: [
+      layer({ shape: 'confetti', count: 26, colors: ['#d8262c', '#ffe08a', '#ff5a4a'], glow: 1, speed: [30, 100], up: 20, drag: 2.8, gravity: 30, size: 6, spin: 9, hold: 0.6 }),
+      layer({ shape: 'chunk', count: 7, colors: ['#3a2418', '#1d2850'], speed: [25, 70], up: 30, drag: 0.6, gravity: 150, size: 5, spin: 8, hold: 0.7 }),
+    ],
+    lifetime: 2, scale: 1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'flutter',
+  },
 }
 
 /** Particles a style puts in each of the pool's two meshes. */

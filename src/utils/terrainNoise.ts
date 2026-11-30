@@ -259,18 +259,11 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
       { x: 1350, z: -1350, y: 70, radius: 200, falloff: 260 },
     ],
   },
+  // Sky Harbour draws its floor, the cloud sea's flat top far under the ride (biomes/sky/cloudSea.ts) over a mesh
+  // twice the fog's reach from anywhere the camera goes, so its edge never shows.
   sky: {
-    frequency: 0.0008,
-    amplitude: 450,
-    octaves: 5,
-    persistence: 0.45,
-    lacunarity: 2.2,
-    exponent: 1.4,
-    ridgeMode: false,
-    baseY: 0,
-    flatRadius: 600,
-    transitionWidth: 800,
-    meshSize: 6000,
+    meshSize: 16000,
+    authoredFloor: true,
   },
 }
 

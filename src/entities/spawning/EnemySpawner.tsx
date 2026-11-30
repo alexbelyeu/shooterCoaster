@@ -121,6 +121,7 @@ const RADII: Record<EnemyType, number> = {
   lanternfly: 65,
   hoverDrone: 55,
   billboardBot: 55,
+  kiteRaider: 60,
 }
 
 const NO_WALLS: readonly WallSurface[] = []

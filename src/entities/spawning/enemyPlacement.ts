@@ -64,6 +64,8 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
   hoverDrone: { surface: 'air', scatter: band(150, 1400, 50, 150) },
   // On the pavement beside the track (`BiomeDefinition.clearGround`), marching up and down its street
   billboardBot: { surface: 'ground', scatter: 'trackside', roam: 16 },
+  // Over the cloud sea (level 9's floor, far under the ride), at the ride's height
+  kiteRaider: { surface: 'air', scatter: band(200, 1800, 300, 280) },
 }
 
 export const GOLDEN_BALLOON_SCATTER = band(0, 3000, 50, 100)

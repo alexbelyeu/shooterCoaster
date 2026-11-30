@@ -1,39 +1,61 @@
 import * as THREE from 'three'
-import type { BiomeTreeConfig, ColorRamp } from '@/levels/environments/shared/types'
+import type { ColorRamp } from '@/levels/environments/shared/types'
 
-// Sky Harbour, scaffolded by `npm run new-world` from the outdoor template: the palette, trees and props are this world's to author.
+// Sky Harbour (#1172): floating islands at dawn over a sea of cloud. There is no ground: the world's floor is the cloud
+// sea's top (`CLOUD_Y`), far under the ride, and everything solid floats on islands.
 
+/** The cloud sea's top: the world's floor (`index.ts` `floor`), drawn by the terrain mesh in the cloud shader (`cloudSea.ts`). */
+export const CLOUD_Y = -260
+
+/** The cloud sea's colours: lit tops (peach in the low sun), the hollows between billows, and the far sea that fog takes over. */
+export const CLOUD = {
+  lit: 0xfff0e2,
+  shade: 0xb9b4d6,
+  far: 0xf3c9b4,
+} as const
+
+/** Unused by the cloud shader (it ignores vertex colours) but every biome has one: the cloud sea's own colours. */
 export const COLOR_RAMP: ColorRamp = {
   stops: [
-    { height: 0.0, color: new THREE.Color(0x3d5a2a) }, // valley floor
-    { height: 0.3, color: new THREE.Color(0x56763a) }, // low hills
-    { height: 0.6, color: new THREE.Color(0x7d7a5a) }, // upland
-    { height: 0.85, color: new THREE.Color(0x8f8a84) }, // rock
-    { height: 1.0, color: new THREE.Color(0xe8e8e4) }, // peaks
+    { height: 0, color: new THREE.Color(CLOUD.shade) },
+    { height: 1, color: new THREE.Color(CLOUD.lit) },
   ],
-  cliffColor: new THREE.Color(0x6b5e50),
+  cliffColor: new THREE.Color(CLOUD.shade),
 }
 
-export const TREES: BiomeTreeConfig = {
-  types: [
-    {
-      trunkColor: '#5c3a1e',
-      canopyColors: (rng) => `hsl(${rng.range(95, 135)}, ${rng.range(40, 65)}%, ${rng.range(32, 44)}%)`,
-      canopyGeoFactory: () => new THREE.ConeGeometry(1, 1, 6),
-      heightRange: [30, 80],
-    },
-  ],
-  maxCount: 80,
-  minRadius: 800,
-  maxRadius: 3000,
-  maxSlope: Math.PI / 4,
-}
+/**
+ * Harbour Island, where the ride starts: the station on its turf, the lighthouse on its north-east point and the mooring
+ * mast on its west edge with an airship tied to it. `top` is its turf, `depth` how far its stone hangs under that.
+ */
+export const HARBOUR = { x: -40, z: 220, radius: 560, top: 0, depth: 520 } as const
 
-/** Where the stand-in landmark (`Features.tsx`) stands and the intro's tour passes and the results orbit looks at (`index.ts` `hero`): keep it beyond the track. */
-export const LANDMARK_SITE = { x: 1500, z: -2000 } as const
+/** The lighthouse on Harbour Island's north-east point (2× what feels right, the level-design skill): a white tower in red bands. */
+export const LIGHTHOUSE = { x: 300, z: -90, height: 300, radius: 34 } as const
 
-/** Height of the stand-in landmark (world units). */
-export const SPIRE_HEIGHT = 420
+/** The mooring mast on Harbour Island's west edge and the airship tied to its head, riding in the wind off the island. */
+export const MAST = { x: -520, z: 380, height: 230 } as const
+export const AIRSHIP = { length: 420, radius: 62, yaw: 1.9 } as const
 
-/** The boulders scattered beside the track (`Decorations.tsx`). */
-export const BOULDER_COLOR = 0x8a8278
+/** The floating islands round the ride (`skyLayout.ts`): turf discs on stone keels, none over the rails. */
+export const ISLANDS = {
+  count: 30,
+  /** Their size range (the turf's radius). */
+  radius: [90, 300] as const,
+  /** Their turf, above the cloud sea's top. */
+  height: [120, 520] as const,
+  /** Kept this far (plus their radius) off the rails, in plan. */
+  offTrack: 90,
+  /** From the origin: beyond the harbour, out to the fog. */
+  ring: [700, 3600] as const,
+} as const
+
+/** Island colours: the turf, its sunlit edge, the stone keel lit and in shade. */
+export const ISLAND_COLORS = {
+  turf: 0x6fa046,
+  turfEdge: 0x8dbb55,
+  stone: 0xb08d74,
+  keel: 0x6a5a66,
+} as const
+
+/** Where the intro's tour and the results orbit look: the lighthouse. */
+export const LANDMARK_SITE = { x: LIGHTHOUSE.x, z: LIGHTHOUSE.z } as const
