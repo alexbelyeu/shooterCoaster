@@ -5,7 +5,7 @@
  *   npm run build && npm run audio:render -- --music <title|level1..5|results-win|results-lose|<slot>.<theme>> [--seconds 30] [--seam]
  *     [--layers 0..3|ramp]  (the score's intensity layers, 0–3 held, or `ramp` up through them and down again)
  *   npm run audio:render -- --sfx-sheet [--level level1] [--kills]   (--kills: every kill sound and combo tier, its own sheet)
- *   npm run audio:render -- --mix level1 [--seconds 20] [--boss]
+ *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--theme <name>]   (--theme: a theme option in its slot's place, `?theme=`)
  *   npm run audio:render -- --ride level1   (the ride's sounds: GO's launch whoosh, a chain lift, the drop's wind and rumble to top speed)
  *   npm run audio:render -- --resume level1 [--unpaused]   (a paused run's resume Ready / GO, the pause gate opening at GO; --unpaused: the same with no pause, the reference)
  *   npm run audio:render -- --launch level2   (level select's launch blip as that level's bank and room land under it: the click check at the swap)
@@ -69,7 +69,7 @@ if (flag('music')) {
   const boss = argv.includes('--boss')
   request = { kind: 'mix', level: flag('mix'), seconds: num('seconds') ?? (boss ? 30 : undefined), boss }
   kind = 'mix'
-  defaultName = `mix-${flag('mix')}${boss ? '-boss' : ''}`
+  defaultName = flag('theme') ? `theme-${flag('mix')}-${flag('theme')}-mix${boss ? '-boss' : ''}` : `mix-${flag('mix')}${boss ? '-boss' : ''}`
 } else if (flag('ride')) {
   request = { kind: 'ride', level: flag('ride') }
   kind = 'sfx'
@@ -94,7 +94,7 @@ if (flag('music')) {
   kind = 'music'
   defaultName = `score-${chain === 'game' ? 'game' : original ? 'original' : 'port'}-${label}${seam ? '-seam' : ''}`
 } else {
-  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills] | --mix <level> | --ride <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--name n] [--out dir] [--seed n]')
+  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills] | --mix <level> [--boss] [--theme <name>] | --ride <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--name n] [--out dir] [--seed n]')
   process.exit(2)
 }
 const NAME = flag('name') ?? defaultName
@@ -168,7 +168,8 @@ try {
     await page.goto(pathToFileURL(VENDORED).href, { waitUntil: 'domcontentloaded', timeout: 60_000 })
     await page.waitForFunction(() => window.ScrimSynth && window.ScrimScore, null, { timeout: 60_000 })
   } else {
-    await page.goto(`${url}/?e2e=1`, { timeout: 180_000 })
+    const theme = flag('theme') ? `&theme=${encodeURIComponent(flag('theme'))}` : ''
+    await page.goto(`${url}/?e2e=1${theme}`, { timeout: 180_000 })
     await page.waitForFunction(() => window.__SC_TEST__?.phase() === 'title', null, { timeout: 180_000 })
   }
   const t0 = Date.now()
