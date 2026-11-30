@@ -9,7 +9,7 @@ import { SCUTTLE_RADIUS } from '../spawning/enemyPlacement'
 import {
   SCORPION_GEO, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
   SCORPION_SHELL_MAT, SCORPION_TAIL_MAT,
-} from './SharedEnemyAssets'
+} from './desertEnemyAssets'
 
 /**
  * Ground-crawling scorpion: dark chitin with amber jointed legs, in two draw

@@ -12,7 +12,7 @@ import {
   SNOWMAN_COAL_GEO, SNOWMAN_COAL_MAT,
   SNOWMAN_NOSE_GEO, SNOWMAN_NOSE_MAT,
   SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO, SNOWMAN_ARM_MAT,
-} from './SharedEnemyAssets'
+} from './arcticEnemyAssets'
 
 export default function Snowman(props: EnemyProps) {
   const { theta, moveSpeed } = useEnemyRandom(props.id, (rng) => {

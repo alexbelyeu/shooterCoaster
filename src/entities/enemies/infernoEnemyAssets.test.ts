@@ -7,7 +7,8 @@ import {
   LAVA_GOLEM_BODY_GEO, LAVA_GOLEM_FLARE_MAT, LAVA_GOLEM_LEFT_ARM_GEO, LAVA_GOLEM_LEG_GEO, LAVA_GOLEM_MAT,
   LAVA_GOLEM_RIGHT_ARM_GEO,
 } from './infernoEnemyAssets'
-import { DRAKE_ROAR_MAT, ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
+import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
+import { DRAKE_ROAR_MAT } from './drakeRoar'
 import { DRAKE_ROAR, poseDrake } from './drakePose.hot'
 
 const tris = (...gs: THREE.BufferGeometry[]) => gs.reduce((n, g) => n + (g.index?.count ?? g.attributes.position.count) / 3, 0)

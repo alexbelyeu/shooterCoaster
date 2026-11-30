@@ -6,32 +6,19 @@ import TentsAndFlags from '@/levels/environments/biomes/themePark/TentsAndFlags'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { FOUNTAIN_RADIUS, GRASS_TEXELS, GROUND_SIZE, GROUND_Y, HEDGE_LENGTH, POND, type Tree, buildTitlePark, grassTexels } from './titlePark'
+import { createGrassTexture } from '@/levels/environments/biomes/themePark/grass'
+import { FLOWERS, SHIRTS, SKINS, buildPersonGeometry, buildPlanterGeometry } from '@/levels/environments/biomes/themePark/crowd'
+import { FOUNTAIN_RADIUS, GROUND_SIZE, GROUND_Y, HEDGE_LENGTH, POND, type Tree, buildTitlePark } from './titlePark'
 
-const SHIRTS = ['#e2302a', '#2f6fd6', '#f2c230', '#3aa655', '#ffffff', '#d04fc4', '#ff8a2a', '#2a2a40'].map((c) => new THREE.Color(c))
-const FLOWERS = ['#ff3d6e', '#ffd23f', '#b04fe0', '#ff8a2a'].map((c) => new THREE.Color(c))
 const FOREST_GREEN = new THREE.Color('#2f6a24')
 const treeTint = (t: Tree) => new THREE.Color().setScalar(0.78 + 0.34 * t.tint)
-const SKINS = ['#f0c8a0', '#8a5a3c', '#e8b48a', '#c68e5e'].map((c) => new THREE.Color(c))
 
-/** Grass in soft patches of tone, never one flat green: baked once, one texture fetch a pixel (per-pixel noise doubled the phone's frame time). */
+/** Grass in soft patches of tone, never one flat green. */
 function createGroundMaterial(): THREE.MeshLambertMaterial {
-  const map = new THREE.DataTexture(grassTexels(GRASS_TEXELS), GRASS_TEXELS, GRASS_TEXELS)
-  map.colorSpace = THREE.SRGBColorSpace
-  map.magFilter = THREE.LinearFilter
-  map.minFilter = THREE.LinearMipmapLinearFilter
-  map.generateMipmaps = true
-  map.needsUpdate = true
+  const map = createGrassTexture()
   const material = new THREE.MeshLambertMaterial({ map })
   material.addEventListener('dispose', () => map.dispose())
   return material
-}
-
-function buildPersonGeometry() {
-  return {
-    body: new THREE.CylinderGeometry(0.75, 1.1, 3.4, 4, 1, true).translate(0, 1.7, 0),
-    head: new THREE.OctahedronGeometry(0.78).translate(0, 4.2, 0),
-  }
 }
 
 function buildTreeGeometry(): THREE.BufferGeometry {
@@ -75,7 +62,7 @@ export default function TitlePark({ water }: { water: THREE.Material }) {
       treeMat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
       hedge: new THREE.BoxGeometry(HEDGE_LENGTH, 2.8, 2.6).translate(0, 1.4, 0),
       hedgeMat: new THREE.MeshLambertMaterial({ color: '#2d6b2d', flatShading: true }),
-      planter: new THREE.BoxGeometry(9.5, 1, 3.6).translate(0, 0.5, 0),
+      planter: buildPlanterGeometry(),
       pond: new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(POND.rx, 1, POND.rz),
     }
   }, [])

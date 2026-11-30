@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DUST_BUNNY, DUST_BUNNY_BOUNCE, dustBunnyDrop, dustBunnyPose, newDustBunnyPose } from './dustBunnyMotion.hot'
-import { DUST_BUNNY_RADIUS, DUST_BUNNY_REACH } from './SharedEnemyAssets'
+import { DUST_BUNNY_RADIUS, DUST_BUNNY_REACH } from './gymEnemyAssets'
 
 const R = 19
 const at = (base: number, t: number) => dustBunnyPose(base, R, t, newDustBunnyPose())

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
+import type { HeightFunction } from '@/utils/terrainNoise'
 import { scatterNearTrack, settleOnGround, trackExtent } from '@/levels/environments/shared/trackScatter'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
@@ -21,6 +22,7 @@ import {
   STONE_DARK,
   vinesGeometry,
 } from './jungleProps'
+import { JUNGLE_LEVEL_WALLS } from './jungleLevel'
 
 /** A broken column, unit radius and about four high: a mossy drum on a plinth, its top snapped off at a slant. */
 function columnGeometry(): THREE.BufferGeometry {
@@ -39,6 +41,50 @@ function blockGeometry(): THREE.BufferGeometry {
   return paintedAt(new THREE.BoxGeometry(1.8, 1, 1.2), (_x, y) => (y > 0.45 ? MOSS : STONE_DARK), pose([0, 0.5, 0], [0, 0, 0.08]))
 }
 
+/** Each course of a ruin wall's masonry, how far its stones go under the lowest ground beneath them, and back from its face. */
+const COURSE = 34
+const BURY = 40
+const DEPTH = 30
+
+/**
+ * The standing ruin walls the temple spiders swarm on (`walls.ts` `RUINS`): each its wall's face, five stacks of courses
+ * broken off at slightly different heights, never under the face's top margin the spiders crawl to. A wall stands `sink`
+ * under the highest ground at its face (`walls.ts`), so each stack reaches `BURY` under the lowest ground beneath it.
+ * One geometry.
+ */
+function ruinWallsGeometry(groundFn: HeightFunction): THREE.BufferGeometry {
+  const rng = createRng(8703)
+  const basis = new THREE.Matrix4()
+  const stacks = 5
+  const parts: THREE.BufferGeometry[] = []
+  for (const wall of JUNGLE_LEVEL_WALLS) {
+    if (!wall.id.startsWith('ruin')) continue
+    const { origin: o, right: r, up: u, width, height } = wall
+    const out = new THREE.Vector3(r.y * u.z - r.z * u.y, r.z * u.x - r.x * u.z, r.x * u.y - r.y * u.x)
+    basis.makeBasis(new THREE.Vector3(r.x, r.y, r.z), new THREE.Vector3(u.x, u.y, u.z), out).setPosition(o.x, o.y, o.z)
+    const w = width / stacks
+    for (let k = 0; k < stacks; k++) {
+      let low = o.y
+      for (let j = 0; j <= 4; j++) {
+        const along = w * (k + j / 4)
+        for (const back of [0, DEPTH]) low = Math.min(low, groundFn(o.x + r.x * along - out.x * back, o.z + r.z * along - out.z * back))
+      }
+      const bury = o.y - low + BURY
+      const top = height * (0.9 + 0.1 * rng()) + bury
+      const courses = Math.ceil(top / COURSE)
+      const stack = new THREE.BoxGeometry(w + 2, top, DEPTH, 1, courses, 1)
+      const shade = rng() < 0.5 ? 0 : 1
+      const paint = (_x: number, y: number) => {
+        if (y > top / 2 - 6) return MOSS
+        return (Math.floor((y + top / 2) / COURSE) + shade) % 2 ? STONE : STONE_DARK
+      }
+      const at = pose([w * (k + 0.5), top / 2 - bury, -DEPTH / 2 + (rng() - 0.5) * 4])
+      parts.push(paintedAt(stack, paint, basis.clone().multiply(at)))
+    }
+  }
+  return mergePainted(parts)
+}
+
 /** Each leaf colour's brightness and warmth varied a little, so a field of one fern doesn't read as tiles. */
 function leafTints(count: number, rng: () => number): THREE.Color[] {
   return Array.from({ length: count }, () => {
@@ -50,7 +96,8 @@ function leafTints(count: number, rng: () => number): THREE.Color[] {
 /**
  * The jungle round the ride (#870, #1193): ferns and broadleaf clumps over the trench walls, wet stone breaking up the
  * turf, buttressed giants by the rails with vines slung between them over the rider, and the ruins: broken columns,
- * fallen blocks, half-buried heads and stairs up the walls. Placement is `jungleLayout.ts`'s; eight draws.
+ * fallen blocks, half-buried heads, stairs up the walls and the standing ruin walls the temple spiders swarm on. Placement
+ * is `jungleLayout.ts`'s (the walls `walls.ts`'s); nine draws.
  */
 export default function JungleDecorations({ groundFn, track }: BiomeDecorationsProps) {
   const geos = useMemo(
@@ -128,12 +175,15 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     [geos, stone, leaves],
   )
   useEffect(() => () => vines.dispose(), [vines])
+  const ruinWalls = useMemo(() => ruinWallsGeometry(groundFn), [groundFn])
+  useEffect(() => () => ruinWalls.dispose(), [ruinWalls])
 
   return (
     <>
       <StaticInstances matrices={ruins.columns} geometry={geos.column} material={stone} />
       <StaticInstances matrices={ruins.blocks} geometry={geos.block} material={stone} />
       <StaticInstances matrices={ruins.heads} geometry={geos.head} material={stone} />
+      <mesh geometry={ruinWalls} material={stone} />
       <StaticInstances matrices={ruins.stairs} geometry={geos.stair} material={stone} />
       <StaticInstances matrices={flora.rocks} geometry={geos.rock} material={stone} />
       <StaticInstances matrices={flora.ferns} colors={flora.fernTints} geometry={geos.fern} material={leaves} />

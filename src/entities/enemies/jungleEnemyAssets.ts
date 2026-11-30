@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 import { flipWinding, mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from './enemyRim'
-import { SNAPJAW_LIP, SNAPJAW_MOUTH, SNAPJAW_STALK, SNAPJAW_TOOTH } from './enemyPalette'
+import { SNAPJAW_LIP, SNAPJAW_MOUTH, SNAPJAW_STALK, SNAPJAW_TOOTH, TEMPLE_SPIDER_BAND, TEMPLE_SPIDER_BODY } from './enemyPalette'
+import type { Warmable } from './warmable'
 
 // Jungle Ruins' snapjaw plant (#1179, brief in docs/art/ENEMIES.md): a carnivorous plant on a thick stalk, its head two
 // jaws, green outside, pink-red inside, white teeth round the lips. Three draw calls, one material: the stalk with its
 // leaves (sways), and each jaw (opens and snaps about the hinge at the back of the head). Model units, +y up, the mouth
-// facing +z. Re-exported by SharedEnemyAssets, so ShaderWarmup compiles its material.
+// facing +z. Only the jungle world imports it (`World.assets`), so ShaderWarmup compiles its material.
 
 type Vec3 = [number, number, number]
 
@@ -70,3 +71,57 @@ export const SNAPJAW_MAT = withRim(new THREE.MeshStandardMaterial({
   metalness: 0,
   flatShading: true,
 }), { color: '#f4ffe0', intensity: 0.5, power: 2.5 })
+
+// The temple spider (#1195, brief in docs/art/ENEMIES.md): a fat-bodied toy jungle spider, legs splayed, near-black with
+// orange bands round its abdomen, orange eyes and knees, so it reads as a dark star flecked with orange on the stone. One
+// draw call: every part merged and vertex-painted. Model units, lying on its wall: +y its head up the wall, +z its back
+// out of the face, its feet on the face `TEMPLE_SPIDER_FEET` behind its origin.
+
+/** Model units its feet reach behind its origin, to the wall's face. */
+export const TEMPLE_SPIDER_FEET = 2.75
+
+const Y_AXIS = new THREE.Vector3(0, 1, 0)
+
+/** A tapered limb from `a` to `b`. */
+function limb(a: Vec3, b: Vec3, r: number): THREE.BufferGeometry {
+  const from = new THREE.Vector3(...a)
+  const dir = new THREE.Vector3(...b).sub(from)
+  const length = dir.length()
+  const matrix = new THREE.Matrix4().compose(
+    from.addScaledVector(dir, 0.5),
+    new THREE.Quaternion().setFromUnitVectors(Y_AXIS, dir.normalize()),
+    new THREE.Vector3(1, 1, 1),
+  )
+  return paintedAt(new THREE.CylinderGeometry(r * 0.75, r, length, 5, 1), TEMPLE_SPIDER_BODY, matrix)
+}
+
+export const TEMPLE_SPIDER_GEO = (() => {
+  const parts: THREE.BufferGeometry[] = [
+    // The abdomen behind, banded; the cephalothorax in front.
+    paintedAt(new THREE.SphereGeometry(2.1, 14, 10), (_x, y) => (Math.abs(Math.sin(y * 2.4)) > 0.82 ? TEMPLE_SPIDER_BAND : TEMPLE_SPIDER_BODY),
+      pose([0, -2.3, 0.3], [0, 0, 0], [1, 1.2, 0.85])),
+    paintedAt(new THREE.SphereGeometry(1.3, 10, 8), TEMPLE_SPIDER_BODY, pose([0, 0.6, 0.1], [0, 0, 0], [1, 1, 0.8])),
+    // Two big eyes.
+    ...[-0.45, 0.45].map((x) => painted(new THREE.SphereGeometry(0.42, 8, 6), TEMPLE_SPIDER_BAND, [x, 1.75, 0.55])),
+  ]
+  // Four legs a side, splayed round the cephalothorax: up off the body to an orange knee, then down to the wall.
+  for (const side of [-1, 1]) {
+    for (const [i, a] of [0.55, 1.15, 1.85, 2.5].entries()) {
+      const at = (r: number, z: number): Vec3 => [side * Math.sin(a) * r, 0.6 + Math.cos(a) * r, z]
+      const knee = at(3.3, 1.5)
+      parts.push(limb(at(0.9, 0.1), knee, 0.32), limb(knee, at(i === 0 ? 6 : 5.6, -TEMPLE_SPIDER_FEET), 0.24))
+      parts.push(painted(new THREE.SphereGeometry(0.38, 6, 4), TEMPLE_SPIDER_BAND, knee))
+    }
+  }
+  return sunShaded(mergePainted(parts))
+})()
+
+export const TEMPLE_SPIDER_MAT = withRim(new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.45,
+  metalness: 0,
+  flatShading: true,
+}), { color: '#ffd9b0', intensity: 0.7, power: 2.2 })
+
+/** For ShaderWarmup (`warmable.ts`). */
+export const JUNGLE_ENEMY_WARMUP: readonly Warmable[] = [SNAPJAW_MAT, TEMPLE_SPIDER_MAT]

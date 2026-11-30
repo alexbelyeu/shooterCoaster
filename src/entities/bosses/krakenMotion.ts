@@ -3,55 +3,11 @@ import type { Rng } from '@/utils/rng'
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
+import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
+
+export { KRAKEN_HEAD, KRAKEN_TENTACLE }
 
 /** The Kraken's motion, pure and allocation-free per frame; a tentacle bends in its vertical plane, `u` along `out` (away from the rider), `y` up. */
-
-export const KRAKEN_TENTACLE = {
-  count: 5,
-  segments: 10,
-  segLen: 34,
-  baseRadius: 54,
-  tipRadius: 10,
-  /** Segment whose rider-facing side carries the sucker pad. */
-  padSegment: 6,
-  stagger: 0.35,
-  riseS: 1.5,
-  /** Up this long after the rise unless it falls behind the rider first. */
-  upS: 6.5,
-  sinkS: 1,
-  gapS: 0.6,
-  /** Slam starts after the rise begins, plus `slamSpread` × the tentacle's seed so they take turns. */
-  slams: [2.4, 5.4],
-  slamSpread: 0.4,
-  windupS: 0.5,
-  strikeS: 0.25,
-  holdS: 0.35,
-  recoverS: 0.9,
-  /** Total bend (radians from vertical at the tip): swaying, wound up, slammed onto the water. */
-  sway: 0.28,
-  windup: -0.55,
-  slam: 3.2,
-  /** At rest the tip hooks back towards the rider; it unfurls as the tentacle bends over. */
-  curl: -1.1,
-} as const
-
-export const KRAKEN_HEAD = {
-  riseS: 1.8,
-  upS: 7,
-  sinkS: 1.2,
-  defeatSinkS: 2.2,
-  gapS: 0.4,
-  rx: 230,
-  ry: 150,
-  rz: 190,
-  /** Below the water when down (the mantle's top included); bobs this much when up. */
-  depth: 240,
-  bob: 7,
-  /** Eye on the rider-facing side of the dome, above the water. */
-  eyeUp: 74,
-  eyeOut: 170,
-  eyeRadius: 50,
-} as const
 
 /** Surfacing spots: this far from the camera, within `yaw` radians of where it looks (inside the frame on 16:9 and on a phone). */
 export const SPOTS = {

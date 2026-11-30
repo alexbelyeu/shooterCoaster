@@ -6,7 +6,7 @@ import { useEnemyRandom } from './enemyRandom'
 import {
   EMBER_WISP_CORE_GEO, EMBER_WISP_CORE_MAT, EMBER_WISP_FLICKER, EMBER_WISP_HEAT,
   EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBON_ROOT, EMBER_WISP_RIBBONS_GEO,
-} from './SharedEnemyAssets'
+} from './infernoEnemyAssets'
 import { EMBER_RISE } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
 

@@ -1053,7 +1053,7 @@ export interface PlaceSwarmInput {
 }
 
 /** The spot on any wall the rider sees face-on, in frame and within reading distance in the most `views`; the nearest to the first on a tie. */
-function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame[], reach: number): { wall: WallSurface; u: number; v: number } {
+function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame[], reach: number, margin: number): { wall: WallSurface; u: number; v: number } {
   const spot = { x: 0, y: 0, z: 0 }
   let best = { wall: walls[0], u: walls[0].width / 2, v: walls[0].height / 2 }
   let bestSeen = -1
@@ -1061,12 +1061,12 @@ function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame
   for (const wall of walls) {
     const normal = wallNormal(wall)
     const across = Math.max(1, Math.round(wall.width / SWARM_CANDIDATE_STEP))
-    const span = wall.height - 2 * HOP.margin
+    const span = wall.height - 2 * margin
     const rows = Math.max(1, Math.round(span / SWARM_CANDIDATE_STEP))
     for (let i = 0; i < across; i++) {
       const u = (wall.width * (i + 0.5)) / across
       for (let k = 0; k < rows; k++) {
-        const v = span > 0 ? HOP.margin + (span * (k + 0.5)) / rows : wall.height / 2
+        const v = span > 0 ? margin + (span * (k + 0.5)) / rows : wall.height / 2
         wallPoint(wall, u, v, 0, spot, normal)
         let seen = 0
         for (const view of views) {
@@ -1094,6 +1094,8 @@ function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame
 export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride }: PlaceSwarmInput): WallSlot[] {
   if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
   const reach = maxReadableDistance(type)
+  // A bystander's wall is the one the lanternflies' swarm would take (`placeWallClimbers`).
+  const { margin } = ENEMY_PLACEMENT[type].fit ?? HOP
   const groups = Math.max(1, Math.min(SWARM_GROUPS, Math.floor(slots.length / SWARM_GROUP_MIN)))
   const arrivals = Array.from({ length: groups }, (_, g) => swarmArrival(ride, g, groups))
   const spots = Array.from({ length: groups }, (_, g) => {
@@ -1101,13 +1103,13 @@ export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride }: 
     for (let j = 0; j < SWARM_VIEWS; j++) {
       views.push(riderFrame(table, indexAhead(table, riderIndex, swarmViewAhead(ride, g, groups, arrivals[g], j / (SWARM_VIEWS - 1))), ride.trackScale))
     }
-    return bestSwarmSpot(walls, views, reach)
+    return bestSwarmSpot(walls, views, reach, margin)
   })
   return slots.map((s, i) => {
     const g = Math.floor((i * groups) / slots.length)
     const { wall, u, v } = spots[g]
-    const mu = Math.min(HOP.margin, wall.width / 2)
-    const mv = Math.min(HOP.margin, wall.height / 2)
+    const mu = Math.min(margin, wall.width / 2)
+    const mv = Math.min(margin, wall.height / 2)
     return {
       wall,
       u: Math.min(wall.width - mu, Math.max(mu, u + s.du)),

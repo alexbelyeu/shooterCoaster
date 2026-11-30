@@ -1,23 +1,10 @@
 import { clamp01, inWindow, smooth, windowCycle } from './bossCycle.hot'
 import type { PerchConfig } from './scorpionMotion.hot'
+import { YETI_BODY } from './bossBodies'
+
+export { YETI_BODY }
 
 /** The Yeti's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left. */
-
-export const YETI_BODY = {
-  shoulder: [215, 680, 0] as const,
-  /** +x side (mirrored): hanging, raised in a roar, wound up behind its head, thrown forward. */
-  fistRest: [300, 330, 90] as const,
-  fistRoar: [360, 860, 40] as const,
-  fistBack: [170, 900, -150] as const,
-  fistForward: [180, 640, 300] as const,
-  elbowOut: 70,
-  elbowBack: 50,
-  upperArmRadius: 62,
-  forearmRadius: 56,
-  head: [0, 790, 20] as const,
-  roarTilt: 0.45,
-  chest: [0, 560, 150] as const,
-} as const
 
 /** Every roar (`openS`: arms up, head back) exposes the chest (phase 1) and flares the aurora; the first comes as it arrives. */
 export const YETI_ROAR = {
