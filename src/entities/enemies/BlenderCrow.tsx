@@ -7,7 +7,7 @@ import type { EnemyProps } from './EnemyBase'
 import FlapBird from './FlapBird'
 import { CROW_FLEE } from './slipAway.hot'
 import { withRim } from './enemyRim'
-import { BIRD_EYE_MAT, CROW_RIM } from './SharedEnemyAssets'
+import { BIRD_EYE_MAT, CROW_RIM } from './birdEnemyAssets'
 import crowUrl from './models/crow.glb?url'
 
 /**

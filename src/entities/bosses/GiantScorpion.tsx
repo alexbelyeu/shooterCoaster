@@ -17,7 +17,7 @@ import {
   SCORPION_BODY_GEO, SCORPION_CLAW_GEO, SCORPION_FINGER_GEO, SCORPION_FINGER_HINGE, SCORPION_GLOW_GEO, SCORPION_GLOW_MAT,
   SCORPION_LIMB_GEO, SCORPION_LIMB_MAT, SCORPION_MOUND_GEO, SCORPION_MOUND_MAT, SCORPION_SHELL_MAT, SCORPION_STINGER_EXPOSED_MAT,
   SCORPION_STINGER_GEO, SCORPION_STINGER_MAT, SCORPION_TAIL_MAT, SCORPION_TAIL_SEGMENT_GEO,
-} from './bossAssets'
+} from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, SCORPION_TAIL, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
   lungeAmount, lungeImpactBetween, PERCH, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, type FootStep, type Perch, type PerchInput,

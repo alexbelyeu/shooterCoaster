@@ -1,5 +1,8 @@
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { inWindow, smooth, type ExposureWindow } from './bossCycle.hot'
+import { SCORPION_TAIL } from './bossBodies'
+
+export { SCORPION_TAIL }
 
 /** The Giant Scorpion's motion, pure and allocation-free per frame. Local frame: +z its head, +y up, +x its left. */
 
@@ -30,19 +33,6 @@ export const SCORPION_BODY = {
   clawYaw: 0.18,
   wristBack: 75,
   armRadius: 26,
-} as const
-
-export const SCORPION_TAIL = {
-  segments: 4,
-  segLen: 110,
-  radii: [46, 42, 38, 34] as const,
-  /** Radians from vertical towards the head. */
-  rest: [-0.6, -0.05, 0.55, 1.15] as const,
-  stingerBend: 0.75,
-  lunge: [0.75, 0.55, 0.35, 0.2] as const,
-  stingerLunge: 0.5,
-  windup: -0.35,
-  sway: 0.06,
 } as const
 
 export const SCORPION_LUNGE = {

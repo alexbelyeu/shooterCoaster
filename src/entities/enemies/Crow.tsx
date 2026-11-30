@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import type { EnemyProps } from './EnemyBase'
 import FlapBird from './FlapBird'
-import { CROW_EYES_GEO, CROW_GEO } from './SharedEnemyAssets'
+import { CROW_EYES_GEO, CROW_GEO } from './birdEnemyAssets'
 import { CROW_FLEE } from './slipAway.hot'
 
 // The Blender crow spike (#1040): only in a build made with it (`npm run dev`, `SC_BLENDER_CROW=1 npm run build`), and

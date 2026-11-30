@@ -2,11 +2,12 @@ import * as THREE from 'three'
 import { flipWinding, mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from './enemyRim'
 import { SNAPJAW_LIP, SNAPJAW_MOUTH, SNAPJAW_STALK, SNAPJAW_TOOTH } from './enemyPalette'
+import type { Warmable } from './warmable'
 
 // Jungle Ruins' snapjaw plant (#1179, brief in docs/art/ENEMIES.md): a carnivorous plant on a thick stalk, its head two
 // jaws, green outside, pink-red inside, white teeth round the lips. Three draw calls, one material: the stalk with its
 // leaves (sways), and each jaw (opens and snaps about the hinge at the back of the head). Model units, +y up, the mouth
-// facing +z. Re-exported by SharedEnemyAssets, so ShaderWarmup compiles its material.
+// facing +z. Only the jungle world imports it (`World.assets`), so ShaderWarmup compiles its material.
 
 type Vec3 = [number, number, number]
 
@@ -70,3 +71,6 @@ export const SNAPJAW_MAT = withRim(new THREE.MeshStandardMaterial({
   metalness: 0,
   flatShading: true,
 }), { color: '#f4ffe0', intensity: 0.5, power: 2.5 })
+
+/** For ShaderWarmup (`warmable.ts`). */
+export const JUNGLE_ENEMY_WARMUP: readonly Warmable[] = [SNAPJAW_MAT]

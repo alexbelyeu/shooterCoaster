@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE } from './seaDive.hot'
-import { JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS } from './SharedEnemyAssets'
+import { JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 
 /**
