@@ -5,6 +5,7 @@ import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
 import { TEMPLE } from './config'
 import { tierHalfWidth } from './templeGeometry'
+import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
 import { JUNGLE_WALLS, RUIN_SIZE, RUINS } from './walls'
 
 const at = (wall: (typeof JUNGLE_WALLS)[number], fu: number, fv: number) => wallPoint(wall, fu * wall.width, fv * wall.height, 0, { x: 0, y: 0, z: 0 })
@@ -67,14 +68,16 @@ describe("the temple's walls (#1195)", () => {
 describe('the ruin walls beside the valley (#1195)', () => {
   const ground = createHeightFunction('jungle', sampleTrackPath((t) => curve.getPointAt(t)))
 
-  it('stand on the ground: the foot under it all along, most of the face above it', () => {
+  it("keep a spider's whole face above the ground: never more than `sink` of it buried, on the face or at its standoff", () => {
     for (const wall of RUIN_WALLS) {
-      for (const fu of [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]) {
-        const p = at(wall, fu, 0)
-        const g = ground(p.x, p.z)
-        expect(g, wall.id).toBeGreaterThanOrEqual(p.y)
-        expect(g - p.y, wall.id).toBeLessThan(wall.height / 2)
+      let worst = -Infinity
+      for (let k = 0; k <= 32; k++) {
+        for (const out of [0, CRAWL.standoff / 2, CRAWL.standoff]) {
+          const p = wallPoint(wall, (k / 32) * wall.width, 0, out, { x: 0, y: 0, z: 0 })
+          worst = Math.max(worst, ground(p.x, p.z) - p.y)
+        }
       }
+      expect(worst, wall.id).toBeLessThanOrEqual(RUIN_SIZE.sink + 0.5)
     }
   })
 

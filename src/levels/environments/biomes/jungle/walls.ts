@@ -5,6 +5,7 @@
 import type { TrackParams, WallSurface } from '@/types/level'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
 import { TEMPLE } from './config'
 import { JUNGLE_TRACK } from './jungleTrack'
 import { STAIR_CLEAR, tierHalfWidth } from './templeGeometry'
@@ -74,6 +75,12 @@ export const RUINS = [
 ] as const
 export const RUIN_SIZE = { width: 340, height: 170, sink: 12 } as const
 
+/**
+ * Each ruin's origin is `sink` under the highest ground on its face and out to a spider's `CRAWL.standoff` in front of it,
+ * so a spider kept `CRAWL.margin` up the face is never in the hillside (#1212); `Decorations.tsx` buries the masonry down
+ * to the lowest ground under it.
+ */
+
 function ruinWalls(): WallSurface[] {
   const curve = createTrackCurve(JUNGLE_TRACK as TrackParams)
   const ground = createHeightFunction('jungle', sampleTrackPath((t) => curve.getPointAt(t)))
@@ -87,10 +94,12 @@ function ruinWalls(): WallSurface[] {
     const right = { x: face.z, y: 0, z: -face.x }
     const cx = p.x - face.x * off
     const cz = p.z - face.z * off
-    let foot = Infinity
-    for (let k = 0; k <= 8; k++) {
-      const u = (k / 8 - 0.5) * width
-      foot = Math.min(foot, ground(cx + right.x * u, cz + right.z * u))
+    let foot = -Infinity
+    for (let k = 0; k <= 32; k++) {
+      const u = (k / 32 - 0.5) * width
+      for (const out of [0, CRAWL.standoff / 2, CRAWL.standoff]) {
+        foot = Math.max(foot, ground(cx + right.x * u + face.x * out, cz + right.z * u + face.z * out))
+      }
     }
     return {
       id: `ruin-${i}`,
