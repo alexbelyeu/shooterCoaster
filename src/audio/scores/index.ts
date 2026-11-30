@@ -13,19 +13,31 @@ import resultsLose from './results-lose.scrim?raw'
 
 /**
  * Theme options waiting on Alex's pick (`Listen:` issue, sound bible "taste gate"): `themes/<slot>.<name>.scrim`, keyed
- * `<slot>.<name>`. None right now. They never play by default: `?theme=<name>` puts one in its slot's place
+ * `<slot>.<name>`. Now: level9's `shanty`, `armada` and `gale` (#1177). They never play by default: `?theme=<name>` puts one in its slot's place
  * (`themesFromQuery`). Once Alex picks, the winner replaces `<slot>.scrim` and the options are deleted.
+ * Each is its own lazy chunk (`theme-<slot>.<name>-<hash>.js`, vite.config.ts), fetched only when `?theme=` names it or a render asks for it
+ * (`loadThemes`), so they cost players nothing and `check:bundle` leaves them out of the total (#1229).
  */
-const THEME_OPTIONS: Record<string, string> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>('./themes/*.scrim', { query: '?raw', import: 'default', eager: true })).map(
-    ([path, text]) => [path.slice('./themes/'.length, -'.scrim'.length), text],
-  ),
-)
+const THEME_LOADERS = import.meta.glob<string>('./themes/*.scrim', { query: '?raw', import: 'default' })
+const themePath = (id: string) => `./themes/${id}.scrim`
+export const THEME_OPTIONS: readonly string[] = Object.keys(THEME_LOADERS).map((path) => path.slice('./themes/'.length, -'.scrim'.length))
 
-export const SCORES: Record<string, string> = { title, level1, level2, level3, level4, level5, level6, level7, level8, 'results-win': resultsWin, 'results-lose': resultsLose, ...THEME_OPTIONS }
+/** Every score the game can play right now: the game's own, plus the theme options `loadThemes` has fetched. */
+export const SCORES: Record<string, string> = { title, level1, level2, level3, level4, level5, level6, level7, level8, 'results-win': resultsWin, 'results-lose': resultsLose }
+
+/** Fetches theme options (`<slot>.<name>`) into `SCORES`; rejects on an unknown id. */
+export async function loadThemes(ids: readonly string[]): Promise<void> {
+  await Promise.all(
+    ids.map(async (id) => {
+      const load = THEME_LOADERS[themePath(id)]
+      if (!load) throw new Error(`no theme option "${id}" (src/audio/scores/themes/: ${THEME_OPTIONS.join(', ') || 'none'})`)
+      SCORES[id] = await load()
+    }),
+  )
+}
 
 /** `?theme=neon,carousel` → `{ title: 'title.neon', level1: 'level1.carousel' }`: each named option replaces its slot's score; unknown names are ignored. */
-export function themesFromQuery(search: string, options: readonly string[] = Object.keys(THEME_OPTIONS)): Record<string, string> {
+export function themesFromQuery(search: string, options: readonly string[] = THEME_OPTIONS): Record<string, string> {
   const themes: Record<string, string> = {}
   const names = new URLSearchParams(search).get('theme')?.split(',') ?? []
   for (const name of names) {
@@ -37,7 +49,14 @@ export function themesFromQuery(search: string, options: readonly string[] = Obj
 
 const ACTIVE_THEMES = typeof location === 'undefined' ? {} : themesFromQuery(location.search)
 
+/**
+ * The `?theme=` options, fetched. The score player and the arcade engine load behind it (`musicEngine.ts`, `sfx.ts`), so no score
+ * starts before its option is in. A failed fetch plays the slot's own score (`scoreIdFor`) rather than no music.
+ */
+export const themesReady: Promise<void> = loadThemes(Object.values(ACTIVE_THEMES)).catch((e: unknown) => console.warn('theme option not loaded', e))
+
 /** The score that plays for `slot` ('title', a level id, a results cut): its theme option under `?theme=`, else its own. */
 export function scoreIdFor(slot: string): string {
-  return ACTIVE_THEMES[slot] ?? slot
+  const theme = ACTIVE_THEMES[slot]
+  return theme && SCORES[theme] !== undefined ? theme : slot
 }

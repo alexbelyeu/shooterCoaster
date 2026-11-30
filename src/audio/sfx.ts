@@ -69,7 +69,7 @@ export interface SfxEngine {
 }
 
 type ArcadeModule = typeof import('./arcade/engine')
-const importArcade = lazyChunk(() => import('./arcade/engine'))
+const importArcade = lazyChunk(() => import('./arcade/engine').then((m) => m.themesReady.then(() => m)))
 
 /** Loaded on first use, after the first gesture; a failed load is tried again by the next `prepare` (#823). */
 export function loadArcade(): Promise<ArcadeModule> {
