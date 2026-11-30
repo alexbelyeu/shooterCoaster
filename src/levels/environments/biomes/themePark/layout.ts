@@ -12,6 +12,7 @@ import {
   FLAG_DROP,
   FLAG_SPACING,
   PALETTE,
+  PATH_HALF_WIDTH,
   type PathRow,
   type Placement,
   type Pole,
@@ -24,6 +25,7 @@ import {
   STALL_WIDTH,
   type Stall,
   type ThemeParkLayout,
+  type Visitor,
   type Wire,
   wirePoint,
 } from './parkSpec'
@@ -60,6 +62,21 @@ const BUNTING_APPROACH = 80
 const PATH_STEP = 8
 const PATH_LIFT = 2.5
 const TERRAIN_HALF_CELL = (getTerrainMeshSize('themePark') / TERRAIN_MESH_SEGMENTS) * 0.6
+/** The promenades' centre lines either side of the rails, between them and the stalls (`STALL_LATERAL`). */
+const WALK_LATERAL = 27
+/** Only where the rider is this close over the ground: the midway's level, not the lift or a camelback's crest. */
+const WALK_MAX_RISE = 24
+/** No other pass of the track within this of a promenade's centre (its own rails are WALK_LATERAL away). */
+const WALK_TRACK_CLEAR = WALK_LATERAL - PATH_HALF_WIDTH - 3
+const WALK_MIN_ROWS = 6
+const VISITOR_SCALE = 1.5
+/** Share of promenade rows with a group of visitors on them. */
+const WALK_CROWD = 0.5
+const FLOWER_BED_SCALE = 1.2
+const FLOWER_BED_EVERY = 3
+const FLOWER_COLORS = 4
+const SHIRT_COLORS = 8
+const SKIN_TONES = 4
 /** Seeded so the park looks the same every ride. */
 const SEED = 1
 
@@ -317,6 +334,85 @@ function planBunting(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
   return { poles, wires, flags }
 }
 
+/** Promenades along both sides of the low track (#1192): what the rider looks down on from the first seconds. */
+function planWalks(index: TrackIndex, heightFn: HeightFunction, groundFn: HeightFunction, occupied: Circle[]): PathRow[][] {
+  const { table } = index
+  const walks: PathRow[][] = []
+  for (const sign of [1, -1]) {
+    const rows: PathRow[] = []
+    for (let d = 0; d < table.length; d += PATH_STEP) {
+      const f = trackFrameAt(table, d)
+      if (f.tx === 0 && f.tz === 0) continue
+      const x = f.x - f.tz * WALK_LATERAL * sign
+      const z = f.z + f.tx * WALK_LATERAL * sign
+      const open =
+        f.y - groundFn(f.x, f.z) < WALK_MAX_RISE &&
+        !index.near(x, z, WALK_TRACK_CLEAR) &&
+        !hitsAny(occupied, x, z, PATH_HALF_WIDTH)
+      rows.push({ x, y: safeHeight(heightFn, x, z, TERRAIN_HALF_CELL, PATH_LIFT), z, nx: -f.tz, nz: f.tx, open })
+    }
+    // A stub of a few rows reads as a stray tile, not a walk.
+    for (let i = 0; i < rows.length; ) {
+      let j = i
+      while (j < rows.length && rows[j].open === rows[i].open) j++
+      if (rows[i].open && j - i < WALK_MIN_ROWS) for (let k = i; k < j; k++) rows[k].open = false
+      i = j
+    }
+    walks.push(rows)
+  }
+  return walks
+}
+
+/** Groups strolling the promenades, a queue at each stall, and flower beds along the promenades' track side. */
+function planVisitors(index: TrackIndex, groundFn: HeightFunction, walks: PathRow[][], stalls: Stall[], rand: () => number) {
+  const visitors: Visitor[] = []
+  const flowerBeds: (Placement & { scale: number; color: number })[] = []
+  const visitor = (x: number, y: number, z: number, yaw: number): Visitor => ({
+    x,
+    y,
+    z,
+    yaw,
+    scale: VISITOR_SCALE,
+    shirt: Math.floor(rand() * SHIRT_COLORS),
+    skin: Math.floor(rand() * SKIN_TONES),
+  })
+  for (const rows of walks) {
+    rows.forEach((r, i) => {
+      if (!r.open) return
+      if (rand() < WALK_CROWD) {
+        const group = 1 + Math.floor(rand() * 3)
+        const lateral = (rand() * 2 - 1) * (PATH_HALF_WIDTH - 2)
+        for (let g = 0; g < group; g++) {
+          const x = r.x + r.nx * lateral + (g ? (rand() - 0.5) * 6 : 0)
+          const z = r.z + r.nz * lateral + (g ? (rand() - 0.5) * 6 : 0)
+          visitors.push(visitor(x, r.y - 1, z, rand() * Math.PI * 2))
+        }
+      }
+      if (i % FLOWER_BED_EVERY !== 0) return
+      const off = PATH_HALF_WIDTH + 3
+      // A bed on each edge of the walk, kept off any other pass of the track.
+      for (const s of [-1, 1]) {
+        const x = r.x + r.nx * off * s
+        const z = r.z + r.nz * off * s
+        if (index.near(x, z, WALK_TRACK_CLEAR - 4)) continue
+        flowerBeds.push({ x, y: groundFn(x, z) - 0.3, z, yaw: Math.atan2(r.nx, r.nz), scale: FLOWER_BED_SCALE, color: Math.floor(rand() * FLOWER_COLORS) })
+      }
+    })
+  }
+  for (const st of stalls) {
+    const queue = 2 + Math.floor(rand() * 3)
+    for (let q = 0; q < queue; q++) {
+      const off = STALL_DEPTH / 2 + 3 + q * 3.2
+      const across = (rand() - 0.5) * STALL_WIDTH * 0.6
+      const x = st.x + Math.sin(st.yaw) * off + Math.cos(st.yaw) * across
+      const z = st.z + Math.cos(st.yaw) * off - Math.sin(st.yaw) * across
+      if (index.near(x, z, 10)) continue
+      visitors.push(visitor(x, groundFn(x, z) - 0.3, z, st.yaw + Math.PI + (rand() - 0.5) * 0.6))
+    }
+  }
+  return { visitors, flowerBeds }
+}
+
 /** Tents, a boundary hedge and flag poles beyond the midway. */
 function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[], rand: () => number) {
   const tents: (Placement & { color: number })[] = []
@@ -387,6 +483,7 @@ export function planThemePark(
   const stallSides = planStalls(index, groundFn, occupied, path, rand)
   const stalls = stallSides.flat()
   for (const s of stalls) occupied.push({ x: s.x, z: s.z, r: 17 })
+  const walks = planWalks(index, heightFn, groundFn, occupied)
   const lights = planLights(index, groundFn, stallSides)
   for (const p of lights.poles) occupied.push({ x: p.x, z: p.z, r: 2 })
   const bunting = planBunting(index, groundFn, occupied)
@@ -404,5 +501,7 @@ export function planThemePark(
     buntingWires: bunting.wires,
     flags: bunting.flags,
     ...scatter,
+    walks,
+    ...planVisitors(index, groundFn, walks, stalls, rand),
   }
 }

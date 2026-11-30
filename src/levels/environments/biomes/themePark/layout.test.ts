@@ -11,7 +11,7 @@ import {
   sampleTrackPath,
 } from '@/utils/terrainNoise'
 import { planThemePark } from './layout'
-import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, RIDES, STALL_DEPTH, STALL_WIDTH } from './parkSpec'
+import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, RIDES, STALL_DEPTH, STALL_WIDTH } from './parkSpec'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -164,6 +164,19 @@ describe('theme park layout (level 1)', () => {
   it('lays a mostly open path between the rides', () => {
     const open = layout.path.filter((r) => r.open).length
     expect(open / layout.path.length).toBeGreaterThan(0.5)
+  })
+
+  it('walks promenades along the low track, crowded and lined with flower beds, all clear of the rails (#1192)', () => {
+    const open = layout.walks.flatMap((rows) => rows.filter((r) => r.open))
+    // Both sides of the midway at least: a promenade is a run of 6+ rows, 8 apart.
+    expect(open.length).toBeGreaterThan(100)
+    let onTrack = 0
+    for (const r of open) if (trackNear(r.x, r.z, PATH_HALF_WIDTH + 4).length) onTrack++
+    for (const v of layout.visitors) if (trackNear(v.x, v.z, 6).length) onTrack++
+    for (const b of layout.flowerBeds) if (trackNear(b.x, b.z, 8).length) onTrack++
+    expect(onTrack).toBe(0)
+    expect(layout.visitors.length).toBeGreaterThan(200)
+    expect(layout.flowerBeds.length).toBeGreaterThan(50)
   })
 
   it('is deterministic', () => {
