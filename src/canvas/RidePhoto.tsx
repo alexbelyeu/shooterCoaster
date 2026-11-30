@@ -8,7 +8,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { passedPhoto, photoSize } from '@/track/photoMarker'
 import { sfx } from '@/audio/sfx'
 import { gameTime } from '@/core/gameClock'
-import { PHOTO_SUBJECT, photoPose, recordPhotoPose, resetPhotoPose } from './ridePhotoPose.hot'
+import { PHOTO_SUBJECT, inScene, photoPose, recordPhotoPose, resetPhotoPose } from './ridePhotoPose.hot'
 import { renderComposer } from './post/composerTargets'
 
 /** The JPEG's quality: a souvenir, still small (~100–200 KB at 1280 px). */
@@ -100,12 +100,18 @@ function aim(cam: THREE.PerspectiveCamera, pose: THREE.Matrix4, fov: number) {
   cam.updateMatrixWorld()
 }
 
-/** The enemies as they were at the marker: each kept part copied (sharing its geometry and material) at its world matrix. */
-function standIns(): THREE.Group {
+/**
+ * The enemies as they were at the marker: each kept part copied (sharing its geometry) with its material and world
+ * matrix of that moment. Parts of an enemy that has left the scene since are skipped: their materials are disposed.
+ */
+function standIns(scene: THREE.Scene): THREE.Group {
   const group = new THREE.Group()
   for (let i = 0; i < photoPose.count; i++) {
-    const copy = photoPose.parts[i]?.clone(false)
-    if (!copy) continue
+    const part = photoPose.parts[i]
+    const material = photoPose.materials[i]
+    if (!part || !material || !inScene(photoPose.subjects[i], scene)) continue
+    const copy = part.clone(false)
+    copy.material = material
     copy.matrixAutoUpdate = false
     copy.matrix.fromArray(photoPose.matrices, i * 16)
     group.add(copy)
@@ -123,7 +129,7 @@ function stage({ camera, scene }: RootState) {
   resultsPose.compose(cam.position, cam.quaternion, cam.scale)
   resultsFov = cam.fov
   aim(cam, photoPose.camera, photoPose.fov)
-  d.standIns = standIns()
+  d.standIns = standIns(scene)
   scene.traverseVisible((o) => {
     if (o.name === PHOTO_SUBJECT) d.hidden.push(o)
   })
@@ -147,7 +153,9 @@ function develop({ camera, scene, gl }: RootState) {
   d.standIns = null
   if (!renderComposer()) gl.render(scene, camera)
   const { runId } = useGameStore.getState()
-  print.toBlob((blob) => blob && useGameStore.getState().runId === runId && setRidePhoto(runId, blob, width, height), 'image/jpeg', PHOTO_QUALITY)
+  // Still this run's moment when the JPEG lands: leaving the level or a new run resets the pose and drops the photo.
+  const still = () => photoPose.taken && useGameStore.getState().runId === runId
+  print.toBlob((blob) => blob && still() && setRidePhoto(runId, blob, width, height), 'image/jpeg', PHOTO_QUALITY)
 }
 
 /**
