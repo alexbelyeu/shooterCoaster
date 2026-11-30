@@ -5,11 +5,11 @@ import { gameTime } from '@/core/gameClock'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
+import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { CLOUD_TIME } from './cloudSea'
 import { AIRSHIP, HARBOUR, MAST } from './config'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry } from './skyGeometry'
 import { skyLayout } from './skyLayout'
-import { createFallMaterial } from './skyShaders'
 
 /** The airship's sway at its mooring: radians of yaw and units of bob, and how fast (radians a game second). */
 const MOORING = { yaw: 0.12, bob: 6, rate: 0.35 } as const
@@ -31,7 +31,7 @@ export default function SkyFeatures({ track }: BiomeFeaturesProps) {
     propMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),
     lampMat: new THREE.MeshBasicMaterial({ color: 0xfff1c0, toneMapped: false }),
-    fallMat: createFallMaterial(),
+    fallMat: createWaterfallMaterial({ deep: [0.62, 0.78, 0.88], foam: [1, 1, 1], streaks: 12, spray: true }),
   }), [])
   useEffect(() => () => {
     for (const a of Object.values(assets)) a.dispose()
@@ -49,7 +49,7 @@ export default function SkyFeatures({ track }: BiomeFeaturesProps) {
   useFrame(() => {
     const t = gameTime()
     CLOUD_TIME.value = t
-    assets.fallMat.userData.time.value = t
+    assets.fallMat.uniforms.uTime.value = t
     const ship = airshipRef.current
     if (ship) {
       ship.rotation.y = AIRSHIP.yaw + Math.sin(t * MOORING.rate) * MOORING.yaw

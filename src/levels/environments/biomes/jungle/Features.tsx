@@ -6,9 +6,10 @@ import { buildRingedRock } from '@/levels/environments/shared/ringedRock'
 import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import { roundCaster } from '@/levels/environments/shared/contactShadows'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
+import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { FALLS, TEMPLE } from './config'
 import { CLIFF, mistBanks } from './jungleLayout'
-import { createMistMaterial, createWaterfallMaterial, mistGeometry } from './jungleShaders'
+import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { buildTempleGeometry } from './templeGeometry'
 
 const CLIFF_BANDS = ['#6c6a55', '#5b5a48', '#7a765e', '#4f5440'].map((c) => new THREE.Color(c))
@@ -59,7 +60,10 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
     }
     return g.rotateY(FALLS.yaw).translate(CLIFF.x, FALLS.ground, CLIFF.z)
   }, [])
-  const sheetMat = useMemo(() => createWaterfallMaterial(), [])
+  const sheetMat = useMemo(
+    () => createWaterfallMaterial({ deep: [0.42, 0.62, 0.62], foam: [0.93, 0.97, 0.95], streaks: 38, spray: false }),
+    [],
+  )
 
   const pool = useMemo(
     () => new THREE.CircleGeometry(POOL_RADIUS, 32).rotateX(-Math.PI / 2).translate(FALLS.x, FALLS.ground + 3, FALLS.z),

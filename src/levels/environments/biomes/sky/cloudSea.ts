@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
-import { CLOUD } from './config'
+import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
+import { CLOUD, CLOUD_Y } from './config'
 
 // The cloud sea (#1172): Sky Harbour's floor, the terrain mesh drawn as billows of cloud far under the ride. Domain-warped
 // fbm with a rotation per octave (the level-design skill's shader rules), lit from the low sun by the slope of the
@@ -16,7 +17,9 @@ const vertexHead = /* glsl */ `
 varying vec3 vCloudPos;
 `
 
+// The floor rises to Harbour Island's turf under it (`skyLayout.ts` `skyFloor`): the sea stays flat beneath, hidden by its keel
 const vertexBody = /* glsl */ `
+transformed.y = min(transformed.y, ${CLOUD_Y.toFixed(1)});
 vCloudPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 `
 
@@ -26,29 +29,14 @@ uniform vec3 uCloudLit;
 uniform vec3 uCloudShade;
 varying vec3 vCloudPos;
 
-float cloudHash(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-
-float cloudNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(cloudHash(i), cloudHash(i + vec2(1.0, 0.0)), u.x),
-    mix(cloudHash(i + vec2(0.0, 1.0)), cloudHash(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
+${valueNoiseGlsl}
 
 float cloudFbm(vec2 p) {
   const mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
   float sum = 0.0;
   float amp = 0.5;
   for (int i = 0; i < 4; i++) {
-    sum += amp * cloudNoise(p);
+    sum += amp * vnoise(p);
     p = turn * p * 2.03 + 3.7;
     amp *= 0.5;
   }

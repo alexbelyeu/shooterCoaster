@@ -6,7 +6,7 @@ import type { Warmable } from './warmable'
 import { KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR } from './enemyPalette'
 
 // Sky Harbour's enemies (briefs in docs/art/ENEMIES.md): the kite raider (#1172). +z faces the rider, +y is up.
-// Re-exported by SharedEnemyAssets, so ShaderWarmup compiles every material here.
+// The sky world's `warmup` lists them (`SKY_ENEMY_WARMUP`), so ShaderWarmup compiles every material here.
 
 /** Live kite raiders one fleet draws at once; any past it draw themselves. */
 const FLEET_SIZE = 64

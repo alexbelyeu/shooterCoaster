@@ -37,6 +37,9 @@ export const MAST = { x: -520, z: 380, height: 230 } as const
 export const AIRSHIP = { length: 420, radius: 62, yaw: 1.9 } as const
 
 /** The floating islands round the ride (`skyLayout.ts`): turf discs on stone keels, none over the rails. */
+/** The islands' turf is a prism of this many sides (`skyGeometry.ts` `islandGeometry`), a corner at yaw 0 straight along +z. */
+export const ISLAND_SIDES = 14
+
 export const ISLANDS = {
   count: 30,
   /** Their size range (the turf's radius). */

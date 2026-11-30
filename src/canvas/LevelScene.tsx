@@ -122,8 +122,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])
   const heightFn = useMemo(() => groundOf(biome, def, trackSamples), [biome, def, trackSamples])
   const groundFn = useMemo(
-    () => createTerrainSurface(heightFn, getTerrainMeshSize(biome)),
-    [heightFn, biome],
+    () => (def.floorAsDrawn ? heightFn : createTerrainSurface(heightFn, getTerrainMeshSize(biome))),
+    [heightFn, biome, def],
   )
 
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])

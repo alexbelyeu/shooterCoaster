@@ -54,7 +54,7 @@ A world is `src/levels/environments/biomes/<biome>/` (`config.ts`, `Decorations.
 A **level** is a roster, not a schedule: which enemies, how many per wave, in what formation,
 which boss; the pacing template gives the seconds. The ride is one lap ≈ one run.
 
-An **enemy** is: a model (parts merged per material, `SharedEnemyAssets.ts`), a motion
+An **enemy** is: a model (parts merged per material, its biome's `<biome>EnemyAssets.ts`), a motion
 pattern, a placement rule (`ENEMY_PLACEMENT`: surface + band), a score, a death style, a
 kill sound, a turntable entry, a brief. New enemies come from new combinations first
 (a climbing figurine = figurine model + climb motion + wall surface + chalk puff), and new
@@ -90,8 +90,8 @@ biome or score that already exists is refused, so a second run changes nothing. 
    `scripts/gen-ride-levels.mjs`, goes in the world's `rides.ts` (`world.ts` hands it on as `rides`; `shippedLevels.ts` finds it there), never the registry,
    which is startup JS, #960), the
    world's own roster and boss; then `maxScore`, the finales row and `gen-level-limits` again.
-4. Enemies **(by hand)**: anything new in `SharedEnemyAssets.ts` (warm-up finds it), the world's `world.ts` (each enemy and the boss its
-   levels spawn: `worlds.test.ts` fails a missing one), `enemyComponents.ts` / `bossComponents.ts` (the turntable's),
+4. Enemies **(by hand)**: a new enemy's model in its biome's `<biome>EnemyAssets.ts`, the world's `world.ts` (each enemy and the boss its
+   levels spawn: `worlds.test.ts` fails a missing one; its `warmup` lists the enemy's warmables, which is how ShaderWarmup finds them), `enemyComponents.ts` / `bossComponents.ts` (the turntable's),
    `ENEMY_PLACEMENT`, `SCORE_VALUES`, `deathStyles.ts`, `sfxDesign.ts`, the turntable's `subjects.ts`.
    Its three medals in `src/levels/medals.ts` `LEVEL_MEDALS` (#879; `medals.test.ts` fails a level without them,
    or one a 60 s run can't win): **(script)** writes three starter medals any starter roster wins (a 20 chain,

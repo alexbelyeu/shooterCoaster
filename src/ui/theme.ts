@@ -86,10 +86,10 @@ export const BIOME_UI: Record<BiomeType, BiomeUITheme> = {
     sky: [['#1f4a5e', 0], ['#3f7f9c', 0.55], ['#c9d8bf', 1]], // atmosphere.ts jungle.sky, zenith to the misty horizon
   }),
   sky: theme({
-    accent: '#cfeb47', // scaffolded: pick the world's accent
-    glow: 'rgba(207, 235, 71, 0.55)',
-    accent2: '#427cf0',
-    sky: [['#444d1a', 0], ['#95a63f', 0.6], ['#e8f0c2', 1]],
+    accent: '#ee4a4a', // the kite raider's red (#d8262c), lifted to read under tar letters
+    glow: 'rgba(238, 74, 74, 0.55)',
+    accent2: '#ffe08a', // the dawn sun
+    sky: [['#3e5aa6', 0], ['#9c8fc4', 0.55], ['#f3c9b4', 1]], // atmosphere.ts sky: the blue-violet zenith to the peach horizon
   }),
 }
 

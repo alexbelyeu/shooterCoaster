@@ -1,52 +1,7 @@
 import * as THREE from 'three'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 
-// Jungle Ruins' two moving surfaces (#870): the waterfall's sheet and the mist banks lying in the valleys.
-
-const waterfallVertex = /* glsl */ `
-  #include <fog_pars_vertex>
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
-  }
-`
-
-const waterfallFragment = /* glsl */ `
-  #include <fog_pars_fragment>
-  uniform float uTime;
-  varying vec2 vUv;
-  ${valueNoiseGlsl}
-  void main() {
-    // Streaks falling down the sheet (v = 1 at the lip), faster as they fall; warped across so they never band
-    float fall = (1.0 - vUv.y) * (1.0 + 0.6 * (1.0 - vUv.y));
-    float warp = vnoise(vec2(vUv.x * 6.0, fall * 2.0 - uTime * 0.4)) * 0.6;
-    float streak = vnoise(vec2(vUv.x * 38.0 + warp * 4.0, fall * 6.0 - uTime * 2.4));
-    streak = 0.55 * streak + 0.45 * vnoise(vec2(vUv.x * 90.0 - warp * 3.0, fall * 14.0 - uTime * 3.6));
-    vec3 deep = vec3(0.42, 0.62, 0.62);
-    vec3 foam = vec3(0.93, 0.97, 0.95);
-    vec3 col = mix(deep, foam, smoothstep(0.35, 0.8, streak) * 0.85 + (1.0 - vUv.y) * 0.25);
-    float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-    float alpha = edge * mix(0.75, 0.95, streak);
-    gl_FragColor = vec4(col, alpha);
-    #include <fog_fragment>
-  }
-`
-
-/** The waterfall's sheet: scrolling foam streaks over a green-blue water, soft at its edges. Drive `uTime`. */
-export function createWaterfallMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: waterfallVertex,
-    fragmentShader: waterfallFragment,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 } }]),
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    fog: true,
-  })
-}
+// Jungle Ruins' mist banks lying in the valleys (#870); the waterfall's sheet is `shared/waterfall.ts`.
 
 const mistVertex = /* glsl */ `
   #include <fog_pars_vertex>

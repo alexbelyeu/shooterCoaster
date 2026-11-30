@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
-import { AIRSHIP, HARBOUR, ISLAND_COLORS, LIGHTHOUSE, MAST } from './config'
+import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST } from './config'
 
 // Sky Harbour's props as vertex-coloured geometry (#1172), each one merged mesh: the island (unit radius, turf top at
 // y 0), the harbour's lighthouse and mooring mast, and the moored airship. Callers dispose.
@@ -17,7 +17,7 @@ const lerp = (a: THREE.Color, b: THREE.Color, t: number) => a.clone().lerp(b, Ma
  */
 export function islandGeometry(): THREE.BufferGeometry {
   const rng = createRng(1172)
-  const sides = 14
+  const sides = ISLAND_SIDES
   const turf = new THREE.CylinderGeometry(1, 0.97, 0.1, sides, 1).translate(0, -0.05, 0)
   const keel = new THREE.ConeGeometry(0.97, KEEL_DEPTH, sides, 4).rotateX(Math.PI).translate(0, -0.1 - KEEL_DEPTH / 2, 0)
   // Knobble the keel: each ring's vertices pushed in or out, more towards the point

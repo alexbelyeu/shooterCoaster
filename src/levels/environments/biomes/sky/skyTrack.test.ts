@@ -5,7 +5,9 @@ import { rideModel } from '@/track/ridePhysics'
 import { BEAT_TOLERANCE_SECONDS } from '@/track/rideV2'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildSkyRide } from './skyTrack'
-import { skyLayout } from './skyLayout'
+import { planTowers } from '@/track/supportTowers'
+import { getTrackDimensions } from '@/track/trackDimensions'
+import { onHarbourTurf, skyFloor, skyLayout } from './skyLayout'
 import { CLOUD_Y, HARBOUR, LIGHTHOUSE, MAST } from './config'
 
 const DEG = 180 / Math.PI
@@ -60,5 +62,16 @@ describe("level 9's first ride and its islands (#1172)", () => {
       expect(near).toBeGreaterThan(isle.radius)
       expect(isle.top).toBeGreaterThan(CLOUD_Y + 100)
     }
+  })
+
+  it("stands the towers over Harbour Island on its turf, none hanging under it", () => {
+    const curve = createTrackCurve(track)
+    const { towers } = planTowers(curve, table, getTrackDimensions(track), skyFloor)
+    const onTurf = towers.filter((t) => t.feet.every((f) => f.y === skyFloor(HARBOUR.x, HARBOUR.z)))
+    expect(onTurf.length).toBeGreaterThan(3)
+    // Every other tower stands off the turf, every foot down in the cloud sea
+    const hanging = towers.filter((t) => !onTurf.includes(t) && (onHarbourTurf(t.x, t.z) || t.feet.some((f) => f.y !== CLOUD_Y)))
+    expect(hanging.map((t) => [Math.round(t.x), Math.round(t.z)])).toEqual([])
+    expect([onHarbourTurf(HARBOUR.x, HARBOUR.z + HARBOUR.radius - 1), onHarbourTurf(HARBOUR.x, HARBOUR.z + HARBOUR.radius + 1)]).toEqual([true, false])
   })
 })

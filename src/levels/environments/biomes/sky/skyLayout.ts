@@ -1,11 +1,32 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
-import { CLOUD_Y, HARBOUR, ISLANDS } from './config'
+import { CLOUD_Y, HARBOUR, ISLAND_SIDES, ISLANDS } from './config'
 
 // Where Sky Harbour's islands float (#1172), pure: Harbour Island under the station, then seeded islands beside the ride
 // and out to the fog, none over the rails or into each other, some pouring a waterfall off their edge into the cloud sea,
 // and loose rocks drifting round them.
+
+/** How far under the turf's top the floor lies there: the station's rails, 11.5 over the turf at their lowest, keep `TRACK_CLEARANCE` over the floor. */
+const TURF_SINK = 5
+
+/** Within Harbour Island's turf (unrotated): inside its 14-gon's top face. */
+export function onHarbourTurf(x: number, z: number): boolean {
+  const dx = x - HARBOUR.x
+  const dz = z - HARBOUR.z
+  const side = (2 * Math.PI) / ISLAND_SIDES
+  const off = (((Math.atan2(dx, dz) % side) + side) % side) - side / 2
+  return Math.hypot(dx, dz) < (HARBOUR.radius * Math.cos(side / 2)) / Math.cos(off)
+}
+
+/**
+ * Sky Harbour's floor and its ground as drawn (`index.ts`): Harbour Island's turf, the cloud sea's top everywhere else, so
+ * the track's towers there stand on the turf. The terrain mesh is built from it too, and the cloud shader (`cloudSea.ts`)
+ * presses the harbour's plateau back down into the sea.
+ */
+export function skyFloor(x: number, z: number): number {
+  return onHarbourTurf(x, z) ? HARBOUR.top - TURF_SINK : CLOUD_Y
+}
 
 export interface Island {
   x: number
