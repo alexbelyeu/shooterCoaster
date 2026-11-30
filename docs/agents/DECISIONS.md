@@ -3336,3 +3336,77 @@ Tightening the cone or dropping the sight test would cut off enemies a player co
 **Decision:** The 3rd and 4th scout waves (4 s and 7 s) became skua rings of 8 (`liftSkuas` in `LevelRegistry.ts`), the same weights and counts, so later waves keep their seconds and ids and `maxScore` stays 4530. Skuas fly off once seen like the crow (`SKUA_FLEE`) and follow the rider (`FOLLOWS_RIDER`).
 
 **Consequences:** Pacing step (seed 1337): the lift's longest gap is 1 s (main: 2 s from 6.5 s), no-target share 26% as on main. A retune of level 4's roster should keep the skua slots on the lift.
+
+## 2026-11-29 — Level 4: the Yeti arrives at a point on the track, not at its seconds (builder, #1145)
+
+**Context:** Bosses arrive on the level timer, which slow-mo (FRENZY, the last kill's) does not slow, while the ride does. Kills before 40 s left the rider at track 0.477 or 0.486 when the Yeti rose, and its fight played out on other ridges: 13.5 s and beaten before the blind helix exit at track 0.66, or 19 s and into it (2.5–3 s with nothing to shoot). Any roster change before the boss could flip it.
+**Decision:** A boss spec may set `arriveOnRide` (only the Yeti does): its tell and arrival come once the ride reaches the track point the full-speed ride is at `RIDE_ARRIVAL_LEAD_S` (1.5 s) before those seconds, or `RIDE_ARRIVAL_GRACE_S` (3 s) after them at the latest (`stageDue`). The lead is about what a run's slow-mo costs the ride by 40 s (1.3 s in the pacing run), so the Yeti still rises about on its second; a run with no kills meets it up to 1.5 s early. The other bosses keep the timer: their fights weren't measured to depend on it.
+**Consequences:** Main's roster and main + the ridge ring of six skuas now give the same fight (rises at track ~0.48, 15.0 s, beaten at 55 s, track 0.65). The fight still ends ~0.01 of track short of the blind helix exit: more Yeti hp, or a slower player, runs into it.
+
+## 2026-11-29 — A normal ride per level shard; level6 and level7 shard budgets from their own runs (Director, by Alex, #1148)
+
+**Context:** The shard-time judgement (`e2e/shardTime.mjs`, #394) scaled every level shard's `smokeSeconds` by its ride's
+ms per frame over one normal runner's 300 ms, measured on 7-9 Nov. Level 6's hall renders at 800-1800 ms a frame on
+every CI runner, so the scaling sat at the 2x cap on every level6 run, fast runner or slow, and its 3.0 min budget
+(never measured on level 6) was over on every run: the slowest runners tipped past 9.0 min and read as a flake (#1147).
+By 27-29 Nov no level's ride came near 300 any more (lower quartiles 450-900).
+Alex chose option 1 of #1148 with the budget, in his comment of 2026-11-29T17:29Z on #1148: "option 1 with the budget".
+
+**Decision:** `budgets.json` `smokeRideMsPerFrame` holds a normal CI runner's ride per level shard, the lower quartile of
+its last 24 CI runs on main (27-29 Nov), rounded to 50: level1 450, level2 550, level3 650, level4 600, level5 650,
+level6 900, level7 900, level8 500. `smokeSeconds.level6` 180 → 360 and `level7` 180 → 210: the median of each shard's
+last ten CI runs on main (all after #1123), rounded up to 30 s (level6 345 s, level7 191 s). The other budgets stay.
+Replayed over those 24 runs per shard, nothing fails and the worst run reaches 0.69 of its fail line (level6 had two
+failures and every run over budget).
+
+**Consequences:** The scaling measures the runner again on every level shard, and tightens the other levels' slow-runner
+allowance (their worst run reaches 0.54 of its fail line). The normals change like budgets: only the Director, with an
+entry here. A new world copies its previous level's normal (`npm run new-world`); `e2e/shards.test.ts` fails a ride
+shard without one. Cutting level 6's render cost is #1149; when it lands, `smokeRideMsPerFrame.level6` and the budget
+should come down from its new runs.
+
+## 2026-11-29 — Combat mixes: kills trimmed by key, FRENZY and boss defeat stings down (sound designer, #1152)
+
+**Context:** The `mix-level*` renders read short-term max up to −12.2 LUFS against the sound bible's −15…−13. Diagnostic renders of `mix-level7-boss` showed the guns, hits, wind and kill reverb send change it by under 0.1 LU each: the kill stream drives it, its peaks sit on the master's −3 dB limiter (so a 0.5 dB kill cut moves loudness only 0.1 LU), and the windows over the ceiling are the boss defeat (+0.9 LU over the steady kill stream) and FRENZY. The same peak-normalised kill reads louder in a higher key (#1151: level7 in G vs C, 0.5 dB).
+**Decision:** `killKeyTrimDb`: −0.3 dB per semitone of the score's tonic above C (C 0, D −0.6, E −1.2, F −1.5, G −2.1), on the kill body and its tier layers. `bossDefeat` −7 → −10 dB, `frenzy` −5 → −6.5 dB. A global 2 dB kill cut was tried first: level6's worst kill fell to 5.8 dB over the music (fails ≥ 6).
+**Consequences:** All 13 mix renders pass: short-term max −14.0…−13.3, worst kill 6.3…7.3 dB over the music. Margins are tight (level4-boss 6.3): a louder score section or a lower kill bake will need the margin checked. A new score's key sets its kill level through this trim.
+
+## 2026-11-29 — A depth prepass is not counted in the scene's objects and triangles (Builder, #1153)
+
+**Context:** Level 6's hall solid fills the frame and its shading is the frame's cost. A depth-only copy of it drawn
+first (`colorWrite: false`, polygon offset, `renderOrder -1`) lets the shaded pass run only on the nearest surface,
+but counted as a mesh it adds the solid's ~27k triangles, putting `scene.level6` at ~210k against its 195k ceiling.
+**Decision:** `sceneStats` (`src/testing/e2eHook.tsx`) skips any mesh whose material writes no colour. The `scene`
+ceilings guard what a level adds to draw; a prepass re-draws geometry that is already counted, shares its buffers
+and costs vertex work only. The draw-call ceiling still counts it (the smoke's `draws` is the renderer's own).
+**Consequences:** Any later depth-only mesh is free in `scene` objects / triangles; one that is not a copy of a
+counted mesh would hide real geometry from the gate, so a prepass only ever draws a mesh's own geometry.
+
+## 2026-11-29 — The kill key trim follows the bake's pitch, not its pitch class (sound designer, #1161)
+
+**Context:** #1152's `killKeyTrimDb` took 0.3 dB per semitone of the tonic's pitch class above C, so it wrapped at C: B got −3.3 dB and C 0, a semitone apart in pitch. The keyed kill layers (`kill.ring`, `kill.payout`) bake at `keyNote(key, …)`, the tonic's exact MIDI note, so their pitch never wraps.
+**Decision:** the trim is `(tonic − 60) × −0.3 dB`, unwrapped: a tonic under C4 gets a little back (B3 = 59: +0.3 dB). `MusicKey.tonic` is the bake pitch, not fixed to octave 4: a score from F# up may write its tonic below C4 (B3 = 59) to keep its SFX, and its kill level, next to C's instead of nearly an octave up. Folding the bake itself to −6…+5 around C was rejected: it would drop levels 3, 7 and 8's (G) ring and payout an octave and lift their trim from −2.1 to +1.5 dB, undoing #1152's level7 fix.
+**Consequences:** every current `SCORE_KEYS` tonic is 60–69, so no level's trim or render changes (`mix-level7-boss` re-rendered: metrics identical). A new score in A, A# or B chooses its octave: written at 69–71 its kills get −2.7…−3.3 dB, which is what that bake's pitch earns; check its kill margin then.
+
+## 2026-11-29 — Level 4: skuas wherever the ride hides the snowmen (builder, #937)
+
+**Context:** Level 4's pacing step read 26% of the run with nothing to shoot (target 10%). The empty stretches were the
+ridge climb (18–24 s: 14–26 snowmen alive, every one under the frame or behind the ridge) and the bobsled helix
+(30–37 s: the glacier wall hides the brutes). Ground enemies can't be placed into a frame pitched at the sky or wheeling
+past a wall; air enemies that follow the rider can. The Director asked for roster data, not new modules (#1027).
+
+**Decision:** Seven of level 4's waves are skua rings (`skuas()` in `LevelRegistry.ts`): the lift (4, 7 s), the crest
+(11 s), out of the ice cave (15 s), the ridge (20, 22 s), the helix (29, 31 s), plus a ring of twelve (spread 2, so the
+challenge gate's bunching holds) beside the last brutes at 33 s. The blizzard and its "Snowmen Incoming!" stay on the
+18 s snowmen, as the storyboard test requires. Brutes drop from 28 to 12 (only the last wave); `maxScore` 4530 → 3700.
+
+**Consequences:** "The living snowmen" is now about half snowmen, half skuas by count; the snowmen keep the station, the
+ice cave, the blizzard and the airtime crest, where they can be seen. Turning a skua wave back into snowmen reopens a
+gap the pacing step fails on (0.2 ceiling). Pacing step 26% → 15%, longest gap 2.5 → 1.0 s; what is left is the cave
+mouth (12–13 s) and the Yeti's arrival (40–41 s), which need code, not roster.
+
+## 2026-11-29 — Level 4: the Yeti's fists go to 11 hp once its rise stays in sight (builder, #937)
+
+**Context:** The 2026-11-27 entry said not to add hp to the Yeti until it is visible through the 53.5 s turn. #1142 keeps its rise in frame instead (`leadLook`), so the pacing step's player hits it from the first second. That beat it in 10.5 s, under `challenge.bossSecondsMin` (12 s).
+**Decision:** Fists 8 → 11 hp, chest stays at 6. Pacing step (seed 1337, CI-matched Chromium) with fists 10: 11.5 s; fists 11: 12.0 s, beaten at 52 s; fists 12: 13.0 s, beaten at 53 s. The boss step's check (settle 4.75 s + 1 s + hp / 2 hits a second ≤ 20 s) failed fists 12 (30 hp, 20.8 s); fists 11 gives 28 hp, 19.8 s.
+**Consequences:** Both gates sit at their limits. No more hp fits the boss step's 20 s window, and a longer fight runs into the 53.5 s turn. To lengthen the fight, make the Yeti visible through that turn first, as the 2026-11-27 entry says. Boss Rush's Yeti gets the same hp.
