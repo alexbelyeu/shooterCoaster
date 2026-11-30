@@ -29,7 +29,7 @@ import {
 
 /**
  * The three.js classes r3f builds from JSX (`<mesh>` → `Mesh`). r3f's `Canvas` registers the whole `three` namespace,
- * which keeps all of three in the bundle; builds swap that for this list (`r3fCatalogue` in vite.config.ts), ~42 KB gz less
+ * which keeps all of three in the bundle; builds swap that for this list (`r3fCatalogue` in vite.config.ts), ~41 KB gz less
  * JS (#1189). A new lowercase three.js tag goes here: `threeCatalogue.test.ts` fails until it does (dev registers all of three,
  * so a missing entry only breaks a build). `Line` is here because the SVG `<line>` shares its tag.
  */
