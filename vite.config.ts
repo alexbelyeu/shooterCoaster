@@ -61,6 +61,23 @@ function stripScrimNotesPlugin(): Plugin {
   }
 }
 
+/**
+ * r3f's `Canvas` runs `extend(THREE)`, which keeps every three.js export in the bundle. Builds register only the classes
+ * the game's JSX builds instead (`src/canvas/threeCatalogue.ts`, #1189). Fails the build if r3f no longer has that line.
+ */
+function r3fCatalogue(): Plugin {
+  return {
+    name: 'r3f-catalogue',
+    apply: 'build',
+    transform(code, id) {
+      if (!id.endsWith('/@react-three/fiber/dist/react-three-fiber.esm.js')) return null
+      if (!code.includes('extend(THREE)')) this.error('r3f-catalogue: extend(THREE) not found in @react-three/fiber: update the plugin for this r3f version')
+      const catalogue = JSON.stringify(path.resolve(__dirname, 'src/canvas/threeCatalogue.ts'))
+      return { code: `import { threeCatalogue } from ${catalogue};\n` + code.replace('extend(THREE)', 'extend(threeCatalogue)'), map: null }
+    },
+  }
+}
+
 /** Writes `sw.js` (#999): `src/sw/sw.ts` bundled under the line naming what it precaches (`scripts/swPrecache.mjs`). */
 function serviceWorker(): Plugin {
   let publicDir = ''
@@ -102,7 +119,7 @@ export default defineConfig(({ mode }) => {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
   return {
     base: portal ? './' : '/',
-    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), stripScrimNotesPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
+    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), stripScrimNotesPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
     define: {
       // Vercel sets VERCEL=1 during its builds; gates Web Analytics (src/app/analyticsGate.ts). Portal builds never send it.
       __BUILT_ON_VERCEL__: JSON.stringify(process.env.VERCEL === '1' && !portal),
