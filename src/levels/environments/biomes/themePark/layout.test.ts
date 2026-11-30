@@ -179,6 +179,22 @@ describe('theme park layout (level 1)', () => {
     expect(layout.flowerBeds.length).toBeGreaterThan(50)
   })
 
+  it('lays promenades, their visitors and beds on the ground, clear of the poles (#1192)', () => {
+    // A slab rests at most PATH_LIFT (2.5) + the slope it may span (2) over the ground; a visitor
+    // stands 1 into it and may stray a few units off the row's samples.
+    let floating = 0
+    for (const rows of layout.walks) for (const r of rows) if (r.open && Math.abs(r.y - groundFn(r.x, r.z)) > 5) floating++
+    for (const v of layout.visitors) if (Math.abs(v.y - groundFn(v.x, v.z)) > 5) floating++
+    for (const b of layout.flowerBeds) if (Math.abs(b.y - groundFn(b.x, b.z)) > 1) floating++
+    expect(floating).toBe(0)
+    const poles = [...layout.lightPoles, ...layout.buntingPoles]
+    let crowded = 0
+    for (const v of [...layout.visitors, ...layout.flowerBeds]) {
+      if (poles.some((p) => Math.hypot(p.x - v.x, p.z - v.z) < 3)) crowded++
+    }
+    expect(crowded).toBe(0)
+  })
+
   it('is deterministic', () => {
     const again = planThemePark(table, heightFn, groundFn)
     expect(again.stalls).toEqual(layout.stalls)
