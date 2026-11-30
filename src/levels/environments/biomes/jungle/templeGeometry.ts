@@ -16,6 +16,8 @@ const DOORWAY = '#16130f'
 const FOOTING = 120
 const STAIR_HALF_WIDTH = 55
 const STEPS_PER_TIER = 4
+/** Half the stair's width with its balustrades and a margin: the front face's walls (`walls.ts`) start past it. */
+export const STAIR_CLEAR = STAIR_HALF_WIDTH + 30
 
 /** Half the width of tier `i` (0 = bottom). */
 export function tierHalfWidth(i: number): number {
@@ -98,7 +100,7 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     const r = w - 20 - rng() * 10
     const x = Math.cos(a) * r
     const z = Math.sin(a) * r
-    if (Math.abs(x) < STAIR_HALF_WIDTH + 30 && z > 0) continue
+    if (Math.abs(x) < STAIR_CLEAR && z > 0) continue
     const s = 14 + rng() * 14
     parts.push(paintedAt(new THREE.BoxGeometry(s * 1.4, s, s), STONE[Math.floor(rng() * STONE.length)],
       pose([x, (tier + 1) * h + s * 0.4, z], [rng() * 0.4, rng() * Math.PI, rng() * 0.3])))
