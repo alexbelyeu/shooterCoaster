@@ -3597,6 +3597,12 @@ async function dailyCheck(newPage) {
 async function bossRushCheck(newPage) {
   const problems = []
   const { page, errors, ctx } = await newPage()
+  // Each world chunk's first request, in order (#1204): stage 2's must go out while stage 1 plays, not after its boss falls.
+  const worldRequests = []
+  page.on('request', (req) => {
+    const biome = /\/world-(\w+)-[^/]*\.js$/.exec(req.url())?.[1]
+    if (biome && !worldRequests.some((w) => w.biome === biome)) worldRequests.push({ biome, at: Date.now() })
+  })
   const stars = await page.evaluate(() => {
     const s = window.__SC_TEST__
     const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 3, timestamp: 0 }]))
@@ -3623,8 +3629,13 @@ async function bossRushCheck(newPage) {
     return (await page.evaluate(() => window.__SC_TEST__.bossEvents.defeated)) > 0
   }, { ms: 60000, frames: 2, pollMs: 300 })
   if (!fell) problems.push(`stage 1 (${first.level}): the boss never fell`)
+  const fellAt = Date.now()
   const moved = await pollUntil(page, async () => (await run()).mode?.stage === 1, { ms: 60000, frames: 2, pollMs: 300 })
+  const movedAt = Date.now()
   await ready()
+  const switchMs = Date.now() - movedAt
+  const preloaded = worldRequests.length > 1 && worldRequests[1].at < fellAt
+  if (!preloaded) problems.push(`stage 2's world chunk was not requested while stage 1 played: ${JSON.stringify(worldRequests.map((w) => w.biome))}`)
   await waitFrames(page, 3, { maxMs: 20000 })
   const second = await run()
   if (!moved || second.level === first.level) problems.push(`beating the boss did not move on to stage 2: ${JSON.stringify(second)}`)
@@ -3658,7 +3669,7 @@ async function bossRushCheck(newPage) {
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
   await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)
-  return { id: 'bossRush', ok: problems.length === 0, problems, errors, bossRush: { stages: [first.level, second.level], seconds: second.mode?.seconds ?? null } }
+  return { id: 'bossRush', ok: problems.length === 0, problems, errors, bossRush: { stages: [first.level, second.level], seconds: second.mode?.seconds ?? null, switchMs } }
 }
 
 /** The settings card (#35): inside the viewport, no sideways scroll, every control there and ≥ 44 px tall. */
@@ -5357,7 +5368,7 @@ async function run() {
       : r.landing
         ? ` ${r.landing.requested} -> ${r.landing.pathname}${r.landing.search} phase=${r.landing.phase} internal marker=${r.landing.marker} failed requests=${r.landing.failed}`
       : r.bossRush
-        ? ` stages ${r.bossRush.stages.join(' -> ')}, ${r.bossRush.seconds?.toFixed(1) ?? '-'} s carried into stage 2`
+        ? ` stages ${r.bossRush.stages.join(' -> ')}, ${r.bossRush.seconds?.toFixed(1) ?? '-'} s carried into stage 2, ready ${r.bossRush.switchMs} ms after the switch`
       : r.daily
         ? ` ${r.daily.dateKey} ${r.daily.level} seed=${r.daily.seed} digest=${r.daily.digest} again=${r.daily.digestAgain} record=${r.daily.record} replaySeed=${r.daily.replaySeed}`
       : r.levelSelect
