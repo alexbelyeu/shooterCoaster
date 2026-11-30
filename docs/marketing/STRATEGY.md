@@ -1,6 +1,6 @@
 # Marketing strategy
 
-_v1.6 (2026-11-23). First written 2026-10-22; rewritten or amended every week;
+_v1.7 (2026-11-30). First written 2026-10-22; rewritten or amended every week;
 the "What changed" section at the bottom is the changelog._
 
 Alex's direction (2026-10-22): organic first (web-game portals, communities, short
@@ -22,18 +22,20 @@ What makes it worth a click, in the order we lead with it:
 
 1. **Instant.** A link is the whole install: title → PLAY → a 10 s tour of the world → riding.
 2. **The ride is the hook.** Nobody else's browser shooter puts you on a coaster through
-   six themed worlds, ten at launch (Theme Park, Desert, Ocean, Antarctica, Inferno, and a
-   Climbing Gym built from Alex's own gym; Neon Metropolis and Jungle Ruins next). Since the ride
+   themed worlds, ten at launch (Theme Park, Desert, Ocean, Antarctica, Inferno, a Climbing
+   Gym built from Alex's own gym and Neon Metropolis are playable; Jungle Ruins is a slice; Sky
+   Harbour and the Haunted Mine are designed). Since the ride
    kit (#703, week of 16 Nov) the rides are real coaster rides: launches, loops, corkscrews, drop
    tracks, jump gaps, a stretch ridden backwards, junctions you shoot to switch. The clip sells
    itself: speed, drops, a Ferris wheel passing overhead, balloons popping.
 3. **Arcade scoring.** Every run is 60 s (#434): combo tiers to ×5 FRENZY, stars, weapon
    pickups, a boss finale on every level (the Golden Blimp, the Giant Scorpion, the Kraken, the
-   Yeti, the Magma Titan, the Medusa), an online top 10 per level with arcade initials, a
-   Daily Run everyone plays with the same seed, "one more run".
+   Yeti, the Magma Titan, the Medusa, the Helicopter), an online top 10 per level with arcade initials, a
+   Daily Run everyone plays with the same seed and a ghost to beat, medals, a Boss Rush, "one
+   more run".
 4. **Made with three.js, zero asset files.** Everything on screen is procedural (geometry,
    shaders; music and SFX synthesised in plain Web Audio on the Scrimshaw score engine — no
-   audio library since #431). 436 KB gz of startup JS, three.js included. That is the story for
+   audio library since #431). 360 KB gz of startup JS, three.js included. That is the story for
    the web-dev crowd, which is the cheapest audience to reach and the most likely to share.
 
 Public name: **ShooterCoaster**. Home: **https://scoaster.com**
@@ -77,43 +79,44 @@ servers (needs a community to exist first), Product Hunt (weak fit for a game).
 | 2 | Portals | Embeddable build ✅ (#251), zip downloadable from CI ✅ (#349); Stage 1b feedback addressed | itch.io first (free, no review queue, link back allowed), then Newgrounds, then CrazyGames Basic Launch. The vertical clip ✅ (#395) for Shorts / Reels. |
 | 3 | Big swing | M2 arcade loop ✅; Level 6 ✅ playable (#546), at Alex's bar ⏳ (#558, #583); the procedural worlds (#437) as the "what's new" | Show HN (Alex's words); clip series; the $100 paid test on whichever channel had the best start rate. |
 
-**Where we are** (23 Nov, 14:45 NY). **On hold by Alex's decision.** He answered #610 on 18 Nov:
+**Where we are** (30 Nov, 14:35 NY). **On hold by Alex's decision.** He answered #610 on 18 Nov:
 no public post "until the game is AAA. We need 10 levels at the highest degree." The Director made
-that M4 ("Ten worlds, every ride a thrill", due 8 Jan): six levels exist, level 7 Neon Metropolis
-is in progress, 8 Jungle Ruins is planned, 9 and 10 come from the level kit. So the Marketer drafts
-nothing: #308 (Reddit) is closed, its text and #102's stay in the closed issues. Four weeks without
-a post read 37, 28, 26, 19 visitors (`metrics/2026-W47.md`): the trickle is shrinking, and
-that is the expected cost of waiting, not a problem to fix with a post.
+that M4 ("Ten worlds, every ride a thrill", due 8 Jan): **eight of ten are playable a week in**
+(level 7 Neon Metropolis content-complete, level 8 Jungle Ruins a slice), 9 Sky Harbour (#1170) and
+10 the Haunted Mine (#1171) are designed. So the Marketer drafts nothing: the Showcase text stays
+in the closed #102 and the Reddit pair in the closed #308. Five weeks without a post read 37, 28,
+26, 19, 23 visitors (`metrics/2026-W48.md`): a trickle, which is the expected cost of waiting and
+not a problem to fix with a post.
 
 **Launch kit (what the first post will need, re-made in launch week, not before):**
 
 | Piece | State | Launch-week action |
 |---|---|---|
-| Showcase text + link `/go/showcase` | kept in closed #102 (six worlds, old UI) | rewrite with ten worlds, the ride kit, the fair UI; new `needs-alex` draft |
+| Showcase text + link `/go/showcase` | kept in closed #102 (six worlds, old UI) | rewrite with ten worlds, the ride kit, the fair UI, Boss Rush, the installable offline PWA; new `needs-alex` draft |
 | Reddit pair `/go/playmygame`, `/go/webgames` | kept in closed #308 | same, the weekend after |
-| Clips (`docs/marketing/media/`) | all predate the fair UI, the ride kit and the intro tour | `npm run build && npm run clip` (landscape + vertical), plus one clip of a ride-kit ride (level 6 or a new world) |
+| Clips (`docs/marketing/media/`) | all predate the fair UI, the ride kit, the intro tour and the harder pacing (#1058); six worlds | `npm run build && npm run clip` (landscape + vertical), plus one clip of a ride-kit ride (level 6 or a new world) |
 | Share card / posters | `npm run og` output, re-rendered by builders when the title changes | check the card shows the launch title |
 | Portal zip | `dist-portal` artifact on every green `main` CI run | upload at Stage 2 |
-| Measurement | Web Analytics live; **telemetry endpoint still waits on Alex's `0002_telemetry.sql`**; **Alex's phones unflagged** | both before the first post, or its numbers can't be read |
+| Measurement | Web Analytics live; **telemetry endpoint still waits on Alex's `0002_telemetry.sql` and `0003_telemetry_webgpu.sql`**; **two iPhones and a Mac unflagged** (18 of W48's 25 starts); a run left by closing the tab sends nothing (#1208) | all three before the first post, or its numbers can't be read |
 
-## Readiness gate (checked 2026-11-23 14:45 NY)
+## Readiness gate (checked 2026-11-30 14:35 NY)
 
 | Check | Status | Evidence / what closes it |
 |---|---|---|
-| scoaster.com serves the game over HTTPS | ✅ / ⚠️ | Production is `main` @ `36843f1`; 19 visitors reached it in W47 from 3 countries. **Two `agent:prod-broken` open when read:** #894 (CI `verify` red on `main` @ `36843f1`, 23 Nov 19:04 UTC) and #707 (the nightly, red since 20 Nov for three causes, each fixed; closes on the next green one). The sandbox still cannot open the site itself (blocked host). |
-| Analytics on | ✅ | Reading since 22 Oct; `level_start` (now with `from`, #811; counted from the loading screen since #674) / `level_complete` / `level_quit` / `share` (with `method`). UTM dimensions paywalled (402) → referrer + `requestPath`. **Hygiene gap:** two US iPhones made 11 of W47's 15 starts with no internal flag; by every sign the studio's own (Settings → Data → Internal device on each phone). |
-| Real-player telemetry | ⏳ | #373 shipped 7 Nov, long frames (#540) and a WebGPU capability field (#851) added, but `/api/telemetry` still waits: **Alex runs `supabase/migrations/0002_telemetry.sql` once.** M4's "60 fps on a mid-range phone from real telemetry" criterion waits on it too. |
+| scoaster.com serves the game over HTTPS | ✅ / ⚠️ | 23 visitors reached it in W48 from 6 countries. The nightly was red 26–28 Nov (smoke harness causes, each fixed) and green 29 Nov; **`agent:prod-broken` #1203 opened 30 Nov** (nightly smoke failing). Production deploys `main` once a day after 05:00 UTC, not on every merge (#1015, #1047). The sandbox still cannot open the site itself (blocked host). |
+| Analytics on | ✅ | Reading since 22 Oct; `level_start` (with `from` on every start) / `level_complete` / `level_quit` / `share` (with `method`). UTM dimensions paywalled (402) → referrer + `requestPath`. **Hygiene gap, third week:** two US iPhones and a US Mac made 18 of W48's 25 starts with no internal flag, on levels a new browser has locked; by every sign the studio's own (Settings → Data → Internal device on each, or `?internal=1` once). **Gap:** a run left by closing the tab sends nothing (#1208). |
+| Real-player telemetry | ⏳ | #373 shipped 7 Nov, long frames (#540) and a WebGPU capability field (#851) added, but `/api/telemetry` still waits: **Alex runs `supabase/migrations/0002_telemetry.sql` and `0003_telemetry_webgpu.sql` once** (`docs/TELEMETRY.md`; STATE.md, 30 Nov). M4's "60 fps on a mid-range phone from real telemetry" criterion waits on it too. |
 | Title, description, social preview card | ✅ | #96 → #275: title, description, canonical, full `og:*` + `twitter:*` set with alt text, card under every unfurler's weight limit, `site.webmanifest` + icons, real 404s, security headers, Lighthouse gate (SEO 100, A11y / BP ≥ 95) in `npm run verify`. Checklist with sources: `SEO.md`. Card still shows the HUD frame without a title — experiment 5 tests a titled card. |
-| Indexable | ✅ | #255: visually hidden `#about` text (six worlds named, 60 s runs) + `["VideoGame","WebApplication"]` JSON-LD, unit-tested. Search Console + Bing done by Alex (#274, 9 Nov); first google.com visit 12 Nov. |
-| Loads fast | ✅ / ⚠️ | **436 KB gz startup JS, exactly at its 436 budget** (STATE.md, 23 Nov); total 635 of 665 KB. #861 takes 20+ KB back and each world now loads in its own chunk (#862 → #889, 23 Nov). The poster paints before any JS (#420). |
-| Runs smoothly | ⚠️ | #561 (Alex's MacBook Neo, 14 Nov: ~15 % of a run in frames over 50 ms). Since then the countdown warm-up moved off visible frames (#626) and the recorder splits long frames by cause (#621). **Waits on Alex's re-run on the Neo** (#620). Level 6 is the heaviest scene now (41 targets at its probe). |
-| Plays on a phone | ✅ / ❓ | Smoke `mobile` shard passes on every merge. Mobile start rate without the US iPhones: 4 of 26 visitor-days since 22 Oct (W47: 1 of 2). The iPhones themselves finished 7 of 11 runs, level 6 included, so the phone path works end to end on iOS. A post with volume decides the rate. |
-| First 10 seconds exciting | ✅ / ❓ | The title is now the fair's front with the park to the horizon; PLAY goes straight to the next unlocked level (#811), through a loading screen and a 10 s intro tour (#690) before Ready / Set / GO. **New question:** a 10 s tour and the countdown now sit between PLAY and the first shot; two `level_quit` at 0 % on level1 in W47 (studio phones, probably). Stranger start rate W47: 2 of 13 visitor-days (15 %; W46 21 %, W44 19 %). |
-| Production smoke green | ⚠️ | Nightly red since 20 Nov (#707; three causes, each fixed on `main`, closes on the next green nightly); `main`'s CI red at 19:04 UTC today (#894). Not a launch blocker while on hold; it must be green in launch week. |
-| A clip to post | ⏳ (by design) | Every committed clip predates the fair UI, the ride kit and the intro tour. Re-render in launch week only (media README policy; launch kit above). |
-| Share-your-score | ✅ | #253 text share + #368 score-card image + #445 World rank on the line and the card. `share` events: 0 in W47; 2 ever, both Alex testing. Strangers' completes in W46 and W47: 3. |
+| Indexable | ✅ | #255: visually hidden `#about` text (every level named, unit-tested) + `["VideoGame","WebApplication"]` JSON-LD. Search Console + Bing done by Alex (#274, 9 Nov). google.com visits per week since: 1, 0, 1; **W48's played and finished a run.** |
+| Loads fast | ✅ | **360 KB gz startup JS (budget 365)**, down from 436 (#884, #979, #1028, #1115); total 665 of 668 KB with two worlds to come (#1188, #1189). Each world loads in its own chunk (#889). The poster paints before any JS (#420); installable and playable offline (#1003). |
+| Runs smoothly | ✅ | **Alex's re-run on the MacBook Neo (#561, 25 Nov): no frame over 50 ms in play or the countdown.** M3 closed. Phones: no real-player frame data until the telemetry migrations run. |
+| Plays on a phone | ✅ / ❓ | Smoke `mobile` shard passes on every merge; phone haptics (#996). Mobile start rate without the US iPhones: 5 of 27 visitor-days since 22 Oct (W48: 1 of 1). The iPhones themselves finished 6 of 9 runs on levels 6–8, so the phone path works end to end on iOS. A post with volume decides the rate. |
+| First 10 seconds exciting | ✅ / ❓ | The title is the fair's front; PLAY goes straight to the next unlocked level (#811), through a loading screen and a 10 s intro tour (#690) before Ready / Set / GO. Stranger start rate W48: 4 of 10 visitor-days (40 %; W47 15 %, W46 21 %). **Open:** 4 of 7 stranger starts ended with the tab closed, 3 on level1, stage unknown (#1208); the Director reads level 1's first 10 s as emptier than the title (#1192). |
+| Production smoke green | ⚠️ | Green 29 Nov after three red nights; #1203 opened 30 Nov. Not a launch blocker while on hold; it must be green in launch week. |
+| A clip to post | ⏳ (by design) | Every committed clip predates the fair UI, the ride kit, the intro tour and this week's harder pacing, and shows six worlds. Re-render in launch week only (media README policy; launch kit above). |
+| Share-your-score | ✅ | #253 text share + #368 score-card image + #445 World rank on the line and the card. `share` events: 0 in W48; 2 ever, both Alex testing. Strangers' completes W46–W48: 8. |
 | Portal build | ✅ | #251 `dist-portal.zip` + #349: kept as the `dist-portal` artifact of every green `main` CI run (README "Portal zip"). Ready to upload when Stage 2 opens. |
-| Alex's own bar | ⏳ | **Ten levels "at the highest degree" (#610, 18 Nov) = M4, due 8 Jan.** Six exist; his verdicts on level 6 (#671), the Neo (#561) and the results music (#794) are pending; level 7 (#323) is in progress. This row is the gate for every post. |
+| Alex's own bar | ⏳ | **Ten levels "at the highest degree" (#610, 18 Nov) = M4, due 8 Jan.** Eight playable: 1–6 with his notes done, 7 content-complete but the emptiest run (#1185), 8 a slice (#1179–#1183, #1193); 9 (#1170) and 10 (#1171) designed. His 25 Nov "too easy" (#1058, #1059) retuned every level. This row is the gate for every post. |
 
 ## Experiment queue (ranked)
 
@@ -125,8 +128,8 @@ that is the expected cost of waiting, not a problem to fix with a post.
    success = 100 visitors, ≥ 30 % start a level, ≥ 10 % complete one. Events carry
    `requestPath`, so starts and completes on `/go/showcase` are the post's own funnel.
 3. **Mobile start rate** (passive, continues) — `level_start` visitors on mobile ÷ mobile
-   visitors. W43: 0 of 9; W44: 1 of 9; W45: 0 of 1; W46: 2 of 5; **W47: 1 of 2 without the two
-   US iPhones** → 4 of 26. Past the
+   visitors. W43: 0 of 9; W44: 1 of 9; W45: 0 of 1; W46: 2 of 5; W47: 1 of 2 without the two
+   US iPhones; **W48: 1 of 1 without them** → 5 of 27. Past the
    20-visitor bar and not under half of desktop's rate, so no P1 on the phone path. The first
    post's volume, and telemetry once Alex runs the migration, give the real read.
 4. **r/playmygame vs r/WebGames** (text in the closed #308; the first weekend after the Showcase post has had its
@@ -138,19 +141,23 @@ that is the expected cost of waiting, not a problem to fix with a post.
 6. **Share button use** — `share` events ÷ `level_complete`, and visitors on `/go/share`. 2 of
    28 so far, both Alex's test on 9 Nov; 0 from players (2 player completes). If it stays near
    0 over 50 real completes, the button needs a prompt (a "beat me" nudge on NEW RECORD). The
-   World-rank share line (#445) is live since 14 Nov.
+   World-rank share line (#445) is live since 14 Nov. W48: 0 shares, 3 stranger completes (8
+   since W46).
 7. **Organic baseline without posts** (new, passive) — non-Mac visitors who start a level, and
    google.com referrals, per week. W46: 4 of 19 started (21 %), 1 search visit; **W47: 2 of 13
-   (15 %, also leaving out two US iPhones), 0 search visits.** On hold this is the main series:
-   visitors 37, 28, 26, 19. This is what the
+   (15 %, also leaving out two US iPhones), 0 search visits; **W48: 4 of 10 (40 %), 1 search
+   visit, and that visitor finished a run; 2 visits from github.com.** On hold this is the main
+   series: visitors 37, 28, 26, 19, 23. This is what the
    game earns by itself, and the floor every post is measured above.
 8. **Portal cross-traffic** — does an itch.io / CrazyGames listing send anyone to scoaster.com
    (link in the description where allowed → `/go/itch`, `/go/crazygames`)?
 9. **Paid $100** — Reddit ads, 7 days, $14/day, stop rule: < 30 visitors/day for 3 days.
 10. **Time to first shot** (new, passive) — `level_quit` at `progress_pct` 0 and abandons on
    level1 among strangers, now that a first run is title → loading → 10 s intro tour → countdown.
-   W47: 0 stranger quits (3 stranger starts). If strangers start leaving before the ride once
-   there is volume, the tour needs a skip prompt on first run; nothing to file at n = 3.
+   W47: 0 stranger quits (3 stranger starts). **W48: 0 stranger quits, but 4 of 7 stranger
+   starts ended with the tab closed (3 on level1), and a closed tab reports nothing: #1208 adds
+   `level_abandon` with the stage and progress.** If strangers leave before the ride once there
+   is volume, the tour needs a skip prompt on first run; the event has to exist first.
 
 ## Measurement notes
 
@@ -204,6 +211,18 @@ that is the expected cost of waiting, not a problem to fix with a post.
   (5 years), own SDK only, "Target an initial download size under 8 MB": **skip Poki**.
 
 ## What changed
+
+- **2026-11-30 (v1.7, weekly run).** Still on hold (#610); no drafts, no spend (knob 0). W48 = 23
+  visitors, 28 views, 25 starts → 16 completes, direct bar 2 github.com and 1 google.com visits
+  (`metrics/2026-W48.md`). 18 of the 25 starts are two US iPhones and a US Mac that play the
+  newest levels unflagged; strangers: 6 visitor-days in 4 countries, 7 starts, 3 completes, and
+  **the first search visitor who played and finished a run**. Stranger start rate 4 of 10, the
+  best yet on very few. Readiness gate re-read: eight of ten levels playable, "Runs smoothly" green
+  (Alex's Neo re-run, #561), startup JS 360 KB gz (budget 365), nightly green 29 Nov with a new
+  `agent:prod-broken` (#1203) today, telemetry still waiting on Alex's two migrations. Pitch
+  updated (seven worlds playable, the Helicopter, medals, Boss Rush, 360 KB). **One growth issue:
+  #1208**, a `level_abandon` event (stage and progress when a tab closes mid-run), because 4 of 7
+  stranger starts ended that way and the launch's funnel will need it; P2, behind levels 8–10.
 
 - **2026-11-23 (v1.6, weekly run).** **Alex answered #610 (18 Nov): no public post "until the game
   is AAA. We need 10 levels at the highest degree."** The plan moves to a new **Hold** stage until
