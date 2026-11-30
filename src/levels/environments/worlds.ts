@@ -35,6 +35,7 @@ export const WORLD_CHUNKS: Record<BiomeType, () => Promise<{ world: World }>> = 
   gym: () => import('./biomes/gym/world'),
   city: () => import('./biomes/city/world'),
   jungle: () => import('./biomes/jungle/world'),
+  sky: () => import('./biomes/sky/world'),
 }
 
 const worldLoaders = new Map<BiomeType, () => Promise<World>>()

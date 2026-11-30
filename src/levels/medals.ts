@@ -98,6 +98,11 @@ export const LEVEL_MEDALS: Readonly<Record<string, readonly [Medal, Medal, Medal
     medal('stillWater', 'Still Water', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
     medal('canopyChain', 'Canopy Chain', 'Chain 25 hits in a row', { kind: 'combo', count: 25 }),
   ],
+  level9: [
+    medal('hotHand', 'Hot Hand', 'Chain 20 hits in a row', { kind: 'combo', count: 20 }),
+    medal('sharpEye', 'Sharp Eye', 'Hit 7 shots in 10, firing 30 or more', { kind: 'accuracy', percent: 70, minShots: 30 }),
+    medal('steadyNerve', 'Steady Nerve', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
+  ],
 }
 
 /** The longest combo any medal asks for: a chain this long wins every combo medal (the smoke primes it). */

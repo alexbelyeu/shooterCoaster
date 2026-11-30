@@ -393,7 +393,7 @@ const LEVELS: LevelConfig[] = [
     biome: 'jungle',
     maxScore: 126 * 15 + 5 * 65 + 400, // 1890 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2615
     message: 'You cleared Jungle Ruins!',
-    nextLevel: null,
+    nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
     // the turn onto the lift, 8 s the lift, 13 s the crest and drop, 19 s the valley run, 24 s the airtime crest, 29 s
@@ -416,6 +416,42 @@ const LEVELS: LevelConfig[] = [
     }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: true, treeCount: 500 },
+  },
+  {
+    id: 'level9',
+    name: 'Sky Harbour',
+    description: 'Ride through Sky Harbour',
+    order: 9,
+    biome: 'sky',
+    maxScore: 60 * 13 + 44 * 15, // 1440: no boss, a finale wave ends the run
+    message: 'You cleared Sky Harbour!',
+    nextLevel: null,
+    // Scaffolded by npm run new-world: level1's curve family; tune it inside the track extent formula (level-design skill).
+    // A kit ride goes in this world's rides.ts instead (World.rides, docs/LEVEL-KIT.md), out of the startup JS.
+    ride: {
+      track: {
+        varA: 3,
+        varB: 17,
+        varC: 4,
+        scalar: 20,
+        rollerSpeed: 0.00001,
+        minRollerSpeed: 0.00008,
+        curve: 'curve1',
+        color1: 0xffffff,
+        color2: 0x44aaff,
+      },
+    },
+    ...paceLevel({
+      waves: [
+        { type: 'balloon', count: 30, waveLabel: 'Here They Come!', weight: 2 },
+        { type: 'crow', count: 14, waveLabel: 'Crows!', formation: 'v', weight: 2 },
+        { type: 'balloon', count: 30, waveLabel: 'More Balloons!', weight: 2 },
+        { type: 'crow', count: 14, waveLabel: 'The Flock!', formation: 'spiral', weight: 3 },
+      ],
+      finale: { type: 'crow', count: 16, waveLabel: 'Final Wave!' },
+    }),
+    starThresholds: [0.25, 0.55, 0.85],
+    environment: { hasTrees: true, treeCount: 60 },
   },
 ]
 
