@@ -133,8 +133,8 @@ entry and the inside (`<id>-tunnel-entry.png`, `<id>-tunnel.png`).
 2. **Neon Metropolis** (#322, **level 7**, M4): night city, drones, billboard bots, helicopter. Deferred from
    M3; comes back through the kit.
 3. **Jungle Ruins** (#869, **level 8**, M4): mist, temples, vines, toucans, spider swarms.
-4. **Sky Harbour**: floating islands, airships, a cloud layer under the track.
-5. **Haunted Mine**: interior #2, lanterns, bats, carts on side rails.
+4. **Sky Harbour** (#1170, **level 9**, M4): floating islands over a cloud sea, kite raiders, storm puffs, the Storm Roc.
+5. **Haunted Mine** (#1171, **level 10**, M4): interior #2, lanterns, a crystal cavern, bats, ghost lanterns, skeleton miners on carts, the Mine Wyrm.
 6. **Night Ride variants** of existing worlds: a lighting / grade preset and emissive props
    over the same layout: the cheapest "new level" the kit can make once the gym's interior
    lighting exists.
