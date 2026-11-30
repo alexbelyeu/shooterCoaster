@@ -36,7 +36,8 @@ and the re-renders match their old numbers to within 0.1 LU.
 2 or 3 star run, the lose cut after 0 or 1.
 
 During a listening round, `theme-<slot>-<name>` / `theme-<slot>-<name>-seam` are the options waiting on Alex's pick:
-the first 30 s of each, and 20 s across its loop seam (`--music <slot>.<name> [--seam]`). They are
+the first 30 s of each, 30 s across its loop seam (`--music <slot>.<name> [--seam]`), and `theme-<slot>-<name>-mix-boss`, the
+option in its level's combat mix with the boss's arrival, section and defeat sting (`--mix <slot> --boss --theme <name>`). They are
 deleted with the losing options once he picks.
 
 Revisions overwrite the same names, so this folder always holds the current sound.

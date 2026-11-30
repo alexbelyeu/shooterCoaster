@@ -5,6 +5,7 @@ import {
   FLAG_SPACING,
   PALETTE,
   PATH_HALF_WIDTH,
+  type PathRow,
   type Pole,
   type ThemeParkLayout,
   type Wire,
@@ -85,9 +86,10 @@ function buildBulbGeometry(bulbs: number[]): THREE.BufferGeometry {
   return g
 }
 
-function buildPathGeometry(rows: ThemeParkLayout['path']): THREE.BufferGeometry {
+/** Each loop of rows as one strip, all in one geometry; a loop's last row joins its first. */
+function buildPathGeometry(loops: readonly PathRow[][]): THREE.BufferGeometry {
   const pos: number[] = []
-  for (let i = 0; i < rows.length; i++) {
+  for (const rows of loops) for (let i = 0; i < rows.length; i++) {
     const a = rows[i]
     const b = rows[(i + 1) % rows.length]
     if (!a.open || !b.open) continue
@@ -115,12 +117,12 @@ function buildFlagGeometry(): THREE.BufferGeometry {
 type MidwayLayout = Pick<
   ThemeParkLayout,
   'stalls' | 'lightPoles' | 'buntingPoles' | 'lightWires' | 'buntingWires' | 'bulbs' | 'flags' | 'path'
->
+> & { walks?: PathRow[][] }
 
 /** Stalls, string lights, bunting and paths: static, one draw call per kind of piece (level 1's park and the title's, #454). */
 /** `lampGlow` (the atmosphere's, #829) lights the bulbs harder and bigger and the stalls from inside at night. */
 export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout; lampGlow?: number }) {
-  const { stalls, lightPoles, buntingPoles, lightWires, buntingWires, bulbs, flags, path } = layout
+  const { stalls, lightPoles, buntingPoles, lightWires, buntingWires, bulbs, flags, path, walks } = layout
 
   const stallGeometries = useMemo(() => buildStallGeometries(), [])
   useEffect(
@@ -148,7 +150,7 @@ export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout;
       }),
       flagGeo: buildFlagGeometry(),
       flagMat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
-      pathGeo: buildPathGeometry(path),
+      pathGeo: buildPathGeometry(walks ? [path, ...walks] : [path]),
       pathMat: new THREE.MeshLambertMaterial({
         color: '#e2cfa3',
         depthWrite: false,
@@ -157,7 +159,7 @@ export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout;
         polygonOffsetUnits: -2,
       }),
     }
-  }, [lightWires, buntingWires, bulbs, path])
+  }, [lightWires, buntingWires, bulbs, path, walks])
   useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
   useEffect(() => {
     assets.bulbMat.color.setScalar(1 + 0.8 * lampGlow)
