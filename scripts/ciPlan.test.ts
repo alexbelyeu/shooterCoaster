@@ -59,6 +59,19 @@ describe('ciPlan', () => {
     }
   })
 
+  it('ci.yml closes a red-main issue only from a green run on main\'s current head, and reports to the same issues it closes (#1141)', () => {
+    const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+    const step = (name: string) => ci.split(/\n {6}- name: /).find((b) => b.startsWith(name))!
+    const report = step('Report a red main')
+    const close = step('Close a red-main issue on green')
+    expect(close).toContain("ref: 'heads/main'")
+    expect(close).toMatch(/object\.sha !== context\.sha[\s\S]*return[\s\S]*issues\.update/)
+    for (const predicate of ['!/<!-- prod-smoke:\\w+ -->/', '/^CI verify failed on main/']) {
+      expect(report, predicate).toContain(predicate)
+      expect(close, predicate).toContain(predicate)
+    }
+  })
+
   it('runs pacing for the levels a PR touches: its biome folder, or every level for shared ride / spawn / enemy code', () => {
     expect(pr('src/levels/environments/biomes/gym/gymTrack.ts', 'src/levels/environments/biomes/gym/gymTrack.test.ts').pacing).toEqual(['level6'])
     expect(pr('src/levels/environments/biomes/desert/Desert.tsx', 'src/levels/environments/biomes/ocean/x.ts').pacing).toEqual(['level2', 'level3'])
