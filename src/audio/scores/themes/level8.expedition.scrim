@@ -1,0 +1,117 @@
+title    Lost Expedition
+composer Claude (ShooterCoaster)
+about    Jungle Ruins (level8) option 1 (#1182): an adventure-film march in D minor at 152. A heroic trumpet fanfare carries the hook over a sixteenth marimba ostinato, a pumping synth bass and congas, tumba and shaker. The A section climbs Dm-Bb-C to an A major chord (the harmonic minor's C sharp); the B section opens up to F-C-Gm-A, the temple in sight. The last eight bars lift a tone, to E minor. Layers: fanfare, marimba, bass and hand drums from the start, then a kick, snare and low-tom fills at 2x, a horn doubling the fanfare an octave down at 3x, tambourine, timbale fills and a crash at FRENZY. The temple guardian's boss section turns D Phrygian (E flat) under pounding timpani, orchestra hits, a gong and a chanting choir; the sting is D major.
+tempo    152
+beats    4
+steps    4
+reverb   0.24
+
+# untagged voices are the base layer, the fanfare among them (layers only add); the intro plays every layer
+voice tpt    trumpet  vol=0.6 rev=0.2
+voice mar    marimba  vol=0.42 pan=0.3
+voice bass   synbass  vol=0.6 gate=0.8
+voice conga  conga    vol=0.42 pan=-0.35
+voice tumba  tumba    vol=0.5 pan=0.25
+voice shk    shaker   vol=0.22 pan=0.45
+voice timp   timpani  vol=0.55
+voice gong   gong     vol=0.3
+voice stab   orchhit  vol=0.3 pan=0.1
+voice choir  choir    vol=0.22 pan=-0.15 center=A4
+voice kick   kick     vol=0.72 layer=drums
+voice snare  snare    vol=0.5 layer=drums
+voice tom    tomlo    vol=0.5 pan=-0.2 layer=drums
+voice horn   horn     vol=0.38 pan=-0.25 oct=-1 layer=lead
+voice tamb   tamb     vol=0.2 pan=0.5 layer=frenzy
+voice timb   timbale  vol=0.34 pan=-0.4 layer=frenzy
+voice crash  crash    vol=0.26 pan=0.2 layer=frenzy
+
+pattern intro
+tpt   | _ | A4- A4 A4 D5--- A4- D5- F5- A5- |
+horn  | _ | A4- A4 A4 D5--- A4- D5- F5- A5- |
+mar   | D4 A4 F4 A4 D5 A4 F4 A4 D4 A4 F4 A4 D5 A4 F4 A4 | % |
+bass  | D2--------------- | D2- D2 D2 D3- D2- D2- D2 D2 D3- A1- |
+timp  | D2--- D2--- D2- D2- D2 D2 D2 D2 | A1--- .--- A1- .- A1 A1 D2- |
+gong  | X... .... .... .... | _ |
+tumba | X... ...x X... ..x. | X... ...x X... xxXX |
+snare | _ | .... .... xxxx XXXX |
+
+pattern A
+tpt   | A4- D5- D5 D5 E5- F5----- E5- | D5- F5- A#5----- A5- G5- F5- | G5- E5- C5--- E5- G5- C6--- | A5------- G5- F5- E5- C#5- |
+horn  | A4- D5- D5 D5 E5- F5----- E5- | D5- F5- A#5----- A5- G5- F5- | G5- E5- C5--- E5- G5- C6--- | A5------- G5- F5- E5- C#5- |
+mar   | D4 A4 F4 A4 D5 A4 F4 A4 D4 A4 F4 A4 D5 A4 F4 A4 | A#3 F4 D4 F4 A#4 F4 D4 F4 A#3 F4 D4 F4 A#4 F4 D4 F4 | C4 G4 E4 G4 C5 G4 E4 G4 C4 G4 E4 G4 C5 G4 E4 G4 | A3 E4 C#4 E4 A4 E4 C#4 E4 A3 E4 C#4 E4 A4 E4 C#4 E4 |
+bass  | D2- D2 D2 D3- D2- D2- D2 D2 D3- A1- | A#1- A#1 A#1 A#2- A#1- A#1- A#1 A#1 A#2- F2- | C2- C2 C2 C3- C2- C2- C2 C2 C3- G2- | A1- A1 A1 A2- A1- A1- A1 A1 A2- E2- |
+conga | o.x. x.o. o.x. x.xx | % | % | % |
+tumba | X... ...x X... ..x. | % | % | X... ...x X... xxXX |
+shk   | xoxo xoxo xoxo xoxo | % | % | % |
+kick  | X... ..x. X... .... | % | % | X... ..x. X.x. .... |
+snare | .... X... .... X... | % | % | .... X... ..x. XxXX |
+tom   | _ | _ | _ | .... .... X.x. .... |
+tamb  | .xx. .xx. .xx. .xx. | % | % | % |
+timb  | _ | _ | _ | .... .... .... xxXX |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern A2 from A
+tpt   | A4- D5- D5 D5 E5- F5----- E5- | D5- F5- A#5----- A5- G5- F5- | G5- E5- C5--- E5- G5- C6--- | A5------- .- A5- C6- A5- |
+horn  | A4- D5- D5 D5 E5- F5----- E5- | D5- F5- A#5----- A5- G5- F5- | G5- E5- C5--- E5- G5- C6--- | A5------- .- A5- C6- A5- |
+crash | _ | _ | _ | _ |
+
+pattern B from A
+tpt   | C6--- A5- F5- C6--- D6- C6- | G5------- .- E5- G5- C6- | A#5--- A5- G5- D5--- G5- A#5- | A5------- C#5- E5- A5- C#6- |
+horn  | C6--- A5- F5- C6--- D6- C6- | G5------- .- E5- G5- C6- | A#5--- A5- G5- D5--- G5- A#5- | A5------- C#5- E5- A5- C#6- |
+mar   | F3 C4 A3 C4 F4 C4 A3 C4 F3 C4 A3 C4 F4 C4 A3 C4 | C4 G4 E4 G4 C5 G4 E4 G4 C4 G4 E4 G4 C5 G4 E4 G4 | G3 D4 A#3 D4 G4 D4 A#3 D4 G3 D4 A#3 D4 G4 D4 A#3 D4 | A3 E4 C#4 E4 A4 E4 C#4 E4 A3 E4 C#4 E4 A4 E4 C#4 E4 |
+bass  | F2- F2 F2 F3- F2- F2- F2 F2 F3- C3- | C2- C2 C2 C3- C2- C2- C2 C2 C3- G2- | G2- G2 G2 G3- G2- G2- G2 G2 G3- D3- | A1- A1 A1 A2- A1- A1- A1 A1 A2- E2- |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern B2 from B
+tpt   | C6--- A5- F5- C6--- D6- C6- | G5------- .- E5- G5- C6- | A#5--- A5- G5- D5--- G5- A#5- | A5------- G5- F5- E5- C#5- |
+horn  | C6--- A5- F5- C6--- D6- C6- | G5------- .- E5- G5- C6- | A#5--- A5- G5- D5--- G5- A#5- | A5------- G5- F5- E5- C#5- |
+crash | _ | _ | _ | _ |
+
+play intro
+loop A A2 B B2 A A2 A+2 A2+2
+
+# Boss section: the temple guardian wakes. The fanfare turns D Phrygian (E flat) over Dm / Eb, timpani pound under
+# orchestra hits, a gong and a chanting choir, the bass hammers eighths; in Y the trumpet climbs and falls back.
+pattern X
+tpt   | D5--- .- D5- D#5--- D5- A4- | D#5--- G5- D#5- A#4------- | D5--- F5- A5- A#5--- A5- F5- | C#6------- A5- E5- C#5- A4- |
+horn  | D5--- .- D5- D#5--- D5- A4- | D#5--- G5- D#5- A#4------- | D5--- F5- A5- A#5--- A5- F5- | C#6------- A5- E5- C#5- A4- |
+mar   | D4 A4 F4 A4 D5 A4 F4 A4 D4 A4 F4 A4 D5 A4 F4 A4 | D#4 A#4 G4 A#4 D#5 A#4 G4 A#4 D#4 A#4 G4 A#4 D#5 A#4 G4 A#4 | D4 A4 F4 A4 D5 A4 F4 A4 D4 A4 F4 A4 D5 A4 F4 A4 | A3 E4 C#4 E4 A4 E4 C#4 E4 A3 E4 C#4 E4 A4 E4 C#4 E4 |
+bass  | D2- D2- D2- D3- D2- D2- D2- D3- | D#2- D#2- D#2- D#3- D#2- D#2- D#2- D#3- | D2- D2- D2- D3- D2- D2- D2- D3- | A1- A1- A1- A2- A1- A1- A1- A2- |
+timp  | D2--- .--- D2--- A1- A1- | D#2--- .--- D#2--- A#1- A#1- | D2--- .--- D2--- A1- A1- | A1--- .--- A1- A1- A1 A1 A1 A1 |
+stab  | [Dm]!--- .----------- | [Eb]!--- .----------- | [Dm]!--- .----------- | [A]!--- .------- [A7]!--- |
+choir | [Dm]--------------- | [Eb]--------------- | [Dm]--------------- | [A]--------------- |
+gong  | X... .... .... .... | _ | _ | _ |
+conga | o.x. x.o. o.x. x.xx | % | % | % |
+tumba | X..x X..x X..x X.xx | % | % | % |
+shk   | xoxo xoxo xoxo xoxo | % | % | % |
+kick  | X..x ..x. X..x ..x. | % | % | X..x ..x. X.x. xxxx |
+snare | .... X... .... X... | % | % | .... X... X.X. XXXX |
+tom   | ..x. ..x. ..x. ..xx | % | % | % |
+tamb  | .xx. .xx. .xx. .xx. | % | % | % |
+timb  | _ | _ | _ | .... .... .... xxXX |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern Y from X
+tpt   | A5--- A#5--- A5--- F5--- | G5------- A#5--- G5--- | F5--- E5--- D5--- A4--- | C#5------- E5- A5- G5- E5- |
+horn  | A5--- A#5--- A5--- F5--- | G5------- A#5--- G5--- | F5--- E5--- D5--- A4--- | C#5------- E5- A5- G5- E5- |
+gong  | _ | _ | _ | _ |
+crash | _ | _ | _ | _ |
+
+pattern S
+tpt   | A4- D5- F#5- A5--- D6----- | D6--------------- |
+horn  | A4- D5- F#5- A5--- D6----- | D6--------------- |
+mar   | D4 A4 F#4 A4 D5 A4 F#4 A4 D4 A4 F#4 A4 D5 A4 F#4 A4 | % |
+bass  | D2- D2- D2- D2- D2- D2- A1- C#2- | D2- D2 D2 D3- D2- D2- D2 D2 D3- A1- |
+conga | o.x. x.o. o.x. x.xx | % |
+tumba | X... ...x X... ..x. | X... ...x X... xxXX |
+shk   | xoxo xoxo xoxo xoxo | % |
+timp  | D2--- D2--- A1--- A1- A1- | D2 D2 D2 D2 D2 D2 D2 D2 D2!------- |
+stab  | [D]!--- .--- [G]!--- [A]!--- | [D]!------- .------- |
+choir | [D]--------------- | [D]--------------- |
+gong  | _ | X... .... .... .... |
+kick  | X... X... X... X... | X... ..x. X... .... |
+snare | .... .... xxxx XXXX | .... X... .... XxXX |
+crash | X... .... .... .... | X... .... .... .... |
+
+boss  X Y
+sting S
