@@ -11,13 +11,13 @@ const pose = (): HeliPose => ({ dy: 0, pitch: 0, roll: 0, yaw: 0, drop: 0 })
 const times = (from: number, to: number, step = 0.05) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
 
 describe('the Helicopter spec', () => {
-  it('the searchlight and the tail rotor first (3 hp, 60 each), then the hub (12 hp); 400 for bringing it down', () => {
+  it('the searchlight and the tail rotor first (3 hp, 60 each), then the hub (26 hp); 400 for bringing it down', () => {
     let state = createBossState(HELICOPTER)
     expect(exposedWeakPoints(state).map((w) => w.id).sort()).toEqual(['searchlight', 'tail-rotor'])
     for (const id of ['searchlight', 'searchlight', 'searchlight', 'tail-rotor', 'tail-rotor', 'tail-rotor']) state = applyHit(state, id)
     expect(currentPhase(state)).toBe(1)
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['hub'])
-    expect(HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp).toBe(14)
+    expect(HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp).toBe(26)
     expect(bossMaxScore(HELICOPTER)).toBe(60 + 60 + 400)
   })
 })
