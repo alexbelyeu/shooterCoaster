@@ -7,6 +7,8 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createRng } from '@/utils/rng'
 import type { EnemyType, WallSurface } from '@/types/level'
 import { maxReadableDistance } from '../enemies/enemyReadability'
+import { HOP } from '../enemies/hopGlideMotion'
+import { CRAWL } from '../enemies/templeSpiderMotion'
 import {
   ENEMY_PLACEMENT, WALL_START_SPREAD, WATER_DEPTH, WATER_Y, readableScatterSpawn, scatterSpawn, wallNormal, wallPoint, wallSlots,
   type ScatterBand,
@@ -89,9 +91,10 @@ describe('wall enemies', () => {
     },
   ]
 
-  it('climbers climb walls, lanternflies swarm on them, and only wall enemies do', () => {
+  it('climbers climb walls, lanternflies and temple spiders swarm on them, and only wall enemies do', () => {
     expect(ENEMY_PLACEMENT.climber).toEqual({ surface: 'wall', scatter: 'wall' })
-    expect(ENEMY_PLACEMENT.lanternfly).toEqual({ surface: 'wall', scatter: 'swarm' })
+    expect(ENEMY_PLACEMENT.lanternfly).toEqual({ surface: 'wall', scatter: 'swarm', fit: HOP })
+    expect(ENEMY_PLACEMENT.templeSpider).toEqual({ surface: 'wall', scatter: 'swarm', fit: CRAWL })
     const onWalls = (t: EnemyType) => ENEMY_PLACEMENT[t].scatter === 'wall' || ENEMY_PLACEMENT[t].scatter === 'swarm'
     for (const t of types) expect(ENEMY_PLACEMENT[t].surface === 'wall', t).toBe(onWalls(t))
   })

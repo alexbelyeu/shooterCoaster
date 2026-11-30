@@ -335,6 +335,14 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 2, scale: 1.2, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'snap',
   },
+  // A puff of the temple's dust and its legs flung off (#1195): grey-tan motes, its black legs and orange knees.
+  templeSpider: {
+    layers: [
+      layer({ shape: 'mote', count: 16, colors: ['#a59c80', '#8c876f', '#c4bca0'], glow: 0.8, speed: [15, 50], up: 15, drag: 3, gravity: 6, size: 9, hold: 0.7 }),
+      layer({ shape: 'chunk', count: 12, colors: ['#16141a', '#16141a', '#ff7a1a'], speed: [40, 95], up: 35, drag: 0.9, gravity: 110, size: 3, spin: 12, hold: 0.55 }),
+    ],
+    lifetime: 1.8, scale: 1.1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'snap',
+  },
   skua: {
     layers: [
       layer({ shape: 'feather', count: 28, colors: ['#4a3122', '#2c1c13', '#f2ead8'], glow: 1, speed: [25, 80], up: 10, drag: 3.2, gravity: 14, size: 7, spin: 7, hold: 0.65 }),

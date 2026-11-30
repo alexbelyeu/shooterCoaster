@@ -34,7 +34,10 @@ const RIDES = [
     precision: { position: 2, up: 4 }, walls: { module: 'walls', from: 'GYM_WALLS', to: 'GYM_LEVEL_WALLS' },
   },
   { level: 'level7', biome: 'city', track: 'cityTrack', from: 'CITY_TRACK', file: 'cityLevel', to: 'CITY_LEVEL_TRACK', precision: KIT },
-  { level: 'level8', biome: 'jungle', track: 'jungleTrack', from: 'JUNGLE_TRACK', file: 'jungleLevel', to: 'JUNGLE_LEVEL_TRACK', precision: KIT },
+  {
+    level: 'level8', biome: 'jungle', track: 'jungleTrack', from: 'JUNGLE_TRACK', file: 'jungleLevel', to: 'JUNGLE_LEVEL_TRACK', precision: KIT,
+    walls: { module: 'walls', from: 'JUNGLE_WALLS', to: 'JUNGLE_LEVEL_WALLS' },
+  },
   { level: 'level9', biome: 'sky', track: 'skyTrack', from: 'SKY_TRACK', file: 'skyLevel', to: 'SKY_LEVEL_TRACK', precision: KIT },
 ]
 

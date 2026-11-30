@@ -6,6 +6,7 @@ import Crow from './Crow'
 import Toucan from './Toucan'
 import KiteRaider from './KiteRaider'
 import Snapjaw from './Snapjaw'
+import TempleSpider from './TempleSpider'
 import Skua from './Skua'
 import Scorpion from './Scorpion'
 import Shark from './Shark'
@@ -31,6 +32,7 @@ export const ENEMY_COMPONENTS: Record<EnemyType, ComponentType<EnemyProps>> = {
   crow: Crow,
   toucan: Toucan,
   snapjaw: Snapjaw,
+  templeSpider: TempleSpider,
   skua: Skua,
   scorpion: Scorpion,
   shark: Shark,

@@ -4,6 +4,8 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Rng } from '@/utils/rng'
 import { maxReadableDistance } from '../enemies/enemyReadability'
 import { CLIMB } from '../enemies/climbMotion'
+import { HOP } from '../enemies/hopGlideMotion'
+import { CRAWL } from '../enemies/templeSpiderMotion'
 
 export const WATER_Y = 0
 /** Ground below this is sea deep enough to spawn in. */
@@ -25,10 +27,11 @@ export interface EnemyPlacementRule {
    * `'trackside'`: beside the track ahead of the rider (`placeTracksideWave`, #179). `'wall'`: at the foot of one of the
    * level's walls (`wallSlots`), which it climbs (#453). `'swarm'`: clustered on one wall the rider will see when the wave
    * activates (`swarmSlots`, `placeWallSwarm`, #516).
-   * Each wall placement is still one enemy's: `'wall'` keeps the climber's `CLIMB.margin` and `WALL_STANDOFF`, `'swarm'`
-   * the lanternfly's `HOP.margin` and `HOP.standoff`. A second enemy on either needs its own margin and standoff here.
+   * `'wall'` keeps the climber's `CLIMB.margin` and `WALL_STANDOFF`; a `'swarm'` member keeps its own `fit`.
    */
   scatter: ScatterBand | 'trackside' | 'wall' | 'swarm'
+  /** A swarm member's spots: this far inside its wall's edges, its origin `standoff` off the face (#1195). */
+  fit?: { margin: number; standoff: number }
   /** How far from its placed spot the enemy wanders: a trackside spot keeps this much further out of `keepOff` (#708). */
   roam?: number
 }
@@ -60,7 +63,8 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
   climber: { surface: 'wall', scatter: 'wall' },
   rat: { surface: 'ground', scatter: 'trackside' },
   dustBunny: { surface: 'ground', scatter: 'trackside' },
-  lanternfly: { surface: 'wall', scatter: 'swarm' },
+  lanternfly: { surface: 'wall', scatter: 'swarm', fit: HOP },
+  templeSpider: { surface: 'wall', scatter: 'swarm', fit: CRAWL },
   // Hovers in the street canyons ahead of the rider, about the ride's height
   hoverDrone: { surface: 'air', scatter: band(150, 1400, 50, 150) },
   // On the pavement beside the track (`BiomeDefinition.clearGround`), marching up and down its street
