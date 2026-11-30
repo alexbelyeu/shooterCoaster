@@ -6,6 +6,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
+import { JUNGLE_LEVEL_WALLS } from './jungleLevel'
 
 const STONE = '#948c72'
 const STONE_DARK = '#7a7560'
@@ -28,10 +29,50 @@ function blockGeometry(): THREE.BufferGeometry {
   return paintedAt(new THREE.BoxGeometry(1.8, 1, 1.2), (_x, y) => (y > 0.45 ? MOSS : STONE_DARK), pose([0, 0.5, 0], [0, 0, 0.08]))
 }
 
-/** Ruins beside the ride, seeded and kept off the rails and towers: broken columns and fallen blocks, two draw calls. */
+/** Each course of a ruin wall's masonry, and how far its stones go into the ground and back from its face. */
+const COURSE = 34
+const BURY = 40
+const DEPTH = 30
+
+/**
+ * The standing ruin walls the temple spiders swarm on (`walls.ts` `RUINS`): each its wall's face, five stacks of courses
+ * broken off at slightly different heights, never under the face's top margin the spiders crawl to. One geometry.
+ */
+function ruinWallsGeometry(): THREE.BufferGeometry {
+  const rng = createRng(8703)
+  const basis = new THREE.Matrix4()
+  const stacks = 5
+  const parts: THREE.BufferGeometry[] = []
+  for (const wall of JUNGLE_LEVEL_WALLS) {
+    if (!wall.id.startsWith('ruin')) continue
+    const { origin: o, right: r, up: u, width, height } = wall
+    basis.makeBasis(
+      new THREE.Vector3(r.x, r.y, r.z),
+      new THREE.Vector3(u.x, u.y, u.z),
+      new THREE.Vector3(r.y * u.z - r.z * u.y, r.z * u.x - r.x * u.z, r.x * u.y - r.y * u.x),
+    ).setPosition(o.x, o.y, o.z)
+    const w = width / stacks
+    for (let k = 0; k < stacks; k++) {
+      const top = height * (0.9 + 0.1 * rng()) + BURY
+      const courses = Math.ceil(top / COURSE)
+      const stack = new THREE.BoxGeometry(w + 2, top, DEPTH, 1, courses, 1)
+      const shade = rng() < 0.5 ? 0 : 1
+      const paint = (_x: number, y: number) => {
+        if (y > top / 2 - 6) return MOSS
+        return (Math.floor((y + top / 2) / COURSE) + shade) % 2 ? STONE : STONE_DARK
+      }
+      const at = pose([w * (k + 0.5), top / 2 - BURY, -DEPTH / 2 + (rng() - 0.5) * 4])
+      parts.push(paintedAt(stack, paint, basis.clone().multiply(at)))
+    }
+  }
+  return mergePainted(parts)
+}
+
+/** Ruins beside the ride, seeded and kept off the rails and towers: broken columns and fallen blocks, two draw calls, and the standing ruin walls, a third. */
 export default function JungleDecorations({ groundFn, track }: BiomeDecorationsProps) {
   const column = useMemo(columnGeometry, [])
   const block = useMemo(blockGeometry, [])
+  const ruinWalls = useMemo(ruinWallsGeometry, [])
   const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }), [])
 
   const [columns, blocks] = useMemo(() => {
@@ -57,15 +98,17 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     () => () => {
       column.dispose()
       block.dispose()
+      ruinWalls.dispose()
       material.dispose()
     },
-    [column, block, material],
+    [column, block, ruinWalls, material],
   )
 
   return (
     <>
       <StaticInstances matrices={columns} geometry={column} material={material} />
       <StaticInstances matrices={blocks} geometry={block} material={material} />
+      <mesh geometry={ruinWalls} material={material} />
     </>
   )
 }
