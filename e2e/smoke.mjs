@@ -591,13 +591,13 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const played = await page.evaluate(() => ({ levelTime: window.__SC_TEST__.nextWave()?.levelTime ?? null, boss: window.__SC_TEST__.boss().stage }))
   if (played.boss !== 'none' && played.boss !== 'waiting') problems.push(`the boss arrived during play (stage ${played.boss} at ${played.levelTime?.toFixed(1)} s of level time)`)
 
+  const photo = await ridePhotoProblems(page, id)
+  problems.push(...photo.problems)
   // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
     await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
   }
-  const photo = await ridePhotoProblems(page, id)
-  problems.push(...photo.problems)
   if (resultsScreen) await medalsReady(page)
   // With `leaderboard`, seed nine entries so this run places 4th, in the same turn as the end so the score can't move.
   const seeding = await page.evaluate(
