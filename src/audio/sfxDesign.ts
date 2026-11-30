@@ -95,6 +95,9 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
   // Theme options waiting on Alex's pick (`?theme=`, scores/themes/) get a row each: `'<slot>.<name>': key`
+  'level9.shanty': { tonic: 62, minor: true }, // D minor
+  'level9.armada': { tonic: 58, minor: false }, // B flat major, B flat 3: at 70 its kills sat 5.6 dB over the music (#1177)
+  'level9.gale': { tonic: 59, minor: true }, // B minor, B3 for the same reason
 }
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
