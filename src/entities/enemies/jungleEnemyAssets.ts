@@ -100,9 +100,8 @@ export const TEMPLE_SPIDER_GEO = (() => {
     paintedAt(new THREE.SphereGeometry(2.1, 14, 10), (_x, y) => (Math.abs(Math.sin(y * 2.4)) > 0.82 ? TEMPLE_SPIDER_BAND : TEMPLE_SPIDER_BODY),
       pose([0, -2.3, 0.3], [0, 0, 0], [1, 1.2, 0.85])),
     paintedAt(new THREE.SphereGeometry(1.3, 10, 8), TEMPLE_SPIDER_BODY, pose([0, 0.6, 0.1], [0, 0, 0], [1, 1, 0.8])),
-    // Two big eyes and two small, and the fangs.
-    ...[[-0.45, 0.42], [0.45, 0.42], [-0.9, 0.24], [0.9, 0.24]].map(([x, r]) => painted(new THREE.SphereGeometry(r, 8, 6), TEMPLE_SPIDER_BAND, [x, 1.75, 0.55])),
-    ...[-0.35, 0.35].map((x) => limb([x, 1.7, -0.1], [x * 0.6, 2.4, -0.6], 0.2)),
+    // Two big eyes.
+    ...[-0.45, 0.45].map((x) => painted(new THREE.SphereGeometry(0.42, 8, 6), TEMPLE_SPIDER_BAND, [x, 1.75, 0.55])),
   ]
   // Four legs a side, splayed round the cephalothorax: up off the body to an orange knee, then down to the wall.
   for (const side of [-1, 1]) {

@@ -58,9 +58,9 @@ const FACES: readonly { name: string; out: XZ; along: XZ }[] = [
 export const JUNGLE_WALLS: readonly WallSurface[] = FACES.flatMap(({ name, out, along }) =>
   BANDS.flatMap((tiers, b) => {
     const half = tierHalfWidth(tiers[1]) - CORNER
-    const id = `temple-${name}-${b === 0 ? 'low' : 'high'}`
+    const id = `${name}-${b === 0 ? 'low' : 'high'}`
     if (name !== 'front') return [band(id, out, along, tiers, -half, half)]
     if (half - STAIR_CLEAR < 2 * CORNER * 4) return []
-    return [band(`${id}-left`, out, along, tiers, -half, -STAIR_CLEAR), band(`${id}-right`, out, along, tiers, STAIR_CLEAR, half)]
+    return [band(`${id}-l`, out, along, tiers, -half, -STAIR_CLEAR), band(`${id}-r`, out, along, tiers, STAIR_CLEAR, half)]
   }),
 )

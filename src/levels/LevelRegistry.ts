@@ -388,7 +388,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level8',
     name: 'Jungle Ruins',
-    description: 'Toucans, snapjaws and temple spiders in the ruins',
+    description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
     maxScore: 139 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 12 temple spiders, 2085, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2630
