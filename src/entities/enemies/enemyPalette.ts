@@ -36,6 +36,12 @@ export const LANTERNFLY_FOREWING = '#c9b8a0'
 export const LANTERNFLY_RED = '#d8282a'
 export const LANTERNFLY_BODY = '#1d1a1a'
 
+// jungleEnemyAssets.ts
+export const SNAPJAW_MOUTH = '#e8325a'
+export const SNAPJAW_LIP = '#9ccc3a'
+export const SNAPJAW_TOOTH = '#f6f2e4'
+export const SNAPJAW_STALK = '#3f7d2a'
+
 // oceanEnemyAssets.ts
 export const SHARK_TOP = '#3a5f7a'
 export const SHARK_BELLY = '#f2f4f2'
