@@ -12,7 +12,9 @@ shipped; Alex's gym notes #558, the fire #583 and the MacBook Neo stutter #561 l
 modest laptop moves into M3); v6 on 2026-11-23 (Alex, #610: **ten levels at the highest degree before
 the first public post**; #703: every ride a thrill through the ride kit, `docs/RIDE-KIT.md`; M4 becomes
 "Ten worlds, every ride a thrill"; Neon Metropolis returns as level 7; the idea backlog, emptied in week 5,
-is rewritten).
+is rewritten); v7 on 2026-11-30 (M3 closed: the Neo verdict and Alex's gym replay are in; levels 9 and 10
+designed as **Sky Harbour** (#1170) and the **Haunted Mine** (#1171); each world carries its own cast in its own
+chunk; the idea backlog, emptied again in week 6, is rewritten).
 Rewritten or amended weekly; direction changes are logged in DECISIONS.md._
 
 ## Elevator pitch
@@ -70,9 +72,9 @@ code-generated, flat-shaded, saturated look:
   rim light, not a brighter sky.
 - **Per-frame budget**: ≤ 250 draw calls, ≤ 250k triangles per level on the smoke
   test; no per-frame allocations in hot paths; everything created is disposed.
-- **Bundle**: `budgets.json` (665 KB gz total, 260 KB largest chunk, 436 KB startup; 700 KB total is
-  the hard ceiling for ten worlds) is a ceiling, not a target. A world loads in its own chunk and never
-  adds to startup.
+- **Bundle**: `budgets.json` (668 KB gz total, 260 KB largest chunk, 365 KB startup; 700 KB total is
+  the hard ceiling for ten worlds) is a ceiling, not a target. A world loads in its own chunk (~12–15 KB gz
+  for an outdoor world, 30 for the gym) with its own enemies and boss (#1188), and never adds to startup.
 - **The ride is a thrill** (`docs/RIDE-KIT.md`): every level's ride is a storyboard with a start, a drop,
   airtime, a near miss and an ending, inside the comfort limits (`rideComfort.ts`).
 
@@ -88,7 +90,8 @@ code-generated, flat-shaded, saturated look:
 | 6 Climbing Gym (M3, #513) | gym (the first **interior** biome) | Alex's real gym from his blockout (`docs/levels/`): a tall white hall, steel trusses, strip lights, windows above the low walls; white / grey walls with painted bands (yellow / black at the Starr and the Shield, blue / purple waves at the south end, green outlines on the Tree), holds in every colour, grey mats, black rope zones with a red stripe, chalk in the air | The **Starr** (a yellow / black star over a sunken pit), the **Flame** boulder with realistic fire burning on it that lights the hall (#583), the **Tree** (a barked trunk on roots with a gap under it, becoming a headwall), the Arch, the glass gym room. **Much bigger than the blockout's first scale, grimy "spectacularly Bushwick", in low, moody light** (#558) | Four ride moments (#514): thread the Arch, spiral round the burning Flame, **through the Tree's gap** and skim the glass room, dive into the Starr pit; the ride as fast as Theme Park's; **finale: the Medusa of the Starr** (#521), snakes in her curly hair as weak points; bony, a strong jaw and a large defined nose, two jewels on the bridge (#558) | New York rats, dust bunnies (#515), spotted lanternflies flashing red (#516); **climbers are bystanders**: shooting one costs points and the combo (#518) |
 | 7 Neon Metropolis (M4, #322) | city (night) | Deep indigo sky with a warm haze at the horizon, magenta / cyan neon, wet asphalt reflecting it, towers with lit windows | The hero tower and an elevated train line the track threads | Launch down an avenue, a lift up a tower's face, a drop between towers, a head-chopper under the train (#871); **finale: the Helicopter** (#325) | Hover drones (dark, cyan rims), billboard bots (magenta faces) |
 | 8 Jungle Ruins (M4, #869) | jungle | Deep greens and wet stone, white-gold sky, valley mist, god rays | A stepped temple pyramid, a waterfall, rope bridges | Up the temple's stairs, a drop through the waterfall, the temple as a dark ride, a jump gap over a ravine; **finale: a temple guardian** | Toucans, spider swarms on the walls, carnivorous plants |
-| 9–10 (M4, through the kit) | Sky Harbour, Haunted Mine (`docs/LEVEL-KIT.md` ranks them) | | | | |
+| 9 Sky Harbour (M4, #1170) | sky (no ground) | Dawn: deep cerulean overhead to peach and gold at the horizon, a low gold sun; a lit **cloud sea** under the track is the horizon (fog = its colour); green turf on white stone islands, brass and timber | The Harbour Island: lighthouse, piers, cranes, a mooring mast with a moored airship; waterfalls pouring off island edges | Launch off a pier, lift up the lighthouse, **the drop off the island's edge into the cloud sea**, a waterfall near miss, a jump gap between islands, a corkscrew round the mast; **finale: the Storm Roc**, a thunderbird rising out of the clouds | Kite raiders (red kites against peach / blue), storm puffs (grey clouds flashing yellow) |
+| 10 Haunted Mine (M4, #1171) | mine (interior #2) | Warm lantern orange against cold crystal cyan / violet; rough rock, timber shoring; readable in the dark like Inferno | The crystal cavern's geode, an underground lake mirroring it, the headframe wheel up the shaft | Chain lift up a trestle, a drop down the shaft, runaway-train swerves past the shoring, a skeleton's cart racing on a side rail, a splash across the lake; **finale: the Mine Wyrm**, a crystal-backed rock worm out of the cavern wall | Bats (red eyes, red wing edges), ghost lanterns (cold green), skeleton miners on carts |
 
 **The title screen is a world too** (#436): the park must read as a big, expansive,
 intricate theme park to the horizon — rides, a crossing coaster line, midway rows, crowds,
@@ -128,61 +131,34 @@ button and card, `/go/` paths, indexable text. One day over its 8 Nov due date. 
 (26 Oct – 1 Nov) was launch week in name only: the Showcase post (#102) is still in Alex's
 hands.
 
-### M3 — "Depth and spectacle" (weeks 3–7, 2 Nov – 5 Dec; GitHub milestone 2)
+### M3 — "Depth and spectacle" — **done 2026-11-30** (weeks 3–7; GitHub milestone 2, closed)
 
-**Status 2026-11-23:** week 5 shipped everything Alex asked of the gym (#558, #671: twice the size at
-`GYM_SCALE` 48, Bushwick grime and low light, the Tree's gap, the Medusa's bony face, a far more real
-fire that lights the hall, padded floors, lanternflies you can see, the bystanders), rebuilt its ride with
-the new ride kit (#696–#702, #726, #761), the boss sections in every theme (#635), the Kraken, Shark,
-Drake and Inferno trio as characters, and the whole idea backlog. What M3 still waits on is **Alex**:
-his `?perf=1` re-run on the Neo (#561, then #620) and his replay of level 6 (#671 / #558 / #583). It
-closes when those verdicts are in; anything they send back is filed into M4.
-
-Exit criteria:
-- **Every run is 60 s** on one pacing template (waves → boss at ~40 s → the fight ends the
-  run), every level and the Daily Run (#452); old long-run scores leave the boards (#458).
-- **No level has a no-target gap over 3 s** outside the boss tell: the smoke measures it
-  nightly and a budget holds it (#450, #451).
-- **Every one of the five levels ends on a boss**: the Magma Titan (#320) joins the Blimp,
-  Kraken, Scorpion and Yeti, designed for the 20 s window.
-- **The title world** reads as a big, intricate theme park to the horizon (#454, #459),
-  still fast from the first paint.
-- **Level 6 is Alex's climbing gym** (#513, rewritten 13 Nov; DECISIONS "Level 6 from the
-  blockout"), the first world built through the level kit (`docs/LEVEL-KIT.md`): his
-  blockout as data and an authored track through the four ride moments (#514), the hall
-  at landmark scale and the level playable (#517), rats, dust bunnies and lanternflies
-  (#515, #516), climbers as bystanders, the game's first don't-shoot rule (#518), the
-  Medusa finale (#521), the Flame's fire, the Tree and rugged walls (#520, #519), its theme
-  round for Alex (#456), then the `npm run new-world` scaffold (#460). Done: the Climber,
-  #514–#517, #519–#521, #456, #460. Left, from Alex's 14–15 Nov notes: the hall much bigger
-  with the ride through the Tree's gap (#592), spectacularly Bushwick in low light (#593), a
-  bonier Medusa (#594), fire Alex calls realistic (#595, #599; he closes #583), the
-  bystanders (#518), lanternflies on the walls (#575), his theme pick wired in (#565 → #566).
-- **Enemy art** (#381): the briefs exist (`docs/art/ENEMIES.md`) and the crow (done, #573),
-  the Inferno trio (#463) and the Kraken (#600) are characters in one style with the Climber.
-- **Smooth on a modest laptop** (Alex's MacBook Neo, #561): no stall bursts during play and
-  no visible frame over ~250 ms in the countdown on his `?perf=1` re-run (#596, #597).
-- Done: the Ocean looks like water (#430) and opens with enemies in view (#343); Inferno's
-  lava lies in the ground (#331); far rails recede (#327); lint in CI with the repo's rules
-  and the hot-path rule (#455, #461), the startup JS budget (#420).
-- Audio (Alex's priority, largely done): intensity layers (#347), picked themes as defaults
-  for the title and every level (#386, #421), one engine (#431). Left in M3: a boss section
-  in every level's theme (#598) and the Gym's picked theme (#566); positional kill sounds go to
-  the backlog (epic #212).
-- Studio tooling that landed this week stays green: sharded PR smoke + nightly deep smoke,
-  deploy health check, watchdog, telemetry (Alex still has to run
-  `supabase/migrations/0002_telemetry.sql`).
-- Measured: the Showcase week's funnel against the W44 baseline, once #102 is posted,
-  decides the PLAY-straight-to-ride experiment (#329, blocked until then).
-
-Deferred out of M3: Neon Metropolis (#322–#325, a kit-built world later), tunnels and the
-loop (#332, P3), the swoop intro and results orbit (#328, P3).
+Every exit criterion is on `main` @ 06dcf2e: every run 60 s on one pacing template and every level ends on
+its boss (the Magma Titan joined the five); the pacing gate now sees what the rider sees (#925) and levels
+1–5 meet its targets of 3 s / 10% / boss 60% (#937); the title world as a park to the horizon; **level 6 is
+Alex's climbing gym**, built through the level kit from his blockout, every one of his notes done through
+28 Nov (the Tree to the end wall, #1119); enemy art in one style (#381's briefs, the crow, Inferno trio,
+Kraken, Shark, Drake); the Neo verdict (#561, 25 Nov): **no frame over 50 ms in play or the countdown**,
+the last stall filed as #1051 and fixed; audio boss sections everywhere and the gym's picked theme. The
+Showcase funnel measurement moved with the launch to after M4 (Alex, #610). Alex's steering issues for the
+gym (#513, #558, #583, #671) are his to close.
 
 ### M4 — "Ten worlds, every ride a thrill" (from 23 Nov, due 8 Jan; GitHub milestone 3)
 
 Alex, 18 Nov (#610): no public post "until the game is AAA. We need 10 levels at the highest degree."
 Alex, 19 Nov (#703): the rides are "lackluster. Make it way more fun." So M4 is quantity at the bar,
 not quantity instead of it.
+
+**Status 2026-11-30 (week 6 done, ~5½ weeks left):** done on `main`: the ride-kit storyboards for levels 1–8
+(#863–#867, #871, #1009), every level a skill again (#1059: escape, spread, bosses that fight back), the
+pacing targets on levels 1–5, level 7 content-complete (look, traffic, billboard bots, the highway, the
+Helicopter, Neon Noir), level 8's slice and first ride, worlds in their own chunks (#862) and startup JS
+down from 436 to ~360 KB gz, bosses to their briefs (#872, #873), remappable input (#1002), the PWA and
+offline play (#1003), Boss Rush (#1012), the Daily ghost (#1043), Night Rides for levels 1–6. Left, as
+this week's issues: level 8 finished (#1179–#1183), level 9 (#1170) and level 10 (#1171) from their
+slices, levels 7 and 8 on the pacing targets (#1185, #1183), the on-ride photo re-scoped (#701), the
+level select for ten worlds (#1191), the bundle room for the last worlds (#1188, #1189), #848's long-frame
+ceiling, and the phone telemetry (dead until Alex runs `supabase/migrations/0002`/`0003`).
 
 Exit criteria:
 - **Ten levels**, each at the quality bar above (its own silhouette, palette, sky, landmark, enemies
@@ -205,22 +181,26 @@ Exit criteria:
 
 Ranked. Each must still be filed as an issue by whoever picks it up, following the
 issue contract in PROTOCOL.md, with the milestone set. Items filed as issues are not
-repeated here. Week 5 shipped or filed every item of the previous list (results cuts, the
-throttled nightly, the whale, weather waves, boss cues placed, shark and drake art, gamepad,
-photo mode, Night Ride for level 1, the radar, aerial fog, the loading screen, colour-blind
-palettes, ghost replay, the WebGPU event, the Daily Run board).
+repeated here. Week 6 shipped or filed every item of the previous list (medals for new worlds,
+remappable input, the PWA, Boss Rush, the Blender spike (don't adopt), the Daily ghost); spatial
+chunking stays below, unneeded so far.
 
-1. **Medals for new worlds** — each world adds its three to `medals.ts` once #879 lands.
-2. **Remappable input** — keyboard and gamepad bindings in Settings, saved locally.
-3. **PWA install + offline play** — a service worker that caches the hashed assets (never the
-   `api/` calls), the manifest's install prompt from the title.
-4. **Boss rush** — every boss back to back, unlocked when every level has 3★; a local best.
-5. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
+1. **Comfort and assist options** — in Settings: aim-assist strength (off / normal / strong), reduced
+   camera motion (no launch kick, roll or shake; inversions ridden with the horizon held), a larger
+   crosshair. Saved locally; the smoke's settings step shoots them. Players who get motion-sick are the
+   ones a coaster game loses first.
+2. **Night Ride for the Jungle and Sky Harbour** — fireflies and torchlit ruins; stars over a moonlit
+   cloud sea (`nightPreset.ts`, unlocked at 3★ like the others).
+3. **Positional kill sounds** — kills panned and distanced from where the enemy dies (epic #212's last
+   piece; `panGain`, #361 for the render).
+4. **The Grand Tour** — once ten worlds exist: every world's ride back to back as one long run (no
+   bosses until the last), one score, a local best; unlocked at 3★ everywhere.
+5. **A golden target per world** — one hidden, hard-to-reach golden target on each ride worth a medal;
+   found once, marked on the board.
+6. **Kill-cam on the results** — the run's best moment (the boss's last weak point) as a 2 s slow-mo replay
+   under the results board, from the ghost recording (#846).
+7. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
    hold 250 draws by batching alone.
-6. **The Blender spike** (#381 step 4) — one enemy from a Blender script, with a recorded adopt /
-   don't-adopt decision.
-7. **Daily Run ghost** — today's World best as a ghost crosshair (needs a column; Alex runs the
-   migration).
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,
 city-scale geodata, SSR / clustered lighting / cascaded shadows, leaf-card trees, FFT
