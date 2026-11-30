@@ -419,7 +419,8 @@ const LEVELS: LevelConfig[] = [
       boss: 'goldenBlimp',
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: { hasTrees: true, treeCount: 500 },
+    // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
+    environment: { hasTrees: true, treeCount: 400 },
   },
 ]
 

@@ -7,8 +7,10 @@ import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import { roundCaster } from '@/levels/environments/shared/contactShadows'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
 import { FALLS, TEMPLE } from './config'
-import { CLIFF, mistBanks } from './jungleLayout'
+import { ATMOSPHERES } from '@/levels/environments/atmosphere'
+import { CLIFF, godRays, mistBanks } from './jungleLayout'
 import { createMistMaterial, createWaterfallMaterial, mistGeometry } from './jungleShaders'
+import { raysGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
 
 const CLIFF_BANDS = ['#6c6a55', '#5b5a48', '#7a765e', '#4f5440'].map((c) => new THREE.Color(c))
@@ -32,7 +34,8 @@ function cliffGeometry(): THREE.BufferGeometry {
 
 /**
  * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop and the waterfall
- * beside it, temple and cliff in one draw; the falling sheet, its pool and the mist banks in the valleys.
+ * beside it, temple and cliff in one draw; the falling sheet, its pool, the mist banks in the valleys and the trench and
+ * the god rays slanting into the clearings (#1193).
  */
 export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) {
   const stone = useMemo(() => {
@@ -72,6 +75,11 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
 
   const mist = useMemo(() => mistGeometry(mistBanks(track, groundFn)), [track, groundFn])
   const mistMat = useMemo(() => createMistMaterial(0xdfeadb, 0.4), [])
+  const rays = useMemo(() => raysGeometry(godRays(track, groundFn), ATMOSPHERES.jungle.sunDirection), [track, groundFn])
+  const rayMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
+    [],
+  )
 
   useContactShadows(useMemo(() => [roundCaster(TEMPLE.x, TEMPLE.z, TEMPLE.base * 1.3, 0.5)], []))
 
@@ -82,10 +90,10 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
 
   useEffect(
     () => () => {
-      for (const g of [stone, sheet, pool, mist]) g.dispose()
-      for (const m of [stoneMat, sheetMat, poolMat, mistMat]) m.dispose()
+      for (const g of [stone, sheet, pool, mist, rays]) g.dispose()
+      for (const m of [stoneMat, sheetMat, poolMat, mistMat, rayMat]) m.dispose()
     },
-    [stone, sheet, pool, mist, stoneMat, sheetMat, poolMat, mistMat],
+    [stone, sheet, pool, mist, rays, stoneMat, sheetMat, poolMat, mistMat, rayMat],
   )
 
   return (
@@ -94,6 +102,7 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
       <mesh geometry={pool} material={poolMat} />
       <mesh geometry={sheet} material={sheetMat} renderOrder={1} />
       <mesh geometry={mist} material={mistMat} renderOrder={2} />
+      <mesh geometry={rays} material={rayMat} renderOrder={3} />
     </>
   )
 }
