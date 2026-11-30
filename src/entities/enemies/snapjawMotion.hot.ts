@@ -20,13 +20,13 @@ export const SNAPJAW = {
   /** Seconds of each cycle the jaws are slamming shut and opening again. */
   snapS: 0.35,
   /** Jaws wide open, radians each. */
-  open: 0.55,
+  open: 0.8,
   swayHz: 0.6,
   sway: 0.12,
 } as const
 
-/** It sinks back into the undergrowth 4 s after the rider first sees it, if not shot (#1059's escape rule). */
-export const SNAPJAW_SINK: SlipAway = { near: 1300, seenCos: 0.7, linger: 4, goS: 0.7, distance: 110 }
+/** It sinks back into the undergrowth 3 s after the rider first sees it, if not shot (#1059's escape rule). */
+export const SNAPJAW_SINK: SlipAway = { near: 1300, seenCos: 0.7, linger: 3, goS: 0.7, distance: 110 }
 
 export function newSnapjawPose(): SnapjawPose {
   // eslint-disable-next-line sc/no-hot-path-alloc -- once per plant, at mount
