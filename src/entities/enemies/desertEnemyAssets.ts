@@ -1,0 +1,87 @@
+import * as THREE from 'three'
+import { mergePainted, painted, paintedAt, placedParts, pose } from '@/levels/environments/shared/paintedParts'
+import { withEmissivePatch, withRim } from './enemyRim'
+import { SCORPION_BODY_COLOR, SCORPION_PINCER_COLOR, SCORPION_LEG_COLOR } from './enemyPalette'
+import type { Warmable } from './warmable'
+
+type Vec3 = [number, number, number]
+
+// ── Scorpion: merged shell + swaying tail + glowing stinger ─────────
+
+// Dark plum-black chitin with amber legs: an amber body sat at ΔE≈9 from the desert cliffs.
+const SCORPION_HEAD_COLOR = '#24121e'
+function scorpionPincer(side: number): THREE.BufferGeometry[] {
+  const arm = pose([side * 2, 0.3, 3.5], [0, side * 0.5, 0])
+  const at = (p: [number, number, number], r?: [number, number, number], s?: [number, number, number]) =>
+    arm.clone().multiply(pose(p, r, s))
+  const box = () => new THREE.BoxGeometry(1.2, 0.8, 3)
+  const tip = () => new THREE.SphereGeometry(0.5, 5, 5)
+  return [
+    paintedAt(box(), SCORPION_PINCER_COLOR, at([0, 0, 1.5])),
+    paintedAt(box(), SCORPION_PINCER_COLOR, at([-0.4, 0, 3.2], [0, -0.3, 0], [0.5, 1, 0.6])),
+    paintedAt(box(), SCORPION_PINCER_COLOR, at([0.4, 0, 3.2], [0, 0.3, 0], [0.5, 1, 0.6])),
+    // Rounded claw tips
+    paintedAt(tip(), SCORPION_PINCER_COLOR, at([-0.6, 0, 3.8])),
+    paintedAt(tip(), SCORPION_PINCER_COLOR, at([0.6, 0, 3.8])),
+  ]
+}
+
+/** Two-segment leg: upper angled outward and down, lower bent further at the knee. */
+function scorpionLeg(side: number, z: number): THREE.BufferGeometry[] {
+  const hip = pose([side * 2.2, -0.2, z]).multiply(pose([0, 0, 0], [0, 0, side * 0.5]))
+  const knee = hip.clone().multiply(pose([side * 1.2, -1, 0], [0, 0, side * 0.6]))
+  return [
+    paintedAt(
+      new THREE.CylinderGeometry(0.25, 0.22, 1.5, 4),
+      SCORPION_LEG_COLOR,
+      hip.multiply(pose([side * 0.5, -0.4, 0], [0, 0, side * 0.3])),
+    ),
+    paintedAt(new THREE.CylinderGeometry(0.22, 0.15, 1.8, 4), SCORPION_LEG_COLOR, knee.multiply(pose([side * 0.3, -0.6, 0]))),
+  ]
+}
+
+export const SCORPION_GEO = mergePainted([
+  // Cephalothorax (front) and mesosoma (rear, overlapping slightly)
+  painted(new THREE.BoxGeometry(3, 1.5, 3.5), SCORPION_BODY_COLOR, [0, 0, 1]),
+  painted(new THREE.BoxGeometry(2.5, 1.2, 3), SCORPION_BODY_COLOR, [0, -0.1, -1.2]),
+  painted(new THREE.SphereGeometry(1.8, 6, 6), SCORPION_HEAD_COLOR, [0, 0.3, 3.5]),
+  painted(new THREE.SphereGeometry(0.35, 5, 5), '#111111', [-0.7, 1, 4]),
+  painted(new THREE.SphereGeometry(0.35, 5, 5), '#111111', [0.7, 1, 4]),
+  ...scorpionPincer(-1),
+  ...scorpionPincer(1),
+  ...[-1, 1].flatMap((side) => [1.5, 0.5, -0.5, -1.5].flatMap((z) => scorpionLeg(side, z))),
+])
+
+export const SCORPION_TAIL_PIVOT: [number, number, number] = [0, 0.5, -2.5]
+
+// Chain of spheres curling up and over, tipped by the red stinger: one mesh, so a
+// scorpion is two draw calls (body, tail): the Desert has ~40 enemies on screen at 10 s.
+const SCORPION_STINGER_COLOR = '#d01a0a'
+export const SCORPION_TAIL_GEO = mergePainted([
+  painted(placedParts(
+    ([[0, 0.5, 0], [0, 1.5, -0.3], [0, 2.8, -0.2], [0, 3.8, 0.3], [0, 4.5, 1.0]] as Vec3[]).map((at) =>
+      [new THREE.SphereGeometry(0.7, 5, 5), at],
+    ),
+  ), SCORPION_HEAD_COLOR),
+  painted(new THREE.ConeGeometry(0.6, 2, 4).rotateX(0.5), SCORPION_STINGER_COLOR, [0, 4.8, 1.8]),
+])
+
+const SCORPION_RIM = { color: '#ffd9a0', intensity: 0.7, power: 2.2 }
+// Lacquered chitin: Standard, so its facets catch the baked sky (scene.environment).
+export const SCORPION_SHELL_MAT = withRim(new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  metalness: 0.3,
+  roughness: 0.35,
+  flatShading: true,
+}), SCORPION_RIM)
+// The stinger glows: its red vertex colour (the tail's is near black) lights it.
+const SCORPION_STING_APPLY = /* glsl */ `totalEmissiveRadiance += vec3(0.8, 0.02, 0.0) * step(0.5, vColor.r);`
+export const SCORPION_TAIL_MAT = withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  metalness: 0.3,
+  roughness: 0.35,
+  flatShading: true,
+}), SCORPION_RIM), 'scorpion-sting', {}, '', SCORPION_STING_APPLY)
+
+/** For ShaderWarmup (`warmable.ts`). */
+export const DESERT_ENEMY_WARMUP: readonly Warmable[] = [SCORPION_SHELL_MAT, SCORPION_TAIL_MAT]

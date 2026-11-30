@@ -3,10 +3,11 @@ import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, su
 import { bent, darkUnder, grin, recolor } from './enemyPaint'
 import { withEmissivePatch, withRim } from './enemyRim'
 import { IMP_ORANGE, IMP_DARK, OBSIDIAN as OBSIDIAN_HEX, LAVA, LAVA_HOT, DRAKE_CHARCOAL, DRAKE_MEMBRANE, DRAKE_GLOW, WISP_EMBER, WISP_FLAME, WISP_WHITE, WISP_RIM, WISP_RIBBON_ROOT, WISP_RIBBON_TIP } from './enemyPalette'
+import type { Warmable } from './warmable'
 
 // Inferno's enemies as characters (#463, #813, briefs in docs/art/ENEMIES.md): the Ember Wisp, the Fire
 // Imp, the Lava Golem and the Infernal Drake. Every part is vertex-painted and merged per moving part; +z faces the
-// rider (the drake's snout, where it flies), +y is up. Re-exported by SharedEnemyAssets, so ShaderWarmup compiles every material here.
+// rider (the drake's snout, where it flies), +y is up. Only the volcanic world imports it (`World.assets`), so ShaderWarmup compiles every material here.
 
 type Vec3 = [number, number, number]
 
@@ -539,3 +540,14 @@ export function createDrakeMaterial(pose: { value: THREE.Matrix4[] }): THREE.Mes
 
 /** Only for ShaderWarmup and the tests: every drake builds its own. */
 export const DRAKE_MAT = createDrakeMaterial(drakeRestPose())
+
+/** For ShaderWarmup (`warmable.ts`). */
+export const INFERNO_ENEMY_WARMUP: readonly Warmable[] = [
+  EMBER_WISP_CORE_MAT,
+  EMBER_WISP_RIBBON_MAT,
+  FIRE_IMP_MAT,
+  FIRE_IMP_EYE_MAT,
+  LAVA_GOLEM_MAT,
+  LAVA_GOLEM_FLARE_MAT,
+  DRAKE_MAT,
+]

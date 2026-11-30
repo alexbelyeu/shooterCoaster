@@ -1,18 +1,10 @@
 import { clamp01, smooth, windowCycle } from './bossCycle.hot'
 import { perchClear, type PerchConfig, type PerchInput } from './scorpionMotion.hot'
+import { TITAN_BODY } from './bossBodies'
+
+export { TITAN_BODY }
 
 /** The Magma Titan's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left; feet at y 0. */
-
-export const TITAN_BODY = {
-  /** Arms hang from here (+x side, mirrored). */
-  shoulder: [400, 1010, 0] as const,
-  armLength: 760,
-  head: [0, 1230, 110] as const,
-  /** Weak points: the vents on its shoulders, the heart in its chest, the crown of lava on its head. */
-  vent: [370, 1200, 10] as const,
-  heart: [0, 860, 165] as const,
-  crown: [0, 1385, 100] as const,
-} as const
 
 /** Every beat it pounds its chest and the plates part on the lava heart (`openS`); the first comes once it has risen. */
 export const TITAN_BEAT = {

@@ -1,12 +1,13 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, placedParts, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { fin, grin, recolor } from './enemyPaint'
-import { withRim } from './enemyRim'
-import { SHARK_TOP as SHARK_TOP_HEX, SHARK_BELLY as SHARK_BELLY_HEX } from './enemyPalette'
+import { withEmissivePatch, withRim } from './enemyRim'
+import { SHARK_TOP as SHARK_TOP_HEX, SHARK_BELLY as SHARK_BELLY_HEX, JELLY_COLORS, FFISH_BODY, FFISH_BELLY } from './enemyPalette'
+import type { Warmable } from './warmable'
 
 // The Ocean's shark as a character (#813, brief in docs/art/ENEMIES.md): a toy shark, long nose, big dorsal and a
 // red-gummed grin. Every part is vertex-painted and merged per moving part, body and tail; +z is the nose, +y up.
-// Re-exported by SharedEnemyAssets, so ShaderWarmup compiles its material.
+// Only the ocean world imports it (`World.assets`), so ShaderWarmup compiles every material here.
 
 type Vec3 = [number, number, number]
 
@@ -84,3 +85,153 @@ const SHARK_RIM = { color: '#e0f4ff', intensity: 0.65, power: 2.5 }
 export const SHARK_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.38, metalness: 0.12, flatShading: true,
 }), SHARK_RIM)
+
+/** A closed mesh from hand-placed `vertices` and triangle `indices`. */
+function makeWingGeo(
+  vertices: number[][],
+  indices: number[],
+): THREE.BufferGeometry {
+  const pos = new Float32Array(vertices.length * 3)
+  for (let i = 0; i < vertices.length; i++) {
+    pos[i * 3] = vertices[i][0]
+    pos[i * 3 + 1] = vertices[i][1]
+    pos[i * 3 + 2] = vertices[i][2]
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
+// ── Jellyfish: bell + glowing core ───────────────────────────────
+const JELLY_TENTACLES = 5
+/**
+ * The glowing core, the bell and five hanging tentacles as one geometry and one single-pass material: one draw call
+ * a jellyfish (#937: level3's lines float a dozen or more in view at once). The core comes first, so it draws under
+ * the bell; it is painted black and the material lights it itself, opaque (`JELLY_CORE_APPLY`).
+ */
+export const JELLY_GEO = mergePainted([
+  painted(new THREE.SphereGeometry(1.5, 6, 6), 0, [0, 1, 0]),
+  painted(placedParts([
+    [new THREE.SphereGeometry(3, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), [0, 0, 0]],
+    ...Array.from({ length: JELLY_TENTACLES }, (_, i): [THREE.BufferGeometry, Vec3] => {
+      const a = (i / JELLY_TENTACLES) * Math.PI * 2
+      return [new THREE.CylinderGeometry(0.15, 0.08, 5, 4), [Math.cos(a) * 1.8, -3, Math.sin(a) * 1.8]]
+    }),
+  ]), '#fff'),
+])
+const JELLY_CORE_APPLY = /* glsl */ `{
+  float core = step(vColor.g, 0.5);
+  diffuseColor = mix(diffuseColor, vec4(diffuse, 1.0), core);
+  totalEmissiveRadiance += diffuse * 1.5 * core;
+}`
+
+export const JELLY_MATS = JELLY_COLORS.map((c) => withEmissivePatch(withRim(
+  new THREE.MeshPhongMaterial({ color: c, vertexColors: true, transparent: true, opacity: 0.5, flatShading: true, side: THREE.DoubleSide, forceSinglePass: true }),
+  { color: c, intensity: 0.8, power: 2 },
+), 'jelly-core', {}, '', JELLY_CORE_APPLY))
+export const JELLY_COLOR_COUNT = JELLY_COLORS.length
+
+// ── Flying Fish: one painted body, two wing-fins ─────────────────
+
+// Body: LatheGeometry — sleek laterally-compressed fish shape
+const ffishBodyProfile = [
+  new THREE.Vector2(0, 0),
+  new THREE.Vector2(0.6, 0.3),
+  new THREE.Vector2(1.2, 1),
+  new THREE.Vector2(1.5, 2),
+  new THREE.Vector2(1.4, 3),
+  new THREE.Vector2(1.1, 4),
+  new THREE.Vector2(0.6, 4.8),
+  new THREE.Vector2(0.2, 5.3),
+  new THREE.Vector2(0, 5.5),
+]
+const ffishBody = () => new THREE.LatheGeometry(ffishBodyProfile, 8)
+
+// Wing-fins: swept-back translucent gliding surfaces
+export const FFISH_WING_GEO = makeWingGeo(
+  [
+    // top
+    [0, 0.08, 1],     // 0: leading edge at body
+    [4, 0.08, 0.3],   // 1: mid
+    [5.5, 0.05, -0.2],// 2: tip
+    [2, 0.08, -0.8],  // 3: trailing mid
+    [0, 0.08, -0.5],  // 4: trailing at body
+    // bottom
+    [0, -0.08, 1],    // 5
+    [4, -0.08, 0.3],  // 6
+    [5.5, -0.05, -0.2],// 7
+    [2, -0.08, -0.8], // 8
+    [0, -0.08, -0.5], // 9
+  ],
+  [
+    // top face
+    0, 1, 2, 0, 2, 3, 0, 3, 4,
+    // bottom face
+    5, 7, 6, 5, 8, 7, 5, 9, 8,
+    // edges
+    0, 5, 6, 0, 6, 1, 1, 6, 7, 1, 7, 2,
+    2, 7, 8, 2, 8, 3, 3, 8, 9, 3, 9, 4,
+    0, 4, 9, 0, 9, 5,
+  ],
+)
+
+// Tail: forked (two lobes)
+const ffishTailUpper = () => makeWingGeo(
+  [
+    [0, 0, 0],      [0, 1.5, -1.8],  [0, 0.3, -1],
+    [0.08, 0, 0],   [0.08, 1.5, -1.8], [0.08, 0.3, -1],
+  ],
+  [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 2, 1, 4, 2, 4, 5, 0, 2, 5, 0, 5, 3],
+)
+const ffishTailLower = () => makeWingGeo(
+  [
+    [0, 0, 0],       [0, -1.2, -1.5],  [0, -0.2, -0.8],
+    [0.08, 0, 0],    [0.08, -1.2, -1.5], [0.08, -0.2, -0.8],
+  ],
+  [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 2, 1, 4, 2, 4, 5, 0, 2, 5, 0, 5, 3],
+)
+
+// Dorsal fin — small triangular
+const ffishDorsal = () => makeWingGeo(
+  [
+    [0, 0, 0.5],    [0, 1, -0.2],   [0, 0, -0.5],
+    [0.06, 0, 0.5], [0.06, 1, -0.2], [0.06, 0, -0.5],
+  ],
+  [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 2, 1, 4, 2, 4, 5, 0, 2, 5, 0, 5, 3],
+)
+
+/**
+ * Body, belly, dorsal fin, forked tail and eyes, placed as their meshes were in the fish's group and painted: one draw
+ * call where they were eight (36 fish leap in the Ocean's last wave). Only the wing-fins move on their own.
+ */
+export const FFISH_GEO = mergePainted([
+  paintedAt(ffishBody(), FFISH_BODY, pose([0, 0, -1], [Math.PI / 2, 0, 0], [1, 1, 0.7])),
+  paintedAt(ffishBody(), FFISH_BELLY, pose([0, -0.4, -1], [Math.PI / 2, 0, 0], [0.8, 0.8, 0.4])),
+  painted(ffishDorsal(), '#6a9cc0', [0, 1.2, 0]),
+  painted(ffishTailUpper(), '#6a98c0', [0, 0, -3]),
+  painted(ffishTailLower(), '#6a98c0', [0, 0, -3]),
+  ...[-1, 1].map((s) => painted(new THREE.SphereGeometry(0.3, 6, 6), '#111111', [s * 0.6, 0.4, 2])),
+])
+
+// Silver-blue with a wet sheen (VISION: flying fish read silver).
+const FFISH_RIM = { color: '#f0faff', intensity: 0.65, power: 2.5 }
+export const FFISH_MAT = withRim(new THREE.MeshPhongMaterial({
+  vertexColors: true,
+  specular: '#e0f2ff',
+  shininess: 55,
+  flatShading: true,
+}), FFISH_RIM)
+export const FFISH_WING_MAT = withRim(new THREE.MeshPhongMaterial({
+  color: '#9cc4e4',
+  specular: '#e0f2ff',
+  shininess: 40,
+  transparent: true,
+  opacity: 0.75,
+  flatShading: true,
+  side: THREE.DoubleSide,
+}), FFISH_RIM)
+
+/** For ShaderWarmup (`warmable.ts`). */
+export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, JELLY_MATS, FFISH_MAT, FFISH_WING_MAT]
