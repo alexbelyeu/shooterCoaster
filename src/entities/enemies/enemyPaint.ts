@@ -46,3 +46,9 @@ export function grin(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   geo.computeVertexNormals()
   return geo
 }
+
+/** Tags a wing part for its wing shader (`aWing`): the birds' flap (0 body, ±1 arm, ±2 hand; + = right), the lanternfly's opening. */
+export function wingTagged(g: THREE.BufferGeometry, tag: number): THREE.BufferGeometry {
+  g.setAttribute('aWing', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(tag), 1))
+  return g
+}

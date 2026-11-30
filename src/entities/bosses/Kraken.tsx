@@ -18,7 +18,7 @@ import type { WeakPointSpec } from './bossModel'
 import { KRAKEN } from './bossSpecs'
 import {
   KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
-} from './bossAssets'
+} from './krakenAssets'
 import {
   KRAKEN_HEAD, KRAKEN_TENTACLE, behind, createChain, headFrame, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween,
   tentacleFrame, type Chain, type HeadFrame, type Spot, type TentacleFrame,

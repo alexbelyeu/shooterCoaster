@@ -6,7 +6,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { useSlipAway } from './useSlipAway'
 import { SNAPJAW, SNAPJAW_SINK, newSnapjawPose, snapjawPose } from './snapjawMotion.hot'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
-import { SNAPJAW_HINGE, SNAPJAW_LOWER_GEO, SNAPJAW_MAT, SNAPJAW_NECK, SNAPJAW_STALK_GEO, SNAPJAW_UPPER_GEO } from './SharedEnemyAssets'
+import { SNAPJAW_HINGE, SNAPJAW_LOWER_GEO, SNAPJAW_MAT, SNAPJAW_NECK, SNAPJAW_STALK_GEO, SNAPJAW_UPPER_GEO } from './jungleEnemyAssets'
 
 const SNAPJAW_SCALE = 9
 /** World units it stands under the undergrowth before it rears: its whole height. */

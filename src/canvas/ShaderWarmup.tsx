@@ -7,9 +7,10 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import * as enemyAssets from '@/entities/enemies/SharedEnemyAssets'
+import { SHARED_ENEMY_WARMUP } from '@/entities/enemies/SharedEnemyAssets'
+import type { Warmable } from '@/entities/enemies/warmable'
 import { EnemyFleet } from '@/entities/enemies/enemyFleet'
-import * as bossAssets from '@/entities/bosses/bossAssets'
+import { useWorld } from '@/levels/environments/worlds'
 import { useGameStore } from '@/store/useGameStore'
 import { markStartup } from '@/core/startupMarks'
 import { whenProgramsReady } from './programReadiness'
@@ -24,18 +25,16 @@ const COMPILE_SHARE = 0.7
 /** Objects per warm-up draw: each first draw uploads its buffers and textures. */
 const DRAW_BATCH = 4
 
-function enemyMaterials(): THREE.Material[] {
-  const out: THREE.Material[] = []
-  for (const value of [...Object.values(enemyAssets), ...Object.values(bossAssets)]) {
-    for (const m of Array.isArray(value) ? value : [value]) {
-      if (m instanceof THREE.Material) out.push(m)
-    }
-  }
-  return out
-}
-
-function enemyFleets(): EnemyFleet[] {
-  return Object.values(enemyAssets).filter((v): v is EnemyFleet => v instanceof EnemyFleet)
+/**
+ * A stand-in for every program the enemies and boss of a level can draw (#1188): the core's shared ones and its world's
+ * (`World.warmup`, `warmable.ts`). A box for each material, an instanced one for each fleet, a copy of each specimen.
+ */
+function enemySpecimens(warmup: readonly Warmable[], box: THREE.BufferGeometry): THREE.Object3D[] {
+  return [...SHARED_ENEMY_WARMUP, ...warmup].flatMap((item): THREE.Object3D[] => {
+    if (item instanceof EnemyFleet) return [new THREE.InstancedMesh(box, item.plain, 1)]
+    if (item instanceof THREE.Mesh) return [item.clone()]
+    return (Array.isArray(item) ? item : [item]).map((m) => new THREE.Mesh(box, m))
+  })
 }
 
 const WARMUP_SIZE = 64
@@ -135,6 +134,7 @@ function renderWarmupBatch(
  */
 export default function ShaderWarmup({ levelId }: { levelId: string }) {
   const get = useThree((s) => s.get)
+  const { warmup } = useWorld()
 
   // The frame loop can draw once between the mount's commit and its passive effects (#1051): with no layer mask
   // yet, the composer drew the whole level and compiled every program it uses in that one frame (20 on level 3,
@@ -167,11 +167,7 @@ export default function ShaderWarmup({ levelId }: { levelId: string }) {
     const specimens = new THREE.Group()
     specimens.name = 'shader-warmup'
     specimens.visible = false
-    for (const m of enemyMaterials()) specimens.add(new THREE.Mesh(specimenGeo, m))
-    // A fleet draws its enemies instanced (`enemyFleet.ts`): another program of the same material.
-    for (const fleet of enemyFleets()) specimens.add(new THREE.InstancedMesh(specimenGeo, fleet.plain, 1))
-    // The dust bunny's roll is a morph: its paint and its hit flash compile a morph variant of their programs.
-    for (const m of [enemyAssets.DUST_BUNNY_MAT, enemyAssets.ENEMY_HIT_FLASH_MAT]) specimens.add(new THREE.Mesh(enemyAssets.DUST_BUNNY_GEO, m))
+    specimens.add(...enemySpecimens(warmup, specimenGeo))
     scene.add(specimens)
 
     // Hidden behind the loading screen: once the run has reached `playing` (`?e2e=1`) the level draws as it is, a
@@ -283,7 +279,7 @@ export default function ShaderWarmup({ levelId }: { levelId: string }) {
       setSceneReady(false)
       unloadLevel(levelId)
     }
-  }, [get, levelId])
+  }, [get, levelId, warmup])
 
   return null
 }

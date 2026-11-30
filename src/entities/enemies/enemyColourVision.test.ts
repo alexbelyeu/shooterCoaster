@@ -13,9 +13,19 @@ import { COLOR_RAMP as GYM_RAMP, WALL_PAINT } from '@/levels/environments/biomes
 import { COLOR_RAMP as CITY_RAMP } from '@/levels/environments/biomes/city/config'
 import { COLOR_RAMP as JUNGLE_RAMP } from '@/levels/environments/biomes/jungle/config'
 import { WATER_COLOURS } from '@/levels/environments/shared/waterSurface'
-import * as A from './SharedEnemyAssets'
+import * as shared from './SharedEnemyAssets'
+import * as birds from './birdEnemyAssets'
+import * as desert from './desertEnemyAssets'
+import * as ocean from './oceanEnemyAssets'
+import * as arctic from './arcticEnemyAssets'
+import * as inferno from './infernoEnemyAssets'
+import * as gym from './gymEnemyAssets'
+import * as city from './cityEnemyAssets'
+import * as jungle from './jungleEnemyAssets'
 import * as P from './enemyPalette'
 import type { RimUniforms } from './enemyRim'
+
+const A = { ...shared, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle }
 import { MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, type Vision } from './colourVision'
 
 // Colour-blind safety of the enemies' palettes (#838): each enemy against what it is seen against, each gym target

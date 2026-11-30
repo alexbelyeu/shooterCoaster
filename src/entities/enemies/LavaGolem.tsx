@@ -11,7 +11,7 @@ import { TerrainContext } from '@/levels/environments/TerrainContext'
 import {
   LAVA_GOLEM_BODY_GEO, LAVA_GOLEM_FLARE_MAT, LAVA_GOLEM_GLOW, LAVA_GOLEM_HIP, LAVA_GOLEM_LEFT_ARM_GEO,
   LAVA_GOLEM_LEG_GEO, LAVA_GOLEM_MAT, LAVA_GOLEM_RIGHT_ARM_GEO, LAVA_GOLEM_SHOULDER,
-} from './SharedEnemyAssets'
+} from './infernoEnemyAssets'
 
 /** Stride (radians of walk phase per game second: a step every half cycle), and the legs' and arms' swing (radians). */
 const STRIDE_RATE = 2.2
