@@ -1,18 +1,9 @@
-/**
- * The temple spider's life on a wall (#1195), in wall coordinates like the lanternfly's (`hopGlideMotion.ts`): `u` across,
- * `v` up and `off` out from the face, world units. It drops onto its spot on a thread, then scuttles from spot to spot in
- * quick dashes with a pause between, its route looping so it never runs out. Pure, on game time: the route here, built
- * once at mount; the pose each frame in `templeSpiderMotion.hot.ts`.
- */
+/** The temple spider's drop and looping dash-and-pause route on a wall (#1195), in `hopGlideMotion.ts`'s wall coordinates; the per-frame pose is in `templeSpiderMotion.hot.ts`. */
 import { createRng } from '@/utils/rng'
 
 export const CRAWL = {
-  /**
-   * Its belly off the face. The temple's walls are planes through its steps' mid-lines (`jungle/walls.ts`): the top of each
-   * step comes ~19 through the plane, so this keeps it on the stone, not in it.
-   */
+  /** Belly off the face: a temple step's top comes ~19 through its wall's plane (`jungle/walls.ts`). */
   standoff: 22,
-  /** Keeps its spots this far inside the wall's edges. */
   margin: 30,
   /** A dash's length (world units), the longest of a few tries. */
   distMin: 50,
@@ -31,7 +22,6 @@ export const CRAWL = {
   stride: 9,
   /** Dashes before the route repeats (its last returns to its first spot). */
   dashes: 14,
-  /** Seconds to turn to a new heading. */
   turn: 0.12,
   /** One shot within `startleRadius` of it (the lanternfly's #928) scatters it: its clock runs `startleRate` times faster to the end of its pause. */
   startleRadius: 160,

@@ -1,9 +1,6 @@
 /**
- * The temple's stepped faces as `WallSurface`s (#1195, pure), where level 8's temple spiders swarm. A surface is flat, so
- * each band of tiers gets the sloped plane through its steps' mid-lines: the stone comes through it at the top of each
- * step by half a tier's inset, and the spider's standoff (`CRAWL.standoff`) keeps it out of that. Two bands a face, the
- * bottom tiers and the narrower ones over them; the front's bottom band either side of the stair (the top band is too
- * narrow beside it). The shrine's tier stays bare.
+ * Level 8's spider walls (#1195): each band of the temple's tiers as the sloped plane through its steps' mid-lines (the
+ * spider's `CRAWL.standoff` clears the steps poking through), plus standing ruins beside the valley run.
  */
 import type { TrackParams, WallSurface } from '@/types/level'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -68,11 +65,7 @@ const TEMPLE_WALLS: readonly WallSurface[] = FACES.flatMap(({ name, out, along }
   }),
 )
 
-/**
- * Standing ruin walls beside the valley run (`Decorations.tsx` builds them): the temple's faces are behind the valley's
- * hills from most of the ride, so a spider swarm needs a wall the rider can see. Each stands `off` beside the ride at arc
- * fraction `t` (`side` 1 its left), facing it, its foot just under the lowest ground along it.
- */
+/** Ruins `off` beside the ride at arc fraction `t` (`side` 1 its left), facing it: the valley's hills hide the temple's faces from most of the ride. */
 export const RUINS = [
   { t: 0.3, side: -1, off: 240 },
   { t: 0.34, side: 1, off: 280 },

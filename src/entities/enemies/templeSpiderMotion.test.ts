@@ -39,7 +39,6 @@ describe('temple spider crawl (#1195)', () => {
       minOff = Math.min(minOff, pose.off)
       prev = { u: pose.u, v: pose.v }
     }
-    // A dash at its speed is ~3 a frame; nothing teleports.
     expect(maxStep).toBeLessThan(6)
     expect(minOff).toBe(CRAWL.standoff)
   })

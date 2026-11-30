@@ -39,7 +39,6 @@ describe("the temple's walls (#1195)", () => {
         for (const fv of FRACTIONS) {
           const p = at(wall, fu, fv)
           const tier = Math.min(TEMPLE.tiers - 1, Math.floor((p.y - TEMPLE.ground) / h - 1e-6))
-          // Out from the temple's axis along the face's horizontal normal.
           const d = ((p.x - TEMPLE.x) * n.x + (p.z - TEMPLE.z) * n.z) / flat
           worst = Math.max(worst, Math.abs(d - tierHalfWidth(Math.max(0, tier))))
         }

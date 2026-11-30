@@ -392,7 +392,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 139 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 12 temple spiders, 2085, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2630
+    maxScore: 139 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 12 temple spiders, 2085, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2810
     message: 'You cleared Jungle Ruins!',
     nextLevel: null,
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
@@ -405,16 +405,17 @@ const LEVELS: LevelConfig[] = [
     // The valley run's two waves are snapjaws (#1179, 19 and 22 s), rearing up beside the track where the hillsides hide
     // the toucans flying beside it; they sink back unscored if not shot (`SNAPJAW_SINK`). Five a wave: wider or more
     // of them stood in one aim-assist circle down the valley (`challenge` bunching). Between them, temple spiders (#1195)
-    // (18 and 21 s) drop onto the ruin walls beside the valley run (`jungle/walls.ts` `RUINS`), in groups of three.
+    // (18 and 21 s) drop onto the ruin walls beside the valley run (`jungle/walls.ts` `RUINS`), in groups of three; the
+    // Temple Run's spiral is spread wider (4) to make room for them in the bunching budget.
     ...paceLevel({
       waves: [
         { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3 },
         { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5 },
-        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
+        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 1.2 },
         { type: 'templeSpider', count: 6, waveLabel: 'Temple Spiders!', formationSpread: 3, weight: 0.3 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 0.3 },
-        { type: 'templeSpider', count: 6, waveLabel: 'On the Steps!', formationSpread: 3, weight: 0.3 },
+        { type: 'templeSpider', count: 6, waveLabel: 'On the Ruins!', formationSpread: 3, weight: 0.3 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 0.4 },
         { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 0.8 },
