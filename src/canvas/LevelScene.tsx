@@ -1,7 +1,8 @@
 import { use, useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { getLevelConfig } from '@/levels/LevelRegistry'
+import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
+import { rushStages } from '@/levels/bossRush'
 import type { LevelConfig, LevelRide } from '@/types/level'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import TrackMesh from '@/track/TrackMesh'
@@ -104,7 +105,15 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
   const { track, walls, seaArch } = ride
   const def = world.biome
-  const bossOnly = useGameStore((s) => s.runMode.mode === 'bossRush')
+  const rushStage = useGameStore((s) => (s.runMode.mode === 'bossRush' ? s.runMode.stage : null))
+  const bossOnly = rushStage !== null
+  // The next Boss Rush stage's world chunk loads while this stage plays (#1204), so `endRun` moves on with no stall.
+  useEffect(() => {
+    if (rushStage === null) return
+    const next = rushStages(getAllLevels())[rushStage + 1]
+    const nextBiome = next && getLevelConfig(next.levelId)?.biome
+    if (nextBiome) loadWorld(nextBiome).catch(() => {})
+  }, [rushStage])
   useEffect(() => {
     if (!isE2E) return
     e2eRide.beats = track.rideV2?.beats ?? []
