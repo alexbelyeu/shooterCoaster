@@ -391,7 +391,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans and snapjaws in the temple ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 128 * 15 + 5 * 65 + 400, // 108 toucans and 20 snapjaws, 1920, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2645
+    maxScore: 120 * 15 + 5 * 65 + 400, // 108 toucans and 12 snapjaws, 1800, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2525
     message: 'You cleared Jungle Ruins!',
     nextLevel: null,
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
@@ -407,9 +407,9 @@ const LEVELS: LevelConfig[] = [
       waves: [
         { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3 },
-        { type: 'snapjaw', count: 10, waveLabel: 'Snapjaws!' },
+        { type: 'snapjaw', count: 6, waveLabel: 'Snapjaws!', formationSpread: 3 },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
-        { type: 'snapjaw', count: 10, waveLabel: 'In the Undergrowth!' },
+        { type: 'snapjaw', count: 6, waveLabel: 'In the Undergrowth!', formationSpread: 3 },
         { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 0.8 },
         { type: 'toucan', count: 19, formation: 'ring', formationSpread: 3, weight: 2.4 },
