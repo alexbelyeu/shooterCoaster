@@ -91,13 +91,10 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level5: { tonic: 60, minor: true }, // C minor
   level6: { tonic: 64, minor: true }, // E minor
   level7: { tonic: 67, minor: true }, // G minor
-  level8: { tonic: 67, minor: false }, // level3's score, aliased until Jungle Ruins's theme round
+  level8: { tonic: 66, minor: true }, // F sharp minor
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
   // Theme options waiting on Alex's pick (`?theme=`, scores/themes/) get a row each: `'<slot>.<name>': key`
-  'level8.expedition': { tonic: 62, minor: true }, // D minor
-  'level8.canopy': { tonic: 64, minor: true }, // E minor
-  'level8.idol': { tonic: 66, minor: true }, // F sharp minor
 }
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
