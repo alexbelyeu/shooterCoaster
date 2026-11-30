@@ -3,6 +3,7 @@ import { CLIMB } from '@/entities/enemies/climbMotion'
 import { WADDLE_RATE } from '@/entities/enemies/billboardBotMotion'
 import { RAT_CYCLE } from '@/entities/enemies/ratMotion.hot'
 import { DUST_BUNNY_BOUNCE } from '@/entities/enemies/dustBunnyMotion.hot'
+import { SNAPJAW } from '@/entities/enemies/snapjawMotion.hot'
 import { HOP, hopRoute } from '@/entities/enemies/hopGlideMotion'
 import { freeWallSlot } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
@@ -54,6 +55,7 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   crow: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   blenderCrow: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   toucan: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
+  snapjaw: { front: 0, holdHeading: 'model', motion: at(SNAPJAW.cycle), animated: true },
   skua: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   scorpion: { front: 0, holdHeading: 'model', motion: at(cycle(2.5)), animated: true },
   shark: { front: 0, motion: at(cycle(4.5)), animated: true },

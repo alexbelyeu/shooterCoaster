@@ -44,6 +44,7 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
   balloon: { surface: 'air', scatter: band(0, 1700, 40, 160) },
   crow: { surface: 'air', scatter: band(100, 1200, 100, 160) },
   toucan: { surface: 'air', scatter: band(100, 1200, 100, 160) },
+  snapjaw: { surface: 'ground', scatter: 'trackside' },
   skua: { surface: 'air', scatter: band(100, 1200, 100, 160) },
   scorpion: { surface: 'ground', scatter: 'trackside', roam: 2 * SCUTTLE_RADIUS },
   shark: { surface: 'water', scatter: 'trackside' },

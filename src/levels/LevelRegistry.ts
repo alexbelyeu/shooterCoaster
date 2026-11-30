@@ -388,10 +388,10 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level8',
     name: 'Jungle Ruins',
-    description: 'Toucans over the temple ruins',
+    description: 'Toucans and snapjaws in the temple ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 126 * 15 + 5 * 65 + 400, // 1890 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2615
+    maxScore: 128 * 15 + 5 * 65 + 400, // 108 toucans and 20 snapjaws, 1920, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2645
     message: 'You cleared Jungle Ruins!',
     nextLevel: null,
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
@@ -401,13 +401,15 @@ const LEVELS: LevelConfig[] = [
     // guardian (#869). Each V is one group of 9: on this curve a second group would sit within reading range of the
     // rider from the wave's start. Toucans fly off unscored soon after the rider sees them (`TOUCAN_FLEE`), and every
     // wave is spread wide and bigger than the model player can clear (#1059): a missed one is a lost score.
+    // Two of the waves are snapjaws (#1179), rearing up beside the track in the valley stretches, where the hillsides
+    // hide the toucans flying beside it; they sink back unscored if not shot (`SNAPJAW_SINK`).
     ...paceLevel({
       waves: [
         { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3 },
-        { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5 },
+        { type: 'snapjaw', count: 10, waveLabel: 'Snapjaws!' },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
-        { type: 'toucan', count: 9, waveLabel: 'Bills Out!', formation: 'v', formationSpread: 2.5 },
+        { type: 'snapjaw', count: 10, waveLabel: 'In the Undergrowth!' },
         { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 0.8 },
         { type: 'toucan', count: 19, formation: 'ring', formationSpread: 3, weight: 2.4 },

@@ -10,6 +10,7 @@ type Vec3 = [number, number, number]
 
 export * from './infernoEnemyAssets'
 export * from './oceanEnemyAssets'
+export * from './jungleEnemyAssets'
 export * from './cityEnemyAssets'
 
 // Readability rules: every lit enemy material gets a fresnel rim via withRim() (#15), and every enemy's read
