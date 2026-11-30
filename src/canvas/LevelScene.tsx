@@ -33,6 +33,9 @@ import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
 import ShaderWarmup from './ShaderWarmup'
+import RidePhoto from './RidePhoto'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { photoDistance } from '@/track/photoMarker'
 import LevelAudio from './LevelAudio'
 import { levelWeather } from '@/levels/environments/shared/weatherPulse'
 import { useGameStore } from '@/store/useGameStore'
@@ -130,6 +133,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
   const clearGround = useMemo(() => def.clearGround?.(groundFn, trackTable), [def, groundFn, trackTable])
   const speeds = useMemo(() => rideModel(track, trackTable), [track, trackTable])
+  const photoAt = useMemo(() => photoDistance(trackTable, track.photo, speeds, RUN_SECONDS), [trackTable, track.photo, speeds])
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
     const hard = track.mechanics && hardRouteOf(curve, track.mechanics)
@@ -205,6 +209,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <ShootingController />
         <GameTimer />
         <KillProjector />
+        <RidePhoto table={trackTable} at={photoAt} />
         <ShaderWarmup levelId={levelId} />
       </TerrainContext.Provider>
     </WorldContext.Provider>

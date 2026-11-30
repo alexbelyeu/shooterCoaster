@@ -23,6 +23,7 @@ import { isReloadDue, reloadIfDue } from '@/app/staleReload'
 import { encodeGhost, saveGhost } from '@/combat/ghost'
 import { recording } from '@/combat/ghostTrack.hot'
 import { bindings, matchesKey } from '@/input/bindings'
+import { useRidePhoto, type RidePhoto } from '@/store/ridePhoto'
 
 const fmt = new Intl.NumberFormat('en-US')
 
@@ -36,6 +37,7 @@ function snapshotRun() {
   return {
     medals: s.currentLevel ? medalsWon(s.currentLevel, medalRun(s)) : [],
     levelId: s.currentLevel,
+    runId: s.runId,
     mode: s.runMode,
     variant: s.runVariant,
     score: Math.round(s.score),
@@ -60,6 +62,10 @@ function worldBoard() {
 
 export default function ResultsScreen() {
   const [run] = useState(snapshotRun)
+  // The on-ride photo (#701): kept once it arrives, so the print stays through the exit fade while the next run drops it.
+  const livePhoto = useRidePhoto(run.runId)
+  const [photo, setPhoto] = useState<RidePhoto | null>(livePhoto)
+  if (livePhoto && livePhoto !== photo) setPhoto(livePhoto)
   const config = run.levelId ? getLevelConfig(run.levelId) : undefined
   const reducedMotion = usePrefersReducedMotion()
   const [stage, setStage] = useState<number>(reducedMotion ? STAGE.done : STAGE.title)
@@ -263,7 +269,7 @@ export default function ResultsScreen() {
         if (!done) setStage(STAGE.done)
       }}
     >
-      <div className="results-card">
+      <div className={`results-card${photo ? ' has-photo' : ''}`}>
         <FairBoard className="results-panel" shadowClassName="results-panel-shadow fair-arrive" role="region" aria-labelledby="results-title">
           <div className="results-main">
             {daily && <p className="results-badge fair-showcard">Daily Run</p>}
@@ -326,7 +332,7 @@ export default function ResultsScreen() {
                   </button>
                 ))}
               {/* Not in a portal build (#254): its link would send the portal's players off to scoaster.com. */}
-              {card && !__PORTAL_BUILD__ && <ShareMenu card={card} onShared={onShared} avoid={[nextRef]} prerender={done} />}
+              {card && !__PORTAL_BUILD__ && <ShareMenu card={card} onShared={onShared} avoid={[nextRef]} prerender={done} photo={photo?.blob ?? null} />}
             </div>
             <p className="results-keys" data-shown={done}>
               {entryOpen && 'Type your initials or pick them with the arrows. Enter signs it.'}
@@ -336,6 +342,13 @@ export default function ResultsScreen() {
             </p>
           </div>
         </FairBoard>
+
+        {photo && (
+          <figure className="results-photo">
+            <img src={photo.url} width={photo.width} height={photo.height} alt={`On-ride photo: ${config.name}`} />
+            <figcaption>On-ride photo</figcaption>
+          </figure>
+        )}
 
         {(!daily || world) && (
           <m.div
