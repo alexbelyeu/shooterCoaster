@@ -1,0 +1,115 @@
+import * as THREE from 'three'
+import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
+import { withRim } from '@/entities/enemies/enemyRim'
+import { KRAKEN_HEAD } from './krakenMotion'
+import type { Warmable } from '@/entities/enemies/warmable'
+
+// ── The Kraken (Ocean) ──
+
+// Dark wet teal on top (the brief's #184a5a) reads dark against the sea; a salmon sucker side faces the rider and
+// the coral pads are the brightest thing on it, where it is shot.
+const KRAKEN_TEAL = '#184a5a'
+const KRAKEN_SUN = '#22606e'
+const KRAKEN_DARK = '#0b2631'
+const KRAKEN_UNDERSIDE = '#e7a898'
+const KRAKEN_SUCKER = '#ffb3a0'
+const PAD_CORAL = '#ff7a5c'
+
+/** Paints each triangle of a non-indexed `geo` the colour `paint` picks for its centroid. */
+function paintTriangles(geo: THREE.BufferGeometry, paint: (out: THREE.Color, x: number, y: number, z: number) => void): THREE.BufferGeometry {
+  const pos = geo.attributes.position
+  const colors = new Float32Array(pos.count * 3)
+  const c = new THREE.Color()
+  for (let t = 0; t < pos.count; t += 3) {
+    paint(
+      c,
+      (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3,
+      (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3,
+      (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3,
+    )
+    for (let k = 0; k < 3; k++) c.toArray(colors, (t + k) * 3)
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  return geo
+}
+
+/** One tapered segment: base at y 0, height 1, radius 1 (instance scale: radius, length, radius); its −x side faces the rider. */
+function tentacleSegmentGeo(): THREE.BufferGeometry {
+  const body = new THREE.CylinderGeometry(0.86, 1, 1, 14, 1, true).translate(0, 0.5, 0).toNonIndexed()
+  body.deleteAttribute('uv')
+  const top = new THREE.Color(KRAKEN_TEAL)
+  const back = new THREE.Color(KRAKEN_DARK)
+  const under = new THREE.Color(KRAKEN_UNDERSIDE)
+  paintTriangles(body, (out, x, _y, z) => {
+    const side = -x / Math.hypot(x, z)
+    out.lerpColors(back, top, THREE.MathUtils.smoothstep(side, -0.9, 0)).lerp(under, THREE.MathUtils.smoothstep(side, 0.55, 0.85))
+  })
+  const sucker = (y: number, z: number) => painted(new THREE.SphereGeometry(0.24, 8, 4), KRAKEN_SUCKER, [-0.88, y, z])
+  return mergePainted([body, sucker(0.2, 0.24), sucker(0.5, -0.24), sucker(0.8, 0.24)])
+}
+
+export const KRAKEN_SEGMENT_GEO = tentacleSegmentGeo()
+
+/** Glossy: the specular and a pale rim pick out the wet dark skin against the sea. */
+export const KRAKEN_SKIN_MAT = withRim(
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.15, flatShading: true, emissive: '#031419' }),
+  { color: '#9ff2ff', intensity: 0.7, power: 3 },
+)
+
+/** Sucker pad facing −x: a salmon rim around a glowing coral cup. */
+export const KRAKEN_PAD_GEO = mergePainted([
+  painted(new THREE.TorusGeometry(25, 8, 8, 22), KRAKEN_SUCKER, [0, 0, 0], [0, Math.PI / 2, 0]),
+  painted(new THREE.CylinderGeometry(23, 20, 7, 22), PAD_CORAL, [-1, 0, 0], [0, 0, Math.PI / 2]),
+  painted(new THREE.SphereGeometry(10, 10, 6), '#fff0ea', [-5, 0, 0]),
+])
+
+export const KRAKEN_PAD_MAT = withRim(
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, emissive: '#ff5a3c', emissiveIntensity: 1.1 }),
+  { color: '#ffe2d8', intensity: 0.9, power: 2 },
+)
+
+function paintHead(sun: THREE.Color, skin: THREE.Color, blotch: THREE.Color) {
+  return (out: THREE.Color, x: number, y: number, z: number) => {
+    const n = Math.sin(x * 0.028) * Math.sin(y * 0.034 + 1) * Math.sin(z * 0.03 + 2)
+    if (n > 0.3) out.copy(blotch)
+    else out.lerpColors(skin, sun, THREE.MathUtils.smoothstep(y, 0.2 * KRAKEN_HEAD.ry, 1.3 * KRAKEN_HEAD.ry))
+  }
+}
+
+/** A low dome with a mantle swelling up behind it, +z towards the rider; the eye sits in a dark socket under a heavy brow. */
+function headGeo(): THREE.BufferGeometry {
+  const { rx, ry, rz, eyeRadius, eyeUp, eyeOut } = KRAKEN_HEAD
+  const paint = paintHead(new THREE.Color(KRAKEN_SUN), new THREE.Color(KRAKEN_TEAL), new THREE.Color(KRAKEN_DARK))
+  const dome = new THREE.SphereGeometry(1, 34, 18, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(rx, ry, rz).toNonIndexed()
+  const mantle = new THREE.SphereGeometry(1, 26, 16)
+    .scale(rx * 0.62, ry * 0.95, rz * 0.72)
+    .rotateX(-0.45)
+    .translate(0, ry * 0.5, -rz * 0.3)
+    .toNonIndexed()
+  for (const g of [dome, mantle]) {
+    g.deleteAttribute('uv')
+    paintTriangles(g, paint)
+  }
+  const socket = painted(new THREE.TorusGeometry(eyeRadius * 1.02, 9, 8, 24), KRAKEN_DARK, [0, eyeUp, eyeOut - 10])
+  const brow = painted(new THREE.TorusGeometry(eyeRadius * 1.15, 15, 8, 22, Math.PI), KRAKEN_DARK, [0, eyeUp + 8, eyeOut - 12], [-0.3, 0, 0])
+  return mergePainted([dome, mantle, socket, brow])
+}
+
+export const KRAKEN_HEAD_GEO = headGeo()
+
+/** One big eye looking along +z: a gold iris, a slit pupil and a white glint. */
+export const KRAKEN_EYE_GEO = mergePainted([
+  painted(new THREE.SphereGeometry(KRAKEN_HEAD.eyeRadius, 20, 14), '#ffd23a'),
+  painted(new THREE.BoxGeometry(8, KRAKEN_HEAD.eyeRadius * 1.5, 4), '#0a0a0a', [0, 0, KRAKEN_HEAD.eyeRadius * 0.97]),
+  painted(new THREE.SphereGeometry(KRAKEN_HEAD.eyeRadius * 0.2, 10, 6), '#ffffff', [
+    KRAKEN_HEAD.eyeRadius * 0.38, KRAKEN_HEAD.eyeRadius * 0.4, KRAKEN_HEAD.eyeRadius * 0.83,
+  ]),
+])
+
+export const KRAKEN_EYE_MAT = withRim(
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, emissive: '#ffb000', emissiveIntensity: 0.9 }),
+  { color: '#fff2b0', intensity: 0.8, power: 2 },
+)
+
+/** For ShaderWarmup (`warmable.ts`). */
+export const KRAKEN_WARMUP: readonly Warmable[] = [KRAKEN_SKIN_MAT, KRAKEN_PAD_MAT, KRAKEN_EYE_MAT]

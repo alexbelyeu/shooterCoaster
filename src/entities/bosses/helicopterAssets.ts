@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { cityMachineMaterial } from '@/entities/enemies/cityEnemyAssets'
 import { HELI_LAYOUT } from './bossSpecs'
+import type { Warmable } from '@/entities/enemies/warmable'
 
 // The Helicopter (Neon Metropolis's finale, #325; brief in docs/art/ENEMIES.md). Only Helicopter.tsx imports this, so it
 // rides in the city's world chunk; the dormant boss is mounted with the level, so ShaderWarmup's scene pass compiles it.
@@ -163,3 +164,6 @@ export const HELI_BEAM_MAT = new THREE.MeshBasicMaterial({
   side: THREE.DoubleSide,
   fog: false,
 })
+
+/** For ShaderWarmup (`warmable.ts`). */
+export const HELICOPTER_WARMUP: readonly Warmable[] = [HELI_MAT, HELI_ROTOR_BLUR_MAT, HELI_HUB_MAT, HELI_BEAM_MAT]

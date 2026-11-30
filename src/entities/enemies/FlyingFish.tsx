@@ -5,7 +5,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { useMarch } from './useMarch'
 import { SEA_DIVE } from './seaDive.hot'
-import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, FFISH_WING_MAT } from './SharedEnemyAssets'
+import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, FFISH_WING_MAT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 
 const GRAVITY = 0.08
