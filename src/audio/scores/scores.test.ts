@@ -3,10 +3,20 @@ import { getAllLevels } from '@/levels/LevelRegistry'
 import { compile, type CompiledSong, type Timeline } from '@/audio/scrim/score'
 import { lintLayers, lintRanges } from '@/audio/scrim/lint'
 import { SCORE_KEYS } from '@/audio/sfxDesign'
-import { SCORES, themesFromQuery } from './index'
+import { SCORES, THEME_OPTIONS, loadThemes, themesFromQuery } from './index'
 import { RESULTS_CUTS } from './resultsCut'
 
+/** The game's scores before any theme option is fetched: the options are lazy chunks only `?theme=` loads (#1229). */
+const EAGER_IDS = Object.keys(SCORES)
+// Every check below covers the theme options too.
+await loadThemes(THEME_OPTIONS)
+
 describe('game scores', () => {
+  it('theme options are fetched on demand, never part of the eager scores', () => {
+    expect(EAGER_IDS.filter((id) => id.includes('.'))).toEqual([])
+    expect(THEME_OPTIONS.every((id) => SCORES[id] !== undefined)).toBe(true)
+  })
+
   it("has a score for the title, every level and the results screen's two cuts", () => {
     const slots = Object.keys(SCORES).filter((id) => !id.includes('.'))
     expect(slots.sort()).toEqual([...RESULTS_CUTS, 'title', ...getAllLevels().map((l) => l.id)].sort())

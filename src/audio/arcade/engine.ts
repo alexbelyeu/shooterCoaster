@@ -19,6 +19,9 @@ import type { Placement, SfxEngine, UiSound, VoiceStats } from '../sfx'
 import { bakeBank, type Bank } from './bake'
 import type { BakeSpec } from './recipes'
 
+/** Its loader (`musicEngine.ts` / `sfx.ts`) waits on it: `?theme=` options are lazy chunks of their own. */
+export { themesReady } from '../scores'
+
 interface Voice extends VoiceState {
   gain: GainNode
   lp: BiquadFilterNode
