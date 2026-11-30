@@ -190,7 +190,7 @@ held; the ride must be fully dark there (`depth` 1) and the shot must light it (
 not blank, its blacklit holds showing (`DARK_SHOT.glow`, saturated bright pixels), and the flash must brighten it (`DARK_SHOT.flash`).
 These frame captures are nightly only, like the tour's (#766: the dark shots took the `level6` shard's
 `switch` step from ~90 s to ~260 s on a 2-core box). The ride no longer goes through the Tree's gap (#926), so there is no gap still.
-**Settled steps** (#471, `settledSteps.mjs`): the ride and the pacing run advance level time one fixed step on one frame,
+**Settled steps** (#471, `settledSteps.mjs`, its contract pinned by `settledSteps.test.ts`): the ride and the pacing run advance level time one fixed step on one frame,
 then hold it (`timerStep` 0) until React has gone quiet (no commit on a held frame, and a message posted on the frame before
 answered) and at least `MIN_HELD_FRAMES` (3) frames have passed, and only then take the next step (#1107: on the first quiet frame a boss's
 weak points could still stand where the step began, and level 4's pacing share moved 4 points between a local session and CI). What the pacing
