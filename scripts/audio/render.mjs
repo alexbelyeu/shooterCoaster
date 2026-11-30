@@ -49,6 +49,18 @@ function readScore(arg) {
 
 const engine = flag('engine')
 if (engine !== undefined && !flag('score')) throw new Error('--engine port|original is for --score; the game has one engine')
+const theme = flag('theme')
+if (theme !== undefined) {
+  // Only a --mix puts the theme in its name; anywhere else it would change the sound but not the file.
+  if (!flag('mix')) throw new Error('--theme <name> is for --mix (a theme alone: --music <slot>.<name>)')
+  const options = fs
+    .readdirSync('src/audio/scores/themes')
+    .filter((f) => f.startsWith(`${flag('mix')}.`) && f.endsWith('.scrim'))
+    .map((f) => f.slice(flag('mix').length + 1, -'.scrim'.length))
+  if (!options.includes(theme)) {
+    throw new Error(`no theme option ${flag('mix')}.${theme} (src/audio/scores/themes/: ${options.join(', ') || 'none for this level'})`)
+  }
+}
 const seam = argv.includes('--seam')
 let request
 let kind
@@ -69,7 +81,7 @@ if (flag('music')) {
   const boss = argv.includes('--boss')
   request = { kind: 'mix', level: flag('mix'), seconds: num('seconds') ?? (boss ? 30 : undefined), boss }
   kind = 'mix'
-  defaultName = flag('theme') ? `theme-${flag('mix')}-${flag('theme')}-mix${boss ? '-boss' : ''}` : `mix-${flag('mix')}${boss ? '-boss' : ''}`
+  defaultName = theme ? `theme-${flag('mix')}-${theme}-mix${boss ? '-boss' : ''}` : `mix-${flag('mix')}${boss ? '-boss' : ''}`
 } else if (flag('ride')) {
   request = { kind: 'ride', level: flag('ride') }
   kind = 'sfx'
@@ -168,8 +180,8 @@ try {
     await page.goto(pathToFileURL(VENDORED).href, { waitUntil: 'domcontentloaded', timeout: 60_000 })
     await page.waitForFunction(() => window.ScrimSynth && window.ScrimScore, null, { timeout: 60_000 })
   } else {
-    const theme = flag('theme') ? `&theme=${encodeURIComponent(flag('theme'))}` : ''
-    await page.goto(`${url}/?e2e=1${theme}`, { timeout: 180_000 })
+    const themeQuery = theme ? `&theme=${encodeURIComponent(theme)}` : ''
+    await page.goto(`${url}/?e2e=1${themeQuery}`, { timeout: 180_000 })
     await page.waitForFunction(() => window.__SC_TEST__?.phase() === 'title', null, { timeout: 180_000 })
   }
   const t0 = Date.now()
