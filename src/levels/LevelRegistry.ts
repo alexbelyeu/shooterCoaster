@@ -86,7 +86,8 @@ const LEVELS: LevelConfig[] = [
     goldenBalloons: 3,
     ...paceLevel({
       waves: [
-        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'ring', formationSpread: 2, weight: 5 },
+        // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
+        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 650, side: 0, up: 50 }, formationSpread: 1.6, weight: 5 },
         // Up the lift hill (5–12 s), a ring every few seconds of the slow climb (a wave's later groups are a lift's length
         // apart): up in the sky it looks at, either side of the lift so its rails hide none of them.
         { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 4 },

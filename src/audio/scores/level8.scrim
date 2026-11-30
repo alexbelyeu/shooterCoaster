@@ -1,0 +1,122 @@
+title    Stone Idol
+composer Claude (ShooterCoaster)
+about    Jungle Ruins (level8), Alex's pick (#1198): a ritual gallop in 12/8, F sharp minor at 138 dotted quarters. A wooden flute carries the hook over rolling triplet marimba, a galloping synth bass and a 12/8 bell pattern on woodblock with tumba, congas and shaker. The A section turns F#m-C#m-D-E; in the B section a heroic horn line answers the flute over Bm-F#m-D-C#7. The last eight bars lift a tone, to G sharp minor. Layers: flute, marimba, bass and hand drums from the start, then a kick, snare and low-tom fills at 2x, brass chord stabs at 3x, open hats, tambourine and a crash at FRENZY. The temple guardian's boss section turns F sharp Phrygian (G natural) under timpani, a low-tom ritual beat, orchestra hits, a gong and a choir; the sting is F sharp major.
+tempo    138
+beats    4
+steps    3
+reverb   0.26
+
+# untagged voices are the base layer, the flute hook among them (layers only add); the intro plays every layer
+voice flute  flute    vol=0.6 rev=0.22
+voice horn   horn     vol=0.45 pan=-0.2 rev=0.25
+voice mar    marimba  vol=0.4 pan=0.3
+voice bass   synbass  vol=0.6 gate=0.8
+voice block  block    vol=0.28 pan=0.45
+voice tumba  tumba    vol=0.5 pan=-0.25
+voice conga  conga    vol=0.4 pan=0.3
+voice shk    shaker   vol=0.2 pan=-0.45
+voice timp   timpani  vol=0.55
+voice ritual tomlo    vol=0.5 pan=-0.15
+voice gong   gong     vol=0.3
+voice stab   orchhit  vol=0.3 pan=0.1
+voice choir  choir    vol=0.22 pan=0.2 center=A4
+voice kick   kick     vol=0.72 layer=drums
+voice snare  snare    vol=0.48 layer=drums
+voice tom    tomlo    vol=0.45 pan=0.2 layer=drums
+voice stabs  brass    vol=0.26 pan=-0.3 center=F#4 gate=0.5 layer=lead
+voice ohat   ohat     vol=0.16 pan=0.4 layer=frenzy
+voice tamb   tamb     vol=0.18 pan=-0.4 layer=frenzy
+voice crash  crash    vol=0.26 pan=0.2 layer=frenzy
+
+pattern intro
+flute | _ | C#5-- F#5-- A5-- C#6-- |
+mar   | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | % |
+bass  | F#2----------- | F#2-- F#2 . F#2 F#2-- F#3 . C#3 |
+timp  | F#2-- F#2-- F#2 F#2 F#2 F#2 F#2 F#2 | C#2-- ... C#2-- C#2 C#2 C#2 |
+gong  | X.. ... ... ... | _ |
+tumba | X.. ..x X.. ..x | X.. ..x X.. xxx |
+snare | _ | ... ... ... xXX |
+
+pattern A
+flute | C#5-- F#5- G#5 A5-- G#5 F#5 E5 | G#5-- E5- F#5 G#5----- | A5-- F#5- A5 B5-- C#6 B5 A5 | G#5----- B5-- G#5- E5 |
+mar   | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | C#3 G#3 E4 C#4 G#3 E3 C#3 G#3 E4 C#4 G#3 E3 | D3 A3 F#4 D4 A3 F#3 D3 A3 F#4 D4 A3 F#3 | E3 B3 G#4 E4 B3 G#3 E3 B3 G#4 E4 B3 G#3 |
+bass  | F#2-- F#2 . F#2 F#2-- F#3 . C#3 | C#2-- C#2 . C#2 C#2-- C#3 . G#2 | D2-- D2 . D2 D2-- D3 . A2 | E2-- E2 . E2 E2-- E3 . B2 |
+block | x.x .xx .x. x.x | % | % | % |
+tumba | X.. ..x X.. ..x | % | % | X.. ..x X.. xxx |
+conga | ..x o.x ..x oxx | % | % | % |
+shk   | xoo xoo xoo xoo | % | % | % |
+kick  | X.. ..x X.. ... | % | % | X.. ..x X.x ... |
+snare | ... X.. ... X.. | % | % | ... X.. ..x XXX |
+tom   | _ | _ | _ | ... ... x.x ... |
+stabs | .-- [F#m]-- .-- [F#m]-- | .-- [C#m]-- .-- [C#m]-- | .-- [D]-- .-- [D]-- | .-- [E]-- .-- [E]-- |
+ohat  | ..x ..x ..x ..x | % | % | % |
+tamb  | .xx .xx .xx .xx | % | % | % |
+crash | X.. ... ... ... | _ | _ | _ |
+
+pattern A2 from A
+flute | C#5-- F#5- G#5 A5-- G#5 F#5 E5 | G#5-- E5- F#5 G#5----- | A5-- F#5- A5 B5-- C#6 B5 A5 | B5----- G#5-- E5 F#5 G#5 |
+crash | _ | _ | _ | _ |
+
+pattern B from A
+flute | D6-- C#6- B5 F#5-- B5- D6 | C#6----- A5-- F#5- A5 | B5-- A5- F#5 D5-- F#5- A5 | G#5----- F5-- G#5- B5 |
+horn  | B3----- D4----- | C#4----- A3----- | D4----- F#4----- | F4----- G#4----- |
+mar   | B2 F#3 D4 B3 F#3 D3 B2 F#3 D4 B3 F#3 D3 | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | D3 A3 F#4 D4 A3 F#3 D3 A3 F#4 D4 A3 F#3 | C#3 G#3 F4 B3 G#3 F3 C#3 G#3 F4 B3 G#3 F3 |
+bass  | B1-- B1 . B1 B1-- B2 . F#2 | F#2-- F#2 . F#2 F#2-- F#3 . C#3 | D2-- D2 . D2 D2-- D3 . A2 | C#2-- C#2 . C#2 C#2-- C#3 . B2 |
+stabs | .-- [Bm]-- .-- [Bm]-- | .-- [F#m]-- .-- [F#m]-- | .-- [D]-- .-- [D]-- | .-- [C#7]-- .-- [C#7]-- |
+crash | X.. ... ... ... | _ | _ | _ |
+
+pattern B2 from B
+flute | D6-- C#6- B5 F#5-- B5- D6 | C#6----- A5-- F#5- A5 | B5-- A5- F#5 D5-- F#5- A5 | G#5----- C#6-- B5- G#5 |
+horn  | B3----- D4----- | C#4----- A3----- | D4----- F#4----- | F4----- C#4----- |
+crash | _ | _ | _ | _ |
+
+play intro
+loop A A2 B B2 A A2 A+2 A2+2
+
+# Boss section: the temple guardian wakes. The flute turns F sharp Phrygian (G natural) over F#m / G, timpani and a
+# low-tom ritual beat under orchestra hits, a gong and a choir, the horn below; in Y the flute climbs.
+pattern X
+flute | C#5-- F#5- G5 A5-- G5 F#5 E5 | B5-- G5- A5 B5----- | A5-- F#5- A5 C#6-- D6 C#6 A5 | G#5----- F5-- G#5- B5 |
+horn  | F#3----- C#4----- | G3----- D4----- | A3----- F#3----- | F3----- G#3----- |
+mar   | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | G3 D4 B4 G4 D4 B3 G3 D4 B4 G4 D4 B3 | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | C#3 G#3 F4 B3 G#3 F3 C#3 G#3 F4 B3 G#3 F3 |
+bass  | F#2- F#2- F#2- F#2- F#2- F#3- | G2- G2- G2- G2- G2- G3- | F#2- F#2- F#2- F#2- F#2- F#3- | C#2- C#2- C#2- C#2- C#2- C#3- |
+timp  | F#2-- ... F#2-- C#2 C#2 C#2 | G2-- ... G2-- D2 D2 D2 | F#2-- ... F#2-- C#2 C#2 C#2 | C#2-- C#2-- C#2 C#2 C#2 C#2 C#2 C#2 |
+ritual| X.. x.. X.. xxx | % | % | X.. x.x XxX XXX |
+stab  | [F#m]!-- .-------- | [G]!-- .-------- | [F#m]!-- .-------- | [C#7]!-- .----- [C#7]!-- |
+choir | [F#m]----------- | [G]----------- | [F#m]----------- | [C#7]----------- |
+gong  | X.. ... ... ... | _ | _ | _ |
+block | x.x .xx .x. x.x | % | % | % |
+tumba | X.. ..x X.. ..x | % | % | % |
+shk   | xoo xoo xoo xoo | % | % | % |
+kick  | X.. ..x X.. ..x | % | % | X.. ..x X.x xxx |
+snare | ... X.. ... X.. | % | % | ... X.. X.X XXX |
+stabs | .-- [F#m]-- .-- [F#m]-- | .-- [G]-- .-- [G]-- | .-- [F#m]-- .-- [F#m]-- | .-- [C#7]-- .-- [C#7]-- |
+ohat  | ..x ..x ..x ..x | % | % | % |
+tamb  | .xx .xx .xx .xx | % | % | % |
+crash | X.. ... ... ... | _ | _ | _ |
+
+pattern Y from X
+flute | F#5-- G5-- A5-- C#6-- | D6----- B5-- G5-- | C#6-- A5-- F#5-- C#5-- | F5----- G#5-- B5-- |
+horn  | C#4----- A3----- | B3----- D4----- | C#4----- F#4----- | F4----- G#4----- |
+gong  | _ | _ | _ | _ |
+crash | _ | _ | _ | _ |
+
+pattern S
+flute | C#5 F#5 A#5 C#6-- F#6----- | F#6----------- |
+horn  | F#3-- A#3-- C#4-- F#4-- | F#4----------- |
+mar   | F#3 C#4 A#4 F#4 C#4 A#3 F#3 C#4 A#4 F#4 C#4 A#3 | % |
+bass  | F#2----- C#2----- | F#2-- F#2 . F#2 F#2-- F#3 . C#3 |
+block | x.x .xx .x. x.x | % |
+tumba | X.. ..x X.. ..x | % |
+conga | ..x o.x ..x oxx | % |
+shk   | xoo xoo xoo xoo | % |
+timp  | F#2-- F#2-- C#2-- C#2 C#2 C#2 | F#2 F#2 F#2 F#2 F#2 F#2 F#2!----- |
+stab  | [F#]!-- .-- [B]!-- [C#]!-- | [F#]!----- .----- |
+choir | [F#]----------- | [F#]----------- |
+gong  | _ | X.. ... ... ... |
+kick  | X.. X.. X.. X.. | X.. ..x X.. ... |
+snare | ... ... xxx XXX | ... X.. ... X.. |
+crash | X.. ... ... ... | X.. ... ... ... |
+
+boss  X Y
+sting S

@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { BALLOON_GEO } from './SharedEnemyAssets'
 import {
-  BALLOON_GEO, CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_LEGS_GEO, CROW_EYES_GEO, FFISH_GEO, FFISH_MAT, BIRD_FEATHER_MAT, CROW_FLINCH_MAT, CROW_FLINCH_POSE, CROW_GEO, DUST_BUNNY_GEO, DUST_BUNNY_MAT, dustBunnyRoll, LANTERNFLY_FLASH_MAT,
+  CROW_EYES_GEO, BIRD_FEATHER_MAT, CROW_FLINCH_MAT, CROW_FLINCH_POSE, CROW_GEO, createBirdFeatherMaterial, birdWingPose, patchBirdWingVertex,
+} from './birdEnemyAssets'
+import { FFISH_GEO, FFISH_MAT } from './oceanEnemyAssets'
+import { SNOWMAN_BODY_GEO, SNOWMAN_COAL_GEO, SNOWMAN_FACE_GEO, SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO } from './arcticEnemyAssets'
+import {
+  CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_LEGS_GEO, DUST_BUNNY_GEO, DUST_BUNNY_MAT, dustBunnyRoll, LANTERNFLY_FLASH_MAT,
   LANTERNFLY_FOLDED, LANTERNFLY_FOREWING_PIVOT, LANTERNFLY_GEO, LANTERNFLY_HINDWING_PIVOT, LANTERNFLY_MAT, LANTERNFLY_OPEN, RAT_BODY_GEO,
-  RAT_SNOUT_GEO, RAT_TAIL_GEO, SNOWMAN_BODY_GEO, SNOWMAN_COAL_GEO, SNOWMAN_FACE_GEO,
-  SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO, createBirdFeatherMaterial, createLanternflyFlashMaterial, createLanternflyMaterial, birdWingPose, patchBirdWingVertex,
-  patchEyeGlossFragment, patchEyeGlossVertex, patchLanternflyWingVertex,
-} from './SharedEnemyAssets'
+  RAT_SNOUT_GEO, RAT_TAIL_GEO, createLanternflyFlashMaterial, createLanternflyMaterial, patchEyeGlossFragment, patchEyeGlossVertex,
+  patchLanternflyWingVertex,
+} from './gymEnemyAssets'
 
 describe('crow model', () => {
   it('tags body, both inner and both outer wings for the flap shader', () => {

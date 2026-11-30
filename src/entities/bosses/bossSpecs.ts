@@ -1,11 +1,7 @@
 import { SCORE_VALUES } from '@/levels/scoring'
 import type { BossType } from '@/types/level'
 import type { BossSpec, WeakPointSpec } from './bossModel'
-import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './krakenMotion'
-import { MEDUSA_SIZE, SNAKE_SLOTS } from './medusaMotion'
-import { SCORPION_TAIL } from './scorpionMotion.hot'
-import { TITAN_BODY } from './titanMotion.hot'
-import { YETI_BODY } from './yetiMotion.hot'
+import { KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
 
 /** Local frame: +x = nose; the root sits near the middle of hull + tow chain. */
 export const BLIMP_LAYOUT = {

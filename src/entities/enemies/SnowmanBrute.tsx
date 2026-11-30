@@ -14,7 +14,7 @@ import {
   SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO, SNOWMAN_ARM_MAT,
   SNOWMAN_HAT_GEO, SNOWMAN_HAT_MAT,
   SNOWMAN_SCARF_GEO, SNOWMAN_SCARF_MAT,
-} from './SharedEnemyAssets'
+} from './arcticEnemyAssets'
 
 /**
  * Massive snowman brute — 180% scale, top hat, scarf, slow movement.

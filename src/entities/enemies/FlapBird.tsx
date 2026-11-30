@@ -9,7 +9,7 @@ import { setFlashMaterial } from './hitFlash'
 import { useMarch } from './useMarch'
 import { useSlipAway } from './useSlipAway'
 import type { SlipAway } from './slipAway.hot'
-import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose } from './SharedEnemyAssets'
+import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose } from './birdEnemyAssets'
 
 /** Flap rates (radians of flap phase per game second) while hovering and in a dive. */
 const CROW_FLAP_HOVER = 4.5
