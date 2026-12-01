@@ -1,6 +1,7 @@
 import type { Vector3 } from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { clamp01, inWindow, smooth, windowCycle, type ExposureWindow, type FlatDir } from './bossCycle.hot'
+import { fallDrop, frameAnchor } from './bossAim.hot'
 
 /**
  * The Storm Roc's motion (Sky Harbour's finale, #1174), pure and on game time so a test can sample it.
@@ -112,11 +113,6 @@ export function riseHeight(age: number): number {
   return -ROC.riseDepth * (1 - smooth(clamp01(age / ROC.riseSeconds)))
 }
 
-/** How far it has fallen `t` s after its defeat. */
-export function fallDrop(t: number): number {
-  return t <= 0 ? 0 : 0.5 * ROC_FALL.gravity * t * t
-}
-
 /**
  * Its pose `age` s into its fight, given its dive: a bob in its glide, banked into its circle, pitched down into the dive
  * and up out of it, wings held high in the rise and swept back in the dive; `sinceDefeat` ≥ 0 its tumble and fall.
@@ -135,30 +131,20 @@ export function rocPose(out: RocPose, age: number, dive: DiveState, sinceDefeat:
     out.roll += ROC_FALL.tumble * sinceDefeat
     out.flap = 0.9 * Math.sin(sinceDefeat * 9) * Math.max(0, 1 - sinceDefeat / 1.5)
     out.fold = 0.4
-    out.drop = fallDrop(sinceDefeat)
+    out.drop = fallDrop(sinceDefeat, ROC_FALL.gravity)
   }
   return out
 }
 
-/** The camera's pitch from its world direction `dir`: rise over run, 0 when it looks straight up or down. */
-export function lookSlope(dir: { x: number; y: number; z: number }): number {
-  const run = Math.hypot(dir.x, dir.z)
-  return run > 1e-3 ? dir.y / run : 0
-}
-
 /**
  * Where it flies `age` s into its fight: ahead of the camera on the rider's heading `h`, circling a point there, drawn in to
- * `ROC_DIVE.near` by a dive's `k`. `lookSlope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look.
+ * `ROC_DIVE.near` by a dive's `k`. `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look; the
+ * framing is `frameAnchor`'s.
  */
-export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, diveK: number, ground: HeightFunction, lookSlope = 0): Vector3 {
+export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, diveK: number, ground: HeightFunction, slope = 0): Vector3 {
   const a = age * ROC.circleRate
   const circle = ROC.ahead + ROC.depth * Math.cos(a)
-  const ahead = circle + (ROC_DIVE.near - circle) * diveK
-  const side = ROC.side * Math.sin(a) * (1 - diveK)
-  out.set(cam.x + h.x * ahead - h.z * side, 0, cam.z + h.z * ahead + h.x * side)
-  const slope = Math.min(Math.max(lookSlope, -ROC.maxLookSlope), ROC.maxLookSlope)
-  out.y = Math.max(cam.y + slope * ahead + ROC.above, ground(out.x, out.z) + ROC.minClearance)
-  return out
+  return frameAnchor(out, cam, h, circle + (ROC_DIVE.near - circle) * diveK, ROC.side * Math.sin(a) * (1 - diveK), ROC, ground, slope)
 }
 
 /** A ball lightning's place `s` of its flight from `from` to `to` (1 at `to`, past it after): straight, wobbling as it goes. */

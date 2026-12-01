@@ -17,10 +17,10 @@ import {
   ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_EYES_GEO, ROC_GEM_MAT,
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
 } from './stormRocAssets'
-import { flatForward } from './bossAim.hot'
+import { flatForward, lookSlope } from './bossAim.hot'
 import { followHeading } from './bossCycle.hot'
 import {
-  ROC, ROC_FALL, ROC_THROW, boltAt, diveAt, gemsShut, lookSlope, passedCamera, rocAnchor, rocPose,
+  ROC, ROC_FALL, ROC_THROW, boltAt, diveAt, gemsShut, passedCamera, rocAnchor, rocPose,
   type DiveState, type RocPose,
 } from './stormRocMotion.hot'
 
@@ -114,6 +114,7 @@ export default function StormRoc(props: BossProps) {
       wasTell: false,
       wasDiving: false,
       nextThrow: 2,
+      throws: 0,
       nextSide: 1 as 1 | -1,
       fallFrom: 0,
       under: false,
@@ -262,8 +263,10 @@ export default function StormRoc(props: BossProps) {
       }
 
       // Ball lightning from the beak in its glides, aimed beside where the camera is now so each one passes the rider.
-      if (fighting && !shut && _dive.k === 0 && !_dive.tell && age >= sim.nextThrow) {
+      // Capped at `ROC_BOLT.max`, the bolt kills the server's score limits allow (`api/_lib/levelLimits.ts`), as the Yeti caps its snowballs.
+      if (fighting && !shut && _dive.k === 0 && !_dive.tell && age >= sim.nextThrow && sim.throws < ROC_BOLT.max) {
         sim.nextThrow = age + ROC_THROW.every
+        sim.throws += 1
         throwBolt(root.localToWorld(_a.set(0, 40, 230)))
       }
       _right.setFromMatrixColumn(camera.matrixWorld, 0)

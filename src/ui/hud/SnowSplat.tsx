@@ -12,7 +12,10 @@ type Kind = 'snow' | 'sea' | 'storm'
 const SHOW_MS: Record<Kind, number> = { snow: 450, sea: 700, storm: 400 }
 const SIDE_CLASS = { [-1]: 'is-left', 0: 'is-both', 1: 'is-right' } as const
 
-/** A short flash on the screen edge something hit: white for a snowball flying past, a sea-foam spray for a Kraken slam, cyan-white lightning for the Storm Roc. */
+/**
+ * The bosses' shared screen-edge flash (snow, sea, storm): the next boss that throws something at the camera adds its `Kind`
+ * here. A short flash on the screen edge something hit: white for a snowball flying past, a sea-foam spray for a Kraken slam, cyan-white lightning for the Storm Roc.
+ */
 export default function SnowSplat() {
   const [splat, setSplat] = useState<{ n: number; kind: Kind; side: -1 | 0 | 1 } | null>(null)
 

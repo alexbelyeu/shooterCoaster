@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, ROC, ROC_BEAT, ROC_DIVE, ROC_FALL, ROC_THROW, boltAt, diveAt, fallDrop, gemsShut, riseHeight, rocAnchor,
+  BEAT_SWING, ROC, ROC_BEAT, ROC_DIVE, ROC_FALL, ROC_THROW, boltAt, diveAt, gemsShut, riseHeight, rocAnchor,
   rocPose, wingFlap, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
+import { fallDrop } from './bossAim.hot'
 
 const times = (from: number, to: number, step = 0.05) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
 const pose = (): RocPose => ({ dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 })
@@ -105,8 +106,8 @@ describe('the Storm Roc motion', () => {
     const p = pose()
     rocPose(p, 30, dive(), ROC_FALL.exitSeconds - 0.5)
     // From a little over the rider's height, down past the cloud sea's top and under it.
-    expect(CAM.y + ROC.above - fallDrop(ROC_FALL.exitSeconds - 0.5)).toBeLessThan(CLOUDS() - ROC_FALL.under)
-    expect(p.drop).toBe(fallDrop(ROC_FALL.exitSeconds - 0.5))
+    expect(CAM.y + ROC.above - fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity)).toBeLessThan(CLOUDS() - ROC_FALL.under)
+    expect(p.drop).toBe(fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity))
   })
 
   it('throws ball lightning that passes beside the camera, from its beak to there', () => {
