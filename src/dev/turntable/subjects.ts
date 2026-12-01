@@ -6,6 +6,7 @@ import { DUST_BUNNY_BOUNCE } from '@/entities/enemies/dustBunnyMotion.hot'
 import { SNAPJAW } from '@/entities/enemies/snapjawMotion.hot'
 import { CRAWL, crawlRoute } from '@/entities/enemies/templeSpiderMotion'
 import { HOP, hopRoute } from '@/entities/enemies/hopGlideMotion'
+import { FLASH } from '@/entities/enemies/stormPuffMotion.hot'
 import { freeWallSlot } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
 
@@ -91,6 +92,8 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   // Turns to the rider; the strip is one waddle, a step to each foot (BillboardBot.tsx's WADDLE_RATE).
   billboardBot: { front: 0, holdHeading: 'model', motion: at(cycle(WADDLE_RATE)), animated: true },
   kiteRaider: { front: 0, holdHeading: 'model', motion: at(cycle(0.8)), animated: true },
+  // Turns to the rider; the strip is one flash period (stormPuffMotion.hot.ts FLASH), its bolt cracking out.
+  stormPuff: { front: 0, holdHeading: 'model', motion: at(FLASH.period), animated: true },
 }
 
 /** Every boss. A `Record`, so a missing one fails `tsc -b`. */

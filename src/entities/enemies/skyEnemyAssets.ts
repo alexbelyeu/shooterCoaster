@@ -3,12 +3,15 @@ import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/envi
 import { EnemyFleet } from './enemyFleet'
 import { withRim } from './enemyRim'
 import type { Warmable } from './warmable'
-import { KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR } from './enemyPalette'
+import {
+  KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR,
+  PUFF_BELLY, PUFF_BODY, PUFF_BOLT, PUFF_BROW, PUFF_EYE, PUFF_PUPIL,
+} from './enemyPalette'
 
-// Sky Harbour's enemies (briefs in docs/art/ENEMIES.md): the kite raider (#1172). +z faces the rider, +y is up.
+// Sky Harbour's enemies (briefs in docs/art/ENEMIES.md): the kite raider (#1172) and the storm puff (#1173). +z faces the rider, +y is up.
 // The sky world's `warmup` lists them (`SKY_ENEMY_WARMUP`), so ShaderWarmup compiles every material here.
 
-/** Live kite raiders one fleet draws at once; any past it draw themselves. */
+/** Live enemies of one kind a fleet draws at once; any past it draw themselves. */
 const FLEET_SIZE = 64
 
 /** The sail's diamond: half its span, its top and its (longer) bottom from the cross spar, and its bow. */
@@ -67,4 +70,59 @@ export const KITE_MAT = withRim(new THREE.MeshStandardMaterial({
 /** Every live kite raider in one draw call. */
 export const KITE_FLEET = new EnemyFleet(KITE_GEO, KITE_MAT, FLEET_SIZE)
 
-export const SKY_ENEMY_WARMUP: readonly Warmable[] = [KITE_MAT, KITE_FLEET]
+/** The storm puff's cloud: five merged billows, the big middle one carrying the face; flat, darker underneath. */
+const BILLOWS: [r: number, x: number, y: number, z: number][] = [
+  [2.6, 0, 0.4, 0],
+  [2.0, -2.6, -0.2, -0.2],
+  [2.1, 2.5, -0.1, -0.1],
+  [1.6, -1.2, 2.0, -0.4],
+  [1.4, 1.4, 2.1, -0.5],
+]
+/** Below this the cloud is its darker belly. */
+const BELLY_Y = -0.9
+
+/** The scowl on the middle billow's front: two white eyes with the pupils turned in, angry brows down to the middle, a frown. */
+const FACE = [
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.55, 7, 5), PUFF_EYE, [0.85 * s, 0.7, 2.3])),
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.26, 6, 4), PUFF_PUPIL, [0.72 * s, 0.62, 2.78])),
+  ...[1, -1].map((s) => painted(new THREE.BoxGeometry(1.3, 0.32, 0.4), PUFF_BROW, [0.85 * s, 1.42, 2.3], [0, 0, 0.42 * s])),
+  painted(new THREE.TorusGeometry(0.6, 0.14, 4, 8, Math.PI), PUFF_BROW, [0, -0.55, 2.38]),
+]
+
+export const PUFF_GEO = sunShaded(mergePainted([
+  ...BILLOWS.map(([r, x, y, z]) => paintedAt(
+    new THREE.IcosahedronGeometry(r, 1),
+    (_x, py) => (py * 0.8 + y < BELLY_Y ? PUFF_BELLY : PUFF_BODY),
+    pose([x, y, z], [0, 0, 0], [1, 0.8, 1]),
+  )),
+  ...FACE,
+]))
+
+/** Damp grey vapour under a cool lavender rim, so its edge lifts it off the blue sky and its body stays dark on the white cloud sea. */
+export const PUFF_MAT = withRim(new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.9,
+  metalness: 0,
+  flatShading: true,
+}), { color: '#e4e0ff', intensity: 0.6, power: 2.2 })
+
+/** The bolt's zigzag, from its top (y 0, under the cloud) down to its tip. */
+const BOLT_OUTLINE: [number, number][] = [[-0.1, 0], [0.9, 0], [0.2, -1.9], [0.8, -1.9], [-0.8, -5], [-0.2, -2.6], [-0.8, -2.6]]
+
+function bolt(): THREE.BufferGeometry {
+  const shape = new THREE.Shape(BOLT_OUTLINE.map(([x, y]) => new THREE.Vector2(x, y)))
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false })
+  g.translate(0, 0, -0.2)
+  g.deleteAttribute('uv')
+  return g
+}
+
+/** The lightning bolt hanging under the puff, its tell (`stormPuffMotion.hot.ts` `FLASH`): unlit yellow, for the bloom. */
+export const PUFF_BOLT_GEO = bolt()
+export const PUFF_BOLT_MAT = new THREE.MeshBasicMaterial({ color: PUFF_BOLT, side: THREE.DoubleSide })
+
+/** Every live storm puff's cloud in one draw call, and every bolt in another. */
+export const PUFF_FLEET = new EnemyFleet(PUFF_GEO, PUFF_MAT, FLEET_SIZE)
+export const PUFF_BOLT_FLEET = new EnemyFleet(PUFF_BOLT_GEO, PUFF_BOLT_MAT, FLEET_SIZE)
+
+export const SKY_ENEMY_WARMUP: readonly Warmable[] = [KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET]
