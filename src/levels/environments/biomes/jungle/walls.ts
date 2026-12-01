@@ -7,11 +7,9 @@ import type { TrackParams, WallSurface } from '@/types/level'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
-import { TEMPLE, TEMPLE_PASSAGE } from './config'
+import { TEMPLE, TEMPLE_PASSAGE, templeToWorld, templeTurn, type XZ } from './config'
 import { JUNGLE_TRACK } from './jungleTrack'
 import { STAIR_CLEAR, tierHalfWidth } from './templeGeometry'
-
-type XZ = { x: number; z: number }
 
 /** Tiers per band, from the bottom: `[first, last]`. */
 const BANDS = [[0, 2], [3, 5]] as const
@@ -19,13 +17,6 @@ const BANDS = [[0, 2], [3, 5]] as const
 const DOOR_CLEAR = TEMPLE_PASSAGE.halfWidth + 30
 /** Kept in from each band's narrowest tier's corners. */
 const CORNER = 12
-
-/** The temple's model frame turned to the world's (`Features.tsx`: `rotateY(TEMPLE.yaw)`). */
-function toWorld(p: XZ): XZ {
-  const c = Math.cos(TEMPLE.yaw)
-  const s = Math.sin(TEMPLE.yaw)
-  return { x: p.x * c + p.z * s, z: -p.x * s + p.z * c }
-}
 
 /**
  * The plane over tiers `first..last` of the face whose outward normal is `out` (model frame), from `from` to `to` across it
@@ -38,12 +29,12 @@ function band(id: string, out: XZ, along: XZ, [first, last]: readonly [number, n
   const top = { d: tierHalfWidth(last) - inset / 2, y: (last + 1) * h }
   const slant = Math.hypot(top.y - bottom.y, bottom.d - top.d)
   const inward = (bottom.d - top.d) / slant
-  const foot = toWorld({ x: out.x * bottom.d + along.x * from, z: out.z * bottom.d + along.z * from })
-  const right = toWorld(along)
-  const back = toWorld(out)
+  const foot = templeToWorld(out.x * bottom.d + along.x * from, out.z * bottom.d + along.z * from)
+  const right = templeTurn(along.x, along.z)
+  const back = templeTurn(out.x, out.z)
   return {
     id,
-    origin: { x: TEMPLE.x + foot.x, y: TEMPLE.ground + bottom.y, z: TEMPLE.z + foot.z },
+    origin: { x: foot.x, y: TEMPLE.ground + bottom.y, z: foot.z },
     right: { x: right.x, y: 0, z: right.z },
     up: { x: -back.x * inward, y: (top.y - bottom.y) / slant, z: -back.z * inward },
     width: to - from,
@@ -84,11 +75,11 @@ const PASSAGE_WALLS: readonly WallSurface[] = [1, -1].map((side) => {
   const half = tierHalfWidth(0)
   const plane = halfWidth + CRAWL.standoff - 3
   // The face's normal is (0, -side) in the model frame; `right × up` is that with `up` straight up.
-  const origin = toWorld({ x: side * half, z: z + side * plane })
-  const right = toWorld({ x: -side, z: 0 })
+  const origin = templeToWorld(side * half, z + side * plane)
+  const right = templeTurn(-side, 0)
   return {
     id: `passage-${side > 0 ? 'l' : 'r'}`,
-    origin: { x: TEMPLE.x + origin.x, y: TEMPLE.ground, z: TEMPLE.z + origin.z },
+    origin: { x: origin.x, y: TEMPLE.ground, z: origin.z },
     right: { x: right.x, y: 0, z: right.z },
     up: { x: 0, y: 1, z: 0 },
     width: 2 * half,
