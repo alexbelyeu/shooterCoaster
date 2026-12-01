@@ -2,22 +2,29 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
+import { DARKNESS } from '@/track/darkSection.hot'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { CLOUD_TIME } from './cloudSea'
-import { AIRSHIP, HARBOUR, MAST } from './config'
+import { AIRSHIP, CLOUD, HARBOUR, MAST } from './config'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry } from './skyGeometry'
 import { skyLayout } from './skyLayout'
 
 /** The airship's sway at its mooring: radians of yaw and units of bob, and how fast (radians a game second). */
 const MOORING = { yaw: 0.12, bob: 6, rate: 0.35 } as const
+/**
+ * The whiteout's veil (#1175): a white sphere this far round the camera, as opaque as the cloud deck's dark section is deep
+ * (`DARKNESS`), over the sky dome, which no fog reaches, and everything past the white fog.
+ */
+const VEIL_RADIUS = 150
 
 /**
  * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
- * airship swaying at the mast (one); and the cloud sea's drift (`CLOUD_TIME`).
+ * airship swaying at the mast (one), the whiteout's veil in the cloud deck (one, only there); and the cloud sea's drift
+ * (`CLOUD_TIME`).
  */
 export default function SkyFeatures({ track }: BiomeFeaturesProps) {
   const layout = useMemo(() => skyLayout(track), [track])
@@ -31,6 +38,8 @@ export default function SkyFeatures({ track }: BiomeFeaturesProps) {
     propMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),
     lampMat: new THREE.MeshBasicMaterial({ color: 0xfff1c0, toneMapped: false }),
+    veil: new THREE.SphereGeometry(VEIL_RADIUS, 16, 8),
+    veilMat: new THREE.MeshBasicMaterial({ color: CLOUD.lit, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false }),
     fallMat: createWaterfallMaterial({ deep: [0.62, 0.78, 0.88], foam: [1, 1, 1], streaks: 12, spray: true }),
   }), [])
   useEffect(() => () => {
@@ -46,7 +55,8 @@ export default function SkyFeatures({ track }: BiomeFeaturesProps) {
   )), [layout])
 
   const airshipRef = useRef<THREE.Mesh>(null)
-  useFrame(() => {
+  const veilRef = useRef<THREE.Mesh>(null)
+  useFrame(({ camera }) => {
     const t = gameTime()
     CLOUD_TIME.value = t
     assets.fallMat.uniforms.uTime.value = t
@@ -54,6 +64,12 @@ export default function SkyFeatures({ track }: BiomeFeaturesProps) {
     if (ship) {
       ship.rotation.y = AIRSHIP.yaw + Math.sin(t * MOORING.rate) * MOORING.yaw
       ship.position.y = HARBOUR.top + MAST.height - AIRSHIP.radius * 0.2 + Math.sin(t * MOORING.rate * 1.7) * MOORING.bob
+    }
+    const veil = veilRef.current
+    if (veil) {
+      veil.visible = DARKNESS.value > 0
+      veil.position.copy(camera.position)
+      assets.veilMat.opacity = DARKNESS.value
     }
   })
 
@@ -71,6 +87,7 @@ export default function SkyFeatures({ track }: BiomeFeaturesProps) {
         position={[MAST.x, HARBOUR.top + MAST.height, MAST.z]}
         rotation={[0, AIRSHIP.yaw, 0]}
       />
+      <mesh ref={veilRef} geometry={assets.veil} material={assets.veilMat} visible={false} frustumCulled={false} renderOrder={10} />
     </>
   )
 }

@@ -87,8 +87,32 @@ export function pacingTimeline(samples) {
     row.bossFramed ||= !!s.bossFramed
     row.bunch = Math.max(row.bunch, s.bunch ?? 0)
     if (s.bossStage) row.boss = s.bossStage
+    // The second's last step: the boss's phase and its standing weak points as `id hp verdict` (#1273).
+    if (s.boss) {
+      row.bossPhase = s.boss.phase
+      row.bossParts = s.boss.parts.map(bossPartLabel)
+    }
   }
   return rows
+}
+
+const bossPartLabel = (p) => `${p.id} ${p.hp} ${p.verdict}`
+
+/**
+ * The boss fight step by step, one line each time its phase or a weak point's hp or verdict changes (#1273):
+ * `49.5 s phase 1: snake-6 1 offscreen`. Printed when a run fails with its boss standing.
+ */
+export function bossTrace(samples) {
+  const lines = []
+  let last = ''
+  for (const s of samples) {
+    if (!s.boss) continue
+    const line = `phase ${s.boss.phase}: ${s.boss.parts.map(bossPartLabel).join(', ') || 'none standing'}`
+    if (line === last) continue
+    last = line
+    lines.push(`${s.t.toFixed(1)} s ${line}`)
+  }
+  return lines
 }
 
 /** `level2 pacing: no target 23% of 60 s, longest gap 7.4 s at 31 s (track 0.52)` */
