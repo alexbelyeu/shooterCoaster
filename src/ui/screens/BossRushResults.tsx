@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
-import { formatRushTime, isNewBest, rushComplete, rushStages, stagesCleared } from '@/levels/bossRush'
+import { bestOn, formatRushTime, isNewBest, rushComplete, rushKey, rushStages, stagesCleared } from '@/levels/bossRush'
 import { FairBoard } from '@/ui/Fair'
 import { bindings, matchesKey } from '@/input/bindings'
 
@@ -17,7 +17,7 @@ function snapshotRush() {
     total: stages.length,
     complete,
     lostOn: complete ? null : (getLevelConfig(stages[mode.stage]?.levelId ?? '')?.name ?? null),
-    previousBest: s.bossRushBest,
+    previousBest: bestOn(s.bossRushBest, rushKey(stages)),
   }
 }
 

@@ -29,7 +29,7 @@ import { scoreAfterPenalty } from '@/levels/scoring'
 // The saved-medal helpers, not `levels/medals.ts`, whose table only the lazy results and level select screens need.
 import { addMedals, sanitizeSavedMedals } from '@/levels/savedMedals'
 import type { MedalRun } from '@/levels/medals'
-import { bestAfter, rushStages, sanitizeRushBest, stageSeconds } from '@/levels/bossRush'
+import { bestAfter, rushKey, rushStages, rushUnlocked, sanitizeRushBest, stageSeconds, type RushBest } from '@/levels/bossRush'
 import { RUN_SECONDS } from '@/levels/pacing'
 // The generated table, not `scoreLimits()`, which would pull the boss specs into the startup JS.
 import { LEVEL_LIMITS } from '../../api/_lib/levelLimits'
@@ -48,6 +48,8 @@ export interface StartRunOptions {
 }
 
 const boardCeilings = () => Object.fromEntries(Object.entries(LEVEL_LIMITS).map(([id, l]) => [id, l.maxScore]))
+
+const starsOpenRush = (scores: Record<string, ScoreEntry>) => rushUnlocked(getAllLevels(), (id) => scores[id]?.stars ?? 0)
 
 interface GameState {
   phase: GamePhase
@@ -166,9 +168,11 @@ interface GameState {
   saveDailyScore: (entry: ScoreEntry, dateKey: string) => void
   /** Saves a finished run where its mode keeps bests: the day's daily best, or the level's campaign best. */
   saveRunResult: (entry: ScoreEntry) => void
-  /** The fastest whole Boss Rush in level seconds, persisted; null before the first. */
-  bossRushBest: number | null
+  /** The fastest whole Boss Rush in level seconds and the stages it was set on, persisted; null before the first. */
+  bossRushBest: RushBest | null
   saveBossRushTime: (seconds: number, complete: boolean) => void
+  /** Set once every level has 3 stars and kept, persisted: a new level doesn't lock the rush again (#1221). */
+  bossRushUnlocked: boolean
 
   timeScale: number
   frenzy: FrenzyStage
@@ -368,7 +372,8 @@ export const useGameStore = create<GameState>()(
           const existing = s.savedScores[entry.level]
           const bestCombo = Math.max(existing?.bestCombo ?? 0, entry.bestCombo ?? 0)
           if (!existing || entry.score > existing.score) {
-            return { savedScores: { ...s.savedScores, [entry.level]: { ...entry, bestCombo } } }
+            const savedScores = { ...s.savedScores, [entry.level]: { ...entry, bestCombo } }
+            return { savedScores, bossRushUnlocked: s.bossRushUnlocked || starsOpenRush(savedScores) }
           }
           if (bestCombo > (existing.bestCombo ?? 0)) {
             return { savedScores: { ...s.savedScores, [entry.level]: { ...existing, bestCombo } } }
@@ -415,6 +420,7 @@ export const useGameStore = create<GameState>()(
           dailyStreak: { count: 0, lastKey: null },
           lastLevel: null,
           bossRushBest: null,
+          bossRushUnlocked: false,
         })
       },
 
@@ -435,7 +441,9 @@ export const useGameStore = create<GameState>()(
         else if (runMode.mode === 'campaign') saveScore(entry)
       },
       bossRushBest: null,
-      saveBossRushTime: (seconds, complete) => set((s) => ({ bossRushBest: bestAfter(s.bossRushBest, seconds, complete) })),
+      saveBossRushTime: (seconds, complete) =>
+        set((s) => ({ bossRushBest: bestAfter(s.bossRushBest, seconds, complete, rushKey(rushStages(getAllLevels()))) })),
+      bossRushUnlocked: false,
 
       isLevelUnlocked: (levelId) => {
         if (!getLevelConfig(levelId)) return false
@@ -455,6 +463,7 @@ export const useGameStore = create<GameState>()(
         dailyStreak: state.dailyStreak,
         lastLevel: state.lastLevel,
         bossRushBest: state.bossRushBest,
+        bossRushUnlocked: state.bossRushUnlocked,
       }),
       // Hand-edited, older or half-written storage loads as valid data or not at all.
       merge: (persisted, current) => {
@@ -470,6 +479,8 @@ export const useGameStore = create<GameState>()(
           dailyStreak: sanitizeStreak(p.dailyStreak),
           lastLevel: typeof p.lastLevel === 'string' && getLevelConfig(p.lastLevel) ? p.lastLevel : null,
           bossRushBest: sanitizeRushBest(p.bossRushBest),
+          // A best of either shape (a bare number from before #1221 too) means the rush was open.
+          bossRushUnlocked: p.bossRushUnlocked === true || typeof p.bossRushBest === 'number' || sanitizeRushBest(p.bossRushBest) !== null || starsOpenRush(savedScores),
         }
       },
     },
