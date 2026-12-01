@@ -2617,7 +2617,7 @@ async function pacingCheck(page, id) {
         run.samples.push({
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress, live: st.liveEnemies,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
-          bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch,
+          bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ty: v.byType,
         })
       } else if (run.samples.length) {
         run.done = true

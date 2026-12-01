@@ -85,6 +85,7 @@ export function pacingTimeline(samples) {
     row.waveTell ||= !!s.waveTell
     row.bossTell ||= !!s.bossTell
     row.bossFramed ||= !!s.bossFramed
+    if ((s.bunch ?? 0) >= row.bunch) row.ty = s.ty
     row.bunch = Math.max(row.bunch, s.bunch ?? 0)
     if (s.bossStage) row.boss = s.bossStage
   }
