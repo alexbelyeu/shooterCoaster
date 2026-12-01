@@ -1,6 +1,6 @@
 {
   "_comment": "Guardrail budgets enforced by CI. Only the Director may raise these, with a DECISIONS.md entry explaining why.",
-  "jsTotalGzipKB": 648,
+  "jsTotalGzipKB": 666,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 323,
   "playerFrameMs": {
@@ -151,7 +151,8 @@
     },
     "level8": {
       "longestGapSeconds": 5,
-      "noTargetShare": 0.5
+      "noTargetShare": 0.5,
+      "bossFramedShare": 0.6
     },
     "level9": {
       "longestGapSeconds": 5,

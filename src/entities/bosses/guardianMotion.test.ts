@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { buildArcTable } from '@/track/arcLength'
+import { tAtDistance } from '@/track/arcLength.hot'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { PROFILE_RATE } from '@/track/ridePhysics.hot'
+import { GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
+import { TEMPLE_GUARDIAN } from './bossSpecs'
+import { GUARDIAN_RISE, GUARDIAN_SLAM, crumbleSink, guardianShut, riseOffset, slamImpactBetween, slamRaise } from './guardianMotion.hot'
+
+describe('temple guardian motion', () => {
+  it('tears out of the ground, its glyphs shut until its chest is clear and through every slam', () => {
+    expect(riseOffset(0)).toBeLessThan(-GUARDIAN_RISE.depth * 0.95)
+    expect(riseOffset(GUARDIAN_RISE.riseS)).toBe(0)
+    expect(guardianShut(0.5)).toBe(true)
+    expect(guardianShut(GUARDIAN_RISE.riseS)).toBe(false)
+    const slam = GUARDIAN_SLAM.first + GUARDIAN_SLAM.period
+    expect(guardianShut(slam + 0.1)).toBe(true)
+    expect(guardianShut(slam + GUARDIAN_SLAM.openS + 0.1)).toBe(false)
+    // Open three quarters of each cycle, so the fight is mostly shootable.
+    expect(GUARDIAN_SLAM.openS / GUARDIAN_SLAM.period).toBeLessThan(0.3)
+  })
+
+  it('raises its fists, smashes them into the ground once a slam, and is at rest between', () => {
+    const t0 = GUARDIAN_SLAM.first
+    expect(slamRaise(t0 + GUARDIAN_SLAM.raiseS)).toBeCloseTo(1)
+    expect(slamRaise(t0 + GUARDIAN_SLAM.impactS)).toBeLessThan(0)
+    expect(slamRaise(t0 + GUARDIAN_SLAM.openS + 0.5)).toBe(0)
+    let impacts = 0
+    for (let t = 0; t < t0 + 3 * GUARDIAN_SLAM.period; t += 1 / 60) if (slamImpactBetween(t, t + 1 / 60)) impacts++
+    expect(impacts).toBe(3)
+    expect(crumbleSink(-1)).toBe(0)
+    expect(crumbleSink(10)).toBeLessThan(-500)
+  })
+
+  it("stands dead ahead of level 8's finale straight, clear of the rails", () => {
+    const level = shippedLevel('level8')
+    expect(level.boss?.type).toBe('templeGuardian')
+    const curve = createTrackCurve(level.track)
+    const table = buildArcTable(curve)
+    const profile = rideProfile(table, rideModel(level.track, table), 60)
+    const at = level.boss!.at
+    let worst = 0
+    for (let s = at + 2; s <= at + 16; s++) {
+      const t = tAtDistance(table, profile[s * PROFILE_RATE])
+      const p = curve.getPointAt(t)
+      const f = curve.getTangentAt(t)
+      const dx = GUARDIAN_SITE.x - p.x
+      const dz = GUARDIAN_SITE.z - p.z
+      worst = Math.max(worst, Math.abs(Math.atan2(dx * f.z - dz * f.x, dx * f.x + dz * f.z)))
+    }
+    expect(worst, 'its bearing off the rider\'s heading through the fight (rad)').toBeLessThan(0.25)
+    let nearest = Infinity
+    for (let i = 0; i <= 400; i++) {
+      const p = curve.getPointAt(i / 400)
+      nearest = Math.min(nearest, Math.hypot(GUARDIAN_SITE.x - p.x, GUARDIAN_SITE.z - p.z))
+    }
+    expect(nearest).toBeGreaterThan(400)
+    expect(TEMPLE_GUARDIAN.weakPoints.map((w) => w.phase)).toEqual([0, 0, 1, 1, 2])
+  })
+})

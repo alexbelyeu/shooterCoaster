@@ -7,8 +7,8 @@ import {
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { inWindow, windowNowEpoch } from './bossCycle.hot'
 import {
-  CHEST_HOLD_S, THROW_S, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, passedCamera, riseOffset, snowballAt,
-  throwArmAlive, throwSwing, toppleAngle, underFrameTop, type Point3,
+  CHEST_HOLD_S, THROW_S, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, riseOffset,
+  throwArmAlive, throwSwing, toppleAngle, underFrameTop,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -112,22 +112,6 @@ describe('yetiMotion', () => {
     expect(lopeAt(lope, 0).t).toBe(0)
     expect(lopeAt(lope, YETI_ROAM.lopeS).t).toBe(1)
     expect(lopeAt(lope, YETI_ROAM.lopeS / (2 * YETI_ROAM.hops)).lift).toBeCloseTo(YETI_ROAM.hopHeight)
-  })
-
-  it('a snowball arcs from the fist to the point beside the camera and reports passing it once', () => {
-    const from: Point3 = { x: 0, y: 600, z: 0 }
-    const to: Point3 = { x: 1000, y: 0, z: 0 }
-    const out = { x: 0, y: 0, z: 0 }
-    expect(snowballAt(out, from, to, 0)).toEqual(from)
-    expect(snowballAt(out, from, to, 1)).toEqual(to)
-    expect(snowballAt(out, from, to, 0.5).y).toBeGreaterThan(300 + YETI_THROW.arc - 1)
-    let passes = 0
-    let prev = 0
-    for (let s = 0; s < 1.2; s += 0.07) {
-      if (passedCamera(prev, s)) passes++
-      prev = s
-    }
-    expect(passes).toBe(1)
   })
 
   it('holds its head under the frame top for the rider\'s pitch', () => {

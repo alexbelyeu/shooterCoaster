@@ -419,13 +419,13 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 140 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2825
+    maxScore: 140 * 15 + 4 * 60 + 500, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 2840
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
     // the turn onto the lift, 7 s the lift, 12 s the crest and drop), each arriving as the last is shot down, then the
-    // boss slot, held by the Golden Blimp until the guardian (#869). Each V is one group of 9: on this curve a second
+    // temple guardian (#1180), tearing out of the ground dead ahead of the finale's straight. Each V is one group of 9: on this curve a second
     // group would sit within reading range of the rider from the wave's start. Toucans fly off unscored soon after the
     // rider sees them (`TOUCAN_FLEE`), and every wave is spread wide and bigger than the model player can clear (#1059).
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
@@ -453,7 +453,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 4 },
         { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 12 },
       ],
-      boss: 'goldenBlimp',
+      boss: 'templeGuardian',
     }),
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
@@ -465,13 +465,13 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    maxScore: 95 * 15 + 5 * 65 + 400, // 1425 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2150
+    maxScore: 95 * 15 + 2 * 60 + 400, // 1425 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 1945
     message: 'You cleared Sky Harbour!',
     nextLevel: null,
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
     // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
-    // ahead of the rider, then the boss slot, held by the Golden Blimp until the Storm Roc (#1170). Both get away
-    // unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
+    // ahead of the rider, then the Storm Roc (#1174) rising out of the cloud sea ahead of the finale's run home. Both
+    // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
     ...paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.55 },
@@ -484,7 +484,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 0.55 },
         { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 2.2 },
       ],
-      boss: 'goldenBlimp',
+      boss: 'stormRoc',
     }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false },

@@ -9,6 +9,7 @@ import { HOP, hopRoute } from '@/entities/enemies/hopGlideMotion'
 import { FLASH } from '@/entities/enemies/stormPuffMotion.hot'
 import { freeWallSlot } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
+import { ROC_BEAT } from '@/entities/bosses/stormRocMotion.hot'
 
 /**
  * What the enemy turntable (`turntable.html`, `npm run turntable`) shows and how. Pure, so its test runs in Node; the
@@ -112,6 +113,10 @@ const BOSS_SUBJECTS: Record<BossType, Spec> = {
   medusa: { front: 0, holdHeading: 'root', motion: at(3), animated: true },
   // Nose to the camera, held from its three-quarter turn; the strip is one bob of its hover, rotors turning.
   helicopter: { front: 0, holdHeading: 'root', motion: at(cycle(1.1)), animated: true },
+  // Beak to the camera, gliding (gems open) after its rise; the strip is its first wing-beat, gems shut.
+  stormRoc: { front: 0, holdHeading: 'root', motion: at(ROC_BEAT.period - ROC_BEAT.openS, ROC_BEAT.openS), animated: true },
+  // Risen, glyphs open; the strip is its first slam (3.6 s): fists raised, smashed down, the glyphs opening again.
+  templeGuardian: { front: 0, holdHeading: 'root', motion: at(1.4, 3.4), animated: true },
 }
 
 const subjectsOf = <K extends SubjectId>(kind: Subject['kind'], specs: Record<K, Spec>): Subject[] =>
