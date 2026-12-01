@@ -99,7 +99,7 @@ import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDr
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, rideMsPerFrame, WATCHDOG_FACTOR } from './shardTime.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
@@ -2617,7 +2617,7 @@ async function pacingCheck(page, id) {
         run.samples.push({
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress, live: st.liveEnemies,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
-          bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch,
+          bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
         })
       } else if (run.samples.length) {
         run.done = true
@@ -2681,6 +2681,8 @@ async function pacingCheck(page, id) {
   const hard = challengeGate(pacing.challenge, challenge)
   if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)
   problems.push(...hard.fail)
+  // A run that fails with its boss standing prints the fight step by step (#1273): CI's log names the stall's cause.
+  if (problems.length && pacing.boss && pacing.boss.beatenAt == null) for (const line of bossTrace(samples)) console.log(`     ${line}`)
   return { id: 'pacing', level: id, problems, placeholder, samples: samples.length, heldFrames: stepper.heldFrames, pacing, timeline: pacingTimeline(samples), shaders }
 }
 
