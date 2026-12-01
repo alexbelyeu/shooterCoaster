@@ -249,7 +249,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Descend into the volcanic depths',
     order: 5,
     biome: 'volcanic',
-    maxScore: 90 * 12 + 21 * 18 + 26 * 35 + 13 * 60 + 3 * 60 + 500, // 3148 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3828
+    maxScore: 104 * 12 + 21 * 18 + 24 * 35 + 11 * 60 + 3 * 60 + 500, // 3126 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3806
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -262,7 +262,10 @@ const LEVELS: LevelConfig[] = [
         // frame before the Eruption shows; the Eruption 3.5x), imp lines 4x, golem lines 3x, the last drakes' `v` 3x, in two
         // groups a second apart so some are still up as the tell starts; a column stays single file on the rails, so the tube's
         // and the exit hole's come as two columns of 4 a second or so apart. Most waves a full group (12 embers, 7 in a line, 9 in a `v`), so each lasts
-        // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`).
+        // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
+        // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
+        // can't: the second and near spirals carry 19 and 16, the Eruption 23 (more than a player clears before they rise),
+        // while the drop tower's column is 8, the last golem line 5 and the last drakes' `v` 2 (pacing step: base 72%).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
         // runs down the rails into the entry hole between them, the one place the flank leaves in view there; the imps
@@ -272,23 +275,23 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 4, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 4 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2, formationOrigin: NEAR_EMBERS, weight: 4 },
-        { type: 'emberWisp', count: 12, formation: 'column', weight: 2 },
-        { type: 'emberWisp', count: 16, waveLabel: 'Eruption!', isEruption: true, formation: 'spiral', formationSpread: 3.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
+        { type: 'emberWisp', count: 19, formation: 'spiral', formationSpread: 3, weight: 4 },
+        { type: 'emberWisp', count: 16, formation: 'spiral', formationSpread: 2, formationOrigin: NEAR_EMBERS, weight: 4 },
+        { type: 'emberWisp', count: 8, formation: 'column', weight: 2 },
+        { type: 'emberWisp', count: 23, waveLabel: 'Eruption!', isEruption: true, formation: 'spiral', formationSpread: 3.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 4, weight: 4 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
         { type: 'infernalDrake', count: 4, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
-        { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 3, weight: 2 },
-        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 2 },
+        { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 3, weight: 2.5 },
+        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 1.5 },
         { type: 'lavaGolem', count: 6, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 3, weight: 1 },
         { type: 'lavaGolem', count: 6, formation: 'line', formationSpread: 3, weight: 1 },
-        { type: 'lavaGolem', count: 7, formation: 'line', formationSpread: 3, weight: 1 },
+        { type: 'lavaGolem', count: 5, formation: 'line', formationSpread: 3, weight: 1 },
         { type: 'infernalDrake', count: 5, formation: 'v', formationSpread: 3, weight: 1 },
-        { type: 'infernalDrake', count: 4, formation: 'v', formationSpread: 3, weight: 12 },
+        { type: 'infernalDrake', count: 2, formation: 'v', formationSpread: 3, weight: 12 },
       ],
       boss: 'magmaTitan',
     }),

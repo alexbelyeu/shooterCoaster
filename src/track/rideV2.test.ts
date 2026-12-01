@@ -7,7 +7,8 @@ import { createTrackCurve } from './curves/createTrackCurve'
 import { withMechanics } from './mechanics'
 import { curveTangentY, lapSeconds, rideModel, rideProfile, rideSpeeds, type RideState } from './ridePhysics'
 import { MAX_RIDE_STEP_FRAMES, advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStepFrames, rideTopShare, rideZone } from './ridePhysics.hot'
-import { BEAT_TOLERANCE_SECONDS, buildRidePlan, planDistance, planFastestLeadT, planSpeed, planTimeAt, type RidePlan } from './rideV2'
+import { BEAT_TOLERANCE_SECONDS, buildRidePlan, planFastestLeadT, type RidePlan } from './rideV2'
+import { planDistance, planSpeed, planTimeAt } from './rideV2.hot'
 
 const RADIUS = 400
 const CREST = 150

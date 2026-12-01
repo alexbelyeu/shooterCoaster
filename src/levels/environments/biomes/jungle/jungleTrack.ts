@@ -30,14 +30,10 @@ import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
 import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
 import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/climbing'
 import { jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
-import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { CLIFF, FALLS, RAVINE, TEMPLE, TEMPLE_PASSAGE } from './config'
+import { CLIFF, FALLS, RAVINE, RIDE_EYE as EYE, RIDE_SCALAR, TEMPLE, TEMPLE_PASSAGE } from './config'
 import { CURTAIN } from './curtain'
 
-/** Level 8's structure scale. */
-const SCALAR = 20
-const EYE = getTrackDimensions({ scalar: SCALAR }).eyeHeight
 /** Units between the turtle's control points. */
 const SPACING = 60
 const DEG = Math.PI / 180
@@ -228,7 +224,7 @@ export function buildJungleTrack(): SplineTrackParams {
   return {
     curve: 'spline',
     controlPoints: points,
-    scalar: SCALAR,
+    scalar: RIDE_SCALAR,
     ride: 'v2',
     rideV2,
     mechanics: placeMechanics(curve, ride.mechanics),

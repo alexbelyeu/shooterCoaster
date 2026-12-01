@@ -152,7 +152,7 @@ frame for the last 16 s); the Tree stays as scenery.
   (~27–29 s, #1224: its sheet a curtain arced round the cliff, `jungle/curtain.ts`, the run on a chord behind it turned
   45° off the passage's line, in through the water and out again, spray, a kick and a splash at each crossing,
   `CurtainSplash.tsx`, the sheet parted round the car), an airtime crest past it, a jump gap over the ravine cut across
-  the east valley (~33 s, #1181: `config.ts` `RAVINE`, a terrain `ravines` entry), a climbing helix out of the east valley
+  the east valley (~33 s, #1181: `config.ts` `RAVINE`, a terrain `ravines` entry; #1228: stone walls, mist welling to under its rims and a river on its floor so it reads from the seat), a climbing helix out of the east valley
   to 40 s and a slow run west for the fight. Its valley stretches run in a trench the track carves (`createHeightFunction`),
   whose walls hide the toucans.
 
