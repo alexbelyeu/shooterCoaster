@@ -6,6 +6,7 @@ import { wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
 import { tierHalfWidth } from './templeGeometry'
 import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
+import { onTemple } from './jungleLayout'
 import { JUNGLE_WALLS, RUIN_SIZE, RUINS } from './walls'
 
 const at = (wall: (typeof JUNGLE_WALLS)[number], fu: number, fv: number) => wallPoint(wall, fu * wall.width, fv * wall.height, 0, { x: 0, y: 0, z: 0 })
@@ -110,6 +111,17 @@ describe('the ruin walls beside the valley (#1195)', () => {
         }
       }
       expect(worst, wall.id).toBeLessThanOrEqual(RUIN_SIZE.sink + 0.5)
+    }
+  })
+
+  it("stand clear of the temple: no masonry in its stone, no spider on a hidden end (#1247)", () => {
+    for (const wall of RUIN_WALLS) {
+      for (let k = 0; k <= 32; k++) {
+        for (const out of [0, CRAWL.standoff / 2, CRAWL.standoff]) {
+          const p = wallPoint(wall, (k / 32) * wall.width, 0, out, { x: 0, y: 0, z: 0 })
+          expect(onTemple(p.x, p.z), wall.id).toBe(false)
+        }
+      }
     }
   })
 

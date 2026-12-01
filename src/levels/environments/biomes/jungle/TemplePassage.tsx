@@ -26,7 +26,7 @@ export default function TemplePassage() {
       }
     }
     const dot = buildDotTexture()
-        return {
+    return {
       torches: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(torches, 3)),
       glyphs: mergeGeometries(panels),
       dot,
