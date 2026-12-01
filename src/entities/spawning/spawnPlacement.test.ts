@@ -622,18 +622,20 @@ describe('placeWallSwarm (#516)', () => {
     expect(placed.map((p) => p.seed)).toEqual(slots.map((s) => s.seed))
   })
 
-  it("splits level 6's lanternflies (#768) into groups along the ride: the Starr seen out of the cave, up Alaska beside the climbing car, the last ones on the walls seen from the Shield's top and its drop", () => {
+  it("splits level 6's lanternflies (#768) into groups along the ride: the cave's roof, the Starr seen out of the cave, up Alaska beside the climbing car, the last ones on the walls seen from the Shield's top and its drop", () => {
     const { level, table: gym, rideFor } = world(shippedLevels().find((l) => l.id === 'level6')!)
-    const wave = level.enemies.find((w) => w.type === 'lanternfly')!
+    const wave = level.enemies.find((w) => w.waveLabel === 'Lanternflies!')!
     const profile = rideProfile(gym, rideModel(level.track, gym), RUN_SECONDS)
     const riderIndex = indexAhead(gym, 0, profile[wave.spawnDelay! * 10])
     const swarm = swarmSlots(wave.count, createRng(3))
     const ride = rideFor(wave)
     const placed = placeWallSwarm({ table: gym, riderIndex, type: wave.type, walls: level.walls!, slots: swarm, ride })
     const walls = placed.map((p) => p.wall.id)
-    // At 17 s (#1033) the first group lands on the Starr the car looks at on its way out of the cave, the next ones on Alaska.
-    expect(walls[0]).toBe('w-starr-right')
-    expect([...new Set(walls)][1]).toMatch(/alaska/)
+    // At 16 s (#1187) the first group lands on the cave's roof, the next on the Starr the car looks at on its way out of the
+    // cave, then on Alaska.
+    expect(walls[0]).toBe('roof-cave')
+    expect(walls).toContain('w-starr-right')
+    expect(walls.find((w) => w !== 'roof-cave' && w !== 'w-starr-right')).toMatch(/alaska/)
     expect(walls[walls.length - 1]).not.toMatch(/alaska/)
     // The crest (#948): over Alaska's top no wall is in frame, so a group lands on the roof the rider looks up into.
     expect(walls).toContain('roof-alaska')
@@ -646,9 +648,23 @@ describe('placeWallSwarm (#516)', () => {
     expect(unseen.map((p) => p.wall.id)).toEqual([])
   })
 
-  it('lands level 6\'s lanternflies group by group through the wave (#928), not all at its tell', () => {
+  it("lands level 6's first lanternflies' first group (#1187) on the cave's roof, in frame as the car rides into the cave", () => {
     const { level, table: gym, rideFor } = world(shippedLevels().find((l) => l.id === 'level6')!)
     const wave = level.enemies.find((w) => w.type === 'lanternfly')!
+    expect(wave.waveLabel).toBeUndefined()
+    const profile = rideProfile(gym, rideModel(level.track, gym), RUN_SECONDS)
+    const riderIndex = indexAhead(gym, 0, profile[wave.spawnDelay! * 10])
+    const ride = rideFor(wave)
+    const placed = placeWallSwarm({ table: gym, riderIndex, type: wave.type, walls: level.walls!, slots: swarmSlots(wave.count, createRng(3)), ride })
+    const first = placed.filter((p) => !p.after)
+    expect(new Set(first.map((p) => p.wall.id))).toEqual(new Set(['roof-cave']))
+    const frame = riderFrame(gym, indexAhead(gym, riderIndex, ride.riddenAfter!(0.5)), ride.trackScale)
+    for (const p of first) expect(inRiderFrame(frame, wallPoint(p.wall, p.u, p.v, 0, { x: 0, y: 0, z: 0 }), maxReadableDistance(wave.type))).toBe(true)
+  })
+
+  it('lands level 6\'s lanternflies group by group through the wave (#928), not all at its tell', () => {
+    const { level, table: gym, rideFor } = world(shippedLevels().find((l) => l.id === 'level6')!)
+    const wave = level.enemies.find((w) => w.waveLabel === 'Lanternflies!')!
     const ride = rideFor(wave)
     const placed = placeWallSwarm({ table: gym, riderIndex: 0, type: wave.type, walls: level.walls!, slots: swarmSlots(wave.count, createRng(3)), ride })
     const arrivals = [...new Set(placed.map((p) => p.after ?? 0))]

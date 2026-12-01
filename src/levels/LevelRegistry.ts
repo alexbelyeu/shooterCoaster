@@ -311,7 +311,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Ride the walls of the climbing gym',
     order: 6,
     biome: 'gym',
-    maxScore: 42 * 15 + (14 + 27) * 12 + (56 + 8) * 18 + 8 * 50 + 500, // 2274 (the V8’s rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3174
+    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12) * 18 + 8 * 50 + 500, // 2445 (the V8’s rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3345
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -319,15 +319,18 @@ const LEVELS: LevelConfig[] = [
     // teach the don't-shoot rule from the start. The waves follow the storyboard (#768): dust over the launch, more from
     // 5 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
     // through the roll across it, rats in the Training Area's dark cave (11 s, as the last of the dust is shot) and on the
-    // mats after it, 26 so some are still ahead on the U-turn out of the cave (#1038, #1039), the lanternflies (#575) at 17 s, their swarm in groups landing one after another, the first on the Starr
-    // the car looks at on its way out of the cave, then on the Alaska walls beside the climbing car, each where the
+    // mats after it, 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), a few lanternflies at 15 s on
+    // the cave's roof the car rides under, then the lanternflies (#575), 48 of them from 16 s (#1187), their swarm in groups
+    // landing one after another, the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
+    // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
     // rider looks as it lands (`placeWallSwarm`), then on the roof the car looks up into as it rolls over the top (#948),
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
-    // (#957), and the pack, 30 of them so more are in sight on the way down into the pit, from 24 s, as the last
+    // (#957), nine more from 24 s in three groups between the swarm's (#1187: the climb had a second and a half with
+    // nothing to shoot), and the pack, 30 of them so more are in sight on the way down into the pit, from 25 s, as the last
     // lanternflies are shot (#1033).
     // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
     // until the car reaches it, ~20 s), they line the branch ahead (ridden 20.2–22.5 s), and only that run meets them.
-    // A skill again (#1059): the dust and the rats come a few at a time (the perch's 27 in three, the mats' 26 in three),
+    // A skill again (#1059): the dust and the rats come a few at a time (the perch's 27 in three, the mats' 14 in two),
     // spread twice to three times as wide, as do the lanternflies' groups, and they leave if not shot in time (`DUST_DRAUGHT`,
     // `MAT_DIVE`), so a missed one is a lost score.
     ...paceLevel({
@@ -335,16 +338,17 @@ const LEVELS: LevelConfig[] = [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
         { type: 'dustBunny', count: 9, waveLabel: 'Dust Bunnies!', weight: 2, perch: true },
-        { type: 'dustBunny', count: 9, weight: 2, perch: true },
-        { type: 'dustBunny', count: 9, weight: 2, perch: true },
-        { type: 'rat', count: 9, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
-        { type: 'rat', count: 9, weight: 2, formationSpread: 3 },
-        { type: 'rat', count: 8, weight: 2, formationSpread: 3 },
-        { type: 'lanternfly', count: 42, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2 },
-        { type: 'rat', count: 30, waveLabel: 'The Pack!', weight: 21, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'dustBunny', count: 9, weight: 3, perch: true },
+        { type: 'dustBunny', count: 9, weight: 1, perch: true },
+        { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
+        { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2 },
+        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2 },
+        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 2 },
+        { type: 'rat', count: 30, waveLabel: 'The Pack!', weight: 20, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       ],
       boss: 'medusa',
-      branch: { type: 'rat', count: 8, waveLabel: 'Pad Rats!', at: 19 },
+      branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
     }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {},
