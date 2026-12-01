@@ -27,6 +27,8 @@ const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 3.2 } as const
 /** Nearer still down the first drop and under the highway (16–24 s), where the street turns within 450 and its towers hid the ring. */
 const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 } } as const
+/** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
+const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -401,36 +403,39 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 139 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 12 temple spiders, 2085, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2810
+    maxScore: 140 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2825
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
-    // the turn onto the lift, 8 s the lift, 13 s the crest and drop, 19 s the valley run, 24 s the airtime crest, 29 s
-    // the helix), each arriving as the last is shot down, then the boss slot, held by the Golden Blimp until the
-    // guardian (#869). Each V is one group of 9: on this curve a second group would sit within reading range of the
-    // rider from the wave's start. Toucans fly off unscored soon after the rider sees them (`TOUCAN_FLEE`), and every
-    // wave is spread wide and bigger than the model player can clear (#1059): a missed one is a lost score.
-    // The valley run's two waves are snapjaws (#1179, 19 and 22 s), rearing up beside the track where the hillsides hide
-    // the toucans flying beside it; they sink back unscored if not shot (`SNAPJAW_SINK`). Five a wave: wider or more
-    // of them stood in one aim-assist circle down the valley (`challenge` bunching). Between them, temple spiders (#1195)
-    // (18 and 21 s) drop onto the ruin walls beside the valley run (`jungle/walls.ts` `RUINS`), in groups of three; the
-    // Temple Run's spiral is spread wider (4) to make room for them in the bunching budget. Since the curtain pass (#1224)
-    // the spiders spread less (1.5): wider, the ruin's edges clamped them into a column the rider reads end-on, and the
-    // last ring, met during the boss fight, opens wider (6).
+    // the turn onto the lift, 7 s the lift, 12 s the crest and drop), each arriving as the last is shot down, then the
+    // boss slot, held by the Golden Blimp until the guardian (#869). Each V is one group of 9: on this curve a second
+    // group would sit within reading range of the rider from the wave's start. Toucans fly off unscored soon after the
+    // rider sees them (`TOUCAN_FLEE`), and every wave is spread wide and bigger than the model player can clear (#1059).
+    // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
+    // beside the track where its walls hide the toucans; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
+    // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
+    // through the dark passage (#1238, 21–25 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
+    // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
+    // one aim-assist circle. Toucans again past the curtain (26 s), over the
+    // jump (29 s) and the helix (33 s); the last ring, met during the boss fight, opens wider (6).
     ...paceLevel({
       waves: [
-        { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
-        { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3 },
-        { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5 },
-        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 1.2 },
-        { type: 'templeSpider', count: 6, waveLabel: 'Temple Spiders!', formationSpread: 1.5, weight: 0.3 },
-        { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 0.3 },
-        { type: 'templeSpider', count: 6, waveLabel: 'On the Ruins!', formationSpread: 1.5, weight: 0.3 },
-        { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 0.4 },
-        { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5 },
-        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 0.8 },
-        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 2.6 },
+        { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
+        { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5, weight: 5 },
+        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 4 },
+        { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
+        { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
+        { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 1.5, weight: 1 },
+        { ...PASSAGE_SPIDERS, waveLabel: 'In the Dark!' },
+        PASSAGE_SPIDERS,
+        PASSAGE_SPIDERS,
+        PASSAGE_SPIDERS,
+        PASSAGE_SPIDERS,
+        { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 4 },
+        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 12 },
       ],
       boss: 'goldenBlimp',
     }),
