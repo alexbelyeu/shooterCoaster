@@ -1,12 +1,13 @@
 import type { ArcTable } from './arcLength'
 import { tAtDistance } from './arcLength.hot'
+import { inZone, PLAN_RATE, planDistance } from './rideV2.hot'
 import type { RideBeat, RideHold, RideV2Spec, SpeedZone } from '@/types/level'
 
 /**
  * The v2 ride (#696), pure: real speed (gravity with drag, a crawl floor, launches, lift hills and brakes) solved ahead
  * of time so the storyboard's beats land on their seconds. The result is a plan, distance and speed at every 60 fps
- * frame from GO: the live ride reads it by ride time (`ridePhysics.hot.ts` `advanceRide`), so it is the same ride at any
- * frame rate and spawning predicts it exactly (`rideProfile`).
+ * frame from GO: the live ride reads it by ride time (`ridePhysics.hot.ts` `advanceRide`, through the per-frame lookups
+ * in `rideV2.hot.ts`), so it is the same ride at any frame rate and spawning predicts it exactly (`rideProfile`).
  *
  * The free ride is simulated once from a standing start; the solver then warps its time. Each stretch between two beats
  * rides at scale `a` (speed × a, eased in from the stretch before's): with gravity × a² and zone speeds × a that is the
@@ -18,8 +19,6 @@ import type { RideBeat, RideHold, RideV2Spec, SpeedZone } from '@/types/level'
 export const RIDE_V2_DEFAULTS = { gravity: 300, drag: 0.0005, crawl: 12 } as const
 /** A solved beat lands within this many seconds of its second. */
 export const BEAT_TOLERANCE_SECONDS = 0.5
-/** The plan's samples per second, one per 60 fps frame. */
-export const PLAN_RATE = 60
 /** Seconds the plan simulates; past it the car holds its last speed. */
 const HORIZON_SECONDS = 240
 /** Even arc-length cells the slope and zones are looked up in. */
@@ -74,10 +73,6 @@ interface Car {
   speed: number
   /** Frames of the current stop still to wait. */
   holding: number
-}
-
-function inZone(zone: SpeedZone, f: number): boolean {
-  return zone.from <= zone.to ? f >= zone.from && f < zone.to : f >= zone.from || f < zone.to
 }
 
 function buildCourse(table: ArcTable, spec: RideV2Spec): Course {
@@ -314,68 +309,10 @@ export function buildRidePlan(table: ArcTable, spec: RideV2Spec): RidePlan {
   return { table, distance, speed, minSpeed, maxSpeed, scales, landed, zones: spec.zones ?? [], stops }
 }
 
-function frameAt(plan: RidePlan, time: number): number {
-  return Math.min(Math.max(time * PLAN_RATE, 0), plan.distance.length - 1)
-}
-
-/** Arc distance ridden (not wrapped) `time` seconds after GO. */
-export function planDistance(plan: RidePlan, time: number): number {
-  const last = plan.distance.length - 1
-  const x = frameAt(plan, time)
-  if (x >= last) return plan.distance[last] + plan.speed[last] * (time - last / PLAN_RATE)
-  const i = Math.floor(x)
-  return plan.distance[i] + (plan.distance[i + 1] - plan.distance[i]) * (x - i)
-}
-
-/** Speed in world units per second `time` seconds after GO. */
-export function planSpeed(plan: RidePlan, time: number): number {
-  const last = plan.speed.length - 1
-  const x = frameAt(plan, time)
-  if (x >= last) return plan.speed[last]
-  const i = Math.floor(x)
-  return plan.speed[i] + (plan.speed[i + 1] - plan.speed[i]) * (x - i)
-}
-
-/** The first second the car has ridden `dist` (the inverse of `planDistance`). */
-export function planTimeAt(plan: RidePlan, dist: number): number {
-  const { distance } = plan
-  const last = distance.length - 1
-  if (dist <= 0) return 0
-  if (dist >= distance[last]) return last / PLAN_RATE + (dist - distance[last]) / plan.speed[last]
-  let lo = 0
-  let hi = last
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (distance[mid] < dist) lo = mid
-    else hi = mid
-  }
-  return (lo + (dist - distance[lo]) / (distance[hi] - distance[lo])) / PLAN_RATE
-}
-
 /** Track parameter the car is at `lead` seconds before the plan first reaches its top speed (the smoke's speed step rides from there). */
 export function planFastestLeadT(plan: RidePlan, lead: number): number {
   const top = plan.speed.indexOf(plan.maxSpeed)
   const dist = planDistance(plan, Math.max(top / PLAN_RATE - lead, 0))
   const length = plan.table.length
   return tAtDistance(plan.table, ((dist % length) + length) % length)
-}
-
-/** The kind of zone the car is in `time` seconds after GO, or null between zones. */
-export function planZoneAt(plan: RidePlan, time: number): SpeedZone['kind'] | null {
-  const lap = plan.table.length
-  const share = (((planDistance(plan, time) % lap) + lap) % lap) / lap
-  for (const zone of plan.zones) if (inZone(zone, share)) return zone.kind
-  return null
-}
-
-/** Seconds after a stop's end that still read as its end (share 1): the car is still on the stop, not moving on it (#719). */
-const STOP_END_SLACK = 1e-6
-
-/** How far through a stop the car is `time` seconds after GO (0..1), or -1 while it isn't stopped. */
-export function planStopShare(plan: RidePlan, time: number): number {
-  for (const stop of plan.stops) {
-    if (time < stop.start) return -1
-    if (time < stop.end + STOP_END_SLACK) return Math.min((time - stop.start) / (stop.end - stop.start), 1)
-  }
-  return -1
 }

@@ -4,11 +4,14 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, onTerraces, sampleTrackPath, type Terrace } from '@/utils/terrainNoise'
-import { FALLS, RIDE_EYE, TEMPLE } from './config'
+import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
+import { FALLS, RAVINE, RIDE_EYE, TEMPLE } from './config'
 import {
   eyeAt,
   godRays,
   mistBanks,
+  RAVINE_MIST,
+  ravineMist,
   ruinsByTheRide,
   SHAFT_LATERAL,
   TRENCH_MIST,
@@ -52,15 +55,22 @@ describe('onTerraces', () => {
 
 describe('mistBanks', () => {
   const banks = mistBanks(table, groundFn)
+  const ravine = ravineMist(buildTrackIndex(table))
 
   it('is seeded: the same mist every visit', () => {
     expect(mistBanks(table, groundFn)).toEqual(banks)
   })
 
   it('keeps every valley bank off the rails, so it never veils a target', () => {
-    // Then eight round the temple and in the waterfall's spray, placed by hand, and last the trench's
-    expect(banks.length).toBe(VALLEY_BANKS + 8 + TRENCH_MIST.count)
+    // Then eight round the temple and in the waterfall's spray, placed by hand, the ravine's, and last the trench's
+    expect(banks.length).toBe(VALLEY_BANKS + 8 + ravine.length + TRENCH_MIST.count)
     expect(closestToRails(banks.slice(0, VALLEY_BANKS))).toBeGreaterThan(130)
+  })
+
+  it('fills the ravine to under its rims, down its length and clear of the rails the jump crosses on (#1228)', () => {
+    expect(ravine.length).toBeGreaterThan(8)
+    expect(closestToRails(ravine)).toBeGreaterThan(RAVINE_MIST.clear)
+    expect(Math.max(...ravine.map((b) => b.y + b.halfHeight))).toBeLessThan(railsOverRavine())
   })
 
   it('lays the trench mist low along its walls, still off the rails', () => {
@@ -69,6 +79,18 @@ describe('mistBanks', () => {
     expect(Math.max(...trench.map((b) => b.y + b.halfHeight - groundFn(b.x, b.z)))).toBeLessThan(50)
   })
 })
+
+/** The lowest the rails run over the ravine and its walls. */
+function railsOverRavine(): number {
+  const [dx, dz] = [RAVINE.bx - RAVINE.ax, RAVINE.bz - RAVINE.az]
+  let lowest = Infinity
+  for (let i = 0; i < table.count; i++) {
+    const u = Math.min(1, Math.max(0, ((table.x[i] - RAVINE.ax) * dx + (table.z[i] - RAVINE.az) * dz) / (dx * dx + dz * dz)))
+    const off = Math.hypot(table.x[i] - RAVINE.ax - u * dx, table.z[i] - RAVINE.az - u * dz)
+    if (off < RAVINE.halfWidth + RAVINE.wall) lowest = Math.min(lowest, table.y[i])
+  }
+  return lowest
+}
 
 /** The nearest any of `points` comes to the centreline, in plan. */
 function closestToRails(points: readonly { x: number; z: number }[]): number {
