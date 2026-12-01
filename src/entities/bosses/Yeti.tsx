@@ -25,7 +25,7 @@ import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perc
 import { aimAtRider, flatForward } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount, windowNowEpoch } from './bossCycle.hot'
 import {
-  YETI_PERCH, YETI_RISE, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
+  YETI_PERCH, YETI_RISE, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
   passedCamera, riseOffset, snowballAt, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope, type Point3,
 } from './yetiMotion.hot'
 import { YETI_BODY } from './bossBodies'
@@ -299,7 +299,7 @@ export default function Yeti(props: BossProps) {
       const lastPhase = currentPhase(state) === 1
       if (lastPhase && !sim.lastPhase) {
         sim.lastPhase = true
-        sim.roarEpoch = windowNowEpoch(YETI_ROAR, age)
+        sim.roarEpoch = windowNowEpoch(YETI_LAST_ROAR, age)
         sim.throwArm = -1
       }
       const chestHp = weakPointHp(state, 'chest')
@@ -307,7 +307,8 @@ export default function Yeti(props: BossProps) {
       sim.chestHp = chestHp
       const roarT = heldRoarT(lastPhase, age - sim.roarEpoch, age - sim.chestHitAt)
       sim.roarEpoch = age - roarT
-      const roaring = fighting && inWindow(YETI_ROAR, roarT)
+      const roarW = lastPhase ? YETI_LAST_ROAR : YETI_ROAR
+      const roaring = fighting && inWindow(roarW, roarT)
       if (roaring !== sim.roaring) {
         sim.roaring = roaring
         eventBus.emit(AURORA_INTENSITY_EVENT, roaring ? AURORA_ROAR : AURORA_DEFAULT_INTENSITY)
@@ -331,7 +332,7 @@ export default function Yeti(props: BossProps) {
       const crowded = sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && age - sim.holdStart >= YETI_ROAM.unseenS
         && !inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, YETI_ROAM.holdTop, YETI_ROAM.closeIn)
       // A roar the rider can't see is no use: lost, it lopes on even through one.
-      if (sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(YETI_ROAR, roarT) > YETI_ROAM.lopeS))) {
+      if (sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
         const dx = sim.anchorX - _cam.x
         const dz = sim.anchorZ - _cam.z
         const ahead = dx * sim.heading.x + dz * sim.heading.z
@@ -380,7 +381,7 @@ export default function Yeti(props: BossProps) {
       }
 
       if (fighting && sim.throwArm < 0 && !roaring && sim.lopeStart < 0 && age >= Math.max(sim.nextThrow, YETI_RISE.riseS)
-        && sim.throws < YETI_SNOWBALL.max && timeToWindow(YETI_ROAR, roarT) > THROW_S) {
+        && sim.throws < YETI_SNOWBALL.max && timeToWindow(roarW, roarT) > THROW_S) {
         const arm = throwArmAlive(sim.nextArm, weakPointHp(state, FISTS[0]) > 0, weakPointHp(state, FISTS[1]) > 0)
         if (arm >= 0) {
           sim.throwArm = arm
@@ -404,7 +405,7 @@ export default function Yeti(props: BossProps) {
         }
       }
 
-      const roar = fighting ? windowAmount(YETI_ROAR, roarT) : 0
+      const roar = fighting ? windowAmount(roarW, roarT) : 0
       head.rotation.x = -B.roarTilt * roar + Math.sin(age * 1.3) * 0.04
       mouth.scale.y = 0.3 + 1.5 * roar
       let n = 0

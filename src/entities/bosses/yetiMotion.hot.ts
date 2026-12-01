@@ -4,14 +4,21 @@ import { YETI_BODY } from './bossBodies'
 
 /** The Yeti's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left. */
 
-/** Every roar (`openS`: arms up, head back) exposes the chest (phase 1) and flares the aurora; the first comes as it arrives. */
+/** Every roar (`openS`: arms up, head back) exposes the chest (phase 1) and flares the aurora; the first once it has risen, so its raised fists are not over the frame top as it climbs into view (#1288). */
 export const YETI_ROAR = {
-  first: 0.6,
+  first: 1.8,
   // Open half of each cycle (was 2.2 of 7.5), so the last phase's chest is a target half of it (#937).
   openS: 3,
   period: 6,
   rampS: 0.35,
 } as const
+
+/**
+ * The last phase's roar: shut a second between roars, not three (#1288). Its fists broken, it throws nothing, so the
+ * chest is the only target left, and a closed half as long as the earlier phases' left the fight's last 3.5 s with
+ * nothing to shoot.
+ */
+export const YETI_LAST_ROAR = { ...YETI_ROAR, period: 4 } as const
 
 export const YETI_THROW = {
   windupS: 0.55,
@@ -96,14 +103,14 @@ export const CHEST_HOLD_S = 0.75
 /** The roar's time, held where its close starts (`rampS` before `openS`) while the chest has been hit within `CHEST_HOLD_S`. */
 export function heldRoarT(lastPhase: boolean, roarT: number, sinceChestHit: number): number {
   if (!lastPhase || sinceChestHit >= CHEST_HOLD_S) return roarT
-  const u = windowCycle(YETI_ROAR, roarT)
-  const closing = YETI_ROAR.openS - YETI_ROAR.rampS
-  return u > closing && u < YETI_ROAR.openS ? roarT - (u - closing) : roarT
+  const u = windowCycle(YETI_LAST_ROAR, roarT)
+  const closing = YETI_LAST_ROAR.openS - YETI_LAST_ROAR.rampS
+  return u > closing && u < YETI_LAST_ROAR.openS ? roarT - (u - closing) : roarT
 }
 
 /** Never retracted before the last phase (its phase hides it), so the hit that breaks the last fist exposes it in the same turn. */
 export function chestRetracted(lastPhase: boolean, roarT: number): boolean {
-  return lastPhase && !inWindow(YETI_ROAR, roarT)
+  return lastPhase && !inWindow(YETI_LAST_ROAR, roarT)
 }
 
 export function throwArmAlive(preferred: number, leftAlive: boolean, rightAlive: boolean): number {
