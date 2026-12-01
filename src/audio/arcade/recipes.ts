@@ -127,6 +127,13 @@ const KILL_BODIES: Record<KillSound, { lengthS: number; render: (S: SynthCore, o
     for (let i = 0; i < 5; i++) partial(S, out, t + 0.02 + i * 0.03, 3400 + ((i * 1370) % 2100), { a: 0.0005, tau: 0.03, peak: 0.28 * (1 - i * 0.12) })
     noise(S, out, t + 0.015, { type: 'bandpass', f: 6500, q: 1.2, a: 0.004, tau: 0.08, peak: 0.4 })
   } },
+  // Storm puff: an electric crackle, a falling zap and a soft roll of toy thunder under it.
+  zap: { lengthS: 0.6, render(S, out, t) {
+    for (let i = 0; i < 5; i++) noise(S, out, t + i * 0.017 + (i % 2) * 0.006, { type: 'highpass', f: 3600 + i * 300, q: 0.7, a: 0.0003, tau: 0.007, peak: 0.85 * (1 - i * 0.12) })
+    partial(S, out, t, 900, { type: 'square', a: 0.001, tau: 0.05, peak: 0.18, bend: 2.5, bendTau: 0.05 })
+    noise(S, out, t + 0.03, { type: 'lowpass', f: 380, q: 0.6, a: 0.03, tau: 0.16, peak: 0.6 })
+    partial(S, out, t, 85, { a: 0.002, tau: 0.07, peak: 0.75, bend: 2, bendTau: 0.012 })
+  } },
 }
 
 function killBody(sound: KillSound): Recipe {
@@ -181,6 +188,7 @@ export const RECIPES: readonly Recipe[] = [
   killBody('squeak'),
   killBody('snap'),
   killBody('shatter'),
+  killBody('zap'),
   // 2×: a kick under the body.
   { id: 'kill.thump', lengthS: fixed(0.4), render(S, out, t) {
     hitDrum(S, out, 'kick', t, 1)

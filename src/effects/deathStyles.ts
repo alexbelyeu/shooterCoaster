@@ -354,6 +354,15 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 2, scale: 1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'flutter',
   },
+  // A thundercloud burst (#1173): a puff of white vapour, yellow sparks crackling out of it and a few grey wisps.
+  stormPuff: {
+    layers: [
+      layer({ shape: 'mote', count: 26, colors: ['#ffffff', '#eef0f8', '#d8dbe8'], glow: 1.15, speed: [15, 65], up: 10, drag: 2.6, gravity: -4, size: 7, hold: 0.5 }),
+      layer({ shape: 'spark', count: 14, colors: ['#ffd23a', '#fff4b0'], glow: 3, speed: [70, 140], drag: 3.5, size: 1.6 }),
+      layer({ shape: 'mote', count: 6, colors: ['#5a5f7a', '#40435a'], glow: 1, speed: [10, 40], up: 6, drag: 2, gravity: -2, size: 6, hold: 0.4 }),
+    ],
+    lifetime: 1.9, scale: 1.3, lift: 0, flash: 6, flashColor: '#ffe27a', sound: 'zap',
+  },
   toucan: {
     layers: [
       layer({ shape: 'feather', count: 24, colors: ['#141216', '#26222c', '#f7d43a'], glow: 1, speed: [25, 80], up: 10, drag: 3.2, gravity: 14, size: 7, spin: 7, hold: 0.65 }),
