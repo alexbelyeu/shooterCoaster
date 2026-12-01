@@ -23,18 +23,18 @@ export const ROC = {
   depth: 120,
   circleRate: 0.5,
   bank: 0.35,
-  followTau: 0.4,
-  headingTau: 0.4,
+  followTau: 0.3,
+  headingTau: 0.25,
   /** It rises out of the cloud sea: from `riseDepth` under its anchor over `riseSeconds`, wings held high. */
-  riseDepth: 760,
-  riseSeconds: 0.9,
+  riseDepth: 520,
+  riseSeconds: 0.7,
 } as const
 
 /**
  * Its wings beat for the first `period - openS` s of every `period`, and its gems are shut while they do (#1059): open in
  * the glides between. The cycle starts with a glide, so its gems are open as it rises out of the clouds.
  */
-export const ROC_BEAT: ExposureWindow = { first: 0, period: 3.6, openS: 3.15, rampS: 0.25 }
+export const ROC_BEAT: ExposureWindow = { first: 0, period: 3.6, openS: 3.25, rampS: 0.25 }
 /** Wing strokes in one beat, and how far each sweeps the wing up and down. */
 export const BEAT_STROKES = 2
 export const BEAT_SWING = 0.75
