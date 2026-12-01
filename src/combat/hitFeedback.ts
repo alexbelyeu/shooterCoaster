@@ -33,13 +33,17 @@ export const MUZZLE_FLASH_MS = 60
 export const ENEMY_HIT_FLASH_MS = 80
 export const KILL_POP_SCALE = 1.2
 
-/** NDC aim point and weapon of the last shot; set by `fireAtNDC` just before 'weapon:fire'. */
-export const lastShot: { x: number; y: number; weapon: WeaponId } = { x: 0, y: 0, weapon: 'blaster' }
+/**
+ * NDC aim point and weapon of the last shot; set by `fireAtNDC` just before 'weapon:fire'. `serial` counts the run's
+ * shots, so a per-frame reader (a storm puff shying from a near miss) can tell a new one.
+ */
+export const lastShot: { x: number; y: number; weapon: WeaponId; serial: number } = { x: 0, y: 0, weapon: 'blaster', serial: 0 }
 
 export function recordShot(ndcX: number, ndcY: number, weapon: WeaponId = 'blaster'): void {
   lastShot.x = ndcX
   lastShot.y = ndcY
   lastShot.weapon = weapon
+  lastShot.serial++
 }
 
 /** Camera-space muzzle tip, set every frame by `WeaponViewModel`; BulletPool draws fresh bullets from it. */
