@@ -8,13 +8,13 @@ export { GUARDIAN_BODY }
 
 /**
  * Its model's scale in the world: 1.4 km to 2.1 km ahead of the rider through the fight (`GUARDIAN_SITE`), it is built
- * ~830 tall and stands ~1150; its weak points' radii are sized for it (`bossSpecs.ts`).
+ * ~830 tall and stands ~790, its head under the HUD to the run's end; its weak points' radii are sized for it (`bossSpecs.ts`).
  */
-export const GUARDIAN_SCALE = 1.4
+export const GUARDIAN_SCALE = 0.95
 
 export const GUARDIAN_RISE = {
-  /** More than its ~1150 height in the world: it tears out of the ground from below. */
-  depth: 1200,
+  /** More than its ~790 height in the world: it tears out of the ground from below. */
+  depth: 850,
   riseS: 2.2,
   /** Its glyphs open once this share of the rise is done (its chest clear of the ground). */
   openAt: 0.7,

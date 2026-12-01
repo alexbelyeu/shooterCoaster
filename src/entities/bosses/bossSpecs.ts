@@ -197,11 +197,11 @@ export const TEMPLE_GUARDIAN: BossSpec = {
   tell: { seconds: 2.5, label: 'The Temple Wakes!' },
   reward: 500,
   weakPoints: [
-    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 130, 4, 0),
-    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 130, 4, 0),
-    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 90, 4, 1),
-    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 90, 4, 1),
-    guardianGlyph('brow', GUARDIAN_BODY.brow, 1, 110, 10, 2, 0),
+    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 4, 0),
+    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 4, 0),
+    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 4, 1),
+    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 4, 1),
+    guardianGlyph('brow', GUARDIAN_BODY.brow, 1, 75, 10, 2, 0),
   ],
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
 }

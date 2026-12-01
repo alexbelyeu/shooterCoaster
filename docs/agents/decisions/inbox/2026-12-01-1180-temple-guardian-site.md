@@ -8,4 +8,4 @@ Date: 2026-12-01. Issue #1180.
 - It wakes instead at `GUARDIAN_SITE` (`jungle/config.ts`), dead ahead of the finale's straight (within 0.1 rad of the
   rider's heading through the fight) and 400+ from every rail (`guardianMotion.test.ts`). It wears the top tier of a buried
   temple of its own round its chest, which it heaves up as it rises.
-- It is built ~830 tall and scaled 1.4× in the world (`GUARDIAN_SCALE`): it is 1.4–2.1 km ahead through the fight.
+- It is built ~830 tall and scaled 0.95× in the world (1.4× put its brow over the screen's top edge by 54 s) (`GUARDIAN_SCALE`): it is 1.4–2.1 km ahead through the fight.
