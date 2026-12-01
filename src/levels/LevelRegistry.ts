@@ -33,13 +33,15 @@ const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
  * Level 3's jellyfish (#937): a small line every 2 s, each placed in view where the rider is when it arrives, so one is
  * coming up as the last is shot (a scattered wave of twenty was cleared in 4 s up the lift, and nothing until the sharks).
  */
-function jellyfishLine(count: number, waveLabel?: string, formationSpread = 3): PacedWave {
-  return { type: 'jellyfish', count, waveLabel, formation: 'line', formationOrigin: JELLYFISH_LINE, formationSpread, weight: 2 }
+function jellyfishLine(count: number, waveLabel?: string, formationSpread = 3, side: 1 | -1 = 1): PacedWave {
+  const formationOrigin = { ...JELLYFISH_LINE, side: JELLYFISH_LINE.side * side }
+  return { type: 'jellyfish', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight: 2 }
 }
 
 /** Level 3's sharks (#1059): five at a time round the glass tunnel, spread wide of it (the water band, `spawnPlacement.ts`). */
-function shoal(count: number, waveLabel?: string): PacedWave {
-  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin: SHARK_LINE, formationSpread: 3, weight: 1.5 }
+function shoal(count: number, waveLabel?: string, side: 1 | -1 = 1): PacedWave {
+  const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
+  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread: 3, weight: 1.5 }
 }
 const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
 
@@ -176,9 +178,9 @@ const LEVELS: LevelConfig[] = [
         // a few at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), a
         // school over the launch's crest (18 s) with lines of 6 after it, then past the sea stacks jellyfish lines with a school of flying fish after
         // every two (20–32 s), the last school on to the Kraken. Schools of 12, not 15: a big one filled one aim circle (#1059).
-        jellyfishLine(7, 'Into the Deep!', 2.5), jellyfishLine(7, undefined, 2.5), jellyfishLine(7, undefined, 2.5), jellyfishLine(7, undefined, 2.5),
-        jellyfishLine(6, undefined, 2.5), { ...jellyfishLine(5, undefined, 2.5), weight: 1 },
-        shoal(4, 'Sharks!'), shoal(4), shoal(4), shoal(4), shoal(4), shoal(4), flyingFish(12, 1, 'Flying Fish!'),
+        jellyfishLine(7, 'Into the Deep!', 2.5), jellyfishLine(7, undefined, 2.5, -1), jellyfishLine(7, undefined, 2.5), jellyfishLine(7, undefined, 2.5, -1),
+        jellyfishLine(6, undefined, 2.5), { ...jellyfishLine(5, undefined, 2.5, -1), weight: 1 },
+        shoal(4, 'Sharks!'), shoal(4, undefined, -1), shoal(4), shoal(4, undefined, -1), shoal(4), shoal(4, undefined, -1), flyingFish(12, 1, 'Flying Fish!'),
         jellyfishLine(6, 'Jellyfish Bloom!'), jellyfishLine(6), flyingFish(12, 2),
         jellyfishLine(5), { ...jellyfishLine(5), weight: 1 }, flyingFish(12, 2),
         { ...jellyfishLine(5), weight: 1.5 }, flyingFish(12, 1.5), { ...jellyfishLine(6), weight: 14 },
