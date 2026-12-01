@@ -203,7 +203,9 @@ on the game clock (`core/gameClock.ts` `gameClockStep`), never the frame's delta
 A `pacing` step (#450) rides every level's whole run, GO to the end (a boss win with nothing left ends it early, #961: `samplingCutShort`), in settled steps of `--pacing-step` level seconds
 (default 0.5, so the run is the same on any runner; `rideRate` 1, the ride a 60 fps player gets), the level time never held,
 played as a player (#925): `autoFire(true, PLAYER_HITS_PER_SECOND)` lands 3 hits a game second on the nearest targets
-`sight()` counts shootable, on the game clock (each through `processHit`, the only path that hits; the shot's look is `showShotAtNDC`, no colliding bullet), so a stretch a player clears goes empty as it would for them (unfired, the
+`sight()` counts shootable, on the game clock (each through `processHit`, the only path that hits; the shot's look is `showShotAtNDC`, no colliding bullet), fired once
+each step has settled, just after its sample (`autoFire(true, rate, true)` + `playerFire()`, #1273: the sample reads what the rider faced, the next one what the hits left; fired on
+the frame after the step, the hits saw a target whose registration that step had started on one run and not on another, and level 6's Medusa fight stalled on CI 1 run in ~20), so a stretch a player clears goes empty as it would for them (unfired, the
 leftovers of earlier waves filled the gym's empty stretches). Every step the page records level time (unrounded), `sight()` (#925, `src/testing/lineOfSight.ts`:
 the live enemies and exposed boss weak points the rider can shoot, inside the view, at least `MIN_ENEMY_PX` and with a clear
 line from the camera to its origin or to the middle of what draws it (a ground enemy's origin is its feet, #937); those hidden behind the world and the specks too small to read are counted apart, `hidden` / `specks`),
@@ -237,7 +239,7 @@ why. Both print how long the run went on after its boss fell (`bossTail`, #1006:
 the review as `after the boss:` with the enemies alive at the defeat and at the end.
 Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
-`src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts` or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
+`src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts`, the model player in `src/testing/e2eHook.tsx` (#1273) or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
 (~260 frames; ~4.5 min in a 2-core session; its summary line prints both), so run one at a time: `--steps pacing --levels level4`.
 `drawCalls`/`triangles` depend on where the camera happens to be (frustum culling,
 spawned enemies) and vary run to run; for before/after comparisons use the

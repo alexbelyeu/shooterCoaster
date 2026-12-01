@@ -276,6 +276,11 @@ export default function EnemySpawner({
 
   const placeMembers = useCallback(
     (table: ArcTable, wave: EnemyWave, ride: RideAhead, members: SpawnedEnemy[], riderIndex: number, camera: Vec3): [string, Placed][] => {
+      // A shark's circle, clear of the rails, the stacks and the shore (#922), for a trackside shoal or a formation line (#1186):
+      // its own stream, so the placement's is unchanged. Undefined for a type that doesn't circle.
+      const band = ORBITS[wave.type]
+      const orbit = band && ((at: Vec3, id: string) =>
+        placeOrbit(at, band, { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }, createRng(runSeed ^ hashString(`orbit:${id}`))))
       if (members[0]?.floorSlot) {
         const placed = placeOnDarkFloor(table, riderIndex, darkSections, members.map((e) => e.floorSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
@@ -289,13 +294,7 @@ export default function EnemySpawner({
         const placed = placeTracksideWave({
           table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround,
         })
-        // A shark's circle, clear of the rails, the stacks and the shore (#922): its own stream, so the placement's is unchanged.
-        const band = ORBITS[wave.type]
-        const world = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
-        return members.map((e, i) => [e.id, {
-          position: toVector3(placed[i]),
-          orbit: band && placeOrbit(placed[i], band, world, createRng(runSeed ^ hashString(`orbit:${e.id}`))),
-        }])
+        return members.map((e, i) => [e.id, { position: toVector3(placed[i]), orbit: orbit?.(placed[i], e.id) }])
       }
       if (members[0]?.swarm) {
         const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections })
@@ -326,7 +325,7 @@ export default function EnemySpawner({
       })
       return members.map((e, i) => {
         const p = placed[i]
-        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion }]
+        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
     [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch],
