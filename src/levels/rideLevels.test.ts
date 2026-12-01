@@ -22,6 +22,8 @@ import { JUNGLE_LEVEL_TRACK } from './environments/biomes/jungle/jungleLevel'
 import { JUNGLE_TRACK } from './environments/biomes/jungle/jungleTrack'
 import { SKY_LEVEL_TRACK } from './environments/biomes/sky/skyLevel'
 import { SKY_TRACK } from './environments/biomes/sky/skyTrack'
+import { MINE_LEVEL_TRACK } from './environments/biomes/mine/mineLevel'
+import { MINE_TRACK } from './environments/biomes/mine/mineTrack'
 
 const KIT: RidePrecision = { position: 0, up: 2 }
 
@@ -37,6 +39,7 @@ describe.each([
   ['level7', CITY_LEVEL_TRACK, CITY_TRACK, KIT, 0],
   ['level8', JUNGLE_LEVEL_TRACK, JUNGLE_TRACK, KIT, 0],
   ['level9', SKY_LEVEL_TRACK, SKY_TRACK, KIT, 0],
+  ['level10', MINE_LEVEL_TRACK, MINE_TRACK, KIT, 0],
 ] as [string, TrackParams, SplineTrackParams, RidePrecision, number][])('%s ride data', (id, shipped, built, precision, yaw) => {
   it(`is the built ride (regenerate with \`node scripts/gen-ride-levels.mjs ${id}\`)`, () => {
     expect(shipped).toEqual({ ...roundNumbers(built), controlPoints: roundPoints(built.controlPoints, precision, yaw) })

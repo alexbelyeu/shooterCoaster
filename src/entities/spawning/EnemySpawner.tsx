@@ -125,6 +125,7 @@ const RADII: Record<EnemyType, number> = {
   hoverDrone: 55,
   billboardBot: 55,
   kiteRaider: 60,
+  bat: 55,
   stormPuff: 50,
 }
 

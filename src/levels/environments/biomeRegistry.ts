@@ -11,6 +11,7 @@ import { gym } from './biomes/gym'
 import { city } from './biomes/city'
 import { jungle } from './biomes/jungle'
 import { sky } from './biomes/sky'
+import { mine } from './biomes/mine'
 
 /**
  * Every biome's environment definition (terrain colours, trees, decorations, landmarks/features), for the tests and
@@ -27,6 +28,7 @@ export const BIOMES: Record<BiomeType, BiomeDefinition> = {
   city,
   jungle,
   sky,
+  mine,
 }
 
 /** A biome's ground (`groundOf`), by name. */
