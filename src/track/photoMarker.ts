@@ -1,5 +1,7 @@
-import { distanceAtT, type ArcTable } from './arcLength'
-import { rideProfile, riddenBetween, type RideSpeeds } from './ridePhysics'
+import type { ArcTable } from './arcLength'
+import { distanceAtT } from './arcLength.hot'
+import { rideProfile, type RideSpeeds } from './ridePhysics'
+import { riddenBetween } from './ridePhysics.hot'
 
 /** A track without a `photo` marker takes its photo this far into the run (#701): late, before the end. */
 export const PHOTO_RUN_SHARE = 0.85

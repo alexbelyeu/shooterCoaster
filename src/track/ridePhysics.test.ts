@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { createTrackCurve } from './curves/createTrackCurve'
-import { buildArcTable, distanceAtT } from './arcLength'
+import { buildArcTable } from './arcLength'
+import { distanceAtT } from './arcLength.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { advanceRide, curveTangentY, lapSeconds, nextVelocity, rideProfile, rideSpeeds, rideStartingAt, riddenBetween, type TangentY } from './ridePhysics'
+import { curveTangentY, lapSeconds, rideProfile, rideSpeeds, type TangentY } from './ridePhysics'
+import { advanceRide, nextVelocity, rideStartingAt, riddenBetween } from './ridePhysics.hot'
 
 describe('nextVelocity', () => {
   const speeds = { roll: 0.001, min: 0.01, max: 0.05 }

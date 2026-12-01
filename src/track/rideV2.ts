@@ -1,10 +1,11 @@
-import { tAtDistance, type ArcTable } from './arcLength'
+import type { ArcTable } from './arcLength'
+import { tAtDistance } from './arcLength.hot'
 import type { RideBeat, RideHold, RideV2Spec, SpeedZone } from '@/types/level'
 
 /**
  * The v2 ride (#696), pure: real speed (gravity with drag, a crawl floor, launches, lift hills and brakes) solved ahead
  * of time so the storyboard's beats land on their seconds. The result is a plan, distance and speed at every 60 fps
- * frame from GO: the live ride reads it by ride time (`ridePhysics.ts` `advanceRide`), so it is the same ride at any
+ * frame from GO: the live ride reads it by ride time (`ridePhysics.hot.ts` `advanceRide`), so it is the same ride at any
  * frame rate and spawning predicts it exactly (`rideProfile`).
  *
  * The free ride is simulated once from a standing start; the solver then warps its time. Each stretch between two beats
