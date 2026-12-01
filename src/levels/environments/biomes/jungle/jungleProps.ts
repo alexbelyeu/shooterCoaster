@@ -176,14 +176,18 @@ export function vinesGeometry(gates: readonly VineGate[]): THREE.BufferGeometry 
 }
 
 /**
- * God rays: each shaft two crossed strips up the sun's direction from its foot, gold down its middle fading to black
- * at its edges and top, for an additive material (no shader, no volumetrics).
+ * God rays: each shaft two crossed strips up the sun's direction from its foot, the sunlight's `tint` down its middle
+ * fading to black at its edges and top, for an additive material (no shader, no volumetrics).
  */
-export function raysGeometry(shafts: readonly Shaft[], sunDir: readonly [number, number, number]): THREE.BufferGeometry {
+export function raysGeometry(
+  shafts: readonly Shaft[],
+  sunDir: readonly [number, number, number],
+  tint: THREE.ColorRepresentation,
+): THREE.BufferGeometry {
   const axis = new THREE.Vector3(...sunDir).normalize()
   const across = axis.clone().cross(_up).normalize()
   const sides = [across, across.clone().cross(axis)]
-  const gold = new THREE.Color(0xfff0b8).multiplyScalar(0.2)
+  const glow = new THREE.Color(tint).multiplyScalar(0.2)
   const position: number[] = []
   const color: number[] = []
   for (const s of shafts) {
@@ -195,7 +199,7 @@ export function raysGeometry(shafts: readonly Shaft[], sunDir: readonly [number,
         for (const [x, at] of corners) {
           position.push(...at.clone().addScaledVector(side, x * s.width).toArray())
           const k = x === 0 && at === foot ? 1 : 0
-          color.push(gold.r * k, gold.g * k, gold.b * k)
+          color.push(glow.r * k, glow.g * k, glow.b * k)
         }
       }
     }

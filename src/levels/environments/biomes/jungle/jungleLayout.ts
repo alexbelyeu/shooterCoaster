@@ -1,10 +1,9 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/shared/trackScatter'
-import { EYE_HEIGHT } from '@/track/trackDimensions'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
-import { FALLS, TEMPLE } from './config'
+import { FALLS, RIDE_EYE, TEMPLE } from './config'
 import type { MistBank } from './jungleShaders'
 
 // Where Jungle Ruins' scenery stands (#870, #1193), pure: the mist in the valleys and the trench, the undergrowth on
@@ -76,13 +75,13 @@ export interface Prop extends Vec3 {
   scale: number
 }
 
-/** The rider's eye at sample `i`: the rails plus their up times `EYE_HEIGHT` (level 8's scalar gives track scale 1). */
+/** The rider's eye at sample `i`: the rails plus their up times `RIDE_EYE`, the eye height at level 8's scalar. */
 export function eyeAt(track: ArcTable, i: number): Vec3 {
   const up = track.ups
   const ux = up ? up.x[i] : 0
   const uy = up ? up.y[i] : 1
   const uz = up ? up.z[i] : 0
-  return { x: track.x[i] + ux * EYE_HEIGHT, y: track.y[i] + uy * EYE_HEIGHT, z: track.z[i] + uz * EYE_HEIGHT }
+  return { x: track.x[i] + ux * RIDE_EYE, y: track.y[i] + uy * RIDE_EYE, z: track.z[i] + uz * RIDE_EYE }
 }
 
 /** The yaw that turns a prop at (px, pz)'s +z towards (x, z). */
@@ -193,7 +192,7 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
         const point = { x: f.x - nx * lateral + f.tx * along, y, z: f.z - nz * lateral + f.tz * along }
         rope.push(point)
         if (Math.abs(lateral) >= STRAND_MIN_LATERAL && k % 2 === 1) {
-          const bottom = Math.max(f.y + EYE_HEIGHT + VINE_EYE_CLEARANCE, y - 8 - rng() * 16)
+          const bottom = Math.max(f.y + RIDE_EYE + VINE_EYE_CLEARANCE, y - 8 - rng() * 16)
           strands.push([point, { x: point.x, y: bottom, z: point.z }])
         }
       }
