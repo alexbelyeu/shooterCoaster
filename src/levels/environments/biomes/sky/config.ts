@@ -29,6 +29,9 @@ export const COLOR_RAMP: ColorRamp = {
  */
 export const HARBOUR = { x: -40, z: 220, radius: 560, top: 0, depth: 520 } as const
 
+/** The station on Harbour Island's east shore, heading west (`skyTrack.ts`), on its pier (`skyGeometry.ts`). */
+export const STATION = { x: 480, y: HARBOUR.top + 12, z: 440 } as const
+
 /** The lighthouse on Harbour Island's north-east point (2× what feels right, the level-design skill): a white tower in red bands. */
 export const LIGHTHOUSE = { x: 300, z: -90, height: 300, radius: 34 } as const
 
