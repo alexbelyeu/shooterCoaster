@@ -40,9 +40,9 @@ const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
  * coming up as the last is shot (a scattered wave of twenty was cleared in 4 s up the lift, and nothing until the sharks).
  * `side` -1 puts it on the track's other side, so the next line up the lift doesn't stack behind the last (#1186).
  */
-function jellyfishLine(count: number, waveLabel?: string, formationSpread = 3, side: 1 | -1 = 1): PacedWave {
+function jellyfishLine(count: number, formationSpread = 3, side: 1 | -1 = 1, weight = 2, waveLabel?: string): PacedWave {
   const formationOrigin = { ...JELLYFISH_LINE, side: JELLYFISH_LINE.side * side }
-  return { type: 'jellyfish', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight: 2 }
+  return { type: 'jellyfish', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
 /**
@@ -50,9 +50,9 @@ function jellyfishLine(count: number, waveLabel?: string, formationSpread = 3, s
  * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle.
  */
 const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
-function shoal(count: number, waveLabel?: string, side: 1 | -1 = 1, formationSpread = 4.5): PacedWave {
+function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 1.5, waveLabel?: string): PacedWave {
   const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
-  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight: 1.5 }
+  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
 /** Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. */
@@ -192,12 +192,12 @@ const LEVELS: LevelConfig[] = [
         // (`SEA_DIVE`) and a clean run is a skill (#1186: base score 75% of max, not 84%). The bloom's lines are spread 6 so
         // that many on screen at once don't put four in one aim circle (#1186), and its waves come close together with the
         // last at ~31 s, so the sea is clear for the Kraken at 38 s: leftovers drew the shots it needed and it got away.
-        jellyfishLine(7, 'Into the Deep!', 3.5), jellyfishLine(7, undefined, 3.5, -1), jellyfishLine(7, undefined, 3.5), jellyfishLine(7, undefined, 3.5, -1),
-        jellyfishLine(7, undefined, 3.5), { ...jellyfishLine(7, undefined, 3.5, -1), weight: 1 },
-        shoal(4, 'Sharks!'), shoal(4, undefined, -1), shoal(4), shoal(4, undefined, -1), shoal(5), shoal(5, undefined, -1), flyingFish(12, 1, 'Flying Fish!'),
-        { ...jellyfishLine(7, 'Jellyfish Bloom!', 6), weight: 1.5 }, { ...shoal(4, undefined, -1, 6), weight: 1 }, { ...jellyfishLine(6, undefined, 6), weight: 1.5 }, flyingFish(12, 2),
-        jellyfishLine(7, undefined, 6), { ...shoal(4, undefined, 1, 6), weight: 1 }, { ...jellyfishLine(5, undefined, 6), weight: 1 }, flyingFish(12, 1.5),
-        { ...jellyfishLine(5, undefined, 6), weight: 1 }, flyingFish(12, 1), { ...jellyfishLine(6), weight: 17.5 },
+        jellyfishLine(7, 3.5, 1, 2, 'Into the Deep!'), jellyfishLine(7, 3.5, -1), jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1),
+        jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1, 1),
+        shoal(4, 1, 4.5, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(4, -1), shoal(5), shoal(5, -1), flyingFish(12, 1, 'Flying Fish!'),
+        jellyfishLine(7, 6, 1, 1.5, 'Jellyfish Bloom!'), shoal(4, -1, 6, 1), jellyfishLine(6, 6, 1, 1.5), flyingFish(12, 2),
+        jellyfishLine(7, 6), shoal(4, 1, 6, 1), jellyfishLine(5, 6, 1, 1), flyingFish(12, 1.5),
+        jellyfishLine(5, 6, 1, 1), flyingFish(12, 1), jellyfishLine(6, 3, 1, 17.5),
       ],
       boss: 'kraken',
       bossAt: 38,
