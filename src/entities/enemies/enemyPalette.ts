@@ -80,3 +80,11 @@ export const DRONE_GLOW = '#2ee8ff'
 export const DRONE_TAIL = '#ff2fb0'
 export const BOT_FACE = '#ff2fb0'
 export const BOT_GLYPH = '#14161e'
+
+// skyEnemyAssets.ts
+export const KITE_SAIL = '#d8262c'
+export const KITE_PANEL = '#ffe08a'
+export const KITE_SPAR = '#3a2418'
+export const KITE_COAT = '#1d2850'
+export const KITE_SKIN = '#f0c39a'
+export const KITE_GOGGLE = '#ffc23a'
