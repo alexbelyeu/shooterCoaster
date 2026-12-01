@@ -51,6 +51,7 @@ export const SNAPJAW_TOOTH = '#f6f2e4'
 export const SNAPJAW_STALK = '#3f7d2a'
 export const TEMPLE_SPIDER_BODY = '#16141a'
 export const TEMPLE_SPIDER_BAND = '#ff7a1a'
+export const TEMPLE_SPIDER_SILK = '#f2eee4'
 
 // oceanEnemyAssets.ts
 export const SHARK_TOP = '#3a5f7a'
@@ -80,3 +81,11 @@ export const DRONE_GLOW = '#2ee8ff'
 export const DRONE_TAIL = '#ff2fb0'
 export const BOT_FACE = '#ff2fb0'
 export const BOT_GLYPH = '#14161e'
+
+// skyEnemyAssets.ts
+export const KITE_SAIL = '#d8262c'
+export const KITE_PANEL = '#ffe08a'
+export const KITE_SPAR = '#3a2418'
+export const KITE_COAT = '#1d2850'
+export const KITE_SKIN = '#f0c39a'
+export const KITE_GOGGLE = '#ffc23a'

@@ -4,6 +4,7 @@ import type { EnemyProps } from './EnemyBase'
 import Balloon from './Balloon'
 import Crow from './Crow'
 import Toucan from './Toucan'
+import KiteRaider from './KiteRaider'
 import Snapjaw from './Snapjaw'
 import TempleSpider from './TempleSpider'
 import Skua from './Skua'
@@ -50,4 +51,5 @@ export const ENEMY_COMPONENTS: Record<EnemyType, ComponentType<EnemyProps>> = {
   lanternfly: Lanternfly,
   hoverDrone: HoverDrone,
   billboardBot: BillboardBot,
+  kiteRaider: KiteRaider,
 }

@@ -155,6 +155,24 @@ const SCENES: Record<BiomeType, Scene> = {
       <path d="M6 58 Q40 30 76 70 T190 52" stroke={t.accent} strokeWidth="3" fill="none" />
     </>
   ),
+  // Sky Harbour: the banded lighthouse on its floating island over the cloud sea at dawn, a kite raider, the track's drop
+  sky: (t) => (
+    <>
+      <circle cx="170" cy="30" r="9" fill={t.accent2} />
+      <path d="M0 100 V80 Q20 72 40 80 Q62 70 84 79 Q110 70 134 78 Q160 68 184 77 Q194 74 200 76 V100Z" fill="#e8c4b8" />
+      <path d="M78 62 H158 L130 90 Q124 96 116 92Z" fill="#b08d74" />
+      <path d="M122 66 H156 L130 90 Q124 96 118 92Z" fill="#8f7262" />
+      <path d="M74 62 Q118 54 162 62 L158 66 H78Z" fill="#6fa046" />
+      <path d="M128 60 L130 24 H138 L140 60Z" fill="#f6f1e6" />
+      <path d="M128.6 48 L128.9 40 H139.1 L139.4 48Z M129.4 32 L129.6 27 H138.4 L138.6 32Z" fill="#c8352e" />
+      <rect x="129" y="17" width="10" height="7" fill={t.accent2} />
+      <path d="M127 17 L134 10 L141 17Z" fill="#c8352e" />
+      <path d="M40 18 L47 27 L40 37 L33 27Z" fill={t.accent} />
+      <path d="M40 37 Q37 41 41 45 T39 51" stroke={t.accent} strokeWidth="1.2" fill="none" />
+      <path d="M0 100 V88 Q26 82 52 88 Q80 80 108 88 Q138 80 166 88 Q186 84 200 86 V100Z" fill="#f6dccb" />
+      <path d="M4 76 Q30 40 60 56 T110 46" stroke={t.accent} strokeWidth="3" fill="none" />
+    </>
+  ),
 }
 
 /** The landmark art alone, on a transparent ground; the score card (#272) draws it as an image at `width` × `height`. */

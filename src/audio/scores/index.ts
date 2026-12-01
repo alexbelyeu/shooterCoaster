@@ -8,6 +8,7 @@ import level5 from './level5.scrim?raw'
 import level6 from './level6.scrim?raw'
 import level7 from './level7.scrim?raw'
 import level8 from './level8.scrim?raw'
+import level9 from './level9.scrim?raw'
 import resultsWin from './results-win.scrim?raw'
 import resultsLose from './results-lose.scrim?raw'
 
@@ -23,7 +24,7 @@ const themePath = (id: string) => `./themes/${id}.scrim`
 export const THEME_OPTIONS: readonly string[] = Object.keys(THEME_LOADERS).map((path) => path.slice('./themes/'.length, -'.scrim'.length))
 
 /** Every score the game can play right now: the game's own, plus the theme options `loadThemes` has fetched. */
-export const SCORES: Record<string, string> = { title, level1, level2, level3, level4, level5, level6, level7, level8, 'results-win': resultsWin, 'results-lose': resultsLose }
+export const SCORES: Record<string, string> = { title, level1, level2, level3, level4, level5, level6, level7, level8, level9, 'results-win': resultsWin, 'results-lose': resultsLose }
 
 /** Fetches theme options (`<slot>.<name>`) into `SCORES`; rejects on an unknown id. */
 export async function loadThemes(ids: readonly string[]): Promise<void> {

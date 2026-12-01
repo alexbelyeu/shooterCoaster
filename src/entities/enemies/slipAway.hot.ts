@@ -54,3 +54,6 @@ export function slipOffset(s: SlipAway, seen: number): number {
 export function slipped(s: SlipAway, seen: number): boolean {
   return seen >= s.linger + s.goS
 }
+
+/** Level 9's kite raiders catch the wind and climb out of the top of the frame. */
+export const KITE_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 2.5, goS: 1.2, distance: 900 }
