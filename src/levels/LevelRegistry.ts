@@ -24,7 +24,7 @@ const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
  */
 const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 1.25 } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
-const PASSAGE_SPIDERS = { type: 'templeSpider', count: 4, formationSpread: 3, weight: 1 } as const
+const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -394,7 +394,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 150 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 23 temple spiders, 2250, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2975
+    maxScore: 140 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2825
     message: 'You cleared Jungle Ruins!',
     nextLevel: null,
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
@@ -405,9 +405,10 @@ const LEVELS: LevelConfig[] = [
     // rider sees them (`TOUCAN_FLEE`), and every wave is spread wide and bigger than the model player can clear (#1059).
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
     // beside the track where its walls hide the toucans; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
-    // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of four every second
+    // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
     // through the dark passage (#1238, 21–25 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
-    // so they don't stand in one aim-assist circle down its length. Toucans again past the curtain (26 s), over the
+    // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
+    // one aim-assist circle. Toucans again past the curtain (26 s), over the
     // jump (29 s) and the helix (33 s); the last ring, met during the boss fight, opens wider (6).
     ...paceLevel({
       waves: [

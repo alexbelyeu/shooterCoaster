@@ -675,6 +675,27 @@ describe('placeWallSwarm (#516)', () => {
     expect(placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls: [wallAt('ahead', 400)], slots, ride: STILL }).every((p) => !p.after)).toBe(true)
   })
 
+  it("keeps a swarm seen from a dark section on its walls (#1238): level 8's passage spiders, not a ruin past the temple's stone", () => {
+    const { level, table: jungle, rideFor } = world(shippedLevels().find((l) => l.id === 'level8')!)
+    const profile = rideProfile(jungle, rideModel(level.track, jungle), RUN_SECONDS)
+    const [dark] = level.track.darkSections!
+    const passageWaves = level.enemies.filter((w) => {
+      const i = indexAhead(jungle, 0, profile[Math.round(w.spawnDelay! * 10)])
+      return w.type === 'templeSpider' && jungle.t[i] >= dark.from - 0.02 && jungle.t[i] <= dark.to
+    })
+    expect(passageWaves.length).toBeGreaterThanOrEqual(5)
+    const walls = new Set<string>()
+    for (const wave of passageWaves) {
+      const riderIndex = indexAhead(jungle, 0, profile[Math.round(wave.spawnDelay! * 10)])
+      const spiders = swarmSlots(wave.count, createRng(3), wave.formationSpread)
+      const placed = placeWallSwarm({ table: jungle, riderIndex, type: wave.type, walls: level.walls!, slots: spiders, ride: rideFor(wave), darkSections: level.track.darkSections })
+      for (const p of placed) walls.add(p.wall.id)
+      // Without its dark sections the swarm takes a wall outside, the one it would see through stone.
+      expect(placeWallSwarm({ table: jungle, riderIndex, type: wave.type, walls: level.walls!, slots: spiders, ride: rideFor(wave) }).some((p) => !p.wall.dark)).toBe(true)
+    }
+    expect(walls).toEqual(new Set(['passage-l', 'passage-r']))
+  })
+
   it('needs the level to have walls', () => {
     expect(() => placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls: [], slots, ride: STILL })).toThrow(/walls/)
   })

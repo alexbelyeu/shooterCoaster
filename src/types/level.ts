@@ -19,6 +19,11 @@ export interface WallSurface {
   height: number
   /** Only fliers land on it (a swarm, `placeWallSwarm`): a roof's underside, say. Nobody climbs it (#948). */
   perch?: boolean
+  /**
+   * Inside a dark section, walled off from the world outside (level 8's temple passage, #1238): a swarm whose stretch of
+   * the ride is in a dark section lands only on these, since `placeWallSwarm` doesn't test sight through stone.
+   */
+  dark?: boolean
 }
 
 /** What every track has, whatever its curve. */

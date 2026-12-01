@@ -93,6 +93,7 @@ const PASSAGE_WALLS: readonly WallSurface[] = [1, -1].map((side) => {
     up: { x: 0, y: 1, z: 0 },
     width: 2 * half,
     height,
+    dark: true,
   }
 })
 
