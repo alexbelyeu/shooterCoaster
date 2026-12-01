@@ -465,24 +465,29 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    maxScore: 95 * 15 + 2 * 60 + 400, // 1425 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 1945
+    maxScore: 158 * 15 + 2 * 60 + 400, // 2370 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 2890
     message: 'You cleared Sky Harbour!',
     nextLevel: null,
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
     // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
     // ahead of the rider, then the Storm Roc (#1174) rising out of the cloud sea ahead of the finale's run home. Both
-    // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
+    // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
+    // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
+    // at 32 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
     ...paceLevel({
       waves: [
-        { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.55 },
-        { type: 'stormPuff', count: 12, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 1.05 },
-        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 0.9 },
-        { type: 'kiteRaider', count: 24, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 1.05 },
-        { type: 'stormPuff', count: 9, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 1.05 },
-        { type: 'kiteRaider', count: 16, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 0.9 },
-        // The last ring in two halves, the second at 33 s for the helix down, which had nothing to shoot before the boss.
-        { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 0.55 },
-        { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 2.2 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
+        { type: 'stormPuff', count: 14, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 4 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 30, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
+        { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'kiteRaider', count: 22, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13 },
       ],
       boss: 'stormRoc',
     }),
