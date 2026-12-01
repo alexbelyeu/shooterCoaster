@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { m } from 'framer-motion'
-import { medalRun, runBest, useGameStore } from '@/store/useGameStore'
+import { medalRun, runBest, useGameStore, type RidePhoto } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { runNextStar } from '@/levels/scoring'
 import { sfx } from '@/audio/sfx'
@@ -23,7 +23,6 @@ import { isReloadDue, reloadIfDue } from '@/app/staleReload'
 import { encodeGhost, saveGhost } from '@/combat/ghost'
 import { recording } from '@/combat/ghostTrack.hot'
 import { bindings, matchesKey } from '@/input/bindings'
-import { useRidePhoto, type RidePhoto } from '@/store/ridePhoto'
 
 const fmt = new Intl.NumberFormat('en-US')
 
@@ -37,7 +36,6 @@ function snapshotRun() {
   return {
     medals: s.currentLevel ? medalsWon(s.currentLevel, medalRun(s)) : [],
     levelId: s.currentLevel,
-    runId: s.runId,
     mode: s.runMode,
     variant: s.runVariant,
     score: Math.round(s.score),
@@ -63,7 +61,7 @@ function worldBoard() {
 export default function ResultsScreen() {
   const [run] = useState(snapshotRun)
   // The on-ride photo (#701): kept once it arrives, so the print stays through the exit fade while the next run drops it.
-  const livePhoto = useRidePhoto(run.runId)
+  const livePhoto = useGameStore((s) => s.ridePhoto)
   const [photo, setPhoto] = useState<RidePhoto | null>(livePhoto)
   if (livePhoto && livePhoto !== photo) setPhoto(livePhoto)
   const config = run.levelId ? getLevelConfig(run.levelId) : undefined
