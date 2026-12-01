@@ -36,6 +36,20 @@ export const LIGHTHOUSE = { x: 300, z: -90, height: 300, radius: 34 } as const
 export const MAST = { x: -520, z: 380, height: 230 } as const
 export const AIRSHIP = { length: 420, radius: 62, yaw: 1.9 } as const
 
+/**
+ * The islands Sky Harbour's ride is built round (#1175), placed before the seeded ones (`skyLayout.ts`), yaw 0. `FALL_ISLE`
+ * pours its waterfall (`fall`: its width, the turf's share) off its west edge beside the climb out of the cloud deck, the
+ * near miss; the `JUMP_ISLES` hold the jump's ramps on their turf, the gap between them over the cloud sea. `skyTrack.ts`
+ * aims the climb at the first and the jump at `JUMP_GAP`, `skyTrack.test.ts` holds both.
+ */
+export const RIDE_LINE_X = 200
+export const FALL_ISLE = { x: RIDE_LINE_X + 44 + 0.92 * 170, z: -1600, top: 170, radius: 170, fall: 0.3 } as const
+export const JUMP_GAP = { x: -440, z: -1100 } as const
+export const JUMP_ISLES = [
+  { x: JUMP_GAP.x, z: JUMP_GAP.z - 330, top: 20, radius: 170 },
+  { x: JUMP_GAP.x, z: JUMP_GAP.z + 330, top: 20, radius: 170 },
+] as const
+
 /** The floating islands round the ride (`skyLayout.ts`): turf discs on stone keels, none over the rails. */
 /** The islands' turf is a prism of this many sides (`skyGeometry.ts` `islandGeometry`), a corner at yaw 0 straight along +z. */
 export const ISLAND_SIDES = 14
