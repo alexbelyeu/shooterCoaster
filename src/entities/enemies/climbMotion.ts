@@ -1,4 +1,7 @@
-/** The Climber's route up its wall and climb cycle (#453), in wall coordinates: `u` across, `v` up, world units. */
+/**
+ * The Climber's route up its wall and climb cycle (#453), in wall coordinates: `u` across, `v` up, world units.
+ * Its per-frame pose on the route is in `climbMotion.hot.ts`.
+ */
 import { createRng } from '@/utils/rng'
 
 /** World units per metre at the figurine's scale (it stands ~1.75 m, `CLIMBER_SCALE` × its model). */
@@ -22,7 +25,7 @@ export const CLIMB = {
   bent: 0.35,
 } as const
 
-const MOVE_SECONDS = CLIMB.reach + CLIMB.pull + CLIMB.rest
+export const MOVE_SECONDS = CLIMB.reach + CLIMB.pull + CLIMB.rest
 
 export interface ClimbRoute {
   /** Body positions, one per hold; the first is where it starts, the last at the top. */
@@ -72,45 +75,4 @@ export function climbRoute(start: { u: number; v: number }, wall: { width: numbe
     if ((k + 1) % CLIMB.clipEvery === 0 && k + 1 < v.length - 1) t += CLIMB.clip
   }
   return { u, v, moveStart, duration: t }
-}
-
-const ease = (x: number) => x * x * (3 - 2 * x)
-
-/** Into `out`: no allocation per frame. */
-export function climbPose(route: ClimbRoute, t: number, out: ClimbPose): ClimbPose {
-  const moves = route.moveStart.length
-  const last = route.v.length - 1
-  if (moves === 0 || t >= route.duration) return setPose(out, route.u[last], route.v[last], 'topped', 0, 0, 0, 0, true)
-  let k = 0
-  while (k + 1 < moves && route.moveStart[k + 1] <= t) k++
-  const tau = Math.max(0, t - route.moveStart[k])
-  const lead = (k % 2) as 0 | 1
-  const legSign = lead === 0 ? -1 : 1
-  if (tau < CLIMB.reach) {
-    return setPose(out, route.u[k], route.v[k], 'reach', lead, ease(tau / CLIMB.reach), CLIMB.bent, legSign, false)
-  }
-  if (tau < CLIMB.reach + CLIMB.pull) {
-    const p = ease((tau - CLIMB.reach) / CLIMB.pull)
-    const u = route.u[k] + (route.u[k + 1] - route.u[k]) * p
-    const v = route.v[k] + (route.v[k + 1] - route.v[k]) * p
-    return setPose(out, u, v, 'pull', lead, 1 - (1 - CLIMB.bent) * p, CLIMB.bent * (1 - p), legSign * (1 - 2 * p), false)
-  }
-  const after = tau - MOVE_SECONDS
-  // The clip: the free hand (the next move's lead) goes up to the bolt and back.
-  const clip = after >= 0 ? Math.sin(Math.PI * Math.min(1, after / CLIMB.clip)) : 0
-  return setPose(out, route.u[k + 1], route.v[k + 1], after >= 0 ? 'clip' : 'rest', lead, CLIMB.bent, 0.55 * clip, -legSign, false)
-}
-
-function setPose(
-  out: ClimbPose, u: number, v: number, phase: ClimbPhase, lead: 0 | 1, leadArm: number, trailArm: number, legs: number, escaped: boolean,
-): ClimbPose {
-  out.u = u
-  out.v = v
-  out.phase = phase
-  out.lead = lead
-  out.arms[lead] = leadArm
-  out.arms[1 - lead] = trailArm
-  out.legs = legs
-  out.escaped = escaped
-  return out
 }

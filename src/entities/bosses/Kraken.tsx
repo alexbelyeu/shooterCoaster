@@ -19,10 +19,8 @@ import { KRAKEN } from './bossSpecs'
 import {
   KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
 } from './krakenAssets'
-import {
-  KRAKEN_HEAD, KRAKEN_TENTACLE, behind, createChain, headFrame, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween,
-  tentacleFrame, type Chain, type HeadFrame, type Spot, type TentacleFrame,
-} from './krakenMotion'
+import { KRAKEN_HEAD, KRAKEN_TENTACLE, createChain, type Chain, type HeadFrame, type Spot, type TentacleFrame } from './krakenMotion'
+import { behind, headFrame, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween, tentacleFrame } from './krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE
 const H = KRAKEN_HEAD
