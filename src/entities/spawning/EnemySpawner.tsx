@@ -619,7 +619,13 @@ export default function EnemySpawner({
           onEscape={onGoldenGone}
         />
       ))}
-      {goldenTargetAt && <GoldenTarget key={`golden-target-${generation}-${runSeed}`} position={goldenTargetAt} />}
+      {goldenTargetAt && (
+        <GoldenTarget
+          key={`golden-target-${generation}-${runSeed}`}
+          position={goldenTargetAt}
+          until={boss ? boss.at - BOSS_SPECS[boss.type].tell.seconds : RUN_SECONDS}
+        />
+      )}
       {boss && (
         <BossSpawner
           key={`boss-${generation}-${runSeed}`}

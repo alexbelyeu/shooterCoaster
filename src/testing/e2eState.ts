@@ -12,6 +12,7 @@ import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { BossState } from '@/entities/bosses/bossModel'
 import { hashString } from '@/utils/rng'
+import { GOLDEN_TARGET_ID } from '@/entities/enemies/goldenTarget'
 import type { SCTestApi } from './e2eHook'
 
 declare global {
@@ -36,12 +37,13 @@ export function registerE2EEnemy(id: string, type: EnemyType | 'goldenBalloon', 
 
 /**
  * The run's enemies (#1058 `killShare`): each that came into play, and each the model player (`autoFire`'s player mode)
- * killed. Golden balloons (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
+ * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
  * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. Reset by
  * `startLevel` and `restartLevel`.
  */
 export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0 }
-export const countsInTally = (id: string) => !id.startsWith('bystander-') && !isBossId(id) && enemyRegistry.get(id)?.type !== 'goldenBalloon'
+export const countsInTally = (id: string) =>
+  !id.startsWith('bystander-') && id !== GOLDEN_TARGET_ID && !isBossId(id) && enemyRegistry.get(id)?.type !== 'goldenBalloon'
 export function resetRunTally() {
   runTally.spawned.clear()
   runTally.killed.clear()

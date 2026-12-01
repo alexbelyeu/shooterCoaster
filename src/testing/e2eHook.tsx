@@ -76,6 +76,7 @@ import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
 import { BYSTANDER_PENALTY } from '@/levels/scoring'
+import { GOLDEN_TARGET_ID } from '@/entities/enemies/goldenTarget'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -302,6 +303,9 @@ export interface SCTestApi {
   /** Hit the nearest live bystander (on-screen ones first) through processHit, the bullet pool's own path (#518).
    *  Returns its id and the full `BYSTANDER_PENALTY` (what a hit takes off a score that can pay it), or null when none is live. */
   shootBystander: () => { id: string; penalty: number } | null
+  /** Hit the world's hidden golden target (#1304) through processHit, as a bullet would; false when it isn't out. It is no
+   *  enemy to the hook: `killNearest`, `autoFire`, `sight()`'s counts and the run tally leave it alone (`sight().goldenTarget`). */
+  hitGoldenTarget: () => boolean
   stats: () => SCTestStats
   /** Viewport (CSS px) positions of up to n live on-screen enemies (no boss weak points), nearest
    *  first, so a test can tap / click real input at them. */
@@ -618,6 +622,8 @@ export interface E2ESight extends SightCounts {
   bunch: number
   /** The active boss's phase and each weak point of it left standing, with why it is or isn't shootable (#1273); null with no boss in play. */
   boss: E2EBossSight | null
+  /** The world's hidden golden target (#1304): how the rider sees it, or null when it isn't out (none here, or hit). */
+  goldenTarget: SightVerdict | null
 }
 
 /** A boss weak point's sight: `retracted` (shut for now, `BossFrame.retract`), `unregistered` (exposed, yet no live collision target: never registered, or its part unmounted). */
@@ -879,7 +885,7 @@ function isMounted(t: CollisionTarget) {
   return t.getPosition().y > -9000
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null }
 
 function readSight(): E2ESight {
   const cam = probeCamera
@@ -892,21 +898,8 @@ function readSight(): E2ESight {
     // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
-  const targets: SightTarget[] = []
-  for (const t of getCollisionTargets()) {
-    if (!isLive(t)) continue
-    const radius = Math.sqrt(t.radiusSq)
-    const enemy = enemyRegistry.get(t.id)
-    const type = enemy?.type
-    const body = enemy ? drawnCentre(enemy.object, new THREE.Vector3()) : null
-    targets.push({
-      id: t.id,
-      position: t.getPosition().clone(),
-      size: type ? (ENEMY_SILHOUETTE[type] ?? 2 * radius) : 2 * radius,
-      radius,
-      ...(body ? { body } : {}),
-    })
-  }
+  const targets = getCollisionTargets().filter(isLive).map(sightTarget)
+  const golden = getCollisionTargets().find((t) => t.id === GOLDEN_TARGET_ID && isMounted(t))
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
   const bossFramed = e2eBoss.stage === 'active' && counts.ids.some((id) => isBossId(id))
@@ -918,6 +911,21 @@ function readSight(): E2ESight {
   return {
     ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, byType, bunch: bunching(targets, counts.ids, cam),
     boss: bossSight(targets, cam, occluders),
+    goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
+  }
+}
+
+function sightTarget(t: CollisionTarget): SightTarget {
+  const radius = Math.sqrt(t.radiusSq)
+  const enemy = enemyRegistry.get(t.id)
+  const type = enemy?.type
+  const body = enemy ? drawnCentre(enemy.object, new THREE.Vector3()) : null
+  return {
+    id: t.id,
+    position: t.getPosition().clone(),
+    size: type && t.id !== GOLDEN_TARGET_ID ? (ENEMY_SILHOUETTE[type] ?? 2 * radius) : 2 * radius,
+    radius,
+    ...(body ? { body } : {}),
   }
 }
 
@@ -955,9 +963,9 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
   return largestCluster(points, TOUCH_ASSIST_RADIUS_PX)
 }
 
-/** Weapon pickups, a junction's switch and bystanders are targets too, but no enemy. */
+/** Weapon pickups, a junction's switch, bystanders and the hidden golden target are targets too, but no enemy. */
 function isLive(t: CollisionTarget) {
-  return t.kind === undefined && isMounted(t)
+  return t.kind === undefined && t.id !== GOLDEN_TARGET_ID && isMounted(t)
 }
 
 /** NDC of a target if it is in front of the camera and inside the viewport. */
@@ -1176,6 +1184,11 @@ export function installE2EApi() {
       }
       for (const { t } of victims) processHit(t)
       return victims.length
+    },
+    hitGoldenTarget: () => {
+      const target = getCollisionTargets().find((t) => t.id === GOLDEN_TARGET_ID && isMounted(t))
+      if (target) processHit(target)
+      return !!target
     },
     shootBystander: () => {
       let best: CollisionTarget | null = null

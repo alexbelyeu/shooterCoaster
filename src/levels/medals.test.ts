@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getAllLevels } from './LevelRegistry'
 import { RUN_SECONDS } from './pacing'
 import { shippedLevel } from './shippedLevels'
+import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import type { LevelConfig } from '@/types/level'
 import {
@@ -66,6 +67,13 @@ describe('medals', () => {
       it('wins each medal with a synthetic 60 s run, and none from an idle one', () => {
         expect(medalsWon(level.id, NO_RUN)).toEqual([])
         for (const m of medals) expect(medalsWon(level.id, runFor(level, m))).toContain(m.id)
+      })
+
+      it('hides its golden target after the first 5 s and before the boss is told', () => {
+        const { goldenTarget, boss } = shippedLevel(level.id)
+        const last = boss ? boss.at - BOSS_SPECS[boss.type].tell.seconds : RUN_SECONDS
+        expect(goldenTarget?.at).toBeGreaterThan(5)
+        expect(goldenTarget?.at).toBeLessThan(last)
       })
     })
   }

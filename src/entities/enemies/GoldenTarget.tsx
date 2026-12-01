@@ -6,6 +6,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { sfx } from '@/audio/sfx'
 import { GOLDEN_TARGET_DEATH_STYLE } from '@/effects/deathStyles'
 import { GOLDEN_TARGET } from '@/levels/scoring'
+import { RUN_SECONDS } from '@/levels/pacing'
 import { BULLSEYE_RINGS, GLINT_COLOR, GOLDEN_TARGET_HIT_RADIUS, GOLDEN_TARGET_ID, bullseyeTriangles } from './goldenTarget'
 
 const NO_KILL = () => {}
@@ -29,11 +30,11 @@ function buildBullseye(): THREE.BufferGeometry {
 }
 
 /**
- * Every world's hidden golden target (#1304): a gold bullseye out for the whole ride at its world's spot
- * (`LevelRide.goldenTarget`), turned to face the rider, its glint turning and twinkling. Shot like an enemy (EnemyBase):
+ * Every world's hidden golden target (#1304): a gold bullseye out at its world's spot (`LevelRide.goldenTarget`)
+ * until `until` level seconds (the boss's tell: never in its fight), turned to face the rider, its glint turning and twinkling. Shot like an enemy (EnemyBase):
  * a bonus outside `maxScore` (`GOLDEN_TARGET`), a gold burst, and the world's Hidden Gold medal.
  */
-export default function GoldenTarget({ position }: { position: THREE.Vector3 }) {
+export default function GoldenTarget({ position, until }: { position: THREE.Vector3; until: number }) {
   const camera = useThree((s) => s.camera)
   const face = useRef<THREE.Mesh>(null)
   const geometry = useMemo(buildBullseye, [])
@@ -45,12 +46,13 @@ export default function GoldenTarget({ position }: { position: THREE.Vector3 }) 
 
   const updatePosition = useCallback(
     (group: THREE.Object3D, _spawn: THREE.Vector3, time: number) => {
+      if (RUN_SECONDS - useGameStore.getState().timeRemaining >= until) return 'escaped'
       group.lookAt(camera.position)
       if (!face.current) return
       face.current.rotation.z = time * 0.8
       face.current.scale.setScalar(1 + 0.08 * Math.sin(time * 6))
     },
-    [camera],
+    [camera, until],
   )
 
   return (
