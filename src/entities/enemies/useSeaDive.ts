@@ -13,15 +13,16 @@ export function useSeaDive(type: EnemyType, escapes: boolean): (mesh: THREE.Obje
   const camera = useThree((s) => s.camera)
   const seenAt = useRef(-1)
   const stay = SEA_DIVE.stay[type]
+  const near = SEA_DIVE.near[type] ?? 0
   return useCallback(
     (mesh: THREE.Object3D, time: number) => {
       if (!escapes || stay === undefined) return 0
       if (seenAt.current < 0) {
-        if (!inRiderSight(mesh.position, camera, SEA_DIVE.near, SEA_DIVE.seenCos)) return 0
+        if (!inRiderSight(mesh.position, camera, near, SEA_DIVE.seenCos)) return 0
         seenAt.current = time
       }
       return diveProgress(time - seenAt.current, stay)
     },
-    [camera, escapes, stay],
+    [camera, escapes, stay, near],
   )
 }

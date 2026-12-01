@@ -2597,7 +2597,8 @@ async function pacingCheck(page, id) {
     const s = window.__SC_TEST__
     s.rideRate = 1
     s.holdLevelTime = false
-    s.autoFire(true, rate)
+    // Fired from the settled step, not a frame (#1273): every run's hits see the same targets.
+    s.autoFire(true, rate, true)
     const run = { samples: [], end: null, done: false }
     s.pacingRun = run
     run.stepper = window.__SC_STEP_SETTLED__(step, () => {
@@ -2619,6 +2620,8 @@ async function pacingCheck(page, id) {
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
         })
+        // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
+        s.playerFire()
       } else if (run.samples.length) {
         run.done = true
         return false
