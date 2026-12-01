@@ -25,8 +25,8 @@ export const GUARDIAN_RISE = {
  * (`openS`, the window's length): its glyphs shut for the whole slam (#1059), open the rest of the cycle.
  */
 export const GUARDIAN_SLAM: ExposureWindow & { raiseS: number; impactS: number } = {
-  first: 3.6,
-  period: 4.8,
+  first: 3.2,
+  period: 5.4,
   openS: 1.0,
   rampS: 0.2,
   raiseS: 0.7,
