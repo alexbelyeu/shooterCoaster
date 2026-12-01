@@ -463,12 +463,12 @@ const LEVELS: LevelConfig[] = [
     ...paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
-        { type: 'stormPuff', count: 12, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3 },
+        { type: 'stormPuff', count: 12, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 0.9 },
         { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5 },
-        { type: 'kiteRaider', count: 24, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
-        { type: 'stormPuff', count: 9, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3 },
-        { type: 'kiteRaider', count: 16, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 0.8 },
-        { type: 'stormPuff', count: 16, formation: 'ring', formationSpread: 3, weight: 2.4 },
+        { type: 'kiteRaider', count: 24, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 1.1 },
+        { type: 'stormPuff', count: 9, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 0.9 },
+        { type: 'kiteRaider', count: 16, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3 },
+        { type: 'stormPuff', count: 16, formation: 'ring', formationSpread: 3, weight: 2.5 },
       ],
       boss: 'goldenBlimp',
     }),
