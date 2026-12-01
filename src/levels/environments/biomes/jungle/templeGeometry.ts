@@ -18,6 +18,12 @@ const STAIR_HALF_WIDTH = 55
 const STEPS_PER_TIER = 4
 /** Half the stair's width with its balustrades and a margin: the front face's walls (`walls.ts`) start past it. */
 export const STAIR_CLEAR = STAIR_HALF_WIDTH + 30
+/**
+ * The dark ride's passage through the bottom tier (#1238), model frame: straight along x from the west face to the east,
+ * centred on `z` (behind the stair, which stands from `z` = 82 forward), `halfWidth` either side, its floor the terrace's
+ * ground and its roof `height` over it. Level 8's ride runs its rails `rail` over the floor (`jungleTrack.ts`).
+ */
+export const TEMPLE_PASSAGE = { z: 0, halfWidth: 22, height: 38, rail: 12 } as const
 
 /** Half the width of tier `i` (0 = bottom). */
 export function tierHalfWidth(i: number): number {
@@ -48,7 +54,17 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     const bottom = i === 0 ? -FOOTING : i * h
     const top = (i + 1) * h
     // Centred at the origin, the paint reads the box's own frame: its top face sits at half its height.
-    parts.push(box(w * 2, top - bottom, w * 2, [0, (top + bottom) / 2, 0], stoneMossed((top - bottom) / 2, 40 + i)))
+    if (i > 0) {
+      parts.push(box(w * 2, top - bottom, w * 2, [0, (top + bottom) / 2, 0], stoneMossed((top - bottom) / 2, 40 + i)))
+      continue
+    }
+    // The bottom tier round the passage: the blocks either side of it, its floor and its roof
+    const { z, halfWidth, height } = TEMPLE_PASSAGE
+    for (const [from, to] of [[-w, z - halfWidth], [z + halfWidth, w]]) {
+      parts.push(box(w * 2, top - bottom, to - from, [0, (top + bottom) / 2, (from + to) / 2], stoneMossed((top - bottom) / 2, 40)))
+    }
+    parts.push(box(w * 2, -bottom, 2 * halfWidth, [0, bottom / 2, z], stoneMossed(-bottom / 2, 41)))
+    parts.push(box(w * 2, top - height, 2 * halfWidth, [0, (top + height) / 2, z], stoneMossed((top - height) / 2, 42)))
   }
 
   // The stair: from the foot in front of the bottom tier to the top tier's edge, solid back into the temple.
@@ -87,6 +103,9 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     const along = (rng() * 2 - 1) * (w - 12)
     const face = Math.floor(rng() * 4)
     if (face === 0 && Math.abs(along) < STAIR_HALF_WIDTH + 20) continue
+    // Not over the passage's doors, on the east (`along` runs to -z) and west faces
+    const door = face === 1 ? -along : along
+    if (tier === 0 && face % 2 === 1 && Math.abs(door - TEMPLE_PASSAGE.z) < TEMPLE_PASSAGE.halfWidth + 12) continue
     const yaw = (face * Math.PI) / 2
     const [sx, sz] = [Math.sin(yaw), Math.cos(yaw)]
     // A face's outward normal is (sx, sz); `along` runs across it.

@@ -8,12 +8,14 @@ import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
 import { TEMPLE } from './config'
 import { JUNGLE_TRACK } from './jungleTrack'
-import { STAIR_CLEAR, tierHalfWidth } from './templeGeometry'
+import { STAIR_CLEAR, TEMPLE_PASSAGE, tierHalfWidth } from './templeGeometry'
 
 type XZ = { x: number; z: number }
 
 /** Tiers per band, from the bottom: `[first, last]`. */
 const BANDS = [[0, 2], [3, 5]] as const
+/** Half the gap the bottom band leaves round the passage's doors (`TEMPLE_PASSAGE`), so no spider crawls over one. */
+const DOOR_CLEAR = TEMPLE_PASSAGE.halfWidth + 30
 /** Kept in from each band's narrowest tier's corners. */
 const CORNER = 12
 
@@ -60,6 +62,12 @@ const TEMPLE_WALLS: readonly WallSurface[] = FACES.flatMap(({ name, out, along }
   BANDS.flatMap((tiers, b) => {
     const half = tierHalfWidth(tiers[1]) - CORNER
     const id = `${name}-${b === 0 ? 'low' : 'high'}`
+    if (name === 'east' || name === 'west') {
+      if (b > 0) return [band(id, out, along, tiers, -half, half)]
+      // Round the passage's door in the bottom tier (`along` runs to -z on the east face, +z on the west)
+      const door = name === 'east' ? -TEMPLE_PASSAGE.z : TEMPLE_PASSAGE.z
+      return [band(`${id}-l`, out, along, tiers, -half, door - DOOR_CLEAR), band(`${id}-r`, out, along, tiers, door + DOOR_CLEAR, half)]
+    }
     if (name !== 'front') return [band(id, out, along, tiers, -half, half)]
     if (half - STAIR_CLEAR < 2 * CORNER * 4) return []
     return [band(`${id}-l`, out, along, tiers, -half, -STAIR_CLEAR), band(`${id}-r`, out, along, tiers, STAIR_CLEAR, half)]
