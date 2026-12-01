@@ -88,3 +88,10 @@ export const FALLS = {
   /** The cliff stands behind the pool, away from the ride. */
   yaw: Math.atan2(-TERRACES[1].x, -TERRACES[1].z),
 } as const
+
+/** The cliff behind the pool, `FALLS.yaw` facing the ride: its centre and the radius its face stands at. */
+export const CLIFF = {
+  x: FALLS.x - Math.sin(FALLS.yaw) * 250,
+  z: FALLS.z - Math.cos(FALLS.yaw) * 250,
+  radius: 200,
+} as const
