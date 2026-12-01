@@ -914,6 +914,10 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
       _v.copy(t.position).project(cam)
       return { x: _v.x * half * aspect, y: _v.y * half }
     })
+  const tl = targets.filter((t) => ids.has(t.id))
+  let bi = -1, bn = 0
+  points.forEach((p, i) => { const n = points.filter((q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= TOUCH_ASSIST_RADIUS_PX ** 2).length; if (n > bn) { bn = n; bi = i } })
+  ;(window as any).__bunchDbg = bi < 0 ? '' : points.map((q, j) => ((points[bi].x - q.x) ** 2 + (points[bi].y - q.y) ** 2 <= TOUCH_ASSIST_RADIUS_PX ** 2 ? `${tl[j].id.slice(0, 12)}@${Math.round(tl[j].position.distanceTo(cam.position))}` : '')).filter(Boolean).join(' ') + ` px${Math.round(points[bi].x)},${Math.round(points[bi].y)}` // DBG1186
   return largestCluster(points, TOUCH_ASSIST_RADIUS_PX)
 }
 

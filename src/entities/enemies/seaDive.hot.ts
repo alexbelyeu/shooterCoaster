@@ -10,7 +10,7 @@ export const SEA_DIVE = {
   diveS: 0.8,
   /** How far it sinks over the dive: under the surface, out of the rider's sight. */
   depth: 45,
-  near: 1100,
+  near: 1600,
   /** Cosine off the rider's look that counts as seen (~50°, inside a 16:9 frame's width). */
   seenCos: 0.64,
 } as const

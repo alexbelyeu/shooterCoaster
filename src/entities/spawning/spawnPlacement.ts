@@ -68,6 +68,8 @@ const APPROACH_CONE_COS = Math.cos((40 * Math.PI) / 180)
 const WATER_SEARCH_STEP = 150
 const WATER_SEARCH_TRIES = 12
 const SHORE_PULL_TRIES = 4
+/** How far along the track a shore member may move as it is pulled in, in its slot's own distances from the centre. */
+const SHORE_PULL_ALONG = [0, 0.5, -0.5, 1, -1]
 
 export interface FormationSlot {
   group: number
@@ -490,7 +492,7 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
   const reach = maxReadableDistance(type)
   const groups = slots.reduce((n, s) => Math.max(n, s.group + 1), 0)
   const step = groupStep(table, formation, groups, ride)
-  const frames = new Map<number, { f: FormationFrame; motion: FormationMotion | undefined }>()
+  const frames = new Map<number, { f: FormationFrame; motion: FormationMotion | undefined; wet: Vec3[] }>()
   const frameFor = (group: number) => {
     let framed = frames.get(group)
     if (!framed) {
@@ -506,21 +508,19 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
       // `findWater` can carry a water group's anchor past `reach` of where the rider frames it (#739): start it from there all the same.
       const there = trackView(table, indexAhead(table, riderIndex, group * step + ride.entry), ride.trackScale).eye
       const startWithin = Math.max(reach, Math.hypot(anchor.x - there.x, anchor.y - there.y, anchor.z - there.z))
-      framed = { f, motion: formationMotion(formation, f, anchor, startWithin) }
+      framed = { f, motion: formationMotion(formation, f, anchor, startWithin), wet: [] }
       frames.set(group, framed)
     }
     return framed
   }
 
   return slots.map((slot) => {
-    const { f, motion } = frameFor(slot.group)
-    let local = slot.local
+    const { f, motion, wet } = frameFor(slot.group)
     // The straight-ahead fallback is off the rails: a column there is a straight one in the air, as the others.
-    let position = formation === 'column' && f.seen ? columnSlot(table, f, local) : settle(slotWorld(formation, f, local), surface, groundFn)
-    // A fish whose slot is on the shore closes in toward the wet group centre.
-    for (let k = 0; k < SHORE_PULL_TRIES && surface === 'water' && groundFn(position.x, position.z) >= WATER_DEPTH; k++) {
-      local = { x: local.x * 0.5, y: local.y, z: local.z * 0.5 }
-      position = settle(slotWorld(formation, f, local), surface, groundFn)
+    let position = formation === 'column' && f.seen ? columnSlot(table, f, slot.local) : settle(slotWorld(formation, f, slot.local), surface, groundFn)
+    if (surface === 'water') {
+      if (groundFn(position.x, position.z) >= WATER_DEPTH) position = shorePull(formation, f, slot.local, wet, groundFn) ?? position
+      wet.push(position)
     }
     const { from, spin } = entryStart(formation, f, position, groundFn)
     const placed = keepIn(outsideNearField(keepIn(position), camera))
@@ -587,6 +587,34 @@ function slotWorld(formation: ChoreographedFormation, f: FormationFrame, local: 
     z: f.origin.z + f.right.z * local.x + f.forward.z * local.z,
   }
 }
+
+/**
+ * Where a water group's member whose slot is on the shore goes instead: drawn in toward the group's centre, and nearer or
+ * further along the track, at the wet spot furthest from its group's members already placed (`wet`), else null. Drawn in
+ * alone, the shore's members landed on the ones in the water, a bunch in one aim-assist circle (#1186).
+ */
+function shorePull(formation: ChoreographedFormation, f: FormationFrame, local: Vec3, wet: readonly Vec3[], groundFn: HeightFunction): Vec3 | null {
+  const reach = Math.max(Math.abs(local.x), Math.abs(local.z))
+  let best: Vec3 | null = null
+  let bestGap = -1
+  for (let k = 1; k <= SHORE_PULL_TRIES; k++) {
+    const pulled = scaled(local, 0.5 ** k)
+    for (const along of SHORE_PULL_ALONG) {
+      const p = settle(slotWorld(formation, f, { x: pulled.x, y: pulled.y, z: pulled.z + along * reach }), 'water', groundFn)
+      if (groundFn(p.x, p.z) >= WATER_DEPTH) continue
+      let gap = Infinity
+      for (const q of wet) gap = Math.min(gap, Math.hypot(p.x - q.x, p.z - q.z))
+      if (gap > bestGap) {
+        best = p
+        bestGap = gap
+      }
+    }
+  }
+  return best
+}
+
+/** A formation offset drawn in toward its group's centre by `k` (its height kept). */
+const scaled = (local: Vec3, k: number): Vec3 => (k === 1 ? local : { x: local.x * k, y: local.y, z: local.z * k })
 
 function settle(p: Vec3, surface: Surface, groundFn: HeightFunction): Vec3 {
   const ground = groundFn(p.x, p.z)
