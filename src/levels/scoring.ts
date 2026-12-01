@@ -46,6 +46,8 @@ export function scoreAfterPenalty(score: number, penalty: number): number {
 
 /** A level's bonus golden balloons (`LevelConfig.goldenBalloons`): always out, outside the waves and `maxScore` (EnemySpawner). */
 export const GOLDEN_BALLOON = { score: SCORE_VALUES.balloon * 5 } as const
+/** Every world's hidden golden target (#1304, `LevelRide.goldenTarget`): out for the whole ride, outside the waves and `maxScore`. */
+export const GOLDEN_TARGET = { score: 100 } as const
 
 /** Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), plus the boss's weak points and reward: the no-combo, kill-everything score. */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {

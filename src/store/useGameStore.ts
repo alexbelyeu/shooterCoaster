@@ -118,6 +118,9 @@ interface GameState {
   /** Theme Park's golden balloons popped this run. */
   goldens: number
   popGolden: () => void
+  /** The world's hidden golden target hit this run, for its Hidden Gold medal (#1304). */
+  goldenTarget: boolean
+  hitGoldenTarget: () => void
   /** Ids of the bystanders shot this run (#518). */
   bystandersHit: readonly string[]
   /** Takes `penalty` off the score (floored at 0) once per bystander: the points actually taken, null when `id` was already hit. */
@@ -211,6 +214,7 @@ const FRESH_RUN = {
   frenzyShots: 0,
   frenzyHits: 0,
   goldens: 0,
+  goldenTarget: false,
   bossArrivedAt: null,
   bossSeconds: null,
   bystandersHit: [] as readonly string[],
@@ -249,6 +253,7 @@ export function medalRun(s: GameState): MedalRun | null {
     bystandersHit: s.bystandersHit.length,
     route: s.route,
     goldens: s.goldens,
+    goldenTarget: s.goldenTarget,
     frenzyShots: s.frenzyShots,
     frenzyHits: s.frenzyHits,
     bossSeconds: s.bossSeconds,
@@ -345,6 +350,7 @@ export const useGameStore = create<GameState>()(
         set((s) => ({ shotsFired: s.shotsFired + bullets, frenzyShots: s.frenzyShots + (s.frenzy === 'off' ? 0 : bullets) })),
       registerHit: (inFrenzy) => set((s) => ({ hits: s.hits + 1, frenzyHits: s.frenzyHits + (inFrenzy ? 1 : 0) })),
       popGolden: () => set((s) => ({ goldens: s.goldens + 1 })),
+      hitGoldenTarget: () => set({ goldenTarget: true }),
       hitBystander: (id, penalty) => {
         const s = get()
         if (s.bystandersHit.includes(id)) return null

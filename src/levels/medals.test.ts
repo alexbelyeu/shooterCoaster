@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from './LevelRegistry'
 import { RUN_SECONDS } from './pacing'
+import { shippedLevel } from './shippedLevels'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import type { LevelConfig } from '@/types/level'
 import {
@@ -44,6 +45,9 @@ function runFor(level: LevelConfig, { feat }: Medal): MedalRun {
       if (!level.enemies.some((w) => w.route === 'hard')) throw new Error(`${level.id} has no hard route`)
       if (!level.enemies.some((w) => w.bystanders)) throw new Error(`${level.id} has no bystanders to spare`)
       return { ...NO_RUN, route: 'hard' }
+    case 'goldenTarget':
+      if (!shippedLevel(level.id).goldenTarget) throw new Error(`${level.id} hides no golden target`)
+      return { ...NO_RUN, goldenTarget: true, kills: 1 }
   }
 }
 
@@ -52,10 +56,11 @@ describe('medals', () => {
     describe(level.id, () => {
       const medals = LEVEL_MEDALS[level.id]
 
-      it('has three medals with their own ids and names', () => {
-        expect(medals).toHaveLength(3)
-        expect(new Set(medals.map((m) => m.id)).size).toBe(3)
-        expect(new Set(medals.map((m) => m.name)).size).toBe(3)
+      it('has four medals with their own ids and names, the last its Hidden Gold', () => {
+        expect(medals).toHaveLength(4)
+        expect(new Set(medals.map((m) => m.id)).size).toBe(4)
+        expect(new Set(medals.map((m) => m.name)).size).toBe(4)
+        expect(medals[3]).toMatchObject({ id: 'hiddenGold', name: 'Hidden Gold', feat: { kind: 'goldenTarget' } })
       })
 
       it('wins each medal with a synthetic 60 s run, and none from an idle one', () => {
@@ -91,5 +96,7 @@ describe('medals', () => {
     expect(featMet(accuracy, { ...NO_RUN, shotsFired: 10, hits: 10 })).toBe(false)
     expect(featMet({ kind: 'cleanRoute' }, { ...NO_RUN, route: 'hard', bystandersHit: 1 })).toBe(false)
     expect(featMet({ kind: 'cleanRoute' }, { ...NO_RUN, route: 'easy' })).toBe(false)
+    expect(featMet({ kind: 'goldenTarget' }, NO_RUN)).toBe(false)
+    expect(featMet({ kind: 'goldenTarget' }, { ...NO_RUN, goldenTarget: true })).toBe(true)
   })
 })

@@ -103,10 +103,12 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch } = ride
+  const { track, walls, seaArch, goldenTarget } = ride
   const def = world.biome
   const rushStage = useGameStore((s) => (s.runMode.mode === 'bossRush' ? s.runMode.stage : null))
   const bossOnly = rushStage !== null
+  // The Night Rides keep their own look; the hidden golden target is the day ride's (#1304).
+  const night = useGameStore((s) => s.runVariant === 'night')
   // The next Boss Rush stage's world chunk loads while this stage plays (#1204), so `endRun` moves on with no stall.
   useEffect(() => {
     if (rushStage === null) return
@@ -201,6 +203,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <EnemySpawner
           waves={bossOnly ? NO_WAVES : enemies}
           goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
+          goldenTarget={bossOnly || night ? undefined : goldenTarget}
           trackTable={trackTable}
           groundFn={groundFn}
           boss={boss}
