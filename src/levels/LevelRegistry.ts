@@ -448,14 +448,9 @@ const LEVELS: LevelConfig[] = [
     message: 'You cleared Sky Harbour!',
     nextLevel: null,
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
-<<<<<<< HEAD
-    // wind in Vs, rings and spirals ahead of the rider, then the Storm Roc
-    // (#1174) rising out of the cloud sea ahead of the finale's run home. Kite raiders catch the wind and climb away unscored soon after the rider sees them (`KITE_FLEE`).
-=======
     // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
-    // ahead of the rider, then the boss slot, held by the Golden Blimp until the Storm Roc (#1170). Both get away
-    // unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
->>>>>>> origin/main
+    // ahead of the rider, then the Storm Roc (#1174) rising out of the cloud sea ahead of the finale's run home. Both
+    // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
     ...paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
