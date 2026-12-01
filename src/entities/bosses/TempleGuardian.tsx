@@ -1,28 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
-import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
-import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import {
   BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, GUARDIAN_DUST_DEATH_STYLE,
   GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE,
 } from '@/effects/deathStyles'
 import { GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
-import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import type { WeakPointSpec } from './bossModel'
+import { GUARDIAN_BODY } from './bossBodies'
+import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
   GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
   GUARDIAN_JAW_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT,
 } from './guardianAssets'
 import {
-  GUARDIAN_BODY, GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  crumbleSink, crumbleTilt, guardianShut, jawAngle, leanTarget, riseOffset, rubbleAt, slamImpactBetween, slamRaise,
+  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
+  crumbleSink, crumbleTilt, guardianShut, jawAngle, leanTarget, riseOffset, slamImpactBetween, slamRaise,
 } from './guardianMotion.hot'
 
 const B = GUARDIAN_BODY
@@ -45,29 +44,20 @@ const TELL_RUMBLE = [0.12, 500] as const
 const EXIT_SECONDS = GUARDIAN_DEFEAT.breakS + GUARDIAN_DEFEAT.sinkS + 0.4
 
 const _cam = new THREE.Vector3()
-const _right = new THREE.Vector3()
-const _up = new THREE.Vector3()
-const _to = new THREE.Vector3()
 const _p = new THREE.Vector3()
-const _m = new THREE.Matrix4()
-const _q = new THREE.Quaternion()
-const _e = new THREE.Euler()
-const _one = new THREE.Vector3(1, 1, 1)
 
 function burst(at: THREE.Vector3, style = GUARDIAN_DUST_DEATH_STYLE, trauma?: readonly [number, number]) {
   getExplosionPool()?.explode(at, style)
   if (trauma) eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
 }
 
-interface Rubble {
-  id: string
-  live: boolean
-  age: number
-  prevS: number
-  /** Passes the camera on its right (+1) or left (−1). */
-  side: 1 | -1
-  from: THREE.Vector3
-  pos: THREE.Vector3
+const RUBBLE: BossProjectileKind = {
+  flight: GUARDIAN_RUBBLE_FLIGHT,
+  score: GUARDIAN_RUBBLE.score,
+  radius: GUARDIAN_RUBBLE.radius,
+  deathStyle: RUBBLE_DEATH_STYLE,
+  spin: { x: 2, xPerSlot: 1, y: 1.5, yPerSlot: 0.4 },
+  passTrauma: RUBBLE_TRAUMA,
 }
 
 /**
@@ -81,7 +71,7 @@ export default function TempleGuardian(props: BossProps) {
   const armRefs = useRef<(THREE.Group | null)[]>([null, null])
   const fistRefs = useRef<(THREE.Group | null)[]>([null, null])
   const jawRef = useRef<THREE.Group>(null)
-  const rubbleRef = useRef<THREE.InstancedMesh>(null)
+  const rubble = useBossProjectiles(id, RUBBLE)
 
   const [tellStep] = useState(gameClockStep)
   const sim = useMemo(
@@ -96,77 +86,9 @@ export default function TempleGuardian(props: BossProps) {
       nextRumble: 0,
       broke: false,
       dusted: false,
-      rubble: Array.from({ length: GUARDIAN_RUBBLE_FLIGHT.pool }, (_, i): Rubble => ({
-        id: `${BOSS_PROJECTILE_PREFIX}${id}:${i}`,
-        live: false,
-        age: 0,
-        prevS: 0,
-        side: 1,
-        from: new THREE.Vector3(),
-        pos: new THREE.Vector3(),
-      })),
     }),
-    [id],
+    [],
   )
-
-  const layRubble = useCallback(() => {
-    const mesh = rubbleRef.current
-    if (!mesh) return
-    let n = 0
-    for (let i = 0; i < sim.rubble.length; i++) {
-      const r = sim.rubble[i]
-      if (!r.live) continue
-      _q.setFromEuler(_e.set(r.age * (2 + i), r.age * (1.5 + i * 0.4), 0))
-      mesh.setMatrixAt(n++, _m.compose(r.pos, _q, _one))
-    }
-    mesh.count = n
-    mesh.instanceMatrix.needsUpdate = true
-  }, [sim])
-
-  const dropRubble = useCallback((r: Rubble) => {
-    r.live = false
-    unregisterCollisionTarget(r.id)
-  }, [])
-
-  const shootRubble = useCallback(
-    (r: Rubble) => {
-      if (!r.live) return
-      dropRubble(r)
-      scoreKill(GUARDIAN_RUBBLE.score)
-      emitKill(r.pos.clone(), GUARDIAN_RUBBLE.score, RUBBLE_DEATH_STYLE)
-      layRubble()
-    },
-    [dropRubble, layRubble],
-  )
-
-  const hurl = useCallback(
-    (from: THREE.Object3D, side: 1 | -1) => {
-      const r = sim.rubble.find((s) => !s.live)
-      if (!r) return
-      from.getWorldPosition(r.from)
-      r.pos.copy(r.from)
-      r.live = true
-      r.age = 0
-      r.prevS = 0
-      r.side = side
-      sim.throws++
-      registerCollisionTarget({
-        id: r.id,
-        getPosition: () => r.pos,
-        radiusSq: GUARDIAN_RUBBLE.radius * GUARDIAN_RUBBLE.radius,
-        onHit: () => shootRubble(r),
-      })
-    },
-    [sim, shootRubble],
-  )
-
-  useEffect(() => {
-    if (isE2E) e2eBoss.projectiles = () => sim.rubble.filter((r) => r.live).map((r) => r.pos)
-    return () => {
-      for (const r of sim.rubble) if (r.live) dropRubble(r)
-      if (isE2E) e2eBoss.projectiles = null
-    }
-  }, [sim, dropRubble])
 
   // The tell: dust raining over the site and the ground rumbling. Runs before BossBase's frame does.
   useFrame(() => {
@@ -227,24 +149,11 @@ export default function TempleGuardian(props: BossProps) {
           const fist = fistRefs.current[i]
           if (!fist) continue
           burst(fist.getWorldPosition(_p))
-          if (sim.throws < GUARDIAN_RUBBLE.max) hurl(fist, SIDES[i])
+          if (sim.throws < GUARDIAN_RUBBLE.max && rubble.launch(fist, SIDES[i])) sim.throws++
         }
       }
 
-      // Aimed beside where the camera is now, not where it was at the throw, so each one falls past the rider.
-      _right.setFromMatrixColumn(camera.matrixWorld, 0)
-      _up.setFromMatrixColumn(camera.matrixWorld, 1)
-      for (const r of sim.rubble) {
-        if (!r.live) continue
-        r.age += dt
-        const s = r.age / GUARDIAN_RUBBLE_FLIGHT.flightS
-        _to.copy(_cam).addScaledVector(_right, r.side * GUARDIAN_RUBBLE_FLIGHT.side).addScaledVector(_up, -GUARDIAN_RUBBLE_FLIGHT.drop)
-        rubbleAt(r.pos, r.from, _to, s)
-        if (r.prevS < 1 && s >= 1) eventBus.emit(CAMERA_TRAUMA_EVENT, RUBBLE_TRAUMA[0], RUBBLE_TRAUMA[1])
-        r.prevS = s
-        if (s >= 1 + GUARDIAN_RUBBLE_FLIGHT.overshoot) dropRubble(r)
-      }
-      layRubble()
+      rubble.step(dt, camera)
 
       // Defeat: it cracks into blocks and moss, then the dust of its fall rolls out over the ride.
       if (!fighting && !sim.broke && sinceDefeat >= GUARDIAN_DEFEAT.breakS) {
@@ -257,7 +166,7 @@ export default function TempleGuardian(props: BossProps) {
         for (const f of GUARDIAN_DUST_ALONG) burst(_p.set(x, sim.ground + 200, z).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
     },
-    [camera, groundFn, sim, hurl, dropRubble, layRubble],
+    [camera, groundFn, sim, rubble],
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
@@ -294,7 +203,7 @@ export default function TempleGuardian(props: BossProps) {
       defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
       deathStyle={GUARDIAN_PART_DEATH_STYLE}
     >
-      <instancedMesh ref={rubbleRef} args={[GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_RUBBLE_FLIGHT.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={rubble.ref} args={[GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_RUBBLE_FLIGHT.pool]} visible={active} frustumCulled={false} count={0} />
     </BossBase>
   )
 }

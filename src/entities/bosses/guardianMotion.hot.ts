@@ -4,8 +4,6 @@ import { clamp01, smooth, windowAmount, windowCycle, type ExposureWindow } from 
 // The Temple Guardian's motion (level 8, #1180), pure: it tears out of the ground, leans over the track, slams its fists
 // with its glyphs shut and hurls the rubble they knock loose, then crumbles.
 
-export { GUARDIAN_BODY }
-
 /**
  * Its model's scale in the world: 1.4 km to 2.1 km ahead of the rider through the fight (`GUARDIAN_SITE`), it is built
  * ~830 tall and stands ~790, its head under the HUD to the run's end; its weak points' radii are sized for it (`bossSpecs.ts`).
@@ -123,20 +121,6 @@ export function jawAngle(age: number): number {
   const open = 1 - windowAmount(GUARDIAN_SLAM, age)
   const { open: wide, grind, grindHz } = GUARDIAN_JAW
   return open * (wide + grind * Math.sin(age * grindHz * 2 * Math.PI))
-}
-
-export interface Point3 {
-  x: number
-  y: number
-  z: number
-}
-
-/** A lobbed block's place at `s` (0 thrown … 1 at the rider; past 1 it keeps going). */
-export function rubbleAt(out: Point3, from: Point3, to: Point3, s: number): Point3 {
-  out.x = from.x + (to.x - from.x) * s
-  out.y = from.y + (to.y - from.y) * s + 4 * GUARDIAN_RUBBLE_FLIGHT.arc * s * (1 - s)
-  out.z = from.z + (to.z - from.z) * s
-  return out
 }
 
 /** Sinking into the ground on defeat. */
