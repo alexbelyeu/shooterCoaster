@@ -1,26 +1,33 @@
 /**
- * Level 9's first ride (#1172; the full storyboard is #1175), pure: a v2 ride (gravity, speed zones, beats) built by the
- * ride elements' turtle (`src/track/elements/`) from Harbour Island out over the cloud sea, in world units, north being -z.
+ * Level 9's ride (#1175, from the ride kit's storyboard, `docs/RIDE-KIT.md`), pure: a v2 ride (gravity, speed zones, beats)
+ * built by the ride elements' turtle (`src/track/elements/`) from Harbour Island out over the cloud sea, in world units,
+ * north being -z. The storyboard, with the second each beat lands (`BEATS`):
  *
- * - **0 s, the station** on Harbour Island's turf: GO launches it west along the harbour.
- * - **5 s, the lift hill**: round north and up a chain along the island's west side, the lighthouse on the right.
- * - **the first drop**: over a level crest at the island's north edge and down (60°) off it, towards the cloud sea.
- * - **the island run**: north between the floating islands, round east, an airtime crest, round south.
- * - **~40 s, the helix** down round the east islands as the boss arrives.
- * - **40–60 s, the finale**: a slow run west back towards the harbour, the boss ahead.
+ * - **0 s, the station** on Harbour Island's east shore: GO launches it west along the harbour.
+ * - **5 s, the lift hill**: round north and up a chain past the lighthouse, close on the right, to the island's north edge.
+ * - **~14 s, the first drop**: over a level crest past the edge and down (60°) off it, through the cloud sea's top.
+ * - **~16–17 s, the cloud deck**: a dip under the clouds in a whiteout (a dark section with the `cloud` look).
+ * - **~17–18 s, the waterfall**: climbing back out north past the waterfall pouring off `FALL_ISLE`, close on the right.
+ * - **~19–23 s, round west and back south** to the jump's line.
+ * - **~25 s, the jump gap**: boosted off the first of the `JUMP_ISLES`, the rails broken over the gap, onto the second.
+ * - **~26 s, the airtime hill**, then on south back over the island's edge.
+ * - **31 s, the corkscrew round the mooring mast**: one slow roll past its head, the moored airship beyond it.
+ * - **~34–40 s, the helix** down round Harbour Island's south-west as the boss arrives (40 s).
+ * - **40–60 s, the finale**: a slow run east along the island's south shore, the boss ahead.
  * - **After the run, home**: round into the station.
  *
- * `skyTrack.test.ts` holds it to the beats, the drop off the island and its clearances.
+ * `skyTrack.test.ts` holds it to the beats, the drop through the cloud deck, the near misses, the jump over the gap and the
+ * corkscrew at the mast.
  */
 import type { RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams } from '@/types/level'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
 import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
-import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
+import { airtimeHill, bankedTurn, corkscrew, helix } from '@/track/elements/elements'
 import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/climbing'
-import { placeMechanics, station } from '@/track/elements/mechanicElements'
+import { jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { HARBOUR } from './config'
+import { CLOUD_Y, FALL_ISLE, HARBOUR, JUMP_GAP, MAST, RIDE_LINE_X } from './config'
 
 /** Level 9's structure scale. */
 const SCALAR = 20
@@ -31,39 +38,43 @@ const DEG = Math.PI / 180
 
 /** Headings (`RideBuilder`: +z at 0, +x at a quarter turn). */
 const WEST = -Math.PI / 2
-const NORTH = Math.PI
-const EAST = Math.PI / 2
 const LEFT = Math.PI / 2
 const RIGHT = -Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 200, lift: 110, crest: 70, run: 170, helix: 190, finale: 45, brake: 40 } as const
+const SPEED = { launch: 200, lift: 110, crest: 70, dip: 160, climb: 150, run: 170, jump: 350, cork: 85, helix: 170, finale: 45, brake: 40 } as const
 
 const CORNER = 150
-/** The station on Harbour Island's south-east turf, heading west. */
-export const STATION = { x: 200, y: HARBOUR.top + 12, z: 560 } as const
-/** Where the station's straight turns north onto the lift. */
-const LIFT_X = -280
-/** The lift: north up the island's west side to the crest at its north edge. */
-const LIFT = { run: 560, topY: 400 } as const
+/** The station on Harbour Island's east shore, heading west. */
+export const STATION = { x: 480, y: HARBOUR.top + 12, z: 440 } as const
+/** The lift: north up the lighthouse's west side (`RIDE_LINE_X`), its top over the island's north edge. */
+const LIFT = { run: 700, topY: 300 } as const
 /** The level crest the car tips over the drop from, slowly. */
 const CREST_RUN = 2 * SPACING
-/** The first drop off the island's edge, down to the island run's height over the cloud sea. */
-const DROP = { grade: 60 * DEG, top: 40, bottom: 140, floor: 40 } as const
-/** North between the islands, then round east. */
-const NORTH_RUN = { toZ: -1500 } as const
-const EAST_RUN = { toX: 1500 } as const
+/** The first drop, off the island's edge and into the cloud deck. */
+const DROP = { grade: 60 * DEG, top: 40, bottom: 400 } as const
+/** The dip's floor under the cloud sea's top, its run there, and the dark section's edge: the rails under `whiteY` ride white. */
+const DIP = { y: CLOUD_Y - 45, run: 4 * SPACING, whiteY: CLOUD_Y + 150 } as const
+/** Climbing back out of the cloud deck north past `FALL_ISLE`'s waterfall, to `y` by `past` beyond it. */
+const CLIMB = { y: 130, past: 300 } as const
+/** The U-turn west onto the jump's line: two left corners. */
+const TURN_BACK = { radius: 200 } as const
+/** The jump south over `JUMP_GAP`: its booster and ramps, and `lead` from the booster's start to the flight's middle. */
+const JUMP = { booster: 10 * EYE, ramp: 12 * EYE, lead: 240 } as const
 const CREST = { rise: 40, crestRadius: 160, angle: 24 * DEG } as const
-/** South down the east side to the helix. */
-const SOUTH_RUN = { toZ: -500 } as const
-const HELIX = { radius: 220, turns: 1.25, climb: 80, bank: 30 * DEG } as const
+/** The corkscrew round the mooring mast: its rails' height and length (one slow roll), its middle level with the mast, braked to from `slow` before it. */
+const CORK = { y: 170, length: 480, slow: 3 * SPACING } as const
+/** The helix down round Harbour Island's south-west, from `z`, ending heading east along its south shore. */
+const HELIX = { z: 680, radius: 280, turns: 1.25, drop: 60, bank: 30 * DEG } as const
+/** How hard the corkscrew's and the finale's brakes slow the car (units/s²): twice the ride's gravity. */
+const BRAKE_ACCEL = 2 * RIDE_V2_DEFAULTS.gravity
 /** The finale's height, eased into along its straight. */
 const FINALE = { y: 110 } as const
 
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
   { kind: 'liftHill', second: 5 },
-  { kind: 'airtimeHill', second: 26, at: 'middle' },
+  { kind: 'corkscrew', second: 31, at: 'middle' },
   { kind: 'helix', second: 40, at: 'end' },
 ]
 
@@ -86,41 +97,48 @@ export function buildSkyRide(): SkyRide {
   const y = () => b.position.y
   const corner = (angle: number, { rise = 0, radius = CORNER, bank = 25 * DEG } = {}) =>
     bankedTurn(b, { angle, radius, rise, bank, ease: 3 * EYE })
-  /** The turn (positive left) from the car's heading onto `want`. */
-  const onto = (want: number) => {
-    const now = Math.atan2(b.forward.x, b.forward.z)
-    return Math.atan2(Math.sin(want - now), Math.cos(want - now))
-  }
 
   mechanics.push(station(b, { speed: SPEED.launch }))
-  b.mark('straight', () => straightTo(b, 'x', LIFT_X + CORNER))
-  corner(onto(NORTH))
+  b.mark('straight', () => straightTo(b, 'x', RIDE_LINE_X + CORNER))
+  corner(RIGHT)
   zone('lift', SPEED.lift, () => b.mark('liftHill', () => climbingStraight(b, LIFT.run, { rise: LIFT.topY - y(), ease: 8 * EYE })))
-  // Over the top at the island's edge, slowly, then down off it towards the cloud sea
+  // Over the top past the island's edge, slowly, then down off it into the cloud deck
   zone('lift', SPEED.crest, () => b.mark('straight', () => b.straight(CREST_RUN)))
   b.mark('straight', () => {
-    const fall = y() - DROP.floor - (DROP.top + DROP.bottom) * (1 - Math.cos(DROP.grade))
+    const fall = y() - DIP.y - (DROP.top + DROP.bottom) * (1 - Math.cos(DROP.grade))
     b.pitch(-DROP.grade, DROP.top)
     b.straight(fall / Math.sin(DROP.grade))
     b.pitch(DROP.grade, DROP.bottom)
   })
+  zone('brake', SPEED.dip, () => b.mark('straight', () => b.straight(DIP.run)))
+  // Out of the white, north past the waterfall pouring off FALL_ISLE on the right
+  zone('lift', SPEED.climb, () => b.mark('straight', () => straightTo(b, 'z', FALL_ISLE.z - CLIMB.past, { rise: CLIMB.y - y(), ease: 24 * EYE })))
   zone('brake', SPEED.run, () => {
-    b.mark('straight', () => straightTo(b, 'z', NORTH_RUN.toZ + 2 * CORNER))
-    corner(onto(EAST), { radius: 2 * CORNER })
+    corner(LEFT, { radius: TURN_BACK.radius })
+    b.mark('straight', () => straightTo(b, 'x', JUMP_GAP.x + TURN_BACK.radius))
+    corner(LEFT, { radius: TURN_BACK.radius })
+    b.mark('straight', () => straightTo(b, 'z', JUMP_GAP.z - JUMP.lead))
   })
-  zone('lift', SPEED.run, () => b.mark('straight', () => straightTo(b, 'x', EAST_RUN.toX - 2 * CORNER - 400)))
+  mechanics.push(jumpGap(b, { speed: SPEED.jump, booster: JUMP.booster, ramp: JUMP.ramp }))
+  zone('lift', SPEED.run, () => b.mark('straight', () => b.straight(2 * SPACING)))
   airtimeHill(b, CREST)
-  zone('lift', SPEED.run, () => {
-    b.mark('straight', () => straightTo(b, 'x', EAST_RUN.toX - CORNER))
-    corner(RIGHT)
-    b.mark('straight', () => straightTo(b, 'z', SOUTH_RUN.toZ))
+  zone('lift', SPEED.run, () => b.mark('straight', () => straightTo(b, 'z', MAST.z - CORK.length / 2 - CORK.slow, { rise: CORK.y - y(), ease: 8 * EYE })))
+  // Round the mooring mast on the right, the airship moored beyond it
+  zone('brake', SPEED.cork, () => {
+    b.mark('straight', () => b.straight(CORK.slow))
+    corkscrew(b, { length: CORK.length })
+  }, BRAKE_ACCEL)
+  zone('lift', SPEED.helix, () => {
+    b.mark('straight', () => straightTo(b, 'z', HELIX.z))
+    helix(b, { radius: HELIX.radius, turns: HELIX.turns, drop: HELIX.drop, bank: HELIX.bank, hand: 1 })
   })
-  zone('lift', SPEED.helix, () => helix(b, { radius: HELIX.radius, turns: HELIX.turns, drop: -HELIX.climb, bank: HELIX.bank, hand: -1 }))
-  const home = STATION.x + 2 * SPACING
-  zone('brake', SPEED.finale, () => b.mark('straight', () => straightTo(b, 'x', home + 2 * CORNER, { rise: FINALE.y - y(), ease: 10 * EYE })))
-  zone('brake', SPEED.brake, () => corner(LEFT))
-  b.mark('straight', () => straightTo(b, 'z', STATION.z - CORNER, { rise: STATION.y - y(), ease: 4 * EYE }))
-  corner(RIGHT)
+  const home = STATION.x + 4 * SPACING
+  zone('brake', SPEED.finale, () => b.mark('straight', () => straightTo(b, 'x', home, { rise: FINALE.y - y(), ease: 10 * EYE })), BRAKE_ACCEL)
+  zone('brake', SPEED.brake, () => {
+    corner(LEFT, { rise: (STATION.y - y()) / 2 })
+    b.mark('straight', () => straightTo(b, 'z', STATION.z + CORNER, { rise: STATION.y - y(), ease: 4 * EYE }))
+    corner(LEFT)
+  }, BRAKE_ACCEL)
   b.mark('straight', () => straightTo(b, 'x', STATION.x + SPACING))
   return { points: b.points, markers: b.markers, mechanics, zones }
 }
@@ -138,6 +156,11 @@ export function buildSkyTrack(): SplineTrackParams {
     return { at: share(at === 'end' ? m.to : at === 'middle' ? Math.round((m.from + m.to) / 2) : m.from), second }
   })
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
+  // The dip under the cloud sea's top rides white (#1175): the dark-section mechanism with the `cloud` look, from the first
+  // control point under `DIP.whiteY` to the last, the white closing in and opening out over a quarter of it each way.
+  const under = points.flatMap((p, i) => (p.y < DIP.whiteY ? [i] : []))
+  const white = { from: share(under[0] - 1), to: share(under[under.length - 1] + 1) }
+  const darkSections = [{ ...white, ramp: (white.to - white.from) / 4, flashReach: 100, look: 'cloud' as const }]
   return {
     curve: 'spline',
     controlPoints: points,
@@ -145,6 +168,7 @@ export function buildSkyTrack(): SplineTrackParams {
     ride: 'v2',
     rideV2,
     mechanics: placeMechanics(curve, ride.mechanics),
+    darkSections,
     color1: 0xf4ede0,
     color2: 0xc8423a,
   }

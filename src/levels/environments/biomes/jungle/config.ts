@@ -79,6 +79,31 @@ export const TEMPLE = {
   yaw: Math.atan2(-TERRACES[0].x, -TERRACES[0].z),
 } as const
 
+export type XZ = { x: number; z: number }
+
+const TEMPLE_COS = Math.cos(TEMPLE.yaw)
+const TEMPLE_SIN = Math.sin(TEMPLE.yaw)
+
+/**
+ * The temple's model frame in the world's, the one place it is written: the model stands at (`TEMPLE.x`, `TEMPLE.z`) turned
+ * `rotateY(TEMPLE.yaw)` (`Features.tsx`, `TemplePassage.tsx`). `templeTurn` turns a direction, `templeToWorld` places a
+ * point and `worldToTemple` is its inverse.
+ */
+export function templeTurn(x: number, z: number): XZ {
+  return { x: x * TEMPLE_COS + z * TEMPLE_SIN, z: -x * TEMPLE_SIN + z * TEMPLE_COS }
+}
+
+export function templeToWorld(x: number, z: number): XZ {
+  const d = templeTurn(x, z)
+  return { x: TEMPLE.x + d.x, z: TEMPLE.z + d.z }
+}
+
+export function worldToTemple(x: number, z: number): XZ {
+  const dx = x - TEMPLE.x
+  const dz = z - TEMPLE.z
+  return { x: dx * TEMPLE_COS - dz * TEMPLE_SIN, z: dx * TEMPLE_SIN + dz * TEMPLE_COS }
+}
+
 /** The temple's whole height, its shrine included. */
 export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
 

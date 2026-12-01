@@ -76,10 +76,21 @@ export function grassMean(texels: Uint8Array): THREE.Color {
   return sum.multiplyScalar(1 / n)
 }
 
-/** The title's patches, a little stronger under the level's grade and fog. */
-const LAWN_CONTRAST = 1.5
+/**
+ * The title's patches, stronger under the level's grade and fog: at the title's strength they barely read in `level1.png` (#1278).
+ * Only the light swathes and dry patches are stretched, capped so the dry patches' red can't run to a brown blotch; below the mean
+ * the texture keeps its own tone, so the darkest swathes stay a dark green (stretching them too, `mix(1, ratio, k)`, went below
+ * zero past k 1.5 and drew them black).
+ */
+export const LAWN_LIGHT_STRETCH = 3
+export const LAWN_TONE_MAX = 2.5
+
+/** One channel's lawn tone from its texel / mean ratio: the shader's formula, here so a test can pin its range. */
+export const lawnTone = (ratio: number) => Math.min(LAWN_TONE_MAX, Math.max(ratio, 1 + (ratio - 1) * LAWN_LIGHT_STRETCH))
+
+/** The title's mowing stripes, stronger for the same reason: at 0.14 they barely read in `level1.png`. */
 const STRIPE_WIDTH = 14
-const STRIPE_AMPLITUDE = 0.14
+const STRIPE_AMPLITUDE = 0.24
 /** Mowing stripes stop at the park's boundary hedge (`planScatter`'s ring at 1100) and fade with distance before they alias. */
 const STRIPE_RADIUS = 1050
 const STRIPE_FADE: [number, number] = [220, 650]
@@ -92,7 +103,8 @@ const fragmentHead = 'uniform sampler2D uLawn;\nuniform vec3 uLawnMean;\nvarying
 const fragmentBody = /* glsl */ `
 {
   float lawn = smoothstep(0.95, 1.4, vColor.g / max(vColor.r, 0.001));
-  vec3 tone = mix(vec3(1.0), texture2D(uLawn, vLawnXZ / ${f(GRASS_TILE)}).rgb / uLawnMean, ${f(LAWN_CONTRAST)});
+  vec3 ratio = texture2D(uLawn, vLawnXZ / ${f(GRASS_TILE)}).rgb / uLawnMean;
+  vec3 tone = min(vec3(${f(LAWN_TONE_MAX)}), max(ratio, 1.0 + (ratio - 1.0) * ${f(LAWN_LIGHT_STRETCH)}));
   float stripe = smoothstep(-0.3, 0.3, sin(vLawnXZ.x * ${f(Math.PI / STRIPE_WIDTH)})) * 2.0 - 1.0;
   stripe *= ${f(STRIPE_AMPLITUDE)} * (1.0 - smoothstep(${f(STRIPE_FADE[0])}, ${f(STRIPE_FADE[1])}, length(vViewPosition)));
   stripe *= 1.0 - smoothstep(${f(STRIPE_RADIUS - 100)}, ${f(STRIPE_RADIUS)}, length(vLawnXZ));

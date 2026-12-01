@@ -3,7 +3,7 @@ import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environ
 import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/shared/trackScatter'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
-import { FALLS, RAVINE, RIDE_EYE, TEMPLE } from './config'
+import { FALLS, RAVINE, RIDE_EYE, TEMPLE, worldToTemple } from './config'
 import type { MistBank } from './jungleShaders'
 
 // Where Jungle Ruins' scenery stands (#870, #1193), pure: the mist in the valleys and the trench, the undergrowth on
@@ -14,12 +14,9 @@ const TEMPLE_KEEP_OUT = 40
 
 /** Whether (x, z) is within `margin` of the temple's bottom tier (`TEMPLE.base` either side, in its turned frame). */
 export function onTemple(x: number, z: number, margin = TEMPLE_KEEP_OUT): boolean {
-  const dx = x - TEMPLE.x
-  const dz = z - TEMPLE.z
-  const c = Math.cos(TEMPLE.yaw)
-  const s = Math.sin(TEMPLE.yaw)
+  const m = worldToTemple(x, z)
   const reach = TEMPLE.base + margin
-  return Math.abs(dx * c - dz * s) < reach && Math.abs(dx * s + dz * c) < reach
+  return Math.abs(m.x) < reach && Math.abs(m.z) < reach
 }
 
 /** A valley bank's distance off the rails: never over them, so it never veils the rider's targets. */

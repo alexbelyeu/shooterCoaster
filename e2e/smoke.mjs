@@ -99,7 +99,7 @@ import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDr
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, rideMsPerFrame, WATCHDOG_FACTOR } from './shardTime.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
@@ -2617,7 +2617,7 @@ async function pacingCheck(page, id) {
         run.samples.push({
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress, live: st.liveEnemies,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
-          bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch,
+          bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
         })
       } else if (run.samples.length) {
         run.done = true
@@ -2681,6 +2681,8 @@ async function pacingCheck(page, id) {
   const hard = challengeGate(pacing.challenge, challenge)
   if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)
   problems.push(...hard.fail)
+  // A run that fails with its boss standing prints the fight step by step (#1273): CI's log names the stall's cause.
+  if (problems.length && pacing.boss && pacing.boss.beatenAt == null) for (const line of bossTrace(samples)) console.log(`     ${line}`)
   return { id: 'pacing', level: id, problems, placeholder, samples: samples.length, heldFrames: stepper.heldFrames, pacing, timeline: pacingTimeline(samples), shaders }
 }
 
@@ -4724,6 +4726,45 @@ async function mobileBossHud(page) {
   return { problems: [...portrait.problems, ...landscape.problems], rects: { portrait: portrait.rects, landscape: landscape.rects } }
 }
 
+/**
+ * The on-ride photo on the phone's results (#973): developed, its print loaded and inside the viewport in landscape
+ * 844x390 (mobile-results-photo-landscape.png); in portrait it is last, under the leaderboard, so only its width must fit.
+ */
+async function mobileResultsPhoto(page, { ended }) {
+  if (!ended) {
+    await page.evaluate(() => window.__SC_TEST__.endLevel())
+    const shown = await page
+      .waitForFunction(() => document.querySelector('.results-screen')?.getAttribute('data-sequence') === 'done', null, { timeout: 60000, polling: 250 })
+      .then(() => true, () => false)
+    if (!shown) return { problems: [`phone: the results screen never finished its reveal (${await revealStall(page)})`], print: null }
+  }
+  const developed = await ridePhotoDeveloped(page)
+  if (developed.problems.length) return { problems: developed.problems.map((p) => `phone: ${p}`), print: null }
+  const rect = () => page
+    .waitForFunction(() => {
+      const img = document.querySelector('.results-photo img')
+      return img?.complete && img.naturalWidth > 0
+    }, null, { timeout: 10000, polling: 100 })
+    .then(() => page.evaluate(() => {
+      const r = document.querySelector('.results-photo').getBoundingClientRect()
+      return { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), vw: window.innerWidth, vh: window.innerHeight }
+    }), () => null)
+  const problems = []
+  const portrait = await rect()
+  if (!portrait) problems.push('phone portrait 390x844: the results show no on-ride photo')
+  else if (portrait.left < 0 || portrait.right > portrait.vw) problems.push(`phone portrait 390x844: the on-ride photo is cut off sideways (${portrait.left}..${portrait.right})`)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForTimeout(1000)
+  const landscape = await rect()
+  if (!landscape) problems.push('phone landscape 844x390: the results show no on-ride photo')
+  else if (landscape.left < 0 || landscape.top < 0 || landscape.right > landscape.vw || landscape.bottom > landscape.vh)
+    problems.push(`phone landscape 844x390: the on-ride photo is not inside the viewport (${JSON.stringify(landscape)})`)
+  await page.screenshot({ path: path.join(OUT, 'mobile-results-photo-landscape.png'), timeout: SHOT_TIMEOUT })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(1000)
+  return { problems, print: { ...developed.photo, portrait, landscape } }
+}
+
 /** Phone results (#87, #40): initials by tap through 44 px buttons, then the buttons, board and share menu fit portrait and landscape (mobile-results*.png). */
 async function mobileResults(page) {
   const problems = []
@@ -5020,6 +5061,10 @@ async function runMobile(browser, base) {
   else if (audioPortrait.ready && (await page.evaluate(() => window.__SC_TEST__.audio().musicDucked)))
     problems.push('music still ducked at timeScale 1')
 
+  // The on-ride photo's moment, for the phone's results below (#973).
+  const photo = await ridePhotoProblems(page, MOBILE_LEVEL)
+  problems.push(...photo.problems.map((p) => `phone: ${p}`))
+
   // Pause is a button (touch has no Escape key).
   if ((await phase()) !== 'playing') problems.push(`level left 'playing' (${await phase()}) before the pause tap`)
   await page.locator('.hud-pause-button').tap({ timeout: 30000 }).catch((e) => problems.push(`tap pause: ${e.message}`))
@@ -5065,6 +5110,8 @@ async function runMobile(browser, base) {
 
   const resultsLayout = menus ? await mobileResults(page) : { problems: [], buttons: null, entry: null }
   problems.push(...resultsLayout.problems)
+  const print = photo.result?.taken ? await mobileResultsPhoto(page, { ended: menus }) : { problems: [], print: null }
+  problems.push(...print.problems)
   const switches = menus ? await musicSwitches(page) : { problems: [], switches: null }
   problems.push(...switches.problems)
 
@@ -5087,6 +5134,7 @@ async function runMobile(browser, base) {
       pauseCards,
       resultsButtons: resultsLayout.buttons,
       resultsEntry: resultsLayout.entry,
+      ridePhoto: photo.result && { ...photo.result, print: print.print },
     },
     kills: end.kills,
     score: end.score,

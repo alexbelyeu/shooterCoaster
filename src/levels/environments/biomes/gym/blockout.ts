@@ -146,7 +146,7 @@ export function footprint(hw: number, hd: number, c: number): [number, number][]
 
 /** Depth behind a wall's face when the file gives none, and a floor slab's thickness. */
 export const DEFAULT_BACK = 0.5
-const SLAB_THICKNESS = 0.3
+export const SLAB_THICKNESS = 0.3
 
 /** How far the tree's headwall leans out past the caves' lip, at its top. */
 export function treeHeadLean(t: PieceOf<'tree'>): number {

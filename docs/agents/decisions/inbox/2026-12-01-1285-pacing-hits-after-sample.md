@@ -1,0 +1,7 @@
+## 2026-12-01 — The deterministic pacing step hits after the sample; bunching re-baselined (Director, #1285, #1273)
+
+**Context:** #1280 makes the `pacing` step deterministic (#1273): the model player's hits fire from the settled step, not from a frame, so the run stops depending on when React's work committed. The hits can land before the step's sample (the sample sees what is left) or after it (the sample sees what the rider faced, the old order). Every level's figures move once (#1285 has CI's table for both). Hits before the sample count a step where the player cleared the screen as empty, so six levels go over their `pacing` share. Hits after the sample read the field before the shots, so levels 2, 6, 7 and 8 read bunching p90 3 against 2. Level 4 shows a 3.5 s gap at 55 s, at the end of the Yeti fight, under both orders, so the gap is in the level.
+
+**Decision:** the hits land after the sample. `challenge` `bunchingP90Max` 3 for level2, level6, level7 and level8 (level3 already has 3, #1186), from #1280's CI figures. `_default` stays at 2, so new levels are still held to it. `pacing.level4` gets `knownOver: "#1288"` until #1288 removes the gap. #1280 carries the `budgets.json` lines.
+
+**Consequences:** levels 2, 6, 7 and 8 can bunch one more enemy in an aim-assist circle at p90. That is the same game measured one sample earlier, not a level that got easier. A level that drops back to 2 under the new measure loses its own entry. Before #1280, level 6's Medusa could stall on CI; now CI and local runs read the same line.
