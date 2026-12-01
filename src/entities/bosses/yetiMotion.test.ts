@@ -7,7 +7,7 @@ import {
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { inWindow, windowNowEpoch } from './bossCycle.hot'
 import {
-  CHEST_HOLD_S, THROW_S, YETI_ROAM, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, riseOffset,
+  CHEST_HOLD_S, THROW_S, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, riseOffset,
   throwArmAlive, throwSwing, toppleAngle, underFrameTop,
 } from './yetiMotion.hot'
 
@@ -35,12 +35,12 @@ describe('the Yeti spec', () => {
 
   it('the chest is exposed only while it roars, and a hit between roars does nothing', () => {
     let s = hit(hit(createBossState(YETI), 'fist-l', FIST_HP), 'fist-r', FIST_HP)
-    const epoch = windowNowEpoch(YETI_ROAR, 10)
-    for (let t = 10; t < 10 + 2 * YETI_ROAR.period; t += 0.1) {
+    const epoch = windowNowEpoch(YETI_LAST_ROAR, 10)
+    for (let t = 10; t < 10 + 2 * YETI_LAST_ROAR.period; t += 0.1) {
       s = atRoarTime(s, t - epoch)
-      expect(ids(s).includes('chest')).toBe(inWindow(YETI_ROAR, t - epoch))
+      expect(ids(s).includes('chest')).toBe(inWindow(YETI_LAST_ROAR, t - epoch))
     }
-    s = atRoarTime(s, YETI_ROAR.first + YETI_ROAR.openS + 0.5)
+    s = atRoarTime(s, YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS + 0.5)
     expect(applyHit(s, 'chest')).toBe(s)
   })
 
@@ -70,6 +70,10 @@ describe('the Yeti spec', () => {
 describe('yetiMotion', () => {
   it('leaves room between roars for a throw and a lope', () => {
     expect(YETI_ROAR.period - YETI_ROAR.openS).toBeGreaterThan(THROW_S + YETI_ROAM.lopeS)
+  })
+
+  it('shuts the last phase chest at most a second between roars, its fists gone and nothing else to shoot (#1288)', () => {
+    expect(YETI_LAST_ROAR.period - YETI_LAST_ROAR.openS).toBeLessThanOrEqual(1)
   })
 
   it('throws with the preferred arm, the other when that fist is gone, none with no fists', () => {
@@ -122,15 +126,15 @@ describe('yetiMotion', () => {
 })
 
 describe('heldRoarT (#1145)', () => {
-  const closing = YETI_ROAR.first + YETI_ROAR.openS - YETI_ROAR.rampS
+  const closing = YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS - YETI_LAST_ROAR.rampS
   it('holds the last phase roar at the start of its close while the chest is being hit', () => {
     expect(heldRoarT(true, closing + 0.2, 0.1)).toBeCloseTo(closing)
-    expect(inWindow(YETI_ROAR, heldRoarT(true, closing + 0.2, 0.1))).toBe(true)
+    expect(inWindow(YETI_LAST_ROAR, heldRoarT(true, closing + 0.2, 0.1))).toBe(true)
   })
   it('lets it close once the rider lets up, before the last phase, and leaves an earlier roar time alone', () => {
     expect(heldRoarT(true, closing + 0.2, CHEST_HOLD_S)).toBe(closing + 0.2)
     expect(heldRoarT(false, closing + 0.2, 0)).toBe(closing + 0.2)
     expect(heldRoarT(true, closing - 1, 0)).toBe(closing - 1)
-    expect(heldRoarT(true, YETI_ROAR.first + YETI_ROAR.openS + 0.5, 0)).toBe(YETI_ROAR.first + YETI_ROAR.openS + 0.5)
+    expect(heldRoarT(true, YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS + 0.5, 0)).toBe(YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS + 0.5)
   })
 })

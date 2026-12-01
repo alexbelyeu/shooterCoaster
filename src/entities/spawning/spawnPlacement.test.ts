@@ -398,16 +398,36 @@ describe.each(tracksideWorlds.map((w) => [w.level.id, w] as const))('%s tracksid
 })
 
 describe('level6: inside the hall', () => {
-  const w = world(shippedLevels().find((l) => l.id === 'level6')!)
-  const { level, table, groundFn, rideFor, bounds } = w
   const hall = BIOMES.gym.bounds!
 
   it('the gym has bounds, the hall inset by 40 units', () => {
-    expect(bounds).toBe(hall)
+    expect(world(shippedLevels().find((l) => l.id === 'level6')!).bounds).toBe(hall)
     expect([hall.minX, hall.maxX, hall.minZ, hall.maxZ]).toEqual([-1880, 1880, -920, 920])
   })
+})
 
-  it('every ground and air placement, entry starts included, lies inside the hall (#546)', () => {
+describe('level10: the cave shell', () => {
+  const shell = BIOMES.mine.bounds!.shell!
+
+  it('pulls a point in the rock (the hall box\'s corner, over the roof) back inside, and leaves an inside point alone', () => {
+    const b = BIOMES.mine.bounds!
+    for (const p of [{ x: b.minX, y: 100, z: b.minZ }, { x: b.maxX, y: b.maxY, z: b.maxZ }, { x: 0, y: 5000, z: 0 }]) {
+      expect(shell.inside(p.x, p.y, p.z)).toBe(false)
+      shell.pullIn(p)
+      expect(shell.inside(p.x, p.y, p.z)).toBe(true)
+    }
+    const mid = { x: 0, y: 300, z: 0 }
+    shell.pullIn(mid)
+    expect(mid).toEqual({ x: 0, y: 300, z: 0 })
+  })
+})
+
+describe.each([['level6', 700], ['level10', 1500]] as const)('%s: inside the hall', (id, minPlacements) => {
+  const w = world(shippedLevels().find((l) => l.id === id)!)
+  const { level, table, groundFn, rideFor, bounds } = w
+  const hall = bounds!
+
+  it('every ground and air placement, entry starts included, lies inside the hall (#546, #1268: the mine\'s rock shell)', () => {
     const outside: string[] = []
     let placements = 0
     const check = (what: string, p: Vec3) => {
@@ -431,7 +451,7 @@ describe('level6: inside the hall', () => {
         }
       }
     }
-    expect(placements).toBeGreaterThan(700)
+    expect(placements).toBeGreaterThan(minPlacements)
     expect(outside).toEqual([])
   })
 })

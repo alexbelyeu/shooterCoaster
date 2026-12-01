@@ -72,6 +72,7 @@ export const SHARDS = {
   level7: { levels: ['level7'], steps: ['ride'] },
   level8: { levels: ['level8'], steps: ['ride'] },
   level9: { levels: ['level9'], steps: ['ride'] },
+  level10: { levels: ['level10'], steps: ['ride'] },
   mobile: { steps: ['mobile'] },
 }
 

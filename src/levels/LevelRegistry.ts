@@ -467,7 +467,7 @@ const LEVELS: LevelConfig[] = [
     biome: 'sky',
     maxScore: 158 * 15 + 2 * 60 + 400, // 2370 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 2890
     message: 'You cleared Sky Harbour!',
-    nextLevel: null,
+    nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
     // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
     // ahead of the rider, then the Storm Roc (#1174) rising out of the cloud sea ahead of the finale's run home. Both
@@ -493,6 +493,33 @@ const LEVELS: LevelConfig[] = [
     }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false },
+  },
+  {
+    id: 'level10',
+    name: 'Haunted Mine',
+    description: 'Bats in a lantern-lit mine',
+    order: 10,
+    biome: 'mine',
+    maxScore: 96 * 15 + 5 * 65 + 400, // 1440 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2165
+    message: 'You cleared the Haunted Mine!',
+    nextLevel: null,
+    // The first ride through the cave hall (#1184, `mineTrack.ts`), shipped in the mine world's chunk: up the trestle,
+    // down the shaft, through the drift into the crystal cavern. Bats in swarms out of the dark, then the boss slot, held
+    // by the Golden Blimp until the Mine Wyrm (#1171).
+    ...paceLevel({
+      waves: [
+        { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
+        { type: 'bat', count: 12, waveLabel: 'Down the Shaft!', formation: 'ring', formationSpread: 3 },
+        { type: 'bat', count: 10, waveLabel: 'Out of the Drift!', formation: 'spiral', formationSpread: 3 },
+        { type: 'bat', count: 24, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
+        { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'v', formationSpread: 2.5 },
+        { type: 'bat', count: 14, waveLabel: 'The Whole Colony!', formation: 'ring', formationSpread: 3, weight: 0.8 },
+        { type: 'bat', count: 16, formation: 'ring', formationSpread: 3, weight: 2.4 },
+      ],
+      boss: 'goldenBlimp',
+    }),
+    starThresholds: [0.25, 0.55, 0.85],
+    environment: { hasTrees: false, hasWater: true },
   },
 ]
 
