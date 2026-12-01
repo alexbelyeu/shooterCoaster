@@ -2597,13 +2597,16 @@ async function pacingCheck(page, id) {
     const s = window.__SC_TEST__
     s.rideRate = 1
     s.holdLevelTime = false
-    s.autoFire(true, rate)
+    // Fired from the settled step, not a frame (#1273): every run's hits see the same targets.
+    s.autoFire(true, rate, true)
     const run = { samples: [], end: null, done: false }
     s.pacingRun = run
     run.stepper = window.__SC_STEP_SETTLED__(step, () => {
       // The step deadline below passed (#535): stop where the run is.
       if (run.abort) return false
       const w = s.nextWave()
+      // This step's hits on its settled state, then its sample: as on a frame, the sample sees what they killed.
+      if (w) s.playerFire()
       const st = s.stats()
       // No step until the level's waves are registered: the scene, its timer and ride mount together, settled.
       if (!w && !run.samples.length) return 'hold'

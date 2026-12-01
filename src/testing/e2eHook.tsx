@@ -284,8 +284,16 @@ export interface SCTestApi {
   /** Every 100 ms (real time, at most once per rendered frame) aim at the nearest
    *  live on-screen enemy and fire a real bullet through the pool. With `hitsPerSecond` (#925: the pacing step and the
    *  ride review) it plays as a player instead, on the game clock so any runner gets the same run: that many hits a game
-   *  second on the nearest targets `sight()` counts shootable, the shot's look with no colliding bullet (`showShotAtNDC`) and each hit through processHit, the only path that hits. */
-  autoFire: (enabled: boolean, hitsPerSecond?: number) => void
+   *  second on the nearest targets `sight()` counts shootable, the shot's look with no colliding bullet (`showShotAtNDC`) and each hit through processHit, the only path that hits.
+   *  `onSettle` (the pacing step, #1273): no frame fires; the settled stepper calls `playerFire()` once the step has settled. */
+  autoFire: (enabled: boolean, hitsPerSecond?: number, onSettle?: boolean) => void
+  /**
+   * The player mode's hits due by the game clock, now (`autoFire(true, rate, true)`). On a frame, the hits landed on the
+   * first frame after a step, while the React work that step started (an enemy's fly-in ending, a wait ending: its target
+   * registers in an effect) had landed or not depending on the runner: a target in sight on one run was not yet a
+   * target on another, the hit went elsewhere, and level 6's Medusa fight ran late enough on CI to stall (#1273).
+   */
+  playerFire: () => void
   /** Kill the n nearest live enemies (on-screen ones first; never a boss weak point, see bossHit). Fires one real shot
    *  at the first on-screen victim (bullet, muzzle flash, weapon recoil; may be
    *  throttled by the fire delay), then resolves each victim through
@@ -981,6 +989,8 @@ function liveTargetsByDistance(camera: THREE.Camera | null) {
 const _aim = new THREE.Vector3()
 /** Hits a game second for `autoFire`'s player mode, and the game time its last hit was due. */
 let playerRate: number | null = null
+/** The settled stepper fires (`playerFire`), not the frame. */
+let playerOnSettle = false
 let lastPlayerHit = 0
 /** A long frame's hits are capped: a player doesn't land a burst after a stall. */
 const PLAYER_MAX_HITS_A_FRAME = 4
@@ -1011,7 +1021,7 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
 }
 
 function autoFireTick(camera: THREE.Camera) {
-  if (playerRate) return playerFireTick(camera, playerRate)
+  if (playerRate) return playerOnSettle ? undefined : playerFireTick(camera, playerRate)
   const now = performance.now()
   if (now - lastAutoFire < AUTOFIRE_INTERVAL_MS) return
   if (useGameStore.getState().phase !== 'playing') return
@@ -1146,11 +1156,15 @@ export function installE2EApi() {
     programGrowth: [],
     initTimings: startupTimings,
     sceneStats: () => null,
-    autoFire: (enabled: boolean, hitsPerSecond?: number) => {
+    autoFire: (enabled: boolean, hitsPerSecond?: number, onSettle = false) => {
       autoFireEnabled = enabled
       lastAutoFire = 0
       playerRate = enabled && hitsPerSecond ? hitsPerSecond : null
+      playerOnSettle = onSettle
       lastPlayerHit = gameTime()
+    },
+    playerFire: () => {
+      if (playerRate && probeCamera) playerFireTick(probeCamera, playerRate)
     },
     killNearest: (n: number) => {
       const victims = liveTargetsByDistance(probeCamera).slice(0, Math.max(0, n))
