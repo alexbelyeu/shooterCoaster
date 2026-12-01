@@ -7,7 +7,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
-import { ruinsByTheRide, STAIR_RUN, undergrowth, vineGates } from './jungleLayout'
+import { onTemple, ruinsByTheRide, STAIR_RUN, undergrowth, vineGates } from './jungleLayout'
 import {
   fernGeometry,
   giantGeometry,
@@ -131,7 +131,7 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
       maxSlope: Math.PI / 7,
       bias: 1.8,
       rng,
-    })
+    }).filter((p) => !onTemple(p.x, p.z))
     const columns = settleOnGround(points.slice(0, 120), groundFn, { count: 36, scaleRange: [9, 16], footprint: 1.1, height: 4, sink: 0.2, maxBury: 0.4, rng })
     const blocks = settleOnGround(points.slice(120), groundFn, { count: 60, scaleRange: [10, 22], footprint: 1, height: 1, sink: 0.25, maxBury: 0.5, rng })
     const place = (props: typeof columns) => props.map((p) => yawScaleMatrix(p, rng() * Math.PI * 2, p.scale))

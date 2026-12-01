@@ -7,7 +7,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { shippedLevel } from '@/levels/shippedLevels'
 import type { TrackParams } from '@/types/level'
 import { buildJungleRide, JUNGLE_TRACK } from './jungleTrack'
-import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
+import { CLIFF, FALLS, RAVINE, TEMPLE, TEMPLE_PASSAGE, worldToTemple } from './config'
 import { curtainCrossings } from './curtain'
 
 const DEG = 180 / Math.PI
@@ -50,15 +50,33 @@ describe.each([
     expect(top - bottom).toBeGreaterThan(250)
   })
 
-  it('keeps clear of the temple and the cliff behind the waterfall', () => {
+  it('keeps clear of the temple but through its passage, and of the cliff behind the waterfall', () => {
     let temple = Infinity
     let cliff = Infinity
+    const dark = track.darkSections ?? []
+    expect(dark).toHaveLength(1)
+    const [inside, lit, off, rail] = [0, 0, 0, 0].map(() => ({ n: 0, worst: 0 }))
     for (let i = 0; i < table.count; i++) {
-      temple = Math.min(temple, flat(i, TEMPLE.x, TEMPLE.z))
       cliff = Math.min(cliff, flat(i, CLIFF.x, CLIFF.z))
+      const m = worldToTemple(table.x[i], table.z[i])
+      if (Math.abs(m.z - TEMPLE_PASSAGE.z) > TEMPLE_PASSAGE.halfWidth) {
+        temple = Math.min(temple, Math.hypot(Math.max(0, Math.abs(m.x) - TEMPLE.base), Math.max(0, Math.abs(m.z) - TEMPLE.base)))
+        continue
+      }
+      if (Math.abs(m.x) > TEMPLE.base) continue
+      // Inside the bottom tier (#1238): in the dark, centred in the passage, its rails at their height over the floor
+      inside.n++
+      if (table.t[i] < dark[0].from + dark[0].ramp || table.t[i] > dark[0].to - dark[0].ramp) lit.n++
+      off.worst = Math.max(off.worst, Math.abs(m.z - TEMPLE_PASSAGE.z))
+      rail.worst = Math.max(rail.worst, Math.abs(table.y[i] - TEMPLE.ground - TEMPLE_PASSAGE.rail))
     }
-    // The temple's corners stand base·√2 from its centre; the cliff's lip overhangs to 1.08 its radius (`Features.tsx`)
-    expect(temple).toBeGreaterThan(TEMPLE.base * Math.SQRT2 + 200)
+    expect(inside.n * (table.length / table.count)).toBeGreaterThan(2 * TEMPLE.base - 20)
+    expect(lit.n).toBe(0)
+    expect(off.worst).toBeLessThan(TEMPLE_PASSAGE.halfWidth / 4)
+    expect(rail.worst).toBeLessThan(1)
+    expect(TEMPLE_PASSAGE.height - TEMPLE_PASSAGE.rail).toBeGreaterThan(3 * eye)
+    // Off the passage's line, clear of the bottom tier's footprint; the cliff's lip overhangs to 1.08 its radius (`Features.tsx`)
+    expect(temple).toBeGreaterThan(100)
     expect(cliff - 1.08 * CLIFF.radius).toBeGreaterThan(3 * eye)
   })
 

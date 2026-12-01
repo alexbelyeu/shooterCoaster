@@ -19,6 +19,11 @@ export interface WallSurface {
   height: number
   /** Only fliers land on it (a swarm, `placeWallSwarm`): a roof's underside, say. Nobody climbs it (#948). */
   perch?: boolean
+  /**
+   * Inside a dark section, walled off from the world outside (level 8's temple passage, #1238): a swarm whose stretch of
+   * the ride is in a dark section lands only on these, since `placeWallSwarm` doesn't test sight through stone.
+   */
+  dark?: boolean
 }
 
 /** What every track has, whatever its curve. */
@@ -161,7 +166,7 @@ export interface TunnelSpec {
  * A dark section (#752): from track parameter `from` to `to` (the ride's t, as `rideProgress` reports it), the light easing
  * down over `ramp` of t after `from` and back up over the `ramp` before `to`; it may not cross the track's seam. While
  * dark, a shot's muzzle flash lights what is ahead of and below the rider's view within `flashReach` world units. `look` is how it is dark
- * (`DarkSections.tsx` `LOOKS`): `blacklight` (the default, the gym's cave) or `ice` (level 4's ice cave, a blue glow). `reach`, when a set-piece
+ * (`DarkSections.tsx` `LOOKS`): `blacklight` (the default, the gym's cave), `ice` (level 4's ice cave, a blue glow) or `cloud` (level 9's dip through the cloud deck, a whiteout). `reach`, when a set-piece
  * is built over it (level 4's vault, #911), is how far from the centreline (XZ) that reaches: `trackClearance.ts` keeps props out, as a tunnel's.
  */
 export interface DarkSectionSpec {
@@ -176,7 +181,7 @@ export interface DarkSectionSpec {
   floor?: { below: number; halfWidth: number }
 }
 
-export type DarkLook = 'blacklight' | 'ice'
+export type DarkLook = 'blacklight' | 'ice' | 'cloud'
 
 /**
  * How a wave arrives; anything but `scatter` (the default) is laid out ahead of the rider by `spawnPlacement.ts`. A `column`

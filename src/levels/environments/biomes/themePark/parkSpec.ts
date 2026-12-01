@@ -3,7 +3,7 @@ import * as THREE from 'three'
 // Theme Park pieces shared by the layout planner and the components that draw them.
 
 interface Ride {
-  kind: 'ferrisWheel' | 'carousel'
+  kind: 'ferrisWheel' | 'carousel' | 'swingRide'
   x: number
   z: number
   radius: number
@@ -16,7 +16,12 @@ export const RIDES: Ride[] = [
   { kind: 'carousel', x: -450, z: -220, radius: 25 },
   { kind: 'carousel', x: 220, z: 380, radius: 20 },
   { kind: 'carousel', x: 360, z: 320, radius: 20 },
+  // Off the station straight's left, in the rider's view from the first seconds (#1206); radius: its chairs flung out.
+  { kind: 'swingRide', x: -170, z: 40, radius: 20 },
 ]
+
+/** The big rides the path loops through; the swing ride stands off it. */
+export const PATH_RIDES = RIDES.filter((r) => r.kind !== 'swingRide')
 
 export const PALETTE = ['#ff4444', '#ffaa00', '#4488ff', '#44cc44', '#ff44ff', '#ff7a2e']
 
@@ -37,6 +42,8 @@ export const SIGN_Z = STALL_DEPTH / 2 - 3
 export const FLAG_DROP = 6
 export const FLAG_SPACING = 4.5
 export const PATH_HALF_WIDTH = 7
+/** A station queue rail section's length. */
+export const QUEUE_RAIL = 8
 
 export interface Placement {
   x: number
@@ -107,6 +114,8 @@ export interface ThemeParkLayout {
   walks: PathRow[][]
   visitors: Visitor[]
   flowerBeds: (Placement & { scale: number; color: number })[]
+  /** The station queue's rail sections (#1206), each QUEUE_RAIL long along its local x. */
+  queueRails: Placement[]
 }
 
 export function wirePoint(w: Wire, u: number): [number, number, number] {

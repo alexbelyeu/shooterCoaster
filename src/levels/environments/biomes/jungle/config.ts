@@ -79,8 +79,41 @@ export const TEMPLE = {
   yaw: Math.atan2(-TERRACES[0].x, -TERRACES[0].z),
 } as const
 
+export type XZ = { x: number; z: number }
+
+const TEMPLE_COS = Math.cos(TEMPLE.yaw)
+const TEMPLE_SIN = Math.sin(TEMPLE.yaw)
+
+/**
+ * The temple's model frame in the world's, the one place it is written: the model stands at (`TEMPLE.x`, `TEMPLE.z`) turned
+ * `rotateY(TEMPLE.yaw)` (`Features.tsx`, `TemplePassage.tsx`). `templeTurn` turns a direction, `templeToWorld` places a
+ * point and `worldToTemple` is its inverse.
+ */
+export function templeTurn(x: number, z: number): XZ {
+  return { x: x * TEMPLE_COS + z * TEMPLE_SIN, z: -x * TEMPLE_SIN + z * TEMPLE_COS }
+}
+
+export function templeToWorld(x: number, z: number): XZ {
+  const d = templeTurn(x, z)
+  return { x: TEMPLE.x + d.x, z: TEMPLE.z + d.z }
+}
+
+export function worldToTemple(x: number, z: number): XZ {
+  const dx = x - TEMPLE.x
+  const dz = z - TEMPLE.z
+  return { x: dx * TEMPLE_COS - dz * TEMPLE_SIN, z: dx * TEMPLE_SIN + dz * TEMPLE_COS }
+}
+
 /** The temple's whole height, its shrine included. */
 export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
+
+/**
+ * The dark ride's passage through the bottom tier (#1238), model frame: straight along x from the west face to the east,
+ * centred on `z` (behind the stair, which stands from `z` = 82 forward), `halfWidth` either side, its floor the terrace's
+ * ground and its roof `height` over it (the tier is `TEMPLE.tierHeight`): wide enough that a spider on a side wall
+ * (`walls.ts`) is well clear of the car. Level 8's ride runs its rails `rail` over the floor (`jungleTrack.ts`).
+ */
+export const TEMPLE_PASSAGE = { z: 0, halfWidth: 45, height: 44, rail: 12 } as const
 
 /** The waterfall: a cliff on the hills right of the temple, its fall into a pool on the second terrace. */
 export const FALLS = {

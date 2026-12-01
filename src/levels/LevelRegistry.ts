@@ -27,6 +27,8 @@ const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 3.2 } as const
 /** Nearer still down the first drop and under the highway (16–24 s), where the street turns within 450 and its towers hid the ring. */
 const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 } } as const
+/** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
+const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -309,7 +311,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Ride the walls of the climbing gym',
     order: 6,
     biome: 'gym',
-    maxScore: 42 * 15 + (14 + 27) * 12 + (56 + 8) * 18 + 8 * 50 + 500, // 2274 (the V8’s rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3174
+    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12) * 18 + 8 * 50 + 500, // 2445 (the V8’s rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3345
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -317,15 +319,18 @@ const LEVELS: LevelConfig[] = [
     // teach the don't-shoot rule from the start. The waves follow the storyboard (#768): dust over the launch, more from
     // 5 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
     // through the roll across it, rats in the Training Area's dark cave (11 s, as the last of the dust is shot) and on the
-    // mats after it, 26 so some are still ahead on the U-turn out of the cave (#1038, #1039), the lanternflies (#575) at 17 s, their swarm in groups landing one after another, the first on the Starr
-    // the car looks at on its way out of the cave, then on the Alaska walls beside the climbing car, each where the
+    // mats after it, 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), a few lanternflies at 15 s on
+    // the cave's roof the car rides under, then the lanternflies (#575), 48 of them from 16 s (#1187), their swarm in groups
+    // landing one after another, the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
+    // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
     // rider looks as it lands (`placeWallSwarm`), then on the roof the car looks up into as it rolls over the top (#948),
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
-    // (#957), and the pack, 30 of them so more are in sight on the way down into the pit, from 24 s, as the last
+    // (#957), nine more from 24 s in three groups between the swarm's (#1187: the climb had a second and a half with
+    // nothing to shoot), and the pack, 30 of them so more are in sight on the way down into the pit, from 25 s, as the last
     // lanternflies are shot (#1033).
     // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
     // until the car reaches it, ~20 s), they line the branch ahead (ridden 20.2–22.5 s), and only that run meets them.
-    // A skill again (#1059): the dust and the rats come a few at a time (the perch's 27 in three, the mats' 26 in three),
+    // A skill again (#1059): the dust and the rats come a few at a time (the perch's 27 in three, the mats' 14 in two),
     // spread twice to three times as wide, as do the lanternflies' groups, and they leave if not shot in time (`DUST_DRAUGHT`,
     // `MAT_DIVE`), so a missed one is a lost score.
     ...paceLevel({
@@ -333,16 +338,17 @@ const LEVELS: LevelConfig[] = [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
         { type: 'dustBunny', count: 9, waveLabel: 'Dust Bunnies!', weight: 2, perch: true },
-        { type: 'dustBunny', count: 9, weight: 2, perch: true },
-        { type: 'dustBunny', count: 9, weight: 2, perch: true },
-        { type: 'rat', count: 9, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
-        { type: 'rat', count: 9, weight: 2, formationSpread: 3 },
-        { type: 'rat', count: 8, weight: 2, formationSpread: 3 },
-        { type: 'lanternfly', count: 42, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2 },
-        { type: 'rat', count: 30, waveLabel: 'The Pack!', weight: 21, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'dustBunny', count: 9, weight: 3, perch: true },
+        { type: 'dustBunny', count: 9, weight: 1, perch: true },
+        { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
+        { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2 },
+        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2 },
+        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 2 },
+        { type: 'rat', count: 30, waveLabel: 'The Pack!', weight: 20, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       ],
       boss: 'medusa',
-      branch: { type: 'rat', count: 8, waveLabel: 'Pad Rats!', at: 19 },
+      branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
     }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {},
@@ -401,36 +407,39 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 139 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 12 temple spiders, 2085, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2810
+    maxScore: 140 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2825
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
-    // the turn onto the lift, 8 s the lift, 13 s the crest and drop, 19 s the valley run, 24 s the airtime crest, 29 s
-    // the helix), each arriving as the last is shot down, then the boss slot, held by the Golden Blimp until the
-    // guardian (#869). Each V is one group of 9: on this curve a second group would sit within reading range of the
-    // rider from the wave's start. Toucans fly off unscored soon after the rider sees them (`TOUCAN_FLEE`), and every
-    // wave is spread wide and bigger than the model player can clear (#1059): a missed one is a lost score.
-    // The valley run's two waves are snapjaws (#1179, 19 and 22 s), rearing up beside the track where the hillsides hide
-    // the toucans flying beside it; they sink back unscored if not shot (`SNAPJAW_SINK`). Five a wave: wider or more
-    // of them stood in one aim-assist circle down the valley (`challenge` bunching). Between them, temple spiders (#1195)
-    // (18 and 21 s) drop onto the ruin walls beside the valley run (`jungle/walls.ts` `RUINS`), in groups of three; the
-    // Temple Run's spiral is spread wider (4) to make room for them in the bunching budget. Since the curtain pass (#1224)
-    // the spiders spread less (1.5): wider, the ruin's edges clamped them into a column the rider reads end-on, and the
-    // last ring, met during the boss fight, opens wider (6).
+    // the turn onto the lift, 7 s the lift, 12 s the crest and drop), each arriving as the last is shot down, then the
+    // boss slot, held by the Golden Blimp until the guardian (#869). Each V is one group of 9: on this curve a second
+    // group would sit within reading range of the rider from the wave's start. Toucans fly off unscored soon after the
+    // rider sees them (`TOUCAN_FLEE`), and every wave is spread wide and bigger than the model player can clear (#1059).
+    // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
+    // beside the track where its walls hide the toucans; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
+    // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
+    // through the dark passage (#1238, 21–25 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
+    // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
+    // one aim-assist circle. Toucans again past the curtain (26 s), over the
+    // jump (29 s) and the helix (33 s); the last ring, met during the boss fight, opens wider (6).
     ...paceLevel({
       waves: [
-        { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
-        { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3 },
-        { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5 },
-        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 1.2 },
-        { type: 'templeSpider', count: 6, waveLabel: 'Temple Spiders!', formationSpread: 1.5, weight: 0.3 },
-        { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 0.3 },
-        { type: 'templeSpider', count: 6, waveLabel: 'On the Ruins!', formationSpread: 1.5, weight: 0.3 },
-        { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 0.4 },
-        { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5 },
-        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 0.8 },
-        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 2.6 },
+        { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
+        { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5, weight: 5 },
+        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 4 },
+        { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
+        { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
+        { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 1.5, weight: 1 },
+        { ...PASSAGE_SPIDERS, waveLabel: 'In the Dark!' },
+        PASSAGE_SPIDERS,
+        PASSAGE_SPIDERS,
+        PASSAGE_SPIDERS,
+        PASSAGE_SPIDERS,
+        { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 4 },
+        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 12 },
       ],
       boss: 'goldenBlimp',
     }),
@@ -453,13 +462,15 @@ const LEVELS: LevelConfig[] = [
     // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
     ...paceLevel({
       waves: [
-        { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
-        { type: 'stormPuff', count: 12, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3 },
-        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5 },
-        { type: 'kiteRaider', count: 24, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
-        { type: 'stormPuff', count: 9, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3 },
-        { type: 'kiteRaider', count: 16, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 0.8 },
-        { type: 'stormPuff', count: 16, formation: 'ring', formationSpread: 3, weight: 2.4 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.55 },
+        { type: 'stormPuff', count: 12, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 1.05 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 0.9 },
+        { type: 'kiteRaider', count: 24, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 1.05 },
+        { type: 'stormPuff', count: 9, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 1.05 },
+        { type: 'kiteRaider', count: 16, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 0.9 },
+        // The last ring in two halves, the second at 33 s for the helix down, which had nothing to shoot before the boss.
+        { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 0.55 },
+        { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 2.2 },
       ],
       boss: 'stormRoc',
     }),

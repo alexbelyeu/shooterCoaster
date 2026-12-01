@@ -2266,8 +2266,8 @@ canvas {
   }
 }
 
-/* The on-ride photo (#701) as a print: last on a phone (under the leaderboard), a column left of the board on a wide
-   screen, left out where the row has no room for it. */
+/* The on-ride photo (#701) as a print: last on a phone (under the leaderboard); on a desktop under the board, or a column
+   left of it from 1240 px; in phone landscape a small column left of the board, under the row below 780 px. */
 .results-photo {
   order: 1;
   rotate: -4deg;
@@ -2297,21 +2297,77 @@ canvas {
   color: var(--fair-tar);
 }
 
-@media (min-width: 900px) and (min-height: 521px), (orientation: landscape) and (max-height: 520px) {
+/* 900 to 1239 px: the board and the leaderboard fill the row, so the print goes under the board. */
+@media (min-width: 900px) and (min-height: 521px) {
+  .results-card.has-photo {
+    display: grid;
+    grid-template-columns: minmax(0, 42rem);
+    column-gap: 2.5rem;
+    row-gap: 0.5rem;
+  }
+
+  .results-card.has-photo .results-panel-shadow {
+    grid-area: 1 / 1;
+  }
+
+  .results-card.has-photo .results-board-slot {
+    grid-area: 1 / 2 / 3;
+  }
+
   .results-photo {
-    display: none;
+    grid-area: 2 / 1;
+    justify-self: start;
+    width: 11rem;
+    margin-left: 1.5rem;
   }
 }
 
 @media (min-width: 1240px) and (min-height: 521px) {
   .results-card.has-photo {
+    display: flex;
     gap: 1.5rem;
   }
 
   .results-photo {
-    display: block;
     order: -1;
     flex: 0 0 12rem;
+    margin-left: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .results-photo {
+    order: -1;
+    flex: 0 0 7.5rem;
+    padding: 0.35rem 0.35rem 0.2rem;
+  }
+
+  .results-photo figcaption {
+    font-size: 0.9rem;
+  }
+}
+
+/* A small phone on its side has no width to spare: the print goes on a line of its own under the row. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .results-card.has-photo {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .results-card.has-photo .results-panel-shadow {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .results-card.has-photo::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .results-photo {
+    order: 2;
+    flex-basis: 11rem;
   }
 }
 

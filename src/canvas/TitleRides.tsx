@@ -3,24 +3,20 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
-import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { audioNow } from '@/audio/AudioEngine'
 import { titleBeatGrid } from '@/audio/titleMusic'
 import { DROP_BARS, DROP_TOWER, DROP_TOWER_HEIGHT, GROUND_Y, SWING_RIDE, dropCarHeight, flumePoint } from './titlePark'
 import type { TitleClock } from './TitleCoaster'
+import SwingRide from '@/levels/environments/SwingRide'
 
 /** Drop cycle without the title score (before the first key press): 4 bars at 120 bpm. */
 const SILENT_CYCLE_S = 8
-const SWING_RAD_S = 0.9
-const SWING_TILT = 0.62
-const SWING_CHAIRS = 16
-const SWING_TOP = 26
 const FLUME_SEGMENTS = 140
 const FLUME_WIDTH = 5
 const FLUME_WALL = 2.4
 const FLUME_LOGS = 3
 const FLUME_LAP_S = 40
-const CHAIR_COLORS = ['#ff4444', '#ffaa00', '#4488ff', '#44cc44', '#ff44ff', '#ffffff']
 
 function vertexColored(opts: THREE.MeshLambertMaterialParameters = {}) {
   return new THREE.MeshLambertMaterial({ vertexColors: true, ...opts })
@@ -113,52 +109,6 @@ function DropTower({ clock }: { clock: TitleClock }) {
     <group position={[DROP_TOWER.x, GROUND_Y, DROP_TOWER.z]}>
       <mesh name="title-drop-tower" geometry={tower} material={material} />
       <mesh ref={carRef} geometry={car} material={material} />
-    </group>
-  )
-}
-
-function buildSwingBase(): THREE.BufferGeometry {
-  return mergePainted([
-    painted(new THREE.CylinderGeometry(15, 16, 1.6, 16), '#d8d4cc', [0, 0.8, 0]),
-    painted(new THREE.CylinderGeometry(1.4, 2, SWING_TOP, 8, 1, true), '#c8c4bc', [0, SWING_TOP / 2, 0]),
-  ])
-}
-
-function buildSwingTop(): THREE.BufferGeometry {
-  const chain = 12
-  const rim = 11
-  const parts = [
-    painted(new THREE.ConeGeometry(14, 6, 16), '#ff44ff', [0, SWING_TOP + 3, 0]),
-    painted(new THREE.CylinderGeometry(14, 14, 1.4, 16, 1, true), '#ffd23f', [0, SWING_TOP - 0.3, 0]),
-  ]
-  const m = new THREE.Matrix4()
-  const local = new THREE.Matrix4()
-  for (let i = 0; i < SWING_CHAIRS; i++) {
-    const a = (i / SWING_CHAIRS) * Math.PI * 2
-    m.copy(pose([0, SWING_TOP - 0.8, 0], [0, a, 0])).multiply(pose([rim, 0, 0], [0, 0, SWING_TILT]))
-    local.copy(m).multiply(pose([0, -chain / 2, 0]))
-    parts.push(paintedAt(new THREE.BoxGeometry(0.25, chain, 0.25), '#8a8a90', local))
-    local.copy(m).multiply(pose([0, -chain, 0], [0, 0, -SWING_TILT]))
-    parts.push(paintedAt(new THREE.BoxGeometry(2.4, 0.7, 2.2), CHAIR_COLORS[i % CHAIR_COLORS.length], local))
-    local.copy(m).multiply(pose([0, -chain + 1.1, 0]))
-    parts.push(paintedAt(new THREE.IcosahedronGeometry(0.7, 0), '#f0c8a0', local))
-  }
-  return mergePainted(parts)
-}
-
-function SwingRide() {
-  const base = useMemo(buildSwingBase, [])
-  const top = useMemo(buildSwingTop, [])
-  const material = useMemo(() => vertexColored(), [])
-  useEffect(() => () => [base, top, material].forEach((d) => d.dispose()), [base, top, material])
-  const topRef = useRef<THREE.Mesh>(null)
-  useFrame((_, delta) => {
-    if (topRef.current) topRef.current.rotation.y += SWING_RAD_S * Math.min(delta, 0.1)
-  })
-  return (
-    <group position={[SWING_RIDE.x, GROUND_Y, SWING_RIDE.z]}>
-      <mesh name="title-swing-ride" geometry={base} material={material} />
-      <mesh ref={topRef} geometry={top} material={material} />
     </group>
   )
 }
@@ -269,7 +219,7 @@ export default function TitleRides({ clock, water }: { clock: TitleClock; water:
   return (
     <>
       <DropTower clock={clock} />
-      <SwingRide />
+      <SwingRide position={[SWING_RIDE.x, GROUND_Y, SWING_RIDE.z]} />
       <LogFlume clock={clock} water={water} />
     </>
   )
