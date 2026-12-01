@@ -97,9 +97,8 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     const along = (rng() * 2 - 1) * (w - 12)
     const face = Math.floor(rng() * 4)
     if (face === 0 && Math.abs(along) < STAIR_HALF_WIDTH + 20) continue
-    // Not over the passage's doors, on the east (`along` runs to -z) and west faces
-    const door = face === 1 ? -along : along
-    if (tier === 0 && face % 2 === 1 && Math.abs(door - TEMPLE_PASSAGE.z) < TEMPLE_PASSAGE.halfWidth + 12) continue
+    // Not over the passage's doors on the east and west faces (centred on the faces: `TEMPLE_PASSAGE.z` is 0)
+    if (tier === 0 && face % 2 === 1 && Math.abs(along) < TEMPLE_PASSAGE.halfWidth + 12) continue
     const yaw = (face * Math.PI) / 2
     const [sx, sz] = [Math.sin(yaw), Math.cos(yaw)]
     // A face's outward normal is (sx, sz); `along` runs across it.

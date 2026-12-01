@@ -8,6 +8,7 @@ import {
   eyeAt,
   godRays,
   mistBanks,
+  onTemple,
   ruinsByTheRide,
   SHAFT_LATERAL,
   TRENCH_MIST,
@@ -82,8 +83,8 @@ describe('the undergrowth', () => {
   const u = undergrowth(table, groundFn)
 
   it('fills the trench walls and keeps off the rails', () => {
-    expect(u.ferns.length).toBe(1300)
-    expect(u.shrubs.length).toBe(420)
+    expect(u.ferns.length).toBeGreaterThan(1150)
+    expect(u.shrubs.length).toBeGreaterThan(380)
     expect(u.rocks.length).toBeGreaterThan(60)
     expect(u.giants.length).toBeGreaterThan(30)
     // The scatter checks every other arc sample: a hair inside between two
@@ -119,6 +120,21 @@ describe('vine gates', () => {
         for (const e of ends) expect(Math.min(...g.giants.map((t) => t.y + t.scale - e.y))).toBeGreaterThan(10)
       }
     }
+  })
+})
+
+describe('the temple (#1238)', () => {
+  it('has no scenery in its stone or its dark passage', () => {
+    const u = undergrowth(table, groundFn)
+    const ruins = ruinsByTheRide(table, groundFn)
+    const props = [
+      ...u.ferns, ...u.shrubs, ...u.rocks, ...u.giants,
+      ...vineGates(table, groundFn).flatMap((g) => g.giants),
+      ...ruins.heads, ...ruins.stairs,
+    ]
+    expect(props.filter((p) => onTemple(p.x, p.z, 0))).toEqual([])
+    // The rails do run through it: the passage
+    expect(Array.from({ length: table.count }, (_, i) => i).some((i) => onTemple(table.x[i], table.z[i], 0))).toBe(true)
   })
 })
 

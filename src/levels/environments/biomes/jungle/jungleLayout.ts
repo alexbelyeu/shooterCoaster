@@ -10,6 +10,19 @@ import type { MistBank } from './jungleShaders'
 // Where Jungle Ruins' scenery stands (#870, #1193), pure: the mist in the valleys and the trench, the undergrowth on
 // the trench walls, the vine gates over the rails, the ruins beside the ride and the god rays where the canopy opens.
 
+/** Scenery stands this far outside the temple's footprint: none in its stone or in the dark passage through it (#1238). */
+const TEMPLE_KEEP_OUT = 40
+
+/** Whether (x, z) is within `margin` of the temple's bottom tier (`TEMPLE.base` either side, in its turned frame). */
+export function onTemple(x: number, z: number, margin = TEMPLE_KEEP_OUT): boolean {
+  const dx = x - TEMPLE.x
+  const dz = z - TEMPLE.z
+  const c = Math.cos(TEMPLE.yaw)
+  const s = Math.sin(TEMPLE.yaw)
+  const reach = TEMPLE.base + margin
+  return Math.abs(dx * c - dz * s) < reach && Math.abs(dx * s + dz * c) < reach
+}
+
 /** A valley bank's distance off the rails: never over them, so it never veils the rider's targets. */
 const MIST_OFF_TRACK = { min: 160, max: 520 }
 /** Only where the ride runs low: the valleys. */
@@ -112,7 +125,7 @@ export interface Undergrowth {
 export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergrowth {
   const rng = createRng(8703)
   const near = (count: number, minDist: number, maxDist: number, bias: number, maxSlope: number) =>
-    scatterNearTrack({ count, track, heightFn: groundFn, minDist, maxDist, maxRadius: 4000, maxSlope, bias, rng })
+    scatterNearTrack({ count, track, heightFn: groundFn, minDist, maxDist, maxRadius: 4000, maxSlope, bias, rng }).filter((p) => !onTemple(p.x, p.z))
   return {
     ferns: near(1300, UNDERGROWTH_MIN_DIST, 300, 2.2, Math.PI / 2.4),
     shrubs: near(420, UNDERGROWTH_MIN_DIST + 4, 380, 1.8, Math.PI / 2.6),
@@ -166,7 +179,7 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
       const z = f.z + nz * GATE_HALF * k
       return { x, z, ground: groundFn(x, z) }
     })
-    if (sides.some((p) => f.y - p.ground > GATE_MAX_RISE)) continue
+    if (sides.some((p) => f.y - p.ground > GATE_MAX_RISE || onTemple(p.x, p.z))) continue
     if (sides.some((p) => nearOtherStretch(index, track, p.x, p.z, GATE_HALF - 6, s, 120))) continue
 
     const anchorY = f.y + 30 + rng() * 8
@@ -233,7 +246,7 @@ export function ruinsByTheRide(track: ArcTable, groundFn: HeightFunction): Ruins
       const d = RUIN_LATERAL.min + rng() * (RUIN_LATERAL.max - RUIN_LATERAL.min)
       const x = f.x - f.tz * d * side
       const z = f.z + f.tx * d * side
-      if (index.near(x, z, RUIN_LATERAL.min - 10)) continue
+      if (index.near(x, z, RUIN_LATERAL.min - 10) || onTemple(x, z)) continue
       if (taken.some((p) => Math.hypot(p.x - x, p.z - z) < 280)) continue
       const prop = accept(x, z, yawToward(x, z, f.x, f.z))
       if (prop) {
