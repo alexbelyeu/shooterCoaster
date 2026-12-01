@@ -468,7 +468,9 @@ const LEVELS: LevelConfig[] = [
         { type: 'kiteRaider', count: 24, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 1.05 },
         { type: 'stormPuff', count: 9, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 1.05 },
         { type: 'kiteRaider', count: 16, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 0.9 },
-        { type: 'stormPuff', count: 16, formation: 'ring', formationSpread: 3, weight: 2.5 },
+        // The last ring in two halves, the second at 33 s for the helix down, which had nothing to shoot before the boss.
+        { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 0.55 },
+        { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 2.2 },
       ],
       boss: 'goldenBlimp',
     }),
