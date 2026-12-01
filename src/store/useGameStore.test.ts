@@ -488,6 +488,34 @@ describe('photo mode (#828)', () => {
   })
 })
 
+describe('the on-ride photo (#701)', () => {
+  const blob = new Blob(['jpeg'], { type: 'image/jpeg' })
+
+  it("keeps this run's photo, refuses a past run's, and a new run drops it with its URL revoked", () => {
+    const revoked: string[] = []
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => void revoked.push(url))
+    store().startRun('level1', { seed: 1 })
+    const { runId } = store()
+    store().setRidePhoto({ runId: runId - 1, blob, width: 640, height: 480 })
+    expect(store().ridePhoto).toBeNull()
+    store().setRidePhoto({ runId, blob, width: 640, height: 480 })
+    const photo = store().ridePhoto
+    expect(photo).toMatchObject({ runId, blob, width: 640, height: 480 })
+    store().startRun('level1', { seed: 1 })
+    expect(store().ridePhoto).toBeNull()
+    expect(revoked).toEqual([photo?.url])
+  })
+
+  it('null drops it (the level unmounting), revoking its URL once', () => {
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    store().setRidePhoto({ runId: store().runId, blob, width: 640, height: 480 })
+    store().setRidePhoto(null)
+    store().setRidePhoto(null)
+    expect(store().ridePhoto).toBeNull()
+    expect(revoke).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('saveScore', () => {
   it('keeps the best score per level', () => {
     store().saveScore(entry('level1', 500, 1))
