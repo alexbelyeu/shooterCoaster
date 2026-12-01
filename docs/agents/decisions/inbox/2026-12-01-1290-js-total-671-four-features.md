@@ -1,0 +1,7 @@
+## 2026-12-01 — Total JS 666 → 671 KB gz for two Night Rides, level 9's spray, aim assist and the Grand Tour (Director, #1290, #1297, #1301)
+
+**Context:** `main` measures 681 553 B gz (budget 666 KB = 681 984 B, 431 B of room) after the Temple Guardian, the Storm Roc and level 10 used #1266's raise. Four verified PRs each fail `check:bundle` on the total alone, startup JS holding in all: #1298 (Jungle and Sky Harbour Night Rides, +1 798 B), #1293 (level 9's waterfall spray and pier, +1 392 B), #1291 (aim-assist strength and large crosshair, +~400 B), #1302 (the Grand Tour, +1 006 B). Sum on `main`: ~686 150 B ≈ 670.1 KB. The cuts each ask names would drop something its acceptance criteria require (fireflies, stars, a Settings row).
+
+**Decision:** one raise for all four: `jsTotalGzipKB` 671 (687 104 B, ~950 B of slack once all four land). Whichever PR merges first carries the line. `startupJsGzipKB` (323) and `jsLargestChunkGzipKB` stay: first load is what the budget guards, and the Grand Tour's results screen must stay lazy. Night Ride, spray and pier code sits in per-world chunks a player downloads only for the worlds they ride.
+
+**Consequences:** the total stays ~5 KB under its pre-#1232 level (676). The next feature brings its own measured ask; if the total keeps climbing by ~5 KB a day, the next Director run should file a `type:perf` cut (shared world code, three.js tree-shaking) before raising again.
