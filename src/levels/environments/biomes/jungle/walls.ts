@@ -66,10 +66,14 @@ const TEMPLE_WALLS: readonly WallSurface[] = FACES.flatMap(({ name, out, along }
   }),
 )
 
-/** Ruins `off` beside the ride at arc fraction `t` (`side` 1 its left), facing it: the valley's hills hide the temple's faces from most of the ride. */
+/**
+ * Ruins `off` beside the ride at arc fraction `t` (`side` 1 its left), facing it: the valley's hills hide the temple's faces
+ * from most of the ride. The second is on the valley floor the rider faces as the second spider wave lands (21 s), so that
+ * wave's first group climbs it, not `ruin-2` (#1259).
+ */
 export const RUINS = [
   { t: 0.25, side: -1, off: 240 },
-  { t: 0.33, side: -1, off: 280 },
+  { t: 0.39, side: 1, off: 200 },
   { t: 0.47, side: 1, off: 240 },
   { t: 0.5, side: 1, off: 280 },
 ] as const
