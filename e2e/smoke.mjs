@@ -4570,6 +4570,10 @@ async function audioCheck(page) {
     levelsStray: 0, dropped: 0,
   }
 
+  // The hook installs before React mounts (main.tsx), so the page can be ready before the title's pointerdown listener is:
+  // a click then is lost, and a cold production load lost it (#1203). Click once the title is up and its effects have run.
+  if (!(await waitVisible(page, '.title-screen', 30000))) return { problems: ['the title screen never showed'], result }
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))))
   const vp = page.viewportSize()
   await page.mouse.click(8, vp.height - 8) // any pointer press on the title unlocks audio
   let a = await until((x) => x.scrim?.current === 'title')
