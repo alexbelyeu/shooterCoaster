@@ -3,6 +3,7 @@ import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegis
 import type { ScoreEntry } from '@/types/game'
 import { dailyLevel } from '@/levels/daily'
 import { levelMedals } from '@/levels/medals'
+import { rushKey, rushStages } from '@/levels/bossRush'
 import {
   buildDailyCard,
   buildRushCard,
@@ -188,17 +189,26 @@ describe('navigateCards', () => {
 })
 
 describe('buildRushCard', () => {
+  const NEVER_OPENED = { unlocked: false, best: null }
   const all = getAllLevels()
   const bossLevels = all.filter((l) => l.boss)
 
   it('starts on the first boss level, wears the last one\'s biome and opens at 3 stars everywhere', () => {
-    const open = buildRushCard(all, () => 3)
-    expect(open).toEqual({ first: bossLevels[0].id, biome: bossLevels[bossLevels.length - 1].biome, bosses: bossLevels.length, unlocked: true })
-    expect(buildRushCard(all, (id) => (id === all[0].id ? 2 : 3)).unlocked).toBe(false)
+    const open = buildRushCard(all, () => 3, NEVER_OPENED)
+    expect(open).toEqual({ first: bossLevels[0].id, biome: bossLevels[bossLevels.length - 1].biome, bosses: bossLevels.length, unlocked: true, best: null })
+    expect(buildRushCard(all, (id) => (id === all[0].id ? 2 : 3), NEVER_OPENED).unlocked).toBe(false)
+  })
+
+  it('stays open once opened when a new level has no stars yet, and shows only a best set on these stages (#1221)', () => {
+    const newLevel = (id: string) => (id === all[all.length - 1].id ? 0 : 3)
+    const key = rushKey(rushStages(all))
+    expect(buildRushCard(all, newLevel, { unlocked: true, best: { seconds: 80, stages: key } })).toMatchObject({ unlocked: true, best: 80 })
+    expect(buildRushCard(all, newLevel, { unlocked: true, best: { seconds: 80, stages: `${key},more` } }).best).toBe(null)
   })
 
   it('stays locked with no boss level', () => {
-    expect(buildRushCard([{ id: 'a', name: 'A', description: '', biome: 'ocean', nextLevel: null }], () => 3)).toMatchObject({ bosses: 0, unlocked: false })
+    const noBoss = [{ id: 'a', name: 'A', description: '', biome: 'ocean' as const, nextLevel: null }]
+    expect(buildRushCard(noBoss, () => 3, { unlocked: true, best: null })).toMatchObject({ bosses: 0, unlocked: false })
   })
 })
 

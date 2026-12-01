@@ -3,7 +3,7 @@ import type { BiomeType } from '@/types/level'
 import type { LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { currentStreak, dailyKey, dailyLevel, type DailyStreak } from '@/levels/daily'
 import { previousLevel } from '@/levels/LevelRegistry'
-import { rushStages, rushUnlocked, type RushLevel } from '@/levels/bossRush'
+import { bestOn, rushKey, rushStages, rushUnlocked, type RushBest, type RushLevel } from '@/levels/bossRush'
 import { NIGHT_ATMOSPHERES, hasNightRide } from '@/levels/environments/nightPreset'
 import type { Medal } from '@/levels/medals'
 
@@ -143,17 +143,30 @@ export interface RushCard {
   biome: BiomeType
   bosses: number
   unlocked: boolean
+  /** The saved best on these stages; null when it was set on others (#1221). */
+  best: number | null
 }
 
-/** The Boss Rush ticket (#1011): its stages from every level with a boss, open once every level has all its stars. */
-export function buildRushCard(levels: readonly (LevelSelectSource & RushLevel)[], stars: (levelId: string) => number): RushCard {
+/** What the store keeps of the rush: whether it has ever opened, and its best. */
+export interface RushSave {
+  unlocked: boolean
+  best: RushBest | null
+}
+
+/** The Boss Rush ticket (#1011): its stages from every level with a boss, open once every level has all its stars and from then on. */
+export function buildRushCard(
+  levels: readonly (LevelSelectSource & RushLevel)[],
+  stars: (levelId: string) => number,
+  saved: RushSave,
+): RushCard {
   const stages = rushStages(levels)
   const last = levels.find((l) => l.id === stages[stages.length - 1]?.levelId)
   return {
     first: stages[0]?.levelId ?? '',
     biome: last?.biome ?? 'themePark',
     bosses: stages.length,
-    unlocked: stages.length > 0 && rushUnlocked(levels, stars),
+    unlocked: stages.length > 0 && (saved.unlocked || rushUnlocked(levels, stars)),
+    best: bestOn(saved.best, rushKey(stages)),
   }
 }
 

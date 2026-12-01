@@ -4,8 +4,10 @@ import {
   RUSH_STARS,
   STAGE_LEAD_SECONDS,
   bestAfter,
+  bestOn,
   formatRushTime,
   isNewBest,
+  rushKey,
   rushStages,
   rushUnlocked,
   sanitizeRushBest,
@@ -66,16 +68,39 @@ describe('boss rush', () => {
     expect(isNewBest(100, null)).toBe(true)
     expect(isNewBest(99, 100)).toBe(true)
     expect(isNewBest(100, 100)).toBe(false)
-    expect(bestAfter(null, 120, true)).toBe(120)
-    expect(bestAfter(100, 90, true)).toBe(90)
-    expect(bestAfter(100, 110, true)).toBe(100)
-    expect(bestAfter(100, 20, false)).toBe(100)
-    expect(bestAfter(null, 20, false)).toBe(null)
+    const best = { seconds: 100, stages: 'a,b' }
+    expect(bestAfter(null, 120, true, 'a,b')).toEqual({ seconds: 120, stages: 'a,b' })
+    expect(bestAfter(best, 90, true, 'a,b')).toEqual({ seconds: 90, stages: 'a,b' })
+    expect(bestAfter(best, 110, true, 'a,b')).toBe(best)
+    expect(bestAfter(best, 20, false, 'a,b')).toBe(best)
+    expect(bestAfter(null, 20, false, 'a,b')).toBe(null)
   })
 
-  it('reads a saved best back only as a positive number', () => {
-    expect(sanitizeRushBest(95.25)).toBe(95.25)
-    for (const bad of [0, -3, Number.NaN, Infinity, '95', null, undefined, {}]) expect(sanitizeRushBest(bad)).toBe(null)
+  it('counts a best set on another stage list as no best once a boss level is added (#1221)', () => {
+    const before = rushStages([
+      { id: 'a', boss: { type: 'kraken', at: 30 } },
+      { id: 'b', boss: { type: 'kraken', at: 40 } },
+    ])
+    const after = rushStages([
+      { id: 'a', boss: { type: 'kraken', at: 30 } },
+      { id: 'b', boss: { type: 'kraken', at: 40 } },
+      { id: 'c', boss: { type: 'kraken', at: 50 } },
+    ])
+    expect(rushKey(before)).toBe('a,b')
+    expect(rushKey(after)).toBe('a,b,c')
+    const old = bestAfter(null, 60, true, rushKey(before))
+    expect(bestOn(old, rushKey(before))).toBe(60)
+    expect(bestOn(old, rushKey(after))).toBe(null)
+    // A first whole rush over the longer list is a best however slow, and replaces the old one.
+    expect(bestAfter(old, 200, true, rushKey(after))).toEqual({ seconds: 200, stages: 'a,b,c' })
+    // A lost rush over the longer list keeps the old best saved (and still counting on its own list).
+    expect(bestAfter(old, 20, false, rushKey(after))).toBe(old)
+  })
+
+  it('reads a saved best back only with a positive time and its stages, dropping a bare number', () => {
+    expect(sanitizeRushBest({ seconds: 95.25, stages: 'a,b' })).toEqual({ seconds: 95.25, stages: 'a,b' })
+    for (const bad of [95.25, 0, '95', null, undefined, {}, { seconds: 95 }, { seconds: 95, stages: '' }, { seconds: -3, stages: 'a' }, { seconds: Number.NaN, stages: 'a' }, { seconds: Infinity, stages: 'a' }, { seconds: '95', stages: 'a' }])
+      expect(sanitizeRushBest(bad)).toBe(null)
   })
 
   it('shows a time as minutes, seconds and tenths, rounded down', () => {

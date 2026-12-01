@@ -85,7 +85,11 @@ export default function LevelSelectScreen() {
   const rushIndex = dailyIndex + 1
   const total = totalStars(cards)
   const bossRushBest = useGameStore((s) => s.bossRushBest)
-  const rush = useMemo(() => buildRushCard(getAllLevels(), (id) => savedScores[id]?.stars ?? 0), [savedScores])
+  const bossRushUnlocked = useGameStore((s) => s.bossRushUnlocked)
+  const rush = useMemo(
+    () => buildRushCard(getAllLevels(), (id) => savedScores[id]?.stars ?? 0, { unlocked: bossRushUnlocked, best: bossRushBest }),
+    [savedScores, bossRushUnlocked, bossRushBest],
+  )
 
   const [launching, setLaunching] = useState<string | null>(null)
   /** Cards whose Night Ride toggle is down (#829): their next launch rides at night. */
@@ -307,7 +311,6 @@ export default function LevelSelectScreen() {
         />
         <RushCardButton
           {...rush}
-          best={bossRushBest}
           ref={(el) => {
             cardRefs.current[rushIndex] = el
           }}
