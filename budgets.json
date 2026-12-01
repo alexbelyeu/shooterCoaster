@@ -167,8 +167,7 @@
       "bossSecondsMin": 12
     },
     "level3": {
-      "bunchingP90Max": 3,
-      "knownOver": "#1186"
+      "bunchingP90Max": 3
     },
     "level9": {
       "knownOver": "#1176"
