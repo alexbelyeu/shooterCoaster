@@ -30,6 +30,11 @@ import {
   ROC_CLOUD_DEATH_STYLE,
   ROC_PART_DEATH_STYLE,
   ROC_THUNDER_DEATH_STYLE,
+  GUARDIAN_BREAK_DEATH_STYLE,
+  GUARDIAN_DUST_CLOUD_DEATH_STYLE,
+  GUARDIAN_DUST_DEATH_STYLE,
+  GUARDIAN_PART_DEATH_STYLE,
+  RUBBLE_DEATH_STYLE,
   nextAge,
   particleOffset,
   pickDeathSlot,
@@ -40,6 +45,7 @@ import {
 import { MEDUSA_DEFEAT_BURST_YS } from '@/entities/bosses/medusaMotion'
 import { TITAN_BREAK_POINTS } from '@/entities/bosses/titanMotion.hot'
 import { HELI_FALL } from '@/entities/bosses/helicopterMotion.hot'
+import { GUARDIAN_DEFEAT_BURSTS } from '@/entities/bosses/guardianMotion.hot'
 import { ROC_DEFEAT_BURSTS } from '@/entities/bosses/stormRocMotion.hot'
 
 const ALL: [string, DeathStyle][] = [
@@ -66,6 +72,11 @@ const ALL: [string, DeathStyle][] = [
   ['rocBolt', ROC_BOLT_DEATH_STYLE],
   ['rocThunder', ROC_THUNDER_DEATH_STYLE],
   ['rocCloud', ROC_CLOUD_DEATH_STYLE],
+  ['guardianPart', GUARDIAN_PART_DEATH_STYLE],
+  ['guardianBreak', GUARDIAN_BREAK_DEATH_STYLE],
+  ['guardianDust', GUARDIAN_DUST_DEATH_STYLE],
+  ['guardianDustCloud', GUARDIAN_DUST_CLOUD_DEATH_STYLE],
+  ['rubble', RUBBLE_DEATH_STYLE],
 ]
 
 describe('death styles', () => {
@@ -75,7 +86,7 @@ describe('death styles', () => {
     const spareForAKill = 1
     // The Helicopter's: the smoke puffs alive at once as it falls, and its crash.
     const helicopter = Math.ceil(HELI_SMOKE_DEATH_STYLE.lifetime / HELI_FALL.smokeEvery) + 1
-    const ownDefeatBursts = { magmaTitan: TITAN_BREAK_POINTS.length, medusa: MEDUSA_DEFEAT_BURST_YS.length, helicopter, stormRoc: ROC_DEFEAT_BURSTS, other: 0 }
+    const ownDefeatBursts = { magmaTitan: TITAN_BREAK_POINTS.length, medusa: MEDUSA_DEFEAT_BURST_YS.length, helicopter, stormRoc: ROC_DEFEAT_BURSTS, templeGuardian: GUARDIAN_DEFEAT_BURSTS, other: 0 }
     for (const own of Object.values(ownDefeatBursts)) {
       expect(lastPart + BOSS_DEFEAT_BURST_OFFSETS.length + own + spareForAKill).toBeLessThanOrEqual(DEATH_SLOTS)
     }

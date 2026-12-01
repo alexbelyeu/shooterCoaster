@@ -342,6 +342,45 @@ export const ROC_CLOUD_DEATH_STYLE: DeathStyle = {
   lifetime: 2, scale: 3.5, lift: 0, flash: 4, flashColor: '#dff8ff', sound: 'flutter',
 }
 
+const GUARDIAN_STONE = ['#6f7a62', '#5e6853', '#8c876f', '#56702f']
+const STONE_CHUNKS = (count: number, size: number) =>
+  layer({ shape: 'chunk', count, colors: GUARDIAN_STONE, speed: [30, 85], up: 60, drag: 0.4, gravity: 150, size, spin: 4, hold: 0.75 })
+const STONE_DUST = (count: number, size: number) =>
+  layer({ shape: 'mote', count, colors: ['#b8b394', '#a39f84', '#8c876f', '#c9c3a6'], glow: 0.8, speed: [10, 60], up: 20, drag: 1.8, gravity: -6, size, hold: 0.5 })
+
+/** A Temple Guardian glyph shot out: gold sparks off a crack of stone. */
+export const GUARDIAN_PART_DEATH_STYLE: DeathStyle = {
+  layers: [STONE_CHUNKS(8, 8), layer({ shape: 'spark', count: 36, colors: ['#ffc83a', '#fff0a8', '#ffb020'], glow: 3.5, speed: [40, 140], up: 40, drag: 1.6, gravity: 90, size: 2.6, hold: 0.2 })],
+  lifetime: 1.8, scale: 3.4, lift: 0, flash: 8, flashColor: '#ffc83a', sound: 'crunch',
+}
+
+/** The guardian crumbling: blocks and moss tumbling off it in a puff of stone dust. */
+export const GUARDIAN_BREAK_DEATH_STYLE: DeathStyle = {
+  layers: [STONE_CHUNKS(12, 11), STONE_DUST(40, 9)],
+  lifetime: 2.6, scale: 6, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+}
+
+/** Its tell, and each slam: dust shaken loose, raining down. */
+export const GUARDIAN_DUST_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'mote', count: 36, colors: ['#b8b394', '#a39f84', '#c9c3a6'], glow: 0.8, speed: [5, 40], drag: 1.5, gravity: 60, size: 8, hold: 0.4 }),
+    layer({ shape: 'chunk', count: 5, colors: GUARDIAN_STONE, speed: [10, 40], drag: 0.3, gravity: 200, size: 5, spin: 5, hold: 0.7 }),
+  ],
+  lifetime: 1.8, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+}
+
+/** The dust cloud its fall throws over the ride: big slow motes, no flash. */
+export const GUARDIAN_DUST_CLOUD_DEATH_STYLE: DeathStyle = {
+  layers: [STONE_DUST(48, 14)],
+  lifetime: 3, scale: 5, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'hiss',
+}
+
+/** A hurled block shot: it bursts into stones and dust. */
+export const RUBBLE_DEATH_STYLE: DeathStyle = {
+  layers: [STONE_CHUNKS(9, 6), STONE_DUST(24, 5)],
+  lifetime: 1.5, scale: 1.6, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+}
+
 export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
   balloon: {
     layers: BALLOON_POP(BALLOON_CONFETTI, ['#ffffff']),

@@ -1,7 +1,7 @@
 import { SCORE_VALUES } from '@/levels/scoring'
 import type { BossType } from '@/types/level'
 import type { BossSpec, WeakPointSpec } from './bossModel'
-import { KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
+import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
 
 /** Local frame: +x = nose; the root sits near the middle of hull + tow chain. */
 export const BLIMP_LAYOUT = {
@@ -210,6 +210,31 @@ export const STORM_ROC: BossSpec = {
   projectiles: { score: ROC_BOLT.score, max: ROC_BOLT.max },
 }
 
+const guardianGlyph = (id: string, at: readonly [number, number, number], side: 1 | -1, radius: number, hp: number, phase: number, score = 60): WeakPointSpec => ({
+  id, radius, offset: [side * at[0], at[1], at[2]], hp, score, phase,
+})
+
+/** Rubble it hurls at each slam: a 20-point kill each, like the Yeti's snowballs; the cap is what the server allows. */
+export const GUARDIAN_RUBBLE = { score: 20, max: 16, radius: 70 } as const
+
+/**
+ * The chest glyphs, then the eyes, then the brow, each shut while it slams (`guardianShut`, #1059). Hp for a fight of 12 s
+ * or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
+ */
+export const TEMPLE_GUARDIAN: BossSpec = {
+  name: 'The Temple Guardian',
+  tell: { seconds: 2.5, label: 'The Temple Wakes!' },
+  reward: 500,
+  weakPoints: [
+    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 4, 0),
+    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 4, 0),
+    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 4, 1),
+    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 4, 1),
+    guardianGlyph('brow', GUARDIAN_BODY.brow, 1, 75, 10, 2, 0),
+  ],
+  projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
+}
+
 export const BOSS_SPECS: Record<BossType, BossSpec> = {
   goldenBlimp: GOLDEN_BLIMP,
   kraken: KRAKEN,
@@ -219,4 +244,5 @@ export const BOSS_SPECS: Record<BossType, BossSpec> = {
   medusa: MEDUSA,
   helicopter: HELICOPTER,
   stormRoc: STORM_ROC,
+  templeGuardian: TEMPLE_GUARDIAN,
 }

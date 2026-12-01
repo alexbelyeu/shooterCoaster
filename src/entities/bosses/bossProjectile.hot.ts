@@ -1,0 +1,41 @@
+// A boss's lobbed projectile (the Yeti's snowballs, the Temple Guardian's rubble), pure and allocation-free per frame:
+// thrown from a fist, it arcs to just beside and below the rider and keeps going past them.
+
+export interface Point3 {
+  x: number
+  y: number
+  z: number
+}
+
+/** How a boss's projectiles fly. */
+export interface LobFlight {
+  /** Seconds from the throw to the rider. */
+  flightS: number
+  /** Height of the arc over the straight line, at its middle. */
+  arc: number
+  /** Passes the camera this far to the side and below. */
+  side: number
+  drop: number
+  /** Fraction of a flight it keeps going past the camera. */
+  overshoot: number
+  /** How many can be in the air at once. */
+  pool: number
+}
+
+/** Its place at `s` (0 thrown … 1 at the rider); past 1 it keeps going the same way. */
+export function lobAt(out: Point3, from: Point3, to: Point3, s: number, arc: number): Point3 {
+  out.x = from.x + (to.x - from.x) * s
+  out.y = from.y + (to.y - from.y) * s + 4 * arc * s * (1 - s)
+  out.z = from.z + (to.z - from.z) * s
+  return out
+}
+
+/** Whether it passed the rider between the last frame's `prevS` and this frame's `s`. */
+export function passedCamera(prevS: number, s: number): boolean {
+  return prevS < 1 && s >= 1
+}
+
+/** Whether it has flown far enough past the rider to be dropped. */
+export function lobSpent(flight: LobFlight, s: number): boolean {
+  return s >= 1 + flight.overshoot
+}
