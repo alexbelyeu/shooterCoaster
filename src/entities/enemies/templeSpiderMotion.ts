@@ -14,7 +14,7 @@ export const CRAWL = {
   /** Seconds it freezes between dashes; the first, after its drop, is at least `pauseMin`. */
   pauseMin: 0.5,
   pauseSpan: 1.1,
-  /** The drop: from this far up its wall onto its first spot, over `drop` seconds. */
+  /** The drop: from this far up its wall onto its first spot, over `drop` seconds; never from above the wall's top (`CrawlRoute.drop`). */
   drop: 0.8,
   dropHeight: 140,
   /** Its body bobs this far off the face, `stride` times a second, while it dashes: the scuttle. */
@@ -36,6 +36,8 @@ export interface CrawlRoute {
   dash: number[]
   /** Seconds of one loop of pauses and dashes, after the drop. */
   loop: number
+  /** How far above its first spot the drop starts: `CRAWL.dropHeight`, cut to the wall's top (a 44-high passage wall has stone above it, #1247). */
+  drop: number
 }
 
 export type CrawlPhase = 'drop' | 'pause' | 'dash'
@@ -62,7 +64,8 @@ export function crawlRoute(start: { u: number; v: number }, wall: { width: numbe
   const mv = Math.min(CRAWL.margin, wall.height / 2)
   const cu = (u: number) => clamp(u, mu, wall.width - mu)
   const cv = (v: number) => clamp(v, mv, wall.height - mv)
-  const route: CrawlRoute = { u: [cu(start.u)], v: [cv(start.v)], pause: [], dash: [], loop: 0 }
+  const v0 = cv(start.v)
+  const route: CrawlRoute = { u: [cu(start.u)], v: [v0], pause: [], dash: [], loop: 0, drop: Math.min(CRAWL.dropHeight, Math.max(0, wall.height - v0)) }
   for (let k = 0; k < CRAWL.dashes; k++) {
     const fromU = route.u[k]
     const fromV = route.v[k]

@@ -15,6 +15,7 @@ import CurtainSplash from './CurtainSplash'
 import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { raysGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
+import TemplePassage from './TemplePassage'
 
 const CLIFF_BANDS = ['#6c6a55', '#5b5a48', '#7a765e', '#4f5440'].map((c) => new THREE.Color(c))
 const CLIFF_MOSS = new THREE.Color('#4a6a2a')
@@ -68,10 +69,10 @@ function curtainGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop and the waterfall
- * beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224) and its splash, its pool
- * and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and the god rays
- * slanting into the clearings (#1193).
+ * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop, its dark passage's
+ * torches (#1238), and the waterfall beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224)
+ * and its splash, its pool and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and
+ * the god rays slanting into the clearings (#1193).
  */
 export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFeaturesProps) {
   const stone = useMemo(() => {
@@ -130,6 +131,7 @@ export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFea
       <mesh geometry={mist} material={mistMat} renderOrder={2} />
       <mesh geometry={rays} material={rayMat} renderOrder={3} />
       <CurtainSplash track={track} />
+      <TemplePassage />
     </>
   )
 }
