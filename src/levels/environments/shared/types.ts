@@ -144,6 +144,11 @@ export interface BiomeDefinition {
   particles?: ParticleFieldPreset
   /** An authored floor in place of the noise terrain (an interior: the gym's hall and its pit; its terrain config is `authoredFloor`); no track suppression. Read through `groundOf` (`worlds.ts`). */
   floor?: HeightFunction
+  /**
+   * The `floor` is the ground as drawn, where the terrain mesh isn't (Sky Harbour: Harbour Island's turf, the cloud sea round it,
+   * #1172): what stands on the ground (the towers' feet) reads `floor` itself in place of the mesh's surface (`createTerrainSurface`).
+   */
+  floorAsDrawn?: boolean
   /** An interior's walls and roof, inset: enemies are placed inside them, never behind a wall. */
   bounds?: PlacementBounds
   /** Landmarks and big props a ground enemy stood away from the track keeps out of (`spawnPlacement.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */

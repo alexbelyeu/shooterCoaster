@@ -1,0 +1,99 @@
+import * as THREE from 'three'
+import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { createRng } from '@/utils/rng'
+import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST } from './config'
+
+// Sky Harbour's props as vertex-coloured geometry (#1172), each one merged mesh: the island (unit radius, turf top at
+// y 0), the harbour's lighthouse and mooring mast, and the moored airship. Callers dispose.
+
+/** A keel's depth under its turf, in island radii. */
+export const KEEL_DEPTH = HARBOUR.depth / HARBOUR.radius
+
+const lerp = (a: THREE.Color, b: THREE.Color, t: number) => a.clone().lerp(b, Math.min(1, Math.max(0, t)))
+
+/**
+ * A floating island of unit radius: a turf disc (its top at y 0) over a stone keel tapering to a point, its rim
+ * knobbled so no two edges read as a perfect circle (seeded, the same every load).
+ */
+export function islandGeometry(): THREE.BufferGeometry {
+  const rng = createRng(1172)
+  const sides = ISLAND_SIDES
+  const turf = new THREE.CylinderGeometry(1, 0.97, 0.1, sides, 1).translate(0, -0.05, 0)
+  const keel = new THREE.ConeGeometry(0.97, KEEL_DEPTH, sides, 4).rotateX(Math.PI).translate(0, -0.1 - KEEL_DEPTH / 2, 0)
+  // Knobble the keel: each ring's vertices pushed in or out, more towards the point
+  const kp = keel.attributes.position
+  const bumps = Array.from({ length: sides + 1 }, () => 0.78 + rng() * 0.2)
+  bumps[sides] = bumps[0]
+  for (let i = 0; i < kp.count; i++) {
+    const x = kp.getX(i)
+    const z = kp.getZ(i)
+    if (Math.hypot(x, z) < 1e-4) continue
+    const k = Math.round(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * sides)
+    kp.setXYZ(i, x * bumps[k], kp.getY(i), z * bumps[k])
+  }
+  const turfTop = new THREE.Color(ISLAND_COLORS.turf)
+  const turfEdge = new THREE.Color(ISLAND_COLORS.turfEdge)
+  const stone = new THREE.Color(ISLAND_COLORS.stone)
+  const deep = new THREE.Color(ISLAND_COLORS.keel)
+  return sunShaded(mergePainted([
+    paintedAt(turf, (_x, y) => (y > -0.01 ? turfTop : turfEdge), pose([0, 0, 0])),
+    paintedAt(keel, (_x, y) => lerp(stone, deep, -y / KEEL_DEPTH * 1.6), pose([0, 0, 0])),
+  ]))
+}
+
+/** The lighthouse (white tower in red bands, gallery, lamp room, red cap) and the mooring mast, in world units on the harbour's turf. */
+export function harbourGeometry(): THREE.BufferGeometry {
+  const { x, z, height: h, radius: r } = LIGHTHOUSE
+  const at = (px: number, py: number, pz: number): [number, number, number] => [px, py, pz]
+  const top = HARBOUR.top
+  const band = (_x: number, y: number) => (Math.floor(((y + h / 2) / h) * 6) % 2 ? '#c8352e' : '#f6f1e6')
+  const mast = MAST.height
+  return sunShaded(mergePainted([
+    // Lighthouse: a stone footing, the banded tower, the gallery, the lamp room's glazing bars and the cap
+    painted(new THREE.CylinderGeometry(r * 1.9, r * 2.2, 24, 12), '#a8977f', at(x, top + 12, z)),
+    paintedAt(new THREE.CylinderGeometry(r * 0.72, r, h, 12, 6), band, pose(at(x, top + 24 + h / 2, z))),
+    painted(new THREE.CylinderGeometry(r * 1.15, r * 1.0, 8, 12), '#2c2a30', at(x, top + 24 + h + 4, z)),
+    ...[0, 1, 2, 3, 4, 5].map((k) => {
+      const a = (k / 6) * Math.PI * 2
+      return painted(new THREE.BoxGeometry(2.5, 30, 2.5), '#2c2a30', at(x + Math.sin(a) * r * 0.6, top + 24 + h + 23, z + Math.cos(a) * r * 0.6))
+    }),
+    painted(new THREE.ConeGeometry(r * 0.85, 34, 12), '#c8352e', at(x, top + 24 + h + 55, z)),
+    // Mooring mast: a tapered dark iron tower, cross braces, and a head cap the airship's nose is tied to
+    painted(new THREE.CylinderGeometry(4, 14, mast, 4), '#3b3640', at(MAST.x, top + mast / 2, MAST.z)),
+    ...[0.25, 0.5, 0.75].map((f) => painted(new THREE.BoxGeometry(34 * (1 - f * 0.7), 3, 3), '#5a525e', at(MAST.x, top + mast * f, MAST.z))),
+    painted(new THREE.CylinderGeometry(9, 6, 12, 8), '#c8352e', at(MAST.x, top + mast + 6, MAST.z)),
+  ]))
+}
+
+/** The lamp room's light: one bright cylinder the bloom takes. */
+export function lampGeometry(): THREE.BufferGeometry {
+  const { x, z, height: h, radius: r } = LIGHTHOUSE
+  return new THREE.CylinderGeometry(r * 0.55, r * 0.55, 28, 10).translate(x, HARBOUR.top + 24 + h + 23, z)
+}
+
+/**
+ * The moored airship about its nose (the origin, at the mast head), its tail down the wind along -z: a cream envelope
+ * in red bands, four fins, a wooden gondola slung under it and two propeller pods.
+ */
+export function airshipGeometry(): THREE.BufferGeometry {
+  const { length: l, radius: r } = AIRSHIP
+  const env = new THREE.SphereGeometry(1, 20, 12).scale(r, r, l / 2).translate(0, 0, -l / 2)
+  const stripe = (_x: number, y: number, zz: number) => (Math.abs(y) < r * 0.18 && zz < -l * 0.15 && zz > -l * 0.85 ? '#c8352e' : '#f2e6cf')
+  const fin = (rot: number) => {
+    const g = new THREE.BoxGeometry(2, r * 0.9, l * 0.16).translate(0, r * 0.75, 0)
+    return paintedAt(g, '#c8352e', pose([0, 0, -l * 0.88], [0, 0, rot]))
+  }
+  return sunShaded(mergePainted([
+    paintedAt(env, stripe, pose([0, 0, 0])),
+    ...[0, Math.PI / 2, Math.PI, -Math.PI / 2].map(fin),
+    painted(new THREE.BoxGeometry(r * 0.5, r * 0.32, l * 0.26), '#6b4a2e', [0, -r * 1.2, -l * 0.45]),
+    painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * 0.38]),
+    painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * 0.52]),
+    ...[1, -1].map((s) => painted(new THREE.CapsuleGeometry(r * 0.16, r * 0.4, 2, 8).rotateX(Math.PI / 2), '#3b3640', [s * r * 0.95, -r * 0.55, -l * 0.62])),
+  ]))
+}
+
+/** A unit waterfall sheet: 1 wide, hanging 1 down from its lip at the origin, facing +z. */
+export function fallGeometry(): THREE.BufferGeometry {
+  return new THREE.PlaneGeometry(1, 1, 1, 8).translate(0, -0.5, 0)
+}

@@ -47,3 +47,23 @@ describe('buildTowersGeometry', () => {
     expect(buildTowersGeometry(td, { ...plan, towers: [] })).toBeNull()
   })
 })
+
+describe('planTowers', () => {
+  it("skips a tower whose legs would run through the ground on their way down, over a floating island's edge (#1172)", () => {
+    const track = shippedLevel('level1').track
+    const curve = createTrackCurve(track)
+    const table = buildArcTable(curve)
+    const dims = getTrackDimensions(track)
+    const deep = planTowers(curve, table, dims, () => -300)
+    const t = deep.towers[Math.floor(deep.towers.length / 2)]
+    const reach = Math.hypot(t.feet[0].x - t.x, t.feet[0].z - t.z)
+    // A ring of ground high under the legs' middles, low at the tower's centre and its feet
+    const ring = (x: number, z: number) => {
+      const r = Math.hypot(x - t.x, z - t.z)
+      return r > reach * 0.3 && r < reach * 0.6 ? t.topY - 20 : -300
+    }
+    const at = (p: { x: number; z: number }) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`
+    expect(deep.towers.map(at)).toContain(at(t))
+    expect(planTowers(curve, table, dims, ring).towers.map(at)).not.toContain(at(t))
+  })
+})
