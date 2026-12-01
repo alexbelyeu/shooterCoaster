@@ -70,7 +70,7 @@ time with nothing it can shoot is over its `budgets.json` `pacing` ceilings, or 
 pure module) run in the full smoke, nightly on production (`prod-smoke.yml`, as four parallel parts, `--nightly-part <main|rides|deep|pacing>` (`rides`: levels 5 on, #1046), plus `slow`, level1 and level3's ride + results under cpu 4x (#539); a red one opens `agent:prod-broken`).
 Every level's ride and `pacing` line ends with `programs after warm-up: +N` (shaders `ShaderWarmup` missed, with the moment
 each appeared, #536; the nightly's `slow` and `pacing` parts, or `--gate-programs`, fail a level with one, PR shards only report it), and `--cpu-throttle 4` runs the ride under CDP CPU throttling, adding the longest
-frame and the frames over 100 ms per level (`e2e-results/throttle.json`); `--level-chunk-delay <ms>` serves the lazy level chunk that late (every step waits for `levelReady()`, #464). A red `smoke (<shard>)` check names the shard: reproduce it with
+frame and the frames over 100 ms per level (`e2e-results/throttle.json`; the nightly's `slow` part fails a level whose longest frame is over its `budgets.json` `throttle` ceiling, #848); `--level-chunk-delay <ms>` serves the lazy level chunk that late (every step waits for `levelReady()`, #464). A red `smoke (<shard>)` check names the shard: reproduce it with
 `node e2e/smoke.mjs --shard <name>`, a nightly failure with its step (`--steps` / `--levels` pick any subset); its screenshots are the run's
 `e2e-results-<shard>` artifact. A new level needs a shard and a budget (`e2e/shards.test.ts` fails until then).
 `drawCalls`/`triangles` vary with the camera: compare levels with the `scene` totals the

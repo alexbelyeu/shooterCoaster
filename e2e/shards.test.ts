@@ -80,13 +80,15 @@ describe('smoke shards (#353, #372)', () => {
 })
 
 describe('the throttled nightly pass (#539)', () => {
-  it('rides level1 and a boss level under cpu 4x, and gates programs after warm-up there and in pacing', () => {
+  it('rides level1 and a boss level under cpu 4x, and gates programs after warm-up there and in pacing, long frames there only', () => {
     const slow = planRun({ nightlyPart: 'slow' })
     expect(slow.cpuThrottle).toBe(4)
     expect(slow.gatePrograms).toBe(true)
+    expect(slow.gateLongFrames).toBe(true)
     expect(stepLevelPairs(slow as Plan, levels).map(key).sort()).toEqual(['results@level1', 'results@level3', 'ride@level1', 'ride@level3'])
     expect(planRun({ nightlyPart: 'pacing' }).gatePrograms).toBe(true)
-    expect(planRun({ nightlyPart: 'main' })).toMatchObject({ cpuThrottle: 1, gatePrograms: false })
+    expect(planRun({ nightlyPart: 'main' })).toMatchObject({ cpuThrottle: 1, gatePrograms: false, gateLongFrames: false })
+    expect(planRun({ nightlyPart: 'pacing' }).gateLongFrames).toBe(false)
   })
 
   it('splits the rides between `main` and `rides`, a level added later going to `rides` (#1046)', () => {
@@ -100,6 +102,7 @@ describe('the throttled nightly pass (#539)', () => {
     for (const s of shardNames) {
       const plan = planRun({ shard: s })
       expect(plan).not.toHaveProperty('gatePrograms')
+      expect(plan).not.toHaveProperty('gateLongFrames')
       expect(plan).not.toHaveProperty('cpuThrottle')
     }
   })
