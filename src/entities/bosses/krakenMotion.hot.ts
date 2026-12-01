@@ -2,8 +2,9 @@
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
 import {
-  KRAKEN_HEAD, KRAKEN_TENTACLE, SLAM_IMPACT_S, SPOTS, type Chain, type HeadFrame, type Spot, type SpotInput, type TentacleFrame,
+  SLAM_IMPACT_S, SPOTS, type Chain, type HeadFrame, type Spot, type SpotInput, type TentacleFrame,
 } from './krakenMotion'
+import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 
 /** Overshoots past 1 and settles: an eruption, not a lift. */
 const erupt = (x: number) => {

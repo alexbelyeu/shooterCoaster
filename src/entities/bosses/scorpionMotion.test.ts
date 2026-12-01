@@ -9,9 +9,10 @@ import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { BOSS_SPECS, GIANT_SCORPION } from './bossSpecs'
 import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated, type BossState } from './bossModel'
 import {
-  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SEEN_PERCH, SCORPION_RISE, SCORPION_TAIL, approachAngle, createTailPose, faceYaw, footStep, layTail,
+  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SEEN_PERCH, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
   lungeAmount, lungeImpactBetween, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, leadLook, STRIKE_WINDOW, type Perch, type TailPose, type PerchInput,
 } from './scorpionMotion.hot'
+import { SCORPION_TAIL } from './bossBodies'
 
 const tailTopY = (pose: TailPose) => pose.y[pose.count]
 

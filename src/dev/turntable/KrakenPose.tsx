@@ -6,7 +6,8 @@ import { layTentacle } from '@/entities/bosses/Kraken'
 import {
   KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
 } from '@/entities/bosses/krakenAssets'
-import { KRAKEN_HEAD, KRAKEN_TENTACLE, createChain, type HeadFrame, type TentacleFrame } from '@/entities/bosses/krakenMotion'
+import { createChain, type HeadFrame, type TentacleFrame } from '@/entities/bosses/krakenMotion'
+import { KRAKEN_HEAD, KRAKEN_TENTACLE } from '@/entities/bosses/bossBodies'
 import { headFrame, layChain, tentacleFrame } from '@/entities/bosses/krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE

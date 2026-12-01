@@ -3,7 +3,8 @@ import { createRng } from '@/utils/rng'
 import { smoothNoise1 } from '@/utils/valueNoise.hot'
 import type { PerchSpec } from '@/entities/spawning/perch'
 import type { ParticleFieldPreset } from '../../shared/types'
-import { FLAME, GYM_SCALE, HALL, blockRings, footprint, piece, toWorld, type Vec3 } from './blockout'
+import { FLAME, HALL, blockRings, footprint, piece, toWorld, type Vec3 } from './blockout'
+import { GYM_SCALE } from './scale'
 
 /**
  * The Flame's fire (#520, rebuilt in #595, grown in #669), laid out in the blockout's metres and scaled to the world:

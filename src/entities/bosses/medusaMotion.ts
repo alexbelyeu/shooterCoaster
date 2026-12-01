@@ -3,10 +3,9 @@
  * the star towards the hall (the rider), y up). Her per-frame motion, built on these, is in `medusaMotion.hot.ts`.
  */
 
-import { GYM_SCALE, STAR, toWorld } from '@/levels/environments/biomes/gym/blockout'
+import { STAR, toWorld } from '@/levels/environments/biomes/gym/blockout'
+import { GYM_SCALE } from '@/levels/environments/biomes/gym/scale'
 import { MEDUSA_SIZE, norm } from './bossBodies'
-
-export { MEDUSA_SIZE, SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
 
 export type V3 = readonly [number, number, number]
 

@@ -37,7 +37,8 @@ import { bankProfile, climbingTurn, straightTo, trimUnrolledUps } from '@/track/
 import { dropTrack, jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { ARCH, FLAME, GYM_SCALE, PIT, piece, toWorld } from './blockout'
+import { ARCH, FLAME, PIT, piece, toWorld } from './blockout'
+import { GYM_SCALE } from './scale'
 
 /**
  * Metres the track's centreline keeps from anything solid. The car's rails reach 0.07 m out and the rider's eye is

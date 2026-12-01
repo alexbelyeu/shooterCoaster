@@ -7,7 +7,7 @@ import type { Warmable } from './warmable'
 
 // Inferno's enemies as characters (#463, #813, briefs in docs/art/ENEMIES.md): the Ember Wisp, the Fire
 // Imp, the Lava Golem and the Infernal Drake. Every part is vertex-painted and merged per moving part; +z faces the
-// rider (the drake's snout, where it flies), +y is up. Only the volcanic world imports it (`World.assets`), so ShaderWarmup compiles every material here.
+// rider (the drake's snout, where it flies), +y is up. Only the volcanic world imports it (its `INFERNO_ENEMY_WARMUP` in `World.warmup`), so ShaderWarmup compiles every material here.
 
 type Vec3 = [number, number, number]
 
