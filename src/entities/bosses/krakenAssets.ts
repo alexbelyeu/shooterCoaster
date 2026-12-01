@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
-import { KRAKEN_HEAD } from './krakenMotion'
+import { KRAKEN_HEAD } from './bossBodies'
 import type { Warmable } from '@/entities/enemies/warmable'
 
 // ── The Kraken (Ocean) ──

@@ -6,7 +6,7 @@ import { BOT_FACE, BOT_GLYPH, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL } f
 import type { Warmable } from './warmable'
 
 // Neon Metropolis's enemies (briefs in docs/art/ENEMIES.md): the hover drone (#323) and the billboard bot (#963). +z faces the rider, +y is up.
-// Only the city world imports it (`World.assets`), so ShaderWarmup compiles every material here.
+// Only the city world imports it (its `CITY_ENEMY_WARMUP` in `World.warmup`), so ShaderWarmup compiles every material here.
 
 /** Live enemies of one kind a fleet draws at once; any past it draw themselves. */
 const FLEET_SIZE = 128

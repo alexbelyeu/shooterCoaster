@@ -1,8 +1,5 @@
 import { clamp01, smooth, windowCycle } from './bossCycle.hot'
 import { perchClear, type PerchConfig, type PerchInput } from './scorpionMotion.hot'
-import { TITAN_BODY } from './bossBodies'
-
-export { TITAN_BODY }
 
 /** The Magma Titan's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left; feet at y 0. */
 

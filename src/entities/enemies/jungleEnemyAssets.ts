@@ -7,7 +7,7 @@ import type { Warmable } from './warmable'
 // Jungle Ruins' snapjaw plant (#1179, brief in docs/art/ENEMIES.md): a carnivorous plant on a thick stalk, its head two
 // jaws, green outside, pink-red inside, white teeth round the lips. Three draw calls, one material: the stalk with its
 // leaves (sways), and each jaw (opens and snaps about the hinge at the back of the head). Model units, +y up, the mouth
-// facing +z. Only the jungle world imports it (`World.assets`), so ShaderWarmup compiles its material.
+// facing +z. Only the jungle world imports it (its `JUNGLE_ENEMY_WARMUP` in `World.warmup`), so ShaderWarmup compiles its material.
 
 type Vec3 = [number, number, number]
 

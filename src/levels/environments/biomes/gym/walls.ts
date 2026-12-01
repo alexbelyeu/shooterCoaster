@@ -5,7 +5,8 @@
  * Alaska's top, where only the lanternflies land.
  */
 import type { WallSurface } from '@/types/level'
-import { GYM_SCALE, HALL, PIECES, STAR, pieceAxes, pieceToBlockout, toWorld, type BlockoutPiece, type Panel } from './blockout'
+import { HALL, PIECES, STAR, pieceAxes, pieceToBlockout, toWorld, type BlockoutPiece, type Panel } from './blockout'
+import { GYM_SCALE } from './scale'
 
 type SportWall = Extract<BlockoutPiece, { kind: 'sport' | 'boulder' }>
 

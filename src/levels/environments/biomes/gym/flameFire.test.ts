@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FLAME, GYM_SCALE, HALL, blockRings, footprint, toBlockout, type Vec3 } from './blockout'
+import { FLAME, HALL, blockRings, footprint, toBlockout, type Vec3 } from './blockout'
+import { GYM_SCALE } from './scale'
 import {
   FLAME_EMBERS,
   FIRE_FLOOR,
