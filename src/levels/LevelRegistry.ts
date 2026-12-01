@@ -38,19 +38,27 @@ const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
 /**
  * Level 3's jellyfish (#937): a small line every 2 s, each placed in view where the rider is when it arrives, so one is
  * coming up as the last is shot (a scattered wave of twenty was cleared in 4 s up the lift, and nothing until the sharks).
+ * `side` -1 puts it on the track's other side, so the next line up the lift doesn't stack behind the last (#1186).
  */
-function jellyfishLine(count: number, waveLabel?: string, formationSpread = 3): PacedWave {
-  return { type: 'jellyfish', count, waveLabel, formation: 'line', formationOrigin: JELLYFISH_LINE, formationSpread, weight: 2 }
+function jellyfishLine(count: number, formationSpread = 3, side: 1 | -1 = 1, weight = 2, waveLabel?: string): PacedWave {
+  const formationOrigin = { ...JELLYFISH_LINE, side: JELLYFISH_LINE.side * side }
+  return { type: 'jellyfish', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Level 3's sharks (#1059): five at a time round the glass tunnel, spread wide of it (the water band, `spawnPlacement.ts`). */
-function shoal(count: number, waveLabel?: string): PacedWave {
-  return { type: 'shark', count, waveLabel, formationSpread: 3, weight: 1.5 }
+/**
+ * Level 3's sharks (#1059, #1186): a line of a few across the view round the glass tunnel, alternate lines on either side
+ * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle.
+ */
+const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
+function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 1.5, waveLabel?: string): PacedWave {
+  const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
+  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Level 3's flying fish (#1059): a school spread 6x, so they cross the frame apart instead of in one aim circle. */
+/** Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. */
+const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'school', formationSpread: 6, weight }
+  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 6, weight }
 }
 
 /**
@@ -170,22 +178,26 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    maxScore: 72 * 18 + 30 * 25 + 48 * 12 + 5 * 60 + 400, // 2622 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3322
+    maxScore: 78 * 18 + 34 * 25 + 48 * 12 + 5 * 60 + 400, // 2830 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3530
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
     ...paceLevel({
       waves: [
         // Up the lift and down the drop (0–10 s; lines of 7 up the lift, so one is still up as the next arrives), the sharks
-        // a few at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), a
-        // school over the launch's crest (18 s) with lines of 6 after it, then past the sea stacks jellyfish lines with a school of flying fish after
-        // every two (20–32 s), the last school on to the Kraken. Schools of 12, not 15: a big one filled one aim circle (#1059).
-        jellyfishLine(7, 'Into the Deep!', 2), jellyfishLine(7, undefined, 2), jellyfishLine(7, undefined, 2), jellyfishLine(7, undefined, 2),
-        jellyfishLine(6, undefined, 2), { ...jellyfishLine(5, undefined, 2), weight: 1 },
-        shoal(5, 'Sharks!'), shoal(5), shoal(5), shoal(5), shoal(5), shoal(5), flyingFish(12, 1, 'Flying Fish!'),
-        jellyfishLine(6, 'Jellyfish Bloom!'), jellyfishLine(6), flyingFish(12, 2),
-        jellyfishLine(5), { ...jellyfishLine(5), weight: 1 }, flyingFish(12, 2),
-        { ...jellyfishLine(5), weight: 1.5 }, flyingFish(12, 1.5), { ...jellyfishLine(6), weight: 14 },
+        // four or five at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
+        // fish over the launch's crest (17 s), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
+        // flying fish every few seconds (18–31 s), the last line on to the Kraken. Lines of 12 fish, not 15 or 16: a bigger one
+        // filled one aim circle (#1059, #1186). From 19 s there are more than the rider can shoot, so what it misses dives
+        // (`SEA_DIVE`) and a clean run is a skill (#1186: base score 75% of max, not 84%). The bloom's lines are spread 6 so
+        // that many on screen at once don't put four in one aim circle (#1186), and its waves come close together with the
+        // last at ~31 s, so the sea is clear for the Kraken at 38 s: leftovers drew the shots it needed and it got away.
+        jellyfishLine(7, 3.5, 1, 2, 'Into the Deep!'), jellyfishLine(7, 3.5, -1), jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1),
+        jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1, 1),
+        shoal(4, 1, 4.5, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(4, -1), shoal(5), shoal(5, -1), flyingFish(12, 1, 'Flying Fish!'),
+        jellyfishLine(7, 6, 1, 1.5, 'Jellyfish Bloom!'), shoal(4, -1, 6, 1), jellyfishLine(6, 6, 1, 1.5), flyingFish(12, 2),
+        jellyfishLine(7, 6), shoal(4, 1, 6, 1), jellyfishLine(5, 6, 1, 1), flyingFish(12, 1.5),
+        jellyfishLine(5, 6, 1, 1), flyingFish(12, 1), jellyfishLine(6, 3, 1, 17.5),
       ],
       boss: 'kraken',
       bossAt: 38,
