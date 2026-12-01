@@ -1037,8 +1037,7 @@ canvas {
    ticket's is .level-card-daily's drop-shadow. So a ride board's focus outline casts no shadow, on purpose. */
 .level-card {
   display: flex;
-  /* Five to a row at desktop widths (5 x 206 + 4 gaps fits the 1120px grid), so eight ride boards and the
-     Daily Run ticket fit a 1280x720 screen as two rows (#959). */
+  /* The board's one width everywhere but a phone; a wide screen lays the boards out as the board wall below (#1191). */
   width: clamp(176px, 15.6vw, 206px);
   min-height: 44px;
   padding: 0;
@@ -1450,6 +1449,58 @@ canvas {
 /* Gilt doesn't read on the ticket's cream: what opens the Boss Rush is in its ink. */
 .level-card-rush .level-card-locked-hint {
   color: var(--fair-oxblood);
+}
+
+/* The board wall (#1191): the worlds in rows, the Daily Run and Boss Rush (modes, not rides) a booth column at their end,
+   so ten worlds make two rows on 1280x720 at the boards' old size; narrower or short screens keep the wrapping rows. */
+@media (min-width: 960px) and (min-height: 521px) {
+  .level-select {
+    --wall-cols: 4;
+    --board-w: clamp(176px, 15.6vw, 206px);
+    --booth-w: clamp(160px, 13.125vw, 184px);
+    --wall-gap: 14px;
+    --wall-w: calc(var(--wall-cols) * (var(--board-w) + var(--wall-gap)) + var(--booth-w));
+  }
+
+  .level-select-header,
+  .level-prizes,
+  .level-grid {
+    width: min(var(--wall-w), 100%);
+  }
+
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--wall-cols), var(--board-w)) var(--booth-w);
+    gap: 1.4rem var(--wall-gap);
+  }
+
+  .level-card-daily,
+  .level-card-rush {
+    grid-column: -2;
+    width: auto;
+  }
+
+  .level-card-daily {
+    grid-row: 1;
+  }
+
+  .level-card-rush {
+    grid-row: 2;
+  }
+
+  .level-ticket {
+    padding: 12px 14px 16px;
+  }
+
+  .level-ticket-title {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 1220px) and (min-height: 521px) {
+  .level-select[data-wall='5'] {
+    --wall-cols: 5;
+  }
 }
 
 /* Launch: the picked board comes forward, the rest fall back. */

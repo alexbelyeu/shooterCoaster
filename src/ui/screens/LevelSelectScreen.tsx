@@ -9,6 +9,7 @@ import { FairBoard, FairMedal, FairStar, FairStars } from '@/ui/Fair'
 import { levelMedals } from '@/levels/medals'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { prepareSfx, sfx } from '@/audio/sfx'
+import { e2eLevelSelect, isE2E } from '@/testing/e2eState'
 import LevelPostcard from './LevelPostcard'
 import {
   STARS_PER_LEVEL,
@@ -21,6 +22,8 @@ import {
   navigateCards,
   nightPostcardSky,
   totalStars,
+  wallColumns,
+  withPreviewWorlds,
   type DailyCard,
   type LevelCard,
 } from './levelSelectModel'
@@ -68,9 +71,10 @@ export default function LevelSelectScreen() {
   const savedDaily = useGameStore((s) => s.savedDaily)
   const dailyStreak = useGameStore((s) => s.dailyStreak)
 
+  const [worlds] = useState(() => withPreviewWorlds(getAllLevels(), isE2E ? e2eLevelSelect.extraWorlds : 0))
   const cards = useMemo(
-    () => buildLevelCards(getAllLevels(), savedScores, isLevelUnlocked, leaderboards, savedMedals, levelMedals),
-    [savedScores, isLevelUnlocked, leaderboards, savedMedals],
+    () => buildLevelCards(worlds, savedScores, isLevelUnlocked, leaderboards, savedMedals, levelMedals),
+    [worlds, savedScores, isLevelUnlocked, leaderboards, savedMedals],
   )
   const today = useUtcDayKey()
   const daily = useMemo(
@@ -183,7 +187,7 @@ export default function LevelSelectScreen() {
   }
 
   return (
-    <div className={`level-select fair-stage${launching ? ' is-launching' : ''}`}>
+    <div className={`level-select fair-stage${launching ? ' is-launching' : ''}`} data-wall={wallColumns(cards.length)}>
       <header className="level-select-header">
         <button className="fair-plate level-select-back" onClick={back} disabled={!!launching}>
           Back
