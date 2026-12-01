@@ -8,7 +8,6 @@ import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import { roundCaster } from '@/levels/environments/shared/contactShadows'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
 import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
-import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
@@ -73,7 +72,7 @@ function curtainGeometry(): THREE.BufferGeometry {
  * and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and the god rays
  * slanting into the clearings (#1193).
  */
-export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) {
+export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFeaturesProps) {
   const stone = useMemo(() => {
     const temple = buildTempleGeometry()
       .rotateY(TEMPLE.yaw)
@@ -97,7 +96,10 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
 
   const mist = useMemo(() => mistGeometry(mistBanks(track, groundFn)), [track, groundFn])
   const mistMat = useMemo(() => createMistMaterial(0xdfeadb, 0.4), [])
-  const rays = useMemo(() => raysGeometry(godRays(track, groundFn), ATMOSPHERES.jungle.sunDirection), [track, groundFn])
+  const rays = useMemo(
+    () => raysGeometry(godRays(track, groundFn), atmosphere.sunDirection, atmosphere.sunLightColor),
+    [track, groundFn, atmosphere],
+  )
   const rayMat = useMemo(
     () => new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
     [],

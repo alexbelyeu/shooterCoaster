@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, onTerraces, sampleTrackPath, type Terrace } from '@/utils/terrainNoise'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { FALLS, RAVINE, TEMPLE } from './config'
+import { FALLS, RAVINE, RIDE_EYE, TEMPLE } from './config'
 import {
   eyeAt,
   godRays,
@@ -118,6 +119,10 @@ describe('vine gates', () => {
 
   it('slings vines over the valley stretches', () => {
     expect(gates.length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('measures the rider\'s eye at level 8\'s own scalar', () => {
+    expect(RIDE_EYE).toBe(getTrackDimensions(shippedLevel('level8').track).eyeHeight)
   })
 
   it('keeps every vine clear of the rider, on every stretch of the ride', () => {
