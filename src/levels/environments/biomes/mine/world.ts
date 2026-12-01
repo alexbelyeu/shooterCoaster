@@ -1,16 +1,19 @@
 import type { World } from '@/levels/environments/worlds'
-import Balloon from '@/entities/enemies/Balloon'
-import Crow from '@/entities/enemies/Crow'
-import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
+import Bat from '@/entities/enemies/Bat'
+import GoldenBlimp from '@/entities/bosses/GoldenBlimp'
+import { MINE_ENEMY_WARMUP } from '@/entities/enemies/mineEnemyAssets'
+import { BLIMP_WARMUP } from '@/entities/bosses/blimpAssets'
 import { mine } from '.'
+import { rides } from './rides'
 
 /**
- * Haunted Mine's chunk (#862): its biome, the starter roster's enemies and what ShaderWarmup compiles for them (#1188). Each enemy and the
- * boss its level gains goes here too, with its asset module's `*_WARMUP` in `warmup` (a module only this world uses is its own file).
+ * The Haunted Mine's chunk (#862): its biome, its bats, its boss (the Golden Blimp holds the slot until the Mine Wyrm,
+ * #1171) and level 10's ride (#1184).
  */
 export const world: World = {
   biome: mine,
-  enemies: { balloon: Balloon, crow: Crow },
-  bosses: {},
-  warmup: [...BIRD_WARMUP],
+  enemies: { bat: Bat },
+  bosses: { goldenBlimp: GoldenBlimp },
+  warmup: [...MINE_ENEMY_WARMUP, ...BLIMP_WARMUP],
+  rides,
 }

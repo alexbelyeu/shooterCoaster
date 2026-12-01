@@ -462,38 +462,29 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level10',
     name: 'Haunted Mine',
-    description: 'Ride through Haunted Mine',
+    description: 'Bats in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    maxScore: 60 * 13 + 44 * 15, // 1440: no boss, a finale wave ends the run
-    message: 'You cleared Haunted Mine!',
+    maxScore: 96 * 15 + 5 * 65 + 400, // 1440 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2165
+    message: 'You cleared the Haunted Mine!',
     nextLevel: null,
-    // Scaffolded by npm run new-world: level1's curve family; tune it inside the track extent formula (level-design skill).
-    // A kit ride goes in this world's rides.ts instead (World.rides, docs/LEVEL-KIT.md), out of the startup JS.
-    ride: {
-      track: {
-        varA: 3,
-        varB: 17,
-        varC: 4,
-        scalar: 20,
-        rollerSpeed: 0.00001,
-        minRollerSpeed: 0.00008,
-        curve: 'curve1',
-        color1: 0xffffff,
-        color2: 0xff3355,
-      },
-    },
+    // The first ride through the cave hall (#1184, `mineTrack.ts`), shipped in the mine world's chunk: up the trestle,
+    // down the shaft, through the drift into the crystal cavern. Bats in swarms out of the dark, then the boss slot, held
+    // by the Golden Blimp until the Mine Wyrm (#1171).
     ...paceLevel({
       waves: [
-        { type: 'balloon', count: 30, waveLabel: 'Here They Come!', weight: 2 },
-        { type: 'crow', count: 14, waveLabel: 'Crows!', formation: 'v', weight: 2 },
-        { type: 'balloon', count: 30, waveLabel: 'More Balloons!', weight: 2 },
-        { type: 'crow', count: 14, waveLabel: 'The Flock!', formation: 'spiral', weight: 3 },
+        { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
+        { type: 'bat', count: 12, waveLabel: 'Down the Shaft!', formation: 'ring', formationSpread: 3 },
+        { type: 'bat', count: 10, waveLabel: 'Out of the Drift!', formation: 'spiral', formationSpread: 3 },
+        { type: 'bat', count: 24, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
+        { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'v', formationSpread: 2.5 },
+        { type: 'bat', count: 14, waveLabel: 'The Whole Colony!', formation: 'ring', formationSpread: 3, weight: 0.8 },
+        { type: 'bat', count: 16, formation: 'ring', formationSpread: 3, weight: 2.4 },
       ],
-      finale: { type: 'crow', count: 16, waveLabel: 'Final Wave!' },
+      boss: 'goldenBlimp',
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: {},
+    environment: { hasTrees: false, hasWater: true },
   },
 ]
 

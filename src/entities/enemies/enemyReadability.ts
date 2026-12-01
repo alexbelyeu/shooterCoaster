@@ -27,6 +27,7 @@ export const ENEMY_SILHOUETTE: Record<EnemyType | 'goldenBalloon', number> = {
   hoverDrone: 50, // x9: a ~40-wide puck, rotor rings ~60 across
   billboardBot: 52, // x8: a sign ~52 wide on legs, ~60 tall
   kiteRaider: 90, // x8: a sail ~67 across, ~150 tall from its top to the raider's boots
+  bat: 60, // x8: wings ~93 across, a body ~30 tall
   lanternfly: 52, // x7: a ~67-long wedge ~25 wide on its wall, ~105 across with its wings open
 }
 

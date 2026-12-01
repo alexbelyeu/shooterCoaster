@@ -91,6 +91,7 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   // Turns to the rider; the strip is one waddle, a step to each foot (BillboardBot.tsx's WADDLE_RATE).
   billboardBot: { front: 0, holdHeading: 'model', motion: at(cycle(WADDLE_RATE)), animated: true },
   kiteRaider: { front: 0, holdHeading: 'model', motion: at(cycle(0.8)), animated: true },
+  bat: { front: 0, holdHeading: 'model', motion: at(cycle(15)), animated: true },
 }
 
 /** Every boss. A `Record`, so a missing one fails `tsc -b`. */

@@ -39,6 +39,7 @@ const RIDES = [
     walls: { module: 'walls', from: 'JUNGLE_WALLS', to: 'JUNGLE_LEVEL_WALLS' },
   },
   { level: 'level9', biome: 'sky', track: 'skyTrack', from: 'SKY_TRACK', file: 'skyLevel', to: 'SKY_LEVEL_TRACK', precision: KIT },
+  { level: 'level10', biome: 'mine', track: 'mineTrack', from: 'MINE_TRACK', file: 'mineLevel', to: 'MINE_LEVEL_TRACK', precision: KIT },
 ]
 
 /** `PARK_LEVEL_TRACK` → `PARK_LEVEL_RIDE`. */

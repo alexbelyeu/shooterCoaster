@@ -65,6 +65,17 @@ export interface AtmosphereConfig {
   enemyRimLift?: number
   /** The fog's tint towards and away from the sun (`shared/aerialFog.ts`, #836); absent derives it from the sky. */
   aerialFog?: AerialFogConfig
+  /** The water's shades and swell (`shared/OceanWater.tsx`); absent is the Ocean's open sea (`WATER_COLOURS`, swell 1). */
+  water?: WaterLook
+}
+
+/** A level's water: its body by depth (sRGB hex), the shore's foam, and how hard it moves (0 still as glass, 1 the open sea). */
+export interface WaterLook {
+  shallow: number
+  mid: number
+  deep: number
+  foam: number
+  swell: number
 }
 
 export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
@@ -430,11 +441,14 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     },
   },
   // Haunted Mine (scaffolded interior): the dome only bakes the walls' reflections; the "sun" is the roof lights
+  // The Haunted Mine (#1184): a dark cave lit by what is in it, never by raising the frame's exposure (VISION "Readable in
+  // the dark"): the crystal cavern's cold cyan as the key from the north-east, a violet-and-ember fill, the lanterns'
+  // warm glow in the rock (`biomes/mine/caveShell.ts`), a smoky fog that swallows the far walls.
   mine: {
     sky: {
-      zenith: 0xdfe9f2,
-      horizon: 0xc9d1d9,
-      ground: 0x9aa2aa,
+      zenith: 0x08070d,
+      horizon: 0x1e1626,
+      ground: 0x0a080c,
       horizonFalloff: 0.6,
       sunColor: 0xffffff,
       sunSize: 0,
@@ -444,26 +458,30 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
       cloudSpeed: 0,
       cloudStretch: 1,
     },
-    sunDirection: [0.3, 1, 0.45],
-    sunLightColor: 0xfff1dc,
-    sunLightIntensity: 1.6,
-    hemiSkyColor: 0xe4eefa,
-    hemiGroundColor: 0x8a8f96,
-    hemiIntensity: 1.35,
-    fogNear: 900,
-    fogFar: 6500,
-    envIntensity: 0.45,
+    sunDirection: [0.5, 0.7, -0.5],
+    sunLightColor: 0x8adcff,
+    sunLightIntensity: 1.0,
+    hemiSkyColor: 0x6a5a8c,
+    hemiGroundColor: 0x4a2c1c,
+    hemiIntensity: 0.9,
+    fogNear: 700,
+    fogFar: 5600,
+    envIntensity: 0.15,
     grade: {
-      exposure: 1.05,
-      temperature: 0.03,
+      exposure: 1.1,
+      temperature: 0.02,
       tint: 0,
-      shadowTint: 0x5a7aa8,
-      highlightTint: 0xffe2b8,
-      splitTone: 0.15,
-      contrast: 1.08,
+      shadowTint: 0x2a3a6a,
+      highlightTint: 0xffc890,
+      splitTone: 0.2,
+      contrast: 1.12,
       saturation: 1.1,
       vibrance: 0.3,
-      vignette: 0.25,
+      vignette: 0.35,
     },
+    // Bats are dark on dark: their rims burn brighter here
+    enemyRimLift: 1.4,
+    // The underground lake: still, black-green, a faint cyan where it laps the shore
+    water: { shallow: 0x1c3038, mid: 0x0c1a22, deep: 0x04080c, foam: 0x5fd8f0, swell: 0.12 },
   },
 }

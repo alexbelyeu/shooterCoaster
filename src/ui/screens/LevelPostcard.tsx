@@ -173,13 +173,23 @@ const SCENES: Record<BiomeType, Scene> = {
       <path d="M4 76 Q30 40 60 56 T110 46" stroke={t.accent} strokeWidth="3" fill="none" />
     </>
   ),
-  // Haunted Mine (scaffolded): a stand-in until the world's landmark is drawn here
+  // Haunted Mine: the headframe's wheel over the shaft, a lantern on the timbers, the crystal cavern and a red-eyed bat, the drop
   mine: (t) => (
     <>
-      <circle cx="160" cy="26" r="8" fill={t.accent2} />
-      <path d="M118 90 L128 30 L138 90Z" fill="#6f6660" />
-      <path d="M0 80 Q50 70 100 78 T200 74 V100 H0Z" fill="#33402c" />
-      <path d="M8 74 Q50 30 92 62 T192 50" stroke={t.accent} strokeWidth="3" fill="none" />
+      <path d="M0 100 V20 Q40 6 100 8 Q160 6 200 20 V100Z" fill="#1c1424" />
+      <circle cx="58" cy="22" r="11" fill="none" stroke="#8a6a48" strokeWidth="2.5" />
+      <path d="M58 11 V33 M47 22 H69 M50 14 L66 30 M66 14 L50 30" stroke="#8a6a48" strokeWidth="1.2" />
+      <path d="M40 100 L48 34 H68 L76 100 M44 70 H72 M46 52 H70" stroke="#6b4a2e" strokeWidth="3" fill="none" />
+      <circle cx="72" cy="56" r="5" fill={t.accent2} opacity="0.35" />
+      <circle cx="72" cy="56" r="2.2" fill={t.accent2} />
+      <path d="M120 92 L128 52 L134 92Z M134 92 L142 40 L150 92Z M150 92 L156 62 L162 92Z" fill={t.accent} />
+      <path d="M128 52 L131 92 H134Z M142 40 L146 92 H150Z" fill="#b46cff" />
+      <path d="M100 100 V92 Q140 86 200 90 V100Z" fill="#0e0c14" />
+      <path d="M0 100 V90 Q30 84 70 92 Q90 96 100 92 V100Z" fill="#3a2f2c" />
+      <path d="M160 26 Q166 20 172 26 Q176 22 180 26 Q174 28 172 32 Q170 28 160 26Z" fill="#4a2244" />
+      <circle cx="168.6" cy="26" r="0.9" fill="#ff2a2a" />
+      <circle cx="171.4" cy="26" r="0.9" fill="#ff2a2a" />
+      <path d="M8 40 Q30 36 50 30 Q60 70 96 86 T196 70" stroke={t.accent2} strokeWidth="3" fill="none" />
     </>
   ),
 }

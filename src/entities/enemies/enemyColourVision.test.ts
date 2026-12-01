@@ -13,6 +13,7 @@ import { COLOR_RAMP as GYM_RAMP, WALL_PAINT } from '@/levels/environments/biomes
 import { COLOR_RAMP as CITY_RAMP } from '@/levels/environments/biomes/city/config'
 import { COLOR_RAMP as JUNGLE_RAMP } from '@/levels/environments/biomes/jungle/config'
 import { COLOR_RAMP as SKY_RAMP } from '@/levels/environments/biomes/sky/config'
+import { COLOR_RAMP as MINE_RAMP } from '@/levels/environments/biomes/mine/config'
 import { WATER_COLOURS } from '@/levels/environments/shared/waterSurface'
 import * as shared from './SharedEnemyAssets'
 import * as birds from './birdEnemyAssets'
@@ -24,10 +25,11 @@ import * as gym from './gymEnemyAssets'
 import * as city from './cityEnemyAssets'
 import * as jungle from './jungleEnemyAssets'
 import * as sky from './skyEnemyAssets'
+import * as mine from './mineEnemyAssets'
 import * as P from './enemyPalette'
 import type { RimUniforms } from './enemyRim'
 
-const A = { ...shared, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky }
+const A = { ...shared, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
 import { MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, type Vision } from './colourVision'
 
 // Colour-blind safety of the enemies' palettes (#838): each enemy against what it is seen against, each gym target
@@ -102,13 +104,14 @@ const ENEMIES: Read[] = [
   enemy('dustBunny', 'dustBunny', 'gym', A.DUST_BUNNY_MAT, P.DUST_GREY, P.DUST_CHALK),
   enemy('lanternfly', 'lanternfly', 'gym', A.LANTERNFLY_MAT, P.LANTERNFLY_FOREWING, P.LANTERNFLY_RED, P.LANTERNFLY_BODY),
   enemy('kiteRaider', 'kiteRaider', 'sky', A.KITE_MAT, P.KITE_SAIL, P.KITE_COAT),
+  enemy('bat', 'bat', 'mine', A.BAT_MAT, P.BAT_FUR, P.BAT_WING, glowColour(0, hex(P.BAT_RED), 2)),
   enemy('hoverDrone', 'hoverDrone', 'city', A.DRONE_MAT, P.DRONE_BODY, P.DRONE_DOME, glowColour(0, hex(P.DRONE_GLOW), 1.8)),
   enemy('billboardBot', 'billboardBot', 'city', A.BOT_MAT, P.DRONE_BODY, glowColour(0, hex(P.BOT_FACE), 1.8)),
 ]
 
 const RAMPS: Record<BiomeType, ColorRamp> = {
   themePark: THEME_PARK_RAMP, desert: DESERT_RAMP, ocean: OCEAN_RAMP,
-  arctic: ARCTIC_RAMP, volcanic: VOLCANIC_RAMP, gym: GYM_RAMP, city: CITY_RAMP, jungle: JUNGLE_RAMP, sky: SKY_RAMP,
+  arctic: ARCTIC_RAMP, volcanic: VOLCANIC_RAMP, gym: GYM_RAMP, city: CITY_RAMP, jungle: JUNGLE_RAMP, sky: SKY_RAMP, mine: MINE_RAMP,
 }
 
 /**

@@ -1,21 +1,19 @@
 import type { BiomeDefinition } from '@/levels/environments/shared/types'
 import { PARTICLE_PRESETS } from '@/levels/environments/shared/particlePresets'
-import { COLOR_RAMP, HALL, HALL_BOUNDS, hallFloor } from './config'
-import Decorations from './Decorations'
+import { COLOR_RAMP, FLOOR_Y, HALL_BOUNDS, SPIRE, hallFloor } from './config'
 import Features from './Features'
 
-/** Haunted Mine (level10): an interior world, a hall on its own floor. */
+/**
+ * Haunted Mine (level10, #1184): an interior world, one great cave hall. Rough rock all round, timber sets down the shaft
+ * and the drift, lanterns, the underground lake (the Ocean's water, still and dark: `environment.hasWater`) and the
+ * crystal cavern round its spire, the hero the intro's tour and the results orbit frame.
+ */
 export const mine: BiomeDefinition = {
   colorRamp: COLOR_RAMP,
   trees: null,
-  Decorations,
   Features,
-  particles: PARTICLE_PRESETS.gymChalk,
+  particles: PARTICLE_PRESETS.mineDust,
   floor: hallFloor,
   bounds: HALL_BOUNDS,
-  // The hall has no landmark yet: the intro's tour and the results orbit frame the hall's far end wall (-z), swinging in front of it.
-  hero: {
-    x: 0, z: -HALL.halfDepth, ground: 0, focus: HALL.height * 0.4, orbitRadius: HALL.halfDepth * 0.6,
-    orbitHeight: HALL.height * 0.5, arc: 0.7, facing: Math.PI / 2,
-  },
+  hero: { x: SPIRE.x, z: SPIRE.z, ground: FLOOR_Y, focus: SPIRE.height * 0.55, orbitRadius: 520, orbitHeight: 240 },
 }

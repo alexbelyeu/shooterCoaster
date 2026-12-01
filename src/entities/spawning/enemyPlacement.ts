@@ -71,6 +71,7 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
   billboardBot: { surface: 'ground', scatter: 'trackside', roam: 16 },
   // Over the cloud sea (level 9's floor, far under the ride), at the ride's height
   kiteRaider: { surface: 'air', scatter: band(200, 1800, 300, 280) },
+  bat: { surface: 'air', scatter: band(100, 1500, 90, 220) },
 }
 
 export const GOLDEN_BALLOON_SCATTER = band(0, 3000, 50, 100)

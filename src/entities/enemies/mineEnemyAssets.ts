@@ -1,0 +1,132 @@
+import * as THREE from 'three'
+import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { EnemyFleet } from './enemyFleet'
+import { withEmissivePatch, withRim } from './enemyRim'
+import type { Warmable } from './warmable'
+import { BAT_FANG, BAT_FUR, BAT_RED, BAT_WING } from './enemyPalette'
+
+// The Haunted Mine's enemies (briefs in docs/art/ENEMIES.md): the bat (#1184). +z faces the rider, +y is up.
+// The mine world's `warmup` lists them (`MINE_ENEMY_WARMUP`), so ShaderWarmup compiles every material here.
+
+/** Live bats one fleet draws at once; any past it draw themselves. */
+const FLEET_SIZE = 64
+
+/** The wings start outside this |x|: the body (radius 0.95) stays put while they flap. */
+const SHOULDER_X = 0.97
+/** The shoulder and wrist joints (right wing; the left mirrors it) the flap turns the wing about. */
+const SHOULDER = { x: 1.0, y: 0.3 } as const
+const WRIST = { x: 3.0, y: 1.4 } as const
+
+/**
+ * The right wing's membrane, a fan round a point inside it: shoulder, wrist, tip and back along the scalloped trailing
+ * edge (each point further round the centre than the last, so the fan never folds over itself).
+ */
+const WING_RIM: [number, number][] = [
+  [SHOULDER.x, SHOULDER.y], [WRIST.x, WRIST.y], [5.8, 0.6], [4.9, -1.0], [4.0, -0.55], [2.9, -1.4], [1.9, -0.75], [1.0, -1.1],
+]
+const WING_CENTRE: [number, number] = [2.9, 0.1]
+
+function membrane(): THREE.BufferGeometry {
+  const pos: number[] = []
+  for (let i = 0; i < WING_RIM.length; i++) {
+    const a = WING_RIM[i]
+    const b = WING_RIM[(i + 1) % WING_RIM.length]
+    pos.push(...WING_CENTRE, 0, ...b, 0, ...a, 0)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  return g
+}
+
+/** A thin bone from `a` to `b` in the wing's plane, mirrored by `side`: the arm's leading edge, painted the glowing red. */
+function bone(side: 1 | -1, a: readonly [number, number], b: readonly [number, number], thick: number): THREE.BufferGeometry {
+  const [ax, bx] = [a[0] * side, b[0] * side]
+  const len = Math.hypot(bx - ax, b[1] - a[1])
+  return painted(new THREE.BoxGeometry(len, thick, thick), BAT_RED, [(ax + bx) / 2, (a[1] + b[1]) / 2, 0.05], [0, 0, Math.atan2(b[1] - a[1], bx - ax)])
+}
+
+/** One wing: the dark membrane and its red leading edge, mirrored for the left (`side` -1). */
+function wing(side: 1 | -1): THREE.BufferGeometry[] {
+  return [
+    paintedAt(membrane(), BAT_WING, pose([0, 0, 0], [0, 0, 0], [side, 1, 1])),
+    bone(side, [SHOULDER.x, SHOULDER.y], [WRIST.x, WRIST.y], 0.24),
+    bone(side, [WRIST.x, WRIST.y], WING_RIM[2], 0.18),
+  ]
+}
+
+/** The bat: a round plum body and head, tall ears, glowing red eyes, two fangs, wings out. */
+export const BAT_GEO = sunShaded(mergePainted([
+  painted(new THREE.CapsuleGeometry(0.95, 1.3, 3, 8), BAT_FUR, [0, -0.3, 0]),
+  painted(new THREE.SphereGeometry(0.85, 10, 8), BAT_FUR, [0, 1.45, 0.3]),
+  ...[1, -1].map((s) => painted(new THREE.ConeGeometry(0.34, 1.1, 5), BAT_FUR, [0.45 * s, 2.4, 0.15], [0, 0, -0.3 * s])),
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.24, 6, 4), BAT_RED, [0.33 * s, 1.62, 1.02])),
+  ...[1, -1].map((s) => painted(new THREE.ConeGeometry(0.08, 0.32, 4), BAT_FANG, [0.16 * s, 1.0, 1.0], [Math.PI, 0, 0])),
+  ...wing(1),
+  ...wing(-1),
+]))
+
+// The fur and wings are dark (no channel above ~0.07 linear) and the eyes and wing bones a saturated red: a red vertex
+// colour drops its lit diffuse and burns at 2x, unlit, for the bloom to take (VISION "Readable in the dark").
+const BAT_GLOW_APPLY = /* glsl */ `{
+  float glow = smoothstep(0.4, 0.7, vColor.r - max(vColor.g, vColor.b));
+  diffuseColor.rgb *= 1.0 - glow;
+  totalEmissiveRadiance += vColor.rgb * glow * 2.0;
+}`
+
+/** Game seconds, which the bats flap on: each bat sets it as it moves (`Bat.tsx`). */
+export const BAT_TIME = { value: 0 }
+
+/** Wing beats a second, in radians, and how far each wing swings up and down about its shoulder. */
+const FLAP = { rate: 15, arm: 0.75, hand: 0.55 } as const
+
+// Each bat flaps on its own phase, from where it is (its instance's place in the fleet, or its own mesh's): the arm
+// about the shoulder, the hand lagging about the wrist so the wing whips.
+const BAT_WING_VERTEX = /* glsl */ `
+#ifdef USE_INSTANCING
+  vec3 batOrigin = instanceMatrix[3].xyz;
+#else
+  vec3 batOrigin = modelMatrix[3].xyz;
+#endif
+if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
+  float side = sign(transformed.x);
+  float beat = uBatTime * ${FLAP.rate.toFixed(1)} + dot(batOrigin, vec3(0.031, 0.017, 0.023));
+  vec2 q = transformed.xy;
+  vec2 wrist = vec2(side * ${WRIST.x.toFixed(1)}, ${WRIST.y.toFixed(1)});
+  if (abs(q.x) > ${WRIST.x.toFixed(1)}) {
+    float h = side * ${FLAP.hand.toFixed(2)} * sin(beat - 0.9);
+    q = wrist + mat2(cos(h), sin(h), -sin(h), cos(h)) * (q - wrist);
+  }
+  vec2 shoulder = vec2(side * ${SHOULDER.x.toFixed(1)}, ${SHOULDER.y.toFixed(1)});
+  float a = side * ${FLAP.arm.toFixed(2)} * sin(beat);
+  transformed.xy = shoulder + mat2(cos(a), sin(a), -sin(a), cos(a)) * (q - shoulder);
+}
+`
+
+/** Flaps the bat's wings on `BAT_TIME`; every material built the same way shares one program. */
+function withBatWings<T extends THREE.Material>(material: T): T {
+  const base = material.onBeforeCompile
+  const baseKey = material.customProgramCacheKey()
+  material.onBeforeCompile = (shader, renderer) => {
+    base.call(material, shader, renderer)
+    shader.uniforms.uBatTime = BAT_TIME
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uBatTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BAT_WING_VERTEX}`)
+  }
+  material.customProgramCacheKey = () => `${baseKey}-bat-wing`
+  return material
+}
+
+/** Plum fur and leathery wings under a red rim: the dark bat reads by its edge, its eyes and its wing bones. */
+export const BAT_MAT = withBatWings(withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.8,
+  metalness: 0,
+  flatShading: true,
+  side: THREE.DoubleSide,
+}), { color: '#ff5a4a', intensity: 0.9, power: 2.2 }), 'bat-glow', {}, '', BAT_GLOW_APPLY))
+
+/** Every live bat in one draw call: a swarm puts 20 on screen. */
+export const BAT_FLEET = new EnemyFleet(BAT_GEO, BAT_MAT, FLEET_SIZE)
+
+export const MINE_ENEMY_WARMUP: readonly Warmable[] = [BAT_MAT, BAT_FLEET]

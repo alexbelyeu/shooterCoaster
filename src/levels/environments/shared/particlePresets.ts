@@ -169,6 +169,33 @@ const gymChalk: ParticleFieldPreset = {
   secondaryShare: 0.2,
 }
 
+/** Haunted Mine (#1184): rock dust hanging in the lantern light, a few cold motes glinting off the crystals. */
+const mineDust: ParticleFieldPreset = {
+  count: 1400,
+  box: [440, 260, 440],
+  primary: {
+    color: 0xd8b088,
+    opacity: 0.35,
+    size: 0.9,
+    maxPixels: 3,
+    velocity: [1, -0.6, 0.8],
+    sway: 5,
+    flicker: 0.3,
+    additive: false,
+  },
+  secondary: {
+    color: 0x8aeaff,
+    opacity: 0.7,
+    size: 1.1,
+    maxPixels: 3,
+    velocity: [0.6, 1, -0.6],
+    sway: 7,
+    flicker: 0.9,
+    additive: true,
+  },
+  secondaryShare: 0.25,
+}
+
 /** Neon Metropolis (#323): a sparse, slow drizzle falling through the street canyons, a few drops catching the neon. */
 const cityDrizzle: ParticleFieldPreset = {
   count: 1300,
@@ -250,7 +277,7 @@ const skyVapour: ParticleFieldPreset = {
   secondaryShare: 0.3,
 }
 
-export const PARTICLE_PRESETS = { parkPollen, desertDust, oceanPlankton, arcticSnow, volcanicAsh, gymChalk, cityDrizzle, jungleSpores, skyVapour } as const
+export const PARTICLE_PRESETS = { parkPollen, desertDust, oceanPlankton, arcticSnow, volcanicAsh, gymChalk, cityDrizzle, jungleSpores, skyVapour, mineDust } as const
 
 /** Points to draw: always-on and boost-only. Touch screens get half (as `renderBudget.ts` cuts their pixels); the graphics quality's `particleScale` thins both. */
 export function particleCounts(preset: ParticleFieldPreset, coarsePointer: boolean, qualityScale = 1): { base: number; boost: number } {
