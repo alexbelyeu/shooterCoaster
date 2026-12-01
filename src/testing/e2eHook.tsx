@@ -71,7 +71,7 @@ import { RIG_MAX_PITCH_DEG, RIG_MAX_ROLL_DEG } from '@/track/cameraRig.hot'
 import { STREAK_SPEED_THRESHOLD } from '@/track/windStreaks'
 import { MAX_FOV_KICK_DEG } from '@/track/cameraFov.hot'
 import { programsAfterWarmup } from '@/core/hitchLog'
-import { collectOccluders, countSight, drawnCentre, largestCluster, type SightCounts, type SightTarget } from './lineOfSight'
+import { collectOccluders, countSight, drawnCentre, judgeTarget, largestCluster, type SightCounts, type SightTarget, type SightVerdict } from './lineOfSight'
 import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
@@ -609,6 +609,16 @@ export interface E2ESight extends SightCounts {
   byType: Record<string, number>
   /** The most shootable enemies inside one aim-assist circle (#1058, `bunching`). */
   bunch: number
+  /** The active boss's phase and each weak point of it left standing, with why it is or isn't shootable (#1273); null with no boss in play. */
+  boss: E2EBossSight | null
+}
+
+/** A boss weak point's sight: `retracted` (shut for now, `BossFrame.retract`), `unregistered` (exposed, yet no live collision target: never registered, or its part unmounted). */
+export type BossPartVerdict = SightVerdict | 'retracted' | 'unregistered'
+
+export interface E2EBossSight {
+  phase: number
+  parts: { id: string; hp: number; verdict: BossPartVerdict }[]
 }
 
 export interface E2EEnemyOnScreen {
@@ -862,7 +872,7 @@ function isMounted(t: CollisionTarget) {
   return t.getPosition().y > -9000
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0 }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null }
 
 function readSight(): E2ESight {
   const cam = probeCamera
@@ -890,14 +900,35 @@ function readSight(): E2ESight {
       ...(body ? { body } : {}),
     })
   }
-  const counts = countSight(targets, cam, collectOccluders(scene, cam, skip))
+  const occluders = collectOccluders(scene, cam, skip)
+  const counts = countSight(targets, cam, occluders)
   const bossFramed = e2eBoss.stage === 'active' && counts.ids.some((id) => isBossId(id))
   const byType: Record<string, number> = {}
   for (const id of counts.ids) {
     const type = enemyRegistry.get(id)?.type
     if (type) byType[type] = (byType[type] ?? 0) + 1
   }
-  return { ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, byType, bunch: bunching(targets, counts.ids, cam) }
+  return {
+    ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, byType, bunch: bunching(targets, counts.ids, cam),
+    boss: bossSight(targets, cam, occluders),
+  }
+}
+
+/** The phase's weak points left standing and each one's verdict, so a fight that stalls names why (#1273). */
+function bossSight(targets: readonly SightTarget[], cam: THREE.Camera, occluders: readonly THREE.Mesh[]): E2EBossSight | null {
+  const handle = e2eBoss.handle
+  if (e2eBoss.stage !== 'active' || !handle) return null
+  const state = handle.state()
+  const phase = currentPhase(state)
+  const parts: E2EBossSight['parts'] = []
+  state.spec.weakPoints.forEach((w, i) => {
+    const hp = state.hp[i]
+    if (w.phase !== phase || hp <= 0) return
+    const target = targets.find((t) => isBossId(t.id) && t.id.endsWith(`:${w.id}`))
+    const verdict: BossPartVerdict = state.retracted.has(w.id) ? 'retracted' : target ? judgeTarget(target, cam, occluders) : 'unregistered'
+    parts.push({ id: w.id, hp, verdict })
+  })
+  return { phase, parts }
 }
 
 /**
