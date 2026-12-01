@@ -495,24 +495,37 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    maxScore: 96 * 15 + 5 * 65 + 400, // 1440 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2165
+    maxScore: 182 * 15 + 5 * 65 + 400, // 2730 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3455
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The first ride through the cave hall (#1184, `mineTrack.ts`), shipped in the mine world's chunk: up the trestle,
     // down the shaft, through the drift into the crystal cavern. Bats in swarms out of the dark, then the boss slot, held
     // by the Golden Blimp until the Mine Wyrm (#1171).
-    ...paceLevel({
+    // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
+    // flock in ~4, so a small flock comes every two seconds to the cavern's last crest (33 s), each spread wide so no
+    // two share an aim circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
+    ...withFight(paceLevel({
       waves: [
-        { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
-        { type: 'bat', count: 12, waveLabel: 'Down the Shaft!', formation: 'ring', formationSpread: 3 },
-        { type: 'bat', count: 10, waveLabel: 'Out of the Drift!', formation: 'spiral', formationSpread: 3 },
-        { type: 'bat', count: 24, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
-        { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'v', formationSpread: 2.5 },
-        { type: 'bat', count: 14, waveLabel: 'The Whole Colony!', formation: 'ring', formationSpread: 3, weight: 0.8 },
-        { type: 'bat', count: 16, formation: 'ring', formationSpread: 3, weight: 2.4 },
+        { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'Out of the Drift!', formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 16, formation: 'ring', formationSpread: 4, weight: 12 },
       ],
       boss: 'goldenBlimp',
-    }),
+    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'v', formationSpread: 3.5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false, hasWater: true },
   },
