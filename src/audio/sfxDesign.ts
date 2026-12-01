@@ -98,6 +98,9 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   'level9.shanty': { tonic: 62, minor: true }, // D minor
   'level9.armada': { tonic: 58, minor: false }, // B flat major, B flat 3: at 70 its kills sat 5.6 dB over the music (#1177)
   'level9.gale': { tonic: 59, minor: true }, // B minor, B3 for the same reason
+  'level10.ghosttrain': { tonic: 61, minor: true }, // C sharp minor
+  'level10.canary': { tonic: 57, minor: true }, // A minor
+  'level10.shaft': { tonic: 62, minor: true }, // D minor
 }
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
