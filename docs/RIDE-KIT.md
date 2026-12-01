@@ -149,7 +149,7 @@ frame for the last 16 s); the Tree stays as scenery.
   #1224: its sheet a curtain arced round the cliff, `jungle/curtain.ts`, the run on a chord 240 from the cliff's centre,
   in through the water and out again, spray, a kick and a splash at each crossing, `CurtainSplash.tsx`, the sheet parted
   round the car), a jump gap over the ravine cut across the east valley (~33 s, #1181: `config.ts` `RAVINE`, a terrain
-  `ravines` entry), a climbing helix out of the east valley to 40 s and a slow run west for the fight. Still to come: the
+  `ravines` entry; #1228: stone walls, mist welling to under its rims and a river on its floor so it reads from the seat), a climbing helix out of the east valley to 40 s and a slow run west for the fight. Still to come: the
   temple's lower tier as a dark ride (#1224's other half, filed as its own issue). Its valley stretches run in a trench the track carves (`createHeightFunction`),
   whose walls hide the toucans: the pacing gate does not pass yet.
 

@@ -1,10 +1,9 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/shared/trackScatter'
-import { EYE_HEIGHT } from '@/track/trackDimensions'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
-import { FALLS, TEMPLE } from './config'
+import { FALLS, RAVINE, RIDE_EYE, TEMPLE } from './config'
 import type { MistBank } from './jungleShaders'
 
 // Where Jungle Ruins' scenery stands (#870, #1193), pure: the mist in the valleys and the trench, the undergrowth on
@@ -17,6 +16,24 @@ const MIST_TRACK_BELOW = 80
 export const VALLEY_BANKS = 34
 /** The trench's own mist (#1193): low and thin along its walls, still off the rails. */
 export const TRENCH_MIST = { count: 30, min: 70, max: 130 }
+/**
+ * The ravine's mist (#1228): a bank every `step` down its floor, risen to just under its rims, so the gorge reads from
+ * the seat as a pale band across the view between its stone walls; none within `clear` of the rails the jump crosses on.
+ */
+export const RAVINE_MIST = { step: 55, clear: 70, y: 40, halfHeight: 100, halfWidth: 140 }
+
+/** The ravine's banks, its line's ends included, the ones over the rails left out. */
+export function ravineMist(index: TrackIndex): MistBank[] {
+  const [dx, dz] = [RAVINE.bx - RAVINE.ax, RAVINE.bz - RAVINE.az]
+  const n = Math.round(Math.hypot(dx, dz) / RAVINE_MIST.step)
+  const banks: MistBank[] = []
+  for (let k = 0; k <= n; k++) {
+    const [x, z] = [RAVINE.ax + (dx * k) / n, RAVINE.az + (dz * k) / n]
+    if (index.near(x, z, RAVINE_MIST.clear)) continue
+    banks.push({ x, y: RAVINE_MIST.y, z, halfWidth: RAVINE_MIST.halfWidth, halfHeight: RAVINE_MIST.halfHeight })
+  }
+  return banks
+}
 
 export function mistBanks(track: ArcTable, groundFn: HeightFunction): MistBank[] {
   const rng = createRng(8701)
@@ -49,6 +66,7 @@ export function mistBanks(track: ArcTable, groundFn: HeightFunction): MistBank[]
       halfHeight: 70,
     })
   }
+  banks.push(...ravineMist(index))
   // Last, the trench's: low along its walls where the ride runs low
   const valleyAndHand = banks.length
   for (let tries = 0; banks.length < valleyAndHand + TRENCH_MIST.count && tries < TRENCH_MIST.count * 30; tries++) {
@@ -76,13 +94,13 @@ export interface Prop extends Vec3 {
   scale: number
 }
 
-/** The rider's eye at sample `i`: the rails plus their up times `EYE_HEIGHT` (level 8's scalar gives track scale 1). */
+/** The rider's eye at sample `i`: the rails plus their up times `RIDE_EYE`, the eye height at level 8's scalar. */
 export function eyeAt(track: ArcTable, i: number): Vec3 {
   const up = track.ups
   const ux = up ? up.x[i] : 0
   const uy = up ? up.y[i] : 1
   const uz = up ? up.z[i] : 0
-  return { x: track.x[i] + ux * EYE_HEIGHT, y: track.y[i] + uy * EYE_HEIGHT, z: track.z[i] + uz * EYE_HEIGHT }
+  return { x: track.x[i] + ux * RIDE_EYE, y: track.y[i] + uy * RIDE_EYE, z: track.z[i] + uz * RIDE_EYE }
 }
 
 /** The yaw that turns a prop at (px, pz)'s +z towards (x, z). */
@@ -193,7 +211,7 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
         const point = { x: f.x - nx * lateral + f.tx * along, y, z: f.z - nz * lateral + f.tz * along }
         rope.push(point)
         if (Math.abs(lateral) >= STRAND_MIN_LATERAL && k % 2 === 1) {
-          const bottom = Math.max(f.y + EYE_HEIGHT + VINE_EYE_CLEARANCE, y - 8 - rng() * 16)
+          const bottom = Math.max(f.y + RIDE_EYE + VINE_EYE_CLEARANCE, y - 8 - rng() * 16)
           strands.push([point, { x: point.x, y: bottom, z: point.z }])
         }
       }

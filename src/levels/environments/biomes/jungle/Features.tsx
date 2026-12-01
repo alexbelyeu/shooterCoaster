@@ -1,13 +1,13 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import { buildRingedRock } from '@/levels/environments/shared/ringedRock'
 import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import { roundCaster } from '@/levels/environments/shared/contactShadows'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
-import { CLIFF, FALLS, TEMPLE } from './config'
-import { ATMOSPHERES } from '@/levels/environments/atmosphere'
+import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
 import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
@@ -21,6 +21,22 @@ const CLIFF_MOSS = new THREE.Color('#4a6a2a')
 const CURTAIN_SEGMENTS = { across: 40, down: 12 }
 const CURTAIN_ACROSS = (2 * CURTAIN.halfSpan * CURTAIN.lip) / FALLS.width
 const POOL_RADIUS = 140
+/** The river down the ravine's floor (#1228), as a share of the floor's width. */
+const RIVER_WIDTH = 0.5
+
+/** The waterfall's pool and the river down the ravine's floor, both water: one mesh. */
+function waterGeometry(): THREE.BufferGeometry {
+  const pool = new THREE.CircleGeometry(POOL_RADIUS, 32).rotateX(-Math.PI / 2).translate(FALLS.x, FALLS.ground + 3, FALLS.z)
+  const [dx, dz] = [RAVINE.bx - RAVINE.ax, RAVINE.bz - RAVINE.az]
+  const river = new THREE.PlaneGeometry(Math.hypot(dx, dz), 2 * RAVINE.halfWidth * RIVER_WIDTH)
+    .rotateX(-Math.PI / 2)
+    .rotateY(Math.atan2(-dz, dx))
+    .translate((RAVINE.ax + RAVINE.bx) / 2, RAVINE.y + 3, (RAVINE.az + RAVINE.bz) / 2)
+  const water = mergeGeometries([pool, river])
+  pool.dispose()
+  river.dispose()
+  return water
+}
 
 /** The cliff as rings over the pool's ground: buried at its foot, its lip overhanging so the fall drops clear. */
 function cliffGeometry(): THREE.BufferGeometry {
@@ -52,10 +68,11 @@ function curtainGeometry(): THREE.BufferGeometry {
 
 /**
  * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop and the waterfall
- * beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224) and its splash, its pool,
- * the mist banks in the valleys and the trench and the god rays slanting into the clearings (#1193).
+ * beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224) and its splash, its pool
+ * and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and the god rays
+ * slanting into the clearings (#1193).
  */
-export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) {
+export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFeaturesProps) {
   const stone = useMemo(() => {
     const temple = buildTempleGeometry()
       .rotateY(TEMPLE.yaw)
@@ -71,10 +88,7 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
   const sheet = useMemo(() => curtainGeometry(), [])
   const sheetMat = useMemo(() => createWaterfallMaterial(CURTAIN_ACROSS), [])
 
-  const pool = useMemo(
-    () => new THREE.CircleGeometry(POOL_RADIUS, 32).rotateX(-Math.PI / 2).translate(FALLS.x, FALLS.ground + 3, FALLS.z),
-    [],
-  )
+  const water = useMemo(() => waterGeometry(), [])
   const poolMat = useMemo(
     () => new THREE.MeshStandardMaterial({ color: 0x3f7a6e, roughness: 0.15, metalness: 0.3 }),
     [],
@@ -82,7 +96,10 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
 
   const mist = useMemo(() => mistGeometry(mistBanks(track, groundFn)), [track, groundFn])
   const mistMat = useMemo(() => createMistMaterial(0xdfeadb, 0.4), [])
-  const rays = useMemo(() => raysGeometry(godRays(track, groundFn), ATMOSPHERES.jungle.sunDirection), [track, groundFn])
+  const rays = useMemo(
+    () => raysGeometry(godRays(track, groundFn), atmosphere.sunDirection, atmosphere.sunLightColor),
+    [track, groundFn, atmosphere],
+  )
   const rayMat = useMemo(
     () => new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
     [],
@@ -98,16 +115,16 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
 
   useEffect(
     () => () => {
-      for (const g of [stone, sheet, pool, mist, rays]) g.dispose()
+      for (const g of [stone, sheet, water, mist, rays]) g.dispose()
       for (const m of [stoneMat, sheetMat, poolMat, mistMat, rayMat]) m.dispose()
     },
-    [stone, sheet, pool, mist, rays, stoneMat, sheetMat, poolMat, mistMat, rayMat],
+    [stone, sheet, water, mist, rays, stoneMat, sheetMat, poolMat, mistMat, rayMat],
   )
 
   return (
     <>
       <mesh geometry={stone} material={stoneMat} />
-      <mesh geometry={pool} material={poolMat} />
+      <mesh geometry={water} material={poolMat} />
       <mesh geometry={sheet} material={sheetMat} renderOrder={1} />
       <mesh geometry={mist} material={mistMat} renderOrder={2} />
       <mesh geometry={rays} material={rayMat} renderOrder={3} />
