@@ -9,7 +9,8 @@ import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/se
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { KRAKEN_HEAD, KRAKEN_TENTACLE, SLAM_IMPACT_S, SPOTS, createChain, type Spot } from './krakenMotion'
+import { SLAM_IMPACT_S, SPOTS, createChain, type Spot } from './krakenMotion'
+import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import { headFrame, layChain, padShut, pickSpot, slamBend, slamImpactBetween, tentacleFrame } from './krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE
