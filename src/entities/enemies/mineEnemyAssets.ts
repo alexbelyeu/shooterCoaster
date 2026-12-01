@@ -17,10 +17,7 @@ const SHOULDER_X = 0.97
 const SHOULDER = { x: 1.0, y: 0.3 } as const
 const WRIST = { x: 3.0, y: 1.4 } as const
 
-/**
- * The right wing's membrane, a fan round a point inside it: shoulder, wrist, tip and back along the scalloped trailing
- * edge (each point further round the centre than the last, so the fan never folds over itself).
- */
+/** The right wing's membrane: a fan whose points each go further round its centre than the last, so it never folds. */
 const WING_RIM: [number, number][] = [
   [SHOULDER.x, SHOULDER.y], [WRIST.x, WRIST.y], [5.8, 0.6], [4.9, -1.0], [4.0, -0.55], [2.9, -1.4], [1.9, -0.75], [1.0, -1.1],
 ]

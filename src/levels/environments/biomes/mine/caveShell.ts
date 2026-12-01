@@ -2,10 +2,8 @@ import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import { HALL, HALL_COLORS } from './config'
 
-// The Haunted Mine's cave (#1184): one rough rock shell round the hall, seen from inside. A rounded box (a
-// superellipsoid) centred under the floor, so its walls stand near-vertical and its roof vaults, pushed in and out by
-// lumpy noise and flat shaded. It is lit once, as it is built: the cold key from the crystal cavern, the lanterns' and the
-// crystals' glow on the rock near them. One unlit draw call.
+// The Haunted Mine's rock shell (#1184): a lumpy superellipsoid seen from inside, its light baked once into its vertex
+// colours, so the whole cave is one unlit draw call with no runtime light.
 
 /** The shell's centre and half extents: its walls just outside the hall, its roof over it, its skirt under the floor. */
 export const SHELL = {
@@ -50,7 +48,6 @@ export function shellRadius(dx: number, dy: number, dz: number): number {
 
 /** The rock's height over (x, z): the roof's underside (the shell along the vertical through that point). */
 export function roofHeight(x: number, z: number): number {
-  // Solve along the ray from the centre: march the elevation up until the shell's radius is reached
   const hx = x - SHELL.x
   const hz = z - SHELL.z
   const flat = Math.hypot(hx, hz)
@@ -75,10 +72,13 @@ export interface BakedLight {
   strength: number
 }
 
-/** The cold key's direction (towards the light) and the ambient the darkest rock keeps. */
+/**
+ * The cold key's direction (towards the light) and the ambient the darkest rock keeps, both linear multipliers on the
+ * rock's colour (the rock is ~0.05 linear: an ambient near 1 keeps it readable, never black).
+ */
 const KEY = new THREE.Vector3(0.5, 0.7, -0.5).normalize()
-const KEY_COLOR = new THREE.Color(0x4a7aa0)
-const AMBIENT = new THREE.Color(0x3a3048)
+const KEY_COLOR = new THREE.Color(0.45, 0.75, 1.1)
+const AMBIENT = new THREE.Color(0.7, 0.6, 0.85)
 
 const _rock = new THREE.Color()
 const _lit = new THREE.Color()
@@ -87,10 +87,7 @@ const _n = new THREE.Vector3()
 const _e1 = new THREE.Vector3()
 const _e2 = new THREE.Vector3()
 
-/**
- * The shell's geometry: a sphere of `segments` × `segments / 2` pushed out to the rock, flat shaded (non-indexed), its
- * colours lit by the key and `lights` (facing them, fading over their reach).
- */
+/** The shell's geometry, flat shaded (non-indexed), its colours lit by the key and `lights`. */
 export function buildCaveShell(lights: readonly BakedLight[], segments = 96): THREE.BufferGeometry {
   const sphere = new THREE.SphereGeometry(1, segments, segments / 2).toNonIndexed()
   const pos = sphere.attributes.position

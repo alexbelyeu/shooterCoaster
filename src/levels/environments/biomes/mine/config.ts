@@ -3,19 +3,17 @@ import type { ColorRamp } from '@/levels/environments/shared/types'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 
-// Haunted Mine (level 10, #1184): one great cave hall, north being -z. The ride starts on the timber landing at the
-// south, climbs a trestle west to the foot of the headframe's shaft, drops down it into the timbered drift, turns east
-// into the crystal cavern and helixes round the crystal spire, then rides the lake shore home. Every place the ride and
-// the props agree on is here; `mineTrack.test.ts` holds the ride clear of them.
+// Haunted Mine (#1184), north being -z: every place the ride and the props agree on; `mineTrack.test.ts` holds the
+// ride clear of them.
 
 /** The cave's floor (the terrain mesh): dark wet rock, the lake bed darker under the water. */
 export const COLOR_RAMP: ColorRamp = {
   stops: [
     { height: -60, color: new THREE.Color(0x0e0c14) },
-    { height: 0, color: new THREE.Color(0x231c22) },
-    { height: 20, color: new THREE.Color(0x3a2f2c) },
+    { height: 0, color: new THREE.Color(0x3a3036) },
+    { height: 20, color: new THREE.Color(0x5a4a42) },
   ],
-  cliffColor: new THREE.Color(0x3a2f2c),
+  cliffColor: new THREE.Color(0x5a4a42),
 }
 
 /** The hall's inside (world units, centred on the origin): it holds the whole track, towers and ride. */

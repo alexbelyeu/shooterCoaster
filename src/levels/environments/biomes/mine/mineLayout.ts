@@ -4,9 +4,8 @@ import { createRng } from '@/utils/rng'
 import { CAVERN, FLOOR_Y, HEADFRAME, LAKE, SPIRE, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
 
-// Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table: the timber sets lining the shaft and
-// the drift, the trestle under the lift, the headframe over its crest, the lanterns, the crystal clusters, the ore carts
-// on their side rails. `mineLayout.test.ts` holds them off the rails.
+// Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
+// the rails.
 
 type V3 = [number, number, number]
 
@@ -84,7 +83,6 @@ const add = (p: V3, q: V3, k = 1): V3 => [p[0] + q[0] * k, p[1] + q[1] * k, p[2]
 function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean) {
   const p: V3 = [t.x[i], t.y[i], t.z[i]]
   const f = tangent(t, i)
-  // Up, square to the track; right, across it
   const dot = f[1]
   const up0: V3 = [-f[0] * dot, 1 - f[1] * dot, -f[2] * dot]
   const ul = Math.hypot(...up0)
@@ -133,7 +131,6 @@ function headframe(beams: Beam[], lanterns: V3[]) {
     beams.push({ a: [x - w, yy, z], b: [x + w, yy, z], thick: 8 })
   }
   beams.push({ a: [x - 70, y, z], b: [x + 70, y, z], thick: 10, iron: true })
-  // The cable from the wheel down to the lift's crest
   beams.push({ a: [x, y - HEADFRAME.radius, z], b: [x + 24, FLOOR_Y + 650, z + 60], thick: 1.5, iron: true })
   lanterns.push([x + 62, y - 40, z + 12], [x - 62, y - 40, z + 12], [x + 110, floor + (y - floor) * 0.45 + 12, z + 8])
 }
@@ -157,7 +154,6 @@ function crystals(t: ArcTable): Crystal[] {
   const rng = createRng(1184_10)
   const index = buildTrackIndex(t)
   const out: Crystal[] = []
-  // The spire: one great crystal and its court, the helix circling it
   const foot: V3 = [SPIRE.x, FLOOR_Y, SPIRE.z]
   out.push({ at: foot, dir: [0, 1, 0], height: SPIRE.height, radius: SPIRE.radius, violet: false })
   for (let k = 0; k < 7; k++) {
@@ -167,7 +163,6 @@ function crystals(t: ArcTable): Crystal[] {
     const l = Math.hypot(...d)
     out.push({ at: [SPIRE.x + Math.cos(a) * 30, FLOOR_Y, SPIRE.z + Math.sin(a) * 30], dir: [d[0] / l, d[1] / l, d[2] / l], height: SPIRE.height * (0.35 + rng() * 0.3), radius: SPIRE.radius * 0.6, violet: k % 2 === 0 })
   }
-  // The cavern floor and the lake's shore, off the rails
   for (let tries = 0, placed = 0; placed < 46 && tries < 2000; tries++) {
     const x = CAVERN.minX + rng() * (CAVERN.maxX - CAVERN.minX - 200)
     const z = CAVERN.minZ + 200 + rng() * (CAVERN.maxZ - CAVERN.minZ - 200)
@@ -179,7 +174,6 @@ function crystals(t: ArcTable): Crystal[] {
     cluster(rng, [x, hallFloor(x, z) - 4, z], [0, 1, 0], size, out)
     placed++
   }
-  // The lake's shore all round, low clusters leaning over the water
   for (let k = 0; k < 18; k++) {
     const a = (k / 18) * Math.PI * 2 + rng() * 0.2
     const x = LAKE.x + Math.cos(a) * LAKE.rx * 1.04
@@ -237,7 +231,6 @@ function sideRails(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
       }
       const yaw = Math.atan2(fx, fz)
       for (const k of [-0.22, 0.12]) carts.push({ x: cx + fx * SPUR.length * k, y: y + 1, z: cz + fz * SPUR.length * k, yaw })
-      // A lantern on a post at the spur's end
       const [ex, ez] = ends[2]
       beams.push({ a: [ex - fz * 18, FLOOR_Y, ez + fx * 18], b: [ex - fz * 18, FLOOR_Y + 46, ez + fx * 18], thick: 4 })
       lanterns.push([ex - fz * 18, FLOOR_Y + 40, ez + fx * 18 + 4])

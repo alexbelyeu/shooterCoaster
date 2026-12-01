@@ -440,7 +440,6 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
       vignette: 0.28,
     },
   },
-  // Haunted Mine (scaffolded interior): the dome only bakes the walls' reflections; the "sun" is the roof lights
   // The Haunted Mine (#1184): a dark cave lit by what is in it, never by raising the frame's exposure (VISION "Readable in
   // the dark"): the crystal cavern's cold cyan as the key from the north-east, a violet-and-ember fill, the lanterns'
   // warm glow in the rock (`biomes/mine/caveShell.ts`), a smoky fog that swallows the far walls.
@@ -460,13 +459,13 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     },
     sunDirection: [0.5, 0.7, -0.5],
     sunLightColor: 0x8adcff,
-    sunLightIntensity: 1.0,
-    hemiSkyColor: 0x6a5a8c,
-    hemiGroundColor: 0x4a2c1c,
-    hemiIntensity: 0.9,
+    sunLightIntensity: 1.5,
+    hemiSkyColor: 0x9a88c4,
+    hemiGroundColor: 0x7a4c2c,
+    hemiIntensity: 1.5,
     fogNear: 700,
     fogFar: 5600,
-    envIntensity: 0.15,
+    envIntensity: 0.3,
     grade: {
       exposure: 1.1,
       temperature: 0.02,

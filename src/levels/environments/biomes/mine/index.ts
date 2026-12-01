@@ -3,11 +3,7 @@ import { PARTICLE_PRESETS } from '@/levels/environments/shared/particlePresets'
 import { COLOR_RAMP, FLOOR_Y, HALL_BOUNDS, SPIRE, hallFloor } from './config'
 import Features from './Features'
 
-/**
- * Haunted Mine (level10, #1184): an interior world, one great cave hall. Rough rock all round, timber sets down the shaft
- * and the drift, lanterns, the underground lake (the Ocean's water, still and dark: `environment.hasWater`) and the
- * crystal cavern round its spire, the hero the intro's tour and the results orbit frame.
- */
+/** Haunted Mine (#1184): an interior cave hall; its lake is the Ocean's water (`environment.hasWater`). */
 export const mine: BiomeDefinition = {
   colorRamp: COLOR_RAMP,
   trees: null,

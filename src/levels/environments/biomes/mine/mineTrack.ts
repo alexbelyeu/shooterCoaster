@@ -1,17 +1,6 @@
 /**
- * Level 10's first ride (#1184; the full storyboard is a child of #1171), pure: a v2 ride (gravity, speed zones, beats)
- * built by the ride elements' turtle (`src/track/elements/`) through the Haunted Mine's cave hall, in world units, north
- * being -z.
- *
- * - **0 s, the station** on the timber landing at the hall's south: GO launches the mine train west.
- * - **5 s, the lift**: round north and up a chain on the trestle towards the headframe's wheel in the shaft above.
- * - **the shaft**: over a level crest under the wheel and down the shaft (60°) to the cave floor.
- * - **the drift**: north along the timbered drift, round east into the crystal cavern, an airtime crest, round south.
- * - **~40 s, the helix** down round the crystal spire as the boss arrives.
- * - **40–60 s, the finale**: a slow run west along the lake's north-east shore, the boss ahead.
- * - **After the run, home**: round south past the lake into the station.
- *
- * `mineTrack.test.ts` holds it to the beats, the drop down the shaft and its clearances.
+ * Level 10's first ride (#1184): GO west off the station, the lift up the trestle under the headframe, 60° down the
+ * shaft, the drift, the crystal cavern, the helix round the spire as the boss arrives, the lake shore home.
  */
 import type { RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams } from '@/types/level'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
@@ -23,7 +12,6 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
 import { FLOOR_Y, HEADFRAME, SPIRE } from './config'
 
-/** Level 10's structure scale. */
 const SCALAR = 20
 const EYE = getTrackDimensions({ scalar: SCALAR }).eyeHeight
 /** Units between the turtle's control points. */
@@ -95,7 +83,6 @@ export function buildMineRide(): MineRide {
   b.mark('straight', () => straightTo(b, 'x', LIFT.x + CORNER))
   corner(onto(NORTH))
   zone('lift', SPEED.lift, () => b.mark('liftHill', () => climbingStraight(b, LIFT.run, { rise: LIFT.topY - y(), ease: 8 * EYE })))
-  // Over the top under the headframe's wheel, slowly, then down the shaft
   zone('lift', SPEED.crest, () => b.mark('straight', () => b.straight(CREST_RUN)))
   b.mark('straight', () => {
     const fall = y() - DROP.floor - (DROP.top + DROP.bottom) * (1 - Math.cos(DROP.grade))

@@ -11,8 +11,8 @@ import { mineLayout } from './mineLayout'
 import { beamMatrix, cartGeometry, crystalMatrix, lanternGeometry, unitBeam, unitCrystal, wheelGeometry } from './mineGeometry'
 
 /** The lanterns' warm pool on the rock, and the crystals' cold one. */
-const LANTERN_LIGHT = { reach: 420, strength: 1.4 } as const
-const CRYSTAL_LIGHT = { reach: 520, strength: 0.9, minHeight: 90 } as const
+const LANTERN_LIGHT = { reach: 420, strength: 5 } as const
+const CRYSTAL_LIGHT = { reach: 520, strength: 3.5, minHeight: 90 } as const
 /** The lanterns' glow sprites, world units across. */
 const GLOW_SIZE = 46
 

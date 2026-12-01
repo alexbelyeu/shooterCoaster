@@ -118,7 +118,11 @@
       "trackTriangles": 90266
     },
     "level10": {
-      "placeholder": "npm run new-world: set by two clean local smokes of this level (scene: the ride; pacing: --steps pacing), e2e/placeholderBudget.mjs"
+      "drawCalls": 46,
+      "objects": 23,
+      "triangles": 199992,
+      "trackObjects": 4,
+      "trackTriangles": 87152
     }
   },
   "pacing": {
