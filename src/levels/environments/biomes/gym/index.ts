@@ -4,7 +4,8 @@ import { COLOR_RAMP, HALL_BOUNDS, gymFloor } from './config'
 import Features from './Features'
 import { FLAME_PERCH } from './flameFire'
 import { createGymFloorMaterial } from './grimeShader'
-import { GYM_SCALE, STAR, toWorld } from './blockout'
+import { STAR, toWorld } from './blockout'
+import { GYM_SCALE } from './scale'
 
 const star = toWorld(STAR.centre)
 

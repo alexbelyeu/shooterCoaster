@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { buildArcTable, distanceAtT, indexAtT, tAtDistance, tAtLoopDistance } from './arcLength'
+import { buildArcTable } from './arcLength'
+import { distanceAtT, indexAtT, tAtDistance, tAtLoopDistance } from './arcLength.hot'
 import type { TrackCurve } from './curves/TrackCurve'
 
 /** Straight line x = 100·t², so t is very uneven along it. */

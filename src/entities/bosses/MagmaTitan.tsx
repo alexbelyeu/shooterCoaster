@@ -20,9 +20,10 @@ import { approachAngle, firstSlot, pickPerch, type Perch, type PerchInput } from
 import { flatForward } from './bossAim.hot'
 import { needsRelocate, windowAmount } from './bossCycle.hot'
 import {
-  TITAN_BEAT, TITAN_BODY, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_PERCH, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, pickRiverSpot,
+  TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_PERCH, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, pickRiverSpot,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,
 } from './titanMotion.hot'
+import { TITAN_BODY } from './bossBodies'
 
 const B = TITAN_BODY
 const SIDES = [1, -1] as const

@@ -11,7 +11,7 @@ import {
 } from './terrainNoise'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { BIOMES, biomeHeightFunction } from '@/levels/environments/biomeRegistry'
-import { GYM_SCALE } from '@/levels/environments/biomes/gym/blockout'
+import { GYM_SCALE } from '@/levels/environments/biomes/gym/scale'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { BIOME_TYPES, type BiomeType, type RiddenLevel } from '@/types/level'
 

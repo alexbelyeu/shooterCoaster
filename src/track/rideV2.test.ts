@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { RideV2Spec, TrackParams } from '@/types/level'
 import { shippedLevels } from '@/levels/shippedLevels'
-import { buildArcTable, distanceAtT, tAtDistance } from './arcLength'
+import { buildArcTable } from './arcLength'
+import { distanceAtT, tAtDistance } from './arcLength.hot'
 import { createTrackCurve } from './curves/createTrackCurve'
 import { withMechanics } from './mechanics'
-import {
-  MAX_RIDE_STEP_FRAMES, advanceRide, curveTangentY, jumpRide, lapSeconds, rideLaunches, rideModel, rideOnLift, rideProfile, rideSpeedNorm, rideSpeeds,
-  rideStepFrames, rideTopShare, rideZone, type RideState,
-} from './ridePhysics'
-import { BEAT_TOLERANCE_SECONDS, buildRidePlan, planDistance, planFastestLeadT, planSpeed, planTimeAt, type RidePlan } from './rideV2'
+import { curveTangentY, lapSeconds, rideModel, rideProfile, rideSpeeds, type RideState } from './ridePhysics'
+import { MAX_RIDE_STEP_FRAMES, advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStepFrames, rideTopShare, rideZone } from './ridePhysics.hot'
+import { BEAT_TOLERANCE_SECONDS, buildRidePlan, planFastestLeadT, type RidePlan } from './rideV2'
+import { planDistance, planSpeed, planTimeAt } from './rideV2.hot'
 
 const RADIUS = 400
 const CREST = 150

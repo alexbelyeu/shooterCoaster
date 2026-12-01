@@ -7,7 +7,8 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, MEDUSA_CHALK_BURST_DEATH_STYLE, MEDUSA_SNAKE_DEATH_STYLE } from '@/effects/deathStyles'
-import { GYM_SCALE, STAR } from '@/levels/environments/biomes/gym/blockout'
+import { STAR } from '@/levels/environments/biomes/gym/blockout'
+import { GYM_SCALE } from '@/levels/environments/biomes/gym/scale'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { smooth } from './bossCycle.hot'
 import { currentPhase, weakPointHp, type WeakPointSpec } from './bossModel'
@@ -17,7 +18,8 @@ import {
   MEDUSA_JEWEL_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS,
   MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT,
 } from './medusaAssets'
-import { MEDUSA_ARM, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_RISE, MEDUSA_SIZE, SNAKE, SNAKE_SLOTS, MEDUSA_HUB, type RootPose } from './medusaMotion'
+import { MEDUSA_ARM, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_RISE, SNAKE, MEDUSA_HUB, type RootPose } from './medusaMotion'
+import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
   armPlant, bodyPlacement, defeatSink, handBasis, hubToRoot, laughShake, laySnake, yawToward, snakeLength, snakeRadius, snakeShut, solveArm,
   strikeLandsBetween,

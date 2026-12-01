@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { buildArcTable, distanceAtT, tAtLoopDistance } from '@/track/arcLength'
+import { buildArcTable } from '@/track/arcLength'
+import { distanceAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { BEAT_TOLERANCE_SECONDS } from '@/track/rideV2'
 import { seatUp } from '@/track/trackGeometry'
@@ -19,17 +20,15 @@ import {
   MEDUSA_BODY,
   MEDUSA_HUB,
   MEDUSA_RISE,
-  MEDUSA_SIZE,
   SNAKE,
-  SNAKE_SLOTS,
   bustClearance,
 } from '@/entities/bosses/medusaMotion'
+import { MEDUSA_SIZE, SNAKE_SLOTS } from '@/entities/bosses/bossBodies'
 import { bodyPlacement, laySnake, yawToward } from '@/entities/bosses/medusaMotion.hot'
 import {
   ARCH,
   BLOCKOUT_BOXES,
   FLAME,
-  GYM_SCALE,
   HALL,
   STAR,
   archAxial,
@@ -41,6 +40,7 @@ import {
   toWorld,
   type Vec3,
 } from './blockout'
+import { GYM_SCALE } from './scale'
 import { GYM_TRACK, RAIL_CLEARANCE } from './gymTrack'
 import { meshClearance } from './geometryChecks'
 import { buildHall, holdGeometry } from './hallGeometry'

@@ -5,7 +5,8 @@
  * ~10 / 130 / 300 at p50 / p90 / p99 and longitudinal ~20 / 150 / 250.
  */
 
-import { distanceAtT, tAtLoopDistance, type ArcTable } from './arcLength'
+import type { ArcTable } from './arcLength'
+import { distanceAtT, tAtLoopDistance } from './arcLength.hot'
 import { smoothNoise1 } from '@/utils/valueNoise.hot'
 import { smoothstep } from '@/utils/ease'
 
@@ -133,7 +134,7 @@ export interface RigState {
   dipSlow: number
   /** Smoothed `airtimeAmount`, 0–1. */
   airtime: number
-  /** Smoothed `RigInput.lifting` (`ridePhysics.ts` `rideOnLift`), 0–1. */
+  /** Smoothed `RigInput.lifting` (`ridePhysics.hot.ts` `rideOnLift`), 0–1. */
   lift: number
   /** Game seconds, the float's drift clock. */
   time: number

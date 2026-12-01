@@ -1,10 +1,15 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { BiomeTreeConfig, ColorRamp } from '@/levels/environments/shared/types'
+import { getTrackDimensions } from '@/track/trackDimensions'
 import { BIOME_TERRAIN_CONFIGS, type NoiseTerrainConfig } from '@/utils/terrainNoise'
 
 // Jungle Ruins (level8, #870): wooded hills steaming under a hazy sun, the ride in the valleys between them, a stepped
 // temple and a waterfall on terraces cut into the hills ahead of the first drop.
+
+/** Level 8's structure scale, and the rider's eye over the rails at it: the ride's build and its clearances share it. */
+export const RIDE_SCALAR = 20
+export const RIDE_EYE = getTrackDimensions({ scalar: RIDE_SCALAR }).eyeHeight
 
 export const COLOR_RAMP: ColorRamp = {
   stops: [
@@ -94,4 +99,11 @@ export const FALLS = {
   width: 120,
   /** The cliff stands behind the pool, away from the ride. */
   yaw: Math.atan2(-TERRACES[1].x, -TERRACES[1].z),
+} as const
+
+/** The cliff behind the pool, `FALLS.yaw` facing the ride: its centre and the radius its face stands at. */
+export const CLIFF = {
+  x: FALLS.x - Math.sin(FALLS.yaw) * 250,
+  z: FALLS.z - Math.cos(FALLS.yaw) * 250,
+  radius: 200,
 } as const

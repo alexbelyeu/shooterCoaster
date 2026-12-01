@@ -2,8 +2,6 @@ import { clamp01, inWindow, smooth, windowCycle } from './bossCycle.hot'
 import type { PerchConfig } from './scorpionMotion.hot'
 import { YETI_BODY } from './bossBodies'
 
-export { YETI_BODY }
-
 /** The Yeti's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left. */
 
 /** Every roar (`openS`: arms up, head back) exposes the chest (phase 1) and flares the aurora; the first comes as it arrives. */

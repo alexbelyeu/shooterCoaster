@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { ColorRamp } from '../../shared/types'
-import { GYM_SCALE, HALL, floorAt, piece, toBlockout } from './blockout'
+import { HALL, floorAt, piece, toBlockout } from './blockout'
+import { GYM_SCALE } from './scale'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { WallStyle } from './wallPanels'

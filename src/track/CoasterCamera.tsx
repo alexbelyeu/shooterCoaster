@@ -2,14 +2,13 @@ import { useRef, useEffect, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { TrackCurve } from './curves/TrackCurve'
-import { type ArcTable, distanceAtT } from './arcLength'
+import type { ArcTable } from './arcLength'
+import { distanceAtT } from './arcLength.hot'
 import { TRACK_TUNNEL_EVENT, getTunnelDims } from './setPieces'
 import { tunnelAt, tunnelDepth } from './tunnelRide.hot'
 import { setRideProgress, setRideSeat } from './rideProgress.hot'
-import {
-  advanceRide, curveTangentY, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStartingAt, rideStepFrames, rideStopShare, rideTopShare, rideZone, type RideSpeeds,
-  type RideState,
-} from './ridePhysics'
+import { curveTangentY, type RideSpeeds, type RideState } from './ridePhysics'
+import { advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStartingAt, rideStepFrames, rideStopShare, rideTopShare, rideZone } from './ridePhysics.hot'
 import { planFastestLeadT } from './rideV2'
 import { e2eRideSeconds, levelTimeStep } from '@/testing/e2eState'
 import { useGameStore } from '@/store/useGameStore'
@@ -24,7 +23,7 @@ import { useSettingsStore } from '@/store/useSettingsStore'
 import { prefersReducedMotion, usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { BASE_VERTICAL_FOV, fovForAspect, fovWithSpeed } from './cameraFov.hot'
 import WindStreaks, { type StreakDrive } from './WindStreaks'
-import { streakOpacity, streakRate } from './windStreaks'
+import { streakOpacity, streakRate } from './windStreaks.hot'
 import {
   LOOK_RESPONSE, createRigState, dipAmount, lateralAcceleration, resetRig, rigAngles,
   smoothingFactor, stepRig, triggerLaunch, verticalAcceleration, type RigAngles, type RigInput,

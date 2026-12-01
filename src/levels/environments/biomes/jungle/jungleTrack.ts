@@ -27,13 +27,10 @@ import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
 import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
 import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/climbing'
 import { jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
-import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { FALLS, RAVINE, TEMPLE } from './config'
+import { CLIFF, FALLS, RAVINE, RIDE_EYE as EYE, RIDE_SCALAR, TEMPLE } from './config'
+import { CURTAIN } from './curtain'
 
-/** Level 8's structure scale. */
-const SCALAR = 20
-const EYE = getTrackDimensions({ scalar: SCALAR }).eyeHeight
 /** Units between the turtle's control points. */
 const SPACING = 60
 const DEG = Math.PI / 180
@@ -41,6 +38,7 @@ const DEG = Math.PI / 180
 /** Headings (`RideBuilder`: +z at 0, +x at a quarter turn). */
 const WEST = -Math.PI / 2
 const EAST = Math.PI / 2
+const SOUTH = 0
 const LEFT = Math.PI / 2
 const RIGHT = -Math.PI / 2
 
@@ -64,10 +62,17 @@ const CREST_RUN = 2 * SPACING
  * is a trench whose walls hide the waves flying beside it (#1009: 60% of the run with nothing to shoot at 40).
  */
 const DROP = { grade: 65 * DEG, top: 40, bottom: 120, floor: 150 } as const
-/** The valley run: on towards the temple until this far short of it (its terrace is 470 across, the slope 320 more). */
-const VALLEY = { shortOfTemple: 1200 } as const
-/** East along the valley under the temple and the waterfall, to the east valley's line. */
-const EAST_RUN = { toX: 1750 } as const
+/**
+ * East along the valley past the temple and behind the waterfall's curtain (#1224) on its chord, `CURTAIN.chord` from the
+ * cliff's centre, nearest it on its south side, edging north (`heading`) to stand further off the temple; to the east
+ * valley's line, the airtime crest from `crestX`, short of the curtain.
+ */
+const EAST_RUN = { heading: EAST + 10 * DEG, crestX: 950, toX: 1900 } as const
+/** The chord's nearest point to the cliff's centre. */
+const CHORD = {
+  x: CLIFF.x + CURTAIN.chord * Math.sin(EAST_RUN.heading - Math.PI / 2),
+  z: CLIFF.z + CURTAIN.chord * Math.cos(EAST_RUN.heading - Math.PI / 2),
+} as const
 const CREST = { rise: 35, crestRadius: 160, angle: 26 * DEG } as const
 /** South down the east valley to the helix. */
 const SOUTH_RUN = { toZ: -150 } as const
@@ -128,14 +133,20 @@ export function buildJungleRide(): JungleRide {
     b.pitch(DROP.grade, DROP.bottom)
   })
   zone('brake', SPEED.valley, () => {
-    b.mark('straight', () => b.straight(Math.hypot(TEMPLE.x - b.position.x, TEMPLE.z - b.position.z) - VALLEY.shortOfTemple))
-    corner(onto(EAST), { radius: 2 * CORNER })
+    // On towards the temple until the turn east (a right turn, `turnX`, `turnZ` across) lands it on the curtain's chord
+    const [h0, h1, r] = [Math.atan2(b.forward.x, b.forward.z), EAST_RUN.heading, 2 * CORNER]
+    const turnX = r * (Math.cos(h1) - Math.cos(h0))
+    const turnZ = r * (Math.sin(h0) - Math.sin(h1))
+    const [nx, nz] = [Math.cos(h1), -Math.sin(h1)]
+    const off = nx * (CHORD.x - b.position.x - turnX) + nz * (CHORD.z - b.position.z - turnZ)
+    b.mark('straight', () => b.straight(off / (nx * b.forward.x + nz * b.forward.z)))
+    corner(onto(h1), { radius: r })
   })
-  zone('lift', SPEED.valley, () => b.mark('straight', () => straightTo(b, 'x', EAST_RUN.toX - 2 * CORNER - 350)))
+  zone('lift', SPEED.valley, () => b.mark('straight', () => straightTo(b, 'x', EAST_RUN.crestX)))
   airtimeHill(b, CREST)
   zone('lift', SPEED.valley, () => {
     b.mark('straight', () => straightTo(b, 'x', EAST_RUN.toX - CORNER))
-    corner(RIGHT)
+    corner(onto(SOUTH))
     b.mark('straight', () => straightTo(b, 'z', ravineZ(b.position.x) - JUMP.lead))
   })
   mechanics.push(jumpGap(b, { speed: JUMP.speed, booster: JUMP.booster, ramp: JUMP.ramp }))
@@ -166,7 +177,7 @@ export function buildJungleTrack(): SplineTrackParams {
   return {
     curve: 'spline',
     controlPoints: points,
-    scalar: SCALAR,
+    scalar: RIDE_SCALAR,
     ride: 'v2',
     rideV2,
     mechanics: placeMechanics(curve, ride.mechanics),

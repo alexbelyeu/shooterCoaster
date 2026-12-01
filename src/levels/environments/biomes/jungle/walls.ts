@@ -68,10 +68,10 @@ const TEMPLE_WALLS: readonly WallSurface[] = FACES.flatMap(({ name, out, along }
 
 /** Ruins `off` beside the ride at arc fraction `t` (`side` 1 its left), facing it: the valley's hills hide the temple's faces from most of the ride. */
 export const RUINS = [
-  { t: 0.3, side: -1, off: 240 },
-  { t: 0.34, side: 1, off: 280 },
-  { t: 0.45, side: 1, off: 240 },
-  { t: 0.48, side: 1, off: 280 },
+  { t: 0.25, side: -1, off: 240 },
+  { t: 0.33, side: -1, off: 280 },
+  { t: 0.47, side: 1, off: 240 },
+  { t: 0.5, side: 1, off: 280 },
 ] as const
 export const RUIN_SIZE = { width: 340, height: 170, sink: 12 } as const
 

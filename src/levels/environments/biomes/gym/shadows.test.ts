@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildContactShadowGeometry, SHADOW_LIFT } from '../../shared/contactShadows'
-import { FLAME, GYM_SCALE, PIT, piece, toBlockout, toWorld } from './blockout'
+import { FLAME, PIT, piece, toBlockout, toWorld } from './blockout'
+import { GYM_SCALE } from './scale'
 import { PATHS, onPath } from './floorPaths'
 import { gymShadowCasters, standingSurfaceAt } from './shadows'
 
