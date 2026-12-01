@@ -6,41 +6,59 @@ import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 const waterfallVertex = /* glsl */ `
   #include <fog_pars_vertex>
   varying vec2 vUv;
+  varying vec3 vWorld;
   void main() {
     vUv = uv;
+    vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
   }
 `
 
+/** The hole the rider tears in the sheet, world units: clear inside `inner`, whole from `outer`. */
+const PARTING = { inner: 14, outer: 38 } as const
+
 const waterfallFragment = /* glsl */ `
   #include <fog_pars_fragment>
   uniform float uTime;
+  uniform float uAcross;
+  uniform vec3 uRider;
   varying vec2 vUv;
+  varying vec3 vWorld;
   ${valueNoiseGlsl}
   void main() {
+    float across = vUv.x * uAcross;
     // Streaks falling down the sheet (v = 1 at the lip), faster as they fall; warped across so they never band
     float fall = (1.0 - vUv.y) * (1.0 + 0.6 * (1.0 - vUv.y));
-    float warp = vnoise(vec2(vUv.x * 6.0, fall * 2.0 - uTime * 0.4)) * 0.6;
-    float streak = vnoise(vec2(vUv.x * 38.0 + warp * 4.0, fall * 6.0 - uTime * 2.4));
-    streak = 0.55 * streak + 0.45 * vnoise(vec2(vUv.x * 90.0 - warp * 3.0, fall * 14.0 - uTime * 3.6));
+    float warp = vnoise(vec2(across * 6.0, fall * 2.0 - uTime * 0.4)) * 0.6;
+    float streak = vnoise(vec2(across * 38.0 + warp * 4.0, fall * 6.0 - uTime * 2.4));
+    streak = 0.55 * streak + 0.45 * vnoise(vec2(across * 90.0 - warp * 3.0, fall * 14.0 - uTime * 3.6));
     vec3 deep = vec3(0.42, 0.62, 0.62);
     vec3 foam = vec3(0.93, 0.97, 0.95);
     vec3 col = mix(deep, foam, smoothstep(0.35, 0.8, streak) * 0.85 + (1.0 - vUv.y) * 0.25);
-    float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-    float alpha = edge * mix(0.75, 0.95, streak);
+    // Parted round the rider passing through it, its torn edge white
+    float part = smoothstep(${PARTING.inner.toFixed(1)}, ${PARTING.outer.toFixed(1)}, distance(vWorld, uRider));
+    col = mix(foam, col, part);
+    float edge = smoothstep(0.0, 0.12 / uAcross, vUv.x) * smoothstep(1.0, 1.0 - 0.12 / uAcross, vUv.x);
+    float alpha = edge * mix(0.75, 0.95, streak) * part;
     gl_FragColor = vec4(col, alpha);
     #include <fog_fragment>
   }
 `
 
-/** The waterfall's sheet: scrolling foam streaks over a green-blue water, soft at its edges. Drive `uTime`. */
-export function createWaterfallMaterial(): THREE.ShaderMaterial {
+/**
+ * The waterfall's sheet: scrolling foam streaks over a green-blue water, soft at its edges, `across` the old 120-wide
+ * sheet's streaks wide, and parted round the rider (#1224). Drive `uTime` and `uRider` (the camera's world position).
+ */
+export function createWaterfallMaterial(across: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: waterfallVertex,
     fragmentShader: waterfallFragment,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 } }]),
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      { uTime: { value: 0 }, uAcross: { value: across }, uRider: { value: new THREE.Vector3(0, -1e5, 0) } },
+    ]),
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
