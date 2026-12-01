@@ -625,6 +625,20 @@ canvas {
     inset 0 -130px 100px -50px rgba(205, 245, 255, 0.65);
 }
 
+/* The Storm Roc's lightning: a hard cyan-white band on that edge, or both edges and a wash over the screen for its dive's tell. */
+.hud-storm-splat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: hud-snow-splat 0.4s ease-out forwards;
+}
+.hud-storm-splat.is-left { box-shadow: inset 28px 0 0 rgba(200, 240, 255, 0.8); }
+.hud-storm-splat.is-right { box-shadow: inset -28px 0 0 rgba(200, 240, 255, 0.8); }
+.hud-storm-splat.is-both {
+  background: rgba(225, 245, 255, 0.3);
+  box-shadow: inset 28px 0 0 rgba(200, 240, 255, 0.8), inset -28px 0 0 rgba(200, 240, 255, 0.8);
+}
+
 /* Don't-shoot hint (#518), under the wave banner */
 .hud-bystander-hint {
   position: absolute;

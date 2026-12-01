@@ -1,19 +1,19 @@
 import type { World } from '@/levels/environments/worlds'
 import KiteRaider from '@/entities/enemies/KiteRaider'
-import GoldenBlimp from '@/entities/bosses/GoldenBlimp'
+import StormRoc from '@/entities/bosses/StormRoc'
 import { sky } from '.'
 import { rides } from './rides'
 import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
-import { BLIMP_WARMUP } from '@/entities/bosses/blimpAssets'
+import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 
 /**
- * Sky Harbour's chunk (#862): its biome, its kite raiders, its boss (the Golden Blimp holds the slot until the Storm Roc,
- * #1170) and level 9's ride (#1172).
+ * Sky Harbour's chunk (#862): its biome, its kite raiders, its boss (the Storm Roc, #1174) and
+ * level 9's ride (#1172).
  */
 export const world: World = {
   biome: sky,
   enemies: { kiteRaider: KiteRaider },
-  bosses: { goldenBlimp: GoldenBlimp },
-  warmup: [...SKY_ENEMY_WARMUP, ...BLIMP_WARMUP],
+  bosses: { stormRoc: StormRoc },
+  warmup: [...SKY_ENEMY_WARMUP, ...STORM_ROC_WARMUP],
   rides,
 }

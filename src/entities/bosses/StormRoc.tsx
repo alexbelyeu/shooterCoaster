@@ -1,0 +1,319 @@
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { eventBus } from '@/core/EventBus'
+import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
+import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { emitKill, scoreKill } from '@/entities/enemies/killPop'
+import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import {
+  BOSS_DEFEAT_DEATH_STYLE, ROC_BOLT_DEATH_STYLE, ROC_CLOUD_DEATH_STYLE, ROC_PART_DEATH_STYLE, ROC_THUNDER_DEATH_STYLE,
+} from '@/effects/deathStyles'
+import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
+import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
+import BossBase, { type BossFrame, type BossProps } from './BossBase'
+import type { WeakPointSpec } from './bossModel'
+import { ROC_BOLT, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
+import {
+  ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_EYES_GEO, ROC_GEM_MAT,
+  ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
+} from './stormRocAssets'
+import { flatForward } from './bossAim.hot'
+import { followHeading } from './bossCycle.hot'
+import {
+  ROC, ROC_FALL, ROC_THROW, boltAt, diveAt, gemsShut, lookSlope, passedCamera, rocAnchor, rocPose,
+  type DiveState, type RocPose,
+} from './stormRocMotion.hot'
+
+/** Camera trauma as a ball lightning goes past or its dive's lightning strikes, at the bottom of a dive and at its thunderclap: [amount, seconds]. */
+const BOLT_TRAUMA = [0.25, 0.3] as const
+const DIVE_TRAUMA = [0.35, 0.5] as const
+const THUNDER_TRAUMA = [0.6, 0.7] as const
+
+const _fwd = new THREE.Vector3()
+const _cam = new THREE.Vector3()
+const _anchor = new THREE.Vector3()
+const _right = new THREE.Vector3()
+const _up = new THREE.Vector3()
+const _to = new THREE.Vector3()
+const _at = new THREE.Vector3()
+const _a = new THREE.Vector3()
+const _b = new THREE.Vector3()
+const _tipR = new THREE.Vector3()
+const _tipL = new THREE.Vector3()
+const _m = new THREE.Matrix4()
+const _q = new THREE.Quaternion()
+const _e = new THREE.Euler()
+const _s = new THREE.Vector3()
+const _yAxis = new THREE.Vector3(0, 1, 0)
+const _one = new THREE.Vector3(1, 1, 1)
+const _pose: RocPose = { dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 }
+const _dive: DiveState = { k: 0, tell: false, diving: false }
+const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
+
+interface Bolt {
+  id: string
+  live: boolean
+  age: number
+  prevS: number
+  seed: number
+  /** Passes the camera on its right (+1) or left (−1). */
+  side: 1 | -1
+  from: THREE.Vector3
+  pos: THREE.Vector3
+}
+
+function flash(side: -1 | 0 | 1, trauma: readonly [number, number]) {
+  eventBus.emit(STORM_FLASH_EVENT, side)
+  eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
+}
+
+/** Lays `ROC_ARC_SEGMENTS` jittered segments of arc `k` from `a` to `b` (root frame), arched up over its head, into `mesh` from instance `k × segments`. */
+function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE.Vector3) {
+  const n = ROC_ARC_SEGMENTS
+  _at.copy(a)
+  for (let i = 1; i <= n; i++) {
+    const s = i / n
+    _to.lerpVectors(a, b, s)
+    _to.y += 150 * Math.sin(Math.PI * s)
+    // eslint-disable-next-line sc/no-math-random -- cosmetic: the arcs crackle afresh every frame
+    if (i < n) _to.set(_to.x + (Math.random() - 0.5) * 50, _to.y + (Math.random() - 0.5) * 50, _to.z + (Math.random() - 0.5) * 40)
+    _s.subVectors(_to, _at)
+    const len = _s.length()
+    _q.setFromUnitVectors(_yAxis, _s.divideScalar(Math.max(len, 1e-3)))
+    _fwd.addVectors(_at, _to).multiplyScalar(0.5)
+    mesh.setMatrixAt(k * n + i - 1, _m.compose(_fwd, _q, _s.set(5, len, 5)))
+    _at.copy(_to)
+  }
+}
+
+const wingGem = <mesh geometry={ROC_WING_GEM_GEO} material={ROC_GEM_MAT} />
+const wingGemShut = <mesh geometry={ROC_WING_GEM_GEO} material={ROC_GEM_SHUT_MAT} />
+const chestGem = <mesh geometry={ROC_CHEST_GEM_GEO} material={ROC_GEM_MAT} />
+const chestGemShut = <mesh geometry={ROC_CHEST_GEM_GEO} material={ROC_GEM_SHUT_MAT} />
+
+function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
+  if (w.id === 'chest-gem') return exposed ? chestGem : chestGemShut
+  return exposed ? wingGem : wingGemShut
+}
+
+/**
+ * Sky Harbour's finale (#1174): a thunderbird rises out of the cloud sea ahead and circles in the rider's frame, beating its
+ * wings and gliding, diving at the car after a lightning flash, throwing ball lightning from its beak. Shoot its wing-joint
+ * gems, then its chest gem, each open only in its glides; struck down, it tumbles back through the clouds.
+ */
+export default function StormRoc(props: BossProps) {
+  const { id, active, groundFn } = props
+  const wingR = useRef<THREE.Group>(null)
+  const wingL = useRef<THREE.Group>(null)
+  const arcs = useRef<THREE.InstancedMesh>(null)
+  const bolts = useRef<THREE.InstancedMesh>(null)
+  const sim = useMemo(
+    () => ({
+      placed: false,
+      heading: { x: 0, z: -1 },
+      wasTell: false,
+      wasDiving: false,
+      nextThrow: 2,
+      nextSide: 1 as 1 | -1,
+      fallFrom: 0,
+      under: false,
+      thundered: false,
+      bolts: Array.from({ length: ROC_THROW.pool }, (_, i): Bolt => ({
+        id: `${BOSS_PROJECTILE_PREFIX}${id}:${i}`,
+        live: false,
+        age: 0,
+        prevS: 0,
+        seed: i * 1.7,
+        side: 1,
+        from: new THREE.Vector3(),
+        pos: new THREE.Vector3(),
+      })),
+    }),
+    [id],
+  )
+
+  const layBolts = useCallback(() => {
+    const mesh = bolts.current
+    if (!mesh) return
+    let n = 0
+    for (let i = 0; i < sim.bolts.length; i++) {
+      const b = sim.bolts[i]
+      if (!b.live) continue
+      _q.setFromEuler(_e.set(b.age * 7, b.age * 5 + i, 0))
+      // eslint-disable-next-line sc/no-math-random -- cosmetic: ball lightning flickers in size
+      mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _s.copy(_one).multiplyScalar(0.85 + 0.3 * Math.random())))
+    }
+    mesh.count = n
+    mesh.instanceMatrix.needsUpdate = true
+  }, [sim])
+
+  const dropBolt = useCallback((b: Bolt) => {
+    b.live = false
+    unregisterCollisionTarget(b.id)
+  }, [])
+
+  const shootBolt = useCallback(
+    (b: Bolt) => {
+      if (!b.live) return
+      dropBolt(b)
+      // A normal kill with no pop: it bursts on the hit.
+      scoreKill(ROC_BOLT.score)
+      emitKill(b.pos.clone(), ROC_BOLT.score, ROC_BOLT_DEATH_STYLE)
+      layBolts()
+    },
+    [dropBolt, layBolts],
+  )
+
+  const throwBolt = useCallback(
+    (from: THREE.Vector3) => {
+      const b = sim.bolts.find((s) => !s.live)
+      if (!b) return
+      b.from.copy(from)
+      b.pos.copy(from)
+      b.live = true
+      b.age = 0
+      b.prevS = 0
+      b.side = sim.nextSide
+      sim.nextSide = -sim.nextSide as 1 | -1
+      registerCollisionTarget({
+        id: b.id,
+        getPosition: () => b.pos,
+        radiusSq: ROC_BOLT.radius * ROC_BOLT.radius,
+        onHit: () => shootBolt(b),
+      })
+    },
+    [sim, shootBolt],
+  )
+
+  useEffect(() => {
+    if (isE2E) e2eBoss.projectiles = () => sim.bolts.filter((b) => b.live).map((b) => b.pos)
+    return () => {
+      for (const b of sim.bolts) if (b.live) dropBolt(b)
+      if (isE2E) e2eBoss.projectiles = null
+    }
+  }, [sim, dropBolt])
+
+  const move = useCallback(
+    ({ root, camera, retract, dt, age, sinceDefeat }: BossFrame) => {
+      const fighting = sinceDefeat < 0
+      diveAt(_dive, fighting ? age : -1)
+      rocPose(_pose, age, _dive, sinceDefeat)
+      // It fights back (#1059): its gems shut while its wings beat.
+      const shut = fighting && gemsShut(age)
+      for (const w of STORM_ROC.weakPoints) retract(w.id, shut)
+
+      const slope = lookSlope(camera.getWorldDirection(_fwd))
+      flatForward(camera, _fwd)
+      followHeading(sim.heading, _fwd.x, _fwd.z, dt, !sim.placed, ROC.headingTau)
+      const h = sim.heading
+      camera.getWorldPosition(_cam)
+      rocAnchor(_anchor, _cam, h, age, _dive.k, groundFn, slope)
+      _anchor.y += _pose.dy
+
+      const k = 1 - Math.exp(-dt / ROC.followTau)
+      if (!sim.placed) {
+        root.rotation.order = 'YXZ'
+        root.position.copy(_anchor)
+        sim.placed = true
+      } else if (fighting) {
+        // Its rise and its dive are its own: only the circle is eased.
+        root.position.x += (_anchor.x - root.position.x) * k
+        root.position.z += (_anchor.z - root.position.z) * k
+        root.position.y = age < ROC.riseSeconds || _dive.k > 0 ? _anchor.y : root.position.y + (_anchor.y - root.position.y) * k
+        sim.fallFrom = root.position.y
+      } else {
+        root.position.x += (_anchor.x - root.position.x) * k
+        root.position.z += (_anchor.z - root.position.z) * k
+        root.position.y = sim.fallFrom - _pose.drop
+        if (!sim.under && root.position.y < groundFn(root.position.x, root.position.z) - ROC_FALL.under) {
+          sim.under = true
+          root.visible = false
+          getExplosionPool()?.explode(_at.set(root.position.x, groundFn(root.position.x, root.position.z), root.position.z), ROC_CLOUD_DEATH_STYLE)
+        }
+      }
+      // Beak (+z) at the rider.
+      root.rotation.set(_pose.pitch, Math.atan2(-h.x, -h.z) + _pose.yaw, _pose.roll)
+      wingR.current?.rotation.set(0, _pose.fold, _pose.flap)
+      wingL.current?.rotation.set(0, -_pose.fold, -_pose.flap)
+      ROC_GEM_MAT.emissiveIntensity = 1.4 + 0.6 * Math.sin(age * 8)
+      root.updateMatrixWorld(true)
+
+      if (fighting && _dive.tell && !sim.wasTell) flash(0, BOLT_TRAUMA)
+      sim.wasTell = fighting && _dive.tell
+      if (fighting && sim.wasDiving && !_dive.diving) flash(0, DIVE_TRAUMA)
+      sim.wasDiving = _dive.diving
+      if (!fighting && !sim.thundered) {
+        sim.thundered = true
+        flash(0, THUNDER_TRAUMA)
+        getExplosionPool()?.explode(root.getWorldPosition(_at), ROC_THUNDER_DEATH_STYLE)
+      }
+
+      const arcMesh = arcs.current
+      if (arcMesh) {
+        arcMesh.visible = fighting && _dive.tell
+        if (arcMesh.visible && wingR.current && wingL.current) {
+          wingR.current.localToWorld(_tipR.copy(TIP))
+          wingL.current.localToWorld(_tipL.copy(TIP))
+          root.worldToLocal(_tipR)
+          root.worldToLocal(_tipL)
+          for (let i = 0; i < ROC_ARCS; i++) layArc(arcMesh, i, _tipL, _tipR)
+          arcMesh.instanceMatrix.needsUpdate = true
+        }
+      }
+
+      // Ball lightning from the beak in its glides, aimed beside where the camera is now so each one passes the rider.
+      if (fighting && !shut && _dive.k === 0 && !_dive.tell && age >= sim.nextThrow) {
+        sim.nextThrow = age + ROC_THROW.every
+        throwBolt(root.localToWorld(_a.set(0, 40, 230)))
+      }
+      _right.setFromMatrixColumn(camera.matrixWorld, 0)
+      _up.setFromMatrixColumn(camera.matrixWorld, 1)
+      for (const b of sim.bolts) {
+        if (!b.live) continue
+        b.age += dt
+        const s = b.age / ROC_THROW.flightS
+        _b.copy(_cam).addScaledVector(_right, b.side * ROC_THROW.side).addScaledVector(_up, -ROC_THROW.drop)
+        boltAt(b.pos, b.from, _b, s, b.seed)
+        if (passedCamera(b.prevS, s)) flash(b.side, BOLT_TRAUMA)
+        b.prevS = s
+        if (s >= 1 + ROC_THROW.overshoot || !fighting) dropBolt(b)
+      }
+      layBolts()
+    },
+    [groundFn, sim, throwBolt, dropBolt, layBolts],
+  )
+
+  const body = (
+    <>
+      <mesh geometry={ROC_BODY_GEO} material={ROC_MAT} />
+      <mesh geometry={ROC_EYES_GEO} material={ROC_GLOW_MAT} />
+      <group ref={wingR} position={[...ROC_LAYOUT.shoulder]}>
+        <mesh geometry={ROC_WING_GEO} material={ROC_MAT} />
+      </group>
+      <group ref={wingL} position={[-ROC_LAYOUT.shoulder[0], ROC_LAYOUT.shoulder[1], ROC_LAYOUT.shoulder[2]]} scale={[-1, 1, 1]}>
+        <mesh geometry={ROC_WING_GEO} material={ROC_MAT} />
+      </group>
+      <instancedMesh
+        ref={arcs}
+        args={[ROC_ARC_GEO, ROC_GLOW_MAT, ROC_ARCS * ROC_ARC_SEGMENTS]}
+        visible={false}
+        frustumCulled={false}
+      />
+    </>
+  )
+
+  return (
+    <BossBase
+      {...props}
+      spec={STORM_ROC}
+      move={move}
+      body={body}
+      renderWeakPoint={renderWeakPoint}
+      exitSeconds={ROC_FALL.exitSeconds}
+      deathStyle={ROC_PART_DEATH_STYLE}
+      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+    >
+      <instancedMesh ref={bolts} args={[ROC_BOLT_GEO, ROC_GLOW_MAT, ROC_THROW.pool]} visible={active} frustumCulled={false} count={0} />
+    </BossBase>
+  )
+}
