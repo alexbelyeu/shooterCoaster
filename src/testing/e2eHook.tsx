@@ -62,7 +62,6 @@ import { clipboardText, sharePayload } from '@/ui/share'
 import { setOnlineEndpointOverride } from '@/app/onlineLeaderboard'
 import { scoreCardFileName, scoreCardRun, type CardSize } from '@/ui/scoreCard'
 import { renderScoreCard } from '@/ui/scoreCardImage'
-import { ridePhotoFor } from '@/store/ridePhoto'
 import { photoPose } from '@/canvas/ridePhotoPose.hot'
 import { activeWeapon, pickupRemaining } from '@/combat/weapons/weaponTypes'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -1253,7 +1252,7 @@ export function installE2EApi() {
       const s = useGameStore.getState()
       const card = s.currentLevel ? scoreCardRun({ ...s, levelId: s.currentLevel, mode: s.runMode }) : null
       if (!card) return null
-      const photo = ridePhotoFor(s.runId)
+      const photo = s.ridePhoto
       const blob = await renderScoreCard(card, size, photo?.blob ?? null)
       const bitmap = await createImageBitmap(blob)
       const png = await new Promise<string>((resolve, reject) => {
@@ -1276,9 +1275,9 @@ export function installE2EApi() {
       get taken() { return photoPose.taken },
       get parts() { return photoPose.count },
       get poseMs() { return photoPose.ms },
-      get width() { return ridePhotoFor(useGameStore.getState().runId)?.width ?? 0 },
-      get height() { return ridePhotoFor(useGameStore.getState().runId)?.height ?? 0 },
-      get bytes() { return ridePhotoFor(useGameStore.getState().runId)?.blob.size ?? null },
+      get width() { return useGameStore.getState().ridePhoto?.width ?? 0 },
+      get height() { return useGameStore.getState().ridePhoto?.height ?? 0 },
+      get bytes() { return useGameStore.getState().ridePhoto?.blob.size ?? null },
     },
     rideTo: null,
     rideSpeed: null,
