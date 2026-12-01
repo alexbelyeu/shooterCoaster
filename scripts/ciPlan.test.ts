@@ -77,6 +77,7 @@ describe('ciPlan', () => {
     expect(pr('src/levels/environments/biomes/desert/Desert.tsx', 'src/levels/environments/biomes/ocean/x.ts').pacing).toEqual(['level2', 'level3'])
     expect(pr('src/track/rideV2.ts').pacing).toHaveLength(9)
     expect(pr('src/levels/LevelRegistry.ts').pacing).toHaveLength(9)
+    expect(pr('src/testing/e2eHook.tsx').pacing).toHaveLength(9)
     for (const f of ['src/entities/enemies/FlapBird.tsx', 'src/entities/enemies/ratMotion.hot.ts', 'src/entities/bosses/Kraken.tsx', 'src/entities/spawning/x.ts']) {
       expect(pr(f).pacing, f).toEqual(Object.values(BIOME_LEVEL))
     }

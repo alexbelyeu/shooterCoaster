@@ -1021,7 +1021,10 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
 }
 
 function autoFireTick(camera: THREE.Camera) {
-  if (playerRate) return playerOnSettle ? undefined : playerFireTick(camera, playerRate)
+  if (playerRate) {
+    if (!playerOnSettle) playerFireTick(camera, playerRate)
+    return
+  }
   const now = performance.now()
   if (now - lastAutoFire < AUTOFIRE_INTERVAL_MS) return
   if (useGameStore.getState().phase !== 'playing') return
