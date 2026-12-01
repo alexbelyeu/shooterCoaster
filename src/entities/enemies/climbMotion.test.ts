@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { WallSurface } from '@/types/level'
 import { WALL_STANDOFF, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
-import { CLIMB, METRE, climbPose, climbRoute, newClimbPose } from './climbMotion'
+import { CLIMB, METRE, climbRoute, newClimbPose } from './climbMotion'
+import { climbPose } from './climbMotion.hot'
 
 const wall: WallSurface = {
   id: 'w',

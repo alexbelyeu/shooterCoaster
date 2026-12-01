@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { buildArcTable, distanceAtT } from '@/track/arcLength'
+import { buildArcTable } from '@/track/arcLength'
+import { distanceAtT } from '@/track/arcLength.hot'
 import { rideModel } from '@/track/ridePhysics'
 import { BEAT_TOLERANCE_SECONDS } from '@/track/rideV2'
 import { getTunnelDims } from '@/track/setPieces'

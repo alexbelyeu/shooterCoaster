@@ -5,7 +5,8 @@ import {
   CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_HIP, CLIMBER_LEGS_GEO, CLIMBER_MARKER_GEO, CLIMBER_MARKER_MAT, CLIMBER_MARKER_Y, CLIMBER_MAT,
   CLIMBER_SHOULDER,
 } from './gymEnemyAssets'
-import { climbPose, climbRoute, newClimbPose } from './climbMotion'
+import { climbRoute, newClimbPose } from './climbMotion'
+import { climbPose } from './climbMotion.hot'
 import { WALL_STANDOFF, freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
 

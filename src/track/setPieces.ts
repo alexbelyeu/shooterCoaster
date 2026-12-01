@@ -1,5 +1,6 @@
 import type { DarkSectionSpec, TunnelSpec } from '@/types/level'
-import { type ArcTable, distanceAtT, indexAtT } from './arcLength'
+import type { ArcTable } from './arcLength'
+import { distanceAtT, indexAtT } from './arcLength.hot'
 
 /**
  * Track set-pieces (#332): tunnels, stretches where the track dives through a lit tube. A tunnel is data on

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildArcTable, distanceAtT, indexAtT } from '@/track/arcLength'
+import { buildArcTable } from '@/track/arcLength'
+import { distanceAtT, indexAtT } from '@/track/arcLength.hot'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createRng } from '@/utils/rng'
 import { PYRAMID_BASE_SIZE, PYRAMID_SHRINK } from '@/levels/environments/landmarkDimensions'

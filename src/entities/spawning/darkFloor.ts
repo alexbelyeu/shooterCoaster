@@ -1,5 +1,6 @@
 import type { DarkSectionSpec } from '@/types/level'
-import { distanceAtT, type ArcTable } from '@/track/arcLength'
+import type { ArcTable } from '@/track/arcLength'
+import { distanceAtT } from '@/track/arcLength.hot'
 import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
 import { indexAhead, trackTangent } from './spawnPlacement'

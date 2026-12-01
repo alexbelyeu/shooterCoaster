@@ -1,7 +1,9 @@
 /** Ocean's whale breach (#793): its shape (`BREACH`) and where it lands from the level's `environment.whale`, on ride distance so it plays the same every run and in `npm run clip`. */
 import { MathUtils } from 'three'
-import { indexAtT, tAtLoopDistance, type ArcTable } from '@/track/arcLength'
-import { rideProfile, riddenBetween, type RideSpeeds } from '@/track/ridePhysics'
+import type { ArcTable } from '@/track/arcLength'
+import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
+import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
+import { riddenBetween } from '@/track/ridePhysics.hot'
 import type { WhaleBreachSpec } from '@/types/level'
 
 export const WHALE_LENGTH = 700

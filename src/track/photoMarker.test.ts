@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { createTrackCurve } from './curves/createTrackCurve'
-import { buildArcTable, distanceAtT } from './arcLength'
-import { rideModel, rideProfile, riddenBetween } from './ridePhysics'
+import { buildArcTable } from './arcLength'
+import { distanceAtT } from './arcLength.hot'
+import { rideModel, rideProfile } from './ridePhysics'
+import { riddenBetween } from './ridePhysics.hot'
 import { PHOTO_MAX_SIDE, PHOTO_RUN_SHARE, passedPhoto, photoDistance, photoSize } from './photoMarker'
 
 describe.each(shippedLevels().map((l) => [l.id, l.track] as const))('the on-ride photo on %s', (_id, track) => {

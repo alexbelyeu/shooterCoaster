@@ -5,8 +5,10 @@
  * when the rest of the run could never shoot it (`outOfReach`, #983).
  */
 import { RUN_SECONDS } from './pacing'
-import { distanceAtT, indexAtT, tAtDistance, type ArcTable } from '@/track/arcLength'
-import { rideProfile, riddenAt, type RideSpeeds } from '@/track/ridePhysics'
+import type { ArcTable } from '@/track/arcLength'
+import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
+import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
+import { riddenAt } from '@/track/ridePhysics.hot'
 import type { EnemyType } from '@/types/level'
 import type { Vec3 } from '@/utils/vec3'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
