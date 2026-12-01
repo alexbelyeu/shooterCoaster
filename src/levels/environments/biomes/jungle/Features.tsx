@@ -6,17 +6,20 @@ import { buildRingedRock } from '@/levels/environments/shared/ringedRock'
 import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import { roundCaster } from '@/levels/environments/shared/contactShadows'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
-import { FALLS, TEMPLE } from './config'
+import { CLIFF, FALLS, TEMPLE } from './config'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
-import { CLIFF, godRays, mistBanks } from './jungleLayout'
+import { godRays, mistBanks } from './jungleLayout'
+import { CURTAIN, curtainRadius } from './curtain'
+import CurtainSplash from './CurtainSplash'
 import { createMistMaterial, createWaterfallMaterial, mistGeometry } from './jungleShaders'
 import { raysGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
 
 const CLIFF_BANDS = ['#6c6a55', '#5b5a48', '#7a765e', '#4f5440'].map((c) => new THREE.Color(c))
 const CLIFF_MOSS = new THREE.Color('#4a6a2a')
-/** The sheet's distance from the cliff's centre at its lip and where it lands: falling clear of the face. */
-const SHEET_REACH = { lip: CLIFF.radius + 28, foot: CLIFF.radius + 52 }
+/** The curtain's columns and rows, and its width at its lip in the old 120-wide sheet's streaks (the shader's `across`). */
+const CURTAIN_SEGMENTS = { across: 40, down: 12 }
+const CURTAIN_ACROSS = (2 * CURTAIN.halfSpan * CURTAIN.lip) / FALLS.width
 const POOL_RADIUS = 140
 
 /** The cliff as rings over the pool's ground: buried at its foot, its lip overhanging so the fall drops clear. */
@@ -32,10 +35,25 @@ function cliffGeometry(): THREE.BufferGeometry {
   return buildRingedRock(rings, 14, 0.05, 871, CLIFF_BANDS, CLIFF_MOSS, 12)
 }
 
+/** The waterfall's curtain (`curtain.ts`): an arc round the cliff, thrown out from its lip; uv's v is 1 at the lip. */
+function curtainGeometry(): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(1, 1, CURTAIN_SEGMENTS.across, CURTAIN_SEGMENTS.down)
+  const pos = g.attributes.position
+  const uv = g.attributes.uv
+  for (let i = 0; i < pos.count; i++) {
+    const bearing = CURTAIN.bearing + (uv.getX(i) - 0.5) * 2 * CURTAIN.halfSpan
+    const h = uv.getY(i) * FALLS.drop
+    const r = curtainRadius(h)
+    pos.setXYZ(i, CLIFF.x + r * Math.sin(bearing), FALLS.ground + h, CLIFF.z + r * Math.cos(bearing))
+  }
+  g.computeBoundingSphere()
+  return g
+}
+
 /**
  * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop and the waterfall
- * beside it, temple and cliff in one draw; the falling sheet, its pool, the mist banks in the valleys and the trench and
- * the god rays slanting into the clearings (#1193).
+ * beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224) and its splash, its pool,
+ * the mist banks in the valleys and the trench and the god rays slanting into the clearings (#1193).
  */
 export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) {
   const stone = useMemo(() => {
@@ -50,19 +68,8 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
     [],
   )
 
-  const sheet = useMemo(() => {
-    const height = FALLS.drop
-    const g = new THREE.PlaneGeometry(FALLS.width, height, 1, 10)
-    const pos = g.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const v = pos.getY(i) / height + 0.5 // 1 at the lip
-      // Out from the cliff's face, falling away from it as it drops
-      pos.setZ(i, SHEET_REACH.lip + (SHEET_REACH.foot - SHEET_REACH.lip) * (1 - v) ** 2)
-      pos.setY(i, v * height)
-    }
-    return g.rotateY(FALLS.yaw).translate(CLIFF.x, FALLS.ground, CLIFF.z)
-  }, [])
-  const sheetMat = useMemo(() => createWaterfallMaterial(), [])
+  const sheet = useMemo(() => curtainGeometry(), [])
+  const sheetMat = useMemo(() => createWaterfallMaterial(CURTAIN_ACROSS), [])
 
   const pool = useMemo(
     () => new THREE.CircleGeometry(POOL_RADIUS, 32).rotateX(-Math.PI / 2).translate(FALLS.x, FALLS.ground + 3, FALLS.z),
@@ -83,8 +90,9 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
 
   useContactShadows(useMemo(() => [roundCaster(TEMPLE.x, TEMPLE.z, TEMPLE.base * 1.3, 0.5)], []))
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     sheetMat.uniforms.uTime.value = clock.elapsedTime
+    sheetMat.uniforms.uRider.value.copy(camera.position)
     mistMat.uniforms.uTime.value = clock.elapsedTime
   })
 
@@ -103,6 +111,7 @@ export default function JungleFeatures({ groundFn, track }: BiomeFeaturesProps) 
       <mesh geometry={sheet} material={sheetMat} renderOrder={1} />
       <mesh geometry={mist} material={mistMat} renderOrder={2} />
       <mesh geometry={rays} material={rayMat} renderOrder={3} />
+      <CurtainSplash track={track} />
     </>
   )
 }

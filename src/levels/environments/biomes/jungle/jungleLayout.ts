@@ -18,13 +18,6 @@ export const VALLEY_BANKS = 34
 /** The trench's own mist (#1193): low and thin along its walls, still off the rails. */
 export const TRENCH_MIST = { count: 30, min: 70, max: 130 }
 
-/** The cliff behind the pool, `FALLS.yaw` facing the ride: its centre and the radius its face stands at. */
-export const CLIFF = {
-  x: FALLS.x - Math.sin(FALLS.yaw) * 250,
-  z: FALLS.z - Math.cos(FALLS.yaw) * 250,
-  radius: 200,
-} as const
-
 export function mistBanks(track: ArcTable, groundFn: HeightFunction): MistBank[] {
   const rng = createRng(8701)
   const index = buildTrackIndex(track)

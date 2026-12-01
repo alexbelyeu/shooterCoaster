@@ -406,20 +406,22 @@ const LEVELS: LevelConfig[] = [
     // the toucans flying beside it; they sink back unscored if not shot (`SNAPJAW_SINK`). Five a wave: wider or more
     // of them stood in one aim-assist circle down the valley (`challenge` bunching). Between them, temple spiders (#1195)
     // (18 and 21 s) drop onto the ruin walls beside the valley run (`jungle/walls.ts` `RUINS`), in groups of three; the
-    // Temple Run's spiral is spread wider (4) to make room for them in the bunching budget.
+    // Temple Run's spiral is spread wider (4) to make room for them in the bunching budget. Since the curtain pass (#1224)
+    // the spiders spread less (1.5): wider, the ruin's edges clamped them into a column the rider reads end-on, and the
+    // last ring, met during the boss fight, opens wider (6).
     ...paceLevel({
       waves: [
         { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3 },
         { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5 },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 1.2 },
-        { type: 'templeSpider', count: 6, waveLabel: 'Temple Spiders!', formationSpread: 3, weight: 0.3 },
+        { type: 'templeSpider', count: 6, waveLabel: 'Temple Spiders!', formationSpread: 1.5, weight: 0.3 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 0.3 },
-        { type: 'templeSpider', count: 6, waveLabel: 'On the Ruins!', formationSpread: 3, weight: 0.3 },
+        { type: 'templeSpider', count: 6, waveLabel: 'On the Ruins!', formationSpread: 1.5, weight: 0.3 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 0.4 },
         { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 0.8 },
-        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 3, weight: 2.6 },
+        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 2.6 },
       ],
       boss: 'goldenBlimp',
     }),
