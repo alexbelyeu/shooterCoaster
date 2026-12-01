@@ -76,10 +76,10 @@ export function grassMean(texels: Uint8Array): THREE.Color {
   return sum.multiplyScalar(1 / n)
 }
 
-/** The title's patches, a little stronger under the level's grade and fog. */
-const LAWN_CONTRAST = 1.5
+/** The title's patches and stripes, stronger under the level's grade and fog: at 1.5 / 0.14 they barely read in `level1.png` (#1278). */
+const LAWN_CONTRAST = 2.4
 const STRIPE_WIDTH = 14
-const STRIPE_AMPLITUDE = 0.14
+const STRIPE_AMPLITUDE = 0.24
 /** Mowing stripes stop at the park's boundary hedge (`planScatter`'s ring at 1100) and fade with distance before they alias. */
 const STRIPE_RADIUS = 1050
 const STRIPE_FADE: [number, number] = [220, 650]
