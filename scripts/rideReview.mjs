@@ -124,7 +124,6 @@ async function run(browser, url) {
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
         bunch: sight.bunch,
-        dbg: window.__bunchDbg, // DBG1186
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
       }
