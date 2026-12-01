@@ -15,7 +15,9 @@ import {
   PATH_HALF_WIDTH,
   type PathRow,
   type Placement,
+  QUEUE_RAIL,
   type Pole,
+  PATH_RIDES,
   RIDES,
   SIGN_HEIGHT,
   SIGN_WIDTH,
@@ -83,6 +85,15 @@ const SHIRT_COLORS = 8
 const SKIN_TONES = 4
 /** Seeded so the park looks the same every ride. */
 const SEED = 1
+/** The station queue (#1206): switchback lanes on the ground either side of the station straight, from just
+ * behind the platform's front to past where the rider sits at 10 s, so the first seconds look down on it. */
+const QUEUE_FROM = -30
+const QUEUE_TO = 130
+const QUEUE_LANES = [8.5, 12]
+/** Lateral offsets of the rails either side of the lanes. */
+const QUEUE_RAILS = [6.75, 10.25, 13.75]
+const QUEUE_SPACING = 3.2
+const QUEUE_FILL = 0.55
 
 interface Circle {
   x: number
@@ -154,9 +165,9 @@ function planArch(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[
   return null
 }
 
-/** Closed Catmull-Rom loop through the rides. */
+/** Closed Catmull-Rom loop through the big rides. */
 function planPath(index: TrackIndex, heightFn: HeightFunction): PathRow[] {
-  const nodes = [...RIDES].sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x))
+  const nodes = [...PATH_RIDES].sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x))
   const n = nodes.length
   const rows: PathRow[] = []
   const { table } = index
@@ -381,6 +392,18 @@ function planWalks(index: TrackIndex, groundFn: HeightFunction, occupied: Circle
   return walks
 }
 
+function visitorMaker(rand: () => number) {
+  return (x: number, y: number, z: number, yaw: number): Visitor => ({
+    x,
+    y,
+    z,
+    yaw,
+    scale: VISITOR_SCALE,
+    shirt: Math.floor(rand() * SHIRT_COLORS),
+    skin: Math.floor(rand() * SKIN_TONES),
+  })
+}
+
 /** Groups strolling the promenades, a queue at each stall, and flower beds along the promenades' track side. */
 function planVisitors(
   index: TrackIndex,
@@ -392,15 +415,7 @@ function planVisitors(
 ) {
   const visitors: Visitor[] = []
   const flowerBeds: (Placement & { scale: number; color: number })[] = []
-  const visitor = (x: number, y: number, z: number, yaw: number): Visitor => ({
-    x,
-    y,
-    z,
-    yaw,
-    scale: VISITOR_SCALE,
-    shirt: Math.floor(rand() * SHIRT_COLORS),
-    skin: Math.floor(rand() * SKIN_TONES),
-  })
+  const visitor = visitorMaker(rand)
   for (const rows of walks) {
     rows.forEach((r, i) => {
       if (!r.open) return
@@ -437,6 +452,38 @@ function planVisitors(
     }
   }
   return { visitors, flowerBeds }
+}
+
+/** Rails between the station queue's lanes, every QUEUE_RAIL along, and the riders waiting in them. */
+function planQueue(index: TrackIndex, groundFn: HeightFunction, rand: () => number) {
+  const { table } = index
+  const rails: Placement[] = []
+  const visitors: Visitor[] = []
+  const visitor = visitorMaker(rand)
+  const at = (d: number) => trackFrameAt(table, (d + table.length) % table.length)
+  for (const sign of [1, -1]) {
+    for (let d = QUEUE_FROM; d < QUEUE_TO; d += QUEUE_RAIL) {
+      const f = at(d + QUEUE_RAIL / 2)
+      for (const lateral of QUEUE_RAILS) {
+        const x = f.x - f.tz * lateral * sign
+        const z = f.z + f.tx * lateral * sign
+        rails.push({ x, y: groundFn(x, z), z, yaw: Math.atan2(-f.tz, f.tx) })
+      }
+    }
+    QUEUE_LANES.forEach((lane, k) => {
+      for (let d = QUEUE_FROM + 2; d < QUEUE_TO - 2; d += QUEUE_SPACING) {
+        if (rand() > QUEUE_FILL) continue
+        const f = at(d)
+        const lateral = lane + (rand() - 0.5) * 1.2
+        const x = f.x - f.tz * lateral * sign
+        const z = f.z + f.tx * lateral * sign
+        // Switchbacks: the inner lane shuffles towards the station, the outer one away from it.
+        const dir = k % 2 === 0 ? -1 : 1
+        visitors.push(visitor(x, groundFn(x, z) - 0.3, z, Math.atan2(f.tx * dir, f.tz * dir) + (rand() - 0.5) * 0.5))
+      }
+    })
+  }
+  return { rails, visitors }
 }
 
 /** Tents, a boundary hedge and flag poles beyond the midway. */
@@ -516,6 +563,10 @@ export function planThemePark(
   for (const p of bunting.poles) occupied.push({ x: p.x, z: p.z, r: 2 })
   const poles = [...lights.poles, ...bunting.poles].map((p) => ({ x: p.x, z: p.z, r: 0 }))
   const scatter = planScatter(index, groundFn, occupied, rand)
+  const crowd = planVisitors(index, groundFn, walks, stalls, poles, rand)
+  const queue = planQueue(index, groundFn, rand)
+  // The walks' beds alongside the queue would lie under its outer rail.
+  const railed = queue.rails.map((r) => ({ x: r.x, z: r.z, r: QUEUE_RAIL }))
 
   return {
     arch,
@@ -529,6 +580,8 @@ export function planThemePark(
     flags: bunting.flags,
     ...scatter,
     walks,
-    ...planVisitors(index, groundFn, walks, stalls, poles, rand),
+    visitors: [...crowd.visitors, ...queue.visitors],
+    flowerBeds: crowd.flowerBeds.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
+    queueRails: queue.rails,
   }
 }

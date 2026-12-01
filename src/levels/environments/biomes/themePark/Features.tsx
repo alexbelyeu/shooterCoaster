@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import FerrisWheel from '../../FerrisWheel'
 import Carousel from '../../Carousel'
+import SwingRide from '../../SwingRide'
 import type { BiomeFeaturesProps } from '../../shared/types'
 import { getThemeParkLayout } from './layout'
 import { RIDES } from './parkSpec'
@@ -19,11 +20,13 @@ export default function ThemeParkFeatures({ heightFn, groundFn, track, atmospher
   return (
     <>
       {RIDES.map((r) => {
+        const key = `${r.x},${r.z}`
         const position: [number, number, number] = [r.x, groundFn(r.x, r.z), r.z]
-        return r.kind === 'ferrisWheel' ? (
-          <FerrisWheel key={`${r.x},${r.z}`} position={position} radius={r.radius} lampGlow={atmosphere.lampGlow} />
+        const Ride = r.kind === 'ferrisWheel' ? FerrisWheel : Carousel
+        return r.kind === 'swingRide' ? (
+          <SwingRide key={key} position={position} lampGlow={atmosphere.lampGlow} />
         ) : (
-          <Carousel key={`${r.x},${r.z}`} position={position} radius={r.radius} lampGlow={atmosphere.lampGlow} />
+          <Ride key={key} position={position} radius={r.radius} lampGlow={atmosphere.lampGlow} />
         )
       })}
       {arch && <EntranceArch arch={arch} />}
