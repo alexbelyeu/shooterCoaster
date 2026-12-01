@@ -155,6 +155,14 @@ frame for the last 16 s); the Tree stays as scenery.
   the east valley (~33 s, #1181: `config.ts` `RAVINE`, a terrain `ravines` entry; #1228: stone walls, mist welling to under its rims and a river on its floor so it reads from the seat), a climbing helix out of the east valley
   to 40 s and a slow run west for the fight. Its valley stretches run in a trench the track carves (`createHeightFunction`),
   whose walls hide the toucans.
+- **Sky Harbour (9):** built (#1175, `sky/skyTrack.ts`, its storyboard and seconds at the top): a station launch on Harbour
+  Island's east shore, a lift north past the lighthouse (~70 from its centre), a 60° first drop off the island's north edge
+  through the cloud sea's top into a dip under it ridden in a whiteout (~15–16.5 s: a dark section with the `cloud` look,
+  white fog and no muzzle flash, `DarkSections.tsx`, under a camera veil over the sky dome, `sky/Features.tsx`), the climb back
+  out past a waterfall ~45 off the rails (`config.ts` `FALL_ISLE`), round west and back south, a jump gap between the two
+  `JUMP_ISLES` (~25 s; their turf is the floor, `skyLayout.ts` `skyFloor`, so the ramps' towers stand on them), an airtime
+  hill, the corkscrew round the mooring mast (31 s, ~90 from it, the airship beyond), a helix down round the island's
+  south-west to 40 s and the slow run east along its south shore for the fight.
 
 ## Rules for building rides
 
