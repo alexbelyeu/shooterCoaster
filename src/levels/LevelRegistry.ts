@@ -39,12 +39,14 @@ function jellyfishLine(count: number, waveLabel?: string, formationSpread = 3): 
 
 /** Level 3's sharks (#1059): five at a time round the glass tunnel, spread wide of it (the water band, `spawnPlacement.ts`). */
 function shoal(count: number, waveLabel?: string): PacedWave {
-  return { type: 'shark', count, waveLabel, formationSpread: 3, weight: 1.5 }
+  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin: SHARK_LINE, formationSpread: 3, weight: 1.5 }
 }
+const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
 
 /** Level 3's flying fish (#1059): a school spread 6x, so they cross the frame apart instead of in one aim circle. */
+const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'school', formationSpread: 6, weight }
+  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 4, weight }
 }
 
 /**
@@ -164,7 +166,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    maxScore: 72 * 18 + 30 * 25 + 48 * 12 + 5 * 60 + 400, // 2622 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3322
+    maxScore: 72 * 18 + 24 * 25 + 48 * 12 + 5 * 60 + 400, // 2472 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3172
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
@@ -174,9 +176,9 @@ const LEVELS: LevelConfig[] = [
         // a few at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), a
         // school over the launch's crest (18 s) with lines of 6 after it, then past the sea stacks jellyfish lines with a school of flying fish after
         // every two (20–32 s), the last school on to the Kraken. Schools of 12, not 15: a big one filled one aim circle (#1059).
-        jellyfishLine(7, 'Into the Deep!', 2), jellyfishLine(7, undefined, 2), jellyfishLine(7, undefined, 2), jellyfishLine(7, undefined, 2),
-        jellyfishLine(6, undefined, 2), { ...jellyfishLine(5, undefined, 2), weight: 1 },
-        shoal(5, 'Sharks!'), shoal(5), shoal(5), shoal(5), shoal(5), shoal(5), flyingFish(12, 1, 'Flying Fish!'),
+        jellyfishLine(7, 'Into the Deep!', 2.5), jellyfishLine(7, undefined, 2.5), jellyfishLine(7, undefined, 2.5), jellyfishLine(7, undefined, 2.5),
+        jellyfishLine(6, undefined, 2.5), { ...jellyfishLine(5, undefined, 2.5), weight: 1 },
+        shoal(4, 'Sharks!'), shoal(4), shoal(4), shoal(4), shoal(4), shoal(4), flyingFish(12, 1, 'Flying Fish!'),
         jellyfishLine(6, 'Jellyfish Bloom!'), jellyfishLine(6), flyingFish(12, 2),
         jellyfishLine(5), { ...jellyfishLine(5), weight: 1 }, flyingFish(12, 2),
         { ...jellyfishLine(5), weight: 1.5 }, flyingFish(12, 1.5), { ...jellyfishLine(6), weight: 14 },
