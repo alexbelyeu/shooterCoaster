@@ -15,7 +15,7 @@ export const GUARDIAN_RISE = {
   depth: 850,
   riseS: 2.2,
   /** Its glyphs open once this share of the rise is done (its chest clear of the ground). */
-  openAt: 0.7,
+  openAt: 0.6,
   /** The judder of stone grinding up through stone. */
   shudder: 10,
 } as const
@@ -26,8 +26,8 @@ export const GUARDIAN_RISE = {
  */
 export const GUARDIAN_SLAM: ExposureWindow & { raiseS: number; impactS: number } = {
   first: 3.6,
-  period: 4.4,
-  openS: 1.15,
+  period: 4.8,
+  openS: 1.0,
   rampS: 0.2,
   raiseS: 0.7,
   impactS: 0.85,
