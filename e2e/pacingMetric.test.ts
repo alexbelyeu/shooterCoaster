@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossFraming, bossFramingProblems, bossTail, bossTailSummary, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossFraming, bossFramingProblems, bossTail, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -87,6 +87,29 @@ describe('pacingTimeline', () => {
       { t: 0, min: 3, max: 3, track: 0, waveTell: false, bossTell: false, boss: 'none', bossFramed: false, bunch: 1 },
       { t: 1, min: 0, max: 3, track: 0.333, waveTell: false, bossTell: false, boss: 'none', bossFramed: false, bunch: 4 },
       { t: 2, min: 3, max: 3, track: 0.667, waveTell: true, bossTell: false, boss: 'none', bossFramed: false, bunch: 1 },
+    ])
+  })
+
+  it("records the second's last boss phase and standing weak points", () => {
+    const snake = (hp: number, verdict: string) => ({ phase: 1, parts: [{ id: 'snake-6', hp, verdict }] })
+    const rows = pacingTimeline(ride(1, () => 1, 0.5, (t) => ({ bossStage: 'active', boss: t === 0 ? snake(2, 'shootable') : snake(1, 'offscreen') })))
+    expect(rows[0]).toMatchObject({ bossPhase: 1, bossParts: ['snake-6 1 offscreen'] })
+  })
+})
+
+describe('bossTrace', () => {
+  it('prints a line each time the phase or a weak point changes, none for repeats or steps with no boss', () => {
+    const steps = [
+      { t: 48, boss: { phase: 1, parts: [{ id: 'snake-6', hp: 2, verdict: 'shootable' }, { id: 'snake-7', hp: 1, verdict: 'retracted' }] } },
+      { t: 48.5, boss: { phase: 1, parts: [{ id: 'snake-6', hp: 2, verdict: 'shootable' }, { id: 'snake-7', hp: 1, verdict: 'retracted' }] } },
+      { t: 49, boss: { phase: 1, parts: [{ id: 'snake-6', hp: 1, verdict: 'offscreen' }] } },
+      { t: 49.5 },
+      { t: 50, boss: { phase: 2, parts: [] } },
+    ]
+    expect(bossTrace(steps)).toEqual([
+      '48.0 s phase 1: snake-6 2 shootable, snake-7 1 retracted',
+      '49.0 s phase 1: snake-6 1 offscreen',
+      '50.0 s phase 2: none standing',
     ])
   })
 })

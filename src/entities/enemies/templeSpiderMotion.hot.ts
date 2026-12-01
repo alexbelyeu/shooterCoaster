@@ -25,7 +25,7 @@ export function crawlPose(route: CrawlRoute, t: number, out: CrawlPose): CrawlPo
     // Down its thread, head first, slowing onto its spot.
     const p = Math.max(0, t) / CRAWL.drop
     out.u = route.u[0]
-    out.v = route.v[0] + CRAWL.dropHeight * (1 - ease(p))
+    out.v = route.v[0] + route.drop * (1 - ease(p))
     out.off = CRAWL.standoff
     out.heading = Math.PI
     out.phase = 'drop'

@@ -96,6 +96,11 @@ interface GameState {
   /** This run's loading screen goes straight to the countdown (a restart), not the intro. */
   skipIntro: boolean
 
+  /** This run's on-ride photo once it develops behind the results; every `startRun` and the level's unmount drop it. */
+  ridePhoto: RidePhoto | null
+  /** Keeps run `runId`'s JPEG, unless a new run has started since; null drops the photo. Either revokes the old one's URL. */
+  setRidePhoto: (photo: Omit<RidePhoto, 'url'> | null) => void
+
   score: number
   addScore: (points: number) => void
 
@@ -186,6 +191,16 @@ interface GameState {
   isLevelUnlocked: (levelId: string) => boolean
 }
 
+/** The run's on-ride photo (#701): a JPEG in memory for that run only, never uploaded or stored. */
+export interface RidePhoto {
+  runId: number
+  blob: Blob
+  /** An object URL for the results print, revoked when the photo is dropped. */
+  url: string
+  width: number
+  height: number
+}
+
 const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
 /** The per-run state a fresh store and every `startRun` begin from. */
 const FRESH_RUN = {
@@ -206,6 +221,7 @@ const FRESH_RUN = {
   boss: null,
   weapon: NO_PICKUP,
   route: 'easy',
+  ridePhoto: null,
 } satisfies Partial<GameState>
 
 const urlSearch = (): string | null =>
@@ -248,6 +264,12 @@ export const useGameStore = create<GameState>()(
       resume: () => set((s) => (s.phase === 'paused' && !s.photo ? { resuming: true } : {})),
       photo: false,
       setPhoto: (on) => set((s) => (on ? (s.phase === 'paused' && !s.resuming ? { photo: true } : {}) : { photo: false })),
+      setRidePhoto: (photo) => {
+        const s = get()
+        if (photo ? photo.runId !== s.runId : !s.ridePhoto) return
+        if (s.ridePhoto) URL.revokeObjectURL(s.ridePhoto.url)
+        set({ ridePhoto: photo && { ...photo, url: URL.createObjectURL(photo.blob) } })
+      },
 
       ...FRESH_RUN,
       currentLevel: null,
@@ -271,6 +293,7 @@ export const useGameStore = create<GameState>()(
         // The same level's scene stays mounted and won't report its stages again, warm or still warming up; an
         // unmounted one was zeroed as it left (`unloadLevel`) and reports them all once it mounts.
         if (levelId !== s.currentLevel) resetLoad(levelId)
+        if (s.ridePhoto) URL.revokeObjectURL(s.ridePhoto.url)
         set({
           ...FRESH_RUN,
           currentLevel: levelId,

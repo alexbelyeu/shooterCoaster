@@ -23,14 +23,15 @@ describe('temple spider crawl (#1195)', () => {
     const pose = newCrawlPose()
     crawlPose(route, 0, pose)
     expect(pose.phase).toBe('drop')
-    expect(pose.v).toBeCloseTo(route.v[0] + CRAWL.dropHeight)
+    expect(pose.v).toBeCloseTo(route.v[0] + route.drop)
+    expect(route.drop).toBe(Math.min(CRAWL.dropHeight, wall.height - route.v[0]))
     crawlPose(route, CRAWL.drop + 0.01, pose)
     expect([pose.phase, pose.u, pose.v, pose.off]).toEqual(['pause', route.u[0], route.v[0], CRAWL.standoff])
   })
 
   it('moves continuously, never closer to the face than its standoff', () => {
     const pose = newCrawlPose()
-    let prev = { u: route.u[0], v: route.v[0] + CRAWL.dropHeight }
+    let prev = { u: route.u[0], v: route.v[0] + route.drop }
     let maxStep = 0
     let minOff = Infinity
     for (let t = 0; t < CRAWL.drop + 2 * route.loop; t += 1 / 60) {
@@ -46,5 +47,17 @@ describe('temple spider crawl (#1195)', () => {
   it('a startled one runs its clock faster', () => {
     expect(crawlClock(1, 0.1, true)).toBeCloseTo(1 + 0.1 * CRAWL.startleRate)
     expect(crawlClock(1, 0.1, false)).toBeCloseTo(1.1)
+  })
+
+  it('never starts its drop above its wall: a passage wall has stone over it (#1247)', () => {
+    for (const w of [{ width: 300, height: 44 }, wall, { width: 300, height: 600 }]) {
+      for (const v of [0, 20, 100, 400]) {
+        const r = crawlRoute({ u: 150, v }, w, 3)
+        const pose = newCrawlPose()
+        let top = -Infinity
+        for (let t = 0; t < CRAWL.drop + r.loop; t += 1 / 30) top = Math.max(top, crawlPose(r, t, pose).v)
+        expect(top).toBeLessThanOrEqual(w.height)
+      }
+    }
   })
 })

@@ -195,6 +195,28 @@ describe('theme park layout (level 1)', () => {
     expect(crowded).toBe(0)
   })
 
+  it('queues riders in railed lanes either side of the station, on the ground and clear of the rails (#1206)', () => {
+    const start = { x: table.x[0], z: table.z[0] }
+    expect(layout.queueRails.length).toBeGreaterThan(50)
+    const queued = layout.visitors.filter((v) => Math.hypot(v.x - start.x, v.z - start.z) < 160 && trackNear(v.x, v.z, 15).length)
+    expect(queued.length).toBeGreaterThan(50)
+    let wrong = 0
+    for (const p of [...layout.queueRails, ...queued]) {
+      if (Math.hypot(p.x - start.x, p.z - start.z) > 160) wrong++
+      if (trackNear(p.x, p.z, 5).length) wrong++
+      if (Math.abs(p.y - groundFn(p.x, p.z)) > 1) wrong++
+    }
+    for (const b of layout.flowerBeds) if (layout.queueRails.some((r) => Math.hypot(r.x - b.x, r.z - b.z) < 6)) wrong++
+    expect(wrong).toBe(0)
+  })
+
+  it('stands the swing ride off the path that loops through the big rides (#1206)', () => {
+    for (const r of RIDES.filter((ride) => ride.kind === 'swingRide')) {
+      const open = layout.path.filter((p) => p.open && Math.hypot(p.x - r.x, p.z - r.z) < r.radius + PATH_HALF_WIDTH)
+      expect(open, r.kind).toEqual([])
+    }
+  })
+
   it('is deterministic', () => {
     const again = planThemePark(table, heightFn, groundFn)
     expect(again.stalls).toEqual(layout.stalls)

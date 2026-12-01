@@ -105,6 +105,7 @@ const ENEMIES: Read[] = [
   enemy('lanternfly', 'lanternfly', 'gym', A.LANTERNFLY_MAT, P.LANTERNFLY_FOREWING, P.LANTERNFLY_RED, P.LANTERNFLY_BODY),
   enemy('kiteRaider', 'kiteRaider', 'sky', A.KITE_MAT, P.KITE_SAIL, P.KITE_COAT),
   enemy('bat', 'bat', 'mine', A.BAT_MAT, P.BAT_FUR, P.BAT_WING, glowColour(0, hex(P.BAT_RED), 2)),
+  enemy('stormPuff', 'stormPuff', 'sky', A.PUFF_MAT, P.PUFF_BODY, P.PUFF_BELLY, A.PUFF_BOLT_MAT),
   enemy('hoverDrone', 'hoverDrone', 'city', A.DRONE_MAT, P.DRONE_BODY, P.DRONE_DOME, glowColour(0, hex(P.DRONE_GLOW), 1.8)),
   enemy('billboardBot', 'billboardBot', 'city', A.BOT_MAT, P.DRONE_BODY, glowColour(0, hex(P.BOT_FACE), 1.8)),
 ]

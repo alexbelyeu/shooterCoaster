@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { addAfterEffect, useFrame, useThree, type RootState } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
-import { clearRidePhoto, setRidePhoto } from '@/store/ridePhoto'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, tAtDistance } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -52,7 +51,7 @@ export default function RidePhoto({ table, at }: { table: ArcTable; at: number }
     return () => {
       darkroom.frames = 0
       resetPhotoPose()
-      clearRidePhoto()
+      useGameStore.getState().setRidePhoto(null)
     }
   }, [table, at])
 
@@ -61,13 +60,12 @@ export default function RidePhoto({ table, at }: { table: ArcTable; at: number }
     const { runId, phase } = useGameStore.getState()
     const dist = distanceAtT(table, rideProgress())
     if (runId !== s.runId) {
-      // A new run: no photo moment yet, the last photo dropped.
+      // A new run (`startRun` dropped the last photo): no photo moment yet.
       s.runId = runId
       s.due = false
       s.last = dist
       darkroom.frames = 0
       resetPhotoPose()
-      clearRidePhoto()
     }
     if (!photoPose.taken && phase === 'playing' && passedPhoto(s.last, dist, at, table.length)) s.due = true
     s.last = dist
@@ -154,9 +152,8 @@ function develop({ camera, scene, gl }: RootState) {
   d.standIns = null
   if (!renderComposer()) gl.render(scene, camera)
   const { runId } = useGameStore.getState()
-  // Still this run's moment when the JPEG lands: leaving the level or a new run resets the pose and drops the photo.
-  const still = () => photoPose.taken && useGameStore.getState().runId === runId
-  print.toBlob((blob) => blob && still() && setRidePhoto(runId, blob, width, height), 'image/jpeg', PHOTO_QUALITY)
+  // Still this run's moment when the JPEG lands: leaving the level resets the pose, and the store refuses a past run's.
+  print.toBlob((blob) => blob && photoPose.taken && useGameStore.getState().setRidePhoto({ runId, blob, width, height }), 'image/jpeg', PHOTO_QUALITY)
 }
 
 /**

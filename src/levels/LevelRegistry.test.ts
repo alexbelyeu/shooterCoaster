@@ -46,7 +46,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 2805, Giant Scorpion 3460, Kraken 3322, Yeti 3880, Magma Titan 3806, Medusa 3174, Helicopter 2685, Jungle Ruins (Blimp placeholder) 2630', () => {
+  it('the finales and maxScores: Blimp 2805, Giant Scorpion 3460, Kraken 3322, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2535, Jungle Ruins (Blimp placeholder) 2825', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 2805],
@@ -54,9 +54,9 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 3322],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3806],
-      ['level6', 'medusa', 3174],
-      ['level7', 'helicopter', 2685],
-      ['level8', 'goldenBlimp', 2810],
+      ['level6', 'medusa', 3345],
+      ['level7', 'helicopter', 2535],
+      ['level8', 'goldenBlimp', 2825],
       ['level9', 'goldenBlimp', 2150],
       ['level10', 'goldenBlimp', 2165],
     ])
@@ -65,7 +65,7 @@ describe('LevelRegistry', () => {
 
   it("counts the hard route's wave in maxScore (#720): every wave and the boss, the gym's V8 rats included", () => {
     for (const l of levels) expect(l.maxScore, l.id).toBe(computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]))
-    expect(getLevelConfig('level6')!.enemies.filter((w) => w.route).map((w) => [w.type, w.count, w.route])).toEqual([['rat', 8, 'hard']])
+    expect(getLevelConfig('level6')!.enemies.filter((w) => w.route).map((w) => [w.type, w.count, w.route])).toEqual([['rat', 12, 'hard']])
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(

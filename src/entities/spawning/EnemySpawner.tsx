@@ -126,6 +126,7 @@ const RADII: Record<EnemyType, number> = {
   billboardBot: 55,
   kiteRaider: 60,
   bat: 55,
+  stormPuff: 50,
 }
 
 const NO_WALLS: readonly WallSurface[] = []
@@ -298,7 +299,7 @@ export default function EnemySpawner({
         }])
       }
       if (members[0]?.swarm) {
-        const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride })
+        const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections })
         return members.map((e, i) => {
           const wall = slots[i]
           return [e.id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, ENEMY_PLACEMENT[wave.type].fit!.standoff, { x: 0, y: 0, z: 0 })), wall }]

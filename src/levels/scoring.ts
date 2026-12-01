@@ -33,6 +33,7 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   billboardBot: 20,
   kiteRaider: 15,
   bat: 15,
+  stormPuff: 15,
 }
 
 /** What shooting a bystander costs (#518): about one level-6 enemy. */

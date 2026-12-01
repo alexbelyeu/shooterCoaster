@@ -17,15 +17,20 @@ interface Look {
   fogColor: number
   /** The colour the hemisphere's sky and ground turn to in the dark (none: they keep theirs). */
   glow?: number
+  /** Whether a shot's muzzle flash lights the dark (default true). */
+  flash?: boolean
 }
 
 /**
  * How each look (`DarkSectionSpec.look`) dims: the hemisphere and sun keep `light` of their intensity, the fog closes to
  * `fogFar` of its far in `fogColor`. The ice cave (#866) keeps more light, turned blue, so its white snowmen still read.
+ * Level 9's cloud deck (#1175) keeps all of it and closes the fog in white: a whiteout, not a dark (its veil over the sky
+ * dome, which no fog reaches, is the sky biome's, `sky/Features.tsx`).
  */
 const LOOKS: Record<DarkLook, Look> = {
   blacklight: { light: 0.12, envIntensity: 0.15, fogFar: 0.35, fogColor: 0x0b0814 },
   ice: { light: 0.45, envIntensity: 0.25, fogFar: 0.5, fogColor: 0x0a2240, glow: 0x5fb4ff },
+  cloud: { light: 1, envIntensity: 1, fogFar: 0.03, fogColor: 0xfff0e2, glow: 0xfff0e2, flash: false },
 }
 
 /** The muzzle flash's light at its peak, and how long it lasts (ms) after each shot. */
@@ -118,7 +123,7 @@ export default function DarkSections({
     if (!flash) return
     flash.position.copy(camera.position)
     flashAim.position.copy(FLASH_AIM).applyQuaternion(camera.quaternion).add(camera.position)
-    flash.intensity = FLASH.intensity * depth * Math.min(Math.max(flashLeft.current, 0) / FLASH.ms, 1)
+    flash.intensity = look.flash === false ? 0 : FLASH.intensity * depth * Math.min(Math.max(flashLeft.current, 0) / FLASH.ms, 1)
     const testApi = window.__SC_TEST__
     if (testApi) {
       testApi.darkSection.depth = depth
