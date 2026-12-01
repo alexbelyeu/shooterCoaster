@@ -2605,8 +2605,6 @@ async function pacingCheck(page, id) {
       // The step deadline below passed (#535): stop where the run is.
       if (run.abort) return false
       const w = s.nextWave()
-      // This step's hits on its settled state, then its sample: as on a frame, the sample sees what they killed.
-      if (w) s.playerFire()
       const st = s.stats()
       // No step until the level's waves are registered: the scene, its timer and ride mount together, settled.
       if (!w && !run.samples.length) return 'hold'
@@ -2622,6 +2620,8 @@ async function pacingCheck(page, id) {
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
         })
+        // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
+        s.playerFire()
       } else if (run.samples.length) {
         run.done = true
         return false

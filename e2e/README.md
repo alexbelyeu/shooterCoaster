@@ -204,8 +204,8 @@ A `pacing` step (#450) rides every level's whole run, GO to the end (a boss win 
 (default 0.5, so the run is the same on any runner; `rideRate` 1, the ride a 60 fps player gets), the level time never held,
 played as a player (#925): `autoFire(true, PLAYER_HITS_PER_SECOND)` lands 3 hits a game second on the nearest targets
 `sight()` counts shootable, on the game clock (each through `processHit`, the only path that hits; the shot's look is `showShotAtNDC`, no colliding bullet), fired once
-each step has settled, just before its sample (`autoFire(true, rate, true)` + `playerFire()`, #1273: fired on the frame after the step, the hits saw a target whose
-registration that step had started on one run and not on another, and level 6's Medusa fight stalled on CI 1 run in ~20), so a stretch a player clears goes empty as it would for them (unfired, the
+each step has settled, just after its sample (`autoFire(true, rate, true)` + `playerFire()`, #1273: the sample reads what the rider faced, the next one what the hits left; fired on
+the frame after the step, the hits saw a target whose registration that step had started on one run and not on another, and level 6's Medusa fight stalled on CI 1 run in ~20), so a stretch a player clears goes empty as it would for them (unfired, the
 leftovers of earlier waves filled the gym's empty stretches). Every step the page records level time (unrounded), `sight()` (#925, `src/testing/lineOfSight.ts`:
 the live enemies and exposed boss weak points the rider can shoot, inside the view, at least `MIN_ENEMY_PX` and with a clear
 line from the camera to its origin or to the middle of what draws it (a ground enemy's origin is its feet, #937); those hidden behind the world and the specks too small to read are counted apart, `hidden` / `specks`),
