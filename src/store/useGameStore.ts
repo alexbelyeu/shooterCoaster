@@ -480,7 +480,7 @@ export const useGameStore = create<GameState>()(
           lastLevel: typeof p.lastLevel === 'string' && getLevelConfig(p.lastLevel) ? p.lastLevel : null,
           bossRushBest: sanitizeRushBest(p.bossRushBest),
           // A best of either shape (a bare number from before #1221 too) means the rush was open.
-          bossRushUnlocked: p.bossRushUnlocked === true || p.bossRushBest != null || starsOpenRush(savedScores),
+          bossRushUnlocked: p.bossRushUnlocked === true || typeof p.bossRushBest === 'number' || sanitizeRushBest(p.bossRushBest) !== null || starsOpenRush(savedScores),
         }
       },
     },
