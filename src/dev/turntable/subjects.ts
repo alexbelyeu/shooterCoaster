@@ -112,6 +112,8 @@ const BOSS_SUBJECTS: Record<BossType, Spec> = {
   medusa: { front: 0, holdHeading: 'root', motion: at(3), animated: true },
   // Nose to the camera, held from its three-quarter turn; the strip is one bob of its hover, rotors turning.
   helicopter: { front: 0, holdHeading: 'root', motion: at(cycle(1.1)), animated: true },
+  // Risen, glyphs open; the strip is its first slam (3.6 s): fists raised, smashed down, the glyphs opening again.
+  templeGuardian: { front: 0, holdHeading: 'root', motion: at(1.4, 3.4), animated: true },
 }
 
 const subjectsOf = <K extends SubjectId>(kind: Subject['kind'], specs: Record<K, Spec>): Subject[] =>

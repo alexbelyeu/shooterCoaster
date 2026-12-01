@@ -150,3 +150,18 @@ export const SNAKE_SLOTS: readonly SnakeSlot[] = [
   slot([-30, 158, 0], [-0.3, 0.9, 0.3], 1, 2.2, 1.95),
   slot([0, 172, -5], [0, -0.26, 0.97], 2, 2.6, 0.6, 130, 25),
 ]
+
+// ── The Temple Guardian: `guardianMotion.hot.ts` ──
+
+/** Its local frame: the ground it tears out of at y 0, +z its face; head and shoulders out of the ground, ~780 tall. */
+export const GUARDIAN_BODY = {
+  /** Its arms hang from here (+x side, mirrored), down to the fists it slams. */
+  shoulder: [360, 330, 20] as const,
+  armLength: 280,
+  /** The head's centre, on its neck. */
+  head: [0, 520, 40] as const,
+  /** Weak points: the two glyphs on its chest, its eyes, the glyph on its brow. */
+  chestGlyph: [150, 262, 186] as const,
+  eye: [95, 515, 186] as const,
+  brow: [0, 620, 230] as const,
+} as const
