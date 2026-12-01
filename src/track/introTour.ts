@@ -390,7 +390,7 @@ function sampleTour(input: TourInput, shots: TourShot[], trackIndex: number, sea
   // and kinks where it lets go, so what each sample needs is lifted (or pushed in) as a smooth envelope: it
   // starts rising ahead of a hill and settles after it, then fades out before the seat so the landing is exact.
   const { ground, bounds, trackScale } = input
-  const inner = bounds && { minX: bounds.minX + WALL_MARGIN, maxX: bounds.maxX - WALL_MARGIN, minZ: bounds.minZ + WALL_MARGIN, maxZ: bounds.maxZ - WALL_MARGIN, maxY: bounds.maxY - WALL_MARGIN }
+  const inner = bounds && { minX: bounds.minX + WALL_MARGIN, maxX: bounds.maxX - WALL_MARGIN, minZ: bounds.minZ + WALL_MARGIN, maxZ: bounds.maxZ - WALL_MARGIN, maxY: bounds.maxY - WALL_MARGIN, shell: bounds.shell }
   const rawDist = pathDistances(pos, count)
   const rawLength = rawDist[count - 1]
   // Off the ground up to the landing; on a track approach, only up to where it joins the track (kept clear).

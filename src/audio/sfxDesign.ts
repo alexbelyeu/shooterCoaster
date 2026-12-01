@@ -93,6 +93,7 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level7: { tonic: 67, minor: true }, // G minor
   level8: { tonic: 66, minor: true }, // F sharp minor
   level9: { tonic: 65, minor: false }, // level1's score, copied until Sky Harbour's theme round
+  level10: { tonic: 60, minor: true }, // level5's score, copied until Haunted Mine's theme round
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
   // Theme options waiting on Alex's pick (`?theme=`, scores/themes/) get a row each: `'<slot>.<name>': key`
@@ -324,6 +325,7 @@ export const BIOME_REVERB: Record<BiomeType, BiomeReverb> = {
   city: { seconds: 1.6, decayPow: 3.2, toneHz: 7000, level: 0.8, preDelayMs: 16, early: 0.08, slap: null },
   jungle: { seconds: 1.1, decayPow: 3.6, toneHz: 4200, level: 0.6, preDelayMs: 10, early: 0.12, slap: null }, // leaves soak it up: short and dark
   sky: { seconds: 2.2, decayPow: 3.8, toneHz: 8000, level: 0.55, preDelayMs: 40, early: 0.02, slap: null }, // open air over the clouds: little near to reflect, a long thin tail
+  mine: { seconds: 2.6, decayPow: 2.8, toneHz: 5000, level: 0.9, preDelayMs: 28, early: 0.3, slap: null },
 }
 
 /** Where the early reflections land, as a share of the pre-delay gap, and their relative amplitudes. */

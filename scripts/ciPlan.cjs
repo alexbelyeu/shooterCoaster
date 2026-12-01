@@ -10,7 +10,7 @@ const PORTAL_INPUT = /^(vite\.config\.ts|index\.html|public\/|scripts\/portal\/|
 const SW_INPUT = /^(src\/sw\/|scripts\/swPrecache\.mjs$|vite\.config\.ts$|vercel\.json$|src\/app\/serviceWorker\.ts$|e2e\/prod-check\.mjs$|\.github\/workflows\/ci\.yml$)/
 
 /** Each level's biome folder (`src/levels/environments/biomes/<biome>/`); `ciPlan.test.ts` holds it to the registry. */
-const BIOME_LEVEL = { themePark: 'level1', desert: 'level2', ocean: 'level3', arctic: 'level4', volcanic: 'level5', gym: 'level6', city: 'level7', jungle: 'level8', sky: 'level9' }
+const BIOME_LEVEL = { themePark: 'level1', desert: 'level2', ocean: 'level3', arctic: 'level4', volcanic: 'level5', gym: 'level6', city: 'level7', jungle: 'level8', sky: 'level9', mine: 'level10' }
 /**
  * Code every level's pacing runs through: the ride, the level configs, their spawns, the enemies and bosses (how an enemy
  * moves decides whether the rider can see it: #1023, a crow change failed level2's pacing with no job run), the metric itself,

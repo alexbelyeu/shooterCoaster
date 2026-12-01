@@ -548,6 +548,14 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 2, scale: 1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'flutter',
   },
+  // A bat burst (#1184): red embers from its eyes and wing bones, dark wing scraps fluttering down.
+  bat: {
+    layers: [
+      layer({ shape: 'spark', count: 16, colors: ['#ff2a2a', '#ff6a4a', '#ffb0a0'], glow: 2.2, speed: [60, 150], up: 20, drag: 2.4, gravity: 40, size: 2.4, hold: 0.4 }),
+      layer({ shape: 'confetti', count: 14, colors: ['#2c1430', '#4a2244'], glow: 0, speed: [25, 80], up: 15, drag: 2.8, gravity: 40, size: 6, spin: 9, hold: 0.6 }),
+    ],
+    lifetime: 1.6, scale: 1, lift: 0, flash: 4, flashColor: '#ff3a2a', sound: 'flutter',
+  },
 }
 
 /** Particles a style puts in each of the pool's two meshes. */

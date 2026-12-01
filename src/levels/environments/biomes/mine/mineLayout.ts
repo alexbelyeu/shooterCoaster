@@ -1,0 +1,263 @@
+import type { ArcTable } from '@/track/arcLength'
+import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
+import { createRng } from '@/utils/rng'
+import { CAVERN, FLOOR_Y, HEADFRAME, LAKE, SPIRE, hallFloor, lakeDepthShare } from './config'
+import { SHELL, shellRadius } from './caveShell'
+
+// Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
+// the rails.
+
+type V3 = [number, number, number]
+
+/** A squared timber (or an iron rail) from `a` to `b`, `thick` across. */
+export interface Beam {
+  a: V3
+  b: V3
+  thick: number
+  iron?: boolean
+}
+
+/** One crystal: its foot, how tall and wide it grows, which way (a unit vector) and its colour. */
+export interface Crystal {
+  at: V3
+  dir: V3
+  height: number
+  radius: number
+  violet: boolean
+}
+
+/** An ore cart on a side rail: its place and heading. */
+export interface Cart {
+  x: number
+  y: number
+  z: number
+  yaw: number
+}
+
+export interface MineLayout {
+  beams: Beam[]
+  lanterns: V3[]
+  crystals: Crystal[]
+  carts: Cart[]
+}
+
+/** The timber sets round the track in the shaft and the drift: half their width, their cap over the rails, their spacing. */
+export const SET = { half: 26, cap: 34, every: 110, thick: 5 } as const
+/** The trestle's bents under the lift: their spacing and the legs' splay at the foot. */
+const BENT = { every: 90, top: 14, foot: 30, thick: 6 } as const
+
+/** Is arc sample `i` in the timbered shaft and drift: down the drop and north along the cave's west side? */
+function inDrift(t: ArcTable, i: number): boolean {
+  return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z - 120
+}
+
+/** Is arc sample `i` on the lift up the trestle (the climb north under the headframe)? */
+function onLift(t: ArcTable, i: number): boolean {
+  return Math.abs(t.x[i] - HEADFRAME.x) < 30 && t.z[i] > HEADFRAME.z - 120 && t.y[i] > FLOOR_Y + 40
+}
+
+/** Arc sample at or after distance `s`. */
+function sampleAt(t: ArcTable, s: number): number {
+  let lo = 0
+  let hi = t.count - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (t.s[mid] < s) lo = mid
+    else hi = mid
+  }
+  return hi
+}
+
+/** The track's unit tangent at sample `i`, from its neighbours. */
+function tangent(t: ArcTable, i: number): V3 {
+  const a = Math.max(0, i - 2)
+  const b = Math.min(t.count - 1, i + 2)
+  const d: V3 = [t.x[b] - t.x[a], t.y[b] - t.y[a], t.z[b] - t.z[a]]
+  const l = Math.hypot(...d) || 1
+  return [d[0] / l, d[1] / l, d[2] / l]
+}
+
+const add = (p: V3, q: V3, k = 1): V3 => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k]
+
+/** A timber set across the track at sample `i`: two posts down to the floor (or the shaft's lining) and a cap. */
+function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean) {
+  const p: V3 = [t.x[i], t.y[i], t.z[i]]
+  const f = tangent(t, i)
+  const dot = f[1]
+  const up0: V3 = [-f[0] * dot, 1 - f[1] * dot, -f[2] * dot]
+  const ul = Math.hypot(...up0)
+  const up: V3 = [up0[0] / ul, up0[1] / ul, up0[2] / ul]
+  const right: V3 = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]
+  const below = Math.min(40, Math.max(8, p[1] - hallFloor(p[0], p[2])))
+  for (const s of [1, -1]) {
+    const foot = add(add(p, right, s * SET.half), up, -below)
+    beams.push({ a: foot, b: add(add(p, right, s * SET.half), up, SET.cap + SET.thick / 2), thick: SET.thick })
+  }
+  beams.push({ a: add(add(p, right, -SET.half - 4), up, SET.cap), b: add(add(p, right, SET.half + 4), up, SET.cap), thick: SET.thick })
+  if (lit) lanterns.push(add(add(p, right, SET.half - 7), up, SET.cap - 7))
+}
+
+/** A trestle bent under the lift at sample `i`: two splayed legs from the floor to the track, braced. */
+function trestleBent(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean) {
+  const x = t.x[i]
+  const z = t.z[i]
+  const top = t.y[i] - 8
+  const floor = hallFloor(x, z)
+  const splay = BENT.foot + (top - floor) * 0.1
+  const leg = (s: number, y: number): V3 => [x + s * (BENT.top + (splay - BENT.top) * (1 - (y - floor) / (top - floor))), y, z]
+  for (const s of [1, -1]) beams.push({ a: leg(s, floor), b: leg(s, top), thick: BENT.thick })
+  // Ledgers every 120 up, and a diagonal brace between each pair
+  let prev = floor
+  for (let y = floor + 120; y < top - 30; y += 120) {
+    beams.push({ a: leg(-1, y), b: leg(1, y), thick: BENT.thick - 2 })
+    beams.push({ a: leg(-1, prev), b: leg(1, y), thick: BENT.thick - 2 })
+    prev = y
+  }
+  beams.push({ a: leg(-1, top - 30), b: leg(1, top - 30), thick: BENT.thick })
+  if (lit) lanterns.push(leg(1, top - 10))
+}
+
+/** The headframe over the lift's crest: two tall posts from the floor astride the rails, braced, the wheel's axle across them. */
+function headframe(beams: Beam[], lanterns: V3[]) {
+  const { x, y, z } = HEADFRAME
+  const floor = hallFloor(x, z)
+  for (const s of [1, -1]) {
+    beams.push({ a: [x + s * 150, floor, z], b: [x + s * 60, y + 30, z], thick: 12 })
+    beams.push({ a: [x + s * 150, floor, z + 140], b: [x + s * 60, y + 30, z], thick: 9 })
+  }
+  for (const h of [0.45, 0.75]) {
+    const yy = floor + (y - floor) * h
+    const w = 150 - 90 * h
+    beams.push({ a: [x - w, yy, z], b: [x + w, yy, z], thick: 8 })
+  }
+  beams.push({ a: [x - 70, y, z], b: [x + 70, y, z], thick: 10, iron: true })
+  beams.push({ a: [x, y - HEADFRAME.radius, z], b: [x + 24, FLOOR_Y + 650, z + 60], thick: 1.5, iron: true })
+  lanterns.push([x + 62, y - 40, z + 12], [x - 62, y - 40, z + 12], [x + 110, floor + (y - floor) * 0.45 + 12, z + 8])
+}
+
+/** Crystals in a cluster round `at`: a tall one and smaller ones leaning out from it. */
+function cluster(rng: () => number, at: V3, up: V3, size: number, out: Crystal[]) {
+  const violet = rng() < 0.4
+  out.push({ at, dir: up, height: size, radius: size * 0.16, violet })
+  const n = 2 + Math.floor(rng() * 4)
+  for (let k = 0; k < n; k++) {
+    const lean = 0.35 + rng() * 0.5
+    const a = rng() * Math.PI * 2
+    const d: V3 = [up[0] + Math.cos(a) * lean, up[1], up[2] + Math.sin(a) * lean]
+    const l = Math.hypot(...d)
+    out.push({ at, dir: [d[0] / l, d[1] / l, d[2] / l], height: size * (0.35 + rng() * 0.45), radius: size * 0.12, violet: rng() < 0.5 ? violet : !violet })
+  }
+}
+
+/** The crystal cavern's clusters: the spire, the floor and lake shore off the rails, and the rock of its walls and roof. */
+function crystals(t: ArcTable): Crystal[] {
+  const rng = createRng(1184_10)
+  const index = buildTrackIndex(t)
+  const out: Crystal[] = []
+  const foot: V3 = [SPIRE.x, FLOOR_Y, SPIRE.z]
+  out.push({ at: foot, dir: [0, 1, 0], height: SPIRE.height, radius: SPIRE.radius, violet: false })
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 + rng()
+    const lean = 0.3 + rng() * 0.25
+    const d: V3 = [Math.cos(a) * lean, 1, Math.sin(a) * lean]
+    const l = Math.hypot(...d)
+    out.push({ at: [SPIRE.x + Math.cos(a) * 30, FLOOR_Y, SPIRE.z + Math.sin(a) * 30], dir: [d[0] / l, d[1] / l, d[2] / l], height: SPIRE.height * (0.35 + rng() * 0.3), radius: SPIRE.radius * 0.6, violet: k % 2 === 0 })
+  }
+  for (let tries = 0, placed = 0; placed < 46 && tries < 2000; tries++) {
+    const x = CAVERN.minX + rng() * (CAVERN.maxX - CAVERN.minX - 200)
+    const z = CAVERN.minZ + 200 + rng() * (CAVERN.maxZ - CAVERN.minZ - 200)
+    const size = 50 + rng() * 110
+    if (lakeDepthShare(x, z) > -0.04) continue
+    if (index.near(x, z, size * 0.6 + 50)) continue
+    if (Math.hypot(x - SPIRE.x, z - SPIRE.z) < 300) continue
+    if (Math.hypot(x - SHELL.x, z - SHELL.z) > 0.8 * Math.min(SHELL.a, SHELL.c)) continue
+    cluster(rng, [x, hallFloor(x, z) - 4, z], [0, 1, 0], size, out)
+    placed++
+  }
+  for (let k = 0; k < 18; k++) {
+    const a = (k / 18) * Math.PI * 2 + rng() * 0.2
+    const x = LAKE.x + Math.cos(a) * LAKE.rx * 1.04
+    const z = LAKE.z + Math.sin(a) * LAKE.rz * 1.04
+    if (index.near(x, z, 80)) continue
+    cluster(rng, [x, FLOOR_Y - 6, z], [-Math.cos(a) * 0.3, 0.95, -Math.sin(a) * 0.3], 40 + rng() * 50, out)
+  }
+  // The cavern's walls and roof: clusters on the rock, growing in towards the hall
+  for (let tries = 0, placed = 0; placed < 40 && tries < 2000; tries++) {
+    const theta = rng() * Math.PI * 2
+    const dy = 0.05 + rng() * 0.9
+    const r = Math.sqrt(1 - dy * dy)
+    const dx = r * Math.cos(theta)
+    const dz = r * Math.sin(theta)
+    const len = shellRadius(dx, dy, dz) * 0.985
+    const x = SHELL.x + dx * len
+    const z = SHELL.z + dz * len
+    if (x < CAVERN.minX || z > CAVERN.maxZ) continue
+    const y = SHELL.y + dy * len
+    if (y < FLOOR_Y + 40) continue
+    cluster(rng, [x, y, z], [-dx, -dy, -dz], 70 + rng() * 120, out)
+    placed++
+  }
+  return out
+}
+
+/** Ore carts on short side rails beside the floor-level straights, off the track: two carts on each spur. */
+function sideRails(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
+  const index = buildTrackIndex(t)
+  const carts: Cart[] = []
+  const SPUR = { length: 320, offset: 90, gauge: 7 } as const
+  for (const share of [0.02, 0.2, 0.24, 0.3, 0.84, 0.9, 0.96]) {
+    if (carts.length >= 8) break
+    const i = sampleAt(t, share * t.length)
+    if (t.y[i] > FLOOR_Y + 60) continue
+    const f = tangent(t, i)
+    const fl = Math.hypot(f[0], f[2]) || 1
+    const fx = f[0] / fl
+    const fz = f[2] / fl
+    for (const side of [1, -1]) {
+      const cx = t.x[i] - fz * SPUR.offset * side
+      const cz = t.z[i] + fx * SPUR.offset * side
+      const ends = [-0.5, 0, 0.5].map((k) => [cx + fx * SPUR.length * k, cz + fz * SPUR.length * k])
+      if (ends.some(([x, z]) => index.near(x, z, 45) || lakeDepthShare(x, z) > -0.05)) continue
+      const y = FLOOR_Y + 1
+      for (const g of [1, -1]) {
+        const ox = -fz * SPUR.gauge * g
+        const oz = fx * SPUR.gauge * g
+        beams.push({ a: [ends[0][0] + ox, y, ends[0][1] + oz], b: [ends[2][0] + ox, y, ends[2][1] + oz], thick: 1.6, iron: true })
+      }
+      for (let k = -0.5; k <= 0.5; k += 1 / 16) {
+        const x = cx + fx * SPUR.length * k
+        const z = cz + fz * SPUR.length * k
+        beams.push({ a: [x + fz * 11, y - 1.5, z - fx * 11], b: [x - fz * 11, y - 1.5, z + fx * 11], thick: 2.4 })
+      }
+      const yaw = Math.atan2(fx, fz)
+      for (const k of [-0.22, 0.12]) carts.push({ x: cx + fx * SPUR.length * k, y: y + 1, z: cz + fz * SPUR.length * k, yaw })
+      const [ex, ez] = ends[2]
+      beams.push({ a: [ex - fz * 18, FLOOR_Y, ez + fx * 18], b: [ex - fz * 18, FLOOR_Y + 46, ez + fx * 18], thick: 4 })
+      lanterns.push([ex - fz * 18, FLOOR_Y + 40, ez + fx * 18 + 4])
+      break
+    }
+  }
+  return carts
+}
+
+export function mineLayout(t: ArcTable): MineLayout {
+  const beams: Beam[] = []
+  const lanterns: V3[] = []
+  let sets = 0
+  let bents = 0
+  let nextSet = 0
+  let nextBent = 0
+  for (let i = 0; i < t.count; i++) {
+    if (inDrift(t, i) && t.s[i] >= nextSet) {
+      timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60)
+      nextSet = t.s[i] + SET.every
+    }
+    if (onLift(t, i) && t.s[i] >= nextBent) {
+      trestleBent(t, i, beams, lanterns, bents++ % 2 === 1)
+      nextBent = t.s[i] + BENT.every
+    }
+  }
+  headframe(beams, lanterns)
+  const carts = sideRails(t, beams, lanterns)
+  return { beams, lanterns, crystals: crystals(t), carts }
+}

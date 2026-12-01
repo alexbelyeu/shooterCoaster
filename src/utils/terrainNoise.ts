@@ -295,6 +295,11 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
     meshSize: 16000,
     authoredFloor: true,
   },
+  // Haunted Mine draws its biome's `floor`, never noise: this only sizes the floor mesh.
+  mine: {
+    meshSize: 6000,
+    authoredFloor: true,
+  },
 }
 
 /** Desert gets an extra macro-scale mesa layer */
