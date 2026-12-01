@@ -103,7 +103,7 @@ backend is the **online leaderboard** (#365): `api/leaderboard.ts`, a Vercel Fun
 no ids. It shares the Web Analytics gate below. `GET /api/telemetry` is the last 24 h aggregated, which the status page and the watchdog read (`scripts/playerTelemetry.cjs`).
 Vercel Web Analytics (`@vercel/analytics`: page views, plus the `level_start` /
 `level_complete` / `level_quit` custom events mapped from game-store phase changes in
-`src/app/analyticsEvents.ts`, plus `share` (with its `method`) from the results screen's Share button via the `results:shared` bus event, listed in `docs/marketing/README.md`) is mounted in `src/main.tsx`
+`src/app/analyticsEvents.ts`, `level_abandon` on `pagehide` mid-run (`createRunEvents`, #1208), plus `share` (with its `method`) from the results screen's Share button via the `results:shared` bus event, listed in `docs/marketing/README.md`) is mounted in `src/main.tsx`
 only on Vercel builds (`__BUILT_ON_VERCEL__`, set in `vite.config.ts` from `VERCEL=1`)
 and never with `?e2e=1` (`src/app/analyticsGate.ts`), so dev, `vite preview`, CI and the
 smoke tests send nothing. `?internal=1` marks a browser internal (localStorage flag, stripped

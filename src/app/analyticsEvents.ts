@@ -2,7 +2,7 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { runStars } from '@/levels/scoring'
 import type { GamePhase, RunFrom, RunMode } from '@/types/game'
-import { isInRun } from '@/store/startPhase'
+import { isInRun, type InRunPhase } from '@/store/startPhase'
 import type { ShareMethod } from '@/ui/share'
 
 /** At most 2 properties per event (Vercel Pro), no free text; keep docs/marketing/README.md in sync. */
@@ -12,8 +12,13 @@ export type AnalyticsEvent =
   | { name: 'level_complete'; props: { level: string; stars: number } }
   /** `progress_pct`: share of the level timer used, floored to tens. */
   | { name: 'level_quit'; props: { level: string; progress_pct: number } }
+  /** The page went away mid-run (#1208). `stage`: `loading`, `intro`, `countdown`, or `playing_<progress_pct>` once the
+   * ride has started (`level_quit`'s tens): one property, not two, within the 2-property cap. */
+  | { name: 'level_abandon'; props: { level: string; stage: AbandonStage } }
   /** `level` is `daily` for a Daily Run's share (#268), like `level_start`'s `from`: the day's level follows from its date. */
   | { name: 'share'; props: { level: string; method: ShareMethod } }
+
+export type AbandonStage = 'loading' | 'intro' | 'countdown' | `playing_${number}`
 
 /** Bus event the results screen emits on a completed share: `(levelId, method, daily)`. */
 export const SHARED_EVENT = 'results:shared'
@@ -62,4 +67,39 @@ export function analyticsEventFor(prev: RunSnapshot, next: RunSnapshot): Analyti
     }
   }
   return null
+}
+
+/** The in-run phases a stage is named after; `paused` keeps the stage it paused in (closing a tab blurs and hides it first). */
+type StagePhase = Exclude<InRunPhase, 'paused'>
+
+/**
+ * A run's custom events from store changes and `pagehide` (#1208): `level_start` plus exactly one of `level_complete`,
+ * `level_quit` or `level_abandon`. An abandoned run restored from the back/forward cache reports nothing more, so a run
+ * never sends two endings. No DOM: `main.tsx` feeds it the store and the window's `pagehide`.
+ */
+export function createRunEvents() {
+  let open: { runId: number; stage: StagePhase } | null = null
+  let abandonedRunId: number | null = null
+
+  return {
+    change(prev: RunSnapshot, next: RunSnapshot): AnalyticsEvent | null {
+      if (next.phase !== prev.phase || next.runId !== prev.runId) {
+        if (next.runMode.mode === 'bossRush' || !isInRun(next.phase)) open = null
+        else if (next.phase !== 'paused') open = { runId: next.runId, stage: next.phase }
+        else if (open?.runId !== next.runId) open = { runId: next.runId, stage: 'playing' }
+      }
+      const event = analyticsEventFor(prev, next)
+      if (event && event.name !== 'level_start' && next.runId === abandonedRunId) return null
+      return event
+    },
+    pageHide(now: RunSnapshot): AnalyticsEvent | null {
+      if (!open || open.runId !== now.runId || open.runId === abandonedRunId) return null
+      const config = now.currentLevel ? getLevelConfig(now.currentLevel) : undefined
+      if (!config) return null
+      abandonedRunId = open.runId
+      const stage: AbandonStage =
+        open.stage === 'playing' ? `playing_${tensPercent(1 - now.timeRemaining / RUN_SECONDS)}` : open.stage
+      return { name: 'level_abandon', props: { level: config.id, stage } }
+    },
+  }
 }
