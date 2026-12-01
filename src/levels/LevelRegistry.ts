@@ -55,7 +55,7 @@ function shoal(count: number, waveLabel?: string, side: 1 | -1 = 1, formationSpr
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight: 1.5 }
 }
 
-/** Level 3's flying fish (#1059, #1186): a line across the view, on the side the sharks' first line isn't. */
+/** Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
   return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 6, weight }
@@ -185,13 +185,13 @@ const LEVELS: LevelConfig[] = [
     ...paceLevel({
       waves: [
         // Up the lift and down the drop (0–10 s; lines of 7 up the lift, so one is still up as the next arrives), the sharks
-        // four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying fish
-        // over the launch's crest (17 s) with lines of 7 after it, then past the sea stacks jellyfish lines, two more shark
-        // lines and flying fish every few seconds (18–31 s), the last line on to the Kraken. Lines of 12 fish, not 15 or 16:
-        // a bigger one filled one aim circle (#1059, #1186). From 19 s there are more than the rider can shoot, so what it
-        // misses dives (`SEA_DIVE`) and a clean run is a skill (#1186: base score 76% of max, not 84%). The waves after the
-        // bloom come close together and the last at 31 s, so the sea is clear for the Kraken at 38 s: two more seconds of
-        // leftovers drew the shots it needed and it got away (#1186).
+        // four or five at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
+        // fish over the launch's crest (17 s), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
+        // flying fish every few seconds (18–31 s), the last line on to the Kraken. Lines of 12 fish, not 15 or 16: a bigger one
+        // filled one aim circle (#1059, #1186). From 19 s there are more than the rider can shoot, so what it misses dives
+        // (`SEA_DIVE`) and a clean run is a skill (#1186: base score 75% of max, not 84%). The bloom's lines are spread 6 so
+        // that many on screen at once don't put four in one aim circle (#1186), and its waves come close together with the
+        // last at ~31 s, so the sea is clear for the Kraken at 38 s: leftovers drew the shots it needed and it got away.
         jellyfishLine(7, 'Into the Deep!', 3.5), jellyfishLine(7, undefined, 3.5, -1), jellyfishLine(7, undefined, 3.5), jellyfishLine(7, undefined, 3.5, -1),
         jellyfishLine(7, undefined, 3.5), { ...jellyfishLine(7, undefined, 3.5, -1), weight: 1 },
         shoal(4, 'Sharks!'), shoal(4, undefined, -1), shoal(4), shoal(4, undefined, -1), shoal(5), shoal(5, undefined, -1), flyingFish(12, 1, 'Flying Fish!'),
