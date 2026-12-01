@@ -1,0 +1,135 @@
+title    Canary Lullaby
+composer Claude (ShooterCoaster)
+about    Haunted Mine (level10) option (#1178): a miner's lullaby gone wrong, A minor at 152. A music box carries the hook over a harpsichord's running sixteenths, an octave-bouncing FM bass and a low-tom rail gallop, with a woodblock ticking like a clock, a pickaxe clank on cowbell on the backbeat and a ghost choir far behind; a ghostly downward wail closes every eighth bar. The A section turns Am-F-Dm-E7, the B section Dm-Am-F-E, its second half through B flat. The last eight bars lift a tone, to B minor. Layers: music box, harpsichord, bass, toms, clanks and choir from the start, then kick, snare and hats at 2x, a bell doubling the music box an octave down at 3x, a rattling xylophone (the skeletons) an octave up, open hats, tambourine and a crash at FRENZY. The Mine Wyrm's boss section turns A Phrygian (B flat) under timpani, a gong and orchestra hits; the sting is A major.
+tempo    152
+beats    4
+steps    4
+reverb   0.3
+
+# untagged voices are the base layer, the music-box hook among them (layers only add); the intro plays every layer
+voice box     musicbox    vol=0.6 rev=0.35
+voice harp    harpsichord vol=0.28 pan=0.3
+voice pad     voices      vol=0.12 pan=-0.3 center=A4
+voice bass    fmbass      vol=0.5 gate=0.6
+voice tom     tomlo       vol=0.3 pan=-0.2
+voice tick    block       vol=0.18 pan=0.4
+voice clank   cowbell     vol=0.16 pan=-0.35
+voice ting    tri         vol=0.14 pan=0.45
+voice wail    downlifter  vol=0.12 pan=0.3
+voice timp    timpani     vol=0.32
+voice gong    gong        vol=0.24
+voice stab    orchhit     vol=0.24 pan=0.1
+voice kick    kick        vol=0.72 layer=drums
+voice snare   snare       vol=0.42 pan=0.1 layer=drums
+voice hat     hat         vol=0.2 pan=0.4 layer=drums
+voice bell    bell        vol=0.3 pan=-0.2 oct=-1 layer=lead
+voice xylo    xylophone   vol=0.26 pan=0.25 oct=1 layer=frenzy
+voice ohat    ohat        vol=0.15 pan=0.4 layer=frenzy
+voice tamb    tamb        vol=0.16 pan=-0.4 layer=frenzy
+voice crash   crash       vol=0.26 pan=0.2 layer=frenzy
+
+pattern intro
+box   | E5--- A5--- C6--- B5- G#5- | B5------- .------- |
+harp  | _ | E3 G#3 B3 D4 E4 G#4 B4 D5 E5------- |
+pad   | [Am]--------------- | [E7]--------------- |
+bass  | _ | E2--------------- |
+tick  | ..x. ..x. ..x. ..x. | % |
+wail  | E6--------------- | _ |
+snare | .... .... .... .... | .... x.x. x.x. xxXx |
+
+pattern A
+box   | E5- A5- C6- B5- A5--- E5- C5- | F5- A5- C6- E6--- D6- C6- A5- | D6--- C6- A5- F5--- D5- F5- | E5------- G#5- B5- D6- G#5- |
+harp  | A3 C4 E4 A4 E4 C4 A3 C4 E4 A4 E4 C4 A3 C4 E4 C4 | F3 A3 C4 F4 C4 A3 F3 A3 C4 F4 C4 A3 F3 A3 C4 A3 | D3 F3 A3 D4 A3 F3 D3 F3 A3 D4 A3 F3 D3 F3 A3 F3 | E3 G#3 B3 D4 B3 G#3 E3 G#3 B3 D4 B3 G#3 E3 G#3 B3 G#3 |
+pad   | [Am]--------------- | [F]--------------- | [Dm]--------------- | [E7]--------------- |
+bass  | A2- A3- A2- A3- A2- A3- A2- A3- | F2- F3- F2- F3- F2- F3- F2- F3- | D2- D3- D2- D3- D2- D3- D2- D3- | E2- E3- E2- E3- E2- E3- E2- E3- |
+tom   | X.xx X.xx X.xx X.xx | % | % | % |
+tick  | ..x. ..x. ..x. ..x. | % | % | % |
+clank | .... x... .... x... | % | % | .... x... .... x.x. |
+ting  | x... .... .... .... | _ | _ | _ |
+kick  | X... ..X. X... .... | % | % | X... ..X. X.X. .... |
+snare | .... X... .... X... | % | % | .... X... ..X. XXXX |
+hat   | x.x. x.x. x.x. x.x. | % | % | % |
+bell  | E5- A5- C6- B5- A5--- E5- C5- | F5- A5- C6- E6--- D6- C6- A5- | D6--- C6- A5- F5--- D5- F5- | E5------- G#5- B5- D6- G#5- |
+xylo  | E5- A5- C6- B5- A5--- E5- C5- | F5- A5- C6- E6--- D6- C6- A5- | D6--- C6- A5- F5--- D5- F5- | E5------- G#5- B5- D6- G#5- |
+ohat  | ..x. ..x. ..x. ..x. | % | % | % |
+tamb  | x.xx x.xx x.xx x.xx | % | % | % |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern A2 from A
+box   | E5- A5- C6- B5- A5--- E5- C5- | F5- A5- C6- E6--- D6- C6- A5- | F5- A5- D6- F6--- E6- D6- A5- | G#5----- B5- E6- G#6----- |
+wail  | _ | _ | _ | E6--------------- |
+bell  | E5- A5- C6- B5- A5--- E5- C5- | F5- A5- C6- E6--- D6- C6- A5- | F5- A5- D6- F6--- E6- D6- A5- | G#5----- B5- E6- G#6----- |
+xylo  | E5- A5- C6- B5- A5--- E5- C5- | F5- A5- C6- E6--- D6- C6- A5- | F5- A5- D6- F6--- E6- D6- A5- | G#5----- B5- E6- G#6----- |
+crash | _ | _ | _ | _ |
+
+pattern B from A
+box   | A5--- F5- D5- A5------- | C6--- A5- E5- C6------- | F6--- E6- C6- A5--- G5- F5- | E5------- G#5--- B5--- |
+harp  | D3 F3 A3 D4 A3 F3 D3 F3 A3 D4 A3 F3 D3 F3 A3 F3 | A3 C4 E4 A4 E4 C4 A3 C4 E4 A4 E4 C4 A3 C4 E4 C4 | F3 A3 C4 F4 C4 A3 F3 A3 C4 F4 C4 A3 F3 A3 C4 A3 | E3 G#3 B3 E4 B3 G#3 E3 G#3 B3 E4 B3 G#3 E3 G#3 B3 G#3 |
+pad   | [Dm]--------------- | [Am]--------------- | [F]--------------- | [E]--------------- |
+bass  | D2- D3- D2- D3- D2- D3- D2- D3- | A2- A3- A2- A3- A2- A3- A2- A3- | F2- F3- F2- F3- F2- F3- F2- F3- | E2- E3- E2- E3- E2- E3- E2- E3- |
+bell  | A5--- F5- D5- A5------- | C6--- A5- E5- C6------- | F6--- E6- C6- A5--- G5- F5- | E5------- G#5--- B5--- |
+xylo  | A5--- F5- D5- A5------- | C6--- A5- E5- C6------- | F6--- E6- C6- A5--- G5- F5- | E5------- G#5--- B5--- |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern B2 from B
+box   | A5--- F5- D5- A5------- | C6--- A5- E5- C6------- | F5--- D5- A#5- D6--- F6- D6- | E6------- . D6 B5 G#5 E5--- |
+harp  | D3 F3 A3 D4 A3 F3 D3 F3 A3 D4 A3 F3 D3 F3 A3 F3 | A3 C4 E4 A4 E4 C4 A3 C4 E4 A4 E4 C4 A3 C4 E4 C4 | A#2 D3 F3 A#3 F3 D3 A#2 D3 F3 A#3 F3 D3 A#2 D3 F3 D3 | E3 G#3 B3 D4 B3 G#3 E3 G#3 B3 D4 B3 G#3 E3 G#3 B3 G#3 |
+pad   | [Dm]--------------- | [Am]--------------- | [A#]--------------- | [E7]--------------- |
+bass  | D2- D3- D2- D3- D2- D3- D2- D3- | A2- A3- A2- A3- A2- A3- A2- A3- | A#2- A#3- A#2- A#3- A#2- A#3- A#2- A#3- | E2- E3- E2- E3- E2- E3- E2- E3- |
+wail  | _ | _ | _ | E6--------------- |
+bell  | A5--- F5- D5- A5------- | C6--- A5- E5- C6------- | F5--- D5- A#5- D6--- F6- D6- | E6------- . D6 B5 G#5 E5--- |
+xylo  | A5--- F5- D5- A5------- | C6--- A5- E5- C6------- | F5--- D5- A#5- D6--- F6- D6- | E6------- . D6 B5 G#5 E5--- |
+crash | _ | _ | _ | _ |
+
+play intro
+loop A A2 B B2 A A2 A+2 A2+2
+
+# Boss section: the Mine Wyrm bursts out of the rock. The music-box hook turns A Phrygian (B flat) over Am / B flat,
+# the bass hammers eighths under timpani and orchestra hits, a gong every other bar; in Y the music box climbs over it.
+pattern X
+box   | E5- A5- C6- A#5- A5--- E5- C5- | F5- A#5- D6- F6--- D6- A#5- F5- | A5- C6- E6- A6--- A#6- A6- E6- | E6------- D6- A#5- G#5- E5- |
+harp  | A3 C4 E4 A4 E4 C4 A3 C4 E4 A4 E4 C4 A3 C4 E4 C4 | A#2 D3 F3 A#3 F3 D3 A#2 D3 F3 A#3 F3 D3 A#2 D3 F3 D3 | A3 C4 E4 A4 E4 C4 A3 C4 E4 A4 E4 C4 A3 C4 E4 C4 | E3 G#3 B3 D4 B3 G#3 E3 G#3 B3 D4 B3 G#3 E3 G#3 B3 G#3 |
+pad   | [Am]--------------- | [A#]--------------- | [Am]--------------- | [E7]--------------- |
+bass  | A2- A2- A2- A2- A2- A2- A3- A2- | A#2- A#2- A#2- A#2- A#2- A#2- A#3- A#2- | A2- A2- A2- A2- A2- A2- A3- A2- | E2- E2- E2- E2- E2- E2- E3- E2- |
+tom   | X..x ..x. X..x ..x. | % | % | X.x. X.x. XxXx XXXX |
+tick  | ..x. ..x. ..x. ..x. | % | % | % |
+clank | ..x. ..x. ..x. ..x. | % | % | % |
+timp  | A2--- . A2 A2- A2--- E2- E2- | A#2--- . A#2 A#2- A#2--- F2- F2- | A2--- . A2 A2- A2--- E2- E2- | E2--- E2- E2 E2 E2 E2 E2 E2 E2 E2 E2 E2 |
+gong  | X... .... .... .... | _ | X... .... .... .... | _ |
+stab  | [Am]!--- .----------- | [A#]!--- .----------- | [Am]!--- .----------- | [E7]!--- .------- [E7]!--- |
+kick  | X..X ..X. X..X ..X. | % | % | X..X ..X. X.X. XXXX |
+snare | .... X... .... X... | % | % | .... X... X.X. XXXX |
+hat   | x.x. x.x. x.x. x.x. | % | % | % |
+bell  | E5- A5- C6- A#5- A5--- E5- C5- | F5- A#5- D6- F6--- D6- A#5- F5- | A5- C6- E6- A6--- A#6- A6- E6- | E6------- D6- A#5- G#5- E5- |
+xylo  | E5- A5- C6- A#5- A5--- E5- C5- | F5- A#5- D6- F6--- D6- A#5- F5- | A5- C6- E6- A6--- A#6- A6- E6- | E6------- D6- A#5- G#5- E5- |
+ohat  | ..x. ..x. ..x. ..x. | % | % | % |
+tamb  | x.xx x.xx x.xx x.xx | % | % | % |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern Y from X
+box   | A5- C6- E6- A6--- A#6- A6- E6- | A#5- D6- F6- A#6--- A6- F6- D6- | A6--- E6- C6- A6----- A#6- | G#6------- E6--- B5--- |
+bell  | A5- C6- E6- A6--- A#6- A6- E6- | A#5- D6- F6- A#6--- A6- F6- D6- | A6--- E6- C6- A6----- A#6- | G#6------- E6--- B5--- |
+xylo  | A5- C6- E6- A6--- A#6- A6- E6- | A#5- D6- F6- A#6--- A6- F6- D6- | A6--- E6- C6- A6----- A#6- | G#6------- E6--- B5--- |
+wail  | _ | _ | _ | E6--------------- |
+crash | _ | _ | _ | _ |
+
+pattern S
+box   | A5 C#6 E6 A6------------ | A6--------------- |
+harp  | A3 C#4 E4 A4 E4 C#4 A3 C#4 E4 A4 E4 C#4 A3 C#4 E4 C#4 | A3+C#4+E4+A4--------------- |
+pad   | [A]--------------- | [A]--------------- |
+bass  | A2--- . A2 A2- E2--- . E2 E2- | A2--------------- |
+tom   | X..x ..x. X..x ..x. | X.x. X.x. XXXX X... |
+timp  | A2--- . A2 A2- E2--- . E2 E2- | A2 A2 A2 A2 A2!----------- |
+gong  | _ | X... .... .... .... |
+stab  | [A]!--- .--- [D]!--- [E]!--- | [A]!--------------- |
+kick  | X... X... X... X... | X... ..X. X... .... |
+snare | .... X... .... X... | .... X... XXXX .... |
+hat   | x.x. x.x. x.x. x.x. | % |
+bell  | A5 C#6 E6 A6------------ | A6--------------- |
+xylo  | A5 C#6 E6 A6------------ | A6--------------- |
+ohat  | ..x. ..x. ..x. ..x. | % |
+tamb  | x.xx x.xx x.xx x.xx | % |
+crash | X... .... .... .... | X... .... .... .... |
+
+boss  X Y
+sting S
