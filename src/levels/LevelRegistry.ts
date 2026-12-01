@@ -440,7 +440,7 @@ const LEVELS: LevelConfig[] = [
     biome: 'sky',
     maxScore: 95 * 15 + 5 * 65 + 400, // 1425 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2150
     message: 'You cleared Sky Harbour!',
-    nextLevel: null,
+    nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
     // wind in Vs, rings and spirals ahead of the rider, then the boss slot, held by the Golden Blimp until the Storm Roc
     // (#1170). Kite raiders catch the wind and climb away unscored soon after the rider sees them (`KITE_FLEE`).
@@ -458,6 +458,42 @@ const LEVELS: LevelConfig[] = [
     }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false },
+  },
+  {
+    id: 'level10',
+    name: 'Haunted Mine',
+    description: 'Ride through Haunted Mine',
+    order: 10,
+    biome: 'mine',
+    maxScore: 60 * 13 + 44 * 15, // 1440: no boss, a finale wave ends the run
+    message: 'You cleared Haunted Mine!',
+    nextLevel: null,
+    // Scaffolded by npm run new-world: level1's curve family; tune it inside the track extent formula (level-design skill).
+    // A kit ride goes in this world's rides.ts instead (World.rides, docs/LEVEL-KIT.md), out of the startup JS.
+    ride: {
+      track: {
+        varA: 3,
+        varB: 17,
+        varC: 4,
+        scalar: 20,
+        rollerSpeed: 0.00001,
+        minRollerSpeed: 0.00008,
+        curve: 'curve1',
+        color1: 0xffffff,
+        color2: 0xff3355,
+      },
+    },
+    ...paceLevel({
+      waves: [
+        { type: 'balloon', count: 30, waveLabel: 'Here They Come!', weight: 2 },
+        { type: 'crow', count: 14, waveLabel: 'Crows!', formation: 'v', weight: 2 },
+        { type: 'balloon', count: 30, waveLabel: 'More Balloons!', weight: 2 },
+        { type: 'crow', count: 14, waveLabel: 'The Flock!', formation: 'spiral', weight: 3 },
+      ],
+      finale: { type: 'crow', count: 16, waveLabel: 'Final Wave!' },
+    }),
+    starThresholds: [0.25, 0.55, 0.85],
+    environment: {},
   },
 ]
 

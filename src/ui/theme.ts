@@ -91,6 +91,12 @@ export const BIOME_UI: Record<BiomeType, BiomeUITheme> = {
     accent2: '#ffe08a', // the dawn sun
     sky: [['#3e5aa6', 0], ['#9c8fc4', 0.55], ['#f3c9b4', 1]], // atmosphere.ts sky: the blue-violet zenith to the peach horizon
   }),
+  mine: theme({
+    accent: '#8347eb', // scaffolded: pick the world's accent
+    glow: 'rgba(131, 71, 235, 0.55)',
+    accent2: '#f0d942',
+    sky: [['#2c1a4d', 0], ['#653fa6', 0.6], ['#d3c2f0', 1]],
+  }),
 }
 
 export const DEFAULT_UI_THEME: BiomeUITheme = theme({
