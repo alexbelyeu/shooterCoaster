@@ -1,6 +1,7 @@
 /** The ride's per-frame step and readings (`ridePhysics.ts` has its speeds, the setup and the cold predictions). */
 import { distanceAtT, tAtLoopDistance } from './arcLength.hot'
-import { PLAN_RATE, planDistance, planSpeed, planStopShare, planTimeAt, planZoneAt, type RidePlan } from './rideV2'
+import type { RidePlan } from './rideV2'
+import { PLAN_RATE, planDistance, planSpeed, planStopShare, planTimeAt, planZoneAt } from './rideV2.hot'
 import type { SpeedZone } from '@/types/level'
 import type { RideSpeeds, RideState, TangentY } from './ridePhysics'
 
