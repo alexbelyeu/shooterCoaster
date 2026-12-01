@@ -50,15 +50,15 @@ function jellyfishLine(count: number, waveLabel?: string, formationSpread = 3, s
  * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle.
  */
 const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
-function shoal(count: number, waveLabel?: string, side: 1 | -1 = 1): PacedWave {
+function shoal(count: number, waveLabel?: string, side: 1 | -1 = 1, formationSpread = 4.5): PacedWave {
   const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
-  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread: 3, weight: 1.5 }
+  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight: 1.5 }
 }
 
 /** Level 3's flying fish (#1059, #1186): a line across the view, on the side the sharks' first line isn't. */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 4, weight }
+  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 5, weight }
 }
 
 /**
@@ -178,7 +178,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    maxScore: 76 * 18 + 32 * 25 + 48 * 12 + 5 * 60 + 400, // 2744 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3444
+    maxScore: 76 * 18 + 34 * 25 + 48 * 12 + 5 * 60 + 400, // 2794 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3494
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
@@ -192,12 +192,12 @@ const LEVELS: LevelConfig[] = [
         // misses dives (`SEA_DIVE`) and a clean run is a skill (#1186: base score 76% of max, not 84%). The waves after the
         // bloom come close together and the last at 31 s, so the sea is clear for the Kraken at 38 s: two more seconds of
         // leftovers drew the shots it needed and it got away (#1186).
-        jellyfishLine(7, 'Into the Deep!', 2.5), jellyfishLine(7, undefined, 2.5, -1), jellyfishLine(7, undefined, 2.5), jellyfishLine(7, undefined, 2.5, -1),
-        jellyfishLine(6, undefined, 2.5), { ...jellyfishLine(5, undefined, 2.5, -1), weight: 1 },
-        shoal(4, 'Sharks!'), shoal(4, undefined, -1), shoal(4), shoal(4, undefined, -1), shoal(4), shoal(4, undefined, -1), flyingFish(12, 1, 'Flying Fish!'),
-        { ...jellyfishLine(7, 'Jellyfish Bloom!'), weight: 1.5 }, { ...shoal(4, undefined, -1), weight: 1 }, { ...jellyfishLine(7), weight: 1.5 }, flyingFish(12, 2),
-        jellyfishLine(7), { ...shoal(4), weight: 1 }, { ...jellyfishLine(5), weight: 1.5 }, flyingFish(12, 2),
-        { ...jellyfishLine(5), weight: 1 }, flyingFish(12, 1), { ...jellyfishLine(6), weight: 16.5 },
+        jellyfishLine(7, 'Into the Deep!', 3.5), jellyfishLine(7, undefined, 3.5, -1), jellyfishLine(7, undefined, 3.5), jellyfishLine(7, undefined, 3.5, -1),
+        jellyfishLine(7, undefined, 3.5), { ...jellyfishLine(7, undefined, 3.5, -1), weight: 1 },
+        shoal(4, 'Sharks!'), shoal(4, undefined, -1), shoal(4), shoal(4, undefined, -1), shoal(5), shoal(5, undefined, -1), flyingFish(12, 1, 'Flying Fish!'),
+        { ...jellyfishLine(6, 'Jellyfish Bloom!', 4.5), weight: 1.5 }, { ...shoal(4, undefined, -1), weight: 1 }, { ...jellyfishLine(6, undefined, 4.5), weight: 1.5 }, flyingFish(12, 2),
+        jellyfishLine(6, undefined, 4.5), { ...shoal(4), weight: 1 }, { ...jellyfishLine(5, undefined, 4.5), weight: 1.5 }, flyingFish(12, 2),
+        { ...jellyfishLine(5, undefined, 4.5), weight: 1 }, flyingFish(12, 1), { ...jellyfishLine(6), weight: 16.5 },
       ],
       boss: 'kraken',
       bossAt: 38,
