@@ -1,15 +1,15 @@
-/** The title park's coaster (#419): the train's place is a pure function of time, so the camera can frame it and the posters hold it. */
+/**
+ * The title park's coaster (#419): the train's place is a pure function of time, so the camera can frame it and the posters hold it.
+ * Its loops' shapes and the per-frame lookups are in `titleCoaster.hot.ts`.
+ */
 
 import * as THREE from 'three'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
-import { buildArcTable, tAtLoopDistance, type ArcTable } from '@/track/arcLength'
+import { buildArcTable, type ArcTable } from '@/track/arcLength'
+import { tAtLoopDistance } from '@/track/arcLength.hot'
 import type { Vec3 } from './titleCamera.hot'
-import { smoothstep } from '@/utils/ease'
+import { crossingLoopPoint, leadDistanceAt, loopPointAt, loopTangentAt, mainLoopPoint } from './titleCoaster.hot'
 
-/** Loop radius: outside the tents (r 120, 18 wide) and inside the orbit camera (r 180). */
-export const TRACK_RADIUS = 152
-const RADIUS_WOBBLE = 6
-const BASE_HEIGHT = 27
 /** Rides at track scale 1.6 (`getTrackDimensions`), so the cars read at the park's scale (36-unit tents). */
 export const TITLE_TRACK_SCALAR = 51.2
 
@@ -29,33 +29,13 @@ export interface TitleLoop {
 
 /** The hero loop round the park; its lead car starts on the far side of the orbit camera's first view (t = 0 looks from +x), coming round. */
 export const MAIN_LOOP: TitleLoop = {
-  point(t, out) {
-    const a = t * Math.PI * 2
-    const r = TRACK_RADIUS + RADIUS_WOBBLE * Math.sin(3 * a + 0.4)
-    const y = BASE_HEIGHT + 12 * Math.sin(2 * a + 0.6) + 6 * Math.sin(5 * a + 1)
-    return out.set(Math.cos(a) * r, y, Math.sin(a) * r)
-  },
+  point: mainLoopPoint,
   start: 2.3 / (Math.PI * 2),
 }
 
-const CROSSING_CENTRE = { x: -190, z: -170 }
-const CROSSING_RADII = { x: 115, z: 95 }
-/**
- * Low (y 13) wherever it runs inside r 215: under the hero loop's hill, the orbit camera and the
- * tracking shot over the boulevard (r 205); its hills rise out past the midway (titlePark.test.ts).
- */
-const CROSSING_LOW_Y = 13
-const CROSSING_HILLS_FROM_R = 215
-const CROSSING_HILLS_TO_R = 265
-
+/** The crossing loop out past the midway, low under the hero loop (its shape: `crossingLoopPoint`). */
 export const CROSSING_LOOP: TitleLoop = {
-  point(t, out) {
-    const a = t * Math.PI * 2
-    const x = CROSSING_CENTRE.x + Math.cos(a) * CROSSING_RADII.x
-    const z = CROSSING_CENTRE.z + Math.sin(a) * CROSSING_RADII.z
-    const hills = 18 + 8 * Math.sin(3 * a + 1)
-    return out.set(x, CROSSING_LOW_Y + hills * smoothstep((Math.hypot(x, z) - CROSSING_HILLS_FROM_R) / (CROSSING_HILLS_TO_R - CROSSING_HILLS_FROM_R)), z)
-  },
+  point: crossingLoopPoint,
   start: 0.55,
 }
 
@@ -66,12 +46,7 @@ function createTitleCurve(trackPoint: TitleLoop['point']): TrackCurve {
   const p2 = new THREE.Vector3()
   return {
     getPointAt: (t) => trackPoint(t, point),
-    getTangentAt: (t) => {
-      const d = 1e-4
-      trackPoint(t + d, p2)
-      trackPoint(t - d, p1)
-      return tangent.copy(p2).sub(p1).normalize()
-    },
+    getTangentAt: (t) => loopTangentAt(trackPoint, t, p1, p2, tangent),
   }
 }
 
@@ -118,30 +93,11 @@ export function createTitleRide(loop: TitleLoop = MAIN_LOOP): TitleRide {
   const lapS = times[TIME_SAMPLES]
   const startDist = loop.start * table.length
 
-  function lapDistance(time: number): number {
-    const lt = ((time % lapS) + lapS) % lapS
-    let lo = 0
-    let hi = TIME_SAMPLES
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1
-      if (times[mid] <= lt) lo = mid
-      else hi = mid
-    }
-    const f = (lt - times[lo]) / (times[hi] - times[lo])
-    return (lo + f) * ds
-  }
-
   return {
     curve,
     table,
     lapS,
-    leadDistance: (time) => startDist + lapDistance(time) + Math.floor(time / lapS) * table.length,
-    pointAt: (dist, out) => {
-      loop.point(tAtLoopDistance(table, dist), p)
-      out[0] = p.x
-      out[1] = p.y
-      out[2] = p.z
-      return out
-    },
+    leadDistance: (time) => leadDistanceAt(times, ds, startDist, table.length, time),
+    pointAt: (dist, out) => loopPointAt(loop.point, table, dist, p, out),
   }
 }

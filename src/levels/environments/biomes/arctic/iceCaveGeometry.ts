@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { ArcTable } from '@/track/arcLength'
-import { distanceAtT } from '@/track/arcLength'
+import { distanceAtT } from '@/track/arcLength.hot'
 import type { DarkSectionSpec } from '@/types/level'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { trackFrameAt } from '../../shared/trackClearance'

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { buildArcTable, tAtLoopDistance } from '@/track/arcLength'
+import { buildArcTable } from '@/track/arcLength'
+import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { buildTrackGeometry } from '@/track/trackGeometry'
 import { buildMechanicsRide } from '@/track/elements/mechanicsRide'
 import { dropPieceLength, trackGaps, withMechanics } from '@/track/mechanics'

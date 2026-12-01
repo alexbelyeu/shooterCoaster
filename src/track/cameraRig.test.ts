@@ -7,7 +7,8 @@ import {
   pitchAngle, resetRig, rigAngles, sampleTrack, smoothingFactor, stepRig, triggerLaunch, verticalAcceleration,
   type RigAngles, type RigInput, type TrackSamples,
 } from './cameraRig.hot'
-import { buildArcTable, distanceAtT } from './arcLength'
+import { buildArcTable } from './arcLength'
+import { distanceAtT } from './arcLength.hot'
 import type { TrackCurve } from './curves/TrackCurve'
 import { DEMO_EYE, buildDemoRide, markerT } from './elements/demoRide'
 import { createSeatPose, seatPose } from './seatPose.hot'
