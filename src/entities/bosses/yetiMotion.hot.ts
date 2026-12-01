@@ -1,4 +1,5 @@
 import { clamp01, inWindow, smooth, windowCycle } from './bossCycle.hot'
+import type { Point3 } from './bossProjectile.hot'
 import type { PerchConfig } from './scorpionMotion.hot'
 import { YETI_BODY } from './bossBodies'
 
@@ -121,12 +122,6 @@ export function throwSwing(u: number): number {
   return v < 0.25 ? -1 + 2 * smooth(v / 0.25) : 1 - smooth((v - 0.25) / 0.75)
 }
 
-export interface Point3 {
-  x: number
-  y: number
-  z: number
-}
-
 /** Root-local; `side` +1 is its left. */
 export function fistPose(out: Point3, side: 1 | -1, roar: number, swing: number, age: number): Point3 {
   const B = YETI_BODY
@@ -187,14 +182,3 @@ export function lopeAt(out: Lope, u: number): Lope {
   return out
 }
 
-/** Past `s` = 1 it keeps going the same way. */
-export function snowballAt(out: Point3, from: Point3, to: Point3, s: number): Point3 {
-  out.x = from.x + (to.x - from.x) * s
-  out.y = from.y + (to.y - from.y) * s + 4 * YETI_THROW.arc * s * (1 - s)
-  out.z = from.z + (to.z - from.z) * s
-  return out
-}
-
-export function passedCamera(prevS: number, s: number): boolean {
-  return prevS < 1 && s >= 1
-}

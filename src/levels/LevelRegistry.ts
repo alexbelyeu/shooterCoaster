@@ -419,13 +419,13 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 140 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2825
+    maxScore: 140 * 15 + 4 * 60 + 500, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 2840
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
     // the turn onto the lift, 7 s the lift, 12 s the crest and drop), each arriving as the last is shot down, then the
-    // boss slot, held by the Golden Blimp until the guardian (#869). Each V is one group of 9: on this curve a second
+    // temple guardian (#1180), tearing out of the ground dead ahead of the finale's straight. Each V is one group of 9: on this curve a second
     // group would sit within reading range of the rider from the wave's start. Toucans fly off unscored soon after the
     // rider sees them (`TOUCAN_FLEE`), and every wave is spread wide and bigger than the model player can clear (#1059).
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
@@ -453,7 +453,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 4 },
         { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 12 },
       ],
-      boss: 'goldenBlimp',
+      boss: 'templeGuardian',
     }),
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.

@@ -3,7 +3,6 @@
  * goes under the terrain, out of an interior's walls or far into the fog. `PhotoCamera.tsx` drives it.
  */
 
-// Type only: spawnPlacement's code would follow photo mode's UI into its lazy chunk.
 import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/spawnPlacement'
 
 export interface Vec3 {
