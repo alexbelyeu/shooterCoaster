@@ -2,7 +2,7 @@ import { lazyChunk } from '@/core/staleBuild'
 import { dropSound } from './soundGuard'
 
 type ScrimPlayer = typeof import('./scrim/player')
-const importPlayer = lazyChunk(() => import('./scrim/player').then((p) => (loaded = p)))
+const importPlayer = lazyChunk(() => import('./scrim/player').then((p) => p.themesReady.then(() => (loaded = p))))
 let loaded: ScrimPlayer | null = null
 
 /**

@@ -153,9 +153,12 @@ export default defineConfig(({ mode }) => {
           // +0.08 KB at startup (the registrar, still run on `load`). Above ~1.6 KB it starts folding into the startup JS (#1030).
           experimentalMinChunkSize: 1000,
           // A world's chunk (#862, `levels/environments/worlds.ts`) is named after its biome: `world-desert-<hash>.js`.
+          // A theme option waiting on Alex's pick (`audio/scores/index.ts`) is `theme-<slot>.<name>-<hash>.js`, which check:bundle's total leaves out.
           chunkFileNames: (chunk) => {
             const biome = /\/biomes\/(\w+)\/world\.ts$/.exec(chunk.facadeModuleId ?? '')?.[1]
-            return biome ? `assets/world-${biome}-[hash].js` : 'assets/[name]-[hash].js'
+            if (biome) return `assets/world-${biome}-[hash].js`
+            const theme = /\/audio\/scores\/themes\/([\w-]+\.[\w-]+)\.scrim/.exec(chunk.facadeModuleId ?? '')?.[1]
+            return theme ? `assets/theme-${theme}-[hash].js` : 'assets/[name]-[hash].js'
           },
           manualChunks: {
             three: ['three'],

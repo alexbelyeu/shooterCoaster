@@ -38,6 +38,6 @@ and the re-renders match their old numbers to within 0.1 LU.
 During a listening round, `theme-<slot>-<name>` / `theme-<slot>-<name>-seam` are the options waiting on Alex's pick:
 the first 30 s of each, 30 s across its loop seam (`--music <slot>.<name> [--seam]`), and `theme-<slot>-<name>-mix-boss`, the
 option in its level's combat mix with the boss's arrival, section and defeat sting (`--mix <slot> --boss --theme <name>`). They are
-deleted with the losing options once he picks.
+deleted with the losing options once he picks. Now level9's `shanty`, `armada` and `gale` (#1177): Sky Harbour isn't built yet, so their `-mix-boss` renders put each option in level1's combat mix and boss fight (a local `themes/level1.sky<name>.scrim` copy, not committed).
 
 Revisions overwrite the same names, so this folder always holds the current sound.

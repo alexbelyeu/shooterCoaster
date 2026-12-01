@@ -3363,6 +3363,8 @@ async function levelSelectCheck(page, levels) {
   if (night.switches !== 1) problems.push(`${night.switches} Night Ride switches, expected 1 (only ${nightId} has its three stars)`)
   if (night.checked !== 'true' || !night.cardNight || !night.postcardNight || !night.onCorner)
     problems.push(`Night Ride switch on ${nightId} ${JSON.stringify(night)}, expected it checked, on the board's top corner, the board and its postcard at night`)
+  const wall = await wallCheck(page, levels)
+  problems.push(...wall.problems)
   await page.locator(`.level-card[data-level="${target}"]`).focus()
   let keyboard = null
   if (levels.length >= 4) {
@@ -3393,7 +3395,55 @@ async function levelSelectCheck(page, levels) {
     if (!after.sawLaunch) problems.push('no launch transition before the run started')
     if (after.phase !== 'playing' || after.level !== target) problems.push(`Enter started ${after.level} (${after.phase}), expected ${target}`)
   }
-  return { id: 'levelSelect', ok: problems.length === 0, problems, levelSelect: { ...layout, keyboard } }
+  return { id: 'levelSelect', ok: problems.length === 0, problems, levelSelect: { ...layout, keyboard, wall: wall.figures } }
+}
+
+/** The worlds the board wall is built to hold on one 1280x720 screen (#1191). */
+const WALL_WORLDS = 10
+
+/** #1191: reopened with stand-in worlds up to `WALL_WORLDS`, every card fits 1280x720, none overlaps and ArrowRight reaches each one. */
+async function wallCheck(page, levels) {
+  const problems = []
+  const extra = Math.max(0, WALL_WORLDS - levels.length)
+  const reopen = async (n) => {
+    await page.evaluate((n) => {
+      window.__SC_TEST__.setExtraWorlds(n)
+      window.__SC_TEST__.setPhase('title')
+    }, n)
+    await page.waitForFunction(() => !document.querySelector('.level-select'), null, { timeout: 10000 }).catch(() => {})
+    await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+    await waitVisible(page, '.level-select-back')
+    await page.waitForTimeout(800) // fade-in
+  }
+  await reopen(extra)
+  const figures = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.level-card')]
+    const rects = cards.map((c) => c.getBoundingClientRect())
+    const name = (i) => cards[i].dataset.level ?? (cards[i].classList.contains('level-card-daily') ? 'daily' : 'bossRush')
+    const overlaps = []
+    rects.forEach((a, i) =>
+      rects.slice(i + 1).forEach((b, k) => {
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) overlaps.push(`${name(i)}/${name(i + 1 + k)}`)
+      }),
+    )
+    const off = rects.flatMap((r, i) => (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight ? [name(i)] : []))
+    return { cards: cards.length, overlaps, off }
+  })
+  await page.screenshot({ path: path.join(OUT, 'levelSelect-wall.png'), timeout: SHOT_TIMEOUT })
+  const expectCards = levels.length + extra + 2
+  if (figures.cards !== expectCards) problems.push(`wall: ${figures.cards} cards for ${levels.length + extra} worlds + Daily + Boss Rush`)
+  if (figures.off.length) problems.push(`wall: cards off a 1280x720 screen at ${WALL_WORLDS} worlds: ${figures.off.join(',')}`)
+  if (figures.overlaps.length) problems.push(`wall: cards overlap at ${WALL_WORLDS} worlds: ${figures.overlaps.join(' ')}`)
+  await page.locator('.level-card').first().focus()
+  const reached = new Set()
+  for (let i = 0; i < expectCards; i++) {
+    reached.add(await page.evaluate(() => document.activeElement?.dataset?.level ?? document.activeElement?.className ?? null))
+    await page.keyboard.press('ArrowRight')
+  }
+  figures.reached = reached.size
+  if (reached.size !== expectCards) problems.push(`wall: ArrowRight from the first card reached ${reached.size} of ${expectCards} cards`)
+  await reopen(0)
+  return { problems, figures }
 }
 
 /**
@@ -3597,6 +3647,12 @@ async function dailyCheck(newPage) {
 async function bossRushCheck(newPage) {
   const problems = []
   const { page, errors, ctx } = await newPage()
+  // Each world chunk's first request, in order (#1204): stage 2's must go out while stage 1 plays, not after its boss falls.
+  const worldRequests = []
+  page.on('request', (req) => {
+    const biome = /\/world-(\w+)-[^/]*\.js$/.exec(req.url())?.[1]
+    if (biome && !worldRequests.some((w) => w.biome === biome)) worldRequests.push({ biome, at: Date.now() })
+  })
   const stars = await page.evaluate(() => {
     const s = window.__SC_TEST__
     const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 3, timestamp: 0 }]))
@@ -3623,8 +3679,13 @@ async function bossRushCheck(newPage) {
     return (await page.evaluate(() => window.__SC_TEST__.bossEvents.defeated)) > 0
   }, { ms: 60000, frames: 2, pollMs: 300 })
   if (!fell) problems.push(`stage 1 (${first.level}): the boss never fell`)
+  const fellAt = Date.now()
   const moved = await pollUntil(page, async () => (await run()).mode?.stage === 1, { ms: 60000, frames: 2, pollMs: 300 })
+  const movedAt = Date.now()
   await ready()
+  const switchMs = Date.now() - movedAt
+  const preloaded = worldRequests.length > 1 && worldRequests[1].at < fellAt
+  if (!preloaded) problems.push(`stage 2's world chunk was not requested while stage 1 played: ${JSON.stringify(worldRequests.map((w) => w.biome))}`)
   await waitFrames(page, 3, { maxMs: 20000 })
   const second = await run()
   if (!moved || second.level === first.level) problems.push(`beating the boss did not move on to stage 2: ${JSON.stringify(second)}`)
@@ -3658,7 +3719,7 @@ async function bossRushCheck(newPage) {
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
   await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)
-  return { id: 'bossRush', ok: problems.length === 0, problems, errors, bossRush: { stages: [first.level, second.level], seconds: second.mode?.seconds ?? null } }
+  return { id: 'bossRush', ok: problems.length === 0, problems, errors, bossRush: { stages: [first.level, second.level], seconds: second.mode?.seconds ?? null, switchMs } }
 }
 
 /** The settings card (#35): inside the viewport, no sideways scroll, every control there and ≥ 44 px tall. */
@@ -5357,7 +5418,7 @@ async function run() {
       : r.landing
         ? ` ${r.landing.requested} -> ${r.landing.pathname}${r.landing.search} phase=${r.landing.phase} internal marker=${r.landing.marker} failed requests=${r.landing.failed}`
       : r.bossRush
-        ? ` stages ${r.bossRush.stages.join(' -> ')}, ${r.bossRush.seconds?.toFixed(1) ?? '-'} s carried into stage 2`
+        ? ` stages ${r.bossRush.stages.join(' -> ')}, ${r.bossRush.seconds?.toFixed(1) ?? '-'} s carried into stage 2, ready ${r.bossRush.switchMs} ms after the switch`
       : r.daily
         ? ` ${r.daily.dateKey} ${r.daily.level} seed=${r.daily.seed} digest=${r.daily.digest} again=${r.daily.digestAgain} record=${r.daily.record} replaySeed=${r.daily.replaySeed}`
       : r.levelSelect

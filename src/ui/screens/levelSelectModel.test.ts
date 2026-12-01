@@ -13,6 +13,8 @@ import {
   nextLevelIndex,
   nightPostcardSky,
   totalStars,
+  wallColumns,
+  withPreviewWorlds,
   type CardRect,
   type LevelSelectSource,
 } from './levelSelectModel'
@@ -168,6 +170,17 @@ describe('navigateCards', () => {
     expect(navigateCards(column, 2, 'ArrowUp')).toBe(1)
   })
 
+  const wall = [rect(0, 0), rect(110, 0), rect(0, 130), rect(110, 130), rect(220, 0), { x: 330, y: 0, width: 80, height: 140 }, { x: 330, y: 150, width: 80, height: 110 }]
+  const wallKey = (from: number, key: Parameters<typeof navigateCards>[2]) => navigateCards(wall, from, key)
+
+  it('steps along two rows of worlds through the booth column at their right end, as the wall is drawn (#1191)', () => {
+    expect([0, 1, 4, 5, 2, 3, 6].map((i) => wallKey(i, 'ArrowRight'))).toEqual([1, 4, 5, 2, 3, 6, 6])
+    expect([6, 3, 2, 5, 4, 1, 0].map((i) => wallKey(i, 'ArrowLeft'))).toEqual([3, 2, 5, 4, 1, 0, 0])
+    expect(wallKey(5, 'ArrowDown')).toBe(6)
+    expect(wallKey(6, 'ArrowUp')).toBe(5)
+    expect(wallKey(4, 'ArrowDown')).toBe(3)
+  })
+
   it('stays put on a single row', () => {
     const row = [rect(0, 0), rect(110, 0)]
     expect(navigateCards(row, 0, 'ArrowDown')).toBe(0)
@@ -213,5 +226,25 @@ describe('buildDailyCard', () => {
     const card = buildDailyCard(now, all, { '2026-10-30': entry('level1', 99, 1) }, { count: 5, lastKey: '2026-10-28' })
     expect(card.bestScore).toBe(0)
     expect(card.streak).toBe(0)
+  })
+})
+
+describe('the board wall at ten worlds (#1191)', () => {
+  it('splits the worlds into two even rows of at most five', () => {
+    expect([1, 8, 9, 10, 12].map(wallColumns)).toEqual([1, 4, 5, 5, 5])
+  })
+
+  it('boards up stand-in worlds past the last, each opened by the one before', () => {
+    const wall = withPreviewWorlds(levels, 2)
+    expect(wall.map((l) => [l.id, l.name, l.nextLevel])).toEqual([
+      ['a', 'Alpha', 'b'],
+      ['b', 'Bravo', 'c'],
+      ['c', 'Charlie', 'preview1'],
+      ['preview1', 'World 4', 'preview2'],
+      ['preview2', 'World 5', null],
+    ])
+    const cards = buildLevelCards(wall, { c: entry('c', 10, 1) }, (id) => levels.some((l) => l.id === id), {})
+    expect(cards.slice(3).map((c) => [c.unlocked, c.unlockedBy])).toEqual([[false, 'Charlie'], [false, 'World 4']])
+    expect(withPreviewWorlds(levels, 0)).toEqual(levels)
   })
 })

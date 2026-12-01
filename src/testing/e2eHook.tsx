@@ -84,6 +84,7 @@ import {
   e2eBullets,
   e2eDeaths,
   e2eFireworks,
+  e2eLevelSelect,
   e2eLevelTime,
   e2eParticles,
   e2ePickups,
@@ -309,6 +310,8 @@ export interface SCTestApi {
   /** A level's medal ids in order, and the saved medals to put in the store (and so localStorage). */
   levelMedalIds: (levelId: string) => string[]
   setSavedMedals: (medals: Record<string, string[]>) => void
+  /** Board up `n` stand-in worlds past the last on the level select opened next (#1191: its wall at ten worlds); 0 clears them. */
+  setExtraWorlds: (n: number) => void
   /** The longest chain any medal asks for (`levels/medals.ts`): a run primed to it wins its level's combo medal. */
   longestComboMedal: number
   /** What the results share menu's Copy link puts on the clipboard for the current level and score (`text url`), or null (and always null in the portal build, which has no Share). */
@@ -1205,6 +1208,9 @@ export function installE2EApi() {
     },
     levelMedalIds: (levelId) => loadedMedals().levelMedals(levelId).map((m) => m.id),
     setSavedMedals: (medals) => useGameStore.setState({ savedMedals: medals }),
+    setExtraWorlds: (n) => {
+      e2eLevelSelect.extraWorlds = n
+    },
     shareText: (worldRank: number | null = null) => {
       const s = useGameStore.getState()
       // The portal build has no Share (#254): its bundle must not carry the share link (scripts/portal/rules.mjs).
