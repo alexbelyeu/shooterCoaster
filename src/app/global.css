@@ -1409,7 +1409,8 @@ canvas {
 
 /* The tickets have no FairBoard, so they cast the same hard tar shadow themselves. */
 .level-card-daily,
-.level-card-rush {
+.level-card-rush,
+.level-card-tour {
   filter: drop-shadow(6px 8px 0 var(--fair-tar));
 }
 
@@ -1460,8 +1461,9 @@ canvas {
   margin-top: 0;
 }
 
-/* Gilt doesn't read on the ticket's cream: what opens the Boss Rush is in its ink. */
-.level-card-rush .level-card-locked-hint {
+/* Gilt doesn't read on the ticket's cream: what opens the Boss Rush and the Grand Tour is in its ink. */
+.level-card-rush .level-card-locked-hint,
+.level-card-tour .level-card-locked-hint {
   color: var(--fair-oxblood);
 }
 
@@ -1489,17 +1491,32 @@ canvas {
   }
 
   .level-card-daily,
-  .level-card-rush {
+  .level-card-rush,
+  .level-card-tour {
     grid-column: -2;
     width: auto;
   }
 
+  /* Three tickets beside two rows of boards (#1299): each board row is three grid rows, each ticket two, and a ticket
+     drops its postcard to fit. */
+  .level-grid > :not(.level-card-daily, .level-card-rush, .level-card-tour) {
+    grid-row: span 3;
+  }
+
   .level-card-daily {
-    grid-row: 1;
+    grid-row: 1 / span 2;
   }
 
   .level-card-rush {
-    grid-row: 2;
+    grid-row: 3 / span 2;
+  }
+
+  .level-card-tour {
+    grid-row: 5 / span 2;
+  }
+
+  .level-grid .level-ticket .level-postcard {
+    display: none;
   }
 
   .level-ticket {
@@ -1755,7 +1772,7 @@ canvas {
   margin-top: 2.1rem;
 }
 
-/* A Boss Rush's time (#1011) in the score's place, the size of the score's wheels: cream Ultra on its hard shadow. */
+/* A Boss Rush's time (#1011), or a Grand Tour's score (#1299), in the score's place, the size of the score's wheels: cream Ultra on its hard shadow. */
 .results-rush-time {
   margin: 0;
   font-family: 'Ultra', serif;

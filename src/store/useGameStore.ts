@@ -30,6 +30,7 @@ import { scoreAfterPenalty } from '@/levels/scoring'
 import { addMedals, sanitizeSavedMedals } from '@/levels/savedMedals'
 import type { MedalRun } from '@/levels/medals'
 import { bestAfter, rushKey, rushStages, rushUnlocked, sanitizeRushBest, stageSeconds, type RushBest } from '@/levels/bossRush'
+import { sanitizeTourBest, tourBestAfter, tourKey, tourStages, type TourBest } from '@/levels/grandTour'
 import { RUN_SECONDS } from '@/levels/pacing'
 // The generated table, not `scoreLimits()`, which would pull the boss specs into the startup JS.
 import { LEVEL_LIMITS } from '../../api/_lib/levelLimits'
@@ -37,6 +38,8 @@ import { LEVEL_LIMITS } from '../../api/_lib/levelLimits'
 const CAMPAIGN: RunMode = { mode: 'campaign' }
 /** A Boss Rush from its first stage. */
 export const BOSS_RUSH: RunMode = { mode: 'bossRush', stage: 0, seconds: 0 }
+/** A Grand Tour from its first world. */
+export const GRAND_TOUR: RunMode = { mode: 'grandTour', stage: 0, score: 0 }
 
 export interface StartRunOptions {
   seed?: number
@@ -176,8 +179,11 @@ interface GameState {
   /** The fastest whole Boss Rush in level seconds and the stages it was set on, persisted; null before the first. */
   bossRushBest: RushBest | null
   saveBossRushTime: (seconds: number, complete: boolean) => void
-  /** Set once every level has 3 stars and kept, persisted: a new level doesn't lock the rush again (#1221). */
+  /** Set once every level has 3 stars and kept, persisted: a new level doesn't lock the rush (or the Grand Tour, #1299) again (#1221). */
   bossRushUnlocked: boolean
+  /** The highest Grand Tour score and the worlds it was set over, persisted; null before the first. */
+  grandTourBest: TourBest | null
+  saveGrandTourScore: (score: number) => void
 
   timeScale: number
   frenzy: FrenzyStage
@@ -235,6 +241,8 @@ function urlSeed(): number | null {
 /** The current run's best so far in its own mode: today's daily best, or the level's campaign best. */
 export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDaily' | 'savedScores'>): ScoreEntry | undefined {
   if (s.runMode.mode === 'daily') return s.savedDaily[s.runMode.dateKey]
+  // A Grand Tour's score runs over every world: one level's campaign best is no mark for it.
+  if (s.runMode.mode === 'grandTour') return undefined
   return s.currentLevel ? s.savedScores[s.currentLevel] : undefined
 }
 
@@ -287,8 +295,9 @@ export const useGameStore = create<GameState>()(
         const s = get()
         // A new level isn't warmed up yet: the outgoing level's `sceneReady` must not end its loading screen (#597).
         const warm = levelId === s.currentLevel && s.sceneReady
-        // A Boss Rush stage starts mid-ride: the intro tour from the station would end in a jump to its start.
-        const skipIntro = replay || mode.mode === 'bossRush'
+        // A Boss Rush stage starts mid-ride: the intro tour from the station would end in a jump to its start. A Grand Tour
+        // stage after the first goes straight from the last world's ride to this one's countdown.
+        const skipIntro = replay || mode.mode === 'bossRush' || (mode.mode === 'grandTour' && mode.stage > 0)
         const phase = startPhaseFor({ search: urlSearch() ?? '', warm, replay: skipIntro })
         // The same level's scene stays mounted and won't report its stages again, warm or still warming up; an
         // unmounted one was zeroed as it left (`unloadLevel`) and reports them all once it mounts.
@@ -296,6 +305,7 @@ export const useGameStore = create<GameState>()(
         if (s.ridePhoto) URL.revokeObjectURL(s.ridePhoto.url)
         set({
           ...FRESH_RUN,
+          score: mode.mode === 'grandTour' ? mode.score : 0,
           currentLevel: levelId,
           runSeed: (seed ?? urlSeed() ?? fallback) >>> 0,
           runMode: mode,
@@ -318,6 +328,10 @@ export const useGameStore = create<GameState>()(
           startRun(rushStages(getAllLevels())[0].levelId, { mode: BOSS_RUSH, from })
           return
         }
+        if (runMode.mode === 'grandTour') {
+          startRun(tourStages(getAllLevels())[0].levelId, { mode: GRAND_TOUR, from })
+          return
+        }
         startRun(currentLevel, { seed: runMode.mode === 'daily' ? runSeed : undefined, mode: runMode, replay: true, from, variant: runVariant })
       },
       startNextRun: (from) => {
@@ -328,6 +342,13 @@ export const useGameStore = create<GameState>()(
       endRun: (endedAt) => {
         const s = get()
         const mode = s.runMode
+        if (mode.mode === 'grandTour') {
+          // Every stage runs to its end (the last also to its boss's defeat), then the next world takes the score on.
+          const next = tourStages(getAllLevels())[mode.stage + 1]
+          if (next) s.startRun(next.levelId, { mode: { mode: 'grandTour', stage: mode.stage + 1, score: s.score }, from: s.runFrom })
+          else set({ runMode: { ...mode, score: s.score }, phase: 'results', resuming: false, photo: false })
+          return
+        }
         if (mode.mode !== 'bossRush') {
           s.setPhase('results')
           return
@@ -444,6 +465,7 @@ export const useGameStore = create<GameState>()(
           lastLevel: null,
           bossRushBest: null,
           bossRushUnlocked: false,
+          grandTourBest: null,
         })
       },
 
@@ -467,6 +489,9 @@ export const useGameStore = create<GameState>()(
       saveBossRushTime: (seconds, complete) =>
         set((s) => ({ bossRushBest: bestAfter(s.bossRushBest, seconds, complete, rushKey(rushStages(getAllLevels()))) })),
       bossRushUnlocked: false,
+      grandTourBest: null,
+      saveGrandTourScore: (score) =>
+        set((s) => ({ grandTourBest: tourBestAfter(s.grandTourBest, score, tourKey(tourStages(getAllLevels()))) })),
 
       isLevelUnlocked: (levelId) => {
         if (!getLevelConfig(levelId)) return false
@@ -487,6 +512,7 @@ export const useGameStore = create<GameState>()(
         lastLevel: state.lastLevel,
         bossRushBest: state.bossRushBest,
         bossRushUnlocked: state.bossRushUnlocked,
+        grandTourBest: state.grandTourBest,
       }),
       // Hand-edited, older or half-written storage loads as valid data or not at all.
       merge: (persisted, current) => {
@@ -504,6 +530,7 @@ export const useGameStore = create<GameState>()(
           bossRushBest: sanitizeRushBest(p.bossRushBest),
           // A best of either shape (a bare number from before #1221 too) means the rush was open.
           bossRushUnlocked: p.bossRushUnlocked === true || typeof p.bossRushBest === 'number' || sanitizeRushBest(p.bossRushBest) !== null || starsOpenRush(savedScores),
+          grandTourBest: sanitizeTourBest(p.grandTourBest),
         }
       },
     },

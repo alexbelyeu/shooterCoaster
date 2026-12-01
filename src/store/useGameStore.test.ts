@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOSS_RUSH, runBest, useGameStore } from './useGameStore'
+import { BOSS_RUSH, GRAND_TOUR, runBest, useGameStore } from './useGameStore'
 import { rushKey, rushStages } from '@/levels/bossRush'
+import { tourKey, tourStages } from '@/levels/grandTour'
 import { loadFraction, reportLoad } from '@/core/loadProgress'
 import { advanceGameTime, resetGameTime } from '@/core/gameClock'
 import { getAllLevels } from '@/levels/LevelRegistry'
@@ -425,6 +426,72 @@ describe('boss rush (#1011)', () => {
   })
 })
 
+describe('grand tour (#1299)', () => {
+  const stages = tourStages(getAllLevels())
+  const last = stages.length - 1
+
+  it('starts the first world from the station with its intro, by day, outside the campaign', () => {
+    store().startRun('level2', { seed: 1 })
+    store().startRun(stages[0].levelId, { mode: GRAND_TOUR, variant: 'night' })
+    expect(store()).toMatchObject({ runMode: GRAND_TOUR, runStartAt: 0, runVariant: 'day', skipIntro: false, lastLevel: 'level2', score: 0 })
+  })
+
+  it('a stage end moves on to the next world with the score carried; the last one ends on the results', () => {
+    store().startRun(stages[0].levelId, { mode: GRAND_TOUR })
+    const firstRun = store().runId
+    useGameStore.setState({ score: 1200, kills: 9 })
+    store().endRun(60)
+    expect(store()).toMatchObject({ currentLevel: stages[1].levelId, runStartAt: 0, skipIntro: true, score: 1200, kills: 0 })
+    expect(store().runMode).toEqual({ mode: 'grandTour', stage: 1, score: 1200 })
+    expect(store().runId).toBe(firstRun + 1)
+    store().addScore(300)
+    expect(store().score).toBe(1500)
+    store().startRun(stages[last].levelId, { mode: { mode: 'grandTour', stage: last, score: 9000 } })
+    store().addScore(500)
+    store().endRun(41)
+    expect(store()).toMatchObject({ phase: 'results', currentLevel: stages[last].levelId, runMode: { mode: 'grandTour', stage: last, score: 9500 } })
+  })
+
+  it('restart goes back to the first world with no score', () => {
+    store().startRun(stages[2].levelId, { mode: { mode: 'grandTour', stage: 2, score: 4000 } })
+    store().restartRun('pause')
+    expect(store()).toMatchObject({ currentLevel: stages[0].levelId, runMode: GRAND_TOUR, score: 0 })
+  })
+
+  it('shows no campaign best on the HUD', () => {
+    store().saveScore(entry(stages[1].levelId, 500, 3))
+    store().startRun(stages[1].levelId, { mode: { mode: 'grandTour', stage: 1, score: 10 } })
+    expect(runBest(store())).toBeUndefined()
+  })
+
+  it('keeps the highest tour score, persisted, and never touches the campaign saves', () => {
+    store().startRun(stages[0].levelId, { mode: GRAND_TOUR })
+    store().saveRunResult(entry(stages[0].levelId, 500, 3))
+    expect(store().savedScores).toEqual({})
+    store().saveGrandTourScore(20000)
+    store().saveGrandTourScore(15000)
+    const best = { score: 20000, stages: tourKey(stages) }
+    expect(store().grandTourBest).toEqual(best)
+    expect(JSON.parse(memoryStorage.getItem('shootercoaster-scores')!).state.grandTourBest).toEqual(best)
+    // A best set before a world was added counts as none.
+    useGameStore.setState({ grandTourBest: { score: 90000, stages: tourKey(stages.slice(0, -1)) } })
+    store().saveGrandTourScore(100)
+    expect(store().grandTourBest).toEqual({ score: 100, stages: tourKey(stages) })
+    store().clearLocalData()
+    expect(store().grandTourBest).toBe(null)
+  })
+
+  it('loads a saved best back and drops a broken one', async () => {
+    const best = { score: 31000, stages: tourKey(stages) }
+    memoryStorage.setItem('shootercoaster-scores', JSON.stringify({ state: { grandTourBest: best }, version: 0 }))
+    await useGameStore.persist.rehydrate()
+    expect(store().grandTourBest).toEqual(best)
+    memoryStorage.setItem('shootercoaster-scores', JSON.stringify({ state: { grandTourBest: 31000 }, version: 0 }))
+    await useGameStore.persist.rehydrate()
+    expect(store().grandTourBest).toBe(null)
+  })
+})
+
 describe('pause and resume', () => {
   it('resume starts the resume countdown only while paused; GO (setPhase) ends it', () => {
     store().setPhase('playing')
@@ -553,7 +620,7 @@ describe('saveScore', () => {
     store().addScore(42)
     store().saveScore(entry('level1', 500, 1))
     const persisted = JSON.parse(memoryStorage.getItem('shootercoaster-scores')!)
-    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked'])
+    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourBest'])
     expect(persisted.state.savedScores.level1.score).toBe(500)
   })
 })

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { bestOn, formatRushTime, isNewBest, rushComplete, rushKey, rushStages, stagesCleared } from '@/levels/bossRush'
 import { FairBoard } from '@/ui/Fair'
-import { bindings, matchesKey } from '@/input/bindings'
+import { useModeResultsKeys } from './useModeResultsKeys'
 
 /** The finished rush, read once on mount, before its time is saved. */
 function snapshotRush() {
@@ -24,35 +24,12 @@ function snapshotRush() {
 /** The results screen's Boss Rush cut (#1011): the rush's time, the best and the bosses beaten; no score, stars or boards. */
 export default function BossRushResults() {
   const [run] = useState(snapshotRush)
-  const left = useRef(false)
+  const leave = useModeResultsKeys()
   const record = run.complete && isNewBest(run.seconds, run.previousBest)
 
   useEffect(() => {
     useGameStore.getState().saveBossRushTime(run.seconds, run.complete)
   }, [run])
-
-  function leave(to: 'replay' | 'levels') {
-    if (left.current) return
-    left.current = true
-    const store = useGameStore.getState()
-    if (to === 'replay') store.restartRun('results')
-    else store.setPhase('levelSelect')
-  }
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.repeat) return
-      const target = e.target instanceof Element ? e.target : null
-      if (e.key === 'Enter' && target?.closest('.results-screen button')) return
-      // Handled keys are marked so the mute key, if it shares one after a rebind, doesn't also fire.
-      const to = e.key === 'Enter' || matchesKey(bindings(), 'replay', e.key) ? 'replay' : e.key === 'Escape' ? 'levels' : null
-      if (!to) return
-      e.preventDefault()
-      leave(to)
-    }
-    window.addEventListener('keydown', onKey, { capture: true })
-    return () => window.removeEventListener('keydown', onKey, { capture: true })
-  }, [])
 
   const best = record ? null : run.previousBest
   return (

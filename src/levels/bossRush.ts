@@ -27,8 +27,8 @@ export function rushUnlocked(levels: readonly Pick<RushLevel, 'id'>[], stars: (l
   return levels.length > 0 && levels.every((l) => stars(l.id) >= RUSH_STARS)
 }
 
-/** The stage list a time was set on (#1221): a time over other stages is no best on these. */
-export function rushKey(stages: readonly RushStage[]): string {
+/** The stage list a time was set on (#1221): a time over other stages is no best on these. The Grand Tour keys its best the same way. */
+export function rushKey(stages: readonly Pick<RushStage, 'levelId'>[]): string {
   return stages.map((s) => s.levelId).join(',')
 }
 
