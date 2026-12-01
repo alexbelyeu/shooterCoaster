@@ -97,7 +97,7 @@ import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from '../scripts/headless.mjs'
 import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDrawsSettled, waitFrames, waitVisible } from './pageChecks.mjs'
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
-import { growthMoments, programGateProblem, throttleReport } from './slowPass.mjs'
+import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, rideMsPerFrame, WATCHDOG_FACTOR } from './shardTime.mjs'
 import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
@@ -151,6 +151,9 @@ const CPU_THROTTLE = Number(arg('cpu-throttle', PLAN.cpuThrottle ?? 1))
 // --gate-programs (or a nightly part with `gatePrograms`: `slow`, `pacing`, #539): a level whose run compiled a shader
 // after its warm-up fails (`programGateProblem`). Otherwise the count is reported only.
 const GATE_PROGRAMS = arg('gate-programs') !== undefined || !!PLAN.gatePrograms
+// The nightly `slow` part (`gateLongFrames`, #848): a level whose throttled ride is over its budgets.json `throttle`
+// ceiling on its longest frame fails (`throttleGateProblem`). Anywhere else the numbers are reported only.
+const GATE_LONG_FRAMES = !!PLAN.gateLongFrames
 fs.mkdirSync(OUT, { recursive: true })
 
 
@@ -5254,6 +5257,8 @@ async function run() {
     problems.push(...play.problems)
     const shaders = await programsAfterWarmup(page)
     gatePrograms(problems, shaders)
+    const longFrame = GATE_LONG_FRAMES ? throttleGateProblem(id, throttled, BUDGETS.throttle) : null
+    if (longFrame) problems.push(longFrame)
     const frenzyEnd = frenzy ? await frenzyEndProblems(page, id, online) : null
     if (frenzyEnd) problems.push(...frenzyEnd.problems)
     const hookErrors = await page.evaluate(() => window.__SC_TEST__.errors)

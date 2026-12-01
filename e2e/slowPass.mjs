@@ -1,6 +1,7 @@
 /**
- * The nightly's gate on shaders compiled after the level's warm-up and the throttled pass's trend file (#539), pure so
- * `slowPass.test.ts` pins them. The smoke measures (`programsAfterWarmup`, `__SC_TEST__.maxFrameMs` / `longFrames`).
+ * The nightly's gate on shaders compiled after the level's warm-up, the throttled pass's trend file (#539) and its
+ * longest-frame ceilings (#848), pure so `slowPass.test.ts` pins them. The smoke measures (`programsAfterWarmup`,
+ * `__SC_TEST__.maxFrameMs` / `longFrames`).
  */
 
 const MOMENTS_SHOWN = 6
@@ -21,6 +22,23 @@ export function growthMoments(p) {
 export function programGateProblem(p) {
   if (!p || p.added <= 0) return null
   return `programs after warm-up: +${p.added}, each a shader ShaderWarmup missed (a hitch on a slow GPU) ${growthMoments(p)}`
+}
+
+/**
+ * What the nightly `slow` part fails a level for (#848): its throttled ride's (`{ rate, maxMs, count }`) longest frame over
+ * its budgets.json `throttle` ceiling (`{ rate, <id>: { maxFrameMs } }`). A ride at another rate, or a level with no ceiling,
+ * fails too: the ceilings were measured at one rate on given levels, and an ungated level would pass unseen. `count` (frames
+ * of 100 ms or more) has no ceiling: the settled stepper holds each step for as many frames as the runner needs, so it counts
+ * the frames the ride drew more than how slow they were (a faster runner can draw more of them, all still over 100 ms).
+ */
+export function throttleGateProblem(id, throttled, ceilings) {
+  if (!throttled) return null
+  const where = `budgets.json throttle.${id}`
+  if (throttled.rate !== ceilings?.rate) return `${id} cpu ${throttled.rate}x: the long-frame ceilings are for cpu ${ceilings?.rate}x`
+  const ceiling = ceilings[id]?.maxFrameMs
+  if (ceiling === undefined) return `${id} cpu ${throttled.rate}x: no long-frame ceiling (${where}.maxFrameMs)`
+  const maxMs = Math.round(throttled.maxMs)
+  return maxMs > ceiling ? `${id} cpu ${throttled.rate}x: longest frame ${maxMs} ms, over its ${ceiling} ms ceiling (${where}.maxFrameMs)` : null
 }
 
 /** throttle.json: per level of a `--cpu-throttle` run, the ride's longest frame, its frames of 100 ms or more and the programs after warm-up. */

@@ -269,8 +269,13 @@ that starts a level waits for `levelReady()`, so any step must pass with it (`--
 (4 is a modest laptop) and adds `cpu 4x: longest frame X ms, frames of 100 ms or more: N` (`throttled` in `results.json`, from
 `maxFrameMs` and `longFrames` on the hook: the ride's frames from the end of the level's warm-up, #541; combat, the shot and the
 results then run unthrottled), and writes `throttle.json` (per level: `maxFrameMs`, `longFrames`, `programsAfterWarmup`, #539).
-Software GL makes the absolute numbers slow; compare runs, and nothing fails on the frame numbers yet. The nightly's `slow` part
-is this at 4x on level1 and level3's ride + results, so `prod-e2e-results-slow/throttle.json` is the trend, night by night.
+Software GL makes the absolute numbers slow; compare runs. The nightly's `slow` part is this at 4x on level1 and level3's ride +
+results, so `prod-e2e-results-slow/throttle.json` is the trend, night by night, and it fails a level whose longest frame is over its
+`budgets.json` `throttle` ceiling (#848, `throttleGateProblem` in `e2e/slowPass.mjs`: `level1 cpu 4x: longest frame 4700 ms, over its
+4600 ms ceiling (budgets.json throttle.level1.maxFrameMs)`; also a level it rides with no ceiling, or a rate other than the section's
+`rate`). Only that part is gated: `--cpu-throttle` anywhere else reports the numbers; reproduce a failure with `--nightly-part slow`.
+The frames of 100 ms or more stay a trend with no ceiling: the settled stepper draws as many frames a step as the runner needs, and at
+4x nearly all of them are over 100 ms, so the count follows how many frames were drawn (a faster runner can count more).
 
 ## Steps, shards and the time budget (`e2e/shards.mjs`, #353)
 
