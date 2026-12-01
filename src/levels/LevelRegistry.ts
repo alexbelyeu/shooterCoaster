@@ -58,7 +58,7 @@ function shoal(count: number, waveLabel?: string, side: 1 | -1 = 1, formationSpr
 /** Level 3's flying fish (#1059, #1186): a line across the view, on the side the sharks' first line isn't. */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 5, weight }
+  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 6, weight }
 }
 
 /**
@@ -178,7 +178,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    maxScore: 76 * 18 + 34 * 25 + 48 * 12 + 5 * 60 + 400, // 2794 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3494
+    maxScore: 78 * 18 + 34 * 25 + 48 * 12 + 5 * 60 + 400, // 2830 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3530
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
@@ -195,9 +195,9 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(7, 'Into the Deep!', 3.5), jellyfishLine(7, undefined, 3.5, -1), jellyfishLine(7, undefined, 3.5), jellyfishLine(7, undefined, 3.5, -1),
         jellyfishLine(7, undefined, 3.5), { ...jellyfishLine(7, undefined, 3.5, -1), weight: 1 },
         shoal(4, 'Sharks!'), shoal(4, undefined, -1), shoal(4), shoal(4, undefined, -1), shoal(5), shoal(5, undefined, -1), flyingFish(12, 1, 'Flying Fish!'),
-        { ...jellyfishLine(6, 'Jellyfish Bloom!', 4.5), weight: 1.5 }, { ...shoal(4, undefined, -1), weight: 1 }, { ...jellyfishLine(6, undefined, 4.5), weight: 1.5 }, flyingFish(12, 2),
-        jellyfishLine(6, undefined, 4.5), { ...shoal(4), weight: 1 }, { ...jellyfishLine(5, undefined, 4.5), weight: 1.5 }, flyingFish(12, 2),
-        { ...jellyfishLine(5, undefined, 4.5), weight: 1 }, flyingFish(12, 1), { ...jellyfishLine(6), weight: 16.5 },
+        { ...jellyfishLine(7, 'Jellyfish Bloom!', 6), weight: 1.5 }, { ...shoal(4, undefined, -1, 6), weight: 1 }, { ...jellyfishLine(6, undefined, 6), weight: 1.5 }, flyingFish(12, 2),
+        jellyfishLine(7, undefined, 6), { ...shoal(4, undefined, 1, 6), weight: 1 }, { ...jellyfishLine(5, undefined, 6), weight: 1 }, flyingFish(12, 1.5),
+        { ...jellyfishLine(5, undefined, 6), weight: 1 }, flyingFish(12, 1), { ...jellyfishLine(6), weight: 17.5 },
       ],
       boss: 'kraken',
       bossAt: 38,
