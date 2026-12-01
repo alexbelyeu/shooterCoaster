@@ -7,7 +7,7 @@ import type { Warmable } from './warmable'
 
 // The Ocean's shark as a character (#813, brief in docs/art/ENEMIES.md): a toy shark, long nose, big dorsal and a
 // red-gummed grin. Every part is vertex-painted and merged per moving part, body and tail; +z is the nose, +y up.
-// Only the ocean world imports it (`World.assets`), so ShaderWarmup compiles every material here.
+// Only the ocean world imports it (its `OCEAN_ENEMY_WARMUP` in `World.warmup`), so ShaderWarmup compiles every material here.
 
 type Vec3 = [number, number, number]
 

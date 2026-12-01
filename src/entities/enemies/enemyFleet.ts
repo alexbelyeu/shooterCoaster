@@ -12,7 +12,7 @@ export interface FleetSeat {
  * layers while the fleet draws it. The fleet gathers its instances as the renderer updates the scene's matrices, so
  * they follow every transform made before the draw: one per enemy shown plain, a waiting or hidden one left out, a
  * flashed one or one past the fleet's size drawing itself. In the scene while it has a seat; ShaderWarmup compiles
- * the instanced program of every fleet its world's asset modules export (`World.assets`).
+ * the instanced program of every fleet its world's asset modules list (`World.warmup`).
  */
 export class EnemyFleet extends THREE.InstancedMesh {
   private readonly seats: FleetSeat[] = []

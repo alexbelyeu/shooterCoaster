@@ -6,9 +6,10 @@
 
 import { smooth } from './bossCycle.hot'
 import {
-  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, SNAKE_SLOTS,
-  type RootPose, type SnakeSlot, type V3,
+  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE,
+  type RootPose, type V3,
 } from './medusaMotion'
+import { SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
 
 /** Her turn towards a point `side` across and `out` in front of the hub (root-local x / z), clamped to `MEDUSA_MAX_YAW`. */
 export function yawToward(x: number, z: number): number {

@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { TrackCurve } from './curves/TrackCurve'
 import type { TrackDimensions } from './trackDimensions'
-import { type ArcTable, distanceAtT, tAtDistance } from './arcLength'
+import type { ArcTable } from './arcLength'
+import { distanceAtT, tAtDistance } from './arcLength.hot'
 import { tunnelAt } from './tunnelRide.hot'
 
 type RGB = [number, number, number]

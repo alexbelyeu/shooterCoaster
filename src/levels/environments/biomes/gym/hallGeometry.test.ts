@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Vector3, type BufferGeometry } from 'three'
-import { GYM_SCALE, HALL, PIT, toWorld } from './blockout'
+import { HALL, PIT, toWorld } from './blockout'
+import { GYM_SCALE } from './scale'
 import { gymFloor } from './config'
 import { buildHall } from './hallGeometry'
 import { scatterOn } from './holds'

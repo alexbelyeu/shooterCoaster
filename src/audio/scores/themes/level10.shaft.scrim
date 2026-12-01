@@ -1,0 +1,127 @@
+title    Deep Shaft
+composer Claude (ShooterCoaster)
+about    Haunted Mine (level10) option (#1178): a runaway cart down a haunted shaft, D minor at 172. A harpsichord carries a racing baroque hook over pizzicato strings, a galloping FM bass and a rail clatter on rim, an anvil clank on cowbell and triangle and a low choir behind; a music box plays alone over the intro and answers the harpsichord through the B section, and a ghostly downward wail closes every eighth bar. The A section falls Dm-C-Bb-A, the B section turns Gm-Dm-Eb-A7 (E flat, the Neapolitan, is the haunted turn). The last eight bars lift a tone, to E minor. Layers: harpsichord, music box, pizzicato, bass, rail, clanks and choir from the start, then kick, snare and hats at 2x, brass doubling the harpsichord an octave down at 3x, open hats, tambourine and a crash at FRENZY. The Mine Wyrm's boss section turns D Phrygian (E flat) under timpani, a gong, low toms and orchestra hits; the sting is D major.
+tempo    172
+beats    4
+steps    4
+reverb   0.28
+
+# untagged voices are the base layer, the harpsichord hook among them (layers only add); the intro plays every layer
+voice harp    harpsichord vol=0.9 rev=0.25
+voice box     musicbox    vol=0.5 pan=0.35 rev=0.4
+voice pizz    pizz        vol=0.44 pan=0.3
+voice pad     choir       vol=0.16 pan=-0.25 center=A4
+voice bass    fmbass      vol=0.48 gate=0.6
+voice rail    rim         vol=0.26 pan=-0.3
+voice clank   cowbell     vol=0.16 pan=0.35
+voice ting    tri         vol=0.14 pan=0.45
+voice wail    downlifter  vol=0.12 pan=-0.3
+voice tom     tomlo       vol=0.36 pan=-0.2
+voice timp    timpani     vol=0.4
+voice gong    gong        vol=0.3
+voice stab    orchhit     vol=0.3 pan=0.1
+voice kick    kick        vol=0.6 layer=drums
+voice snare   snare       vol=0.42 pan=0.1 layer=drums
+voice hat     hat         vol=0.2 pan=0.4 layer=drums
+voice brass   brass       vol=0.38 pan=-0.2 oct=-1 layer=lead
+voice ohat    ohat        vol=0.15 pan=0.4 layer=frenzy
+voice tamb    tamb        vol=0.16 pan=-0.4 layer=frenzy
+voice crash   crash       vol=0.26 pan=0.2 layer=frenzy
+
+pattern intro
+box   | D6--- F6- E6- D6--- A5--- | .--------------- |
+harp  | _ | A3 C#4 E4 G4 A4 C#5 E5 G5 A5------- |
+pad   | [Dm]--------------- | [A7]--------------- |
+bass  | _ | A2--------------- |
+rail  | x.xx o.xx x.xx o.xx | X.xx x.xx X.xx XXXX |
+wail  | D6--------------- | _ |
+snare | .... .... .... .... | .... x.x. x.x. xxXx |
+
+pattern A
+harp  | D5 E5 F5 A5- . A5 D6- . C6 A5- F5 E5 D5 | C5 D5 E5 G5- . G5 C6- . A#5 G5- E5 D5 C5 | A#4 D5 F5 A#5- . A#5 D6- . C6 A#5- F5 E5 D5 | C#5------- E5- A5- C#6- E5- |
+pizz  | D3- A3- D4- A3- D3- A3- F4- A3- | C3- G3- C4- G3- C3- G3- E4- G3- | A#2- F3- A#3- F3- A#2- F3- D4- F3- | A2- E3- A3- E3- A2- E3- C#4- E3- |
+pad   | [Dm]--------------- | [C]--------------- | [A#]--------------- | [A]--------------- |
+bass  | D2-- D2 D2- D2- D2-- D2 D3- A2- | C2-- C2 C2- C2- C2-- C2 C3- G2- | A#2-- A#2 A#2- A#2- A#2-- A#2 A#3- F3- | A2-- A2 A2- A2- A2-- A2 A3- E3- |
+rail  | X.xx x.xx X.xx x.xx | % | % | % |
+clank | .... .... .... ..x. | % | % | ..x. .... ..x. ..x. |
+ting  | x... .... .... .... | _ | x... .... .... .... | _ |
+kick  | X... ..X. X..x .... | % | % | X... ..X. X.X. .... |
+snare | .... X... .... X... | % | % | .... X... ..X. XXXX |
+hat   | x.x. x.x. x.x. x.x. | % | % | % |
+brass | D5 E5 F5 A5- . A5 D6- . C6 A5- F5 E5 D5 | C5 D5 E5 G5- . G5 C6- . A#5 G5- E5 D5 C5 | A#4 D5 F5 A#5- . A#5 D6- . C6 A#5- F5 E5 D5 | C#5------- E5- A5- C#6- E5- |
+ohat  | ..x. ..x. ..x. ..x. | % | % | % |
+tamb  | x.xx x.xx x.xx x.xx | % | % | % |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern A2 from A
+harp  | D5 E5 F5 A5- . A5 D6- . C6 A5- F5 E5 D5 | C5 D5 E5 G5- . G5 C6- . A#5 G5- E5 D5 C5 | D5 F5 A#5 D6- . D6 A#5- . A5 F5- D5 C#5 A#4 | A4----- C#5 E5 A5--- G5 F5 E5 C#5 |
+wail  | _ | _ | _ | D6--------------- |
+brass | D5 E5 F5 A5- . A5 D6- . C6 A5- F5 E5 D5 | C5 D5 E5 G5- . G5 C6- . A#5 G5- E5 D5 C5 | D5 F5 A#5 D6- . D6 A#5- . A5 F5- D5 C#5 A#4 | A4----- C#5 E5 A5--- G5 F5 E5 C#5 |
+crash | _ | _ | _ | _ |
+
+pattern B from A
+harp  | D6--- A#5- G5- D6----- C6- | A5--- F5- D5- A5----- G5- | D#5--- G5- A#5- D#6----- D6- | C#6------- E5--- G5--- |
+box   | .--------- G6 D6 A#5 D6 G6- | .--------- F6 D6 A5 D6 F6- | .--------- G6 D#6 A#5 D#6 G6- | .------- E6 C#6 A5 G5 A5--- |
+pizz  | G2- D3- G3- D3- G2- D3- A#3- D3- | D3- A3- D4- A3- D3- A3- F4- A3- | D#3- A#3- D#4- A#3- D#3- A#3- G4- A#3- | A2- E3- G3- E3- A2- E3- C#4- E3- |
+pad   | [Gm]--------------- | [Dm]--------------- | [D#]--------------- | [A7]--------------- |
+bass  | G2-- G2 G2- G2- G2-- G2 G3- D3- | D2-- D2 D2- D2- D2-- D2 D3- A2- | D#2-- D#2 D#2- D#2- D#2-- D#2 D#3- A#2- | A2-- A2 A2- A2- A2-- A2 A3- E3- |
+brass | D6--- A#5- G5- D6----- C6- | A5--- F5- D5- A5----- G5- | D#5--- G5- A#5- D#6----- D6- | C#6------- E5--- G5--- |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern B2 from B
+harp  | D6--- A#5- G5- D6----- C6- | A5--- F5- D5- A5----- G5- | G5--- A#5- D#6- G5----- F5- | A5------- . G5 E5 C#5 A4--- |
+wail  | _ | _ | _ | D6--------------- |
+brass | D6--- A#5- G5- D6----- C6- | A5--- F5- D5- A5----- G5- | G5--- A#5- D#6- G5----- F5- | A5------- . G5 E5 C#5 A4--- |
+crash | _ | _ | _ | _ |
+
+play intro
+loop A A2 B B2 A A2 A+2 A2+2
+
+# Boss section: the Mine Wyrm bursts out of the rock. The harpsichord hook turns D Phrygian (E flat) over Dm / E flat,
+# the bass hammers eighths under timpani, low toms and orchestra hits, a gong every other bar; in Y the hook climbs over it.
+pattern X
+harp  | D5 D#5 F5 A5- . A5 D6- . C6 A5- F5 D#5 D5 | D#5 F5 G5 A#5- . A#5 D#6- . D6 A#5- G5 F5 D#5 | D5 D#5 F5 A5- . A5 D6- . C6 A5- F5 D#5 D5 | C#5------- D#5- A5- C#6- D#5- |
+pizz  | D3- A3- D4- A3- D3- A3- F4- A3- | D#3- A#3- D#4- A#3- D#3- A#3- G4- A#3- | D3- A3- D4- A3- D3- A3- F4- A3- | A2- E3- G3- E3- A2- E3- C#4- E3- |
+pad   | [Dm]--------------- | [D#]--------------- | [Dm]--------------- | [A7]--------------- |
+bass  | D2- D2- D2- D2- D2- D2- D3- D2- | D#2- D#2- D#2- D#2- D#2- D#2- D#3- D#2- | D2- D2- D2- D2- D2- D2- D3- D2- | A2- A2- A2- A2- A2- A2- A3- A2- |
+rail  | X.xx x.xx X.xx x.xx | % | % | % |
+clank | ..x. ..x. ..x. ..x. | % | % | % |
+tom   | X..x ..x. X..x ..x. | % | % | X.x. X.x. XxXx XXXX |
+timp  | D2--- . D2 D2- D2--- A2- A2- | D#2--- . D#2 D#2- D#2--- A#2- A#2- | D2--- . D2 D2- D2--- A2- A2- | A2--- A2- A2 A2 A2 A2 A2 A2 A2 A2 A2 A2 |
+gong  | X... .... .... .... | _ | X... .... .... .... | _ |
+stab  | [Dm]!--- .----------- | [D#]!--- .----------- | [Dm]!--- .----------- | [A7]!--- .------- [A7]!--- |
+kick  | X..X ..X. X..X ..X. | % | % | X..X ..X. X.X. XXXX |
+snare | .... X... .... X... | % | % | .... X... X.X. XXXX |
+hat   | x.x. x.x. x.x. x.x. | % | % | % |
+brass | D5 D#5 F5 A5- . A5 D6- . C6 A5- F5 D#5 D5 | D#5 F5 G5 A#5- . A#5 D#6- . D6 A#5- G5 F5 D#5 | D5 D#5 F5 A5- . A5 D6- . C6 A5- F5 D#5 D5 | C#5------- D#5- A5- C#6- D#5- |
+ohat  | ..x. ..x. ..x. ..x. | % | % | % |
+tamb  | x.xx x.xx x.xx x.xx | % | % | % |
+crash | X... .... .... .... | _ | _ | _ |
+
+pattern Y from X
+harp  | F5--- A5- D6- F6----- D#6- | D#6--- A#5- G5- D#6----- D6- | D6--- A5- F5- D6----- D#6- | C#6------- A5--- C#6--- |
+brass | F5--- A5- D6- F6----- D#6- | D#6--- A#5- G5- D#6----- D6- | D6--- A5- F5- D6----- D#6- | C#6------- A5--- C#6--- |
+wail  | _ | _ | _ | D6--------------- |
+crash | _ | _ | _ | _ |
+
+pattern S
+harp  | D5 F#5 A5 D6------------ | D6--------------- |
+box   | D6 F#6 A6 D7------------ | _ |
+pizz  | D3- A3- D4- A3- D3- A3- F#4- A3- | D3--------------- |
+pad   | [D]--------------- | [D]--------------- |
+bass  | D3--- . D3 D3- A2--- . A2 A2- | D2--------------- |
+rail  | X.xx x.xx X.xx x.xx | X... .... .... .... |
+tom   | X..x ..x. X..x ..x. | X.x. X.x. XXXX X... |
+timp  | D2--- . D2 D2- A2--- . A2 A2- | D2 D2 D2 D2 D2!----------- |
+gong  | _ | X... .... .... .... |
+stab  | [D]!--- .--- [G]!--- [A]!--- | [D]!--------------- |
+kick  | X... X... X... X... | X... ..X. X... .... |
+snare | .... X... .... X... | .... X... XXXX .... |
+hat   | x.x. x.x. x.x. x.x. | % |
+brass | D5 F#5 A5 D6------------ | D6--------------- |
+ohat  | ..x. ..x. ..x. ..x. | % |
+tamb  | x.xx x.xx x.xx x.xx | % |
+crash | X... .... .... .... | X... .... .... .... |
+
+boss  X Y
+sting S

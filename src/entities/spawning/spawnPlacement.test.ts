@@ -5,7 +5,8 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import type { EnemyWave, Formation, RiddenLevel, WallSurface } from '@/types/level'
-import { buildArcTable, indexAtT, tAtLoopDistance, type ArcTable } from '@/track/arcLength'
+import { buildArcTable, type ArcTable } from '@/track/arcLength'
+import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { hardRouteFor, withBackwards } from '@/track/mechanics'
 import { MECHANICS_SPEEDS, buildMechanicsRide } from '@/track/elements/mechanicsRide'
 import { backwards, placeMechanics } from '@/track/elements/mechanicElements'
@@ -14,7 +15,8 @@ import { bankedTurn } from '@/track/elements/elements'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
 import { DEMO_EYE, buildDemoRide, markerT } from '@/track/elements/demoRide'
 import { createSeatPose, seatPose } from '@/track/seatPose.hot'
-import { rideModel, rideProfile, riddenAt } from '@/track/ridePhysics'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { riddenAt } from '@/track/ridePhysics.hot'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
 import {
@@ -671,6 +673,18 @@ describe('placeWallSwarm (#516)', () => {
     expect(landedOutOfView).toEqual([])
     // Off a level (no window), a swarm comes at once.
     expect(placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls: [wallAt('ahead', 400)], slots, ride: STILL }).every((p) => !p.after)).toBe(true)
+  })
+
+  it("spreads level 8's temple spiders over the temple and two ruins beside the valley run (#1259)", () => {
+    const { level, table: jungle, rideFor } = world(shippedLevels().find((l) => l.id === 'level8')!)
+    const profile = rideProfile(jungle, rideModel(level.track, jungle), RUN_SECONDS)
+    const groups = level.enemies.filter((w) => w.type === 'templeSpider').flatMap((wave) => {
+      const riderIndex = indexAhead(jungle, 0, profile[wave.spawnDelay! * 10])
+      const placed = placeWallSwarm({ table: jungle, riderIndex, type: wave.type, walls: level.walls!, slots: swarmSlots(wave.count, createRng(3)), ride: rideFor(wave) })
+      return [...new Set(placed.map((p) => p.wall.id))]
+    })
+    expect(groups[0]).toMatch(/^front-/)
+    expect(new Set(groups.filter((id) => id.startsWith('ruin'))).size).toBeGreaterThanOrEqual(2)
   })
 
   it('needs the level to have walls', () => {

@@ -5,7 +5,8 @@
  * hero's `tour` swaps in hand-picked shots for the reveal and landmark pass. `tourPose` (`introCamera.hot.ts`) plays it.
  */
 import type { Vec3Like } from './cameraRig.hot'
-import { type ArcTable, distanceAtT, tAtLoopDistance } from './arcLength'
+import type { ArcTable } from './arcLength'
+import { distanceAtT, tAtLoopDistance } from './arcLength.hot'
 import type { TrackCurve } from './curves/TrackCurve'
 import type { HeroShot } from './introCamera.hot'
 import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/spawnPlacement'

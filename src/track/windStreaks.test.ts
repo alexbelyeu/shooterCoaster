@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   STREAK_COUNT, STREAK_MAX_OPACITY, STREAK_SPEED_THRESHOLD, STREAK_TUNNEL_OPACITY, STREAK_TUNNEL_RATE, streakLayout,
-  streakOpacity, streakRate,
 } from './windStreaks'
+import { streakOpacity, streakRate } from './windStreaks.hot'
 
 describe('streakOpacity', () => {
   it('is 0 up to the speed threshold and peaks at top speed', () => {

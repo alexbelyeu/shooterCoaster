@@ -149,6 +149,9 @@ export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 
 /** Written by `canvas/LevelScene.tsx` when the e2e flag is on: the running level's v2 ride beats (its ride is in its world's chunk, #960); read through `rideBeats()`. */
 export const e2eRide: { beats: readonly RideBeat[] } = { beats: [] }
 
+/** Set by the hook's `setExtraWorlds` (#1191): stand-in worlds the level select adds past the last (`withPreviewWorlds`), read as it opens. */
+export const e2eLevelSelect = { extraWorlds: 0 }
+
 /** Written by `combat/pickups/Pickups.tsx` when the e2e flag is on; read through `pickups()`. */
 export const e2ePickups: { list: readonly LivePickup[] } = { list: [] }
 

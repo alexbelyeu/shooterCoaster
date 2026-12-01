@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { BIOME_TYPES } from '@/types/level'
@@ -30,7 +30,39 @@ describe('world chunks (#862)', () => {
     }
     expect(offenders).toEqual([])
   })
+
+  it.each(BIOME_TYPES)('%s: its warmup holds the *_WARMUP of every asset module its enemies and boss import (#1211)', async (biome) => {
+    const { world } = await WORLD_CHUNKS[biome]()
+    const warmed = new Set<unknown>(world.warmup)
+    const missing = castAssetModules(biome).filter((path) =>
+      Object.entries(ASSET_MODULES[path]).some(([name, list]) => name.endsWith('_WARMUP') && (list as unknown[]).some((v) => !warmed.has(v))))
+    expect(missing).toEqual([])
+  })
 })
+
+const SRC = join(__dirname, '../..')
+
+/** Every module of enemy or boss geometry and materials a world can ship (`warmable.test.ts`); the core's `SharedEnemyAssets` is warmed by the core. */
+const ASSET_MODULES = import.meta.glob<Record<string, unknown>>(
+  ['../../entities/enemies/*Assets.ts', '../../entities/enemies/drakeRoar.ts', '../../entities/bosses/*Assets.ts', '!../../entities/enemies/SharedEnemyAssets.ts'],
+  { eager: true },
+)
+
+/** The asset modules (as `ASSET_MODULES` keys) a world's enemy and boss components reach through their imports under `src/entities/`. */
+function castAssetModules(biome: string): string[] {
+  const imports = (file: string): string[] =>
+    [...readFileSync(file, 'utf8').matchAll(/^import (?!type )[^']*'(@\/entities\/[^']+|\.{1,2}\/[^']+)'/gm)].map(([, spec]) =>
+      spec.startsWith('@/') ? join(SRC, spec.slice(2)) : join(dirname(file), spec))
+  const resolve = (base: string): string | undefined => [`${base}.ts`, `${base}.tsx`].find((f) => existsSync(f))
+  const queue = [join(SRC, 'levels/environments/biomes', biome, 'world.ts')]
+  const seen = new Set<string>()
+  for (let file = queue.pop(); file; file = queue.pop()) {
+    if (seen.has(file) || (seen.size > 0 && !file.startsWith(join(SRC, 'entities')))) continue
+    seen.add(file)
+    queue.push(...imports(file).map(resolve).filter((f) => f !== undefined))
+  }
+  return [...seen].map((f) => relative(__dirname, f).replace(/\\/g, '/')).filter((key) => key in ASSET_MODULES)
+}
 
 describe('loadWorld (#889)', () => {
   it('a world chunk that fails stays failed for the render waiting on it, until the boundary forgets it', async () => {

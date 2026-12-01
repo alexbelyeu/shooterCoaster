@@ -25,8 +25,10 @@ export function phaseAfterLoading(skipIntro: boolean, reducedMotion: boolean): '
   return skipIntro || reducedMotion ? 'countdown' : 'intro'
 }
 
+export type InRunPhase = 'loading' | 'intro' | 'countdown' | 'playing' | 'paused'
+
 /** A level is the current run's and the run not over: loading, intro, countdown, playing or paused. */
-export const isInRun = (phase: GamePhase): boolean =>
+export const isInRun = (phase: GamePhase): phase is InRunPhase =>
   phase === 'loading' || phase === 'intro' || phase === 'countdown' || phase === 'playing' || phase === 'paused'
 
 /** The level is on screen and the run going (its intro, countdown or play), not paused or still loading. */

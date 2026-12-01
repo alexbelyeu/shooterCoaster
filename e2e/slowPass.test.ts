@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { growthMoments, programGateProblem, throttleReport } from './slowPass.mjs'
+import budgets from '../budgets.json'
+import { planRun } from './shards.mjs'
+import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 
 const moment = (added: number, levelTime: number, events: string[] = []) => ({ added, levelTime, phase: 'playing', events })
 
@@ -39,5 +41,32 @@ describe('throttleReport', () => {
         level3: { maxFrameMs: 4145, longFrames: 65, programsAfterWarmup: 2 },
       },
     })
+  })
+})
+
+describe('throttleGateProblem (#848)', () => {
+  const ceilings = { rate: 4, level1: { maxFrameMs: 4600 } }
+  const ride = (maxMs: number, count = 30, rate = 4) => ({ rate, maxMs, count })
+
+  it('passes a ride at or under the ceiling, however many frames were over 100 ms, and a level with no throttled ride', () => {
+    expect(throttleGateProblem('level1', ride(4600.4, 500), ceilings)).toBeNull()
+    expect(throttleGateProblem('level1', null, ceilings)).toBeNull()
+  })
+
+  it('fails a longest frame over its ceiling, naming the level, the number and the ceiling', () => {
+    expect(throttleGateProblem('level1', ride(4700), ceilings)).toBe(
+      'level1 cpu 4x: longest frame 4700 ms, over its 4600 ms ceiling (budgets.json throttle.level1.maxFrameMs)',
+    )
+  })
+
+  it('fails a level with no ceiling, or a ride at a rate the ceilings were not measured at', () => {
+    expect(throttleGateProblem('level2', ride(100), ceilings)).toBe('level2 cpu 4x: no long-frame ceiling (budgets.json throttle.level2.maxFrameMs)')
+    expect(throttleGateProblem('level1', ride(100, 1, 6), ceilings)).toBe('level1 cpu 6x: the long-frame ceilings are for cpu 4x')
+  })
+
+  it("holds every level the nightly's slow part rides to a ceiling at its rate", () => {
+    const slow = planRun({ nightlyPart: 'slow' })
+    expect(budgets.throttle.rate).toBe(slow.cpuThrottle)
+    for (const id of slow.levels!) expect(throttleGateProblem(id, ride(0, 0, slow.cpuThrottle), budgets.throttle)).toBeNull()
   })
 })

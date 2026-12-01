@@ -2,9 +2,11 @@ import { useMemo, useState, useCallback, useEffect, useRef, useContext } from 'r
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { DarkSectionSpec, EnemyType, EnemyWave, LevelConfig, WallSurface } from '@/types/level'
-import { indexAtT, tAtDistance, type ArcTable } from '@/track/arcLength'
+import type { ArcTable } from '@/track/arcLength'
+import { indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { riddenAt, type RideSpeeds } from '@/track/ridePhysics'
+import { type RideSpeeds } from '@/track/ridePhysics'
+import { riddenAt } from '@/track/ridePhysics.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { FOLLOWS_RIDER, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
 import { getCollisionTargets } from '@/combat/CollisionManager'
@@ -23,7 +25,6 @@ import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eState'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
-import { HOP } from '../enemies/hopGlideMotion'
 import { FIRE_IMP_HIT_RADIUS } from '../enemies/fireImpHop.hot'
 import {
   clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
@@ -104,6 +105,7 @@ const RADII: Record<EnemyType, number> = {
   crow: 65,
   toucan: 70,
   snapjaw: 60,
+  templeSpider: 60,
   skua: 66,
   scorpion: 55,
   shark: 50,
@@ -297,7 +299,7 @@ export default function EnemySpawner({
         const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride })
         return members.map((e, i) => {
           const wall = slots[i]
-          return [e.id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, HOP.standoff, { x: 0, y: 0, z: 0 })), wall }]
+          return [e.id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, ENEMY_PLACEMENT[wave.type].fit!.standoff, { x: 0, y: 0, z: 0 })), wall }]
         })
       }
       // On their walls already, where they enter: never pushed out of the near field.
