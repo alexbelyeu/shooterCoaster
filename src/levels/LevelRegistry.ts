@@ -465,13 +465,13 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    maxScore: 95 * 15 + 5 * 65 + 400, // 1425 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2150
+    maxScore: 95 * 15 + 2 * 60 + 400, // 1425 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 1945
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
     // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
-    // ahead of the rider, then the boss slot, held by the Golden Blimp until the Storm Roc (#1170). Both get away
-    // unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
+    // ahead of the rider, then the Storm Roc (#1174) rising out of the cloud sea ahead of the finale's run home. Both
+    // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
     ...paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.55 },
@@ -484,7 +484,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 0.55 },
         { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 2.2 },
       ],
-      boss: 'goldenBlimp',
+      boss: 'stormRoc',
     }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false },

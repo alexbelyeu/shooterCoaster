@@ -7,6 +7,7 @@ import Helicopter from './Helicopter'
 import Kraken from './Kraken'
 import MagmaTitan from './MagmaTitan'
 import Medusa from './Medusa'
+import StormRoc from './StormRoc'
 import TempleGuardian from './TempleGuardian'
 import Yeti from './Yeti'
 
@@ -19,5 +20,6 @@ export const BOSS_COMPONENTS: Record<BossType, ComponentType<BossProps>> = {
   magmaTitan: MagmaTitan,
   medusa: Medusa,
   helicopter: Helicopter,
+  stormRoc: StormRoc,
   templeGuardian: TempleGuardian,
 }
