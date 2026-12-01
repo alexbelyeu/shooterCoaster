@@ -77,6 +77,13 @@ export const TEMPLE = {
 /** The temple's whole height, its shrine included. */
 export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
 
+/**
+ * Where the temple guardian (level 8's boss, #1180) tears out of the ground: dead ahead of the finale's long straight west
+ * (`jungleTrack.ts`), past where it turns for home, 400 or more from every rail. The hero temple
+ * is 2 km off, 70–100° right of the finale's view, so the guardian wakes in a buried temple of its own here, its top tier on its shoulders (`guardianAssets.ts`).
+ */
+export const GUARDIAN_SITE = { x: -700, z: -50 } as const
+
 /** The waterfall: a cliff on the hills right of the temple, its fall into a pool on the second terrace. */
 export const FALLS = {
   x: TERRACES[1].x,

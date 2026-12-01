@@ -142,7 +142,8 @@
     },
     "level8": {
       "longestGapSeconds": 5,
-      "noTargetShare": 0.5
+      "noTargetShare": 0.5,
+      "bossFramedShare": 0.6
     }
   },
   "challenge": {

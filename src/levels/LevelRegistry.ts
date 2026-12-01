@@ -392,14 +392,14 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 139 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 12 temple spiders, 2085, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2810
+    maxScore: 139 * 15 + 4 * 60 + 500, // 117 toucans, 10 snapjaws and 12 temple spiders, 2085, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 2825
     message: 'You cleared Jungle Ruins!',
     nextLevel: null,
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
     // the turn onto the lift, 8 s the lift, 13 s the crest and drop, 19 s the valley run, 24 s the airtime crest, 29 s
-    // the helix), each arriving as the last is shot down, then the boss slot, held by the Golden Blimp until the
-    // guardian (#869). Each V is one group of 9: on this curve a second group would sit within reading range of the
+    // the helix), each arriving as the last is shot down, then the temple guardian (#1180), tearing out of the ground
+    // dead ahead of the finale's straight. Each V is one group of 9: on this curve a second group would sit within reading range of the
     // rider from the wave's start. Toucans fly off unscored soon after the rider sees them (`TOUCAN_FLEE`), and every
     // wave is spread wide and bigger than the model player can clear (#1059): a missed one is a lost score.
     // The valley run's two waves are snapjaws (#1179, 19 and 22 s), rearing up beside the track where the hillsides hide
@@ -421,7 +421,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 0.8 },
         { type: 'toucan', count: 19, formation: 'ring', formationSpread: 3, weight: 2.6 },
       ],
-      boss: 'goldenBlimp',
+      boss: 'templeGuardian',
     }),
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.

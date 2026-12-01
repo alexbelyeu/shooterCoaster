@@ -7,6 +7,7 @@ import Helicopter from './Helicopter'
 import Kraken from './Kraken'
 import MagmaTitan from './MagmaTitan'
 import Medusa from './Medusa'
+import TempleGuardian from './TempleGuardian'
 import Yeti from './Yeti'
 
 /** Every boss's component, for the turntable (`src/dev/turntable/`); the game mounts a boss from its world chunk (`levels/environments/worlds.ts`). */
@@ -18,4 +19,5 @@ export const BOSS_COMPONENTS: Record<BossType, ComponentType<BossProps>> = {
   magmaTitan: MagmaTitan,
   medusa: Medusa,
   helicopter: Helicopter,
+  templeGuardian: TempleGuardian,
 }
