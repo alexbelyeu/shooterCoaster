@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
-import { TEMPLE_SPIDER_FEET, TEMPLE_SPIDER_GEO, TEMPLE_SPIDER_MAT } from './jungleEnemyAssets'
+import { TEMPLE_SPIDER_DROP, TEMPLE_SPIDER_FEET, TEMPLE_SPIDER_GEO, TEMPLE_SPIDER_MAT, TEMPLE_SPIDER_THREAD_GEO } from './jungleEnemyAssets'
 import { CRAWL, crawlClock, crawlRoute, newCrawlPose } from './templeSpiderMotion'
 import { crawlPose } from './templeSpiderMotion.hot'
 import { freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
@@ -15,7 +15,8 @@ const TEMPLE_SPIDER_SCALE = CRAWL.standoff / TEMPLE_SPIDER_FEET
 /**
  * Level 8's temple spider (#1195): drops onto the temple's stepped faces on a thread with its swarm, then scuttles about
  * the stone in quick dashes (`templeSpiderMotion.ts`). One shot beside it scatters it into its next dash at once, like the
- * lanternfly's startle (#928), so a swarm is chased across the wall, not cleared in one burst.
+ * lanternfly's startle (#928), so a swarm is chased across the wall, not cleared in one burst. Shot, it drops a short
+ * way down the wall, head down on its thread (#1219), and the kill pop plays there.
  */
 export default function TempleSpider(props: EnemyProps) {
   const { id, spawnPosition } = props
@@ -37,6 +38,8 @@ export default function TempleSpider(props: EnemyProps) {
   const clock = useRef(0)
   const startled = useRef(false)
   const heading = useRef<THREE.Group>(null)
+  const onWallRef = useRef<THREE.Group>(null)
+  const thread = useRef<THREE.Mesh>(null)
 
   useEffect(() => {
     const at = new THREE.Vector3()
@@ -62,12 +65,29 @@ export default function TempleSpider(props: EnemyProps) {
     [route, pose, slot, normal],
   )
 
+  // EnemyBase freezes it for the pop, so this is the pose the pop plays over: the whole enemy (its burst with it) moved
+  // down the wall and off it, hanging head down on its thread.
+  const onHit = useCallback(() => {
+    const enemy = onWallRef.current?.parent
+    if (enemy) {
+      const { up } = slot.wall
+      const down = TEMPLE_SPIDER_DROP.down * TEMPLE_SPIDER_SCALE
+      const out = TEMPLE_SPIDER_DROP.out * TEMPLE_SPIDER_SCALE
+      enemy.position.x += normal.x * out - up.x * down
+      enemy.position.y += normal.y * out - up.y * down
+      enemy.position.z += normal.z * out - up.z * down
+    }
+    if (heading.current) heading.current.rotation.z = Math.PI
+    if (thread.current) thread.current.visible = true
+  }, [slot, normal])
+
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} after={slot.after}>
-      <group quaternion={onWall}>
-        <group ref={heading} scale={TEMPLE_SPIDER_SCALE}>
+    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit} after={slot.after}>
+      <group ref={onWallRef} quaternion={onWall} scale={TEMPLE_SPIDER_SCALE}>
+        <group ref={heading}>
           <mesh geometry={TEMPLE_SPIDER_GEO} material={TEMPLE_SPIDER_MAT} />
         </group>
+        <mesh ref={thread} geometry={TEMPLE_SPIDER_THREAD_GEO} material={TEMPLE_SPIDER_MAT} visible={false} />
       </group>
     </EnemyBase>
   )

@@ -1,4 +1,4 @@
-import type { EnemyType, EnemyWave, Formation, FormationOrigin, WallSurface } from '@/types/level'
+import type { DarkSectionSpec, EnemyType, EnemyWave, Formation, FormationOrigin, WallSurface } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import { indexAtT } from '@/track/arcLength.hot'
 import type { HardRoute } from '@/track/mechanics'
@@ -1052,6 +1052,8 @@ export interface PlaceSwarmInput {
   walls: readonly WallSurface[]
   slots: readonly SwarmSlot[]
   ride: RideAhead
+  /** The track's dark sections: a group seen from inside one lands only on its `dark` walls. */
+  darkSections?: readonly Pick<DarkSectionSpec, 'from' | 'to'>[]
 }
 
 /** The spot on any wall the rider sees face-on, in frame and within reading distance in the most `views`; the nearest to the first on a tie. */
@@ -1093,7 +1095,7 @@ function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame
  * clustered round the spot its stretch of the ride sees most (`bestSwarmSpot`) and arriving (`WallSlot.after`) as its
  * stretch starts, so the wave is a stretch of shooting (#928).
  */
-export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride }: PlaceSwarmInput): WallSlot[] {
+export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, darkSections }: PlaceSwarmInput): WallSlot[] {
   if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
   const reach = maxReadableDistance(type)
   // A bystander's wall is the one the lanternflies' swarm would take (`placeWallClimbers`).
@@ -1102,10 +1104,14 @@ export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride }: 
   const arrivals = Array.from({ length: groups }, (_, g) => swarmArrival(ride, g, groups))
   const spots = Array.from({ length: groups }, (_, g) => {
     const views: RiderFrame[] = []
+    let inDark = false
     for (let j = 0; j < SWARM_VIEWS; j++) {
-      views.push(riderFrame(table, indexAhead(table, riderIndex, swarmViewAhead(ride, g, groups, arrivals[g], j / (SWARM_VIEWS - 1))), ride.trackScale))
+      const i = indexAhead(table, riderIndex, swarmViewAhead(ride, g, groups, arrivals[g], j / (SWARM_VIEWS - 1)))
+      inDark ||= !!darkSections?.some((d) => table.t[i] >= d.from && table.t[i] <= d.to)
+      views.push(riderFrame(table, i, ride.trackScale))
     }
-    return bestSwarmSpot(walls, views, reach, margin)
+    const dark = inDark ? walls.filter((w) => w.dark) : []
+    return bestSwarmSpot(dark.length ? dark : walls, views, reach, margin)
   })
   return slots.map((s, i) => {
     const g = Math.floor((i * groups) / slots.length)

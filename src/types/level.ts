@@ -4,7 +4,7 @@ import type { PickupWeaponId } from '@/combat/weapons/weaponTypes'
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky'] as const
 export type BiomeType = (typeof BIOME_TYPES)[number]
 export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian'
-export type EnemyType = 'balloon' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider'
+export type EnemyType = 'balloon' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff'
 
 /**
  * A wall (#453), climbable unless it is a `perch`: from `origin`, its bottom-left corner, along unit `right` and `up`; it
@@ -19,6 +19,11 @@ export interface WallSurface {
   height: number
   /** Only fliers land on it (a swarm, `placeWallSwarm`): a roof's underside, say. Nobody climbs it (#948). */
   perch?: boolean
+  /**
+   * Inside a dark section, walled off from the world outside (level 8's temple passage, #1238): a swarm whose stretch of
+   * the ride is in a dark section lands only on these, since `placeWallSwarm` doesn't test sight through stone.
+   */
+  dark?: boolean
 }
 
 /** What every track has, whatever its curve. */

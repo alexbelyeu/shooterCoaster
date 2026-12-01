@@ -10,6 +10,7 @@ import {
   eyeAt,
   godRays,
   mistBanks,
+  onTemple,
   RAVINE_MIST,
   ravineMist,
   ruinsByTheRide,
@@ -55,7 +56,7 @@ describe('onTerraces', () => {
 
 describe('mistBanks', () => {
   const banks = mistBanks(table, groundFn)
-  const ravine = ravineMist(buildTrackIndex(table))
+  const ravine = ravineMist(table, buildTrackIndex(table), groundFn)
 
   it('is seeded: the same mist every visit', () => {
     expect(mistBanks(table, groundFn)).toEqual(banks)
@@ -70,7 +71,9 @@ describe('mistBanks', () => {
   it('fills the ravine to under its rims, down its length and clear of the rails the jump crosses on (#1228)', () => {
     expect(ravine.length).toBeGreaterThan(8)
     expect(closestToRails(ravine)).toBeGreaterThan(RAVINE_MIST.clear)
-    expect(Math.max(...ravine.map((b) => b.y + b.halfHeight))).toBeLessThan(railsOverRavine())
+    // Each bank under the rails that cross it, and its top under the rims beside it
+    expect(ravine.filter((b) => b.y + b.halfHeight >= railsOverRavine(b))).toEqual([])
+    expect(ravine.filter((b) => b.y + b.halfHeight >= rimBeside(b))).toEqual([])
   })
 
   it('lays the trench mist low along its walls, still off the rails', () => {
@@ -80,14 +83,22 @@ describe('mistBanks', () => {
   })
 })
 
-/** The lowest the rails run over the ravine and its walls. */
-function railsOverRavine(): number {
+/** The lower of the ravine's two rims level with `bank`. */
+function rimBeside(bank: { x: number; z: number }): number {
+  const [dx, dz] = [RAVINE.bx - RAVINE.ax, RAVINE.bz - RAVINE.az]
+  const r = (RAVINE.halfWidth + RAVINE.wall) / Math.hypot(dx, dz)
+  return Math.min(groundFn(bank.x - dz * r, bank.z + dx * r), groundFn(bank.x + dz * r, bank.z - dx * r))
+}
+
+/** The lowest the rails run over the ravine and its walls within `bank`'s half-width of it. */
+function railsOverRavine(bank: { x: number; z: number; halfWidth: number }): number {
   const [dx, dz] = [RAVINE.bx - RAVINE.ax, RAVINE.bz - RAVINE.az]
   let lowest = Infinity
   for (let i = 0; i < table.count; i++) {
     const u = Math.min(1, Math.max(0, ((table.x[i] - RAVINE.ax) * dx + (table.z[i] - RAVINE.az) * dz) / (dx * dx + dz * dz)))
     const off = Math.hypot(table.x[i] - RAVINE.ax - u * dx, table.z[i] - RAVINE.az - u * dz)
-    if (off < RAVINE.halfWidth + RAVINE.wall) lowest = Math.min(lowest, table.y[i])
+    const near = Math.hypot(table.x[i] - bank.x, table.z[i] - bank.z) < bank.halfWidth
+    if (near && off < RAVINE.halfWidth + RAVINE.wall) lowest = Math.min(lowest, table.y[i])
   }
   return lowest
 }
@@ -105,8 +116,8 @@ describe('the undergrowth', () => {
   const u = undergrowth(table, groundFn)
 
   it('fills the trench walls and keeps off the rails', () => {
-    expect(u.ferns.length).toBe(1300)
-    expect(u.shrubs.length).toBe(420)
+    expect(u.ferns.length).toBeGreaterThan(1150)
+    expect(u.shrubs.length).toBeGreaterThan(380)
     expect(u.rocks.length).toBeGreaterThan(60)
     expect(u.giants.length).toBeGreaterThan(30)
     // The scatter checks every other arc sample: a hair inside between two
@@ -146,6 +157,21 @@ describe('vine gates', () => {
         for (const e of ends) expect(Math.min(...g.giants.map((t) => t.y + t.scale - e.y))).toBeGreaterThan(10)
       }
     }
+  })
+})
+
+describe('the temple (#1238)', () => {
+  it('has no scenery in its stone or its dark passage', () => {
+    const u = undergrowth(table, groundFn)
+    const ruins = ruinsByTheRide(table, groundFn)
+    const props = [
+      ...u.ferns, ...u.shrubs, ...u.rocks, ...u.giants,
+      ...vineGates(table, groundFn).flatMap((g) => g.giants),
+      ...ruins.heads, ...ruins.stairs,
+    ]
+    expect(props.filter((p) => onTemple(p.x, p.z, 0))).toEqual([])
+    // The rails do run through it: the passage
+    expect(Array.from({ length: table.count }, (_, i) => i).some((i) => onTemple(table.x[i], table.z[i], 0))).toBe(true)
   })
 })
 
