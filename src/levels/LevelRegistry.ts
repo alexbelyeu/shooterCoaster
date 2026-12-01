@@ -397,7 +397,7 @@ const LEVELS: LevelConfig[] = [
     biome: 'jungle',
     maxScore: 139 * 15 + 5 * 65 + 400, // 117 toucans, 10 snapjaws and 12 temple spiders, 2085, + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2810
     message: 'You cleared Jungle Ruins!',
-    nextLevel: null,
+    nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
     // the turn onto the lift, 8 s the lift, 13 s the crest and drop, 19 s the valley run, 24 s the airtime crest, 29 s
@@ -431,6 +431,33 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
     environment: { hasTrees: true, treeCount: 400 },
+  },
+  {
+    id: 'level9',
+    name: 'Sky Harbour',
+    description: 'Kite raiders over a sea of cloud',
+    order: 9,
+    biome: 'sky',
+    maxScore: 95 * 15 + 5 * 65 + 400, // 1425 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2150
+    message: 'You cleared Sky Harbour!',
+    nextLevel: null,
+    // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
+    // wind in Vs, rings and spirals ahead of the rider, then the boss slot, held by the Golden Blimp until the Storm Roc
+    // (#1170). Kite raiders catch the wind and climb away unscored soon after the rider sees them (`KITE_FLEE`).
+    ...paceLevel({
+      waves: [
+        { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
+        { type: 'kiteRaider', count: 12, waveLabel: 'Off the Edge!', formation: 'ring', formationSpread: 3 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5 },
+        { type: 'kiteRaider', count: 24, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'Into the Wind!', formation: 'v', formationSpread: 2.5 },
+        { type: 'kiteRaider', count: 16, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 0.8 },
+        { type: 'kiteRaider', count: 16, formation: 'ring', formationSpread: 3, weight: 2.4 },
+      ],
+      boss: 'goldenBlimp',
+    }),
+    starThresholds: [0.25, 0.55, 0.85],
+    environment: { hasTrees: false },
   },
 ]
 

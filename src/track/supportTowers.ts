@@ -224,6 +224,9 @@ function planAtSpacing(
       feet.push({ x: fx, y: gy, z: fz, bottom, size: legHalfAt(td, depth) * 5 })
     }
     if (feet.some((f) => topY - f.y < MIN_TOWER_HEIGHT * 0.5)) continue
+    if (feet.some((f) => legThroughGround(cx, cz, topY, f, groundFn))) continue
+    // Every leg reaches down to the deepest foot: one standing on a ledge far above it would run down through the ledge
+    if (Math.max(...feet.map((f) => f.y)) - Math.min(...feet.map((f) => f.y)) > MAX_FOOT_STEP) continue
 
     const height = maxDepth + BURY
     if (piercesTrack(table, dist, cx, cz, topY, topY - maxDepth, td, clearance)) continue
@@ -262,6 +265,24 @@ export function towerShadowCasters(plan: TowerPlan): ShadowCaster[] {
     out.push({ x: t.x, z: t.z, halfX: half, halfZ: half, yaw: t.yaw, radius: half * 0.3, spread: half * 0.5, strength: 0.3 })
   }
   return out
+}
+
+/** The most the ground may step between a tower's feet (#1172; slopes on the shipped levels step at most ~26 under one). */
+const MAX_FOOT_STEP = 60
+
+/** Points along a leg checked against the ground, between its top and its foot (the foot itself meets the ground). */
+const LEG_SAMPLES = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]
+
+/**
+ * A leg from the tower's top down to its foot runs through the ground on its way (#1172): over a ledge, a floating
+ * island's edge. Checked from the top's centre, which the leg starts at to within the top's half-width.
+ */
+function legThroughGround(cx: number, cz: number, topY: number, foot: { x: number; y: number; z: number }, groundFn: HeightFunction): boolean {
+  for (const k of LEG_SAMPLES) {
+    const y = topY + (foot.y - topY) * k
+    if (groundFn(cx + (foot.x - cx) * k, cz + (foot.z - cz) * k) > y + 1) return true
+  }
+  return false
 }
 
 function legHalfAt(td: TowerDims, depth: number) {

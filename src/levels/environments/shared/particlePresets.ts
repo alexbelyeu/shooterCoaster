@@ -223,7 +223,34 @@ const jungleSpores: ParticleFieldPreset = {
   secondaryShare: 0.15,
 }
 
-export const PARTICLE_PRESETS = { parkPollen, desertDust, oceanPlankton, arcticSnow, volcanicAsh, gymChalk, cityDrizzle, jungleSpores } as const
+/** Sky Harbour (#1172): wisps of cloud vapour drifting past on the wind, catching the dawn. */
+const skyVapour: ParticleFieldPreset = {
+  count: 900,
+  box: [480, 240, 480],
+  primary: {
+    color: 0xfff4ec,
+    opacity: 0.45,
+    size: 1.2,
+    maxPixels: 3,
+    velocity: [6, 0.5, 2],
+    sway: 6,
+    flicker: 0.2,
+    additive: false,
+  },
+  secondary: {
+    color: 0xffc9a8,
+    opacity: 0.5,
+    size: 1.0,
+    maxPixels: 3,
+    velocity: [7, 0, 2.5],
+    sway: 8,
+    flicker: 0.5,
+    additive: false,
+  },
+  secondaryShare: 0.3,
+}
+
+export const PARTICLE_PRESETS = { parkPollen, desertDust, oceanPlankton, arcticSnow, volcanicAsh, gymChalk, cityDrizzle, jungleSpores, skyVapour } as const
 
 /** Points to draw: always-on and boost-only. Touch screens get half (as `renderBudget.ts` cuts their pixels); the graphics quality's `particleScale` thins both. */
 export function particleCounts(preset: ParticleFieldPreset, coarsePointer: boolean, qualityScale = 1): { base: number; boost: number } {
