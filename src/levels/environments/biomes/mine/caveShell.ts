@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
-import { HALL, HALL_COLORS } from './config'
+import { ATMOSPHERES } from '@/levels/environments/atmosphere'
+import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { Vec3 } from '@/utils/vec3'
+import { HALL, HALL_BOUNDS, HALL_COLORS } from './config'
 
 // The Haunted Mine's rock shell (#1184): a lumpy superellipsoid seen from inside, its light baked once into its vertex
 // colours, so the whole cave is one unlit draw call with no runtime light.
@@ -46,6 +49,38 @@ export function shellRadius(dx: number, dy: number, dz: number): number {
   return smooth * (1 + LUMP * lump(dx, dy, dz))
 }
 
+/** How far inside the rock (along the shell's radius) enemies keep: the hall's box alone leaves its corners in the rock. */
+const SHELL_INSET = 60
+
+/** Whether (x, y, z) is `SHELL_INSET` or more inside the rock. */
+function insideShell(x: number, y: number, z: number): boolean {
+  const dx = x - SHELL.x
+  const dy = y - SHELL.y
+  const dz = z - SHELL.z
+  const len = Math.hypot(dx, dy, dz)
+  return len === 0 || shellRadius(dx / len, dy / len, dz / len) - len >= SHELL_INSET
+}
+
+/** `p` moved in place toward the shell's vertical axis until it is inside; first under the roof there if it is above it. */
+function pullIntoShell(p: Vec3): void {
+  if (insideShell(p.x, p.y, p.z)) return
+  if (!insideShell(SHELL.x, p.y, SHELL.z)) p.y = roofHeight(SHELL.x, SHELL.z) - SHELL_INSET * 1.5
+  const ox = p.x - SHELL.x
+  const oz = p.z - SHELL.z
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 24; i++) {
+    const t = (lo + hi) / 2
+    if (insideShell(SHELL.x + ox * t, p.y, SHELL.z + oz * t)) lo = t
+    else hi = t
+  }
+  p.x = SHELL.x + ox * lo
+  p.z = SHELL.z + oz * lo
+}
+
+/** The mine's placement bounds: the hall's box, then the rock shell that actually draws. */
+export const CAVE_BOUNDS: PlacementBounds = { ...HALL_BOUNDS, shell: { inside: insideShell, pullIn: pullIntoShell } }
+
 /** The rock's height over (x, z): the roof's underside (the shell along the vertical through that point). */
 export function roofHeight(x: number, z: number): number {
   const hx = x - SHELL.x
@@ -73,10 +108,10 @@ export interface BakedLight {
 }
 
 /**
- * The cold key's direction (towards the light) and the ambient the darkest rock keeps, both linear multipliers on the
+ * The cold key's direction (towards the light; the atmosphere's sun, so the lit props agree) and the ambient the darkest rock keeps, both linear multipliers on the
  * rock's colour (the rock is ~0.05 linear: an ambient near 1 keeps it readable, never black).
  */
-const KEY = new THREE.Vector3(0.5, 0.7, -0.5).normalize()
+const KEY = new THREE.Vector3(...ATMOSPHERES.mine.sunDirection).normalize()
 const KEY_COLOR = new THREE.Color(0.45, 0.75, 1.1)
 const AMBIENT = new THREE.Color(0.7, 0.6, 0.85)
 

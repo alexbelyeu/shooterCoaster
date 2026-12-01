@@ -436,6 +436,15 @@ export interface PlacementBounds {
   minZ: number
   maxZ: number
   maxY: number
+  /** An interior whose rock isn't a box (the mine's cave, #1268): the box clamp first, then this keeps a point inside it. */
+  shell?: PlacementShell
+}
+
+/** A rock shell placements stay inside, already inset (`caveShell.ts` `CAVE_PLACEMENT`). Neither call allocates. */
+export interface PlacementShell {
+  inside(x: number, y: number, z: number): boolean
+  /** Moves `p` in place to the nearest inside point toward the shell's axis (lower, if it is over the roof there). */
+  pullIn(p: Vec3): void
 }
 
 /** A circle (XZ) a ground enemy stood away from the track keeps out of: a landmark or a big prop (`BiomeDefinition.keepOff`). */
@@ -451,7 +460,7 @@ export function clearOfKeepOff(p: Vec3, keepOff: readonly KeepOff[], margin: num
 }
 
 export function insideBounds(p: Vec3, b: PlacementBounds): boolean {
-  return p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ && p.y <= b.maxY
+  return p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ && p.y <= b.maxY && (!b.shell || b.shell.inside(p.x, p.y, p.z))
 }
 
 /** `p` moved to the nearest point inside `b`, or `p` itself with no bounds. */
@@ -465,6 +474,7 @@ export function clampIntoBounds<T extends Vec3>(p: T, b: PlacementBounds | undef
   p.x = Math.min(b.maxX, Math.max(b.minX, p.x))
   p.y = Math.min(p.y, b.maxY)
   p.z = Math.min(b.maxZ, Math.max(b.minZ, p.z))
+  b.shell?.pullIn(p)
   return p
 }
 

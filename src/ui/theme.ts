@@ -96,7 +96,8 @@ export const BIOME_UI: Record<BiomeType, BiomeUITheme> = {
     glow: 'rgba(82, 232, 255, 0.55)',
     accent2: '#ffb45a', // the lanterns
     sky: [['#08070d', 0], ['#1c1424', 0.55], ['#3a2a38', 1]], // atmosphere.ts mine.sky: the cave's dark to its lantern-warm haze
-  }),}
+  }),
+}
 
 export const DEFAULT_UI_THEME: BiomeUITheme = theme({
   accent: '#ffd23f',

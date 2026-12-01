@@ -4,7 +4,7 @@
  */
 
 // Type only: spawnPlacement's code would follow photo mode's UI into its lazy chunk.
-import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/spawnPlacement'
 
 export interface Vec3 {
   x: number
@@ -86,11 +86,7 @@ export function orbitPosition(
   out.x = pivot.x + orbit.radius * c * Math.cos(orbit.yaw)
   out.y = pivot.y + orbit.radius * Math.sin(orbit.pitch)
   out.z = pivot.z + orbit.radius * c * Math.sin(orbit.yaw)
-  if (bounds) {
-    out.x = clamp(out.x, bounds.minX, bounds.maxX)
-    out.y = Math.min(out.y, bounds.maxY)
-    out.z = clamp(out.z, bounds.minZ, bounds.maxZ)
-  }
+  clampIntoBounds(out, bounds)
   const floor = groundFn(out.x, out.z) + limits.clearance
   if (out.y < floor) out.y = floor
   return out
