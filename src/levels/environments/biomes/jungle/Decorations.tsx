@@ -7,11 +7,22 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
+import { ruinsByTheRide, STAIR_RUN, undergrowth, vineGates } from './jungleLayout'
+import {
+  fernGeometry,
+  giantGeometry,
+  headGeometry,
+  MOSS,
+  rockGeometry,
+  shrubGeometry,
+  slopeMatrix,
+  stairGeometry,
+  stairMatrix,
+  STONE,
+  STONE_DARK,
+  vinesGeometry,
+} from './jungleProps'
 import { JUNGLE_LEVEL_WALLS } from './jungleLevel'
-
-const STONE = '#948c72'
-const STONE_DARK = '#7a7560'
-const MOSS = '#4f6b2c'
 
 /** A broken column, unit radius and about four high: a mossy drum on a plinth, its top snapped off at a slant. */
 function columnGeometry(): THREE.BufferGeometry {
@@ -74,47 +85,111 @@ function ruinWallsGeometry(groundFn: HeightFunction): THREE.BufferGeometry {
   return mergePainted(parts)
 }
 
-/** Ruins beside the ride, seeded and kept off the rails and towers: broken columns and fallen blocks, two draw calls, and the standing ruin walls, a third. */
-export default function JungleDecorations({ groundFn, track }: BiomeDecorationsProps) {
-  const column = useMemo(columnGeometry, [])
-  const block = useMemo(blockGeometry, [])
-  const ruinWalls = useMemo(() => ruinWallsGeometry(groundFn), [groundFn])
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }), [])
+/** Each leaf colour's brightness and warmth varied a little, so a field of one fern doesn't read as tiles. */
+function leafTints(count: number, rng: () => number): THREE.Color[] {
+  return Array.from({ length: count }, () => {
+    const k = 0.75 + rng() * 0.45
+    return new THREE.Color(k * (0.9 + rng() * 0.2), k, k * (0.8 + rng() * 0.2))
+  })
+}
 
-  const [columns, blocks] = useMemo(() => {
+/**
+ * The jungle round the ride (#870, #1193): ferns and broadleaf clumps over the trench walls, wet stone breaking up the
+ * turf, buttressed giants by the rails with vines slung between them over the rider, and the ruins: broken columns,
+ * fallen blocks, half-buried heads, stairs up the walls and the standing ruin walls the temple spiders swarm on. Placement
+ * is `jungleLayout.ts`'s (the walls `walls.ts`'s); nine draws.
+ */
+export default function JungleDecorations({ groundFn, track }: BiomeDecorationsProps) {
+  const geos = useMemo(
+    () => ({
+      column: columnGeometry(),
+      block: blockGeometry(),
+      fern: fernGeometry(),
+      shrub: shrubGeometry(),
+      giant: giantGeometry(),
+      rock: rockGeometry(),
+      head: headGeometry(),
+      stair: stairGeometry(STAIR_RUN),
+    }),
+    [],
+  )
+  const stone = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }), [])
+  const leaves = useMemo(
+    () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide }),
+    [],
+  )
+
+  const ruins = useMemo(() => {
     const rng = createRng(8702)
     const points = scatterNearTrack({
       count: 300,
       track,
       heightFn: groundFn,
-      minDist: 70,
-      maxDist: 700,
+      minDist: 50,
+      maxDist: 600,
       maxRadius: trackExtent(track) * 1.5,
       maxSlope: Math.PI / 7,
-      bias: 1.4,
+      bias: 1.8,
       rng,
     })
     const columns = settleOnGround(points.slice(0, 120), groundFn, { count: 36, scaleRange: [9, 16], footprint: 1.1, height: 4, sink: 0.2, maxBury: 0.4, rng })
     const blocks = settleOnGround(points.slice(120), groundFn, { count: 60, scaleRange: [10, 22], footprint: 1, height: 1, sink: 0.25, maxBury: 0.5, rng })
     const place = (props: typeof columns) => props.map((p) => yawScaleMatrix(p, rng() * Math.PI * 2, p.scale))
-    return [place(columns), place(blocks)]
+    const { heads, stairs } = ruinsByTheRide(track, groundFn)
+    return {
+      columns: place(columns),
+      blocks: place(blocks),
+      heads: heads.map((p) => yawScaleMatrix(p, p.yaw, p.scale)),
+      stairs: stairs.map(stairMatrix),
+    }
+  }, [groundFn, track])
+
+  const { flora, vines } = useMemo(() => {
+    const rng = createRng(8707)
+    const u = undergrowth(track, groundFn)
+    const gates = vineGates(track, groundFn)
+    const spin = () => rng() * Math.PI * 2
+    const giants = [
+      ...u.giants.map((p) => yawScaleMatrix({ x: p.x, y: p.y - 2, z: p.z }, spin(), 55 + rng() * 35)),
+      ...gates.flatMap((g) => g.giants.map((p) => yawScaleMatrix(p, p.yaw, p.scale))),
+    ]
+    return {
+      flora: {
+        ferns: u.ferns.map((p) => slopeMatrix(p, groundFn, spin(), 7 + rng() * 7, 0.7, 0.06)),
+        fernTints: leafTints(u.ferns.length, rng),
+        shrubs: u.shrubs.map((p) => slopeMatrix(p, groundFn, spin(), 8 + rng() * 9, 0.5, 0.15)),
+        shrubTints: leafTints(u.shrubs.length, rng),
+        rocks: u.rocks.map((p) => slopeMatrix(p, groundFn, spin(), 9 + rng() * 14, 0.6, 0.35)),
+        giants,
+      },
+      vines: vinesGeometry(gates),
+    }
   }, [groundFn, track])
 
   useEffect(
     () => () => {
-      column.dispose()
-      block.dispose()
-      ruinWalls.dispose()
-      material.dispose()
+      for (const g of Object.values(geos)) g.dispose()
+      stone.dispose()
+      leaves.dispose()
     },
-    [column, block, ruinWalls, material],
+    [geos, stone, leaves],
   )
+  useEffect(() => () => vines.dispose(), [vines])
+  const ruinWalls = useMemo(() => ruinWallsGeometry(groundFn), [groundFn])
+  useEffect(() => () => ruinWalls.dispose(), [ruinWalls])
 
   return (
     <>
-      <StaticInstances matrices={columns} geometry={column} material={material} />
-      <StaticInstances matrices={blocks} geometry={block} material={material} />
-      <mesh geometry={ruinWalls} material={material} />
+      <StaticInstances matrices={ruins.columns} geometry={geos.column} material={stone} />
+      <StaticInstances matrices={ruins.blocks} geometry={geos.block} material={stone} />
+      <StaticInstances matrices={ruins.heads} geometry={geos.head} material={stone} />
+      <mesh geometry={ruinWalls} material={stone} />
+      <StaticInstances matrices={ruins.stairs} geometry={geos.stair} material={stone} />
+      <StaticInstances matrices={flora.rocks} geometry={geos.rock} material={stone} />
+      <StaticInstances matrices={flora.ferns} colors={flora.fernTints} geometry={geos.fern} material={leaves} />
+      <StaticInstances matrices={flora.shrubs} colors={flora.shrubTints} geometry={geos.shrub} material={leaves} />
+      <StaticInstances matrices={flora.giants} geometry={geos.giant} material={leaves} />
+      <mesh geometry={vines} material={leaves} />
     </>
   )
 }

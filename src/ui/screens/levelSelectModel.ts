@@ -3,7 +3,7 @@ import type { BiomeType } from '@/types/level'
 import type { LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { currentStreak, dailyKey, dailyLevel, type DailyStreak } from '@/levels/daily'
 import { previousLevel } from '@/levels/LevelRegistry'
-import { rushStages, rushUnlocked, type RushLevel } from '@/levels/bossRush'
+import { bestOn, rushKey, rushStages, rushUnlocked, type RushBest, type RushLevel } from '@/levels/bossRush'
 import { NIGHT_ATMOSPHERES, hasNightRide } from '@/levels/environments/nightPreset'
 import type { Medal } from '@/levels/medals'
 
@@ -36,7 +36,6 @@ export interface LevelCard {
 
 export const STARS_PER_LEVEL = 3
 
-/** What a card's medals say aloud: "1 of 3 medals, Gold Rush". */
 /** The card's medals for its aria-label: every one named, a won one as won and an unwon one with its feat (#904). */
 export function medalsLine(medals: readonly Pick<LevelCard['medals'][number], 'name' | 'line' | 'earned'>[]): string {
   const won = medals.filter((m) => m.earned).length
@@ -85,6 +84,28 @@ export function buildLevelCards(
   })
 }
 
+/** The e2e hook's stand-in worlds (#1191): `extra` locked copies past the last, to check the wall at ten worlds before they ship. */
+export function withPreviewWorlds<T extends LevelSelectSource>(levels: readonly T[], extra: number): T[] {
+  if (extra <= 0 || levels.length === 0) return [...levels]
+  const id = (k: number) => `preview${k + 1}`
+  const real = levels.map((l, k) => (k === levels.length - 1 ? { ...l, nextLevel: id(0) } : l))
+  const fake = Array.from({ length: extra }, (_, k) => ({
+    ...levels[k % levels.length],
+    id: id(k),
+    name: `World ${levels.length + k + 1}`,
+    nextLevel: k + 1 < extra ? id(k + 1) : null,
+  }))
+  return [...real, ...fake]
+}
+
+/** The most worlds a row of the board wall holds beside the booth column (#1191). */
+export const WALL_COLUMNS = 5
+
+/** Worlds to a row on a wide screen: an even two rows (eight make two of four), at most `WALL_COLUMNS`. */
+export function wallColumns(worlds: number): number {
+  return Math.max(1, Math.min(WALL_COLUMNS, Math.ceil(worlds / 2)))
+}
+
 export interface DailyCard {
   dateKey: string
   levelId: string
@@ -122,17 +143,30 @@ export interface RushCard {
   biome: BiomeType
   bosses: number
   unlocked: boolean
+  /** The saved best on these stages; null when it was set on others (#1221). */
+  best: number | null
 }
 
-/** The Boss Rush ticket (#1011): its stages from every level with a boss, open once every level has all its stars. */
-export function buildRushCard(levels: readonly (LevelSelectSource & RushLevel)[], stars: (levelId: string) => number): RushCard {
+/** What the store keeps of the rush: whether it has ever opened, and its best. */
+export interface RushSave {
+  unlocked: boolean
+  best: RushBest | null
+}
+
+/** The Boss Rush ticket (#1011): its stages from every level with a boss, open once every level has all its stars and from then on. */
+export function buildRushCard(
+  levels: readonly (LevelSelectSource & RushLevel)[],
+  stars: (levelId: string) => number,
+  saved: RushSave,
+): RushCard {
   const stages = rushStages(levels)
   const last = levels.find((l) => l.id === stages[stages.length - 1]?.levelId)
   return {
     first: stages[0]?.levelId ?? '',
     biome: last?.biome ?? 'themePark',
     bosses: stages.length,
-    unlocked: stages.length > 0 && rushUnlocked(levels, stars),
+    unlocked: stages.length > 0 && (saved.unlocked || rushUnlocked(levels, stars)),
+    best: bestOn(saved.best, rushKey(stages)),
   }
 }
 
@@ -168,29 +202,63 @@ export interface CardRect {
   height: number
 }
 
-/** Left / right step in reading order; up / down pick the nearest card in the adjacent row, however the row wraps. */
+/** Arrow keys by where the cards are drawn, not their order, so the booth column beside the rows (#1191) is on the way: past a row's end, left / right go on to the next row's first card (the previous row's last). */
 export function navigateCards(rects: readonly CardRect[], from: number, key: NavKey): number {
   const n = rects.length
   if (n === 0) return 0
   const i = Math.max(0, Math.min(n - 1, from))
   if (key === 'Home') return 0
   if (key === 'End') return n - 1
-  if (key === 'ArrowLeft') return Math.max(0, i - 1)
-  if (key === 'ArrowRight') return Math.min(n - 1, i + 1)
 
-  const dir = key === 'ArrowDown' ? 1 : -1
   const a = rects[i]
   const ax = a.x + a.width / 2
   const ay = a.y + a.height / 2
+  const dir = key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1
+  const rowStep = (b: CardRect) => {
+    const dy = (b.y + b.height / 2 - ay) * dir
+    return { dy, onRow: Math.abs(dy) < Math.min(a.height, b.height) / 2, beyond: dy >= Math.min(a.height, b.height) / 2 }
+  }
+
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    let best = -1
+    let bestDx = Infinity
+    for (let j = 0; j < n; j++) {
+      if (j === i || !rowStep(rects[j]).onRow) continue
+      const dx = (rects[j].x + rects[j].width / 2 - ax) * dir
+      if (dx > 0 && dx < bestDx) {
+        bestDx = dx
+        best = j
+      }
+    }
+    if (best >= 0) return best
+    let rowDy = Infinity
+    for (let j = 0; j < n; j++) {
+      const s = rowStep(rects[j])
+      if (j !== i && s.beyond) rowDy = Math.min(rowDy, s.dy)
+    }
+    let edge = Infinity
+    best = i
+    for (let j = 0; j < n; j++) {
+      const b = rects[j]
+      const s = rowStep(b)
+      if (j === i || !s.beyond || s.dy - rowDy >= Math.min(a.height, b.height) / 2) continue
+      const x = (b.x + b.width / 2) * dir
+      if (x < edge) {
+        edge = x
+        best = j
+      }
+    }
+    return best
+  }
+
   let best = i
   let bestScore = Infinity
   for (let j = 0; j < n; j++) {
     if (j === i) continue
     const b = rects[j]
-    const dy = (b.y + b.height / 2 - ay) * dir
-    if (dy < Math.min(a.height, b.height) / 2) continue
-    const dx = Math.abs(b.x + b.width / 2 - ax)
-    const score = dy * 4 + dx
+    const { dy, beyond } = rowStep(b)
+    if (!beyond) continue
+    const score = dy * 4 + Math.abs(b.x + b.width / 2 - ax)
     if (score < bestScore) {
       bestScore = score
       best = j

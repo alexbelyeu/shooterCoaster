@@ -54,11 +54,20 @@ A world is `src/levels/environments/biomes/<biome>/` (`config.ts`, `Decorations.
 A **level** is a roster, not a schedule: which enemies, how many per wave, in what formation,
 which boss; the pacing template gives the seconds. The ride is one lap ≈ one run.
 
-An **enemy** is: a model (parts merged per material, its biome's `<biome>EnemyAssets.ts`), a motion
+An **enemy** is: a model (parts merged per material, in its world's asset module, below), a motion
 pattern, a placement rule (`ENEMY_PLACEMENT`: surface + band), a score, a death style, a
 kill sound, a turntable entry, a brief. New enemies come from new combinations first
 (a climbing figurine = figurine model + climb motion + wall surface + chalk puff), and new
 models only where the world needs a character nothing else gives.
+
+**Where a world's cast lives** (#1188): a world's enemies and boss keep their geometry and materials in asset
+modules only its own chunk imports, `src/entities/enemies/<world>EnemyAssets.ts` and
+`src/entities/bosses/<boss>Assets.ts`, so they download with that world and never with the core or another world.
+Each module exports a `*_WARMUP` list (`warmable.ts`) that the world's `world.ts` hands on as `World.warmup`, for
+`ShaderWarmup` to compile. `SharedEnemyAssets.ts` (in the core) holds only what every world shares. A boss's
+weak-point sizes go in `bossBodies.ts`, not in its motion module, which the core (it scores every boss) carries while the
+motion module loads with its world. A Boss Rush loads the next stage's world while the current stage plays
+(`LevelScene`, #1204), so a new world with a boss needs nothing more for it.
 
 ## The checklist for a new world
 

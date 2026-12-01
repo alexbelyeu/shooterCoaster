@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { TrackCurve } from './curves/TrackCurve'
-import { type ArcTable, distanceAtT } from './arcLength'
+import type { ArcTable } from './arcLength'
+import { distanceAtT } from './arcLength.hot'
 import { type TrackSamples, lookAheadDirection, sampleTrack } from './cameraRig.hot'
 import { seatUp } from './trackGeometry'
 import { backwardsTurn, dropHeading, droppingOn, routeCurve } from './mechanics.hot'

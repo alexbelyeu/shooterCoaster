@@ -19,6 +19,9 @@ import type { Placement, SfxEngine, UiSound, VoiceStats } from '../sfx'
 import { bakeBank, type Bank } from './bake'
 import type { BakeSpec } from './recipes'
 
+/** Its loader (`musicEngine.ts` / `sfx.ts`) waits on it: `?theme=` options are lazy chunks of their own. */
+export { themesReady } from '../scores'
+
 interface Voice extends VoiceState {
   gain: GainNode
   lp: BiquadFilterNode
@@ -459,6 +462,7 @@ export const arcadeSfx: SfxEngine = {
     play('fireworkWhistle', 0, v, WHISTLE_LENGTHS_S[v] / s)
   },
   fireworkPop: () => void play('fireworkPop'),
+  shutter: () => void play('shutter'),
   starChime: (index) => void play(index <= 0 ? 'star1' : index === 1 ? 'star2' : 'star3'),
   ui: (sound) => void play(UI_SOUNDS[sound]),
   countdown: (go) => void play(go ? 'countGo' : 'countReady'),

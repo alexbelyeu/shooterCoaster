@@ -45,7 +45,8 @@ const PHONE_STEPS = ['mobile', 'mobileMenus']
  * every step of the full run once. `gatePrograms` fails a level whose run compiled a shader after its warm-up (#539).
  * `main` rides the first `MAIN_LEVELS` and `rides` every later level, new ones included (`exceptLevels`): with 8 levels and
  * Boss Rush, one part reached level 6 45 min in, its Share clicks stalled 30 s each and it stopped at the cap on level 8 (#1046).
- * `slow` is an extra pass (#539): level1 and level3's ride under `--cpu-throttle 4`, for the long-frame trend (throttle.json).
+ * `slow` is an extra pass (#539): level1 and level3's ride under `--cpu-throttle 4`, for the long-frame trend (throttle.json);
+ * `gateLongFrames` fails a level whose longest frame is over its budgets.json `throttle` ceiling (#848).
  */
 const MAIN_LEVELS = ['level1', 'level2', 'level3', 'level4']
 const RIDE_STEPS = ['ride', 'tour', 'shot', 'results', 'share']
@@ -54,7 +55,7 @@ export const NIGHTLY_PARTS = {
   rides: { steps: RIDE_STEPS, exceptLevels: MAIN_LEVELS },
   deep: { steps: ['wave', 'weather', 'boss', 'pickup', 'switch', 'dark', 'audio', 'night'] },
   pacing: { steps: ['pacing'], gatePrograms: true },
-  slow: { steps: ['ride', 'results'], levels: ['level1', 'level3'], cpuThrottle: 4, gatePrograms: true, extra: true },
+  slow: { steps: ['ride', 'results'], levels: ['level1', 'level3'], cpuThrottle: 4, gatePrograms: true, gateLongFrames: true, extra: true },
 }
 
 /** One `smoke (<name>)` CI job each (ci.yml matrix, budgets.json `smokeSeconds`); `shot` and `results` don't depend on the level. */
@@ -75,7 +76,7 @@ export const SHARDS = {
 }
 
 /**
- * Steps + levels (null = all) from the smoke's flags, plus a nightly part's `cpuThrottle` and `gatePrograms`; the default is every desktop step, plus the phone run with --mobile.
+ * Steps + levels (null = all) from the smoke's flags, plus a nightly part's `cpuThrottle`, `gatePrograms` and `gateLongFrames`; the default is every desktop step, plus the phone run with --mobile.
  */
 export function planRun({ shard, nightlyPart, steps, levels, mobile, skipDesktop } = {}) {
   if (nightlyPart !== undefined) {
@@ -87,6 +88,7 @@ export function planRun({ shard, nightlyPart, steps, levels, mobile, skipDesktop
       exceptLevels: spec.exceptLevels ?? [],
       cpuThrottle: spec.cpuThrottle ?? 1,
       gatePrograms: !!spec.gatePrograms,
+      gateLongFrames: !!spec.gateLongFrames,
     }
   }
   if (shard !== undefined) {

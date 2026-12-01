@@ -1,20 +1,25 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { BiomeTreeConfig, ColorRamp } from '@/levels/environments/shared/types'
+import { getTrackDimensions } from '@/track/trackDimensions'
 import { BIOME_TERRAIN_CONFIGS, type NoiseTerrainConfig } from '@/utils/terrainNoise'
 
 // Jungle Ruins (level8, #870): wooded hills steaming under a hazy sun, the ride in the valleys between them, a stepped
 // temple and a waterfall on terraces cut into the hills ahead of the first drop.
 
+/** Level 8's structure scale, and the rider's eye over the rails at it: the ride's build and its clearances share it. */
+export const RIDE_SCALAR = 20
+export const RIDE_EYE = getTrackDimensions({ scalar: RIDE_SCALAR }).eyeHeight
+
 export const COLOR_RAMP: ColorRamp = {
   stops: [
-    { height: 0.0, color: new THREE.Color(0x2f4a1c) }, // valley floor: wet leaf litter
-    { height: 0.25, color: new THREE.Color(0x3d6324) }, // undergrowth
-    { height: 0.55, color: new THREE.Color(0x2d5a26) }, // forested slopes
-    { height: 0.85, color: new THREE.Color(0x4c6a3a) }, // hilltops
-    { height: 1.0, color: new THREE.Color(0x6a7a52) }, // mossy crowns
+    { height: 0.0, color: new THREE.Color(0x1f3a12) }, // valley floor: wet leaf litter under the canopy
+    { height: 0.25, color: new THREE.Color(0x285616) }, // undergrowth
+    { height: 0.55, color: new THREE.Color(0x22521c) }, // forested slopes
+    { height: 0.85, color: new THREE.Color(0x356a26) }, // hilltops
+    { height: 1.0, color: new THREE.Color(0x4f7a34) }, // mossy crowns
   ],
-  cliffColor: new THREE.Color(0x5a5844),
+  cliffColor: new THREE.Color(0x4a4c3a), // wet stone
 }
 
 /** An emergent tree's crown: a broad, flat-topped umbrella of leaf clumps (unit height, about two wide). */
@@ -36,14 +41,14 @@ export const TREES: BiomeTreeConfig = {
     // Emergents: tall, their flat crowns over the rest
     {
       trunkColor: '#6b5a44',
-      canopyColors: (rng) => `hsl(${rng.range(88, 118)}, ${rng.range(45, 62)}%, ${rng.range(24, 34)}%)`,
+      canopyColors: (rng) => `hsl(${rng.range(92, 118)}, ${rng.range(55, 72)}%, ${rng.range(22, 31)}%)`,
       canopyGeoFactory: umbrellaCrown,
       heightRange: [65, 95],
     },
     // The canopy layer: dense round crowns, darker and bluer
     {
       trunkColor: '#4a3a28',
-      canopyColors: (rng) => `hsl(${rng.range(110, 140)}, ${rng.range(40, 58)}%, ${rng.range(18, 27)}%)`,
+      canopyColors: (rng) => `hsl(${rng.range(112, 140)}, ${rng.range(50, 68)}%, ${rng.range(16, 24)}%)`,
       canopyGeoFactory: () => new THREE.DodecahedronGeometry(1, 0),
       heightRange: [38, 62],
     },
@@ -55,7 +60,11 @@ export const TREES: BiomeTreeConfig = {
   fill: 0.12,
 }
 
-const TERRACES = (BIOME_TERRAIN_CONFIGS.jungle as NoiseTerrainConfig).terraces!
+const TERRAIN = BIOME_TERRAIN_CONFIGS.jungle as NoiseTerrainConfig
+const TERRACES = TERRAIN.terraces!
+
+/** The ravine level 8's ride jumps (#1181): a gorge cut east–west across the east valley, its floor far under the rails. */
+export const RAVINE = TERRAIN.ravines![0]
 
 /** The stepped temple, the hero landmark (`templeGeometry.ts`): on its terrace, its stair turned to face the ride. */
 export const TEMPLE = {
@@ -83,4 +92,11 @@ export const FALLS = {
   width: 120,
   /** The cliff stands behind the pool, away from the ride. */
   yaw: Math.atan2(-TERRACES[1].x, -TERRACES[1].z),
+} as const
+
+/** The cliff behind the pool, `FALLS.yaw` facing the ride: its centre and the radius its face stands at. */
+export const CLIFF = {
+  x: FALLS.x - Math.sin(FALLS.yaw) * 250,
+  z: FALLS.z - Math.cos(FALLS.yaw) * 250,
+  radius: 200,
 } as const

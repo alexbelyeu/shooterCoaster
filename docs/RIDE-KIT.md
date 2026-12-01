@@ -145,8 +145,12 @@ frame for the last 16 s); the Tree stays as scenery.
   south through the west side's streets for the fight. The ride runs down the streets' centre lines, towers on both sides.
 - **Jungle Ruins (8):** first storyboard (#1009, `jungle/jungleTrack.ts`, its storyboard and seconds at the top): a station
   launch, a lift straight at the temple, a 69° first drop with the temple dead ahead and the waterfall right of it, a valley
-  run east under the temple, an airtime crest in front of the waterfall (26 s), a climbing helix out of the east valley to
-  40 s and a slow run west for the fight. Its valley stretches run in a trench the track carves (`createHeightFunction`),
+  run east past the temple, an airtime crest in front of the waterfall (26 s), the pass behind the waterfall (~28–29.5 s,
+  #1224: its sheet a curtain arced round the cliff, `jungle/curtain.ts`, the run on a chord 240 from the cliff's centre,
+  in through the water and out again, spray, a kick and a splash at each crossing, `CurtainSplash.tsx`, the sheet parted
+  round the car), a jump gap over the ravine cut across the east valley (~33 s, #1181: `config.ts` `RAVINE`, a terrain
+  `ravines` entry), a climbing helix out of the east valley to 40 s and a slow run west for the fight. Still to come: the
+  temple's lower tier as a dark ride (#1224's other half, filed as its own issue). Its valley stretches run in a trench the track carves (`createHeightFunction`),
   whose walls hide the toucans: the pacing gate does not pass yet.
 
 ## Rules for building rides

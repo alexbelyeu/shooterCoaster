@@ -2,9 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, onTerraces, sampleTrackPath, type Terrace } from '@/utils/terrainNoise'
-import { FALLS, TEMPLE } from './config'
-import { mistBanks } from './jungleLayout'
+import { FALLS, RIDE_EYE, TEMPLE } from './config'
+import {
+  eyeAt,
+  godRays,
+  mistBanks,
+  ruinsByTheRide,
+  SHAFT_LATERAL,
+  TRENCH_MIST,
+  undergrowth,
+  UNDERGROWTH_MIN_DIST,
+  VALLEY_BANKS,
+  VINE_EYE_CLEARANCE,
+  vineGates,
+} from './jungleLayout'
 
 const curve = createTrackCurve(shippedLevel('level8').track)
 const table = buildArcTable(curve)
@@ -45,14 +58,91 @@ describe('mistBanks', () => {
   })
 
   it('keeps every valley bank off the rails, so it never veils a target', () => {
-    // The last eight are the temple's and the waterfall's banks, placed by hand
-    const valley = banks.slice(0, -8)
-    expect(valley.length).toBeGreaterThan(20)
+    // Then eight round the temple and in the waterfall's spray, placed by hand, and last the trench's
+    expect(banks.length).toBe(VALLEY_BANKS + 8 + TRENCH_MIST.count)
+    expect(closestToRails(banks.slice(0, VALLEY_BANKS))).toBeGreaterThan(130)
+  })
+
+  it('lays the trench mist low along its walls, still off the rails', () => {
+    const trench = banks.slice(-TRENCH_MIST.count)
+    expect(closestToRails(trench)).toBeGreaterThan(TRENCH_MIST.min - 12)
+    expect(Math.max(...trench.map((b) => b.y + b.halfHeight - groundFn(b.x, b.z)))).toBeLessThan(50)
+  })
+})
+
+/** The nearest any of `points` comes to the centreline, in plan. */
+function closestToRails(points: readonly { x: number; z: number }[]): number {
+  let closest = Infinity
+  for (const p of points) {
+    for (let i = 0; i < table.count; i++) closest = Math.min(closest, Math.hypot(table.x[i] - p.x, table.z[i] - p.z))
+  }
+  return closest
+}
+
+describe('the undergrowth', () => {
+  const u = undergrowth(table, groundFn)
+
+  it('fills the trench walls and keeps off the rails', () => {
+    expect(u.ferns.length).toBe(1300)
+    expect(u.shrubs.length).toBe(420)
+    expect(u.rocks.length).toBeGreaterThan(60)
+    expect(u.giants.length).toBeGreaterThan(30)
+    // The scatter checks every other arc sample: a hair inside between two
+    expect(closestToRails([...u.ferns, ...u.shrubs])).toBeGreaterThan(UNDERGROWTH_MIN_DIST - 1)
+  })
+})
+
+describe('vine gates', () => {
+  const gates = vineGates(table, groundFn)
+
+  it('slings vines over the valley stretches', () => {
+    expect(gates.length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('measures the rider\'s eye at level 8\'s own scalar', () => {
+    expect(RIDE_EYE).toBe(getTrackDimensions(shippedLevel('level8').track).eyeHeight)
+  })
+
+  it('keeps every vine clear of the rider, on every stretch of the ride', () => {
+    const points = gates.flatMap((g) => [...g.ropes.flat(), ...g.strands.flat()])
     let closest = Infinity
-    for (const b of valley) {
-      for (let i = 0; i < table.count; i++) closest = Math.min(closest, Math.hypot(table.x[i] - b.x, table.z[i] - b.z))
+    for (let i = 0; i < table.count; i++) {
+      const eye = eyeAt(table, i)
+      for (const p of points) closest = Math.min(closest, Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z))
     }
-    expect(closest).toBeGreaterThan(130)
+    expect(closest).toBeGreaterThan(VINE_EYE_CLEARANCE)
+  })
+
+  it('stands the giants off the rails, their vines reaching from one to the other', () => {
+    expect(closestToRails(gates.flatMap((g) => g.giants))).toBeGreaterThan(26)
+    for (const g of gates) {
+      for (const rope of g.ropes) {
+        const ends = [rope[0], rope[rope.length - 1]]
+        const reach = ends.map((e) => Math.min(...g.giants.map((t) => Math.hypot(t.x - e.x, t.z - e.z))))
+        expect(Math.max(...reach)).toBeLessThan(8)
+        // Under each giant's crown
+        for (const e of ends) expect(Math.min(...g.giants.map((t) => t.y + t.scale - e.y))).toBeGreaterThan(10)
+      }
+    }
+  })
+})
+
+describe('ruins by the ride', () => {
+  const ruins = ruinsByTheRide(table, groundFn)
+
+  it('sets heads and stairs in view of the rails, never on them', () => {
+    expect(ruins.heads.length).toBeGreaterThanOrEqual(8)
+    expect(ruins.stairs.length).toBeGreaterThanOrEqual(4)
+    expect(closestToRails([...ruins.heads, ...ruins.stairs])).toBeGreaterThan(44)
+    expect(Math.max(...[...ruins.heads, ...ruins.stairs].map((p) => closestToRails([p])))).toBeLessThan(121)
+  })
+})
+
+describe('god rays', () => {
+  it('stands every shaft in a clearing beside the ride', () => {
+    const shafts = godRays(table, groundFn)
+    expect(shafts.length).toBe(18)
+    expect(closestToRails(shafts)).toBeGreaterThan(SHAFT_LATERAL.min - 12)
   })
 })
 

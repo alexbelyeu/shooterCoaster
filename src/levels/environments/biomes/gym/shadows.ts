@@ -1,5 +1,6 @@
 import type { ShadowCaster } from '../../shared/contactShadows'
-import { GYM_SCALE, PIECES, PIT, floorAt, pieceBoxes, pieceToBlockout, toBlockout, toWorld, type BlockoutPiece, type PieceKind } from './blockout'
+import { PIECES, PIT, floorAt, pieceBoxes, pieceToBlockout, toBlockout, toWorld, type BlockoutPiece, type PieceKind } from './blockout'
+import { GYM_SCALE } from './scale'
 import { HIDDEN_PIECES } from './config'
 import { PATHS, onPath, subtractRects, type Rect } from './floorPaths'
 

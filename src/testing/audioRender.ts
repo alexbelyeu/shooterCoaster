@@ -12,6 +12,7 @@ import { barSection, compile, type CompiledSong } from '@/audio/scrim/score'
 import { renderOffline as renderScoreOffline, type Voicing } from '@/audio/scrim/synth'
 import { loopSeams } from '@/audio/scrim/scheduler'
 import { createRng } from '@/utils/rng'
+import { THEME_OPTIONS, loadThemes } from '@/audio/scores'
 
 export type AudioRenderRequest =
   /**
@@ -201,6 +202,7 @@ function sfxSheetPlan(level = 'level1', kills = false): Plan {
           { name: 'firework pop', slotS: 0.8, play: () => s.fireworkPop() },
         ]
       : []),
+    { name: 'photo shutter', slotS: 0.6, play: () => s.shutter() },
     { name: 'star chime 1', slotS: 0.7, play: () => s.starChime(0) },
     { name: 'star chime 2', slotS: 0.7, play: () => s.starChime(1) },
     { name: 'star chime 3', slotS: 1.5, play: () => s.starChime(2) },
@@ -502,6 +504,8 @@ async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score
 
 export async function renderAudio(req: AudioRenderRequest, seed = 1): Promise<AudioRenderResult> {
   if (req.kind === 'score') return req.chain === 'game' ? renderScoreInGame(req, seed) : renderScore(req, seed)
+  // A theme option alone (`--music <slot>.<name>`) is a lazy chunk only `?theme=` fetches by itself.
+  if (req.kind === 'music' && THEME_OPTIONS.includes(req.track)) await loadThemes([req.track])
   scrim = await import('@/audio/scrim/player')
   const arcade = await loadArcade()
   sfx = arcade.arcadeSfx

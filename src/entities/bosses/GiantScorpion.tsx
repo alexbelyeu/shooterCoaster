@@ -19,9 +19,10 @@ import {
   SCORPION_STINGER_GEO, SCORPION_STINGER_MAT, SCORPION_TAIL_MAT, SCORPION_TAIL_SEGMENT_GEO,
 } from './giantScorpionAssets'
 import {
-  SCORPION_BODY, SCORPION_RISE, SCORPION_TAIL, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
+  SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
   lungeAmount, lungeImpactBetween, PERCH, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
+import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider } from './bossAim.hot'
 
 const B = SCORPION_BODY

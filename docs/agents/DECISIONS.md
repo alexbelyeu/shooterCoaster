@@ -3410,3 +3410,136 @@ mouth (12–13 s) and the Yeti's arrival (40–41 s), which need code, not roste
 **Context:** The 2026-11-27 entry said not to add hp to the Yeti until it is visible through the 53.5 s turn. #1142 keeps its rise in frame instead (`leadLook`), so the pacing step's player hits it from the first second. That beat it in 10.5 s, under `challenge.bossSecondsMin` (12 s).
 **Decision:** Fists 8 → 11 hp, chest stays at 6. Pacing step (seed 1337, CI-matched Chromium) with fists 10: 11.5 s; fists 11: 12.0 s, beaten at 52 s; fists 12: 13.0 s, beaten at 53 s. The boss step's check (settle 4.75 s + 1 s + hp / 2 hits a second ≤ 20 s) failed fists 12 (30 hp, 20.8 s); fists 11 gives 28 hp, 19.8 s.
 **Consequences:** Both gates sit at their limits. No more hp fits the boss step's 20 s window, and a longer fight runs into the 53.5 s turn. To lengthen the fight, make the Yeti visible through that turn first, as the 2026-11-27 entry says. Boss Rush's Yeti gets the same hp.
+
+## 2026-11-30 — The on-ride photo is developed behind the results, not captured during the ride (builder, #701, #1215)
+
+Date: 2026-11-30. Issue #701 (third approach, after PR #710 and PR #887 failed the ride's frame gate).
+
+- At the photo marker the ride only writes the moment in place (`canvas/ridePhotoPose.hot.ts`): the camera's world matrix
+  and fov, the level time, and the meshes of the enemies in view (found by the name `EnemyBase` gives each enemy's root
+  group, `PHOTO_SUBJECT`) with their world matrices, in a fixed `Float32Array`. It flashes (a DOM overlay, CSS
+  `.photo-flash`) and plays the shutter. No render, blit or readback during the ride.
+- Behind the results (`RidePhoto`'s `DevelopPhoto`, 3 frames in): the camera is put back at the marker, the live enemies
+  hidden and stand-ins (`clone(false)` of the kept meshes, sharing geometry and material, at their kept matrices) added;
+  the **composer** draws that frame (so the photo has the ride's bloom, grade and ACES, which a plain render target
+  would not), it is copied to a ≤ 1280 px 2D canvas in the same task, everything is put back and the composer draws the
+  results frame again before it reaches the screen. The JPEG is encoded with `canvas.toBlob`.
+- Stand-ins of enemies killed after the marker keep their meshes' geometry and material; one R3F disposed re-uploads
+  for that frame only.
+- The rest of the scene (boss, weather, effects) is drawn as it is at the results, not as it was at the marker.
+
+## 2026-11-30 — Week 7: M3 closed, levels 9 and 10 designed, a world's cast in its own chunk (Director, #1170, #1171)
+
+**Context:** M3 waited only on Alex's verdicts, and both came in: the Neo `?perf=1` re-run (#561, 25 Nov: no frame over
+50 ms in play or the countdown) and his replay of the gym (28 Nov, #1119: the Tree to the end wall). Week 6 finished
+level 7's content and every ride's storyboard 1–8, but left no `agent:ready` issue. M4 needs two more worlds, and the
+kit's ranking (`docs/LEVEL-KIT.md`) names them. Total JS is 665 of 668 KB gz with 700 the VISION ceiling for ten
+worlds, and `LevelScene` (104 KB gz) still carries every world's enemies and bosses on every run. The on-ride photo
+(#701) failed CI's frame gate a second time (#887, three rounds) with a capture during the ride.
+
+**Decision:**
+- M3 closed (GitHub milestone 2); its open epics #381 and #212 move to M4.
+- **Level 9 is Sky Harbour** (#1170): floating islands over a cloud sea, kite raiders and storm puffs, the Storm Roc.
+  **Level 10 is the Haunted Mine** (#1171): the second interior, bats, ghost lanterns, skeleton miners on carts, the
+  Mine Wyrm. One scaffold at a time: level 10's slice (#1184) waits on level 9's (#1172).
+- **A world's own enemies and boss load in its world chunk** (#1188), not in `LevelScene`; a new world lands that way.
+  The 700 KB gz total ceiling stands: #1189 takes 12 KB back first, and the Director raises `jsTotalGzipKB` only when a
+  world's PR needs it. #1127's raise to 670 was declined (#1129 closed): `main` measures 665 under 668.
+- **The on-ride photo is not captured during the ride** (#701): the ride records the photo moment's camera and enemy
+  transforms; the photo is rendered and read back after the run, during the results entrance. Don't retry a capture
+  in the ride.
+- Levels 7 and 8 are held to the #937 targets (3 s / 10% / boss 60%) and the #1058 challenge limits like levels 1–5
+  (#1185, #1183); a `knownOver` pointing at a closed issue is removed, not renewed (#1185, #1186).
+
+**Consequences:** Builders have ~27 issues for the week, 6 of them chained (`Waits on`). The level select must hold
+twelve boards before level 10 lands (#1191). Boss Rush loads each boss's world chunk in turn once #1188 lands, and
+preloads the next.
+
+## 2026-11-30 — Startup JS budget 380 → 365 KB gz (Director)
+
+**Context:** `npm run check:bundle` on `main` @ 06dcf2e measures startup JS at 360 KB gz (368 504 B) against 380, after
+the e2e hook left the startup (#1115) and terser (#1028).
+**Decision:** `startupJsGzipKB` 365: ~5 KB of room, the size of one lazy-loading slip, so a regression in what
+`index.html` loads is caught. Nothing a world adds belongs in startup.
+**Consequences:** a PR that needs startup room asks the Director with a measured figure, as for the total.
+
+## 2026-11-30 — Builds register only the three.js classes the JSX uses; JS budgets 676 → 637, startup 365 → 323 KB gz (Builder, #1189)
+
+**Context:** r3f's `Canvas` runs `extend(THREE)` so any `<lowercaseTag>` resolves, and that one reference to the whole `three`
+namespace kept every three.js export in the bundle: 41 KB gz of classes no code uses, all of it in the startup JS.
+**Decision:** A build-only Vite plugin (`r3fCatalogue` in vite.config.ts) rewrites that call to `extend(threeCatalogue)`,
+`src/canvas/threeCatalogue.ts`: the 26 classes the game's JSX builds. `threeCatalogue.test.ts` parses every `.tsx` and fails
+until a new three.js tag is listed; the plugin fails the build if an r3f upgrade drops the line. Dev keeps r3f's own call, so a
+missing entry shows only in a build (and the smoke). Total JS 675 → 634 KB gz, startup 361 → 320; the budgets go to measured + 3.
+**Consequences:** Don't remove the plugin to "simplify" the config: it is the largest bundle cut to date. #1197 (level 9) measured
+~5 KB gz over main and now needs its own measured raise of `jsTotalGzipKB`.
+
+## 2026-11-30 — `level_abandon`: stage and progress in one property (Builder, #1208)
+
+**Context:** #1208 asked for `level_abandon` with `level`, `progress_pct` and `stage`, but Vercel Pro keeps 2 properties per event
+(`src/app/analyticsEvents.ts`, docs/marketing/README.md). Closing a tab blurs and hides it first, which pauses the run
+(`usePauseOnHidden`), so the store's phase at `pagehide` is nearly always `paused`.
+**Decision:** `level_abandon` carries `level` and `stage`: `loading`, `intro`, `countdown`, or `playing_<tens>` once the ride
+has started (progress is 0 before it). `createRunEvents` remembers the last in-run phase before a pause and names that.
+Sent only on `pagehide`, never on a hidden tab. A run abandoned and then restored from the back/forward cache sends nothing
+more (not even its `level_complete` / `level_quit`), so a run never has two endings.
+**Consequences:** Reading the funnel means splitting `stage` on its `playing_` prefix. A Plus plan would allow splitting it into
+`stage` + `progress_pct`; changing it then is a new date line in the README's events table.
+
+## 2026-11-30 — Total JS budget 668 → 676 KB gz for level 8's jungle and level 9's slice; level 9's challenge excused until #1176 (Director, #1213, #1193, #1172)
+
+**Context:** Week 7's plan raises `jsTotalGzipKB` only when a world's PR needs it. Two finished drafts now do. #1214 (level 8's
+jungle density, #1193) measures 669 KB gz: its lazy `world-jungle` chunk grows 6.07 → 8.93 KB gz, and trimming it saved only ~70 B.
+#1197 (level 9's slice, #1172) measures 671 KB gz with a new 5.2 KB gz `world-sky` chunk. Both chunks load only when a player rides that
+world, and startup JS does not change. Together on `main` (~666 KB) they come to ~674 KB.
+#1197 also can't record `pacing.level9`: the pacing step fails level 9's challenge gate (base score 89% over 0.8), and
+tuning that is #1176's job.
+
+**Decision:** `jsTotalGzipKB` 668 → 676: both worlds plus ~1.7 KB of standing room. The 700 KB gz ceiling for ten worlds stands, and
+#1189 (12 KB back) still goes first in the bundle work. Level 10's slice (#1184) brings its own measured raise. #1197 adds
+`challenge.level9: { "knownOver": "#1176" }` (as level3 / level7 have for #1059) and records `pacing.level9` from two local
+pacing runs. #1176 removes the `knownOver` when it lands, and sets the level on the #937 targets.
+
+**Consequences:** If a draft branch builds before this merges, it carries the same one-line `budgets.json` change. An identical edit
+merges cleanly. #1213 closes with this PR.
+
+## 2026-11-30 — Theme options are lazy chunks, left out of the total JS budget (Sound designer, #1229, #1177)
+
+**Context:** Theme options waiting on Alex's pick (`src/audio/scores/themes/`) were an eager glob, so every player downloaded
+them (~3 KB gz for level 9's three), though they only ever play under `?theme=`. That put #1229 2 KB over `jsTotalGzipKB`, whose
+headroom is for level 9's world (`2026-11-30-1213-js-total-676-worlds-8-9.md`).
+
+**Decision:** Each option is its own lazy chunk, `theme-<slot>.<name>-<hash>.js` (`vite.config.ts` `chunkFileNames`), fetched only
+when `?theme=` names it or a render asks for it (`scores/index.ts` `loadThemes`; the score player and arcade engine load behind
+`themesReady`). `check:bundle` lists these chunks and leaves them out of the total, as it does the `?e2e=1` hook (#1114), and fails
+if index.html ever loads one. The total keeps measuring what a player can download.
+
+**Consequences:** A listening round costs players nothing however many options it has. The picked option still counts once it
+replaces `<slot>.scrim`, since only `themes/` is lazy. Renaming the chunk pattern makes the options count again.
+
+## 2026-12-01 — Level 8 runs behind the waterfall on a chord, the curtain arced round the cliff (builder, #1224)
+
+**Context:** #1224 asked for two set-pieces on level 8, the pass behind the waterfall's curtain and the temple's dark ride. Both reroute the same stretch after the drop, and the temple and the falls stand only ~850 apart.
+**Decision:** This PR ships the waterfall pass only. The temple's dark ride is filed as its own issue. The sheet is no longer a 120-wide plane. It is a curtain arced ±58° round the cliff (`jungle/curtain.ts`), thrown out from r 220 at the lip to r 310 at the foot. The east run is a straight chord 240 from the cliff's centre, heading 10° north of east so that it stands 750 off the temple instead of 610, and it crosses the sheet twice. The jungle tests check that it goes in and comes out, using `curtainCrossings`. The sheet's arc, the chord and the effects all read their positions from `curtainCrossings`, so moving the cliff or the chord moves all of them together.
+**Consequences:** The ride is now ~2 s longer to the helix, and the planner speeds up the stretch after the curtain so the 40 s beat still lands. A dark-ride route through the temple has to keep this east run's chord, or pick a new one with `CURTAIN`. The run passes ~3 eye heights from the cliff's overhang, and `jungleTrack.test.ts` holds that clearance.
+
+## 2026-12-01 — Longest-frame ceilings on the nightly `slow` part (builder, Director-released, #848)
+
+**Context:** The nightly `slow` part (#539) rides level1 and level3 under CDP CPU throttling 4x and records each ride's
+longest frame and frames of 100 ms or more (`throttle.json`), but nothing failed on them. The Director released #848 on
+30 Nov once seven nights of baseline existed (24-30 Nov scheduled runs: level1 longest frame 1796-3051 ms, level3
+1738-3291 ms; frames of 100 ms or more 18-36 and 18-37).
+
+**Decision:** New `budgets.json` section `throttle` (`rate`, plus `maxFrameMs` per level) at 1.5x the worst night,
+rounded up to 100 ms: level1 4600 ms, level3 5000 ms. `throttleGateProblem` in `e2e/slowPass.mjs` fails a level over it,
+a level with no ceiling, or a ride at another rate, only in the `slow` part (`gateLongFrames` in `e2e/shards.mjs`); PR
+shards and `--cpu-throttle` runs elsewhere only report the numbers. Like every budget, only the Director raises these.
+
+The frames of 100 ms or more get **no** ceiling, though #848 named them: the settled stepper (#471) holds each step for a
+runner-dependent number of frames, and at 4x nearly all are over 100 ms, so the count follows how many frames were drawn,
+not how slow they were. A local run with much faster frames (longest 686 and 354 ms) counted 55 and 62, over any ceiling
+the CI nights support; such a ceiling would fail a faster runner and pass a slower one.
+
+**Consequences:** A level added to the `slow` part needs its own ceiling, or the part fails it. A real long-frame-count gate
+would need a measure independent of the stepper (e.g. the share of frames over a threshold at a fixed frame budget): file
+it if the trend ever needs one.

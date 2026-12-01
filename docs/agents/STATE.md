@@ -110,7 +110,6 @@ Bundle: **total 665 KB gz (budget 668), largest chunk 168 (260), startup 360 (bu
 ## Tech debt / architecture notes
 
 - `LevelScene` (104 KB gz) carries every world's enemies and bosses on every run (#1188).
-- Six per-frame modules not yet `*.hot.ts` (#1190).
 - One React component + `useFrame` per enemy for most types; `EnemySpawner.tsx` mixes timing, placement
   and rendering (#294, parked).
 - `budgets.json`'s `_comment` fields have grown to paragraphs per level (the pacing one is ~5 KB of

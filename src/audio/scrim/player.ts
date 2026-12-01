@@ -14,6 +14,9 @@ import { LOOK_AHEAD_S, ScoreScheduler } from './scheduler'
 import { barLineAtOrAfter, sectionSong, type ScoreSection } from './sections'
 import { createCore, createSynth, type Session, type Synth, type SynthCore } from './synth'
 
+/** Its loader (`musicEngine.ts` / `sfx.ts`) waits on it: `?theme=` options are lazy chunks of their own. */
+export { themesReady } from '../scores'
+
 const TICK_MS = 25
 /** First note this far after the call. */
 export const SCORE_START_DELAY_S = 0.15

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CAR_SPACING, CARS, TRACK_RADIUS, createTitleRide, trainSpeed } from './titleCoaster'
+import { CAR_SPACING, CARS, createTitleRide, trainSpeed } from './titleCoaster'
+import { TRACK_RADIUS } from './titleCoaster.hot'
 import type { Vec3 } from './titleCamera.hot'
 
 const ride = createTitleRide()

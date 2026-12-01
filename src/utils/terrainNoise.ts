@@ -116,6 +116,8 @@ export interface NoiseTerrainConfig {
   meshSize: number
   /** Level ground cut into the hills for a landmark to stand on (the jungle's temple, #870). */
   terraces?: readonly Terrace[]
+  /** Gorges cut down through the hills (the jungle's ravine under level 8's jump gap, #1181). */
+  ravines?: readonly Ravine[]
 }
 
 /** Flat ground at height `y` within `radius` of (x, z), easing back into the noise over the next `falloff`. */
@@ -134,6 +136,31 @@ export function onTerraces(terraces: readonly Terrace[], x: number, z: number, h
     if (d >= t.radius + t.falloff) continue
     const k = d <= t.radius ? 1 : 1 - smoothstep01((d - t.radius) / t.falloff)
     height += (t.y - height) * k
+  }
+  return height
+}
+
+/** A gorge along the segment (ax, az)–(bx, bz): a floor `halfWidth` either side of it at height `y`, its walls rising back into the noise over the next `wall`. */
+export interface Ravine {
+  ax: number
+  az: number
+  bx: number
+  bz: number
+  y: number
+  halfWidth: number
+  wall: number
+}
+
+/** `height` cut down into each ravine it stands in or on the walls of: never raised. */
+export function inRavines(ravines: readonly Ravine[], x: number, z: number, height: number): number {
+  for (const r of ravines) {
+    const dx = r.bx - r.ax
+    const dz = r.bz - r.az
+    const u = Math.min(1, Math.max(0, ((x - r.ax) * dx + (z - r.az) * dz) / (dx * dx + dz * dz)))
+    const d = Math.hypot(x - r.ax - u * dx, z - r.az - u * dz)
+    if (d >= r.halfWidth + r.wall) continue
+    const k = d <= r.halfWidth ? 1 : 1 - smoothstep01((d - r.halfWidth) / r.wall)
+    height = Math.min(height, height + (r.y - height) * k)
   }
   return height
 }
@@ -258,6 +285,8 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
       // The waterfall's pool (FALLS), right of the temple seen from the ride
       { x: 1350, z: -1350, y: 70, radius: 200, falloff: 260 },
     ],
+    // The ravine level 8's ride jumps (biomes/jungle/config.ts RAVINE), across its run south down the east valley.
+    ravines: [{ ax: 1350, az: -600, bx: 2250, bz: -470, y: -90, halfWidth: 45, wall: 95 }],
   },
   // Sky Harbour draws its floor, the cloud sea's flat top far under the ride (biomes/sky/cloudSea.ts) over a mesh
   // twice the fog's reach from anywhere the camera goes, so its edge never shows.
@@ -394,6 +423,7 @@ export function createHeightFunction(
     }
 
     if (config.terraces) height = onTerraces(config.terraces, x, z, height)
+    if (config.ravines) height = inRavines(config.ravines, x, z, height)
 
     // --- Track corridor suppression ---
     // Find the lowest track Y among all nearby samples, then suppress terrain below it.

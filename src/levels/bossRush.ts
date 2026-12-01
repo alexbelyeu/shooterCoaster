@@ -22,8 +22,25 @@ export function rushStages(levels: readonly RushLevel[]): RushStage[] {
   return levels.flatMap((l) => (l.boss ? [{ levelId: l.id, startAt: Math.max(0, l.boss.at - STAGE_LEAD_SECONDS) }] : []))
 }
 
+/** Whether the stars open the rush now. A new level asks again, so the store keeps the rush open once it has opened (#1221). */
 export function rushUnlocked(levels: readonly Pick<RushLevel, 'id'>[], stars: (levelId: string) => number): boolean {
   return levels.length > 0 && levels.every((l) => stars(l.id) >= RUSH_STARS)
+}
+
+/** The stage list a time was set on (#1221): a time over other stages is no best on these. */
+export function rushKey(stages: readonly RushStage[]): string {
+  return stages.map((s) => s.levelId).join(',')
+}
+
+export interface RushBest {
+  seconds: number
+  /** `rushKey` of the stages it was set on. */
+  stages: string
+}
+
+/** The saved best's time on the stages `key` names; null when it was set on others. */
+export function bestOn(best: RushBest | null, key: string): number | null {
+  return best !== null && best.stages === key ? best.seconds : null
 }
 
 /** `endedAt` is its boss's clear or the timer's end. */
@@ -44,13 +61,18 @@ export function isNewBest(seconds: number, best: number | null): boolean {
   return best === null || seconds < best
 }
 
-/** The saved best after a rush: only a whole rush (every stage cleared) sets a time. */
-export function bestAfter(best: number | null, seconds: number, complete: boolean): number | null {
-  return complete && isNewBest(seconds, best) ? seconds : best
+/** The saved best after a rush on the stages `key` names: only a whole rush (every stage cleared) sets a time. */
+export function bestAfter(best: RushBest | null, seconds: number, complete: boolean, key: string): RushBest | null {
+  return complete && isNewBest(seconds, bestOn(best, key)) ? { seconds, stages: key } : best
 }
 
-export function sanitizeRushBest(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+/** A saved best reads back only with a positive time and its stages; a bare number (saved before #1221) is dropped. */
+export function sanitizeRushBest(value: unknown): RushBest | null {
+  if (typeof value !== 'object' || value === null) return null
+  const { seconds, stages } = value as Record<string, unknown>
+  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && typeof stages === 'string' && stages !== ''
+    ? { seconds, stages }
+    : null
 }
 
 /** `1:23.4`: minutes, seconds and tenths (rounded down, so a shown time is never better than the run). */

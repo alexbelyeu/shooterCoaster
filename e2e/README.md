@@ -38,7 +38,7 @@ screen / covers the centre / overlaps the HUD (on the kill frame, then at four e
 checked in mobile portrait + landscape, and in portrait at four extreme aims with the combo meter showing),
 the camera aspect doesn't match the canvas (±0.01), any drawn bullet's screen radius exceeds 2% of the
 canvas height (also checked on the phone run), a fresh shot isn't drawn at the muzzle tip, or the results screen never finishes its
-reveal (`data-sequence="done"`), shows no medal or not exactly the medals the run won, unsaved (#879: the run's last kill lands on a chain primed to the longest medal chain), lacks a stat line (its `data-stat` hits, accuracy, combo, time; hits must start with the kills) or the
+reveal (`data-sequence="done"`), lacks the on-ride photo (#701: before the end the ride is put just short of its `photo` marker and must flash and write its moment in under 8 ms; behind the results its JPEG must arrive, at most 1280 px, `ridePhoto` in `results.json`), shows no medal or not exactly the medals the run won, unsaved (#879: the run's last kill lands on a chain primed to the longest medal chain), lacks a stat line (its `data-stat` hits, accuracy, combo, time; hits must start with the kills) or the
 Levels / Replay / Share buttons (inside the viewport, none overlapping, 44 px), offers Next Level while the next level is locked (or hides it while open), shows NaN, or disagrees with `stats()` on score or kills, has no local leaderboard fully inside 1280×720, or (first level) Enter with the mute button focused doesn't play on;
 on the first level the leaderboard is seeded so the run places 4th: the row must open for initials at the last ones used (AAA),
 all with the Share button focused (#357): ArrowUp must cycle a letter, typing r e s must give RES without leaving or toggling mute (R and S are letters there), and Enter must confirm (not open the share menu), store
@@ -86,7 +86,7 @@ however long the level takes to load) and counted once its draw count has held f
 any runner): low must render at dpr 1 with no contact shadows and fewer draw calls (`<id>-low.png`).
 A `levelSelect` step seeds saved progress (3★ + 1★), two of the first level's medals and leaderboards, reloads the page, opens the level select (`levelSelect.png`)
 and requires one card per level plus the Daily card, each top's initials on its card after the reload, the right locked count and `★ x / 15` total, every card
-inside 1280×720 with no sideways scroll, exactly one medal ticket out (#978: the focused card's, its three feat lines inside the viewport and over no card, switch or Back, at open and after ArrowLeft), the crosshair drawn over the screen and the 3-star first level's Night Ride switch on its board's top corner turning that board to night (#1057, `levelSelect-night.png`), and keyboard-only play (arrows move focus, Enter on a
+inside 1280×720 with no sideways scroll, exactly one medal ticket out (#978: the focused card's, its three feat lines inside the viewport and over no card, switch or Back, at open and after ArrowLeft), the crosshair drawn over the screen and the 3-star first level's Night Ride switch on its board's top corner turning that board to night (#1057, `levelSelect-night.png`), the board wall at ten worlds (#1191: reopened with the hook's `setExtraWorlds` stand-ins up to ten, every card inside 1280×720, none over another, ArrowRight from the first reaching every world and both booths, `levelSelect-wall.png`), and keyboard-only play (arrows move focus, Enter on a
 locked card does nothing, Enter on an open one plays the launch transition and starts that level);
 the phone run checks its cards fit 390 px and every open card shows its medal ticket.
 A `daily` step (two fresh pages, no `?seed=`) clicks the Daily card: the run must be today's `daily()` level and seed in
@@ -269,8 +269,13 @@ that starts a level waits for `levelReady()`, so any step must pass with it (`--
 (4 is a modest laptop) and adds `cpu 4x: longest frame X ms, frames of 100 ms or more: N` (`throttled` in `results.json`, from
 `maxFrameMs` and `longFrames` on the hook: the ride's frames from the end of the level's warm-up, #541; combat, the shot and the
 results then run unthrottled), and writes `throttle.json` (per level: `maxFrameMs`, `longFrames`, `programsAfterWarmup`, #539).
-Software GL makes the absolute numbers slow; compare runs, and nothing fails on the frame numbers yet. The nightly's `slow` part
-is this at 4x on level1 and level3's ride + results, so `prod-e2e-results-slow/throttle.json` is the trend, night by night.
+Software GL makes the absolute numbers slow; compare runs. The nightly's `slow` part is this at 4x on level1 and level3's ride +
+results, so `prod-e2e-results-slow/throttle.json` is the trend, night by night, and it fails a level whose longest frame is over its
+`budgets.json` `throttle` ceiling (#848, `throttleGateProblem` in `e2e/slowPass.mjs`: `level1 cpu 4x: longest frame 4700 ms, over its
+4600 ms ceiling (budgets.json throttle.level1.maxFrameMs)`; also a level it rides with no ceiling, or a rate other than the section's
+`rate`). Only that part is gated: `--cpu-throttle` anywhere else reports the numbers; reproduce a failure with `--nightly-part slow`.
+The frames of 100 ms or more stay a trend with no ceiling: the settled stepper draws as many frames a step as the runner needs, and at
+4x nearly all of them are over 100 ms, so the count follows how many frames were drawn (a faster runner can count more).
 
 ## Steps, shards and the time budget (`e2e/shards.mjs`, #353)
 

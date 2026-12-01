@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import type { GamePhase } from '@/types/game'
-import { analyticsEventFor, shareEvent, tensPercent, type RunSnapshot } from './analyticsEvents'
+import { analyticsEventFor, createRunEvents, shareEvent, tensPercent, type RunSnapshot } from './analyticsEvents'
 
 const level1 = getLevelConfig('level1')!
 
@@ -88,6 +88,97 @@ describe('analyticsEventFor', () => {
       for (const value of values) {
         expect(typeof value === 'number' ? Number.isInteger(value) : value === 'level1' || value === 'select').toBe(true)
       }
+    }
+  })
+})
+
+/** Feeds `createRunEvents` a run through `phases` from the title; returns it, the events sent and the last snapshot. */
+function ride(phases: GamePhase[], extra: Partial<RunSnapshot> = {}) {
+  const events = createRunEvents()
+  const sent: string[] = []
+  let prev = snap('title', { runId: 0, currentLevel: null })
+  const step = (next: RunSnapshot) => {
+    const event = events.change(prev, next)
+    if (event) sent.push(event.name)
+    prev = next
+  }
+  for (const phase of phases) step(snap(phase, extra))
+  return { events, sent, step, last: () => prev }
+}
+
+describe('createRunEvents', () => {
+  const abandon = (stage: string) => ({ name: 'level_abandon', props: { level: 'level1', stage } })
+
+  it('sends one level_abandon on pagehide in each stage of a run', () => {
+    const stages = ['loading', 'intro', 'countdown'] as const
+    for (const [i, stage] of stages.entries()) {
+      const { events, last } = ride(stages.slice(0, i + 1) as GamePhase[])
+      expect(events.pageHide(last())).toEqual(abandon(stage))
+      expect(events.pageHide(last())).toBeNull()
+    }
+    const { events, step } = ride(['loading', 'intro', 'countdown', 'playing'])
+    step(snap('playing', { timeRemaining: RUN_SECONDS * 0.65 }))
+    expect(events.pageHide(snap('playing', { timeRemaining: RUN_SECONDS * 0.65 }))).toEqual(abandon('playing_30'))
+  })
+
+  it('names the stage the run paused in: closing a tab blurs and hides it first', () => {
+    const intro = ride(['loading', 'intro', 'paused'])
+    expect(intro.events.pageHide(intro.last())).toEqual(abandon('intro'))
+    const countdown = ride(['loading', 'countdown', 'paused'])
+    expect(countdown.events.pageHide(countdown.last())).toEqual(abandon('countdown'))
+    const play = ride(['countdown', 'playing', 'paused'], { timeRemaining: RUN_SECONDS * 0.15 })
+    expect(play.events.pageHide(play.last())).toEqual(abandon('playing_80'))
+  })
+
+  it('sends nothing outside a run, on the results screen or in a Boss Rush', () => {
+    expect(ride(['levelSelect']).events.pageHide(snap('levelSelect'))).toBeNull()
+    const done = ride(['countdown', 'playing', 'results'])
+    expect(done.sent).toEqual(['level_start', 'level_complete'])
+    expect(done.events.pageHide(done.last())).toBeNull()
+    const rush = { runMode: { mode: 'bossRush', stage: 1, seconds: 20 } } as const
+    const boss = ride(['countdown', 'playing', 'paused'], rush)
+    expect(boss.sent).toEqual([])
+    expect(boss.events.pageHide(boss.last())).toBeNull()
+  })
+
+  it('never sends level_abandon after a run sent level_quit', () => {
+    const quit = ride(['countdown', 'playing', 'paused', 'levelSelect'])
+    expect(quit.sent).toEqual(['level_start', 'level_quit'])
+    expect(quit.events.pageHide(quit.last())).toBeNull()
+  })
+
+  it('restarting from the pause menu makes the new run the one an abandon reports', () => {
+    const { events, step, sent } = ride(['countdown', 'playing', 'paused'])
+    step(snap('countdown', { runId: 2, runFrom: 'pause' }))
+    expect(sent).toEqual(['level_start', 'level_start'])
+    expect(events.pageHide(snap('countdown', { runId: 2 }))).toEqual(abandon('countdown'))
+  })
+
+  it('a run restored from the back/forward cache sends nothing more: no second abandon, complete or quit', () => {
+    const { events, step, sent, last } = ride(['countdown', 'playing', 'paused'])
+    expect(events.pageHide(last())).toEqual(abandon('playing_0'))
+    step(snap('playing'))
+    step(snap('results', { timeRemaining: 0 }))
+    expect(sent).toEqual(['level_start'])
+    expect(events.pageHide(last())).toBeNull()
+    step(snap('countdown', { runId: 2, runFrom: 'results' }))
+    expect(sent).toEqual(['level_start', 'level_start'])
+    expect(events.pageHide(last())).toEqual(abandon('countdown'))
+  })
+
+  it('keeps every run to at most two events: level_start and one ending', () => {
+    for (const phases of [
+      ['loading', 'intro', 'countdown', 'playing', 'results'],
+      ['loading', 'intro', 'countdown', 'playing', 'paused', 'title'],
+      ['loading', 'intro', 'paused', 'countdown', 'playing'],
+    ] as GamePhase[][]) {
+      const run = ride(phases)
+      const hide = run.events.pageHide(run.last())
+      if (hide) run.sent.push(hide.name)
+      // A run still going on pagehide is abandoned; restored from the back/forward cache, it plays on to its results.
+      if (hide) run.step(snap('playing'))
+      if (hide) run.step(snap('results'))
+      expect(run.sent.length).toBe(2)
     }
   })
 })

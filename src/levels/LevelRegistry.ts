@@ -247,7 +247,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Descend into the volcanic depths',
     order: 5,
     biome: 'volcanic',
-    maxScore: 90 * 12 + 21 * 18 + 26 * 35 + 13 * 60 + 3 * 60 + 500, // 3148 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3828
+    maxScore: 104 * 12 + 21 * 18 + 24 * 35 + 11 * 60 + 3 * 60 + 500, // 3126 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3806
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -260,7 +260,10 @@ const LEVELS: LevelConfig[] = [
         // frame before the Eruption shows; the Eruption 3.5x), imp lines 4x, golem lines 3x, the last drakes' `v` 3x, in two
         // groups a second apart so some are still up as the tell starts; a column stays single file on the rails, so the tube's
         // and the exit hole's come as two columns of 4 a second or so apart. Most waves a full group (12 embers, 7 in a line, 9 in a `v`), so each lasts
-        // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`).
+        // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
+        // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
+        // can't: the second and near spirals carry 19 and 16, the Eruption 23 (more than a player clears before they rise),
+        // while the drop tower's column is 8, the last golem line 5 and the last drakes' `v` 2 (pacing step: base 72%).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
         // runs down the rails into the entry hole between them, the one place the flank leaves in view there; the imps
@@ -270,23 +273,23 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 4, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 4 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2, formationOrigin: NEAR_EMBERS, weight: 4 },
-        { type: 'emberWisp', count: 12, formation: 'column', weight: 2 },
-        { type: 'emberWisp', count: 16, waveLabel: 'Eruption!', isEruption: true, formation: 'spiral', formationSpread: 3.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
+        { type: 'emberWisp', count: 19, formation: 'spiral', formationSpread: 3, weight: 4 },
+        { type: 'emberWisp', count: 16, formation: 'spiral', formationSpread: 2, formationOrigin: NEAR_EMBERS, weight: 4 },
+        { type: 'emberWisp', count: 8, formation: 'column', weight: 2 },
+        { type: 'emberWisp', count: 23, waveLabel: 'Eruption!', isEruption: true, formation: 'spiral', formationSpread: 3.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 4, weight: 4 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
         { type: 'infernalDrake', count: 4, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
-        { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 3, weight: 2 },
-        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 2 },
+        { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 3, weight: 2.5 },
+        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 1.5 },
         { type: 'lavaGolem', count: 6, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 3, weight: 1 },
         { type: 'lavaGolem', count: 6, formation: 'line', formationSpread: 3, weight: 1 },
-        { type: 'lavaGolem', count: 7, formation: 'line', formationSpread: 3, weight: 1 },
+        { type: 'lavaGolem', count: 5, formation: 'line', formationSpread: 3, weight: 1 },
         { type: 'infernalDrake', count: 5, formation: 'v', formationSpread: 3, weight: 1 },
-        { type: 'infernalDrake', count: 4, formation: 'v', formationSpread: 3, weight: 12 },
+        { type: 'infernalDrake', count: 2, formation: 'v', formationSpread: 3, weight: 12 },
       ],
       boss: 'magmaTitan',
     }),
@@ -406,25 +409,28 @@ const LEVELS: LevelConfig[] = [
     // the toucans flying beside it; they sink back unscored if not shot (`SNAPJAW_SINK`). Five a wave: wider or more
     // of them stood in one aim-assist circle down the valley (`challenge` bunching). Between them, temple spiders (#1195)
     // (18 and 21 s) drop onto the ruin walls beside the valley run (`jungle/walls.ts` `RUINS`), in groups of three; the
-    // Temple Run's spiral is spread wider (4) to make room for them in the bunching budget.
+    // Temple Run's spiral is spread wider (4) to make room for them in the bunching budget. Since the curtain pass (#1224)
+    // the spiders spread less (1.5): wider, the ruin's edges clamped them into a column the rider reads end-on, and the
+    // last ring, met during the boss fight, opens wider (6).
     ...paceLevel({
       waves: [
         { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3 },
         { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5 },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 1.2 },
-        { type: 'templeSpider', count: 6, waveLabel: 'Temple Spiders!', formationSpread: 3, weight: 0.3 },
+        { type: 'templeSpider', count: 6, waveLabel: 'Temple Spiders!', formationSpread: 1.5, weight: 0.3 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 0.3 },
-        { type: 'templeSpider', count: 6, waveLabel: 'On the Ruins!', formationSpread: 3, weight: 0.3 },
+        { type: 'templeSpider', count: 6, waveLabel: 'On the Ruins!', formationSpread: 1.5, weight: 0.3 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 0.4 },
         { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 0.8 },
-        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 3, weight: 2.6 },
+        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 2.6 },
       ],
       boss: 'goldenBlimp',
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: { hasTrees: true, treeCount: 500 },
+    // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
+    environment: { hasTrees: true, treeCount: 400 },
   },
   {
     id: 'level9',

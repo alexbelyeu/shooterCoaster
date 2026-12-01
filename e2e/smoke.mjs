@@ -97,7 +97,7 @@ import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from '../scripts/headless.mjs'
 import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDrawsSettled, waitFrames, waitVisible } from './pageChecks.mjs'
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
-import { growthMoments, programGateProblem, throttleReport } from './slowPass.mjs'
+import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, rideMsPerFrame, WATCHDOG_FACTOR } from './shardTime.mjs'
 import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
@@ -151,6 +151,9 @@ const CPU_THROTTLE = Number(arg('cpu-throttle', PLAN.cpuThrottle ?? 1))
 // --gate-programs (or a nightly part with `gatePrograms`: `slow`, `pacing`, #539): a level whose run compiled a shader
 // after its warm-up fails (`programGateProblem`). Otherwise the count is reported only.
 const GATE_PROGRAMS = arg('gate-programs') !== undefined || !!PLAN.gatePrograms
+// The nightly `slow` part (`gateLongFrames`, #848): a level whose throttled ride is over its budgets.json `throttle`
+// ceiling on its longest frame fails (`throttleGateProblem`). Anywhere else the numbers are reported only.
+const GATE_LONG_FRAMES = !!PLAN.gateLongFrames
 fs.mkdirSync(OUT, { recursive: true })
 
 
@@ -591,6 +594,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const played = await page.evaluate(() => ({ levelTime: window.__SC_TEST__.nextWave()?.levelTime ?? null, boss: window.__SC_TEST__.boss().stage }))
   if (played.boss !== 'none' && played.boss !== 'waiting') problems.push(`the boss arrived during play (stage ${played.boss} at ${played.levelTime?.toFixed(1)} s of level time)`)
 
+  const photo = await ridePhotoProblems(page, id)
+  problems.push(...photo.problems)
   // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
@@ -642,6 +647,11 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       { timeout: 30000, polling: 250 },
     )
     .then(() => true, () => false)
+  if (resultsScreen && photo.result?.taken) {
+    const developed = await ridePhotoDeveloped(page)
+    problems.push(...developed.problems)
+    Object.assign(photo.result, developed.photo)
+  }
   if (resultsScreen) {
     // Let the buttons' fade-in settle (a frame can take ~1 s headless) before the screenshot.
     await page.waitForTimeout(1500)
@@ -698,12 +708,83 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       freshShot: shot.result,
       gamepad: pad?.result ?? null,
       ghost: ghost?.result ?? null,
+      ridePhoto: photo.result,
       endLevelTime: played.levelTime,
     },
     kills: combat.kills,
     score: combat.score,
     results: results.screen,
   }
+}
+
+/**
+ * Track fraction short of the photo marker the ride is put at: it must then ride past it (#701). Several frames short
+ * even at CI's ~800 ms frames (a frame there rides up to ~0.02).
+ */
+const PHOTO_APPROACH = 0.03
+/** Frames the ride is held frozen after the jump, so the jumped-to place has drawn before it moves on. */
+const PHOTO_SETTLE_FRAMES = 5
+/**
+ * Most ms writing the photo's moment may take on the marker's frame (#701: the camera, the level time and the enemy
+ * parts in view, written in place). The ride renders nothing for the photo; it is developed behind the results.
+ */
+const PHOTO_POSE_MAX_MS = 8
+
+/**
+ * The on-ride photo's moment (#701): unless the ride already passed the level's marker, put it just short and let it
+ * ride past. The flash must show and writing the moment stay under `PHOTO_POSE_MAX_MS`; the photo itself is the results
+ * screen's (`ridePhotoDeveloped`).
+ */
+async function ridePhotoProblems(page, id) {
+  // The jump is made with the ride frozen: on a slow runner one frame rides further than the approach, and a jump and
+  // a pass on the same frame read as one jump, never a pass. Frozen, `RidePhoto` sees the car short of the marker first.
+  const start = await page.evaluate((approach) => {
+    const s = window.__SC_TEST__
+    if (s.ridePhoto.at == null) return null
+    const taken = s.ridePhoto.taken
+    if (!taken) {
+      s.ridePhoto.flashed = false
+      s.setTimeScale(0)
+      s.rideTo = Math.max(0, s.ridePhoto.at - approach)
+    }
+    return { taken, frames: s.frames }
+  }, PHOTO_APPROACH)
+  if (!start) return { problems: ['on-ride photo: no marker (RidePhoto not mounted)'], result: null }
+  let jumpedTo = null
+  if (!start.taken) {
+    await page.waitForFunction((f) => window.__SC_TEST__.frames >= f, start.frames + PHOTO_SETTLE_FRAMES, { timeout: 30000, polling: 50 }).catch(() => {})
+    jumpedTo = await page.evaluate(() => {
+      const s = window.__SC_TEST__
+      s.setTimeScale(1)
+      return s.rideProgress
+    })
+  }
+  const flash = start.taken
+    ? null
+    : page.waitForFunction(() => window.__SC_TEST__.ridePhoto.flashed, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)
+  const taken = await page
+    .waitForFunction(() => window.__SC_TEST__.ridePhoto.taken, null, { timeout: 60000, polling: 100 })
+    .then(() => true, () => false)
+  const result = await page.evaluate(() => ({ ...window.__SC_TEST__.ridePhoto, avgFrameMs: window.__SC_TEST__.avgFrameMs }))
+  const problems = []
+  if (!taken) problems.push(`on-ride photo not taken (marker at track ${result.at?.toFixed(4)}, ride at ${(await page.evaluate(() => window.__SC_TEST__.rideProgress)).toFixed(4)}; jumped to ${jumpedTo?.toFixed(4)})`)
+  else {
+    if (flash && !(await flash)) problems.push('on-ride photo: no flash on screen')
+    if (result.poseMs > PHOTO_POSE_MAX_MS) problems.push(`on-ride photo: writing its moment took ${result.poseMs.toFixed(1)} ms, over ${PHOTO_POSE_MAX_MS} (${result.parts} enemy parts)`)
+  }
+  return { problems, result: { ...result, flash: flash ? await flash : null, id } }
+}
+
+/** The run's photo, developed behind the results (#701): its JPEG must arrive, at most 1280 px on its longer side. */
+async function ridePhotoDeveloped(page) {
+  const developed = await page
+    .waitForFunction(() => window.__SC_TEST__.ridePhoto.bytes != null, null, { timeout: 30000, polling: 100 })
+    .then(() => true, () => false)
+  const p = await page.evaluate(() => window.__SC_TEST__.ridePhoto)
+  const photo = { width: p.width, height: p.height, bytes: p.bytes }
+  if (!developed) return { problems: [`on-ride photo not developed behind the results (moment taken: ${p.taken})`], photo }
+  if (Math.max(p.width, p.height) > 1280 || p.bytes < 5000) return { problems: [`on-ride photo is ${p.width}x${p.height}, ${p.bytes} bytes`], photo }
+  return { problems: [], photo }
 }
 
 /**
@@ -1016,6 +1097,12 @@ async function resultsScreenProblems(page, id, stats, { share }) {
       nextLevel: next ? { id: next.id, unlocked: next.unlocked } : null,
       keys: el.querySelector('.results-keys')?.textContent ?? '',
       score: el.querySelector('.results-score-value')?.textContent ?? '', text: el.textContent,
+      photo: (() => {
+        const img = el.querySelector('.results-photo img')
+        if (!img) return null
+        const p = img.getBoundingClientRect()
+        return { loaded: img.complete && img.naturalWidth > 0, inView: p.width > 0 && p.left >= 0 && p.top >= 0 && p.right <= window.innerWidth && p.bottom <= window.innerHeight }
+      })(),
       medals: [...el.querySelectorAll('.results-medal')].map((m) => m.dataset.medal), medalsWon: s.medalsWon(),
       saved: Object.keys(JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state?.savedMedals ?? {}),
     }
@@ -1041,10 +1128,13 @@ async function resultsScreenProblems(page, id, stats, { share }) {
     const menu = await shareMenuProblems(page, 'desktop', { shot: `${id}-share.png`, expectClipboard: screen.shareText, download: `shootercoaster-${id}-${stats.score}.png` })
     problems.push(...menu.problems)
     shown.shareMenu = menu.targets
-    const cards = await scoreCardProblems(page, id, `shootercoaster-${id}-${stats.score}.png`)
+    const cards = await scoreCardProblems(page, id, `shootercoaster-${id}-${stats.score}.png`, { photo: true })
     problems.push(...cards.problems)
     shown.scoreCards = cards.sizes
   }
+  // #701: the run's on-ride photo as a print beside the score.
+  if (!screen.photo) problems.push('results screen shows no on-ride photo')
+  else if (!screen.photo.loaded || !screen.photo.inView) problems.push(`results on-ride photo ${screen.photo.loaded ? 'not inside the viewport' : 'not loaded'}`)
   if (/NaN|undefined|Infinity/.test(text)) problems.push(`results screen shows NaN/undefined: "${text}"`)
   // #879: the board shows the medals the run won (the run primed a medal chain, so at least one) and saves them.
   if (screen.medals.length === 0) problems.push(`results board shows no medal (the run won ${JSON.stringify(screen.medalsWon)})`)
@@ -1321,7 +1411,8 @@ const CARD_SIZES = { feed: { width: 1200, height: 630, shot: 'card' }, story: { 
 // A blank or text-only card compresses to a few KB; the art alone is far more.
 const CARD_MIN_BYTES = 20000
 
-async function scoreCardProblems(page, prefix, fileName) {
+/** `photo`: the run took its on-ride photo, so the cards must carry it (#701). */
+async function scoreCardProblems(page, prefix, fileName, { photo = false } = {}) {
   const problems = []
   const sizes = {}
   for (const [size, want] of Object.entries(CARD_SIZES)) {
@@ -1338,6 +1429,7 @@ async function scoreCardProblems(page, prefix, fileName) {
       problems.push(`score card ${size} is ${dims?.join('x') ?? 'not a PNG'} (bitmap ${card.width}x${card.height}), expected ${want.width}x${want.height}`)
     if (png.length < CARD_MIN_BYTES) problems.push(`score card ${size} is only ${png.length} bytes: blank?`)
     if (card.fileName !== fileName) problems.push(`score card ${size} file name ${card.fileName}, expected ${fileName}`)
+    if (photo && !card.photo) problems.push(`score card ${size} has the postcard, not the run's on-ride photo`)
     sizes[size] = { bytes: png.length }
   }
   return { problems, sizes }
@@ -3274,6 +3366,8 @@ async function levelSelectCheck(page, levels) {
   if (night.switches !== 1) problems.push(`${night.switches} Night Ride switches, expected 1 (only ${nightId} has its three stars)`)
   if (night.checked !== 'true' || !night.cardNight || !night.postcardNight || !night.onCorner)
     problems.push(`Night Ride switch on ${nightId} ${JSON.stringify(night)}, expected it checked, on the board's top corner, the board and its postcard at night`)
+  const wall = await wallCheck(page, levels)
+  problems.push(...wall.problems)
   await page.locator(`.level-card[data-level="${target}"]`).focus()
   let keyboard = null
   if (levels.length >= 4) {
@@ -3304,7 +3398,55 @@ async function levelSelectCheck(page, levels) {
     if (!after.sawLaunch) problems.push('no launch transition before the run started')
     if (after.phase !== 'playing' || after.level !== target) problems.push(`Enter started ${after.level} (${after.phase}), expected ${target}`)
   }
-  return { id: 'levelSelect', ok: problems.length === 0, problems, levelSelect: { ...layout, keyboard } }
+  return { id: 'levelSelect', ok: problems.length === 0, problems, levelSelect: { ...layout, keyboard, wall: wall.figures } }
+}
+
+/** The worlds the board wall is built to hold on one 1280x720 screen (#1191). */
+const WALL_WORLDS = 10
+
+/** #1191: reopened with stand-in worlds up to `WALL_WORLDS`, every card fits 1280x720, none overlaps and ArrowRight reaches each one. */
+async function wallCheck(page, levels) {
+  const problems = []
+  const extra = Math.max(0, WALL_WORLDS - levels.length)
+  const reopen = async (n) => {
+    await page.evaluate((n) => {
+      window.__SC_TEST__.setExtraWorlds(n)
+      window.__SC_TEST__.setPhase('title')
+    }, n)
+    await page.waitForFunction(() => !document.querySelector('.level-select'), null, { timeout: 10000 }).catch(() => {})
+    await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+    await waitVisible(page, '.level-select-back')
+    await page.waitForTimeout(800) // fade-in
+  }
+  await reopen(extra)
+  const figures = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.level-card')]
+    const rects = cards.map((c) => c.getBoundingClientRect())
+    const name = (i) => cards[i].dataset.level ?? (cards[i].classList.contains('level-card-daily') ? 'daily' : 'bossRush')
+    const overlaps = []
+    rects.forEach((a, i) =>
+      rects.slice(i + 1).forEach((b, k) => {
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) overlaps.push(`${name(i)}/${name(i + 1 + k)}`)
+      }),
+    )
+    const off = rects.flatMap((r, i) => (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight ? [name(i)] : []))
+    return { cards: cards.length, overlaps, off }
+  })
+  await page.screenshot({ path: path.join(OUT, 'levelSelect-wall.png'), timeout: SHOT_TIMEOUT })
+  const expectCards = levels.length + extra + 2
+  if (figures.cards !== expectCards) problems.push(`wall: ${figures.cards} cards for ${levels.length + extra} worlds + Daily + Boss Rush`)
+  if (figures.off.length) problems.push(`wall: cards off a 1280x720 screen at ${WALL_WORLDS} worlds: ${figures.off.join(',')}`)
+  if (figures.overlaps.length) problems.push(`wall: cards overlap at ${WALL_WORLDS} worlds: ${figures.overlaps.join(' ')}`)
+  await page.locator('.level-card').first().focus()
+  const reached = new Set()
+  for (let i = 0; i < expectCards; i++) {
+    reached.add(await page.evaluate(() => document.activeElement?.dataset?.level ?? document.activeElement?.className ?? null))
+    await page.keyboard.press('ArrowRight')
+  }
+  figures.reached = reached.size
+  if (reached.size !== expectCards) problems.push(`wall: ArrowRight from the first card reached ${reached.size} of ${expectCards} cards`)
+  await reopen(0)
+  return { problems, figures }
 }
 
 /**
@@ -3508,6 +3650,12 @@ async function dailyCheck(newPage) {
 async function bossRushCheck(newPage) {
   const problems = []
   const { page, errors, ctx } = await newPage()
+  // Each world chunk's first request, in order (#1204): stage 2's must go out while stage 1 plays, not after its boss falls.
+  const worldRequests = []
+  page.on('request', (req) => {
+    const biome = /\/world-(\w+)-[^/]*\.js$/.exec(req.url())?.[1]
+    if (biome && !worldRequests.some((w) => w.biome === biome)) worldRequests.push({ biome, at: Date.now() })
+  })
   const stars = await page.evaluate(() => {
     const s = window.__SC_TEST__
     const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 3, timestamp: 0 }]))
@@ -3534,8 +3682,13 @@ async function bossRushCheck(newPage) {
     return (await page.evaluate(() => window.__SC_TEST__.bossEvents.defeated)) > 0
   }, { ms: 60000, frames: 2, pollMs: 300 })
   if (!fell) problems.push(`stage 1 (${first.level}): the boss never fell`)
+  const fellAt = Date.now()
   const moved = await pollUntil(page, async () => (await run()).mode?.stage === 1, { ms: 60000, frames: 2, pollMs: 300 })
+  const movedAt = Date.now()
   await ready()
+  const switchMs = Date.now() - movedAt
+  const preloaded = worldRequests.length > 1 && worldRequests[1].at < fellAt
+  if (!preloaded) problems.push(`stage 2's world chunk was not requested while stage 1 played: ${JSON.stringify(worldRequests.map((w) => w.biome))}`)
   await waitFrames(page, 3, { maxMs: 20000 })
   const second = await run()
   if (!moved || second.level === first.level) problems.push(`beating the boss did not move on to stage 2: ${JSON.stringify(second)}`)
@@ -3569,7 +3722,7 @@ async function bossRushCheck(newPage) {
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
   await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)
-  return { id: 'bossRush', ok: problems.length === 0, problems, errors, bossRush: { stages: [first.level, second.level], seconds: second.mode?.seconds ?? null } }
+  return { id: 'bossRush', ok: problems.length === 0, problems, errors, bossRush: { stages: [first.level, second.level], seconds: second.mode?.seconds ?? null, switchMs } }
 }
 
 /** The settings card (#35): inside the viewport, no sideways scroll, every control there and ≥ 44 px tall. */
@@ -4417,6 +4570,10 @@ async function audioCheck(page) {
     levelsStray: 0, dropped: 0,
   }
 
+  // The hook installs before React mounts (main.tsx), so the page can be ready before the title's pointerdown listener is:
+  // a click then is lost, and a cold production load lost it (#1203). Click once the title is up and its effects have run.
+  if (!(await waitVisible(page, '.title-screen', 30000))) return { problems: ['the title screen never showed'], result }
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))))
   const vp = page.viewportSize()
   await page.mouse.click(8, vp.height - 8) // any pointer press on the title unlocks audio
   let a = await until((x) => x.scrim?.current === 'title')
@@ -5104,6 +5261,8 @@ async function run() {
     problems.push(...play.problems)
     const shaders = await programsAfterWarmup(page)
     gatePrograms(problems, shaders)
+    const longFrame = GATE_LONG_FRAMES ? throttleGateProblem(id, throttled, BUDGETS.throttle) : null
+    if (longFrame) problems.push(longFrame)
     const frenzyEnd = frenzy ? await frenzyEndProblems(page, id, online) : null
     if (frenzyEnd) problems.push(...frenzyEnd.problems)
     const hookErrors = await page.evaluate(() => window.__SC_TEST__.errors)
@@ -5268,7 +5427,7 @@ async function run() {
       : r.landing
         ? ` ${r.landing.requested} -> ${r.landing.pathname}${r.landing.search} phase=${r.landing.phase} internal marker=${r.landing.marker} failed requests=${r.landing.failed}`
       : r.bossRush
-        ? ` stages ${r.bossRush.stages.join(' -> ')}, ${r.bossRush.seconds?.toFixed(1) ?? '-'} s carried into stage 2`
+        ? ` stages ${r.bossRush.stages.join(' -> ')}, ${r.bossRush.seconds?.toFixed(1) ?? '-'} s carried into stage 2, ready ${r.bossRush.switchMs} ms after the switch`
       : r.daily
         ? ` ${r.daily.dateKey} ${r.daily.level} seed=${r.daily.seed} digest=${r.daily.digest} again=${r.daily.digestAgain} record=${r.daily.record} replaySeed=${r.daily.replaySeed}`
       : r.levelSelect

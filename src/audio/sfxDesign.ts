@@ -96,6 +96,12 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
   // Theme options waiting on Alex's pick (`?theme=`, scores/themes/) get a row each: `'<slot>.<name>': key`
+  'level9.shanty': { tonic: 62, minor: true }, // D minor
+  'level9.armada': { tonic: 58, minor: false }, // B flat major, B flat 3: at 70 its kills sat 5.6 dB over the music (#1177)
+  'level9.gale': { tonic: 59, minor: true }, // B minor, B3 for the same reason
+  'level10.ghosttrain': { tonic: 61, minor: true }, // C sharp minor
+  'level10.canary': { tonic: 57, minor: true }, // A minor
+  'level10.shaft': { tonic: 62, minor: true }, // D minor
 }
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
@@ -128,6 +134,7 @@ export type ArcadeSoundId =
   | 'bossDefeat'
   | 'fireworkWhistle'
   | 'fireworkPop'
+  | 'shutter'
   | 'star1'
   | 'star2'
   | 'star3'
@@ -185,6 +192,7 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   bossDefeat: { prio: PRIO.event, db: -10, send: 0.35 },
   fireworkWhistle: { prio: PRIO.hit, db: -22, send: 0.3 },
   fireworkPop: { prio: PRIO.cue, db: -12, send: 0.35 },
+  shutter: { prio: PRIO.event, db: -10, send: 0.1 },
   star1: { prio: PRIO.event, db: -12, send: 0.35 },
   star2: { prio: PRIO.event, db: -11, send: 0.35 },
   star3: { prio: PRIO.event, db: -10, send: 0.35 },

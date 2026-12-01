@@ -300,6 +300,31 @@ canvas {
   color: var(--fair-cream);
 }
 
+/* The on-ride photo's flash (#701): over the whole screen, never in the photo (that is the canvas alone). */
+.photo-flash {
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  opacity: 0;
+  animation: photo-flash 0.35s ease-out;
+}
+
+@keyframes photo-flash {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-flash { animation-name: photo-flash-soft; }
+}
+.reduce-motion .photo-flash { animation-name: photo-flash-soft; }
+
+@keyframes photo-flash-soft {
+  0% { opacity: 0.3; }
+  100% { opacity: 0; }
+}
+
 .hud-number {
   font-family: 'Ultra', serif;
   font-weight: 400;
@@ -1012,8 +1037,7 @@ canvas {
    ticket's is .level-card-daily's drop-shadow. So a ride board's focus outline casts no shadow, on purpose. */
 .level-card {
   display: flex;
-  /* Five to a row at desktop widths (5 x 206 + 4 gaps fits the 1120px grid), so eight ride boards and the
-     Daily Run ticket fit a 1280x720 screen as two rows (#959). */
+  /* The board's one width everywhere but a phone; a wide screen lays the boards out as the board wall below (#1191). */
   width: clamp(176px, 15.6vw, 206px);
   min-height: 44px;
   padding: 0;
@@ -1427,6 +1451,58 @@ canvas {
   color: var(--fair-oxblood);
 }
 
+/* The board wall (#1191): the worlds in rows, the Daily Run and Boss Rush (modes, not rides) a booth column at their end,
+   so ten worlds make two rows on 1280x720 at the boards' old size; narrower or short screens keep the wrapping rows. */
+@media (min-width: 960px) and (min-height: 521px) {
+  .level-select {
+    --wall-cols: 4;
+    --board-w: clamp(176px, 15.6vw, 206px);
+    --booth-w: clamp(160px, 13.125vw, 184px);
+    --wall-gap: 14px;
+    --wall-w: calc(var(--wall-cols) * (var(--board-w) + var(--wall-gap)) + var(--booth-w));
+  }
+
+  .level-select-header,
+  .level-prizes,
+  .level-grid {
+    width: min(var(--wall-w), 100%);
+  }
+
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--wall-cols), var(--board-w)) var(--booth-w);
+    gap: 1.4rem var(--wall-gap);
+  }
+
+  .level-card-daily,
+  .level-card-rush {
+    grid-column: -2;
+    width: auto;
+  }
+
+  .level-card-daily {
+    grid-row: 1;
+  }
+
+  .level-card-rush {
+    grid-row: 2;
+  }
+
+  .level-ticket {
+    padding: 12px 14px 16px;
+  }
+
+  .level-ticket-title {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 1220px) and (min-height: 521px) {
+  .level-select[data-wall='5'] {
+    --wall-cols: 5;
+  }
+}
+
 /* Launch: the picked board comes forward, the rest fall back. */
 .level-select.is-launching .level-card {
   opacity: 0.2;
@@ -1689,6 +1765,19 @@ canvas {
   animation: results-card-slap 220ms ease-out;
 }
 
+/* The on-ride photo (#701) drops in with the stats. */
+.results-screen[data-sequence='running'] .results-photo {
+  animation: results-photo-drop 450ms 2400ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+@keyframes results-photo-drop {
+  from {
+    opacity: 0;
+    translate: 0 -40px;
+    rotate: -16deg;
+  }
+}
+
 @keyframes results-card-slap {
   from {
     scale: 1.7;
@@ -1906,11 +1995,12 @@ canvas {
 @media (prefers-reduced-motion: reduce) {
   .results-bulbs.is-chasing i,
   .results-screen[data-sequence] .results-record,
+  .results-screen[data-sequence] .results-photo,
   .results-screen[data-sequence] .results-stars .earned {
     animation: none;
   }
 }
-.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
+.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-photo, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
 
 /* Share menu (src/ui/ShareMenu.tsx): a small fair board of plates popping out of the Share plate, fixed to the
    viewport where popoverPlacement.ts puts it (below the button when it fits beside Next), over the results screen. */
@@ -2159,6 +2249,55 @@ canvas {
 
   .results-board-slot {
     flex: 0 0 19rem;
+  }
+}
+
+/* The on-ride photo (#701) as a print: last on a phone (under the leaderboard), a column left of the board on a wide
+   screen, left out where the row has no room for it. */
+.results-photo {
+  order: 1;
+  rotate: -4deg;
+  width: min(80%, 17rem);
+  margin: 0;
+  padding: 0.5rem 0.5rem 0.3rem;
+  background: var(--fair-cream);
+  border-radius: 2px;
+  box-shadow: 4px 5px 0 var(--fair-tar);
+}
+
+.results-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* One print shape for a landscape desktop frame and a portrait phone one. */
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.results-photo figcaption {
+  padding-top: 0.3rem;
+  font-family: 'Big Shoulders', sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-align: center;
+  color: var(--fair-tar);
+}
+
+@media (min-width: 900px) and (min-height: 521px), (orientation: landscape) and (max-height: 520px) {
+  .results-photo {
+    display: none;
+  }
+}
+
+@media (min-width: 1240px) and (min-height: 521px) {
+  .results-card.has-photo {
+    gap: 1.5rem;
+  }
+
+  .results-photo {
+    display: block;
+    order: -1;
+    flex: 0 0 12rem;
   }
 }
 

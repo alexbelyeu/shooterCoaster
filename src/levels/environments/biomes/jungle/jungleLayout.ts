@@ -1,25 +1,21 @@
 import type { ArcTable } from '@/track/arcLength'
-import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
+import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environments/shared/trackClearance'
+import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/shared/trackScatter'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
-import { FALLS, TEMPLE } from './config'
+import { FALLS, RIDE_EYE, TEMPLE } from './config'
 import type { MistBank } from './jungleShaders'
 
-// Where Jungle Ruins' mist lies (#870), pure: banks in the valleys beside the ride, round the temple's foot and in
-// the waterfall's spray.
+// Where Jungle Ruins' scenery stands (#870, #1193), pure: the mist in the valleys and the trench, the undergrowth on
+// the trench walls, the vine gates over the rails, the ruins beside the ride and the god rays where the canopy opens.
 
 /** A valley bank's distance off the rails: never over them, so it never veils the rider's targets. */
 const MIST_OFF_TRACK = { min: 160, max: 520 }
 /** Only where the ride runs low: the valleys. */
 const MIST_TRACK_BELOW = 80
-const VALLEY_BANKS = 34
-
-/** The cliff behind the pool, `FALLS.yaw` facing the ride: its centre and the radius its face stands at. */
-export const CLIFF = {
-  x: FALLS.x - Math.sin(FALLS.yaw) * 250,
-  z: FALLS.z - Math.cos(FALLS.yaw) * 250,
-  radius: 200,
-} as const
+export const VALLEY_BANKS = 34
+/** The trench's own mist (#1193): low and thin along its walls, still off the rails. */
+export const TRENCH_MIST = { count: 30, min: 70, max: 130 }
 
 export function mistBanks(track: ArcTable, groundFn: HeightFunction): MistBank[] {
   const rng = createRng(8701)
@@ -52,5 +48,234 @@ export function mistBanks(track: ArcTable, groundFn: HeightFunction): MistBank[]
       halfHeight: 70,
     })
   }
+  // Last, the trench's: low along its walls where the ride runs low
+  const valleyAndHand = banks.length
+  for (let tries = 0; banks.length < valleyAndHand + TRENCH_MIST.count && tries < TRENCH_MIST.count * 30; tries++) {
+    const i = Math.floor(rng() * track.count)
+    if (track.y[i] > MIST_TRACK_BELOW) continue
+    const a = rng() * Math.PI * 2
+    const d = TRENCH_MIST.min + rng() * (TRENCH_MIST.max - TRENCH_MIST.min)
+    const x = track.x[i] + Math.cos(a) * d
+    const z = track.z[i] + Math.sin(a) * d
+    if (index.near(x, z, TRENCH_MIST.min - 10)) continue
+    banks.push({ x, y: groundFn(x, z) + 12 + rng() * 8, z, halfWidth: 90 + rng() * 60, halfHeight: 18 + rng() * 8 })
+  }
   return banks
+}
+
+interface Vec3 {
+  x: number
+  y: number
+  z: number
+}
+
+/** A prop stood on the ground: its base, its turn about y and its uniform scale. */
+export interface Prop extends Vec3 {
+  yaw: number
+  scale: number
+}
+
+/** The rider's eye at sample `i`: the rails plus their up times `RIDE_EYE`, the eye height at level 8's scalar. */
+export function eyeAt(track: ArcTable, i: number): Vec3 {
+  const up = track.ups
+  const ux = up ? up.x[i] : 0
+  const uy = up ? up.y[i] : 1
+  const uz = up ? up.z[i] : 0
+  return { x: track.x[i] + ux * RIDE_EYE, y: track.y[i] + uy * RIDE_EYE, z: track.z[i] + uz * RIDE_EYE }
+}
+
+/** The yaw that turns a prop at (px, pz)'s +z towards (x, z). */
+function yawToward(px: number, pz: number, x: number, z: number): number {
+  return Math.atan2(x - px, z - pz)
+}
+
+/** Whether any part of the ride but the stretch within `span` of arc distance `s` passes within `radius` of (x, z). */
+function nearOtherStretch(index: TrackIndex, track: ArcTable, x: number, z: number, radius: number, s: number, span: number): boolean {
+  return index.near(x, z, radius, (i) => Math.abs(track.s[i] - s) > span)
+}
+
+// The undergrowth (#1193): ferns and broadleaf clumps on the trench walls, wet stone breaking up the turf, buttressed
+// giants among them.
+
+/** The ferns' and clumps' nearest approach to the centreline: past the towers' footings and the car's swing. */
+export const UNDERGROWTH_MIN_DIST = 20
+
+export interface Undergrowth {
+  ferns: ScatterPoint[]
+  shrubs: ScatterPoint[]
+  rocks: ScatterPoint[]
+  giants: ScatterPoint[]
+}
+
+/** Seeded, densest by the rails (`bias`), up the steep trench walls. */
+export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergrowth {
+  const rng = createRng(8703)
+  const near = (count: number, minDist: number, maxDist: number, bias: number, maxSlope: number) =>
+    scatterNearTrack({ count, track, heightFn: groundFn, minDist, maxDist, maxRadius: 4000, maxSlope, bias, rng })
+  return {
+    ferns: near(1300, UNDERGROWTH_MIN_DIST, 300, 2.2, Math.PI / 2.4),
+    shrubs: near(420, UNDERGROWTH_MIN_DIST + 4, 380, 1.8, Math.PI / 2.6),
+    rocks: near(80, 45, 260, 1.5, Math.PI / 2.2),
+    giants: near(44, 48, 240, 1.4, Math.PI / 4),
+  }
+}
+
+// Vine gates (#1193): two buttress-rooted giants either side of the rails, their vines slung over the rider.
+
+/** Arc metres between gates, and the stretch at each end of the ride kept clear (the station). */
+const GATE_SPACING = 200
+const GATE_ENDS = 180
+/** The giants' trunks off the centreline. */
+const GATE_HALF = 34
+/** The rails at most this far over the giants' ground: the ride in its trench, not on a lift over the trees. */
+const GATE_MAX_RISE = 28
+/** No gate on a banked stretch (the up's least y) or a steep one (the rise over `GATE_GRADE_SPAN` either way). */
+const GATE_MIN_UP_Y = 0.95
+const GATE_GRADE_SPAN = 50
+const GATE_MAX_GRADE = 26
+/** A vine's lowest point over the rails, and the least distance any vine keeps from the rider's eye. */
+export const VINE_LOW = 17
+export const VINE_EYE_CLEARANCE = 8
+/** Strands hang only this far out from the centreline, swinging past the car rather than over it. */
+const STRAND_MIN_LATERAL = 13
+
+export interface VineGate {
+  giants: [Prop, Prop]
+  /** Each vine's points from one giant to the other. */
+  ropes: Vec3[][]
+  /** Strands hanging off the vines: top, bottom. */
+  strands: [Vec3, Vec3][]
+}
+
+export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[] {
+  const rng = createRng(8704)
+  const index = buildTrackIndex(track)
+  const gates: VineGate[] = []
+  for (let s = GATE_ENDS; s < track.length - GATE_ENDS; s += GATE_SPACING * (0.8 + rng() * 0.4)) {
+    const f = trackFrameAt(track, s)
+    if ((track.ups ? track.ups.y[f.index] : 1) < GATE_MIN_UP_Y || (f.tx === 0 && f.tz === 0)) continue
+    const ahead = trackFrameAt(track, Math.min(track.length, s + GATE_GRADE_SPAN)).y
+    const behind = trackFrameAt(track, Math.max(0, s - GATE_GRADE_SPAN)).y
+    if (Math.abs(ahead - f.y) > GATE_MAX_GRADE || Math.abs(behind - f.y) > GATE_MAX_GRADE) continue
+    // Left of the direction of travel, then right
+    const nx = -f.tz
+    const nz = f.tx
+    const sides = [1, -1].map((k) => {
+      const x = f.x + nx * GATE_HALF * k
+      const z = f.z + nz * GATE_HALF * k
+      return { x, z, ground: groundFn(x, z) }
+    })
+    if (sides.some((p) => f.y - p.ground > GATE_MAX_RISE)) continue
+    if (sides.some((p) => nearOtherStretch(index, track, p.x, p.z, GATE_HALF - 6, s, 120))) continue
+
+    const anchorY = f.y + 30 + rng() * 8
+    const giants = sides.map((p) => ({
+      x: p.x,
+      y: p.ground - 2,
+      z: p.z,
+      yaw: rng() * Math.PI * 2,
+      scale: Math.max(58, anchorY + 22 - p.ground) + rng() * 14,
+    })) as [Prop, Prop]
+    const ropes: Vec3[][] = []
+    const strands: [Vec3, Vec3][] = []
+    const reach = GATE_HALF - 3
+    for (const along of [-5, 4]) {
+      const low = f.y + VINE_LOW + rng() * 4
+      const ends = [anchorY + rng() * 4, anchorY + rng() * 4]
+      const mid = (ends[0] + ends[1]) / 2
+      const rope: Vec3[] = []
+      for (let k = 0; k <= 12; k++) {
+        const u = (k / 12) * 2 - 1
+        const lateral = u * reach
+        // A parabola through both ends, `low` at the middle
+        const y = mid + ((ends[1] - ends[0]) / 2) * u - (mid - low) * (1 - u * u)
+        const point = { x: f.x - nx * lateral + f.tx * along, y, z: f.z - nz * lateral + f.tz * along }
+        rope.push(point)
+        if (Math.abs(lateral) >= STRAND_MIN_LATERAL && k % 2 === 1) {
+          const bottom = Math.max(f.y + RIDE_EYE + VINE_EYE_CLEARANCE, y - 8 - rng() * 16)
+          strands.push([point, { x: point.x, y: bottom, z: point.z }])
+        }
+      }
+      ropes.push(rope)
+    }
+    gates.push({ giants, ropes, strands })
+  }
+  return gates
+}
+
+// Ruins by the ride (#1193): half-buried statue heads watching the rails, stone stairs climbing the trench walls.
+
+const RUIN_LATERAL = { min: 55, max: 120 }
+const HEADS = 10
+const STAIRS = 6
+/** A stair's flight: how far back from its foot it climbs, and the rise the wall must give it over that. */
+export const STAIR_RUN = 40
+const STAIR_RISE = { min: 14, max: 42 }
+
+export interface Ruins {
+  /** Facing the rails (+z), standing on the ground (the model sinks itself). */
+  heads: Prop[]
+  /** Foot on the ground facing the rails, climbing away from them; `scale` is its rise. */
+  stairs: Prop[]
+}
+
+export function ruinsByTheRide(track: ArcTable, groundFn: HeightFunction): Ruins {
+  const rng = createRng(8705)
+  const index = buildTrackIndex(track)
+  const taken: Prop[] = []
+  const place = (count: number, accept: (x: number, z: number, yaw: number) => Prop | null): Prop[] => {
+    const out: Prop[] = []
+    for (let tries = 0; out.length < count && tries < count * 60; tries++) {
+      const f = trackFrameAt(track, GATE_ENDS + rng() * (track.length - 2 * GATE_ENDS))
+      if (f.tx === 0 && f.tz === 0) continue
+      const side = rng() < 0.5 ? 1 : -1
+      const d = RUIN_LATERAL.min + rng() * (RUIN_LATERAL.max - RUIN_LATERAL.min)
+      const x = f.x - f.tz * d * side
+      const z = f.z + f.tx * d * side
+      if (index.near(x, z, RUIN_LATERAL.min - 10)) continue
+      if (taken.some((p) => Math.hypot(p.x - x, p.z - z) < 280)) continue
+      const prop = accept(x, z, yawToward(x, z, f.x, f.z))
+      if (prop) {
+        out.push(prop)
+        taken.push(prop)
+      }
+    }
+    return out
+  }
+  const stairs = place(STAIRS, (x, z, yaw) => {
+    const bx = x - Math.sin(yaw) * STAIR_RUN
+    const bz = z - Math.cos(yaw) * STAIR_RUN
+    const rise = groundFn(bx, bz) - groundFn(x, z)
+    if (rise < STAIR_RISE.min || rise > STAIR_RISE.max) return null
+    return { x, y: groundFn(x, z) - 1.5, z, yaw, scale: rise }
+  })
+  const heads = place(HEADS, (x, z, yaw) => ({ x, y: groundFn(x, z), z, yaw, scale: 18 + rng() * 10 }))
+  return { heads, stairs }
+}
+
+// God rays (#1193): shafts of sun down into the clearings beside the ride.
+
+export interface Shaft extends Vec3 {
+  height: number
+  width: number
+}
+
+const SHAFTS = 18
+export const SHAFT_LATERAL = { min: 70, max: 240 }
+
+export function godRays(track: ArcTable, groundFn: HeightFunction): Shaft[] {
+  const rng = createRng(8706)
+  const index = buildTrackIndex(track)
+  const out: Shaft[] = []
+  for (let tries = 0; out.length < SHAFTS && tries < SHAFTS * 40; tries++) {
+    const f = trackFrameAt(track, ((out.length + rng()) / SHAFTS) * track.length)
+    if (f.tx === 0 && f.tz === 0) continue
+    const side = rng() < 0.5 ? 1 : -1
+    const d = SHAFT_LATERAL.min + rng() * (SHAFT_LATERAL.max - SHAFT_LATERAL.min)
+    const x = f.x - f.tz * d * side
+    const z = f.z + f.tx * d * side
+    if (index.near(x, z, SHAFT_LATERAL.min - 10)) continue
+    out.push({ x, y: groundFn(x, z), z, height: 260 + rng() * 140, width: 16 + rng() * 18 })
+  }
+  return out
 }

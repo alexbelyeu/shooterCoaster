@@ -62,6 +62,8 @@ import { clipboardText, sharePayload } from '@/ui/share'
 import { setOnlineEndpointOverride } from '@/app/onlineLeaderboard'
 import { scoreCardFileName, scoreCardRun, type CardSize } from '@/ui/scoreCard'
 import { renderScoreCard } from '@/ui/scoreCardImage'
+import { ridePhotoFor } from '@/store/ridePhoto'
+import { photoPose } from '@/canvas/ridePhotoPose.hot'
 import { activeWeapon, pickupRemaining } from '@/combat/weapons/weaponTypes'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { WAVE_TELL_SECONDS } from '@/entities/spawning/waveSchedule'
@@ -82,6 +84,7 @@ import {
   e2eBullets,
   e2eDeaths,
   e2eFireworks,
+  e2eLevelSelect,
   e2eLevelTime,
   e2eParticles,
   e2ePickups,
@@ -307,6 +310,8 @@ export interface SCTestApi {
   /** A level's medal ids in order, and the saved medals to put in the store (and so localStorage). */
   levelMedalIds: (levelId: string) => string[]
   setSavedMedals: (medals: Record<string, string[]>) => void
+  /** Board up `n` stand-in worlds past the last on the level select opened next (#1191: its wall at ten worlds); 0 clears them. */
+  setExtraWorlds: (n: number) => void
   /** The longest chain any medal asks for (`levels/medals.ts`): a run primed to it wins its level's combo medal. */
   longestComboMedal: number
   /** What the results share menu's Copy link puts on the clipboard for the current level and score (`text url`), or null (and always null in the portal build, which has no Share). */
@@ -314,7 +319,7 @@ export interface SCTestApi {
   shareText: (worldRank?: number | null) => string | null
   /** The results Share image (#272) for the current level and run, drawn as the share menu draws it: its pixel size,
    *  PNG data URL and download name, or null with no level. */
-  scoreCard: (size: CardSize) => Promise<{ width: number; height: number; png: string; fileName: string } | null>
+  scoreCard: (size: CardSize) => Promise<{ width: number; height: number; png: string; fileName: string; photo: boolean } | null>
   /** Override the game time scale (0 freezes camera + enemies; 1 hands it back to the slow-mo envelopes, `combat/slowMo.hot.ts`). */
   setTimeScale: (s: number) => void
   /** Pins the intro's tour (#328, #675) at this progress (0 = the reveal, 1 = the seat) in any phase short of the results, until set back to null. */
@@ -339,6 +344,15 @@ export interface SCTestApi {
   /** Photo mode's orbit (#828), written by `track/PhotoCamera` each frame while it is on: radians, world units, the
    *  camera's distance from the pivot (the seat's eye at the pause) and its height over the terrain. */
   photo: { on: boolean; yaw: number; pitch: number; radius: number; offset: number; clearance: number }
+  /** The on-ride photo (#701), set by `RidePhoto`: its marker as a track fraction (`at`); whether this run's moment is
+   *  taken, the enemy parts it kept and the ms writing it took (`poseMs`); once developed behind the results, its size and
+   *  its JPEG's bytes. All but `at` and `flashed` read `photoPose` and the photo's store. */
+  ridePhoto: {
+    at: number | null; readonly taken: boolean; readonly parts: number; readonly poseMs: number
+    readonly width: number; readonly height: number; readonly bytes: number | null
+    /** The flash started its animation (set by `RidePhoto`; the smoke clears it). */
+    flashed: boolean
+  }
   /** Set to a track fraction (0–1) to jump the coaster there on its next frame. */
   rideTo: number | null
   /** Set to a speed (0–1 between the level's min and max velocity) to put the coaster at it on its next frame. */
@@ -1194,6 +1208,9 @@ export function installE2EApi() {
     },
     levelMedalIds: (levelId) => loadedMedals().levelMedals(levelId).map((m) => m.id),
     setSavedMedals: (medals) => useGameStore.setState({ savedMedals: medals }),
+    setExtraWorlds: (n) => {
+      e2eLevelSelect.extraWorlds = n
+    },
     shareText: (worldRank: number | null = null) => {
       const s = useGameStore.getState()
       // The portal build has no Share (#254): its bundle must not carry the share link (scripts/portal/rules.mjs).
@@ -1205,7 +1222,8 @@ export function installE2EApi() {
       const s = useGameStore.getState()
       const card = s.currentLevel ? scoreCardRun({ ...s, levelId: s.currentLevel, mode: s.runMode }) : null
       if (!card) return null
-      const blob = await renderScoreCard(card, size)
+      const photo = ridePhotoFor(s.runId)
+      const blob = await renderScoreCard(card, size, photo?.blob ?? null)
       const bitmap = await createImageBitmap(blob)
       const png = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
@@ -1213,7 +1231,7 @@ export function installE2EApi() {
         reader.onerror = () => reject(reader.error)
         reader.readAsDataURL(blob)
       })
-      const out = { width: bitmap.width, height: bitmap.height, png, fileName: scoreCardFileName(card.levelId, card.score) }
+      const out = { width: bitmap.width, height: bitmap.height, png, fileName: scoreCardFileName(card.levelId, card.score), photo: photo !== null }
       bitmap.close()
       return out
     },
@@ -1221,6 +1239,16 @@ export function installE2EApi() {
     introAt: null,
     intro: { mode: 'ride', length: INTRO_SECONDS, handoff: INTRO_HANDOFF_SECONDS, progress: 0, height: 0, seatOffset: 0, seatAngle: 0, anchorAngle: 0, clearance: 0, marks: null, goOffset: null, orbitSeconds: 0, seconds: null, skipped: false },
     photo: { on: false, yaw: 0, pitch: 0, radius: 0, offset: 0, clearance: 0 },
+    ridePhoto: {
+      at: null,
+      flashed: false,
+      get taken() { return photoPose.taken },
+      get parts() { return photoPose.count },
+      get poseMs() { return photoPose.ms },
+      get width() { return ridePhotoFor(useGameStore.getState().runId)?.width ?? 0 },
+      get height() { return ridePhotoFor(useGameStore.getState().runId)?.height ?? 0 },
+      get bytes() { return ridePhotoFor(useGameStore.getState().runId)?.blob.size ?? null },
+    },
     rideTo: null,
     rideSpeed: null,
     rideProgress: 0,
