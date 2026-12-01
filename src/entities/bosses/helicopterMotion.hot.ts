@@ -11,11 +11,13 @@ export const HELI = {
    * Its anchor ahead of the rider on the rider's heading, `above` the point the camera looks at that far ahead (so it
    * stays in frame as the car pitches down a descent, #966), and never lower than `minClearance` over the street.
    * `above` is 100 (10° over the look point), not 40, so the rider's line to it clears the towers between: at 40 the
-   * blocks beside the avenue hid it for 2.5 s of the fight's first lunges after the helix (#989).
+   * blocks beside the avenue hid it for 2.5 s of the fight's first lunges after the helix (#989). `minClearance` is 60,
+   * not 120: down the face-off's descent the camera pitches below the street ahead, and 120 over it put the Helicopter out
+   * of the top of the frame (#1185).
    */
   ahead: 560,
   above: 100,
-  minClearance: 120,
+  minClearance: 60,
   /** The camera's pitch it follows, as a slope (rise over run), is held within this either way. */
   maxLookSlope: 0.4,
   /**
@@ -54,9 +56,10 @@ export const BEAM = {
 
 /**
  * Once its searchlight and tail rotor are gone it lunges at the rider on this beat, `LUNGE_PITCH` nose down, which tips
- * its rotor hub into view: the hub can be shot only then (#1059). Seconds since the hub was first exposed.
+ * its rotor hub into view: the hub can be shot only then (#1059), 3 s of each 3.5 so the frame is never empty for long
+ * (#1185). Seconds since the hub was first exposed.
  */
-export const HUB_LUNGE: ExposureWindow = { first: 0, period: 3.5, openS: 2.5, rampS: 0.4 }
+export const HUB_LUNGE: ExposureWindow = { first: 0, period: 3.5, openS: 3, rampS: 0.4 }
 export const LUNGE_PITCH = 0.25
 
 /** Extra nose-down pitch of its lunge, 0 between lunges. */
