@@ -38,6 +38,8 @@ export interface SkyConfig {
   cloudSpeed: number
   /** Stretch clouds along X (>1 = streaky bands, e.g. volcanic ash) */
   cloudStretch: number
+  /** A starfield's brightness (0 or absent = none), under the clouds and fading into the horizon; never in the baked env map */
+  stars?: number
 }
 
 export interface AtmosphereConfig {

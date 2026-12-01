@@ -8,10 +8,12 @@ import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import { roundCaster } from '@/levels/environments/shared/contactShadows'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
+import { LAMP_WARM } from '@/levels/environments/shared/lampGlow'
 import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
 import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
+import JungleNight from './JungleNight'
 import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { raysGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
@@ -25,6 +27,13 @@ const CURTAIN_ACROSS = (2 * CURTAIN.halfSpan * CURTAIN.lip) / FALLS.width
 const POOL_RADIUS = 140
 /** The river down the ravine's floor (#1228), as a share of the floor's width. */
 const RIVER_WIDTH = 0.5
+/** The falling curtain by day and under the moon (#1296): unlit, so the night's is painted darker and bluer. */
+const CURTAIN_LOOK = {
+  day: { deep: [0.42, 0.62, 0.62], foam: [0.93, 0.97, 0.95] },
+  night: { deep: [0.08, 0.16, 0.2], foam: [0.36, 0.44, 0.5] },
+} as const
+/** The mist banks by day and at night, when pale mist would glow against the dark. */
+const MIST_LOOK = { day: { color: 0xdfeadb, opacity: 0.4 }, night: { color: 0x3a4e5a, opacity: 0.35 } } as const
 
 /** The waterfall's pool and the river down the ravine's floor, both water: one mesh. */
 function waterGeometry(): THREE.BufferGeometry {
@@ -72,9 +81,12 @@ function curtainGeometry(): THREE.BufferGeometry {
  * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop, its dark passage's
  * torches (#1238), and the waterfall beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224)
  * and its splash, its pool and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and
- * the god rays slanting into the clearings (#1193).
+ * the god rays slanting into the clearings (#1193). At night (#1296) no god rays, the curtain and the mist darkened, the
+ * stone warm under the temple's torches, and the fireflies (`JungleNight`).
  */
 export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFeaturesProps) {
+  const glow = atmosphere.lampGlow ?? 0
+  const night = glow > 0
   const stone = useMemo(() => {
     const temple = buildTempleGeometry()
       .rotateY(TEMPLE.yaw)
@@ -83,12 +95,15 @@ export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFea
     return mergePainted([temple, cliff])
   }, [])
   const stoneMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
-    [],
+    () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow }),
+    [glow],
   )
 
   const sheet = useMemo(() => curtainGeometry(), [])
-  const sheetMat = useMemo(() => createWaterfallMaterial({ deep: [0.42, 0.62, 0.62], foam: [0.93, 0.97, 0.95], streaks: 38, spray: false, across: CURTAIN_ACROSS }), [])
+  const sheetMat = useMemo(
+    () => createWaterfallMaterial({ ...CURTAIN_LOOK[night ? 'night' : 'day'], streaks: 38, spray: false, across: CURTAIN_ACROSS }),
+    [night],
+  )
 
   const water = useMemo(() => waterGeometry(), [])
   const poolMat = useMemo(
@@ -97,7 +112,10 @@ export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFea
   )
 
   const mist = useMemo(() => mistGeometry(mistBanks(track, groundFn)), [track, groundFn])
-  const mistMat = useMemo(() => createMistMaterial(0xdfeadb, 0.4), [])
+  const mistMat = useMemo(() => {
+    const look = MIST_LOOK[night ? 'night' : 'day']
+    return createMistMaterial(look.color, look.opacity)
+  }, [night])
   const rays = useMemo(
     () => raysGeometry(godRays(track, groundFn), atmosphere.sunDirection, atmosphere.sunLightColor),
     [track, groundFn, atmosphere],
@@ -129,9 +147,10 @@ export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFea
       <mesh geometry={water} material={poolMat} />
       <mesh geometry={sheet} material={sheetMat} renderOrder={1} />
       <mesh geometry={mist} material={mistMat} renderOrder={2} />
-      <mesh geometry={rays} material={rayMat} renderOrder={3} />
+      {!night && <mesh geometry={rays} material={rayMat} renderOrder={3} />}
       <CurtainSplash track={track} />
       <TemplePassage />
+      {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
   )
 }

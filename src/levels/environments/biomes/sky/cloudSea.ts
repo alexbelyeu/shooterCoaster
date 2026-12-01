@@ -5,11 +5,25 @@ import { CLOUD, CLOUD_Y } from './config'
 
 // The cloud sea (#1172): Sky Harbour's floor, the terrain mesh drawn as billows of cloud far under the ride. Domain-warped
 // fbm with a rotation per octave (the level-design skill's shader rules), lit from the low sun by the slope of the
-// billows towards it, drifting slowly; the scene fog (its colour the sky's peach horizon) takes the far sea, so the
+// billows towards it (the moon's, from the same quarter, on a Night Ride), drifting slowly; the scene fog (its colour the sky's peach horizon) takes the far sea, so the
 // mesh's edge never shows.
 
 /** Game seconds, written by `Features.tsx` each frame: the billows drift with it. */
 export const CLOUD_TIME = { value: 0 }
+
+/** The billows' sunlit and shaded colours, shared by every cloud sea material: `Features.tsx` sets them for the run (`setCloudSeaLook`). */
+const CLOUD_LIT = { value: new THREE.Color(CLOUD.lit) }
+const CLOUD_SHADE = { value: new THREE.Color(CLOUD.shade) }
+
+/** The sea under the moon (#1296): silver-blue where a billow rises towards it, deep blue in its shade. */
+export const NIGHT_CLOUD = { lit: 0x7c8cbc, shade: 0x1e2648 } as const
+
+/** Paints the sea for a run: `NIGHT_CLOUD` on a Night Ride, the dawn's `CLOUD` by day. */
+export function setCloudSeaLook(night: boolean): void {
+  const look = night ? NIGHT_CLOUD : CLOUD
+  CLOUD_LIT.value.setHex(look.lit)
+  CLOUD_SHADE.value.setHex(look.shade)
+}
 
 const sun = new THREE.Vector2(ATMOSPHERES.sky.sunDirection[0], ATMOSPHERES.sky.sunDirection[2]).normalize()
 
@@ -72,8 +86,8 @@ export function createCloudSeaMaterial(): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCloudTime = CLOUD_TIME
-    shader.uniforms.uCloudLit = { value: new THREE.Color(CLOUD.lit) }
-    shader.uniforms.uCloudShade = { value: new THREE.Color(CLOUD.shade) }
+    shader.uniforms.uCloudLit = CLOUD_LIT
+    shader.uniforms.uCloudShade = CLOUD_SHADE
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)

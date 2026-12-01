@@ -33,6 +33,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uCloudColor;
   uniform float uCloudStretch;
   uniform vec2 uCloudOffset;
+  uniform float uStars;
 
   varying vec3 vDir;
 
@@ -49,6 +50,15 @@ const fragmentShader = /* glsl */ `
     return v;
   }
 
+  const float STAR_GRID = 160.0;
+
+  // Hash without sine (Dave Hoskins): stable on every GPU at these cell indices
+  float starHash(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+  }
+
   void main() {
     vec3 dir = normalize(vDir);
     float y = dir.y;
@@ -61,6 +71,19 @@ const fragmentShader = /* glsl */ `
     } else {
       // Stay on the horizon colour just below the line (fogged terrain edge), then fade to ground
       col = mix(uHorizon, uGround, smoothstep(0.0, 0.35, -y));
+    }
+
+    // Stars: one in about 170 cells of a grid on the view ray, each a dot about a pixel and a half across whatever the
+    // resolution (fwidth), so they neither alias nor swell; the clouds below cover them.
+    if (uStars > 0.0 && y > 0.0) {
+      vec3 cell = floor(dir * STAR_GRID);
+      float pick = starHash(cell);
+      if (pick > 0.994) {
+        vec3 star = normalize(cell + 0.3 + 0.4 * vec3(starHash(cell + 7.1), starHash(cell + 3.3), starHash(cell + 5.9)));
+        float px = length(fwidth(dir));
+        float spot = 1.0 - smoothstep(0.4 * px, 1.4 * px, length(dir - star));
+        col += uStars * spot * (0.4 + 100.0 * (pick - 0.994)) * smoothstep(0.03, 0.3, y);
+      }
     }
 
     // Clouds / ash: fbm on a plane at infinity, faded out near the horizon so the
@@ -112,6 +135,7 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
       uCloudColor: { value: new THREE.Color() },
       uCloudStretch: { value: 1 },
       uCloudOffset: { value: new THREE.Vector2() },
+      uStars: { value: 0 },
     },
     side: THREE.BackSide,
     depthWrite: false,
@@ -120,7 +144,7 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
   })
 }
 
-/** `sunDisc: false` keeps the glow but drops the disc, whose >1 values would sparkle in a baked env map. */
+/** `sunDisc: false` keeps the glow but drops the disc and the stars, whose >1 values would sparkle in a baked env map. */
 export function setSkyUniforms(
   material: THREE.ShaderMaterial,
   { sky, sunDirection }: AtmosphereConfig,
@@ -138,6 +162,7 @@ export function setSkyUniforms(
   u.uCloudiness.value = sky.cloudiness
   ;(u.uCloudColor.value as THREE.Color).setHex(sky.cloudColor)
   u.uCloudStretch.value = sky.cloudStretch
+  u.uStars.value = sunDisc ? (sky.stars ?? 0) : 0
 }
 
 export default function SkyDome({ atmosphere }: { atmosphere: AtmosphereConfig }) {

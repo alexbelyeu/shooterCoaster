@@ -11,8 +11,19 @@ function luma(hex: number): number {
 const nights = Object.entries(NIGHT_ATMOSPHERES) as [BiomeType, AtmosphereConfig][]
 
 describe('night presets', () => {
-  it.each(['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym'] as const)('%s has one', (biome) => {
+  it.each(['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'jungle', 'sky'] as const)('%s has one', (biome) => {
     expect(hasNightRide(biome)).toBe(true)
+  })
+
+  it('has none for the night city or the mine, already dark', () => {
+    expect(hasNightRide('city')).toBe(false)
+    expect(hasNightRide('mine')).toBe(false)
+  })
+
+  it('puts stars over the Jungle and Sky Harbour, and none in any day sky (#1296)', () => {
+    expect(NIGHT_ATMOSPHERES.jungle?.sky.stars).toBeGreaterThan(0)
+    expect(NIGHT_ATMOSPHERES.sky?.sky.stars).toBeGreaterThan(0)
+    for (const day of Object.values(ATMOSPHERES)) expect(day.sky.stars ?? 0).toBe(0)
   })
 
   it.each(nights)('%s at night is darker than by day, its lamps lit and its lights still there', (biome, night) => {

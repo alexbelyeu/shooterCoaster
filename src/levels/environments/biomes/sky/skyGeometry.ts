@@ -65,10 +65,13 @@ export function harbourGeometry(): THREE.BufferGeometry {
   ]))
 }
 
+/** The lamp room's light's height, its middle. */
+export const LAMP_ROOM_Y = HARBOUR.top + 24 + LIGHTHOUSE.height + 23
+
 /** The lamp room's light: one bright cylinder the bloom takes. */
 export function lampGeometry(): THREE.BufferGeometry {
-  const { x, z, height: h, radius: r } = LIGHTHOUSE
-  return new THREE.CylinderGeometry(r * 0.55, r * 0.55, 28, 10).translate(x, HARBOUR.top + 24 + h + 23, z)
+  const { x, z, radius: r } = LIGHTHOUSE
+  return new THREE.CylinderGeometry(r * 0.55, r * 0.55, 28, 10).translate(x, LAMP_ROOM_Y, z)
 }
 
 /**
