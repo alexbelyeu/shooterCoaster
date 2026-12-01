@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { flipWinding, mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from './enemyRim'
-import { SNAPJAW_LIP, SNAPJAW_MOUTH, SNAPJAW_STALK, SNAPJAW_TOOTH, TEMPLE_SPIDER_BAND, TEMPLE_SPIDER_BODY } from './enemyPalette'
+import { SNAPJAW_LIP, SNAPJAW_MOUTH, SNAPJAW_STALK, SNAPJAW_TOOTH, TEMPLE_SPIDER_BAND, TEMPLE_SPIDER_BODY, TEMPLE_SPIDER_SILK } from './enemyPalette'
 import type { Warmable } from './warmable'
 
 // Jungle Ruins' snapjaw plant (#1179, brief in docs/art/ENEMIES.md): a carnivorous plant on a thick stalk, its head two
@@ -83,7 +83,7 @@ export const TEMPLE_SPIDER_FEET = 2.75
 const Y_AXIS = new THREE.Vector3(0, 1, 0)
 
 /** A tapered limb from `a` to `b`. */
-function limb(a: Vec3, b: Vec3, r: number): THREE.BufferGeometry {
+function limb(a: Vec3, b: Vec3, r: number, paint = TEMPLE_SPIDER_BODY): THREE.BufferGeometry {
   const from = new THREE.Vector3(...a)
   const dir = new THREE.Vector3(...b).sub(from)
   const length = dir.length()
@@ -92,7 +92,7 @@ function limb(a: Vec3, b: Vec3, r: number): THREE.BufferGeometry {
     new THREE.Quaternion().setFromUnitVectors(Y_AXIS, dir.normalize()),
     new THREE.Vector3(1, 1, 1),
   )
-  return paintedAt(new THREE.CylinderGeometry(r * 0.75, r, length, 5, 1), TEMPLE_SPIDER_BODY, matrix)
+  return paintedAt(new THREE.CylinderGeometry(r * 0.75, r, length, 5, 1), paint, matrix)
 }
 
 export const TEMPLE_SPIDER_GEO = (() => {
@@ -115,6 +115,20 @@ export const TEMPLE_SPIDER_GEO = (() => {
   }
   return sunShaded(mergePainted(parts))
 })()
+
+/**
+ * Where a shot spider hangs for its kill pop (#1219), in model units from where it was: `down` its wall and `out` off
+ * the face (clear of the step below, which would hide it), head down on its thread.
+ */
+export const TEMPLE_SPIDER_DROP = { down: 4, out: 3 } as const
+
+/**
+ * The thread it hangs on: from inside its abdomen (head down, the abdomen's tip ~4.8 above its origin) back up to the
+ * face above where it was. Same material as the body; shown only for the kill pop.
+ */
+export const TEMPLE_SPIDER_THREAD_GEO = limb(
+  [0, 4, 0.3], [0, 6 + TEMPLE_SPIDER_DROP.down, 0.3 - TEMPLE_SPIDER_DROP.out - TEMPLE_SPIDER_FEET], 0.3, TEMPLE_SPIDER_SILK,
+)
 
 export const TEMPLE_SPIDER_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
