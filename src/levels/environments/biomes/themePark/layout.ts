@@ -460,26 +460,27 @@ function planQueue(index: TrackIndex, groundFn: HeightFunction, rand: () => numb
   const rails: Placement[] = []
   const visitors: Visitor[] = []
   const visitor = visitorMaker(rand)
-  const at = (d: number) => trackFrameAt(table, (d + table.length) % table.length)
+  // The ground point `lateral` off the track at d, on the `sign` side, and the track's frame there.
+  const beside = (d: number, lateral: number, sign: number) => {
+    const f = trackFrameAt(table, (d + table.length) % table.length)
+    const x = f.x - f.tz * lateral * sign
+    const z = f.z + f.tx * lateral * sign
+    return { f, x, y: groundFn(x, z), z }
+  }
   for (const sign of [1, -1]) {
     for (let d = QUEUE_FROM; d < QUEUE_TO; d += QUEUE_RAIL) {
-      const f = at(d + QUEUE_RAIL / 2)
       for (const lateral of QUEUE_RAILS) {
-        const x = f.x - f.tz * lateral * sign
-        const z = f.z + f.tx * lateral * sign
-        rails.push({ x, y: groundFn(x, z), z, yaw: Math.atan2(-f.tz, f.tx) })
+        const { f, x, y, z } = beside(d + QUEUE_RAIL / 2, lateral, sign)
+        rails.push({ x, y, z, yaw: Math.atan2(-f.tz, f.tx) })
       }
     }
     QUEUE_LANES.forEach((lane, k) => {
       for (let d = QUEUE_FROM + 2; d < QUEUE_TO - 2; d += QUEUE_SPACING) {
         if (rand() > QUEUE_FILL) continue
-        const f = at(d)
-        const lateral = lane + (rand() - 0.5) * 1.2
-        const x = f.x - f.tz * lateral * sign
-        const z = f.z + f.tx * lateral * sign
+        const { f, x, y, z } = beside(d, lane + (rand() - 0.5) * 1.2, sign)
         // Switchbacks: the inner lane shuffles towards the station, the outer one away from it.
         const dir = k % 2 === 0 ? -1 : 1
-        visitors.push(visitor(x, groundFn(x, z) - 0.3, z, Math.atan2(f.tx * dir, f.tz * dir) + (rand() - 0.5) * 0.5))
+        visitors.push(visitor(x, y - 0.3, z, Math.atan2(f.tx * dir, f.tz * dir) + (rand() - 0.5) * 0.5))
       }
     })
   }
