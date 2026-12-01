@@ -7,8 +7,6 @@
 import data from './blockout.json'
 import { GYM_SCALE } from './scale'
 
-export { GYM_SCALE }
-
 export interface Panel {
   len: number
   /** Degrees from vertical: + overhangs toward the climber, − is a slab. */

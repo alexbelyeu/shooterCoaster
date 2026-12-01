@@ -2,9 +2,7 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Rng } from '@/utils/rng'
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { Vec3 } from '@/utils/vec3'
-import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
-
-export { KRAKEN_HEAD, KRAKEN_TENTACLE }
+import { KRAKEN_TENTACLE } from './bossBodies'
 
 /**
  * The Kraken's sizes, surfacing rules and shapes; a tentacle bends in its vertical plane, `u` along `out` (away from the rider), `y` up.

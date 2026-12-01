@@ -25,9 +25,10 @@ import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perc
 import { aimAtRider, flatForward } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount, windowNowEpoch } from './bossCycle.hot'
 import {
-  YETI_BODY, YETI_PERCH, YETI_RISE, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
+  YETI_PERCH, YETI_RISE, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
   passedCamera, riseOffset, snowballAt, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope, type Point3,
 } from './yetiMotion.hot'
+import { YETI_BODY } from './bossBodies'
 
 const B = YETI_BODY
 const FISTS = ['fist-l', 'fist-r'] as const

@@ -5,7 +5,8 @@
  * lanternflies land: the roof over Alaska's top (#948) and the roof of the Training Area's cave (#1187).
  */
 import type { WallSurface } from '@/types/level'
-import { GYM_SCALE, HALL, PIECES, SLAB_THICKNESS, STAR, piece, pieceAxes, pieceToBlockout, toWorld, type BlockoutPiece, type Panel } from './blockout'
+import { HALL, PIECES, SLAB_THICKNESS, STAR, piece, pieceAxes, pieceToBlockout, toWorld, type BlockoutPiece, type Panel } from './blockout'
+import { GYM_SCALE } from './scale'
 
 type SportWall = Extract<BlockoutPiece, { kind: 'sport' | 'boulder' }>
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { GYM_SCALE, HALL, PIECES, SLAB_THICKNESS, STAR, piece as blockoutPiece, pieceAxes, toWorld } from './blockout'
+import { HALL, PIECES, SLAB_THICKNESS, STAR, piece as blockoutPiece, pieceAxes, toWorld } from './blockout'
+import { GYM_SCALE } from './scale'
 import { GYM_WALLS, chordOf } from './walls'
 
 const cross = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => ({

@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { bossMaxScore, maxHp } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, SNAKE_SLOTS, type RootPose,
+  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, type RootPose,
 } from './medusaMotion'
+import { SNAKE_SLOTS } from './bossBodies'
 import {
   armPlant, bodyPlacement, defeatSink, handBasis, hubToRoot, laughShake, laySnake, riseAmount, snakeLength, snakeShut, solveArm,
   strikeLandsBetween, strikePose,
