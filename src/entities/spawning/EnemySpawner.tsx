@@ -324,9 +324,13 @@ export default function EnemySpawner({
         bounds,
         clearAir,
       })
+      // A shark line's circles, as a trackside shoal's (#1186).
+      const band = ORBITS[wave.type]
+      const world = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
       return members.map((e, i) => {
         const p = placed[i]
-        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion }]
+        const orbit = band && placeOrbit(p.position, band, world, createRng(runSeed ^ hashString(`orbit:${e.id}`)))
+        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit }]
       })
     },
     [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch],
