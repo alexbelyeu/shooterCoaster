@@ -1,14 +1,15 @@
 /**
  * Level 8's spider walls (#1195): each band of the temple's tiers as the sloped plane through its steps' mid-lines (the
- * spider's `CRAWL.standoff` clears the steps poking through), plus standing ruins beside the valley run.
+ * spider's `CRAWL.standoff` clears the steps poking through), the dark passage's side walls inside it (#1238), plus standing
+ * ruins beside the valley run.
  */
 import type { TrackParams, WallSurface } from '@/types/level'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
-import { TEMPLE } from './config'
+import { TEMPLE, TEMPLE_PASSAGE } from './config'
 import { JUNGLE_TRACK } from './jungleTrack'
-import { STAIR_CLEAR, TEMPLE_PASSAGE, tierHalfWidth } from './templeGeometry'
+import { STAIR_CLEAR, tierHalfWidth } from './templeGeometry'
 
 type XZ = { x: number; z: number }
 
@@ -74,6 +75,27 @@ const TEMPLE_WALLS: readonly WallSurface[] = FACES.flatMap(({ name, out, along }
   }),
 )
 
+/**
+ * The passage's two side walls (#1238), facing in across the rails: each plane `CRAWL.standoff` less a belly's gap behind its
+ * stone face, so a spider clings just off the face, from the floor to the roof and door to door.
+ */
+const PASSAGE_WALLS: readonly WallSurface[] = [1, -1].map((side) => {
+  const { z, halfWidth, height } = TEMPLE_PASSAGE
+  const half = tierHalfWidth(0)
+  const plane = halfWidth + CRAWL.standoff - 3
+  // The face's normal is (0, -side) in the model frame; `right × up` is that with `up` straight up.
+  const origin = toWorld({ x: side * half, z: z + side * plane })
+  const right = toWorld({ x: -side, z: 0 })
+  return {
+    id: `passage-${side > 0 ? 'l' : 'r'}`,
+    origin: { x: TEMPLE.x + origin.x, y: TEMPLE.ground, z: TEMPLE.z + origin.z },
+    right: { x: right.x, y: 0, z: right.z },
+    up: { x: 0, y: 1, z: 0 },
+    width: 2 * half,
+    height,
+  }
+})
+
 /** Ruins `off` beside the ride at arc fraction `t` (`side` 1 its left), facing it: the valley's hills hide the temple's faces from most of the ride. */
 export const RUINS = [
   { t: 0.25, side: -1, off: 240 },
@@ -120,4 +142,4 @@ function ruinWalls(): WallSurface[] {
   })
 }
 
-export const JUNGLE_WALLS: readonly WallSurface[] = [...TEMPLE_WALLS, ...ruinWalls()]
+export const JUNGLE_WALLS: readonly WallSurface[] = [...TEMPLE_WALLS, ...PASSAGE_WALLS, ...ruinWalls()]

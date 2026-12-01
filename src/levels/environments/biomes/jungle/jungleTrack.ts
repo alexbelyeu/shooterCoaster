@@ -9,9 +9,12 @@
  *   treetops.
  * - **~15 s, the first drop**: over a level crest and down (65°) with the temple dead ahead and the waterfall right of
  *   it, to the valley's run along the hillsides.
- * - **~17–24 s, the valley run**: towards the temple's foot through the mist, then round east under it, high enough on
- *   the hillsides that the toucans beside it show over the hills (`DROP.floor`).
- * - **26 s, the airtime crest** in front of the waterfall, on the valley floor south of it.
+ * - **~14–22 s, the approach**: left at the drop's foot, down through the hills to the temple's terrace and round right
+ *   onto the line of its passage (`PASSAGE`).
+ * - **22–26 s, the dark ride** (#1238): slowly through the temple's bottom tier in the dark, spiders on its walls, out of
+ *   the east door at 26 s.
+ * - **~27–29 s, behind the waterfall** (#1224): round right onto the chord behind its curtain, then the airtime crest in
+ *   front of it.
  * - **~30 s, the jump gap**: round south down the east valley and boosted over the ravine cut across it (`RAVINE`), the
  *   rails broken over the gorge (#1181).
  * - **~33–40 s, the helix**: on south, then a climbing turn and a quarter out of it as the boss arrives (40 s).
@@ -29,7 +32,7 @@ import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/
 import { jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
+import { CLIFF, FALLS, RAVINE, TEMPLE, TEMPLE_PASSAGE } from './config'
 import { CURTAIN } from './curtain'
 
 /** Level 8's structure scale. */
@@ -47,7 +50,7 @@ const LEFT = Math.PI / 2
 const RIGHT = -Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 200, lift: 110, crest: 70, valley: 170, helix: 190, run: 45, brake: 40 } as const
+const SPEED = { launch: 200, lift: 110, crest: 70, valley: 170, passage: 115, helix: 190, run: 45, brake: 40 } as const
 
 const CORNER = 150
 const STATION = { x: -100, y: 12, z: 650 } as const
@@ -67,16 +70,34 @@ const CREST_RUN = 2 * SPACING
  */
 const DROP = { grade: 65 * DEG, top: 40, bottom: 120, floor: 150 } as const
 /**
- * East along the valley past the temple and behind the waterfall's curtain (#1224) on its chord, `CURTAIN.chord` from the
- * cliff's centre, nearest it on its south side, edging north (`heading`) to stand further off the temple; to the east
- * valley's line, the airtime crest from `crestX`, short of the curtain.
+ * The temple's passage (`TEMPLE_PASSAGE`, #1238) in the world: its line runs along the model's x, east turned by the
+ * temple's yaw; its west door, the rails' height through it and its length, door to door. The car slows to
+ * `SPEED.passage` from `lead` short of the door to the far one.
  */
-const EAST_RUN = { heading: EAST + 10 * DEG, crestX: 950, toX: 1900 } as const
+const PASSAGE = {
+  heading: EAST + TEMPLE.yaw,
+  west: {
+    x: TEMPLE.x - TEMPLE.base * Math.sin(EAST + TEMPLE.yaw) + TEMPLE_PASSAGE.z * Math.sin(TEMPLE.yaw),
+    z: TEMPLE.z - TEMPLE.base * Math.cos(EAST + TEMPLE.yaw) + TEMPLE_PASSAGE.z * Math.cos(TEMPLE.yaw),
+  },
+  y: TEMPLE.ground + TEMPLE_PASSAGE.rail,
+  length: 2 * TEMPLE.base,
+  lead: 3 * SPACING,
+} as const
+/** From the drop's foot: a left turn of `turn`, then on down to the passage's height and round right onto its line. */
+const APPROACH = { turn: 48 * DEG, radius: 300 } as const
+/**
+ * Out of the passage's east door, `out` on, then round right onto the straight behind the waterfall's curtain (#1224),
+ * `CURTAIN.chord` from the cliff's centre with the cliff on its left (`CURTAIN.heading`).
+ */
+const CHORD_RUN = { out: SPACING, radius: 2 * CORNER } as const
 /** The chord's nearest point to the cliff's centre. */
 const CHORD = {
-  x: CLIFF.x + CURTAIN.chord * Math.sin(EAST_RUN.heading - Math.PI / 2),
-  z: CLIFF.z + CURTAIN.chord * Math.cos(EAST_RUN.heading - Math.PI / 2),
+  x: CLIFF.x + CURTAIN.chord * Math.sin(CURTAIN.heading - Math.PI / 2),
+  z: CLIFF.z + CURTAIN.chord * Math.cos(CURTAIN.heading - Math.PI / 2),
 } as const
+/** Past the curtain on the chord, `out` on to the airtime crest, then round onto south and back up to the valley's height. */
+const FALLS_RUN = { out: 3 * SPACING } as const
 const CREST = { rise: 35, crestRadius: 160, angle: 26 * DEG } as const
 /** South down the east valley to the helix. */
 const SOUTH_RUN = { toZ: -150 } as const
@@ -94,7 +115,7 @@ const RUN = { y: 60 } as const
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
   { kind: 'liftHill', second: 5 },
-  { kind: 'airtimeHill', second: 26, at: 'middle' },
+  { kind: 'headChopper', second: 26, at: 'end' },
   { kind: 'helix', second: 40, at: 'end' },
 ]
 
@@ -103,6 +124,8 @@ export interface JungleRide {
   markers: RideBuilder['markers']
   mechanics: RideMechanic[]
   zones: { kind: SpeedZone['kind']; from: number; to: number; speed: number; accel?: number }[]
+  /** The passage through the temple (#1238), door to door: its first and last control points. */
+  passage: { from: number; to: number }
 }
 
 export function buildJungleRide(): JungleRide {
@@ -123,6 +146,17 @@ export function buildJungleRide(): JungleRide {
     return Math.atan2(Math.sin(want - now), Math.cos(want - now))
   }
   const towards = (x: number, z: number) => onto(Math.atan2(x - b.position.x, z - b.position.z))
+  /** On (climbing `rise`), then round right on `r` onto the line through `p` on heading `h`; `turnX`, `turnZ`: the turn's step. */
+  const ontoLine = (p: { x: number; z: number }, h: number, r: number, rise = 0) => {
+    const h0 = Math.atan2(b.forward.x, b.forward.z)
+    const turnX = r * (Math.cos(h) - Math.cos(h0))
+    const turnZ = r * (Math.sin(h0) - Math.sin(h))
+    const [nx, nz] = [Math.cos(h), -Math.sin(h)]
+    const off = nx * (p.x - b.position.x - turnX) + nz * (p.z - b.position.z - turnZ)
+    b.mark('straight', () => climbingStraight(b, off / (nx * b.forward.x + nz * b.forward.z), { rise, ease: 4 * EYE }))
+    corner(onto(h), { radius: r })
+  }
+  const passage = { from: 0, to: 0 }
 
   mechanics.push(station(b, { speed: SPEED.launch }))
   b.mark('straight', () => straightTo(b, 'x', STATION.x - 20 * EYE - 2 * SPACING))
@@ -137,20 +171,29 @@ export function buildJungleRide(): JungleRide {
     b.pitch(DROP.grade, DROP.bottom)
   })
   zone('brake', SPEED.valley, () => {
-    // On towards the temple until the turn east (a right turn, `turnX`, `turnZ` across) lands it on the curtain's chord
-    const [h0, h1, r] = [Math.atan2(b.forward.x, b.forward.z), EAST_RUN.heading, 2 * CORNER]
-    const turnX = r * (Math.cos(h1) - Math.cos(h0))
-    const turnZ = r * (Math.sin(h0) - Math.sin(h1))
-    const [nx, nz] = [Math.cos(h1), -Math.sin(h1)]
-    const off = nx * (CHORD.x - b.position.x - turnX) + nz * (CHORD.z - b.position.z - turnZ)
-    b.mark('straight', () => b.straight(off / (nx * b.forward.x + nz * b.forward.z)))
-    corner(onto(h1), { radius: r })
+    b.mark('straight', () => b.straight(SPACING))
+    corner(APPROACH.turn, { radius: APPROACH.radius })
+    ontoLine(PASSAGE.west, PASSAGE.heading, APPROACH.radius, PASSAGE.y - y())
+    const toDoor = (PASSAGE.west.x - b.position.x) * b.forward.x + (PASSAGE.west.z - b.position.z) * b.forward.z
+    b.mark('straight', () => b.straight(toDoor - PASSAGE.lead))
   })
-  zone('lift', SPEED.valley, () => b.mark('straight', () => straightTo(b, 'x', EAST_RUN.crestX)))
+  // 26 s, out of the dark: through the temple's bottom tier, slowly, door to door
+  zone('brake', SPEED.passage, () => {
+    b.mark('straight', () => b.straight(PASSAGE.lead))
+    passage.from = b.points.length - 1
+    b.mark('headChopper', () => b.straight(PASSAGE.length))
+    passage.to = b.points.length - 1
+  })
+  zone('lift', SPEED.valley, () => {
+    b.mark('straight', () => b.straight(CHORD_RUN.out))
+    ontoLine(CHORD, CURTAIN.heading, CHORD_RUN.radius)
+    // Along the chord to the cliff's nearest point and on, out through the curtain
+    const along = (CHORD.x - b.position.x) * b.forward.x + (CHORD.z - b.position.z) * b.forward.z
+    b.mark('straight', () => b.straight(along + FALLS_RUN.out))
+  })
   airtimeHill(b, CREST)
   zone('lift', SPEED.valley, () => {
-    b.mark('straight', () => straightTo(b, 'x', EAST_RUN.toX - CORNER))
-    corner(onto(SOUTH))
+    corner(onto(SOUTH), { radius: 2 * CORNER })
     b.mark('straight', () => straightTo(b, 'z', ravineZ(b.position.x) - JUMP.lead))
   })
   mechanics.push(jumpGap(b, { speed: JUMP.speed, booster: JUMP.booster, ramp: JUMP.ramp }))
@@ -162,7 +205,7 @@ export function buildJungleRide(): JungleRide {
   b.mark('straight', () => straightTo(b, 'z', STATION.z - CORNER, { rise: STATION.y - y(), ease: 4 * EYE }))
   corner(RIGHT)
   b.mark('straight', () => straightTo(b, 'x', STATION.x + SPACING))
-  return { points: b.points, markers: b.markers, mechanics, zones }
+  return { points: b.points, markers: b.markers, mechanics, zones, passage }
 }
 
 /** The ride's v2 spec, mechanics and the storyboard's beats placed on the built track. */
@@ -178,6 +221,10 @@ export function buildJungleTrack(): SplineTrackParams {
     return { at: share(at === 'end' ? m.to : at === 'middle' ? Math.round((m.from + m.to) / 2) : m.from), second }
   })
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
+  // The passage rides dark (#1238): the light goes over the run in to the west door, dark door to door, and comes back as
+  // far past the east one. Its targets are spiders on its side walls (`walls.ts`): the rails leave no room for walkers on its floor.
+  const ramp = share(ride.passage.from) - share(ride.passage.from - 2)
+  const darkSections = [{ from: share(ride.passage.from - 2), to: share(ride.passage.to) + ramp, ramp, flashReach: 400 }]
   return {
     curve: 'spline',
     controlPoints: points,
@@ -185,6 +232,7 @@ export function buildJungleTrack(): SplineTrackParams {
     ride: 'v2',
     rideV2,
     mechanics: placeMechanics(curve, ride.mechanics),
+    darkSections,
     color1: 0xd8c9a0,
     color2: 0x3f8a4a,
   }

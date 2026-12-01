@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose, type Paint } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
-import { TEMPLE } from './config'
+import { TEMPLE, TEMPLE_PASSAGE } from './config'
 
 // The stepped temple (#870), Jungle Ruins' hero landmark, in one geometry: seven weathered tiers mossed on every
 // ledge, a stair up the front (+z) to a shrine with a dark doorway and a roof comb, vines hanging down the faces.
@@ -18,12 +18,6 @@ const STAIR_HALF_WIDTH = 55
 const STEPS_PER_TIER = 4
 /** Half the stair's width with its balustrades and a margin: the front face's walls (`walls.ts`) start past it. */
 export const STAIR_CLEAR = STAIR_HALF_WIDTH + 30
-/**
- * The dark ride's passage through the bottom tier (#1238), model frame: straight along x from the west face to the east,
- * centred on `z` (behind the stair, which stands from `z` = 82 forward), `halfWidth` either side, its floor the terrace's
- * ground and its roof `height` over it. Level 8's ride runs its rails `rail` over the floor (`jungleTrack.ts`).
- */
-export const TEMPLE_PASSAGE = { z: 0, halfWidth: 22, height: 38, rail: 12 } as const
 
 /** Half the width of tier `i` (0 = bottom). */
 export function tierHalfWidth(i: number): number {

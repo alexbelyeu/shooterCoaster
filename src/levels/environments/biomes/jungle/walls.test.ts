@@ -3,14 +3,17 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
-import { TEMPLE } from './config'
+import { TEMPLE, TEMPLE_PASSAGE } from './config'
 import { tierHalfWidth } from './templeGeometry'
 import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
 import { JUNGLE_WALLS, RUIN_SIZE, RUINS } from './walls'
 
 const at = (wall: (typeof JUNGLE_WALLS)[number], fu: number, fv: number) => wallPoint(wall, fu * wall.width, fv * wall.height, 0, { x: 0, y: 0, z: 0 })
 const FRACTIONS = [0, 0.25, 0.5, 0.75, 1]
-const TEMPLE_WALLS = JUNGLE_WALLS.filter((w) => !w.id.startsWith('ruin'))
+const PASSAGE_WALLS = JUNGLE_WALLS.filter((w) => w.id.startsWith('passage'))
+const TEMPLE_WALLS = JUNGLE_WALLS.filter((w) => !w.id.startsWith('ruin') && !w.id.startsWith('passage'))
+/** The faces the ride goes through (#1238): round and over the passage's doors. */
+const DOOR_WALLS = TEMPLE_WALLS.filter((w) => /^(east|west)-/.test(w.id))
 const RUIN_WALLS = JUNGLE_WALLS.filter((w) => w.id.startsWith('ruin'))
 const curve = createTrackCurve(shippedLevel('level8').track)
 
@@ -48,20 +51,49 @@ describe("the temple's walls (#1195)", () => {
     expect(worst).toBeLessThanOrEqual(inset / 2 + 1e-6)
   })
 
-  it('stand well clear of the ride', () => {
-    let nearest = Infinity
-    for (let i = 0; i <= 2000; i++) {
-      const q = curve.getPointAt(i / 2000)
-      for (const wall of TEMPLE_WALLS) {
-        for (const fu of FRACTIONS) {
-          for (const fv of FRACTIONS) {
-            const p = at(wall, fu, fv)
-            nearest = Math.min(nearest, Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z))
+  it('stand well clear of the ride, but for the faces it rides through (#1238)', () => {
+    const nearest = (walls: typeof JUNGLE_WALLS) => {
+      let d = Infinity
+      for (let i = 0; i <= 2000; i++) {
+        const q = curve.getPointAt(i / 2000)
+        for (const wall of walls) {
+          for (const fu of FRACTIONS) {
+            for (const fv of FRACTIONS) {
+              const p = at(wall, fu, fv)
+              d = Math.min(d, Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z))
+            }
           }
         }
       }
+      return d
     }
-    expect(nearest).toBeGreaterThan(300)
+    expect(DOOR_WALLS).toHaveLength(6)
+    expect(nearest(TEMPLE_WALLS.filter((w) => !DOOR_WALLS.includes(w)))).toBeGreaterThan(250)
+    expect(nearest(DOOR_WALLS)).toBeGreaterThan(TEMPLE_PASSAGE.halfWidth)
+  })
+})
+
+describe("the passage's walls (#1238)", () => {
+  it('line both sides of the rails through the temple, facing them, a spider on either well clear of the car', () => {
+    expect(PASSAGE_WALLS).toHaveLength(2)
+    for (const wall of PASSAGE_WALLS) {
+      const n = wallNormal(wall)
+      expect(n.y, wall.id).toBeCloseTo(0)
+      for (const fu of [0.1, 0.5, 0.9]) {
+        // The spider's spot, a standoff off the plane, against the nearest of the ride
+        const p = wallPoint(wall, fu * wall.width, wall.height / 2, CRAWL.standoff, { x: 0, y: 0, z: 0 })
+        let best = { d: Infinity, x: 0, z: 0 }
+        for (let i = 0; i <= 4000; i++) {
+          const q = curve.getPointAt(i / 4000)
+          const d = Math.hypot(p.x - q.x, p.z - q.z)
+          if (d < best.d) best = { d, x: q.x - p.x, z: q.z - p.z }
+        }
+        expect(best.d, wall.id).toBeGreaterThan(TEMPLE_PASSAGE.halfWidth - 10)
+        expect(best.d, wall.id).toBeLessThan(TEMPLE_PASSAGE.halfWidth)
+        // Facing the rails
+        expect(n.x * best.x + n.z * best.z, wall.id).toBeGreaterThan(0)
+      }
+    }
   })
 })
 

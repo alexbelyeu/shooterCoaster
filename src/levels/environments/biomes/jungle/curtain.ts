@@ -1,21 +1,28 @@
 import type { ArcTable } from '@/track/arcLength'
-import { CLIFF, FALLS } from './config'
+import { CLIFF, FALLS, TEMPLE } from './config'
 
 // The waterfall's curtain (#1224), pure: the sheet thrown off the cliff's lip in an arc round it, wide enough that level 8's
 // ride passes behind it, in through the falling water and out again.
 
 /**
+ * The heading (`RideBuilder`'s: +z at 0, +x at a quarter turn) of level 8's straight behind the sheet: out of the temple's
+ * passage on its line (east turned by `TEMPLE.yaw`, #1238) and round right onto it, with the cliff on its left.
+ */
+const CHORD_HEADING = Math.PI / 2 + TEMPLE.yaw - 45 * (Math.PI / 180)
+
+/**
  * The sheet: its radius from the cliff's centre at the lip and where it lands (water thrown out off the lip), the bearing
  * its arc is centred on and its half-span either side. `chord` is how far from the cliff's centre the ride's straight
- * runs behind it (`jungleTrack.ts`), east, nearest the cliff a little east of south: the arc spans from the cliff's face
- * (`FALLS.yaw`) round past south.
+ * runs behind it on `heading` (`jungleTrack.ts`); the arc is centred on the chord's nearest point to the cliff, so the ride
+ * goes in and out well inside its span, and it spans the cliff's face (`FALLS.yaw`) too.
  */
 export const CURTAIN = {
   lip: CLIFF.radius + 20,
   foot: CLIFF.radius + 110,
-  bearing: -10 * (Math.PI / 180),
+  bearing: CHORD_HEADING - Math.PI / 2,
   halfSpan: 58 * (Math.PI / 180),
   chord: 240,
+  heading: CHORD_HEADING,
 } as const
 
 /** The sheet's radius from the cliff's centre `h` over the pool's ground: out from the lip, falling away as it drops. */
