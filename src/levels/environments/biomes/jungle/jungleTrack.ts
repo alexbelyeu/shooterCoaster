@@ -31,7 +31,7 @@ import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
 import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/climbing'
 import { jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { CLIFF, FALLS, RAVINE, RIDE_EYE as EYE, RIDE_SCALAR, TEMPLE, TEMPLE_PASSAGE } from './config'
+import { CLIFF, FALLS, RAVINE, RIDE_EYE as EYE, RIDE_SCALAR, TEMPLE, TEMPLE_PASSAGE, templeToWorld } from './config'
 import { CURTAIN } from './curtain'
 
 /** Units between the turtle's control points. */
@@ -72,10 +72,7 @@ const DROP = { grade: 65 * DEG, top: 40, bottom: 120, floor: 150 } as const
  */
 const PASSAGE = {
   heading: EAST + TEMPLE.yaw,
-  west: {
-    x: TEMPLE.x - TEMPLE.base * Math.sin(EAST + TEMPLE.yaw) + TEMPLE_PASSAGE.z * Math.sin(TEMPLE.yaw),
-    z: TEMPLE.z - TEMPLE.base * Math.cos(EAST + TEMPLE.yaw) + TEMPLE_PASSAGE.z * Math.cos(TEMPLE.yaw),
-  },
+  west: templeToWorld(-TEMPLE.base, TEMPLE_PASSAGE.z),
   y: TEMPLE.ground + TEMPLE_PASSAGE.rail,
   length: 2 * TEMPLE.base,
   lead: 3 * SPACING,
