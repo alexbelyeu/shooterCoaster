@@ -19,22 +19,22 @@ export const ROC = {
    * It circles a point ahead in the rider's frame: `side` across and `depth` along the heading, one lap every
    * `2π / circleRate` s, banking into the turn.
    */
-  side: 170,
+  side: 100,
   depth: 120,
   circleRate: 0.5,
   bank: 0.35,
-  followTau: 0.8,
-  headingTau: 0.6,
+  followTau: 0.4,
+  headingTau: 0.4,
   /** It rises out of the cloud sea: from `riseDepth` under its anchor over `riseSeconds`, wings held high. */
   riseDepth: 760,
-  riseSeconds: 1.6,
+  riseSeconds: 0.9,
 } as const
 
 /**
  * Its wings beat for the first `period - openS` s of every `period`, and its gems are shut while they do (#1059): open in
  * the glides between. The cycle starts with a glide, so its gems are open as it rises out of the clouds.
  */
-export const ROC_BEAT: ExposureWindow = { first: 0, period: 3.6, openS: 3.05, rampS: 0.25 }
+export const ROC_BEAT: ExposureWindow = { first: 0, period: 3.6, openS: 3.15, rampS: 0.25 }
 /** Wing strokes in one beat, and how far each sweeps the wing up and down. */
 export const BEAT_STROKES = 2
 export const BEAT_SWING = 0.75
