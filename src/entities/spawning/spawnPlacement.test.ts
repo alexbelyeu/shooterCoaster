@@ -675,6 +675,18 @@ describe('placeWallSwarm (#516)', () => {
     expect(placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls: [wallAt('ahead', 400)], slots, ride: STILL }).every((p) => !p.after)).toBe(true)
   })
 
+  it("spreads level 8's temple spiders over the temple and two ruins beside the valley run (#1259)", () => {
+    const { level, table: jungle, rideFor } = world(shippedLevels().find((l) => l.id === 'level8')!)
+    const profile = rideProfile(jungle, rideModel(level.track, jungle), RUN_SECONDS)
+    const groups = level.enemies.filter((w) => w.type === 'templeSpider').flatMap((wave) => {
+      const riderIndex = indexAhead(jungle, 0, profile[wave.spawnDelay! * 10])
+      const placed = placeWallSwarm({ table: jungle, riderIndex, type: wave.type, walls: level.walls!, slots: swarmSlots(wave.count, createRng(3)), ride: rideFor(wave) })
+      return [...new Set(placed.map((p) => p.wall.id))]
+    })
+    expect(groups[0]).toMatch(/^front-/)
+    expect(new Set(groups.filter((id) => id.startsWith('ruin'))).size).toBeGreaterThanOrEqual(2)
+  })
+
   it('needs the level to have walls', () => {
     expect(() => placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls: [], slots, ride: STILL })).toThrow(/walls/)
   })
