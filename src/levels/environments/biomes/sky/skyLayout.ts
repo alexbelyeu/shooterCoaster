@@ -1,31 +1,36 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
-import { CLOUD_Y, HARBOUR, ISLAND_SIDES, ISLANDS } from './config'
+import { CLOUD_Y, FALL_ISLE, HARBOUR, ISLAND_SIDES, ISLANDS, JUMP_ISLES } from './config'
 
-// Where Sky Harbour's islands float (#1172), pure: Harbour Island under the station, then seeded islands beside the ride
+// Where Sky Harbour's islands float (#1172), pure: Harbour Island under the station, the ride's own islands (#1175: the
+// waterfall beside the climb out of the cloud deck, the two the jump's ramps stand on), then seeded islands beside the ride
 // and out to the fog, none over the rails or into each other, some pouring a waterfall off their edge into the cloud sea,
 // and loose rocks drifting round them.
 
 /** How far under the turf's top the floor lies there: the station's rails, 11.5 over the turf at their lowest, keep `TRACK_CLEARANCE` over the floor. */
 const TURF_SINK = 5
 
-/** Within Harbour Island's turf (unrotated): inside its 14-gon's top face. */
-export function onHarbourTurf(x: number, z: number): boolean {
-  const dx = x - HARBOUR.x
-  const dz = z - HARBOUR.z
+/** Within an unrotated island's turf: inside its 14-gon's top face. */
+export function onTurf(isle: { x: number; z: number; radius: number }, x: number, z: number): boolean {
+  const dx = x - isle.x
+  const dz = z - isle.z
   const side = (2 * Math.PI) / ISLAND_SIDES
   const off = (((Math.atan2(dx, dz) % side) + side) % side) - side / 2
-  return Math.hypot(dx, dz) < (HARBOUR.radius * Math.cos(side / 2)) / Math.cos(off)
+  return Math.hypot(dx, dz) < (isle.radius * Math.cos(side / 2)) / Math.cos(off)
 }
 
+export const onHarbourTurf = (x: number, z: number): boolean => onTurf(HARBOUR, x, z)
+
 /**
- * Sky Harbour's floor and its ground as drawn (`index.ts`): Harbour Island's turf, the cloud sea's top everywhere else, so
- * the track's towers there stand on the turf. The terrain mesh is built from it too, and the cloud shader (`cloudSea.ts`)
- * presses the harbour's plateau back down into the sea.
+ * Sky Harbour's floor and its ground as drawn (`index.ts`): Harbour Island's turf and the jump's islands' (#1175), the
+ * cloud sea's top everywhere else, so the track's towers there stand on the turf. The terrain mesh is built from it too,
+ * and the cloud shader (`cloudSea.ts`) presses those plateaus back down into the sea.
  */
 export function skyFloor(x: number, z: number): number {
-  return onHarbourTurf(x, z) ? HARBOUR.top - TURF_SINK : CLOUD_Y
+  if (onHarbourTurf(x, z)) return HARBOUR.top - TURF_SINK
+  const isle = JUMP_ISLES.find((i) => onTurf(i, x, z))
+  return isle ? isle.top - TURF_SINK : CLOUD_Y
 }
 
 export interface Island {
@@ -73,12 +78,13 @@ export function skyLayout(track: ArcTable): SkyLayout {
   const rng = createRng(9172)
   const index = buildTrackIndex(track)
   const range = (r: readonly [number, number]) => r[0] + rng() * (r[1] - r[0])
-  const islands: Island[] = [{ x: HARBOUR.x, z: HARBOUR.z, top: HARBOUR.top, radius: HARBOUR.radius, yaw: 0 }]
+  const islands: Island[] = [HARBOUR, FALL_ISLE, ...JUMP_ISLES].map(({ x, z, top, radius }) => ({ x, z, top, radius, yaw: 0 }))
+  const seeded = islands.length
   const clear = (x: number, z: number, radius: number) =>
     !index.near(x, z, radius + ISLANDS.offTrack) &&
     islands.every((o) => Math.hypot(o.x - x, o.z - z) > o.radius + radius + ISLAND_GAP)
 
-  for (let tries = 0; islands.length <= ISLANDS.count && tries < ISLANDS.count * 40; tries++) {
+  for (let tries = 0; islands.length < seeded + ISLANDS.count && tries < ISLANDS.count * 40; tries++) {
     const radius = range(ISLANDS.radius)
     let x: number
     let z: number
@@ -100,19 +106,22 @@ export function skyLayout(track: ArcTable): SkyLayout {
 
   const falls: Waterfall[] = []
   const rocks: FloatingRock[] = []
-  for (const isle of islands.slice(1)) {
-    if (rng() < FALL_SHARE) {
-      const a = rng() * Math.PI * 2
-      const edge = isle.radius * 0.92
-      falls.push({
-        x: isle.x + Math.sin(a) * edge,
-        z: isle.z + Math.cos(a) * edge,
-        top: isle.top - 2,
-        width: isle.radius * (0.12 + rng() * 0.1),
-        length: isle.top - CLOUD_Y + 20,
-        yaw: a,
-      })
-    }
+  const fall = (isle: Island, a: number, width: number) => {
+    const edge = isle.radius * 0.92
+    falls.push({
+      x: isle.x + Math.sin(a) * edge,
+      z: isle.z + Math.cos(a) * edge,
+      top: isle.top - 2,
+      width: isle.radius * width,
+      length: isle.top - CLOUD_Y + 20,
+      yaw: a,
+    })
+  }
+  // FALL_ISLE's pours off its west edge, towards the climb
+  fall(islands[1], -Math.PI / 2, FALL_ISLE.fall)
+  for (const [n, isle] of islands.entries()) {
+    if (n === 0) continue
+    if (n >= seeded && rng() < FALL_SHARE) fall(isle, rng() * Math.PI * 2, 0.12 + rng() * 0.1)
     for (let k = 0; k < ROCKS_PER_ISLAND; k++) {
       const a = rng() * Math.PI * 2
       const d = isle.radius * (1.15 + rng() * 0.6)
