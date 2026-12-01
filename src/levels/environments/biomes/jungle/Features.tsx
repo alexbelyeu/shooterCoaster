@@ -7,11 +7,12 @@ import { buildRingedRock } from '@/levels/environments/shared/ringedRock'
 import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import { roundCaster } from '@/levels/environments/shared/contactShadows'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
+import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
 import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
-import { createMistMaterial, createWaterfallMaterial, mistGeometry } from './jungleShaders'
+import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { raysGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
 import TemplePassage from './TemplePassage'
@@ -87,7 +88,7 @@ export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFea
   )
 
   const sheet = useMemo(() => curtainGeometry(), [])
-  const sheetMat = useMemo(() => createWaterfallMaterial(CURTAIN_ACROSS), [])
+  const sheetMat = useMemo(() => createWaterfallMaterial({ deep: [0.42, 0.62, 0.62], foam: [0.93, 0.97, 0.95], streaks: 38, spray: false, across: CURTAIN_ACROSS }), [])
 
   const water = useMemo(() => waterGeometry(), [])
   const poolMat = useMemo(

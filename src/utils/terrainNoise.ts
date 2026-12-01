@@ -289,6 +289,12 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
     // with walls steep enough to take the cliff colour, so it reads as a gorge from the seat (#1228).
     ravines: [{ ax: 1350, az: -600, bx: 2250, bz: -470, y: -150, halfWidth: 85, wall: 55 }],
   },
+  // Sky Harbour draws its floor, the cloud sea's flat top far under the ride (biomes/sky/cloudSea.ts) over a mesh
+  // twice the fog's reach from anywhere the camera goes, so its edge never shows.
+  sky: {
+    meshSize: 16000,
+    authoredFloor: true,
+  },
 }
 
 /** Desert gets an extra macro-scale mesa layer */
