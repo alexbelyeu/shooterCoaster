@@ -159,7 +159,8 @@ Vocabulary:
   `roar-opens-chest`, `pound-beat` (its heart open on a ground-pounding beat), `snake-swarm`, `searchlight-sweep`,
   `dives-at-rider`.
 - **Special mechanic**: `golden-balloons` (bonus targets outside `maxScore`), `bystanders` (people not to shoot, #518),
-  `route-choice` (shoot the junction's switch for the hard route, #702).
+  `route-choice` (shoot the junction's switch for the hard route, #702), `shoot-to-trigger` (shooting a prop sets off a
+  set piece with its own bonus targets: level 1's High Striker fires the fireworks over the drop, #1368).
 - **Mid-run event**: `sandstorm`, `blizzard` (weather pulses, #798), `whale-breach`, `eruption`.
 
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
