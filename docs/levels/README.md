@@ -1,7 +1,7 @@
 # Level blockouts
 
 Each level's design brief (#1347) is `level<n>.md` here: its identity, its run today from the review sheet, its
-signature moments, its variety row and its build issues (`level1.md` with `level1-sheet-before.jpg`, `level2.md` with `level2-review.jpg`, `level5.md` with `level5-review.jpg`, `level9.md` with `level9-review.jpg`).
+signature moments, its variety row and its build issues (`level1.md` with `level1-sheet-before.jpg`, `level2.md` with `level2-review.jpg`, `level3.md` with `level3-sheet-before.jpg`, `level5.md` with `level5-review.jpg`, `level6.md` with `level6-sheet-before.jpg`, `level9.md` with `level9-review.jpg`).
 
 `src/levels/environments/biomes/gym/blockout.json` is Alex's blockout of his real climbing gym
 (12 Nov 2026, #513), built from the gym's Setter's Map and his photos; keep it verbatim. Level 6 is
