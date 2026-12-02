@@ -516,6 +516,8 @@ export default function EnemySpawner({
   useEffect(() => {
     const onJoin = (join: unknown) => {
       const { type, from, to, seconds } = join as EnemyJoin
+      // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
+      if (!components[type]) return
       const id = `joined-${joinedTypes.current.size}`
       joinedTypes.current.set(id, type)
       joinedEnemies.current += 1
@@ -524,7 +526,7 @@ export default function EnemySpawner({
     }
     eventBus.on(ENEMY_JOIN, onJoin)
     return () => eventBus.off(ENEMY_JOIN, onJoin)
-  }, [publishCounts])
+  }, [publishCounts, components])
 
   useEffect(() => {
     registerE2EWaves(() => ({

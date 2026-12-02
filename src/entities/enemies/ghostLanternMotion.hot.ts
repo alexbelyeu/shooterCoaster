@@ -15,12 +15,30 @@ export const LUNGE = { period: 4.6, tell: 0.8, out: 0.45, back: 1.6, share: 0.4,
 /** The flame's scale at its flare's peak, and guttering on the hit. */
 export const FLARE = { peak: 1.7, gutter: 0.3 } as const
 
+const smooth = (u: number) => u * u * (3 - 2 * u)
+
+/** Seconds over which its sway eases in once it has flown in, so it starts from its spot, not mid-swing. */
+export const SETTLE = 0.6
+
+/**
+ * A lunge-cycle phase in the rest between lunges (`u` in [0, 1) spreads a ring over it): with it, the cycle's clock
+ * started as it arrives opens at rest, never mid-tell or mid-lunge, and its first tell comes after it has settled.
+ */
+export function restPhase(u: number): number {
+  const busy = LUNGE.tell + LUNGE.out + LUNGE.back
+  return busy + u * (LUNGE.period - busy - SETTLE)
+}
+
+/** 0 as it arrives at its spot, easing to 1 `SETTLE` s later: the share of its sway it has `since` s after. */
+export function settleAt(since: number): number {
+  return since >= SETTLE ? 1 : smooth(Math.max(0, since) / SETTLE)
+}
+
 /** Seconds into its lunge cycle (0 at the tell's start) at game second `t`. */
 function cycleAt(t: number, phase: number): number {
   return (((t + phase) % LUNGE.period) + LUNGE.period) % LUNGE.period
 }
 
-const smooth = (u: number) => u * u * (3 - 2 * u)
 
 /** 0 at rest, 1 at the flare's peak: it swells through the tell, holds through the lunge and dies down on the way back. */
 export function flareAt(t: number, phase: number): number {
@@ -53,7 +71,7 @@ export function flicker(t: number, phase: number): number {
   return 1 + 0.08 * Math.sin(t * 17 + phase * 3) + 0.06 * Math.sin(t * 29.3 + phase * 7)
 }
 
-/** The flame's scale at game second `t`: flickering, swelling to `FLARE.peak` with the flare. */
-export function flameScale(t: number, phase: number): number {
-  return flicker(t, phase) * (1 + (FLARE.peak - 1) * flareAt(t, phase))
+/** The flame's scale: flickering at game second `t`, swelling to `FLARE.peak` with the flare at `cycleT` on its lunge clock. */
+export function flameScale(t: number, cycleT: number, phase: number): number {
+  return flicker(t, phase) * (1 + (FLARE.peak - 1) * flareAt(cycleT, phase))
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FLARE, LUNGE, flameScale, flareAt, lungeAt, lungeReach } from './ghostLanternMotion.hot'
+import { FLARE, LUNGE, SETTLE, flameScale, flareAt, lungeAt, lungeReach, restPhase, settleAt } from './ghostLanternMotion.hot'
 
 describe('ghost lantern motion', () => {
   it('flares through the tell before it lunges, and rests between lunges', () => {
@@ -37,11 +37,28 @@ describe('ghost lantern motion', () => {
     let lo = Infinity
     let hi = 0
     for (let t = rest; t < LUNGE.period; t += 0.01) {
-      lo = Math.min(lo, flameScale(t, 0))
-      hi = Math.max(hi, flameScale(t, 0))
+      lo = Math.min(lo, flameScale(t, t, 0))
+      hi = Math.max(hi, flameScale(t, t, 0))
     }
     expect(lo).toBeGreaterThan(0.8)
     expect(hi).toBeLessThan(1.2)
-    expect(flameScale(LUNGE.tell, 0)).toBeGreaterThan(FLARE.peak * 0.8)
+    expect(flameScale(LUNGE.tell, LUNGE.tell, 0)).toBeGreaterThan(FLARE.peak * 0.8)
+  })
+
+  it('starts its clock at rest when it arrives, and eases its sway in (#1449)', () => {
+    let worst = 0
+    for (let u = 0; u < 1; u += 0.01) {
+      const phase = restPhase(u)
+      // The first SETTLE s on its clock: no tell, no lunge.
+      for (let t = 0; t <= SETTLE; t += 0.01) worst = Math.max(worst, lungeAt(t, phase), flareAt(t, phase))
+    }
+    expect(worst).toBe(0)
+    expect(settleAt(0)).toBe(0)
+    expect(settleAt(SETTLE / 2)).toBeCloseTo(0.5, 5)
+    expect(settleAt(SETTLE)).toBe(1)
+    // A small step in the first frames after it arrives: under 10% of the sway per 1/60 s.
+    let step = 0
+    for (let t = 0; t < SETTLE; t += 1 / 60) step = Math.max(step, settleAt(t + 1 / 60) - settleAt(t))
+    expect(step).toBeLessThan(0.1)
   })
 })

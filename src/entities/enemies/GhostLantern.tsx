@@ -5,7 +5,7 @@ import { gameTime } from '@/core/gameClock'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { GHOST_FLAME_FLEET, GHOST_FLAME_GEO, GHOST_FLAME_MAT, GHOST_FLAME_ROOT, GHOST_FLEET, GHOST_GEO, GHOST_MAT } from './mineEnemyAssets'
-import { FLARE, GHOST_DRIFT, flameScale, lungeAt, lungeReach } from './ghostLanternMotion.hot'
+import { FLARE, GHOST_DRIFT, flameScale, lungeAt, lungeReach, restPhase, settleAt } from './ghostLanternMotion.hot'
 import { useFleetSeat } from './useFleetSeat'
 
 const SCALE = 10
@@ -25,31 +25,36 @@ function setFlame(flame: THREE.Object3D, s: number) {
  */
 export default function GhostLantern(props: EnemyProps) {
   const { phase, hand } = useEnemyRandom(props.id, (rng) => ({
-    phase: rng() * 10,
+    phase: restPhase(rng()),
     hand: rng() < 0.5 ? -1 : 1,
   }))
   const modelRef = useRef<THREE.Group>(null)
   const flameRef = useRef<THREE.Group>(null)
   const hit = useRef(false)
+  // The game second it finished flying in to its spot: its sway and lunge clock start there, at rest (#1449).
+  const enteredAt = useRef<number | null>(null)
   const camera = useThree((s) => s.camera)
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
-      const t = time + phase
-      const sway = Math.sin(t * GHOST_DRIFT.rateX)
+      enteredAt.current ??= time
+      const since = time - enteredAt.current
+      const settle = settleAt(since)
+      const t = since + phase
+      const sway = Math.sin(t * GHOST_DRIFT.rateX) * settle
       mesh.position.set(
         spawnPos.x + sway * GHOST_DRIFT.x * hand,
-        spawnPos.y + Math.sin(t * GHOST_DRIFT.rateY) * GHOST_DRIFT.y,
-        spawnPos.z + Math.sin(t * GHOST_DRIFT.rateZ) * GHOST_DRIFT.z,
+        spawnPos.y + Math.sin(t * GHOST_DRIFT.rateY) * GHOST_DRIFT.y * settle,
+        spawnPos.z + Math.sin(t * GHOST_DRIFT.rateZ) * GHOST_DRIFT.z * settle,
       )
-      const lunge = lungeAt(time, phase)
+      const lunge = lungeAt(since, phase)
       if (lunge > 0) {
         const toRider = _toRider.copy(camera.position).sub(mesh.position)
         const reach = lungeReach(toRider.length())
         if (reach > 0) mesh.position.addScaledVector(toRider.normalize(), reach * lunge)
       }
       const model = modelRef.current
-      if (model) model.rotation.z = -Math.cos(t * GHOST_DRIFT.rateX) * GHOST_DRIFT.roll * hand
+      if (model) model.rotation.z = -Math.cos(t * GHOST_DRIFT.rateX) * GHOST_DRIFT.roll * hand * settle
     },
     [phase, hand, camera],
   )
@@ -59,7 +64,8 @@ export default function GhostLantern(props: EnemyProps) {
     const flame = flameRef.current
     if (!model?.parent || !flame || hit.current) return
     model.rotation.y = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
-    setFlame(flame, flameScale(gameTime(), phase))
+    const now = gameTime()
+    setFlame(flame, flameScale(now, enteredAt.current === null ? 0 : now - enteredAt.current, phase))
   })
 
   // The glass cracks under the shot: the flame gutters down into it and the lantern jolts back on its hook.

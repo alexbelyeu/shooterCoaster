@@ -522,8 +522,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'Out of the Drift!', formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3 },
-        // The ghost lanterns' first entrance (#1338), out of the drift into the cavern: the Blackout (#1411) will free
-        // the rest from the dead lamps.
+        // The ghost lanterns' first entrance (#1338), out of the drift into the cavern.
         { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 4, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'ring', formationSpread: 3.5, weight: 2 },

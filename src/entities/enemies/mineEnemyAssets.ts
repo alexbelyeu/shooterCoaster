@@ -186,7 +186,7 @@ export const GHOST_MAT = withEmissivePatch(withRim(new THREE.MeshStandardMateria
 /** The flame, unlit. */
 export const GHOST_FLAME_MAT = new THREE.MeshBasicMaterial({ color: GHOST_GLOW, side: THREE.DoubleSide })
 
-/** Every live ghost lantern in one draw call, and every flame in another: the blackout frees one per dead lamp (#1411). */
+/** Every live ghost lantern in one draw call, and every flame in another. */
 export const GHOST_FLEET = new EnemyFleet(GHOST_GEO, GHOST_MAT, GHOST_FLEET_SIZE)
 export const GHOST_FLAME_FLEET = new EnemyFleet(GHOST_FLAME_GEO, GHOST_FLAME_MAT, GHOST_FLEET_SIZE)
 
