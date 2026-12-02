@@ -106,6 +106,14 @@ describe('the throttled nightly pass (#539)', () => {
     expect([...paced('pacing'), ...paced('pacing-late')]).toEqual(withNew)
   })
 
+  it('keeps every nightly pacing part to 6 whole runs, so a new world splits it before it reaches the 60 min cap (#1203)', () => {
+    // ~5 min a level on a normal runner, twice that on a slow one: 8 in one part took 42 min, 10 stopped at the cap.
+    for (const p of Object.keys(NIGHTLY_PARTS)) {
+      const paced = (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, levels) as Pair[]).filter(([s]) => s === 'pacing')
+      expect(paced.length, `nightly part ${p}: split its levels into another part (e2e/shards.mjs NIGHTLY_PARTS)`).toBeLessThanOrEqual(6)
+    }
+  })
+
   it('leaves the PR shards ungated and unthrottled', () => {
     for (const s of shardNames) {
       const plan = planRun({ shard: s })
