@@ -2,6 +2,7 @@ import { useEffect, useMemo, type CSSProperties } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
+import { tourStages } from '@/levels/grandTour'
 import { biomeTheme } from '@/ui/theme'
 import { bindings, matchesKey } from '@/input/bindings'
 import ScoreDisplay from './ScoreDisplay'
@@ -40,6 +41,18 @@ function RushStrip({ stage }: { stage: number }) {
   )
 }
 
+/** "World 3 of 10, Frozen Peaks" under the hit count on a Grand Tour stage (#1299): how far round the fair the tour is. */
+function TourStrip({ stage, name }: { stage: number; name: string }) {
+  const stages = useMemo(() => tourStages(getAllLevels()).length, [])
+  return (
+    <div className="hud-kills" data-tour-stage={stage + 1}>
+      <span className="hud-kills-count">
+        World <span className="hud-kills-value">{stage + 1}</span> of {stages}, {name}
+      </span>
+    </div>
+  )
+}
+
 /**
  * In-play HUD. The root only subscribes to the current level, so it renders once
  * per level; each widget subscribes to its own store slice (see ScoreDisplay for
@@ -48,6 +61,7 @@ function RushStrip({ stage }: { stage: number }) {
 export default function HUD() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const rushStage = useGameStore((s) => (s.runMode.mode === 'bossRush' ? s.runMode.stage : null))
+  const tourStage = useGameStore((s) => (s.runMode.mode === 'grandTour' ? s.runMode.stage : null))
   const config = currentLevel ? getLevelConfig(currentLevel) : null
   const theme = biomeTheme(config?.biome)
   const style = useMemo(
@@ -72,6 +86,7 @@ export default function HUD() {
       <div className="hud-panel hud-panel--left">
         <ScoreDisplay />
         {rushStage === null ? <KillStrip /> : <RushStrip stage={rushStage} />}
+        {tourStage !== null && <TourStrip stage={tourStage} name={config.name} />}
       </div>
       <div className="hud-panel hud-panel--right">
         <TimerBar />

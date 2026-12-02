@@ -42,11 +42,13 @@ export function tensPercent(fraction: number): number {
   return Math.min(100, Math.max(0, Math.floor(fraction * 10) * 10))
 }
 
+const isSideMode = (mode: RunMode) => mode.mode === 'bossRush' || mode.mode === 'grandTour'
+
 export function analyticsEventFor(prev: RunSnapshot, next: RunSnapshot): AnalyticsEvent | null {
   const newRun = next.runId !== prev.runId
   if (prev.phase === next.phase && !newRun) return null
-  // A Boss Rush (#1011) is no level's start, finish or quit.
-  if (next.runMode.mode === 'bossRush') return null
+  // A Boss Rush (#1011) or a Grand Tour (#1299) is no level's start, finish or quit.
+  if (isSideMode(next.runMode)) return null
   const config = next.currentLevel ? getLevelConfig(next.currentLevel) : undefined
   if (!config) return null
   const level = config.id
@@ -84,7 +86,7 @@ export function createRunEvents() {
   return {
     change(prev: RunSnapshot, next: RunSnapshot): AnalyticsEvent | null {
       if (next.phase !== prev.phase || next.runId !== prev.runId) {
-        if (next.runMode.mode === 'bossRush' || !isInRun(next.phase)) open = null
+        if (isSideMode(next.runMode) || !isInRun(next.phase)) open = null
         else if (next.phase !== 'paused') open = { runId: next.runId, stage: next.phase }
         else if (open?.runId !== next.runId) open = { runId: next.runId, stage: 'playing' }
       }
