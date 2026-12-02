@@ -4,4 +4,4 @@
 
 **Decision:** one raise covers all seven: `jsTotalGzipKB` 675 (691 200 B, ~1.5 KB of slack once all land). It supersedes #1303 (closed unmerged). `startupJsGzipKB` (323) and `jsLargestChunkGzipKB` (260) stay the same: first load is what the budget guards, and each of these features loads in a world chunk or a lazy screen. Director PRs go on `agent/director-*` branches so auto-merge takes them.
 
-**Consequences:** the total has grown about 38 KB in two days (637 → 675). As #1303's entry said it should, the next raise waits on a `type:perf` cut, filed with this entry (shared world code, three.js / r3f tree-shaking). The next feature over the total finds its room there first. The 700 KB ceiling for ten worlds stands.
+**Consequences:** the total has grown about 38 KB in two days (637 → 675). As #1303's entry said it should, the next raise waits on a `type:perf` cut, #1316, filed with this entry (shared world code, three.js / r3f tree-shaking). The next feature over the total finds its room there first. The 700 KB ceiling for ten worlds stands.
