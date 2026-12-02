@@ -143,6 +143,8 @@ export type ArcadeSoundId =
   | 'rideLaunch'
   | 'rideChain'
   | 'trackSwitch'
+  | 'strikerThunk'
+  | 'bellClang'
   | 'countReady'
   | 'countGo'
 
@@ -203,6 +205,9 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // Below the guns: a full pool drops a clank rather than cut a gunshot.
   rideChain: { prio: PRIO.ambient, db: -11, send: 0.08 },
   trackSwitch: { prio: PRIO.cue, db: -9, send: 0.2 },
+  // Ring the Bell (#1368): under a hit, since one lands with every thunk; the clang is the moment.
+  strikerThunk: { prio: PRIO.hit, db: -14, send: 0.15 },
+  bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
 }
@@ -250,6 +255,11 @@ export function killRate(combo: number): number {
 
 export function hitRate(combo: number): number {
   return Math.pow(2, (2 * comboTierIndex(combo)) / 12)
+}
+
+/** The High Striker's thunk (#1368) rises with its puck: `puck` 0 (rest) to 1 (the bell) plays it up to an octave higher. */
+export function strikerRate(puck: number): number {
+  return Math.pow(2, Math.min(Math.max(puck, 0), 1))
 }
 
 export function bossHitRate(hpFraction: number): number {

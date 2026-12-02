@@ -341,6 +341,20 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t + 0.09, 1450, { a: 0.0005, tau: 0.015, peak: 0.35 })
     noise(S, out, t + 0.09, { type: 'bandpass', f: 3000, q: 1.2, a: 0.0005, tau: 0.01, peak: 0.45 })
   } },
+  // Ring the Bell (#1368): the striker's mallet on its pad, a hollow wooden thunk (pitched up the scale as it plays).
+  { id: 'strikerThunk', lengthS: fixed(0.3), when: (b) => b.fireworks, render(S, out, t) {
+    partial(S, out, t, 150, { type: 'triangle', a: 0.001, tau: 0.06, peak: 0.8 })
+    partial(S, out, t, 420, { a: 0.001, tau: 0.03, peak: 0.35 })
+    noise(S, out, t, { type: 'bandpass', f: 700, q: 1.4, a: 0.0005, tau: 0.02, peak: 0.6 })
+  } },
+  // The puck rings the bell: a bright clang on the bell and glock over a crash, the fair's prize sound.
+  { id: 'bellClang', lengthS: fixed(2.4), when: (b) => b.fireworks, render(S, out, t, b) {
+    hitDrum(S, out, 'crash', t, 0.5)
+    partial(S, out, t, 1180, { a: 0.0005, tau: 0.7, peak: 0.6 })
+    partial(S, out, t, 2950, { a: 0.0005, tau: 0.35, peak: 0.3 })
+    playInstrument(S, out, 'bell', t, 0.6, keyNote(b.key, 0, 2), 1)
+    playInstrument(S, out, 'glock', t + 0.08, 0.3, keyNote(b.key, 4, 2), 0.6)
+  } },
   // Countdown: Ready / Set on the tonic, GO an octave up with the fifth and a crash.
   { id: 'countReady', lengthS: fixed(0.35), render(S, out, t, b) {
     playInstrument(S, out, 'chip', t, 0.12, keyNote(b.key, 0, 1), 1)

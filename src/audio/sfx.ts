@@ -59,6 +59,10 @@ export interface SfxEngine {
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */
   trackSwitch(): void
+  /** Ring the Bell (#1368): a hit on the High Striker's pad, its pitch rising with the puck (0 rest, 1 the bell). */
+  striker(puck: number, at: Placement | null): void
+  /** The High Striker's bell rung. */
+  bell(at: Placement | null): void
   /** Long-lived nodes, the wind's and rumble's included: must not grow while playing. */
   nodeCount(): number
   /** e2e: kills since load that reached the audio engine (not throttled, not refused a voice). */
@@ -85,7 +89,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

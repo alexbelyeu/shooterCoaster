@@ -3,10 +3,11 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES } from './scoring'
+import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES } from './scoring'
+import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 
 export interface ScoreLimits {
-  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target and a boss's projectiles included (`maxScore` leaves them out). */
+  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells and a boss's projectiles included (`maxScore` leaves them out). */
   maxScore: number
   maxKills: number
   /** The most one kill can score at the top multiplier: the best enemy, or the boss's last weak point with its reward. */
@@ -22,17 +23,20 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const golden = level.goldenBalloons ?? 0
   const boss = level.boss ? BOSS_SPECS[level.boss.type] : undefined
   const thrown = boss?.projectiles
+  // Ring the Bell's shells (#1368): level 1's ride is the registry's own (`LevelConfig.ride`), so this table reads it.
+  const shells = level.ride?.highStriker ? SHELL_COUNT : 0
   const killPoints = [
     ...level.enemies.map((w) => SCORE_VALUES[w.type]),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
+    ...(shells > 0 ? [BELL_SHELL.score] : []),
     ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),
     ...(thrown ? [thrown.score] : []),
   ]
-  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + (thrown ? thrown.max * thrown.score : 0)
+  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (thrown ? thrown.max * thrown.score : 0)
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }
