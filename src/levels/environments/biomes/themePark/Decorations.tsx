@@ -10,6 +10,7 @@ import { themeParkShadowCasters } from './shadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
 import { FLOWERS, SHIRTS, SKINS, buildPersonGeometry, buildPlanterGeometry } from './crowd'
+import { mergePainted, painted } from '../../shared/paintedParts'
 
 function Hedges({ hedges }: { hedges: ThemeParkLayout['hedges'] }) {
   const assets = useMemo(
@@ -33,8 +34,22 @@ function buildQueueRailGeometry(): THREE.BufferGeometry {
   ])
 }
 
-/** The promenades' and the station queue's visitors, flower beds and queue rails (#1192, #1206): five draw calls. */
-function Crowd({ visitors, flowerBeds, queueRails }: Pick<ThemeParkLayout, 'visitors' | 'flowerBeds' | 'queueRails'>) {
+/** A promenade bench facing local -z, a visitor's knee high, with a lamp post at its +x end (#1278). */
+function buildBenchGeometry(): THREE.BufferGeometry {
+  const wood = '#b5652e'
+  const iron = '#2b3a33'
+  return mergePainted([
+    painted(new THREE.BoxGeometry(9, 0.4, 2.6), wood, [0, 2.6, 0]),
+    painted(new THREE.BoxGeometry(9, 1.8, 0.35), wood, [0, 4, 1.2]),
+    painted(new THREE.BoxGeometry(0.4, 2.6, 2.4), iron, [-3.8, 1.3, 0]),
+    painted(new THREE.BoxGeometry(0.4, 2.6, 2.4), iron, [3.8, 1.3, 0]),
+    painted(new THREE.CylinderGeometry(0.3, 0.45, 15, 6), iron, [6, 7.5, 0]),
+    painted(new THREE.IcosahedronGeometry(1.3, 0), '#fff2c0', [6, 15.8, 0]),
+  ])
+}
+
+/** The promenades' and the station queue's visitors, flower beds, benches and queue rails (#1192, #1206, #1278): six draw calls. */
+function Crowd({ visitors, flowerBeds, benches, queueRails }: Pick<ThemeParkLayout, 'visitors' | 'flowerBeds' | 'benches' | 'queueRails'>) {
   const assets = useMemo(
     () => ({
       ...buildPersonGeometry(),
@@ -45,6 +60,8 @@ function Crowd({ visitors, flowerBeds, queueRails }: Pick<ThemeParkLayout, 'visi
       green: new THREE.MeshLambertMaterial({ color: '#2d6b2d', flatShading: true }),
       rail: buildQueueRailGeometry(),
       railPaint: new THREE.MeshLambertMaterial({ color: '#c8342c', flatShading: true }),
+      bench: buildBenchGeometry(),
+      painted: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     }),
     [],
   )
@@ -59,6 +76,7 @@ function Crowd({ visitors, flowerBeds, queueRails }: Pick<ThemeParkLayout, 'visi
       <StaticInstances placements={flowerBeds} geometry={assets.bed} material={assets.green} />
       <StaticInstances placements={flowerBeds} colors={flowers} geometry={assets.flowers} material={assets.tinted} />
       <StaticInstances placements={queueRails} geometry={assets.rail} material={assets.railPaint} />
+      <StaticInstances placements={benches} geometry={assets.bench} material={assets.painted} />
     </>
   )
 }
@@ -71,7 +89,7 @@ export default function FunfairDecorations({ heightFn, groundFn, track, atmosphe
       <Midway layout={layout} lampGlow={atmosphere.lampGlow} />
       <TentsAndFlags layout={layout} />
       <Hedges hedges={layout.hedges} />
-      <Crowd visitors={layout.visitors} flowerBeds={layout.flowerBeds} queueRails={layout.queueRails} />
+      <Crowd {...layout} />
     </>
   )
 }

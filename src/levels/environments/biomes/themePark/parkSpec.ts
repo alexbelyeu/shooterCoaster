@@ -114,6 +114,8 @@ export interface ThemeParkLayout {
   walks: PathRow[][]
   visitors: Visitor[]
   flowerBeds: (Placement & { scale: number; color: number })[]
+  /** Along the promenades (#1278): a bench, its back to the grass, with a lamp post at its end. */
+  benches: Placement[]
   /** The station queue's rail sections (#1206), each QUEUE_RAIL long along its local x. */
   queueRails: Placement[]
 }
