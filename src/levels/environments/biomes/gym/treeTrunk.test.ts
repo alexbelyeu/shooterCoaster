@@ -64,6 +64,12 @@ describe('the Tree at the end of the hall (Alex, 28 Nov)', () => {
     expect(tree.x + tree.width / 2).toBeLessThanOrEqual(PIT.maxX)
   })
 
+  it('stands on the east wall, no gap behind its back panel (Alex, 2 Dec), keeping the arch under its head', () => {
+    const back = treeSolidBoxes(tree).find((b) => b.id.endsWith(':back'))
+    expect(back && tree.z + back.minF).toBeCloseTo(0, 6)
+    expect(TREE_GAP.maxF).toBeGreaterThan(TREE_GAP.minF)
+  })
+
   it('leaves the star in the middle of the end wall in view, from its front to the Shield\'s face at the star\'s height', () => {
     const treeFront = tree.z + tree.caveDepth + treeHeadLean(tree)
     // The Shield's overhang at the star's height: its profile's segments, each `len` up the wall at `angle` off vertical.

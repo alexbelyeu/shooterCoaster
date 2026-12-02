@@ -67,7 +67,7 @@
       "kind": "star",
       "name": "Star",
       "x": 1.063,
-      "z": 24.5,
+      "z": 22.24,
       "rot": 90,
       "base": 6.2,
       "points": 8,
@@ -124,7 +124,7 @@
       "kind": "tree",
       "name": "Tree",
       "x": 10.25,
-      "z": 5,
+      "z": 0.5,
       "rot": 0,
       "base": -2.45,
       "width": 19.5,
@@ -134,7 +134,7 @@
       "height": 20.5,
       "headAngle": 6,
       "color": "#dbe7d8",
-      "note": "The only tree: east wall of the pit, facing the Shield across it. Trunk in the middle with a cave each side (\"Left Tree\" and \"Right Tree\" on the Setter's Map), head wall above. White with green panel outlines. It runs from the Starr wall's foot (x 0.5) to the pit's south end (x 20): no gap at the end of the hall (Alex, 28 Nov)."
+      "note": "The only tree: east wall of the pit, facing the Shield across it. Trunk in the middle with a cave each side (\"Left Tree\" and \"Right Tree\" on the Setter's Map), head wall above. White with green panel outlines. It runs from the Starr wall's foot (x 0.5) to the pit's south end (x 20): no gap at the end of the hall (Alex, 28 Nov). Its back panel stands on the east wall (z 0.5, the panel 0.5 deep), no gap behind it either; the arch under its head between trunk and back panel stays (Alex, 2 Dec)."
     },
     {
       "id": "p-pitblock1",
