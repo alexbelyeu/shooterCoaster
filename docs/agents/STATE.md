@@ -43,9 +43,9 @@ a 10 s intro tour before Ready, a ride-kit v2 spline, three medals.
 | 5 Inferno | volcanic | Magma Titan | targets; meets | Lava tube, drop inside the cone, the fight ridden backwards |
 | 6 Climbing Gym | gym (interior) | Medusa, IK arms pinned to the wall (#1128) | 3 s / **15%** / 70%; meets | Alex's notes all done; GPU passes this week (#1155, #1164); share to 10% (#1187) |
 | 7 Neon Metropolis | city (night) | Helicopter | **4.5 s / 45%** / 60%; **challenge excused** | Content-complete; the emptiest run in the game (#1185) |
-| 8 Jungle Ruins | jungle | placeholder Golden Blimp | **5 s / 50%**, no boss floor | Slice: toucans only, ride without its set-pieces (#1179–#1183) |
+| 8 Jungle Ruins | jungle | Temple Guardian (#1180) | **5 s / 50%**, no boss floor | Slice: toucans only, ride without its set-pieces (#1179–#1183) |
 | 9 Sky Harbour | sky | placeholder Golden Blimp | **5 s / 30%** / 80%; **challenge excused** (#1176) | Slice: kite raiders over floating islands, ride without its storyboard (#1173–#1177) |
-| 10 Haunted Mine | mine (interior) | the Mine Wyrm | — | Designed, slice #1184 after #1172 |
+| 10 Haunted Mine | mine (interior) | placeholder Golden Blimp | not set: **challenge** over (base 81%), waits on the Director (#1269) | Slice (#1184, PR #1268): bats in a lantern-lit cave hall, crystal cavern, underground lake, first ride; Mine Wyrm and the rest of the cast to come (#1171) |
 
 Modes: campaign, Night Ride (levels 1–6 at 3★), Daily Run (levels 1–3, World board and ghost), Boss Rush
 (eight bosses, 3★ everywhere). Level select is a 5 × 2 wall of boards already full at ten (#1191).
@@ -60,8 +60,8 @@ Modes: campaign, Night Ride (levels 1–6 at 3★), Daily Run (levels 1–3, Wor
   challenge (#925, #1058); `npm run review` sheets; deterministic across runners of one Chromium (#1107,
   `--match-ci`).
 - **Enemies / bosses**: 20 enemy types, all in `docs/art/ENEMIES.md`'s style; drones and billboard bots in
-  one instanced draw (#1112); eight bosses (Blimp, Scorpion, Kraken, Yeti, Titan, Medusa, Helicopter, and
-  the Blimp again as level 8's placeholder). The Blender spike (#1041) recorded "don't adopt".
+  one instanced draw (#1112); eight bosses (Blimp, Scorpion, Kraken, Yeti, Titan, Medusa, Helicopter,
+  Temple Guardian; level 9 reuses the Blimp as a placeholder). The Blender spike (#1041) recorded "don't adopt".
 - **Audio**: picked themes for title and levels 1–7 (level 8 plays level 3's), boss sections and stings,
   win / lose results cuts, ride sounds, per-biome acoustics.
 - **App**: PWA install and offline (#1003, `src/sw/`), remappable input (#1002), haptics (#996), lazy

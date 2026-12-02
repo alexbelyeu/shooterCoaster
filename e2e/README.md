@@ -205,7 +205,9 @@ on the game clock (`core/gameClock.ts` `gameClockStep`), never the frame's delta
 A `pacing` step (#450) rides every level's whole run, GO to the end (a boss win with nothing left ends it early, #961: `samplingCutShort`), in settled steps of `--pacing-step` level seconds
 (default 0.5, so the run is the same on any runner; `rideRate` 1, the ride a 60 fps player gets), the level time never held,
 played as a player (#925): `autoFire(true, PLAYER_HITS_PER_SECOND)` lands 3 hits a game second on the nearest targets
-`sight()` counts shootable, on the game clock (each through `processHit`, the only path that hits; the shot's look is `showShotAtNDC`, no colliding bullet), so a stretch a player clears goes empty as it would for them (unfired, the
+`sight()` counts shootable, on the game clock (each through `processHit`, the only path that hits; the shot's look is `showShotAtNDC`, no colliding bullet), fired once
+each step has settled, just after its sample (`autoFire(true, rate, true)` + `playerFire()`, #1273: the sample reads what the rider faced, the next one what the hits left; fired on
+the frame after the step, the hits saw a target whose registration that step had started on one run and not on another, and level 6's Medusa fight stalled on CI 1 run in ~20), so a stretch a player clears goes empty as it would for them (unfired, the
 leftovers of earlier waves filled the gym's empty stretches). Every step the page records level time (unrounded), `sight()` (#925, `src/testing/lineOfSight.ts`:
 the live enemies and exposed boss weak points the rider can shoot, inside the view, at least `MIN_ENEMY_PX` and with a clear
 line from the camera to its origin or to the middle of what draws it (a ground enemy's origin is its feet, #937); those hidden behind the world and the specks too small to read are counted apart, `hidden` / `specks`),
@@ -239,7 +241,7 @@ why. Both print how long the run went on after its boss fell (`bossTail`, #1006:
 the review as `after the boss:` with the enemies alive at the defeat and at the end.
 Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
-`src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts` or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
+`src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts`, the model player in `src/testing/e2eHook.tsx` (#1273) or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
 (~260 frames; ~4.5 min in a 2-core session; its summary line prints both), so run one at a time: `--steps pacing --levels level4`.
 `drawCalls`/`triangles` depend on where the camera happens to be (frustum culling,
 spawned enemies) and vary run to run; for before/after comparisons use the
@@ -379,12 +381,13 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Back-to-back deploys: the job's concurrency group cancels the older run, which reports nothing.
 - **Nightly full smoke** (06:00 UTC): every step on every level, so it is also where the deep checks the PR shards leave
   out run (#372, "Two depths" above). One run outgrew its 60 min cap once level 6 joined every deep step (#570), so it runs
-  as four parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|rides|deep|pacing> --url <site> --seconds 10`
+  as five parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|rides|deep|pacing|pacing-late> --url <site> --seconds 10`
   (`e2e/shards.mjs` `NIGHTLY_PARTS`: `main` the UI, first-level and phone steps and levels 1–4's ride / tour / shot / results / share,
   `rides` the same five steps on every later level (#1046: with 8 levels and Boss Rush one `main` reached level 6 45 min in and stopped at the cap),
-  `deep` wave / weather / boss / pickup / switch / dark / audio, `pacing`; `shards.test.ts` holds the parts to the full run and to the workflow's matrix).
-  A fifth, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
-  (the part sets it), writing `throttle.json`. `slow` and `pacing` set `gatePrograms`: a shader compiled after the warm-up fails the level.
+  `deep` wave / weather / boss / pickup / switch / dark / audio, `pacing` levels 1–5's whole runs and `pacing-late` every later level's
+  (#1203: with 8 levels one `pacing` took 42 min, with 10 on a slow runner it stopped at the cap on level 7); `shards.test.ts` holds the parts to the full run and to the workflow's matrix).
+  A sixth, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
+  (the part sets it), writing `throttle.json`. `slow` and both `pacing` parts set `gatePrograms`: a shader compiled after the warm-up fails the level.
   The parts check out **the commit production serves** (the `prod-ref` job, `scripts/deployedRef.cjs`: the newest `Production`
   deployment whose newest status is `success`; main's head if none is found), not main's head: production deploys once a day,
   so main's newer checks would otherwise run against an older build and fail on what it never had (#1074). A fix to a check

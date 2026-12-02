@@ -69,7 +69,7 @@
  *   node e2e/smoke.mjs --nightly-part deep --url <site>   # one of the nightly's parallel parts (e2e/shards.mjs NIGHTLY_PARTS)
  *   node e2e/smoke.mjs --nightly-part slow              # level1 + level3 ride and results under cpu 4x, programs after warm-up gated (throttle.json, #539)
  *
- * Without --shard / --steps / --nightly-part this is the full run (the nightly's depth, run nightly as three parallel parts
+ * Without --shard / --steps / --nightly-part this is the full run (the nightly's depth, run nightly as five parallel parts
  * plus the throttled `slow` pass); CI's PR shards run part of it (#372).
  *
  * --dist / --base: preview that build folder under that sub-path (`npm run smoke:portal`),
@@ -2597,7 +2597,8 @@ async function pacingCheck(page, id) {
     const s = window.__SC_TEST__
     s.rideRate = 1
     s.holdLevelTime = false
-    s.autoFire(true, rate)
+    // Fired from the settled step, not a frame (#1273): every run's hits see the same targets.
+    s.autoFire(true, rate, true)
     const run = { samples: [], end: null, done: false }
     s.pacingRun = run
     run.stepper = window.__SC_STEP_SETTLED__(step, () => {
@@ -2619,6 +2620,8 @@ async function pacingCheck(page, id) {
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
         })
+        // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
+        s.playerFire()
       } else if (run.samples.length) {
         run.done = true
         return false

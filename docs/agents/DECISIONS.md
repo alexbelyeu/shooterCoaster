@@ -3543,3 +3543,87 @@ the CI nights support; such a ceiling would fail a faster runner and pass a slow
 **Consequences:** A level added to the `slow` part needs its own ceiling, or the part fails it. A real long-frame-count gate
 would need a measure independent of the stepper (e.g. the share of frames over a threshold at a fixed frame budget): file
 it if the trend ever needs one.
+
+## 2026-12-01 — The temple guardian wakes ahead of the finale, not out of the hero temple (Builder, #1180, #1244)
+
+Date: 2026-12-01. Issue #1180.
+
+- The issue asked for the guardian to tear out of the hero temple's upper tier. Through level 8's finale (40–60 s, the
+  straight west) the hero temple is ~2 km away and 70–100° right of the rider's heading, out of the frame, so a boss
+  anchored on it could never meet `pacing.bossFramedShare` 0.6.
+- It wakes instead at `GUARDIAN_SITE` (`jungle/config.ts`), dead ahead of the finale's straight (within 0.1 rad of the
+  rider's heading through the fight) and 400+ from every rail (`guardianMotion.test.ts`). It wears the top tier of a buried
+  temple of its own round its chest, which it heaves up as it rises.
+- It is built ~830 tall and scaled 0.95× in the world (1.4× put its brow over the screen's top edge by 54 s) (`GUARDIAN_SCALE`): it is 1.4–2.1 km ahead through the fight.
+
+## 2026-12-01 — A level's water look lives in its atmosphere (Builder, #1184)
+
+**Context:** The Haunted Mine's underground lake needed the Ocean's water plane (`shared/OceanWater.tsx`, switched on by `environment.hasWater`) but still and nearly black, where the Ocean's is a bright, rolling sea. The water's colours and its swell were constants inside `OceanWater.tsx`.
+
+**Decision:** `AtmosphereConfig.water?: WaterLook` (its shallow / mid / deep body, the shore's foam, and `swell` from 0, still as glass, to 1, the open sea) is read by `OceanWater.tsx`; absent keeps the Ocean exactly as it was (`WATER_COLOURS`, swell 1). The mine sets a black-green lake with swell 0.12. Not chosen: a second water component for still water (two shaders to keep warm and in step), or a per-level prop on the level config (the look belongs with the world's fog and grade, which are tuned together).
+
+**Consequences:** Any later world with water (a harbour, a flooded temple) tunes it in its atmosphere entry, not by forking the water shader.
+
+## 2026-12-01 — The cave is lit by what is in it, baked into the rock (Builder, #1184)
+
+**Context:** A cave hall the size of the mine's (4600 × 4000 × 1150) lit by real point lights for its ~40 lanterns and crystals would cost a light per source in every lit material's shader. The first pass, with the bake's ambient and key in sRGB-looking hex (~0.04 linear), drew the rock nearly black.
+
+**Decision:** The rock shell is a `MeshBasicMaterial` whose vertex colours bake a cold key, an ambient near 1 (linear multipliers on ~0.05-linear rock) and each lantern's and tall crystal's pool with a squared falloff over its reach (`caveShell.ts` `BakedLight`). Timber, carts and enemies take the scene's sun and hemisphere, set brighter than the outdoor night worlds' (hemi 1.5, sun 1.5) because the dome's env map is black. The frame's exposure stays at 1.1 (VISION "Readable in the dark").
+
+**Consequences:** Moving a lantern or crystal re-bakes the shell at load (~60–85 ms, the smoke's `bake=`); a lantern that should flicker would need a runtime light or an emissive pulse, not the bake.
+
+## 2026-12-01 — level3's challenge: bunching p90 3, base share and boss time stay at the default (Director, #1186)
+
+**Context:** Four builder runs (~20 pacing rounds, #1186) couldn't bring the Ocean under `bunchingP90Max` 2 without thinning it below its pacing ceiling (no target ≤ 10%). The model player kills ~110 whatever the roster (3 hits/s), so creatures it hasn't reached yet pile up: 5–9 shootable on screen through 2–37 s, the density Alex asked to keep, and the lift's jellyfish lines and the shark run put a third creature in one 44 px circle wherever the camera sees a line end-on. Placement moves the bunches between seconds (10 ↔ 21) rather than removing them.
+
+**Decision:** `challenge.level3.bunchingP90Max` 3, level 3 only. Base score share ≤ 0.8 and Kraken ≥ 12 s stay at `_default`: base share is the real skill measure and has a known lever (#1254: move points into what the player can't clear). `knownOver` now names the open #1186 instead of the closed #1059 until that lands. Not chosen: changing the model player's bunch counting for every level (re-baselines eight levels' gates for one level's problem).
+
+**Consequences:** Another level asking for bunching 3 needs its own decision; level 7's street (#1185) is a placement problem and stays at 2.
+
+## 2026-12-01 — Level 6 on the 10% nothing-to-shoot share (builder, #1187)
+
+**Context:** The gym was the last finished world allowed 15% of its run with nothing to shoot. Main's pacing step read 12%,
+with its bunching p90 already at its ceiling of 2 (6 seconds at 3, the most it can have) and its base score 76% (ceiling 80%).
+The level's enemy count is also at the 4-a-second cap (`LevelRegistry.test.ts`), so every lanternfly added there meant one fewer
+enemy somewhere else.
+**Decision:** The cave gets a swarm perch on its roof and six lanternflies on it at 15 s. The swarm (48) arrives at 16 s, and a
+second wave of nine arrives at 24 s, landing in three groups between the swarm's groups through the climb. The mats' two rat
+waves go from 9 to 7. The V8 branch's rats go from 8 to 12: only the hard route meets them, so they add to `maxScore` without
+adding to what the main run can shoot. That keeps the base score at 78% and the bunching p90 at 2. `pacing.level6.noTargetShare`
+drops to 0.1. The pacing step reads 8% (`--match-ci`, seed 1337).
+**Consequences:** All three challenge measures sit near their limits on level 6: bunching has no spare seconds, and the base
+score has 2 points of room. A level 6 change that groups targets more tightly, or that adds easy kills, will fail
+`challenge`. Adding a wave anywhere in the roster changes the seeded slots of every wave after it, because they share one rng
+stream, so check any roster change against the whole run.
+
+## 2026-12-01 — Total JS 637 → 648 KB gz for level 8's Temple Guardian and level 9's slice (Director, #1245, #1222)
+
+**Context:** #1189's three.js registration cut (#1232) took 41 KB gz off and reset `jsTotalGzipKB` to what `main` measured then, 637. That wiped out the room the 676 raise (#1213) had left for level 9's slice, so both blocked worlds now fail by about 2 KB: #1244 (the Temple Guardian, 639 KB gz on today's main, all in `world-jungle`) and #1197 (Sky Harbour, ~8 KB over its old base: the `world-sky` chunk plus shared shaders). `main` itself measures 637 / 637 today. Startup JS (321 / 323) is untouched by either: both land in chunks that load only on their own level.
+
+**Decision:** `jsTotalGzipKB` 648: 637 + 2 (guardian, measured) + ~8 (sky slice, from #1222) + ~1 slack. Nothing else changes: `startupJsGzipKB` and `jsLargestChunkGzipKB` hold. Level 10 and level 9's boss bring their own measured ask.
+
+**Consequences:** The total is still 28 KB under where it stood before #1232. A world's cost is in its own lazy chunk, which a player downloads only when they ride it; the startup budget is the one that guards first load.
+
+## 2026-12-01 — Total JS 648 → 666 KB gz for the Temple Guardian, the Storm Roc and level 10 (Director, #1266, #1270, #1272)
+
+**Context:** `main` measures 648 / 648 KB gz (663 433 B) after level 9's ride and storm puffs. Three blocked PRs each need room: #1244 (level 8's Temple Guardian, ~4.7 KB gz on top of `main`, measured 666 768 B on its last merge), #1271 (level 9's Storm Roc, ~4.1 KB, 665 132 B) and #1268 (level 10's Haunted Mine slice, ~8.7 KB, 668 548 B). Each asked for its own raise against a `main` that kept moving, so each ask went stale within hours. All three land in chunks that load only on their own level; startup JS (322 / 323 KB gz) doesn't change.
+
+**Decision:** one raise for all three: `jsTotalGzipKB` 666 (648 + 4.7 + 4.1 + 8.7 ≈ 665.5, plus slack). Whichever of the three PRs merges first carries the line; the others keep it. `startupJsGzipKB` and `jsLargestChunkGzipKB` stay. Any other world PR brings its own measured ask. The Roc should move onto #1244's shared `bossProjectiles` module once both have merged.
+
+**Consequences:** the total is ~10 KB under where it was before #1232's three.js cut (676). A player still downloads only the worlds they ride; the startup budget guards first load.
+
+## 2026-12-01 — Level 10's slice ships with `challenge.level10.knownOver: "#1269"` (Director, #1272, #1184)
+
+**Context:** level 10's slice (#1184, PR #1268) reads base score 81% of max against the 0.8 `_default`, with its placeholder boss and starter roster. Adding bats made the run easier and bunchier, so the slice can't fix it alone. #1269 already holds the retune to the #937 / #1058 targets, which is how level 9's slice shipped (#1176).
+
+**Decision:** `challenge.level10: { "knownOver": "#1269" }`, carried by #1268. It excuses the challenge gate only. `pacing.level10` gets real ceilings from two clean local pacing steps on the #1172 rule, not a `knownOver`.
+
+**Consequences:** level 10 plays a little easy until #1269 lands. #1269 removes the entry.
+
+## 2026-12-01 — The deterministic pacing step hits after the sample; bunching re-baselined (Director, #1285, #1273)
+
+**Context:** #1280 makes the `pacing` step deterministic (#1273): the model player's hits fire from the settled step, not from a frame, so the run stops depending on when React's work committed. The hits can land before the step's sample (the sample sees what is left) or after it (the sample sees what the rider faced, the old order). Every level's figures move once (#1285 has CI's table for both). Hits before the sample count a step where the player cleared the screen as empty, so six levels go over their `pacing` share. Hits after the sample read the field before the shots, so levels 2, 6, 7 and 8 read bunching p90 3 against 2. Level 4 shows a 3.5 s gap at 55 s, at the end of the Yeti fight, under both orders, so the gap is in the level.
+
+**Decision:** the hits land after the sample. `challenge` `bunchingP90Max` 3 for level2, level6, level7 and level8 (level3 already has 3, #1186), from #1280's CI figures. `_default` stays at 2, so new levels are still held to it. `pacing.level4` gets `knownOver: "#1288"` until #1288 removes the gap. #1280 carries the `budgets.json` lines.
+
+**Consequences:** levels 2, 6, 7 and 8 can bunch one more enemy in an aim-assist circle at p90. That is the same game measured one sample earlier, not a level that got easier. A level that drops back to 2 under the new measure loses its own entry. Before #1280, level 6's Medusa could stall on CI; now CI and local runs read the same line.

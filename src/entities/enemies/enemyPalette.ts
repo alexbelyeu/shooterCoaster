@@ -89,9 +89,16 @@ export const KITE_SPAR = '#3a2418'
 export const KITE_COAT = '#1d2850'
 export const KITE_SKIN = '#f0c39a'
 export const KITE_GOGGLE = '#ffc23a'
+
 export const PUFF_BODY = '#5a5f7a'
 export const PUFF_BELLY = '#40435a'
 export const PUFF_EYE = '#f4f1ea'
 export const PUFF_PUPIL = '#141420'
 export const PUFF_BROW = '#23243a'
 export const PUFF_BOLT = '#ffd23a'
+
+// mineEnemyAssets.ts
+export const BAT_FUR = '#4a2244'
+export const BAT_WING = '#2c1430'
+export const BAT_RED = '#ff2a2a'
+export const BAT_FANG = '#f2e6dc'

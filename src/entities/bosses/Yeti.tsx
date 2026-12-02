@@ -4,14 +4,11 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
-import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
-import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE } from '@/effects/deathStyles'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
-import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
@@ -25,9 +22,11 @@ import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perc
 import { aimAtRider, flatForward } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount, windowNowEpoch } from './bossCycle.hot'
 import {
-  YETI_PERCH, YETI_RISE, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
-  passedCamera, riseOffset, snowballAt, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope, type Point3,
+  YETI_PERCH, YETI_RISE, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
+  riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
 } from './yetiMotion.hot'
+import type { Point3 } from './bossProjectile.hot'
+import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 
 const B = YETI_BODY
@@ -44,12 +43,7 @@ const FALL_TRAUMA = [0.7, 900] as const
 const EXIT_SECONDS = YETI_RISE.toppleS + YETI_RISE.sinkS + 0.5
 
 const _cam = new THREE.Vector3()
-const _right = new THREE.Vector3()
-const _up = new THREE.Vector3()
-const _to = new THREE.Vector3()
 const _p = new THREE.Vector3()
-const _m = new THREE.Matrix4()
-const _q = new THREE.Quaternion()
 const _look = new THREE.Vector3()
 
 /**
@@ -77,23 +71,20 @@ function inSight(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: n
     && inFrame(camera, groundFn, x, z, top)
 }
 
-const _e = new THREE.Euler()
-const _one = new THREE.Vector3(1, 1, 1)
 
 function snowBurst(x: number, y: number, z: number, trauma: readonly [number, number]) {
   getExplosionPool()?.explode(_p.set(x, y, z), SNOW_BURST_DEATH_STYLE)
   eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
 }
 
-interface Snowball {
-  id: string
-  live: boolean
-  age: number
-  prevS: number
-  /** Passes the camera on its right (+1) or left (−1). */
-  side: 1 | -1
-  from: THREE.Vector3
-  pos: THREE.Vector3
+const SNOWBALLS: BossProjectileKind = {
+  flight: YETI_THROW,
+  score: YETI_SNOWBALL.score,
+  radius: YETI_SNOWBALL.radius,
+  deathStyle: SNOWBALL_DEATH_STYLE,
+  spin: { x: 4, xPerSlot: 1, y: 3, yPerSlot: 0.5 },
+  passTrauma: SPLAT_TRAUMA,
+  onPass: (side) => eventBus.emit(SNOWBALL_SPLAT_EVENT, side),
 }
 
 /** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; snowballs are bonus kills. */
@@ -103,7 +94,7 @@ export default function Yeti(props: BossProps) {
   const limbsRef = useRef<THREE.InstancedMesh>(null)
   const headRef = useRef<THREE.Group>(null)
   const mouthRef = useRef<THREE.Mesh>(null)
-  const ballsRef = useRef<THREE.InstancedMesh>(null)
+  const balls = useBossProjectiles(id, SNOWBALLS)
 
   const [tellStep] = useState(gameClockStep)
   const sim = useMemo(
@@ -148,17 +139,8 @@ export default function Yeti(props: BossProps) {
       fell: false,
       fist: { x: 0, y: 0, z: 0 } as Point3,
       elbow: { x: 0, y: 0, z: 0 } as Point3,
-      balls: Array.from({ length: YETI_THROW.pool }, (_, i): Snowball => ({
-        id: `${BOSS_PROJECTILE_PREFIX}${id}:${i}`,
-        live: false,
-        age: 0,
-        prevS: 0,
-        side: 1,
-        from: new THREE.Vector3(),
-        pos: new THREE.Vector3(),
-      })),
     }),
-    [id],
+    [],
   )
 
   const input = useMemo<PerchInput>(
@@ -173,66 +155,9 @@ export default function Yeti(props: BossProps) {
     [track, groundFn, camera, sim],
   )
 
-  const layBalls = useCallback(() => {
-    const mesh = ballsRef.current
-    if (!mesh) return
-    let n = 0
-    for (let i = 0; i < sim.balls.length; i++) {
-      const b = sim.balls[i]
-      if (!b.live) continue
-      _q.setFromEuler(_e.set(b.age * (4 + i), b.age * (3 + i * 0.5), 0))
-      mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _one))
-    }
-    mesh.count = n
-    mesh.instanceMatrix.needsUpdate = true
-  }, [sim])
-
-  const dropBall = useCallback((b: Snowball) => {
-    b.live = false
-    unregisterCollisionTarget(b.id)
+  useEffect(() => () => {
+    eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_DEFAULT_INTENSITY)
   }, [])
-
-  const shootBall = useCallback(
-    (b: Snowball) => {
-      if (!b.live) return
-      dropBall(b)
-      // A normal kill with no pop: it vanishes on the hit.
-      scoreKill(YETI_SNOWBALL.score)
-      emitKill(b.pos.clone(), YETI_SNOWBALL.score, SNOWBALL_DEATH_STYLE)
-      layBalls()
-    },
-    [dropBall, layBalls],
-  )
-
-  const throwBall = useCallback(
-    (from: THREE.Object3D) => {
-      const b = sim.balls.find((s) => !s.live)
-      if (!b) return
-      from.getWorldPosition(b.from)
-      b.pos.copy(b.from)
-      b.live = true
-      b.age = 0
-      b.prevS = 0
-      b.side = sim.nextSide
-      sim.nextSide = -sim.nextSide as 1 | -1
-      registerCollisionTarget({
-        id: b.id,
-        getPosition: () => b.pos,
-        radiusSq: YETI_SNOWBALL.radius * YETI_SNOWBALL.radius,
-        onHit: () => shootBall(b),
-      })
-    },
-    [sim, shootBall],
-  )
-
-  useEffect(() => {
-    if (isE2E) e2eBoss.projectiles = () => sim.balls.filter((b) => b.live).map((b) => b.pos)
-    return () => {
-      for (const b of sim.balls) if (b.live) dropBall(b)
-      eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_DEFAULT_INTENSITY)
-      if (isE2E) e2eBoss.projectiles = null
-    }
-  }, [sim, dropBall])
 
   /**
    * `repick` moves `sim.perch` to a clear ridge ahead; `lead` lays its slots ahead of the turn the rider is in (`leadLook`,
@@ -299,7 +224,7 @@ export default function Yeti(props: BossProps) {
       const lastPhase = currentPhase(state) === 1
       if (lastPhase && !sim.lastPhase) {
         sim.lastPhase = true
-        sim.roarEpoch = windowNowEpoch(YETI_ROAR, age)
+        sim.roarEpoch = windowNowEpoch(YETI_LAST_ROAR, age)
         sim.throwArm = -1
       }
       const chestHp = weakPointHp(state, 'chest')
@@ -307,7 +232,8 @@ export default function Yeti(props: BossProps) {
       sim.chestHp = chestHp
       const roarT = heldRoarT(lastPhase, age - sim.roarEpoch, age - sim.chestHitAt)
       sim.roarEpoch = age - roarT
-      const roaring = fighting && inWindow(YETI_ROAR, roarT)
+      const roarW = lastPhase ? YETI_LAST_ROAR : YETI_ROAR
+      const roaring = fighting && inWindow(roarW, roarT)
       if (roaring !== sim.roaring) {
         sim.roaring = roaring
         eventBus.emit(AURORA_INTENSITY_EVENT, roaring ? AURORA_ROAR : AURORA_DEFAULT_INTENSITY)
@@ -331,7 +257,7 @@ export default function Yeti(props: BossProps) {
       const crowded = sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && age - sim.holdStart >= YETI_ROAM.unseenS
         && !inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, YETI_ROAM.holdTop, YETI_ROAM.closeIn)
       // A roar the rider can't see is no use: lost, it lopes on even through one.
-      if (sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(YETI_ROAR, roarT) > YETI_ROAM.lopeS))) {
+      if (sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
         const dx = sim.anchorX - _cam.x
         const dz = sim.anchorZ - _cam.z
         const ahead = dx * sim.heading.x + dz * sim.heading.z
@@ -380,7 +306,7 @@ export default function Yeti(props: BossProps) {
       }
 
       if (fighting && sim.throwArm < 0 && !roaring && sim.lopeStart < 0 && age >= Math.max(sim.nextThrow, YETI_RISE.riseS)
-        && sim.throws < YETI_SNOWBALL.max && timeToWindow(YETI_ROAR, roarT) > THROW_S) {
+        && sim.throws < YETI_SNOWBALL.max && timeToWindow(roarW, roarT) > THROW_S) {
         const arm = throwArmAlive(sim.nextArm, weakPointHp(state, FISTS[0]) > 0, weakPointHp(state, FISTS[1]) > 0)
         if (arm >= 0) {
           sim.throwArm = arm
@@ -396,7 +322,7 @@ export default function Yeti(props: BossProps) {
         else if (!sim.thrown && u >= YETI_THROW.windupS && fist) {
           sim.thrown = true
           sim.throws += 1
-          throwBall(fist)
+          if (balls.launch(fist, sim.nextSide)) sim.nextSide = -sim.nextSide as 1 | -1
         }
         if (sim.throwArm >= 0 && u >= THROW_S) {
           sim.throwArm = -1
@@ -404,7 +330,7 @@ export default function Yeti(props: BossProps) {
         }
       }
 
-      const roar = fighting ? windowAmount(YETI_ROAR, roarT) : 0
+      const roar = fighting ? windowAmount(roarW, roarT) : 0
       head.rotation.x = -B.roarTilt * roar + Math.sin(age * 1.3) * 0.04
       mouth.scale.y = 0.3 + 1.5 * roar
       let n = 0
@@ -426,23 +352,7 @@ export default function Yeti(props: BossProps) {
       limbs.boundingBox = null
       if (isExposed(state, 'chest')) YETI_CHEST_EXPOSED_MAT.emissiveIntensity = 2 + 0.8 * Math.sin(age * 7)
 
-      // Aimed beside where the camera is now, not where it was at the throw, so each one passes the rider.
-      _right.setFromMatrixColumn(camera.matrixWorld, 0)
-      _up.setFromMatrixColumn(camera.matrixWorld, 1)
-      for (const b of sim.balls) {
-        if (!b.live) continue
-        b.age += dt
-        const s = b.age / YETI_THROW.flightS
-        _to.copy(_cam).addScaledVector(_right, b.side * YETI_THROW.side).addScaledVector(_up, -YETI_THROW.drop)
-        snowballAt(b.pos, b.from, _to, s)
-        if (passedCamera(b.prevS, s)) {
-          eventBus.emit(CAMERA_TRAUMA_EVENT, SPLAT_TRAUMA[0], SPLAT_TRAUMA[1])
-          eventBus.emit(SNOWBALL_SPLAT_EVENT, b.side)
-        }
-        b.prevS = s
-        if (s >= 1 + YETI_THROW.overshoot) dropBall(b)
-      }
-      layBalls()
+      balls.step(dt, camera)
 
       if (!fighting && !sim.fell && sinceDefeat >= YETI_RISE.toppleS) {
         sim.fell = true
@@ -451,7 +361,7 @@ export default function Yeti(props: BossProps) {
         snowBurst(x, ground, z, FALL_TRAUMA)
       }
     },
-    [aim, camera, groundFn, sim, throwBall, dropBall, layBalls],
+    [aim, camera, groundFn, sim, balls],
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
@@ -481,7 +391,7 @@ export default function Yeti(props: BossProps) {
       defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
       deathStyle={YETI_PART_DEATH_STYLE}
     >
-      <instancedMesh ref={ballsRef} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_THROW.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={balls.ref} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_THROW.pool]} visible={active} frustumCulled={false} count={0} />
     </BossBase>
   )
 }

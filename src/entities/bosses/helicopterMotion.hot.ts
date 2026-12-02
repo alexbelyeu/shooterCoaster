@@ -1,6 +1,7 @@
 import type { Vector3 } from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow, type FlatDir } from './bossCycle.hot'
+import { fallDrop, frameAnchor } from './bossAim.hot'
 
 /**
  * The Helicopter's motion (Neon Metropolis's finale, #325), pure and on game time so a test can sample it.
@@ -111,10 +112,6 @@ export function fallSpin(t: number): number {
   return spin * (t - spinRamp / 2)
 }
 
-/** How far it has fallen `t` s after its defeat. */
-export function fallDrop(t: number): number {
-  return t <= 0 ? 0 : 0.5 * HELI_FALL.gravity * t * t
-}
 
 /**
  * Its pose at `age` s of its fight: a slow bob, a nose-down tilt that breathes and a lazy bank; without its tail rotor
@@ -134,7 +131,7 @@ export function heliPose(out: HeliPose, age: number, tailLost: boolean, sinceDef
   if (sinceDefeat >= 0) {
     out.yaw += fallSpin(sinceDefeat)
     out.pitch += (HELI_FALL.pitch - out.pitch) * clamp01(sinceDefeat / 1.2)
-    out.drop = fallDrop(sinceDefeat)
+    out.drop = fallDrop(sinceDefeat, HELI_FALL.gravity)
   }
   return out
 }
@@ -158,20 +155,10 @@ export function beamSpot(out: BeamSpot, t: number, tell = 1): BeamSpot {
 
 /**
  * Where it hovers `age` s into its fight: ahead of the camera on the rider's heading `h`, weaving across the street.
- * `lookSlope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look.
+ * `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look; the framing is `frameAnchor`'s.
  */
-export function anchorAt(out: Vector3, cam: Vector3, h: FlatDir, age: number, ground: HeightFunction, lookSlope = 0): Vector3 {
-  const side = HELI.side * Math.sin(age * HELI.weaveRate)
-  out.set(cam.x + h.x * HELI.ahead - h.z * side, 0, cam.z + h.z * HELI.ahead + h.x * side)
-  const slope = Math.min(Math.max(lookSlope, -HELI.maxLookSlope), HELI.maxLookSlope)
-  out.y = Math.max(cam.y + slope * HELI.ahead + HELI.above, ground(out.x, out.z) + HELI.minClearance)
-  return out
-}
-
-/** The camera's pitch from its world direction `dir`: rise over run, 0 when it looks straight up or down. */
-export function lookSlope(dir: { x: number; y: number; z: number }): number {
-  const run = Math.hypot(dir.x, dir.z)
-  return run > 1e-3 ? dir.y / run : 0
+export function anchorAt(out: Vector3, cam: Vector3, h: FlatDir, age: number, ground: HeightFunction, slope = 0): Vector3 {
+  return frameAnchor(out, cam, h, HELI.ahead, HELI.side * Math.sin(age * HELI.weaveRate), HELI, ground, slope)
 }
 
 /** The searchlight's spot on the street for `spot`, on the rider's heading `h` from the camera. */

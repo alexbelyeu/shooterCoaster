@@ -260,16 +260,16 @@ describe.each(worlds.map((w) => [w.level.id, w] as const))('%s formation waves',
   })
 })
 
-describe('level3 school', () => {
+describe('level3 flying fish line', () => {
   it('lands on water', () => {
     const { level, table, groundFn, rideFor } = worlds.find((w) => w.level.id === 'level3')!
-    const wave = level.enemies.find((w) => w.formation === 'school')!
-    const slots = formationSlots('school', wave.count, createRng(7))
+    const wave = level.enemies.find((w) => w.type === 'flyingFish')!
+    const slots = formationSlots('line', wave.count, createRng(7))
     let wet = 0
     let total = 0
     for (const fraction of RIDER_FRACTIONS) {
       const riderIndex = Math.round(fraction * (table.count - 1))
-      const placed = placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation: 'school', type: wave.type, groundFn, slots, ride: rideFor(wave) })
+      const placed = placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation: 'line', origin: wave.formationOrigin, type: wave.type, groundFn, slots, ride: rideFor(wave) })
       for (const p of placed) {
         total++
         if (groundFn(p.position.x, p.position.z) < WATER_Y) wet++
@@ -398,16 +398,36 @@ describe.each(tracksideWorlds.map((w) => [w.level.id, w] as const))('%s tracksid
 })
 
 describe('level6: inside the hall', () => {
-  const w = world(shippedLevels().find((l) => l.id === 'level6')!)
-  const { level, table, groundFn, rideFor, bounds } = w
   const hall = BIOMES.gym.bounds!
 
   it('the gym has bounds, the hall inset by 40 units', () => {
-    expect(bounds).toBe(hall)
+    expect(world(shippedLevels().find((l) => l.id === 'level6')!).bounds).toBe(hall)
     expect([hall.minX, hall.maxX, hall.minZ, hall.maxZ]).toEqual([-1880, 1880, -920, 920])
   })
+})
 
-  it('every ground and air placement, entry starts included, lies inside the hall (#546)', () => {
+describe('level10: the cave shell', () => {
+  const shell = BIOMES.mine.bounds!.shell!
+
+  it('pulls a point in the rock (the hall box\'s corner, over the roof) back inside, and leaves an inside point alone', () => {
+    const b = BIOMES.mine.bounds!
+    for (const p of [{ x: b.minX, y: 100, z: b.minZ }, { x: b.maxX, y: b.maxY, z: b.maxZ }, { x: 0, y: 5000, z: 0 }]) {
+      expect(shell.inside(p.x, p.y, p.z)).toBe(false)
+      shell.pullIn(p)
+      expect(shell.inside(p.x, p.y, p.z)).toBe(true)
+    }
+    const mid = { x: 0, y: 300, z: 0 }
+    shell.pullIn(mid)
+    expect(mid).toEqual({ x: 0, y: 300, z: 0 })
+  })
+})
+
+describe.each([['level6', 700], ['level10', 1500]] as const)('%s: inside the hall', (id, minPlacements) => {
+  const w = world(shippedLevels().find((l) => l.id === id)!)
+  const { level, table, groundFn, rideFor, bounds } = w
+  const hall = bounds!
+
+  it('every ground and air placement, entry starts included, lies inside the hall (#546, #1268: the mine\'s rock shell)', () => {
     const outside: string[] = []
     let placements = 0
     const check = (what: string, p: Vec3) => {
@@ -431,7 +451,7 @@ describe('level6: inside the hall', () => {
         }
       }
     }
-    expect(placements).toBeGreaterThan(700)
+    expect(placements).toBeGreaterThan(minPlacements)
     expect(outside).toEqual([])
   })
 })
@@ -481,49 +501,11 @@ describe('clampToBounds', () => {
   })
 })
 
-describe('level3 opening jellyfish', () => {
-  const { level, table, groundFn, rideFor } = tracksideWorlds.find((w) => w.level.id === 'level3')!
-  const wave = level.enemies[0]
-  const tanV = Math.tan((REFERENCE_FOV_DEG * Math.PI) / 360)
-  const tanH = (tanV * 16) / 9
-  const reach = maxReadableDistance(wave.type)
-
-  /** Readable enemies in a 16:9 view along the track tangent, for each rider position over ride t 0–0.025 (the smoke's ride sample at any runner speed). */
-  function readableThroughOpening(seed: number): number[] {
-    const slots = tracksideSlots(wave.count, 'water', createRng(seed))
-    const placed = placeTracksideWave({ table, riderIndex: 0, camera: trackPoint(table, 0), type: wave.type, groundFn, slots, ride: rideFor(wave) })
-    const counts: number[] = []
-    for (let t = 0; t <= 0.025 + 1e-9; t += 0.0025) {
-      const i = Math.round(t * (table.count - 1))
-      const eye = trackPoint(table, i)
-      const f = trackTangent(table, i)
-      const h = Math.hypot(f.x, f.z)
-      const right = { x: -f.z / h, y: 0, z: f.x / h }
-      const up = { x: right.y * f.z - right.z * f.y, y: right.z * f.x - right.x * f.z, z: right.x * f.y - right.y * f.x }
-      counts.push(placed.filter((p) => {
-        const d = { x: p.x - eye.x, y: p.y - eye.y, z: p.z - eye.z }
-        const depth = d.x * f.x + d.y * f.y + d.z * f.z
-        return depth > 0
-          && Math.abs(d.x * right.x + d.z * right.z) <= depth * tanH
-          && Math.abs(d.x * up.x + d.y * up.y + d.z * up.z) <= depth * tanV
-          && Math.hypot(d.x, d.y, d.z) <= reach
-      }).length)
-    }
-    return counts
-  }
-
-  it('keeps at least 4 readable on screen through the opening (seed 1337)', () => {
-    expect(Math.min(...readableThroughOpening(1337))).toBeGreaterThanOrEqual(4)
-  })
-
-  it('keeps the smoke gate (2) through the opening for any seed', () => {
-    for (let seed = 1; seed <= 20; seed++) expect(Math.min(...readableThroughOpening(seed)), `seed ${seed}`).toBeGreaterThanOrEqual(2)
-  })
-})
-
 describe('level3 shark orbits (#356, #922)', () => {
-  const { level, table, groundFn, rideFor, keepOff } = tracksideWorlds.find((w) => w.level.id === 'level3')!
-  const wave = level.enemies.find((w) => w.type === 'shark')!
+  const { level, table, groundFn, rideFor, keepOff, bounds } = worlds.find((w) => w.level.id === 'level3')!
+  // Its shark lines, alternating sides of the glass tunnel (#1186), each placed where the rider is when it arrives.
+  const sharkWaves = level.enemies.filter((w) => w.type === 'shark')
+  const profile = rideProfile(table, rideModel(level.track, table), RUN_SECONDS)
   const band = ORBITS.shark!
   const index = buildTrackIndex(table)
 
@@ -533,12 +515,13 @@ describe('level3 shark orbits (#356, #922)', () => {
 
   it('every circle stays clear of the rails, out of the stacks and rocks, and over open water', () => {
     const bad: string[] = []
-    for (const seed of [1337, 1, 2, 3, 4, 5]) {
-      const slots = tracksideSlots(wave.count, 'water', createRng(seed))
-      for (const fraction of RIDER_FRACTIONS) {
-        const riderIndex = Math.round(fraction * (table.count - 1))
-        const placed = placeTracksideWave({ table, riderIndex, camera: trackPoint(table, riderIndex), type: wave.type, groundFn, slots, ride: rideFor(wave), keepOff })
-        placed.forEach((p, i) => {
+    for (const wave of sharkWaves) {
+      const riderIndex = indexAhead(table, 0, riddenAt(profile, wave.spawnDelay!))
+      const camera = trackPoint(table, riderIndex)
+      for (const seed of [1337, 1, 2, 3, 4, 5]) {
+        const slots = formationSlots('line', wave.count, createRng(seed))
+        const placed = placeFormationWave({ table, riderIndex, camera, formation: 'line', origin: wave.formationOrigin, type: wave.type, groundFn, slots, ride: rideFor(wave), bounds })
+        placed.forEach(({ position: p }, i) => {
           const orbit = placeOrbit(p, band, { index, keepOff, groundFn }, createRng(seed * 977 + i))
           expect(orbit.radius).toBeGreaterThanOrEqual(band.tight)
           expect(orbit.radius).toBeLessThanOrEqual(band.radiusMax)
@@ -549,7 +532,7 @@ describe('level3 shark orbits (#356, #922)', () => {
               : !clearOfKeepOff({ x: q.x, y: 0, z: q.z }, keepOff, -2) ? 'stack'
                 : groundFn(q.x, q.z) >= WATER_DEPTH + 1 ? 'shore' : null
             if (why) {
-              bad.push(`seed ${seed} rider ${fraction} shark ${i}: ${why}`)
+              bad.push(`seed ${seed} wave at ${wave.spawnDelay} s shark ${i}: ${why}`)
               break
             }
           }

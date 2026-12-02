@@ -14,13 +14,14 @@ const WATER_FOG_MAX = 0.6
 
 const vertexHead = /* glsl */ `
 uniform float uTime;
+uniform float uSwell;
 varying vec3 vWaterPos;
 ${WATER_WAVE_GLSL}
 `
 
 // The plane is rotated -PI/2 about X: local (x, y, z) is world (x, z, -y).
 const vertexDisplace = /* glsl */ `
-transformed.z += waterWave(vec2(transformed.x, -transformed.y), uTime);
+transformed.z += waterWave(vec2(transformed.x, -transformed.y), uTime) * uSwell;
 `
 
 const vertexWorld = /* glsl */ `
@@ -29,6 +30,7 @@ vWaterPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 
 const fragmentHead = /* glsl */ `
 uniform float uTime;
+uniform float uSwell;
 uniform sampler2D uSeabed;
 uniform vec3 uSeabedGrid; // half size, cell size, texels per side
 uniform vec3 uShallowColor;
@@ -69,7 +71,7 @@ waterAlpha = mix(waterAlpha, 1.0, farWater);
 // Lacy foam on the water's edge against the shore.
 float shoreline = (1.0 - smoothstep(0.2, 2.2, waterDepth)) * onSeabed;
 float lace = vnoise(waterXZ * 0.12 + vec2(uTime * 0.25, -uTime * 0.18));
-float foam = shoreline * smoothstep(0.25, 0.65, lace);
+float foam = shoreline * smoothstep(0.25, 0.65, lace) * uSwell;
 diffuseColor.rgb = mix(waterColour, uFoamColor, foam);
 diffuseColor.a = max(waterAlpha, foam);
 `
@@ -86,6 +88,7 @@ vec2 slope = (swellSlope(waterXZ, vec2(0.8, 0.6), 0.09, 1.7, 0.9)
 slope += noiseSlope(waterXZ * 0.05 + uTime * vec2(0.12, 0.05)) * 0.2 * (1.0 - smoothstep(2.5, 9.0, waterPx));
 slope += noiseSlope(mat2(0.8, 0.6, -0.6, 0.8) * waterXZ * 0.13 - uTime * vec2(0.07, 0.17)) * 0.12
        * (1.0 - smoothstep(1.0, 3.5, waterPx));
+slope *= uSwell;
 vec3 waterNormal = normalize(vec3(-slope.x, 1.0, -slope.y));
 normal = normalize((viewMatrix * vec4(waterNormal, 0.0)).xyz);
 // Schlick, water's F0: grazing angles turn to mirrored sky, steep ones show the water body.
@@ -112,6 +115,7 @@ const after = (source: string, chunk: string, extra: string) => source.replace(c
 
 function createWaterMaterial(atmosphere: AtmosphereConfig, seabed: THREE.Texture, terrainSize: number) {
   const uTime = { value: 0 }
+  const look = atmosphere.water ?? { ...WATER_COLOURS, swell: 1 }
   const material = new THREE.MeshStandardMaterial({
     roughness: 0.2,
     metalness: 0,
@@ -124,10 +128,11 @@ function createWaterMaterial(atmosphere: AtmosphereConfig, seabed: THREE.Texture
       uTime,
       uSeabed: { value: seabed },
       uSeabedGrid: { value: new THREE.Vector3(terrainSize / 2, terrainSize / TERRAIN_MESH_SEGMENTS, TERRAIN_MESH_SEGMENTS + 1) },
-      uShallowColor: { value: new THREE.Color(WATER_COLOURS.shallow) },
-      uMidColor: { value: new THREE.Color(WATER_COLOURS.mid) },
-      uDeepColor: { value: new THREE.Color(WATER_COLOURS.deep) },
-      uFoamColor: { value: new THREE.Color(WATER_COLOURS.foam) },
+      uSwell: { value: look.swell },
+      uShallowColor: { value: new THREE.Color(look.shallow) },
+      uMidColor: { value: new THREE.Color(look.mid) },
+      uDeepColor: { value: new THREE.Color(look.deep) },
+      uFoamColor: { value: new THREE.Color(look.foam) },
       uSunDir: { value: new THREE.Vector3(...atmosphere.sunDirection).normalize() },
       uSunColor: { value: new THREE.Color(atmosphere.sunLightColor) },
     })
