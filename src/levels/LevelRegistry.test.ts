@@ -57,8 +57,8 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 3345],
       ['level7', 'helicopter', 2535],
       ['level8', 'templeGuardian', 2840],
-      ['level9', 'stormRoc', 1945],
-      ['level10', 'goldenBlimp', 2165],
+      ['level9', 'stormRoc', 2890],
+      ['level10', 'goldenBlimp', 3455],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 + bossMaxScore(BOSS_SPECS.goldenBlimp))
   })

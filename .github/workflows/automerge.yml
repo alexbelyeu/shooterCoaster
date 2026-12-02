@@ -20,7 +20,7 @@ name: Auto-merge approved PRs
 # Fix (on label) task.
 #
 # Safety:
-# - Only same-repo PRs from `agent/*` branches into `main`, not drafts.
+# - Only same-repo PRs from `agent/*` branches (and Alex's Claude sessions' `claude/*`, 2 Dec) into `main`, not drafts.
 # - A new commit pushed after approval removes the label, so the new code
 #   needs a fresh QA approval.
 # - Turn the whole thing off by disabling this workflow in the Actions tab.

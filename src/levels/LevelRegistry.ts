@@ -465,24 +465,29 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    maxScore: 95 * 15 + 2 * 60 + 400, // 1425 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 1945
+    maxScore: 158 * 15 + 2 * 60 + 400, // 2370 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 2890
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
     // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
     // ahead of the rider, then the Storm Roc (#1174) rising out of the cloud sea ahead of the finale's run home. Both
-    // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`).
+    // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
+    // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
+    // at 32 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
     ...paceLevel({
       waves: [
-        { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 0.55 },
-        { type: 'stormPuff', count: 12, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 1.05 },
-        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 0.9 },
-        { type: 'kiteRaider', count: 24, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 1.05 },
-        { type: 'stormPuff', count: 9, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 1.05 },
-        { type: 'kiteRaider', count: 16, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 0.9 },
-        // The last ring in two halves, the second at 33 s for the helix down, which had nothing to shoot before the boss.
-        { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 0.55 },
-        { type: 'stormPuff', count: 8, formation: 'ring', formationSpread: 3, weight: 2.2 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
+        { type: 'stormPuff', count: 14, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 4 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 30, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
+        { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'kiteRaider', count: 22, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13 },
       ],
       boss: 'stormRoc',
     }),
@@ -495,24 +500,37 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    maxScore: 96 * 15 + 5 * 65 + 400, // 1440 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2165
+    maxScore: 182 * 15 + 5 * 65 + 400, // 2730 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3455
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The first ride through the cave hall (#1184, `mineTrack.ts`), shipped in the mine world's chunk: up the trestle,
     // down the shaft, through the drift into the crystal cavern. Bats in swarms out of the dark, then the boss slot, held
     // by the Golden Blimp until the Mine Wyrm (#1171).
-    ...paceLevel({
+    // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
+    // flock in ~4, so a small flock comes every two seconds to the cavern's last crest (33 s), each spread wide so no
+    // two share an aim circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
+    ...withFight(paceLevel({
       waves: [
-        { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 2.5, weight: 0.6 },
-        { type: 'bat', count: 12, waveLabel: 'Down the Shaft!', formation: 'ring', formationSpread: 3 },
-        { type: 'bat', count: 10, waveLabel: 'Out of the Drift!', formation: 'spiral', formationSpread: 3 },
-        { type: 'bat', count: 24, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 3.5, weight: 1.2 },
-        { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'v', formationSpread: 2.5 },
-        { type: 'bat', count: 14, waveLabel: 'The Whole Colony!', formation: 'ring', formationSpread: 3, weight: 0.8 },
-        { type: 'bat', count: 16, formation: 'ring', formationSpread: 3, weight: 2.4 },
+        { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'Out of the Drift!', formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 16, formation: 'ring', formationSpread: 4, weight: 12 },
       ],
       boss: 'goldenBlimp',
-    }),
+    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'v', formationSpread: 3.5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false, hasWater: true },
   },
