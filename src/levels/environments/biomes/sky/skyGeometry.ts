@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
-import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST } from './config'
+import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
+import { onHarbourTurf } from './skyLayout'
 
 // Sky Harbour's props as vertex-coloured geometry (#1172), each one merged mesh: the island (unit radius, turf top at
-// y 0), the harbour's lighthouse and mooring mast, and the moored airship. Callers dispose.
+// y 0), the harbour's lighthouse, mooring mast and pier, and the moored airship. Callers dispose.
 
 /** A keel's depth under its turf, in island radii. */
 export const KEEL_DEPTH = HARBOUR.depth / HARBOUR.radius
@@ -41,7 +42,57 @@ export function islandGeometry(): THREE.BufferGeometry {
   ]))
 }
 
-/** The lighthouse (white tower in red bands, gallery, lamp room, red cap) and the mooring mast, in world units on the harbour's turf. */
+/**
+ * The pier the station stands on (#1276), under the rails off Harbour Island's east shore: from the turf east, over the
+ * edge, to past the run-in. Its deck lies under the station's platforms (their underside 9.5 over the turf), sleepers
+ * carrying them, with a rail along each side; posts stand on the turf and pilings hang past the edge, braced to each other.
+ */
+const PIER = { from: STATION.x - 50, to: STATION.x + 140, width: 30, deck: HARBOUR.top + 8.6, thick: 1.2, piling: 34 } as const
+
+function pierParts(): THREE.BufferGeometry[] {
+  const { from, to, width, deck, thick, piling } = PIER
+  const z = STATION.z
+  const length = to - from
+  const mid = (from + to) / 2
+  const parts: THREE.BufferGeometry[] = [
+    // Two stringers under the planks, then the planks across them in two tones
+    ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(length, 1.4, 1.6), '#5a4230', [mid, deck - thick - 0.7, z + s * width * 0.3])),
+    // Sleepers from the deck up into the station's platforms (54 long, their middle 8 behind the car's start: `mechanicsGeometry.ts`)
+    ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(54, 1.2, 2.4), '#5a4230', [STATION.x + 8, deck + 0.5, z + s * 9.6])),
+  ]
+  const plank = 3.2
+  for (let k = 0, x = from + plank / 2; x < to; k++, x += plank) {
+    parts.push(painted(new THREE.BoxGeometry(plank - 0.35, thick, width), k % 3 ? '#93693f' : '#7d5735', [x, deck - thick / 2, z]))
+  }
+  // Posts every 16 along both sides: down to the turf on the island, a piling hanging below the deck past its edge
+  const step = 16
+  for (let x = from + 2; x <= to - 2; x += step) {
+    for (const s of [-1, 1]) {
+      const pz = z + s * (width / 2 - 1)
+      const ground = onHarbourTurf(x, pz) ? HARBOUR.top - 1 : null
+      const bottom = ground ?? deck - piling
+      // Topped inside the planks and footed inside the deck, so no face lies in another's plane
+      const head = deck - thick / 2
+      parts.push(painted(new THREE.BoxGeometry(1.8, head - bottom, 1.8), '#4e3a2a', [x, (head + bottom) / 2, pz]))
+      parts.push(painted(new THREE.BoxGeometry(0.7, 4.4, 0.7), '#5a4230', [x, deck + 1.8, pz]))
+      // Past the edge, a brace from this piling's foot up to the next one's head
+      if (ground === null && x + step <= to - 2) {
+        const rise = piling * 0.9 - 1.5
+        const brace = new THREE.BoxGeometry(0.9, Math.hypot(step, rise), 0.9)
+        parts.push(painted(brace, '#4e3a2a', [x + step / 2, deck - 1.5 - rise / 2, pz], [0, 0, -Math.atan2(step, rise)]))
+      }
+    }
+    if (!onHarbourTurf(x, z)) parts.push(painted(new THREE.BoxGeometry(1, 1, width - 2), '#4e3a2a', [x, deck - piling * 0.6, z]))
+  }
+  // The railing's top rails, and two bollards at the far end
+  for (const s of [-1, 1]) {
+    parts.push(painted(new THREE.BoxGeometry(length - 2, 0.6, 0.6), '#7d5735', [mid, deck + 4, z + s * (width / 2 - 1)]))
+    parts.push(painted(new THREE.CylinderGeometry(1.1, 1.3, 2.8, 8), '#3b3640', [to - 4, deck + 1, z + s * (width / 2 - 4)]))
+  }
+  return parts
+}
+
+/** The lighthouse (white tower in red bands, gallery, lamp room, red cap), the mooring mast and the station's pier, in world units on the harbour's turf. */
 export function harbourGeometry(): THREE.BufferGeometry {
   const { x, z, height: h, radius: r } = LIGHTHOUSE
   const at = (px: number, py: number, pz: number): [number, number, number] => [px, py, pz]
@@ -62,6 +113,7 @@ export function harbourGeometry(): THREE.BufferGeometry {
     painted(new THREE.CylinderGeometry(4, 14, mast, 4), '#3b3640', at(MAST.x, top + mast / 2, MAST.z)),
     ...[0.25, 0.5, 0.75].map((f) => painted(new THREE.BoxGeometry(34 * (1 - f * 0.7), 3, 3), '#5a525e', at(MAST.x, top + mast * f, MAST.z))),
     painted(new THREE.CylinderGeometry(9, 6, 12, 8), '#c8352e', at(MAST.x, top + mast + 6, MAST.z)),
+    ...pierParts(),
   ]))
 }
 

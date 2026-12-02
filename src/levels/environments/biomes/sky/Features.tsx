@@ -9,6 +9,7 @@ import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { CLOUD_TIME, NIGHT_CLOUD, setCloudSeaLook } from './cloudSea'
+import FallSpray from './FallSpray'
 import { AIRSHIP, CLOUD, HARBOUR, LIGHTHOUSE, MAST } from './config'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
 import { skyLayout } from './skyLayout'
@@ -31,9 +32,9 @@ const BEACON = { size: 260, pulse: 0.9 } as const
 /**
  * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
- * airship swaying at the mast (one), the whiteout's veil in the cloud deck (one, only there); and the cloud sea's drift
- * (`CLOUD_TIME`). At night (#1296) the cloud sea, the falls and the veil take the moon's colours and the lighthouse burns
- * with a halo (one more draw).
+ * airship swaying at the mast (one), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
+ * spray on the lens (one, only there: `FallSpray`); and the cloud sea's drift (`CLOUD_TIME`). At night (#1296) the cloud
+ * sea, the falls and the veil take the moon's colours and the lighthouse burns with a halo (one more draw).
  */
 export default function SkyFeatures({ track, atmosphere }: BiomeFeaturesProps) {
   const night = (atmosphere.lampGlow ?? 0) > 0
@@ -113,6 +114,7 @@ export default function SkyFeatures({ track, atmosphere }: BiomeFeaturesProps) {
         rotation={[0, AIRSHIP.yaw, 0]}
       />
       <mesh ref={veilRef} geometry={assets.veil} material={assets.veilMat} visible={false} frustumCulled={false} renderOrder={10} />
+      <FallSpray fall={layout.falls[0]} />
     </>
   )
 }
