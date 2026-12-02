@@ -210,6 +210,19 @@ describe('theme park layout (level 1)', () => {
     expect(wrong).toBe(0)
   })
 
+  it('lines the promenades with benches and lamp posts on the ground, clear of the track, poles and queue (#1278)', () => {
+    expect(layout.benches.length).toBeGreaterThan(30)
+    const poles = [...layout.lightPoles, ...layout.buntingPoles]
+    let wrong = 0
+    for (const b of layout.benches) {
+      if (trackNear(b.x, b.z, 8).length) wrong++
+      if (Math.abs(b.y - groundFn(b.x, b.z)) > 1) wrong++
+      if (poles.some((p) => Math.hypot(p.x - b.x, p.z - b.z) < 7)) wrong++
+      if (layout.queueRails.some((r) => Math.hypot(r.x - b.x, r.z - b.z) < 8)) wrong++
+    }
+    expect(wrong).toBe(0)
+  })
+
   it('stands the swing ride off the path that loops through the big rides (#1206)', () => {
     for (const r of RIDES.filter((ride) => ride.kind === 'swingRide')) {
       const open = layout.path.filter((p) => p.open && Math.hypot(p.x - r.x, p.z - r.z) < r.radius + PATH_HALF_WIDTH)

@@ -8,6 +8,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { CLOUD_TIME } from './cloudSea'
+import FallSpray from './FallSpray'
 import { AIRSHIP, CLOUD, HARBOUR, MAST } from './config'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry } from './skyGeometry'
 import { skyLayout } from './skyLayout'
@@ -23,8 +24,8 @@ const VEIL_RADIUS = 150
 /**
  * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
- * airship swaying at the mast (one), the whiteout's veil in the cloud deck (one, only there); and the cloud sea's drift
- * (`CLOUD_TIME`).
+ * airship swaying at the mast (one), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
+ * spray on the lens (one, only there: `FallSpray`); and the cloud sea's drift (`CLOUD_TIME`).
  */
 export default function SkyFeatures({ track }: BiomeFeaturesProps) {
   const layout = useMemo(() => skyLayout(track), [track])
@@ -88,6 +89,7 @@ export default function SkyFeatures({ track }: BiomeFeaturesProps) {
         rotation={[0, AIRSHIP.yaw, 0]}
       />
       <mesh ref={veilRef} geometry={assets.veil} material={assets.veilMat} visible={false} frustumCulled={false} renderOrder={10} />
+      <FallSpray fall={layout.falls[0]} />
     </>
   )
 }

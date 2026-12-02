@@ -325,15 +325,15 @@ function findings(snap) {
     if (!p.labels.includes('agent:qa-approved')) continue
     const age = now - since(p, 'agent:qa-approved')
     if (age <= 3 * HOUR) continue
-    // automerge.cjs merges only `agent/*` branches (DECISIONS 2026-10-19): Alex merges his own, so it's his to do.
-    if (p.head && !p.head.startsWith('agent/')) {
+    // automerge.cjs merges `agent/*` and Alex's Claude sessions' `claude/*` branches (2 Dec): any other is a person's own.
+    if (p.head && !p.head.startsWith('agent/') && !p.head.startsWith('claude/')) {
       out.push({
         state: true,
         lastSeen: now,
         key: `merge-own:${p.number}`,
         title: `Your approved PR #${p.number} waits for you to merge it`,
         owner: 'alex',
-        body: `#${p.number} (${p.title}) has been \`agent:qa-approved\` for over 3 h. Its branch \`${p.head}\` isn't an \`agent/*\` branch, ` +
+        body: `#${p.number} (${p.title}) has been \`agent:qa-approved\` for over 3 h. Its branch \`${p.head}\` isn't an \`agent/*\` or \`claude/*\` branch, ` +
           'and auto-merge only merges those, so no agent can land it: merge it yourself, or remove the label if it should wait.',
       })
       continue
