@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { ATMOSPHERES } from '@/levels/environments/atmosphere'
+import { ATMOSPHERES, type AtmosphereConfig } from '@/levels/environments/atmosphere'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { CLOUD, CLOUD_Y } from './config'
 
@@ -11,19 +11,8 @@ import { CLOUD, CLOUD_Y } from './config'
 /** Game seconds, written by `Features.tsx` each frame: the billows drift with it. */
 export const CLOUD_TIME = { value: 0 }
 
-/** The billows' sunlit and shaded colours, shared by every cloud sea material: `Features.tsx` sets them for the run (`setCloudSeaLook`). */
-const CLOUD_LIT = { value: new THREE.Color(CLOUD.lit) }
-const CLOUD_SHADE = { value: new THREE.Color(CLOUD.shade) }
-
 /** The sea under the moon (#1296): silver-blue where a billow rises towards it, deep blue in its shade. */
 export const NIGHT_CLOUD = { lit: 0x7c8cbc, shade: 0x1e2648 } as const
-
-/** Paints the sea for a run: `NIGHT_CLOUD` on a Night Ride, the dawn's `CLOUD` by day. */
-export function setCloudSeaLook(night: boolean): void {
-  const look = night ? NIGHT_CLOUD : CLOUD
-  CLOUD_LIT.value.setHex(look.lit)
-  CLOUD_SHADE.value.setHex(look.shade)
-}
 
 const sun = new THREE.Vector2(ATMOSPHERES.sky.sunDirection[0], ATMOSPHERES.sky.sunDirection[2]).normalize()
 
@@ -81,13 +70,19 @@ const fragmentBody = /* glsl */ `
 
 const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
-/** Unlit (the billows carry their own light) under the scene fog; one program. */
-export function createCloudSeaMaterial(): THREE.MeshBasicMaterial {
+/**
+ * Unlit (the billows carry their own light) under the scene fog; one program, day or night. Painted for the run's atmosphere:
+ * `NIGHT_CLOUD` on a Night Ride (its `lampGlow`), the dawn's `CLOUD` by day.
+ */
+export function createCloudSeaMaterial(atmosphere: AtmosphereConfig): THREE.MeshBasicMaterial {
+  const look = (atmosphere.lampGlow ?? 0) > 0 ? NIGHT_CLOUD : CLOUD
+  const lit = { value: new THREE.Color(look.lit) }
+  const shade = { value: new THREE.Color(look.shade) }
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCloudTime = CLOUD_TIME
-    shader.uniforms.uCloudLit = CLOUD_LIT
-    shader.uniforms.uCloudShade = CLOUD_SHADE
+    shader.uniforms.uCloudLit = lit
+    shader.uniforms.uCloudShade = shade
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)

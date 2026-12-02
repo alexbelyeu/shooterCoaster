@@ -74,13 +74,14 @@ const fragmentShader = /* glsl */ `
     }
 
     // Stars: one in about 170 cells of a grid on the view ray, each a dot about a pixel and a half across whatever the
-    // resolution (fwidth), so they neither alias nor swell; the clouds below cover them.
+    // resolution (fwidth), so they neither alias nor swell; the clouds below cover them. fwidth is taken before any branch:
+    // GLSL ES leaves derivatives undefined in non-uniform control flow (#1323).
+    float px = length(fwidth(dir));
     if (uStars > 0.0 && y > 0.0) {
       vec3 cell = floor(dir * STAR_GRID);
       float pick = starHash(cell);
       if (pick > 0.994) {
         vec3 star = normalize(cell + 0.3 + 0.4 * vec3(starHash(cell + 7.1), starHash(cell + 3.3), starHash(cell + 5.9)));
-        float px = length(fwidth(dir));
         float spot = 1.0 - smoothstep(0.4 * px, 1.4 * px, length(dir - star));
         col += uStars * spot * (0.4 + 100.0 * (pick - 0.994)) * smoothstep(0.03, 0.3, y);
       }
