@@ -6,10 +6,11 @@ import type { BiomeFeaturesProps } from '../../shared/types'
 import { getThemeParkLayout } from './layout'
 import { RIDES } from './parkSpec'
 import EntranceArch from './EntranceArch'
+import Teacups from './Teacups'
 import Fireworks from '@/effects/Fireworks'
 import type { Vec3 } from '@/utils/vec3'
 
-const RIDE = { ferrisWheel: FerrisWheel, carousel: Carousel, swingRide: SwingRide }
+const RIDE = { ferrisWheel: FerrisWheel, carousel: Carousel, swingRide: SwingRide, teacups: Teacups }
 
 /** Rides, the entrance arch and the combo-streak fireworks (launched from the Ferris wheels and the arch) */
 export default function ThemeParkFeatures({ heightFn, groundFn, track, atmosphere }: BiomeFeaturesProps) {
