@@ -99,8 +99,8 @@ export default function BiomeEnvironment({
     return geo
   }, [biome, def, heightFn])
   const groundMat = useMemo(
-    () => def.createTerrainMaterial?.() ?? createTerrainMaterial(def.terrainGlow),
-    [def],
+    () => def.createTerrainMaterial?.(atmosphere) ?? createTerrainMaterial(def.terrainGlow),
+    [def, atmosphere],
   )
 
   useEffect(() => {

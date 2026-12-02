@@ -10,6 +10,7 @@ import {
   eyeAt,
   FIREFLIES,
   fireflies,
+  fireflyCount,
   godRays,
   mistBanks,
   onTemple,
@@ -233,6 +234,19 @@ describe('the Night Ride (#1296)', () => {
     const index = buildTrackIndex(table)
     const bad = flies.filter((f) => index.near(f.x, f.z, FIREFLIES.min - 1) || onTemple(f.x, f.z) || f.y < groundFn(f.x, f.z) + 3)
     expect(bad).toEqual([])
+  })
+
+  it('thins the fireflies like the particle fields, the thinned set still all along the ride (#1323)', () => {
+    expect(fireflyCount(900, false, 1)).toBe(900)
+    expect(fireflyCount(900, false, 0.5)).toBe(450)
+    expect(fireflyCount(900, true, 1)).toBe(450)
+    expect(fireflyCount(900, true, 0.5)).toBe(225)
+    const flies = fireflies(table, groundFn)
+    const few = flies.slice(0, fireflyCount(flies.length, true, 0.5))
+    const spots = Array.from({ length: 20 }, (_, k) => eyeAt(table, Math.floor(((k + 0.5) / 20) * table.count)))
+    const lit = (set: typeof flies) => spots.map((eye) => set.some((f) => Math.hypot(f.x - eye.x, f.z - eye.z) < FIREFLIES.max + 40))
+    expect(lit(few)).toEqual(lit(flies))
+    expect(lit(flies).filter(Boolean).length).toBeGreaterThanOrEqual(18)
   })
 
   it('stands a torch on every ledge of the temple, inside its footprint', () => {

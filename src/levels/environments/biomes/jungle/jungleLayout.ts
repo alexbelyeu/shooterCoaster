@@ -1,3 +1,4 @@
+import { particleShare } from '@/canvas/graphicsQuality'
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/shared/trackScatter'
@@ -332,6 +333,7 @@ export interface Firefly extends Vec3 {
 /**
  * Fireflies over the ground near the ride, none over the rails or in the temple. Where the ground beside the rails stands
  * over the eye (a trench wall, a cut), a fly sits just over it, or is left out once that is more than `over` above the eye.
+ * Each fly is placed by a random spot on the ride, so any prefix of the list (`fireflyCount`) still spreads along all of it.
  */
 export function fireflies(track: ArcTable, groundFn: HeightFunction): Firefly[] {
   const rng = createRng(12960)
@@ -349,4 +351,9 @@ export function fireflies(track: ArcTable, groundFn: HeightFunction): Firefly[] 
     flies.push({ x, y, z, phase })
   }
   return flies
+}
+
+/** Fireflies to draw, a prefix of `fireflies()`: the share of the ambient particle fields (half on touch, thinned by quality). */
+export function fireflyCount(total: number, coarsePointer: boolean, particleScale: number): number {
+  return Math.round(total * particleShare(coarsePointer, particleScale))
 }
