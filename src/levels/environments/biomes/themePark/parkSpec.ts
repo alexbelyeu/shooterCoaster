@@ -3,7 +3,7 @@ import * as THREE from 'three'
 // Theme Park pieces shared by the layout planner and the components that draw them.
 
 interface Ride {
-  kind: 'ferrisWheel' | 'carousel' | 'swingRide'
+  kind: 'ferrisWheel' | 'carousel' | 'swingRide' | 'teacups'
   x: number
   z: number
   radius: number
@@ -18,10 +18,12 @@ export const RIDES: Ride[] = [
   { kind: 'carousel', x: 360, z: 320, radius: 20 },
   // Off the station straight's left, in the rider's view from the first seconds (#1206); radius: its chairs flung out.
   { kind: 'swingRide', x: -170, z: 40, radius: 20 },
+  // Beside the swing ride, nearer the track (#1314).
+  { kind: 'teacups', x: -80, z: 10, radius: 25 },
 ]
 
-/** The big rides the path loops through; the swing ride stands off it. */
-export const PATH_RIDES = RIDES.filter((r) => r.kind !== 'swingRide')
+/** The big rides the path loops through; the swing ride and the teacups stand off it. */
+export const PATH_RIDES = RIDES.filter((r) => r.kind !== 'swingRide' && r.kind !== 'teacups')
 
 export const PALETTE = ['#ff4444', '#ffaa00', '#4488ff', '#44cc44', '#ff44ff', '#ff7a2e']
 
