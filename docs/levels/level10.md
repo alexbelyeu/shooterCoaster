@@ -1,0 +1,119 @@
+# Level 10: Haunted Mine, the brief
+
+Steering #1347: no level should feel like "the same thing in a different world". This brief (#1358) says what only
+the mine has and turns it into the build issues at the end. `level10-review.jpg` next to it is today's run (the review
+sheet, `npm run review -- --level level10 --quality low`, 2 Dec 2026: a frame every 2 s, red where nothing is shootable).
+
+## Identity
+
+Every other world has a sky, or at least light coming from somewhere. The Haunted Mine is the only one where **the
+rider cannot see**. It is a hole in the rock that the miners never came back out of, and the dark down here belongs to
+what lives in it: bats that see by sound, lamps whose flames won't stay put, skeletons still working the last shift, and
+a blind worm that hunts by ear. Light is borrowed here, a few lanterns and the crystals' glow, and halfway down even
+that is taken away. So the rider sees the way the mine's creatures do: **by echo**. Every shot is a ping, and the dark
+answers it. The other briefs leave darkness to this level (1, 3, 5 and 6 say so); here it is a mechanic, not a look.
+
+## Today's run, honestly
+
+From the sheet and `review.json` (60 s ridden, 4% with nothing shootable, longest gap 0.6 s, boss down in 12.3 s,
+killed 132 of 182, bunching p90 2):
+
+- **The mine is never dark.** Every frame is the same even purple light, wall to wall, from the station to the end. Its
+  one idea, a lantern-lit hole in the ground, isn't on screen; it reads as a purple room.
+- **0–2 s, the station.** A blue box and a flock of bats against a purple wall, "Bats!". Level 1's walk-on with bats for
+  balloons.
+- **2–8 s, the lift up the trestle.** Bats in Vs and rings ahead of a chain lift: level 1's and level 2's lift
+  (balloons, crows) again. The headframe wheel is the one mine-shaped thing.
+- **8–12 s, the shaft drop.** The car drops into an open hall, not a shaft: there is no rock close to the car. The
+  review's flicker spikes all start here (9.6–11.5 s), and the run's one 0.6 s gap is at 8.4 s.
+- **12–16 s, the drift.** Two timber sets with lanterns, then open cave again; the drift is as wide as the hall and lit
+  like it, nothing like a tunnel.
+- **16–36 s, the crystal cavern.** The longest stretch and the flattest: 20 s of the same cyan and violet crystal
+  clusters with bats over them, the targets thinning to 1–3 from 26 to 34 s. The lake (`hasWater`) is a flat dark floor
+  the camera never notices.
+- **36–40 s, the helix round the spire.** Busy (6–10 targets) and the best-framed stretch.
+- **40–52 s, the boss.** Level 1's Golden Blimp and its golden balloons, in a cave; the hall goes grey under it. Framed
+  well (shootable 12.1 of 12 s) and nothing to do with a mine.
+- **52–60 s, after the boss.** The run rolls on 7.6 s past the kill (the 56 s frame has nothing shootable), against
+  RIDE-KIT's "the run ends on the fight".
+- **Enemy behaviour.** One enemy, the bat, in the same v / ring / spiral formations every level's flyers use. Nothing
+  haunted: no ghosts, no miners, nothing that only lives underground.
+
+## Signature moments
+
+**(a) Special mechanic: Echo** (#1410, Alex's sonar prompt). In the mine's dark, an enemy is only its glowing eyes. Every
+shot is a sonar ping: where it lands, on rock or bat, a thin cyan ring sweeps out over the rock and every enemy it passes
+is outlined for ~1.5 s. A kill on an outlined enemy pays "Echo!", and a bat caught in a ping flinches out of formation, its
+own sonar jammed. The rider shoots the dark to see it, then shoots what it shows. First in the drift ("Shoot the Dark!"),
+then everywhere after the blackout.
+
+**(b) Set pieces.**
+- **The Singing Geode** (shoot to trigger, #1413): in the dark cavern the ride's straight points at the great geode at
+  the spire, one tall crystal humming. Hit it and it sings: one cavern-wide echo outlines every enemy for 3 s, the bats
+  stall and drop, the crystals ring down the walls in a wave, and the note wakes the Wyrm, which bursts out of the rock at
+  it. The rider calls the boss in. Missed, the cavern stays black and the Wyrm comes anyway, a moment later.
+- **The skeleton miners' race** (#1339, kept): in the narrow drift, skeletons in ore carts race the train on a side rail,
+  their headlamps the only warm light in the dark, and throw picks before they peel off.
+- **The ghost leaves the body** (the surprise, enemies reacting to each other, #1339 with #1338): kill a skeleton miner
+  and its headlamp's flame lifts out of the skull as a ghost lantern and comes after the car. Every miner is two targets,
+  the second one angry.
+
+**(c) Mid-run twist: the Blackout** (#1411). As the car leaves the drift for the cavern (~21 s), a cold draught comes up
+the tunnel behind it and the lanterns go out one after another, racing past the car to the far wall. From each dead
+lamp its flame rises as a ghost lantern (#1338) and drifts after the train. The rest of the run is black: the crystals'
+faint glow, red eyes, green ghosts, skeleton headlamps and the rider's echoes. It does not come back on.
+
+**(d) The boss: the Mine Wyrm, blind, and Swallowed.** On the helix round the geode (#1337) the Wyrm hunts by sound: before
+each lunge its ear crystals turn to the last echo, so a shot on the far wall turns it away and bares its flank, and the
+rider steers the boss with where they shoot. Break its back crystals and it dives, then bursts out of the south wall with
+its jaws open across the rails, and **the train rides down its throat** (#1414): ~5 s inside the Wyrm, ribbed walls lit by
+its own glow, its crystal heart pulsing ahead. Crack the heart and it spits the car out over the lake as it collapses
+behind; the brake run starts there and the run ends on the kill.
+
+## Variety row
+
+| Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event |
+|---|---|---|---|---|
+| Station in the lamp room, chain lift up the trestle under the headframe wheel, the plunge down a closed shaft into the dark, runaway swerves through a narrow drift (near misses on the shoring) with a side rail beside it, the dark crossing of the cavern low over the lake, the straight at the Singing Geode, helix round the geode, **the throat** (the car rides inside the boss), spat out over the lake, brake run | Bats that see by sound and flinch out of formation when pinged; skeleton miners racing the train in ore carts on a side rail and throwing picks; ghost lanterns freed from the dead lamps; a killed skeleton's flame rising as a ghost that hunts the car | The Mine Wyrm is blind and lunges at the rider's last echo; its last phase swallows the train and is fought from inside it | **Echo** (every shot is a sonar ping that shows what is in the dark) | **The Blackout** (every lamp in the mine goes out, and its flame comes back as a ghost) |
+
+Checked against `main` on 2 Dec 2026 (`docs/LEVEL-KIT.md` has no variety table yet, #1359; merged briefs: levels 1, 2,
+4 and 5) and the open briefs for levels 3 (#1388) and 6 (#1397):
+
+- **Darkness is ours by agreement.** Levels 1, 3, 5 and 6 drop darkness or name it the mine's; level 2's haboob leaves a
+  red dusk, level 6's fire alarm is amber, levels 4 and 9 have weather. The Night Rides are a mode with their own lighting.
+  If level 7's brief wants a city power cut, the mine keeps the blackout: only here does the dark have a mechanic.
+- **Echo vs level 2's sand wakes** (#1361): wakes are shot as a trace in the ground; the echo *reveals* and the reveal is
+  the point. Level 2's brief already asked #1360 to keep both. **Echo vs level 1's Hall of Mirrors** (#1369): the mirrors
+  show decoys, the echo shows only what is real.
+- **No ghost train.** Level 1's brief keeps the ghost-train and mirror ride; the mine has no pop-up scares or props. Its
+  haunting is its own lamps and miners.
+- **The Singing Geode is not Ring the Bell** (level 1, #1368: a booth game whose prize is fireworks) **nor the sun mirror**
+  (level 2, #1362: lights its tomb for good). The geode lights nothing for good and kills nothing (level 5's lava bombs and
+  level 4's shatter are the area kills): it shows the whole dark for three seconds and calls the boss.
+- **The ghost leaves the body vs level 4's Flash Freeze** (#1381): a statue is inert, stays where it died and is a bonus
+  chain; the ghost is a new enemy that comes after the car. If #1360 finds them too close, the ghost gives way: it is the
+  smallest idea here.
+- **Swallowed** is the only boss the car goes inside: level 1's blimp tows it through the air, level 3's Kraken drags the
+  rails under the sea (its brief already separates the Wyrm's dive), level 4's Yeti and level 6's Medusa stop it, level 5's
+  Titan chases it backwards, level 2's sinkhole opens under it.
+- **Dropped from the epic's ride (#1341):** the splash across the lake (level 3's splashdown, and its brief asks the mine not
+  to take a flooded tunnel). No dynamite (level 5's brief: an area weapon is the Inferno's).
+- **Shared elements, kept on purpose:** the chain lift, near misses (2, 4, 5) and a helix (6). The dark section every
+  level has (1, 2, 4, 8, 9) is here the whole back half of the run, and the side-rail race is the mine's alone.
+
+## Build issues, in build order
+
+All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
+`pacing`, `bossFramedShare` and `challenge` gates.
+
+1. #1410 Echo, the special mechanic.
+2. #1341 The ride from this brief (rewritten): lamp room, shaft plunge, the narrow drift with its side rail, the geode
+   straight, the helix, the throat straight, the run ending on the fight.
+3. #1411 The Blackout, the mid-run twist (after #1410, #1338, #1341).
+4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm (after #1410, #1340, #1341).
+5. #1337 The Mine Wyrm, blind, hunting echoes (rewritten; after #1410, #1341).
+6. #1414 Swallowed, the boss's ride-changing phase (after #1337, #1341).
+
+Kept, with notes from this brief added: #1338 ghost lanterns (the blackout's freed flames; a spawn hook for #1339), #1339
+skeleton miners (on #1341's drift rail; the ghost leaves the body), #1340 the cave's look (the geode's singing crystal; it
+reads lit and black). #1345 (pacing and challenge back on target) runs last, after all of them.
