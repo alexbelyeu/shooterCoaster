@@ -99,7 +99,7 @@ biome or score that already exists is refused, so a second run changes nothing. 
    `scripts/gen-ride-levels.mjs`, goes in the world's `rides.ts` (`world.ts` hands it on as `rides`; `shippedLevels.ts` finds it there), never the registry,
    which is startup JS, #960), the
    world's own roster and boss; then `maxScore`, the finales row and `gen-level-limits` again, and its row in the
-   [Variety table](#variety-table) (`levelVariety.test.ts` fails a level without one), its boss mechanic, special mechanic
+   [Variety table](#variety-table) and its Planned table (`none` until its brief; `levelVariety.test.ts` fails a level without them), its boss mechanic, special mechanic
    and mid-run event none another level has.
 4. Enemies **(by hand)**: a new enemy's model in its biome's `<biome>EnemyAssets.ts`, the world's `world.ts` (each enemy and the boss its
    levels spawn: `worlds.test.ts` fails a missing one; its `warmup` lists the enemy's warmables, which is how ShaderWarmup finds them), `enemyComponents.ts` / `bossComponents.ts` (the turntable's),
@@ -137,6 +137,12 @@ baseline is today's collisions and only shrinks: when a PR removes one, the test
 `node scripts/levelVariety.mjs --update` drops it (it never adds one). A new idea gets a new term here, in the same
 PR; a term means one idea, so equal ideas compare equal: never coin a synonym to dodge a collision.
 
+The second table, **Planned**, is what each level's brief (`docs/levels/<id>.md`) adds in the checked columns and its
+build issues will ship. It has no baseline: the test fails a planned idea that another level has, planned or shipped. A
+brief writes its level's planned row; the PR that ships an idea moves its term to the shipped row (and out of Planned
+once the brief's ideas are all built, `none`). The ten briefs were reconciled on 2 Dec 2026 (#1360): see the end of
+the section.
+
 Common to every level, so in no cell: GO's station launch, the 60 s run, the golden target (#1304), the pickups, and a
 boss that arrives on a tell with weak points that shut between windows (#1059).
 
@@ -157,16 +163,34 @@ Vocabulary:
   fight), `weave` (sweeps across the view and dips), `towed-targets`, `open-on-strike` (a part takes hits only while it
   strikes), `sink-and-resurface`, `slam` (a limb slams down near the rider), `throws-projectiles` (shootable ones),
   `roar-opens-chest`, `pound-beat` (its heart open on a ground-pounding beat), `snake-swarm`, `searchlight-sweep`,
-  `dives-at-rider`.
+  `dives-at-rider`, `tows-the-car` (carries the car off its rails), `sinkhole` (the ground under the fight caves in),
+  `drags-under` (pulls the track under a surface and is fought from below), `boards-the-train` (lands on the train and
+  comes along it at the rider), `chases-the-car` (comes after the car down the track), `stops-the-car` (holds the car
+  still for its phase), `climbs-out` (leads the car out of the arena to a new one above), `swallows-the-car` (the car
+  rides inside it), `breaks-the-rails` (breaks the track ahead and the car jumps the gap), `hunts-by-sound` (blind,
+  goes for where the rider last made a noise), `coils-round-the-track` (wraps the track and the car rides through its
+  coils).
 - **Special mechanic**: `golden-balloons` (bonus targets outside `maxScore`), `bystanders` (people not to shoot, #518),
-  `route-choice` (shoot the junction's switch for the hard route, #702), `shoot-to-trigger` (shooting a prop sets off a
-  set piece with its own bonus targets: level 1's High Striker fires the fireworks over the drop, #1368).
-- **Mid-run event**: `sandstorm`, `blizzard` (weather pulses, #798), `whale-breach`, `eruption`.
+  `route-choice` (shoot the junction's switch for the hard route, #702), `sun-mirror` (shoot it on the drop and sunlight
+  lights the dark ride, #1362), `shoot-to-trigger` (shooting a prop sets off a set piece with its own bonus targets: level 1's High Striker fires the fireworks over the drop, #1368), `barkers-call` (a called kind of target pays
+  more), `hidden-trace` (shoot the trace a hidden enemy leaves, not its body), `grows-when-hit` (a target swells and is
+  worth more with every hit until it pops), `kills-leave-cover` (a kill stays as an obstacle that blocks the shot until
+  it is shattered), `area-kill` (one shot kills the group round where it bursts), `protect-the-people` (enemies hunt
+  people the rider defends), `squad-leader` (kill a squad's leader and the squad goes blind), `track-snags` (targets on
+  the track that slow the car when missed), `crosswind` (the world bends every shot), `echo` (every shot shows what is
+  in the dark).
+- **Mid-run event**: `sandstorm`, `blizzard` (weather pulses, #798), `whale-breach`, `eruption`, `runaway-ride` (a ride
+  tears loose and crosses the world), `haboob` (weather that blows in once and leaves the rest of the run in its light),
+  `maelstrom` (the sea turns round one point), `ice-breakup` (the ground breaks into drifting floes that carry enemies),
+  `overflow` (the ground floods toward the rails), `evacuation` (the place sounds an alarm and empties), `blackout` (the
+  lights fail and the enemies are the only lights), `world-grows` (the world grows in over the track), `floor-opens`
+  (the floor goes and the rest of the run hangs over the drop), `ghost-shift` (the dead machinery starts working round
+  the car).
 
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
 |---|---|---|---|---|---|---|
-| `level1` Theme Park | lift-hill, first-drop, tunnel, camelbacks, head-chopper, near-miss, second-lift, tow | floats, formation-v, formation-ring, formation-line | keeps-pace, weave, towed-targets | golden-balloons | none | `parkTrack.ts` storyboard; `LevelRegistry.ts` level1 (`goldenBalloons`); Golden Blimp: `blimpMotion.hot.ts`, `GoldenBlimp.tsx` |
-| `level2` Desert | lift-hill, first-drop, dark-ride, head-chopper, climbing-turn, jump-gap, esses, airtime-hill, slalom | flaps-and-dives, formation-v, scuttles-trackside, walks-dark-floor | relocates, open-on-strike | none | sandstorm | `desertTrack.ts` storyboard; `LevelRegistry.ts` level2 (crows' Vs, `darkFloor` scorpions, `weather: 'sandstorm'`); Giant Scorpion: `scorpionMotion.hot.ts` (`pickPerch`, `scorpionShut`) |
+| `level1` Theme Park | lift-hill, first-drop, tunnel, camelbacks, head-chopper, near-miss, second-lift, tow | floats, formation-v, formation-ring, formation-line | keeps-pace, weave, towed-targets, tows-the-car | golden-balloons, barkers-call | none | `parkTrack.ts` storyboard; `LevelRegistry.ts` level1 (`goldenBalloons`, `barkerCall`); Golden Blimp: `blimpMotion.hot.ts`, `GoldenBlimp.tsx` |
+| `level2` Desert | lift-hill, first-drop, dark-ride, head-chopper, climbing-turn, jump-gap, esses, airtime-hill, slalom | flaps-and-dives, formation-v, scuttles-trackside, walks-dark-floor | relocates, open-on-strike | sun-mirror | sandstorm | `desertTrack.ts` storyboard; `LevelRegistry.ts` level2 (crows' Vs, `darkFloor` scorpions, `weather: 'sandstorm'`); `desert/SunMirror.tsx` (pure: `sunMirror.ts`); Giant Scorpion: `scorpionMotion.hot.ts` (`pickPerch`, `scorpionShut`) |
 | `level3` Ocean | lift-hill, first-drop, splashdown, glass-tunnel, camelbacks, corkscrew, near-miss, second-lift, helix | bobs-on-water, swims-surface, leaps-from-water, formation-line | relocates, sink-and-resurface, slam | none | whale-breach | `oceanTrack.ts` storyboard; `LevelRegistry.ts` level3 (`jellyfishLine`, `shoal`, `flyingFish`, `environment.whale`); Kraken: `krakenMotion.hot.ts` (`pickSpot`, `headFrame`, `slamBend`, `padShut`) |
 | `level4` Antarctica | lift-hill, first-drop, near-miss, dark-ride, climbing-turn, airtime-hill, helix | waddles-trackside, formation-line, flaps-and-dives, formation-ring, flees-if-ignored | relocates, throws-projectiles, roar-opens-chest | none | blizzard | `arcticTrack.ts` storyboard; `LevelRegistry.ts` level4 (`snowmen`, `skuas`, `weather: 'blizzard'`), `Skua.tsx`; Yeti: `yetiMotion.hot.ts` (`YETI_ROAM`, `YETI_THROW`, `chestRetracted`) |
 | `level5` Inferno | tunnel, lift-hill, drop-track, near-miss, camelbacks, turntable, backwards | drifts-figure-eight, formation-spiral, formation-column, hops-trackside, walks-trackside, soars, formation-v, formation-line | relocates, pound-beat | none | eruption | `infernoTrack.ts` storyboard; `LevelRegistry.ts` level5 (`isEruption` wave), `docs/art/ENEMIES.md` motion sets; Magma Titan: `titanMotion.hot.ts` (`pickRiverSpot`, `TITAN_BEAT`, `titanShut`), `bossSpecs.ts` `MAGMA_TITAN` tell `eruption:start` |
@@ -175,6 +199,39 @@ Vocabulary:
 | `level8` Jungle Ruins | lift-hill, first-drop, dark-ride, head-chopper, airtime-hill, jump-gap, helix | flaps-and-dives, flees-if-ignored, formation-v, formation-ring, formation-spiral, rears-trackside, swarms-wall | slam, throws-projectiles | none | none | `jungleTrack.ts` storyboard; `LevelRegistry.ts` level8, `Toucan.tsx`, `Snapjaw.tsx`; Temple Guardian: `guardianMotion.hot.ts` (`GUARDIAN_SLAM`, `GUARDIAN_RUBBLE_FLIGHT`) |
 | `level9` Sky Harbour | lift-hill, first-drop, whiteout, near-miss, jump-gap, airtime-hill, corkscrew, helix | drifts-figure-eight, dodges, formation-v, formation-ring, formation-line, formation-spiral | keeps-pace, dives-at-rider, throws-projectiles | none | none | `skyTrack.ts` storyboard; `LevelRegistry.ts` level9, `KiteRaider.tsx`, `StormPuff.tsx`; Storm Roc: `stormRocMotion.hot.ts` (`rocAnchor`, `ROC_DIVE`, `ROC_THROW`) |
 | `level10` Haunted Mine | lift-hill, first-drop, helix | flutters, formation-v, formation-ring, formation-spiral | keeps-pace, weave, towed-targets | none | none | `mineTrack.ts`; `LevelRegistry.ts` level10 (the Golden Blimp holds the boss slot until the Mine Wyrm, #1171), `Bat.tsx` |
+
+| Planned | Boss mechanic | Special mechanic | Mid-run event | Brief and build issues |
+|---|---|---|---|---|
+| `level1` Theme Park | none | none | runaway-ride | `level1.md`: the Runaway Wheel #1372 (the Barker's Call shipped, #1367; the tow shipped, #1370) |
+| `level2` Desert | sinkhole | hidden-trace | haboob | `level2.md`: sinkhole #1365, sand wakes #1361, haboob #1363 |
+| `level3` Ocean | drags-under | grows-when-hit | maelstrom | `level3.md`: Dragged Under #1376, Charge the Jelly #1374, the Maelstrom #1378 |
+| `level4` Antarctica | boards-the-train | kills-leave-cover | ice-breakup | `level4.md`: the Yeti boards the train #1385, Flash Freeze #1381, the shelf breaks #1384 |
+| `level5` Inferno | chases-the-car | area-kill | overflow | `level5.md`: the Titan's surge #1389, lava bombs #1377, the Overflow #1386 |
+| `level6` Climbing Gym | stops-the-car | protect-the-people | evacuation | `level6.md`: the stone gaze #1395, belay duty #1391, the fire alarm #1392 |
+| `level7` Neon Metropolis | climbs-out | squad-leader | blackout | `level7.md`: the Helicopter climbs out #1408, Spotted! #1404, Grid Down #1406 |
+| `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Swallowed #1419, Overgrowth #1415, the Bloom #1418 |
+| `level9` Sky Harbour | breaks-the-rails | crosswind | floor-opens | `level9.md`: the Roc drops islands #1402, crosswind #1398, the clouds part #1400 |
+| `level10` Haunted Mine | hunts-by-sound, coils-round-the-track | echo | ghost-shift | `level10.md`: the Wyrm's coil #1414, Echo #1410, the Ghost Shift #1411 |
+
+**Reconciled, 2 Dec 2026 (#1360).** Where two briefs shared an idea, the level it fits less gave way:
+
+- Boss, `stops-the-car` (levels 4 and 6): the Yeti's Deep Freeze and the Medusa's stone gaze both held the car still
+  for a phase. Stopping things with a look is the Medusa's myth, and level 4's kills already freeze; the Yeti now
+  `boards-the-train` from the floes (#1385).
+- Boss, `swallows-the-car` (levels 8 and 10): the Guardian's mouth is the temple's own door, and level 8's brief had
+  already asked the Wyrm not to take the car; the Wyrm keeps hunting by sound and its last phase coils round the
+  geode's helix with the car riding through it (#1414). Taking the track ahead instead would have been level 9's.
+- Special, `area-kill` (levels 3, 4 and 5): Live Water's shock, Flash Freeze's shatter and the lava bombs each killed
+  the group round one shot. A bomb is what bursts; the Ocean's jellyfish now charge, swelling and worth more with
+  every hit (#1374), and level 4's statues stay as ice that blocks the shot until shattered, with no chain (#1381).
+- Mid-run, `blackout` (levels 7 and 10): a lit city going dark is the bigger change, and the mine's dark already has
+  its mechanic (`echo`). The cavern is now simply unlit, and the mine's event is the Ghost Shift, its dead lamps and
+  machinery starting up round the car (#1411).
+
+Kept apart on purpose, with what keeps them so: the sinkhole (2) and the maelstrom (3) are both funnels, one under the
+boss in sand, one an event in the sea; the ice breakup (4) leaves drifting floes that carry enemies, the clouds parting
+(9) leave nothing under the car; the haboob (2) is weather and a red dusk, the blackout (7) the city's power and a dark
+that shows the enemies up; the hidden trace (2) is shot as the trace itself, the echo (10) only shows.
 
 ## Set-pieces: tunnels
 

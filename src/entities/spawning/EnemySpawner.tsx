@@ -43,6 +43,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
 interface EnemySpawnerProps {
   waves: EnemyWave[]
@@ -130,6 +131,7 @@ const RADII: Record<EnemyType, number> = {
   billboardBot: 55,
   kiteRaider: 60,
   bat: 55,
+  ghostLantern: 50,
   stormPuff: 50,
 }
 
@@ -137,6 +139,14 @@ const NO_WALLS: readonly WallSurface[] = []
 const NO_DARK_SECTIONS: readonly DarkSectionSpec[] = []
 
 const toVector3 = (p: Vec3) => new THREE.Vector3(p.x, p.y, p.z)
+
+/** An enemy that joined mid-run (`joinEnemy.ts`): flying in from where it came out of another. */
+interface JoinedEnemy {
+  id: string
+  type: EnemyType
+  position: THREE.Vector3
+  entry: EnemyEntry
+}
 
 /** Every enemy of the level: scatter positions now, formation and trackside slots for placement at activation. */
 function generateEnemies(
@@ -414,6 +424,8 @@ export default function EnemySpawner({
   // A hard-route wave's members join the count when it arrives (`joinedEnemies`): an easy-route run never meets them.
   const totalEnemyCount = useMemo(() => enemies.filter((e) => !e.bystander && !waves[e.waveIndex].route).length, [enemies, waves])
   const joinedEnemies = useRef(0)
+  const [joined, setJoined] = useState<JoinedEnemy[]>([])
+  const joinedTypes = useRef(new Map<string, EnemyType>())
 
   const [generation, setGeneration] = useState(0)
   const runRef = useRef(runId)
@@ -435,6 +447,8 @@ export default function EnemySpawner({
     cleared.current = false
     nextClearCheck.current = 0
     joinedEnemies.current = 0
+    joinedTypes.current.clear()
+    setJoined([])
     useGameStore.getState().setEnemyCounts(totalEnemyCount, totalEnemyCount)
     setGeneration((g) => g + 1)
   }, [runId, initialActiveWave, waves, totalEnemyCount])
@@ -498,6 +512,22 @@ export default function EnemySpawner({
     [getThree, trackTable, hardRoute, enemies, placeWave, waves, publishCounts],
   )
 
+  // An enemy out of another (#1339's ghosts): joins the count, mounted where it came out.
+  useEffect(() => {
+    const onJoin = (join: unknown) => {
+      const { type, from, to, seconds } = join as EnemyJoin
+      // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
+      if (!components[type]) return
+      const id = `joined-${joinedTypes.current.size}`
+      joinedTypes.current.set(id, type)
+      joinedEnemies.current += 1
+      publishCounts()
+      setJoined((prev) => [...prev, { id, type, position: toVector3(to), entry: { from, spin: 0, seconds } }])
+    }
+    eventBus.on(ENEMY_JOIN, onJoin)
+    return () => eventBus.off(ENEMY_JOIN, onJoin)
+  }, [publishCounts, components])
+
   useEffect(() => {
     registerE2EWaves(() => ({
       levelTime: RUN_SECONDS - useGameStore.getState().timeRemaining,
@@ -527,7 +557,7 @@ export default function EnemySpawner({
     const eyeLift = Math.max(0, eye.y - trackTable.y[indexAtT(trackTable, t)])
     let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current.size)
     for (let i = 0; i < targets.length; i++) {
-      const type = enemyTypes.get(targets[i].id)
+      const type = enemyTypes.get(targets[i].id) ?? joinedTypes.current.get(targets[i].id)
       const p = targets[i].getPosition()
       if (type && outOfReach(p, ENEMY_SILHOUETTE[type], reach, groundFn, eyeLift, t, levelTime, maxReadableDistance(type)) &&
         (!FOLLOWS_RIDER.has(type) || tooFarToFlyBack(eye.distanceTo(p), levelTime))) left--
@@ -604,6 +634,22 @@ export default function EnemySpawner({
             floor={placed.floor}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
+          />
+        )
+      })}
+      {joined.map((enemy) => {
+        const Component = components[enemy.type]
+        return Component && (
+          <Component
+            key={`${enemy.id}-${generation}-${runSeed}`}
+            id={enemy.id}
+            type={enemy.type}
+            spawnPosition={enemy.position}
+            entry={enemy.entry}
+            scoreValue={SCORE_VALUES[enemy.type]}
+            radius={RADII[enemy.type]}
+            onKill={onKill}
+            onEscape={onEscape}
           />
         )
       })}
