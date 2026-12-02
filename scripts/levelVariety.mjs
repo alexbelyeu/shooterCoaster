@@ -4,7 +4,9 @@
  * vocabulary above the table. `levelVariety.test.ts` (so `npm test`) fails on a term outside the vocabulary, and when two
  * levels share a boss mechanic, special mechanic or mid-run event that `scripts/levelVariety.baseline.json` doesn't list
  * (today's collisions). The baseline only shrinks: once a collision is gone the check fails until
- * `node scripts/levelVariety.mjs --update` drops it (it never adds one), so the next PR can't bring it back unnoticed.
+ * `node scripts/levelVariety.mjs --update` drops it (it never adds one), so the next PR can't bring it back unnoticed. The
+ * "Planned" table below it (the briefs' ideas, #1360) has no baseline: a planned idea another level has, planned or
+ * shipped, fails.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,6 +21,7 @@ export const COLUMNS = ['Ride elements', 'Enemy behaviours', 'Boss mechanic', 'S
 export const CHECKED = ['Boss mechanic', 'Special mechanic', 'Mid-run event']
 const NONE = 'none'
 const SECTION = '## Variety table'
+const PLANNED = 'Planned'
 
 /** The section's text, from its heading to the next `## `. */
 function section(md) {
@@ -31,7 +34,7 @@ function section(md) {
 const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
 const terms = (cell) => cell.split(',').map((t) => t.replace(/`/g, '').trim()).filter(Boolean)
 
-/** `{ vocabulary: { column: Set }, rows: [{ level, column: string[] }] }` from the doc's text. */
+/** `{ vocabulary: { column: Set }, rows, planned }` from the doc's text, each row `{ level, column: string[] }` (`planned`: the checked columns only). */
 export function parseVariety(md) {
   const text = section(md)
   const vocabulary = {}
@@ -40,28 +43,34 @@ export function parseVariety(md) {
     const m = /^- \*\*([^*]+)\*\*:(.*)$/.exec(line)
     if (m && COLUMNS.includes(m[1])) vocabulary[m[1]] = new Set([...m[2].matchAll(/`([^`]+)`/g)].map((t) => t[1]))
   }
-  const table = text.split('\n').filter((l) => l.startsWith('|'))
-  if (table.length < 3) throw new Error('no table in the section')
+  for (const c of COLUMNS) if (!vocabulary[c]) throw new Error(`no vocabulary line for "${c}"`)
+  // Two tables, each a run of `|` lines: what is shipped (every column), then what the briefs plan (the checked ones).
+  const tables = text.split(/\n(?!\|)/).map((b) => b.split('\n').filter((l) => l.startsWith('|'))).filter((t) => t.length > 2)
+  const shipped = tables.find((t) => cells(t[0]).includes(COLUMNS[0]))
+  if (!shipped) throw new Error('no table in the section')
+  const plan = tables.find((t) => cells(t[0])[0] === PLANNED)
+  if (!plan) throw new Error(`no "${PLANNED}" table in the section`)
+  return { vocabulary, rows: tableRows(shipped, COLUMNS), planned: tableRows(plan, CHECKED) }
+}
+
+/** A table's rows as `{ level, column: string[] }` for `columns`, each found by its header. */
+function tableRows(table, columns) {
   const header = cells(table[0])
-  const at = Object.fromEntries(COLUMNS.map((c) => [c, header.indexOf(c)]))
-  for (const c of COLUMNS) {
-    if (at[c] < 0) throw new Error(`no "${c}" column`)
-    if (!vocabulary[c]) throw new Error(`no vocabulary line for "${c}"`)
-  }
-  const rows = table.slice(2).map((line) => {
+  const at = Object.fromEntries(columns.map((c) => [c, header.indexOf(c)]))
+  for (const c of columns) if (at[c] < 0) throw new Error(`no "${c}" column`)
+  return table.slice(2).map((line) => {
     const row = cells(line)
     const level = /`(level\d+)`/.exec(row[0])?.[1]
     if (!level) throw new Error(`a row without a \`levelN\` id: ${line.slice(0, 60)}`)
-    return { level, ...Object.fromEntries(COLUMNS.map((c) => [c, terms(row[at[c]] ?? '')])) }
+    return { level, ...Object.fromEntries(columns.map((c) => [c, terms(row[at[c]] ?? '')])) }
   })
-  return { vocabulary, rows }
 }
 
 /** Each cell's terms outside its column's vocabulary (or empty: a cell says `none` when it has nothing). */
-export function unknownTerms({ vocabulary, rows }) {
+export function unknownTerms({ vocabulary, rows, planned = [] }) {
   const out = []
-  for (const row of rows) {
-    for (const c of COLUMNS) {
+  for (const row of [...rows, ...planned]) {
+    for (const c of COLUMNS.filter((col) => row[col])) {
       if (!row[c].length) out.push(`${row.level} ${c}: empty (write \`none\`)`)
       for (const t of row[c]) if (t !== NONE && !vocabulary[c].has(t)) out.push(`${row.level} ${c}: \`${t}\``)
     }
@@ -77,6 +86,25 @@ export function collisions(rows) {
     for (const row of rows) for (const t of new Set(row[c])) if (t !== NONE) (by[t] ??= []).push(row.level)
     const shared = Object.entries(by).filter(([, levels]) => levels.length > 1)
     if (shared.length) out[c] = Object.fromEntries(shared)
+  }
+  return out
+}
+
+const levelNumber = (level) => Number(level.slice('level'.length))
+
+/**
+ * The briefs' planned ideas that another level has too, planned or shipped, each `column: term (levels)`. These have no
+ * baseline: a brief that takes another level's idea changes before it is built (#1360).
+ */
+export function plannedCollisions(rows, planned) {
+  const out = []
+  for (const c of CHECKED) {
+    const by = {}
+    for (const row of planned) for (const t of row[c]) if (t !== NONE) (by[t] ??= new Set()).add(row.level)
+    for (const row of rows) for (const t of row[c]) by[t]?.add(row.level)
+    for (const [t, levels] of Object.entries(by)) {
+      if (levels.size > 1) out.push(`${c}: \`${t}\` (${[...levels].sort((a, b) => levelNumber(a) - levelNumber(b)).join(', ')})`)
+    }
   }
   return out
 }
@@ -116,7 +144,7 @@ export function shrinkBaseline(found, baseline) {
 }
 
 function main() {
-  const { rows } = parseVariety(readFileSync(DOC, 'utf8'))
+  const { rows, planned } = parseVariety(readFileSync(DOC, 'utf8'))
   const found = collisions(rows)
   const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'))
   if (process.argv.includes('--update')) {
@@ -128,7 +156,9 @@ function main() {
   const { added, stale } = compareToBaseline(found, baseline)
   for (const a of added) console.error(`levelVariety: a new shared ${a}: change one of them (docs/LEVEL-KIT.md "Variety table")`)
   for (const s of stale) console.error(`levelVariety: gone ${s}: run node scripts/levelVariety.mjs --update`)
-  if (added.length || stale.length) process.exit(1)
+  const clash = plannedCollisions(rows, planned)
+  for (const p of clash) console.error(`levelVariety: a planned ${p}: change one of them (docs/LEVEL-KIT.md "Variety table")`)
+  if (added.length || stale.length || clash.length) process.exit(1)
   console.log('levelVariety: ok')
 }
 
