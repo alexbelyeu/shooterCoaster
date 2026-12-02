@@ -148,6 +148,21 @@ export const e2eFireworks = {
   last: new THREE.Vector3(),
 }
 
+/** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
+export const e2eStriker = {
+  mounted: false,
+  /** The puck's height in notches now, and the notches that ring the bell. */
+  notches: 0,
+  ringAt: 0,
+  rungAt: null as number | null,
+  /** Shells launched, shot, burst unshot at their apex and in flight now; fizzled: launches the bell wasn't rung for. */
+  launched: 0,
+  shot: 0,
+  burst: 0,
+  live: 0,
+  fizzled: 0,
+}
+
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */
 export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 0 }
 

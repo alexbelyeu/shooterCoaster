@@ -172,7 +172,7 @@ Vocabulary:
   coils).
 - **Special mechanic**: `golden-balloons` (bonus targets outside `maxScore`), `bystanders` (people not to shoot, #518),
   `route-choice` (shoot the junction's switch for the hard route, #702), `sun-mirror` (shoot it on the drop and sunlight
-  lights the dark ride, #1362), `mirror-decoys` (targets' reflections in mirror
+  lights the dark ride, #1362), `shoot-to-trigger` (shooting a prop sets off a set piece with its own bonus targets: level 1's High Striker fires the fireworks over the drop, #1368), `mirror-decoys` (targets' reflections in mirror
   panels: a shot one shatters its panel and scores nothing, #1369), `barkers-call` (a called kind of target pays
   more), `hidden-trace` (shoot the trace a hidden enemy leaves, not its body), `grows-when-hit` (a target swells and is
   worth more with every hit until it pops), `kills-leave-cover` (a kill stays as an obstacle that blocks the shot until
