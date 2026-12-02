@@ -153,7 +153,7 @@ Vocabulary:
   low over the rails), `near-miss` (something else passing close by the rider), `tunnel` (a lit tube, `TrackParams.tunnels`),
   `glass-tunnel` (under water), `dark-ride` (a `darkSection` through a building or cave), `whiteout` (a `darkSection`
   with the `cloud` look), `splashdown`, `wall-climb` (a chain straight up a wall), `jump-gap`, `drop-track`, `turntable`,
-  `backwards`.
+  `backwards`, `tow` (carried off the rails on a cable, #1370).
 - **Enemy behaviours**: `floats`, `flaps-and-dives`, `flees-if-ignored`, `soars`, `drifts-figure-eight`, `flutters`,
   `dodges` (shies off a near-miss shot), `formation-v`, `formation-ring`, `formation-line`, `formation-spiral`,
   `formation-column`, `scuttles-trackside`, `walks-dark-floor`, `bobs-on-water`, `swims-surface`, `leaps-from-water`,
@@ -188,7 +188,7 @@ Vocabulary:
 
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
 |---|---|---|---|---|---|---|
-| `level1` Theme Park | lift-hill, first-drop, tunnel, camelbacks, head-chopper, near-miss, second-lift | floats, formation-v, formation-ring, formation-line | keeps-pace, weave, towed-targets | golden-balloons, barkers-call | none | `parkTrack.ts` storyboard; `LevelRegistry.ts` level1 (`goldenBalloons`, `barkerCall`); Golden Blimp: `blimpMotion.hot.ts`, `GoldenBlimp.tsx` |
+| `level1` Theme Park | lift-hill, first-drop, tunnel, camelbacks, head-chopper, near-miss, second-lift, tow | floats, formation-v, formation-ring, formation-line | keeps-pace, weave, towed-targets, tows-the-car | golden-balloons, barkers-call | none | `parkTrack.ts` storyboard; `LevelRegistry.ts` level1 (`goldenBalloons`, `barkerCall`); Golden Blimp: `blimpMotion.hot.ts`, `GoldenBlimp.tsx` |
 | `level2` Desert | lift-hill, first-drop, dark-ride, head-chopper, climbing-turn, jump-gap, esses, airtime-hill, slalom | flaps-and-dives, formation-v, scuttles-trackside, walks-dark-floor | relocates, open-on-strike | none | sandstorm | `desertTrack.ts` storyboard; `LevelRegistry.ts` level2 (crows' Vs, `darkFloor` scorpions, `weather: 'sandstorm'`); Giant Scorpion: `scorpionMotion.hot.ts` (`pickPerch`, `scorpionShut`) |
 | `level3` Ocean | lift-hill, first-drop, splashdown, glass-tunnel, camelbacks, corkscrew, near-miss, second-lift, helix | bobs-on-water, swims-surface, leaps-from-water, formation-line | relocates, sink-and-resurface, slam | none | whale-breach | `oceanTrack.ts` storyboard; `LevelRegistry.ts` level3 (`jellyfishLine`, `shoal`, `flyingFish`, `environment.whale`); Kraken: `krakenMotion.hot.ts` (`pickSpot`, `headFrame`, `slamBend`, `padShut`) |
 | `level4` Antarctica | lift-hill, first-drop, near-miss, dark-ride, climbing-turn, airtime-hill, helix | waddles-trackside, formation-line, flaps-and-dives, formation-ring, flees-if-ignored | relocates, throws-projectiles, roar-opens-chest | none | blizzard | `arcticTrack.ts` storyboard; `LevelRegistry.ts` level4 (`snowmen`, `skuas`, `weather: 'blizzard'`), `Skua.tsx`; Yeti: `yetiMotion.hot.ts` (`YETI_ROAM`, `YETI_THROW`, `chestRetracted`) |
@@ -201,7 +201,7 @@ Vocabulary:
 
 | Planned | Boss mechanic | Special mechanic | Mid-run event | Brief and build issues |
 |---|---|---|---|---|
-| `level1` Theme Park | tows-the-car | none | runaway-ride | `level1.md`: the tow #1370, the Runaway Wheel #1372 (the Barker's Call shipped, #1367) |
+| `level1` Theme Park | none | none | runaway-ride | `level1.md`: the Runaway Wheel #1372 (the Barker's Call shipped, #1367; the tow shipped, #1370) |
 | `level2` Desert | sinkhole | hidden-trace | haboob | `level2.md`: sinkhole #1365, sand wakes #1361, haboob #1363 |
 | `level3` Ocean | drags-under | grows-when-hit | maelstrom | `level3.md`: Dragged Under #1376, Charge the Jelly #1374, the Maelstrom #1378 |
 | `level4` Antarctica | boards-the-train | kills-leave-cover | ice-breakup | `level4.md`: the Yeti boards the train #1385, Flash Freeze #1381, the shelf breaks #1384 |
