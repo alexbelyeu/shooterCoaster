@@ -22,6 +22,7 @@ export type ElementKind =
   | 'jumpGap'
   | 'dropTrack'
   | 'backwards'
+  | 'tow'
 
 /** An element's span, or a moment inside one (`slowMotion`: an airtime crest's window for shots). */
 export type MarkerKind = ElementKind | 'slowMotion'

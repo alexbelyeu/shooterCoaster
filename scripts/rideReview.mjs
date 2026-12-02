@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -125,14 +125,16 @@ async function run(browser, url) {
         bossFramed: sight.bossFramed,
         bunch: sight.bunch,
         golden: sight.goldenTarget,
+        barker: sight.barker,
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
       }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
+        const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
         label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}`
+          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}`
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
@@ -216,6 +218,18 @@ try {
   console.log(golden.length
     ? `  golden target: shootable ${((golden.length * STEP_MS) / 1000).toFixed(1)} s, ${golden[0].t.toFixed(1)}-${golden.at(-1).t.toFixed(1)} s`
     : `  golden target: never shootable${r.samples.some((s) => s.golden) ? '' : ' (not out)'}`)
+  // The Barker's Call (#1367): each call's window, and whether a balloon of its colour was ever shootable in it.
+  const calls = []
+  for (const s of r.samples) {
+    if (!s.barker || s.t === null) continue
+    if (calls.at(-1)?.colour !== s.barker.colour) calls.push({ colour: s.barker.colour, from: s.t, steps: 0, withCalled: 0 })
+    calls.at(-1).steps++
+    if (s.barker.called > 0) calls.at(-1).withCalled++
+  }
+  if (calls.length) {
+    console.log(`  barker's call: a called balloon shootable in ${calls.filter((c) => c.withCalled > 0).length} of ${calls.length} calls; ` +
+      calls.map((c) => `${c.colour} ${c.from.toFixed(0)} s ${Math.round((100 * c.withCalled) / c.steps)}%`).join(', '))
+  }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)
   console.log(`  ${path.relative('.', sheetFile)}, ${path.relative('.', path.join(OUT, 'review.json'))}`)
