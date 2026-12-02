@@ -2,13 +2,13 @@ import { useRef, useMemo, useCallback, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
-import { countsForAccuracy, getCollisionTargets, processFlaggedHits } from '@/combat/CollisionManager'
+import { countsForAccuracy, getCollisionTargets, processFlaggedHits, type CollisionTarget } from '@/combat/CollisionManager'
 import { MAX_PIERCE } from '@/combat/weapons/weaponTypes'
 import { muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
-import { BULLET_SPEED_PER_SEC, hasHit, noCountedHit, recordHit, resetPierce, segmentHitsSphere, stepBullet } from './bulletMotion.hot'
+import { BULLET_SPEED_PER_SEC, hasHit, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet } from './bulletMotion.hot'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
 const POOL_SIZE = 350
@@ -176,15 +176,30 @@ export default function BulletPool({
       for (let b = count - 1; b >= 0; b--) {
         const bullet = liveBulletBuffer.current[b]
         if (!bullet.alive) continue
+        const a = bullet.prev
+        const p = bullet.position
+        // Flash Freeze (#1381): the nearest ice statue this step crosses takes the shot, piercing or not; nothing behind it is hit.
+        let ice: CollisionTarget | null = null
+        let iceAt = 2
         for (let t = 0; t < targets.length; t++) {
           const target = targets[t]
-          if (target.hitThisFrame || hasHit(bullet, target)) continue
+          if (target.kind !== 'statue' || target.hitThisFrame) continue
           if (testHitOnly !== null && !target.id.startsWith(testHitOnly)) continue
           const pos = target.getPosition()
-          const a = bullet.prev
-          const b = bullet.position
+          const at = segmentHitAt(a.x, a.y, a.z, p.x, p.y, p.z, pos.x, pos.y, pos.z, target.radiusSq * bullet.hitScale * bullet.hitScale)
+          if (at >= 0 && at < iceAt) {
+            ice = target
+            iceAt = at
+          }
+        }
+        for (let t = 0; t < targets.length; t++) {
+          const target = targets[t]
+          if (target.kind === 'statue' || target.hitThisFrame || hasHit(bullet, target)) continue
+          if (testHitOnly !== null && !target.id.startsWith(testHitOnly)) continue
+          const pos = target.getPosition()
           const rSq = target.radiusSq * bullet.hitScale * bullet.hitScale
-          if (segmentHitsSphere(a.x, a.y, a.z, b.x, b.y, b.z, pos.x, pos.y, pos.z, rSq)) {
+          const at = segmentHitAt(a.x, a.y, a.z, p.x, p.y, p.z, pos.x, pos.y, pos.z, rSq)
+          if (at >= 0 && at <= iceAt) {
             target.hitThisFrame = true
             target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
             target.hitInFrenzy = bullet.firedInFrenzy
@@ -194,6 +209,13 @@ export default function BulletPool({
               break
             }
           }
+        }
+        if (ice !== null && bullet.alive) {
+          ice.hitThisFrame = true
+          ice.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
+          ice.hitInFrenzy = bullet.firedInFrenzy
+          bullet.alive = false
+          bullet.position.set(0, -9999, 0)
         }
       }
 

@@ -44,6 +44,19 @@ export function segmentHitsSphere(
   cx: number, cy: number, cz: number,
   radiusSq: number,
 ): boolean {
+  return segmentHitAt(ax, ay, az, bx, by, bz, cx, cy, cz, radiusSq) >= 0
+}
+
+/**
+ * Where along the segment a→b (0..1, its point nearest centre c) it passes within sqrt(radiusSq) of c, or -1 when it
+ * misses: a lower value is met first, which is how an ice statue (#1381) takes the shot before the enemy behind it.
+ */
+export function segmentHitAt(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  cx: number, cy: number, cz: number,
+  radiusSq: number,
+): number {
   const abx = bx - ax
   const aby = by - ay
   const abz = bz - az
@@ -57,7 +70,7 @@ export function segmentHitsSphere(
   const dx = acx - abx * t
   const dy = acy - aby * t
   const dz = acz - abz * t
-  return dx * dx + dy * dy + dz * dz < radiusSq
+  return dx * dx + dy * dy + dz * dz < radiusSq ? t : -1
 }
 
 /** Piercing (#185): the targets a bullet has hit, so one it is still inside next frame is not hit again. */

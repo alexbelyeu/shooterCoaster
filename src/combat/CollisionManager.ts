@@ -12,8 +12,10 @@ export interface CollisionTarget {
    * (#518) is no target at all: no `enemy:hit`, and its bullet counts as a miss for accuracy. A bonus (the hidden golden
    * target, #1304) is hit like an enemy (`enemy:hit`, a burst) but is none to count, draw on the radar or play to. A prop
    * (level 2's sun mirror, #1362) is a set piece the shot sets off: no `enemy:hit`, yet the e2e player counts it as shootable.
+   * A statue (a kill frozen in ice on a Flash Freeze level, #1381) takes the shot from anything behind it and shatters: no
+   * `enemy:hit`, no kill, never an aim assist pull.
    */
-  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop'
+  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue'
   hitThisFrame: boolean
   /** The hitting bullet's first target that counts (`countsForAccuracy`): only that hit counts for accuracy. */
   firstHitThisFrame: boolean
@@ -82,7 +84,7 @@ export function processHit(
     return
   }
   if (countHit) useGameStore.getState().registerHit(inFrenzy)
-  if (target.kind === 'pickup' || target.kind === 'switch' || target.kind === 'prop') {
+  if (target.kind === 'pickup' || target.kind === 'switch' || target.kind === 'prop' || target.kind === 'statue') {
     target.onHit()
     return
   }
