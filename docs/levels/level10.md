@@ -9,8 +9,8 @@ sheet, `npm run review -- --level level10 --quality low`, 2 Dec 2026: a frame ev
 Every other world has a sky, or at least light coming from somewhere. The Haunted Mine is the only one where **the
 rider cannot see**. It is a hole in the rock that the miners never came back out of, and the dark down here belongs to
 what lives in it: bats that see by sound, lamps whose flames won't stay put, skeletons still working the last shift, and
-a blind worm that hunts by ear. Light is borrowed here, a few lanterns and the crystals' glow, and halfway down even
-that is taken away. So the rider sees the way the mine's creatures do: **by echo**. Every shot is a ping, and the dark
+a blind worm that hunts by ear. Light is borrowed here, a few lanterns and the crystals' glow, and halfway down the old
+workings were never lit at all. So the rider sees the way the mine's creatures do: **by echo**. Every shot is a ping, and the dark
 answers it. The other briefs leave darkness to this level (1, 3, 5 and 6 say so); here it is a mechanic, not a look.
 
 ## Today's run, honestly
@@ -45,7 +45,7 @@ killed 132 of 182, bunching p90 2):
 shot is a sonar ping: where it lands, on rock or bat, a thin cyan ring sweeps out over the rock and every enemy it passes
 is outlined for ~1.5 s. A kill on an outlined enemy pays "Echo!", and a bat caught in a ping flinches out of formation, its
 own sonar jammed. The rider shoots the dark to see it, then shoots what it shows. First in the drift ("Shoot the Dark!"),
-then everywhere after the blackout.
+then everywhere in the unlit cavern.
 
 **(b) Set pieces.**
 - **The Singing Geode** (shoot to trigger, #1413): in the dark cavern the ride's straight points at the great geode at
@@ -58,45 +58,51 @@ then everywhere after the blackout.
   and its headlamp's flame lifts out of the skull as a ghost lantern and comes after the car. Every miner is two targets,
   the second one angry.
 
-**(c) Mid-run twist: the Blackout** (#1411). As the car leaves the drift for the cavern (~21 s), a cold draught comes up
-the tunnel behind it and the lanterns go out one after another, racing past the car to the far wall. From each dead
-lamp its flame rises as a ghost lantern (#1338) and drifts after the train. The rest of the run is black: the crystals'
-faint glow, red eyes, green ghosts, skeleton headlamps and the rider's echoes. It does not come back on.
+**(c) Mid-run twist: the Ghost Shift** (#1411; was the Blackout, changed by #1360: the lights failing is level 7's Grid
+Down). The crystal cavern (~21 s) is the old workings, unlit for a hundred years, its lanterns cold and its machinery
+rusted still. As the car enters it the shift bell rings three slow strokes down the shaft behind it and the dead shift
+clocks on: the cold lanterns catch with ghost-green flame down the line, each flame lifting out as a ghost lantern
+(#1338) that drifts after the train; ore carts start rolling on the cavern's old tracks with skeletons aboard; the ore
+stamp at the lake's edge pounds on the beat; a cage drops down a side shaft. The rest of the run the dark mine works
+round the car: green flames, rolling carts, red eyes and the rider's echoes. Nothing goes out; what was dead starts up.
 
-**(d) The boss: the Mine Wyrm, blind, and Swallowed.** On the helix round the geode (#1337) the Wyrm hunts by sound: before
-each lunge its ear crystals turn to the last echo, so a shot on the far wall turns it away and bares its flank, and the
-rider steers the boss with where they shoot. Break its back crystals and it dives, then bursts out of the south wall with
-its jaws open across the rails, and **the train rides down its throat** (#1414): ~5 s inside the Wyrm, ribbed walls lit by
-its own glow, its crystal heart pulsing ahead. Crack the heart and it spits the car out over the lake as it collapses
-behind; the brake run starts there and the run ends on the kill.
+**(d) The boss: the Mine Wyrm, blind, and the Coil.** On the helix round the geode (#1337) the Wyrm hunts by sound:
+before each lunge its ear crystals turn to the last echo, so a shot on the far wall turns it away and bares its flank,
+and the rider steers the boss with where they shoot. Break its back crystals and it dives, then bursts out round the
+geode's foot and **coils round the helix's last turns** (#1414; was Swallowed, changed by #1360: the car riding inside
+the boss is level 8's Guardian): the car rides through its coils for ~5 s, its plated body arching over and under the
+rails, its crystal heart showing between two coils on the inner side and turning to the last echo. Crack the heart and
+the coils go slack and slide off into the lake; the brake run starts there and the run ends on the kill.
 
 ## Variety row
 
 | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event |
 |---|---|---|---|---|
-| Station in the lamp room, chain lift up the trestle under the headframe wheel, the plunge down a closed shaft into the dark, runaway swerves through a narrow drift (near misses on the shoring) with a side rail beside it, the dark crossing of the cavern low over the lake, the straight at the Singing Geode, helix round the geode, **the throat** (the car rides inside the boss), spat out over the lake, brake run | Bats that see by sound and flinch out of formation when pinged; skeleton miners racing the train in ore carts on a side rail and throwing picks; ghost lanterns freed from the dead lamps; a killed skeleton's flame rising as a ghost that hunts the car | The Mine Wyrm is blind and lunges at the rider's last echo; its last phase swallows the train and is fought from inside it | **Echo** (every shot is a sonar ping that shows what is in the dark) | **The Blackout** (every lamp in the mine goes out, and its flame comes back as a ghost) |
+| Station in the lamp room, chain lift up the trestle under the headframe wheel, the plunge down a closed shaft into the dark, runaway swerves through a narrow drift (near misses on the shoring) with a side rail beside it, the dark crossing of the cavern low over the lake, the straight at the Singing Geode, helix round the geode, **the coil** (the car rides through the boss's coils on the helix's last turns), brake run | Bats that see by sound and flinch out of formation when pinged; skeleton miners racing the train in ore carts on a side rail and throwing picks; ghost lanterns rising from the dead lamps when the shift clocks on; a killed skeleton's flame rising as a ghost that hunts the car | The Mine Wyrm is blind and lunges at the rider's last echo; its last phase coils round the helix and the car rides through its coils | **Echo** (every shot is a sonar ping that shows what is in the dark) | **The Ghost Shift** (the shift bell rings and the dead lamps and machinery start working round the car) |
 
 Checked against `main` on 2 Dec 2026 (`docs/LEVEL-KIT.md` has no variety table yet, #1359; merged briefs: levels 1, 2,
 3, 4, 5, 6 and 9):
 
 - **Darkness is ours by agreement.** Levels 1, 3, 5 and 6 drop darkness or name it the mine's; level 2's haboob leaves a
   red dusk, level 6's fire alarm is amber, levels 4 and 9 have weather. The Night Rides are a mode with their own lighting.
-  If level 7's brief wants a city power cut, the mine keeps the blackout: only here does the dark have a mechanic.
+  Level 7's brief has a city power cut (Grid Down, #1406), and #1360 gave the lights-out event to it: the mine's dark
+  is a place, unlit from the cavern on, and its mechanic is the echo.
 - **Echo vs level 2's sand wakes** (#1361): wakes are shot as a trace in the ground; the echo *reveals* and the reveal is
   the point. Level 2's brief already asked #1360 to keep both. **Echo vs level 1's Hall of Mirrors** (#1369): the mirrors
   show decoys, the echo shows only what is real.
 - **No ghost train.** Level 1's brief keeps the ghost-train and mirror ride; the mine has no pop-up scares or props. Its
   haunting is its own lamps and miners.
 - **The Singing Geode is not Ring the Bell** (level 1, #1368: a booth game whose prize is fireworks) **nor the sun mirror**
-  (level 2, #1362: lights its tomb for good). The geode lights nothing for good and kills nothing (level 5's lava bombs and
-  level 4's shatter are the area kills): it shows the whole dark for three seconds and calls the boss.
-- **The ghost leaves the body vs level 4's Flash Freeze** (#1381): a statue is inert, stays where it died and is a bonus
-  chain; the ghost is a new enemy that comes after the car. If #1360 finds them too close, the ghost gives way: it is the
-  smallest idea here.
-- **Swallowed** is the only boss the car goes inside: level 1's blimp tows it through the air, level 3's Kraken drags the
-  rails under the sea (its brief already separates the Wyrm's dive), level 4's Yeti stops it, level 6's Medusa turns the rails
-  ahead to stone and slows it to a crawl, level 5's Titan chases it backwards, level 2's sinkhole opens under it, level 9's
-  Roc breaks the rails ahead.
+  (level 2, #1362: lights its tomb for good). The geode lights nothing for good and kills nothing (level 5's lava bombs
+  are the area kill): it shows the whole dark for three seconds and calls the boss.
+- **The ghost leaves the body vs level 4's Flash Freeze** (#1381): a statue is inert, stays where it died and blocks the
+  shot; the ghost is a new enemy that comes after the car.
+- **The Coil** is the only boss that wraps the track. Swallowed, its first form, was level 8's Guardian too (#1419), and
+  #1360 left the car going inside a boss to the temple. Level 1's blimp tows the car through the air, level 3's Kraken
+  drags the rails under the sea, level 4's Yeti boards the train, level 6's Medusa stops it, level 5's Titan chases it
+  backwards, level 2's sinkhole opens under it, level 9's Roc breaks the rails ahead.
+- **The Ghost Shift vs level 1's Runaway Wheel** (#1372): one ride breaks loose across the park; here the whole dead
+  works start up in place. Level 6's alarm empties a building (#1392), level 8's Bloom grows the jungle in (#1418).
 - **Dropped from the epic's ride (#1341):** the splash across the lake (level 3's splashdown, and its brief asks the mine not
   to take a flooded tunnel). No dynamite (level 5's brief: an area weapon is the Inferno's).
 - **Shared elements, kept on purpose:** the chain lift, near misses (2, 4, 5) and a helix (6). The dark section every
@@ -109,12 +115,12 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 
 1. #1410 Echo, the special mechanic.
 2. #1341 The ride from this brief (rewritten): lamp room, shaft plunge, the narrow drift with its side rail, the geode
-   straight, the helix, the throat straight, the run ending on the fight.
-3. #1411 The Blackout, the mid-run twist (after #1410, #1338, #1341).
+   straight, the helix and its last turns for the coil, the run ending on the fight.
+3. #1411 The Ghost Shift, the mid-run twist (was the Blackout, #1360) (after #1410, #1338, #1341).
 4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm (after #1410, #1340, #1341).
 5. #1337 The Mine Wyrm, blind, hunting echoes (rewritten; after #1410, #1341).
-6. #1414 Swallowed, the boss's ride-changing phase (after #1337, #1341).
+6. #1414 The Coil, the boss's ride-changing phase (was Swallowed, #1360) (after #1337, #1341).
 
-Kept, with notes from this brief added: #1338 ghost lanterns (the blackout's freed flames; a spawn hook for #1339), #1339
+Kept, with notes from this brief added: #1338 ghost lanterns (the flames the Ghost Shift lights; a spawn hook for #1339), #1339
 skeleton miners (on #1341's drift rail; the ghost leaves the body), #1340 the cave's look (the geode's singing crystal; it
 reads lit and black). #1345 (pacing and challenge back on target) runs last, after all of them.

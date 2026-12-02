@@ -7,7 +7,7 @@ Ocean has and turns it into build issues. Before: `level3-sheet-before.jpg` (the
 
 Every other world is ground the ride runs over. The Ocean is the only one with a surface the ride crosses: above it the
 open lagoon, the sea stacks and the arch; below it the glass tunnel, the reef and whatever lives down there. Its water is
-not a floor but the thing that acts: it carries a shock, it stands up as a wave, it turns into a whirlpool, it hides the
+not a floor but the thing that acts: it stands up as a wave, it turns into a whirlpool, it hides the
 Kraken and in the end it swallows the track. Its creatures live in the water and go back under when missed (`SEA_DIVE`),
 and it has the game's one friendly giant, the whale. The level should feel like the sea doing things to the ride, not a
 blue backdrop behind targets.
@@ -34,10 +34,11 @@ The sea never changes from the first frame to the last, and nothing the rider do
 
 ## Signature moments
 
-**(a) Special mechanic: Live Water** (#1374). A popped jellyfish discharges through the water round it: every creature
-*in the water* within its reach goes down with it, in one crackling ring across the surface; anything in the air (a
-flying fish mid-leap) is untouched. The rider watches the water and times the shot (let the shark line pass the jelly,
-let the flying fish splash down). No other level has a target whose worth depends on where it is.
+**(a) Special mechanic: Charge the Jelly** (#1374; was Live Water, changed by #1360: a kill that takes the group round
+it is level 5's lava bombs). Every hit on a jellyfish charges it: its bell swells a size, glows brighter and is worth
+double; the third hit pops it for four times its base. A charged jelly left alone for about a second dives with its
+charge and scores nothing. Every jelly is a choice: one shot and on to the shark line, or stay on it for the big pop and
+let something slip past. No other level's targets change worth under the rider's fire.
 
 **(b) Set pieces**
 - **Free the Whale** (#1380, shot to trigger, 13–18 s): in the glass tunnel, the whale from the first drop hangs in a
@@ -62,7 +63,7 @@ climbs out through its own spray into the finale: the fight lasts 12 s or more a
 
 | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event |
 |---|---|---|---|---|
-| Station launch, lift along the shore, crest crawl, first drop to a **splashdown**, glass tunnel under the sea, camelbacks **over a rogue wave's lip**, corkscrew through the sea arch, second lift over a whirlpool, **dragged under** (the boss pulls the track into the sea), climb out, helix, brake run | Creatures that dive when missed; jellyfish that shock the water round them; sharks riding inside a wave; jellyfish spiralling into a whirlpool and swallowed; a whale that is freed and fights for you | The Kraken drags the track underwater and is fought from below, its eye looking down through the water | **Live Water** (a popped jellyfish shocks everything in the water round it) | **The Maelstrom** (the lagoon turns into a whirlpool the Kraken rises from) |
+| Station launch, lift along the shore, crest crawl, first drop to a **splashdown**, glass tunnel under the sea, camelbacks **over a rogue wave's lip**, corkscrew through the sea arch, second lift over a whirlpool, **dragged under** (the boss pulls the track into the sea), climb out, helix, brake run | Creatures that dive when missed; jellyfish that swell and glow under fire; sharks riding inside a wave; jellyfish spiralling into a whirlpool and swallowed; a whale that is freed and fights for you | The Kraken drags the track underwater and is fought from below, its eye looking down through the water | **Charge the Jelly** (every hit swells a jellyfish and doubles its worth; left alone it dives) | **The Maelstrom** (the lagoon turns into a whirlpool the Kraken rises from) |
 
 Checked against `docs/RIDE-KIT.md`, the levels' configs on main and `docs/levels/level1.md`, the one brief merged when
 this was written (no LEVEL-KIT variety table yet: #1359 adds it, #1360 compares the briefs):
@@ -70,8 +71,9 @@ this was written (no LEVEL-KIT variety table yet: #1359 adds it, #1360 compares 
   else; the Kraken never dives in this phase, it takes the rider down to it. **It is not level 1's tow** (#1370): the
   Golden Blimp lifts the car off its rails into the air; here the car stays on its rails and the rails go under the sea.
   The Kraken's phase 1 already surfaces its tentacles in new spots; that stays and is not the hook.
-- **Live Water is not chain lightning**: the sea carries it, from a target the level already has, and only through what
-  is in the water. The Storm Roc's arcs (9) are its own. Level 1's Barker's Call picks targets by colour; ours by place.
+- **Charge the Jelly is not the Barker's Call** (level 1 doubles a called colour for whoever shoots it): here the rider
+  makes one target worth more by staying on it, and can lose it. Live Water, its first form, was a kill spreading through
+  the water; #1360 left that shape to level 5's lava bombs.
 - **The Maelstrom is not weather or a flood**: nothing falls from the sky and the water does not rise; the sea changes
   shape round one point. Storms, sandstorms (2), blizzards (4), whiteouts (9) and darkness (10) belong to the others, and
   so does the Inferno's lava if its brief picks a rising tide that chases the car. No other world reshapes its own ground.
@@ -84,7 +86,7 @@ this was written (no LEVEL-KIT variety table yet: #1359 adds it, #1360 compares 
 
 ## Build issues, in build order
 
-1. #1374 Live Water (special mechanic)
+1. #1374 Charge the Jelly (special mechanic; was Live Water, #1360)
 2. #1375 The Rogue Wave (set piece, 19–26 s)
 3. #1376 Dragged Under (boss phase that changes the ride; fixes the 11 s cruise)
 4. #1378 The Maelstrom (mid-run twist; waits on #1376, which moves where the Kraken rises)

@@ -7,9 +7,9 @@ every 2 s).
 ## Identity
 
 Every other world is solid underfoot and warm enough to move in. Antarctica is the one where **the cold is a force**:
-it stops things, keeps things and breaks things. Its snowmen are snow come alive, its ice holds what froze in it long
+it keeps things and breaks things. Its snowmen are snow come alive, its ice holds what froze in it long
 ago, and its ground is a shelf of ice floating on black sea. Here the rider's shots freeze, the walls are full of
-frozen shapes, a storm cracks the world in half, and at the end the cold turns on the train itself. The aurora is the
+frozen shapes, a storm cracks the world in half, and at the end the Yeti comes over the broken ice onto the train. The aurora is the
 Yeti's (#1336); everything else should feel like ice: crack, freeze, shatter, thaw.
 
 ## Today's run, honestly
@@ -33,10 +33,11 @@ inside the defaults. The numbers are fine; the run is not its own.
 
 ## Signature moments
 
-**(a) Special mechanic: Flash Freeze** (#1381). Every kill leaves an ice statue for ~1.5 s: a skua freezes and drops like
-a stone, a snowman stands frozen. Shoot a statue and it shatters ("Shatter!"), and its shards freeze every enemy near it,
-who become statues in turn. The rider picks between the next target and the statue beside a pack; chains are the skill.
-No other world turns its kills into ammunition.
+**(a) Special mechanic: Flash Freeze** (#1381; its shatter chain cut by #1360: a kill that takes the group round it is
+level 5's lava bombs). Every kill leaves an ice statue for ~1.5 s: a skua freezes and drops like a stone, a snowman
+stands frozen. A statue is solid ice and stops a shot, so a pack behind a fresh kill hides behind it until the rider
+shatters it ("Shatter!", a small bonus) or it falls. The rider orders the kills: take the back of a pack first, or spend
+a shot on the ice. No other world's kills stay in the way.
 
 **(b) Set pieces**
 - **The Thaw** (#1382, the surprise, 13–17 s): the ice cave's walls are clear blue ice with snowmen frozen inside them,
@@ -51,30 +52,32 @@ valley is white, and at the airtime crest a boom and a crack race across the ice
 into floes with black water between, the storm blows out to a clear aurora, and the helix's foot and the Yeti's valley
 are ridden over broken sea ice, snowmen standing on drifting floes.
 
-**(d) The boss: the Yeti's Deep Freeze** (#1385, 40–58 s). The fists phase as today, from the moving car. Then the Yeti's
-roar flares the aurora and the cold hits the train: frost races along the rails, the car grinds to a stop and frost grows
-in over the screen's edges. The Yeti strides across the floes to the stopped car, and its chest is fought up close with
-the frost closing in. The kill cracks the ice off the rails and the car rolls on to the brake run: the run ends on the
-fight, which lasts 12 s or more.
+**(d) The boss: the Yeti Boards** (#1385, 40–58 s; was the Deep Freeze, changed by #1360: holding the car still for a
+phase is level 6's Medusa). The fists phase as today, from the moving car. Then the Yeti's roar flares the aurora, and it
+bounds down off its perch and across the floes beside the train and leaps onto the front car. The car rolls on over the
+floes while the Yeti hauls itself back along the train towards the rider, its chest opening each time it rears up to
+roar; a window's hits knock it back a car, a missed one lets it climb a car closer (never past the car ahead of the
+rider's). The kill topples it off into the black water and the car runs on to the brake run: the run ends on the fight,
+which lasts 12 s or more.
 
 ## Variety row
 
 | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event |
 |---|---|---|---|---|
-| Station launch, lift hill up the valley, first drop, near miss under the cave's mouth, the ice cave (its walls thaw), climbing turn up the ridge, airtime crest, bobsled helix round the glacier, the valley run over the floes, **the freeze** (a timed stop mid-run under attack), brake run | Snowmen that rise from the snow and sink back (#1059); snowmen frozen in walls that thaw out; snowmen standing on drifting floes; skuas wheeling; kills that freeze into statues; a thawed mammoth that tramples the brutes | The Yeti freezes the train to a stop and comes to it across the floes | **Flash Freeze** (kills become statues; a shattered statue freezes its neighbours) | **The shelf breaks** (a building blizzard cracks the ground into floes and black water) |
+| Station launch, lift hill up the valley, first drop, near miss under the cave's mouth, the ice cave (its walls thaw), climbing turn up the ridge, airtime crest, bobsled helix round the glacier, the valley run over the floes, **the boarding** (the Yeti rides the train over the floes), brake run | Snowmen that rise from the snow and sink back (#1059); snowmen frozen in walls that thaw out; snowmen standing on drifting floes; skuas wheeling; kills that freeze into statues that block the shot; a thawed mammoth that tramples the brutes | The Yeti bounds across the floes onto the train and climbs along it at the rider | **Flash Freeze** (kills become ice statues that stop a shot until shattered) | **The shelf breaks** (a building blizzard cracks the ground into floes and black water) |
 
 Checked against `docs/RIDE-KIT.md`, the levels' configs on main and the two briefs merged when this was written
 (`level1.md`, `level2.md`; `docs/LEVEL-KIT.md` has no variety table yet, #1359; #1360 compares the briefs):
-- **The freeze is a stop, not a reversal or a lift.** Level 5 rides its fight backwards facing the Titan
-  (`infernoTrack.ts`), level 1's blimp carries the car off the rails (#1370), level 2's sinkhole changes the ground under
-  the final lift (#1365). Stations and the Inferno's turntables stop the car for a second or two; nothing else stops it
-  for a whole phase. If another brief stops the train for its boss, Antarctica keeps it: cold is what stops things.
+- **The boarding is the boss on the train, not a stop, a reversal or a lift.** The first idea, the Deep Freeze, stopped
+  the car for the boss's phase, and so does level 6's stone gaze (#1395); #1360 gave the stop to the Medusa, whose myth
+  it is. Level 5 rides its fight backwards facing the Titan (#1389), level 1's blimp carries the car off the rails
+  (#1370), level 2's sinkhole changes the ground under the final lift (#1365); none comes aboard.
 - **The shelf breaking is the world coming apart, not the light changing** (level 2's haboob, #1363) or a ride rolling
   across the park (level 1, #1372). It replaces today's blizzard pulse, which the level 2 brief named as the sandstorm's
   twin; level 2 keeps its storm as a haboob. If level 9's brief (#1357) keeps a whiteout it should be cloud, not snow.
-- **Flash Freeze chains by freezing, not exploding.** Level 1 scores by the colour you pick (#1367), level 2 shoots a
-  trace in the sand (#1361). If a later brief adds explosive chain kills (barrels, arcs), ours is two-step (kill, then
-  shatter) and only ice does it.
+- **Flash Freeze leaves the kill in the way.** Level 1 scores by the colour you pick (#1367), level 2 shoots a trace in
+  the sand (#1361). Its first form chained, a shattered statue freezing its neighbours; with level 3's Live Water and
+  level 5's lava bombs that made three levels whose one shot took a group, and #1360 left that to the bombs.
 - **The mammoth is released, not dropped or buried.** Level 2's dune slip buries a pack under falling sand (#1364): an
   avalanche that buries snowmen was the first idea here and was dropped for that reason. If level 8's brief (#1356) has a
   stampede, the jungle's comes from a herd or the temple; ours is one beast out of the ice.
@@ -88,7 +91,7 @@ Checked against `docs/RIDE-KIT.md`, the levels' configs on main and the two brie
 2. #1382 The Thaw (set piece; the ice cave)
 3. #1383 The Mammoth in the Glacier (shoot-to-trigger set piece)
 4. #1384 The shelf breaks (mid-run twist)
-5. #1385 The Yeti's Deep Freeze (boss phase that changes the ride; waits on #1384, whose floes it strides across and
+5. #1385 The Yeti Boards (boss phase that changes the ride, was the Deep Freeze, #1360; waits on #1384, whose floes it bounds across and
    which re-times the second half)
 
 Each waits on this brief; 1–4 are independent of each other (the mammoth's and the Thaw's victims become statues if #1381
