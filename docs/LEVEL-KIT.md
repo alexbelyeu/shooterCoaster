@@ -159,12 +159,13 @@ Vocabulary:
   `roar-opens-chest`, `pound-beat` (its heart open on a ground-pounding beat), `snake-swarm`, `searchlight-sweep`,
   `dives-at-rider`.
 - **Special mechanic**: `golden-balloons` (bonus targets outside `maxScore`), `bystanders` (people not to shoot, #518),
-  `route-choice` (shoot the junction's switch for the hard route, #702).
+  `route-choice` (shoot the junction's switch for the hard route, #702), `mirror-decoys` (targets' reflections in mirror
+  panels: a shot one shatters its panel and scores nothing, #1369).
 - **Mid-run event**: `sandstorm`, `blizzard` (weather pulses, #798), `whale-breach`, `eruption`.
 
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
 |---|---|---|---|---|---|---|
-| `level1` Theme Park | lift-hill, first-drop, tunnel, camelbacks, head-chopper, near-miss, second-lift, tow | floats, formation-v, formation-ring, formation-line | keeps-pace, weave, towed-targets | golden-balloons | none | `parkTrack.ts` storyboard; `LevelRegistry.ts` level1 (`goldenBalloons`); Golden Blimp: `blimpMotion.hot.ts`, `GoldenBlimp.tsx` |
+| `level1` Theme Park | lift-hill, first-drop, tunnel, camelbacks, head-chopper, near-miss, second-lift, tow | floats, formation-v, formation-ring, formation-line | keeps-pace, weave, towed-targets | golden-balloons, mirror-decoys | none | `parkTrack.ts` storyboard; `LevelRegistry.ts` level1 (`goldenBalloons`, the tube's `tunnel` wave); Hall of Mirrors: `mirrorMaze.ts`, `MirrorMaze.tsx`; Golden Blimp: `blimpMotion.hot.ts`, `GoldenBlimp.tsx` |
 | `level2` Desert | lift-hill, first-drop, dark-ride, head-chopper, climbing-turn, jump-gap, esses, airtime-hill, slalom | flaps-and-dives, formation-v, scuttles-trackside, walks-dark-floor | relocates, open-on-strike | none | sandstorm | `desertTrack.ts` storyboard; `LevelRegistry.ts` level2 (crows' Vs, `darkFloor` scorpions, `weather: 'sandstorm'`); Giant Scorpion: `scorpionMotion.hot.ts` (`pickPerch`, `scorpionShut`) |
 | `level3` Ocean | lift-hill, first-drop, splashdown, glass-tunnel, camelbacks, corkscrew, near-miss, second-lift, helix | bobs-on-water, swims-surface, leaps-from-water, formation-line | relocates, sink-and-resurface, slam | none | whale-breach | `oceanTrack.ts` storyboard; `LevelRegistry.ts` level3 (`jellyfishLine`, `shoal`, `flyingFish`, `environment.whale`); Kraken: `krakenMotion.hot.ts` (`pickSpot`, `headFrame`, `slamBend`, `padShut`) |
 | `level4` Antarctica | lift-hill, first-drop, near-miss, dark-ride, climbing-turn, airtime-hill, helix | waddles-trackside, formation-line, flaps-and-dives, formation-ring, flees-if-ignored | relocates, throws-projectiles, roar-opens-chest | none | blizzard | `arcticTrack.ts` storyboard; `LevelRegistry.ts` level4 (`snowmen`, `skuas`, `weather: 'blizzard'`), `Skua.tsx`; Yeti: `yetiMotion.hot.ts` (`YETI_ROAM`, `YETI_THROW`, `chestRetracted`) |

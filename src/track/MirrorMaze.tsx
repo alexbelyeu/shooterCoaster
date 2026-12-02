@@ -18,7 +18,6 @@ import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, reflectionInPanel, type Mirro
 const MAX_REFLECTIONS = 24
 /** A balloon further than this (× `trackScale`) from a panel's centre shows in none of it: skips the far panels. */
 const PANEL_REACH = 90
-/** The frames' fairground paint, panel by panel. */
 const FRAME_PAINT = ['#c8202a', '#e8b020', '#1a8a8a', '#7a2a9a'].map((c) => new THREE.Color(c))
 const GLASS = new THREE.Color(1, 1, 1)
 /** A reflection wears its balloon's colour, a touch silvered. */
@@ -55,9 +54,8 @@ function glassGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * The Hall of Mirrors (#1369): every mirror tunnel's panels (painted frames, silvered glass, bulbs), the tube balloons'
- * reflections in them and a hit target on each reflection (a decoy: no score, no aim assist; a hit shatters its panel).
- * Four instanced draws. Reads the live enemies off the collision targets each frame, so it shows whatever hangs in the tube.
+ * The Hall of Mirrors (#1369): a mirror tunnel's panels and the reflections of whatever enemy is in the tube, each a decoy
+ * hit target (no score, no aim assist; a hit shatters its panel). Four instanced draws.
  */
 export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTable; dims: TunnelDims; trackScale: number }) {
   const panels = useMemo(
@@ -86,7 +84,6 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
     return mesh
   }, [])
 
-  // Lay the panels out once.
   useEffect(() => {
     const m = new THREE.Matrix4()
     const basis = new THREE.Matrix4()

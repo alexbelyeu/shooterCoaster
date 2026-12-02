@@ -2390,6 +2390,7 @@ async function tunnelShot(page, levelId) {
   await freezeAt(at)
   const state = await page.evaluate(() => ({ ...window.__SC_TEST__.tunnel, fovKick: window.__SC_TEST__.cameraWeight.fovKick, streaks: window.__SC_TEST__.cameraWeight.streaks }))
   const png = await page.screenshot({ path: path.join(OUT, `${levelId}-tunnel.png`), timeout: SHOT_TIMEOUT })
+  const mirror = await mirrorShatter(page, levelId, () => freezeAt(at))
   await page.evaluate(() => { window.__SC_TEST__.setTimeScale(1) })
   const light = await page.evaluate(async (b64) => {
     const img = new Image()
@@ -2418,7 +2419,40 @@ async function tunnelShot(page, levelId) {
   if (looksBlank(entry)) problems.push('tunnel entry shot looks blank')
   if (light.dark < 0.35) problems.push(`tunnel shot: only ${(light.dark * 100).toFixed(0)}% of the frame is dark (the tube should close round the rider)`)
   if (light.bright < 0.003) problems.push(`tunnel shot: its lights barely show (${(light.bright * 100).toFixed(2)}% near white)`)
-  return { problems, result: { at, ...state, ...light, image: img } }
+  problems.push(...mirror.problems)
+  return { problems, result: { at, ...state, ...light, image: img, mirror: mirror.result } }
+}
+
+/**
+ * The Hall of Mirrors (#1369, `TunnelSpec.mirror`): inside the tunnel, shoot one reflection (`shootReflection()`). Its panel
+ * must shatter (`mirrors().shattered` 1) and the score must not move: a reflection is a decoy, not an enemy.
+ * `<id>-mirror-shattered.png` shows the dark panel. Only on a level whose tunnel has mirrors (`mirrors().panels`).
+ */
+async function mirrorShatter(page, levelId, rideBack) {
+  const before = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
+  if (!before.panels) return { problems: [], result: null }
+  // The speed step holds the level timer early in the run, before the tube's balloons hang (level 1's `TUNNEL_BALLOONS_AT`,
+  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was.
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(4) })
+  await page
+    .waitForFunction(() => window.__SC_TEST__.sight().levelTime >= 14.5, null, { timeout: 30000, polling: 100 })
+    .catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.setTimeScale(0); window.__SC_TEST__.holdLevelTime = true })
+  await rideBack()
+  const shown = await page
+    .waitForFunction(() => window.__SC_TEST__.mirrors().reflections > 0, null, { timeout: 10000, polling: 100 })
+    .then(() => true, () => false)
+  if (!shown) return { problems: ['mirror maze: no reflection showed in the tunnel'], result: before }
+  Object.assign(before, await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score })))
+  const hit = await page.evaluate(() => window.__SC_TEST__.shootReflection())
+  await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+  const after = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
+  await page.screenshot({ path: path.join(OUT, `${levelId}-mirror-shattered.png`), timeout: SHOT_TIMEOUT })
+  const problems = []
+  if (!hit) problems.push('mirror maze: shootReflection() found no reflection to hit')
+  else if (after.shattered !== before.shattered + 1) problems.push(`mirror maze: a shot reflection shattered ${after.shattered - before.shattered} panels, want 1`)
+  if (after.score !== before.score) problems.push(`mirror maze: a shot reflection scored ${after.score - before.score}, want 0`)
+  return { problems, result: { before, after } }
 }
 
 /** The wave the spawn-choreography check watches arrive: level2's first crow wave, a V (#30). */

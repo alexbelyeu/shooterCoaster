@@ -4,13 +4,9 @@ import type { ArcTable } from './arcLength'
 import { ribCentres, sampleAtOrAfter, type TunnelDims, type TunnelSpan } from './setPieces'
 
 /**
- * The Hall of Mirrors (#1369): level 1's tunnel as the fair's mirror maze. Framed mirror panels stand down both walls
- * between the light rings, balloons hang in the tube, and each balloon shows in the panels as a reflection the rider can
- * shoot by mistake (a shot one shatters its panel). Pure: no three; `MirrorMaze.tsx` draws it.
- *
- * A reflection is no render of the mirror: it is a copy of the balloon drawn where the eye sees its image. The image sits
- * behind the glass (the balloon mirrored across the panel's plane), so the copy is drawn on the line from the eye to the
- * image, just in front of the glass, shrunk by how much nearer it is: from the eye it covers what the image would.
+ * The Hall of Mirrors (#1369): level 1's tunnel lined with mirror panels, balloons hanging in the tube. Pure; `MirrorMaze.tsx` draws it.
+ * A reflection is no mirror render but a copy of the balloon drawn just in front of the glass on the eye's line to its
+ * image, shrunk so that from the eye it covers what the image would.
  */
 
 /** Sizes × `trackScale`. */
