@@ -283,6 +283,8 @@ export interface LevelConfig {
   boss?: { type: BossType; at: number }
   /** Bonus golden balloons (`GOLDEN_BALLOON`), out for the whole ride and outside `maxScore`; none when unset. */
   goldenBalloons?: number
+  /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
+  barkerCall?: boolean
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */

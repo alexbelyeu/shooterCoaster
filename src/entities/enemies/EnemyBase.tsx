@@ -61,6 +61,8 @@ interface EnemyBaseProps extends EnemyProps {
   deathStyle?: DeathStyle
   /** Game seconds after it mounts that it appears (a swarm's later group, #928): hidden, no target and still until then. */
   after?: number
+  /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
+  pointsAtHit?: () => number
 }
 
 /**
@@ -91,6 +93,7 @@ export default function EnemyBase({
   onHit,
   deathStyle = DEATH_STYLES[type],
   after = 0,
+  pointsAtHit,
 }: EnemyBaseProps) {
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
@@ -114,8 +117,8 @@ export default function EnemyBase({
     aliveRef.current = false
     unregisterCollisionTarget(id)
     onHit?.()
-    startKillPop(pop, meshRef.current, scoreValue)
-  }, [id, scoreValue, onHit, pop])
+    startKillPop(pop, meshRef.current, pointsAtHit ? pointsAtHit() : scoreValue)
+  }, [id, scoreValue, pointsAtHit, onHit, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
