@@ -3,11 +3,11 @@ import { addAfterEffect, useFrame, useThree } from '@react-three/fiber'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import type { BossSpawnEvent } from '@/entities/bosses/BossBase'
-import { useGameStore } from '@/store/useGameStore'
+import { freeFrames, useGameStore } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { touchFirst } from '@/ui/touchFirst'
-import { KILLCAM, createRing, cropRect, freeFrames, killCamSize, killCamStats, planClip, ringCapacity, type KillCamSize } from './killCam'
-import { pushFrame, sampleDue, windowDone, type KillCamRing } from './killCam.hot'
+import { KILLCAM, createRing, cropRect, killCamSize, killCamStats, planClip, ringCapacity, type KillCamSize } from './killCam'
+import { pushFrame, ringFate, sampleDue, type KillCamRing } from './killCam.hot'
 
 /** Longest step the capture clock takes in one frame: a hidden tab's gap is not play. */
 const MAX_STEP_S = 0.1
@@ -106,7 +106,9 @@ export default function KillCam() {
     const ring = cam.ring
     if (!ring) return
     if (phase === 'playing') cam.clock += Math.min(delta, MAX_STEP_S)
-    if (windowDone(ring, cam.clock, KILLCAM.afterS) || (ring.killAt >= 0 && phase === 'results')) finish()
+    const fate = ringFate(ring, cam.clock, KILLCAM.afterS, phase)
+    if (fate === 'clip') finish()
+    else if (fate === 'drop') disarm()
   })
 
   useEffect(

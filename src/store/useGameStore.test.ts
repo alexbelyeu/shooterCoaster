@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOSS_RUSH, GRAND_TOUR, medalRun, runBest, useGameStore } from './useGameStore'
+import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, runBest, useGameStore } from './useGameStore'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { tourKey, tourStages } from '@/levels/grandTour'
 import { loadFraction, reportLoad } from '@/core/loadProgress'
@@ -814,5 +814,32 @@ describe('medal stats (#879)', () => {
     expect(store().savedMedals).toEqual({ level1: ['hotStreak', 'goldRush'] })
     store().clearLocalData()
     expect(store().savedMedals).toEqual({})
+  })
+})
+
+describe('the kill-cam clip (#1309)', () => {
+  const frames = () => [{ width: 280, height: 210 }, { width: 280, height: 210 }] as unknown as HTMLCanvasElement[]
+  const clip = (f: HTMLCanvasElement[]) => ({ runId: store().runId, boss: 'Golden Blimp', frames: f, stamps: [0, 0.1], killIndex: 1, width: 280, height: 210 })
+
+  it('frees canvases by zeroing them', () => {
+    const f = frames()
+    freeFrames(f)
+    expect(f.map(({ width, height }) => [width, height])).toEqual([[0, 0], [0, 0]])
+  })
+
+  it('frees the clip when it is replaced, dropped or a new run starts', () => {
+    const first = frames()
+    store().setKillCam(clip(first))
+    const second = frames()
+    store().setKillCam(clip(second))
+    expect(first[0].width).toBe(0)
+    expect(store().killCam?.frames).toBe(second)
+    store().setKillCam(null)
+    expect(second[0].width).toBe(0)
+    const third = frames()
+    store().setKillCam(clip(third))
+    store().startRun('level1')
+    expect(third[1].height).toBe(0)
+    expect(store().killCam).toBeNull()
   })
 })

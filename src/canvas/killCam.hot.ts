@@ -3,6 +3,9 @@
  * the ring is made on `boss:spawn` (`createRing` in `killCam.ts`) and read into a clip once the boss is down.
  */
 
+import type { GamePhase } from '@/types/game'
+import { isInRun } from '@/store/startPhase'
+
 export interface KillCamRing {
   /** Each slot's frame on the capture clock (seconds of play). */
   readonly stamps: Float64Array
@@ -36,4 +39,15 @@ export function pushFrame(ring: KillCamRing, now: number): number {
 /** The boss is down and `after` seconds have been kept since. */
 export function windowDone(ring: KillCamRing, now: number, after: number): boolean {
   return ring.killAt >= 0 && now - ring.killAt >= after
+}
+
+/**
+ * What the ring does this frame: `keep` capturing; `clip` its window round the kill (the window is over, or the run
+ * reached the results inside it); `drop` it, the run over with no kill to show (the timer ran out or the player quit
+ * with the boss up, #1324), so its canvases don't sit through the results, the title and level select.
+ */
+export function ringFate(ring: KillCamRing, now: number, after: number, phase: GamePhase): 'keep' | 'clip' | 'drop' {
+  if (windowDone(ring, now, after)) return 'clip'
+  if (isInRun(phase)) return 'keep'
+  return ring.killAt >= 0 && phase === 'results' ? 'clip' : 'drop'
 }
