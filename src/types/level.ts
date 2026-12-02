@@ -288,6 +288,8 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /** Charge the Jelly (#1374, `biomes/ocean/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
+  jellyCharge?: boolean
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */

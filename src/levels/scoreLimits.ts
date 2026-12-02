@@ -5,6 +5,7 @@ import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
 import { GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES } from './scoring'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
+import { FULL_CHARGE, jellyWorth } from './environments/biomes/ocean/jellyCharge'
 
 export interface ScoreLimits {
   /** Every kill at the top combo multiplier, golden balloons, the hidden golden target and a boss's projectiles included (`maxScore` leaves them out). */
@@ -25,8 +26,11 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const thrown = boss?.projectiles
   // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
   const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
+  // Charge the Jelly (#1374): a jelly pops at its full charge's worth (`maxScore` holds every one popped so).
+  const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
+    level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE) : SCORE_VALUES[w.type] * called(w)
   const killPoints = [
-    ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w)),
+    ...level.enemies.map(worth),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),

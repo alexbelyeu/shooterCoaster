@@ -147,6 +147,15 @@ export const KRAKEN_SPLASH_DEATH_STYLE: DeathStyle = {
   lifetime: 1.8, scale: 2.4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'splash',
 }
 
+/** A jellyfish popped at full charge (#1374): its motes, twice the size, burst out in its charge's cyan-white with a spark ring. */
+export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'mote', count: 34, colors: ['#ffffff', '#bff8ff', '#7af0ff', '#ff7ae0'], glow: 3.2, speed: [10, 50], drag: 1.6, gravity: -14, size: 3.4, hold: 0.35 }),
+    layer({ shape: 'spark', count: 14, colors: ['#ffffff', '#bff8ff'], glow: 4, speed: [70, 120], drag: 2.2, size: 1.2, hold: 0.1 }),
+  ],
+  lifetime: 2.2, scale: 2, lift: 0, flash: 9, flashColor: '#bff8ff', sound: 'hiss',
+}
+
 /** Ocean's breaching whale crashing back (#793), ~3.7 km off: the Kraken's splash, a plume ~300 units high. */
 export const WHALE_SPLASH_DEATH_STYLE: DeathStyle = { ...KRAKEN_SPLASH_DEATH_STYLE, scale: 10 }
 

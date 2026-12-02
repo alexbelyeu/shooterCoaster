@@ -144,6 +144,8 @@ export type ArcadeSoundId =
   | 'rideChain'
   | 'trackSwitch'
   | 'barkerBell'
+  | 'jellyCharge'
+  | 'jellyPop'
   | 'countReady'
   | 'countGo'
 
@@ -205,6 +207,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   rideChain: { prio: PRIO.ambient, db: -11, send: 0.08 },
   trackSwitch: { prio: PRIO.cue, db: -9, send: 0.2 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
+  jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
 }

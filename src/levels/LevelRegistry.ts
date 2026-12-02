@@ -181,9 +181,12 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    maxScore: 78 * 18 + 34 * 25 + 48 * 12 + 5 * 60 + 400, // 2830 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3530
+    // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 6272 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 6972
+    maxScore: 68 * 18 * 4 + 32 * 25 + 48 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
+    jellyCharge: true,
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
     ...paceLevel({
       waves: [
@@ -198,9 +201,9 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(7, 3.5, 1, 2, 'Into the Deep!'), jellyfishLine(7, 3.5, -1), jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1),
         jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1, 1),
         shoal(4, 1, 4.5, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(4, -1), shoal(5), shoal(5, -1), flyingFish(12, 1, 'Flying Fish!'),
-        jellyfishLine(7, 6, 1, 1.5, 'Jellyfish Bloom!'), shoal(4, -1, 6, 1), jellyfishLine(6, 6, 1, 1.5), flyingFish(12, 2),
-        jellyfishLine(7, 6), shoal(4, 1, 6, 1), jellyfishLine(5, 6, 1, 1), flyingFish(12, 1.5),
-        jellyfishLine(5, 6, 1, 1), flyingFish(12, 1), jellyfishLine(6, 3, 1, 17.5),
+        jellyfishLine(4, 6, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 6, 1), jellyfishLine(4, 6, 1, 1.5), flyingFish(12, 2),
+        jellyfishLine(4, 6), shoal(3, 1, 6, 1), jellyfishLine(4, 6, 1, 1), flyingFish(12, 1.5),
+        jellyfishLine(4, 6, 1, 1), flyingFish(12, 1), jellyfishLine(6, 3, 1, 17.5),
       ],
       boss: 'kraken',
       bossAt: 38,
