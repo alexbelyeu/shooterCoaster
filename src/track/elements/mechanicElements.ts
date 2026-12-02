@@ -2,6 +2,7 @@ import type { RideMechanic } from '@/types/level'
 import type { SplineTrackCurve } from '../curves/SplineCurve'
 import { RIDE_V2_DEFAULTS } from '../rideV2'
 import type { RideBuilder } from './rideBuilder'
+import { climbingStraight } from './climbing'
 
 /** The special mechanics' track (#699); each returns its mechanic by control point index, for `placeMechanics`. */
 
@@ -70,6 +71,35 @@ export function jumpGap(
 export function backwards(b: RideBuilder, build: () => void, { speed, seconds = STOP_SECONDS }: { speed: number; seconds?: number }): RideMechanic {
   b.mark('backwards', build)
   return { kind: 'backwards', ...span(b, 'backwards'), seconds, speed }
+}
+
+/**
+ * A tow (#1370): the rails end and the car is lifted `rise` off them over `lift` units of ground, carried on `run` units
+ * hanging on a `cable` under a slow swing, then set down onto the rails `land` units below where it was lifted, over `lower`
+ * units (the next element starts on the rails there). The swing is a heartline twist about the cable's top (a pendulum:
+ * `RideBuilder`'s `Twist`), `swings` whole swings of up to `swing` radians, still at both ends.
+ */
+export function tow(
+  b: RideBuilder,
+  {
+    speed,
+    cable,
+    rise,
+    land,
+    lift,
+    run,
+    lower,
+    swing,
+    swings,
+  }: { speed: number; cable: number; rise: number; land: number; lift: number; run: number; lower: number; swing: number; swings: number },
+): RideMechanic {
+  const ease = 4 * b.eyeHeight
+  b.mark('tow', () => {
+    climbingStraight(b, lift, { rise, ease })
+    b.straight(run, { at: (u) => swing * Math.sin(Math.PI * u) * Math.sin(2 * Math.PI * swings * u), heartline: cable })
+    climbingStraight(b, lower, { rise: -land - rise, ease })
+  })
+  return { kind: 'tow', ...span(b, 'tow'), speed, cable }
 }
 
 /** The mechanics on the built curve: control point indices to the track's arc shares. */

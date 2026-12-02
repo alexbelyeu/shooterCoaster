@@ -49,7 +49,9 @@ or a turn that climbs on the way, a straight to a line on the plan; a turn, and 
 The special mechanics (#699) are `TrackParams.mechanics` on a v2 ride, built with their track by `src/track/elements/mechanicElements.ts`:
 a **station** the ride starts in (GO launches it over fins), a **drop track** (the car stops on a piece of track that
 free-falls with it and locks into the track below), a **jump gap** (a booster sets the speed its ballistic flight was
-built for; no rails across) and a **backwards** stretch between two turntables. Their stops last their seconds whatever
+built for; no rails across), a **backwards** stretch between two turntables and a **tow** (#1370: the rails end, the
+car hangs on a cable carried at exactly its speed, a `carry` zone, under a slow pendulum swing, a heartline twist about the
+cable's top, and is set down on the rails again; level 1's finale, 46–56 s). Their stops last their seconds whatever
 the beats' solver does to the stretches round them. `rides.png`'s second half rides them (`mechanicsRide.ts`).
 On a backwards stretch (`withBackwards` puts it on the level's arc table) the spawner looks where the seat does (#716):
 `trackView` turns the look half round, and a formation group the rider meets there lies back along the track already
@@ -78,6 +80,7 @@ level proves its branch clear of the scenery, the ground and the rest of the tra
 | Drop track / free fall | A piece of track drops with the car (drop tower, auto belay) | Free fall |
 | Jump gap | The rail breaks; the car flies a short arc to the next rail | "Did that just happen?" |
 | Backwards | A turntable turns the car; ride (and shoot) backwards | Disorientation |
+| Tow | The rails end; the car is carried on a cable, swinging slowly, and set back on the track | Helplessness, then relief |
 | Shoot-to-switch | A switch target before a junction; hit it to take the harder branch | Choice, replay value, more points |
 | Brake run + photo | Slow-down at the end; a flash at a key moment becomes the share card's photo | A souvenir, and marketing |
 
