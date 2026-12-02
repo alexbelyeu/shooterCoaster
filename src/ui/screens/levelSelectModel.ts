@@ -4,6 +4,7 @@ import type { LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { currentStreak, dailyKey, dailyLevel, type DailyStreak } from '@/levels/daily'
 import { previousLevel } from '@/levels/LevelRegistry'
 import { bestOn, rushKey, rushStages, rushUnlocked, type RushBest, type RushLevel } from '@/levels/bossRush'
+import { tourBestOn, tourKey, tourStages, tourUnlocked, type TourBest } from '@/levels/grandTour'
 import { NIGHT_ATMOSPHERES, hasNightRide } from '@/levels/environments/nightPreset'
 import type { Medal } from '@/levels/medals'
 
@@ -167,6 +168,32 @@ export function buildRushCard(
     bosses: stages.length,
     unlocked: stages.length > 0 && (saved.unlocked || rushUnlocked(levels, stars)),
     best: bestOn(saved.best, rushKey(stages)),
+  }
+}
+
+export interface TourCard {
+  first: string
+  /** The last world's biome, the ticket's colours. */
+  biome: BiomeType
+  worlds: number
+  unlocked: boolean
+  /** The saved best over these worlds; null when it was set over others. */
+  best: number | null
+}
+
+/** The Grand Tour ticket (#1299): every world in turn, opened by the same stars as the rush and its kept flag. */
+export function buildTourCard(
+  levels: readonly (LevelSelectSource & RushLevel)[],
+  stars: (levelId: string) => number,
+  saved: { unlocked: boolean; best: TourBest | null },
+): TourCard {
+  const stages = tourStages(levels)
+  return {
+    first: stages[0]?.levelId ?? '',
+    biome: levels[levels.length - 1]?.biome ?? 'themePark',
+    worlds: stages.length,
+    unlocked: stages.length > 0 && (saved.unlocked || tourUnlocked(levels, stars)),
+    best: tourBestOn(saved.best, tourKey(stages)),
   }
 }
 

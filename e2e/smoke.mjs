@@ -3358,7 +3358,7 @@ async function levelSelectCheck(page, levels) {
       locked: cards.filter((c) => c.dataset.locked === 'true').length,
       total: document.querySelector('.level-select-total')?.dataset.stars ?? null,
       totalText: document.querySelector('.level-select-total')?.textContent ?? '',
-      offscreen: off.map((c) => c.dataset.level ?? (c.classList.contains('level-card-daily') ? 'daily' : c.dataset.rush ? 'bossRush' : '?')),
+      offscreen: off.map((c) => c.dataset.level ?? (c.classList.contains('level-card-daily') ? 'daily' : c.dataset.rush ? 'bossRush' : c.dataset.tour ? 'grandTour' : '?')),
       initials: cards.filter((c) => c.dataset.level).map((c) => c.querySelector('.level-card-initials')?.textContent ?? null),
       hScroll: root ? root.scrollWidth > root.clientWidth : true,
       focused: document.activeElement?.dataset?.level ?? null,
@@ -3367,8 +3367,8 @@ async function levelSelectCheck(page, levels) {
         .map((c) => [c.querySelectorAll('.level-medal').length, c.querySelectorAll('.level-medal[data-earned="true"]').length]),
     }
   })
-  // One card per level plus the Daily Run (#184) and Boss Rush (#1011) tickets.
-  if (layout.cards !== levels.length + 2) problems.push(`${layout.cards} cards for ${levels.length} levels + Daily + Boss Rush`)
+  // One card per level plus the Daily Run (#184), Boss Rush (#1011) and Grand Tour (#1299) tickets.
+  if (layout.cards !== levels.length + 3) problems.push(`${layout.cards} cards for ${levels.length} levels + Daily + Boss Rush + Grand Tour`)
   if (layout.locked !== levels.length - expectOpen) problems.push(`${layout.locked} locked cards, expected ${levels.length - expectOpen}`)
   if (Number(layout.total) !== expectStars || !layout.totalText.includes(`${expectStars} / ${levels.length * 3}`)) {
     problems.push(`star total "${layout.totalText.trim()}", expected ${expectStars} / ${levels.length * 3}`)
@@ -3470,7 +3470,7 @@ async function wallCheck(page, levels) {
   const figures = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.level-card')]
     const rects = cards.map((c) => c.getBoundingClientRect())
-    const name = (i) => cards[i].dataset.level ?? (cards[i].classList.contains('level-card-daily') ? 'daily' : 'bossRush')
+    const name = (i) => cards[i].dataset.level ?? (cards[i].classList.contains('level-card-daily') ? 'daily' : cards[i].dataset.tour ? 'grandTour' : 'bossRush')
     const overlaps = []
     rects.forEach((a, i) =>
       rects.slice(i + 1).forEach((b, k) => {
@@ -3481,8 +3481,8 @@ async function wallCheck(page, levels) {
     return { cards: cards.length, overlaps, off }
   })
   await page.screenshot({ path: path.join(OUT, 'levelSelect-wall.png'), timeout: SHOT_TIMEOUT })
-  const expectCards = levels.length + extra + 2
-  if (figures.cards !== expectCards) problems.push(`wall: ${figures.cards} cards for ${levels.length + extra} worlds + Daily + Boss Rush`)
+  const expectCards = levels.length + extra + 3
+  if (figures.cards !== expectCards) problems.push(`wall: ${figures.cards} cards for ${levels.length + extra} worlds + Daily + Boss Rush + Grand Tour`)
   if (figures.off.length) problems.push(`wall: cards off a 1280x720 screen at ${WALL_WORLDS} worlds: ${figures.off.join(',')}`)
   if (figures.overlaps.length) problems.push(`wall: cards overlap at ${WALL_WORLDS} worlds: ${figures.overlaps.join(' ')}`)
   await page.locator('.level-card').first().focus()
@@ -3771,6 +3771,123 @@ async function bossRushCheck(newPage) {
   await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)
   return { id: 'bossRush', ok: problems.length === 0, problems, errors, bossRush: { stages: [first.level, second.level], seconds: second.mode?.seconds ?? null, switchMs } }
+}
+
+/**
+ * Grand Tour (#1299): with 3 stars on every level its ticket opens; the first world rides with its waves and no boss to the
+ * timer's end, then the next world takes the score on (its chunk requested while the first played); the hook jumps to the
+ * last world (`grandTour-stage.png`: its HUD stage and the carried score), whose boss's defeat ends the tour on its results
+ * (`grandTour-results.png`) with the score saved as the best, and nothing reaches the campaign saves or boards.
+ */
+async function grandTourCheck(newPage) {
+  const problems = []
+  const { page, errors, ctx } = await newPage()
+  const worldRequests = []
+  page.on('request', (req) => {
+    const biome = /\/world-(\w+)-[^/]*\.js$/.exec(req.url())?.[1]
+    if (biome && !worldRequests.some((w) => w.biome === biome)) worldRequests.push({ biome, at: Date.now() })
+  })
+  const stars = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 3, timestamp: 0 }]))
+    s.setSavedScores(saved)
+    s.setPhase('levelSelect')
+    return saved
+  })
+  const worlds = Object.keys(stars).length
+  if (!(await waitVisible(page, '.level-card-tour[data-tour="open"]'))) problems.push('no open Grand Tour ticket with 3 stars on every level')
+  await page.locator('.level-card-tour').click({ timeout: 30000 }).catch((e) => problems.push(`click Grand Tour: ${e.message}`))
+  const run = () => page.evaluate(() => {
+    const s = window.__SC_TEST__
+    const stats = s.stats()
+    return { phase: s.phase(), mode: s.daily().runMode, level: stats.currentLevel, score: stats.score, bossSpawns: s.bossEvents.spawn, strip: document.querySelector('[data-tour-stage]')?.textContent ?? null }
+  })
+  const ready = () => page.waitForFunction(() => window.__SC_TEST__.levelReady(), null, { timeout: 120000 }).catch(() => {})
+  const playing = () => page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 120000 }).catch(() => {})
+  await playing()
+  await ready()
+  const first = await run()
+  if (first.mode?.mode !== 'grandTour' || first.mode.stage !== 0) problems.push(`the ticket started ${JSON.stringify(first.mode)}, expected Grand Tour stage 0`)
+  // Waves on: the model player scores on the first world before its timer is run out.
+  await page.evaluate(() => window.__SC_TEST__.autoFire(true))
+  const scored = await pollUntil(page, async () => (await run()).score > 0, { ms: 60000, frames: 2, pollMs: 300 })
+  if (!scored) problems.push('the first world scored nothing in a minute of play: no waves?')
+  await page.evaluate(() => { window.__SC_TEST__.timerStep = 1 })
+  let endOfFirst = null
+  const moved = await pollUntil(page, async () => {
+    const r = await run()
+    if (r.mode?.stage === 0) endOfFirst = r
+    return r.mode?.stage === 1
+  }, { ms: 90000, frames: 2, pollMs: 100 })
+  const movedAt = Date.now()
+  await page.evaluate(() => {
+    window.__SC_TEST__.timerStep = null
+    window.__SC_TEST__.autoFire(false)
+  })
+  await ready()
+  const switchMs = Date.now() - movedAt
+  await waitFrames(page, 3, { maxMs: 20000 })
+  const second = await run()
+  if (!moved || second.level === first.level) problems.push(`the first world's end did not move on to the second: ${JSON.stringify(second)}`)
+  if (endOfFirst?.bossSpawns) problems.push(`the first world brought its boss out (${endOfFirst.bossSpawns} spawns), expected none before the last world`)
+  if (!(second.mode?.score > 0) || second.score < second.mode.score) problems.push(`the second world did not carry the score on: ${JSON.stringify(second)}`)
+  const preloaded = worldRequests.length > 1 && worldRequests[1].at < movedAt
+  if (!preloaded) problems.push(`the second world's chunk was not requested while the first played: ${JSON.stringify(worldRequests.map((w) => w.biome))}`)
+  // A whole tour is ~15 minutes: the hook jumps to the last world with the score so far.
+  const carried = second.score
+  await page.evaluate(([stage, score]) => window.__SC_TEST__.startTourStage(stage, score), [worlds - 1, carried])
+  await playing()
+  await ready()
+  await waitFrames(page, 3, { maxMs: 20000 })
+  const last = await run()
+  if (last.mode?.stage !== worlds - 1 || last.score !== carried) problems.push(`the last world started as ${JSON.stringify(last)}, expected stage ${worlds - 1} carrying ${carried}`)
+  if (!last.strip?.startsWith(`World ${worlds} of ${worlds}`)) problems.push(`the HUD's stage strip reads "${last.strip}", expected "World ${worlds} of ${worlds}, …"`)
+  await page.screenshot({ path: path.join(OUT, 'grandTour-stage.png'), timeout: SHOT_TIMEOUT })
+  // The pause card shows the stage line, not stars: the carried score is the tour's, not this world's.
+  await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
+  if (!(await waitVisible(page, '.pause-card', 30000))) problems.push('the pause card never showed on the last world')
+  else {
+    const card = await page.evaluate(() => ({
+      stage: document.querySelector('.pause-card .pause-stage')?.textContent ?? null,
+      stars: document.querySelector('.pause-card .fair-stars') !== null,
+    }))
+    if (card.stars || !card.stage?.startsWith(`World ${worlds} of ${worlds}`)) problems.push(`the pause card reads ${JSON.stringify(card)}, expected the stage line and no stars`)
+    await page.screenshot({ path: path.join(OUT, 'grandTour-pause.png'), timeout: SHOT_TIMEOUT })
+  }
+  await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
+  await playing()
+  await page.evaluate(() => window.__SC_TEST__.summonBoss())
+  const fell = await pollUntil(page, async () => {
+    await page.evaluate(() => window.__SC_TEST__.bossHit(20))
+    return (await page.evaluate(() => window.__SC_TEST__.bossEvents.defeated)) > 0
+  }, { ms: 60000, frames: 2, pollMs: 300 })
+  if (!fell) problems.push(`the last world's (${last.level}) boss never fell`)
+  const ended = await page
+    .waitForFunction(() => document.querySelector('.results-screen')?.dataset.mode === 'grandTour', null, { timeout: 60000, polling: 250 })
+    .then(() => true, () => false)
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: path.join(OUT, 'grandTour-results.png'), timeout: SHOT_TIMEOUT })
+  const results = await page.evaluate(() => {
+    const el = document.querySelector('.results-screen')
+    const saved = JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state ?? {}
+    return {
+      score: Number(el?.querySelector('[data-score]')?.dataset.score ?? NaN),
+      buttons: [...(el?.querySelectorAll('.results-actions button') ?? [])].map((b) => b.textContent),
+      savedScores: saved.savedScores ?? null,
+      boards: window.__SC_TEST__.leaderboards().boards,
+      best: saved.grandTourBest ?? null,
+    }
+  })
+  if (!ended) problems.push('the tour never reached its results when the last boss fell')
+  else if (!(results.score >= carried)) problems.push(`tour results show ${results.score}, expected at least the carried ${carried}`)
+  if (ended && !results.buttons.includes('Replay')) problems.push(`tour results offer ${JSON.stringify(results.buttons)}, no Replay`)
+  if (ended && results.best?.score !== results.score) problems.push(`the tour's score was not saved as the best: ${JSON.stringify(results.best)}`)
+  if (JSON.stringify(results.savedScores) !== JSON.stringify(stars)) problems.push('a Grand Tour changed the campaign saves')
+  if (Object.keys(results.boards).length) problems.push(`a Grand Tour entered the leaderboards: ${JSON.stringify(results.boards)}`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'grandTour', ok: problems.length === 0, problems, errors, grandTour: { stages: [first.level, second.level, last.level], carried, score: results.score, switchMs } }
 }
 
 /** The settings card (#35): inside the viewport, no sideways scroll, every control there and ≥ 44 px tall. */
@@ -5302,6 +5419,8 @@ async function run() {
 
   // 1b''. Boss Rush (#1011): opened by 3 stars everywhere, two stages, the rush's results, campaign saves untouched
   if (has('bossRush')) await step(() => bossRushCheck(newPage), 'bossRush')
+  // 1b'''. Grand Tour (#1299): the same stars open it, a stage change carries the score, the last boss ends it on its results
+  if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
 
   // 1c. Settings from the title (settings.png): layout, Esc, persisted across a reload
   if (has('settings')) await pageStep('settings', null, settingsCheck)
@@ -5542,6 +5661,8 @@ async function run() {
         ` draws=${r.drawCalls} scene objs=${r.scene?.objects} tris=${r.scene?.triangles}; poster: ${r.posterShots} load shots, off by ${JSON.stringify(r.posterOffsets ?? {})}; s: ${Object.entries(r.laps ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')}`
       : r.landing
         ? ` ${r.landing.requested} -> ${r.landing.pathname}${r.landing.search} phase=${r.landing.phase} internal marker=${r.landing.marker} failed requests=${r.landing.failed}`
+      : r.grandTour
+        ? ` stages ${r.grandTour.stages.join(' -> ')}, ${r.grandTour.carried} carried into the last world, ${r.grandTour.score} at the end, ready ${r.grandTour.switchMs} ms after the first switch`
       : r.bossRush
         ? ` stages ${r.bossRush.stages.join(' -> ')}, ${r.bossRush.seconds?.toFixed(1) ?? '-'} s carried into stage 2, ready ${r.bossRush.switchMs} ms after the switch`
       : r.daily
