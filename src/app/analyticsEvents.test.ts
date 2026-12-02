@@ -33,12 +33,15 @@ describe('analyticsEventFor', () => {
     expect(analyticsEventFor(snap('results'), snap('countdown', { ...daily, runFrom: 'results' }))).toEqual(event)
   })
 
-  it('sends nothing for a Boss Rush stage: its start, its end or a quit (#1011)', () => {
+  it('sends nothing for a Boss Rush or Grand Tour stage: its start, its end or a quit (#1011, #1299)', () => {
     const rush = { runMode: { mode: 'bossRush', stage: 1, seconds: 20 } } as const
-    expect(analyticsEventFor(snap('levelSelect', rush), snap('countdown', rush))).toBeNull()
-    expect(analyticsEventFor(snap('playing', rush), snap('loading', { ...rush, runId: 2 }))).toBeNull()
-    expect(analyticsEventFor(snap('playing', rush), snap('results', rush))).toBeNull()
-    expect(analyticsEventFor(snap('paused', rush), snap('title', rush))).toBeNull()
+    const tour = { runMode: { mode: 'grandTour', stage: 1, score: 900 } } as const
+    for (const run of [rush, tour]) {
+      expect(analyticsEventFor(snap('levelSelect', run), snap('countdown', run))).toBeNull()
+      expect(analyticsEventFor(snap('playing', run), snap('loading', { ...run, runId: 2 }))).toBeNull()
+      expect(analyticsEventFor(snap('playing', run), snap('results', run))).toBeNull()
+      expect(analyticsEventFor(snap('paused', run), snap('title', run))).toBeNull()
+    }
   })
 
   it('counts a countdown that ends in GO as one start', () => {
@@ -130,7 +133,7 @@ describe('createRunEvents', () => {
     expect(play.events.pageHide(play.last())).toEqual(abandon('playing_80'))
   })
 
-  it('sends nothing outside a run, on the results screen or in a Boss Rush', () => {
+  it('sends nothing outside a run, on the results screen, in a Boss Rush or a Grand Tour', () => {
     expect(ride(['levelSelect']).events.pageHide(snap('levelSelect'))).toBeNull()
     const done = ride(['countdown', 'playing', 'results'])
     expect(done.sent).toEqual(['level_start', 'level_complete'])
@@ -139,6 +142,9 @@ describe('createRunEvents', () => {
     const boss = ride(['countdown', 'playing', 'paused'], rush)
     expect(boss.sent).toEqual([])
     expect(boss.events.pageHide(boss.last())).toBeNull()
+    const tour = ride(['countdown', 'playing', 'paused'], { runMode: { mode: 'grandTour', stage: 3, score: 900 } })
+    expect(tour.sent).toEqual([])
+    expect(tour.events.pageHide(tour.last())).toBeNull()
   })
 
   it('never sends level_abandon after a run sent level_quit', () => {

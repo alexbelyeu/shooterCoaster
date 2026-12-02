@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
+import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import TrackMesh from '@/track/TrackMesh'
@@ -106,17 +107,24 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
   const { track, walls, seaArch, goldenTarget } = ride
   const def = world.biome
-  const rushStage = useGameStore((s) => (s.runMode.mode === 'bossRush' ? s.runMode.stage : null))
-  const bossOnly = rushStage !== null
+  const runMode = useGameStore((s) => s.runMode)
+  const bossOnly = runMode.mode === 'bossRush'
   // The Night Rides keep their own look; the hidden golden target is the day ride's (#1304).
   const night = useGameStore((s) => s.runVariant === 'night')
-  // The next Boss Rush stage's world chunk loads while this stage plays (#1204), so `endRun` moves on with no stall.
+  // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
+  const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
+  const stageBoss = tourStage && !tourStage.boss ? undefined : boss
+  // The next Boss Rush or Grand Tour stage's world chunk loads while this stage plays (#1204), so `endRun` moves on with no stall.
   useEffect(() => {
-    if (rushStage === null) return
-    const next = rushStages(getAllLevels())[rushStage + 1]
+    const next =
+      runMode.mode === 'bossRush'
+        ? rushStages(getAllLevels())[runMode.stage + 1]
+        : runMode.mode === 'grandTour'
+          ? tourStages(getAllLevels())[runMode.stage + 1]
+          : undefined
     const nextBiome = next && getLevelConfig(next.levelId)?.biome
     if (nextBiome) loadWorld(nextBiome).catch(() => {})
-  }, [rushStage])
+  }, [runMode])
   useEffect(() => {
     if (!isE2E) return
     e2eRide.beats = track.rideV2?.beats ?? []
@@ -207,7 +215,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           goldenTarget={bossOnly || night ? undefined : goldenTarget}
           trackTable={trackTable}
           groundFn={groundFn}
-          boss={boss}
+          boss={stageBoss}
           rideSpeeds={speeds}
           trackScale={trackDims.trackScale}
           walls={walls}

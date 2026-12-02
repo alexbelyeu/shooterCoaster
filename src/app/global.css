@@ -1409,11 +1409,12 @@ canvas {
 
 /* The tickets have no FairBoard, so they cast the same hard tar shadow themselves. */
 .level-card-daily,
-.level-card-rush {
+.level-card-rush,
+.level-card-tour {
   filter: drop-shadow(6px 8px 0 var(--fair-tar));
 }
 
-/* The Daily Run's and Boss Rush's ticket: cream card, oxblood ink, the stub above a perforation. */
+/* The mode tickets (Daily Run, Boss Rush, Grand Tour): cream card, oxblood ink, the stub above a perforation. */
 .level-ticket {
   flex: 1;
   display: grid;
@@ -1460,12 +1461,13 @@ canvas {
   margin-top: 0;
 }
 
-/* Gilt doesn't read on the ticket's cream: what opens the Boss Rush is in its ink. */
-.level-card-rush .level-card-locked-hint {
+/* Gilt doesn't read on the ticket's cream: what opens the Boss Rush and the Grand Tour is in its ink. */
+.level-card-rush .level-card-locked-hint,
+.level-card-tour .level-card-locked-hint {
   color: var(--fair-oxblood);
 }
 
-/* The board wall (#1191): the worlds in rows, the Daily Run and Boss Rush (modes, not rides) a booth column at their end,
+/* The board wall (#1191): the worlds in rows, the mode tickets (Daily Run, Boss Rush, Grand Tour: modes, not rides) a booth column at their end,
    so ten worlds make two rows on 1280x720 at the boards' old size; narrower or short screens keep the wrapping rows. */
 @media (min-width: 960px) and (min-height: 521px) {
   .level-select {
@@ -1489,17 +1491,32 @@ canvas {
   }
 
   .level-card-daily,
-  .level-card-rush {
+  .level-card-rush,
+  .level-card-tour {
     grid-column: -2;
     width: auto;
   }
 
+  /* Three tickets beside two rows of boards (#1299): each board row is three grid rows, each ticket two, and a ticket
+     drops its postcard to fit. */
+  .level-grid > :not(.level-card-daily, .level-card-rush, .level-card-tour) {
+    grid-row: span 3;
+  }
+
   .level-card-daily {
-    grid-row: 1;
+    grid-row: 1 / span 2;
   }
 
   .level-card-rush {
-    grid-row: 2;
+    grid-row: 3 / span 2;
+  }
+
+  .level-card-tour {
+    grid-row: 5 / span 2;
+  }
+
+  .level-grid .level-ticket .level-postcard {
+    display: none;
   }
 
   .level-ticket {
@@ -1755,7 +1772,7 @@ canvas {
   margin-top: 2.1rem;
 }
 
-/* A Boss Rush's time (#1011) in the score's place, the size of the score's wheels: cream Ultra on its hard shadow. */
+/* A Boss Rush's time (#1011), or a Grand Tour's score (#1299), in the score's place, the size of the score's wheels: cream Ultra on its hard shadow. */
 .results-rush-time {
   margin: 0;
   font-family: 'Ultra', serif;
@@ -2584,7 +2601,8 @@ canvas {
   font-weight: 800;
 }
 
-.pause-run .pause-hits {
+.pause-run .pause-hits,
+.pause-run .pause-stage {
   text-align: right;
 }
 

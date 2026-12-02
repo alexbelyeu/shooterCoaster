@@ -22,13 +22,15 @@ import { BYSTANDER_HIT_EVENT, type BystanderHitEvent } from '@/combat/bystanders
 
 /**
  * The results score's cut for the run that just ended: a campaign or daily run's from its stars, as the results screen
- * shows them (#792, #797); a Boss Rush's from whether it beat every boss, since a stage's score is only its boss (#1011).
+ * shows them (#792, #797); a Boss Rush's from whether it beat every boss, since a stage's score is only its boss (#1011); a
+ * Grand Tour's from whether the last world's boss fell (#1299).
  */
 function finishedRunCut(level: string): ResultsCut {
   const s = useGameStore.getState()
   if (s.runMode.mode === 'bossRush') {
     return rushComplete(s.runMode.stage, s.bossSeconds !== null, rushStages(getAllLevels()).length) ? 'results-win' : 'results-lose'
   }
+  if (s.runMode.mode === 'grandTour') return s.bossSeconds !== null ? 'results-win' : 'results-lose'
   const config = getLevelConfig(level)
   return resultsCut(config ? runStars(s.score, config) : 0)
 }

@@ -34,6 +34,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { medalRun, useGameStore } from '@/store/useGameStore'
 import type { RideVariant, RunMode } from '@/types/game'
+import { tourStages } from '@/levels/grandTour'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
@@ -165,6 +166,8 @@ export interface SCTestApi {
   levels: () => { id: string; name: string; maxScore: number; nextLevel: string | null; unlocked: boolean; weather: E2ELevelWeather | null }[]
   /** Start a level; `seed` pins the run seed (enemy spawns), else `?seed=` or a fresh one; `variant` a Night Ride (#829). */
   startLevel: (id: string, seed?: number, variant?: RideVariant) => void
+  /** Start the Grand Tour on stage `stage` (0-based) with `score` carried in, as a stage's end moves it on (#1299). */
+  startTourStage: (stage: number, score: number) => void
   /** The current run's `runVariant`: day, or the level's Night Ride. */
   variant: () => RideVariant
   /** `restartRun`, as Replay / R / the pause menu's Restart do: a warm level goes straight to the countdown (#674). */
@@ -1106,6 +1109,10 @@ export function installE2EApi() {
     startLevel: (id: string, seed?: number, variant?: RideVariant) => {
       resetRunTally()
       useGameStore.getState().startRun(id, { seed, variant })
+    },
+    startTourStage: (stage, score) => {
+      resetRunTally()
+      useGameStore.getState().startRun(tourStages(getAllLevels())[stage].levelId, { mode: { mode: 'grandTour', stage, score } })
     },
     variant: () => useGameStore.getState().runVariant,
     restartLevel: () => {
