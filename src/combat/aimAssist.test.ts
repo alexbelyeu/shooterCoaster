@@ -75,6 +75,15 @@ describe('aim assist and bystanders (#518)', () => {
   })
 })
 
+describe('aim assist and the hidden golden target (#1304)', () => {
+  it('pulls toward it like a pickup: an enemy as near wins the tie', () => {
+    expect(assistWeight('bonus')).toBe(PICKUP_ASSIST_WEIGHT)
+    const weights = [assistWeight('bonus'), assistWeight(undefined)]
+    expect(pickAssistTarget(100, 100, [100, 100], [110, 90], 2, 44, weights)).toBe(1)
+    expect(pickAssistTarget(100, 100, [100], [100], 1, 44, [assistWeight('bonus')])).toBe(0)
+  })
+})
+
 describe('aim assist and a junction\'s switch (#702)', () => {
   it('never snaps a tap onto the route switch, even beside an enemy', () => {
     expect(assistWeight('switch')).toBe(0)

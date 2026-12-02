@@ -12,7 +12,6 @@ import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { BossState } from '@/entities/bosses/bossModel'
 import { hashString } from '@/utils/rng'
-import { GOLDEN_TARGET_ID } from '@/levels/scoring'
 import type { SCTestApi } from './e2eHook'
 
 declare global {
@@ -27,9 +26,10 @@ export const isE2E =
 export type E2EBossStage = 'none' | 'waiting' | 'incoming' | 'active' | 'defeated' | 'done'
 
 
-/** Live enemy objects, registered by EnemyBase only when the e2e flag is on. */
-export const enemyRegistry = new Map<string, { type: EnemyType | 'goldenBalloon'; object: THREE.Object3D }>()
-export function registerE2EEnemy(id: string, type: EnemyType | 'goldenBalloon', object: THREE.Object3D) {
+/** Live enemy objects, registered by EnemyBase only when the e2e flag is on. `bonus` is the hidden golden target (#1304), no enemy. */
+export const enemyRegistry = new Map<string, { type: E2EEnemyType; object: THREE.Object3D }>()
+export type E2EEnemyType = EnemyType | 'goldenBalloon' | 'bonus'
+export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.Object3D) {
   if (!isE2E) return
   enemyRegistry.set(id, { type, object })
   if (countsInTally(id)) runTally.spawned.add(id)
@@ -42,8 +42,10 @@ export function registerE2EEnemy(id: string, type: EnemyType | 'goldenBalloon', 
  * `startLevel` and `restartLevel`.
  */
 export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0 }
-export const countsInTally = (id: string) =>
-  !id.startsWith('bystander-') && id !== GOLDEN_TARGET_ID && !isBossId(id) && enemyRegistry.get(id)?.type !== 'goldenBalloon'
+export const countsInTally = (id: string) => {
+  const type = enemyRegistry.get(id)?.type
+  return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
+}
 export function resetRunTally() {
   runTally.spawned.clear()
   runTally.killed.clear()

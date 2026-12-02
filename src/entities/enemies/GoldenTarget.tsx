@@ -59,6 +59,7 @@ export default function GoldenTarget({ position, until }: { position: THREE.Vect
     <EnemyBase
       id={GOLDEN_TARGET_ID}
       type="balloon"
+      bonus
       spawnPosition={position}
       scoreValue={GOLDEN_TARGET.score}
       radius={GOLDEN_TARGET_HIT_RADIUS}

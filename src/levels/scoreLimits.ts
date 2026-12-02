@@ -15,7 +15,7 @@ export interface ScoreLimits {
 
 /**
  * Every level counts one hidden golden target (#1304): it is its ride's data (`LevelRide.goldenTarget`, in the world's chunk),
- * which this table, built from the registry alone, can't read; `LevelRegistry.test.ts` holds every level to one.
+ * which this table, built from the registry alone, can't read; `medals.test.ts` holds every level to one.
  */
 export function scoreLimits(level: LevelConfig): ScoreLimits {
   const multiplier = COMBO_TIERS[TOP_TIER].multiplier

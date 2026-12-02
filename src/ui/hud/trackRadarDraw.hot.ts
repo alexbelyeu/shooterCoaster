@@ -1,4 +1,4 @@
-import type { CollisionTarget } from '@/combat/CollisionManager'
+import { isEnemyTarget, type CollisionTarget } from '@/combat/CollisionManager'
 import { FAIR } from '@/ui/theme'
 import { inRadar, radarX, radarY, type RadarFit } from './trackRadar'
 
@@ -25,7 +25,7 @@ export function drawRadarFrame(
   let enemies = 0
   for (let i = 0; i < targets.length; i++) {
     const target = targets[i]
-    if (target.kind !== undefined) continue // pickups, switches and bystanders are no enemies
+    if (!isEnemyTarget(target)) continue // pickups, switches, bystanders and the hidden golden target are no enemies
     const p = target.getPosition()
     const x = radarX(fit, p.x)
     const y = radarY(fit, p.z)

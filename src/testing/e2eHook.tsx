@@ -40,7 +40,7 @@ import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/
 import type { EnemyWave, RideBeat } from '@/types/level'
 import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import type { GamePhase, LeaderboardEntry, ScoreEntry } from '@/types/game'
-import { getCollisionTargets, processHit, type CollisionTarget } from '@/combat/CollisionManager'
+import { getCollisionTargets, isEnemyTarget, processHit, type CollisionTarget } from '@/combat/CollisionManager'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
 import { gameTime } from '@/core/gameClock'
 import { startupTimings, type StartupPhase } from '@/core/startupMarks'
@@ -75,7 +75,7 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
-import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID } from '@/levels/scoring'
+import { BYSTANDER_PENALTY } from '@/levels/scoring'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -858,6 +858,7 @@ function enemiesOnScreen(): E2EEnemyOnScreen[] {
   const out: E2EEnemyOnScreen[] = []
   cam.getWorldPosition(_w)
   for (const [id, { type, object }] of enemyRegistry) {
+    if (type === 'bonus') continue // the hidden golden target (#1304) stands in for no enemy
     object.getWorldPosition(_v)
     const distance = _v.distanceTo(_w)
     _v.project(cam)
@@ -898,7 +899,7 @@ function readSight(): E2ESight {
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
   const targets = getCollisionTargets().filter(isLive).map(sightTarget)
-  const golden = getCollisionTargets().find((t) => t.id === GOLDEN_TARGET_ID && isMounted(t))
+  const golden = getCollisionTargets().find(isBonus)
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
   const bossFramed = e2eBoss.stage === 'active' && counts.ids.some((id) => isBossId(id))
@@ -922,7 +923,7 @@ function sightTarget(t: CollisionTarget): SightTarget {
   return {
     id: t.id,
     position: t.getPosition().clone(),
-    size: type && t.id !== GOLDEN_TARGET_ID ? (ENEMY_SILHOUETTE[type] ?? 2 * radius) : 2 * radius,
+    size: type && type !== 'bonus' ? (ENEMY_SILHOUETTE[type] ?? 2 * radius) : 2 * radius,
     radius,
     ...(body ? { body } : {}),
   }
@@ -964,7 +965,12 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
 
 /** Weapon pickups, a junction's switch, bystanders and the hidden golden target are targets too, but no enemy. */
 function isLive(t: CollisionTarget) {
-  return t.kind === undefined && t.id !== GOLDEN_TARGET_ID && isMounted(t)
+  return isEnemyTarget(t) && isMounted(t)
+}
+
+/** The hidden golden target (#1304), while it is out. */
+function isBonus(t: CollisionTarget) {
+  return t.kind === 'bonus' && isMounted(t)
 }
 
 /** NDC of a target if it is in front of the camera and inside the viewport. */
@@ -1185,7 +1191,7 @@ export function installE2EApi() {
       return victims.length
     },
     hitGoldenTarget: () => {
-      const target = getCollisionTargets().find((t) => t.id === GOLDEN_TARGET_ID && isMounted(t))
+      const target = getCollisionTargets().find(isBonus)
       if (target) processHit(target)
       return !!target
     },
