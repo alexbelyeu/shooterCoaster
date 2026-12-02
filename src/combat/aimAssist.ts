@@ -5,7 +5,7 @@
  * mouse, so a touch shot snaps to the nearest enemy whose screen position is
  * within TOUCH_ASSIST_RADIUS_PX of the touch point (≈ Apple's 44 pt minimum
  * hit target), and touch bullets get a slightly larger hit radius. Mouse and pen
- * aim are left exactly as they are.
+ * aim are left exactly as they are: that is `normal`, the Aim assist setting's default (#1286).
  */
 import type { PointerKind } from '@/input/pointerInput'
 import type { CollisionTarget } from './CollisionManager'
@@ -14,6 +14,9 @@ import type { CollisionTarget } from './CollisionManager'
 export const TOUCH_ASSIST_RADIUS_PX = 44
 /** Hit-radius multiplier for bullets fired by touch (1 = exact). */
 export const TOUCH_HIT_SCALE = 1.25
+/** `strong`: the touch snap's radius, and the mouse / pen snap's (normal gives those none). */
+export const STRONG_TOUCH_ASSIST_RADIUS_PX = 64
+export const STRONG_MOUSE_ASSIST_RADIUS_PX = 16
 /** Weapon pickups (#185) snap from a shorter reach and lose a tie to an enemy. */
 export const PICKUP_ASSIST_WEIGHT = 0.6
 
@@ -26,14 +29,18 @@ export function assistWeight(kind: CollisionTarget['kind']): number {
   return kind === 'pickup' ? PICKUP_ASSIST_WEIGHT : 1
 }
 
-/** Snap radius (CSS px) for a pointer kind; 0 = no assist. */
-export function assistRadiusPx(kind: PointerKind): number {
-  return kind === 'touch' ? TOUCH_ASSIST_RADIUS_PX : 0
+export type AimAssistStrength = 'off' | 'normal' | 'strong'
+
+/** Snap radius (CSS px); 0 = no assist. The `challenge` gate (#1058) measures `normal`'s touch radius, so keep it 44. */
+export function assistRadiusPx(kind: PointerKind, strength: AimAssistStrength): number {
+  if (strength === 'off') return 0
+  if (kind === 'touch') return strength === 'strong' ? STRONG_TOUCH_ASSIST_RADIUS_PX : TOUCH_ASSIST_RADIUS_PX
+  return strength === 'strong' ? STRONG_MOUSE_ASSIST_RADIUS_PX : 0
 }
 
-/** Bullet hit-radius multiplier for a pointer kind. */
-export function hitScaleFor(kind: PointerKind): number {
-  return kind === 'touch' ? TOUCH_HIT_SCALE : 1
+/** Bullet hit-radius multiplier for a pointer kind at a strength (`off` keeps every bullet exact). */
+export function hitScaleFor(kind: PointerKind, strength: AimAssistStrength): number {
+  return kind === 'touch' && strength !== 'off' ? TOUCH_HIT_SCALE : 1
 }
 
 /**

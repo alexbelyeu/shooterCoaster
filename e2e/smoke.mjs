@@ -69,7 +69,7 @@
  *   node e2e/smoke.mjs --nightly-part deep --url <site>   # one of the nightly's parallel parts (e2e/shards.mjs NIGHTLY_PARTS)
  *   node e2e/smoke.mjs --nightly-part slow              # level1 + level3 ride and results under cpu 4x, programs after warm-up gated (throttle.json, #539)
  *
- * Without --shard / --steps / --nightly-part this is the full run (the nightly's depth, run nightly as three parallel parts
+ * Without --shard / --steps / --nightly-part this is the full run (the nightly's depth, run nightly as five parallel parts
  * plus the throttled `slow` pass); CI's PR shards run part of it (#372).
  *
  * --dist / --base: preview that build folder under that sub-path (`npm run smoke:portal`),
@@ -3847,6 +3847,7 @@ async function settingsLayout(page, label, { fromTitle = false } = {}) {
       vh: window.innerHeight,
       hScroll: root ? root.scrollWidth > root.clientWidth : true,
       quality: [...document.querySelectorAll('[aria-labelledby="settings-quality-label"] [role="radio"]')].map((el) => el.textContent),
+      aimAssist: [...document.querySelectorAll('[aria-labelledby="settings-aim-label"] [role="radio"]')].map((el) => el.textContent),
       sliders: document.querySelectorAll('.settings-card input[type="range"]').length,
       switches: document.querySelectorAll('.settings-card input[role="switch"]').length,
       // The Vibration toggle (#995) shows only on a touch-first device that can vibrate (the phone run).
@@ -3860,10 +3861,11 @@ async function settingsLayout(page, label, { fromTitle = false } = {}) {
     problems.push(`the settings card (${r.rect.left},${r.rect.top})-(${r.rect.right},${r.rect.bottom}) leaves the ${r.vw}x${r.vh} viewport`)
   if (r.hScroll) problems.push('settings scroll sideways')
   if (r.quality.length !== 4) problems.push(`${r.quality.length} quality options (${r.quality.join('/')}), expected Auto / Low / Med / High`)
+  if (r.aimAssist.join('/') !== 'Off/Normal/Strong') problems.push(`aim assist options ${r.aimAssist.join('/') || 'missing'}, expected Off / Normal / Strong (#1286)`)
   if (r.sliders !== 2) problems.push(`${r.sliders} volume sliders, expected music + effects`)
-  const switches = 3 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
+  const switches = 4 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
   if (r.switches !== switches)
-    problems.push(`${r.switches} switches, expected show FPS + ghost + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
+    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
   if (r.smallTargets) problems.push(`${r.smallTargets} settings control(s) under the 44 px touch target`)
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
@@ -3913,7 +3915,8 @@ async function controlsProblems(page) {
 /**
  * Settings from the title (settings.png): the card's layout, Esc back to the title, and the quality +
  * music volume picked there still set after a reload; the internal-device toggle (#446), last in the card,
- * shows the title's "not tracked" marker after that reload.
+ * shows the title's "not tracked" marker after that reload. The Comfort group (settings-comfort.png): Aim assist
+ * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger.
  */
 async function settingsCheck(page) {
   const problems = []
@@ -3924,6 +3927,13 @@ async function settingsCheck(page) {
   const layout = await settingsLayout(page, 'desktop 1280x720', { fromTitle: true })
   problems.push(...layout.problems)
   await page.screenshot({ path: path.join(OUT, 'settings.png'), timeout: SHOT_TIMEOUT })
+  const aimDefault = await page.locator('[aria-labelledby="settings-aim-label"] [aria-checked="true"]').textContent()
+  if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
+  await page.getByRole('radio', { name: 'Strong', exact: true }).click({ timeout: 30000 })
+  await page.getByRole('switch', { name: /^Large crosshair/ }).click({ timeout: 30000 })
+  const comfort = page.locator('.settings-group', { has: page.locator('h3', { hasText: 'Comfort' }) })
+  await comfort.scrollIntoViewIfNeeded()
+  await comfort.screenshot({ path: path.join(OUT, 'settings-comfort.png'), timeout: SHOT_TIMEOUT })
   problems.push(...(await controlsProblems(page)))
   const internalSwitch = page.locator('.settings-card input[role="switch"]').last()
   const lastRow = await internalSwitch.evaluate((el) => {
@@ -3966,15 +3976,27 @@ async function settingsCheck(page) {
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
   const reloaded = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('shootercoaster-settings') ?? '{}').state ?? {}
-    return { quality: window.__SC_TEST__.graphics().quality, musicVolume: saved.musicVolume }
+    const reticle = document.querySelector('.crosshair-svg')?.getBoundingClientRect()
+    return {
+      quality: window.__SC_TEST__.graphics().quality, musicVolume: saved.musicVolume,
+      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, reticleWidth: reticle ? Math.round(reticle.width) : null,
+    }
   })
   if (reloaded.quality !== 'low') problems.push(`quality "${reloaded.quality}" after a reload, expected low`)
   if (reloaded.musicVolume !== 0.3) problems.push(`music volume ${reloaded.musicVolume} after a reload, expected 0.3`)
+  if (reloaded.aimAssist !== 'strong') problems.push(`aim assist "${reloaded.aimAssist}" after a reload, expected strong`)
+  if (reloaded.largeCrosshair !== true) problems.push('Large crosshair off after a reload')
+  // 48 px at normal size, ×1.6 large (Crosshair.tsx LARGE_CROSSHAIR_SCALE); null when the title draws none (a touch-first page).
+  if (reloaded.reticleWidth !== null && reloaded.reticleWidth < 70) problems.push(`the title's reticle is ${reloaded.reticleWidth} px wide with Large crosshair on, expected ~77`)
   if (!(await waitVisible(page, '.internal-marker', 30000))) problems.push('no "not tracked" marker after turning on the internal-device toggle and reloading')
   return {
     id: 'settings',
     problems,
-    settings: { card: layout.rect, quality: [before, picked, reloaded.quality], musicVolume: reloaded.musicVolume, textures: [texturesAfterOne, texturesAfterThree] },
+    settings: {
+      card: layout.rect, quality: [before, picked, reloaded.quality], musicVolume: reloaded.musicVolume,
+      aimAssist: [aimDefault, reloaded.aimAssist], largeCrosshair: reloaded.largeCrosshair, reticleWidth: reloaded.reticleWidth,
+      textures: [texturesAfterOne, texturesAfterThree],
+    },
   }
 }
 

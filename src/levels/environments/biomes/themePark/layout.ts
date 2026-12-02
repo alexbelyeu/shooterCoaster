@@ -81,6 +81,10 @@ const WALK_CROWD = 0.5
 const FLOWER_BED_SCALE = 1.2
 const FLOWER_BED_EVERY = 3
 const FLOWER_COLORS = 4
+/** A promenade bench's centre off its walk's centre line: just past the slab's edge. */
+const BENCH_OFF = PATH_HALF_WIDTH + 2
+/** Half a bench with its lamp post: no pole within this of its centre. */
+const BENCH_CLEAR = 7
 const SHIRT_COLORS = 8
 const SKIN_TONES = 4
 /** Seeded so the park looks the same every ride. */
@@ -404,7 +408,8 @@ function visitorMaker(rand: () => number) {
   })
 }
 
-/** Groups strolling the promenades, a queue at each stall, and flower beds along the promenades' track side. */
+/** Groups strolling the promenades, a queue at each stall, flower beds along both edges of the promenades and
+ * benches with a lamp post between them, one edge then the other. */
 function planVisitors(
   index: TrackIndex,
   groundFn: HeightFunction,
@@ -415,10 +420,20 @@ function planVisitors(
 ) {
   const visitors: Visitor[] = []
   const flowerBeds: (Placement & { scale: number; color: number })[] = []
+  const benches: Placement[] = []
   const visitor = visitorMaker(rand)
   for (const rows of walks) {
     rows.forEach((r, i) => {
       if (!r.open) return
+      if (i % FLOWER_BED_EVERY === 1) {
+        // Backs to the grass, facing the walk.
+        const s = i % 2 ? 1 : -1
+        const x = r.x + r.nx * BENCH_OFF * s
+        const z = r.z + r.nz * BENCH_OFF * s
+        if (!index.near(x, z, WALK_TRACK_CLEAR - 4) && !hitsAny(poles, x, z, BENCH_CLEAR)) {
+          benches.push({ x, y: groundFn(x, z) - 0.3, z, yaw: Math.atan2(r.nx * s, r.nz * s) })
+        }
+      }
       if (rand() < WALK_CROWD) {
         const group = 1 + Math.floor(rand() * 3)
         const lateral = (rand() * 2 - 1) * (PATH_HALF_WIDTH - 2)
@@ -451,7 +466,7 @@ function planVisitors(
       visitors.push(visitor(x, groundFn(x, z) - 0.3, z, st.yaw + Math.PI + (rand() - 0.5) * 0.6))
     }
   }
-  return { visitors, flowerBeds }
+  return { visitors, flowerBeds, benches }
 }
 
 /** Rails between the station queue's lanes, every QUEUE_RAIL along, and the riders waiting in them. */
@@ -566,7 +581,7 @@ export function planThemePark(
   const scatter = planScatter(index, groundFn, occupied, rand)
   const crowd = planVisitors(index, groundFn, walks, stalls, poles, rand)
   const queue = planQueue(index, groundFn, rand)
-  // The walks' beds alongside the queue would lie under its outer rail.
+  // The walks' beds and benches alongside the queue would lie under its outer rail.
   const railed = queue.rails.map((r) => ({ x: r.x, z: r.z, r: QUEUE_RAIL }))
 
   return {
@@ -583,6 +598,7 @@ export function planThemePark(
     walks,
     visitors: [...crowd.visitors, ...queue.visitors],
     flowerBeds: crowd.flowerBeds.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
+    benches: crowd.benches.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
     queueRails: queue.rails,
   }
 }

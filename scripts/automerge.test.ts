@@ -34,6 +34,9 @@ describe('decide', () => {
     expect(skip(pr(1, { head: { ref: 'agent/1', sha: SHA, repo: { full_name: 'evil/fork' } } })).reason).toContain('fork')
     // Repo names are case-insensitive on GitHub (the API returns shooterCoaster).
     expect(skip(pr(1, { head: { ref: 'agent/1', sha: SHA, repo: { full_name: 'alexbelyeu/shooterCoaster' } } })).action).toBe('merge')
+    // Alex's Claude sessions' branches merge too (2 Dec); a person's own branch still waits for them.
+    expect(skip(pr(1, { head: { ref: 'claude/happy-dirac-ssxozp', sha: SHA, repo: { full_name: REPO } } })).action).toBe('merge')
+    expect(skip(pr(1, { head: { ref: 'alex/try-something', sha: SHA, repo: { full_name: REPO } } })).reason).toContain('not an `agent/*` or `claude/*` branch')
     expect(skip(pr(1, { head: { ref: 'feature/x', sha: SHA, repo: { full_name: REPO } } })).reason).toContain('`feature/x`')
     expect(gate.decide(pr(1), undefined, REPO).reason).toContain('no `verify` check')
     expect(gate.decide(pr(1, { mergeable: false }), undefined, REPO).action).toBe('handback')
