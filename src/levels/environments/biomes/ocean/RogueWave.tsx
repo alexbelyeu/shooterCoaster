@@ -36,7 +36,7 @@ const FOAM = new THREE.Color(WATER_COLOURS.foam)
 /** Colour and alpha down the section (0 the back's foot, 1 the face's), lighter toward the lip and fading into the sea at both feet. */
 function sectionColour(p: number, out: THREE.Color): number {
   const crest = 3 / 7
-  const lip = 4.4 / 7
+  const lip = 3.7 / 7
   if (p < crest) {
     out.copy(BACK).lerp(FOAM, THREE.MathUtils.smoothstep(p, crest - 0.08, crest) * 0.7)
     return 0.15 + 0.7 * THREE.MathUtils.smoothstep(p, 0, 0.25)
@@ -48,7 +48,7 @@ function sectionColour(p: number, out: THREE.Color): number {
   // Down the face: glassy and lit through near the lip (a shark shows through it), the sea's colour at its foot.
   const k = THREE.MathUtils.smoothstep(p, lip, 1)
   out.copy(LIT).lerp(FACE, k)
-  return 0.62 - 0.45 * k
+  return 0.5 - 0.35 * k
 }
 
 function createWaveGeometry(): THREE.BufferGeometry {
