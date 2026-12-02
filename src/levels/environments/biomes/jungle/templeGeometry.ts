@@ -119,3 +119,27 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
   }
   return mergePainted(parts)
 }
+
+/** A torch's flame stands this far over the ledge it burns on. */
+const TORCH_FLAME = 14
+
+/**
+ * The Night Ride's torches on the temple (#1296), in its model frame: one on each corner of every ledge, a pair either side
+ * of the stair's balustrades on each, and two by the shrine's doorway, so the stepped silhouette reads in the dark from
+ * any side.
+ */
+export function templeTorches(): [number, number, number][] {
+  const h = TEMPLE.tierHeight
+  const torches: [number, number, number][] = []
+  for (let i = 0; i < TEMPLE.tiers - 1; i++) {
+    const ledge = (tierHalfWidth(i) + tierHalfWidth(i + 1)) / 2
+    const y = (i + 1) * h + TORCH_FLAME
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) torches.push([sx * ledge, y, sz * ledge])
+      torches.push([sx * (STAIR_CLEAR - 5), y, ledge])
+    }
+  }
+  const shrineFront = tierHalfWidth(TEMPLE.tiers - 1) * 0.75 * 0.8
+  for (const sx of [-1, 1]) torches.push([sx * 34, TEMPLE.tiers * h + 30, shrineFront + 8])
+  return torches
+}

@@ -8,6 +8,8 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { FALLS, RAVINE, RIDE_EYE, TEMPLE } from './config'
 import {
   eyeAt,
+  FIREFLIES,
+  fireflies,
   godRays,
   mistBanks,
   onTemple,
@@ -22,6 +24,7 @@ import {
   VINE_EYE_CLEARANCE,
   vineGates,
 } from './jungleLayout'
+import { templeTorches, tierHalfWidth } from './templeGeometry'
 
 const curve = createTrackCurve(shippedLevel('level8').track)
 const table = buildArcTable(curve)
@@ -220,5 +223,22 @@ describe('the drop frames the temple', () => {
     }
     expect(temple).toBeLessThan(20)
     expect(falls).toBeLessThan(35)
+  })
+})
+
+describe('the Night Ride (#1296)', () => {
+  it('scatters every firefly off the rails, out of the temple and over the ground', () => {
+    const flies = fireflies(table, groundFn)
+    expect(flies).toHaveLength(FIREFLIES.count)
+    const index = buildTrackIndex(table)
+    const bad = flies.filter((f) => index.near(f.x, f.z, FIREFLIES.min - 1) || onTemple(f.x, f.z) || f.y < groundFn(f.x, f.z) + 3)
+    expect(bad).toEqual([])
+  })
+
+  it('stands a torch on every ledge of the temple, inside its footprint', () => {
+    const torches = templeTorches()
+    const ledges = new Set(torches.map(([, y]) => y))
+    expect(ledges.size).toBeGreaterThanOrEqual(TEMPLE.tiers)
+    expect(torches.every(([x, , z]) => Math.abs(x) <= tierHalfWidth(0) && Math.abs(z) <= tierHalfWidth(0))).toBe(true)
   })
 })

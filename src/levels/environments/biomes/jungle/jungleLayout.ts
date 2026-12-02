@@ -318,3 +318,35 @@ export function godRays(track: ArcTable, groundFn: HeightFunction): Shaft[] {
   }
   return out
 }
+
+// The Night Ride's fireflies (#1296): drifting either side of the rails at about the rider's eye, all along the ride.
+
+/** How many, their distance off the rails, and their band round the rider's eye (under it to over it). */
+export const FIREFLIES = { count: 900, min: 16, max: 170, under: 18, over: 40 } as const
+
+export interface Firefly extends Vec3 {
+  /** 0..1: where in its drift and blink this one starts. */
+  phase: number
+}
+
+/**
+ * Fireflies over the ground near the ride, none over the rails or in the temple. Where the ground beside the rails stands
+ * over the eye (a trench wall, a cut), a fly sits just over it, or is left out once that is more than `over` above the eye.
+ */
+export function fireflies(track: ArcTable, groundFn: HeightFunction): Firefly[] {
+  const rng = createRng(12960)
+  const index = buildTrackIndex(track)
+  const flies: Firefly[] = []
+  for (let tries = 0; flies.length < FIREFLIES.count && tries < FIREFLIES.count * 10; tries++) {
+    const eye = eyeAt(track, Math.floor(rng() * track.count))
+    const a = rng() * Math.PI * 2
+    const d = FIREFLIES.min + rng() * (FIREFLIES.max - FIREFLIES.min)
+    const x = eye.x + Math.cos(a) * d
+    const z = eye.z + Math.sin(a) * d
+    const y = Math.max(eye.y - FIREFLIES.under + rng() * (FIREFLIES.under + FIREFLIES.over), groundFn(x, z) + 4)
+    const phase = rng()
+    if (y > eye.y + FIREFLIES.over || onTemple(x, z) || index.near(x, z, FIREFLIES.min)) continue
+    flies.push({ x, y, z, phase })
+  }
+  return flies
+}

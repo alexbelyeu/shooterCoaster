@@ -8,7 +8,7 @@ import { ATMOSPHERES, type AtmosphereConfig } from './atmosphere'
  * `combineFog`'s base fog and the post grade. A biome with no entry has no Night Ride.
  *
  * The moon is the sun slot (`sunDirection`, a small cool disc); the directional light stays strong enough, and the
- * hemisphere fill bright enough, for enemies to read against the dark sky. `lampGlow` lights the biome's own lamps (the aurora, the lava, the gym's work lights in place of its house lights), `enemyRimLift` brightens the enemies' edges.
+ * hemisphere fill bright enough, for enemies to read against the dark sky. `lampGlow` lights the biome's own lamps (the aurora, the lava, the gym's work lights in place of its house lights, the jungle temple's torches and fireflies, the harbour's lighthouse), `enemyRimLift` brightens the enemies' edges.
  */
 export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
   // The fair after dark: deep blue sky, a high moon, the midway's bulbs and the wheels' cabins lit
@@ -262,6 +262,95 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
     },
     heatShimmer: true,
     // The house lights going off (`GymFeatures`)
+    lampGlow: 1,
+    enemyRimLift: 2.5,
+    aerialFog: { strength: 0 },
+  },
+  // The Jungle by night: a humid blue-green dark over the canopy, a high moon through thin cloud, stars where the canopy
+  // opens, fireflies drifting along the ride and torches on the temple's tiers (`biomes/jungle/`)
+  jungle: {
+    sky: {
+      zenith: 0x040c14,
+      horizon: 0x1a3036,
+      ground: 0x0e1a16,
+      horizonFalloff: 0.55,
+      sunColor: 0xe6f0ff,
+      sunSize: 0.024,
+      sunGlow: 0.3,
+      cloudiness: 0.3,
+      cloudColor: 0x24363c,
+      cloudSpeed: 3,
+      cloudStretch: 1.4,
+      stars: 0.7,
+    },
+    // Where the day's sun is, so the temple and the falls are lit on the side the player sees them by day
+    sunDirection: [0.5, 0.5, -0.7],
+    sunLightColor: 0xa4c0f0,
+    sunLightIntensity: 0.8,
+    hemiSkyColor: 0x8aa8c8,
+    hemiGroundColor: 0x2a3a26,
+    hemiIntensity: 0.9,
+    fogNear: 220,
+    fogFar: 3600,
+    envIntensity: 0.3,
+    // Blue-green shadows, the torches' and the fireflies' warm light in the highlights
+    grade: {
+      exposure: 1.08,
+      temperature: -0.08,
+      tint: -0.02,
+      shadowTint: 0x1a4a5a,
+      highlightTint: 0xffc070,
+      splitTone: 0.3,
+      contrast: 1.08,
+      saturation: 1.05,
+      vibrance: 0.3,
+      vignette: 0.44,
+    },
+    // The temple's torches and the fireflies (`JungleFeatures`)
+    lampGlow: 1,
+    enemyRimLift: 2.5,
+    aerialFog: { strength: 0 },
+  },
+  // Sky Harbour under the stars: a low moon ahead of the lift where the dawn sun rises, its light silver on the cloud sea
+  // far below (`biomes/sky/cloudSea.ts`), the lighthouse burning on Harbour Island
+  sky: {
+    sky: {
+      zenith: 0x040a22,
+      horizon: 0x22305a,
+      ground: 0x1a2240,
+      horizonFalloff: 0.42,
+      sunColor: 0xf0f4ff,
+      sunSize: 0.032,
+      sunGlow: 0.45,
+      cloudiness: 0.15,
+      cloudColor: 0x2c3a62,
+      cloudSpeed: 3,
+      cloudStretch: 1.8,
+      stars: 1,
+    },
+    sunDirection: [0.62, 0.22, -0.75],
+    sunLightColor: 0xb0c4ff,
+    sunLightIntensity: 0.85,
+    hemiSkyColor: 0x8a9ce0,
+    hemiGroundColor: 0x4a5684,
+    hemiIntensity: 0.95,
+    fogNear: 500,
+    fogFar: 4200,
+    envIntensity: 0.35,
+    // Cold blue shadows, the moon's silver and the lighthouse's amber in the highlights
+    grade: {
+      exposure: 1.1,
+      temperature: -0.1,
+      tint: 0,
+      shadowTint: 0x24388a,
+      highlightTint: 0xffd8a0,
+      splitTone: 0.25,
+      contrast: 1.06,
+      saturation: 1.05,
+      vibrance: 0.3,
+      vignette: 0.42,
+    },
+    // The lighthouse's lamp and the cloud sea by moonlight (`SkyFeatures`)
     lampGlow: 1,
     enemyRimLift: 2.5,
     aerialFog: { strength: 0 },

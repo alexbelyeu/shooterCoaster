@@ -189,15 +189,13 @@ chunking stays below, unneeded so far.
    camera motion (no launch kick, roll or shake; inversions ridden with the horizon held), a larger
    crosshair. Saved locally; the smoke's settings step shoots them. Players who get motion-sick are the
    ones a coaster game loses first.
-2. **Night Ride for the Jungle and Sky Harbour** — fireflies and torchlit ruins; stars over a moonlit
-   cloud sea (`nightPreset.ts`, unlocked at 3★ like the others).
-3. **Positional kill sounds** — kills panned and distanced from where the enemy dies (epic #212's last
+2. **Positional kill sounds** — kills panned and distanced from where the enemy dies (epic #212's last
    piece; `panGain`, #361 for the render).
-4. **The Grand Tour** — once ten worlds exist: every world's ride back to back as one long run (no
+3. **The Grand Tour** — once ten worlds exist: every world's ride back to back as one long run (no
    bosses until the last), one score, a local best; unlocked at 3★ everywhere.
-5. **A golden target per world** — one hidden, hard-to-reach golden target on each ride worth a medal;
+4. **A golden target per world** — one hidden, hard-to-reach golden target on each ride worth a medal;
    found once, marked on the board.
-6. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
+5. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
    hold 250 draws by batching alone.
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,
