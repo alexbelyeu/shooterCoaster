@@ -83,5 +83,23 @@ export const SCORPION_TAIL_MAT = withEmissivePatch(withRim(new THREE.MeshStandar
   flatShading: true,
 }), SCORPION_RIM), 'scorpion-sting', {}, '', SCORPION_STING_APPLY)
 
+/**
+ * A sand wake (#1361, `Scorpion.tsx`): one instanced mesh of low lumps, each tinted by its instance colour. The furrow's
+ * ridge of churned sand behind the head, the dark hole the head ploughs (its marker, held apart from the dunes by
+ * `sandWake.test.ts`) and pale dust kicked up over it.
+ */
+export const WAKE_FURROW_MOUNDS = 18
+export const WAKE_PLUME_PUFFS = 3
+export const WAKE_INSTANCES = WAKE_FURROW_MOUNDS + 1 + WAKE_PLUME_PUFFS
+export const WAKE_FURROW_COLOR = 0x9c7240
+export const WAKE_HOLE_COLOR = 0x3d2410
+export const WAKE_DUST_COLOR = 0xf4e6c8
+export const WAKE_GEO = new THREE.IcosahedronGeometry(1, 1)
+export const WAKE_MAT = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true })
+
+/** The wake's program (instanced, instance colours) for ShaderWarmup. */
+export const WAKE_SPECIMEN = new THREE.InstancedMesh(WAKE_GEO, WAKE_MAT, 1)
+WAKE_SPECIMEN.setColorAt(0, new THREE.Color(WAKE_DUST_COLOR))
+
 /** For ShaderWarmup (`warmable.ts`). */
-export const DESERT_ENEMY_WARMUP: readonly Warmable[] = [SCORPION_SHELL_MAT, SCORPION_TAIL_MAT]
+export const DESERT_ENEMY_WARMUP: readonly Warmable[] = [SCORPION_SHELL_MAT, SCORPION_TAIL_MAT, WAKE_MAT, WAKE_SPECIMEN]

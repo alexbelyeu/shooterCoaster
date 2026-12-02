@@ -16,12 +16,21 @@ export interface KillPop {
   ms: number
   frames: number
   points: number
+  /** Its popup's label (a bonus's, `KillBonus`). */
+  label?: string
+}
+
+/** Points a kill earns over its type's and the label its popup shows for them. */
+export interface KillBonus {
+  points: number
+  label: string
 }
 
 /** What a kill adds to its `enemy:killed` payload beyond the score (see `EnemyKilledEvent`). */
 export interface KillExtras {
   bossPart?: string
   big?: true
+  label?: string
 }
 
 export function createKillPop(): KillPop {

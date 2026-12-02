@@ -51,9 +51,20 @@ export const GOLDEN_TARGET = { score: 100 } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
 
-/** Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), plus the boss's weak points and reward: the no-combo, kill-everything score. */
+/** A sand wake shot under the sand (#1361, `entities/spawning/sandWake.ts`): its kill plus this, with its popup's label. */
+export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
+
+/** How many of a wave's members travel under the sand (`EnemyWave.wakes`). */
+export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
+  return Math.min(wave.count, wave.wakes ?? 0)
+}
+
+/**
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, plus the boss's
+ * weak points and reward: the no-combo, kill-everything score.
+ */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type], boss ? bossMaxScore(boss) : 0)
+  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score, boss ? bossMaxScore(boss) : 0)
 }
 
 /**

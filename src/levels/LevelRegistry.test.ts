@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { SCORE_VALUES, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -46,11 +46,11 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 2805, Giant Scorpion 3460, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 2805, Giant Scorpion 3565, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 2805],
-      ['level2', 'giantScorpion', 3460],
+      ['level2', 'giantScorpion', 3565],
       ['level3', 'kraken', 3530],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3806],
@@ -160,6 +160,11 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'balloon', count: 1 }], BOSS_SPECS.goldenBlimp)).toBe(
       SCORE_VALUES.balloon + bossMaxScore(BOSS_SPECS.goldenBlimp),
     )
+  })
+
+  it('counts each sand wake unearthed (#1361), never more wakes than the wave has members', () => {
+    expect(computeMaxScore([{ type: 'scorpion', count: 5, wakes: 3 }])).toBe(5 * SCORE_VALUES.scorpion + 3 * UNEARTHED.score)
+    expect(computeMaxScore([{ type: 'scorpion', count: 2, wakes: 9 }])).toBe(2 * (SCORE_VALUES.scorpion + UNEARTHED.score))
   })
 
   it('has a score value for every enemy type', () => {
