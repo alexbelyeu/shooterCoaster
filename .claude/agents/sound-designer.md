@@ -65,6 +65,9 @@ Never claim something "sounds good". Show it:
   don't wire it in as the default yet. Render two or three short options, open a listening
   issue (`needs-alex` + `type:audio`, titled `Listen: pick the <level> theme`) that links
   them with a sentence on each, and ship the PR with the options playable behind a URL flag.
+  Link each render by its commit, never by branch: `https://github.com/alexbelyeu/shooterCoaster/raw/<commit sha>/docs/audio/renders/<file>`,
+  the PR head commit that has them. A branch link dies when the PR merges and its branch is deleted (#1242's links all
+  went dead on 2 Dec); a commit link plays before and after the merge.
   The follow-up issue that makes Alex's pick the default stays `agent:blocked` with
   `Waits on #<listening issue>`. The Maintainer re-opens it once Alex closes the
   listening issue.
