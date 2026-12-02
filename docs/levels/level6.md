@@ -72,17 +72,18 @@ on, and the crown snake's last phase ends the run on her kill.
 |---|---|---|---|---|
 | Station launch through the Arch, head-chopper, heartline roll over the Flame, dark cave, shoot-to-switch route choice (V2 / V8), wall ride up Alaska with a roll under the trusses, jump gap (the dyno), drop track (the auto belay) into the pit, helix, serpentine at the boss, **the gaze's crawl** | Pests that hunt the climbers (belay duty); dust riding the Flame's updraft; rats flipped into the air by crash pads; lanternflies grounded by the rain; climbers who whip, get caught and evacuate | The Medusa's stone gaze: it turns the hall to stone and stops the car until her jewels are shot | **Belay duty** (protect the climbers from the pests) | **The fire alarm** (sprinklers, alarm light, the gym evacuates) |
 
-Checked against `docs/RIDE-KIT.md`, the levels' configs and the two briefs on `main` (`level1.md`, `level2.md`);
+Checked against `docs/RIDE-KIT.md`, the levels' configs and the three briefs on `main` (`level1.md`, `level2.md`, `level5.md`);
 `docs/LEVEL-KIT.md` has no variety table yet (#1359), and #1360 compares all ten briefs:
 - **Belay duty** is the only mechanic with friends at stake. Level 1's Barker's Call picks targets by colour and level 2's
   carrion crows react to kills; here the enemies hunt the people you protect. Level 2 already dropped a decoy idea because
   of the climbers. Any later brief with bystanders gives way: they are the gym's.
-- **The catch and the crash pads** are both shot to trigger, and neither sets off scenery the way Ring the Bell (1) or the
-  sun mirror (2) do. The catch is a rescue. The pads throw live enemies up to be shot; level 2's dune slip buries a pack, and level 1's
+- **The catch and the crash pads** are both shot to trigger, and neither sets off scenery the way Ring the Bell (1), the
+  sun mirror (2) or level 5's plug do. The catch is a rescue. The pads throw live enemies up to be shot; level 2's dune slip buries a pack, and level 1's
   fireworks are new targets.
 - **The fire alarm** is not weather: the haboob (2), blizzard (4) and whiteout (9) are the sky's. The light is white and
   amber, never red (the haboob's red dusk) and never dark (the Haunted Mine and the Night Rides). The Runaway Wheel (1)
-  breaks the world; here the building raises an alarm and empties.
+  breaks the world; here the building raises an alarm and empties. Level 5's Overflow is the world rising on the car
+  (lava the rider uncorks); the alarm is the building emptying, with no threat to the car.
 - **The stone gaze** changes the car's speed and the hall's material, on the rails. Level 1's blimp lifts the car off the rails,
   and level 2's scorpion caves the ground in. If level 4's brief (#1351) freezes the car in ice, #1360 picks one; the gaze is
   Medusa's own myth and the gym keeps it.
