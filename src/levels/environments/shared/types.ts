@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import type { DarkSectionSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { DarkSectionSpec, LevelConfig, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
@@ -66,6 +66,8 @@ export interface BiomeFeaturesProps {
   whale?: WhaleBreachSpec
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
+  /** The level's lava bombs (`LevelConfig.lavaBombs`, #1377), when it throws them (Volcanic's Features). */
+  lavaBombs?: LevelConfig['lavaBombs']
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig

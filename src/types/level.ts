@@ -288,6 +288,12 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /**
+   * Lava bombs (#1377, level 5, `biomes/volcanic/LavaBombs.tsx`): the crater throws one at each of these level seconds (whole
+   * seconds, the stored timer's), to land beside the rails ahead of the rider; shot in the air it airbursts (`scoring.ts`
+   * `AIRBURST`). A volcanic level only.
+   */
+  lavaBombs?: { at: readonly number[] }
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */

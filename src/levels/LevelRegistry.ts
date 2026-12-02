@@ -315,6 +315,9 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'magmaTitan',
     }),
+    // The crater's lava bombs (#1377): three up the lift among the ember spirals, five over the plain's golems and drakes, the
+    // last landing before the turntable ahead of the Magma Titan (each flies `LAVA_BOMB.flightS`, 4 s).
+    lavaBombs: { at: [4, 7, 10, 23, 26, 28, 31, 33] },
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
       hasTrees: true,

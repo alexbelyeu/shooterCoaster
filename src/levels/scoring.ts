@@ -52,6 +52,17 @@ export const GOLDEN_TARGET = { score: 100 } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
 
+/**
+ * A lava bomb's airburst (#1377, level 5, `LevelConfig.lavaBombs`): its blast's kills score as kills, and each past the first
+ * adds `perExtraKill` (at most `maxExtraKills`) at the combo of the moment, on the bonus side: outside `maxScore`'s base.
+ */
+export const AIRBURST = { perExtraKill: 10, maxExtraKills: 5 } as const
+
+/** The airburst's bonus, before the combo multiplier, for `kills` enemies in its blast. */
+export function airburstBonus(kills: number): number {
+  return Math.min(Math.max(0, kills - 1), AIRBURST.maxExtraKills) * AIRBURST.perExtraKill
+}
+
 /** Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), plus the boss's weak points and reward: the no-combo, kill-everything score. */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type], boss ? bossMaxScore(boss) : 0)

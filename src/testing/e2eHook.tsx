@@ -178,7 +178,7 @@ export interface SCTestApi {
   restartLevel: () => void
   /** This run's enemies (#1058): how many came into play and how many the model player (`autoFire(true, rate)`) killed,
    *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
-  runTally: () => { spawned: number; killed: number; basePoints: number }
+  runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[] }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
   spawnDigest: () => string | null
   /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */
@@ -1058,11 +1058,11 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   // that depend on the runner's speed. processHit is the one path that hits here.
   if (onScreenNDC(victims[0].t, camera, _aim)) showShotAtNDC(_aim.x, _aim.y, victims.length)
   const live = getCollisionTargets()
-  for (const { t } of victims) {
-    processHit(t)
-    // A kill unregisters its target at once (`EnemyBase.kill`).
-    if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
-  }
+  // A hit can kill more than its target (a lava bomb's airburst, #1377): every enemy gone after the hits is a kill.
+  const enemies = live.filter(isEnemyTarget)
+  for (const { t } of victims) processHit(t)
+  // A kill unregisters its target at once (`EnemyBase.kill`).
+  for (const t of enemies) if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
 }
 
 function autoFireTick(camera: THREE.Camera) {
@@ -1142,7 +1142,7 @@ export function installE2EApi() {
       resetRunTally()
       useGameStore.getState().restartRun('results')
     },
-    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints) }),
+    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts] }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()
       return sceneReady && api.shaderWarmup?.levelId === currentLevel
