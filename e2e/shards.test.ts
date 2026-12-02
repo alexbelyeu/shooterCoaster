@@ -87,6 +87,7 @@ describe('the throttled nightly pass (#539)', () => {
     expect(slow.gateLongFrames).toBe(true)
     expect(stepLevelPairs(slow as Plan, levels).map(key).sort()).toEqual(['results@level1', 'results@level3', 'ride@level1', 'ride@level3'])
     expect(planRun({ nightlyPart: 'pacing' }).gatePrograms).toBe(true)
+    expect(planRun({ nightlyPart: 'pacing-late' }).gatePrograms).toBe(true)
     expect(planRun({ nightlyPart: 'main' })).toMatchObject({ cpuThrottle: 1, gatePrograms: false, gateLongFrames: false })
     expect(planRun({ nightlyPart: 'pacing' }).gateLongFrames).toBe(false)
   })
@@ -96,6 +97,13 @@ describe('the throttled nightly pass (#539)', () => {
     const ridden = (p: string) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).filter(([s]) => s === 'ride').map(([, l]) => l)
     expect(ridden('main')).toEqual(['level1', 'level2', 'level3', 'level4'])
     expect([...ridden('main'), ...ridden('rides')]).toEqual(withNew)
+  })
+
+  it('splits the pacing runs between `pacing` and `pacing-late`, a level added later going to `pacing-late` (#1203)', () => {
+    const withNew = [...levels, 'level99']
+    const paced = (p: string) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).filter(([s]) => s === 'pacing').map(([, l]) => l)
+    expect(paced('pacing')).toEqual(['level1', 'level2', 'level3', 'level4', 'level5'])
+    expect([...paced('pacing'), ...paced('pacing-late')]).toEqual(withNew)
   })
 
   it('leaves the PR shards ungated and unthrottled', () => {

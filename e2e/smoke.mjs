@@ -69,7 +69,7 @@
  *   node e2e/smoke.mjs --nightly-part deep --url <site>   # one of the nightly's parallel parts (e2e/shards.mjs NIGHTLY_PARTS)
  *   node e2e/smoke.mjs --nightly-part slow              # level1 + level3 ride and results under cpu 4x, programs after warm-up gated (throttle.json, #539)
  *
- * Without --shard / --steps / --nightly-part this is the full run (the nightly's depth, run nightly as three parallel parts
+ * Without --shard / --steps / --nightly-part this is the full run (the nightly's depth, run nightly as five parallel parts
  * plus the throttled `slow` pass); CI's PR shards run part of it (#372).
  *
  * --dist / --base: preview that build folder under that sub-path (`npm run smoke:portal`),
