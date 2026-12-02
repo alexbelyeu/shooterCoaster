@@ -63,6 +63,7 @@ import { setOnlineEndpointOverride } from '@/app/onlineLeaderboard'
 import { scoreCardFileName, scoreCardRun, type CardSize } from '@/ui/scoreCard'
 import { renderScoreCard } from '@/ui/scoreCardImage'
 import { photoPose } from '@/canvas/ridePhotoPose.hot'
+import { killCamStats } from '@/canvas/killCam'
 import { activeWeapon, pickupRemaining } from '@/combat/weapons/weaponTypes'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { WAVE_TELL_SECONDS } from '@/entities/spawning/waveSchedule'
@@ -362,6 +363,12 @@ export interface SCTestApi {
     readonly width: number; readonly height: number; readonly bytes: number | null
     /** The flash started its animation (set by `RidePhoto`; the smoke clears it). */
     flashed: boolean
+  }
+  /** The kill-cam (#1309): this run's clip once its boss is down (frames, the kill's index, the frame's size) and the
+   *  capture's cost since the page loaded (frames drawn into the ring, their mean ms). */
+  killCam: {
+    readonly frames: number; readonly killIndex: number | null; readonly width: number
+    readonly captures: number; readonly captureMs: number
   }
   /** Set to a track fraction (0–1) to jump the coaster there on its next frame. */
   rideTo: number | null
@@ -1313,6 +1320,13 @@ export function installE2EApi() {
       get width() { return useGameStore.getState().ridePhoto?.width ?? 0 },
       get height() { return useGameStore.getState().ridePhoto?.height ?? 0 },
       get bytes() { return useGameStore.getState().ridePhoto?.blob.size ?? null },
+    },
+    killCam: {
+      get frames() { return useGameStore.getState().killCam?.frames.length ?? 0 },
+      get killIndex() { return useGameStore.getState().killCam?.killIndex ?? null },
+      get width() { return useGameStore.getState().killCam?.width ?? 0 },
+      get captures() { return killCamStats.captures },
+      get captureMs() { return killCamStats.captures ? killCamStats.ms / killCamStats.captures : 0 },
     },
     rideTo: null,
     rideSpeed: null,

@@ -100,6 +100,10 @@ interface GameState {
   ridePhoto: RidePhoto | null
   /** Keeps run `runId`'s JPEG, unless a new run has started since; null drops the photo. Either revokes the old one's URL. */
   setRidePhoto: (photo: Omit<RidePhoto, 'url'> | null) => void
+  /** This run's kill-cam once its boss is down (#1309); every `startRun` and the level's unmount drop it. */
+  killCam: KillCam | null
+  /** Keeps run `runId`'s clip, unless a new run has started since; null drops it. Either frees the old one's frames. */
+  setKillCam: (clip: KillCam | null) => void
 
   score: number
   addScore: (points: number) => void
@@ -204,6 +208,26 @@ export interface RidePhoto {
   height: number
 }
 
+/** The run's kill-cam (#1309): the boss's defeat as downscaled frames, in memory for that run only. */
+export interface KillCam {
+  runId: number
+  /** The boss's name, for the card's label. */
+  boss: string
+  /** 2D canvases in play order, each `width` x `height`. */
+  frames: HTMLCanvasElement[]
+  /** Each frame's time from the first, in seconds of play. */
+  stamps: number[]
+  /** The first frame after the boss fell. */
+  killIndex: number
+  width: number
+  height: number
+}
+
+/** Gives the clip's canvases' memory back now rather than at the next collection (kept here: the store is in the startup chunk). */
+function freeKillCam(clip: KillCam) {
+  for (const f of clip.frames) f.width = f.height = 0
+}
+
 const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
 /** The per-run state a fresh store and every `startRun` begin from. */
 const FRESH_RUN = {
@@ -226,6 +250,7 @@ const FRESH_RUN = {
   weapon: NO_PICKUP,
   route: 'easy',
   ridePhoto: null,
+  killCam: null,
 } satisfies Partial<GameState>
 
 const urlSearch = (): string | null =>
@@ -275,6 +300,12 @@ export const useGameStore = create<GameState>()(
         if (s.ridePhoto) URL.revokeObjectURL(s.ridePhoto.url)
         set({ ridePhoto: photo && { ...photo, url: URL.createObjectURL(photo.blob) } })
       },
+      setKillCam: (clip) => {
+        const s = get()
+        if (clip ? clip.runId !== s.runId : !s.killCam) return
+        if (s.killCam) freeKillCam(s.killCam)
+        set({ killCam: clip })
+      },
 
       ...FRESH_RUN,
       currentLevel: null,
@@ -299,6 +330,7 @@ export const useGameStore = create<GameState>()(
         // unmounted one was zeroed as it left (`unloadLevel`) and reports them all once it mounts.
         if (levelId !== s.currentLevel) resetLoad(levelId)
         if (s.ridePhoto) URL.revokeObjectURL(s.ridePhoto.url)
+        if (s.killCam) freeKillCam(s.killCam)
         set({
           ...FRESH_RUN,
           currentLevel: levelId,

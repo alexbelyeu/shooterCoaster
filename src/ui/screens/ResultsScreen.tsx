@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { m } from 'framer-motion'
-import { medalRun, runBest, useGameStore, type RidePhoto } from '@/store/useGameStore'
+import { medalRun, runBest, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { runNextStar } from '@/levels/scoring'
 import { sfx } from '@/audio/sfx'
@@ -17,6 +17,7 @@ import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystander
 import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
 import ResultsMarquee from './ResultsMarquee'
+import ResultsKillCam from './ResultsKillCam'
 import { FairBoard, FairMedal, FairStars } from '@/ui/Fair'
 import { levelMedals, medalsWon } from '@/levels/medals'
 import { isReloadDue, reloadIfDue } from '@/app/staleReload'
@@ -64,6 +65,10 @@ export default function ResultsScreen() {
   const livePhoto = useGameStore((s) => s.ridePhoto)
   const [photo, setPhoto] = useState<RidePhoto | null>(livePhoto)
   if (livePhoto && livePhoto !== photo) setPhoto(livePhoto)
+  // The kill-cam (#1309), kept the same way: only a run that beat its boss has one, a frame or so into the results.
+  const liveKillCam = useGameStore((s) => s.killCam)
+  const [killCam, setKillCam] = useState<KillCam | null>(liveKillCam)
+  if (liveKillCam && liveKillCam !== killCam) setKillCam(liveKillCam)
   const config = run.levelId ? getLevelConfig(run.levelId) : undefined
   const reducedMotion = usePrefersReducedMotion()
   const [stage, setStage] = useState<number>(reducedMotion ? STAGE.done : STAGE.title)
@@ -267,7 +272,7 @@ export default function ResultsScreen() {
         if (!done) setStage(STAGE.done)
       }}
     >
-      <div className={`results-card${photo ? ' has-photo' : ''}`}>
+      <div className={`results-card${photo || killCam ? ' has-prints' : ''}`}>
         <FairBoard className="results-panel" shadowClassName="results-panel-shadow fair-arrive" role="region" aria-labelledby="results-title">
           <div className="results-main">
             {daily && <p className="results-badge fair-showcard">Daily Run</p>}
@@ -341,11 +346,16 @@ export default function ResultsScreen() {
           </div>
         </FairBoard>
 
-        {photo && (
-          <figure className="results-photo">
-            <img src={photo.url} width={photo.width} height={photo.height} alt={`On-ride photo: ${config.name}`} />
-            <figcaption>On-ride photo</figcaption>
-          </figure>
+        {(photo || killCam) && (
+          <div className="results-prints">
+            {photo && (
+              <figure className="results-print results-photo">
+                <img src={photo.url} width={photo.width} height={photo.height} alt={`On-ride photo: ${config.name}`} />
+                <figcaption>On-ride photo</figcaption>
+              </figure>
+            )}
+            {killCam && <ResultsKillCam clip={killCam} still={reducedMotion} />}
+          </div>
         )}
 
         {(!daily || world) && (

@@ -1779,8 +1779,8 @@ canvas {
   animation: results-card-slap 220ms ease-out;
 }
 
-/* The on-ride photo (#701) drops in with the stats. */
-.results-screen[data-sequence='running'] .results-photo {
+/* The prints (#701, #1309) drop in with the stats. */
+.results-screen[data-sequence='running'] .results-print {
   animation: results-photo-drop 450ms 2400ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
 }
 
@@ -2009,12 +2009,12 @@ canvas {
 @media (prefers-reduced-motion: reduce) {
   .results-bulbs.is-chasing i,
   .results-screen[data-sequence] .results-record,
-  .results-screen[data-sequence] .results-photo,
+  .results-screen[data-sequence] .results-print,
   .results-screen[data-sequence] .results-stars .earned {
     animation: none;
   }
 }
-.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-photo, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
+.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-print, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
 
 /* Share menu (src/ui/ShareMenu.tsx): a small fair board of plates popping out of the Share plate, fixed to the
    viewport where popoverPlacement.ts puts it (below the button when it fits beside Next), over the results screen. */
@@ -2266,12 +2266,21 @@ canvas {
   }
 }
 
-/* The on-ride photo (#701) as a print: last on a phone (under the leaderboard); on a desktop under the board, or a column
-   left of it from 1240 px; in phone landscape a small column left of the board, under the row below 780 px. */
-.results-photo {
+/* The prints: the on-ride photo (#701) and the kill-cam (#1309), stacked. Last on a phone (under the leaderboard); on a
+   desktop a row under the board, or a column left of it from 1240 px; in phone landscape a small column left of the
+   board, a row under it below 780 px. */
+.results-prints {
   order: 1;
-  rotate: -4deg;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
   width: min(80%, 17rem);
+}
+
+.results-print {
+  rotate: -4deg;
+  width: 100%;
   margin: 0;
   padding: 0.5rem 0.5rem 0.3rem;
   background: var(--fair-cream);
@@ -2279,7 +2288,12 @@ canvas {
   box-shadow: 4px 5px 0 var(--fair-tar);
 }
 
-.results-photo img {
+/* The kill-cam leans the other way, so the two read as prints dropped on the counter, not a grid. */
+.results-killcam {
+  rotate: 3deg;
+}
+
+.results-print :is(img, canvas) {
   display: block;
   width: 100%;
   height: auto;
@@ -2288,7 +2302,7 @@ canvas {
   object-fit: cover;
 }
 
-.results-photo figcaption {
+.results-print figcaption {
   padding-top: 0.3rem;
   font-family: 'Big Shoulders', sans-serif;
   font-weight: 800;
@@ -2297,77 +2311,96 @@ canvas {
   color: var(--fair-tar);
 }
 
-/* 900 to 1239 px: the board and the leaderboard fill the row, so the print goes under the board. */
+/* 900 to 1239 px: the board and the leaderboard fill the row, so the prints go under the board. */
 @media (min-width: 900px) and (min-height: 521px) {
-  .results-card.has-photo {
+  .results-card.has-prints {
     display: grid;
     grid-template-columns: minmax(0, 42rem);
     column-gap: 2.5rem;
     row-gap: 0.5rem;
   }
 
-  .results-card.has-photo .results-panel-shadow {
+  .results-card.has-prints .results-panel-shadow {
     grid-area: 1 / 1;
   }
 
-  .results-card.has-photo .results-board-slot {
+  .results-card.has-prints .results-board-slot {
     grid-area: 1 / 2 / 3;
   }
 
-  .results-photo {
+  .results-prints {
     grid-area: 2 / 1;
     justify-self: start;
-    width: 11rem;
+    flex-direction: row;
+    width: auto;
     margin-left: 1.5rem;
+  }
+
+  .results-print {
+    width: 11rem;
   }
 }
 
 @media (min-width: 1240px) and (min-height: 521px) {
-  .results-card.has-photo {
+  .results-card.has-prints {
     display: flex;
     gap: 1.5rem;
   }
 
-  .results-photo {
+  .results-prints {
     order: -1;
     flex: 0 0 12rem;
+    flex-direction: column;
     margin-left: 0;
+  }
+
+  .results-print {
+    width: 100%;
   }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .results-photo {
+  .results-prints {
     order: -1;
     flex: 0 0 7.5rem;
+    gap: 0.8rem;
+  }
+
+  .results-print {
     padding: 0.35rem 0.35rem 0.2rem;
   }
 
-  .results-photo figcaption {
+  .results-print figcaption {
     font-size: 0.9rem;
   }
 }
 
-/* A small phone on its side has no width to spare: the print goes on a line of its own under the row. */
+/* A small phone on its side has no width to spare: the prints go on a line of their own under the row. */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
-  .results-card.has-photo {
+  .results-card.has-prints {
     flex-wrap: wrap;
     justify-content: center;
   }
 
-  .results-card.has-photo .results-panel-shadow {
+  .results-card.has-prints .results-panel-shadow {
     flex: 1 1 0;
     min-width: 0;
   }
 
-  .results-card.has-photo::after {
+  .results-card.has-prints::after {
     content: '';
     order: 1;
     flex-basis: 100%;
   }
 
-  .results-photo {
+  .results-prints {
     order: 2;
-    flex-basis: 11rem;
+    flex-basis: auto;
+    flex-direction: row;
+  }
+
+  .results-print {
+    width: 11rem;
   }
 }
 

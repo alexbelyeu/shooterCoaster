@@ -1109,6 +1109,7 @@ async function resultsScreenProblems(page, id, stats, { share }) {
         return { loaded: img.complete && img.naturalWidth > 0, inView: p.width > 0 && p.left >= 0 && p.top >= 0 && p.right <= window.innerWidth && p.bottom <= window.innerHeight }
       })(),
       medals: [...el.querySelectorAll('.results-medal')].map((m) => m.dataset.medal), medalsWon: s.medalsWon(),
+      killCam: el.querySelector('.results-killcam') !== null,
       saved: Object.keys(JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state?.savedMedals ?? {}),
     }
   })
@@ -1116,6 +1117,8 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   if (!screen) return { problems: ['results screen missing'], screen }
   const { text, ...shown } = screen
   problems.push(...(await resultsActionsProblems(page, 'desktop')))
+  // #1309: this run never met its boss, so no kill-cam card (and no empty frame for one).
+  if (screen.killCam) problems.push('the results show a kill-cam card for a run that never beat its boss')
   // #844: the run's best, kept on the level, leaves a ghost for its next ride.
   if (stats.score > 0 && !(await page.evaluate((lid) => localStorage.getItem(`shootercoaster-ghost:${lid}`), id))) problems.push(`no ghost stored for ${id}'s best run`)
   if (share) {
@@ -2938,7 +2941,50 @@ async function bossCheck(page, check) {
     if (projectiles.hpMoved) problems.push('shooting its projectiles moved the boss hp')
   }
   if (!popup.length) problems.push('no big score popup for the defeat')
+  if (level === KILLCAM_LEVEL) {
+    const killCam = await killCamCheck(page, level)
+    result.killCam = killCam.result
+    problems.push(...killCam.problems)
+  }
   return { id: 'boss', problems, boss: result }
+}
+
+/** The level whose boss step goes on to the results for the kill-cam (#1309). */
+const KILLCAM_LEVEL = 'level1'
+
+/**
+ * The kill-cam (#1309), after the boss step's defeat: the run ended, its results must show the card with the clip's
+ * frames drawn (`<level>-killcam.png`, the card alone, must show the boss going down), and the capture's cost.
+ */
+async function killCamCheck(page, level) {
+  await page.evaluate(() => window.__SC_TEST__.endLevel())
+  const shown = await page
+    .waitForFunction(() => document.querySelector('.results-screen')?.getAttribute('data-sequence') === 'done', null, { timeout: 60000, polling: 250 })
+    .then(() => true, () => false)
+  if (!shown) return { problems: [`kill-cam: the results screen never finished its reveal (${await revealStall(page)})`], result: null }
+  const card = await page
+    .waitForFunction(() => document.querySelector('.results-killcam canvas'), null, { timeout: 10000, polling: 100 })
+    .then(() => true, () => false)
+  const result = await page.evaluate(() => ({ ...window.__SC_TEST__.killCam }))
+  const problems = []
+  if (!card) problems.push('kill-cam: no kill-cam card on the results after the boss went down')
+  if (!(result.frames > 0)) problems.push(`kill-cam: the clip has ${result.frames} frames`)
+  if (result.killIndex === null || result.killIndex >= result.frames) problems.push(`kill-cam: kill frame ${result.killIndex} of ${result.frames}`)
+  if (card) {
+    // Two frames so the card's first frame is drawn, then the card alone.
+    await waitFrames(page, 2, { minMs: 500, maxMs: 8000, pollMs: 100 })
+    const { lit } = await page.evaluate(() => {
+      const c = document.querySelector('.results-killcam canvas')
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+      let sum = 0
+      for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]
+      return { lit: sum / (d.length / 4) / 3 }
+    })
+    result.meanLuma = Math.round(lit)
+    if (!(lit > 8)) problems.push(`kill-cam: the card's frame is blank (mean ${lit.toFixed(1)})`)
+    await page.locator('.results-killcam').screenshot({ path: path.join(OUT, `${level}-killcam.png`), timeout: SHOT_TIMEOUT })
+  }
+  return { problems, result }
 }
 
 const PICKUP_CHECK = { level: STEP_LEVELS.pickup[0], min: 2, max: 4, weapon: 'spread', bullets: 3, pauseMs: 3000 }
