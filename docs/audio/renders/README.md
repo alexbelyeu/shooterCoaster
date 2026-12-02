@@ -13,7 +13,7 @@ Use a file's raw link to play it in the browser. The Sound designer writes these
 `music-*` is the score engine playing its scores through
 the game's music chain (`--music <id>`; `-seam` renders start 10 s before the first loop seam, `--seam`). The
 title ("Neon Marquee") and level1 ("Midway Rush") are Alex's picks (#301), levels 2–5 ("Dune Rider", "Lagoon Run",
-"Aurora", "Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066 and level8 ("Stone Idol") his pick from #1198: `music-level2…8` are their first 30 s with every layer,
+"Aurora", "Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 ("Stone Idol") his pick from #1198 and level9 ("Lighthouse Gale") his pick from #1230: `music-level2…9` are their first 30 s with every layer,
 `-seam` crosses the loop seam with every layer (`--seam --layers 3`) and `-base` is 20 s of the base layer alone
 (`--layers 0 --seconds 20`), where the hook already plays. level1's has intensity layers, so it
 is rendered per layer: `music-level1` climbs through every layer and loses the combo
@@ -26,7 +26,7 @@ it (`palette-groove`), scores in `../palette/`, rendered with `--score <file> --
 `sfx-sheet-*` / `mix-*` are the arcade SFX
 (`--sfx-sheet`, `--mix <level>`): every sound alone, then 20 s of combat over the
 level score; the kills have their own sheet, `sfx-sheet-level1-kills` (`--sfx-sheet --kills`: the combo tiers, then every
-other sound in `KILL_SOUNDS`, so a new kill sound is in it without an edit, #525), one mix per level (`mix-level6-boss` / `mix-level7-boss` / `mix-level8-boss`: the Medusa's, the helicopter's or the temple guardian's arrival, boss section and sting, `--mix <level> --boss`); compare them with `baseline-sfx-sheet-*` / `baseline-mix-*`.
+other sound in `KILL_SOUNDS`, so a new kill sound is in it without an edit, #525), one mix per level (`mix-level6-boss` … `mix-level9-boss`: the Medusa's, the helicopter's, the temple guardian's or the Storm Roc's arrival, boss section and sting, `--mix <level> --boss`); compare them with `baseline-sfx-sheet-*` / `baseline-mix-*`.
 `ride-level1` / `ride-level6` are the ride's own sounds (#697, `--ride <level>`): the countdown, GO's launch whoosh, a crawl,
 a chain lift clanking, then the drop's wind and rail rumble up to top speed and easing off. `mix-level1` was re-rendered with them.
 `music-title`, `music-level1…5`, `mix-level1…5` and `sfx-sheet-level1` were re-rendered for #416 on the
@@ -38,6 +38,6 @@ and the re-renders match their old numbers to within 0.1 LU.
 During a listening round, `theme-<slot>-<name>` / `theme-<slot>-<name>-seam` are the options waiting on Alex's pick:
 the first 30 s of each, 30 s across its loop seam (`--music <slot>.<name> [--seam]`), and `theme-<slot>-<name>-mix-boss`, the
 option in its level's combat mix with the boss's arrival, section and defeat sting (`--mix <slot> --boss --theme <name>`). They are
-deleted with the losing options once he picks. Now level9's `shanty`, `armada` and `gale` (#1177): Sky Harbour isn't built yet, so their `-mix-boss` renders put each option in level1's combat mix and boss fight (a local `themes/level1.sky<name>.scrim` copy, not committed). And level10's `ghosttrain`, `canary` and `shaft` (#1178), the same way: the Haunted Mine isn't built yet either.
+deleted with the losing options once he picks. Now level10's `ghosttrain`, `canary` and `shaft` (#1178): the Haunted Mine isn't built yet, so their `-mix-boss` renders put each option in level1's combat mix and boss fight (a local `themes/level1.<name>.scrim` copy, not committed).
 
 Revisions overwrite the same names, so this folder always holds the current sound.

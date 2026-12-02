@@ -92,14 +92,11 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level6: { tonic: 64, minor: true }, // E minor
   level7: { tonic: 67, minor: true }, // G minor
   level8: { tonic: 66, minor: true }, // F sharp minor
-  level9: { tonic: 65, minor: false }, // level1's score, copied until Sky Harbour's theme round
+  level9: { tonic: 59, minor: true }, // B minor, B3: at a higher tonic its kills sat too far over the music (#1177, #1229)
   level10: { tonic: 60, minor: true }, // level5's score, copied until Haunted Mine's theme round
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
   // Theme options waiting on Alex's pick (`?theme=`, scores/themes/) get a row each: `'<slot>.<name>': key`
-  'level9.shanty': { tonic: 62, minor: true }, // D minor
-  'level9.armada': { tonic: 58, minor: false }, // B flat major, B flat 3: at 70 its kills sat 5.6 dB over the music (#1177)
-  'level9.gale': { tonic: 59, minor: true }, // B minor, B3 for the same reason
   'level10.ghosttrain': { tonic: 61, minor: true }, // C sharp minor
   'level10.canary': { tonic: 57, minor: true }, // A minor
   'level10.shaft': { tonic: 62, minor: true }, // D minor
