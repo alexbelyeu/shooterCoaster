@@ -15,7 +15,7 @@ import resultsLose from './results-lose.scrim?raw'
 
 /**
  * Theme options waiting on Alex's pick (`Listen:` issue, sound bible "taste gate"): `themes/<slot>.<name>.scrim`, keyed
- * `<slot>.<name>`. Now: level9's `shanty`, `armada` and `gale` (#1177), level10's `ghosttrain`, `canary` and `shaft` (#1178). They never play by default: `?theme=<name>` puts one in its slot's place
+ * `<slot>.<name>`. Now: level10's `ghosttrain`, `canary` and `shaft` (#1178). They never play by default: `?theme=<name>` puts one in its slot's place
  * (`themesFromQuery`). Once Alex picks, the winner replaces `<slot>.scrim` and the options are deleted.
  * Each is its own lazy chunk (`theme-<slot>.<name>-<hash>.js`, vite.config.ts), fetched only when `?theme=` names it or a render asks for it
  * (`loadThemes`), so they cost players nothing and `check:bundle` leaves them out of the total (#1229).
