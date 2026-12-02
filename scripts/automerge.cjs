@@ -48,13 +48,6 @@ function latestVerify(checkRuns) {
 }
 
 /**
- * What to do with one PR: `merge`, `wait` (verify still running), `skip` (approved but
- * blocked: worth telling the PR), `handback` (it conflicts with main: back to Fix) or
- * `ignore` (not approved or not open: nothing to say).
- * `verify` is the newest `verify` check run on the head commit (undefined when there is none).
- * The conflict check comes before verify's: CI doesn't run on a conflicting PR.
- */
-/**
  * Branches auto-merge takes once QA approves: the studio's agents' (`agent/*`) and Alex's own Claude sessions'
  * (`claude/*`, which the Claude app names them). Since 2 Dec Alex merges nothing by hand: three approved `claude/*` PRs
  * sat a day and a half waiting for him (#1246, #1307, #1308). Any other branch is a person's and waits for them.
@@ -63,6 +56,13 @@ function mergeableBranch(ref) {
   return typeof ref === 'string' && (ref.startsWith('agent/') || ref.startsWith('claude/'))
 }
 
+/**
+ * What to do with one PR: `merge`, `wait` (verify still running), `skip` (approved but
+ * blocked: worth telling the PR), `handback` (it conflicts with main: back to Fix) or
+ * `ignore` (not approved or not open: nothing to say).
+ * `verify` is the newest `verify` check run on the head commit (undefined when there is none).
+ * The conflict check comes before verify's: CI doesn't run on a conflicting PR.
+ */
 function decide(pr, verify, repoFullName) {
   if (pr.state !== 'open') return { action: 'ignore', reason: 'not open' }
   if (!hasLabel(pr, APPROVED)) return { action: 'ignore', reason: 'not approved' }

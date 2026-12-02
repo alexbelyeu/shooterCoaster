@@ -5,6 +5,7 @@
 
 const { SCHEDULE, nextRun } = require('./studio-status.cjs')
 const { telemetryFindings } = require('./playerTelemetry.cjs')
+const { mergeableBranch } = require('./automerge.cjs')
 
 const HOUR = 3600e3
 
@@ -325,8 +326,8 @@ function findings(snap) {
     if (!p.labels.includes('agent:qa-approved')) continue
     const age = now - since(p, 'agent:qa-approved')
     if (age <= 3 * HOUR) continue
-    // automerge.cjs merges `agent/*` and Alex's Claude sessions' `claude/*` branches (2 Dec): any other is a person's own.
-    if (p.head && !p.head.startsWith('agent/') && !p.head.startsWith('claude/')) {
+    // Branches automerge.cjs doesn't take are a person's own.
+    if (p.head && !mergeableBranch(p.head)) {
       out.push({
         state: true,
         lastSeen: now,
