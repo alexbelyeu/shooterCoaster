@@ -87,10 +87,21 @@ function createMaterial(look: WeatherLook): THREE.ShaderMaterial {
 
 /**
  * A level's weather pulse (#798) from its wave's `weather:start`, on game time, its envelope a particle boost's
- * (`stepBoost`). One draw whose streaks move in the vertex shader; always in the scene (0 instances draws nothing) so
+ * (`stepBoost`), or the biome's own schedule when it has one (`envelope`: the desert's haboob, #1363). One draw whose streaks move in the vertex shader; always in the scene (0 instances draws nothing) so
  * `ShaderWarmup` compiles it. Its fog is a modifier (`fog.weather`) that `BiomeEnvironment` combines with the others'.
  */
-export default function Weather({ kind, atmosphere, fog }: { kind: WeatherKind; atmosphere: AtmosphereConfig; fog: FogModifiers }) {
+export default function Weather({
+  kind,
+  atmosphere,
+  fog,
+  envelope: schedule,
+}: {
+  kind: WeatherKind
+  atmosphere: AtmosphereConfig
+  fog: FogModifiers
+  /** The weather's strength at a game second, in place of the pulse from its wave (`BiomeDefinition.weatherEnvelope`). */
+  envelope?: (gameSeconds: number) => number
+}) {
   const look = WEATHER_LOOKS[kind]
   const max = maxWeatherStreaks(look, useQualityProfile().particleScale, isCoarsePointer)
   const geometry = useMemo(() => createStreaks(max), [max])
@@ -128,7 +139,7 @@ export default function Weather({ kind, atmosphere, fog }: { kind: WeatherKind; 
 
   useFrame(({ camera }) => {
     const t = gameTime()
-    const envelope = stepBoost(pulse.track, look.pulse, t, pulse.envelope)
+    const envelope = schedule ? schedule(t) : stepBoost(pulse.track, look.pulse, t, pulse.envelope)
     pulse.envelope = envelope
     geometry.instanceCount = Math.round(max * envelope)
     weatherFog(look, envelope, fog.weather)

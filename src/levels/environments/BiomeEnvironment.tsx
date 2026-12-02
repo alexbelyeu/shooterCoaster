@@ -135,7 +135,7 @@ export default function BiomeEnvironment({
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
-      {weather && <Weather kind={weather} atmosphere={atmosphere} fog={fogMods} />}
+      {weather && <Weather kind={weather} atmosphere={atmosphere} fog={fogMods} envelope={def.weatherEnvelope?.[weather]} />}
     </>
   )
 }

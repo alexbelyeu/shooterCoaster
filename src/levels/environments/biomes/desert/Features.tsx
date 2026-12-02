@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
+import { gameTime } from '@/core/gameClock'
 import type { BiomeFeaturesProps } from '../../shared/types'
 import Pyramid from '../../Pyramid'
 import RockArches from '../../RockArches'
 import { ARCH_PILLAR_BASE_RADIUS, archFeet, PYRAMID_HALF_BASE, PYRAMID_HEIGHT } from '../../landmarkDimensions'
 import { layoutDesert, MESA_CLIFF_RADIUS, MESA_HEIGHT, MESA_SHADOW_RADIUS, MESA_TOP_RADIUS } from './desertLayout'
 import DustDevils from './DustDevils'
+import Haboob from './Haboob'
+import { sunVeil } from './haboob'
 import { ARCHES, PYRAMID, PYRAMID_PASSAGE } from './landmarks'
 import Mesas from './Mesas'
 import SunFlare from './SunFlare'
@@ -12,12 +15,14 @@ import type { Occluder } from './sunOcclusion'
 import { roundCaster, type ShadowCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 
+const veilNow = () => sunVeil(gameTime())
+
 /** The arches never move: their pillar shadows are built once. */
 const ARCH_SHADOWS: ShadowCaster[] = ARCHES.flatMap((a) =>
   archFeet(a).map((f) => roundCaster(f.x, f.z, ARCH_PILLAR_BASE_RADIUS * a.scale, 0.5, 1)),
 )
 
-/** Desert landmarks, mesas the ride threads between, dust devils and the sun flare (by day; torches on the Pyramid at night). */
+/** Desert landmarks, mesas the ride threads between, dust devils, the haboob (#1363) and the sun flare (by day; torches on the Pyramid at night). */
 export default function DesertFeatures({ heightFn, groundFn, track, atmosphere }: BiomeFeaturesProps) {
   const layout = useMemo(() => layoutDesert(groundFn, track), [groundFn, track])
   const pyramidY = heightFn(PYRAMID.x, PYRAMID.z)
@@ -62,8 +67,11 @@ export default function DesertFeatures({ heightFn, groundFn, track, atmosphere }
           sunColor={atmosphere.sky.sunColor}
           groundFn={groundFn}
           occluders={occluders}
+          dusk={atmosphere.dusk}
+          veil={veilNow}
         />
       )}
+      <Haboob horizon={atmosphere.sky.horizon} day={!atmosphere.lampGlow} />
     </>
   )
 }

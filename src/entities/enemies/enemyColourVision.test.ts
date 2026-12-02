@@ -121,8 +121,10 @@ const RAMPS: Record<BiomeType, ColorRamp> = {
  * band of open water, not over the islands); the hall's floor and painted walls for everything in the gym.
  */
 function backdrop(e: Read): { name: string; colour: number }[] {
-  const { sky } = ATMOSPHERES[e.biome]
+  const { sky, dusk } = ATMOSPHERES[e.biome]
   const out = [{ name: 'zenith', colour: sky.zenith }, { name: 'horizon', colour: sky.horizon }]
+  // A run that ends in a dusk (level 2's haboob, #1363) is half fought against its sky.
+  if (dusk) out.push({ name: 'dusk zenith', colour: dusk.sky.zenith }, { name: 'dusk horizon', colour: dusk.sky.horizon })
   if (ENEMY_PLACEMENT[e.type].surface === 'water') {
     for (const [name, c] of Object.entries(WATER_COLOURS)) out.push({ name: `water ${name}`, colour: c })
     return out
