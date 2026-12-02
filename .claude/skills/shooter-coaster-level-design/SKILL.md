@@ -259,4 +259,4 @@ timed by the run: a lap takes 99–228 s (`track/ridePhysics.ts`, pinned in its 
 | A wave blows the draw-call budget | One `<mesh>` per enemy part × 25+ enemies on screen (Arctic scouts were 12 draws each, 393 for the level) | Merge the parts that share a material and move together with `placedParts` in `shared/paintedParts.ts` (one colour) or `mergePainted` (vertex-coloured parts, one material); only animated parts stay separate meshes |
 | Terrain holes/spikes | Missing noise config | Add entry to terrainNoise.ts |
 | No music plays | No score for the level | Add `scores/<levelId>.scrim` to `SCORES` (`scores/index.ts`) and its key to `SCORE_KEYS` (`sfxDesign.ts`) |
-| Enemies don't spawn | Missing spawner registration | Check its world's `enemies` (`biomes/<biome>/world.ts`), `RADII` (`EnemySpawner.tsx`), `ENEMY_PLACEMENT` and `SCORE_VALUES` |
+| Enemies don't spawn | Missing spawner registration | Walk the Enemy Registration checklist above: its world's `enemies` (`biomes/<biome>/world.ts`) and `ENEMY_COMPONENTS`, `RADII` (`EnemySpawner.tsx`), `ENEMY_PLACEMENT` and `SCORE_VALUES` |

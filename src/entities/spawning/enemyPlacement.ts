@@ -78,10 +78,6 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
 
 export const GOLDEN_BALLOON_SCATTER = band(0, 3000, 50, 100)
 
-export function placedBesideTrack(type: EnemyType): boolean {
-  return ENEMY_PLACEMENT[type].scatter === 'trackside'
-}
-
 const WATER_SPAWN_ATTEMPTS = 20
 
 /** On water, re-rolled until it is over the sea. */

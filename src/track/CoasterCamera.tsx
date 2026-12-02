@@ -374,7 +374,6 @@ export default function CoasterCamera({
     }
 
     if (testApi) {
-      testApi.rideProgress = t
       const offset = cam.position.distanceTo(pose.eye)
       testApi.cameraTranslation.current = offset
       if (offset > testApi.cameraTranslation.max) testApi.cameraTranslation.max = offset
