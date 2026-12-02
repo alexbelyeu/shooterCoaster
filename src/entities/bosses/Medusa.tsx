@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
-import { gameClockStep } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
@@ -87,7 +85,6 @@ function layBone(arms: THREE.InstancedMesh, i: number, from: readonly number[], 
 
 /** Climbing Gym finale: she rises out of the Starr; shoot the snakes in her curls, four, four more, then the crown snake. */
 export default function Medusa(props: BossProps) {
-  const { incoming, active } = props
   const spineRef = useRef<THREE.InstancedMesh>(null)
   const armsRef = useRef<THREE.InstancedMesh>(null)
   const hands = useRef<(THREE.Mesh | null)[]>([null, null]).current
@@ -97,7 +94,6 @@ export default function Medusa(props: BossProps) {
   const heads = useRef(new Map<string, THREE.Group>()).current
   const points = useMemo(() => SNAKE_SLOTS.map(() => new Float32Array((N + 1) * 3)), [])
 
-  const [tellStep] = useState(gameClockStep)
   const sim = useMemo(
     () => ({
       tell: -1,
@@ -148,16 +144,16 @@ export default function Medusa(props: BossProps) {
     if (starSpinRef.current) starSpinRef.current.rotation.z = sim.spin
   }, [sim])
 
-  // The tell: the star's points glow and turn, its hub opens. Before BossBase's frame, on game time.
-  useFrame(() => {
-    if (!incoming || active) return
-    const dt = tellStep()
-    if (sim.tell < 0) sim.tell = 0
-    sim.tell += dt
-    const k = smooth(sim.tell / TELL_SECONDS)
-    sim.spin += dt * (0.6 + 2.4 * k)
-    showStar(k, k, 0)
-  })
+  // The tell: the star's points glow and turn, its hub opens.
+  const tell = useCallback(
+    (dt: number) => {
+      sim.tell = Math.max(0, sim.tell) + dt
+      const k = smooth(sim.tell / TELL_SECONDS)
+      sim.spin += dt * (0.6 + 2.4 * k)
+      showStar(k, k, 0)
+    },
+    [sim, showStar],
+  )
 
   const move = useCallback(
     ({ root, parts, camera, state, dt, age, sinceDefeat, retract }: BossFrame) => {
@@ -320,6 +316,7 @@ export default function Medusa(props: BossProps) {
       {...props}
       spec={MEDUSA}
       move={move}
+      tell={tell}
       body={body}
       rigging={
         <>

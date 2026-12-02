@@ -1,8 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useMemo, useRef } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
-import { gameClockStep } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import {
@@ -66,14 +65,13 @@ const RUBBLE: BossProjectileKind = {
  * slams; the rubble each slam hurls is a bonus kill. On defeat it crumbles into the ground in a cloud of dust.
  */
 export default function TempleGuardian(props: BossProps) {
-  const { id, groundFn, incoming, active } = props
+  const { id, groundFn, active } = props
   const camera = useThree((s) => s.camera)
   const armRefs = useRef<(THREE.Group | null)[]>([null, null])
   const fistRefs = useRef<(THREE.Group | null)[]>([null, null])
   const jawRef = useRef<THREE.Group>(null)
   const rubble = useBossProjectiles(id, RUBBLE)
 
-  const [tellStep] = useState(gameClockStep)
   const sim = useMemo(
     () => ({
       ground: 0,
@@ -90,23 +88,24 @@ export default function TempleGuardian(props: BossProps) {
     [],
   )
 
-  // The tell: dust raining over the site and the ground rumbling. Runs before BossBase's frame does.
-  useFrame(() => {
-    if (!incoming || active) return
-    // Game time, like BossBase: a pause or the end of the run holds it, slow-mo slows it.
-    sim.tell = Math.max(0, sim.tell) + tellStep()
-    const ground = groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z)
-    if (sim.tell >= sim.nextDust) {
-      const k = Math.round(sim.nextDust / TELL_DUST_EVERY_S)
-      sim.nextDust += TELL_DUST_EVERY_S
-      _p.set(GUARDIAN_SITE.x + Math.sin(k * 2.4) * 320, ground + 520 + Math.cos(k * 1.7) * 120, GUARDIAN_SITE.z + Math.cos(k * 2.4) * 200)
-      burst(_p)
-    }
-    if (sim.tell >= sim.nextRumble) {
-      sim.nextRumble += TELL_RUMBLE_EVERY_S
-      eventBus.emit(CAMERA_TRAUMA_EVENT, TELL_RUMBLE[0], TELL_RUMBLE[1])
-    }
-  })
+  // The tell: dust raining over the site and the ground rumbling.
+  const tell = useCallback(
+    (dt: number) => {
+      sim.tell = Math.max(0, sim.tell) + dt
+      const ground = groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z)
+      if (sim.tell >= sim.nextDust) {
+        const k = Math.round(sim.nextDust / TELL_DUST_EVERY_S)
+        sim.nextDust += TELL_DUST_EVERY_S
+        _p.set(GUARDIAN_SITE.x + Math.sin(k * 2.4) * 320, ground + 520 + Math.cos(k * 1.7) * 120, GUARDIAN_SITE.z + Math.cos(k * 2.4) * 200)
+        burst(_p)
+      }
+      if (sim.tell >= sim.nextRumble) {
+        sim.nextRumble += TELL_RUMBLE_EVERY_S
+        eventBus.emit(CAMERA_TRAUMA_EVENT, TELL_RUMBLE[0], TELL_RUMBLE[1])
+      }
+    },
+    [sim, groundFn],
+  )
 
   const move = useCallback(
     ({ root, dt, age, sinceDefeat, retract }: BossFrame) => {
@@ -197,6 +196,7 @@ export default function TempleGuardian(props: BossProps) {
       {...props}
       spec={TEMPLE_GUARDIAN}
       move={move}
+      tell={tell}
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={EXIT_SECONDS}

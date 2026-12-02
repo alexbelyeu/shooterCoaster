@@ -11,8 +11,11 @@ export interface WeakPointSpec {
 
 export interface BossSpec {
   name: string
-  /** Shown as a `wave:incoming` this long before the boss arrives. */
-  tell: { seconds: number; label: string }
+  /**
+   * Shown as a `wave:incoming` this long before the boss arrives. `event` (with `eventArg`) goes on the bus with it, the
+   * way a wave's `isEruption` sends `eruption:start`: the world's part of the tell (BossSpawner emits it).
+   */
+  tell: { seconds: number; label: string; event?: string; eventArg?: number }
   reward: number
   weakPoints: readonly WeakPointSpec[]
   /** Optional bonus kills it throws (the Yeti's snowballs): left out of `maxScore`, counted in the server's score limits. */

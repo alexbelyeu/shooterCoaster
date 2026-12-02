@@ -34,25 +34,35 @@ export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawn
   const stageRef = useRef<Stage>('waiting')
   // EnemySpawner remounts this per run, a frame or more after the run starts: only this run's summon is ours.
   const [runId] = useState(() => useGameStore.getState().runId)
+  const summonedRef = useRef(false)
 
   const advance = useCallback((next: Stage) => {
     stageRef.current = next
     setStage(next)
-    if (isE2E) e2eBoss.stage = next
+    if (isE2E) {
+      e2eBoss.stage = next
+      if (next === 'incoming') e2eBoss.told = false
+    }
   }, [])
 
   useEffect(() => {
-    if (isE2E) e2eBoss.stage = 'waiting'
+    if (!isE2E) return
+    e2eBoss.stage = 'waiting'
+    e2eBoss.tellEvent = spec.tell.event ?? null
     return () => {
-      if (isE2E) e2eBoss.stage = 'none'
+      e2eBoss.stage = 'none'
+      e2eBoss.tellEvent = null
     }
-  }, [])
+  }, [spec])
 
   useFrame(() => {
     const s = useGameStore.getState()
     if (s.phase !== 'playing') return
     const summoned = isE2E && e2eBoss.summon === runId
-    if (summoned) e2eBoss.summon = null
+    if (summoned) {
+      e2eBoss.summon = null
+      summonedRef.current = true
+    }
     // Read live: the first playing frame already has this run's reset timer (GameTimer's layout effect).
     const elapsed = RUN_SECONDS - s.timeRemaining
     const t = rideProgress()
@@ -62,9 +72,12 @@ export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawn
     if (stageRef.current === 'waiting' && (summoned || stageDue(elapsed, boss.at - spec.tell.seconds, t, rideKey?.tell))) {
       advance('incoming')
       eventBus.emit('wave:incoming', spec.tell.label)
-      if (!summoned) return
+      if (spec.tell.event !== undefined) eventBus.emit(spec.tell.event, spec.tell.eventArg)
+      return
     }
-    if (stageRef.current === 'incoming' && (summoned || stageDue(elapsed, boss.at, t, rideKey?.arrive))) advance('active')
+    // A summoned boss arrives once its tell has run a frame, so the smoke's boss step covers the tell too.
+    const arrives = summonedRef.current ? e2eBoss.told : stageDue(elapsed, boss.at, t, rideKey?.arrive)
+    if (stageRef.current === 'incoming' && arrives) advance('active')
   })
 
   const onDone = useCallback(() => {

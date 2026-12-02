@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
-import { gameClockStep } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, LAVA_BURST_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, TITAN_PART_DEATH_STYLE } from '@/effects/deathStyles'
@@ -34,8 +33,6 @@ const HIP: [number, number, number] = [170, 420, 0]
 const TURN_TAU = 0.6
 const GLOW_TAU = 0.25
 const BUBBLE_EVERY_S = 0.4
-/** The final eruption's fog closes in only this far (an eruption wave's goes to 200), so the Titan stays in view. */
-const FINAL_ERUPTION_FOG_FAR = 3500
 const RISE_TRAUMA = [0.5, 700] as const
 const POUND_TRAUMA = [0.18, 220] as const
 const BREAK_TRAUMA = [0.8, 1100] as const
@@ -71,7 +68,7 @@ function lavaBurst(x: number, y: number, z: number, trauma?: readonly [number, n
 }
 
 export default function MagmaTitan(props: BossProps) {
-  const { track, groundFn, incoming, active } = props
+  const { track, groundFn } = props
   const camera = useThree((s) => s.camera)
   const armRefs = useRef<(THREE.Group | null)[]>([null, null])
   const legRefs = useRef<(THREE.Group | null)[]>([null, null])
@@ -87,7 +84,6 @@ export default function MagmaTitan(props: BossProps) {
     [track],
   )
 
-  const [tellStep] = useState(gameClockStep)
   const sim = useMemo(
     () => ({
       spot: { x: 0, z: 0 } as Point2,
@@ -151,23 +147,19 @@ export default function MagmaTitan(props: BossProps) {
     [camera],
   )
 
-  // The tell: the final eruption, and the lava heaving where it will climb out. Runs before BossBase's frame does.
-  useFrame(() => {
-    if (!incoming || active) return
-    // Game time, like BossBase: a pause or the end of the run holds it, slow-mo slows it.
-    const dt = tellStep()
-    if (sim.tell < 0) {
-      sim.tell = 0
-      eventBus.emit('eruption:start', FINAL_ERUPTION_FOG_FAR)
-    }
-    sim.tell += dt
-    locateRider()
-    pickSpot()
-    if (sim.tell >= sim.nextBubble) {
-      sim.nextBubble += BUBBLE_EVERY_S
-      lavaBurst(sim.spot.x, groundFn(sim.spot.x, sim.spot.z) + 30, sim.spot.z)
-    }
-  })
+  // The tell: the lava heaving where it will climb out (the final eruption is `MAGMA_TITAN.tell.event`).
+  const tell = useCallback(
+    (dt: number) => {
+      sim.tell = Math.max(0, sim.tell) + dt
+      locateRider()
+      pickSpot()
+      if (sim.tell >= sim.nextBubble) {
+        sim.nextBubble += BUBBLE_EVERY_S
+        lavaBurst(sim.spot.x, groundFn(sim.spot.x, sim.spot.z) + 30, sim.spot.z)
+      }
+    },
+    [sim, locateRider, pickSpot, groundFn],
+  )
 
   const move = useCallback(
     ({ root, state, dt, age, sinceDefeat, retract }: BossFrame) => {
@@ -301,6 +293,7 @@ export default function MagmaTitan(props: BossProps) {
       {...props}
       spec={MAGMA_TITAN}
       move={move}
+      tell={tell}
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={EXIT_SECONDS}

@@ -1,7 +1,6 @@
-import { useCallback, useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useCallback, useRef } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { gameClockStep } from '@/core/gameClock'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, HELI_CRASH_DEATH_STYLE, HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE } from '@/effects/deathStyles'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -65,7 +64,8 @@ function renderWeakPoint(w: WeakPointSpec) {
  * street trailing smoke and crashes in sparks.
  */
 export default function Helicopter(props: BossProps) {
-  const { incoming, active, groundFn } = props
+  const { groundFn } = props
+  const camera = useThree((s) => s.camera)
   const motion = useRef({
     placed: false, heading: { x: 0, z: -1 }, tell: 0, fallFrom: 0, nextSmoke: 0, crashed: false, exposedAt: -1,
   }).current
@@ -73,24 +73,25 @@ export default function Helicopter(props: BossProps) {
   const beam = useRef<THREE.Group>(null)
   const cone = useRef<THREE.Mesh>(null)
   const pool = useRef<THREE.Mesh>(null)
-  const [tellStep] = useState(gameClockStep)
 
-  // The tell: the beam sweeps in from off the side of the frame, from up where it will drop in from. On game time.
-  useFrame(({ camera }) => {
-    if (!incoming || active || !beam.current || !cone.current || !pool.current) return
-    const dt = tellStep()
-    const first = motion.tell === 0
-    motion.tell += dt
-    flatForward(camera, _fwd)
-    followHeading(motion.heading, _fwd.x, _fwd.z, dt, first, HELI.headingTau)
-    camera.getWorldPosition(_cam)
-    anchorAt(_lamp, _cam, motion.heading, 0, groundFn).y += HELI.dropIn
-    const k = motion.tell / HELICOPTER.tell.seconds
-    spotAt(_spot, _cam, motion.heading, beamSpot(_beam, motion.tell, k), groundFn)
-    layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
-    // From 0 on the first frame (its step is 0), which also clears a previous fight's opacity off the shared material.
-    HELI_BEAM_MAT.opacity = BEAM_OPACITY * smooth(k)
-  })
+  // The tell: the beam sweeps in from off the side of the frame, from up where it will drop in from.
+  const tell = useCallback(
+    (dt: number) => {
+      if (!beam.current || !cone.current || !pool.current) return
+      const first = motion.tell === 0
+      motion.tell += dt
+      flatForward(camera, _fwd)
+      followHeading(motion.heading, _fwd.x, _fwd.z, dt, first, HELI.headingTau)
+      camera.getWorldPosition(_cam)
+      anchorAt(_lamp, _cam, motion.heading, 0, groundFn).y += HELI.dropIn
+      const k = motion.tell / HELICOPTER.tell.seconds
+      spotAt(_spot, _cam, motion.heading, beamSpot(_beam, motion.tell, k), groundFn)
+      layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
+      // From 0 on the first frame (its step is 0), which also clears a previous fight's opacity off the shared material.
+      HELI_BEAM_MAT.opacity = BEAM_OPACITY * smooth(k)
+    },
+    [motion, camera, groundFn],
+  )
 
   const move = useCallback(
     ({ root, parts, camera, state, retract, dt, age, sinceDefeat }: BossFrame) => {
@@ -175,6 +176,7 @@ export default function Helicopter(props: BossProps) {
       {...props}
       spec={HELICOPTER}
       move={move}
+      tell={tell}
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={HELI_FALL.exitSeconds}

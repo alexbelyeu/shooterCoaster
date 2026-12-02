@@ -59,6 +59,7 @@ import { musicState, type MusicFade } from '@/audio/musicBus'
 import { scrimPlayer } from '@/audio/musicEngine'
 import type { AudioRenderRequest, AudioRenderResult } from './audioRender'
 import { currentPhase, exposedWeakPoints, hpFraction, weakPointHp } from '@/entities/bosses/bossModel'
+import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { clipboardText, sharePayload } from '@/ui/share'
 import { setOnlineEndpointOverride } from '@/app/onlineLeaderboard'
 import { scoreCardFileName, scoreCardRun, type CardSize } from '@/ui/scoreCard'
@@ -430,8 +431,8 @@ export interface SCTestApi {
   /** Seconds the boss moves per frame instead of the frame's game time, also with game time frozen (the level timer
    *  holds while it rises into place); null is normal play. */
   bossStep: number | null
-  /** Counts of 'boss:spawn' / 'boss:hit' / 'boss:defeated' since load. */
-  bossEvents: { spawn: number; hit: number; defeated: number }
+  /** Counts of 'boss:spawn' / 'boss:hit' / 'boss:defeated' since load, and of each boss's tell event (`BossSpec.tell.event`) by name. */
+  bossEvents: { spawn: number; hit: number; defeated: number; tell: Record<string, number> }
   // ── Combo-streak fireworks (issue #182) ──
   /** The level's firework pool (theme park only): mounted?, launches / bursts since mount, live now, the newest burst on screen. */
   fireworks: () => E2EFireworks
@@ -519,6 +520,8 @@ export interface E2EBoss {
   box: { minX: number; minY: number; maxX: number; maxY: number; widthFrac: number; heightFrac: number } | null
   /** Its live projectiles (the Yeti's snowballs): NDC and whether inside the viewport. */
   projectiles: { ndcX: number; ndcY: number; onScreen: boolean }[]
+  /** The bus event its tell sends (`BossSpec.tell.event`), counted in `bossEvents.tell`; null for none. */
+  tellEvent: string | null
 }
 
 type ScrimState = ReturnType<typeof import('@/audio/scrim/player').scrimState>
@@ -791,7 +794,9 @@ const _corner = new THREE.Vector3()
 
 function readBoss(): E2EBoss {
   const h = e2eBoss.handle
-  const out: E2EBoss = { stage: e2eBoss.stage, hpFraction: null, weakPointsLeft: 0, phase: null, exposed: [], box: null, projectiles: [] }
+  const out: E2EBoss = {
+    stage: e2eBoss.stage, hpFraction: null, weakPointsLeft: 0, phase: null, exposed: [], box: null, projectiles: [], tellEvent: e2eBoss.tellEvent,
+  }
   if (!h) return out
   const state = h.state()
   out.hpFraction = hpFraction(state)
@@ -1356,7 +1361,7 @@ export function installE2EApi() {
     bossHit,
     projectileHit,
     bossStep: null,
-    bossEvents: { spawn: 0, hit: 0, defeated: 0 },
+    bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
     deaths: readDeaths,
     particles: () => ({ ...e2eParticles }),
@@ -1371,6 +1376,9 @@ export function installE2EApi() {
   eventBus.on('boss:spawn', () => { api.bossEvents.spawn += 1 })
   eventBus.on('boss:hit', () => { api.bossEvents.hit += 1 })
   eventBus.on('boss:defeated', () => { api.bossEvents.defeated += 1 })
+  for (const event of new Set(Object.values(BOSS_SPECS).map((s) => s.tell.event))) {
+    if (event !== undefined) eventBus.on(event, () => { api.bossEvents.tell[event] = (api.bossEvents.tell[event] ?? 0) + 1 })
+  }
   eventBus.on('weapon:fire', () => { api.combat.fired += 1 })
   eventBus.on('enemy:hit', () => { api.combat.hits += 1 })
   eventBus.on('enemy:killed', (e: unknown) => {

@@ -2789,8 +2789,12 @@ async function bossCheck(page, check) {
     window.__SC_TEST__.setTimeScale(0)
   }, summonAt ?? rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  const toldBefore = (await events()).tell
+  // The summoned boss stays `incoming` until its tell has run a frame, so the tell and its event are covered too.
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
   const spawned = await pollUntil(page, async () => (await events()).spawn > 0, { ms: 20000 })
+  const tellEvent = (await boss()).tellEvent
+  const tellHeard = tellEvent === null || ((await events()).tell[tellEvent] ?? 0) > (toldBefore[tellEvent] ?? 0)
   // A couple of frames so it is placed and drawn.
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   if (summonAt !== null) await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, rideTo)
@@ -2914,6 +2918,7 @@ async function bossCheck(page, check) {
   problems.push(...hud.problems)
   if (!spawned) problems.push('summonBoss() never brought the boss in (no boss:spawn)')
   if (!tell.length) problems.push('no tell (wave:incoming) before the boss')
+  if (!tellHeard) problems.push(`its tell's event (${tellEvent}) never went on the bus`)
   if (!bar) problems.push(`the boss bar (.hud-boss) never showed (${barMissing})`)
   if (!(result.widthFrac >= minWidthFrac)) problems.push(`the boss is ${(result.widthFrac * 100).toFixed(0)}% of the frame wide (want ≥ ${minWidthFrac * 100}%)`)
   if (settled === null || result.onScreenAtStart < minOnScreen)
