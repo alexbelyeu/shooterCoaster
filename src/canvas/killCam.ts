@@ -86,13 +86,5 @@ export function playbackFrame(stamps: readonly number[], t: number, speed: numbe
   return i
 }
 
-/** Gives a clip's canvases' memory back now rather than at the next collection. */
-export function freeFrames(frames: readonly { width: number; height: number }[]) {
-  for (const f of frames) {
-    f.width = 0
-    f.height = 0
-  }
-}
-
 /** Capture counters for the test hook: frames drawn into the ring and the ms they took. */
 export const killCamStats = { captures: 0, ms: 0 }

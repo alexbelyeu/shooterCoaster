@@ -220,9 +220,12 @@ export interface KillCam {
   height: number
 }
 
-/** Gives the clip's canvases' memory back now rather than at the next collection (kept here: the store is in the startup chunk). */
-function freeKillCam(clip: KillCam) {
-  for (const f of clip.frames) f.width = f.height = 0
+/**
+ * Gives canvases' memory back now rather than at the next collection: a kill-cam clip's here, the capture's ring in
+ * `canvas/KillCam.tsx` (kept here, not in `canvas/killCam.ts`: the store is in the startup chunk).
+ */
+export function freeFrames(frames: readonly { width: number; height: number }[]) {
+  for (const f of frames) f.width = f.height = 0
 }
 
 const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
@@ -298,7 +301,7 @@ export const useGameStore = create<GameState>()(
       setKillCam: (clip) => {
         const s = get()
         if (clip ? clip.runId !== s.runId : !s.killCam) return
-        if (s.killCam) freeKillCam(s.killCam)
+        if (s.killCam) freeFrames(s.killCam.frames)
         set({ killCam: clip })
       },
 
@@ -325,7 +328,7 @@ export const useGameStore = create<GameState>()(
         // unmounted one was zeroed as it left (`unloadLevel`) and reports them all once it mounts.
         if (levelId !== s.currentLevel) resetLoad(levelId)
         if (s.ridePhoto) URL.revokeObjectURL(s.ridePhoto.url)
-        if (s.killCam) freeKillCam(s.killCam)
+        if (s.killCam) freeFrames(s.killCam.frames)
         set({
           ...FRESH_RUN,
           currentLevel: levelId,

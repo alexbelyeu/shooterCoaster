@@ -2767,7 +2767,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, passShots = [] } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, passShots = [], killCam = false } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -2936,16 +2936,13 @@ async function bossCheck(page, check) {
     if (projectiles.hpMoved) problems.push('shooting its projectiles moved the boss hp')
   }
   if (!popup.length) problems.push('no big score popup for the defeat')
-  if (level === KILLCAM_LEVEL) {
-    const killCam = await killCamCheck(page, level)
-    result.killCam = killCam.result
-    problems.push(...killCam.problems)
+  if (killCam) {
+    const clip = await killCamCheck(page, level)
+    result.killCam = clip.result
+    problems.push(...clip.problems)
   }
   return { id: 'boss', problems, boss: result }
 }
-
-/** The level whose boss step goes on to the results for the kill-cam (#1309). */
-const KILLCAM_LEVEL = 'level1'
 
 /**
  * The kill-cam (#1309), after the boss step's defeat: the run ended, its results must show the card with the clip's

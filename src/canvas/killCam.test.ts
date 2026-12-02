@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { KILLCAM, createRing, cropRect, freeFrames, killCamSize, planClip, playbackFrame, ringCapacity } from './killCam'
-import { pushFrame, sampleDue, windowDone, type KillCamRing } from './killCam.hot'
+import { KILLCAM, createRing, cropRect, killCamSize, planClip, playbackFrame, ringCapacity } from './killCam'
+import { pushFrame, ringFate, sampleDue, windowDone, type KillCamRing } from './killCam.hot'
 
 /** Runs the capture's rules over frames `dt` apart from 0 to `until`, the boss falling at `killAt`. */
 function capture(ring: KillCamRing, dt: number, until: number, killAt: number, interval: number) {
@@ -90,6 +90,29 @@ describe('kill-cam clip', () => {
   })
 })
 
+describe('kill-cam ring fate', () => {
+  it('keeps capturing while the run is on, the boss up or its window still open', () => {
+    const ring = createRing(8)
+    for (const phase of ['playing', 'paused', 'countdown'] as const) expect(ringFate(ring, 5, KILLCAM.afterS, phase)).toBe('keep')
+    ring.killAt = 5
+    expect(ringFate(ring, 5.5, KILLCAM.afterS, 'paused')).toBe('keep')
+  })
+
+  it('hands over the clip once the window is over, or at the results inside it', () => {
+    const ring = createRing(8)
+    ring.killAt = 5
+    expect(ringFate(ring, 5 + KILLCAM.afterS, KILLCAM.afterS, 'playing')).toBe('clip')
+    expect(ringFate(ring, 5.2, KILLCAM.afterS, 'results')).toBe('clip')
+  })
+
+  it('drops the ring when the run ends with the boss still up, or is quit (#1324)', () => {
+    const ring = createRing(8)
+    for (const phase of ['results', 'title', 'levelSelect'] as const) expect(ringFate(ring, 5, KILLCAM.afterS, phase)).toBe('drop')
+    ring.killAt = 5
+    expect(ringFate(ring, 5.2, KILLCAM.afterS, 'title')).toBe('drop')
+  })
+})
+
 describe('kill-cam playback', () => {
   const stamps = [0, 0.1, 0.2, 0.3, 0.4]
 
@@ -118,11 +141,5 @@ describe('kill-cam frames', () => {
     const out = { sx: 0, sy: 0, sw: 0, sh: 0 }
     expect(cropRect(1600, 900, 4 / 3, out)).toEqual({ sx: 200, sy: 0, sw: 1200, sh: 900 })
     expect(cropRect(390, 844, 4 / 3, out)).toEqual({ sx: 0, sy: 422 - 146.25, sw: 390, sh: 292.5 })
-  })
-
-  it('frees a clip by zeroing its canvases', () => {
-    const frames = [{ width: 280, height: 210 }, { width: 280, height: 210 }]
-    freeFrames(frames)
-    expect(frames).toEqual([{ width: 0, height: 0 }, { width: 0, height: 0 }])
   })
 })
