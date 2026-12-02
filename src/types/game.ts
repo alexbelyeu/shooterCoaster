@@ -8,9 +8,14 @@ export type GamePhase = 'title' | 'levelSelect' | 'loading' | 'intro' | 'countdo
 /**
  * How a run was started: the campaign, the Daily Run of a UTC day (`levels/daily.ts`), or a Boss Rush stage
  * (`levels/bossRush.ts`, #1011): `stage` is its index in `rushStages`, `seconds` the level seconds of the stages behind
- * it (on the results, the whole rush's).
+ * it (on the results, the whole rush's), or a Grand Tour stage (`levels/grandTour.ts`, #1299): `stage` is its index in
+ * `tourStages`, `score` the score carried in from the stages behind it (on the results, the whole tour's).
  */
-export type RunMode = { mode: 'campaign' } | { mode: 'daily'; dateKey: string } | { mode: 'bossRush'; stage: number; seconds: number }
+export type RunMode =
+  | { mode: 'campaign' }
+  | { mode: 'daily'; dateKey: string }
+  | { mode: 'bossRush'; stage: number; seconds: number }
+  | { mode: 'grandTour'; stage: number; score: number }
 
 /** A campaign run's look (#829): the level as built, or its Night Ride (`levels/environments/nightPreset.ts`). */
 export type RideVariant = 'day' | 'night'

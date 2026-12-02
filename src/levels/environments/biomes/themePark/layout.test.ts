@@ -11,7 +11,7 @@ import {
   sampleTrackPath,
 } from '@/utils/terrainNoise'
 import { planThemePark } from './layout'
-import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, RIDES, STALL_DEPTH, STALL_WIDTH } from './parkSpec'
+import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, PATH_RIDES, RIDES, STALL_DEPTH, STALL_WIDTH } from './parkSpec'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -223,8 +223,8 @@ describe('theme park layout (level 1)', () => {
     expect(wrong).toBe(0)
   })
 
-  it('stands the swing ride off the path that loops through the big rides (#1206)', () => {
-    for (const r of RIDES.filter((ride) => ride.kind === 'swingRide')) {
+  it('stands the swing ride and the teacups off the path that loops through the big rides (#1206, #1314)', () => {
+    for (const r of RIDES.filter((ride) => !PATH_RIDES.includes(ride))) {
       const open = layout.path.filter((p) => p.open && Math.hypot(p.x - r.x, p.z - r.z) < r.radius + PATH_HALF_WIDTH)
       expect(open, r.kind).toEqual([])
     }
