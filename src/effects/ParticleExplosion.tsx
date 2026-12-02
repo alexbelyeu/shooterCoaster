@@ -13,6 +13,7 @@ import {
   BOSS_PART_DEATH_STYLE,
   DEATH_STYLES,
   GOLDEN_BALLOON_DEATH_STYLE,
+  GOLDEN_TARGET_DEATH_STYLE,
   KRAKEN_SPLASH_DEATH_STYLE,
   GLOW_PER_SLOT,
   SHAPE_STRETCH,
@@ -162,6 +163,7 @@ function zero(set: ParticleSet, s: number): void {
 function styleName(style: DeathStyle): string {
   for (const [type, s] of Object.entries(DEATH_STYLES)) if (s === style) return type
   if (style === GOLDEN_BALLOON_DEATH_STYLE) return 'goldenBalloon'
+  if (style === GOLDEN_TARGET_DEATH_STYLE) return 'goldenTarget'
   if (style === BOSS_DEFEAT_DEATH_STYLE) return 'bossDefeat'
   return style === BOSS_PART_DEATH_STYLE || style === KRAKEN_SPLASH_DEATH_STYLE ? 'bossPart' : 'custom'
 }

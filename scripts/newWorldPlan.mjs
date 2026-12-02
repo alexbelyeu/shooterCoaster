@@ -102,9 +102,15 @@ export const STARTER_MEDALS = [
   { id: 'steadyNerve', name: 'Steady Nerve', line: 'Miss nothing through a Frenzy', feat: { kind: 'frenzyClean' } },
 ]
 
+/** Every world's fourth medal (#1304, `hiddenGold` in medals.ts): its line names the world once it has a name, never the spot. */
+export const STARTER_HIDDEN_GOLD_LINE = 'Spot the hidden gold bullseye'
+/** Where the scaffold hides the golden target (`LevelRide.goldenTarget`): 20 s in, up and to the left; checked by hand with npm run review. */
+export const GOLDEN_TARGET_PLACEHOLDER = '{ at: 20, side: -90, up: 30 }'
+
 function medalsEntry(id) {
   const feat = (f) => `{ ${Object.entries(f).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : v}`).join(', ')} }`
   const rows = STARTER_MEDALS.map((m) => `    medal('${m.id}', '${m.name}', '${m.line}', ${feat(m.feat)}),\n`)
+  rows.push(`    hiddenGold('${STARTER_HIDDEN_GOLD_LINE}'),\n`)
   return `  ${id}: [\n${rows.join('')}  ],\n`
 }
 
@@ -241,6 +247,8 @@ export function planNewWorld(opts, { files, templates, biomeDirs }) {
         color1: 0xffffff,
         color2: ${kind === 'interior' ? '0xff3355' : '0x44aaff'},
       },
+      // A placeholder spot for the hidden golden target (#1304): move it with npm run review until it is shootable for a moment.
+      goldenTarget: ${GOLDEN_TARGET_PLACEHOLDER},
     },
     ...paceLevel({
       waves: [
@@ -355,7 +363,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     { path: F.postcard, content: insertInObject(text(F.postcard), /const SCENES\b/, fill(entryOf(templates, 'postcard.tsx', 'SCENES'), v), F.postcard), what: `the level-select postcard stub` },
     { path: F.sfx, content: sfx, what: `BIOME_REVERB.${biome}, SCORE_KEYS.${id} (${scoreFrom}'s key)` },
     { path: F.scores, content: scores, what: `SCORES.${id}` },
-    { path: F.medals, content: insertInObject(text(F.medals), /export const LEVEL_MEDALS\b/, medalsEntry(id), F.medals), what: `LEVEL_MEDALS.${id}: starter medals (${STARTER_MEDALS.map((m) => m.name).join(', ')})` },
+    { path: F.medals, content: insertInObject(text(F.medals), /export const LEVEL_MEDALS\b/, medalsEntry(id), F.medals), what: `LEVEL_MEDALS.${id}: starter medals (${STARTER_MEDALS.map((m) => m.name).join(', ')}, Hidden Gold)` },
     { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} and smokeRideMsPerFrame.${id} = ${rideMs} (${previous}'s), scene.${id} + pacing.${id} placeholders` },
     { path: F.shards, content: shards, what: `the ${id} shard (ride)` },
     { path: F.ci, content: ci, what: `the smoke matrix + ${id}` },
@@ -389,7 +397,8 @@ function checklist({ id, biome, kind }, previous) {
     `Roster: swap the starter waves for the world's own enemies; a boss goes in LevelConfig.boss. maxScore and the finales row in LevelRegistry.test.ts follow, then node scripts/gen-level-limits.mjs.`,
     `New enemies: their geometry and materials in an asset module only this world imports (\`src/entities/enemies/<world>EnemyAssets.ts\`, a boss's \`src/entities/bosses/<boss>Assets.ts\`; SharedEnemyAssets.ts is the core's, for what every world shares), ${dir}/world.ts (its chunk: the components, a boss too, and their \`*_WARMUP\` lists in \`warmup\`, #1188), enemyComponents.ts (the turntable's), ENEMY_PLACEMENT, SCORE_VALUES, deathStyles.ts, sfxDesign.ts, the turntable subjects.ts, a brief in docs/art/ENEMIES.md.`,
     `Music: src/audio/scores/${id}.scrim is a copy; a theme round for Alex (Listen: issue) replaces it, with its SCORE_KEYS row.`,
-    `Medals: rename LEVEL_MEDALS.${id}'s starter three (medals.ts) for the world, a boss / golden / hard-route feat once it has one; medals.test.ts checks the roster can win each.`,
+    `Medals: rename LEVEL_MEDALS.${id}'s starter three (medals.ts) for the world, a boss / golden / hard-route feat once it has one, and give Hidden Gold's line the world's name; medals.test.ts checks the roster can win each.`,
+    `Golden target: the scaffold hides it at ${GOLDEN_TARGET_PLACEHOLDER} (the ride's goldenTarget; a kit ride's in its rides.ts); place it with npm run review -- --level ${id} until \`golden target: shootable\` is at least 0.8 s, after 5 s and before any boss's tell.`,
     `#about: rewrite ${id}'s line in index.html once the world has its enemies and landmark.`,
     `docs/agents/STATE.md: a row for ${id}.`,
     `Prove it: node e2e/smoke.mjs --shard ${id}, twice (two clean runs set scene.${id} in budgets.json), then --steps pacing --levels ${id}, twice (sets pacing.${id}); look at the ride, enemy and combat shots. ${previous} now unlocks ${id}.`,

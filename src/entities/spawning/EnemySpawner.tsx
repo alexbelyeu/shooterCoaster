@@ -1,7 +1,7 @@
 import { useMemo, useState, useCallback, useEffect, useRef, useContext } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import type { DarkSectionSpec, EnemyType, EnemyWave, LevelConfig, WallSurface } from '@/types/level'
+import type { DarkSectionSpec, EnemyType, EnemyWave, GoldenTargetSpot, LevelConfig, WallSurface } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -17,6 +17,8 @@ import { TerrainContext } from '@/levels/environments/TerrainContext'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { useWorld } from '@/levels/environments/worlds'
 import GoldenBalloon from '../enemies/GoldenBalloon'
+import GoldenTarget from '../enemies/GoldenTarget'
+import { GOLDEN_TARGET_RADIUS, goldenTargetPosition } from '../enemies/goldenTarget'
 import BossSpawner from '../bosses/BossSpawner'
 import { BOSS_SPECS } from '../bosses/bossSpecs'
 import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
@@ -45,6 +47,8 @@ import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perc
 interface EnemySpawnerProps {
   waves: EnemyWave[]
   goldenBalloonCount?: number
+  /** The world's hidden golden target (#1304); none when unset. Never part of a wave, and never left to shoot for the boss win. */
+  goldenTarget?: GoldenTargetSpot
   trackTable: ArcTable
   /** Terrain as drawn, not `heightFn`. */
   groundFn: HeightFunction
@@ -236,6 +240,7 @@ function generateGoldenBalloons(
 export default function EnemySpawner({
   waves,
   goldenBalloonCount = 0,
+  goldenTarget,
   trackTable,
   groundFn,
   boss,
@@ -397,6 +402,13 @@ export default function EnemySpawner({
     const t = (s: number) => tAtDistance(trackTable, riddenAt(reach.profile, s - RIDE_ARRIVAL_LEAD_S))
     return { tell: t(boss.at - BOSS_SPECS[boss.type].tell.seconds), arrive: t(boss.at) }
   }, [boss, trackTable, reach])
+  const goldenTargetAt = useMemo(() => {
+    if (!goldenTarget) return null
+    const p = goldenTargetPosition(trackTable, reach.profile, goldenTarget, new THREE.Vector3())
+    // Never in the ground, whatever the terrain under the spot does.
+    p.y = Math.max(p.y, groundFn(p.x, p.z) + GOLDEN_TARGET_RADIUS)
+    return p
+  }, [goldenTarget, trackTable, reach, groundFn])
   /** The counted enemies' kinds by id, to find them among the collision targets. */
   const enemyTypes = useMemo(() => new Map(enemies.flatMap((e) => (e.bystander ? [] : [[e.id, e.type as EnemyType] as const]))), [enemies])
   // A hard-route wave's members join the count when it arrives (`joinedEnemies`): an easy-route run never meets them.
@@ -607,6 +619,13 @@ export default function EnemySpawner({
           onEscape={onGoldenGone}
         />
       ))}
+      {goldenTargetAt && (
+        <GoldenTarget
+          key={`golden-target-${generation}-${runSeed}`}
+          position={goldenTargetAt}
+          until={boss ? boss.at - BOSS_SPECS[boss.type].tell.seconds : RUN_SECONDS}
+        />
+      )}
       {boss && (
         <BossSpawner
           key={`boss-${generation}-${runSeed}`}

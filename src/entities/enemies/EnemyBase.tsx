@@ -36,6 +36,8 @@ export interface EnemyProps {
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
   bystander?: boolean
+  /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
+  bonus?: boolean
 }
 
 export interface EnemyEntry {
@@ -82,6 +84,7 @@ export default function EnemyBase({
   onKill,
   onEscape,
   bystander = false,
+  bonus = false,
   entry,
   children,
   updatePosition,
@@ -142,10 +145,10 @@ export default function EnemyBase({
       getPosition,
       radiusSq: radius * radius,
       onHit: bystander ? spare : kill,
-      ...(bystander ? { kind: 'bystander' as const } : {}),
+      ...(bystander ? { kind: 'bystander' as const } : bonus ? { kind: 'bonus' as const } : {}),
     })
     return () => unregisterCollisionTarget(id)
-  }, [id, radius, kill, spare, bystander, entered, waiting])
+  }, [id, radius, kill, spare, bystander, bonus, entered, waiting])
 
   // Unregister when dead
   useEffect(() => {
@@ -157,9 +160,9 @@ export default function EnemyBase({
   // e2e readability probe (no-op unless ?e2e=1)
   useEffect(() => {
     if (!alive || waiting || !meshRef.current) return
-    registerE2EEnemy(id, type, meshRef.current)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current)
     return () => unregisterE2EEnemy(id)
-  }, [alive, waiting, id, type])
+  }, [alive, waiting, id, type, bonus])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()

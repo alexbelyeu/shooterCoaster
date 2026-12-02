@@ -9,9 +9,10 @@ export interface CollisionTarget {
   onHit: () => void
   /**
    * A weapon pickup (#185) or a junction's switch (#702) is shot like an enemy but is none: no `enemy:hit`. A bystander
-   * (#518) is no target at all: no `enemy:hit`, and its bullet counts as a miss for accuracy.
+   * (#518) is no target at all: no `enemy:hit`, and its bullet counts as a miss for accuracy. A bonus (the hidden golden
+   * target, #1304) is hit like an enemy (`enemy:hit`, a burst) but is none to count, draw on the radar or play to.
    */
-  kind?: 'pickup' | 'switch' | 'bystander'
+  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus'
   hitThisFrame: boolean
   /** The hitting bullet's first target that counts (`countsForAccuracy`): only that hit counts for accuracy. */
   firstHitThisFrame: boolean
@@ -53,6 +54,11 @@ export function unregisterCollisionTarget(id: string): void {
 
 export function getCollisionTargets(): readonly CollisionTarget[] {
   return targetList
+}
+
+/** Whether a target is an enemy (one the radar draws, the e2e hook counts): any `kind` is something else. */
+export function isEnemyTarget(target: Pick<CollisionTarget, 'kind'>): boolean {
+  return target.kind === undefined
 }
 
 /** A bystander hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */

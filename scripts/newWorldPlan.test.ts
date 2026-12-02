@@ -3,8 +3,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   EDITED_FILES,
+  GOLDEN_TARGET_PLACEHOLDER,
   NewWorldError,
   PLACEHOLDER,
+  STARTER_HIDDEN_GOLD_LINE,
   STARTER_MEDALS,
   STARTER_ROSTER,
   TEMPLATE_ROOT,
@@ -61,6 +63,7 @@ describe('npm run new-world (#460)', () => {
     expect(registry).toContain(`nextLevel: '${id}'`)
     expect(registry.match(/nextLevel: null/g)).toHaveLength(1)
     expect(registry).toContain(`order: ${last.order + 1}`)
+    expect(registry).toContain(`goldenTarget: ${GOLDEN_TARGET_PLACEHOLDER},`)
     const total = [...STARTER_ROSTER.waves, STARTER_ROSTER.finale].reduce(
       (s, w) => s + w.count * SCORE_VALUES[w.type as keyof typeof SCORE_VALUES],
       0,
@@ -97,15 +100,18 @@ describe('npm run new-world (#460)', () => {
     expect(edit(EDITED_FILES.ci)).toMatch(new RegExp(`shard: \\[[^\\]]*\\b${last.id}, ${id}, `))
   })
 
-  it('gives the level three starter medals its starter roster can win, and asks for them renamed', () => {
+  it('gives the level three starter medals its starter roster can win and its Hidden Gold, and asks for them renamed', () => {
     const medals = edit(EDITED_FILES.medals)
-    expect(medals).toMatch(new RegExp(`\\n {2}${id}: \\[\\n(    medal\\('\\w+', '[^']+', '[^']+', \\{[^}]+\\}\\),\\n){3} {2}\\],\\n\\}`))
+    expect(medals).toMatch(
+      new RegExp(`\\n {2}${id}: \\[\\n(    medal\\('\\w+', '[^']+', '[^']+', \\{[^}]+\\}\\),\\n){3}    hiddenGold\\('${STARTER_HIDDEN_GOLD_LINE}'\\),\\n {2}\\],\\n\\}`),
+    )
     for (const m of STARTER_MEDALS) expect(medals).toContain(`medal('${m.id}', '${m.name}', '${m.line}', `)
     const enemies = [...STARTER_ROSTER.waves, STARTER_ROSTER.finale].reduce((n, w) => n + w.count, 0)
     const needs = (f: Feat) =>
       f.kind === 'combo' ? f.count : f.kind === 'accuracy' ? Math.ceil((f.minShots * f.percent) / 100) : f.kind === 'frenzyClean' ? COMBO_TIERS[TOP_TIER].minCount + 1 : Infinity
     for (const m of STARTER_MEDALS) expect(needs(m.feat as Feat)).toBeLessThanOrEqual(enemies)
     expect(plan.checklist.some((c: string) => c.startsWith(`Medals: rename LEVEL_MEDALS.${id}`))).toBe(true)
+    expect(plan.checklist.some((c: string) => c.startsWith('Golden target:') && c.includes(`npm run review -- --level ${id}`))).toBe(true)
   })
 
   it('names the world in #about and counts it', () => {

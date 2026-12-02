@@ -611,9 +611,12 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       if (phase !== 'playing') return { phase, rank: null }
       // #879: for the results board, one more kill on a chain primed to the longest medal chain wins the level's combo medal.
       let noMedalKill = false
+      let golden = null
       if (medal) {
         t.primeCombo(t.longestComboMedal - 1)
         noMedalKill = t.killNearest(1) === 0
+        // #1304: the world's hidden golden target is out, and hitting it wins its Hidden Gold (the board shows and saves it below).
+        golden = { out: t.sight().goldenTarget !== null, hit: t.hitGoldenTarget(), won: t.medalsWon().includes('hiddenGold') }
       }
       const score = Math.round(t.stats().score)
       const seeded = seed && score > 0
@@ -625,13 +628,15 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
         t.setLeaderboards({ [lid]: [...above, ...below].map(row) }, 'AAA')
       }
       t.endLevel()
-      return { phase, rank: seeded ? above.length : null, noMedalKill }
+      return { phase, rank: seeded ? above.length : null, noMedalKill, golden }
     },
     [id, leaderboard, online ? ONLINE_ENDPOINT : null, resultsScreen],
   )
   // With the level timer held this can't happen; if it does, say so instead of failing the board checks on it.
   if (seeding.phase !== 'playing') problems.push(`level left play (${seeding.phase}) before the results checks, with the level timer held`)
   if (seeding.noMedalKill) problems.push('no enemy left to win the combo medal (killNearest found none)')
+  if (seeding.golden && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
+    problems.push(`hidden golden target ${JSON.stringify(seeding.golden)}, expected out, hit and its Hidden Gold won`)
   const seededRank = seeding.rank
   // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays.
   const resultsShown = await page
@@ -3330,7 +3335,7 @@ async function levelSelectCheck(page, levels) {
     Object.values(scores).map((e, i) => [e.level, [{ initials: champions[i], score: e.score, stars: e.stars, date: 1 }]]),
   )
   // Reloaded so the cards come back from localStorage.
-  // #879: the first level has won two of its three medals.
+  // #879: the first level has won two of its four medals (#1304: the fourth its Hidden Gold).
   const firstMedals = 2
   await medalsReady(page)
   await page.evaluate(([s, b, lid, n]) => {
@@ -3378,7 +3383,7 @@ async function levelSelectCheck(page, levels) {
   if (JSON.stringify(layout.initials) !== JSON.stringify(expectInitials))
     problems.push(`card initials ${JSON.stringify(layout.initials)} after a reload, expected ${JSON.stringify(expectInitials)}`)
   if (layout.hScroll) problems.push('level select scrolls sideways')
-  const expectMedals = levels.map((_, i) => (i >= expectOpen ? [0, 0] : [3, i === 0 ? firstMedals : 0]))
+  const expectMedals = levels.map((_, i) => (i >= expectOpen ? [0, 0] : [4, i === 0 ? firstMedals : 0]))
   if (JSON.stringify(layout.medals) !== JSON.stringify(expectMedals))
     problems.push(`card medals [shown, won] ${JSON.stringify(layout.medals)} after a reload, expected ${JSON.stringify(expectMedals)}`)
 
@@ -3525,9 +3530,9 @@ function shownFeats() {
 function featsProblems(shown, level, when) {
   if (shown.length !== 1 || shown[0].level !== level) return [`medal tickets ${when} ${JSON.stringify(shown)}, expected only ${level}'s`]
   const [t] = shown
-  return t.feats === 3 && t.inView && t.covers.length === 0
+  return t.feats === 4 && t.inView && t.covers.length === 0
     ? []
-    : [`${level}'s medal ticket ${when} ${JSON.stringify(t)}, expected 3 feats on screen covering nothing`]
+    : [`${level}'s medal ticket ${when} ${JSON.stringify(t)}, expected 4 feats on screen covering nothing`]
 }
 
 /** Click the level select's Daily card (#184) and return the run it started and its spawnDigest(). */

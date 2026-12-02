@@ -306,6 +306,18 @@ export interface LevelRide {
   walls?: readonly WallSurface[]
   /** A sea arch over the rails (Ocean's Features); none when unset. */
   seaArch?: SeaArchSpec
+  /** The world's hidden golden target (#1304, `entities/enemies/GoldenTarget.tsx`); every campaign level has one. */
+  goldenTarget?: GoldenTargetSpot
+}
+
+/**
+ * Where a world hides its golden target: beside the rails where the ride is `at` seconds of level time into the run, `side`
+ * world units to the right of the way the track runs there (negative: left) and `up` above the rail.
+ */
+export interface GoldenTargetSpot {
+  at: number
+  side: number
+  up: number
 }
 
 /** A level with its ride in hand: what a run builds (`LevelScene`), and every level as tests see it (`shippedLevels.ts`). */
