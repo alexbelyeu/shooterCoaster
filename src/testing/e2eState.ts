@@ -12,7 +12,7 @@ import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { BossState } from '@/entities/bosses/bossModel'
 import { hashString } from '@/utils/rng'
-import { GOLDEN_TARGET_ID } from '@/entities/enemies/goldenTarget'
+import { GOLDEN_TARGET_ID } from '@/levels/scoring'
 import type { SCTestApi } from './e2eHook'
 
 declare global {

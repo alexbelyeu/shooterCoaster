@@ -75,8 +75,7 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
-import { BYSTANDER_PENALTY } from '@/levels/scoring'
-import { GOLDEN_TARGET_ID } from '@/entities/enemies/goldenTarget'
+import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID } from '@/levels/scoring'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,

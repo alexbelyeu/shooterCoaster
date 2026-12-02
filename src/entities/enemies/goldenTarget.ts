@@ -8,7 +8,6 @@ import { trackFrameAt } from '@/levels/environments/shared/trackClearance'
 import type { GoldenTargetSpot } from '@/types/level'
 import type { Vec3 } from '@/utils/vec3'
 
-export const GOLDEN_TARGET_ID = 'golden-target'
 /** The bullseye's outer radius, world units: a little smaller than a golden balloon. */
 export const GOLDEN_TARGET_RADIUS = 20
 /** Its hit radius: the whole face and a little more, as an enemy's is. */

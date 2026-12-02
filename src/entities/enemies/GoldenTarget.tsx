@@ -5,9 +5,9 @@ import EnemyBase from './EnemyBase'
 import { useGameStore } from '@/store/useGameStore'
 import { sfx } from '@/audio/sfx'
 import { GOLDEN_TARGET_DEATH_STYLE } from '@/effects/deathStyles'
-import { GOLDEN_TARGET } from '@/levels/scoring'
+import { GOLDEN_TARGET, GOLDEN_TARGET_ID } from '@/levels/scoring'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { BULLSEYE_RINGS, GLINT_COLOR, GOLDEN_TARGET_HIT_RADIUS, GOLDEN_TARGET_ID, bullseyeTriangles } from './goldenTarget'
+import { BULLSEYE_RINGS, GLINT_COLOR, GOLDEN_TARGET_HIT_RADIUS, bullseyeTriangles } from './goldenTarget'
 
 const NO_KILL = () => {}
 /** The hit wins the world's Hidden Gold (#1304) and rings the results' third-star bell over the burst's pop. */
