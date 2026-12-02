@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import {
   getCollisionTargets,
+  isEnemyTarget,
   processFlaggedHits,
   registerCollisionTarget,
   unregisterCollisionTarget,
@@ -75,5 +76,12 @@ describe('collision targets', () => {
     land(false)
     expect(store()).toMatchObject({ shotsFired: 3, hits: 3, frenzyShots: 2, frenzyHits: 2 })
     unregisterCollisionTarget('t')
+  })
+})
+
+describe('isEnemyTarget', () => {
+  it('counts only a target with no kind: the radar and the e2e hook skip pickups, switches, bystanders and the golden target (#1304)', () => {
+    expect(isEnemyTarget({})).toBe(true)
+    for (const kind of ['pickup', 'switch', 'bystander', 'bonus'] as const) expect(isEnemyTarget({ kind })).toBe(false)
   })
 })

@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -124,6 +124,7 @@ async function run(browser, url) {
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
         bunch: sight.bunch,
+        golden: sight.goldenTarget,
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
       }
@@ -210,6 +211,11 @@ try {
   } else console.log('  boss: never reached its fight')
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  // The hidden golden target (#1304): how long the rider has to spot and hit it.
+  const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
+  console.log(golden.length
+    ? `  golden target: shootable ${((golden.length * STEP_MS) / 1000).toFixed(1)} s, ${golden[0].t.toFixed(1)}-${golden.at(-1).t.toFixed(1)} s`
+    : `  golden target: never shootable${r.samples.some((s) => s.golden) ? '' : ' (not out)'}`)
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)
   console.log(`  ${path.relative('.', sheetFile)}, ${path.relative('.', path.join(OUT, 'review.json'))}`)

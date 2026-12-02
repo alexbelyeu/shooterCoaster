@@ -105,10 +105,12 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch } = ride
+  const { track, walls, seaArch, goldenTarget } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
+  // The Night Rides keep their own look; the hidden golden target is the day ride's (#1304).
+  const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
   const stageBoss = tourStage && !tourStage.boss ? undefined : boss
@@ -210,6 +212,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <EnemySpawner
           waves={bossOnly ? NO_WAVES : enemies}
           goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
+          goldenTarget={bossOnly || night ? undefined : goldenTarget}
           trackTable={trackTable}
           groundFn={groundFn}
           boss={stageBoss}

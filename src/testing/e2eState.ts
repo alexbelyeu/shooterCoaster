@@ -26,9 +26,10 @@ export const isE2E =
 export type E2EBossStage = 'none' | 'waiting' | 'incoming' | 'active' | 'defeated' | 'done'
 
 
-/** Live enemy objects, registered by EnemyBase only when the e2e flag is on. */
-export const enemyRegistry = new Map<string, { type: EnemyType | 'goldenBalloon'; object: THREE.Object3D }>()
-export function registerE2EEnemy(id: string, type: EnemyType | 'goldenBalloon', object: THREE.Object3D) {
+/** Live enemy objects, registered by EnemyBase only when the e2e flag is on. `bonus` is the hidden golden target (#1304), no enemy. */
+export const enemyRegistry = new Map<string, { type: E2EEnemyType; object: THREE.Object3D }>()
+export type E2EEnemyType = EnemyType | 'goldenBalloon' | 'bonus'
+export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.Object3D) {
   if (!isE2E) return
   enemyRegistry.set(id, { type, object })
   if (countsInTally(id)) runTally.spawned.add(id)
@@ -36,12 +37,15 @@ export function registerE2EEnemy(id: string, type: EnemyType | 'goldenBalloon', 
 
 /**
  * The run's enemies (#1058 `killShare`): each that came into play, and each the model player (`autoFire`'s player mode)
- * killed. Golden balloons (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
+ * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
  * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. Reset by
  * `startLevel` and `restartLevel`.
  */
 export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0 }
-export const countsInTally = (id: string) => !id.startsWith('bystander-') && !isBossId(id) && enemyRegistry.get(id)?.type !== 'goldenBalloon'
+export const countsInTally = (id: string) => {
+  const type = enemyRegistry.get(id)?.type
+  return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
+}
 export function resetRunTally() {
   runTally.spawned.clear()
   runTally.killed.clear()

@@ -181,6 +181,15 @@ export const GOLDEN_BALLOON_DEATH_STYLE: DeathStyle = {
   lifetime: 1.8, scale: 1, lift: 0, flash: 5, flashColor: '#ffcc44', sound: 'pop',
 }
 
+/** The hidden golden target (#1304): a ring of gold sparks flung wide, then the gold leaf, brighter than a golden balloon's pop. */
+export const GOLDEN_TARGET_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'spark', count: 16, colors: ['#fff4c0', '#ffd700'], glow: 5, speed: [140, 240], drag: 3, size: 2 }),
+    layer({ shape: 'confetti', count: 32, colors: ['#ffd700', '#ffc21a', '#ffe680', '#e0a010'], glow: 2, speed: [40, 120], up: 30, drag: 3, gravity: 18, size: 5, spin: 9, hold: 0.6 }),
+  ],
+  lifetime: 1.8, scale: 1, lift: 0, flash: 6, flashColor: '#ffdd55', sound: 'pop',
+}
+
 /**
  * A boss's defeat: a fairground confetti shower. One slot holds 48 pieces, so `BossBase` fires it at each of
  * `BOSS_DEFEAT_BURST_OFFSETS` (4 of the pool's `DEATH_SLOTS`) to spread ~190 pieces across the boss. No flash, no sound

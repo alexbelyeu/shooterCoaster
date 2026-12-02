@@ -102,9 +102,12 @@ biome or score that already exists is refused, so a second run changes nothing. 
 4. Enemies **(by hand)**: a new enemy's model in its biome's `<biome>EnemyAssets.ts`, the world's `world.ts` (each enemy and the boss its
    levels spawn: `worlds.test.ts` fails a missing one; its `warmup` lists the enemy's warmables, which is how ShaderWarmup finds them), `enemyComponents.ts` / `bossComponents.ts` (the turntable's),
    `ENEMY_PLACEMENT`, `SCORE_VALUES`, `deathStyles.ts`, `sfxDesign.ts`, the turntable's `subjects.ts`.
-   Its three medals in `src/levels/medals.ts` `LEVEL_MEDALS` (#879; `medals.test.ts` fails a level without them,
+   Its four medals in `src/levels/medals.ts` `LEVEL_MEDALS` (#879; `medals.test.ts` fails a level without them,
    or one a 60 s run can't win): **(script)** writes three starter medals any starter roster wins (a 20 chain,
-   70% over 30 shots, a clean Frenzy); rename them for the world and swap one for a boss / golden / hard-route feat once it has one.
+   70% over 30 shots, a clean Frenzy) and the fourth, Hidden Gold (#1304), with a placeholder `goldenTarget` spot on the ride;
+   rename the three for the world and swap one for a boss / golden / hard-route feat once it has one, give Hidden Gold's line the
+   world's name, and **(by hand)** place the golden target with `npm run review -- --level <id>` (`golden target: shootable`
+   at least 0.8 s, after 5 s and before any boss's tell; a kit ride's spot goes in its `rides.ts`).
 5. Music. **(script)** `scores/<levelId>.scrim`, a copy of `--score-from`'s score (level1 by default), in
    `scores/index.ts`, with that score's key in `SCORE_KEYS`. **(by hand)** A theme round for Alex
    (`Listen:`); the winner replaces the copy and its `SCORE_KEYS` row.

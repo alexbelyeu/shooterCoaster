@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOSS_RUSH, GRAND_TOUR, runBest, useGameStore } from './useGameStore'
+import { BOSS_RUSH, GRAND_TOUR, medalRun, runBest, useGameStore } from './useGameStore'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { tourKey, tourStages } from '@/levels/grandTour'
 import { loadFraction, reportLoad } from '@/core/loadProgress'
@@ -779,6 +779,15 @@ describe('medal stats (#879)', () => {
     store().setSlowMo(1, 'off')
     store().popGolden()
     expect(store()).toMatchObject({ shotsFired: 5, hits: 2, frenzyShots: 3, frenzyHits: 1, goldens: 1 })
+  })
+
+  it('records the hidden golden target for the Hidden Gold medal, and a new run forgets it (#1304)', () => {
+    store().startRun('level1')
+    expect(medalRun(store())?.goldenTarget).toBe(false)
+    store().hitGoldenTarget()
+    expect(medalRun(store())?.goldenTarget).toBe(true)
+    store().startRun('level1')
+    expect(store().goldenTarget).toBe(false)
   })
 
   it("times the boss from its arrival to its defeat in game seconds, once", () => {
