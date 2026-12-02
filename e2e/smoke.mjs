@@ -3986,6 +3986,14 @@ async function settingsCheck(page) {
   const layout = await settingsLayout(page, 'desktop 1280x720', { fromTitle: true })
   problems.push(...layout.problems)
   await page.screenshot({ path: path.join(OUT, 'settings.png'), timeout: SHOT_TIMEOUT })
+  // Low first (#1327): the title's scene behind the card renders at its cheapest for the rest of the step.
+  const before = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
+  if (before !== 'auto') problems.push(`quality "${before}" by default, expected auto`)
+  await page.getByRole('radio', { name: 'Low', exact: true }).click({ timeout: 30000 })
+  await page.waitForFunction(() => window.__SC_TEST__.graphics().quality === 'low', null, { timeout: 5000 }).catch(() => {})
+  const picked = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
+  await page.locator('.settings-card input[type="range"]').first().fill('0.3')
+  if (picked !== 'low') problems.push(`clicking Low set the quality to "${picked}"`)
   const aimDefault = await page.locator('[aria-labelledby="settings-aim-label"] [aria-checked="true"]').textContent()
   if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
   await page.getByRole('radio', { name: 'Strong', exact: true }).click({ timeout: 30000 })
@@ -4003,13 +4011,6 @@ async function settingsCheck(page) {
   if (await internalSwitch.isChecked()) problems.push('the internal-device toggle is on in a fresh browser')
   await internalSwitch.click({ timeout: 30000 })
 
-  const before = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
-  if (before !== 'auto') problems.push(`quality "${before}" by default, expected auto`)
-  await page.getByRole('radio', { name: 'Low', exact: true }).click({ timeout: 30000 })
-  await page.waitForFunction(() => window.__SC_TEST__.graphics().quality === 'low', null, { timeout: 5000 }).catch(() => {})
-  const picked = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
-  await page.locator('.settings-card input[type="range"]').first().fill('0.3')
-  if (picked !== 'low') problems.push(`clicking Low set the quality to "${picked}"`)
   // Every preset change rebuilds the post composer (its MSAA): the old one's render targets must be freed (#249).
   const cycleQuality = async (rounds) => {
     for (let i = 0; i < rounds; i++) {
@@ -5415,7 +5416,8 @@ async function run() {
   if (has('landing') && !arg('base')) await step(() => landingPathCheck(browser, base), 'landing')
 
   // 1b. Level select with saved progress + keyboard-only start
-  if (has('levelSelect')) await pageStep('levelSelect', null, (page) => levelSelectCheck(page, levels))
+  // At Low (#1327): nothing here reads the quality, and the scene behind the cards renders at its cheapest.
+  if (has('levelSelect')) await pageStep('levelSelect', null, (page) => levelSelectCheck(page, levels), 'e2e=1&quality=low')
 
   // 1b'. Daily Run from its card: today's seed, same spawns on a second load, daily results, campaign saves untouched
   if (has('daily')) await step(() => dailyCheck(newPage), 'daily')

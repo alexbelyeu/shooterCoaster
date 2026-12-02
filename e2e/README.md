@@ -77,7 +77,7 @@ switch (there, title → level, and the `audio` step's) the incoming track's fir
 faded to 0 (`audio().music.fades` log each ramp's start and the incoming `firstNote`; tracks start on the next beat, `musicBus.ts`).
 A `settings` step opens Settings from the title (`settings.png`: the card inside 1280×720 with the four quality
 options, Aim assist's Off / Normal / Strong (#1286), two volume sliders and four switches, the last row the "Internal device" toggle, #446; the pause menu's Settings has
-no such row), checks Controls (#998: `settings-controls.png` is the Pause key's prompt; Esc there backs out of the prompt and not Settings, P binds and saves pause, Reset clears it; at 390 px wide, `settings-phone.png`, the card with Controls doesn't scroll sideways), turns that toggle on, picks Low and a music volume, cycles Med / High / Low three times
+no such row), picks Low and a music volume (first, #1327: the title behind the card renders at its cheapest for the rest of the step), checks Controls (#998: `settings-controls.png` is the Pause key's prompt; Esc there backs out of the prompt and not Settings, P binds and saves pause, Reset clears it; at 390 px wide, `settings-phone.png`, the card with Controls doesn't scroll sideways), turns that toggle on, cycles Med / High / Low three times
 and fails if the renderer's GPU textures grew over the last two cycles (each change rebuilds the post composer, #249),
 closes with Esc, and requires both to survive a reload and the title's "Internal device, not tracked" marker to show after it.
 Before Controls it checks Aim assist starts on Normal, picks Strong and turns Large crosshair on (`settings-comfort.png`: the Comfort
@@ -86,7 +86,7 @@ group with both rows); both must survive the reload, and the title's reticle com
 track point, each held at the level's start from its first frame (level timer, game clock and ride at 0, so no enemy flies in
 however long the level takes to load) and counted once its draw count has held for 5 frames (`waitDrawsSettled`, #972: the same counts on
 any runner): low must render at dpr 1 with no contact shadows and fewer draw calls (`<id>-low.png`).
-A `levelSelect` step seeds saved progress (3★ + 1★), two of the first level's medals and leaderboards, reloads the page, opens the level select (`levelSelect.png`)
+A `levelSelect` step seeds saved progress (3★ + 1★), two of the first level's medals and leaderboards, reloads the page, opens the level select (`levelSelect.png`; the page at `?quality=low`, #1327)
 and requires one card per level plus the Daily card, each top's initials on its card after the reload, the right locked count and `★ x / 15` total, every card
 inside 1280×720 with no sideways scroll, exactly one medal ticket out (#978: the focused card's, its three feat lines inside the viewport and over no card, switch or Back, at open and after ArrowLeft), the crosshair drawn over the screen and the 3-star first level's Night Ride switch on its board's top corner turning that board to night (#1057, `levelSelect-night.png`), the board wall at ten worlds (#1191: reopened with the hook's `setExtraWorlds` stand-ins up to ten, every card inside 1280×720, none over another, ArrowRight from the first reaching every world and both booths, `levelSelect-wall.png`), and keyboard-only play (arrows move focus, Enter on a
 locked card does nothing, Enter on an open one plays the launch transition and starts that level);
