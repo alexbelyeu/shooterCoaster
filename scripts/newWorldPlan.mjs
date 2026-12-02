@@ -399,6 +399,7 @@ function checklist({ id, biome, kind }, previous) {
     `Music: src/audio/scores/${id}.scrim is a copy; a theme round for Alex (Listen: issue) replaces it, with its SCORE_KEYS row.`,
     `Medals: rename LEVEL_MEDALS.${id}'s starter three (medals.ts) for the world, a boss / golden / hard-route feat once it has one, and give Hidden Gold's line the world's name; medals.test.ts checks the roster can win each.`,
     `Golden target: the scaffold hides it at ${GOLDEN_TARGET_PLACEHOLDER} (the ride's goldenTarget; a kit ride's in its rides.ts); place it with npm run review -- --level ${id} until \`golden target: shootable\` is at least 0.8 s, after 5 s and before any boss's tell.`,
+    `Variety: ${id}'s row in docs/LEVEL-KIT.md's Variety table (levelVariety.test.ts fails without it), with no boss mechanic, special mechanic or mid-run event another level has.`,
     `#about: rewrite ${id}'s line in index.html once the world has its enemies and landmark.`,
     `docs/agents/STATE.md: a row for ${id}.`,
     `Prove it: node e2e/smoke.mjs --shard ${id}, twice (two clean runs set scene.${id} in budgets.json), then --steps pacing --levels ${id}, twice (sets pacing.${id}); look at the ride, enemy and combat shots. ${previous} now unlocks ${id}.`,

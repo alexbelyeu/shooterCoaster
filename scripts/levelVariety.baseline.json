@@ -1,0 +1,37 @@
+{
+  "Boss mechanic": {
+    "keeps-pace": [
+      "level1",
+      "level7",
+      "level9",
+      "level10"
+    ],
+    "weave": [
+      "level1",
+      "level10"
+    ],
+    "towed-targets": [
+      "level1",
+      "level10"
+    ],
+    "relocates": [
+      "level2",
+      "level3",
+      "level4",
+      "level5"
+    ],
+    "open-on-strike": [
+      "level2",
+      "level6"
+    ],
+    "slam": [
+      "level3",
+      "level8"
+    ],
+    "throws-projectiles": [
+      "level4",
+      "level8",
+      "level9"
+    ]
+  }
+}

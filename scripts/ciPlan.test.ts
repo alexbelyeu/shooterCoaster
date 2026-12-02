@@ -12,6 +12,9 @@ describe('ciPlan', () => {
 
   it('a docs-only PR touching scripts/ still runs the unit tests', () => {
     expect(pr('docs/x.md', 'scripts/README.md')).toMatchObject({ game: false, unit: true, portal: false })
+    // The variety table's check (levelVariety.test.ts) reads it.
+    expect(pr('docs/LEVEL-KIT.md')).toMatchObject({ game: false, unit: true })
+    expect(pr('docs/RIDE-KIT.md')).toMatchObject({ game: false, unit: false })
   })
 
   it('code runs the full gate; portal only when one of its inputs changed', () => {
