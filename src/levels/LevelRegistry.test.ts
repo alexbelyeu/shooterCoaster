@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { SCORE_VALUES, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { SCORE_VALUES, UNCORKED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -11,9 +11,12 @@ import { barkerCallBonus } from './barkerCall'
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, and the Barker's Call's bonus on a level that calls (#1367). */
+/** Σ(count × SCORE_VALUES) plus the boss, and the Barker's Call's bonus on a level that calls (#1367), and level 5's Uncorked! (#1379). */
 const expectedMaxScore = (l: LevelConfig) =>
-  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0)
+  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
+  (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
+  // Level 5's Eruption comes out of the plug the rider uncorks (#1379).
+  (l.enemies.some((w) => w.isEruption) ? UNCORKED.score : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -46,20 +49,20 @@ describe('LevelRegistry', () => {
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
-    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss and the Barker's Call",
+    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call and Uncorked!",
     (_id, level) => {
       expect(level.maxScore).toBe(expectedMaxScore(level))
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3520, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3520, Kraken 3530, Yeti 3880, Magma Titan 3926, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
       ['level2', 'giantScorpion', 3520],
       ['level3', 'kraken', 3530],
       ['level4', 'yeti', 3880],
-      ['level5', 'magmaTitan', 3806],
+      ['level5', 'magmaTitan', 3926],
       ['level6', 'medusa', 3345],
       ['level7', 'helicopter', 2535],
       ['level8', 'templeGuardian', 2840],

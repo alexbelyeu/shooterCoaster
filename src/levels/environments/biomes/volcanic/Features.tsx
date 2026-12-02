@@ -4,11 +4,13 @@ import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import type { BiomeFeaturesProps } from '../../shared/types'
-import Volcano from '../../Volcano'
+import * as THREE from 'three'
+import Volcano, { type VolcanoFlood } from '../../Volcano'
 import { CONE_HOLE, VOLCANO_SITE, coneCrossings } from '../../volcanoGeometry'
 import { createLavaMaterial } from '../../LavaShader'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createLavaRiverGeometries } from './lavaRivers'
+import VolcanoPlug from './VolcanoPlug'
 
 const ERUPTION_TRAUMA = 0.8
 const ERUPTION_TRAUMA_MS = 3000
@@ -20,7 +22,10 @@ const NIGHT_RIVER_GAIN = 0.4
 /** A boss defeated (the Magma Titan): the lava rivers flare once and settle. */
 const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
 
-/** Volcano, lava rivers and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's boost). */
+/**
+ * Volcano, its plug (level 5's uncorking, #1379: its blow-out starts the eruption), lava rivers and the eruption (camera
+ * rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's boost).
+ */
 export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere, fog }: BiomeFeaturesProps) {
   const fogPulseRef = useRef({ active: false, startTime: 0, far: ERUPTION_FOG_FAR })
   const riverPulseRef = useRef({ active: false, startTime: 0 })
@@ -35,6 +40,8 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
   const volcanoY = heightFn(VOLCANO_SITE.x, VOLCANO_SITE.z)
   const holes = useMemo(() => coneCrossings(track, volcanoY).map((p) => ({ ...p, y: p.y + CONE_HOLE.centreUp })), [track, volcanoY])
   const lavaRiverGeos = useMemo(() => createLavaRiverGeometries(groundFn), [groundFn])
+  // The plug's blow-out lights the cone's inside (#1379): VolcanoPlug drives it, the rock's shader draws it.
+  const flood = useMemo<VolcanoFlood>(() => ({ uFlood: { value: 0 }, uFloodAt: { value: new THREE.Vector3() } }), [])
 
   useEffect(() => {
     return () => {
@@ -103,7 +110,8 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
 
   return (
     <>
-      <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} />
+      <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} flood={flood} />
+      <VolcanoPlug baseY={volcanoY} track={track} flood={flood} />
       {lavaRiverGeos.map((geo, i) => (
         <mesh
           key={`lava-river-${i}`}

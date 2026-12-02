@@ -1,5 +1,6 @@
 import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
+import { UNCORKED } from './scoring'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
@@ -269,7 +270,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Descend into the volcanic depths',
     order: 5,
     biome: 'volcanic',
-    maxScore: 104 * 12 + 21 * 18 + 24 * 35 + 11 * 60 + 3 * 60 + 500, // 3126 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3806
+    // 3126 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3806, + "Uncorked!" (the volcano's plug, #1379) = 3926
+    maxScore: 104 * 12 + 21 * 18 + 24 * 35 + 11 * 60 + 3 * 60 + UNCORKED.score + 500,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
