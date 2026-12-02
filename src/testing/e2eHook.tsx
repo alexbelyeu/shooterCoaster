@@ -423,7 +423,7 @@ export interface SCTestApi {
   /** The level's boss: stage, hp, exposed weak points on screen, the body's on-screen box. */
   boss: () => E2EBoss
   /**
-   * What the rider can shoot right now (#925, `lineOfSight.ts`): live enemies and exposed boss weak points inside the view,
+   * What the rider can shoot right now (#925, `lineOfSight.ts`): live enemies, exposed boss weak points and props (the sun mirror, #1362) inside the view,
    * at least `MIN_ENEMY_PX` and not behind the world, plus those hidden (`occluded`) or too small (`tiny`). `bossFramed`:
    * the boss is in its fight and one of its weak points is shootable. Walks and raycasts the scene: sample it, not per frame.
    */
@@ -934,7 +934,8 @@ function readSight(): E2ESight {
     // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
-  const targets = getCollisionTargets().filter(isLive).map(sightTarget)
+  // A prop the shot sets off (the sun mirror, #1362) is something a player shoots, so it counts as shootable too.
+  const targets = getCollisionTargets().filter((t) => isLive(t) || t.kind === 'prop').map(sightTarget)
   const golden = getCollisionTargets().find(isBonus)
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
