@@ -1,0 +1,94 @@
+# Level 3, Ocean: design brief (#1350)
+
+Steering #1347: the ten levels must stop feeling like the same thing in a different world. This brief says what only the
+Ocean has and turns it into build issues. Before: `level3-sheet-before.jpg` (the ride review, 2 Dec 2026, a frame every 2 s).
+
+## Identity
+
+Every other world is ground the ride runs over. The Ocean is the only one with a surface the ride crosses: above it the
+open lagoon, the sea stacks and the arch; below it the glass tunnel, the reef and whatever lives down there. Its water is
+not a floor but the thing that acts: it carries a shock, it stands up as a wave, it turns into a whirlpool, it hides the
+Kraken and in the end it swallows the track. Its creatures live in the water and go back under when missed (`SEA_DIVE`),
+and it has the game's one friendly giant, the whale. The level should feel like the sea doing things to the ride, not a
+blue backdrop behind targets.
+
+## Today's run, honestly
+
+From the review (seed 1337, this session's Chrome, not `--match-ci`): nothing shootable 7% of the run, longest gap 0.7 s,
+boss framed 88%, base score share 76%, bunching p90 4 (4+ in one aim circle for 2 s from 28 s), the boss down in 10.6 s.
+CI's `pacing` read it at 75% / 3 / 12.5 s after #1186 (level 3's own `bunchingP90Max` is 3); this Chrome reads it over
+two limits, so the build issues hold it with margin.
+
+| Seconds | What happens | What is wrong |
+|---|---|---|
+| 0–10 | Station, "Into the Deep!", the lift: six lines of seven jellyfish hanging in the sky either side | Lines up the lift: the Desert's crow Vs (2) and the Park's balloon rings (1) in another colour. Jellyfish in the air, not the sea |
+| 11–13 | Over the top, the whale breaching far out, the first drop to the splashdown | The whale is 4000 units away and scenery; the splashdown is the run's best moment and lasts a second |
+| 13–18 | The glass tunnel under the sea, "Sharks!": shark lines circling it | 0 shootable at 14 s; the dark section every level has (Desert's tomb, the Park's tunnel, Antarctica's ice cave, Jungle's temple) |
+| 18–28 | "Flying Fish!", "Jellyfish Bloom!" over the camelbacks | The same flat blue sea and far specks in every frame (20–28 s); the golden target (12–21 s) is every level's |
+| 28–32 | The corkscrew through the sea arch | The arch is a black silhouette for one frame; 16 shootable and 5 in one circle at 32 s, the run's bunching peak |
+| 35–40 | The second lift, "The Kraken Rises!" | Nothing tells you it is coming; it appears on cue |
+| 40–49 | The Kraken: tentacles surface round the fight run, their sucker pads shot, then the head and its eye | A big thing hovering ahead with weak points to cut, like the Golden Blimp (1) or the Yeti (4); the ride doesn't change. Down in 10.6 s |
+| 49–60 | After the Kraken sinks: 11.3 s to the end | 0 shootable in the 50–56 s frames, 29 enemies alive but dived; the run ends on a cruise, not the fight (`RIDE-KIT.md` rule 4) |
+
+The sea never changes from the first frame to the last, and nothing the rider does changes it.
+
+## Signature moments
+
+**(a) Special mechanic: Live Water** (#1374). A popped jellyfish discharges through the water round it: every creature
+*in the water* within its reach goes down with it, in one crackling ring across the surface; anything in the air (a
+flying fish mid-leap) is untouched. The rider watches the water and times the shot (let the shark line pass the jelly,
+let the flying fish splash down). No other level has a target whose worth depends on where it is.
+
+**(b) Set pieces**
+- **Free the Whale** (#1380, shot to trigger, 13–18 s): in the glass tunnel, the whale from the first drop hangs in a
+  ghost net beside the glass, its floats glowing. Shoot the four floats and the net falls away; the whale sings and
+  swims up to the light. It fills the tunnel's empty frame, and it pays off later: see (d).
+- **The Rogue Wave** (#1375, 19–26 s): out of the tunnel, one huge swell rises across the lagoon and rolls at the ride,
+  its face lit through with sharks swimming inside it; the camelbacks' crest carries the car over its lip in spray.
+  The only world whose ground stands up.
+
+**(c) Mid-run twist: the Maelstrom** (#1378, 31–40 s). As the car rolls through the sea arch, the lagoon starts to turn.
+A whirlpool opens in its middle and deepens into a funnel, the reef and an old wreck showing on its walls; the bloom's
+last jellyfish circle in toward the eye and are swallowed if not shot. The second lift crosses over its rim, and the
+Kraken rises out of the eye. The sea you finish in is not the sea you started in, and the boss is foreshadowed.
+
+**(d) The boss: Dragged Under** (#1376, 40–56 s). Phase 1 as today, the tentacles' pads shot. Then two tentacles wrap
+the rails ahead and haul that stretch of track into the sea: the car rides on underwater, the surface bright overhead
+and the Kraken's head above it, its huge eye looking down. The rider shoots the eye from below; if the whale was freed,
+it rams the Kraken from the deep and holds the eye open for 2 s (#1380). When the eye goes, the grip lets go and the car
+climbs out through its own spray into the finale: the fight lasts 12 s or more and the run ends on it.
+
+## Variety row
+
+| Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event |
+|---|---|---|---|---|
+| Station launch, lift along the shore, crest crawl, first drop to a **splashdown**, glass tunnel under the sea, camelbacks **over a rogue wave's lip**, corkscrew through the sea arch, second lift over a whirlpool, **dragged under** (the boss pulls the track into the sea), climb out, helix, brake run | Creatures that dive when missed; jellyfish that shock the water round them; sharks riding inside a wave; jellyfish spiralling into a whirlpool and swallowed; a whale that is freed and fights for you | The Kraken drags the track underwater and is fought from below, its eye looking down through the water | **Live Water** (a popped jellyfish shocks everything in the water round it) | **The Maelstrom** (the lagoon turns into a whirlpool the Kraken rises from) |
+
+Checked against `docs/RIDE-KIT.md`, the levels' configs on main and `docs/levels/level1.md`, the one brief merged when
+this was written (no LEVEL-KIT variety table yet: #1359 adds it, #1360 compares the briefs):
+- **Dragged Under is not the Mine Wyrm's dive** (#1337, level 10): the Wyrm dives into rock and bursts out somewhere
+  else; the Kraken never dives in this phase, it takes the rider down to it. **It is not level 1's tow** (#1370): the
+  Golden Blimp lifts the car off its rails into the air; here the car stays on its rails and the rails go under the sea.
+  The Kraken's phase 1 already surfaces its tentacles in new spots; that stays and is not the hook.
+- **Live Water is not chain lightning**: the sea carries it, from a target the level already has, and only through what
+  is in the water. The Storm Roc's arcs (9) are its own. Level 1's Barker's Call picks targets by colour; ours by place.
+- **The Maelstrom is not weather or a flood**: nothing falls from the sky and the water does not rise; the sea changes
+  shape round one point. Storms, sandstorms (2), blizzards (4), whiteouts (9) and darkness (10) belong to the others, and
+  so does the Inferno's lava if its brief picks a rising tide that chases the car. No other world reshapes its own ground.
+- **Free the Whale is not Ring the Bell** (#1368): the Park's shot fires a show to shoot; ours frees an ally that changes
+  the boss fight. The whale stays the only creature in the game that is never a target.
+- **The Rogue Wave is a wave, met once**: if another level adds surf or a flood it gives way, or the Ocean keeps it as
+  the one wave and theirs becomes rising water.
+- **Going under**: the glass tunnel and the dragged-under fight are the game's only rides below a surface; the Mine (10)
+  goes underground, which is rock, not water, and should not take a flooded tunnel.
+
+## Build issues, in build order
+
+1. #1374 Live Water (special mechanic)
+2. #1375 The Rogue Wave (set piece, 19–26 s)
+3. #1376 Dragged Under (boss phase that changes the ride; fixes the 11 s cruise)
+4. #1378 The Maelstrom (mid-run twist; waits on #1376, which moves where the Kraken rises)
+5. #1380 Free the Whale (shoot-to-trigger set piece; waits on #1376 for the whale's ram)
+
+Each waits on this brief; 1–3 are independent of each other. Each PR shows the review sheet before and after, holds
+`RIDE-KIT.md` "What the rider must see" and the `challenge` gate, and updates level 3's variety row.
