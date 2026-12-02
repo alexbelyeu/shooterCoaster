@@ -77,7 +77,7 @@ behind; the brake run starts there and the run ends on the kill.
 | Station in the lamp room, chain lift up the trestle under the headframe wheel, the plunge down a closed shaft into the dark, runaway swerves through a narrow drift (near misses on the shoring) with a side rail beside it, the dark crossing of the cavern low over the lake, the straight at the Singing Geode, helix round the geode, **the throat** (the car rides inside the boss), spat out over the lake, brake run | Bats that see by sound and flinch out of formation when pinged; skeleton miners racing the train in ore carts on a side rail and throwing picks; ghost lanterns freed from the dead lamps; a killed skeleton's flame rising as a ghost that hunts the car | The Mine Wyrm is blind and lunges at the rider's last echo; its last phase swallows the train and is fought from inside it | **Echo** (every shot is a sonar ping that shows what is in the dark) | **The Blackout** (every lamp in the mine goes out, and its flame comes back as a ghost) |
 
 Checked against `main` on 2 Dec 2026 (`docs/LEVEL-KIT.md` has no variety table yet, #1359; merged briefs: levels 1, 2,
-4 and 5) and the open briefs for levels 3 (#1388) and 6 (#1397):
+3, 4, 5, 6 and 9):
 
 - **Darkness is ours by agreement.** Levels 1, 3, 5 and 6 drop darkness or name it the mine's; level 2's haboob leaves a
   red dusk, level 6's fire alarm is amber, levels 4 and 9 have weather. The Night Rides are a mode with their own lighting.
@@ -94,8 +94,9 @@ Checked against `main` on 2 Dec 2026 (`docs/LEVEL-KIT.md` has no variety table y
   chain; the ghost is a new enemy that comes after the car. If #1360 finds them too close, the ghost gives way: it is the
   smallest idea here.
 - **Swallowed** is the only boss the car goes inside: level 1's blimp tows it through the air, level 3's Kraken drags the
-  rails under the sea (its brief already separates the Wyrm's dive), level 4's Yeti and level 6's Medusa stop it, level 5's
-  Titan chases it backwards, level 2's sinkhole opens under it.
+  rails under the sea (its brief already separates the Wyrm's dive), level 4's Yeti stops it, level 6's Medusa turns the rails
+  ahead to stone and slows it to a crawl, level 5's Titan chases it backwards, level 2's sinkhole opens under it, level 9's
+  Roc breaks the rails ahead.
 - **Dropped from the epic's ride (#1341):** the splash across the lake (level 3's splashdown, and its brief asks the mine not
   to take a flooded tunnel). No dynamite (level 5's brief: an area weapon is the Inferno's).
 - **Shared elements, kept on purpose:** the chain lift, near misses (2, 4, 5) and a helix (6). The dark section every
