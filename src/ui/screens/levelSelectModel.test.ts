@@ -59,7 +59,7 @@ describe('buildLevelCards', () => {
     expect(cards[1].medals).toEqual([])
     expect(medalsLine(cards[0].medals)).toBe(
       '1 of 4 medals. Gold Rush: Pop all 3 golden balloons. Blimp Buster: Bring the Golden Blimp down in 12 seconds. Hot Streak, won. ' +
-        'Hidden Gold: A gold bullseye hides somewhere in the park. Hit it',
+        'Hidden Gold: Spot the gold bullseye in the park',
     )
     expect(medalsLine(buildLevelCards([level1], {}, () => true, {}, {}, levelMedals)[0].medals)).toMatch(/^0 of 4 medals\. Gold Rush: /)
     expect(medalsLine([])).toBe('0 of 0 medals')

@@ -1234,7 +1234,7 @@ canvas {
 
 .level-prizes {
   display: grid;
-  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
   align-items: center;
   column-gap: 1.1rem;
   flex-shrink: 0;
