@@ -130,7 +130,7 @@ const LEVELS: LevelConfig[] = [
     description: 'A murder of Crows',
     order: 2,
     biome: 'desert',
-    maxScore: 31 * 20 + 144 * 15 + 2 * 60 + 4 * 40 + 400, // 2780 + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3460
+    maxScore: 34 * 20 + 144 * 15 + 2 * 60 + 4 * 40 + 400, // 2840 + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3520
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -139,7 +139,8 @@ const LEVELS: LevelConfig[] = [
       // them in view (#864: draws); Vs of nine up the lift hill (1, 4 and 7 s: a player shoots about two a second, so
       // each is still up as the next arrives, and the last holds the sky to the crest, #1130); a small second pack on the
       // sand before the door (9 s, in view over the drop: a big one is still there as the rider reaches the door, in line
-      // with the passage), and two on the passage's floor in the dark at 12, 13 and 15 s, the first standing inside the
+      // with the passage), and three on the passage's floor in the dark at 12, 13 and 15 s (in the sun mirror's beam when the
+      // rider has shot it on the drop, #1362), the first standing inside the
       // doorway as the drop reaches it (the passage is straight and narrow, so walkers further than the flash lights stand
       // in one aim-assist circle: `darkFloor.ts` places each wave within its reach); the sandstorm's murder in two wide Vs
       // out of the Pyramid (14 and 17 s: a V takes ~2 s to fly into view, so the first is there as the car leaves the east
@@ -156,10 +157,10 @@ const LEVELS: LevelConfig[] = [
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, weight: 3 },
-        { type: 'scorpion', count: 2, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
-        { type: 'scorpion', count: 2, darkFloor: true, weight: 1 },
+        { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
+        { type: 'scorpion', count: 3, darkFloor: true, weight: 1 },
         { type: 'crow', count: 26, waveLabel: 'A Murder of Crows!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
-        { type: 'scorpion', count: 2, darkFloor: true, weight: 2 },
+        { type: 'scorpion', count: 3, darkFloor: true, weight: 2 },
         { type: 'crow', count: 26, formation: 'v', formationSpread: 6, weight: 5 },
         { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
         { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
@@ -503,10 +504,10 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level10',
     name: 'Haunted Mine',
-    description: 'Bats in a lantern-lit mine',
+    description: 'Bats and ghost lanterns in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    maxScore: 182 * 15 + 5 * 65 + 400, // 2730 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3455
+    maxScore: 174 * 15 + 6 * 20 + 5 * 65 + 400, // 174 bats and 6 ghost lanterns (2730) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3455
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The first ride through the cave hall (#1184, `mineTrack.ts`), shipped in the mine world's chunk: up the trestle,
@@ -525,7 +526,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'Out of the Drift!', formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3 },
-        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
+        // The ghost lanterns' first entrance (#1338), out of the drift into the cavern.
+        { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 4, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
