@@ -249,7 +249,7 @@ function placeAhead(screenX: number, ahead: number, out: Placement): Placement {
   return spatial(screenX * ahead * TAN_HALF_HFOV, -ahead, TAN_HALF_HFOV, out)
 }
 
-/** Kills around the stereo field, near and (every third) far. */
+/** Kill `n`'s enemy (and the hits on it) around the stereo field, near and (every third) far. */
 function killPlacement(n: number, out: Placement): Placement {
   return placeAhead(0.8 * Math.sin(n * 2.1), n % 3 === 2 ? 150 : 25, out)
 }
@@ -313,13 +313,15 @@ function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): 
       let combo = 0
       for (let t = 1.6; t < seconds - 0.5; t += KILL_EVERY_S) {
         const n = ++combo
-        at(t, () => s.hit(n - 1, null))
+        // Hits are placed at the enemy they strike, as `LevelAudio` places them: the killing shot on kill n's, the
+        // mid-gap one on the next target's.
+        at(t, () => s.hit(n - 1, killPlacement(n, place)))
         events.push({ t: Math.round((t + 0.08) * 1000) / 1000, name: `kill ${n}` })
         at(t + 0.08, () => {
           kills = n
           s.kill(n, 'pop', killPlacement(n, place))
         })
-        at(t + KILL_EVERY_S / 2, () => s.hit(n, null))
+        at(t + KILL_EVERY_S / 2, () => s.hit(n, killPlacement(n + 1, place)))
         if (n === COMBO_TIERS[TOP_TIER].minCount) {
           events.push({ t, name: `FRENZY (kill ${n}): slow-mo ducks the music for ${FRENZY.durationS} s` })
           at(t + 0.08, () => {

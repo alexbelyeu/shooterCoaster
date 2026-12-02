@@ -8,7 +8,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
-import { CLOUD_TIME, NIGHT_CLOUD, setCloudSeaLook } from './cloudSea'
+import { CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
 import FallSpray from './FallSpray'
 import { AIRSHIP, CLOUD, HARBOUR, LIGHTHOUSE, MAST } from './config'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
@@ -39,7 +39,6 @@ const BEACON = { size: 260, pulse: 0.9 } as const
 export default function SkyFeatures({ track, atmosphere }: BiomeFeaturesProps) {
   const night = (atmosphere.lampGlow ?? 0) > 0
   const layout = useMemo(() => skyLayout(track), [track])
-  useEffect(() => setCloudSeaLook(night), [night])
   const assets = useMemo(() => ({
     island: islandGeometry(),
     rock: new THREE.DodecahedronGeometry(1, 0),

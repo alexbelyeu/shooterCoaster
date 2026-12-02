@@ -9,6 +9,8 @@
 // (once per reason and head) for approved PRs, and one line per PR in the job summary.
 // An approved PR that conflicts with main goes back to Fix instead of sitting approved,
 // and an API error on one PR never stops the run (or the CI dispatch after its merges).
+// Its `revoke-on-push` job (`revoke`) sends an approved PR back to QA on a push of a head
+// QA hasn't approved.
 //
 // Local dry run of the sweep through the `gh` CLI (prints what it would do, writes nothing):
 //   node scripts/automerge.cjs --dry-run
@@ -108,6 +110,23 @@ function shouldComment(body, comments) {
   const latest = ours.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)).at(-1)
   return !latest || latest.body !== body
 }
+
+/**
+ * The head the newest QA decision approved: the `Reviewed head \`<sha>\`` of the latest
+ * `QA: …` comment by a repo member when it is a `QA: approved` one (review-one-pr.md),
+ * else null (no decision yet, or the latest is a change request).
+ */
+function approvedHead(comments) {
+  const decisions = comments.filter(
+    (c) => ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(c.author_association) && /^QA: /.test(c.body || ''),
+  )
+  const latest = decisions.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)).at(-1)
+  if (!latest || !/^QA: approved/.test(latest.body)) return null
+  return latest.body.match(/Reviewed head `([0-9a-f]{7,40})`/i)?.[1].toLowerCase() ?? null
+}
+
+/** True when QA's approval of `reviewed` (a full or abbreviated SHA) covers head `sha`. */
+const approvalCovers = (reviewed, sha) => Boolean(reviewed && sha && sha.toLowerCase().startsWith(reviewed))
 
 // ---------- the run ----------
 
@@ -233,10 +252,36 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
   return { numbers, merged, lines }
 }
 
+const REVOKE_COMMENT = 'New commits after QA approval — approval removed, back to `agent:needs-qa`.'
+
+/**
+ * A push to an approved PR (`pull_request: synchronize`) sends it back to QA, unless QA
+ * already approved the head it now has: when the Actions queue is slow, an approval of
+ * the pushed head can land before this job runs (#1298, #1329). Reads the PR fresh, not
+ * the event's copy, so a late job sees the labels and head as they are now.
+ */
+async function revokeOnPush({ api, payload, log }) {
+  const number = payload.pull_request.number
+  const pr = await api('GET /repos/{owner}/{repo}/pulls/{pull_number}', { pull_number: number })
+  if (!hasLabel(pr, APPROVED)) return `#${number}: not approved, nothing to revoke`
+  const comments = await getAll(api, '/repos/{owner}/{repo}/issues/{issue_number}/comments', { issue_number: number })
+  const reviewed = approvedHead(comments)
+  if (approvalCovers(reviewed, pr.head.sha)) return `#${number}: QA approved this head (${reviewed.slice(0, 7)}), approval kept`
+  await api('DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}', { issue_number: number, name: APPROVED })
+  await api('POST /repos/{owner}/{repo}/issues/{issue_number}/labels', { issue_number: number, labels: ['agent:needs-qa'] })
+  await api('POST /repos/{owner}/{repo}/issues/{issue_number}/comments', { issue_number: number, body: REVOKE_COMMENT })
+  log.info(`#${number}: approval revoked (reviewed ${reviewed ?? 'none'}, head ${pr.head.sha})`)
+  return `#${number}: approval revoked: head ${pr.head.sha.slice(0, 7)} is not the reviewed head (${reviewed?.slice(0, 7) ?? 'none found'})`
+}
+
+/** actions/github-script's client as `api(route, params)`, scoped to this repo. */
+const restApi = (github, { owner, repo }) => async (route, params = {}) =>
+  (await github.request(route, { owner, repo, ...params })).data
+
 /** Called from actions/github-script. */
 module.exports = async function run({ github, context, core }) {
   const { owner, repo } = context.repo
-  const api = async (route, params = {}) => (await github.request(route, { owner, repo, ...params })).data
+  const api = restApi(github, context.repo)
   const dryRun = String(context.payload.inputs?.dry_run) === 'true'
   const { lines } = await runGate({ api, event: context.eventName, payload: context.payload, owner, repo, dryRun, log: core })
   await core.summary
@@ -245,7 +290,16 @@ module.exports = async function run({ github, context, core }) {
     .write()
 }
 
+/** The `revoke-on-push` job, from actions/github-script. */
+module.exports.revoke = async function revoke({ github, context, core }) {
+  const line = await revokeOnPush({ api: restApi(github, context.repo), payload: context.payload, log: core })
+  await core.summary.addHeading('Revoke on push', 3).addRaw(line, true).write()
+}
+
 module.exports.decide = decide
+module.exports.approvedHead = approvedHead
+module.exports.approvalCovers = approvalCovers
+module.exports.revokeOnPush = revokeOnPush
 module.exports.unionNumbers = unionNumbers
 module.exports.sweepNumbers = sweepNumbers
 module.exports.latestVerify = latestVerify

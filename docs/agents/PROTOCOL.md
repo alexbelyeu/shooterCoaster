@@ -142,7 +142,7 @@ An approved PR that **conflicts** with `main` is handed back instead: the workfl
 `agent:qa-approved` → `agent:changes-requested` with a conflict-only change request
 ("merge conflict only; full review passed"), Fix (on label) merges `origin/main` and
 QA does the light re-review. These hand-backs don't count towards the 3 sends back.
-Pushing new commits to an approved PR removes the label automatically.
+Pushing new commits to an approved PR removes the label automatically, unless the newest `QA: approved` comment's `Reviewed head` already is the PR's head (a late job, #1329).
 
 QA applies `agent:qa-approved` only when **all** hold:
 1. GitHub check `verify` is `success` (or still running: no `verify` yet, its `smoke (…)` / `unit + build` / `lighthouse` jobs in progress) on the PR's head SHA (`gh api repos/alexbelyeu/shootercoaster/commits/<sha>/check-runs`).
