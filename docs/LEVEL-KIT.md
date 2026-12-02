@@ -156,7 +156,7 @@ Vocabulary:
   `backwards`, `tow` (carried off the rails on a cable, #1370).
 - **Enemy behaviours**: `floats`, `flaps-and-dives`, `flees-if-ignored`, `soars`, `drifts-figure-eight`, `flutters`,
   `dodges` (shies off a near-miss shot), `formation-v`, `formation-ring`, `formation-line`, `formation-spiral`,
-  `formation-column`, `scuttles-trackside`, `walks-dark-floor`, `bobs-on-water`, `swims-surface`, `leaps-from-water`,
+  `formation-column`, `scuttles-trackside`, `walks-dark-floor`, `bobs-on-water`, `swims-surface`, `leaps-from-water`, `surfs-the-wave`,
   `waddles-trackside`, `hops-trackside`, `walks-trackside`, `rolls-trackside`, `scurries-trackside`, `rears-trackside`,
   `perches` (over a raised top), `swarms-wall`.
 - **Boss mechanic**: `keeps-pace` (stays ahead of the moving rider), `relocates` (moves to a new spot in view during the
@@ -179,7 +179,8 @@ Vocabulary:
   people the rider defends), `squad-leader` (kill a squad's leader and the squad goes blind), `track-snags` (targets on
   the track that slow the car when missed), `crosswind` (the world bends every shot), `echo` (every shot shows what is
   in the dark).
-- **Mid-run event**: `sandstorm`, `blizzard` (weather pulses, #798), `whale-breach`, `eruption`, `runaway-ride` (a ride
+- **Mid-run event**: `sandstorm`, `blizzard` (weather pulses, #798), `whale-breach`, `rogue-wave` (one swell rolls at
+  the ride with sharks surfing its face and passes under the car's crest, #1375), `eruption`, `runaway-ride` (a ride
   tears loose and crosses the world), `haboob` (weather that blows in once and leaves the rest of the run in its light),
   `maelstrom` (the sea turns round one point), `ice-breakup` (the ground breaks into drifting floes that carry enemies),
   `overflow` (the ground floods toward the rails), `evacuation` (the place sounds an alarm and empties), `blackout` (the
@@ -191,7 +192,7 @@ Vocabulary:
 |---|---|---|---|---|---|---|
 | `level1` Theme Park | lift-hill, first-drop, tunnel, camelbacks, head-chopper, near-miss, second-lift, tow | floats, formation-v, formation-ring, formation-line | keeps-pace, weave, towed-targets, tows-the-car | golden-balloons, barkers-call | none | `parkTrack.ts` storyboard; `LevelRegistry.ts` level1 (`goldenBalloons`, `barkerCall`); Golden Blimp: `blimpMotion.hot.ts`, `GoldenBlimp.tsx` |
 | `level2` Desert | lift-hill, first-drop, dark-ride, head-chopper, climbing-turn, jump-gap, esses, airtime-hill, slalom | flaps-and-dives, formation-v, scuttles-trackside, walks-dark-floor | relocates, open-on-strike | sun-mirror | sandstorm | `desertTrack.ts` storyboard; `LevelRegistry.ts` level2 (crows' Vs, `darkFloor` scorpions, `weather: 'sandstorm'`); `desert/SunMirror.tsx` (pure: `sunMirror.ts`); Giant Scorpion: `scorpionMotion.hot.ts` (`pickPerch`, `scorpionShut`) |
-| `level3` Ocean | lift-hill, first-drop, splashdown, glass-tunnel, camelbacks, corkscrew, near-miss, second-lift, helix | bobs-on-water, swims-surface, leaps-from-water, formation-line | relocates, sink-and-resurface, slam | none | whale-breach | `oceanTrack.ts` storyboard; `LevelRegistry.ts` level3 (`jellyfishLine`, `shoal`, `flyingFish`, `environment.whale`); Kraken: `krakenMotion.hot.ts` (`pickSpot`, `headFrame`, `slamBend`, `padShut`) |
+| `level3` Ocean | lift-hill, first-drop, splashdown, glass-tunnel, camelbacks, corkscrew, near-miss, second-lift, helix | bobs-on-water, swims-surface, leaps-from-water, surfs-the-wave, formation-line | relocates, sink-and-resurface, slam | none | whale-breach, rogue-wave | `oceanTrack.ts` storyboard; `LevelRegistry.ts` level3 (`jellyfishLine`, `shoal`, `surfers`, `flyingFish`, `environment.whale`, `environment.rogueWave`: `rogueWave.ts`); Kraken: `krakenMotion.hot.ts` (`pickSpot`, `headFrame`, `slamBend`, `padShut`) |
 | `level4` Antarctica | lift-hill, first-drop, near-miss, dark-ride, climbing-turn, airtime-hill, helix | waddles-trackside, formation-line, flaps-and-dives, formation-ring, flees-if-ignored | relocates, throws-projectiles, roar-opens-chest | none | blizzard | `arcticTrack.ts` storyboard; `LevelRegistry.ts` level4 (`snowmen`, `skuas`, `weather: 'blizzard'`), `Skua.tsx`; Yeti: `yetiMotion.hot.ts` (`YETI_ROAM`, `YETI_THROW`, `chestRetracted`) |
 | `level5` Inferno | tunnel, lift-hill, drop-track, near-miss, camelbacks, turntable, backwards | drifts-figure-eight, formation-spiral, formation-column, hops-trackside, walks-trackside, soars, formation-v, formation-line | relocates, pound-beat | none | eruption | `infernoTrack.ts` storyboard; `LevelRegistry.ts` level5 (`isEruption` wave), `docs/art/ENEMIES.md` motion sets; Magma Titan: `titanMotion.hot.ts` (`pickRiverSpot`, `TITAN_BEAT`, `titanShut`), `bossSpecs.ts` `MAGMA_TITAN` tell `eruption:start` |
 | `level6` Climbing Gym | head-chopper, heartline-roll, dark-ride, wall-climb, jump-gap, drop-track, helix, serpentine | rolls-trackside, perches, scurries-trackside, swarms-wall | open-on-strike, snake-swarm | bystanders, route-choice | none | `gymTrack.ts` storyboard; `LevelRegistry.ts` level6 (`perch`, `bystanders`, `branch`), `dustBunnyMotion.hot.ts`, `ratMotion.hot.ts`, `hopGlideMotion.ts`; Medusa: `medusaMotion.hot.ts` (`snakeShut`, `SNAKE_SLOTS`) |

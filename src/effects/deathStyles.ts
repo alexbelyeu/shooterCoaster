@@ -150,6 +150,9 @@ export const KRAKEN_SPLASH_DEATH_STYLE: DeathStyle = {
 /** Ocean's breaching whale crashing back (#793), ~3.7 km off: the Kraken's splash, a plume ~300 units high. */
 export const WHALE_SPLASH_DEATH_STYLE: DeathStyle = { ...KRAKEN_SPLASH_DEATH_STYLE, scale: 10 }
 
+/** The Rogue Wave's spray as the car clears its lip (#1375): the Kraken's splash at under twice the size, either side of the car. */
+export const ROGUE_SPRAY_DEATH_STYLE: DeathStyle = { ...KRAKEN_SPLASH_DEATH_STYLE, scale: 4 }
+
 /** The Giant Scorpion's broken claws and tail segments: plum-black chitin and amber joint shards in a puff of sand. */
 export const SCORPION_SHARD_DEATH_STYLE: DeathStyle = {
   layers: [

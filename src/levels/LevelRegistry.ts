@@ -55,6 +55,11 @@ function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
+/** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest as it rises (~19 s), riding it at the car. Weight 1, a shoal's. */
+function surfers(count: number, waveLabel: string): PacedWave {
+  return { type: 'shark', count, waveLabel, surf: true, weight: 1 }
+}
+
 /** Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
@@ -199,7 +204,7 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(7, 3.5, 1, 2, 'Into the Deep!'), jellyfishLine(7, 3.5, -1), jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1),
         jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1, 1),
         shoal(4, 1, 4.5, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(4, -1), shoal(5), shoal(5, -1), flyingFish(12, 1, 'Flying Fish!'),
-        jellyfishLine(7, 6, 1, 1.5, 'Jellyfish Bloom!'), shoal(4, -1, 6, 1), jellyfishLine(6, 6, 1, 1.5), flyingFish(12, 2),
+        jellyfishLine(7, 6, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(6, 6, 1, 1.5), flyingFish(12, 2),
         jellyfishLine(7, 6), shoal(4, 1, 6, 1), jellyfishLine(5, 6, 1, 1), flyingFish(12, 1.5),
         jellyfishLine(5, 6, 1, 1), flyingFish(12, 1), jellyfishLine(6, 3, 1, 17.5),
       ],
@@ -211,6 +216,8 @@ const LEVELS: LevelConfig[] = [
       hasWater: true,
       /** Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s). */
       whale: { startSeconds: 11, lead: 4000, aim: 0.2 },
+      /** Out of the glass tunnel and up the camelbacks, it rolls at the ride and passes under the car at their crest (~24.5 s). */
+      rogueWave: { crestSeconds: 24.5 },
     },
   },
   {

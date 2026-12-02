@@ -471,6 +471,7 @@ export const arcadeSfx: SfxEngine = {
   rideLaunch: () => void play('rideLaunch'),
   trackSwitch: () => void play('trackSwitch'),
   barkerCall: () => void play('barkerBell'),
+  rogueWave: () => void play('rogueWave'),
   nodeCount: () => graphNodes,
   killsPlayed: () => killsPlayed,
   voices: () => stats,

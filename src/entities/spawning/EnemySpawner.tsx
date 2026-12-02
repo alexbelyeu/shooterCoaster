@@ -43,6 +43,8 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import { surfSlots } from '@/levels/environments/biomes/ocean/rogueWave'
+import { createWaveShape, rogueWaveNow, shapeWave, surfPoint, waveSeconds } from '@/levels/environments/biomes/ocean/rogueWave.hot'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
 interface EnemySpawnerProps {
@@ -89,6 +91,8 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `surf` wave's shark: its mark along the Rogue Wave's crest. */
+  surfSlot?: number
   scoreValue: number
   radius: number
   waveIndex: number
@@ -103,6 +107,7 @@ interface Placed {
   wall?: WallSlot
   orbit?: SwimOrbit
   floor?: EnemyFloor
+  surf?: number
 }
 
 const RADII: Record<EnemyType, number> = {
@@ -177,6 +182,12 @@ function generateEnemies(
     if (wave.darkFloor) {
       for (const floorSlot of darkFloorSlots(wave.count, rng)) {
         enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, floorSlot, ...base })
+      }
+      continue
+    }
+    if (wave.surf) {
+      for (const surfSlot of surfSlots(wave.count, rng)) {
+        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, surfSlot, ...base })
       }
       continue
     }
@@ -279,7 +290,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.surfSlot !== undefined ? { x: e.surfSlot, y: 0, z: 0 } : undefined) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   const phase = useGameStore((s) => s.phase)
 
@@ -300,6 +311,13 @@ export default function EnemySpawner({
       if (members[0]?.floorSlot) {
         const placed = placeOnDarkFloor(table, riderIndex, darkSections, members.map((e) => e.floorSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
+      }
+      if (members[0]?.surfSlot !== undefined) {
+        // In the Rogue Wave's face where it is now: the sharks ride it from here (`Shark`).
+        const site = rogueWaveNow.site
+        if (!site) throw new Error("a surf wave needs the level's Rogue Wave")
+        const shape = shapeWave(site, waveSeconds(site, table.s[riderIndex]), createWaveShape())
+        return members.map((e) => [e.id, { position: toVector3(surfPoint(site, shape, e.surfSlot!, { x: 0, y: 0, z: 0 })), surf: e.surfSlot }])
       }
       if (members[0]?.perchSlot) {
         if (!perch) throw new Error("a perch wave needs the biome's perch")
@@ -632,6 +650,7 @@ export default function EnemySpawner({
             wall={placed.wall}
             orbit={placed.orbit}
             floor={placed.floor}
+            surf={placed.surf}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
           />
