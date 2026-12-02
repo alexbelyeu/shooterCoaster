@@ -19,7 +19,7 @@ one where getting out of it is the climax.
 From the review (seed 1337, this session's Chrome, not `--match-ci`): nothing shootable 29% of 56 s (five gaps of
 1.1–1.6 s, at 2.0, 5.5, 10.3, 20.6 and 25.3 s), the boss shootable 10.7 of 13 s and out of sight 0.5 s from 45.7 s,
 base score share 70%, killed 81 of 126, bunching p90 2, the boss down in 12.7 s, the run ending 2.9 s after it. The
-gates pass because level 7's `pacing` ceiling is the loosest in the game (35% no-target share): the towers hide 6 to 10
+gates pass because level 7's `pacing` ceiling is the second loosest in the game (35% no-target share; level 8's is 50%): the towers hide 6 to 10
 of the live drones in most frames from 6 to 18 s.
 
 | Seconds | What happens | What is wrong |
