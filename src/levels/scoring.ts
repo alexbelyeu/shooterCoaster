@@ -33,6 +33,7 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   billboardBot: 20,
   kiteRaider: 15,
   bat: 15,
+  ghostLantern: 20,
   stormPuff: 15,
 }
 

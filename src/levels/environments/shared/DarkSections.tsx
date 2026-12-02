@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { useGameStore } from '@/store/useGameStore'
-import { DARKNESS, darkSectionAt, darkSectionDepth } from '@/track/darkSection.hot'
+import { DARK_LIT, DARKNESS, darkSectionAt, darkSectionDepth } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { DarkLook, DarkSectionSpec } from '@/types/level'
 import type { AtmosphereConfig } from '../atmosphere'
@@ -33,6 +33,12 @@ const LOOKS: Record<DarkLook, Look> = {
   cloud: { light: 1, envIntensity: 1, fogFar: 0.03, fogColor: 0xfff0e2, glow: 0xfff0e2, flash: false },
 }
 
+/**
+ * The dark lit by sunlight the rider lets in (`DARK_LIT`, level 2's sun mirror, #1362): any look eases toward this as it
+ * rises, the light mostly back, the fog opened and gold, the hemisphere's sky and ground turned the sun's gold.
+ */
+const SUNLIT = { light: 0.8, envIntensity: 0.6, fogFar: 0.85, fogColor: 0x6b4518, glow: 0xffc061 } as const
+
 /** The muzzle flash's light at its peak, and how long it lasts (ms) after each shot. */
 const FLASH = { intensity: 2.2, ms: 110 } as const
 /**
@@ -52,6 +58,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k
  * shaders; each shot's muzzle flash lights what is near the rider and below the view's horizon (`FLASH_CONE`). The fog's far is a modifier (`fog.dark`) that
  * `BiomeEnvironment` combines with the others'; its colour, which nothing else changes, is set here. The flash's spot light is always in the scene,
  * at 0 outside the dark, so no material's program changes on the first shot (`ShaderWarmup` compiles them with it).
+ * Lit (`DARK_LIT`), every look eases toward `SUNLIT`.
  */
 export default function DarkSections({
   sections,
@@ -80,6 +87,11 @@ export default function DarkSections({
       dark: Object.fromEntries(
         Object.entries(LOOKS).map(([k, l]) => [k, { fog: new THREE.Color(l.fogColor), glow: l.glow === undefined ? null : new THREE.Color(l.glow) }]),
       ) as Record<DarkLook, { fog: THREE.Color; glow: THREE.Color | null }>,
+      sunlit: { fog: new THREE.Color(SUNLIT.fogColor), glow: new THREE.Color(SUNLIT.glow) },
+      // This frame's dark colours, the look's eased toward the sunlit's.
+      fogNow: new THREE.Color(),
+      skyNow: new THREE.Color(),
+      groundNow: new THREE.Color(),
     }),
     [atmosphere],
   )
@@ -107,18 +119,22 @@ export default function DarkSections({
     const look = LOOKS[kind]
     const dark = colours.dark[kind]
     DARKNESS.value = depth
-    const light = lerp(1, look.light, depth)
+    const lit = DARK_LIT.value
+    const light = lerp(1, lerp(look.light, SUNLIT.light, lit), depth)
     const hemi = hemiRef.current
     if (hemi) {
       hemi.intensity = atmosphere.hemiIntensity * light
-      hemi.color.lerpColors(colours.sky, dark.glow ?? colours.sky, depth)
-      hemi.groundColor.lerpColors(colours.ground, dark.glow ?? colours.ground, depth)
+      colours.skyNow.lerpColors(dark.glow ?? colours.sky, colours.sunlit.glow, lit)
+      colours.groundNow.lerpColors(dark.glow ?? colours.ground, colours.sunlit.glow, lit)
+      hemi.color.lerpColors(colours.sky, colours.skyNow, depth)
+      hemi.groundColor.lerpColors(colours.ground, colours.groundNow, depth)
     }
     if (sunRef.current) sunRef.current.intensity = atmosphere.sunLightIntensity * light
     // The baked sky lands on the frame after the mount (`SkyEnvironment`); before it there is nothing to dim.
-    if (scene.environment) scene.environmentIntensity = lerp(atmosphere.envIntensity, look.envIntensity, depth)
-    fogRef.current?.color.lerpColors(colours.fog, dark.fog, depth)
-    fog.dark.far = lerp(1, look.fogFar, depth)
+    if (scene.environment) scene.environmentIntensity = lerp(atmosphere.envIntensity, lerp(look.envIntensity, SUNLIT.envIntensity, lit), depth)
+    colours.fogNow.lerpColors(dark.fog, colours.sunlit.fog, lit)
+    fogRef.current?.color.lerpColors(colours.fog, colours.fogNow, depth)
+    fog.dark.far = lerp(1, lerp(look.fogFar, SUNLIT.fogFar, lit), depth)
     const flash = flashRef.current
     if (!flash) return
     flash.position.copy(camera.position)

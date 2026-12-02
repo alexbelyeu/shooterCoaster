@@ -1,18 +1,31 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from '../src/levels/LevelRegistry'
-// @ts-expect-error plain .mjs tooling module, no types
-import { BASELINE, DOC, collisions, compareToBaseline, parseVariety, shrinkBaseline, unknownTerms } from './levelVariety.mjs'
+import {
+  BASELINE,
+  DOC,
+  collisions,
+  compareToBaseline,
+  parseVariety,
+  plannedCollisions,
+  shrinkBaseline,
+  unknownTerms,
+  // @ts-expect-error plain .mjs tooling module, no types
+} from './levelVariety.mjs'
 
 const doc = readFileSync(DOC, 'utf8')
 const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'))
 
-/** The doc with `level`'s cell in `column` (by its index among the table's columns, the level first) replaced. */
-function withCell(md: string, level: string, column: number, value: string): string {
+/**
+ * The doc with `level`'s cell in `column` (by its index among the table's columns, the level first) replaced, in the
+ * shipped table or (`planned`) the Planned one below it.
+ */
+function withCell(md: string, level: string, column: number, value: string, planned = false): string {
+  let seen = 0
   return md
     .split('\n')
     .map((line) => {
-      if (!line.startsWith(`| \`${level}\``)) return line
+      if (!line.startsWith(`| \`${level}\``) || seen++ !== (planned ? 1 : 0)) return line
       const cells = line.split('|')
       cells[column + 1] = ` ${value} `
       return cells.join('|')
@@ -21,12 +34,26 @@ function withCell(md: string, level: string, column: number, value: string): str
 }
 
 const BOSS = 3
+const PLANNED_BOSS = 1
+const PLANNED_SPECIAL = 2
 
 describe('levelVariety: docs/LEVEL-KIT.md "Variety table"', () => {
   const variety = parseVariety(doc)
 
   it('has one row for every level, in the registry order', () => {
     expect(variety.rows.map((r: { level: string }) => r.level)).toEqual(getAllLevels().map((l) => l.id))
+    expect(variety.planned.map((r: { level: string }) => r.level)).toEqual(getAllLevels().map((l) => l.id))
+  })
+
+  it('plans no idea another level has, planned or shipped (#1360)', () => {
+    expect(plannedCollisions(variety.rows, variety.planned)).toEqual([])
+    const twin = parseVariety(withCell(doc, 'level4', PLANNED_BOSS, 'stops-the-car', true))
+    expect(plannedCollisions(twin.rows, twin.planned)).toEqual(['Boss mechanic: `stops-the-car` (level4, level6)'])
+    const shipped = parseVariety(withCell(doc, 'level9', PLANNED_SPECIAL, 'route-choice', true))
+    expect(plannedCollisions(shipped.rows, shipped.planned)).toEqual(['Special mechanic: `route-choice` (level6, level9)'])
+    expect(unknownTerms(parseVariety(withCell(doc, 'level3', PLANNED_SPECIAL, 'live-water', true)))).toEqual([
+      'level3 Special mechanic: `live-water`',
+    ])
   })
 
   it('writes every cell in the vocabulary above the table', () => {
