@@ -53,7 +53,7 @@ const LIFT = { x: HEADFRAME.x, fromZ: HEADFRAME.z + 460, run: 340, topY: 420 } a
 /** The level crest the train tips over the shaft from, slowly. */
 const CREST_RUN = 40
 /** The plunge down the shaft to the drift's height over the cave floor. */
-const DROP = { grade: 70 * DEG, top: 40, bottom: 150, floor: FLOOR_Y + 16 } as const
+const DROP = { grade: 70 * DEG, top: 40, bottom: 150, floor: FLOOR_Y + 18 } as const
 /** The drift's swerves: each S a turn one way, twice as far back and the first again (it ends on its line). */
 const SWERVE = { angle: 28 * DEG, radius: 300, bank: 22 * DEG } as const
 /** The drift's straight runs between its swerves, then the turn east into the cavern at `toZ`. */

@@ -107,18 +107,18 @@ describe("level 10's ride from the brief and its cave (#1341)", () => {
 
   it('runs a side rail beside the drift for about 6 s, outside its timber sets', () => {
     const rail = layout.sideRail
-    const ride = (p: number[]) => {
+    const nearest = (p: number[]) => {
       let best = 0
       for (let i = 1; i < table.count; i++) if ((table.x[i] - p[0]) ** 2 + (table.z[i] - p[2]) ** 2 < (table.x[best] - p[0]) ** 2 + (table.z[best] - p[2]) ** 2) best = i
       return { s: table.s[best], d: Math.hypot(table.x[best] - p[0], table.z[best] - p[2]) }
     }
-    const [first, last] = [ride(rail[0]), ride(rail[rail.length - 1])]
+    const [first, last] = [nearest(rail[0]), nearest(rail[rail.length - 1])]
     const seconds = planTimeAt(plan, last.s) - planTimeAt(plan, first.s)
     expect(seconds).toBeGreaterThan(5)
     expect(seconds).toBeLessThan(8)
     expect(planTimeAt(plan, first.s)).toBeGreaterThan(second('drift'))
     expect(planTimeAt(plan, last.s)).toBeLessThan(second('cavern'))
-    for (const p of rail) expect(Math.abs(ride(p).d - SIDE_RAIL.offset)).toBeLessThan(6)
+    for (const p of rail) expect(Math.abs(nearest(p).d - SIDE_RAIL.offset)).toBeLessThan(6)
   })
 
   it('keeps every timber, crystal and cart off the rails, the sets clear round the car, the coil clear for the Wyrm', () => {
