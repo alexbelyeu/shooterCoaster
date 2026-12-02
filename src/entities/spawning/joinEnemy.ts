@@ -1,0 +1,27 @@
+import { eventBus } from '@/core/EventBus'
+import type { EnemyType } from '@/types/level'
+import type { Vec3 } from '@/utils/vec3'
+
+/** The event `EnemySpawner` mounts a joining enemy on. */
+export const ENEMY_JOIN = 'enemy:join'
+
+/** An enemy that joins the run mid-wave: it flies from `from` to `to` over `seconds`, then moves as its kind does. */
+export interface EnemyJoin {
+  type: EnemyType
+  from: Vec3
+  to: Vec3
+  seconds: number
+}
+
+/** Mounts an enemy that comes out of another (the ghost that leaves a skeleton miner, #1339): counted and scored like a wave's. */
+export function joinEnemy(join: EnemyJoin): void {
+  eventBus.emit(ENEMY_JOIN, join)
+}
+
+/** How high a freed ghost lantern lifts out of where it was freed, and how long it takes. */
+export const GHOST_RISE = { height: 60, seconds: 0.9 } as const
+
+/** A ghost lantern rising out of `at` (a dead miner's headlamp, #1339; a blown-out lamp, #1411) to come after the car. */
+export function riseGhostLantern(at: Vec3): void {
+  joinEnemy({ type: 'ghostLantern', from: at, to: { x: at.x, y: at.y + GHOST_RISE.height, z: at.z }, seconds: GHOST_RISE.seconds })
+}

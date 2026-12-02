@@ -3,13 +3,15 @@ import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/envi
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import type { Warmable } from './warmable'
-import { BAT_FANG, BAT_FUR, BAT_RED, BAT_WING } from './enemyPalette'
+import { BAT_FANG, BAT_FUR, BAT_RED, BAT_WING, GHOST_FACE, GHOST_GLOW, GHOST_IRON, GHOST_TAIL } from './enemyPalette'
 
-// The Haunted Mine's enemies (briefs in docs/art/ENEMIES.md): the bat (#1184). +z faces the rider, +y is up.
+// The Haunted Mine's enemies (briefs in docs/art/ENEMIES.md): the bat (#1184) and the ghost lantern (#1338). +z faces the rider, +y is up.
 // The mine world's `warmup` lists them (`MINE_ENEMY_WARMUP`), so ShaderWarmup compiles every material here.
 
 /** Live bats one fleet draws at once; any past it draw themselves. */
 const FLEET_SIZE = 64
+/** Live ghost lanterns one fleet draws at once. */
+const GHOST_FLEET_SIZE = 32
 
 /** The wings start outside this |x|: the body (radius 0.95) stays put while they flap. */
 const SHOULDER_X = 0.97
@@ -126,4 +128,66 @@ export const BAT_MAT = withBatWings(withEmissivePatch(withRim(new THREE.MeshStan
 /** Every live bat in one draw call: a swarm puts 20 on screen. */
 export const BAT_FLEET = new EnemyFleet(BAT_GEO, BAT_MAT, FLEET_SIZE)
 
-export const MINE_ENEMY_WARMUP: readonly Warmable[] = [BAT_MAT, BAT_FLEET]
+/** The lantern's six panes and posts: a hexagon turned so a flat pane, the one with the face, is to the rider. */
+const HEX_TURN = Math.PI / 6
+/** The glass's mean radius and the front pane's distance from the axis (the hexagon's apothem). */
+const GLASS_R = 0.975
+const PANE_Z = GLASS_R * Math.cos(HEX_TURN)
+
+const hexPart = (geo: THREE.BufferGeometry, color: string, y: number) => painted(geo, color, [0, y, 0], [0, HEX_TURN, 0])
+const facePart = (geo: THREE.BufferGeometry, x: number, y: number, rotZ = 0, scale: [number, number, number] = [1, 1, 1]) =>
+  paintedAt(geo, GHOST_FACE, pose([x, y, PANE_Z + 0.03], [0, 0, rotZ], scale))
+
+/**
+ * The ghost lantern (brief: docs/art/ENEMIES.md, #1338): a miner's lantern, its dark iron base, cap, posts, vented roof and
+ * handle round six panes of glass full of the cold green flame's glow, a sad face (raised brows, a frown) on the front
+ * pane, and a green wisp trailing under it where a lantern would hang from a hook. Its flame is `GHOST_FLAME_GEO`.
+ */
+export const GHOST_GEO = sunShaded(mergePainted([
+  hexPart(new THREE.CylinderGeometry(1.2, 1.05, 0.35, 6), GHOST_IRON, -1.28),
+  hexPart(new THREE.CylinderGeometry(0.95, 1.0, 2.2, 6), GHOST_GLOW, 0),
+  hexPart(new THREE.CylinderGeometry(1.05, 1.2, 0.3, 6), GHOST_IRON, 1.25),
+  hexPart(new THREE.CylinderGeometry(0.35, 1.0, 0.6, 6, 1, true), GHOST_IRON, 1.7),
+  ...Array.from({ length: 6 }, (_, k) => {
+    const a = HEX_TURN + (k * Math.PI) / 3
+    return painted(new THREE.BoxGeometry(0.14, 2.3, 0.14), GHOST_IRON, [Math.sin(a) * 1.0, 0, Math.cos(a) * 1.0], [0, a, 0])
+  }),
+  painted(new THREE.TorusGeometry(0.5, 0.07, 4, 10, Math.PI), GHOST_IRON, [0, 2.0, 0]),
+  painted(new THREE.ConeGeometry(0.62, 1.2, 6), GHOST_TAIL, [0, -2.05, 0], [Math.PI, HEX_TURN, 0]),
+  ...[1, -1].map((s) => facePart(new THREE.SphereGeometry(0.16, 6, 4), 0.33 * s, 0.2, 0, [1, 1.35, 0.35])),
+  ...[1, -1].map((s) => facePart(new THREE.BoxGeometry(0.36, 0.08, 0.05), 0.33 * s, 0.55, -0.42 * s)),
+  facePart(new THREE.TorusGeometry(0.22, 0.05, 3, 8, Math.PI), 0, -0.55),
+]))
+
+/** The flame, from its root in the roof's vent: a round heart and a short tongue, inside the handle's arc. */
+export const GHOST_FLAME_GEO = mergePainted([
+  painted(new THREE.SphereGeometry(0.4, 8, 6), GHOST_GLOW, [0, 0.3, 0]),
+  painted(new THREE.ConeGeometry(0.4, 1.0, 8, 1, true), GHOST_GLOW, [0, 0.8, 0]),
+])
+/** Where the flame's root sits in the lantern: the vent. */
+export const GHOST_FLAME_ROOT: [number, number, number] = [0, 1.9, 0]
+
+// The glass and the wisp are a saturated green (green well over red and blue): it drops its lit diffuse and burns at
+// 1.5x, unlit, for the bloom, so a ghost reads the same lantern-lit or in the blackout's dark (it is its own light).
+const GHOST_GLOW_APPLY = /* glsl */ `{
+  float glow = smoothstep(0.2, 0.4, vColor.g - max(vColor.r, vColor.b));
+  diffuseColor.rgb *= 1.0 - glow;
+  totalEmissiveRadiance += vColor.rgb * glow * 1.5;
+}`
+
+/** Dark iron under a cold green rim round the glowing glass. */
+export const GHOST_MAT = withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.6,
+  metalness: 0.3,
+  flatShading: true,
+}), { color: GHOST_GLOW, intensity: 0.9, power: 2.2 }), 'ghost-glow', {}, '', GHOST_GLOW_APPLY)
+
+/** The flame, unlit. */
+export const GHOST_FLAME_MAT = new THREE.MeshBasicMaterial({ color: GHOST_GLOW, side: THREE.DoubleSide })
+
+/** Every live ghost lantern in one draw call, and every flame in another: the blackout frees one per dead lamp (#1411). */
+export const GHOST_FLEET = new EnemyFleet(GHOST_GEO, GHOST_MAT, GHOST_FLEET_SIZE)
+export const GHOST_FLAME_FLEET = new EnemyFleet(GHOST_FLAME_GEO, GHOST_FLAME_MAT, GHOST_FLEET_SIZE)
+
+export const MINE_ENEMY_WARMUP: readonly Warmable[] = [BAT_MAT, BAT_FLEET, GHOST_MAT, GHOST_FLEET, GHOST_FLAME_MAT, GHOST_FLAME_FLEET]
