@@ -43,6 +43,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type SpillSlot, type SpillSource } from './spill'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
 interface EnemySpawnerProps {
@@ -73,6 +74,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** Where a `spill` wave flies out from (`BiomeDefinition.spill`). */
+  spill?: SpillSource
 }
 
 interface SpawnedEnemy {
@@ -89,6 +92,8 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `spill` wave's member: flung from the landmark's rim when the wave activates. */
+  spillSlot?: SpillSlot
   scoreValue: number
   radius: number
   waveIndex: number
@@ -186,6 +191,12 @@ function generateEnemies(
       }
       continue
     }
+    if (wave.spill) {
+      for (const spillSlot of spillSlots(wave.count, rng)) {
+        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, spillSlot, ...base })
+      }
+      continue
+    }
     if (scatter === 'wall') {
       if (wave.formation && wave.formation !== 'scatter') throw new Error(`${wave.type} climbs a wall: no formation`)
       for (const wall of wallSlots(wave.count, walls, rng)) {
@@ -264,6 +275,7 @@ export default function EnemySpawner({
   hardRoute,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  spill,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -279,7 +291,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.spillSlot && { x: e.spillSlot.angle, y: e.spillSlot.out, z: 0 }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   const phase = useGameStore((s) => s.phase)
 
@@ -305,6 +317,11 @@ export default function EnemySpawner({
         if (!perch) throw new Error("a perch wave needs the biome's perch")
         const placed = placeOnPerch(perch, table, members.map((e) => e.perchSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
+      }
+      if (members[0]?.spillSlot) {
+        if (!spill) throw new Error("a spill wave needs the biome's spill")
+        const placed = placeSpill(spill(table.s[riderIndex], {} as SpillRing), members.map((e) => e.spillSlot!))
+        return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), entry: { from: placed[i].from, spin: 0, seconds: SPILL_ENTRY_SECONDS } }])
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
@@ -344,7 +361,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, spill],
   )
 
   const placeWave = useCallback(

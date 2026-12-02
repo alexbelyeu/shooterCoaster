@@ -242,6 +242,11 @@ export interface EnemyWave {
    * roll across it), from just above it to its `rise` (`spawning/perch.ts`): a ground walker, no formation.
    */
   perch?: boolean
+  /**
+   * The wave spills from the biome's moving landmark (`BiomeDefinition.spill`, #1372: prize balloons flung from level 1's
+   * runaway Ferris wheel), from wherever it is when the wave arrives (`spawning/spill.ts`): no formation.
+   */
+  spill?: boolean
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */

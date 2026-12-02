@@ -9,6 +9,7 @@ import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { PerchSpec } from '@/entities/spawning/perch'
+import type { SpillSource } from '@/entities/spawning/spill'
 import type { HeroShot } from '@/track/introCamera.hot'
 
 /** One stop of a terrain colour ramp. */
@@ -162,6 +163,8 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** Where a `spill` wave flies out from at a ride distance (`spawning/spill.ts`): the Theme Park's runaway wheel (#1372). */
+  spill?: (groundFn: HeightFunction, track: ArcTable, speeds: RideSpeeds) => SpillSource
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot
 }

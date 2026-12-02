@@ -5,6 +5,7 @@ import { getThemeParkLayout } from './layout'
 import { QUEUE_RAIL, type ThemeParkLayout } from './parkSpec'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import Midway from './Midway'
+import { rollPath, stallHits } from './runawayWheel'
 import TentsAndFlags from './TentsAndFlags'
 import { themeParkShadowCasters } from './shadows'
 import { useContactShadows } from '../../shared/ContactShadows'
@@ -84,9 +85,14 @@ function Crowd({ visitors, flowerBeds, benches, queueRails }: Pick<ThemeParkLayo
 export default function FunfairDecorations({ heightFn, groundFn, track, atmosphere }: BiomeDecorationsProps) {
   const layout = useMemo(() => getThemeParkLayout(track, heightFn, groundFn), [track, heightFn, groundFn])
   useContactShadows(useMemo(() => themeParkShadowCasters(layout), [layout]))
+  // The stalls in the runaway wheel's way are its to draw, and tip (`RunawayWheel.tsx`).
+  const midway = useMemo(() => {
+    const hit = new Set(stallHits(rollPath(), layout.stalls).map((h) => h.index))
+    return { ...layout, stalls: layout.stalls.filter((_s, i) => !hit.has(i)) }
+  }, [layout])
   return (
     <>
-      <Midway layout={layout} lampGlow={atmosphere.lampGlow} />
+      <Midway layout={midway} lampGlow={atmosphere.lampGlow} />
       <TentsAndFlags layout={layout} />
       <Hedges hedges={layout.hedges} />
       <Crowd {...layout} />

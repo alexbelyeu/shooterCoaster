@@ -113,8 +113,11 @@ const LEVELS: LevelConfig[] = [
         { type: 'balloon', count: 18, formation: 'v', formationSpread: 4, weight: 5 },
         { type: 'balloon', count: 15, formation: 'v', formationSpread: 4, weight: 4 },
         { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 18, formation: 'v', formationSpread: 3.5, weight: 12 },
+        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 2 },
+        // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, two handfuls
+        // flung from wherever it has got to, in view across the park from the second lift until the boss.
+        { type: 'balloon', count: 9, spill: true, weight: 1 },
+        { type: 'balloon', count: 9, spill: true, weight: 12 },
       ],
       boss: 'goldenBlimp',
     }),

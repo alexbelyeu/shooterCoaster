@@ -153,6 +153,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
   const clearGround = useMemo(() => def.clearGround?.(groundFn, trackTable), [def, groundFn, trackTable])
   const speeds = useMemo(() => rideModel(track, trackTable), [track, trackTable])
+  const spill = useMemo(() => def.spill?.(groundFn, trackTable, speeds), [def, groundFn, trackTable, speeds])
   const photoAt = useMemo(() => photoDistance(trackTable, track.photo, speeds, RUN_SECONDS), [trackTable, track.photo, speeds])
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
@@ -226,6 +227,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           hardRoute={hardRoute}
           darkSections={track.darkSections}
           perch={def.perch}
+          spill={spill}
         />
         <ShootingController />
         <GameTimer />
