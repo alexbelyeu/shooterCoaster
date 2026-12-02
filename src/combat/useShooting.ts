@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getBulletPool } from './projectiles/bulletPoolHandle'
 import { useGameStore } from '@/store/useGameStore'
+import { useSettingsStore } from '@/store/useSettingsStore'
 import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { getPointerState, subscribePointer } from '@/input/pointerInput'
@@ -90,7 +91,8 @@ export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale =
  * `playing` (e.g. during the countdown) neither fires nor holds the trigger. See
  * `src/input/pointerInput.ts` for the multi-touch / UI-target rules.
  * Touch shots get aim assist: they snap to an enemy within ~44 CSS px of the
- * finger and have a slightly larger hit radius (`aimAssist.ts`).
+ * finger and have a slightly larger hit radius (`aimAssist.ts`); the Aim assist
+ * setting turns it off or makes it stronger (#1286).
  */
 export function useShooting() {
   const camera = useThree((s) => s.camera)
@@ -107,8 +109,9 @@ export function useShooting() {
 
   const fireShot = useCallback((auto: boolean) => {
     const p = getPointerState()
-    const radius = assistRadiusPx(p.kind)
-    const scale = hitScaleFor(p.kind)
+    const strength = useSettingsStore.getState().aimAssist
+    const radius = assistRadiusPx(p.kind, strength)
+    const scale = hitScaleFor(p.kind, strength)
     if (radius > 0 && findAssistTargetNDC(p.x, p.y, camera, sizeRef.current, radius, _assistNDC)) {
       fireAtNDC(_assistNDC.x, _assistNDC.y, camera, scale, auto)
     } else {

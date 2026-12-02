@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PICKUP_ASSIST_WEIGHT, TOUCH_ASSIST_RADIUS_PX, TOUCH_HIT_SCALE, assistRadiusPx, assistWeight, hitScaleFor, pickAssistTarget,
+  PICKUP_ASSIST_WEIGHT, STRONG_MOUSE_ASSIST_RADIUS_PX, STRONG_TOUCH_ASSIST_RADIUS_PX, TOUCH_ASSIST_RADIUS_PX, TOUCH_HIT_SCALE, assistRadiusPx, assistWeight, hitScaleFor, pickAssistTarget,
 } from './aimAssist'
 
 describe('aim assist', () => {
@@ -33,14 +33,34 @@ describe('aim assist', () => {
     expect(pickAssistTarget(100 + 44 * PICKUP_ASSIST_WEIGHT + 1, 100, px, py, 1, 44, w)).toBe(-1)
   })
 
-  it('assists touch only; mouse and pen aim stay exact', () => {
-    expect(assistRadiusPx('touch')).toBe(TOUCH_ASSIST_RADIUS_PX)
-    expect(assistRadiusPx('mouse')).toBe(0)
-    expect(assistRadiusPx('pen')).toBe(0)
-    expect(hitScaleFor('touch')).toBe(TOUCH_HIT_SCALE)
-    expect(hitScaleFor('mouse')).toBe(1)
+  it('normal (the default) assists touch only; mouse and pen aim stay exact', () => {
+    expect(assistRadiusPx('touch', 'normal')).toBe(TOUCH_ASSIST_RADIUS_PX)
+    expect(TOUCH_ASSIST_RADIUS_PX).toBe(44)
+    expect(assistRadiusPx('mouse', 'normal')).toBe(0)
+    expect(assistRadiusPx('pen', 'normal')).toBe(0)
+    expect(hitScaleFor('touch', 'normal')).toBe(TOUCH_HIT_SCALE)
+    expect(hitScaleFor('mouse', 'normal')).toBe(1)
+    expect(hitScaleFor('pen', 'normal')).toBe(1)
     expect(TOUCH_HIT_SCALE).toBeGreaterThan(1)
     expect(TOUCH_HIT_SCALE).toBeLessThan(1.5)
+  })
+
+  it('off assists no pointer and keeps every bullet exact (#1286)', () => {
+    for (const kind of ['touch', 'mouse', 'pen'] as const) {
+      expect(assistRadiusPx(kind, 'off')).toBe(0)
+      expect(hitScaleFor(kind, 'off')).toBe(1)
+    }
+  })
+
+  it('strong widens the touch snap and gives mouse and pen a small one (#1286)', () => {
+    expect(assistRadiusPx('touch', 'strong')).toBe(STRONG_TOUCH_ASSIST_RADIUS_PX)
+    expect(STRONG_TOUCH_ASSIST_RADIUS_PX).toBeGreaterThan(TOUCH_ASSIST_RADIUS_PX)
+    expect(assistRadiusPx('mouse', 'strong')).toBe(STRONG_MOUSE_ASSIST_RADIUS_PX)
+    expect(assistRadiusPx('pen', 'strong')).toBe(STRONG_MOUSE_ASSIST_RADIUS_PX)
+    expect(STRONG_MOUSE_ASSIST_RADIUS_PX).toBeGreaterThan(0)
+    expect(STRONG_MOUSE_ASSIST_RADIUS_PX).toBeLessThan(TOUCH_ASSIST_RADIUS_PX)
+    expect(hitScaleFor('touch', 'strong')).toBe(TOUCH_HIT_SCALE)
+    expect(hitScaleFor('mouse', 'strong')).toBe(1)
   })
 })
 

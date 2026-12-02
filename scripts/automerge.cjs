@@ -54,13 +54,22 @@ function latestVerify(checkRuns) {
  * `verify` is the newest `verify` check run on the head commit (undefined when there is none).
  * The conflict check comes before verify's: CI doesn't run on a conflicting PR.
  */
+/**
+ * Branches auto-merge takes once QA approves: the studio's agents' (`agent/*`) and Alex's own Claude sessions'
+ * (`claude/*`, which the Claude app names them). Since 2 Dec Alex merges nothing by hand: three approved `claude/*` PRs
+ * sat a day and a half waiting for him (#1246, #1307, #1308). Any other branch is a person's and waits for them.
+ */
+function mergeableBranch(ref) {
+  return typeof ref === 'string' && (ref.startsWith('agent/') || ref.startsWith('claude/'))
+}
+
 function decide(pr, verify, repoFullName) {
   if (pr.state !== 'open') return { action: 'ignore', reason: 'not open' }
   if (!hasLabel(pr, APPROVED)) return { action: 'ignore', reason: 'not approved' }
   if (pr.draft) return { action: 'skip', reason: 'the PR is a draft' }
   if (pr.base.ref !== 'main') return { action: 'skip', reason: `its base is \`${pr.base.ref}\`, not \`main\`` }
   if (pr.head.repo?.full_name?.toLowerCase() !== repoFullName.toLowerCase()) return { action: 'skip', reason: 'its head branch is on a fork' }
-  if (!pr.head.ref.startsWith('agent/')) return { action: 'skip', reason: `\`${pr.head.ref}\` is not an \`agent/*\` branch` }
+  if (!mergeableBranch(pr.head.ref)) return { action: 'skip', reason: `\`${pr.head.ref}\` is not an \`agent/*\` or \`claude/*\` branch` }
   if (pr.mergeable === false) return { action: 'handback', reason: 'it conflicts with `main`' }
   if (!verify) return { action: 'skip', reason: 'there is no `verify` check on the head commit' }
   if (verify.status !== 'completed') return { action: 'wait', reason: `\`verify\` is ${verify.status.replace('_', ' ')}` }
@@ -124,7 +133,7 @@ async function candidates(api, event, payload, owner, log) {
     api('GET /repos/{owner}/{repo}/commits/{commit_sha}/pulls', { commit_sha: run.head_sha }),
   ])
   const numbers = unionNumbers(run.pull_requests || [], byBranch, byCommit.filter((p) => p.state === 'open'))
-  if (!numbers.length && run.head_branch?.startsWith('agent/')) {
+  if (!numbers.length && mergeableBranch(run.head_branch)) {
     log.warning(`CI run ${run.id} on ${run.head_branch} (${run.head_sha.slice(0, 7)}): no open PR found; the scheduled sweep will pick it up if it is approved`)
   }
   return numbers
@@ -247,6 +256,7 @@ module.exports.skipComment = skipComment
 module.exports.failComment = failComment
 module.exports.handbackComment = handbackComment
 module.exports.runGate = runGate
+module.exports.mergeableBranch = mergeableBranch
 module.exports.getAll = getAll
 
 if (require.main === module) {

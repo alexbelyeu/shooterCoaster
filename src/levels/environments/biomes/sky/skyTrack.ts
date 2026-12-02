@@ -27,7 +27,7 @@ import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/
 import { jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { CLOUD_Y, FALL_ISLE, HARBOUR, JUMP_GAP, MAST, RIDE_LINE_X } from './config'
+import { CLOUD_Y, FALL_ISLE, JUMP_GAP, MAST, RIDE_LINE_X, STATION } from './config'
 
 /** Level 9's structure scale. */
 const SCALAR = 20
@@ -45,8 +45,6 @@ const RIGHT = -Math.PI / 2
 const SPEED = { launch: 200, lift: 110, crest: 70, dip: 160, climb: 150, run: 170, jump: 350, cork: 85, helix: 170, finale: 45, brake: 40 } as const
 
 const CORNER = 150
-/** The station on Harbour Island's east shore, heading west. */
-export const STATION = { x: 480, y: HARBOUR.top + 12, z: 440 } as const
 /** The lift: north up the lighthouse's west side (`RIDE_LINE_X`), its top over the island's north edge. */
 const LIFT = { run: 700, topY: 300 } as const
 /** The level crest the car tips over the drop from, slowly. */

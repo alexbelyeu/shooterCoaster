@@ -1,13 +1,18 @@
 import { useRef, useEffect, useState } from 'react'
 import { eventBus } from '@/core/EventBus'
 import { getPointerState, subscribePointer, type PointerKind } from '@/input/pointerInput'
+import { useSettingsStore } from '@/store/useSettingsStore'
 import { isFeedbackHeld } from './hitFeedback'
 
 /** On touch the reticle sits this far above the finger so it isn't hidden by it. */
 const TOUCH_OFFSET_PX = 40
 const TOUCH_SCALE = 1.25
-/** Finger position in the SVG's local (unscaled) coordinates. */
-const TOUCH_FINGER_Y = 24 + TOUCH_OFFSET_PX / TOUCH_SCALE
+/** Settings › Comfort › Large crosshair (#1286) draws the reticle this much bigger on every pointer. */
+const LARGE_CROSSHAIR_SCALE = 1.6
+
+function reticleScale(kind: PointerKind, large: boolean): number {
+  return (kind === 'touch' ? TOUCH_SCALE : 1) * (large ? LARGE_CROSSHAIR_SCALE : 1)
+}
 
 type HitKind = 'is-hit' | 'is-kill'
 
@@ -21,11 +26,11 @@ function flashHitmarker(el: SVGGElement | null, kind: HitKind) {
   if (isFeedbackHeld()) el.classList.add('is-hold')
 }
 
-function placeReticle(el: SVGSVGElement, x: number, y: number, kind: PointerKind) {
-  el.style.transform =
-    kind === 'touch'
-      ? `translate(${x - 24}px, ${y - 24 - TOUCH_OFFSET_PX}px) scale(${TOUCH_SCALE})`
-      : `translate(${x - 24}px, ${y - 24}px)`
+function placeReticle(el: SVGSVGElement, x: number, y: number, kind: PointerKind, scale: number) {
+  const lift = kind === 'touch' ? TOUCH_OFFSET_PX : 0
+  el.style.transform = scale === 1
+    ? `translate(${x - 24}px, ${y - 24}px)`
+    : `translate(${x - 24}px, ${y - 24 - lift}px) scale(${scale})`
 }
 
 /**
@@ -42,6 +47,8 @@ export default function Crosshair() {
   const hitRef = useRef<SVGGElement>(null)
   const [firing, setFiring] = useState(() => getPointerState().down)
   const [kind, setKind] = useState<PointerKind>(() => getPointerState().kind)
+  const large = useSettingsStore((s) => s.largeCrosshair)
+  const scale = reticleScale(kind, large)
 
   useEffect(() => {
     const onHit = () => flashHitmarker(hitRef.current, 'is-hit')
@@ -57,7 +64,7 @@ export default function Crosshair() {
   // Follow the active pointer (transform only, no layout reflow).
   useEffect(() => {
     return subscribePointer((p, type) => {
-      if (ref.current) placeReticle(ref.current, p.x, p.y, p.kind)
+      if (ref.current) placeReticle(ref.current, p.x, p.y, p.kind, reticleScale(p.kind, useSettingsStore.getState().largeCrosshair))
       setKind(p.kind)
       if (type === 'down') setFiring(true)
       else if (type === 'up') setFiring(false)
@@ -65,12 +72,13 @@ export default function Crosshair() {
   }, [])
 
   // Place on mount (keeps the aim across screens) and when the pointer kind
-  // changes (touch adds the offset + scale).
+  // or size changes (touch adds the offset + scale).
   useEffect(() => {
     if (!ref.current) return
     const p = getPointerState()
-    placeReticle(ref.current, p.x, p.y, kind)
-  }, [kind])
+    placeReticle(ref.current, p.x, p.y, kind, scale)
+  }, [kind, scale])
+  const fingerY = 24 + TOUCH_OFFSET_PX / scale
 
   const tickOut = firing ? 9 : 13
   const tickIn = firing ? 5 : 7
@@ -91,10 +99,10 @@ export default function Crosshair() {
       {kind === 'touch' && (
         <g opacity={firing ? 0.9 : 0.55}>
           <line
-            x1="24" y1={24 + ringR + 2} x2="24" y2={TOUCH_FINGER_Y - 7}
+            x1="24" y1={24 + ringR + 2} x2="24" y2={fingerY - 7}
             stroke="white" strokeWidth="1.2" strokeDasharray="2 2" strokeLinecap="round"
           />
-          <circle cx="24" cy={TOUCH_FINGER_Y} r="6" fill="none" stroke="rgba(255, 100, 100, 0.8)" strokeWidth="1.2" />
+          <circle cx="24" cy={fingerY} r="6" fill="none" stroke="rgba(255, 100, 100, 0.8)" strokeWidth="1.2" />
         </g>
       )}
 

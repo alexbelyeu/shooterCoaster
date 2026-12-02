@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useGameStore } from '@/store/useGameStore'
 import { SCREEN_SHAKE_LEVELS, type ScreenShakeLevel } from '@/combat/screenShake.hot'
+import type { AimAssistStrength } from '@/combat/aimAssist'
 import { GRAPHICS_QUALITIES, type GraphicsQuality } from '@/canvas/graphicsQuality'
 import { usePrefersReducedMotion, useSystemPrefersReducedMotion } from '@/ui/reducedMotion'
 import { browserStorage, isInternalBrowser, setInternalBrowser } from '@/app/analyticsGate'
@@ -14,6 +15,17 @@ import { padConnected } from '@/input/gamepadInput'
 import ControlsSettings from './ControlsSettings'
 
 const SHAKE_LABELS: Record<ScreenShakeLevel, string> = { off: 'Off', reduced: 'Reduced', full: 'Full' }
+
+// A local list, not one from `aimAssist.ts`: a value import there would pull it out of the shooting chunk.
+const AIM_ASSIST_STRENGTHS: readonly AimAssistStrength[] = ['off', 'normal', 'strong']
+
+const AIM_ASSIST_LABELS: Record<AimAssistStrength, string> = { off: 'Off', normal: 'Normal', strong: 'Strong' }
+
+const AIM_ASSIST_NOTES: Record<AimAssistStrength, string> = {
+  off: 'Every shot lands right where you aim',
+  normal: 'A tap snaps to a target by your finger',
+  strong: 'A wider snap, and a small one for mouse',
+}
 
 const QUALITY_LABELS: Record<GraphicsQuality, string> = { auto: 'Auto', low: 'Low', medium: 'Med', high: 'High' }
 
@@ -229,6 +241,14 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
                 onChange={s.setScreenShake}
               />
             </div>
+            <div className="settings-row settings-row--stacked">
+              <span id="settings-aim-label">
+                Aim assist
+                <small className="settings-note">{AIM_ASSIST_NOTES[s.aimAssist]}</small>
+              </span>
+              <Segmented labelId="settings-aim-label" options={AIM_ASSIST_STRENGTHS} labels={AIM_ASSIST_LABELS} value={s.aimAssist} onChange={s.setAimAssist} />
+            </div>
+            <ToggleRow label="Large crosshair" note="Easier to spot on a busy ride" checked={s.largeCrosshair} onChange={s.setLargeCrosshair} />
             <ToggleRow
               label="Reduced motion"
               note={systemReducedMotion ? 'On in your system settings' : 'Calmer camera and menus'}
