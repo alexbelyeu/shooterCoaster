@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ScreenShakeLevel } from '@/combat/screenShake.hot'
+import type { AimAssistStrength } from '@/combat/aimAssist'
 import { qualityFromQuery, type GraphicsQuality } from '@/canvas/graphicsQuality'
 
 interface SettingsState {
@@ -20,6 +21,10 @@ interface SettingsState {
   ghost: boolean
   /** Phone haptics on kills and boss hits (`input/useHaptics`, #995); reduced motion forces it off. */
   vibration: boolean
+  /** How far a shot snaps to an enemy (`combat/aimAssist.ts` `assistRadiusPx`, #1286); `normal` is the game as tuned. */
+  aimAssist: AimAssistStrength
+  /** Draw the reticle bigger (`combat/Crosshair.tsx`, #1286). */
+  largeCrosshair: boolean
   setMusicVolume: (v: number) => void
   setSfxVolume: (v: number) => void
   setShowFPS: (v: boolean) => void
@@ -30,6 +35,8 @@ interface SettingsState {
   setBystanderHintSeen: (v: boolean) => void
   setGhost: (v: boolean) => void
   setVibration: (v: boolean) => void
+  setAimAssist: (v: AimAssistStrength) => void
+  setLargeCrosshair: (v: boolean) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -45,6 +52,8 @@ export const useSettingsStore = create<SettingsState>()(
       bystanderHintSeen: false,
       ghost: true,
       vibration: true,
+      aimAssist: 'normal',
+      largeCrosshair: false,
       setMusicVolume: (v) => set({ musicVolume: v }),
       setSfxVolume: (v) => set({ sfxVolume: v }),
       setShowFPS: (v) => set({ showFPS: v }),
@@ -55,6 +64,8 @@ export const useSettingsStore = create<SettingsState>()(
       setBystanderHintSeen: (v) => set({ bystanderHintSeen: v }),
       setGhost: (v) => set({ ghost: v }),
       setVibration: (v) => set({ vibration: v }),
+      setAimAssist: (v) => set({ aimAssist: v }),
+      setLargeCrosshair: (v) => set({ largeCrosshair: v }),
     }),
     { name: 'shootercoaster-settings' },
   ),
