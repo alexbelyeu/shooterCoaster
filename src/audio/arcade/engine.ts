@@ -470,6 +470,7 @@ export const arcadeSfx: SfxEngine = {
   chain: setChain,
   rideLaunch: () => void play('rideLaunch'),
   trackSwitch: () => void play('trackSwitch'),
+  barkerCall: () => void play('barkerBell'),
   nodeCount: () => graphNodes,
   killsPlayed: () => killsPlayed,
   voices: () => stats,

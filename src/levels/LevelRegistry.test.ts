@@ -6,8 +6,14 @@ import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
+import { barkerCallBonus } from './barkerCall'
 
 const levels = getAllLevels()
+
+
+/** Σ(count × SCORE_VALUES) plus the boss, and the Barker's Call's bonus on a level that calls (#1367). */
+const expectedMaxScore = (l: LevelConfig) =>
+  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -40,16 +46,16 @@ describe('LevelRegistry', () => {
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
-    '%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss',
+    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss and the Barker's Call",
     (_id, level) => {
-      expect(level.maxScore).toBe(computeMaxScore(level.enemies, level.boss && BOSS_SPECS[level.boss.type]))
+      expect(level.maxScore).toBe(expectedMaxScore(level))
     },
   )
 
-  it('the finales and maxScores: Blimp 2805, Giant Scorpion 3460, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3460, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 2805],
+      ['level1', 'goldenBlimp', 3221],
       ['level2', 'giantScorpion', 3460],
       ['level3', 'kraken', 3530],
       ['level4', 'yeti', 3880],
@@ -60,11 +66,12 @@ describe('LevelRegistry', () => {
       ['level9', 'stormRoc', 2890],
       ['level10', 'goldenBlimp', 3455],
     ])
-    expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 + bossMaxScore(BOSS_SPECS.goldenBlimp))
+    expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
+    expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
   })
 
   it("counts the hard route's wave in maxScore (#720): every wave and the boss, the gym's V8 rats included", () => {
-    for (const l of levels) expect(l.maxScore, l.id).toBe(computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]))
+    for (const l of levels) expect(l.maxScore, l.id).toBe(expectedMaxScore(l))
     expect(getLevelConfig('level6')!.enemies.filter((w) => w.route).map((w) => [w.type, w.count, w.route])).toEqual([['rat', 12, 'hard']])
   })
 

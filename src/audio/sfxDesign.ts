@@ -143,6 +143,7 @@ export type ArcadeSoundId =
   | 'rideLaunch'
   | 'rideChain'
   | 'trackSwitch'
+  | 'barkerBell'
   | 'countReady'
   | 'countGo'
 
@@ -203,6 +204,7 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // Below the guns: a full pool drops a clank rather than cut a gunshot.
   rideChain: { prio: PRIO.ambient, db: -11, send: 0.08 },
   trackSwitch: { prio: PRIO.cue, db: -9, send: 0.2 },
+  barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
 }

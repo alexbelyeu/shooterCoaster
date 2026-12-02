@@ -5,10 +5,9 @@
  */
 
 // SharedEnemyAssets.ts
-export const BALLOON_COLORS = [
-  '#f65d53', '#ff6633', '#f6c61c', '#33cc33', '#3399ff',
-  '#9933ff', '#ff33cc', '#fa79a1', '#1bc5c5', '#52ed06',
-]
+// Five colours a showman can call by name (the Barker's Call, #1367, `levels/barkerCall.ts`), one name each.
+export const BALLOON_COLORS = ['#f65d53', '#f6c61c', '#33cc33', '#3399ff', '#ff33cc']
+export const BALLOON_COLOR_NAMES = ['Red', 'Yellow', 'Green', 'Blue', 'Pink'] as const
 
 // birdEnemyAssets.ts
 export const CROW_BODY = '#15131a'

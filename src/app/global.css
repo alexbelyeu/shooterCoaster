@@ -639,6 +639,56 @@ canvas {
   box-shadow: inset 28px 0 0 rgba(200, 240, 255, 0.8), inset -28px 0 0 rgba(200, 240, 255, 0.8);
 }
 
+/* The Barker's Call (#1367): the showman's small board hung top centre, a balloon of the called colour beside his line.
+   Gone before the boss's tell, so it never meets the boss's sign in the same spot. Below the score and the timer on a
+   narrow screen. */
+.hud-barker {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.fair-board-shadow.hud-barker-board-shadow {
+  width: auto;
+}
+
+.fair-board.hud-barker-board {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.8rem 1.25rem 0.75rem 1.05rem;
+  white-space: nowrap;
+}
+
+.hud-barker-balloon {
+  width: 22px;
+  height: 31px;
+  flex: none;
+}
+
+.hud-barker-balloon ellipse,
+.hud-barker-balloon path {
+  stroke: var(--fair-tar);
+  stroke-width: 2;
+}
+
+.hud-barker-balloon path { fill: none; }
+
+.hud-barker-line {
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+  font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+  line-height: 1.1;
+  color: var(--fair-cream);
+  text-shadow: 2px 3px 0 var(--fair-tar);
+}
+
+@media (max-width: 720px) {
+  .hud-barker { top: calc(max(14px, env(safe-area-inset-top)) + 104px); }
+}
+
 /* Don't-shoot hint (#518), under the wave banner */
 .hud-bystander-hint {
   position: absolute;
