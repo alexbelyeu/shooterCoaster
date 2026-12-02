@@ -197,9 +197,7 @@ chunking stays below, unneeded so far.
    bosses until the last), one score, a local best; unlocked at 3★ everywhere.
 5. **A golden target per world** — one hidden, hard-to-reach golden target on each ride worth a medal;
    found once, marked on the board.
-6. **Kill-cam on the results** — the run's best moment (the boss's last weak point) as a 2 s slow-mo replay
-   under the results board, from the ghost recording (#846).
-7. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
+6. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
    hold 250 draws by batching alone.
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,
