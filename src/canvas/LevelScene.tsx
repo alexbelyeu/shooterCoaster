@@ -35,6 +35,7 @@ import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
 import ShaderWarmup from './ShaderWarmup'
 import RidePhoto from './RidePhoto'
+import KillCam from './KillCam'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { photoDistance } from '@/track/photoMarker'
 import LevelAudio from './LevelAudio'
@@ -219,6 +220,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <GameTimer />
         <KillProjector />
         <RidePhoto table={trackTable} at={photoAt} />
+        <KillCam />
         <ShaderWarmup levelId={levelId} />
       </TerrainContext.Provider>
     </WorldContext.Provider>
