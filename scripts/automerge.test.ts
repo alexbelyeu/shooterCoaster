@@ -285,6 +285,67 @@ describe('runGate', () => {
   })
 })
 
+const qa = (body: string, created_at: string, author_association = 'OWNER') => ({ body, created_at, author_association })
+const approved = (sha: string, at = '2026-12-01T16:29:00Z') => qa(`QA: approved\n\nReviewed head \`${sha}\`\n\n- fine`, at)
+
+describe('approvedHead', () => {
+  it("reads the latest QA decision's reviewed head, only when it approves", () => {
+    expect(gate.approvedHead([])).toBeNull()
+    expect(gate.approvedHead([approved('BC310E96')])).toBe('bc310e96')
+    const sentBack = qa('QA: changes requested\n\nReviewed head `cccccccc`', '2026-12-01T17:00:00Z')
+    expect(gate.approvedHead([approved('aaaaaaaa'), sentBack])).toBeNull()
+    expect(gate.approvedHead([sentBack, approved('bbbbbbbb', '2026-12-01T18:00:00Z')])).toBe('bbbbbbbb')
+    expect(gate.approvedHead([approved('aaaaaaaa'), qa('Some note', '2026-12-01T19:00:00Z')])).toBe('aaaaaaaa')
+  })
+
+  it('ignores a decision by someone outside the repo and an approval with no head', () => {
+    expect(gate.approvedHead([qa('QA: approved\n\nReviewed head `aaaaaaaa`', '2026-12-01T16:00:00Z', 'NONE')])).toBeNull()
+    expect(gate.approvedHead([qa('QA: approved (light re-review)', '2026-12-01T16:00:00Z')])).toBeNull()
+  })
+
+  it('an approval covers the head it names, full or abbreviated', () => {
+    const head = 'bc310e96aa11bb22cc33dd44ee55ff6677889900'
+    expect(gate.approvalCovers('bc310e96', head)).toBe(true)
+    expect(gate.approvalCovers(head, head)).toBe(true)
+    expect(gate.approvalCovers('bc310e97', head)).toBe(false)
+    expect(gate.approvalCovers(null, head)).toBe(false)
+  })
+})
+
+describe('revokeOnPush', () => {
+  const X = 'bc310e96aa11bb22cc33dd44ee55ff6677889900'
+  const Y = 'd00d1e5500000000000000000000000000000000'
+  const revoke = (f: ReturnType<typeof fakeApi>) =>
+    gate.revokeOnPush({ api: f.api, payload: { pull_request: { number: 1298 } }, log: f.log })
+
+  it('keeps an approval of the pushed head that landed before the job ran (#1329)', async () => {
+    const f = fakeApi({ prs: [pr(1298, { head: { ref: 'agent/1298-x', sha: X } })], comments: { 1298: [approved(X.slice(0, 8))] } })
+    expect(await revoke(f)).toContain('approval kept')
+    expect(f.writes).toEqual([])
+  })
+
+  it('revokes an approval of an earlier head when a new head is pushed', async () => {
+    const f = fakeApi({ prs: [pr(1298, { head: { ref: 'agent/1298-x', sha: Y } })], comments: { 1298: [approved(X)] } })
+    expect(await revoke(f)).toContain('approval revoked')
+    expect(f.writes.map((w) => w.route)).toEqual([
+      'DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}',
+      'POST /repos/{owner}/{repo}/issues/{issue_number}/labels',
+      'POST /repos/{owner}/{repo}/issues/{issue_number}/comments',
+    ])
+    expect(f.writes[0].params).toMatchObject({ issue_number: 1298, name: 'agent:qa-approved' })
+    expect(f.writes[1].params).toMatchObject({ labels: ['agent:needs-qa'] })
+  })
+
+  it('revokes when no approval comment names a head, and does nothing on an unapproved PR', async () => {
+    const none = fakeApi({ prs: [pr(1298)] })
+    await revoke(none)
+    expect(none.writes).toHaveLength(3)
+    const unapproved = fakeApi({ prs: [pr(1298, { labels: [{ name: 'agent:needs-qa' }] })], comments: { 1298: [] } })
+    expect(await revoke(unapproved)).toContain('nothing to revoke')
+    expect(unapproved.writes).toEqual([])
+  })
+})
+
 describe('automerge.yml', () => {
   const yml = readFileSync(new URL('../.github/workflows/automerge.yml', import.meta.url), 'utf8')
   const mergeIf = yml.slice(yml.indexOf('\n  merge:'), yml.indexOf('concurrency:', yml.indexOf('\n  merge:')))
@@ -294,5 +355,11 @@ describe('automerge.yml', () => {
     expect(yml).toMatch(/workflow_run:\s*\n\s*workflows: \[CI\]\s*\n\s*types: \[completed\]/)
     expect(mergeIf).toMatch(/github\.event_name == 'workflow_run' \|\|/)
     expect(mergeIf).not.toMatch(/conclusion/)
+  })
+
+  it('revoke-on-push runs the tested revoke() from the script, not inline logic (#1329)', () => {
+    const job = yml.slice(yml.indexOf('\n  revoke-on-push:'), yml.indexOf('\n  merge:'))
+    expect(job).toContain('sparse-checkout: scripts/automerge.cjs')
+    expect(job).toMatch(/const \{ revoke \} = require\(.*scripts\/automerge\.cjs`\)\s*\n\s*await revoke\(\{ github, context, core \}\)/)
   })
 })

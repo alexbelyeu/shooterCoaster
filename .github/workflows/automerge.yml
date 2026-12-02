@@ -22,7 +22,8 @@ name: Auto-merge approved PRs
 # Safety:
 # - Only same-repo PRs from `agent/*` branches (and Alex's Claude sessions' `claude/*`, 2 Dec) into `main`, not drafts.
 # - A new commit pushed after approval removes the label, so the new code
-#   needs a fresh QA approval.
+#   needs a fresh QA approval (unless QA's latest approval already names that head,
+#   which a late-running job can see: #1329).
 # - Turn the whole thing off by disabling this workflow in the Actions tab.
 
 on:
@@ -52,17 +53,16 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
     runs-on: ubuntu-latest
     steps:
+      # Keeps the approval when QA already approved the pushed head (a late job, #1329).
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/automerge.cjs
+          sparse-checkout-cone-mode: false
       - uses: actions/github-script@v7
         with:
           script: |
-            const pr = context.payload.pull_request
-            if (!pr.labels.some((l) => l.name === 'agent:qa-approved')) return
-            await github.rest.issues.removeLabel({ ...context.repo, issue_number: pr.number, name: 'agent:qa-approved' })
-            await github.rest.issues.addLabels({ ...context.repo, issue_number: pr.number, labels: ['agent:needs-qa'] })
-            await github.rest.issues.createComment({
-              ...context.repo, issue_number: pr.number,
-              body: 'New commits after QA approval — approval removed, back to `agent:needs-qa`.',
-            })
+            const { revoke } = require(`${process.env.GITHUB_WORKSPACE}/scripts/automerge.cjs`)
+            await revoke({ github, context, core })
 
   merge:
     if: >
