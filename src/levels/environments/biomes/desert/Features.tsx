@@ -8,6 +8,7 @@ import DustDevils from './DustDevils'
 import { ARCHES, PYRAMID, PYRAMID_PASSAGE } from './landmarks'
 import Mesas from './Mesas'
 import SunFlare from './SunFlare'
+import SunMirror from './SunMirror'
 import type { Occluder } from './sunOcclusion'
 import { roundCaster, type ShadowCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
@@ -17,8 +18,11 @@ const ARCH_SHADOWS: ShadowCaster[] = ARCHES.flatMap((a) =>
   archFeet(a).map((f) => roundCaster(f.x, f.z, ARCH_PILLAR_BASE_RADIUS * a.scale, 0.5, 1)),
 )
 
-/** Desert landmarks, mesas the ride threads between, dust devils and the sun flare (by day; torches on the Pyramid at night). */
-export default function DesertFeatures({ heightFn, groundFn, track, atmosphere }: BiomeFeaturesProps) {
+/**
+ * Desert landmarks, mesas the ride threads between, dust devils, and by day the sun flare and the sun mirror at the
+ * Pyramid's west door that lights its dark passage (#1362); torches on the Pyramid at night.
+ */
+export default function DesertFeatures({ heightFn, groundFn, track, darkSections, atmosphere }: BiomeFeaturesProps) {
   const layout = useMemo(() => layoutDesert(groundFn, track), [groundFn, track])
   const pyramidY = heightFn(PYRAMID.x, PYRAMID.z)
 
@@ -55,7 +59,10 @@ export default function DesertFeatures({ heightFn, groundFn, track, atmosphere }
       <RockArches arches={ARCHES} />
       <Mesas mesas={layout.mesas} />
       <DustDevils devils={layout.devils} groundFn={groundFn} />
-      {/* A Night Ride's moon doesn't flare (#880). */}
+      {/* A Night Ride's moon doesn't flare (#880), nor light the tomb. */}
+      {!atmosphere.lampGlow && !!darkSections?.length && (
+        <SunMirror position={[PYRAMID.x, pyramidY, PYRAMID.z]} yaw={PYRAMID.yaw} darkSections={darkSections} />
+      )}
       {!atmosphere.lampGlow && (
         <SunFlare
           sunDirection={atmosphere.sunDirection}
