@@ -34,7 +34,7 @@ export function poseWake(
     const fresh = Math.max(0, 1 - (d - along) / SAND_WAKE.length)
     const shown = along <= d && settle > 0
     wakePoint(wake, along, 0, _point)
-    const h = shown ? (5 + 7 * fresh) * settle * scale : 0
+    const h = shown ? (6 + 9 * fresh) * settle * scale : 0
     const w = shown ? scale : 0
     setLump(mesh, i, _point.x - head.x, _point.y - head.y + h * 0.3, _point.z - head.z, 14 * w, h, 11 * w)
   }
@@ -43,8 +43,9 @@ export function poseWake(
   setLump(mesh, hole, 0, 1.5 - SAND_WAKE.headLift, 0, 22 * s, 4 * s, 22 * s)
   for (let p = 0; p < WAKE_PLUME_PUFFS; p++) {
     const phase = time * 3 + p * 2.1
-    const r = (22 + 8 * Math.sin(phase)) * s
-    setLump(mesh, hole + 1 + p, Math.cos(phase) * 12 * s, (14 + 14 * p + 5 * Math.sin(phase * 1.3)) * s, Math.sin(phase) * 12 * s, r, r * 0.8, r)
+    // A column thinning as it rises, each puff circling the head: dust thrown up, not a clump.
+    const r = (20 - 4 * p + 5 * Math.sin(phase)) * s
+    setLump(mesh, hole + 1 + p, Math.cos(phase) * 10 * s, (12 + 24 * p + 5 * Math.sin(phase * 1.3)) * s, Math.sin(phase) * 10 * s, r, r * 0.9, r)
   }
   mesh.instanceMatrix.needsUpdate = true
 }

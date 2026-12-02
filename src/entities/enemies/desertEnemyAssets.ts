@@ -91,11 +91,12 @@ export const SCORPION_TAIL_MAT = withEmissivePatch(withRim(new THREE.MeshStandar
 export const WAKE_FURROW_MOUNDS = 18
 export const WAKE_PLUME_PUFFS = 3
 export const WAKE_INSTANCES = WAKE_FURROW_MOUNDS + 1 + WAKE_PLUME_PUFFS
-export const WAKE_FURROW_COLOR = 0x9c7240
+export const WAKE_FURROW_COLOR = 0xd2ad78
 export const WAKE_HOLE_COLOR = 0x3d2410
 export const WAKE_DUST_COLOR = 0xf4e6c8
-export const WAKE_GEO = new THREE.IcosahedronGeometry(1, 1)
-export const WAKE_MAT = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true })
+// Smooth-shaded and rounder than the dunes' facets: soft dust and turned sand, not rocks (#1361 review).
+export const WAKE_GEO = new THREE.IcosahedronGeometry(1, 2)
+export const WAKE_MAT = new THREE.MeshStandardMaterial({ roughness: 1 })
 
 /** The wake's program (instanced, instance colours) for ShaderWarmup. */
 export const WAKE_SPECIMEN = new THREE.InstancedMesh(WAKE_GEO, WAKE_MAT, 1)

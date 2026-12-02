@@ -46,8 +46,8 @@ export const SAND_WAKE = {
    * It waits at its start, dust puffing, until the rider is this near its slot (or `maxWaitSeconds` have passed), so it
    * ploughs in where the seat can see it: trackside slots stand up to ~2200 ahead when the wave comes (#1361 review).
    */
-  startRange: 1000,
-  maxWaitSeconds: 6,
+  startRange: 1400,
+  maxWaitSeconds: 2.5,
   /** Its furrow and dust grow with distance past `readRange`, up to `maxScale`: read from the seat at 2000, not a speck. */
   readRange: 300,
   maxScale: 4,
