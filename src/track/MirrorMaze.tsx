@@ -6,9 +6,9 @@ import { getCollisionTargets, isEnemyTarget, registerCollisionTarget, unregister
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { MIRROR_SHATTER_DEATH_STYLE } from '@/effects/deathStyles'
 import { placeSound, sfx } from '@/audio/sfx'
-import { BALLOON_GEO, balloonColourIndex } from '@/entities/enemies/SharedEnemyAssets'
+import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
+import { balloonColour } from '@/levels/barkerCall'
 import { BALLOON_COLORS } from '@/entities/enemies/enemyPalette'
-import { enemyStream } from '@/entities/enemies/enemyRandom'
 import { e2eMirrors, isE2E } from '@/testing/e2eState'
 import type { ArcTable } from './arcLength'
 import type { TunnelDims } from './setPieces'
@@ -162,15 +162,13 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
   )
 
   const runId = useGameStore((s) => s.runId)
-  const runSeed = useGameStore((s) => s.runSeed)
   // A new run hangs every mirror back whole.
   useEffect(() => {
     state.shattered.fill(false)
-    state.colourOf.clear()
     for (let i = 0; i < panels.length; i++) glass.setColorAt(i, GLASS)
     if (glass.instanceColor) glass.instanceColor.needsUpdate = true
     if (isE2E) e2eMirrors.shattered = 0
-  }, [runId, runSeed, state, panels, glass])
+  }, [runId, state, panels, glass])
 
   // A hit target on each reflection slot, waiting below the world while it shows nothing.
   useEffect(() => {
@@ -215,7 +213,7 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
         if (!bounds.containsPoint(p)) continue
         let colour = colourOf.get(target.id)
         if (colour === undefined) {
-          colour = balloonColourIndex(enemyStream(runSeed, target.id))
+          colour = balloonColour(target.id)
           colourOf.set(target.id, colour)
         }
         for (let j = 0; j < panels.length && n < MAX_REFLECTIONS; j++) {

@@ -38,6 +38,8 @@ the teacups are passed, never used.
 **(a) Special mechanic: the Barker's Call** (#1367). Every ~6 s a painted board names a colour: "Reds pay double!".
 Called balloons score double, the rest their usual. The rider stops sweeping and starts picking; no other level scores
 by which target you choose. No penalty for a wrong colour: this is the first level.
+Built (#1367): five balloon colours round the wheel in every wave, a call every 6 s from 3 s to the boss's tell; after:
+`level1-sheet-barker.jpg` (a called balloon shootable in 6 of 6 calls, seed 1337).
 
 **(b) Set pieces**
 - **Ring the Bell** (#1368, shot to trigger, 5–15 s): a High Striker beside the lift hill. Hits on its pad drive the

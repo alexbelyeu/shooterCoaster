@@ -91,12 +91,15 @@ const LEVELS: LevelConfig[] = [
     description: 'Fun at the fair',
     order: 1,
     biome: 'themePark',
-    maxScore: 160 * 13 + 5 * 65 + 400, // 2080 + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 2805
+    // 2080 + the Barker's Call's 416 (a fifth of the balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden
+    // balloons and reward (bossSpecs.ts) = 3221
+    maxScore: 160 * 13 + (160 * 13) / 5 + 5 * 65 + 400,
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
     ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
     goldenBalloons: 3,
+    barkerCall: true,
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
