@@ -1,7 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
-import { CAVERN, FLOOR_Y, HEADFRAME, LAKE, SPIRE, hallFloor, lakeDepthShare } from './config'
+import { CAVERN, FLOOR_Y, HEADFRAME, LAKE, SIDE_RAIL, SPIRE, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
@@ -39,21 +39,27 @@ export interface MineLayout {
   lanterns: V3[]
   crystals: Crystal[]
   carts: Cart[]
+  /** The side rail beside the drift (`SIDE_RAIL`, the skeleton miners' race, #1339): its centre line, every `RAIL_STEP` units of the track. */
+  sideRail: V3[]
 }
 
 /** The timber sets round the track in the shaft and the drift: half their width, their cap over the rails, their spacing. */
 export const SET = { half: 26, cap: 34, every: 110, thick: 5 } as const
 /** The trestle's bents under the lift: their spacing and the legs' splay at the foot. */
 const BENT = { every: 90, top: 14, foot: 30, thick: 6 } as const
+/** The lamp room round the station: the first `length` units of the track, a lit set every `every`, a lantern each side. */
+const LAMP_ROOM = { length: 420, every: 70 } as const
+/** Track units between the side rail's points; its sleepers lie at every point, a post to the floor at every fourth. */
+const RAIL_STEP = 30
 
-/** Is arc sample `i` in the timbered shaft and drift: down the drop and north along the cave's west side? */
+/** Is arc sample `i` in the timbered shaft and drift: down the drop (past the headframe) and north along the cave's west side? */
 function inDrift(t: ArcTable, i: number): boolean {
-  return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z - 120
+  return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z + 60
 }
 
-/** Is arc sample `i` on the lift up the trestle (the climb north under the headframe)? */
+/** Is arc sample `i` on the lift up the trestle (the climb north to the headframe)? */
 function onLift(t: ArcTable, i: number): boolean {
-  return Math.abs(t.x[i] - HEADFRAME.x) < 30 && t.z[i] > HEADFRAME.z - 120 && t.y[i] > FLOOR_Y + 40
+  return Math.abs(t.x[i] - HEADFRAME.x) < 30 && t.z[i] >= HEADFRAME.z + 60 && t.y[i] > FLOOR_Y + 40
 }
 
 /** Arc sample at or after distance `s`. */
@@ -79,15 +85,20 @@ function tangent(t: ArcTable, i: number): V3 {
 
 const add = (p: V3, q: V3, k = 1): V3 => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k]
 
-/** A timber set across the track at sample `i`: two posts down to the floor (or the shaft's lining) and a cap. */
-function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean) {
-  const p: V3 = [t.x[i], t.y[i], t.z[i]]
+/** The track's frame at sample `i`: its tangent, the up square to it and the rider's right. */
+function frameAt(t: ArcTable, i: number): { f: V3; up: V3; right: V3 } {
   const f = tangent(t, i)
   const dot = f[1]
   const up0: V3 = [-f[0] * dot, 1 - f[1] * dot, -f[2] * dot]
   const ul = Math.hypot(...up0)
   const up: V3 = [up0[0] / ul, up0[1] / ul, up0[2] / ul]
-  const right: V3 = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]
+  return { f, up, right: [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]] }
+}
+
+/** A timber set across the track at sample `i`: two posts down to the floor (or the shaft's lining) and a cap; a lantern on its right post, or (`both`) on each. */
+function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean, both = false) {
+  const p: V3 = [t.x[i], t.y[i], t.z[i]]
+  const { up, right } = frameAt(t, i)
   const below = Math.min(40, Math.max(8, p[1] - hallFloor(p[0], p[2])))
   for (const s of [1, -1]) {
     const foot = add(add(p, right, s * SET.half), up, -below)
@@ -95,6 +106,34 @@ function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: b
   }
   beams.push({ a: add(add(p, right, -SET.half - 4), up, SET.cap), b: add(add(p, right, SET.half + 4), up, SET.cap), thick: SET.thick })
   if (lit) lanterns.push(add(add(p, right, SET.half - 7), up, SET.cap - 7))
+  if (lit && both) lanterns.push(add(add(p, right, 7 - SET.half), up, SET.cap - 7))
+}
+
+/**
+ * The side rail beside the drift (#1339): from `SIDE_RAIL.start` units past the drift's first sample on the floor, a pair
+ * of iron rails `SIDE_RAIL.offset` to the car's right at the track's height, on sleepers, a post to the floor at every
+ * fourth. Returns its centre line.
+ */
+function sideRail(t: ArcTable, beams: Beam[]): V3[] {
+  let first = 0
+  while (first < t.count && !(inDrift(t, first) && t.y[first] < FLOOR_Y + 30)) first++
+  const from = t.s[Math.min(first, t.count - 1)] + SIDE_RAIL.start
+  const line: V3[] = []
+  const rails: [V3, V3][] = []
+  for (let s = from; s <= from + SIDE_RAIL.length; s += RAIL_STEP) {
+    const i = sampleAt(t, s)
+    const { right } = frameAt(t, i)
+    const flat = Math.hypot(right[0], right[2]) || 1
+    const side: V3 = [right[0] / flat, 0, right[2] / flat]
+    const c = add([t.x[i], t.y[i], t.z[i]], side, SIDE_RAIL.offset)
+    const k = line.length
+    line.push(c)
+    rails.push([add(c, side, SIDE_RAIL.gauge), add(c, side, -SIDE_RAIL.gauge)])
+    beams.push({ a: add(add(c, side, 11), [0, -1.5, 0]), b: add(add(c, side, -11), [0, -1.5, 0]), thick: 2.4 })
+    if (k % 4 === 0) beams.push({ a: [c[0], hallFloor(c[0], c[2]), c[2]], b: [c[0], c[1] - 2.5, c[2]], thick: 4 })
+    if (k > 0) for (const g of [0, 1]) beams.push({ a: rails[k - 1][g], b: rails[k][g], thick: 1.6, iron: true })
+  }
+  return line
 }
 
 /** A trestle bent under the lift at sample `i`: two splayed legs from the floor to the track, braced. */
@@ -131,7 +170,7 @@ function headframe(beams: Beam[], lanterns: V3[]) {
     beams.push({ a: [x - w, yy, z], b: [x + w, yy, z], thick: 8 })
   }
   beams.push({ a: [x - 70, y, z], b: [x + 70, y, z], thick: 10, iron: true })
-  beams.push({ a: [x, y - HEADFRAME.radius, z], b: [x + 24, FLOOR_Y + 650, z + 60], thick: 1.5, iron: true })
+  beams.push({ a: [x, y - HEADFRAME.radius, z], b: [x + 40, FLOOR_Y + 40, z], thick: 1.5, iron: true })
   lanterns.push([x + 62, y - 40, z + 12], [x - 62, y - 40, z + 12], [x + 110, floor + (y - floor) * 0.45 + 12, z + 8])
 }
 
@@ -247,6 +286,13 @@ export function mineLayout(t: ArcTable): MineLayout {
   let bents = 0
   let nextSet = 0
   let nextBent = 0
+  for (let i = 0; i < t.count && t.s[i] < LAMP_ROOM.length; i += 1) {
+    if (t.s[i] >= nextSet) {
+      timberSet(t, i, beams, lanterns, true, true)
+      nextSet = t.s[i] + LAMP_ROOM.every
+    }
+  }
+  nextSet = 0
   for (let i = 0; i < t.count; i++) {
     if (inDrift(t, i) && t.s[i] >= nextSet) {
       timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60)
@@ -259,5 +305,5 @@ export function mineLayout(t: ArcTable): MineLayout {
   }
   headframe(beams, lanterns)
   const carts = sideRails(t, beams, lanterns)
-  return { beams, lanterns, crystals: crystals(t), carts }
+  return { beams, lanterns, crystals: crystals(t), carts, sideRail: sideRail(t, beams) }
 }
