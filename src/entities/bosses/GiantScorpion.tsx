@@ -1,8 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useMemo, useRef } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
-import { gameClockStep } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
@@ -100,6 +99,11 @@ function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: Bo
   return false
 }
 
+function layMound(mound: THREE.Mesh, height: number) {
+  mound.visible = height > 0
+  mound.scale.set(MOUND_RADIUS, Math.max(height, 1e-3), MOUND_RADIUS)
+}
+
 function sandBurst(x: number, y: number, z: number, trauma: readonly [number, number]) {
   getExplosionPool()?.explode(_p.set(x, y, z), SAND_BURST_DEATH_STYLE)
   eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
@@ -107,7 +111,7 @@ function sandBurst(x: number, y: number, z: number, trauma: readonly [number, nu
 
 /** Desert finale: break both claws and the four tail segments, then the stinger on the bare stub. */
 export default function GiantScorpion(props: BossProps) {
-  const { track, groundFn, incoming, active } = props
+  const { track, groundFn } = props
   const camera = useThree((s) => s.camera)
   const limbsRef = useRef<THREE.InstancedMesh>(null)
   const moundRef = useRef<THREE.Mesh>(null)
@@ -123,7 +127,6 @@ export default function GiantScorpion(props: BossProps) {
     [track, groundFn],
   )
 
-  const [tellStep] = useState(gameClockStep)
   const sim = useMemo(
     () => ({
       heading: new THREE.Vector3(),
@@ -194,18 +197,12 @@ export default function GiantScorpion(props: BossProps) {
     [camera, sim, input, seenInput, groundFn],
   )
 
-  // The tell runs before BossBase's frame does: the dune heaves where it will burst out.
-  useFrame(() => {
-    const mound = moundRef.current
-    if (!mound) return
-    // Game time, like BossBase: a pause or the end of the run holds it, slow-mo slows it.
-    const dt = tellStep()
-    if (incoming && !active) {
-      if (sim.tell < 0) {
-        sim.tell = 0
-        eventBus.emit('scorpion:burrow')
-      }
-      sim.tell += dt
+  // The tell: the dune heaves where it will burst out (`GIANT_SCORPION.tell.event` boosts the desert dust).
+  const tell = useCallback(
+    (dt: number) => {
+      const mound = moundRef.current
+      if (!mound) return
+      sim.tell = Math.max(0, sim.tell) + dt
       aim(dt, null)
       const ground = groundFn(sim.perch.x, sim.perch.z)
       sim.mound = MOUND_HEIGHT * Math.min(1, sim.tell / 2) * (1 + 0.12 * Math.sin(sim.tell * 11))
@@ -214,18 +211,21 @@ export default function GiantScorpion(props: BossProps) {
         sim.nextPuff += PUFF_EVERY_S
         getExplosionPool()?.explode(_p.set(sim.perch.x, ground + sim.mound * 0.6, sim.perch.z), SAND_BURST_DEATH_STYLE)
       }
-    } else if (sim.mound > 0) {
-      sim.mound = Math.max(0, sim.mound - dt * MOUND_SETTLE)
-    }
-    mound.visible = sim.mound > 0
-    mound.scale.set(MOUND_RADIUS, Math.max(sim.mound, 1e-3), MOUND_RADIUS)
-  })
+      layMound(mound, sim.mound)
+    },
+    [sim, aim, groundFn],
+  )
 
   const move = useCallback(
     (frame: BossFrame) => {
       const { root, parts, state, retract, dt, age, sinceDefeat } = frame
       const limbs = limbsRef.current
       if (!limbs) return
+      // The mound settles once it has burst out.
+      if (sim.mound > 0 && moundRef.current) {
+        sim.mound = Math.max(0, sim.mound - dt * MOUND_SETTLE)
+        layMound(moundRef.current, sim.mound)
+      }
       const fighting = sinceDefeat < 0
       if (fighting && aim(dt, frame)) {
         sim.placed = false
@@ -400,6 +400,7 @@ export default function GiantScorpion(props: BossProps) {
       {...props}
       spec={GIANT_SCORPION}
       move={move}
+      tell={tell}
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={EXIT_SECONDS}

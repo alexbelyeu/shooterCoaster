@@ -179,10 +179,14 @@ export const e2eBoss: {
   /** The run `summonBoss()` was called in, until that run's BossSpawner takes it. */
   summon: number | null
   stage: E2EBossStage
+  /** Its tell has run a frame (BossBase): a summoned boss stays `incoming` until then. */
+  told: boolean
+  /** The bus event its tell sends (`BossSpec.tell.event`), set by BossSpawner. */
+  tellEvent: string | null
   handle: { body: THREE.Object3D; parts: ReadonlyMap<string, THREE.Object3D>; state: () => BossState } | null
   /** World positions of its live projectiles, set by a boss that throws them. */
   projectiles: (() => readonly THREE.Vector3[]) | null
-} = { summon: null, stage: 'none', handle: null, projectiles: null }
+} = { summon: null, stage: 'none', told: false, tellEvent: null, handle: null, projectiles: null }
 
 export const isBossId = (id: string) => id.startsWith('boss:')
 

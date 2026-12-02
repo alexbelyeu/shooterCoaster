@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boostStrength, newBoostTrack, particleCounts, PARTICLE_PRESETS, resetBoost, stepBoost } from './particlePresets'
 import { BIOMES } from '../biomeRegistry'
 import { BIOME_TYPES } from '@/types/level'
+import { GIANT_SCORPION, MAGMA_TITAN } from '@/entities/bosses/bossSpecs'
 
 const presets = Object.entries(PARTICLE_PRESETS)
 
@@ -49,8 +50,10 @@ describe('particle presets', () => {
     expect(Math.hypot(dx, dz)).toBeGreaterThan(4 * Math.abs(dy))
   })
 
-  it('only the volcano erupts and the desert stirs (the Giant Scorpion\'s tell)', () => {
-    const boosted: Record<string, string> = { volcanicAsh: 'eruption:start', desertDust: 'scorpion:burrow' }
+  it('only the volcano erupts and the desert stirs (the Magma Titan\'s and the Giant Scorpion\'s tells)', () => {
+    // BossSpawner sends a boss's `tell.event` (#358): the boost must listen for that very name.
+    const boosted: Record<string, string | undefined> = { volcanicAsh: MAGMA_TITAN.tell.event, desertDust: GIANT_SCORPION.tell.event }
+    expect(Object.values(boosted)).toEqual(['eruption:start', 'scorpion:burrow'])
     for (const [name, p] of presets) {
       expect(p.boost?.event, name).toBe(boosted[name])
       if (p.boost) expect(p.boost.count, name).toBeGreaterThan(0)

@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
-import { gameClockStep } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE } from '@/effects/deathStyles'
@@ -89,14 +88,13 @@ const SNOWBALLS: BossProjectileKind = {
 
 /** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; snowballs are bonus kills. */
 export default function Yeti(props: BossProps) {
-  const { id, track, groundFn, incoming, active } = props
+  const { id, track, groundFn, active } = props
   const camera = useThree((s) => s.camera)
   const limbsRef = useRef<THREE.InstancedMesh>(null)
   const headRef = useRef<THREE.Group>(null)
   const mouthRef = useRef<THREE.Mesh>(null)
   const balls = useBossProjectiles(id, SNOWBALLS)
 
-  const [tellStep] = useState(gameClockStep)
   const sim = useMemo(
     () => ({
       heading: new THREE.Vector3(),
@@ -195,22 +193,22 @@ export default function Yeti(props: BossProps) {
     [camera, sim, input],
   )
 
-  // The tell runs before BossBase's frame does.
-  useFrame(() => {
-    if (!incoming || active) return
-    // Game time, like BossBase: a pause or the end of the run holds it, slow-mo slows it.
-    const dt = tellStep()
-    if (sim.tell < 0) {
-      sim.tell = 0
-      eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_TELL)
-    }
-    sim.tell += dt
-    aim(dt, true)
-    if (sim.tell >= sim.nextPuff) {
-      sim.nextPuff += PUFF_EVERY_S
-      getExplosionPool()?.explode(_p.set(sim.perch.x, groundFn(sim.perch.x, sim.perch.z) + 40, sim.perch.z), SNOW_BURST_DEATH_STYLE)
-    }
-  })
+  // The tell: the aurora flares and snow puffs off the ridge it will climb.
+  const tell = useCallback(
+    (dt: number) => {
+      if (sim.tell < 0) {
+        sim.tell = 0
+        eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_TELL)
+      }
+      sim.tell += dt
+      aim(dt, true)
+      if (sim.tell >= sim.nextPuff) {
+        sim.nextPuff += PUFF_EVERY_S
+        getExplosionPool()?.explode(_p.set(sim.perch.x, groundFn(sim.perch.x, sim.perch.z) + 40, sim.perch.z), SNOW_BURST_DEATH_STYLE)
+      }
+    },
+    [sim, aim, groundFn],
+  )
 
   const move = useCallback(
     ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
@@ -385,6 +383,7 @@ export default function Yeti(props: BossProps) {
       {...props}
       spec={YETI}
       move={move}
+      tell={tell}
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={EXIT_SECONDS}

@@ -90,7 +90,8 @@ const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [
 
 export const GIANT_SCORPION: BossSpec = {
   name: 'The Giant Scorpion',
-  tell: { seconds: 2.5, label: 'Something Stirs Beneath!' },
+  // Boosts the desert dust (`particlePresets.ts`).
+  tell: { seconds: 2.5, label: 'Something Stirs Beneath!', event: 'scorpion:burrow' },
   reward: 400,
   weakPoints: [
     scorpionClaw('claw-l'),
@@ -132,7 +133,8 @@ const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
  */
 export const MAGMA_TITAN: BossSpec = {
   name: 'The Magma Titan',
-  tell: { seconds: 3, label: 'Final Eruption!' },
+  // The volcano's last eruption: its fog closes in only to 3500 (an eruption wave's goes to 200), so the Titan stays in view.
+  tell: { seconds: 3, label: 'Final Eruption!', event: 'eruption:start', eventArg: 3500 },
   reward: 500,
   weakPoints: [
     titanVent('vent-l', 1),
