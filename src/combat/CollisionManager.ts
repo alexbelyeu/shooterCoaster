@@ -45,9 +45,12 @@ function removeTarget(id: string): void {
   if (i >= 0) targetList.splice(i, 1)
 }
 
-export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>): void {
+/** Returns the registered target (a copy of `target`), for a caller that changes its radius as it goes. */
+export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>): CollisionTarget {
   removeTarget(target.id)
-  targetList.push({ ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false })
+  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false }
+  targetList.push(registered)
+  return registered
 }
 
 export function unregisterCollisionTarget(id: string): void {

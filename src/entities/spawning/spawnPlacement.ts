@@ -212,20 +212,22 @@ export const RIDE_PACE_SLACK = 0.85
 /**
  * Each wave's `RideAhead`: the ride a run takes from GO, over the wave's fly-in and its window (`waveWindows` of the waves
  * every run meets: a hard-route wave never cuts another's window short). A hard-route wave's window is where it arrives
- * to its junction's merge, known only then (`rideToMerge`).
+ * to its junction's merge, known only then (`rideToMerge`). A tunnel wave (#1369) hangs in its tube rather than spreading
+ * along the ride, so it takes no window and cuts none short either.
  */
 export function rideAheadOfWaves(
   table: ArcTable,
   speeds: RideSpeeds,
-  waves: readonly Pick<EnemyWave, 'spawnDelay' | 'route'>[],
+  waves: readonly Pick<EnemyWave, 'spawnDelay' | 'route' | 'tunnel'>[],
   bossAt: number | undefined,
   trackScale: number,
 ): RideAhead[] {
   const profile = rideProfile(table, speeds, RUN_SECONDS)
-  const windows = waveWindows(waves.filter((w) => !w.route).map((w) => w.spawnDelay ?? 0), bossAt, RUN_SECONDS)
+  const spread = (w: Pick<EnemyWave, 'route' | 'tunnel'>) => !w.route && !w.tunnel
+  const windows = waveWindows(waves.filter(spread).map((w) => w.spawnDelay ?? 0), bossAt, RUN_SECONDS)
   let everyRun = 0
   return waves.map((wave) => {
-    const [from, to] = wave.route ? [wave.spawnDelay ?? 0, wave.spawnDelay ?? 0] : windows[everyRun++]
+    const [from, to] = spread(wave) ? windows[everyRun++] : [wave.spawnDelay ?? 0, wave.spawnDelay ?? 0]
     return {
       entry: riddenBetween(profile, from, from + ENTRY_SECONDS_MAX),
       window: RIDE_PACE_SLACK * riddenBetween(profile, from, to),

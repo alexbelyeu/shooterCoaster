@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, hasHit, noCountedHit, recordHit, resetPierce, segmentHitsSphere, stepBullet, type PierceState,
+  BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, collideSegment, hasHit, noCountedHit, recordHit, resetPierce, segmentHitsSphere, stepBullet, type PierceState,
 } from './bulletMotion.hot'
 
 /** Simulate `seconds` of flight at a fixed frame rate; return the distance covered. */
@@ -102,5 +102,41 @@ describe('piercing', () => {
     const b = bullet()
     resetPierce(b, 9)
     expect(b.pierce).toBe(3)
+  })
+})
+
+describe('collideSegment', () => {
+  interface T { id: string; kind?: string; radiusSq: number; hitThisFrame: boolean; at: { x: number; y: number; z: number }; getPosition(): { x: number; y: number; z: number } }
+  const target = (id: string, z: number, kind?: string): T => ({
+    id, kind, radiusSq: 100, hitThisFrame: false, at: { x: 0, y: 0, z }, getPosition() { return this.at },
+  })
+  const bullet = (pierce = 1) => ({
+    prev: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: -500 }, hitScale: 1, pierce, hitCount: 0, hitTargets: [null, null, null] as (T | null)[],
+  })
+  const hits = (b: ReturnType<typeof bullet>, targets: T[]) => {
+    const order: string[] = []
+    const spent = collideSegment(b, targets, null, (t) => { t.hitThisFrame = true; order.push(t.id) })
+    return { order, spent }
+  }
+
+  it('gives the bullet to the enemy when its segment crosses a decoy registered first (#1369)', () => {
+    // The decoy is nearer on the segment and first in the list, as the mirrors register at mount.
+    expect(hits(bullet(), [target('mirror:0', -100, 'decoy'), target('enemy', -300)])).toEqual({ order: ['enemy'], spent: true })
+  })
+
+  it('lets a decoy take a bullet that no real target spent', () => {
+    expect(hits(bullet(), [target('mirror:0', -100, 'decoy'), target('enemy', -300)].map((t, i) => (i === 1 ? { ...t, at: { x: 50, y: 0, z: -300 } } : t))))
+      .toEqual({ order: ['mirror:0'], spent: true })
+    expect(hits(bullet(2), [target('mirror:0', -100, 'decoy'), target('enemy', -300)])).toEqual({ order: ['enemy', 'mirror:0'], spent: true })
+  })
+
+  it('skips targets already hit, and ids outside the e2e prefix', () => {
+    const b = bullet(3)
+    const enemy = target('enemy', -300)
+    enemy.hitThisFrame = true
+    expect(hits(b, [enemy, target('other', -200)]).order).toEqual(['other'])
+    const only: string[] = []
+    collideSegment(bullet(), [target('a', -100), target('b', -200)], 'b', (t) => { only.push(t.id) })
+    expect(only).toEqual(['b'])
   })
 })

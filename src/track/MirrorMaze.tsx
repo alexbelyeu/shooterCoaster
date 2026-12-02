@@ -2,7 +2,8 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '@/store/useGameStore'
-import { getCollisionTargets, isEnemyTarget, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { getCollisionTargets, isEnemyTarget, registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
+import { ENEMY_RADII } from '@/entities/spawning/enemyRadii'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { MIRROR_SHATTER_DEATH_STYLE } from '@/effects/deathStyles'
 import { placeSound, sfx } from '@/audio/sfx'
@@ -148,6 +149,7 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
       shattered: panels.map(() => false),
       slotAt: Array.from({ length: MAX_REFLECTIONS }, () => new THREE.Vector3()),
       slotPanel: new Int16Array(MAX_REFLECTIONS).fill(-1),
+      decoys: new Array<CollisionTarget | null>(MAX_REFLECTIONS).fill(null),
       colourOf: new Map<string, number>(),
       eye: new THREE.Vector3(),
       drawn: new THREE.Vector3(),
@@ -169,7 +171,6 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
 
   // A hit target on each reflection slot, waiting below the world while it shows nothing.
   useEffect(() => {
-    const radius = 45 * TUBE_BALLOON_SCALE * trackScale
     const shatter = (slot: number) => {
       const j = state.slotPanel[slot]
       if (j < 0 || state.shattered[j]) return
@@ -183,21 +184,25 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
       if (isE2E) e2eMirrors.shattered++
     }
     for (let i = 0; i < MAX_REFLECTIONS; i++) {
-      registerCollisionTarget({
+      // Hit-tested at the size it is drawn: the frame loop below sets its radius with the reflection's scale.
+      state.decoys[i] = registerCollisionTarget({
         id: `mirror:${i}`,
         kind: 'decoy',
         getPosition: () => (state.slotPanel[i] >= 0 ? state.slotAt[i] : PARKED),
-        radiusSq: radius * radius,
+        radiusSq: 0,
         onHit: () => shatter(i),
       })
     }
     return () => {
-      for (let i = 0; i < MAX_REFLECTIONS; i++) unregisterCollisionTarget(`mirror:${i}`)
+      for (let i = 0; i < MAX_REFLECTIONS; i++) {
+        unregisterCollisionTarget(`mirror:${i}`)
+        state.decoys[i] = null
+      }
     }
   }, [state, glass, trackScale])
 
   useFrame(({ camera }) => {
-    const { eye, drawn, m, q, s, slotAt, slotPanel, shattered, colourOf } = state
+    const { eye, drawn, m, q, s, slotAt, slotPanel, shattered, colourOf, decoys } = state
     camera.getWorldPosition(eye)
     let n = 0
     if (bounds.containsPoint(eye)) {
@@ -224,7 +229,10 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
           if (k <= 0) continue
           slotAt[n].copy(drawn)
           slotPanel[n] = j
-          reflections.setMatrixAt(n, m.compose(drawn, q, s.setScalar(k * TUBE_BALLOON_SCALE * trackScale)))
+          const scale = k * TUBE_BALLOON_SCALE * trackScale
+          reflections.setMatrixAt(n, m.compose(drawn, q, s.setScalar(scale)))
+          const decoy = decoys[n]
+          if (decoy) decoy.radiusSq = (ENEMY_RADII.balloon * scale) ** 2
           reflections.setColorAt(n, REFLECTION_TINTS[colour])
           n++
         }

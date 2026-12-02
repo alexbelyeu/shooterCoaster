@@ -27,7 +27,7 @@ import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eState'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
-import { FIRE_IMP_HIT_RADIUS } from '../enemies/fireImpHop.hot'
+import { ENEMY_RADII } from './enemyRadii'
 import {
   clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
   trackPoint, tracksideSlots,
@@ -110,36 +110,6 @@ interface Placed {
   scale?: number
 }
 
-const RADII: Record<EnemyType, number> = {
-  balloon: 45,
-  crow: 65,
-  toucan: 70,
-  snapjaw: 60,
-  templeSpider: 60,
-  skua: 66,
-  scorpion: 55,
-  shark: 50,
-  jellyfish: 40,
-  flyingFish: 35,
-  snowman: 150,
-  snowmanScout: 105,
-  snowmanBrute: 180,
-  emberWisp: 35,
-  lavaGolem: 130,
-  fireImp: FIRE_IMP_HIT_RADIUS,
-  infernalDrake: 200,
-  climber: 50,
-  rat: 50,
-  dustBunny: 45,
-  lanternfly: 65,
-  hoverDrone: 55,
-  billboardBot: 55,
-  kiteRaider: 60,
-  bat: 55,
-  ghostLantern: 50,
-  stormPuff: 50,
-}
-
 const NO_WALLS: readonly WallSurface[] = []
 const NO_DARK_SECTIONS: readonly DarkSectionSpec[] = []
 
@@ -166,7 +136,7 @@ function generateEnemies(
 
   for (let waveIdx = 0; waveIdx < waves.length; waveIdx++) {
     const wave = waves[waveIdx]
-    const base = { type: wave.type, scoreValue: SCORE_VALUES[wave.type], radius: RADII[wave.type], waveIndex: waveIdx }
+    const base = { type: wave.type, scoreValue: SCORE_VALUES[wave.type], radius: ENEMY_RADII[wave.type], waveIndex: waveIdx }
     const { surface, scatter } = ENEMY_PLACEMENT[wave.type]
     if (wave.bystanders) {
       const { type, count } = wave.bystanders
@@ -175,7 +145,7 @@ function generateEnemies(
       // Their wall is picked when the wave activates, like a swarm's.
       for (const swarm of bystanderSlots(count, rng)) {
         enemies.push({
-          id: `bystander-${id++}`, type, position: null, slot: null, trackside: null, swarm, scoreValue: 0, radius: RADII[type], waveIndex: waveIdx, bystander: true,
+          id: `bystander-${id++}`, type, position: null, slot: null, trackside: null, swarm, scoreValue: 0, radius: ENEMY_RADII[type], waveIndex: waveIdx, bystander: true,
         })
       }
     }
@@ -663,7 +633,7 @@ export default function EnemySpawner({
             spawnPosition={enemy.position}
             entry={enemy.entry}
             scoreValue={SCORE_VALUES[enemy.type]}
-            radius={RADII[enemy.type]}
+            radius={ENEMY_RADII[enemy.type]}
             onKill={onKill}
             onEscape={onEscape}
           />
