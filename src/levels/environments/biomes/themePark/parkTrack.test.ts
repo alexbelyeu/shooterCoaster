@@ -34,10 +34,26 @@ describe.each([
     plan.landed.forEach((s, i) => expect(Math.abs(s - want[i])).toBeLessThanOrEqual(BEAT_TOLERANCE_SECONDS))
   })
 
-  it('has the kit\'s elements: a station, two lift hills, airtime, a helix and the near miss', () => {
+  it('has the kit\'s elements: a station, two lift hills, airtime, the near miss and the tow', () => {
     const kinds = buildParkRide().markers.map((m) => m.kind)
-    for (const k of ['station', 'liftHill', 'airtimeHill', 'slowMotion', 'helix', 'headChopper'] as const) expect(kinds).toContain(k)
+    for (const k of ['station', 'liftHill', 'airtimeHill', 'slowMotion', 'headChopper', 'tow'] as const) expect(kinds).toContain(k)
     expect(kinds.filter((k) => k === 'liftHill')).toHaveLength(2)
+  })
+
+  it('carries the car off the rails on the tow (#1370): slow, steady, high over the park', () => {
+    const tow = track.mechanics?.find((m) => m.kind === 'tow')
+    if (tow?.kind !== 'tow') throw new Error('no tow')
+    const from = tow.from * table.length
+    const to = tow.to * table.length
+    const speeds: number[] = []
+    for (let k = 0; k < plan.distance.length && plan.distance[k] <= to; k++) if (plan.distance[k] >= from) speeds.push(plan.speed[k])
+    // About ten seconds, carried at its speed (the plan's warp eases it up from the turn's slower stretch).
+    expect(speeds.length / 60).toBeGreaterThan(9)
+    expect(Math.min(...speeds)).toBeGreaterThan(0.7 * tow.speed)
+    expect(Math.max(...speeds)).toBeLessThan(1.15 * tow.speed)
+    let lowest = Infinity
+    for (let i = 0; i < table.count; i++) if (table.s[i] >= from && table.s[i] <= to) lowest = Math.min(lowest, table.y[i])
+    expect(lowest).toBeGreaterThan(3 * eye)
   })
 
   it('drops at least 60° off the first lift', () => {
