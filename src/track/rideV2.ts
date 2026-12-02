@@ -154,6 +154,7 @@ function step(course: Course, car: Car): boolean {
   if (z >= 0) {
     const zone = course.zones[z]
     if (zone.kind === 'lift') v = Math.max(v, zone.speed)
+    else if (zone.kind === 'carry') v = zone.speed
     else if (zone.kind === 'launch' && v < zone.speed) v = Math.min(v + (zone.accel ?? zone.speed / 2) * dt, zone.speed)
     else if (zone.kind === 'brake' && v > zone.speed) v = Math.max(v - brakeRate(course, zone, wrapped, v) * dt, zone.speed)
   }

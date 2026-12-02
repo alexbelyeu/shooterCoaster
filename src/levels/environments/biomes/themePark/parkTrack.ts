@@ -12,17 +12,19 @@
  * - **28 s, the Ferris wheel**: up round the south-west corner and north past the small wheel, its gondolas sweeping by
  *   a few metres off the rider's shoulder (the near miss).
  * - **34–40 s, the second lift** east along the park's north edge, cresting as the Golden Blimp arrives (40 s).
- * - **40–55 s, the finale**: a long, slow curve round the north-east and back west over the park, the blimp in front.
- * - **55–60 s, the brake run** into the station's hairpin: home.
+ * - **40–46 s, the U-turn** off the north edge and back west, braking to the tow's speed at its end.
+ * - **46–56 s, the tow** (#1370): the rails end and the car is carried west on a cable over the park, swinging slowly,
+ *   then set back down on the rails.
+ * - **56–60 s, the brake run** into the station's hairpin: home.
  *
  * `parkTrack.test.ts` holds it to the beats and to its clearances (the ground, the rides, its own other passes).
  */
 import type { RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams, TunnelSpec } from '@/types/level'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
 import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
-import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
+import { airtimeHill, bankedTurn } from '@/track/elements/elements'
 import { straightTo, trimUnrolledUps } from '@/track/elements/climbing'
-import { placeMechanics, station } from '@/track/elements/mechanicElements'
+import { placeMechanics, station, tow } from '@/track/elements/mechanicElements'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { buildArcTable } from '@/track/arcLength'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
@@ -38,7 +40,7 @@ const DEG = Math.PI / 180
 const EAST = Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 140, lift: 60, crest: 45, lift2: 55, helix: 110, brake: 40 } as const
+const SPEED = { launch: 140, lift: 60, crest: 45, lift2: 55, tow: 37, brake: 40 } as const
 
 const STATION = { x: -350, y: 12, z: 150 } as const
 const LIFT = { from: -150, to: 310, topY: 200 } as const
@@ -54,7 +56,9 @@ const WHEEL_Y = 64
 const WHEEL = { z: 130, pass: 60 } as const
 const NORTH = { z: 520, liftFrom: -450, liftTo: 0, topY: 150 } as const
 const RETURN_Z = 250
-const FINALE = { cruiseTo: 150, helixDrop: 90, dipTo: 0, dipY: 30, dipEase: 120, hill: 40, brakeFrom: -250 } as const
+const FINALE = { turnY: 110, pickup: 30 } as const
+/** The Golden Blimp's tow (#1370), west over the park: units of ground and height, the cable and its swing. */
+const TOW = { lift: 80, run: 130, lower: 130, rise: 30, land: 30, cable: 5 * EYE, swing: 9 * DEG, swings: 1.5 } as const
 const HOME_X = -440
 
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
@@ -63,13 +67,15 @@ const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | '
   { kind: 'airtimeHill', second: 17, at: 'middle' },
   { kind: 'headChopper', second: 28, at: 'middle' },
   { kind: 'liftHill', nth: 1, second: 40, at: 'end' },
+  { kind: 'tow', second: 46 },
+  { kind: 'tow', second: 56, at: 'end' },
 ]
 
 export interface ParkRide {
   points: RideBuilder['points']
   markers: RideBuilder['markers']
   mechanics: RideMechanic[]
-  zones: { kind: SpeedZone['kind']; from: number; to: number; speed: number; accel?: number }[]
+  zones: { kind: SpeedZone['kind']; from: number; to: number; speed: number; accel?: number; stop?: boolean }[]
   /** The tunnel under the midway, by control point index. */
   tunnel: { from: number; to: number }
 }
@@ -78,10 +84,10 @@ export function buildParkRide(): ParkRide {
   const b = new RideBuilder({ ...STATION, heading: EAST, eyeHeight: EYE, spacing: SPACING })
   const mechanics: RideMechanic[] = []
   const zones: ParkRide['zones'] = []
-  const zone = (kind: SpeedZone['kind'], speed: number, build: () => void, accel?: number) => {
+  const zone = (kind: SpeedZone['kind'], speed: number, build: () => void, accel?: number, stop?: boolean) => {
     const from = b.points.length - 1
     build()
-    zones.push({ kind, from, to: b.points.length - 1, speed, ...(accel ? { accel } : {}) })
+    zones.push({ kind, from, to: b.points.length - 1, speed, ...(accel ? { accel } : {}), ...(stop ? { stop } : {}) })
   }
   const y = () => b.position.y
   const turn = (angle: number, radius: number, rise = 0, bank = 30 * DEG) => bankedTurn(b, { angle, radius, rise, bank, ease: 3 * EYE })
@@ -105,11 +111,9 @@ export function buildParkRide(): ParkRide {
   turn(Math.PI / 2, 150)
   b.mark('straight', () => straightTo(b, 'x', NORTH.liftFrom))
   zone('lift', SPEED.lift2, () => b.mark('liftHill', () => straightTo(b, 'x', NORTH.liftTo, { rise: NORTH.topY - y(), ease: 8 * EYE })))
-  b.mark('straight', () => straightTo(b, 'x', FINALE.cruiseTo))
-  zone('brake', SPEED.helix, () => helix(b, { radius: (NORTH.z - RETURN_Z) / 2, turns: 1.5, drop: FINALE.helixDrop, bank: 30 * DEG }))
-  b.mark('straight', () => straightTo(b, 'x', FINALE.dipTo, { rise: FINALE.dipY - y(), ease: FINALE.dipEase }))
-  airtimeHill(b, { rise: FINALE.hill, crestRadius: CAMEL.crest, angle: CAMEL.angle })
-  b.mark('straight', () => straightTo(b, 'x', FINALE.brakeFrom))
+  // Round and back west, braking only at the end, to be at the tow's speed as the grapple takes it.
+  zone('brake', SPEED.tow, () => turn(Math.PI, (NORTH.z - RETURN_Z) / 2, FINALE.turnY - y()), FINALE.pickup, true)
+  mechanics.push(tow(b, { speed: SPEED.tow, ...TOW }))
   zone('brake', SPEED.brake, () => {
     b.mark('straight', () => straightTo(b, 'x', HOME_X, { rise: STATION.y + 20 - y(), ease: 4 * EYE }))
     turn(-Math.PI, (RETURN_Z - STATION.z) / 2, STATION.y - y())
