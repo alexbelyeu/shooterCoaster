@@ -56,7 +56,7 @@ function pacing(files, budgets) {
 
 /**
  * `game`: unit + build, Lighthouse and the smoke shards; `pacing`: the levels to run the pacing step on (off only on a docs-only PR; a docs-only PR touching
- * `scripts/` still runs `unit`). `portal`: on a PR touching its inputs, nightly, or a hand-started run. `offline`: prod-check's
+ * `scripts/` or `docs/LEVEL-KIT.md` (its variety table, `levelVariety.test.ts`) still runs `unit`). `portal`: on a PR touching its inputs, nightly, or a hand-started run. `offline`: prod-check's
  * `assets`, `routes` and `offline` checks on the local build (the only PR job that registers the service worker), when the same holds for its inputs.
  * Pushes to main and the post-merge runs (`merged` set) run the game jobs, not portal or offline. `budgets`: budgets.json at
  * the PR's base and head (`budgetPacingLevels`), read by ci.yml only when the PR changes it.
@@ -70,7 +70,7 @@ function ciPlan({ event, files = [], merged = '', budgets }) {
   const game = !isDocsOnly(files)
   return {
     game,
-    unit: game || files.some((f) => f.startsWith('scripts/')),
+    unit: game || files.some((f) => f.startsWith('scripts/') || f === 'docs/LEVEL-KIT.md'),
     portal: files.some((f) => PORTAL_INPUT.test(f)),
     offline: files.some((f) => SW_INPUT.test(f) && !isTest(f)),
     pacing: game ? pacing(files, budgets) : [],
