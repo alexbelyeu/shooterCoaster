@@ -1414,7 +1414,7 @@ canvas {
   filter: drop-shadow(6px 8px 0 var(--fair-tar));
 }
 
-/* The Daily Run's and Boss Rush's ticket: cream card, oxblood ink, the stub above a perforation. */
+/* The mode tickets (Daily Run, Boss Rush, Grand Tour): cream card, oxblood ink, the stub above a perforation. */
 .level-ticket {
   flex: 1;
   display: grid;
@@ -1467,7 +1467,7 @@ canvas {
   color: var(--fair-oxblood);
 }
 
-/* The board wall (#1191): the worlds in rows, the Daily Run and Boss Rush (modes, not rides) a booth column at their end,
+/* The board wall (#1191): the worlds in rows, the mode tickets (Daily Run, Boss Rush, Grand Tour: modes, not rides) a booth column at their end,
    so ten worlds make two rows on 1280x720 at the boards' old size; narrower or short screens keep the wrapping rows. */
 @media (min-width: 960px) and (min-height: 521px) {
   .level-select {
@@ -2568,7 +2568,8 @@ canvas {
   font-weight: 800;
 }
 
-.pause-run .pause-hits {
+.pause-run .pause-hits,
+.pause-run .pause-stage {
   text-align: right;
 }
 

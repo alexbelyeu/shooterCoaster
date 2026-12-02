@@ -3800,6 +3800,19 @@ async function grandTourCheck(newPage) {
   if (last.mode?.stage !== worlds - 1 || last.score !== carried) problems.push(`the last world started as ${JSON.stringify(last)}, expected stage ${worlds - 1} carrying ${carried}`)
   if (!last.strip?.startsWith(`World ${worlds} of ${worlds}`)) problems.push(`the HUD's stage strip reads "${last.strip}", expected "World ${worlds} of ${worlds}, …"`)
   await page.screenshot({ path: path.join(OUT, 'grandTour-stage.png'), timeout: SHOT_TIMEOUT })
+  // The pause card shows the stage line, not stars: the carried score is the tour's, not this world's.
+  await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
+  if (!(await waitVisible(page, '.pause-card', 30000))) problems.push('the pause card never showed on the last world')
+  else {
+    const card = await page.evaluate(() => ({
+      stage: document.querySelector('.pause-card .pause-stage')?.textContent ?? null,
+      stars: document.querySelector('.pause-card .fair-stars') !== null,
+    }))
+    if (card.stars || !card.stage?.startsWith(`World ${worlds} of ${worlds}`)) problems.push(`the pause card reads ${JSON.stringify(card)}, expected the stage line and no stars`)
+    await page.screenshot({ path: path.join(OUT, 'grandTour-pause.png'), timeout: SHOT_TIMEOUT })
+  }
+  await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
+  await playing()
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
   const fell = await pollUntil(page, async () => {
     await page.evaluate(() => window.__SC_TEST__.bossHit(20))

@@ -328,8 +328,10 @@ export const useGameStore = create<GameState>()(
           startRun(rushStages(getAllLevels())[0].levelId, { mode: BOSS_RUSH, from })
           return
         }
+        // A restart is a replay wherever it is from: warm on world 1 it goes straight to the countdown, and from a later
+        // world it loads world 1 and skips its intro tour (#674).
         if (runMode.mode === 'grandTour') {
-          startRun(tourStages(getAllLevels())[0].levelId, { mode: GRAND_TOUR, from })
+          startRun(tourStages(getAllLevels())[0].levelId, { mode: GRAND_TOUR, replay: true, from })
           return
         }
         startRun(currentLevel, { seed: runMode.mode === 'daily' ? runSeed : undefined, mode: runMode, replay: true, from, variant: runVariant })

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { useGameStore } from '@/store/useGameStore'
-import { getLevelConfig } from '@/levels/LevelRegistry'
+import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { computeStars } from '@/levels/scoring'
+import { rushStages } from '@/levels/bossRush'
+import { tourStages } from '@/levels/grandTour'
+import type { RunMode } from '@/types/game'
 import { FairBoard, FairStars } from '@/ui/Fair'
 import { menuFocus } from '@/ui/menuFocus'
 import { PAUSE_MENU, type PauseMenuAction } from './pauseMenu'
@@ -9,12 +12,23 @@ import { bindings, keyLabel, matchesKey, subscribeBindings } from '@/input/bindi
 
 const fmt = new Intl.NumberFormat('en-US')
 
+/**
+ * A Boss Rush or Grand Tour stage's line, as on the HUD less the world's name the card's title already shows (#1299): their
+ * carried score earns no stars. Null on a campaign or daily run.
+ */
+function stageLine(runMode: RunMode): string | null {
+  if (runMode.mode === 'bossRush') return `Boss ${runMode.stage + 1} of ${rushStages(getAllLevels()).length}`
+  if (runMode.mode === 'grandTour') return `World ${runMode.stage + 1} of ${tourStages(getAllLevels()).length}`
+  return null
+}
+
 interface PauseScreenProps {
   onSettings: () => void
 }
 
 /**
- * The stopped ride's board (docs/art/PERSONALITY.md): the level, how long was left, the score and stars so far, hits;
+ * The stopped ride's board (docs/art/PERSONALITY.md): the level, how long was left, the score and stars so far (a Boss Rush
+ * or Grand Tour stage's line instead), hits;
  * Resume (also Esc) as the one gilt plate, then Restart / Photo / Settings / Quit.
  */
 export default function PauseScreen({ onSettings }: PauseScreenProps) {
@@ -23,6 +37,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
   const timeRemaining = useGameStore((s) => s.timeRemaining)
   const kills = useGameStore((s) => s.kills)
   const total = useGameStore((s) => s.totalEnemies)
+  const runMode = useGameStore((s) => s.runMode)
   const pauseKey = useSyncExternalStore(subscribeBindings, bindings).keys.pause
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const config = levelId ? getLevelConfig(levelId) : undefined
@@ -59,6 +74,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
 
   if (!config) return null
 
+  const stage = stageLine(runMode)
   const stars = computeStars(score, config.maxScore, config.starThresholds)
   const seconds = Math.max(0, Math.ceil(timeRemaining - 1e-6))
 
@@ -80,7 +96,13 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
 
         <div className="pause-run">
           <strong className="fair-number">{fmt.format(score)}</strong>
-          <FairStars earned={stars} label={`${stars} of 3 stars so far`} />
+          {stage === null ? (
+            <FairStars earned={stars} label={`${stars} of 3 stars so far`} />
+          ) : (
+            <p className="pause-stage" data-stat="stage">
+              {stage}
+            </p>
+          )}
           <p>Points</p>
           <p className="pause-hits" data-stat="hits">
             <b>{kills}</b> of {total} hit

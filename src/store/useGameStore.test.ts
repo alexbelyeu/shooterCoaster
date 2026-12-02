@@ -452,10 +452,19 @@ describe('grand tour (#1299)', () => {
     expect(store()).toMatchObject({ phase: 'results', currentLevel: stages[last].levelId, runMode: { mode: 'grandTour', stage: last, score: 9500 } })
   })
 
-  it('restart goes back to the first world with no score', () => {
+  it('restart goes back to the first world with no score, through the loading screen from a later world, never the intro', () => {
     store().startRun(stages[2].levelId, { mode: { mode: 'grandTour', stage: 2, score: 4000 } })
+    store().setSceneReady(true)
     store().restartRun('pause')
-    expect(store()).toMatchObject({ currentLevel: stages[0].levelId, runMode: GRAND_TOUR, score: 0 })
+    expect(store()).toMatchObject({ currentLevel: stages[0].levelId, runMode: GRAND_TOUR, score: 0, phase: 'loading', skipIntro: true })
+  })
+
+  it('a restart on the first world, warm, goes straight to the countdown (#674)', () => {
+    store().startRun(stages[0].levelId, { mode: GRAND_TOUR })
+    store().setSceneReady(true)
+    useGameStore.setState({ score: 700 })
+    store().restartRun('results')
+    expect(store()).toMatchObject({ currentLevel: stages[0].levelId, runMode: GRAND_TOUR, score: 0, phase: 'countdown', skipIntro: true, sceneReady: true })
   })
 
   it('shows no campaign best on the HUD', () => {
