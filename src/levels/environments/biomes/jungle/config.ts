@@ -108,6 +108,13 @@ export function worldToTemple(x: number, z: number): XZ {
 export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
 
 /**
+ * Where the temple guardian (level 8's boss, #1180) tears out of the ground: dead ahead of the finale's long straight west
+ * (`jungleTrack.ts`), past where it turns for home, 400 or more from every rail. The hero temple
+ * is 2 km off, 70–100° right of the finale's view, so the guardian wakes in a buried temple of its own here, its top tier on its shoulders (`guardianAssets.ts`).
+ */
+export const GUARDIAN_SITE = { x: -700, z: -50 } as const
+
+/**
  * The dark ride's passage through the bottom tier (#1238), model frame: straight along x from the west face to the east,
  * centred on `z` (behind the stair, which stands from `z` = 82 forward), `halfWidth` either side, its floor the terrace's
  * ground and its roof `height` over it (the tier is `TEMPLE.tierHeight`): wide enough that a spider on a side wall

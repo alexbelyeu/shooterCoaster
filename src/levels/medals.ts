@@ -92,7 +92,7 @@ export const LEVEL_MEDALS: Readonly<Record<string, readonly [Medal, Medal, Medal
     medal('neonEye', 'Neon Eye', 'Hit 3 shots in 4, firing 30 or more', { kind: 'accuracy', percent: 75, minShots: 30 }),
     medal('gridlock', 'Gridlock', 'Chain 25 hits in a row', { kind: 'combo', count: 25 }),
   ],
-  // The boss slot is a placeholder until the guardian (#869), so no boss medal yet.
+  // No boss medal yet: its three were set while the Golden Blimp held the boss slot (#870).
   level8: [
     medal('birdwatcher', 'Birdwatcher', 'Hit 3 shots in 4, firing 30 or more', { kind: 'accuracy', percent: 75, minShots: 30 }),
     medal('stillWater', 'Still Water', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
@@ -102,6 +102,11 @@ export const LEVEL_MEDALS: Readonly<Record<string, readonly [Medal, Medal, Medal
     medal('kiteCutter', 'Kite Cutter', 'Chain 20 hits in a row', { kind: 'combo', count: 20 }),
     medal('lookout', 'Lookout', 'Hit 7 shots in 10, firing 30 or more', { kind: 'accuracy', percent: 70, minShots: 30 }),
     medal('fairWinds', 'Fair Winds', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
+  ],
+  level10: [
+    medal('hotHand', 'Hot Hand', 'Chain 20 hits in a row', { kind: 'combo', count: 20 }),
+    medal('sharpEye', 'Sharp Eye', 'Hit 7 shots in 10, firing 30 or more', { kind: 'accuracy', percent: 70, minShots: 30 }),
+    medal('steadyNerve', 'Steady Nerve', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
   ],
 }
 

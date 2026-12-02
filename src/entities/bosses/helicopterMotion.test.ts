@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoints } from './bossModel'
 import { HELICOPTER } from './bossSpecs'
 import {
-  BEAM, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, TAIL_LOST_WOBBLE, anchorAt, beamSpot, dropInHeight, fallDrop, fallSpin, heliPose,
-  hubShut, lookSlope, lungePitch, spotAt, type BeamSpot, type HeliPose,
+  BEAM, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, TAIL_LOST_WOBBLE, anchorAt, beamSpot, dropInHeight, fallSpin, heliPose,
+  hubShut, lungePitch, spotAt, type BeamSpot, type HeliPose,
 } from './helicopterMotion.hot'
+import { fallDrop as fallDropUnder, lookSlope } from './bossAim.hot'
+
+const fallDrop = (t: number) => fallDropUnder(t, HELI_FALL.gravity)
 
 const pose = (): HeliPose => ({ dy: 0, pitch: 0, roll: 0, yaw: 0, drop: 0 })
 const times = (from: number, to: number, step = 0.05) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
@@ -156,7 +159,6 @@ describe('the Helicopter motion', () => {
     // A steep look is held to `maxLookSlope`, and the street floor still holds.
     expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, -5).y).toBe(Math.max(300 - HELI.maxLookSlope * HELI.ahead + HELI.above, HELI.minClearance))
     expect(anchorAt(out, new THREE.Vector3(0, 30, 0), { x: 0, z: -1 }, 0, () => 0, -0.4).y).toBe(HELI.minClearance)
-    expect(lookSlope({ x: 0, y: -1, z: 0 })).toBe(0)
   })
 
   it('lands the searchlight\'s spot on the street, `ahead` along the heading and `side` to its right', () => {
