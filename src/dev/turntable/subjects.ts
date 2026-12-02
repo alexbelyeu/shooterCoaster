@@ -7,6 +7,7 @@ import { SNAPJAW } from '@/entities/enemies/snapjawMotion.hot'
 import { CRAWL, crawlRoute } from '@/entities/enemies/templeSpiderMotion'
 import { HOP, hopRoute } from '@/entities/enemies/hopGlideMotion'
 import { FLASH } from '@/entities/enemies/stormPuffMotion.hot'
+import { LUNGE } from '@/entities/enemies/ghostLanternMotion.hot'
 import { freeWallSlot } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
 import { ROC_BEAT } from '@/entities/bosses/stormRocMotion.hot'
@@ -96,6 +97,8 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   bat: { front: 0, holdHeading: 'model', motion: at(cycle(15)), animated: true },
   // Turns to the rider; the strip is one flash period (stormPuffMotion.hot.ts FLASH), its bolt cracking out.
   stormPuff: { front: 0, holdHeading: 'model', motion: at(FLASH.period), animated: true },
+  // Turns to the rider; the strip is one lunge cycle (ghostLanternMotion.hot.ts LUNGE), its flame flickering and flaring.
+  ghostLantern: { front: 0, holdHeading: 'model', motion: at(LUNGE.period), animated: true },
 }
 
 /** Every boss. A `Record`, so a missing one fails `tsc -b`. */

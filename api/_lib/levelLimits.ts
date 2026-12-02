@@ -14,8 +14,8 @@ export const LEVEL_LIMITS: Readonly<Record<string, ScoreLimits>> = {
     "maxKillPoints": 2325
   },
   "level2": {
-    "maxScore": 18325,
-    "maxKills": 183,
+    "maxScore": 18625,
+    "maxKills": 186,
     "maxKillPoints": 2300
   },
   "level3": {
@@ -55,7 +55,7 @@ export const LEVEL_LIMITS: Readonly<Record<string, ScoreLimits>> = {
   },
   "level10": {
     "maxScore": 17775,
-    "maxKills": 189,
+    "maxKills": 187,
     "maxKillPoints": 2325
   }
 }
