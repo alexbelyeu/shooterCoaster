@@ -120,7 +120,9 @@ export default function BossBase({
   const registered = useRef(new Set<string>()).current
   const clock = useRef({ age: 0, defeatedAt: -1, told: false, placed: false, announced: false })
   const frame = useRef({} as BossFrame).current
+  // Two clocks: the fight's starts on the arrival frame (that frame moves 0), whatever the tell already ran.
   const [gameStep] = useState(gameClockStep)
+  const [tellStep] = useState(gameClockStep)
   const positions = useMemo(() => spec.weakPoints.map(() => new THREE.Vector3()), [spec])
 
   const targetId = useCallback((wp: string) => `boss:${id}:${wp}`, [id])
@@ -246,7 +248,7 @@ export default function BossBase({
     // The tell's first frame and the arrival frame always run, even with game time frozen.
     if (timeScale === 0 && (active ? c.placed : c.told) && testStep === null) return
     // On the game clock, like the waves and the enemies: on the frame's delta a boss moved with the frame rate, not the level.
-    const moved = gameStep()
+    const moved = active ? gameStep() : tellStep()
     const dt = testStep ?? moved
     if (!active) {
       c.told = true
