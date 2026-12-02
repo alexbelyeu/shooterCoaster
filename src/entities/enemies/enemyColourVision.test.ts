@@ -13,7 +13,7 @@ import { COLOR_RAMP as GYM_RAMP, WALL_PAINT } from '@/levels/environments/biomes
 import { COLOR_RAMP as CITY_RAMP } from '@/levels/environments/biomes/city/config'
 import { COLOR_RAMP as JUNGLE_RAMP } from '@/levels/environments/biomes/jungle/config'
 import { COLOR_RAMP as SKY_RAMP } from '@/levels/environments/biomes/sky/config'
-import { COLOR_RAMP as MINE_RAMP } from '@/levels/environments/biomes/mine/config'
+import { HALL_COLORS, COLOR_RAMP as MINE_RAMP } from '@/levels/environments/biomes/mine/config'
 import { WATER_COLOURS } from '@/levels/environments/shared/waterSurface'
 import * as shared from './SharedEnemyAssets'
 import * as birds from './birdEnemyAssets'
@@ -105,6 +105,7 @@ const ENEMIES: Read[] = [
   enemy('lanternfly', 'lanternfly', 'gym', A.LANTERNFLY_MAT, P.LANTERNFLY_FOREWING, P.LANTERNFLY_RED, P.LANTERNFLY_BODY),
   enemy('kiteRaider', 'kiteRaider', 'sky', A.KITE_MAT, P.KITE_SAIL, P.KITE_COAT),
   enemy('bat', 'bat', 'mine', A.BAT_MAT, P.BAT_FUR, P.BAT_WING, glowColour(0, hex(P.BAT_RED), 2)),
+  enemy('ghostLantern', 'ghostLantern', 'mine', A.GHOST_MAT, P.GHOST_IRON, glowColour(0, hex(P.GHOST_GLOW), 1.5), P.GHOST_GLOW),
   enemy('stormPuff', 'stormPuff', 'sky', A.PUFF_MAT, P.PUFF_BODY, P.PUFF_BELLY, A.PUFF_BOLT_MAT),
   enemy('hoverDrone', 'hoverDrone', 'city', A.DRONE_MAT, P.DRONE_BODY, P.DRONE_DOME, glowColour(0, hex(P.DRONE_GLOW), 1.8)),
   enemy('billboardBot', 'billboardBot', 'city', A.BOT_MAT, P.DRONE_BODY, glowColour(0, hex(P.BOT_FACE), 1.8)),
@@ -167,6 +168,13 @@ function failures(vision: Vision, min: number): string[] {
       const d = deltaE(tc, bc, vision)
       if (d < min) out.push(`${t} ${fmt(tc)} vs climber ${part} ${fmt(bc)}: ${d.toFixed(3)}`)
     }
+  }
+  // The ghost lantern's green glow vs what shares the mine's dark with it (#1338): the bats' red and the crystals' cyan.
+  const ghost = glowColour(0, hex(P.GHOST_GLOW), 1.5)
+  const beside = { 'bat red': glowColour(0, hex(P.BAT_RED), 2), 'crystal cyan': HALL_COLORS.crystalCyan }
+  for (const [name, c] of Object.entries(beside)) {
+    const d = deltaE(ghost, c, vision)
+    if (d < min) out.push(`ghostLantern ${fmt(ghost)} vs ${name} ${fmt(c)}: ${d.toFixed(3)}`)
   }
   return out
 }

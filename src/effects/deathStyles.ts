@@ -565,6 +565,15 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 1.6, scale: 1, lift: 0, flash: 4, flashColor: '#ff3a2a', sound: 'flutter',
   },
+  // A ghost lantern snuffed out (#1338): its cold green flame rising away as a wisp, glass shards and dark iron falling.
+  ghostLantern: {
+    layers: [
+      layer({ shape: 'mote', count: 18, colors: ['#7dffb0', '#b8ffd8', '#4fc888'], glow: 2, speed: [10, 45], up: 25, drag: 2, gravity: -45, size: 5, hold: 0.4 }),
+      layer({ shape: 'spark', count: 10, colors: ['#7dffb0', '#e0fff0'], glow: 2.6, speed: [50, 120], drag: 3, size: 1.8, hold: 0.1 }),
+      layer({ shape: 'chunk', count: 7, colors: ['#2a2e2c', '#3c4440', '#9fe8c0'], speed: [25, 70], up: 20, drag: 0.6, gravity: 160, size: 4.5, spin: 8, hold: 0.6 }),
+    ],
+    lifetime: 1.8, scale: 1, lift: 0, flash: 4, flashColor: '#7dffb0', sound: 'hiss',
+  },
 }
 
 /** Particles a style puts in each of the pool's two meshes. */
