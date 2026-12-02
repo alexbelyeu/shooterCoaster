@@ -95,6 +95,7 @@ import {
   enemyRegistry,
   isBossId,
   isE2E,
+  e2eMirrors,
   resetRunTally,
   runTally,
   spawnDigest,
@@ -424,6 +425,10 @@ export interface SCTestApi {
    * the boss is in its fight and one of its weak points is shootable. Walks and raycasts the scene: sample it, not per frame.
    */
   sight: () => E2ESight
+  /** The Hall of Mirrors (#1369): its panels, the shattered ones and the balloons' reflections drawn this frame; all 0 on a level without one. */
+  mirrors: () => { panels: number; shattered: number; reflections: number }
+  /** Shoots the first reflection drawn (through processHit, as a bullet would): whether there was one. Its panel shatters. */
+  shootReflection: () => boolean
   /** n hits on the boss's exposed weak points (nearest first), each through processHit. Returns how many landed. */
   bossHit: (n: number) => number
   /** One hit on each of the boss's live projectiles (the Yeti's snowballs), through processHit. Returns how many landed. */
@@ -938,7 +943,8 @@ function sightTarget(t: CollisionTarget): SightTarget {
   return {
     id: t.id,
     position: t.getPosition().clone(),
-    size: type && type !== 'bonus' ? (ENEMY_SILHOUETTE[type] ?? 2 * radius) : 2 * radius,
+    // A drawn-small enemy (`EnemyProps.scale`, #1369) at its own size; `radius` is already its hit radius.
+    size: type && type !== 'bonus' && ENEMY_SILHOUETTE[type] !== undefined ? ENEMY_SILHOUETTE[type] * enemy.scale : 2 * radius,
     radius,
     ...(body ? { body } : {}),
   }
@@ -1346,6 +1352,12 @@ export function installE2EApi() {
     rideFastest: null,
     rideBeats: () => e2eRide.beats,
     sight: readSight,
+    mirrors: () => ({ ...e2eMirrors }),
+    shootReflection: () => {
+      const reflection = getCollisionTargets().find((t) => t.kind === 'decoy' && isMounted(t))
+      if (reflection) processHit(reflection)
+      return reflection !== undefined
+    },
     graphics: () => {
       const { quality, reducedMotion } = useSettingsStore.getState()
       return { quality, profile: qualityProfile(quality), adaptiveSteps: getAdaptiveSteps(), reducedMotion }

@@ -27,11 +27,12 @@ export type E2EBossStage = 'none' | 'waiting' | 'incoming' | 'active' | 'defeate
 
 
 /** Live enemy objects, registered by EnemyBase only when the e2e flag is on. `bonus` is the hidden golden target (#1304), no enemy. */
-export const enemyRegistry = new Map<string, { type: E2EEnemyType; object: THREE.Object3D }>()
+/** `scale`: the enemy drawn at that share of its type's size (`EnemyProps.scale`). */
+export const enemyRegistry = new Map<string, { type: E2EEnemyType; object: THREE.Object3D; scale: number }>()
 export type E2EEnemyType = EnemyType | 'goldenBalloon' | 'bonus'
-export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.Object3D) {
+export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.Object3D, scale = 1) {
   if (!isE2E) return
-  enemyRegistry.set(id, { type, object })
+  enemyRegistry.set(id, { type, object, scale })
   if (countsInTally(id)) runTally.spawned.add(id)
 }
 
@@ -152,6 +153,9 @@ export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 
 
 /** Written by `canvas/LevelScene.tsx` when the e2e flag is on: the running level's v2 ride beats (its ride is in its world's chunk, #960); read through `rideBeats()`. */
 export const e2eRide: { beats: readonly RideBeat[] } = { beats: [] }
+
+/** Written by `track/MirrorMaze.tsx` when the e2e flag is on (#1369): its panels, how many are shattered, the reflections drawn this frame. */
+export const e2eMirrors = { panels: 0, shattered: 0, reflections: 0 }
 
 /** Set by the hook's `setExtraWorlds` (#1191): stand-in worlds the level select adds past the last (`withPreviewWorlds`), read as it opens. */
 export const e2eLevelSelect = { extraWorlds: 0 }

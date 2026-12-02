@@ -72,14 +72,17 @@ function snowmen(type: EnemyType, waveLabel?: string, count = 9): PacedWave {
 
 /** Wave and boss times come from the pacing template (`pacing.ts`): a level lists its roster, never seconds. */
 /**
- * Waves that arrive during the boss's fight, at their own level seconds after the paced ones (#1059: level 2's crows over
- * the Giant Scorpion's slalom). Not a `Roster` field, to keep `paceLevel` out of the startup JS budget's way; their seconds
+ * Waves at their own level seconds, after the paced ones (so those keep their seeded slots): during the boss's fight (#1059:
+ * level 2's crows over the Giant Scorpion's slalom), or timed to a set-piece (#1369: level 1's balloons in the Hall of Mirrors). Not a `Roster` field, to keep `paceLevel` out of the startup JS budget's way; their seconds
  * are checked in LevelRegistry.test.ts.
  */
-function withFight(paced: PacedLevel, seconds: number[], wave: PacedWave): PacedLevel {
+function withWavesAt(paced: PacedLevel, seconds: number[], wave: PacedWave): PacedLevel {
   for (const spawnDelay of seconds) paced.enemies.push({ ...wave, spawnDelay })
   return paced
 }
+
+/** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
+const TUNNEL_BALLOONS_AT = 14
 
 const LEVELS: LevelConfig[] = [
   {
@@ -94,7 +97,7 @@ const LEVELS: LevelConfig[] = [
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
     ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
     goldenBalloons: 3,
-    ...paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
         { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 650, side: 0, up: 50 }, formationSpread: 1.6, weight: 5 },
@@ -105,16 +108,17 @@ const LEVELS: LevelConfig[] = [
         // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
         // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
         // and the last waves split so a few Vs are in view at a time, not the whole finale.
-        { type: 'balloon', count: 20, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
+        // Eight of them hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
+        { type: 'balloon', count: 18, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
         { type: 'balloon', count: 12, formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 18, formation: 'v', formationSpread: 4, weight: 5 },
-        { type: 'balloon', count: 15, formation: 'v', formationSpread: 4, weight: 4 },
+        { type: 'balloon', count: 16, formation: 'v', formationSpread: 4, weight: 5 },
+        { type: 'balloon', count: 13, formation: 'v', formationSpread: 4, weight: 4 },
         { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationSpread: 3.5, weight: 3 },
         { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 18, formation: 'v', formationSpread: 3.5, weight: 12 },
+        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 12 },
       ],
       boss: 'goldenBlimp',
-    }),
+    }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
     starThresholds: [0.3, 0.6, 0.9],
     environment: {
       hasTrees: true,
@@ -131,7 +135,7 @@ const LEVELS: LevelConfig[] = [
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
-    ...withFight(paceLevel({
+    ...withWavesAt(paceLevel({
       // Weights are seconds (45 over the wave span). Two scorpion packs so the straight run to the lift doesn't put all of
       // them in view (#864: draws); Vs of nine up the lift hill (1, 4 and 7 s: a player shoots about two a second, so
       // each is still up as the next arrives, and the last holds the sky to the crest, #1130); a small second pack on the
@@ -509,7 +513,7 @@ const LEVELS: LevelConfig[] = [
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
     // flock in ~4, so a small flock comes every two seconds to the cavern's last crest (33 s), each spread wide so no
     // two share an aim circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
-    ...withFight(paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },

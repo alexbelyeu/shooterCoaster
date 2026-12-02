@@ -8,23 +8,30 @@ import { BALLOON_FLIGHT, balloonEscaped, balloonLift, balloonSway } from './ball
 import {
   BALLOON_GEO, BALLOON_STRING_GEO,
   BALLOON_BODY_MATS, BALLOON_STRING_MAT,
-  BALLOON_COLOR_COUNT,
+  balloonColourIndex,
 } from './SharedEnemyAssets'
 
 /**
  * Realistic balloon: teardrop body (scaled sphere), hanging string, varied bright colors, slight specular shine.
- * Sways on the wind and floats up; one left too long slips away (`balloonMotion.hot.ts`), unscored.
+ * Sways on the wind and floats up; one left too long slips away (`balloonMotion.hot.ts`), unscored. One hung in a tunnel's
+ * tube (`motion.kind === 'hang'`, #1369) only bobs.
  */
 export default function Balloon(props: EnemyProps) {
   const { colorIndex, bobPhase, swayPhase } = useEnemyRandom(props.id, (rng) => ({
-    colorIndex: Math.floor(rng() * BALLOON_COLOR_COUNT), bobPhase: rng() * Math.PI * 2, swayPhase: rng() * Math.PI * 2,
+    colorIndex: balloonColourIndex(rng), bobPhase: rng() * Math.PI * 2, swayPhase: rng() * Math.PI * 2,
   }))
   const holdSlot = props.motion?.kind === 'hold'
+  const hang = props.motion?.kind === 'hang'
   const camera = useThree((s) => s.camera)
   const clock = useRef({ settledAt: -1, nearAt: -1 })
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
+      // In a tunnel's tube (#1369): a slow bob, no wind to carry it off.
+      if (hang) {
+        mesh.position.y = spawnPos.y + Math.sin(time * 1.6 + bobPhase) * 6 * (props.scale ?? 1)
+        return
+      }
       const c = clock.current
       if (c.settledAt < 0) c.settledAt = time
       if (c.nearAt < 0 && inRiderSight(mesh.position, camera, BALLOON_FLIGHT.near, BALLOON_FLIGHT.seenCos)) c.nearAt = time
@@ -40,7 +47,7 @@ export default function Balloon(props: EnemyProps) {
       mesh.position.y = spawnPos.y + BALLOON_FLIGHT.rise * age + lift
       mesh.position.z = spawnPos.z + BALLOON_FLIGHT.drift * age
     },
-    [holdSlot, bobPhase, swayPhase, camera],
+    [holdSlot, hang, props.scale, bobPhase, swayPhase, camera],
   )
 
   return (

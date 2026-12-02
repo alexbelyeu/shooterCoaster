@@ -413,9 +413,10 @@ export interface Placement {
 /**
  * How a member moves once it has entered: the whole group on one XZ heading (`atan2(dz, dx)`) so its shape holds,
  * from when the rider comes within `startWithin` of the group's `anchor` (#472: a group placed far ahead would
- * otherwise march off before the rider gets there), or bobbing at its slot. Absent: the enemy's own wander.
+ * otherwise march off before the rider gets there), or bobbing at its slot, or hanging in a tunnel's tube, barely
+ * moving (#1369: a `tunnel` wave). Absent: the enemy's own wander.
  */
-export type FormationMotion = { kind: 'march'; heading: number; anchor: Vec3; startWithin: number } | { kind: 'hold' }
+export type FormationMotion = { kind: 'march'; heading: number; anchor: Vec3; startWithin: number } | { kind: 'hold' } | { kind: 'hang' }
 
 /** The group heading of a marching member, else undefined. */
 export function marchHeading(motion: FormationMotion | undefined): number | undefined {

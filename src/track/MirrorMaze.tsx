@@ -1,0 +1,255 @@
+import { useEffect, useMemo } from 'react'
+import * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import { useGameStore } from '@/store/useGameStore'
+import { getCollisionTargets, isEnemyTarget, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { MIRROR_SHATTER_DEATH_STYLE } from '@/effects/deathStyles'
+import { placeSound, sfx } from '@/audio/sfx'
+import { BALLOON_GEO, balloonColourIndex } from '@/entities/enemies/SharedEnemyAssets'
+import { BALLOON_COLORS } from '@/entities/enemies/enemyPalette'
+import { enemyStream } from '@/entities/enemies/enemyRandom'
+import { e2eMirrors, isE2E } from '@/testing/e2eState'
+import type { ArcTable } from './arcLength'
+import type { TunnelDims } from './setPieces'
+import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, reflectionInPanel, type MirrorPanel } from './mirrorMaze'
+
+/** Reflections drawn at once: each tube balloon shows in a panel or two either side. */
+const MAX_REFLECTIONS = 24
+/** A balloon further than this (× `trackScale`) from a panel's centre shows in none of it: skips the far panels. */
+const PANEL_REACH = 90
+/** The frames' fairground paint, panel by panel. */
+const FRAME_PAINT = ['#c8202a', '#e8b020', '#1a8a8a', '#7a2a9a'].map((c) => new THREE.Color(c))
+const GLASS = new THREE.Color(1, 1, 1)
+/** A reflection wears its balloon's colour, a touch silvered. */
+const REFLECTION_TINTS = BALLOON_COLORS.map((c) => new THREE.Color(c).lerp(GLASS, 0.2))
+const SHATTERED = new THREE.Color(0.09, 0.1, 0.12)
+/** Bulbs round each frame: along its top and bottom edges, and up each side. */
+const BULBS_ACROSS = 7
+const BULBS_UP = 3
+const BULB_COLOUR = new THREE.Color(2.4, 1.9, 1.1)
+/** Where an idle reflection's hit target waits: below the world, as a dead enemy's does. */
+const PARKED = new THREE.Vector3(0, -9999, 0)
+
+/** The panel's own axes as a rotation: x along the glass (mirrored on the left wall), y up it, z out of it into the tube. */
+function panelBasis(p: MirrorPanel, out: THREE.Matrix4): THREE.Matrix4 {
+  return out.makeBasis(
+    new THREE.Vector3(p.along.x * p.side, p.along.y * p.side, p.along.z * p.side),
+    new THREE.Vector3(p.up.x, p.up.y, p.up.z),
+    new THREE.Vector3(p.normal.x, p.normal.y, p.normal.z),
+  )
+}
+
+/** The glass: a silvered sheen down it, brighter on a diagonal (unlit, so it reads in the dark tube); instance colour darkens a shattered one. */
+function glassGeometry(): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(1, 1, 4, 4)
+  const pos = g.attributes.position
+  const colours = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    const band = Math.exp(-(((pos.getX(i) + pos.getY(i) * 0.6) * 3) ** 2))
+    const k = 0.3 + 0.12 * (pos.getY(i) + 0.5) + 0.35 * band
+    colours.set([k * 0.86, k * 0.92, k], i * 3)
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
+  return g
+}
+
+/**
+ * The Hall of Mirrors (#1369): every mirror tunnel's panels (painted frames, silvered glass, bulbs), the tube balloons'
+ * reflections in them and a hit target on each reflection (a decoy: no score, no aim assist; a hit shatters its panel).
+ * Four instanced draws. Reads the live enemies off the collision targets each frame, so it shows whatever hangs in the tube.
+ */
+export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTable; dims: TunnelDims; trackScale: number }) {
+  const panels = useMemo(
+    () => (table.tunnels ?? []).flatMap((span) => (span.mirror ? mirrorPanels(table, span, dims, trackScale) : [])),
+    [table, dims, trackScale],
+  )
+  const bounds = useMemo(() => {
+    const box = new THREE.Box3()
+    for (const p of panels) box.expandByPoint(new THREE.Vector3(p.centre.x, p.centre.y, p.centre.z))
+    return box.expandByScalar(PANEL_REACH * trackScale)
+  }, [panels, trackScale])
+
+  const frames = useMemo(() => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.2 }), panels.length), [panels])
+  const glass = useMemo(() => new THREE.InstancedMesh(glassGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true }), panels.length), [panels])
+  const bulbs = useMemo(() => {
+    const perPanel = 2 * BULBS_ACROSS + 2 * BULBS_UP
+    const material = new THREE.MeshBasicMaterial({ color: BULB_COLOUR, toneMapped: false })
+    return new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.22 * trackScale), material, panels.length * perPanel)
+  }, [panels, trackScale])
+  const reflections = useMemo(() => {
+    const mesh = new THREE.InstancedMesh(BALLOON_GEO, new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.15 }), MAX_REFLECTIONS)
+    mesh.frustumCulled = false
+    // Its colour buffer from the start, so the warmed-up program is the one it draws with.
+    mesh.setColorAt(0, GLASS)
+    mesh.count = 0
+    return mesh
+  }, [])
+
+  // Lay the panels out once.
+  useEffect(() => {
+    const m = new THREE.Matrix4()
+    const basis = new THREE.Matrix4()
+    const at = new THREE.Vector3()
+    const size = new THREE.Vector3()
+    const q = new THREE.Quaternion()
+    const corner = new THREE.Vector3()
+    let b = 0
+    panels.forEach((p, i) => {
+      q.setFromRotationMatrix(panelBasis(p, basis))
+      const w = p.halfWidth + MIRROR.frame * trackScale
+      const h = p.halfHeight + MIRROR.frame * trackScale
+      const depth = 0.4 * trackScale
+      // The frame's board stands behind the glass, its face a hair behind it.
+      const back = depth / 2 + 0.05 * trackScale
+      at.set(p.centre.x - p.normal.x * back, p.centre.y - p.normal.y * back, p.centre.z - p.normal.z * back)
+      frames.setMatrixAt(i, m.compose(at, q, size.set(2 * w, 2 * h, depth)))
+      frames.setColorAt(i, FRAME_PAINT[Math.floor(i / 2) % FRAME_PAINT.length])
+      at.set(p.centre.x, p.centre.y, p.centre.z)
+      glass.setMatrixAt(i, m.compose(at, q, size.set(2 * p.halfWidth, 2 * p.halfHeight, 1)))
+      glass.setColorAt(i, GLASS)
+      const bulb = (u: number, v: number) => {
+        corner.set(u * (p.halfWidth + MIRROR.frame * trackScale * 0.5), v * (p.halfHeight + MIRROR.frame * trackScale * 0.5), 0.1 * trackScale).applyMatrix4(basis)
+        corner.x += p.centre.x
+        corner.y += p.centre.y
+        corner.z += p.centre.z
+        bulbs.setMatrixAt(b++, m.makeTranslation(corner))
+      }
+      for (let k = 0; k < BULBS_ACROSS; k++) {
+        const u = -1 + (2 * k) / (BULBS_ACROSS - 1)
+        bulb(u, 1)
+        bulb(u, -1)
+      }
+      for (let k = 1; k <= BULBS_UP; k++) {
+        const v = -1 + (2 * k) / (BULBS_UP + 1)
+        bulb(1, v)
+        bulb(-1, v)
+      }
+    })
+    for (const mesh of [frames, glass, bulbs]) {
+      mesh.instanceMatrix.needsUpdate = true
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      mesh.computeBoundingSphere()
+    }
+    if (isE2E) e2eMirrors.panels = panels.length
+  }, [panels, frames, glass, bulbs, trackScale])
+
+  useEffect(
+    () => () => {
+      for (const mesh of [frames, glass, bulbs, reflections]) {
+        if (mesh !== reflections) mesh.geometry.dispose()
+        ;(mesh.material as THREE.Material).dispose()
+        mesh.dispose()
+      }
+    },
+    [frames, glass, bulbs, reflections],
+  )
+
+  // Per-frame scratch and each reflection's state: where it is drawn and the panel it shows in (-1: none).
+  const state = useMemo(
+    () => ({
+      shattered: panels.map(() => false),
+      slotAt: Array.from({ length: MAX_REFLECTIONS }, () => new THREE.Vector3()),
+      slotPanel: new Int16Array(MAX_REFLECTIONS).fill(-1),
+      colourOf: new Map<string, number>(),
+      eye: new THREE.Vector3(),
+      drawn: new THREE.Vector3(),
+      m: new THREE.Matrix4(),
+      q: new THREE.Quaternion(),
+      s: new THREE.Vector3(),
+    }),
+    [panels],
+  )
+
+  const runId = useGameStore((s) => s.runId)
+  const runSeed = useGameStore((s) => s.runSeed)
+  // A new run hangs every mirror back whole.
+  useEffect(() => {
+    state.shattered.fill(false)
+    state.colourOf.clear()
+    for (let i = 0; i < panels.length; i++) glass.setColorAt(i, GLASS)
+    if (glass.instanceColor) glass.instanceColor.needsUpdate = true
+    if (isE2E) e2eMirrors.shattered = 0
+  }, [runId, runSeed, state, panels, glass])
+
+  // A hit target on each reflection slot, waiting below the world while it shows nothing.
+  useEffect(() => {
+    const radius = 45 * TUBE_BALLOON_SCALE * trackScale
+    const shatter = (slot: number) => {
+      const j = state.slotPanel[slot]
+      if (j < 0 || state.shattered[j]) return
+      state.shattered[j] = true
+      glass.setColorAt(j, SHATTERED)
+      if (glass.instanceColor) glass.instanceColor.needsUpdate = true
+      const at = state.slotAt[slot]
+      getExplosionPool()?.explode(at, MIRROR_SHATTER_DEATH_STYLE)
+      sfx().kill(0, 'shatter', placeSound(at))
+      state.slotPanel[slot] = -1
+      if (isE2E) e2eMirrors.shattered++
+    }
+    for (let i = 0; i < MAX_REFLECTIONS; i++) {
+      registerCollisionTarget({
+        id: `mirror:${i}`,
+        kind: 'decoy',
+        getPosition: () => (state.slotPanel[i] >= 0 ? state.slotAt[i] : PARKED),
+        radiusSq: radius * radius,
+        onHit: () => shatter(i),
+      })
+    }
+    return () => {
+      for (let i = 0; i < MAX_REFLECTIONS; i++) unregisterCollisionTarget(`mirror:${i}`)
+    }
+  }, [state, glass, trackScale])
+
+  useFrame(({ camera }) => {
+    const { eye, drawn, m, q, s, slotAt, slotPanel, shattered, colourOf } = state
+    camera.getWorldPosition(eye)
+    let n = 0
+    if (bounds.containsPoint(eye)) {
+      const targets = getCollisionTargets()
+      const reach2 = (PANEL_REACH * trackScale) ** 2
+      for (let t = 0; t < targets.length && n < MAX_REFLECTIONS; t++) {
+        const target = targets[t]
+        if (!isEnemyTarget(target)) continue
+        const p = target.getPosition()
+        if (!bounds.containsPoint(p)) continue
+        let colour = colourOf.get(target.id)
+        if (colour === undefined) {
+          colour = balloonColourIndex(enemyStream(runSeed, target.id))
+          colourOf.set(target.id, colour)
+        }
+        for (let j = 0; j < panels.length && n < MAX_REFLECTIONS; j++) {
+          const panel = panels[j]
+          if (shattered[j]) continue
+          const dx = p.x - panel.centre.x
+          const dy = p.y - panel.centre.y
+          const dz = p.z - panel.centre.z
+          if (dx * dx + dy * dy + dz * dz > reach2) continue
+          const k = reflectionInPanel(panel, eye, p, MIRROR.lift * trackScale, drawn)
+          if (k <= 0) continue
+          slotAt[n].copy(drawn)
+          slotPanel[n] = j
+          reflections.setMatrixAt(n, m.compose(drawn, q, s.setScalar(k * TUBE_BALLOON_SCALE * trackScale)))
+          reflections.setColorAt(n, REFLECTION_TINTS[colour])
+          n++
+        }
+      }
+    }
+    for (let i = n; i < MAX_REFLECTIONS; i++) slotPanel[i] = -1
+    if (n > 0 || reflections.count > 0) {
+      reflections.count = n
+      reflections.instanceMatrix.needsUpdate = true
+      if (reflections.instanceColor) reflections.instanceColor.needsUpdate = true
+    }
+    if (isE2E) e2eMirrors.reflections = n
+  })
+
+  return (
+    <>
+      <primitive object={frames} name="mirror-frames" />
+      <primitive object={glass} name="mirror-glass" />
+      <primitive object={bulbs} name="mirror-bulbs" />
+      <primitive object={reflections} name="mirror-reflections" />
+    </>
+  )
+}

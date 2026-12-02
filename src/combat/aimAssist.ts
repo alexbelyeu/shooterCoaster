@@ -22,11 +22,11 @@ export const PICKUP_ASSIST_WEIGHT = 0.6
 
 /**
  * A target kind's reach for the snap: 0 never pulls toward it (a bystander, #518; a junction's switch, #702, so a tap meant
- * for an enemy never changes the route). A bonus (the hidden golden target, #1304) pulls like a pickup: within reach, yet a
+ * for an enemy never changes the route; a reflection, #1369: telling it from the balloon is the player's). A bonus (the hidden golden target, #1304) pulls like a pickup: within reach, yet a
  * tie goes to the enemy.
  */
 export function assistWeight(kind: CollisionTarget['kind']): number {
-  if (kind === 'bystander' || kind === 'switch') return 0
+  if (kind === 'bystander' || kind === 'switch' || kind === 'decoy') return 0
   return kind === 'pickup' || kind === 'bonus' ? PICKUP_ASSIST_WEIGHT : 1
 }
 

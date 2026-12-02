@@ -82,6 +82,6 @@ describe('collision targets', () => {
 describe('isEnemyTarget', () => {
   it('counts only a target with no kind: the radar and the e2e hook skip pickups, switches, bystanders and the golden target (#1304)', () => {
     expect(isEnemyTarget({})).toBe(true)
-    for (const kind of ['pickup', 'switch', 'bystander', 'bonus'] as const) expect(isEnemyTarget({ kind })).toBe(false)
+    for (const kind of ['pickup', 'switch', 'bystander', 'bonus', 'decoy'] as const) expect(isEnemyTarget({ kind })).toBe(false)
   })
 })

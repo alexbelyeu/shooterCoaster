@@ -160,6 +160,11 @@ export interface TunnelSpec {
   length: number
   /** A glass tube (level 3's, under the sea, #865): see-through between its ribs, no dark ride inside. */
   glass?: boolean
+  /**
+   * The fair's mirror maze (level 1's Hall of Mirrors, #1369): framed mirror panels down both walls, the tube's balloons
+   * showing in them as reflections a shot shatters (`track/mirrorMaze.ts`, `MirrorMaze.tsx`).
+   */
+  mirror?: boolean
 }
 
 /**
@@ -239,6 +244,11 @@ export interface EnemyWave {
    * roll across it), from just above it to its `rise` (`spawning/perch.ts`): a ground walker, no formation.
    */
   perch?: boolean
+  /**
+   * The wave hangs inside the tube of the tunnel the rider is in or comes to next (#1369: level 1's balloons in the Hall of
+   * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
+   */
+  tunnel?: boolean
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */

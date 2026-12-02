@@ -132,7 +132,8 @@ export function buildParkTrack(): SplineTrackParams {
   })
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
   const length = buildArcTable(curve).length
-  const tunnels: TunnelSpec[] = [{ from: share(ride.tunnel.from), length: (share(ride.tunnel.to) - share(ride.tunnel.from)) * length }]
+  // The Hall of Mirrors (#1369): the fair's mirror maze under the midway.
+  const tunnels: TunnelSpec[] = [{ from: share(ride.tunnel.from), length: (share(ride.tunnel.to) - share(ride.tunnel.from)) * length, mirror: true }]
   return {
     curve: 'spline',
     controlPoints: points,

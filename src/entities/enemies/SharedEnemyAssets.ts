@@ -28,6 +28,10 @@ export const BALLOON_BODY_MATS = BALLOON_COLORS.map(
 export const BALLOON_STRING_MAT = new THREE.MeshBasicMaterial({ color: '#888888' })
 
 export const BALLOON_COLOR_COUNT = BALLOON_COLORS.length
+/** A balloon's colour: the first draw of its stream (`enemyRandom.ts`), so its reflections (#1369) wear it too. */
+export function balloonColourIndex(rng: () => number): number {
+  return Math.floor(rng() * BALLOON_COLOR_COUNT)
+}
 
 // ── Golden balloon materials ────────────────────────────────────────
 export const GOLDEN_BODY_MAT = new THREE.MeshStandardMaterial({

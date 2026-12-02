@@ -181,6 +181,15 @@ export const GOLDEN_BALLOON_DEATH_STYLE: DeathStyle = {
   lifetime: 1.8, scale: 1, lift: 0, flash: 5, flashColor: '#ffcc44', sound: 'pop',
 }
 
+/** A shot mirror in the Hall of Mirrors (#1369): silver glass shards and a glint, at the tube's small scale. */
+export const MIRROR_SHATTER_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'confetti', count: 26, colors: ['#eef4ff', '#c8d4e8', '#9fb0c8', '#ffffff'], glow: 1.6, speed: [40, 120], up: 20, drag: 1.8, gravity: 160, size: 5, spin: 12, hold: 0.5 }),
+    layer({ shape: 'spark', count: 8, colors: ['#ffffff', '#dff0ff'], glow: 3, speed: [60, 140], drag: 3, size: 1.6 }),
+  ],
+  lifetime: 1.4, scale: 0.12, lift: 0, flash: 2, flashColor: '#dff0ff', sound: 'shatter',
+}
+
 /** The hidden golden target (#1304): a ring of gold sparks flung wide, then the gold leaf, brighter than a golden balloon's pop. */
 export const GOLDEN_TARGET_DEATH_STYLE: DeathStyle = {
   layers: [

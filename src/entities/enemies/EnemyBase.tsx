@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react'
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
@@ -38,6 +38,8 @@ export interface EnemyProps {
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** Drawn, hit and burst at this size (default 1): level 1's balloons in the Hall of Mirrors' tube (#1369). */
+  scale?: number
 }
 
 export interface EnemyEntry {
@@ -89,9 +91,12 @@ export default function EnemyBase({
   children,
   updatePosition,
   onHit,
-  deathStyle = DEATH_STYLES[type],
+  deathStyle: style = DEATH_STYLES[type],
   after = 0,
+  scale = 1,
 }: EnemyBaseProps) {
+  const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
+  const hitRadius = radius * scale
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
   const aliveRef = useRef(true)
@@ -143,12 +148,12 @@ export default function EnemyBase({
     registerCollisionTarget({
       id,
       getPosition,
-      radiusSq: radius * radius,
+      radiusSq: hitRadius * hitRadius,
       onHit: bystander ? spare : kill,
       ...(bystander ? { kind: 'bystander' as const } : bonus ? { kind: 'bonus' as const } : {}),
     })
     return () => unregisterCollisionTarget(id)
-  }, [id, radius, kill, spare, bystander, bonus, entered, waiting])
+  }, [id, hitRadius, kill, spare, bystander, bonus, entered, waiting])
 
   // Unregister when dead
   useEffect(() => {
@@ -160,9 +165,9 @@ export default function EnemyBase({
   // e2e readability probe (no-op unless ?e2e=1)
   useEffect(() => {
     if (!alive || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, scale)
     return () => unregisterE2EEnemy(id)
-  }, [alive, waiting, id, type, bonus])
+  }, [alive, waiting, id, type, bonus, scale])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()
@@ -202,7 +207,7 @@ export default function EnemyBase({
 
   return (
     <group ref={meshRef} name={PHOTO_SUBJECT} position={startPosition} visible={!waiting}>
-      {children}
+      {scale === 1 ? children : <group scale={scale}>{children}</group>}
     </group>
   )
 }

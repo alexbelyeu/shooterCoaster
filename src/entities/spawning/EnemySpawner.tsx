@@ -43,6 +43,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 
 interface EnemySpawnerProps {
   waves: EnemyWave[]
@@ -88,6 +89,8 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `tunnel` wave's member: its spot in the tube, placed when the wave activates. */
+  tubeSlot?: TubeSlot
   scoreValue: number
   radius: number
   waveIndex: number
@@ -102,6 +105,8 @@ interface Placed {
   wall?: WallSlot
   orbit?: SwimOrbit
   floor?: EnemyFloor
+  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube. */
+  scale?: number
 }
 
 const RADII: Record<EnemyType, number> = {
@@ -163,6 +168,12 @@ function generateEnemies(
           id: `bystander-${id++}`, type, position: null, slot: null, trackside: null, swarm, scoreValue: 0, radius: RADII[type], waveIndex: waveIdx, bystander: true,
         })
       }
+    }
+    if (wave.tunnel) {
+      for (const tubeSlot of tubeSlots(wave.count, rng)) {
+        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, tubeSlot, ...base })
+      }
+      continue
     }
     if (wave.darkFloor) {
       for (const floorSlot of darkFloorSlots(wave.count, rng)) {
@@ -269,7 +280,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   const phase = useGameStore((s) => s.phase)
 
@@ -287,6 +298,10 @@ export default function EnemySpawner({
       const band = ORBITS[wave.type]
       const orbit = band && ((at: Vec3, id: string) =>
         placeOrbit(at, band, { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }, createRng(runSeed ^ hashString(`orbit:${id}`))))
+      if (members[0]?.tubeSlot) {
+        const placed = placeInTube(table, riderIndex, trackScale, members.map((e) => e.tubeSlot!))
+        return members.map((e, i) => [e.id, { position: toVector3(placed[i]), motion: { kind: 'hang' }, scale: TUBE_BALLOON_SCALE * trackScale }])
+      }
       if (members[0]?.floorSlot) {
         const placed = placeOnDarkFloor(table, riderIndex, darkSections, members.map((e) => e.floorSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
@@ -334,7 +349,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, trackScale],
   )
 
   const placeWave = useCallback(
@@ -602,6 +617,7 @@ export default function EnemySpawner({
             wall={placed.wall}
             orbit={placed.orbit}
             floor={placed.floor}
+            scale={placed.scale}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
           />
