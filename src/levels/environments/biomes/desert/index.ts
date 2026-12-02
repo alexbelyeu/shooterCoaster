@@ -3,7 +3,6 @@ import { PARTICLE_PRESETS } from '../../shared/particlePresets'
 import { COLOR_RAMP, TREES } from './config'
 import Decorations from './Decorations'
 import Features from './Features'
-import { insideEnvelope } from './haboob'
 import { createSandTerrainMaterial } from './sandRipples'
 import { PYRAMID } from './landmarks'
 import { desertObstacles, layoutDesert } from './desertLayout'
@@ -16,7 +15,6 @@ export const desert: BiomeDefinition = {
   Decorations,
   Features,
   particles: PARTICLE_PRESETS.desertDust,
-  weatherEnvelope: { sandstorm: insideEnvelope },
   keepOff: (groundFn, track) => desertObstacles(layoutDesert(groundFn, track).mesas),
   hero: { x: PYRAMID.x, z: PYRAMID.z, focus: PYRAMID_HEIGHT * 0.4, orbitRadius: 1300, orbitHeight: 520 },
 }

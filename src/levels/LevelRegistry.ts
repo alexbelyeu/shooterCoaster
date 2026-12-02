@@ -173,6 +173,7 @@ const LEVELS: LevelConfig[] = [
     }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
+      haboob: true,
     },
   },
   {

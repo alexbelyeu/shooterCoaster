@@ -3,11 +3,21 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { shippedLevel } from '@/levels/shippedLevels'
+import { getAllLevels } from '@/levels/LevelRegistry'
+import { rushStages } from '@/levels/bossRush'
 import { levelWeather } from '../../shared/weatherPulse'
-import { duskBlend, INSIDE_AT, insideEnvelope, sunVeil, wallDistance, wallHeight, wallOpacity } from './haboob'
+import * as haboob from './haboob.hot'
 import { RIDE_FRAME } from './landmarks'
 
 const level = shippedLevel('level2')
+/** The level second the rider goes into the dust: its sandstorm wave's start, as `LevelScene` passes it. */
+const INSIDE_AT = levelWeather(level.enemies)!.wave.spawnDelay!
+const wallDistance = (t: number) => haboob.wallDistance(INSIDE_AT, t)
+const wallHeight = (t: number) => haboob.wallHeight(INSIDE_AT, t)
+const wallOpacity = (t: number) => haboob.wallOpacity(INSIDE_AT, t)
+const insideEnvelope = (t: number) => haboob.insideEnvelope(INSIDE_AT, t)
+const duskBlend = (t: number) => haboob.duskBlend(INSIDE_AT, t)
+const sunVeil = (t: number) => haboob.sunVeil(INSIDE_AT, t)
 /** The run, past its brake run home (57 s). */
 const run = 60
 
@@ -40,7 +50,7 @@ describe("level 2's haboob (#1363)", () => {
   })
 
   it("starts with the sandstorm's wave and holds the storm round the car as it comes out, clear by ~22 s", () => {
-    expect(INSIDE_AT).toBe(levelWeather(level.enemies)!.wave.spawnDelay)
+    expect(levelWeather(level.enemies)!.kind).toBe('sandstorm')
     expect(insideEnvelope(INSIDE_AT)).toBe(0)
     expect(insideEnvelope(exit)).toBe(1)
     expect(insideEnvelope(22)).toBe(0)
@@ -62,5 +72,16 @@ describe("level 2's haboob (#1363)", () => {
     expect(sunVeil(0)).toBe(1)
     expect(sunVeil(INSIDE_AT + 3)).toBe(1)
     expect(sunVeil(40)).toBe(0.5)
+  })
+
+  it('starts a Boss Rush stage past the storm: in its full dusk, no wall, no dust, the sun half veiled throughout', () => {
+    const stage = rushStages(getAllLevels()).find((s) => s.levelId === level.id)!
+    expect(stage.startAt).toBeGreaterThan(exit)
+    for (let t = stage.startAt; t <= run; t += 0.25) {
+      expect(wallOpacity(t)).toBe(0)
+      expect(insideEnvelope(t)).toBe(0)
+      expect(duskBlend(t)).toBe(1)
+      expect(sunVeil(t)).toBe(0.5)
+    }
   })
 })

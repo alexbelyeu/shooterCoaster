@@ -2,9 +2,10 @@ import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
+import { useGameStore } from '@/store/useGameStore'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { DUSK } from '../../shared/dusk'
-import { duskBlend, wallDistance, wallHeight, wallOpacity } from './haboob'
+import { duskBlend, wallDistance, wallHeight, wallOpacity } from './haboob.hot'
 import { PYRAMID, RIDE_FRAME } from './landmarks'
 
 /** The curtain's half width across the ride's frame, and how much further away its ends bow (a front seen as an arc). */
@@ -104,12 +105,13 @@ function createLayerMaterial(layer: (typeof LAYERS)[number], horizon: number): T
 }
 
 /**
- * Level 2's haboob (#1363): three layered curtains of billowing dust (one plane each, shaped and moved in the vertex
- * shader, so no per-frame geometry) standing across the ride's frame beyond the Pyramid from GO, rolling in as
- * `haboob.ts` says and gone once the rider is inside it; and the dusk it leaves, written to `DUSK` every frame on game time
- * (0 at GO, so a restart clears it). `day` false (a Night Ride) keeps the dusk and draws no wall.
+ * A desert level's haboob (`environment.haboob`, #1363): three layered curtains of billowing dust (one plane each, shaped
+ * and moved in the vertex shader, so no per-frame geometry) standing across the ride's frame beyond the Pyramid from GO,
+ * rolling in as `haboob.hot.ts` says and gone once the rider is inside it at `insideAt`; and the dusk it leaves, written
+ * to `DUSK` every frame on level time (`gameTime() + runStartAt`: a restart clears it, a Boss Rush stage starts in it).
+ * `day` false (a Night Ride) keeps the dusk and draws no wall.
  */
-export default function Haboob({ horizon, day }: { horizon: number; day: boolean }) {
+export default function Haboob({ insideAt, horizon, day }: { insideAt: number; horizon: number; day: boolean }) {
   const geometry = useMemo(() => new THREE.PlaneGeometry(1, 1, 64, 1).translate(0.5, 0.5, 0), [])
   const materials = useMemo(() => LAYERS.map((l) => createLayerMaterial(l, horizon)), [horizon])
   const group = useMemo(() => {
@@ -135,13 +137,13 @@ export default function Haboob({ horizon, day }: { horizon: number; day: boolean
   )
 
   useFrame(({ camera }) => {
-    const t = gameTime()
-    DUSK.value = duskBlend(t)
-    const opacity = day ? wallOpacity(t) : 0
+    const t = gameTime() + useGameStore.getState().runStartAt
+    DUSK.value = duskBlend(insideAt, t)
+    const opacity = day ? wallOpacity(insideAt, t) : 0
     group.visible = opacity > 0
     if (!group.visible) return
-    const front = wallDistance(t)
-    const height = wallHeight(t)
+    const front = wallDistance(insideAt, t)
+    const height = wallHeight(insideAt, t)
     // The rider's distance to the front, along the ride's frame
     const along = camera.position.x * RIDE_FRAME.cos - camera.position.z * RIDE_FRAME.sin
     const haze = HAZE.most * THREE.MathUtils.clamp((front - along - HAZE.from) / (HAZE.to - HAZE.from), 0, 1)

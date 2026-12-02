@@ -35,6 +35,8 @@ interface BiomeEnvironmentProps {
   /** The weather its waves bring (#798): fog and driven streaks with the wave. */
   weather?: WeatherKind
   whale?: WhaleBreachSpec
+  /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
+  haboobAt?: number
   seaArch?: SeaArchSpec
   hasWater?: boolean
   hasTrees?: boolean
@@ -58,6 +60,7 @@ export default function BiomeEnvironment({
   darkSections,
   weather,
   whale,
+  haboobAt,
   seaArch,
   hasWater = false,
   hasTrees = false,
@@ -131,11 +134,11 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} seaArch={seaArch} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
-      {weather && <Weather kind={weather} atmosphere={atmosphere} fog={fogMods} envelope={def.weatherEnvelope?.[weather]} />}
+      {weather && <Weather kind={weather} atmosphere={atmosphere} fog={fogMods} />}
     </>
   )
 }

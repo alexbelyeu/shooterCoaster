@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import type { DarkSectionSpec, SeaArchSpec, WeatherKind, WhaleBreachSpec } from '@/types/level'
+import type { DarkSectionSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
@@ -64,6 +64,8 @@ export interface BiomeFeaturesProps {
   speeds: RideSpeeds
   /** The level's whale breach (`environment.whale`), when it asks for one (Ocean's Features). */
   whale?: WhaleBreachSpec
+  /** The level second the rider goes into its haboob (`environment.haboob`, its sandstorm wave's start), when it has one (Desert's Features). */
+  haboobAt?: number
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
@@ -145,8 +147,6 @@ export interface BiomeDefinition {
   Features?: ComponentType<BiomeFeaturesProps>
   /** Ambient air particles around the camera (one draw call). */
   particles?: ParticleFieldPreset
-  /** A weather's strength at a game second, in place of the pulse its wave starts (`shared/Weather.tsx`): the desert's haboob (#1363). */
-  weatherEnvelope?: Partial<Record<WeatherKind, (gameSeconds: number) => number>>
   /** An authored floor in place of the noise terrain (an interior: the gym's hall and its pit; its terrain config is `authoredFloor`); no track suppression. Read through `groundOf` (`worlds.ts`). */
   floor?: HeightFunction
   /**
