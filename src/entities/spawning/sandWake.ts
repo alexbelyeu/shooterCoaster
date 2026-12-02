@@ -10,9 +10,9 @@ import { clearOfKeepOff, type KeepOff } from './spawnPlacement'
  * plus `scoring.ts` `UNEARTHED`); missed, it surfaces at its trackside slot and scuttles like any scorpion.
  *
  * A wake runs straight from `from` to its surfacing slot `to` at `SAND_WAKE.speed`, picked at placement so no point of it
- * comes near the rails or a landmark, over the drawn ground (`createTerrainSurface`): its height sampled every `STEP` at
+ * comes near the rails or a landmark, over the drawn ground (`createTerrainSurface`): its height sampled every `WAKE_STEP` at
  * placement, which is linear between its grid vertices tens of units apart, so the frame's lookup is two reads. Pure: no
- * React, no three.
+ * React, no three. Its per-frame reads (where the head is, when it starts and surfaces) are `sandWake.hot.ts`.
  */
 export interface SandWake {
   fromX: number
@@ -25,7 +25,7 @@ export interface SandWake {
   length: number
   /** Seconds under the sand, from the wake's start to its surfacing. */
   seconds: number
-  /** The drawn ground's height every `STEP` along the path, from its start to the slot. */
+  /** The drawn ground's height every `WAKE_STEP` along the path, from its start to the slot. */
   ground: readonly number[]
 }
 
@@ -42,6 +42,15 @@ export const SAND_WAKE = {
   clearance: 45,
   /** The head's centre over the drawn ground: what a shot aims at. */
   headLift: 5,
+  /**
+   * It waits at its start, dust puffing, until the rider is this near its slot (or `maxWaitSeconds` have passed), so it
+   * ploughs in where the seat can see it: trackside slots stand up to ~2200 ahead when the wave comes (#1361 review).
+   */
+  startRange: 1000,
+  maxWaitSeconds: 6,
+  /** Its furrow and dust grow with distance past `readRange`, up to `maxScale`: read from the seat at 2000, not a speck. */
+  readRange: 300,
+  maxScale: 4,
 } as const
 
 /** Turns off "straight away from the rider" tried in turn, so the furrow crosses the view, not only towards it. */
@@ -49,7 +58,7 @@ const TURNS = [0.8, 1.1, 0.5, 1.4, 0.2, 0]
 /** Furrow lengths tried, longest first: a slot hemmed in by the rails gets a shorter run in. */
 const LENGTHS = [SAND_WAKE.length, 0.7 * SAND_WAKE.length]
 /** Path samples, in units: checked against the rails and landmarks, and the ground's height there. */
-const STEP = 5
+export const WAKE_STEP = 5
 
 export interface WakeWorld {
   index: TrackIndex
@@ -88,7 +97,7 @@ export function planWake(to: Vec3, camera: Vec3, world: WakeWorld, rng: Rng): Sa
         }
         if (!wakeClear(wake, world.index, keepOff)) continue
         const ground: number[] = []
-        for (let d = 0; d <= length; d += STEP) ground.push(world.groundFn(wake.fromX + ux * d, wake.fromZ + uz * d))
+        for (let d = 0; d <= length; d += WAKE_STEP) ground.push(world.groundFn(wake.fromX + ux * d, wake.fromZ + uz * d))
         return { ...wake, ground }
       }
     }
@@ -96,39 +105,14 @@ export function planWake(to: Vec3, camera: Vec3, world: WakeWorld, rng: Rng): Sa
   return null
 }
 
-/** Every `STEP` of the path, slot included, clear of the rails and outside every landmark. */
+/** Every `WAKE_STEP` of the path, slot included, clear of the rails and outside every landmark. */
 export function wakeClear(wake: SandWake, index: TrackIndex, keepOff: readonly KeepOff[]): boolean {
   const p = { x: 0, y: 0, z: 0 }
-  for (let d = 0; d <= wake.length; d += STEP) {
+  for (let d = 0; d <= wake.length; d += WAKE_STEP) {
     p.x = wake.fromX + wake.ux * d
     p.z = wake.fromZ + wake.uz * d
     if (index.near(p.x, p.z, SAND_WAKE.clearance)) return false
     if (!clearOfKeepOff(p, keepOff, 0)) return false
   }
   return true
-}
-
-/** How far along its path the head is, `t` s after the wake starts: 0 at its start, `length` at the slot. */
-export function wakeDistance(wake: SandWake, t: number): number {
-  return Math.min(wake.length, Math.max(0, t) * SAND_WAKE.speed)
-}
-
-/** The point `d` along the path on the drawn ground, `lift` above it, into `out`. Allocation-free: called every frame. */
-export function wakePoint(wake: SandWake, d: number, lift: number, out: { x: number; y: number; z: number }): void {
-  out.x = wake.fromX + wake.ux * d
-  out.z = wake.fromZ + wake.uz * d
-  const { ground } = wake
-  const at = Math.min(ground.length - 1, Math.max(0, d / STEP))
-  const i = Math.min(ground.length - 2, Math.floor(at))
-  out.y = ground[i] + (ground[i + 1] - ground[i]) * (at - i) + lift
-}
-
-/** Under the sand: the window in which a shot on the head unearths it (`UNEARTHED`). */
-export function unearths(wake: SandWake, t: number): boolean {
-  return t < wake.seconds
-}
-
-/** 0 under the sand, rising to 1 as it surfaces at its slot. */
-export function surfaced(wake: SandWake, t: number): number {
-  return Math.min(1, Math.max(0, (t - wake.seconds) / SAND_WAKE.surfaceSeconds))
 }

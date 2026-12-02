@@ -35,7 +35,7 @@ import {
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
 import {
-  ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
+  ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, wakesAllowed, WALL_STANDOFF, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
 import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves } from './waveSchedule'
 import type { HardRoute } from '@/track/mechanics'
@@ -204,7 +204,7 @@ function generateEnemies(
     }
     if (scatter === 'trackside') {
       const wakes = wakeCount(wave)
-      if (wakes > 0 && surface !== 'ground') throw new Error(`${wave.type} is no ground walker: no sand wakes`)
+      if (!wakesAllowed(wave)) throw new Error(`${wave.type} wave can't send sand wakes (wakesAllowed)`)
       tracksideSlots(wave.count, surface, rng, wave.formationSpread).forEach((trackside, i) => {
         enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside, ...base, ...(i < wakes ? { underSand: true } : {}) })
       })

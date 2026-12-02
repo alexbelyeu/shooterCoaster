@@ -7,6 +7,7 @@ import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { barkerCallBonus } from './barkerCall'
+import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 
 const levels = getAllLevels()
 
@@ -172,6 +173,14 @@ describe('computeMaxScore', () => {
   it('counts each sand wake unearthed (#1361), never more wakes than the wave has members', () => {
     expect(computeMaxScore([{ type: 'scorpion', count: 5, wakes: 3 }])).toBe(5 * SCORE_VALUES.scorpion + 3 * UNEARTHED.score)
     expect(computeMaxScore([{ type: 'scorpion', count: 2, wakes: 9 }])).toBe(2 * (SCORE_VALUES.scorpion + UNEARTHED.score))
+  })
+
+  it('asks for sand wakes only from a trackside wave of a type that draws one, so maxScore counts no bonus nobody can earn', () => {
+    for (const level of levels) for (const wave of level.enemies) expect(wakesAllowed(wave), `${level.id} ${wave.type}`).toBe(true)
+    expect(wakesAllowed({ type: 'scorpion', count: 5, wakes: 3 })).toBe(true)
+    expect(wakesAllowed({ type: 'snowman', count: 5, wakes: 3 })).toBe(false)
+    expect(wakesAllowed({ type: 'scorpion', count: 2, wakes: 1, darkFloor: true })).toBe(false)
+    expect(wakesAllowed({ type: 'scorpion', count: 5, wakes: 1, formation: 'line' })).toBe(false)
   })
 
   it('has a score value for every enemy type', () => {

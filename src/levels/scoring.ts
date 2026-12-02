@@ -51,7 +51,11 @@ export const GOLDEN_TARGET = { score: 100 } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
 
-/** A sand wake shot under the sand (#1361, `entities/spawning/sandWake.ts`): its kill plus this, with its popup's label. */
+/**
+ * A sand wake shot under the sand (#1361, `entities/spawning/sandWake.ts`): its kill plus this, with its popup's label.
+ * `maxScore` counts it for every wake, though a slot with no clear way in (`planWake` null, under 15% of them on level 2)
+ * walks on the surface instead: a little slack in the star thresholds, never a score past `maxScore`.
+ */
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
 /** How many of a wave's members travel under the sand (`EnemyWave.wakes`). */

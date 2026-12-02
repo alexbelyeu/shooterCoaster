@@ -13,7 +13,8 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { MIN_DELTA_E, bestContrast } from '../enemies/colourVision'
 import { WAKE_DUST_COLOR, WAKE_HOLE_COLOR } from '../enemies/desertEnemyAssets'
 import { clearOfKeepOff, placeTracksideWave, rideAheadOfWaves, trackPoint, tracksideSlots } from './spawnPlacement'
-import { SAND_WAKE, planWake, surfaced, unearths, wakeDistance, wakePoint, type SandWake } from './sandWake'
+import { SAND_WAKE, planWake, type SandWake } from './sandWake'
+import { surfaced, unearths, wakeDistance, wakePoint, wakeScale, wakeSetsOff } from './sandWake.hot'
 
 const level = shippedLevels().find((l) => l.id === 'level2')!
 const curve = createTrackCurve(level.track)
@@ -105,6 +106,21 @@ describe('sand wakes (#1361)', () => {
     // Seconds enough to see and lead it, short enough to be up before its pack slips away.
     expect(w.seconds).toBeGreaterThanOrEqual(2.5)
     expect(w.seconds).toBeLessThanOrEqual(5)
+  })
+
+  it('waits at its start until the rider nears its slot, or for at most `maxWaitSeconds`', () => {
+    const w = wakes[0]
+    const far = SAND_WAKE.startRange + 50
+    expect(wakeSetsOff(w, w.toX + far, w.toZ, 0)).toBe(false)
+    expect(wakeSetsOff(w, w.toX + far, w.toZ, SAND_WAKE.maxWaitSeconds)).toBe(true)
+    expect(wakeSetsOff(w, w.toX, w.toZ + SAND_WAKE.startRange - 50, 0)).toBe(true)
+  })
+
+  it('draws bigger with distance past `readRange`, never smaller than life nor past `maxScale`', () => {
+    expect(wakeScale(0)).toBe(1)
+    expect(wakeScale(SAND_WAKE.readRange)).toBe(1)
+    expect(wakeScale(2 * SAND_WAKE.readRange)).toBe(2)
+    expect(wakeScale(1e6)).toBe(SAND_WAKE.maxScale)
   })
 
   it("holds its head's hole and dust apart from every sand of the dunes, as a deuteranope sees them (colourVision.ts)", () => {

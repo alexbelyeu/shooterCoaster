@@ -1,4 +1,5 @@
 import { useCallback, useContext, useLayoutEffect, useRef } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
@@ -7,12 +8,14 @@ import { SAND_BURROW } from './slipAway.hot'
 import type { KillBonus } from './killPop'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { SCUTTLE_RADIUS } from '../spawning/enemyPlacement'
-import { SAND_WAKE, surfaced, unearths, wakeDistance, wakePoint, type SandWake } from '../spawning/sandWake'
+import { SAND_WAKE } from '../spawning/sandWake'
+import { surfaced, unearths, wakeDistance, wakePoint, wakeScale, wakeSetsOff } from '../spawning/sandWake.hot'
+import { poseWake } from './scorpionWake.hot'
 import { UNEARTHED } from '@/levels/scoring'
 import {
   SCORPION_GEO, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
   SCORPION_SHELL_MAT, SCORPION_TAIL_MAT,
-  WAKE_DUST_COLOR, WAKE_FURROW_COLOR, WAKE_FURROW_MOUNDS, WAKE_GEO, WAKE_HOLE_COLOR, WAKE_INSTANCES, WAKE_MAT, WAKE_PLUME_PUFFS,
+  WAKE_DUST_COLOR, WAKE_FURROW_COLOR, WAKE_FURROW_MOUNDS, WAKE_GEO, WAKE_HOLE_COLOR, WAKE_INSTANCES, WAKE_MAT,
 } from './desertEnemyAssets'
 
 /**
@@ -34,44 +37,6 @@ const SURFACE_DEPTH = 22
 const UNEARTHED_LIFT = 16
 
 const UNEARTHED_BONUS: KillBonus = { points: UNEARTHED.score, label: UNEARTHED.label }
-const MOUND_SPACING = SAND_WAKE.length / WAKE_FURROW_MOUNDS
-
-const _point = { x: 0, y: 0, z: 0 }
-const _pos = new THREE.Vector3()
-const _scale = new THREE.Vector3()
-const _turn = new THREE.Quaternion()
-const _up = new THREE.Vector3(0, 1, 0)
-const _matrix = new THREE.Matrix4()
-
-function setLump(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) {
-  _pos.set(x, y, z)
-  _scale.set(sx, sy, sz)
-  mesh.setMatrixAt(i, _matrix.compose(_pos, _turn, _scale))
-}
-
-/**
- * The wake's lumps in the enemy's group (its origin at `head`): the furrow's mounds up to the head, fresher and higher
- * near it, then flattening by `settle` (1 standing, 0 gone); the hole and the dust at the head, `dust` of their size.
- */
-function poseWake(mesh: THREE.InstancedMesh, wake: SandWake, head: THREE.Vector3, d: number, settle: number, dust: number, time: number) {
-  _turn.setFromAxisAngle(_up, -Math.atan2(wake.uz, wake.ux))
-  for (let i = 0; i < WAKE_FURROW_MOUNDS; i++) {
-    const along = (i + 0.5) * MOUND_SPACING
-    const fresh = Math.max(0, 1 - (d - along) / SAND_WAKE.length)
-    const shown = along <= d && settle > 0
-    wakePoint(wake, along, 0, _point)
-    const h = shown ? (5 + 7 * fresh) * settle : 0
-    setLump(mesh, i, _point.x - head.x, _point.y - head.y + h * 0.3, _point.z - head.z, shown ? 14 : 0, h, shown ? 11 : 0)
-  }
-  const hole = WAKE_FURROW_MOUNDS
-  setLump(mesh, hole, 0, 1.5 - SAND_WAKE.headLift, 0, 22 * dust, 4 * dust, 22 * dust)
-  for (let p = 0; p < WAKE_PLUME_PUFFS; p++) {
-    const phase = time * 3 + p * 2.1
-    const r = (22 + 8 * Math.sin(phase)) * dust
-    setLump(mesh, hole + 1 + p, Math.cos(phase) * 12 * dust, (14 + 14 * p + 5 * Math.sin(phase * 1.3)) * dust, Math.sin(phase) * 12 * dust, r, r * 0.8, r)
-  }
-  mesh.instanceMatrix.needsUpdate = true
-}
 
 export default function Scorpion(props: EnemyProps) {
   const { floor, wake } = props
@@ -87,9 +52,11 @@ export default function Scorpion(props: EnemyProps) {
   const tailRef = useRef<THREE.Mesh>(null)
   const furrowRef = useRef<THREE.InstancedMesh>(null)
   const heightFn = useContext(TerrainContext)
+  const camera = useThree((s) => s.camera)
   // The Tomb's floor is stone: one there holds its spot through the passage.
   const burrow = useSlipAway(floor ? undefined : SAND_BURROW)
-  /** Game time its wake set off (the first frame it moves), and whether it is still under the sand. */
+  /** Game time it first moved, the time its wake set off (`wakeSetsOff`), and whether it is still under the sand. */
+  const wakeSeen = useRef<number | null>(null)
   const wakeStart = useRef<number | null>(null)
   const underSand = useRef(!!wake)
 
@@ -107,8 +74,11 @@ export default function Scorpion(props: EnemyProps) {
       let heading: number
       let loopTime = time
       if (wake) {
-        wakeStart.current ??= time
-        const t = time - wakeStart.current
+        wakeSeen.current ??= time
+        if (wakeStart.current === null && wakeSetsOff(wake, camera.position.x, camera.position.z, time - wakeSeen.current)) {
+          wakeStart.current = time
+        }
+        const t = wakeStart.current === null ? 0 : time - wakeStart.current
         const d = wakeDistance(wake, t)
         const rise = surfaced(wake, t)
         underSand.current = unearths(wake, t)
@@ -117,7 +87,7 @@ export default function Scorpion(props: EnemyProps) {
           wakePoint(wake, d, SAND_WAKE.headLift, mesh.position)
           // Rising onto the ground its loop walks (`heightFn`), which the drawn ground only meets at its vertices.
           mesh.position.y += rise * (heightFn(mesh.position.x, mesh.position.z) + SAND_WAKE.headLift - mesh.position.y)
-          if (furrow) poseWake(furrow, wake, mesh.position, d, 1, 1 - rise, time)
+          if (furrow) poseWake(furrow, wake, mesh.position, d, 1, 1 - rise, time, wakeScale(camera.position.distanceTo(mesh.position)))
           if (bodyRef.current) {
             bodyRef.current.visible = !underSand.current
             bodyRef.current.position.y = -SURFACE_DEPTH * (1 - rise)
@@ -127,12 +97,12 @@ export default function Scorpion(props: EnemyProps) {
         }
         // Up: the loop starts at its spot as it surfaces, the furrow behind it settling into the dunes.
         const up = wake.seconds + SAND_WAKE.surfaceSeconds
-        loopTime = time - wakeStart.current - up
+        loopTime = t - up
         const settle = 1 - loopTime / SAND_WAKE.settleSeconds
         if (furrow && furrow.visible) {
           furrow.visible = settle > 0
           // Where the scorpion stands this frame, before its own move below: a frame's lag on a settling furrow.
-          if (settle > 0) poseWake(furrow, wake, mesh.position, wake.length, settle, 0, time)
+          if (settle > 0) poseWake(furrow, wake, mesh.position, wake.length, settle, 0, time, wakeScale(camera.position.distanceTo(mesh.position)))
         }
       }
       if (floor) {
@@ -155,7 +125,7 @@ export default function Scorpion(props: EnemyProps) {
       if (bodyRef.current) bodyRef.current.rotation.y = -heading
       if (tailRef.current) tailRef.current.rotation.z = Math.sin(time * 2.5) * 0.2
     },
-    [moveAngle, turnRate, heightFn, floor, burrow, wake],
+    [moveAngle, turnRate, heightFn, floor, burrow, wake, camera],
   )
 
   // Shot under the sand: thrown up out of it for the kill pop, and the bonus.
