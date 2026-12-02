@@ -251,3 +251,17 @@ describe('the mechanics on the solved ride (#699)', () => {
     expect(riddenBetween(profile, from, to)).toBeCloseTo(0, 6)
   })
 })
+
+describe('tow (#1370)', () => {
+  const tow = { kind: 'tow', from: 0.4, to: 0.5, speed: 30, cable: 40 } as const
+
+  it('carries the car at exactly its speed, with no rails under it', () => {
+    const zones = withMechanics({}, [tow], length).zones ?? []
+    expect(zones[0]).toEqual({ kind: 'carry', from: 0.4, to: 0.5, speed: 30 })
+    expect(trackGaps([tow], length, dropPieceLength(DEMO_EYE))).toEqual([[0.4 * length, 0.5 * length]])
+  })
+
+  it('needs a speed and a cable', () => {
+    expect(() => withMechanics({}, [{ ...tow, cable: 0 }], length)).toThrow(/cable/)
+  })
+})
