@@ -4,7 +4,8 @@
  * Fails if total gzipped JS in dist/, the largest chunk, or the startup JS (what index.html loads before the title, #376)
  * exceeds its budget in budgets.json.
  * The test hook's chunk (`e2eHook-*.js`, loaded only under `?e2e=1`, #1113) is listed and held to the largest-chunk budget but
- * left out of the total, which measures what a player can download (#1114); it fails if index.html ever loads it. So are the
+ * left out of the total, which measures what a player can download (#1114); it fails if index.html ever loads it. So is every
+ * chunk only the hook imports (`audioRender`, the offline render `npm run audio:render` drives, #1316), and so are the
  * theme options waiting on Alex's pick (`theme-<slot>.<name>-*.js`, fetched only under `?theme=`, #1229).
  * Raising a budget is a Director decision and must be logged in docs/agents/DECISIONS.md.
  * Also fails if the online leaderboard's server side (api/: Supabase's REST API and its key) reaches the browser,
@@ -39,20 +40,42 @@ const noteLeaks = []
 const pieceIds = blockout.items.map((item) => item.id).filter((id) => id.includes('-') && !id.startsWith('w-'))
 const blockoutAtStartup = []
 
-/** `window.__SC_TEST__`, which only `?e2e=1` imports (#1113): the one chunk the total leaves out (#1114). Renamed, it counts again. */
+/** `window.__SC_TEST__`, which only `?e2e=1` imports (#1113): the total leaves it and what only it imports out (#1114, #1316). Renamed, it counts again. */
 const E2E_HOOK = /^e2eHook-[\w-]+\.js$/
 /** A `?theme=` option's score (`audio/scores/index.ts`, chunk name from vite.config.ts): never fetched without the query (#1229). */
 const THEME_OPTION = /^theme-[\w-]+\.[\w-]+-[\w-]+\.js$/
+
+const chunkFiles = fs.readdirSync(dir).filter((f) => f.endsWith('.js'))
+/**
+ * The chunks `roots` name, transitively (static imports, dynamic imports and their preload lists), walking through the test
+ * hook only when it is a root. From index.html that is what a player's page can fetch: a chunk only the hook names is e2e-only too.
+ */
+function reachableFrom(roots) {
+  const files = new Set(chunkFiles)
+  const seen = new Set()
+  const queue = [...roots]
+  while (queue.length) {
+    const f = queue.pop()
+    if (seen.has(f) || !files.has(f) || (E2E_HOOK.test(f) && !roots.includes(f))) continue
+    seen.add(f)
+    const text = fs.readFileSync(path.join(dir, f), 'utf8')
+    for (const m of text.matchAll(/[\w.-]+-[\w-]{8}\.js/g)) if (files.has(m[0])) queue.push(m[0])
+  }
+  return seen
+}
+const reachable = reachableFrom([...startup])
+/** Neither index.html nor the hook names it: the walk missed an import, and the total would miss its bytes. */
+const hookReachable = reachableFrom(chunkFiles.filter((f) => E2E_HOOK.test(f)))
+const orphans = chunkFiles.filter((f) => !reachable.has(f) && !hookReachable.has(f))
 
 let totalGz = 0
 let largestGz = 0
 let startupGz = 0
 const rows = []
-for (const f of fs.readdirSync(dir)) {
-  if (!f.endsWith('.js')) continue
+for (const f of chunkFiles) {
   const buf = fs.readFileSync(path.join(dir, f))
   const gz = zlib.gzipSync(buf, { level: 9 }).length
-  const e2eOnly = E2E_HOOK.test(f)
+  const e2eOnly = !reachable.has(f)
   const themeOnly = THEME_OPTION.test(f)
   if (!e2eOnly && !themeOnly) totalGz += gz
   largestGz = Math.max(largestGz, gz)
@@ -89,6 +112,10 @@ if (startupKb > budgets.startupJsGzipKB) {
 }
 if (hookAtStartup.length) {
   console.error(`FAIL: the e2e test hook or a theme option in the startup JS: ${hookAtStartup.join(', ')} (only ?e2e=1 / ?theme= load them, #1113, #1229)`)
+  ok = false
+}
+if (orphans.length) {
+  console.error(`FAIL: chunks neither index.html nor the e2e hook reaches: ${orphans.join(', ')} (check-bundle's import walk missed them)`)
   ok = false
 }
 if (leaks.length) {
