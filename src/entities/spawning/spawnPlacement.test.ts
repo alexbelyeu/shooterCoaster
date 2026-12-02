@@ -27,7 +27,7 @@ import {
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
 import {
-  ENEMY_PLACEMENT, SWARM_SPACING, WALL_START_SPREAD, WATER_DEPTH, WATER_Y, bystanderSlots, placedBesideTrack, readableScatterSpawn, swarmSlots, wallPoint,
+  ENEMY_PLACEMENT, SWARM_SPACING, WALL_START_SPREAD, WATER_DEPTH, WATER_Y, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint,
   type ScatterBand,
 } from './enemyPlacement'
 import { CLIMB } from '../enemies/climbMotion'
@@ -44,7 +44,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 const IN_FRONT_SHARE = 0.85
 
 const choreographed = (f: Formation | undefined): f is ChoreographedFormation => !!f && f !== 'scatter'
-const besideTrack = (w: EnemyWave) => !choreographed(w.formation) && placedBesideTrack(w.type)
+const besideTrack = (w: EnemyWave) => !choreographed(w.formation) && ENEMY_PLACEMENT[w.type].scatter === 'trackside'
 
 function world(level: RiddenLevel) {
   const curve = createTrackCurve(level.track)

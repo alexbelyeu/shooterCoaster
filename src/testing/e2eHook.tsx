@@ -377,8 +377,8 @@ export interface SCTestApi {
   rideTo: number | null
   /** Set to a speed (0–1 between the level's min and max velocity) to put the coaster at it on its next frame. */
   rideSpeed: number | null
-  /** The coaster's track fraction (0–1) on its last frame. */
-  rideProgress: number
+  /** The coaster's track fraction (0–1) on its last frame (`rideProgress()` in `track/rideProgress.hot.ts`). */
+  readonly rideProgress: number
   /** The current level's v2 ride beats (`TrackParams.rideV2.beats`: a track fraction and the second it lands on); [] without one. */
   rideBeats: () => readonly RideBeat[]
   /** On a v2 ride, the track fraction 1.5 s before its top speed (`rideV2.ts` `planFastestLeadT`), set by `CoasterCamera`; null otherwise. */
@@ -1337,7 +1337,7 @@ export function installE2EApi() {
     },
     rideTo: null,
     rideSpeed: null,
-    rideProgress: 0,
+    get rideProgress() { return rideProgress() },
     rideFastest: null,
     rideBeats: () => e2eRide.beats,
     sight: readSight,
