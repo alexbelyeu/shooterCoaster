@@ -1,6 +1,5 @@
 import { PYRAMID_BASE_SIZE, PYRAMID_SHRINK } from '../../landmarkDimensions'
 import { PYRAMID_PASSAGE, PYRAMID_PASSAGE_FLOOR, RIDE_FRAME, rideFrameToWorld } from './landmarks'
-import { smoothstep } from '@/utils/ease'
 
 /**
  * Level 2's sun mirror (#1362): a bronze mirror on a mast beside the Pyramid's west door, turned away. Shot on the drop,
@@ -47,6 +46,7 @@ export const MIRROR_AIM = {
 /** The beam's timing, in game seconds from the hit: the swing, then the light running down the passage. */
 export const BEAM = { swingS: 0.7, reachS: 1.1 } as const
 
+/** The beam's state, written each frame by `sunBeam` (`sunMirror.hot.ts`) into an object its caller owns. */
 export interface SunBeam {
   /** How far round the mirror has swung, 0 (away) to 1 (lit), with a small overshoot as it settles. */
   swing: number
@@ -54,22 +54,6 @@ export interface SunBeam {
   reach: number
   /** How lit the passage is, 0 (dark, as when it is never hit) to 1. */
   glow: number
-}
-
-const DARK: SunBeam = { swing: 0, reach: 0, glow: 0 }
-
-/** The beam `age` game seconds after the hit; a negative age (never hit) is dark. The light starts as the swing lands. */
-export function sunBeam(age: number): SunBeam {
-  if (age < 0) return DARK
-  const u = Math.min(age / BEAM.swingS, 1)
-  const swing = 1 - (1 - u) ** 3 + 0.08 * Math.sin(Math.PI * u)
-  const reach = smoothstep((age - 0.6 * BEAM.swingS) / BEAM.reachS)
-  return { swing, reach, glow: smoothstep((age - 0.6 * BEAM.swingS) / (0.5 * BEAM.reachS)) }
-}
-
-/** The mirror can be shot until the car reaches the passage's first dark ramp (the doorway's run in), track parameter `from`. */
-export function mirrorOpen(t: number, from: number): boolean {
-  return t < from
 }
 
 /** A point in the Pyramid's frame in the world, the Pyramid standing at `baseY` (as `Features.tsx` places it). */

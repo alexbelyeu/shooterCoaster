@@ -89,7 +89,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 `pacing`, `bossFramedShare` and `challenge` gates.
 
 1. #1361 Sand wakes, the special mechanic.
-2. #1362 The sun mirror, shoot to light the tomb. **Built** (`desert/SunMirror.tsx`, pure rules in `sunMirror.ts`).
+2. #1362 The sun mirror, shoot to light the tomb. **Built** (`desert/SunMirror.tsx`, pure rules in `sunMirror.ts` and `sunMirror.hot.ts`).
 3. #1363 The haboob, the mid-run twist.
 4. #1364 The dune slip, shoot to bury a pack (after #1361).
 5. #1365 The sinkhole, the boss's ride-changing phase, and the run ending on the fight (after #1363).

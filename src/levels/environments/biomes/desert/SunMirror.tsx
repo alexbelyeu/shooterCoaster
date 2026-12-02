@@ -9,7 +9,8 @@ import { useGameStore } from '@/store/useGameStore'
 import { DARK_LIT } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { DarkSectionSpec } from '@/types/level'
-import { MIRROR_AIM, MIRROR_CENTRE, PASSAGE, SUN_MIRROR, mirrorOpen, pyramidToWorld, sunBeam } from './sunMirror'
+import { MIRROR_AIM, MIRROR_CENTRE, PASSAGE, SUN_MIRROR, pyramidToWorld, type SunBeam } from './sunMirror'
+import { mirrorOpen, sunBeam } from './sunMirror.hot'
 
 const TARGET_ID = 'sun-mirror'
 /** The fair's sign when the light goes in. */
@@ -191,6 +192,8 @@ export default function SunMirror({
   const pivot = useRef<THREE.Group>(null)
   const shaft = useRef<THREE.Mesh>(null)
   const thrown = useRef<THREE.Mesh>(null)
+  const glyphs = useRef<THREE.Mesh>(null)
+  const beamRef = useRef<SunBeam>({ swing: 0, reach: 0, glow: 0 })
   /** Game seconds since the hit; -1 while the mirror is turned away. */
   const age = useRef(-1)
   const armed = useRef(false)
@@ -285,7 +288,7 @@ export default function SunMirror({
       const { phase, timeScale } = useGameStore.getState()
       if (phase === 'playing') age.current += delta * timeScale
     }
-    const beam = sunBeam(age.current)
+    const beam = sunBeam(age.current, beamRef.current)
     DARK_LIT.value = beam.glow
     if (pivot.current) pivot.current.rotation.y = MIRROR_AIM.away + (MIRROR_AIM.lit - MIRROR_AIM.away) * beam.swing
     if (beam.glow > 0) assets.faceMaterial.color.lerpColors(FACE.dull, FACE.lit, beam.glow)
@@ -294,6 +297,8 @@ export default function SunMirror({
       const t = useGameStore.getState().timeRemaining
       assets.faceMaterial.color.copy(FACE.dull).multiplyScalar(1 + FACE.glint * Math.max(0, Math.sin(t * 2.5)) ** 12)
     }
+    // The panels show only in the mirror's light: unlit, the passage is as dark as it was before them (and as the Night Ride's).
+    if (glyphs.current) glyphs.current.visible = beam.glow > 0
     assets.glyphMaterial.color.setScalar(GLYPHS.dim + (GLYPHS.lit - GLYPHS.dim) * beam.glow)
     assets.shaftMaterial.opacity = SHAFT.opacity * beam.glow
     if (shaft.current) {
@@ -312,7 +317,7 @@ export default function SunMirror({
         <mesh name="sun-mirror" geometry={assets.frame} material={assets.bronze} />
         <mesh geometry={assets.face} material={assets.faceMaterial} />
       </group>
-      <mesh geometry={assets.glyphs} material={assets.glyphMaterial} />
+      <mesh ref={glyphs} visible={false} geometry={assets.glyphs} material={assets.glyphMaterial} />
       <mesh
         ref={shaft}
         visible={false}

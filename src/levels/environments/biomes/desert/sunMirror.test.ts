@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { PYRAMID_BASE_SIZE } from '../../landmarkDimensions'
 import { PYRAMID } from './landmarks'
-import { BEAM, MIRROR_AIM, MIRROR_CENTRE, PASSAGE, SUN_MIRROR, mirrorOpen, pyramidToWorld, sunBeam } from './sunMirror'
+import { BEAM, MIRROR_AIM, MIRROR_CENTRE, PASSAGE, SUN_MIRROR, pyramidToWorld } from './sunMirror'
+import { mirrorOpen, sunBeam as writeBeam } from './sunMirror.hot'
+
+const sunBeam = (age: number) => writeBeam(age, { swing: 0, reach: 0, glow: 0 })
 
 describe('the sun mirror (#1362)', () => {
   it('stands on the ledge in front of the west face, beside the doorway and clear of the car', () => {
@@ -31,6 +34,14 @@ describe('the sun mirror (#1362)', () => {
     expect(beams.every((b, i) => i === 0 || (b.reach >= beams[i - 1].reach && b.glow >= beams[i - 1].glow))).toBe(true)
     const done = sunBeam(BEAM.swingS + BEAM.reachS)
     expect(done).toEqual({ swing: expect.closeTo(1, 6), reach: 1, glow: 1 })
+  })
+
+  it("writes the beam into the caller's object, so a frame allocates nothing, and clears it when dark", () => {
+    const out = { swing: 0, reach: 0, glow: 0 }
+    expect(writeBeam(BEAM.swingS + BEAM.reachS, out)).toBe(out)
+    expect(out.glow).toBe(1)
+    writeBeam(-1, out)
+    expect(out).toEqual({ swing: 0, reach: 0, glow: 0 })
   })
 
   it('takes a shot only until the car reaches the doorway', () => {
