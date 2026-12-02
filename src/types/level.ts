@@ -103,6 +103,8 @@ export type TrackParams = TrigTrackParams | SplineTrackParams
  * - junction (#702): a harder way round from the fork at `from` to the merge at `to` through `points` (world units, in ride
  *   order), on a spline track. A switch sign before the fork sets the run's route: shoot it to take this way. One per
  *   track, its sign after the lap's start; the branch gets no towers or scenery clearance (`docs/RIDE-KIT.md`).
+ * - tow (#1370): no rails from `from` to `to`; the car hangs on a cable `cable` units long, carried at `speed` (a
+ *   `carry` zone) under a slow swing, and is set back on the rails at `to`. Level 1's Golden Blimp carries it.
  */
 export type RideMechanic =
   | { kind: 'station'; from: number; to: number; speed: number }
@@ -110,6 +112,7 @@ export type RideMechanic =
   | { kind: 'jumpGap'; from: number; to: number; speed: number; boostFrom: number }
   | { kind: 'backwards'; from: number; to: number; seconds: number; speed: number }
   | { kind: 'junction'; from: number; to: number; points: readonly { x: number; y: number; z: number }[] }
+  | { kind: 'tow'; from: number; to: number; speed: number; cable: number }
 
 /** A stop (#699): the car halts at share `at` of the lap's arc length for `seconds` (not warped by the beats' solver). */
 export interface RideHold {
@@ -123,8 +126,8 @@ export interface RideHold {
  */
 export interface SpeedZone {
   /** launch: pushes up to `speed` (default `accel`: `speed` / 2, so ~2 s from rest); lift: never slower than `speed`, a chain;
-   * brake: slows down to `speed` (default `accel`: the ride's gravity). */
-  kind: 'launch' | 'lift' | 'brake'
+   * brake: slows down to `speed` (default `accel`: the ride's gravity); carry: exactly `speed`, gravity or not (a tow's cable). */
+  kind: 'launch' | 'lift' | 'brake' | 'carry'
   from: number
   to: number
   speed: number

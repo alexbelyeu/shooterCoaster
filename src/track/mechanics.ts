@@ -24,6 +24,7 @@ function checkMechanic(m: RideMechanic): void {
   if ((m.kind === 'dropTrack' || m.kind === 'backwards') && !(m.from > 0 && m.seconds > 0)) {
     throw new Error(`${m.kind}: a stop inside the lap that lasts`)
   }
+  if (m.kind === 'tow' && !(m.speed > 0 && m.cable > 0)) throw new Error('tow: carried at a speed on a cable')
   if (m.kind === 'junction' && !m.points.length) throw new Error('junction: needs points, a way round')
   // The sign stands before the fork: before 0 it would never take a hit (`switchOpen`) and the overlap check would miss the lap's end.
   if (m.kind === 'junction' && !(switchShare(m) > 0)) throw new Error(`junction ${m.from}…${m.to}: its switch sign falls before the lap's start (t ${switchShare(m).toFixed(3)})`)
@@ -91,6 +92,9 @@ export function withMechanics(spec: RideV2Spec, mechanics: readonly RideMechanic
         stop(stopAt(m.to, m.seconds, length, crawl, m.speed, Math.min(TURNTABLE_LAUNCH, (1 - m.to) * length)))
         break
       }
+      case 'tow':
+        zones.push({ kind: 'carry', from: m.from, to: m.to, speed: m.speed })
+        break
       case 'junction':
         // Both ways round share the ride's timing (`buildJunction`): no zones.
         break
@@ -105,11 +109,11 @@ export function withBackwards(table: ArcTable, mechanics: readonly RideMechanic[
   return spans.length ? { ...table, backwards: spans } : table
 }
 
-/** Arc-distance spans with no rails, ties or towers: a jump's flight, a drop's shaft plus its piece at both ends. */
+/** Arc-distance spans with no rails, ties or towers: a jump's flight or a tow, a drop's shaft plus its piece at both ends. */
 export function trackGaps(mechanics: readonly RideMechanic[] | undefined, length: number, pieceLength: number): [number, number][] {
   const gaps: [number, number][] = []
   for (const m of mechanics ?? []) {
-    if (m.kind === 'jumpGap') gaps.push([m.from * length, m.to * length])
+    if (m.kind === 'jumpGap' || m.kind === 'tow') gaps.push([m.from * length, m.to * length])
     else if (m.kind === 'dropTrack') gaps.push([m.from * length - pieceLength / 2, m.to * length + pieceLength / 2])
   }
   return gaps
