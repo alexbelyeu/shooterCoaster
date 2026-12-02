@@ -1,0 +1,96 @@
+# Level 2: Desert, the brief
+
+Steering #1347: no level should feel like "the same thing in a different world". This brief (#1349) says what only
+the desert has and turns it into the build issues at the end. `level2-review.jpg` next to it is today's run (the review
+sheet, `npm run review -- --level level2`, 2 Dec 2026: a frame every 2 s, red where nothing is shootable).
+
+## Identity
+
+The desert is the world that **buries things**. Sand moves like water here: it swallows the tomb, hides the scorpions
+under it, slides off a dune, falls in on itself, and a storm can wipe the whole afternoon off the sky. Everywhere else
+the ground is a floor; in the desert the ground is the enemy's element and the level's weather. The heat-and-light half
+of it is the sun: low, enormous, behind the Pyramid, and the only light the tomb ever gets is what the rider lets in.
+
+## Today's run, honestly
+
+From the sheet and `review.json` (57 s ridden, 7% with nothing shootable, boss down in 14.3 s, killed 122 of 175):
+
+- **0–3 s, the station.** Two scorpions in reach, seven more too small to shoot. A walk-on of enemies on sand, as level
+  1's balloons are a walk-on over grass. Nothing says desert but the colour.
+- **3–11 s, the lift hill.** Crow Vs against the sky, well paced (5–6 targets), but it is level 1's lift with crows for
+  balloons: a chain up, birds in formation ahead.
+- **11–17 s, the drop and the tomb.** The best idea in the level and its emptiest stretch: 0.7 targets on average at
+  14–16 s, frames nearly black except two torches. It is the same torchlit passage with glyphs that level 8's temple has
+  (`TemplePassage.tsx`), and the scorpions on its floor are only seen in the muzzle flash.
+- **16–21 s, the sandstorm.** A 7 s fog-and-streaks pulse that sweeps in and clears back to the same afternoon: the
+  `weatherPulse.ts` machinery and envelope level 4's blizzard uses, recoloured. The world is unchanged after it.
+- **21–31 s, the canyon jump, esses and airtime.** Busy (5–12 targets), but the jump gap is the same element as levels 6,
+  8 and 9, and the trackside scorpion packs between crow Vs are any level's mid-run.
+- **32–46 s, the Giant Scorpion.** Framed well (shootable 11.1 of 14 s), but it is every boss's dance: burst out of a
+  perch, strike, burrow, burst out again. Nothing about the ride or the world changes.
+- **46–57 s, after the boss.** The run rolls on 10.6 s past the kill with nothing to shoot (sheet frames 50–56 s red):
+  the finale is a slow crawl over empty flats, against RIDE-KIT's "the run ends on the fight".
+- **Enemy behaviour.** Scorpions burrow away unscored (`SAND_BURROW`) and crows fly off (`CROW_FLEE`): the same slip-away
+  every level has (`SNOW_SINK`, `STREET_DROP`, `TOUCAN_FLEE`, `SKUA_FLEE`, `KITE_FLEE`, `PUFF_FLEE`).
+
+## Signature moments
+
+**(a) Special mechanic: sand wakes.** Some scorpions travel under the sand, a furrow ploughing towards the track with a
+plume of dust at its head. Shoot the head and the scorpion is blown out of the ground ("Unearthed!", a bonus); miss it and
+it surfaces beside the rails and strikes. You lead a moving line in the sand, a target with no body: only a world made of
+sand can do it. Used at the station and on the sand before the door (#1361).
+
+**(b) Set pieces.**
+- **The sun mirror** (shoot to trigger): a bronze mirror on a mast by the Pyramid's west door, turned away. Hit it on the
+  drop and it swings round to throw a shaft of sunlight down the passage: the dark ride goes gold, the glyphs light up, the
+  scorpions on the floor stand in the beam. Missed, the tomb stays dark. The only dark section the rider lights, and the
+  only one lit by the sun (#1362).
+- **The dune slip** (shoot to trigger): on the esses, a pack crosses below a dune whose crest overhangs. Shoot the crack
+  and the cornice lets go; the sand pours down and buries the pack ("Buried Alive!"), and the car rides through the dust
+  (#1364).
+- **Carrion** (the surprise, enemies reacting to each other): kill a scorpion on open sand and the nearest crows break
+  their V and spiral down to the body. Every kill is a lure; the rider picks where the murder lands (#1366).
+
+**(c) Mid-run twist: the haboob.** A wall of dust a kilometre high is on the horizon from the station and grows all the
+way up the lift. It swallows the Pyramid while the rider is inside; the car comes out of the east door into it. When it
+passes (~21 s) the desert is not the one the rider left: a low red sun through the dust, an ochre sky, long shadows, for
+the rest of the run. The canyon, the esses and the boss all happen in the storm's dusk (#1363).
+
+**(d) The boss: the sinkhole.** With both claws and the tail broken, the Giant Scorpion dives and the flats inside the
+final lift's turn cave in: a funnel of pouring sand opens, cacti and the last scorpions slide in, and its stinger rears
+out of the centre while the final lift climbs round the rim, the rider looking down into it. The kill collapses the funnel
+over it, and the run ends on that, not 10 s later (#1365).
+
+## Variety row
+
+| Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event |
+|---|---|---|---|---|
+| Station launch, lift hill at the Pyramid, 62° drop, near miss under the door's lintel, dark ride through the Pyramid (lit by the rider's shot), climbing U-turn, jump gap over the canyon, banked esses, airtime hill, slalom, final lift round the sinkhole | Scorpions travel under the sand as wakes and surface to strike; crows in Vs that spiral down to a scorpion kill (carrion) | Sinkhole: the ground under the fight caves in and the last phase is fought in the funnel from the final lift | Sand wakes: shoot the trace in the ground, not a body | Haboob: a dust wall seen coming from the start that leaves the rest of the run in a red dusk |
+
+Checked against `main` on 2 Dec 2026: `docs/LEVEL-KIT.md` has no variety table yet (#1359) and no other `docs/levels/level*.md`
+brief has merged, so the check is against today's levels:
+
+- **Dark ride** is shared with levels 4 (ice cave), 8 (temple passage) and 9 (whiteout); the **jump gap** with levels 6, 8
+  and 9. Elements may repeat; neither is the desert's signature. What only the desert's dark ride has is the sun mirror.
+  Today the torchlit passage with glyphs is a near twin of level 8's: the mirror makes them different, and if #1360 wants
+  more, level 8 keeps the torches and the desert's passage goes to sunlight alone.
+- **Mid-run event**: today's sandstorm pulse and level 4's blizzard are one event in two colours. The haboob replaces the
+  desert's; level 4 keeps the pulse (its brief, #1351, may change it).
+- **Don't-shoot targets** (level 6's climbers, #518) were the first idea for this level's mechanic (mirage decoys) and were
+  dropped for that reason.
+- **Hidden enemies**: if level 10's brief (#1358) keeps Alex's sonar idea, it reveals hidden enemies before they are shot;
+  sand wakes are shot as the trace itself. Different input, same family; #1360 should keep both or ask the desert to give
+  way last, since sand is the only floor wakes work on.
+- **Boss**: no other boss changes the ground the ride runs over.
+
+## Build issues, in build order
+
+All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
+`pacing`, `bossFramedShare` and `challenge` gates.
+
+1. #1361 Sand wakes, the special mechanic.
+2. #1362 The sun mirror, shoot to light the tomb.
+3. #1363 The haboob, the mid-run twist.
+4. #1364 The dune slip, shoot to bury a pack (after #1361).
+5. #1365 The sinkhole, the boss's ride-changing phase, and the run ending on the fight (after #1363).
+6. #1366 Carrion, crows that answer a scorpion kill (after #1361).
