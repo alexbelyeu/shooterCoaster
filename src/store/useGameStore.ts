@@ -29,6 +29,7 @@ import { scoreAfterPenalty } from '@/levels/scoring'
 // The saved-medal helpers, not `levels/medals.ts`, whose table only the lazy results and level select screens need.
 import { addMedals, sanitizeSavedMedals } from '@/levels/savedMedals'
 import type { MedalRun } from '@/levels/medals'
+import type { BarkerCall } from '@/levels/barkerCall'
 import { bestAfter, rushKey, rushStages, rushUnlocked, sanitizeRushBest, stageSeconds, type RushBest } from '@/levels/bossRush'
 import { sanitizeTourBest, tourBestAfter, tourKey, tourStages, type TourBest } from '@/levels/grandTour'
 import { RUN_SECONDS } from '@/levels/pacing'
@@ -82,6 +83,8 @@ interface GameState {
   runVariant: RideVariant
   /** Level time the run's ride and timer start at: 0, or a Boss Rush stage's start a few seconds before its boss. */
   runStartAt: number
+  /** The run's Barker's Calls (#1367, `levels/barkerCall.ts`), or null on a level the barker doesn't call: set once a run by `GameTimer`. */
+  barkerCalls: readonly BarkerCall[] | null
   /** The last campaign level started, persisted: title PLAY falls back to it once every level has a star. */
   lastLevel: string | null
   /**
@@ -327,6 +330,7 @@ export const useGameStore = create<GameState>()(
       runFrom: 'select',
       runVariant: 'day',
       runStartAt: 0,
+      barkerCalls: null,
       lastLevel: null,
       startRun: (levelId, { seed, mode = CAMPAIGN, replay = false, from = 'select', variant = 'day' } = {}) => {
         markStartup('runStart')
