@@ -2494,7 +2494,7 @@ async function bystanderProblems(page, id) {
   return problems
 }
 
-const WAVE_CHECK = { level: STEP_LEVELS.wave[0], type: 'crow', label: 'A Murder of Crows!', minOnScreen: 5 }
+const WAVE_CHECK = { level: STEP_LEVELS.wave[0], type: 'crow', label: 'Haboob!', minOnScreen: 5 }
 
 const WAVE_PAUSE_MS = 2000
 /** From this level time (s) the timer steps a fixed `WAVE_TIMER_STEP` s a frame, so a slow frame can't jump the tell and the wave together. */

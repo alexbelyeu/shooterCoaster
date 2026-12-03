@@ -229,7 +229,7 @@ timed by the run: a lap takes 99–228 s (`track/ridePhysics.ts`, pinned in its 
    `BOSS_SUBJECTS` the same way.
 
 ### Special Features (if needed)
-- **Eruption/weather events**: Add `isEruption?: boolean` (or similar) to `EnemyWave`, emit via `eventBus` in spawner, listen in the biome's `Features.tsx` (see `biomes/volcanic/Features.tsx`). A sandstorm or blizzard is already one: set `weather: 'sandstorm' | 'blizzard'` on the wave (`shared/Weather.tsx`, looks in `shared/weatherPulse.ts`)
+- **Eruption/weather events**: Add `isEruption?: boolean` (or similar) to `EnemyWave`, emit via `eventBus` in spawner, listen in the biome's `Features.tsx` (see `biomes/volcanic/Features.tsx`). A sandstorm or blizzard is already one: set `weather: 'sandstorm' | 'blizzard'` on the wave (`shared/Weather.tsx`, looks in `shared/weatherPulse.ts`). A desert level can add `environment.haboob: true` (#1363, level 2): a dust wall rolls in from GO to its sandstorm wave's start and leaves the run in the desert's `AtmosphereConfig.dusk` (`biomes/desert/haboob.hot.ts`, on level time so a Boss Rush stage starts in the dusk)
 - **World-event shake**: `eventBus.emit(CAMERA_TRAUMA_EVENT, amount, durationMs)` (`src/combat/screenShake.hot.ts`); it is rotation-only trauma. Never write `camera.position` (the smoke fails any translation off the track pose)
 - **Terrain-conforming features**: Follow the safeHeight() pattern above
 - **Custom shaders**: Create separate `*Shader.ts` file with `create*Material()` factory, drive uniforms in `useFrame`

@@ -61,7 +61,7 @@ function KillProjector() {
     }
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big })
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, label: d.label })
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent
@@ -199,6 +199,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
             whale={environment.whale}
+            haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}

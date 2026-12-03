@@ -252,6 +252,12 @@ export interface EnemyWave {
    * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
    */
   tunnel?: boolean
+  /**
+   * How many of a trackside ground wave's members travel under the sand first (#1361, level 2's sand wakes,
+   * `spawning/sandWake.ts`): a furrow ploughing to the member's slot, shot at its head for `UNEARTHED`'s bonus, surfacing
+   * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.
+   */
+  wakes?: number
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */
@@ -311,6 +317,11 @@ export interface LevelConfig {
     treeCount?: number
     /** Opt-in: an ocean level's whale breach; none when unset. */
     whale?: WhaleBreachSpec
+    /**
+     * Opt-in: a desert level's haboob (#1363, `biomes/desert/haboob.hot.ts`), the dust wall in front of its sandstorm wave
+     * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
+     */
+    haboob?: boolean
   }
 }
 
