@@ -707,6 +707,13 @@ describe('placeWallSwarm (#516)', () => {
     expect(new Set(placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls, slots, ride: STILL }).map((p) => p.wall.id))).toEqual(new Set(['ahead']))
   })
 
+  it('stands the climbers of a wave of floor pests on the wall nearest them (#1391), not the one the rider sees most', () => {
+    const walls = [wallAt('behind', -400), wallAt('ahead', 400)]
+    const near = wallPoint(walls[0], 120, 0, 0, { x: 0, y: 0, z: 0 })
+    const placed = placeWallClimbers({ table, riderIndex: 0, type: 'climber', walls, slots: bystanderSlots(3, createRng(9)), ride: STILL, near })
+    expect(new Set(placed.map((p) => p.wall.id))).toEqual(new Set(['behind']))
+  })
+
   it('stands bystander climbers (#518) in a row at the foot of the wall in front of the rider', () => {
     const walls = [wallAt('behind', -400), wallAt('ahead', 400)]
     const climbers = bystanderSlots(4, createRng(9))

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { useThree } from '@react-three/fiber'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import {
   CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_HIP, CLIMBER_LEGS_GEO, CLIMBER_MARKER_DANGER_MAT, CLIMBER_MARKER_GEO, CLIMBER_MARKER_MAT,
@@ -13,6 +14,9 @@ import { WALL_STANDOFF, freeWallSlot, wallNormal, wallPoint } from '@/entities/s
 import { hashString } from '@/utils/rng'
 
 const CLIMBER_SCALE = 8
+/** Belay duty (#1391): inside this much of the screen (NDC) the climber is in view, and a pest may go for them. */
+const IN_VIEW_NDC = 0.9
+const _ndc = new THREE.Vector3()
 /** An arm hangs along -y at rest; low on the wall it is out to the side at chest height, at full reach overhead. */
 const ARM_LOW = { pitch: -1.3, splay: 0.7 }
 const ARM_HIGH = { pitch: -2.95, splay: 0.35 }
@@ -66,6 +70,7 @@ export default function Climber(props: EnemyProps) {
   const belay = useRef<BelayClimber | null>(null)
   const fall = useRef(newWhipperPose()).current
   const letGo = useRef(new THREE.Vector3()).current
+  const camera = useThree((st) => st.camera)
   useEffect(() => {
     if (!bystander) return
     const c = registerClimber(id, slot.wall)
@@ -119,13 +124,15 @@ export default function Climber(props: EnemyProps) {
         setArm(rightArm.current, 1, -1)
         rightArm.current.rotation.z -= Math.sin(waved * WAVE.rate) * WAVE.sway
       }
-      // Free to be hunted once it is on the wall.
+      // Free to be hunted once it is on the wall, by a pest only while the rider can see it.
       if (c.y < -9000) c.free = true
+      _ndc.copy(mesh.position).project(camera)
+      c.inView = _ndc.z < 1 && Math.abs(_ndc.x) < IN_VIEW_NDC && Math.abs(_ndc.y) < IN_VIEW_NDC
       c.x = mesh.position.x
       c.y = mesh.position.y
       c.z = mesh.position.z
     },
-    [route, pose, slot, normal, pace, fall, letGo],
+    [route, pose, slot, normal, pace, fall, letGo, camera],
   )
 
   const [sx, sy, sz] = CLIMBER_SHOULDER

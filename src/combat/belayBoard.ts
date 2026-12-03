@@ -19,6 +19,8 @@ export interface BelayClimber {
   z: number
   wall: unknown
   free: boolean
+  /** On the rider's screen: its `Climber` writes it every frame. */
+  inView: boolean
   /** A pest is hunting it. */
   hunted: boolean
   saved: boolean
@@ -52,7 +54,7 @@ const climbers: BelayClimber[] = []
 const hunts = new Map<string, Hunt>()
 
 export function registerClimber(id: string, wall: unknown): BelayClimber {
-  const c: BelayClimber = { id, x: 0, y: -10000, z: 0, wall, free: false, hunted: false, saved: false, whippedAt: -1, savedAt: -1, danger: false }
+  const c: BelayClimber = { id, x: 0, y: -10000, z: 0, wall, free: false, inView: false, hunted: false, saved: false, whippedAt: -1, savedAt: -1, danger: false }
   climbers.push(c)
   return c
 }
@@ -101,7 +103,7 @@ export function steerHunt(hunt: Hunt, time: number): void {
   if (k >= 1) settle(hunt, true, time)
 }
 
-/** The hunting pest was shot: saves its climber if it was in danger, else frees them for another. */
+/** The hunting pest was shot: saves its climber. */
 export function shootHunt(pest: string, time: number): void {
   const hunt = hunts.get(pest)
   if (hunt && !hunt.over) settle(hunt, false, time)
@@ -118,7 +120,7 @@ export function releaseHunt(pest: string): void {
 function settle(hunt: Hunt, arrived: boolean, time: number): void {
   const c = hunt.climber
   if (!c) return
-  const outcome = huntOutcome(arrived, !arrived, hunt.onWall ? distance(hunt, c) : floorDistance(hunt, c))
+  const outcome = huntOutcome(arrived, !arrived)
   if (outcome === 'whipper') c.whippedAt = time
   else if (outcome === 'saved') {
     c.saved = true

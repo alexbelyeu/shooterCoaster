@@ -39,7 +39,9 @@ generic: pests land where you look and wait to be shot, and nothing in the hall 
 ## Signature moments
 
 **(a) Special mechanic: belay duty** (#1391, built: `combat/belay.ts`, `belayBoard.ts`, `useBelayHunt`). The pests go *for* the climbers. A lanternfly landing on Alaska or a rat on the
-mats picks the nearest climber and crawls towards them, and the climber's green chevron blinks amber. Shoot it in time
+mats picks the nearest climber in reach the rider can see (700 units; a wave of floor pests puts its climbers on the
+wall nearest them, `placeWallClimbers` `near`) and crawls towards them in 2.5–4 s, and the climber's green chevron blinks
+amber. Shoot it in time
 and they are saved ("Saved!", a bonus). If it reaches them, they peel off onto their rope (a whipper: a drop, a swing, a
 hang), which costs the combo but no points. The shots that matter are right next to a figure you must not hit, so the
 rider picks instead of sweeping. No other level puts a friend at stake.

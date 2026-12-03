@@ -4,7 +4,7 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 
 const WALL_A = { name: 'Alaska' }
 const WALL_B = { name: 'Starr' }
-const climber = (x: number, wall: unknown, free = true): BelayCandidate => ({ x, y: 50, z: 0, wall, free })
+const climber = (x: number, wall: unknown, free = true, inView = true): BelayCandidate => ({ x, y: 50, z: 0, wall, free, inView })
 
 describe('belay duty (#1391): which climber a pest goes for', () => {
   const climbers = [climber(0, WALL_A), climber(90, WALL_A), climber(180, WALL_A), climber(100, WALL_B)]
@@ -12,6 +12,11 @@ describe('belay duty (#1391): which climber a pest goes for', () => {
   it('a pest on a wall picks the nearest free climber on that wall', () => {
     expect(pickClimber({ x: 120, y: 50, z: 0 }, WALL_A, climbers)).toBe(1)
     expect(pickClimber({ x: 100, y: 50, z: 0 }, WALL_B, climbers)).toBe(3)
+  })
+
+  it('never picks a climber off the rider\'s screen', () => {
+    expect(pickClimber({ x: 120, y: 50, z: 0 }, WALL_A, [climber(90, WALL_A, true, false), climber(180, WALL_A)])).toBe(1)
+    expect(pickClimber({ x: 120, y: 50, z: 0 }, WALL_A, [climber(90, WALL_A, true, false)])).toBe(-1)
   })
 
   it('skips climbers who are hunted, saved or whipped, and any out of reach', () => {
@@ -52,13 +57,12 @@ describe('belay duty: the approach', () => {
 })
 
 describe('belay duty: the outcome', () => {
-  it('a pest shot in danger saves its climber; shot further out it saves no one; arriving is a whipper', () => {
+  it('the chevron blinks within the danger radius; a hunting pest shot on its way saves its climber; arriving is a whipper', () => {
     expect(inDanger(BELAY.dangerRadius)).toBe(true)
     expect(inDanger(BELAY.dangerRadius + 1)).toBe(false)
-    expect(huntOutcome(false, true, BELAY.dangerRadius - 1)).toBe('saved')
-    expect(huntOutcome(false, true, BELAY.dangerRadius + 1)).toBe('none')
-    expect(huntOutcome(true, false, 0)).toBe('whipper')
-    expect(huntOutcome(false, false, 0)).toBe('none')
+    expect(huntOutcome(false, true)).toBe('saved')
+    expect(huntOutcome(true, false)).toBe('whipper')
+    expect(huntOutcome(false, false)).toBe('none')
   })
 
   it("level 6's maxScore holds every climber saved once", () => {

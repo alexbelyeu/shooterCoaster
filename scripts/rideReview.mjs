@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `saved` / `whippers`: belay duty's running counts, #1391), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -121,6 +121,9 @@ async function run(browser, url) {
         tiny: sight.tiny,
         live: st.liveEnemies,
         kills: st.kills,
+        saved: st.climbersSaved,
+        whippers: st.whippers,
+        bystanders: st.onScreenBystanders,
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
         bunch: sight.bunch,
@@ -220,6 +223,15 @@ try {
   } else console.log('  boss: never reached its fight')
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  // Belay duty (#1391): the climbers saved from a pest and the whippers, with the level time of each.
+  const belay = { saved: [], whippers: [] }
+  for (let i = 1; i < r.samples.length; i++) {
+    const [a, b] = [r.samples[i - 1], r.samples[i]]
+    for (const k of ['saved', 'whippers']) if (b[k] > a[k] && b.t !== null) belay[k].push(b.t.toFixed(1))
+  }
+  if (r.samples.at(-1).saved + r.samples.at(-1).whippers > 0) {
+    console.log(`  belay duty: ${belay.saved.length} saved (${belay.saved.join(', ')} s), ${belay.whippers.length} whippers (${belay.whippers.join(', ')} s)`)
+  }
   // The hidden golden target (#1304): how long the rider has to spot and hit it.
   const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
   console.log(golden.length
