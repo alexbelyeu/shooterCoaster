@@ -28,7 +28,7 @@ two limits, so the build issues hold it with margin.
 | 28–32 | The corkscrew through the sea arch | The arch is a black silhouette for one frame; 16 shootable and 5 in one circle at 32 s, the run's bunching peak |
 | 35–40 | The second lift, "The Kraken Rises!" | Nothing tells you it is coming; it appears on cue |
 | 40–49 | The Kraken: tentacles surface round the fight run, their sucker pads shot, then the head and its eye | A big thing hovering ahead with weak points to cut, like the Golden Blimp (1) or the Yeti (4); the ride doesn't change. Down in 10.6 s |
-| 49–60 | After the Kraken sinks: 11.3 s to the end | 0 shootable in the 50–56 s frames, 29 enemies alive but dived; the run ends on a cruise, not the fight (`RIDE-KIT.md` rule 4) |
+| 49–53 | After the Kraken sinks: 4.3 s to the end (was 11.3, #1466) | The sea's creatures dive with it (29 still up at the defeat, never met), so the boss win ends the run on the defeat's hold, not a cruise (`RIDE-KIT.md` rule 4) |
 
 The sea never changes from the first frame to the last, and nothing the rider does changes it.
 
