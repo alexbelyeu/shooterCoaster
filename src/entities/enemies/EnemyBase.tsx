@@ -13,6 +13,7 @@ import type { WallSlot } from '@/entities/spawning/enemyPlacement'
 import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
+import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import { DEATH_STYLES, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
@@ -35,6 +36,8 @@ export interface EnemyProps {
   floor?: EnemyFloor
   /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
   wake?: SandWake
+  /** Sits on this crash pad until it opens, then flies off it (#1394, `spawning/padFlight.hot.ts`): level 6's rats. */
+  pad?: CrashPad
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */

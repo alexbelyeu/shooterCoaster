@@ -5,10 +5,10 @@ import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import type { DarkSectionSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
-import type { Vec3 } from '@/utils/vec3'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { PerchSpec } from '@/entities/spawning/perch'
 import type { HeroShot } from '@/track/introCamera.hot'
 
@@ -167,8 +167,8 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
-  /** Where a wave's `pads` members sit (#1394): the gym's crash pads, two seats a pad. */
-  padSeats?: readonly Vec3[]
+  /** The crash pad seats a wave's `pads` members sit on, and their flights off them (#1394, `spawning/padFlight.hot.ts`): the gym's. */
+  pads?: readonly CrashPad[]
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot
 }

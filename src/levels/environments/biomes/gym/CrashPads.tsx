@@ -17,7 +17,7 @@ const COLOURS = ['#2f5fc4', '#c8302a'] as const
 /**
  * Level 6's crash pads (#1394, `crashPads.ts`): each folded in half on the pit's mats, its top half hinged at the fold,
  * a buckle on its free end. Shot, the buckle lets go and the top half springs over onto the mats, and the rats on it fly
- * (`PAD_OPENED`, read by `Rat.tsx`). Shut again each run.
+ * (`PAD_OPENED`, read by its rats through `CRASH_PADS`). Shut again each run.
  */
 export default function CrashPads() {
   const runId = useGameStore((s) => s.runId)

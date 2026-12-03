@@ -42,6 +42,7 @@ import type { HardRoute } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { planWake, type SandWake } from './sandWake'
+import type { CrashPad } from './padFlight.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
@@ -74,8 +75,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
-  /** Where a wave's `pads` members sit (`BiomeDefinition.padSeats`). */
-  padSeats?: readonly Vec3[]
+  /** The crash pad seats a wave's `pads` members sit on (`BiomeDefinition.pads`). */
+  pads?: readonly CrashPad[]
 }
 
 interface SpawnedEnemy {
@@ -99,7 +100,7 @@ interface SpawnedEnemy {
   bystander?: boolean
   /** One of its wave's `wakes` (#1361): travels under the sand to its trackside slot, its path planned at activation. */
   underSand?: boolean
-  /** One of its wave's `pads` (#1394): sits on this crash pad seat (`padSeats`) instead of its trackside slot. */
+  /** One of its wave's `pads` (#1394): sits on this crash pad seat (`pads`) instead of its trackside slot. */
   seat?: number
 }
 
@@ -111,6 +112,7 @@ interface Placed {
   orbit?: SwimOrbit
   floor?: EnemyFloor
   wake?: SandWake
+  pad?: CrashPad
 }
 
 const RADII: Record<EnemyType, number> = {
@@ -275,7 +277,7 @@ export default function EnemySpawner({
   hardRoute,
   darkSections = NO_DARK_SECTIONS,
   perch,
-  padSeats,
+  pads,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -323,11 +325,16 @@ export default function EnemySpawner({
           table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround,
         })
         const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
-        return members.map((e, i) => [e.id, {
-          position: toVector3(e.seat === undefined ? placed[i] : padSeats![e.seat]),
-          orbit: orbit?.(placed[i], e.id),
-          wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
-        }])
+        if (!pads && members.some((e) => e.seat !== undefined)) throw new Error("a pads wave needs the biome's crash pads")
+        return members.map((e, i) => {
+          const pad = e.seat === undefined ? undefined : pads![e.seat]
+          return [e.id, {
+            position: toVector3(pad ? pad.flight.from : placed[i]),
+            pad,
+            orbit: orbit?.(placed[i], e.id),
+            wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
+          }]
+        })
       }
       if (members[0]?.swarm) {
         const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections })
@@ -361,7 +368,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, padSeats],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, pads],
   )
 
   const placeWave = useCallback(
@@ -650,6 +657,7 @@ export default function EnemySpawner({
             orbit={placed.orbit}
             floor={placed.floor}
             wake={placed.wake}
+            pad={placed.pad}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
           />

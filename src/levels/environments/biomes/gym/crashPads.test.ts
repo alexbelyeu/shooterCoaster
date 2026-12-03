@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { BLOCKOUT_BOXES, PIT, distanceToBox, toBlockout, type Vec3 } from './blockout'
-import { FLIGHTS, PAD, PADS, PAD_YAW, flipAt, padOpen, seatAt } from './crashPads'
+import { flipAt } from '@/entities/spawning/padFlight.hot'
+import { CRASH_PADS, FLIGHTS, PAD, PADS, PAD_OPENED, PAD_YAW, padOpen } from './crashPads'
 import { GYM_TRACK, RAIL_CLEARANCE } from './gymTrack'
 import { GYM_SCALE } from './scale'
 
@@ -83,9 +84,11 @@ describe('the crash pads (#1394)', () => {
     expect(getLevelConfig('level6')!.enemies.find((w) => w.pads)!.pads).toBeLessThanOrEqual(FLIGHTS.length)
   })
 
-  it('finds the seat a rat spawned at, and none elsewhere', () => {
-    FLIGHTS.forEach((f, i) => expect(seatAt(f.from)).toBe(i))
-    expect(seatAt({ x: 0, y: 0, z: 0 })).toBe(-1)
+  it('opens both seats of a pad, and only those, once its buckle is shot', () => {
+    expect(CRASH_PADS.map((s) => s.flight)).toEqual(FLIGHTS)
+    PAD_OPENED[1] = true
+    expect(CRASH_PADS.map((s) => s.opened())).toEqual(FLIGHTS.map((_, seat) => seat >> 1 === 1))
+    PAD_OPENED[1] = false
   })
 
   it('springs a pad open from folded to flat in its open time, never past flat', () => {

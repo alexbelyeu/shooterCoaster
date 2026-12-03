@@ -1,10 +1,10 @@
-import { useCallback, useContext, useMemo, useRef } from 'react'
+import { useCallback, useContext, useRef } from 'react'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import type { KillBonus } from './killPop'
 import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
-import { FLIGHTS, PAD_OPENED, flipAt, seatAt } from '@/levels/environments/biomes/gym/crashPads'
+import { flipAt } from '../spawning/padFlight.hot'
 import { FLIPPED } from '@/levels/scoring'
 import { RAT_BODY_GEO, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
 import { newRatPose, RAT_CYCLE, ratPose } from './ratMotion.hot'
@@ -26,7 +26,7 @@ const [SIT, FLY, RUN] = [0, 1, 2]
 
 /**
  * A cartoon New York rat (#515): scurries over the ground in quick dashes (`ratMotion.hot.ts`), nose twitching, tail swishing,
- * and dives under the mats if not shot in time (`MAT_DIVE`). One spawned on a crash pad (#1394, `crashPads.ts`) sits there
+ * and dives under the mats if not shot in time (`MAT_DIVE`). One with a crash `pad` (#1394, `spawning/padFlight.hot.ts`) sits there
  * until its pad is opened, flies off it tumbling, worth `FLIPPED` more while in the air, and runs from where it lands.
  */
 export default function Rat(props: EnemyProps) {
@@ -40,23 +40,28 @@ export default function Rat(props: EnemyProps) {
   const snout = useRef<THREE.Group>(null)
   const tail = useRef<THREE.Group>(null)
   const dive = useSlipAway(MAT_DIVE)
-  const seat = useMemo(() => seatAt(props.spawnPosition), [props.spawnPosition])
-  /** Its crash pad's flight: the stage, when its pad opened, and where it landed (it runs from its spawn without one). */
-  const flip = useRef<{ stage: number; at: number; from?: THREE.Vector3 }>({ stage: seat < 0 ? RUN : SIT, at: 0 }).current
+  const { pad } = props
+  /** Its crash pad's flight: the stage, when its pad opened, and where its run starts once landed (it runs from its spawn without a pad). */
+  const flip = useRef({ stage: pad ? SIT : RUN, at: 0, from: new THREE.Vector3() }).current
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
       startedAt.current ??= time
-      if (flip.stage === SIT && PAD_OPENED[seat >> 1]) [flip.stage, flip.at] = [FLY, time]
-      if (flip.stage === FLY && flipAt(FLIGHTS[seat], time - flip.at, mesh.position)) {
+      if (pad && flip.stage === SIT && pad.opened()) {
+        flip.stage = FLY
+        flip.at = time
+      }
+      if (pad && flip.stage === FLY && flipAt(pad.flight, time - flip.at, mesh.position)) {
+        // It runs on from where it landed: its dash cycle picks up at `phase`, so take that pose's offset off.
         flip.stage = RUN
-        flip.from = mesh.position.clone()
         startedAt.current = time
+        ratPose(base, phase, pose)
+        flip.from.set(mesh.position.x - pose.x, 0, mesh.position.z - pose.z)
       }
       ratPose(base, time - startedAt.current + phase, pose)
       const run = flip.stage === RUN
       if (run) {
-        const from = flip.from ?? spawnPos
+        const from = pad ? flip.from : spawnPos
         mesh.position.x = from.x + pose.x
         mesh.position.z = from.z + pose.z
         mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 1
@@ -72,7 +77,7 @@ export default function Rat(props: EnemyProps) {
       if (snout.current) snout.current.rotation.x = pose.nose * NOSE_TWITCH
       if (tail.current) tail.current.rotation.y = pose.tail * TAIL_SWISH
     },
-    [base, phase, heightFn, pose, dive, flip, seat],
+    [base, phase, heightFn, pose, dive, flip, pad],
   )
   const killBonus = useCallback(() => (flip.stage === FLY ? FLIPPED_BONUS : null), [flip])
 

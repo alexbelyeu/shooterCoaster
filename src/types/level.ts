@@ -249,7 +249,7 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
-   * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `padSeats`): shoot a
+   * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `BiomeDefinition.pads`): shoot a
    * pad's buckle and its rats fly, worth `FLIPPED` more each while in the air; `maxScore` counts each one's bonus.
    */
   pads?: number
