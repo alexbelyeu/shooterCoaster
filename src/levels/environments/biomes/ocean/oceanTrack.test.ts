@@ -86,6 +86,16 @@ describe.each([
     expect(table.s[to] - table.s[from]).toBeGreaterThan(300)
     for (let i = from; i <= to; i++) expect(ground(table.x[i], table.z[i])).toBeLessThan(table.y[i] - eyeHeight)
   })
+
+  it("names the dive as track data (`dragUnder`, #1376): from the fight run's plunge to the climb out, at depth", () => {
+    const span = track.dragUnder!
+    const from = distanceAtT(table, span.from)
+    const to = distanceAtT(table, span.to)
+    expect(to - from).toBeGreaterThan(300)
+    // The plunge starts over the sea; by the climb out the rails are deep under it.
+    expect(curve.getPointAt(span.from).y).toBeGreaterThan(0)
+    expect(curve.getPointAt(span.to).y).toBeLessThan(-10)
+  })
 })
 
 describe("level 3's sea arch (#865)", () => {

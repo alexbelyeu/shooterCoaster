@@ -214,6 +214,7 @@ export function buildOceanTrack(): SplineTrackParams {
     rideV2,
     mechanics: placeMechanics(curve, ride.mechanics),
     tunnels,
+    dragUnder: { from: share(ride.drag.from), to: share(ride.drag.to) },
     color1: 0x416fa0,
     color2: 0x31ffd5,
   }

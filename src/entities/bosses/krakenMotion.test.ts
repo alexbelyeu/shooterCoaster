@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
+import { withDragUnder } from '@/track/setPieces'
+import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
@@ -9,7 +11,7 @@ import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/se
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { GRIP, SLAM_IMPACT_S, SPOTS, UNDER, createChain, findDragSpan, type Spot } from './krakenMotion'
+import { GRIP, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
   dragAlong, eyeShut, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, slamBend, slamImpactBetween, tentacleFrame,
@@ -186,21 +188,33 @@ describe('surfacing spots (level 3)', () => {
 
 describe('Dragged Under (#1376)', () => {
   const track = shippedLevel('level3').track
-  const table = buildArcTable(createTrackCurve(track))
-  const span = findDragSpan(table)!
+  const table = withDragUnder(buildArcTable(createTrackCurve(track)), track.dragUnder)
+  const span = dragSpan(table)!
 
-  it("finds the fight run's dive under the lagoon, not the glass tunnel", () => {
+  it("reads the fight run's dive under the lagoon from the track, not the glass tunnel", () => {
     expect(span).not.toBeNull()
     // The fight run heads east under the lagoon's north half; the glass tunnel runs west along the south side.
     expect(span.dirX).toBeGreaterThan(0.95)
     expect(span.z).toBeGreaterThan(0)
     expect(span.length).toBeGreaterThan(UNDER.lead)
+    // It starts where the rails meet the sea, on or after where the track names the plunge.
+    const start = table.x.findIndex((x, i) => x === span.x && table.z[i] === span.z)
+    expect(start).toBeGreaterThanOrEqual(table.dragUnder!.from)
+    expect(table.y[start]).toBeLessThan(WATER_Y)
+    expect(table.y[start - 1]).toBeGreaterThanOrEqual(WATER_Y)
     expect(dragAlong(span, span.x + span.dirX * 100, span.z + span.dirZ * 100)).toBeCloseTo(100)
   })
 
-  it('has no span on a ride that never goes deep under the sea', () => {
-    const shallow = { ...table, y: table.y.map((y) => Math.max(y, 1 - UNDER.depth)) }
-    expect(findDragSpan(shallow)).toBeNull()
+  it('has no span on a track without `dragUnder`, however deep its rails run', () => {
+    expect(dragSpan(buildArcTable(createTrackCurve(track)))).toBeNull()
+    const deeper = { ...table, dragUnder: undefined, y: table.y.map((y) => y - 100) }
+    expect(dragSpan(deeper)).toBeNull()
+  })
+
+  it('ignores a later deep stretch: the span is the one the track names', () => {
+    const tail = Math.floor(table.count * 0.95)
+    const later = { ...table, y: table.y.map((y, i) => (i >= tail ? -50 : y)) }
+    expect(dragSpan(later)).toEqual(span)
   })
 
   it('grips: down until the rise, wrapped over the rails while held, hauled under after the rider passes', () => {

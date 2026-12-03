@@ -53,11 +53,17 @@ A whirlpool opens in its middle and deepens into a funnel, the reef and an old w
 last jellyfish circle in toward the eye and are swallowed if not shot. The second lift crosses over its rim, and the
 Kraken rises out of the eye. The sea you finish in is not the sea you started in, and the boss is foreshadowed.
 
-**(d) The boss: Dragged Under** (#1376, 40–56 s). Phase 1 as today, the tentacles' pads shot. Then two tentacles wrap
-the rails ahead and haul that stretch of track into the sea: the car rides on underwater, the surface bright overhead
-and the Kraken's head above it, its huge eye looking down. The rider shoots the eye from below; if the whale was freed,
-it rams the Kraken from the deep and holds the eye open for 2 s (#1380). When the eye goes, the grip lets go and the car
-climbs out through its own spray into the finale: the fight lasts 12 s or more and the run ends on it.
+**(d) The boss: Dragged Under** (#1376, shipped). Phase 1 as before, the tentacles' pads shot over the open lagoon
+(40–46 s). The fight run then dives under the lagoon (46.5 s) and runs on at depth to 54 s before it climbs out: the
+track names that stretch (`TrackParams.dragUnder`, from `oceanTrack.ts` `DRAG`), and the rails stay where they are.
+Two more tentacles rise either side of where the rails meet the sea, arch over them and haul under as the car passes
+(placed by ride distance, so a defeat mid-grip still finishes the haul). Once the pads are gone the head, instead of
+surfacing, hangs over the stretch tipped face down with its eye just under the surface ahead of the rider, opening and
+shutting; the rider shoots it from below. The eye has 14 hp; in the ride review the boss falls in about 13.6 s.
+When the stretch has no room left ahead of the rider, the rider is already out, or the track has no `dragUnder` (Boss
+Rush on another track, the turntable), the head falls back to surfacing the old way (`surface()`). Still to come: the
+freed whale ramming the Kraken and holding the eye open (#1380), and the run ending on the defeat: dived sea enemies
+still count after it, so the run runs on about 5 s (#1466).
 
 ## Variety row
 

@@ -7,6 +7,7 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { KRAKEN_SPLASH_DEATH_STYLE } from '@/effects/deathStyles'
+import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import { createFoamMaterial, createFoamRingGeometry } from '@/levels/environments/biomes/ocean/seaMaterials'
@@ -19,7 +20,7 @@ import { KRAKEN } from './bossSpecs'
 import {
   KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
 } from './krakenAssets'
-import { createChain, findDragSpan, GRIP, UNDER, type Chain, type HeadFrame, type Spot, type TentacleFrame } from './krakenMotion'
+import { createChain, dragSpan, GRIP, UNDER, type Chain, type HeadFrame, type Spot, type TentacleFrame } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
   behind, dragAlong, eyeShut, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween,
@@ -131,7 +132,7 @@ function splash(x: number, z: number, trauma: readonly [number, number], sound: 
 
 /**
  * Ocean finale: shoot the sucker pad on each of five tentacles, then the eye. On a ride with a stretch under the sea
- * (`findDragSpan`, #1376) two more tentacles grip the rails where they meet it and haul them under, and the head hangs over
+ * (`dragSpan`, #1376) two more tentacles grip the rails where they meet it and haul them under, and the head hangs over
  * that stretch, eye down, opening and shutting; anywhere else, or once the rider is out again, it surfaces after the pads.
  */
 export default function Kraken(props: BossProps) {
@@ -147,7 +148,7 @@ export default function Kraken(props: BossProps) {
   useEffect(() => () => foam.material.dispose(), [foam])
 
   const world = useMemo(
-    () => ({ index: buildTrackIndex(track), avoid: seaObstacles(oceanLayout(groundFn, track)), span: findDragSpan(track) }),
+    () => ({ index: buildTrackIndex(track), avoid: seaObstacles(oceanLayout(groundFn, track)), span: dragSpan(track) }),
     [track, groundFn],
   )
 
@@ -272,7 +273,7 @@ export default function Kraken(props: BossProps) {
           headRun.spot.x = _under.x
           headRun.spot.z = _under.z
           root.position.set(_under.x, 0, _under.z)
-          if (_cam.y < 0) sim.underT += dt
+          if (_cam.y < WATER_Y) sim.underT += dt
           // Out of the sea with the eye still open: it sinks and surfaces the old way.
           if (along > span.length) headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
         } else headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
@@ -349,9 +350,9 @@ export default function Kraken(props: BossProps) {
         foamRings.setMatrixAt(i, foamR > 0 ? _m.makeScale(foamR * 1.1 + wash, 1, foamR * 1.1 + wash).setPosition(px, 0, pz) : ZERO)
       }
 
-      // The grip (#1376): two tentacles over the rails where they meet the sea, hauling them under as the rider goes.
-      const gripping = span !== null && sinceDefeat < 0
-      if (gripping) {
+      // The grip (#1376): two tentacles over the rails where they meet the sea, hauling them under as the rider goes. Laid
+      // by ride distance even after a defeat mid-grip, so they finish the haul; only the alive boss groans and slams.
+      if (span && sinceDefeat < 0) {
         if (sim.lastAlong < GRIP.riseFrom && along >= GRIP.riseFrom) {
           sfx().bossArrival(placeSound(_p.set(span.x, 0, span.z)))
           splash(span.x, span.z, RISE_TRAUMA, false)
@@ -364,7 +365,7 @@ export default function Kraken(props: BossProps) {
       sim.lastAlong = along
       for (let g = 0; g < 2; g++) {
         const i = T.count + g
-        const f = gripping ? gripFrame(sim.tentacle, along - g * GRIP.stagger) : null
+        const f = span ? gripFrame(sim.tentacle, along - g * GRIP.stagger) : null
         if (!span || !f || f.emerge <= 0) {
           for (let k = 0; k < T.segments; k++) segments.setMatrixAt(i * T.segments + k, ZERO)
           foamRings.setMatrixAt(HEAD_FOAM + 1 + g, ZERO)

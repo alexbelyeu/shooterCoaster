@@ -3,6 +3,7 @@ import type { Rng } from '@/utils/rng'
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { Vec3 } from '@/utils/vec3'
 import type { ArcTable } from '@/track/arcLength'
+import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { KRAKEN_TENTACLE } from './bossBodies'
 
 /**
@@ -69,7 +70,7 @@ export interface HeadFrame {
 }
 
 /**
- * Dragged Under (#1376): the last stretch of rails `UNDER.depth` or more under the sea, from where they meet it, along
+ * Dragged Under (#1376): the track's `dragUnder` stretch, from where its rails meet the sea, along
  * `dir` (unit, horizontal) for `length`. The grip, the head's lead and the eye's opening are measured along it from the rider.
  */
 export interface DragSpan {
@@ -101,28 +102,21 @@ export const GRIP = {
  * rider's eye), the head tipped `tilt` face down; the eye opens `openS` then shuts `shutS`, round and round, while the
  * rider is under.
  */
-export const UNDER = { depth: 10, lead: 200, eyeY: -4, tilt: 0.9, openS: 1.8, shutS: 0.5 } as const
+export const UNDER = { lead: 200, eyeY: -4, tilt: 0.9, openS: 1.8, shutS: 0.5 } as const
 
-/** The last stretch of `table`'s rails under the sea that reaches `UNDER.depth` down; null when it has none. */
-export function findDragSpan(table: ArcTable): DragSpan | null {
-  let found: { from: number; to: number } | null = null
-  let from = -1
-  let deep = false
-  for (let i = 0; i <= table.count; i++) {
-    const under = i < table.count && table.y[i] < 0
-    if (under && from < 0) {
-      from = i
-      deep = false
-    }
-    if (under && table.y[i] < -UNDER.depth) deep = true
-    if (!under && from >= 0) {
-      if (deep) found = { from, to: i - 1 }
-      from = -1
-    }
-  }
-  if (!found) return null
-  const dx = table.x[found.to] - table.x[found.from]
-  const dz = table.z[found.to] - table.z[found.from]
+/**
+ * The track's Dragged Under span (`ArcTable.dragUnder`, from `TrackParams.dragUnder`): from where its rails meet the sea to
+ * where they leave it; null when the track has none (the fight runs on the surface).
+ */
+export function dragSpan(table: ArcTable): DragSpan | null {
+  if (!table.dragUnder) return null
+  let from = table.dragUnder.from
+  while (from < table.count && table.y[from] >= WATER_Y) from++
+  let to = from
+  while (to + 1 < table.count && table.y[to + 1] < WATER_Y) to++
+  if (from >= table.count || to === from) return null
+  const dx = table.x[to] - table.x[from]
+  const dz = table.z[to] - table.z[from]
   const length = Math.hypot(dx, dz)
-  return { x: table.x[found.from], z: table.z[found.from], dirX: dx / length, dirZ: dz / length, length }
+  return { x: table.x[from], z: table.z[from], dirX: dx / length, dirZ: dz / length, length }
 }
