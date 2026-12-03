@@ -80,24 +80,28 @@ export interface DragSpan {
   length: number
 }
 
-/** Two tentacles grip the rails `side` either side of where they meet the sea, timed on how far past it the rider is. */
+/**
+ * Two tentacles grip the rails `side` either side of where they meet the sea (the second `stagger` further on), timed on
+ * how far past it the rider is: up, wrapped over the rails (the arch's top over them, the tip in the sea beyond), held,
+ * then hauled under with them.
+ */
 export const GRIP = {
   side: 110,
-  /** Rider's distance past the sea's edge (negative before it): up, wrapped over the rails, then hauled under. */
-  riseFrom: -460,
-  riseTo: -260,
-  haulFrom: -30,
-  haulTo: 170,
-  /** Bend over the rails while held, and as the haul pulls them under. */
-  wrap: 2.05,
-  haul: 2.9,
+  stagger: 80,
+  riseFrom: -260,
+  riseTo: -140,
+  haulFrom: -20,
+  haulTo: 160,
+  wrap: 3.4,
+  haul: 4.2,
 } as const
 
 /**
- * The head over the run: its eye `lead` ahead of the rider along the span at `eyeY` (under the surface), the head tipped
- * `tilt` face down; the eye opens `openS` then shuts `shutS`, round and round, while the rider is under.
+ * The head over the run: its eye `lead` ahead of the rider along the span at `eyeY` (just under the surface, over the
+ * rider's eye), the head tipped `tilt` face down; the eye opens `openS` then shuts `shutS`, round and round, while the
+ * rider is under.
  */
-export const UNDER = { depth: 10, lead: 260, eyeY: -12, tilt: 0.9, openS: 1.7, shutS: 0.8 } as const
+export const UNDER = { depth: 10, lead: 200, eyeY: -4, tilt: 0.9, openS: 1.7, shutS: 0.8 } as const
 
 /** The last stretch of `table`'s rails under the sea that reaches `UNDER.depth` down; null when it has none. */
 export function findDragSpan(table: ArcTable): DragSpan | null {

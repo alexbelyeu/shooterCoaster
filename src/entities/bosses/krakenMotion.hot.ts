@@ -184,6 +184,21 @@ export function eyeShut(t: number): boolean {
   return t % (UNDER.openS + UNDER.shutS) >= UNDER.openS
 }
 
+/** The eye's offset from the head's centre, tipped face down by `UNDER.tilt`: down (`y`, negative) and toward the rider (`out`). */
+export const UNDER_EYE = {
+  y: KRAKEN_HEAD.eyeUp * Math.cos(UNDER.tilt) - KRAKEN_HEAD.eyeOut * Math.sin(UNDER.tilt),
+  out: KRAKEN_HEAD.eyeUp * Math.sin(UNDER.tilt) + KRAKEN_HEAD.eyeOut * Math.cos(UNDER.tilt),
+}
+
+/** The head's centre over the span, its eye `eyeAlong` along it at `UNDER.eyeY`, facing back along it at the rider. */
+export function headUnder(out: Vec3, span: DragSpan, eyeAlong: number): Vec3 {
+  const along = eyeAlong + UNDER_EYE.out
+  out.x = span.x + span.dirX * along
+  out.y = UNDER.eyeY - UNDER_EYE.y
+  out.z = span.z + span.dirZ * along
+  return out
+}
+
 export function headFrame(out: HeadFrame, tau: number, sinkAt: number, sinkS: number): HeadFrame {
   const H = KRAKEN_HEAD
   if (tau < 0) {
