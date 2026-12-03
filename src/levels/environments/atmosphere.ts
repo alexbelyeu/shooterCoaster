@@ -69,6 +69,19 @@ export interface AtmosphereConfig {
   aerialFog?: AerialFogConfig
   /** The water's shades and swell (`shared/OceanWater.tsx`); absent is the Ocean's open sea (`WATER_COLOURS`, swell 1). */
   water?: WaterLook
+  /** The light an event leaves the run in (`shared/dusk.ts` `DUSK`): level 2's haboob's dusk (#1363); absent, nothing changes it. */
+  dusk?: DuskLook
+}
+
+/** What a lasting light change (`AtmosphereConfig.dusk`) blends: the sky's colours and sun, and the lights. */
+export interface DuskLook {
+  sky: Pick<SkyConfig, 'zenith' | 'horizon' | 'sunColor' | 'sunGlow' | 'cloudColor'>
+  sunDirection: [number, number, number]
+  sunLightColor: number
+  sunLightIntensity: number
+  hemiSkyColor: number
+  hemiGroundColor: number
+  hemiIntensity: number
 }
 
 /** A level's water: its body by depth (sRGB hex), the shore's foam, and how hard it moves (0 still as glass, 1 the open sea). */
@@ -155,6 +168,16 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
       saturation: 0.95,
       vibrance: 0.15,
       vignette: 0.36,
+    },
+    // The haboob's dusk (#1363): the dust it leaves hangs in an ochre sky, the sun low and red through it, the sand darker.
+    dusk: {
+      sky: { zenith: 0x8c6448, horizon: 0xc9773e, sunColor: 0xff4a26, sunGlow: 1.4, cloudColor: 0xc0804a },
+      sunDirection: [0.75, 0.07, -0.62],
+      sunLightColor: 0xff6e3c,
+      sunLightIntensity: 0.95,
+      hemiSkyColor: 0xd08a58,
+      hemiGroundColor: 0x4a2a18,
+      hemiIntensity: 0.7,
     },
   },
   // Deep blue zenith to teal horizon
