@@ -8,7 +8,6 @@ import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
 import { LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { lobAt } from '@/entities/bosses/bossProjectile.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
@@ -20,7 +19,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import type { LevelConfig } from '@/types/level'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { buildTrackIndex } from '../../shared/trackClearance'
-import { LAVA_BOMB, airburstLabel, bombLanding, craterMouth, inBlast, landingDistance } from './lavaBomb'
+import { LAVA_BOMB, aimAt, airburstLabel, bombAt, bombLanding, coneSurfaceY, craterMouth, inBlast, landingDistance, nearestDistance } from './lavaBomb'
 
 /** Embers drawn behind each bomb, a flight-fraction step apart, shrinking and dimming. */
 const TRAIL = 6
@@ -28,13 +27,27 @@ const TRAIL_STEP = 0.012
 /** The landing's thump: a small kick (the eruption's is 0.5). */
 const LANDING_TRAUMA = 0.2
 const LANDING_TRAUMA_MS = 300
+/** An aim point is never lower than this over the ground: a knot of golems on the ground is caught from just above it. */
+const AIM_MIN_HEIGHT = 100
+/** How fast a climbing bomb's aim follows the knot it heads for (1/s). */
+const AIM_FOLLOW = 3
+/** The landing beside an aim point is looked for this far along the track from the rider. */
+const AIM_TRACK_SPAN = 2 * LAVA_BOMB.aimRange
+
 /** A bomb time the level clock jumped past by more than this (a smoke step's `rideTo`) is skipped, not thrown late. */
 const STALE_S = 1
 
 interface Bomb {
   id: string
   live: boolean
+  /** A collision target: from its hang at the aim to its landing (`fly`). */
+  armed: boolean
+  /** Heading for a knot of enemies, not just over its landing. */
+  aimed: boolean
+  /** Past the top of its climb, its landing picked. */
+  dropping: boolean
   age: number
+  aim: THREE.Vector3
   to: THREE.Vector3
   pos: THREE.Vector3
 }
@@ -46,6 +59,8 @@ const _s = new THREE.Vector3()
 const _p = new THREE.Vector3()
 const _c = new THREE.Color()
 const _ndc = new THREE.Vector3()
+const _fwd = new THREE.Vector3()
+const _aim = new THREE.Vector3()
 
 /** A crust of dark rock split by glowing cracks: per-vertex colours over HDR, so Bloom lifts the cracks. */
 function buildBombGeometry(): THREE.BufferGeometry {
@@ -72,8 +87,8 @@ interface Props {
 }
 
 /**
- * Level 5's lava bombs (#1377, `lavaBomb.ts`): at each of `spec.at`'s level seconds the crater throws one to land beside the
- * rails ahead of the rider. Each is a `prop` collision target while it flies (the e2e player counts it as shootable); shot,
+ * Level 5's lava bombs (#1377, `lavaBomb.ts`): at each of `spec.at`'s level seconds the crater throws one into the thickest
+ * knot of enemies ahead of the rider, where it hangs before dropping beside the rails. Each is a `prop` collision target from its hang to its landing (the e2e player counts it as shootable); shot,
  * it airbursts, killing every enemy in `LAVA_BOMB.blastRadius` with an "Airburst ×N!" bonus; unshot, it lands in a splash
  * of lava with a thump. One InstancedMesh draws the bombs and their ember trails.
  */
@@ -95,7 +110,7 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
     const index = buildTrackIndex(track)
     const crater = craterMouth(baseY)
     const bombs = Array.from({ length: LAVA_BOMB.pool }, (_, i): Bomb => ({
-      id: `lava-bomb:${i}`, live: false, age: 0, to: new THREE.Vector3(), pos: new THREE.Vector3(),
+      id: `lava-bomb:${i}`, live: false, armed: false, aimed: false, dropping: false, age: 0, aim: new THREE.Vector3(), to: new THREE.Vector3(), pos: new THREE.Vector3(),
     }))
     let next = 0
 
@@ -141,21 +156,41 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
       if (isE2E) runTally.airbursts.push(kills)
     }
 
+    /** The live enemies ahead of the rider within the aim's range: where a bomb can aim. */
+    const ahead: THREE.Vector3[] = []
+    const enemiesAhead = (camera: THREE.Camera) => {
+      camera.getWorldDirection(_fwd)
+      ahead.length = 0
+      for (const t of getCollisionTargets()) {
+        const p = t.getPosition()
+        if (!isEnemyTarget(t) || t.id.startsWith('boss') || p.y < -9000) continue
+        _p.copy(p).sub(camera.position)
+        if (_p.dot(_fwd) > 0 && _p.lengthSq() < LAVA_BOMB.aimRange * LAVA_BOMB.aimRange) ahead.push(p)
+      }
+      return ahead
+    }
+
+    /** Where `b` heads for now, into `_aim`: the thickest knot of enemies ahead, or over its landing with none; above the ground. */
+    const aimFor = (b: Bomb) => {
+      const { camera } = getThree()
+      b.aimed = aimAt(enemiesAhead(camera), camera.position, _aim) >= LAVA_BOMB.aimMin
+      if (!b.aimed) _aim.copy(b.to).setY(b.to.y + LAVA_BOMB.hang)
+      _aim.y = Math.max(_aim.y, groundFn(_aim.x, _aim.z) + AIM_MIN_HEIGHT, baseY + coneSurfaceY(_aim.x, _aim.z) + AIM_MIN_HEIGHT)
+    }
+
     const launch = (levelTime: number) => {
-      const b = bombs.find((s) => !s.live)
+      let b: Bomb | undefined
+      for (let i = 0; i < bombs.length && !b; i++) if (!bombs[i].live) b = bombs[i]
       if (!b) return
       const landing = bombLanding(track, index, landingDistance(profile, distanceAtT(track, rideProgress()), levelTime), groundFn, baseY)
       b.to.set(landing.x, landing.y, landing.z)
+      aimFor(b)
+      b.aim.copy(_aim)
       b.pos.set(crater.x, crater.y, crater.z)
       b.age = 0
       b.live = true
-      registerCollisionTarget({
-        id: b.id,
-        kind: 'prop',
-        getPosition: () => b.pos,
-        radiusSq: LAVA_BOMB.hitRadius * LAVA_BOMB.hitRadius,
-        onHit: () => burst(b),
-      })
+      b.armed = false
+      b.dropping = false
       sfx().fireworkWhistle(LAVA_BOMB.flightS / 2, useGameStore.getState().timeScale)
     }
 
@@ -163,6 +198,35 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
       bombs,
       crater,
       drop,
+      /**
+       * Moves `b` to its place this frame. Climbing, it follows the knot it aims at (eased, so a kill in it doesn't jerk the
+       * arc); at the top of the climb it picks its landing, beside the rails under the aim. It can be shot once it slows
+       * into its aim, within its blast of it, until it lands: on the way up it is a streak out of the crater, so a shot
+       * catches it where it takes the enemies with it.
+       */
+      fly(b: Bomb, dt: number, s: number) {
+        if (s < LAVA_BOMB.rise) {
+          aimFor(b)
+          b.aim.lerp(_aim, 1 - Math.exp(-AIM_FOLLOW * dt))
+        } else if (!b.dropping) {
+          b.dropping = true
+          if (b.aimed) {
+            const rider = distanceAtT(track, rideProgress())
+            const landing = bombLanding(track, index, nearestDistance(track, b.aim, rider, rider + AIM_TRACK_SPAN), groundFn, baseY)
+            b.to.set(landing.x, landing.y, landing.z)
+          }
+        }
+        bombAt(b.pos, crater, b.aim, b.to, s)
+        if (b.armed || b.pos.distanceToSquared(b.aim) > LAVA_BOMB.blastRadius * LAVA_BOMB.blastRadius) return
+        b.armed = true
+        registerCollisionTarget({
+          id: b.id,
+          kind: 'prop',
+          getPosition: () => b.pos,
+          radiusSq: LAVA_BOMB.hitRadius * LAVA_BOMB.hitRadius,
+          onHit: () => burst(b),
+        })
+      },
       reset() {
         for (const b of bombs) if (b.live) drop(b)
         next = 0
@@ -215,11 +279,11 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
         api.land(b)
         continue
       }
-      lobAt(b.pos, api.crater, b.to, s, LAVA_BOMB.arc)
+      api.fly(b, dt, s)
       if (!mesh) continue
       _q.setFromEuler(_e.set(b.age * 2.3, b.age * 3.1, 0))
       for (let k = 0; k <= TRAIL; k++) {
-        if (k > 0) lobAt(_p, api.crater, b.to, Math.max(0, s - k * TRAIL_STEP), LAVA_BOMB.arc)
+        if (k > 0) bombAt(_p, api.crater, b.aim, b.to, Math.max(0, s - k * TRAIL_STEP))
         _s.setScalar(LAVA_BOMB.size * (k === 0 ? 1 : 0.55 - k * 0.06))
         mesh.setMatrixAt(n++, _m.compose(k === 0 ? b.pos : _p, _q, _s))
       }

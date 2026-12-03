@@ -1020,11 +1020,13 @@ function bossSight(targets: readonly SightTarget[], cam: THREE.Camera, occluders
 }
 
 /**
- * The most shootable enemies (boss weak points apart) inside one aim-assist circle (#1058): `TOUCH_ASSIST_RADIUS_PX` of a
+ * The most shootable enemies (boss weak points and props apart) inside one aim-assist circle (#1058): `TOUCH_ASSIST_RADIUS_PX` of a
  * `REFERENCE_VIEWPORT_H` tall view, like `MIN_ENEMY_PX`, so the review's 960×540 and the smoke's 1280×720 measure alike.
  */
 function bunching(targets: readonly SightTarget[], shootable: readonly string[], cam: THREE.Camera): number {
-  const ids = new Set(shootable.filter((id) => !isBossId(id)))
+  // It measures enemies: a prop the shot sets off (a lava bomb among embers, #1377) is shootable but no second enemy.
+  const props = new Set(getCollisionTargets().filter((t) => t.kind === 'prop').map((t) => t.id))
+  const ids = new Set(shootable.filter((id) => !isBossId(id) && !props.has(id)))
   const half = REFERENCE_VIEWPORT_H / 2
   const aspect = probeSize.width / probeSize.height
   const points = targets
