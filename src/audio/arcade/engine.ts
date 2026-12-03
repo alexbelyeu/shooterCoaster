@@ -270,6 +270,7 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     biome: levelBiome,
     boss: !!config?.boss,
     fireworks: FIREWORK_BIOMES.includes(levelBiome),
+    barker: !!config?.barkerCall,
   }
 }
 
