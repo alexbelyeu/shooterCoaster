@@ -93,7 +93,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`
 
-/** The picture (the feed, static or the still card) under the lower third; scanlines; lit like a screen, no fog. */
+/** The picture (the feed, static or the still card) under the lower third; scanlines; lit like a screen, no fog; its back dark. */
 const fragmentShader = /* glsl */ `
 uniform sampler2D feed;
 uniform sampler2D card;
@@ -104,6 +104,10 @@ uniform float gain;
 varying vec2 vUv;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
+  if (!gl_FrontFacing) {
+    gl_FragColor = vec4(0.03, 0.03, 0.04, 1.0);
+    return;
+  }
   vec3 picture;
   if (mode < 0.5) {
     picture = texture2D(feed, vUv).rgb;
@@ -123,7 +127,7 @@ void main() {
 }`
 
 /**
- * Level 7's Big Screen (#1409): a screen on the hero tower's east face showing the rider live, the car on the rails
+ * Level 7's Big Screen (#1409): a screen off the hero tower's north face showing the rider live, the car on the rails
  * from a hover drone's camera, under a lower third with the rider's score. The feed is a small render target drawn by
  * a second camera (`FEED_LAYER`: the track, ground, towers and the car only, no postprocessing) at `FEED_FPS`, only
  * while the screen may be in the rider's view and the quality's `liveScreen` allows; otherwise the still card shows.
@@ -163,7 +167,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       strip: { value: STRIP_SHARE },
       gain: { value: 1.25 },
     }
-    const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader })
+    const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.DoubleSide })
     const geometry = new THREE.PlaneGeometry(BIG_SCREEN.width, BIG_SCREEN.height)
     return { target, canvas, card, camera, car, material, geometry, uniforms }
   })
@@ -333,7 +337,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
         geometry={parts.geometry}
         material={parts.material}
         position={[run.centre.x, run.centre.y, run.centre.z]}
-        rotation-y={Math.PI / 2}
+        rotation-y={BIG_SCREEN.yaw}
       />
       <primitive object={parts.car} />
     </>

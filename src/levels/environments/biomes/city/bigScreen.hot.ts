@@ -12,17 +12,20 @@ export interface Vec3Like {
 }
 
 /**
- * The screen on the hero tower's east face (+x), which the ride runs straight at down the avenue before the helix
- * (27–30 s) and passes again halfway round it: its centre's offset from the tower's foot, its size and its normal.
+ * The screen on a frame off the hero tower's north face, under its bottom tier's crown, turned 45° to the east: down
+ * the street the ride runs west along before the helix (22–30 s) it faces the rider, high over the street towers' roofs.
+ * No face of the tower can be framed from the helix itself: circling 240 out round faces 130 out, the rider sees each
+ * at least ~57° off the heading, at the edge of the view. Its centre's offset from the tower's foot (its east end at
+ * the wall), its size, the yaw that turns a plane (+z) to face `normal`, and that normal.
  */
 export const BIG_SCREEN = {
-  /** Half the bottom tier's width (`cityLayout.ts` `TIERS`) plus the gap that keeps it off the windows. */
-  x: 132,
-  y: 82,
-  z: -40,
+  x: 36,
+  y: 280,
+  z: -191,
   width: 168,
   height: 94.5,
-  normal: { x: 1, y: 0, z: 0 },
+  yaw: (3 * Math.PI) / 4,
+  normal: { x: Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 },
 } as const
 
 /** The feed's picture, a 16:9 render target, and how often it is drawn. */

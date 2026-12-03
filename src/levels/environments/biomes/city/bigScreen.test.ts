@@ -1,4 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { buildArcTable } from '@/track/arcLength'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { PROFILE_RATE } from '@/track/ridePhysics.hot'
+import { LANDMARK_SITE } from './config'
 import {
   BIG_SCREEN, FEED_FOV, FEED_RANGE, HOLD_SECONDS, LOST_SECONDS, STATIC_SECONDS,
   createFeed, feedFov, feedMode, pickDrone, screenInView, stepFeed,
@@ -95,7 +101,8 @@ describe("the Big Screen's feed (#1409)", () => {
 
 describe("the Big Screen's in-view test (#1409)", () => {
   const centre = { x: 0, y: 50, z: 0 }
-  const { normal, width, height } = BIG_SCREEN // facing +x
+  const normal = { x: 1, y: 0, z: 0 }
+  const { width, height } = BIG_SCREEN
   const view = (ex: number, ez: number, fx: number, fz: number): RiderView => {
     const n = Math.hypot(fx, fz)
     return { eye: { x: ex, y: 40, z: ez }, forward: { x: fx / n, y: 0, z: fz / n }, tanHalfFov: Math.tan((40 * Math.PI) / 180), aspect: 16 / 9 }
@@ -117,5 +124,40 @@ describe("the Big Screen's in-view test (#1409)", () => {
   it('passing close by, the screen still counts while any of it can be in view', () => {
     // Beside it, looking along it: the centre is 90° off but the near half fills the side of the view
     expect(screenInView(view(60, 0, 0, 1), centre, normal, width, height)).toBe(true)
+  })
+})
+
+describe("the Big Screen's place on level 7's ride (#1409)", () => {
+  const track = shippedLevel('level7').track
+  const curve = createTrackCurve(track)
+  const table = buildArcTable(curve)
+  const profile = rideProfile(table, rideModel(track, table), 40)
+  // The city's ground is flat at 0 round the hero tower
+  const centre = { x: LANDMARK_SITE.x + BIG_SCREEN.x, y: BIG_SCREEN.y, z: LANDMARK_SITE.z + BIG_SCREEN.z }
+  const riderAt = (second: number): RiderView => {
+    const u = profile[Math.round(second * PROFILE_RATE)] / table.length
+    const p = curve.getPointAt(u)
+    const t = curve.getTangentAt(u)
+    return { eye: { x: p.x, y: p.y + 6, z: p.z }, forward: { x: t.x, y: t.y, z: t.z }, tanHalfFov: Math.tan((40 * Math.PI) / 180), aspect: 16 / 9 }
+  }
+
+  it('faces the rider all the way down the street before the helix', () => {
+    for (let second = 23; second <= 29; second++) {
+      expect(screenInView(riderAt(second), centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height), `${second} s`).toBe(true)
+    }
+  })
+
+  it('hangs well clear of the rails', () => {
+    const { normal, width, height } = BIG_SCREEN
+    let nearest = Infinity
+    for (let i = 0; i <= 4000; i++) {
+      const p = curve.getPointAt(i / 4000)
+      const dx = p.x - centre.x
+      const dz = p.z - centre.z
+      const across = Math.max(0, Math.abs(dx * -normal.z + dz * normal.x) - width / 2)
+      const up = Math.max(0, Math.abs(p.y - centre.y) - height / 2)
+      nearest = Math.min(nearest, Math.hypot(dx * normal.x + dz * normal.z, across, up))
+    }
+    expect(nearest).toBeGreaterThan(60)
   })
 })

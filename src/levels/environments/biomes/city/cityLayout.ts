@@ -230,22 +230,23 @@ export function layoutHeroTower(): { tiers: Tower[]; neon: NeonSign[] } {
     }
   }
   neon.push({ x: LANDMARK_SITE.x, y: base + NEEDLE.h / 2, z: LANDMARK_SITE.z, w: NEEDLE.w, h: NEEDLE.h, d: NEEDLE.w, yaw: 0, color: 'amber' })
-  screenFrame(TIERS[0].w / 2, neon)
+  screenFrame(neon)
   return { tiers, neon }
 }
 
-/** The neon round the Big Screen (#1409) on the bottom tier's east face, standing proud of the screen. */
+/** The neon round the Big Screen (#1409), standing proud of it front and back. */
 export const SCREEN_FRAME = { bar: 4, depth: 6 } as const
 
-function screenFrame(face: number, out: NeonSign[]): void {
+function screenFrame(out: NeonSign[]): void {
   const { bar, depth } = SCREEN_FRAME
-  const x = LANDMARK_SITE.x + face + depth / 2
+  const { y, width, height, yaw } = BIG_SCREEN
+  const x = LANDMARK_SITE.x + BIG_SCREEN.x
   const z = LANDMARK_SITE.z + BIG_SCREEN.z
-  const yaw = Math.PI / 2
   for (const side of [-1, 1]) {
-    const y = BIG_SCREEN.y + side * (BIG_SCREEN.height + bar) / 2
-    out.push({ x, y, z, w: BIG_SCREEN.width + 2 * bar, h: bar, d: depth, yaw, color: 'cyan' })
-    out.push({ x, y: BIG_SCREEN.y, z: z + side * (BIG_SCREEN.width + bar) / 2, w: bar, h: BIG_SCREEN.height, d: depth, yaw, color: 'cyan' })
+    out.push({ x, y: y + side * (height + bar) / 2, z, w: width + 2 * bar, h: bar, d: depth, yaw, color: 'cyan' })
+    // Along the screen's width, its local x turned by the yaw
+    const along = side * (width + bar) / 2
+    out.push({ x: x + Math.cos(yaw) * along, y, z: z - Math.sin(yaw) * along, w: bar, h: height, d: depth, yaw, color: 'cyan' })
   }
 }
 
