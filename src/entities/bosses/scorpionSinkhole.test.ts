@@ -3,7 +3,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
-import { SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { offSinkhole, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const D = 180 / Math.PI
 
@@ -19,6 +19,12 @@ describe('scorpionSinkhole', () => {
     const q = curve.getPointAt(Math.min(1, t + 0.002))
     return { p, fx: q.x - p.x, fz: q.z - p.z }
   }
+
+  it('keeps ground clutter off its mouth and lip', () => {
+    expect(offSinkhole({ x: SINKHOLE.x + 8, z: SINKHOLE.z })).toBe(false)
+    expect(offSinkhole({ x: SINKHOLE.x, z: SINKHOLE.z + SINKHOLE.radius + SINKHOLE.lip - 1 })).toBe(false)
+    expect(offSinkhole({ x: SINKHOLE.x, z: SINKHOLE.z + SINKHOLE.radius + SINKHOLE.lip + 1 })).toBe(true)
+  })
 
   it('keeps the funnel and its lip off the rails', () => {
     let nearest = Infinity

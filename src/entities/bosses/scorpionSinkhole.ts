@@ -29,6 +29,11 @@ export const SINKHOLE = {
   collapseS: 2.2,
 } as const
 
+/** Whether ground clutter at `p` stands clear of the funnel's mouth and lip, so nothing hangs over the hole when it opens. */
+export function offSinkhole(p: { x: number; z: number }): boolean {
+  return Math.hypot(p.x - SINKHOLE.x, p.z - SINKHOLE.z) > SINKHOLE.radius + SINKHOLE.lip
+}
+
 /** How open the funnel is, 0..1: opening from the dive, filling in from the kill (`sinceDefeat` < 0 while it fights). */
 export function sinkholeOpen(sinceDive: number, sinceDefeat: number): number {
   if (sinceDive < 0) return 0
