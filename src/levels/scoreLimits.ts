@@ -3,11 +3,12 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { AIRBURST, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, airburstBonus } from './scoring'
+import { AIRBURST, BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, airburstBonus, wakeCount } from './scoring'
+import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 
 export interface ScoreLimits {
-  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, a boss's projectiles and lava bombs' airbursts included (`maxScore` leaves them out). */
+  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, a boss's projectiles and lava bombs' airbursts included (`maxScore` leaves them out). */
   maxScore: number
   maxKills: number
   /** The most one kill can score at the top multiplier: the best enemy, or the boss's last weak point with its reward. */
@@ -23,12 +24,15 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const golden = level.goldenBalloons ?? 0
   const boss = level.boss ? BOSS_SPECS[level.boss.type] : undefined
   const thrown = boss?.projectiles
+  // Ring the Bell's shells (#1368): level 1's ride is the registry's own (`LevelConfig.ride`), so this table reads it.
+  const shells = level.ride?.highStriker ? SHELL_COUNT : 0
   // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
   const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
   const killPoints = [
-    ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w)),
+    ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0)),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
+    ...(shells > 0 ? [BELL_SHELL.score] : []),
     ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),
     ...(thrown ? [thrown.score] : []),
   ]
@@ -37,10 +41,10 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     : 0
   // Every lava bomb airbursting with its capped bonus (#1377); its kills are the waves' own.
   const airbursts = (level.lavaBombs?.at.length ?? 0) * airburstBonus(AIRBURST.maxExtraKills + 1)
-  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + airbursts
+  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + airbursts
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }

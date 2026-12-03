@@ -81,7 +81,8 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
-import { BYSTANDER_PENALTY } from '@/levels/scoring'
+import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID } from '@/levels/scoring'
+import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -94,6 +95,7 @@ import {
   e2eParticles,
   e2ePickups,
   e2eRide,
+  e2eStriker,
   e2eSwitch,
   enemyRegistry,
   isBossId,
@@ -439,6 +441,13 @@ export interface SCTestApi {
   // ── Combo-streak fireworks (issue #182) ──
   /** The level's firework pool (theme park only): mounted?, launches / bursts since mount, live now, the newest burst on screen. */
   fireworks: () => E2EFireworks
+  // ── Ring the Bell (issue #1368) ──
+  /** Level 1's High Striker: null unless mounted (the day ride); the puck, the bell, its shells, and what is on screen now. */
+  striker: () => E2EStriker | null
+  /** Hit the striker's pad through processHit (no accuracy counted) until the bell rings; false when the pad isn't up (outside its window, or rung). */
+  ringBell: () => boolean
+  /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
+  shootShell: () => boolean
   // ── Death effects (issue #29) ──
   /** Death effects since mount, live now, the newest one's style (enemy type, 'bossPart' or 'custom') and origin on screen. */
   deaths: () => E2EDeaths
@@ -509,6 +518,22 @@ export interface E2EFireworks {
   burstsLive: number
   /** Newest burst's centre in CSS px, onScreen = inside the canvas and in front of the camera. */
   lastBurst: { x: number; y: number; onScreen: boolean } | null
+}
+
+export interface E2EStriker {
+  /** The puck's height in notches now, and the notches that ring the bell; the level time it rang, or null. */
+  notches: number
+  ringAt: number
+  rungAt: number | null
+  /** Shells launched, shot, burst unshot at their apex, in flight now; fizzled: launches the bell wasn't rung for. */
+  launched: number
+  shot: number
+  burst: number
+  live: number
+  fizzled: number
+  /** Whether the pad is a target now and in the view; shells in flight in the view. */
+  padOnScreen: boolean
+  shellsOnScreen: number
 }
 
 export interface E2EBoss {
@@ -784,6 +809,21 @@ function readFireworks(): E2EFireworks {
   return { mounted, launched, bursts, rocketsLive, burstsLive, lastBurst }
 }
 
+function readStriker(): E2EStriker | null {
+  const s = e2eStriker
+  if (!s.mounted) return null
+  let padOnScreen = false
+  let shellsOnScreen = 0
+  for (const t of getCollisionTargets()) {
+    if (t.id !== STRIKER_PAD_ID && !t.id.startsWith(SHELL_ID_PREFIX)) continue
+    if (!probeCamera || !onScreenNDC(t, probeCamera, _aim)) continue
+    if (t.id === STRIKER_PAD_ID) padOnScreen = true
+    else shellsOnScreen += 1
+  }
+  const { notches, ringAt, rungAt, launched, shot, burst, live, fizzled } = s
+  return { notches, ringAt, rungAt, launched, shot, burst, live, fizzled, padOnScreen, shellsOnScreen }
+}
+
 function readBullets(): E2EBullets {
   const b = e2eBullets
   let newest: E2EBullets['newest'] = null
@@ -1003,7 +1043,7 @@ function isLive(t: CollisionTarget) {
 
 /** The hidden golden target (#1304), while it is out. */
 function isBonus(t: CollisionTarget) {
-  return t.kind === 'bonus' && isMounted(t)
+  return t.id === GOLDEN_TARGET_ID && isMounted(t)
 }
 
 /** NDC of a target if it is in front of the camera and inside the viewport. */
@@ -1381,6 +1421,20 @@ export function installE2EApi() {
     bossStep: null,
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
+    striker: readStriker,
+    ringBell: () => {
+      for (let i = 0; i <= RING_NOTCHES; i++) {
+        const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)
+        if (!pad) return i > 0 // the ringing hit takes the pad down
+        processHit(pad, false)
+      }
+      return false
+    },
+    shootShell: () => {
+      const shell = getCollisionTargets().find((t) => t.id.startsWith(SHELL_ID_PREFIX))
+      if (shell) processHit(shell)
+      return !!shell
+    },
     deaths: readDeaths,
     particles: () => ({ ...e2eParticles }),
     weaponState: () => {

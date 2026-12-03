@@ -61,7 +61,7 @@ function KillProjector() {
     }
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big })
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, label: d.label })
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent
@@ -105,11 +105,11 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget } = ride
+  const { track, walls, seaArch, goldenTarget, highStriker } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
-  // The Night Rides keep their own look; the hidden golden target is the day ride's (#1304).
+  // The Night Rides keep their own look; the hidden golden target (#1304) and Ring the Bell (#1368) are the day ride's.
   const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
@@ -197,8 +197,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             darkSections={track.darkSections}
             weather={levelWeather(enemies)?.kind}
             seaArch={seaArch}
+            highStriker={!bossOnly && !night && highStriker}
             whale={environment.whale}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
+            haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}

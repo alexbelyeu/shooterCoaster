@@ -9,12 +9,12 @@ export interface ScoreLimits {
 
 export const LEVEL_LIMITS: Readonly<Record<string, ScoreLimits>> = {
   "level1": {
-    "maxScore": 25900,
-    "maxKills": 170,
+    "maxScore": 26940,
+    "maxKills": 178,
     "maxKillPoints": 2325
   },
   "level2": {
-    "maxScore": 18100,
+    "maxScore": 18625,
     "maxKills": 186,
     "maxKillPoints": 2300
   },
