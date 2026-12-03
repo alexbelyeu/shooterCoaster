@@ -164,7 +164,7 @@ export interface BiomeDefinition {
   clearAir?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** Moves a ground enemy's trackside spot onto open ground (the city's pavements, #963): `spawnPlacement.ts` `placeTracksideWave`. */
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
-  /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
+  /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame; the city's is Don't Walk's crosswalk, at street level (#1405). */
   perch?: PerchSpec
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot

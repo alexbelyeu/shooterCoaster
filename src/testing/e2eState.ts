@@ -162,6 +162,9 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/** Written by level 7's Don't Walk signal (`biomes/city/DontWalk.tsx`, #1405) when the e2e flag is on: when it was shot (game time) and the bots its cars took. */
+export const e2eCrossing = { mounted: false, flippedAt: null as number | null, jaywalkers: 0 }
+
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */
 export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 0 }
 

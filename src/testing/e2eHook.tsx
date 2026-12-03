@@ -96,6 +96,7 @@ import {
   e2ePickups,
   e2eRide,
   e2eStriker,
+  e2eCrossing,
   e2eSwitch,
   enemyRegistry,
   isBossId,
@@ -444,6 +445,8 @@ export interface SCTestApi {
   // ── Ring the Bell (issue #1368) ──
   /** Level 1's High Striker: null unless mounted (the day ride); the puck, the bell, its shells, and what is on screen now. */
   striker: () => E2EStriker | null
+  /** Level 7's Don't Walk (#1405): when its signal was shot (game time) and how many bots the released cars took; null off level 7. */
+  crossing: () => { flippedAt: number | null; jaywalkers: number } | null
   /** Hit the striker's pad through processHit (no accuracy counted) until the bell rings; false when the pad isn't up (outside its window, or rung). */
   ringBell: () => boolean
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
@@ -1422,6 +1425,7 @@ export function installE2EApi() {
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
     striker: readStriker,
+    crossing: () => (e2eCrossing.mounted ? { flippedAt: e2eCrossing.flippedAt, jaywalkers: e2eCrossing.jaywalkers } : null),
     ringBell: () => {
       for (let i = 0; i <= RING_NOTCHES; i++) {
         const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)

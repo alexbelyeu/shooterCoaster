@@ -46,11 +46,12 @@ describe('city traffic', () => {
   it('poses each car as yawScaleMatrix would, sunk at its run ends', () => {
     const out = new Float32Array(traffic.count * 16)
     const t = 3.7
-    writeTraffic(traffic, traffic.count, t, out)
+    writeTraffic(traffic, traffic.count, t, -1, out)
     let worst = 0
-    for (const i of [0, 1, Math.floor(traffic.count / 2), traffic.count - 1]) {
+    // A held car (Don't Walk, #1405) waits where it was laid out until the light changes
+    for (const i of [0, traffic.held, traffic.held + 1, Math.floor(traffic.count / 2), traffic.count - 1]) {
       const [length, at, speed] = traffic.run.slice(i * 3, i * 3 + 3)
-      const s = (at + speed * t) % length
+      const s = i < traffic.held ? at : (at + speed * t) % length
       const [dx, dz] = traffic.dir.slice(i * 2, i * 2 + 2)
       const [x, y, z] = traffic.start.slice(i * 3, i * 3 + 3)
       const want = yawScaleMatrix({ x: x + dx * s, y: y - sinkAt(s, length), z: z + dz * s }, Math.atan2(dx, dz))
