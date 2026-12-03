@@ -10,6 +10,7 @@ import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleT
 import { planThemePark } from './layout'
 import { RIDES } from './parkSpec'
 import { REST_CAROUSEL, RUNAWAY, RUNAWAY_WHEEL, WHEEL_HALF_WIDTH, runawayRoll } from './runawayWheel'
+import { STRIKER } from './ringTheBell'
 import { rollPhase, stallTip, wheelPose, type WheelPose } from './runawayWheel.hot'
 
 const level = shippedLevel('level1')
@@ -58,7 +59,7 @@ describe('the Runaway Wheel (#1372)', () => {
     }
   })
 
-  it('clears every pass of the track and its towers, the other rides and the station', () => {
+  it('clears every pass of the track and its towers, the other rides, the High Striker and the station', () => {
     // Every track sample in plan, whatever its height: a pass above the wheel still has towers down to the ground. On its
     // stand it is the first drop's near miss (30 units); it only swings away from there.
     const nearest = (poses: WheelPose[]) => {
@@ -71,6 +72,8 @@ describe('the Runaway Wheel (#1372)', () => {
     for (const ride of RIDES.filter((q) => q !== RUNAWAY_WHEEL && q !== REST_CAROUSEL)) {
       for (const p of rolled) expect(toWheel(p, ride.x, ride.z)).toBeGreaterThan(ride.radius + WHEEL_HALF_WIDTH + 20)
     }
+    // Ring the Bell's striker (#1368) stands past the lift's crest, east of the wheel's road.
+    expect(Math.min(...rolled.map((p) => toWheel(p, STRIKER.x, STRIKER.z)))).toBeGreaterThan(WHEEL_HALF_WIDTH + 30)
   })
 
   it('tips the stalls in its way while it rolls, and only those', () => {

@@ -325,6 +325,15 @@ export const HELI_SMOKE_DEATH_STYLE: DeathStyle = {
   lifetime: 1.2, scale: 2.5, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'snap',
 }
 
+/** Ring the Bell's shells left unlit (#1368): the bell not rung, each fizzles on the battery in a grey puff and a few sparks. */
+export const SHELL_FIZZLE_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'mote', count: 14, colors: ['#8a8d96', '#a4a7ae', '#6c6f78'], glow: 0.4, speed: [5, 25], drag: 2, gravity: -10, size: 7, hold: 0.4 }),
+    layer({ shape: 'spark', count: 5, colors: ['#ffb020', '#ff6a10'], glow: 2, speed: [15, 45], drag: 3, size: 1.4 }),
+  ],
+  lifetime: 1, scale: 2, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'snap',
+}
+
 /** The Helicopter hitting the street: a fountain of sparks and the last of its chunks. */
 export const HELI_CRASH_DEATH_STYLE: DeathStyle = {
   layers: [

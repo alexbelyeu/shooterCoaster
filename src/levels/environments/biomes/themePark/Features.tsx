@@ -9,13 +9,14 @@ import EntranceArch from './EntranceArch'
 import Teacups from './Teacups'
 import RunawayWheel from './RunawayWheel'
 import { RUNAWAY_WHEEL, runawayRoll } from './runawayWheel'
+import HighStriker from './HighStriker'
 import Fireworks from '@/effects/Fireworks'
 import type { Vec3 } from '@/utils/vec3'
 
 const RIDE = { ferrisWheel: FerrisWheel, carousel: Carousel, swingRide: SwingRide, teacups: Teacups }
 
-/** Rides (the big Ferris wheel the one that runs away mid-run, #1372), the entrance arch and the combo-streak fireworks (launched from the Ferris wheels' stands and the arch) */
-export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, atmosphere }: BiomeFeaturesProps) {
+/** Rides (the big Ferris wheel the one that runs away mid-run, #1372), the entrance arch, the combo-streak fireworks (launched from the Ferris wheels' stands and the arch) and level 1's High Striker (#1368) */
+export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, atmosphere, highStriker }: BiomeFeaturesProps) {
   const { arch, stalls } = useMemo(() => getThemeParkLayout(track, heightFn, groundFn), [track, heightFn, groundFn])
   const roll = useMemo(() => runawayRoll(track, speeds, stalls), [track, speeds, stalls])
   const launchPads = useMemo(() => {
@@ -38,6 +39,7 @@ export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, a
       })}
       <RunawayWheel track={track} roll={roll} stalls={stalls} groundFn={groundFn} lampGlow={atmosphere.lampGlow} />
       {arch && <EntranceArch arch={arch} />}
+      {highStriker && <HighStriker groundFn={groundFn} />}
       <Fireworks pads={launchPads} />
     </>
   )

@@ -2,6 +2,7 @@ import { type HeightFunction, TERRAIN_MESH_SEGMENTS, getTerrainMeshSize } from '
 import type { ArcTable } from '@/track/arcLength'
 import { safeHeight } from '../../shared/safeHeight'
 import { createRng } from '@/utils/rng'
+import { BATTERY, STRIKER } from './ringTheBell'
 import { type TrackFrame, type TrackIndex, buildTrackIndex, trackFrameAt } from '../../shared/trackClearance'
 import {
   ARCH_BOARD_DEPTH,
@@ -566,6 +567,8 @@ export function planThemePark(
   const rand = createRng(SEED)
   const index = buildTrackIndex(table)
   const occupied: Circle[] = RIDES.map((r) => ({ x: r.x, z: r.z, r: r.radius + 15 }))
+  // Ring the Bell's striker and battery (#1368) stand on their own ground: nothing is planned over them.
+  occupied.push({ ...STRIKER, r: 30 }, { ...BATTERY, r: 30 })
 
   const arch = planArch(index, groundFn, occupied)
   const path = planPath(index, heightFn)

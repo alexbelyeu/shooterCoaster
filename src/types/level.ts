@@ -318,6 +318,11 @@ export interface LevelRide {
   seaArch?: SeaArchSpec
   /** The world's hidden golden target (#1304, `entities/enemies/GoldenTarget.tsx`); every campaign level has one. */
   goldenTarget?: GoldenTargetSpot
+  /**
+   * Ring the Bell (#1368): the park's High Striker beside the lift and the fireworks battery it fires over the drop
+   * (`biomes/themePark/ringTheBell.ts`, placed on level 1's ride). Its shells are a bonus outside `maxScore`.
+   */
+  highStriker?: true
 }
 
 /**
