@@ -105,6 +105,7 @@ import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudg
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 import { runStep } from './runStep.mjs'
+import { gotoPage } from './gotoPage.mjs'
 import { createRideDeadline } from './rideDeadline.mjs'
 
 const SECONDS = Number(arg('seconds', 10))
@@ -5362,7 +5363,7 @@ async function run() {
     if (LEVEL_CHUNK_DELAY_MS > 0) await delayLevelChunk(page)
     const errors = []
     collectErrors(page, errors)
-    await page.goto(`${base}/?${query}`, { waitUntil: whileLoading ? 'commit' : 'load' })
+    await gotoPage(page, `${base}/?${query}`, { waitUntil: whileLoading ? 'commit' : 'load' }, { onRetry: () => { errors.length = 0 } })
     const loading = whileLoading ? await whileLoading(page) : null
     await page.waitForLoadState('load')
     await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
