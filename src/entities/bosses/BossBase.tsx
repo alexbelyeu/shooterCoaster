@@ -11,6 +11,7 @@ import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
 import type { ArcTable } from '@/track/arcLength'
+import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import {
   applyHit, createBossState, destroyScore, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
@@ -44,9 +45,11 @@ export interface BossProps {
   track: ArcTable
   /** Terrain as drawn. */
   groundFn: HeightFunction
+  /** The track's tow (#1426): the Golden Blimp carries the car over it. */
+  tow?: TowMechanic
 }
 
-interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn'> {
+interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn' | 'tow'> {
   spec: BossSpec
   move: (frame: BossFrame) => void
   /** Its tell, each frame while `incoming` (game seconds, gated like `move`); its bus event is `spec.tell.event`, which BossSpawner emits. */
@@ -55,7 +58,8 @@ interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn'> {
   body: ReactNode
   rigging?: ReactNode
   renderWeakPoint: (weakPoint: WeakPointSpec, exposed: boolean) => ReactNode
-  exitSeconds: number
+  /** Seconds from its defeat to its exit; a function is read each frame (the Golden Blimp holds the car to the tow's end). */
+  exitSeconds: number | (() => number)
   /** Each destroyed weak point's burst. */
   deathStyle?: DeathStyle
   /** Burst at each of `BOSS_DEFEAT_BURST_OFFSETS` around the body on its defeat (the fair's confetti shower). */
@@ -286,7 +290,7 @@ export default function BossBase({
       eventBus.emit('boss:spawn', event)
     }
     c.age += dt
-    if (sinceDefeat >= exitSeconds) onDone()
+    if (sinceDefeat >= (typeof exitSeconds === 'number' ? exitSeconds : exitSeconds())) onDone()
   })
 
   const state = stateRef.current
