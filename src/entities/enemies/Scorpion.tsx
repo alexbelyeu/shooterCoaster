@@ -83,11 +83,12 @@ export default function Scorpion(props: EnemyProps) {
         const rise = surfaced(wake, t)
         underSand.current = unearths(wake, t)
         const furrow = furrowRef.current
+        const scale = wakeScale(camera.position.distanceTo(mesh.position))
         if (underSand.current || rise < 1) {
           wakePoint(wake, d, SAND_WAKE.headLift, mesh.position)
           // Rising onto the ground its loop walks (`heightFn`), which the drawn ground only meets at its vertices.
           mesh.position.y += rise * (heightFn(mesh.position.x, mesh.position.z) + SAND_WAKE.headLift - mesh.position.y)
-          if (furrow) poseWake(furrow, wake, mesh.position, d, 1, 1 - rise, time, wakeScale(camera.position.distanceTo(mesh.position)))
+          if (furrow) poseWake(furrow, wake, mesh.position, d, 1, 1 - rise, time, scale)
           if (bodyRef.current) {
             bodyRef.current.visible = !underSand.current
             bodyRef.current.position.y = -SURFACE_DEPTH * (1 - rise)
@@ -102,7 +103,7 @@ export default function Scorpion(props: EnemyProps) {
         if (furrow && furrow.visible) {
           furrow.visible = settle > 0
           // Where the scorpion stands this frame, before its own move below: a frame's lag on a settling furrow.
-          if (settle > 0) poseWake(furrow, wake, mesh.position, wake.length, settle, 0, time, wakeScale(camera.position.distanceTo(mesh.position)))
+          if (settle > 0) poseWake(furrow, wake, mesh.position, wake.length, settle, 0, time, scale)
         }
       }
       if (floor) {

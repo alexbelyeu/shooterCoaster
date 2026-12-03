@@ -41,7 +41,7 @@ export interface EnemyPlacementRule {
 /**
  * Whether a wave's `wakes` can come in under the sand: only a type that draws a wake (`wakes`), placed trackside as a
  * scatter (not a dark floor, perch or formation, which the spawner places first). `maxScore` counts every wake's bonus, so
- * a level that asks for one elsewhere fails here (`LevelRegistry.test.ts`) and in the spawner.
+ * a level that asks for one elsewhere fails `LevelRegistry.test.ts`.
  */
 export function wakesAllowed(wave: EnemyWave): boolean {
   if (!wave.wakes) return true

@@ -132,7 +132,7 @@ export default function EnemyBase({
   const finishKill = useCallback(() => {
     const group = meshRef.current
     if (group) {
-      finishKillPop(pop, group, group.position.clone(), deathStyle, pop.label ? { label: pop.label } : undefined)
+      finishKillPop(pop, group, group.position.clone(), deathStyle, { label: pop.label })
       onKill(id)
     }
     setAlive(false)
