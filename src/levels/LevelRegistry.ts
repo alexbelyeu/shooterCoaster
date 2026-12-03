@@ -131,7 +131,7 @@ const LEVELS: LevelConfig[] = [
     description: 'A murder of Crows',
     order: 2,
     biome: 'desert',
-    maxScore: 34 * 20 + 144 * 15 + 2 * 60 + 4 * 40 + 400, // 2840 + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3520
+    maxScore: 34 * 20 + 144 * 15 + 7 * 15 + 2 * 60 + 4 * 40 + 400, // 2945 (7 sand wakes unearthed) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3625
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -152,15 +152,17 @@ const LEVELS: LevelConfig[] = [
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
+      // #1361: the two packs on the open sand, at the station and before the door, send some of theirs as sand wakes
+      // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
       waves: [
-        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, weight: 1 },
+        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, wakes: 4, weight: 1 },
         { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, weight: 3 },
+        { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 3 },
         { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
         { type: 'scorpion', count: 3, darkFloor: true, weight: 1 },
-        { type: 'crow', count: 26, waveLabel: 'A Murder of Crows!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
+        { type: 'crow', count: 26, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
         { type: 'scorpion', count: 3, darkFloor: true, weight: 2 },
         { type: 'crow', count: 26, formation: 'v', formationSpread: 6, weight: 5 },
         { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
@@ -175,6 +177,7 @@ const LEVELS: LevelConfig[] = [
     }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
+      haboob: true,
     },
   },
   {

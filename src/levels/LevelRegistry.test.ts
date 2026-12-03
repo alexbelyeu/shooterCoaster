@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { SCORE_VALUES, UNCORKED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { barkerCallBonus } from './barkerCall'
+import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 
 const levels = getAllLevels()
 
@@ -55,11 +56,11 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3520, Kraken 3530, Yeti 3880, Magma Titan 3926, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3926, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
-      ['level2', 'giantScorpion', 3520],
+      ['level2', 'giantScorpion', 3625],
       ['level3', 'kraken', 3530],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3926],
@@ -156,6 +157,15 @@ describe('LevelRegistry', () => {
       expect(l.enemies.length).toBeGreaterThan(0)
     }
   })
+
+  it('a haboob (#1363) is a desert level\'s, timed from its sandstorm wave', () => {
+    const withHaboob = levels.filter((l) => l.environment.haboob)
+    expect(withHaboob.map((l) => l.id)).toEqual(['level2'])
+    for (const l of withHaboob) {
+      expect(l.biome).toBe('desert')
+      expect(l.enemies.find((w) => w.weather)?.weather).toBe('sandstorm')
+    }
+  })
 })
 
 describe('computeMaxScore', () => {
@@ -170,6 +180,19 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'balloon', count: 1 }], BOSS_SPECS.goldenBlimp)).toBe(
       SCORE_VALUES.balloon + bossMaxScore(BOSS_SPECS.goldenBlimp),
     )
+  })
+
+  it('counts each sand wake unearthed (#1361), never more wakes than the wave has members', () => {
+    expect(computeMaxScore([{ type: 'scorpion', count: 5, wakes: 3 }])).toBe(5 * SCORE_VALUES.scorpion + 3 * UNEARTHED.score)
+    expect(computeMaxScore([{ type: 'scorpion', count: 2, wakes: 9 }])).toBe(2 * (SCORE_VALUES.scorpion + UNEARTHED.score))
+  })
+
+  it('asks for sand wakes only from a trackside wave of a type that draws one, so maxScore counts no bonus nobody can earn', () => {
+    for (const level of levels) for (const wave of level.enemies) expect(wakesAllowed(wave), `${level.id} ${wave.type}`).toBe(true)
+    expect(wakesAllowed({ type: 'scorpion', count: 5, wakes: 3 })).toBe(true)
+    expect(wakesAllowed({ type: 'snowman', count: 5, wakes: 3 })).toBe(false)
+    expect(wakesAllowed({ type: 'scorpion', count: 2, wakes: 1, darkFloor: true })).toBe(false)
+    expect(wakesAllowed({ type: 'scorpion', count: 5, wakes: 1, formation: 'line' })).toBe(false)
   })
 
   it('has a score value for every enemy type', () => {
