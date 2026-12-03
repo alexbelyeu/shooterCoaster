@@ -2,7 +2,7 @@
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
 import {
-  SLAM_IMPACT_S, SPOTS, type Chain, type HeadFrame, type Spot, type SpotInput, type TentacleFrame,
+  GRIP, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type Spot, type SpotInput, type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 
@@ -157,6 +157,31 @@ function slamClear(input: SpotInput, x: number, z: number, outX: number, outZ: n
 
 export function behind(x: number, z: number, camera: Vec3, fx: number, fz: number): boolean {
   return (x - camera.x) * fx + (z - camera.z) * fz < 0
+}
+
+/** How far past the sea's edge (negative before it) the point (x, z) is along the drag. */
+export function dragAlong(span: DragSpan, x: number, z: number): number {
+  return (x - span.x) * span.dirX + (z - span.z) * span.dirZ
+}
+
+/** A gripping tentacle with the rider `along` past the sea's edge: up and over the rails, held, then hauled under with them. */
+export function gripFrame(out: TentacleFrame, along: number): TentacleFrame {
+  out.yaw = 0
+  if (along < GRIP.riseFrom || along > GRIP.haulTo) {
+    out.emerge = 0
+    out.bend = 0
+    return out
+  }
+  const rise = (along - GRIP.riseFrom) / (GRIP.riseTo - GRIP.riseFrom)
+  const haul = smooth((along - GRIP.haulFrom) / (GRIP.haulTo - GRIP.haulFrom))
+  out.emerge = erupt(rise) * (1 - haul)
+  out.bend = GRIP.wrap * smooth(rise) + (GRIP.haul - GRIP.wrap) * haul
+  return out
+}
+
+/** Whether the eye under the sea is shut `t` s after the rider went under: open, then shut, round and round. */
+export function eyeShut(t: number): boolean {
+  return t % (UNDER.openS + UNDER.shutS) >= UNDER.openS
 }
 
 export function headFrame(out: HeadFrame, tau: number, sinkAt: number, sinkS: number): HeadFrame {

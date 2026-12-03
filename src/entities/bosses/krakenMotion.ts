@@ -2,6 +2,7 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Rng } from '@/utils/rng'
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { Vec3 } from '@/utils/vec3'
+import type { ArcTable } from '@/track/arcLength'
 import { KRAKEN_TENTACLE } from './bossBodies'
 
 /**
@@ -65,4 +66,59 @@ export interface SpotInput {
 export interface HeadFrame {
   emerge: number
   y: number
+}
+
+/**
+ * Dragged Under (#1376): the last stretch of rails `UNDER.depth` or more under the sea, from where they meet it, along
+ * `dir` (unit, horizontal) for `length`. The grip, the head's lead and the eye's opening are measured along it from the rider.
+ */
+export interface DragSpan {
+  x: number
+  z: number
+  dirX: number
+  dirZ: number
+  length: number
+}
+
+/** Two tentacles grip the rails `side` either side of where they meet the sea, timed on how far past it the rider is. */
+export const GRIP = {
+  side: 110,
+  /** Rider's distance past the sea's edge (negative before it): up, wrapped over the rails, then hauled under. */
+  riseFrom: -460,
+  riseTo: -260,
+  haulFrom: -30,
+  haulTo: 170,
+  /** Bend over the rails while held, and as the haul pulls them under. */
+  wrap: 2.05,
+  haul: 2.9,
+} as const
+
+/**
+ * The head over the run: its eye `lead` ahead of the rider along the span at `eyeY` (under the surface), the head tipped
+ * `tilt` face down; the eye opens `openS` then shuts `shutS`, round and round, while the rider is under.
+ */
+export const UNDER = { depth: 10, lead: 260, eyeY: -12, tilt: 0.9, openS: 1.7, shutS: 0.8 } as const
+
+/** The last stretch of `table`'s rails under the sea that reaches `UNDER.depth` down; null when it has none. */
+export function findDragSpan(table: ArcTable): DragSpan | null {
+  let found: { from: number; to: number } | null = null
+  let from = -1
+  let deep = false
+  for (let i = 0; i <= table.count; i++) {
+    const under = i < table.count && table.y[i] < 0
+    if (under && from < 0) {
+      from = i
+      deep = false
+    }
+    if (under && table.y[i] < -UNDER.depth) deep = true
+    if (!under && from >= 0) {
+      if (deep) found = { from, to: i - 1 }
+      from = -1
+    }
+  }
+  if (!found) return null
+  const dx = table.x[found.to] - table.x[found.from]
+  const dz = table.z[found.to] - table.z[found.from]
+  const length = Math.hypot(dx, dz)
+  return { x: table.x[found.from], z: table.z[found.from], dirX: dx / length, dirZ: dz / length, length }
 }
