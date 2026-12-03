@@ -31,9 +31,9 @@ bootstrap isn't paid twice. Every run ends by logging its token use to the
 scheduled task: the Builders dispatcher and Fix (on label) hand it audio work. It follows
 `builder.md` for process and adds composing, rendering and measuring sound
 (`docs/audio/SOUND-BIBLE.md`). No agent can hear, so audio PRs commit short renders to
-`docs/audio/renders/` for Alex. The first new theme for each level waits for his pick in a
-`needs-alex` `Listen:` issue; the issue that wires it in stays `agent:blocked` with
-`Waits on #<n>` until the Maintainer sees the listening issue closed.
+`docs/audio/renders/` for Alex. Since #1430 a world's rescore ships straight into its level
+and links its before / after renders on the `Listen:` issue (#1436), where Alex replies `keep`
+or `redo` per world (sound bible, "How we check sound").
 
 Throughput is tuned with the knobs in STEERING.md (`builder_parallelism`,
 `qa_parallelism`), not by changing schedules. Max plan budget: 15 scheduled runs per
