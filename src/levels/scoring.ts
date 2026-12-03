@@ -53,6 +53,9 @@ export const GOLDEN_TARGET = { score: 100 } as const
 export const GOLDEN_TARGET_ID = 'golden-target'
 /** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */
 export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
+/** Each of Free the Whale's net floats (#1380, level 3, `biomes/ocean/whaleRescue.ts`) and the fourth's rescue: bonuses outside `maxScore`. */
+export const WHALE_FLOAT = { score: 20 } as const
+export const WHALE_FREED = { score: 100 } as const
 
 /**
  * A sand wake shot under the sand (#1361, `entities/spawning/sandWake.ts`): its kill plus this, with its popup's label.

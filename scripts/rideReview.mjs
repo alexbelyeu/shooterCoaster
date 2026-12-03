@@ -247,7 +247,7 @@ try {
   const whale = r.samples.filter((s) => s.whale)
   if (whale.length) {
     const freed = whale.find((s) => s.whale.freed && s.t !== null)
-    console.log(`  free the whale: ${whale.at(-1).whale.shot} of 4 floats shot; ${freed ? `freed at ${freed.t.toFixed(1)} s` : 'never freed'}`)
+    console.log(`  free the whale: ${whale.at(-1).whale.shot} of ${whale.at(-1).whale.floats} floats shot; ${freed ? `freed at ${freed.t.toFixed(1)} s` : 'never freed'}`)
   }
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)

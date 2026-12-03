@@ -18,9 +18,9 @@ export interface WhaleRescuePose {
   visible: boolean
 }
 
-/** The floats can be shot until the car reaches the tunnel's exit (arc distance `ridden`). */
+/** The floats can be shot only while the car (arc distance `ridden`) is in the glass tunnel: not from above the water before it. */
 export function floatsOpen(site: RescueSite, ridden: number): boolean {
-  return ridden < site.closeS
+  return ridden >= site.openS && ridden < site.closeS
 }
 
 /**

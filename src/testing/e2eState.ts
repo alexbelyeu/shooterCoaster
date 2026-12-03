@@ -148,7 +148,7 @@ export const e2eFireworks = {
 }
 
 /** Written by level 3's Free the Whale (`biomes/ocean/WhaleRescue.tsx`, #1380) when the e2e flag is on; read through `whaleRescue()`. */
-export const e2eWhale = { mounted: false, shot: 0 }
+export const e2eWhale = { mounted: false, shot: 0, floats: 0, freed: false }
 
 /** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
 export const e2eStriker = {

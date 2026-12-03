@@ -3,9 +3,9 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, wakeCount } from './scoring'
+import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, WHALE_FLOAT, WHALE_FREED, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
-import { FLOAT, FLOAT_COUNT, FREED } from './environments/biomes/ocean/whaleRescue'
+import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 
 export interface ScoreLimits {
@@ -36,14 +36,14 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
-    ...(floats > 0 ? [FLOAT.score + FREED.score] : []),
+    ...(floats > 0 ? [WHALE_FLOAT.score + WHALE_FREED.score] : []),
     ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),
     ...(thrown ? [thrown.score] : []),
   ]
   const calledAll = level.barkerCall
     ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
     : 0
-  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (floats > 0 ? floats * FLOAT.score + FREED.score : 0) + (thrown ? thrown.max * thrown.score : 0) + calledAll
+  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (floats > 0 ? floats * WHALE_FLOAT.score + WHALE_FREED.score : 0) + (thrown ? thrown.max * thrown.score : 0) + calledAll
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
     maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + floats + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),

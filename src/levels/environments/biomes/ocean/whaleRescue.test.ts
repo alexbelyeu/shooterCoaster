@@ -77,12 +77,17 @@ describe('Free the Whale (#1380)', () => {
     expect(tightest).toBeGreaterThan(0.1)
   })
 
-  it('is freed only by all four floats, shot before the car leaves the tunnel', () => {
+  it('is freed only by all four floats, shot while the car is in the tunnel', () => {
     expect([0, 1, 2, 3].map(isFreed)).toEqual([false, false, false, false])
     expect(isFreed(FLOAT_COUNT)).toBe(true)
+    const span = table.tunnels!.find((t) => t.glass)!
+    expect([site.openS, site.closeS]).toEqual([span.fromS, span.toS])
+    // Not from the start of the run, above the water, where they sit ~20 under the surface.
+    expect(floatsOpen(site, 0)).toBe(false)
+    expect(floatsOpen(site, site.openS - 1)).toBe(false)
+    expect(floatsOpen(site, site.openS)).toBe(true)
     expect(floatsOpen(site, site.closeS - 1)).toBe(true)
     expect(floatsOpen(site, site.closeS)).toBe(false)
-    expect(site.closeS).toBe(table.tunnels!.find((t) => t.glass)!.toS)
   })
 
   it('struggles in place while netted, then drops the net, swims off away from the track and up, and is gone', () => {

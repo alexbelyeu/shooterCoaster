@@ -26,9 +26,9 @@ const FLOATS: readonly (readonly [number, number, number])[] = [
   [0.2, -0.02, -0.3],
 ]
 export const FLOAT_COUNT = FLOATS.length
-/** Each float is a bonus outside `maxScore`, like Ring the Bell's shells; the fourth adds `FREED`'s (`scoreLimits.ts` counts both). */
-export const FLOAT = { radius: 2.6, hitRadius: 5, score: 20 } as const
-export const FREED = { score: 100, label: 'Whale Freed!' } as const
+/** Each float scores `WHALE_FLOAT` and the fourth adds `WHALE_FREED` (`scoring.ts`), bonuses outside `maxScore` like Ring the Bell's shells. */
+export const FLOAT = { radius: 3.2, hitRadius: 5 } as const
+export const FREED_LABEL = 'Whale Freed!'
 
 export interface Point3 {
   x: number
@@ -43,7 +43,8 @@ export interface RescueSite extends Point3 {
   inX: number
   inZ: number
   floats: Point3[]
-  /** Arc distance of the tunnel's exit: the floats can be shot until the car gets there. */
+  /** Arc distances of the tunnel's entry and exit: the floats can be shot only while the car is between them. */
+  openS: number
   closeS: number
 }
 
@@ -65,7 +66,7 @@ export function rescueSite(table: ArcTable): RescueSite | null {
     y: y + fy * L,
     z: z + (inZ * fx - h.z * fz) * L,
   }))
-  return { x, y, z, dirX: -h.x, dirZ: -h.z, inX, inZ, floats, closeS: span.toS }
+  return { x, y, z, dirX: -h.x, dirZ: -h.z, inX, inZ, floats, openS: span.fromS, closeS: span.toS }
 }
 
 /** Freed: every float shot while the car was in reach of them. */

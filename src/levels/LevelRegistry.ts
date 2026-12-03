@@ -47,10 +47,11 @@ function jellyfishLine(count: number, formationSpread = 3, side: 1 | -1 = 1, wei
 
 /**
  * Level 3's sharks (#1059, #1186): a line of a few across the view round the glass tunnel, alternate lines on either side
- * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle.
+ * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle. Spread 6, not 4.5 (#1380): with the
+ * rider's shots on Free the Whale's floats at 14–16 s, the lines left alive in the tunnel bunched four in one aim circle.
  */
 const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
-function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 1.5, waveLabel?: string): PacedWave {
+function shoal(count: number, side: 1 | -1 = 1, formationSpread = 6, weight = 1.5, waveLabel?: string): PacedWave {
   const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
