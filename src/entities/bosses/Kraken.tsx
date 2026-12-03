@@ -286,8 +286,8 @@ export default function Kraken(props: BossProps) {
         headRun.mode = eyeAlive ? 'waiting' : 'gone'
         headRun.wait = H.gapS
       }
-      // Under the sea it is shot from below: shut while the rider is still above the water, and every few seconds.
-      const eyeShutNow = eyeAlive && sim.under && (_cam.y > 0 || eyeShut(sim.underT))
+      // Over the stretch under the sea it shuts every few seconds, counted from when the rider goes under.
+      const eyeShutNow = eyeAlive && sim.under && eyeShut(sim.underT)
       retract('eye', eyeShutNow)
       const ox = root.position.x
       const oz = root.position.z

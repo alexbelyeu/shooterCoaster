@@ -101,7 +101,7 @@ export const GRIP = {
  * rider's eye), the head tipped `tilt` face down; the eye opens `openS` then shuts `shutS`, round and round, while the
  * rider is under.
  */
-export const UNDER = { depth: 10, lead: 200, eyeY: -4, tilt: 0.9, openS: 1.7, shutS: 0.8 } as const
+export const UNDER = { depth: 10, lead: 200, eyeY: -4, tilt: 0.9, openS: 1.8, shutS: 0.5 } as const
 
 /** The last stretch of `table`'s rails under the sea that reaches `UNDER.depth` down; null when it has none. */
 export function findDragSpan(table: ArcTable): DragSpan | null {
