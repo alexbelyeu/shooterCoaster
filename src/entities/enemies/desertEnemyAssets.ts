@@ -89,11 +89,13 @@ export const SCORPION_TAIL_MAT = withEmissivePatch(withRim(new THREE.MeshStandar
  * `sandWake.test.ts`) and pale dust kicked up over it.
  */
 export const WAKE_FURROW_MOUNDS = 18
-export const WAKE_PLUME_PUFFS = 3
+export const WAKE_PLUME_PUFFS = 12
 export const WAKE_INSTANCES = WAKE_FURROW_MOUNDS + 1 + WAKE_PLUME_PUFFS
-export const WAKE_FURROW_COLOR = 0xd2ad78
+// Turned sand, darker than the sun-dried dunes, so the ridge reads as a line on them from the seat (#1451).
+export const WAKE_FURROW_COLOR = 0xa98352
 export const WAKE_HOLE_COLOR = 0x3d2410
-export const WAKE_DUST_COLOR = 0xf4e6c8
+// Dune sand a shade paler, not cream: thrown dust, not balloons (#1451).
+export const WAKE_DUST_COLOR = 0xe6cf9c
 // Smooth-shaded and rounder than the dunes' facets: soft dust and turned sand, not rocks (#1361 review).
 export const WAKE_GEO = new THREE.IcosahedronGeometry(1, 2)
 export const WAKE_MAT = new THREE.MeshStandardMaterial({ roughness: 1 })
