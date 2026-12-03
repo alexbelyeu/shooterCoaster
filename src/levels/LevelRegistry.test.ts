@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { FLIPPED, SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -53,7 +53,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3465, Helicopter 2535, Temple Guardian 2840, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -61,7 +61,7 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 3530],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3806],
-      ['level6', 'medusa', 3345],
+      ['level6', 'medusa', 3465],
       ['level7', 'helicopter', 2535],
       ['level8', 'templeGuardian', 2840],
       ['level9', 'stormRoc', 2890],
@@ -182,6 +182,11 @@ describe('computeMaxScore', () => {
   it('counts each sand wake unearthed (#1361), never more wakes than the wave has members', () => {
     expect(computeMaxScore([{ type: 'scorpion', count: 5, wakes: 3 }])).toBe(5 * SCORE_VALUES.scorpion + 3 * UNEARTHED.score)
     expect(computeMaxScore([{ type: 'scorpion', count: 2, wakes: 9 }])).toBe(2 * (SCORE_VALUES.scorpion + UNEARTHED.score))
+  })
+
+  it('counts each crash pad rat flipped (#1394), never more than the wave has members', () => {
+    expect(computeMaxScore([{ type: 'rat', count: 12, pads: 8 }])).toBe(12 * SCORE_VALUES.rat + 8 * FLIPPED.score)
+    expect(computeMaxScore([{ type: 'rat', count: 2, pads: 9 }])).toBe(2 * (SCORE_VALUES.rat + FLIPPED.score))
   })
 
   it('asks for sand wakes only from a trackside wave of a type that draws one, so maxScore counts no bonus nobody can earn', () => {

@@ -248,6 +248,11 @@ export interface EnemyWave {
    * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.
    */
   wakes?: number
+  /**
+   * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `padSeats`): shoot a
+   * pad's buckle and its rats fly, worth `FLIPPED` more each while in the air; `maxScore` counts each one's bonus.
+   */
+  pads?: number
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */

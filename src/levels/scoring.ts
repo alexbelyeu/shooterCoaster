@@ -66,12 +66,20 @@ export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)
 }
 
+/** A rat shot in the air off a crash pad (#1394, level 6, `biomes/gym/crashPads.ts`): its kill plus this. */
+export const FLIPPED = { score: 15, label: 'Flipped!' } as const
+
+/** How many of a wave's members sit on the crash pads (`EnemyWave.pads`). */
+export function padCount(wave: Pick<EnemyWave, 'count' | 'pads'>): number {
+  return Math.min(wave.count, wave.pads ?? 0)
+}
+
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, plus the boss's
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each crash pad rat flipped, plus the boss's
  * weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score, boss ? bossMaxScore(boss) : 0)
+  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + padCount(w) * FLIPPED.score, boss ? bossMaxScore(boss) : 0)
 }
 
 /**

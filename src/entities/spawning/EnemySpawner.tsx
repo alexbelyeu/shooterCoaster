@@ -22,7 +22,7 @@ import { GOLDEN_TARGET_RADIUS, goldenTargetPosition } from '../enemies/goldenTar
 import BossSpawner from '../bosses/BossSpawner'
 import { BOSS_SPECS } from '../bosses/bossSpecs'
 import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
-import { GOLDEN_BALLOON, SCORE_VALUES, wakeCount } from '@/levels/scoring'
+import { GOLDEN_BALLOON, SCORE_VALUES, padCount, wakeCount } from '@/levels/scoring'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eState'
 import { requestSlowMo } from '@/combat/slowMo.hot'
@@ -74,6 +74,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** Where a wave's `pads` members sit (`BiomeDefinition.padSeats`). */
+  padSeats?: readonly Vec3[]
 }
 
 interface SpawnedEnemy {
@@ -97,6 +99,8 @@ interface SpawnedEnemy {
   bystander?: boolean
   /** One of its wave's `wakes` (#1361): travels under the sand to its trackside slot, its path planned at activation. */
   underSand?: boolean
+  /** One of its wave's `pads` (#1394): sits on this crash pad seat (`padSeats`) instead of its trackside slot. */
+  seat?: number
 }
 
 interface Placed {
@@ -215,8 +219,9 @@ function generateEnemies(
     if (scatter === 'trackside') {
       // Only a wave `wakesAllowed` sends wakes: `LevelRegistry.test.ts` holds every level to it.
       const wakes = wakeCount(wave)
+      const pads = padCount(wave)
       tracksideSlots(wave.count, surface, rng, wave.formationSpread).forEach((trackside, i) => {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside, ...base, underSand: i < wakes })
+        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside, ...base, underSand: i < wakes, seat: i < pads ? i : undefined })
       })
       continue
     }
@@ -270,6 +275,7 @@ export default function EnemySpawner({
   hardRoute,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  padSeats,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -318,7 +324,7 @@ export default function EnemySpawner({
         })
         const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
         return members.map((e, i) => [e.id, {
-          position: toVector3(placed[i]),
+          position: toVector3(e.seat === undefined ? placed[i] : padSeats![e.seat]),
           orbit: orbit?.(placed[i], e.id),
           wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
         }])
@@ -355,7 +361,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, padSeats],
   )
 
   const placeWave = useCallback(
