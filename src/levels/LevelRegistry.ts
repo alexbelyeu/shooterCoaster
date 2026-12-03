@@ -50,7 +50,7 @@ function jellyfishLine(count: number, formationSpread = 3, side: 1 | -1 = 1, wei
  * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle.
  */
 const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
-function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 1.5, waveLabel?: string): PacedWave {
+function shoal(count: number, side: 1 | -1 = 1, formationSpread = 6, weight = 1.5, waveLabel?: string): PacedWave {
   const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
@@ -182,29 +182,29 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 6272 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 6972
-    maxScore: 68 * 18 * 4 + 32 * 25 + 48 * 12 + 5 * 60 + 400,
+    // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3960 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 5648
+    maxScore: 55 * 18 * 4 + 28 * 25 + 24 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
     ...paceLevel({
       waves: [
-        // Up the lift and down the drop (0–10 s; lines of 7 up the lift, so one is still up as the next arrives), the sharks
-        // four or five at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
+        // Up the lift and down the drop (0–10 s; lines of 5 up the lift, so one is still up as the next arrives), the sharks
+        // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
         // fish over the launch's crest (17 s), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
-        // flying fish every few seconds (18–31 s), the last line on to the Kraken. Lines of 12 fish, not 15 or 16: a bigger one
-        // filled one aim circle (#1059, #1186). From 19 s there are more than the rider can shoot, so what it misses dives
-        // (`SEA_DIVE`) and a clean run is a skill (#1186: base score 75% of max, not 84%). The bloom's lines are spread 6 so
-        // that many on screen at once don't put four in one aim circle (#1186), and its waves come close together with the
-        // last at ~31 s, so the sea is clear for the Kraken at 38 s: leftovers drew the shots it needed and it got away.
-        jellyfishLine(7, 3.5, 1, 2, 'Into the Deep!'), jellyfishLine(7, 3.5, -1), jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1),
-        jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1, 1),
-        shoal(4, 1, 4.5, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(4, -1), shoal(5), shoal(5, -1), flyingFish(12, 1, 'Flying Fish!'),
-        jellyfishLine(4, 6, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 6, 1), jellyfishLine(4, 6, 1, 1.5), flyingFish(12, 2),
-        jellyfishLine(4, 6), shoal(3, 1, 6, 1), jellyfishLine(4, 6, 1, 1), flyingFish(12, 1.5),
-        jellyfishLine(4, 6, 1, 1), flyingFish(12, 1), jellyfishLine(6, 3, 1, 17.5),
+        // flying fish every few seconds (18–33 s), the last line on to the Kraken. From 19 s there are more than the rider can
+        // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
+        // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
+        // spread 8: what the rider leaves charging stays on screen, and more put four in one aim circle (`challenge` bunching).
+        // The waves end by ~33 s, so the sea is clear for the Kraken at 38 s: leftovers drew the shots it needed and it got away.
+        jellyfishLine(5, 5, 1, 2, 'Into the Deep!'), jellyfishLine(5, 5, -1), jellyfishLine(5, 5), jellyfishLine(5, 5, -1),
+        jellyfishLine(5, 5), jellyfishLine(5, 5, -1, 1),
+        shoal(4, 1, 6, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), flyingFish(8, 1, 'Flying Fish!'),
+        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 6, 1), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
+        jellyfishLine(4, 8), shoal(3, 1, 6, 1), jellyfishLine(4, 8, 1, 1), flyingFish(8, 1.5),
+        jellyfishLine(4, 8, 1, 5), jellyfishLine(5, 8, 1, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
