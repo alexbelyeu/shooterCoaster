@@ -1,9 +1,9 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
-import { DRONE_BOB, DRONE_SWING } from './hoverDroneMotion'
+import { DRONE_BOB, DRONE_SWING, HOVER_DRONE_IDS } from './hoverDroneMotion'
 import { DRONE_FLEET, DRONE_GEO, DRONE_MAT } from './cityEnemyAssets'
 import { DRONE_FLEE } from './slipAway.hot'
 import { useFleetSeat } from './useFleetSeat'
@@ -26,6 +26,10 @@ export default function HoverDrone(props: EnemyProps) {
   const modelRef = useRef<THREE.Group>(null)
   const camera = useThree((s) => s.camera)
   const flee = useSlipAway(DRONE_FLEE)
+  useEffect(() => {
+    HOVER_DRONE_IDS.add(props.id)
+    return () => void HOVER_DRONE_IDS.delete(props.id)
+  }, [props.id])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
