@@ -41,14 +41,20 @@ export interface EnemyHitEvent {
 const targetList: CollisionTarget[] = []
 const hitEvent: EnemyHitEvent = { id: '', position: new THREE.Vector3() }
 
+/** Registered `kind: 'statue'` targets (#1381): the bullets' ice pass runs only while one stands. */
+let statues = 0
+
 function removeTarget(id: string): void {
   const i = targetList.findIndex((t) => t.id === id)
-  if (i >= 0) targetList.splice(i, 1)
+  if (i < 0) return
+  if (targetList[i].kind === 'statue') statues--
+  targetList.splice(i, 1)
 }
 
 export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>): void {
   removeTarget(target.id)
   targetList.push({ ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false })
+  if (target.kind === 'statue') statues++
 }
 
 export function unregisterCollisionTarget(id: string): void {
@@ -57,6 +63,11 @@ export function unregisterCollisionTarget(id: string): void {
 
 export function getCollisionTargets(): readonly CollisionTarget[] {
   return targetList
+}
+
+/** How many ice statues are registered now. */
+export function statueCount(): number {
+  return statues
 }
 
 /** Whether a target is an enemy (one the radar draws, the e2e hook counts): any `kind` is something else. */

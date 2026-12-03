@@ -19,6 +19,7 @@ import { createStatue, shatter, standing, statueDrop, type Statue } from '@/comb
 import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { breakIce, freezeInto, freezesOn, statueGone } from './iceStatue'
+import { markDown } from './enemyDown'
 
 export interface EnemyProps {
   id: string
@@ -149,6 +150,7 @@ export default function EnemyBase({
     if (!aliveRef.current) return
     aliveRef.current = false
     unregisterCollisionTarget(id)
+    if (meshRef.current) markDown(meshRef.current)
     onHit?.()
     startKillPop(pop, meshRef.current, pointsAtHit ? pointsAtHit() : scoreValue)
   }, [id, scoreValue, pointsAtHit, onHit, pop])

@@ -45,7 +45,7 @@ import type { EnemyWave, RideBeat } from '@/types/level'
 import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import type { GamePhase, LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { getCollisionTargets, isEnemyTarget, processHit, type CollisionTarget } from '@/combat/CollisionManager'
-import { createStatue, iceInTheWay, shatter } from '@/combat/flashFreeze'
+import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
 import { gameTime } from '@/core/gameClock'
 import { startupTimings, type StartupPhase } from '@/core/startupMarks'
@@ -1103,15 +1103,14 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   // that depend on the runner's speed. processHit is the one path that hits here.
   if (onScreenNDC(victims[0].t, camera, _aim)) showShotAtNDC(_aim.x, _aim.y, victims.length)
   const live = getCollisionTargets()
-  // Flash Freeze (#1381): a statue between the eye and the victim takes the shot instead.
-  const ice = live.filter((t) => t.kind === 'statue')
-  const statues = ice.map((t) => createStatue(t.getPosition(), Math.sqrt(t.radiusSq), 'sink'))
   for (const { t } of victims) {
-    const blocked = statues.length ? iceInTheWay(_w, t.getPosition(), statues) : -1
+    // Flash Freeze (#1381): the bullets' own rule, along the eye→victim line: ice met before the victim takes the shot.
+    // A shattered statue unregisters at once, so the next victim's line is tested against what still stands.
+    const p = t.getPosition()
+    const blocked = nearestIceOnSegment(_w.x, _w.y, _w.z, p.x, p.y, p.z, live, 1, 1)
     if (blocked >= 0) {
-      shatter(statues[blocked])
       e2eFreeze.blocked++
-      processHit(ice[blocked])
+      processHit(live[blocked])
       continue
     }
     processHit(t)

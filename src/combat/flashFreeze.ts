@@ -2,8 +2,8 @@
  * Flash Freeze (#1381, level 4's special mechanic, `docs/levels/level4.md`): on a level with `combat.freeze`, every kill
  * leaves an ice statue where the enemy was. A statue is solid ice: it takes any shot that reaches it before the enemy
  * behind it (and that shot shatters it, for `FLASH_FREEZE.shatterBonus`), until it has fallen (a flier drops like a
- * stone) or sunk (a ground enemy stands frozen, then sinks). Pure: `EnemyBase` runs a statue, the bullet pool and the
- * e2e player ask it what a shot meets first.
+ * stone) or sunk (a ground enemy stands frozen, then sinks). Pure: `EnemyBase` runs a statue; what a shot meets first is
+ * `bulletMotion.hot.ts` `nearestIceOnSegment`, which the bullet pool and the e2e player both call.
  */
 
 export const FLASH_FREEZE = {
@@ -49,33 +49,6 @@ export function statueDrop(age: number, fall: StatueFall): number {
   return FLASH_FREEZE.sinkDepth * t * t
 }
 
-/**
- * Whether a sphere (centre c, radius² `radiusSq`) stands across the open segment a→b in front of b: its centre projects
- * strictly between a and b and the segment passes within its radius. With a at the eye and b an enemy, true means the
- * statue hides the enemy from that shot; one level with or behind the enemy hides nothing. Scalars, so hot loops can call it.
- */
-export function standsBetween(
-  ax: number, ay: number, az: number,
-  bx: number, by: number, bz: number,
-  cx: number, cy: number, cz: number,
-  radiusSq: number,
-): boolean {
-  const abx = bx - ax
-  const aby = by - ay
-  const abz = bz - az
-  const acx = cx - ax
-  const acy = cy - ay
-  const acz = cz - az
-  const lenSq = abx * abx + aby * aby + abz * abz
-  if (lenSq === 0) return false
-  const t = (acx * abx + acy * aby + acz * abz) / lenSq
-  if (t <= 0 || t >= 1) return false
-  const dx = acx - abx * t
-  const dy = acy - aby * t
-  const dz = acz - abz * t
-  return dx * dx + dy * dy + dz * dz < radiusSq
-}
-
 /** A point in the world. */
 export interface Point {
   x: number
@@ -105,23 +78,4 @@ export function shatter(statue: Statue): number {
   if (!standing(statue)) return 0
   statue.shattered = true
   return FLASH_FREEZE.shatterBonus
-}
-
-/**
- * What a shot from `eye` at `enemy` meets first: the index of the nearest standing statue between them, or -1 when the
- * way is clear and the enemy takes it.
- */
-export function iceInTheWay(eye: Point, enemy: Point, statues: readonly Statue[]): number {
-  let best = -1
-  let bestD = Infinity
-  for (let i = 0; i < statues.length; i++) {
-    const s = statues[i]
-    if (!standing(s) || !standsBetween(eye.x, eye.y, eye.z, enemy.x, enemy.y, enemy.z, s.x, s.y, s.z, s.radiusSq)) continue
-    const d = (s.x - eye.x) ** 2 + (s.y - eye.y) ** 2 + (s.z - eye.z) ** 2
-    if (d < bestD) {
-      bestD = d
-      best = i
-    }
-  }
-  return best
 }
