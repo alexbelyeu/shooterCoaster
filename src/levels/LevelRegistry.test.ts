@@ -154,6 +154,15 @@ describe('LevelRegistry', () => {
       expect(l.enemies.length).toBeGreaterThan(0)
     }
   })
+
+  it('a haboob (#1363) is a desert level\'s, timed from its sandstorm wave', () => {
+    const withHaboob = levels.filter((l) => l.environment.haboob)
+    expect(withHaboob.map((l) => l.id)).toEqual(['level2'])
+    for (const l of withHaboob) {
+      expect(l.biome).toBe('desert')
+      expect(l.enemies.find((w) => w.weather)?.weather).toBe('sandstorm')
+    }
+  })
 })
 
 describe('computeMaxScore', () => {
