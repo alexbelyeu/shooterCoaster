@@ -56,6 +56,8 @@ export const GOLDEN_TARGET = { score: 100 } as const
 export const UNCORKED = { score: 120, label: 'Uncorked!', event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
+/** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */
+export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
 
 /** Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), plus the boss's weak points and reward: the no-combo, kill-everything score. */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {

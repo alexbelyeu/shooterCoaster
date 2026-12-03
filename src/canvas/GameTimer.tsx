@@ -9,14 +9,14 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { bossWinEndsAt } from '@/levels/bossWin'
 import { eventBus } from '@/core/EventBus'
 import { recordGhost, resetGhostRecording } from '@/combat/ghostTrack.hot'
-import { gameTime } from '@/core/gameClock'
+import { gameTime, setLevelSeconds } from '@/core/gameClock'
 import { getPointerState } from '@/input/pointerInput'
 
 /**
  * Counts down the level; reset when a run starts (`runId`), from the run's `runStartAt` (a Boss Rush stage starts near its
  * boss, #1011), kept through GO, pause and resume. A boss win with nothing left (`run:cleared`, #961) ends it early, after
  * the defeat's hold; either way the store's `endRun` hears when play ended.
- * Also the frame that owns the combo game clock (`tickCombo`), the slow-mo (`tickSlowMo`) and the ghost's recording (`recordGhost`).
+ * Also the frame that owns the exact level time (`levelSeconds`), the combo game clock (`tickCombo`), the slow-mo (`tickSlowMo`) and the ghost's recording (`recordGhost`).
  */
 export default function GameTimer() {
   const phase = useGameStore((s) => s.phase)
@@ -35,6 +35,7 @@ export default function GameTimer() {
   useLayoutEffect(() => {
     const { runStartAt, setTimeRemaining } = useGameStore.getState()
     elapsed.current = runStartAt
+    setLevelSeconds(runStartAt)
     running.current = false
     lastCeiled.current = -1
     endsAt.current = null
@@ -75,6 +76,7 @@ export default function GameTimer() {
       tickCombo(step)
       tickSlowMo(step)
     } else running.current = true
+    setLevelSeconds(elapsed.current)
     noteE2ELevelTime(elapsed.current)
     const aim = getPointerState()
     recordGhost(gameTime(), aim.x / window.innerWidth, aim.y / window.innerHeight, shotsFired)

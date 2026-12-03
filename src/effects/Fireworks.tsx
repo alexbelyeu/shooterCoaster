@@ -16,6 +16,7 @@ import {
   FALLBACK_RISE,
   FIREWORK_BURST_EVENT,
   FIREWORK_LAUNCH_EVENT,
+  FIREWORK_SHOW_EVENT,
   type FireworkLaunch,
   FLIGHT_S,
   GHOST_LAG_S,
@@ -177,10 +178,13 @@ const _right = new THREE.Vector3()
 const _up = new THREE.Vector3()
 const _fwd = new THREE.Vector3()
 const _burst = new THREE.Vector3()
+const _origin = new THREE.Vector3()
+/** A show's slot starts this short of the burst, so the burst's frame still crosses `FLIGHT_S`. */
+const SHOW_LEAD_S = 1e-3
 const _scratch = new Float32Array(SPARKS_PER_BURST * 3)
 const _launch: FireworkLaunch = { flightS: FLIGHT_S, timeScale: 1 }
 
-/** Combo-streak fireworks (#182) from the given launch pads, bursting ahead of the camera: one `Points` draw call, hidden while none is up. */
+/** Combo-streak fireworks (#182) from the given launch pads, bursting ahead of the camera, and bursts at a point on `firework:show` (#1368): one `Points` draw call, hidden while none is up. */
 export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
   const pointsRef = useRef<THREE.Points>(null)
   const geometry = useMemo(createGeometry, [])
@@ -189,6 +193,9 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
   const sim = useRef({
     slots: Array.from({ length: MAX_ROCKETS }, (): Slot => ({ active: false, age: IDLE_AGE, end: 0, order: 0 })),
     pending: 0,
+    /** Bursts asked for at a point (`firework:show`) since the last frame. */
+    shows: Array.from({ length: MAX_ROCKETS }, () => new THREE.Vector3()),
+    showCount: 0,
     launches: 0,
     rng: createRng(0xb0a7),
   }).current
@@ -209,55 +216,78 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     const unsubscribe = useGameStore.subscribe((s, prev) => {
       if (s.combo.count === prev.combo.count + 1) sim.pending += rocketsForStreak(s.combo.count)
     })
+    const onShow = (at: unknown) => {
+      if (sim.showCount < MAX_ROCKETS) sim.shows[sim.showCount++].copy(at as Vec3)
+    }
+    eventBus.on(FIREWORK_SHOW_EVENT, onShow)
     if (isE2E) Object.assign(e2eFireworks, { mounted: true, launched: 0, bursts: 0, rocketsLive: 0, burstsLive: 0, hasLast: false })
     return () => {
       unsubscribe()
+      eventBus.off(FIREWORK_SHOW_EVENT, onShow)
       if (isE2E) e2eFireworks.mounted = false
     }
   }, [sim])
 
-  const launch = (camera: THREE.Camera, count: number) => {
+  /** Fills the oldest free slot with the next pattern, bursting at `_burst` from `origin` at `age` (negative: waiting its turn). */
+  const arm = (age: number, origin: THREE.Vector3) => {
     const u = material.uniforms
+    const pos = geometry.getAttribute('position') as THREE.BufferAttribute
+    const slotIndex = freeSlot(sim.slots)
+    const slot = sim.slots[slotIndex]
+    const pattern: BurstPattern = PATTERN_ORDER[sim.launches % PATTERN_ORDER.length]
+    slot.active = true
+    slot.age = age
+    slot.end = slotLifetime(pattern)
+    slot.order = sim.launches
+    sim.launches += 1
+    u.uBurst.value[slotIndex].copy(_burst)
+    u.uOrigin.value[slotIndex].copy(origin)
+
+    const spec = PATTERNS[pattern]
+    u.uState.value[slotIndex].set(slot.age, spec.drag, spec.gravity, spec.lifeS)
+    u.uLook.value[slotIndex].set(spec.size, spec.twinkle)
+    const [a, b] = pattern === 'willow' ? WILLOW_COLORS : BURST_COLORS[slot.order % BURST_COLORS.length]
+    u.uColorA.value[slotIndex].set(a)
+    u.uColorB.value[slotIndex].set(b)
+
+    burstVelocities(pattern, sim.rng, _fwd, _scratch)
+    const base = slotIndex * POINTS_PER_SLOT * 3
+    for (let g = 0; g <= SPARK_GHOSTS; g++) pos.array.set(_scratch, base + g * SPARKS_PER_BURST * 3)
+    pos.addUpdateRange(base, SPARKS_PER_BURST * (1 + SPARK_GHOSTS) * 3)
+    pos.needsUpdate = true
+    if (isE2E) e2eFireworks.launched += 1
+  }
+
+  const aim = (camera: THREE.Camera) => {
     const e = camera.matrixWorld.elements
     _right.set(e[0], e[1], e[2]).normalize()
     _up.set(e[4], e[5], e[6]).normalize()
     _fwd.set(-e[8], -e[9], -e[10]).normalize()
-    const pos = geometry.getAttribute('position') as THREE.BufferAttribute
-    for (let r = 0; r < count; r++) {
-      const slotIndex = freeSlot(sim.slots)
-      const slot = sim.slots[slotIndex]
-      const pattern: BurstPattern = PATTERN_ORDER[sim.launches % PATTERN_ORDER.length]
-      const delay = r * PAIR_DELAY_S
-      slot.active = true
-      slot.age = -delay
-      slot.end = slotLifetime(pattern)
-      slot.order = sim.launches
-      sim.launches += 1
+  }
 
+  const launch = (camera: THREE.Camera, count: number) => {
+    aim(camera)
+    for (let r = 0; r < count; r++) {
       const side = count > 1 ? (r === 0 ? -0.5 : 0.5) * PAIR_SIDE : 0
       _burst.copy(camera.position)
         .addScaledVector(_fwd, BURST_AHEAD)
         .addScaledVector(_up, BURST_UP + sim.rng.range(-15, 15))
         .addScaledVector(_right, side + sim.rng.range(-30, 30))
-      u.uBurst.value[slotIndex].copy(_burst)
       const pad = pickPad(pads, _burst, camera.position, _fwd)
-      if (pad >= 0) u.uOrigin.value[slotIndex].set(pads[pad].x, pads[pad].y, pads[pad].z)
-      else u.uOrigin.value[slotIndex].copy(_burst).y -= FALLBACK_RISE
-
-      const spec = PATTERNS[pattern]
-      u.uState.value[slotIndex].set(slot.age, spec.drag, spec.gravity, spec.lifeS)
-      u.uLook.value[slotIndex].set(spec.size, spec.twinkle)
-      const [a, b] = pattern === 'willow' ? WILLOW_COLORS : BURST_COLORS[slot.order % BURST_COLORS.length]
-      u.uColorA.value[slotIndex].set(a)
-      u.uColorB.value[slotIndex].set(b)
-
-      burstVelocities(pattern, sim.rng, _fwd, _scratch)
-      const base = slotIndex * POINTS_PER_SLOT * 3
-      for (let g = 0; g <= SPARK_GHOSTS; g++) pos.array.set(_scratch, base + g * SPARKS_PER_BURST * 3)
-      pos.addUpdateRange(base, SPARKS_PER_BURST * (1 + SPARK_GHOSTS) * 3)
-      pos.needsUpdate = true
-      if (isE2E) e2eFireworks.launched += 1
+      if (pad >= 0) _origin.set(pads[pad].x, pads[pad].y, pads[pad].z)
+      else _origin.copy(_burst).y -= FALLBACK_RISE
+      arm(-r * PAIR_DELAY_S, _origin)
     }
+  }
+
+  /** The queued shows: each bursts where it was asked, its rocket already spent (just short of `FLIGHT_S`, so the burst's pop and shake still play). */
+  const show = (camera: THREE.Camera) => {
+    aim(camera)
+    for (let i = 0; i < sim.showCount; i++) {
+      _burst.copy(sim.shows[i])
+      arm(FLIGHT_S - SHOW_LEAD_S, _burst)
+    }
+    sim.showCount = 0
   }
 
   useFrame(({ camera, clock }, delta) => {
@@ -267,6 +297,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     const live = phase === 'playing' || phase === 'paused' || phase === 'results'
     if (!live) {
       sim.pending = 0
+      sim.showCount = 0
       if (points.visible) clearSlots(sim.slots, material)
       points.visible = false
       return
@@ -275,6 +306,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
       launch(camera, Math.min(sim.pending, MAX_ROCKETS))
       sim.pending = 0
     }
+    if (sim.showCount > 0) show(camera)
 
     const dt = phase === 'playing' ? delta * timeScale : phase === 'results' ? delta : 0
     const held = isFeedbackHeld()
