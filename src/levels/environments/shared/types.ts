@@ -9,6 +9,7 @@ import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { PerchSpec } from '@/entities/spawning/perch'
+import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import type { HeroShot } from '@/track/introCamera.hot'
 
 /** One stop of a terrain colour ramp. */
@@ -164,6 +165,8 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** The slots a `breakOut` wave leaps from (`spawning/breakOut.ts`): level 4's snowmen frozen in the ice cave's walls (#1382). */
+  breakOut?: (groundFn: HeightFunction, track: ArcTable, darkSections: readonly DarkSectionSpec[]) => readonly BreakOutSlot[]
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot
 }

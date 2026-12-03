@@ -32,6 +32,8 @@ export interface EnemyProps {
   orbit?: SwimOrbit
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
+  /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */
+  after?: number
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
@@ -59,8 +61,6 @@ interface EnemyBaseProps extends EnemyProps {
   onHit?: () => void
   /** Its burst instead of its type's (a golden balloon pops in gold). */
   deathStyle?: DeathStyle
-  /** Game seconds after it mounts that it appears (a swarm's later group, #928): hidden, no target and still until then. */
-  after?: number
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
 }
