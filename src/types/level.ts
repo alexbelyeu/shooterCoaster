@@ -312,6 +312,11 @@ export interface LevelConfig {
      * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
      */
     haboob?: boolean
+    /**
+     * Opt-in: a city level's Grid Down (#1406, `biomes/city/grid.ts`), the blackout that rolls across the city from the
+     * airtime crest and comes back on when the boss falls. None when unset.
+     */
+    gridDown?: boolean
   }
 }
 

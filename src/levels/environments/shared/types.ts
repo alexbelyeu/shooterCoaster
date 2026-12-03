@@ -66,6 +66,8 @@ export interface BiomeFeaturesProps {
   whale?: WhaleBreachSpec
   /** The level second the rider goes into its haboob (`environment.haboob`, its sandstorm wave's start), when it has one (Desert's Features). */
   haboobAt?: number
+  /** The level's Grid Down (#1406, `environment.gridDown`), when it has one (City's Features). */
+  gridDown?: boolean
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`): the High Striker and its battery, on the day ride only (Theme Park's Features). */

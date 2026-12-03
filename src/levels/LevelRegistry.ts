@@ -418,7 +418,10 @@ const LEVELS: LevelConfig[] = [
       boss: 'helicopter',
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: {},
+    // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
+    // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
+    // the city comes back on from where the Helicopter falls.
+    environment: { gridDown: true },
   },
   {
     id: 'level8',

@@ -387,6 +387,17 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     lampGlow: 1,
     enemyRimLift: 2.5,
     aerialFog: { strength: 0 },
+    // Grid Down's blackout (#1406, `biomes/city/GridDown.tsx`): the city's glow gone off the clouds and the haze, only
+    // the moon's cold light left on the towers' glass.
+    dusk: {
+      sky: { zenith: 0x03040f, horizon: 0x141020, sunColor: 0xc8d4ff, sunGlow: 0, cloudColor: 0x120e1e },
+      sunDirection: [-0.35, 0.65, -0.6],
+      sunLightColor: 0x8094d8,
+      sunLightIntensity: 0.6,
+      hemiSkyColor: 0x4a4a90,
+      hemiGroundColor: 0x1c1224,
+      hemiIntensity: 0.6,
+    },
   },
   // Jungle Ruins (#870): a humid morning, the sun hazy gold over steaming hills. The pale green-white horizon is the
   // fog, close enough that the temple on its terrace stands half-veiled, a silhouette in the haze; teal in the

@@ -200,6 +200,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             highStriker={!bossOnly && !night && highStriker}
             whale={environment.whale}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
+            gridDown={environment.gridDown}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}
