@@ -92,11 +92,12 @@ describe('the throttled nightly pass (#539)', () => {
     expect(planRun({ nightlyPart: 'pacing' }).gateLongFrames).toBe(false)
   })
 
-  it('splits the rides between `main` and `rides`, a level added later going to `rides` (#1046)', () => {
+  it('splits the rides between `main`, `rides` and `rides-late`, a level added later going to `rides-late` (#1046, 3 Dec)', () => {
     const withNew = [...levels, 'level99']
     const ridden = (p: string) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).filter(([s]) => s === 'ride').map(([, l]) => l)
     expect(ridden('main')).toEqual(['level1', 'level2', 'level3', 'level4'])
-    expect([...ridden('main'), ...ridden('rides')]).toEqual(withNew)
+    expect(ridden('rides')).toEqual(['level5', 'level6', 'level7'])
+    expect([...ridden('main'), ...ridden('rides'), ...ridden('rides-late')]).toEqual(withNew)
   })
 
   it('splits the pacing runs between `pacing` and `pacing-late`, a level added later going to `pacing-late` (#1203)', () => {
