@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -105,7 +105,7 @@ async function run(browser, url) {
   let nextSheet = 0
   for (let step = 0; ; step++) {
     await frame(STEP_MS)
-    const s = await hook(() => {
+    const s = await hook((fire) => {
       const t = window.__SC_TEST__
       const st = t.stats()
       const w = t.nextWave()
@@ -127,8 +127,15 @@ async function run(browser, url) {
         golden: sight.goldenTarget,
         barker: sight.barker,
         freeze: sight.freeze,
+        striker: null,
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
+      }
+      // Ring the Bell (#1368): a firing review rings the bell as soon as the pad is in view, so the sheet shows the shells.
+      const striker = t.striker()
+      if (striker) {
+        if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
+        row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
       }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
@@ -139,7 +146,7 @@ async function run(browser, url) {
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
-    })
+    }, FIRE)
     if (s.phase !== 'playing' || s.t == null) {
       if (samples.length) break
       continue
@@ -234,6 +241,14 @@ try {
   // Flash Freeze (#1381): the run's statues, those shot to pieces and the player's shots ice stopped short of an enemy.
   const freeze = r.samples.at(-1)?.freeze
   if (freeze?.statues) console.log(`  flash freeze: ${freeze.statues} statues, ${freeze.shatters} shattered, ${freeze.blocked} shots stopped by ice`)
+  // Ring the Bell (#1368): when the striker's pad and the shells were in view.
+  const seen = (key) => {
+    const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)
+    return at.length ? `${((at.length * STEP_MS) / 1000).toFixed(1)} s, ${at[0].toFixed(1)}-${at.at(-1).toFixed(1)} s` : 'never'
+  }
+  if (r.samples.some((s) => s.striker)) {
+    console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)
+  }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)
   console.log(`  ${path.relative('.', sheetFile)}, ${path.relative('.', path.join(OUT, 'review.json'))}`)
