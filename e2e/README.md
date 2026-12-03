@@ -138,7 +138,8 @@ follow the combo with its intensity layers (time frozen, `primeCombo(8)` → 2, 
 → back to 0 through 2 or 1, not in one cut), hold its song position while paused and resume there through the pause menu's Resume, whose Ready / GO must play its two countdown sounds while the run is still paused (#246: `sfxVoices.ui`), then crossfade to the results score (the cut its stars pick, `results-win` or `results-lose`, #792; the summary prints which), and on to the title score on level select without opening a level score on the way (#236), with no page errors or dropped sounds.
 When level1 is in the run, a `boss` step summons the Golden Blimp (`summonBoss()`): the tell and `boss:spawn` must fire (a summoned boss stays `incoming`
 until BossBase has run its tell a frame, so the tell runs too, and its `BossSpec.tell.event`, `boss().tellEvent`, must reach the bus: level2's
-`scorpion:burrow`, level5's `eruption:start`, counted in `bossEvents.tell`), the
+`scorpion:burrow`, level4's `aurora:intensity`, level5's `eruption:start`, counted in `bossEvents.tell` from the step's start, since level4's
+ride-keyed tell is due on the jump to `summonAt`), the
 hull must be ≥ 15% of the frame wide and ≥ 1 balloon on screen (every boss is summoned into a ride frozen where it stands, and
 moved alone until its first phase is on screen, at most 20 s: the blimp places itself off the camera's heading, which riding on
 through its arrival had turned away from on some runners, #905), with the boss bar clear of the HUD (`level1-boss.png`; a bar that never shows prints the phase, the screens mounted and the `runLog`, #938), only the balloons exposed; a real
