@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, ROC, ROC_BEAT, ROC_DIVE, ROC_FALL, ROC_THROW, boltAt, diveAt, gemsShut, riseHeight, rocAnchor,
-  rocPose, wingFlap, type DiveState, type RocPose,
+  BEAT_SWING, ROC, ROC_BEAT, ROC_CARRY, ROC_DIVE, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, carryLift, diveAt, gemsShut,
+  landingIndex, riseHeight, rockAt, rockFallSeconds, rocAnchor, rocPose, wingFlap, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
+import type { ArcTable } from '@/track/arcLength'
 import { fallDrop } from './bossAim.hot'
 
 const times = (from: number, to: number, step = 0.05) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
@@ -117,5 +118,92 @@ describe('the Storm Roc motion', () => {
     expect(boltAt(out, from, to, 0, 1).distanceTo(from)).toBeLessThan(1e-6)
     expect(boltAt(out, from, to, 1, 1).distanceTo(to)).toBeLessThan(1e-3)
     for (const s of times(0, 1, 0.02)) expect(boltAt(out, from, to, s, 1).distanceTo(new THREE.Vector3().lerpVectors(from, to, s))).toBeLessThanOrEqual(ROC_THROW.wobble * Math.SQRT2 + 1e-6)
+  })
+})
+
+/** A straight track north along -z from the origin, `length` long: its first half, then back south 200 to the east. */
+function hairpin(length: number, n = 1000): ArcTable {
+  const t = new Float64Array(n + 1)
+  const sArr = new Float64Array(n + 1)
+  const x = new Float64Array(n + 1)
+  const y = new Float64Array(n + 1)
+  const z = new Float64Array(n + 1)
+  for (let i = 0; i <= n; i++) {
+    const d = (i / n) * length
+    t[i] = i / n
+    sArr[i] = d
+    const half = length / 2
+    x[i] = d < half ? 0 : 200
+    z[i] = d < half ? -d : -(length - d)
+  }
+  return { count: n + 1, t, s: sArr, x, y, z, length }
+}
+
+describe('the Storm Roc carries rocks (#1402)', () => {
+  const carry = (): CarryState => ({ stage: 'none', k: 0, n: 0 })
+  const { lead, grabS, holdS, period } = ROC_CARRY
+
+  it('carries nothing in its wings\' phase, then grabs, holds and drops a rock every period from the wings\' fall', () => {
+    const c = carry()
+    expect(carryAt(c, -1).stage).toBe('none')
+    expect(carryAt(c, lead / 2).stage).toBe('none')
+    expect(carryAt(c, lead + 0.1).stage).toBe('grab')
+    expect(carryAt(c, lead + grabS + 0.1).stage).toBe('hold')
+    expect(carryAt(c, lead + grabS + holdS + 0.1).stage).toBe('after')
+    expect(carryAt(c, lead + period + 0.1)).toEqual({ stage: 'grab', k: expect.closeTo(0.1 / grabS, 6), n: 1 })
+  })
+
+  it('opens its chest gem (holds a rock) for most of each carry, so the fight stays framed', () => {
+    const c = carry()
+    const open = times(lead, lead + 4 * period, 0.01).filter((t) => carryAt(c, t).stage === 'hold').length / times(lead, lead + 4 * period, 0.01).length
+    expect(open).toBeGreaterThan(0.55)
+    // The rock falls (shootable) between a hold and the next grab, with time to land.
+    expect(period - grabS - holdS).toBeGreaterThan(rockFallSeconds(200))
+  })
+
+  it('hovers straight ahead on the rider\'s heading while it holds the rock, climbing, and eases back after the drop', () => {
+    const c = carry()
+    const out = new THREE.Vector3()
+    for (const t of times(lead + grabS, lead + grabS + holdS - 0.01, 0.1)) {
+      carryAt(c, t)
+      expect(carryHover(c)).toBe(1)
+      rocAnchor(out, CAM, NORTH, t + 3, 0, CLOUDS, 0, carryHover(c))
+      expect(Math.abs(out.x)).toBeLessThan(1e-6)
+      expect(out.z).toBeLessThanOrEqual(-ROC.ahead + ROC.depth)
+    }
+    expect(carryLift(carryAt(c, lead + grabS + holdS - 0.01))).toBeCloseTo(ROC_CARRY.climb, 0)
+    expect(carryLift(carryAt(c, lead + period - 0.001))).toBeCloseTo(0, 0)
+    expect(carryHover(carryAt(c, lead + period - 0.001))).toBeCloseTo(0, 2)
+    // No jump at its stage changes.
+    let prev = carryLift(carryAt(c, 0))
+    for (const t of times(0, lead + 2 * period, 0.01)) {
+      const lift = carryLift(carryAt(c, t))
+      expect(Math.abs(lift - prev)).toBeLessThan(5)
+      prev = lift
+    }
+  })
+
+  it('drops the rock to land on the rails it hovers over, falling faster as it goes', () => {
+    const from = new THREE.Vector3(30, 400, -700)
+    const to = new THREE.Vector3(0, 80, -720)
+    const out = new THREE.Vector3()
+    expect(rockAt(out, from, to, 0).distanceTo(from)).toBeLessThan(1e-9)
+    expect(rockAt(out, from, to, 1).distanceTo(to)).toBeLessThan(1e-9)
+    const firstHalf = from.y - rockAt(out, from, to, 0.5).y
+    expect(firstHalf).toBeLessThan((from.y - to.y) / 2)
+    expect(rockFallSeconds(ROC_CARRY.gravity / 2)).toBeCloseTo(1, 6)
+  })
+
+  it('lands on the track ahead of the car, never on a stretch of the loop behind it', () => {
+    const track = hairpin(4000)
+    // The car 500 along, the rock over the track 700 further on.
+    const car = 125
+    const i = landingIndex(track, car, 10, -1200)
+    expect(track.z[i]).toBeCloseTo(-1200, -1)
+    expect(track.x[i]).toBe(0)
+    // Over the return leg (x 200) but the outbound leg is the one ahead within reach.
+    const j = landingIndex(track, car, 190, -800)
+    expect(j).toBeGreaterThanOrEqual(car)
+    expect(track.s[j] - track.s[car]).toBeLessThanOrEqual(ROC_CARRY.reach + 4)
   })
 })

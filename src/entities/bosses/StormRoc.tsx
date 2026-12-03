@@ -6,28 +6,35 @@ import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/Col
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import {
-  BOSS_DEFEAT_DEATH_STYLE, ROC_BOLT_DEATH_STYLE, ROC_CLOUD_DEATH_STYLE, ROC_PART_DEATH_STYLE, ROC_THUNDER_DEATH_STYLE,
+  BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, ROC_BOLT_DEATH_STYLE, ROC_CLOUD_DEATH_STYLE,
+  ROC_PART_DEATH_STYLE, ROC_THUNDER_DEATH_STYLE,
 } from '@/effects/deathStyles'
 import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
+import { indexAtT } from '@/track/arcLength.hot'
+import { rideProgress } from '@/track/rideProgress.hot'
 import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
-import type { WeakPointSpec } from './bossModel'
+import { currentPhase, type WeakPointSpec } from './bossModel'
 import { ROC_BOLT, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
   ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_EYES_GEO, ROC_GEM_MAT,
-  ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
+  ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
 } from './stormRocAssets'
 import { flatForward, lookSlope } from './bossAim.hot'
-import { followHeading } from './bossCycle.hot'
+import { followHeading, smooth } from './bossCycle.hot'
 import {
-  ROC, ROC_FALL, ROC_THROW, boltAt, diveAt, gemsShut, passedCamera, rocAnchor, rocPose,
-  type DiveState, type RocPose,
+  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, carryLift, diveAt, gemsShut, landingIndex, passedCamera,
+  rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
 
 /** Camera trauma as a ball lightning goes past or its dive's lightning strikes, at the bottom of a dive and at its thunderclap: [amount, seconds]. */
 const BOLT_TRAUMA = [0.25, 0.3] as const
 const DIVE_TRAUMA = [0.35, 0.5] as const
 const THUNDER_TRAUMA = [0.6, 0.7] as const
+const SMASH_TRAUMA = [0.55, 0.6] as const
+/** A rock's middle under its turf, and its turf over its keel's tip (`islandGeometry`'s keel is ~0.93 radii deep). */
+const ROCK_MID = 0.4 * ROC_CARRY.rockRadius
+const ROCK_KEEL = 0.9 * ROC_CARRY.rockRadius
 
 const _fwd = new THREE.Vector3()
 const _cam = new THREE.Vector3()
@@ -48,7 +55,9 @@ const _yAxis = new THREE.Vector3(0, 1, 0)
 const _one = new THREE.Vector3(1, 1, 1)
 const _pose: RocPose = { dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 }
 const _dive: DiveState = { k: 0, tell: false, diving: false }
+const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
+const TALON = new THREE.Vector3(...ROC_CARRY.talon)
 
 interface Bolt {
   id: string
@@ -99,14 +108,18 @@ function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
 /**
  * Sky Harbour's finale (#1174): a thunderbird rises out of the cloud sea ahead and circles in the rider's frame, beating its
  * wings and gliding, diving at the car after a lightning flash, throwing ball lightning from its beak. Shoot its wing-joint
- * gems, then its chest gem, each open only in its glides; struck down, it tumbles back through the clouds.
+ * gems, open only in its glides. Then it carries rocks (#1402): it tears one off the islands below, hovers over the track
+ * ahead with it, its chest gem open only while its talons are full, and drops it on the rails: shoot it apart as it falls
+ * or it smashes onto the track ahead. Struck down, it drops the rock it holds and tumbles back through the clouds, and the
+ * run ends on its fall (`run:cleared`, enemies left or not).
  */
 export default function StormRoc(props: BossProps) {
-  const { id, active, groundFn } = props
+  const { id, active, groundFn, track } = props
   const wingR = useRef<THREE.Group>(null)
   const wingL = useRef<THREE.Group>(null)
   const arcs = useRef<THREE.InstancedMesh>(null)
   const bolts = useRef<THREE.InstancedMesh>(null)
+  const rockMesh = useRef<THREE.Mesh>(null)
   const sim = useMemo(
     () => ({
       placed: false,
@@ -119,6 +132,22 @@ export default function StormRoc(props: BossProps) {
       fallFrom: 0,
       under: false,
       thundered: false,
+      /** Its age when both wing gems were broken, -1 before. */
+      wingsAt: -1,
+      rock: {
+        id: `${BOSS_PROJECTILE_PREFIX}${id}:rock`,
+        /** In its talons (grabbed or held). */
+        held: false,
+        falling: false,
+        /** Its fall so far, 0 → 1, over `fallS` s. */
+        s: 0,
+        fallS: 1,
+        from: new THREE.Vector3(),
+        to: new THREE.Vector3(),
+        /** Its turf's middle (the mesh's origin), and the middle of the whole rock (its target). */
+        pos: new THREE.Vector3(),
+        mid: new THREE.Vector3(),
+      },
       bolts: Array.from({ length: ROC_THROW.pool }, (_, i): Bolt => ({
         id: `${BOSS_PROJECTILE_PREFIX}${id}:${i}`,
         live: false,
@@ -186,21 +215,68 @@ export default function StormRoc(props: BossProps) {
     [sim, shootBolt],
   )
 
+  /** The rock stops falling: shot apart in the air, or smashed onto the rails (`landed`). */
+  const endRock = useCallback(
+    (landed: boolean) => {
+      const r = sim.rock
+      if (!r.falling) return
+      r.falling = false
+      unregisterCollisionTarget(r.id)
+      const pool = getExplosionPool()
+      if (landed) {
+        pool?.explode(r.to, GUARDIAN_BREAK_DEATH_STYLE)
+        pool?.explode(r.to, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+        eventBus.emit(CAMERA_TRAUMA_EVENT, SMASH_TRAUMA[0], SMASH_TRAUMA[1])
+      } else {
+        // It pays nothing: the Roc's points are its gems, and shooting the rock saves the rails.
+        pool?.explode(r.mid, GUARDIAN_BREAK_DEATH_STYLE)
+      }
+    },
+    [sim],
+  )
+
+  /** Lets the rock go where it is now, to fall onto the rails ahead of the car. */
+  const dropRock = useCallback(() => {
+    const r = sim.rock
+    const i = landingIndex(track, indexAtT(track, rideProgress()), r.pos.x, r.pos.z)
+    r.to.set(track.x[i], track.y[i] + ROCK_KEEL, track.z[i])
+    r.from.copy(r.pos)
+    r.s = 0
+    r.fallS = Math.max(0.4, rockFallSeconds(r.from.y - r.to.y))
+    r.falling = true
+    registerCollisionTarget({
+      id: r.id,
+      getPosition: () => r.mid,
+      radiusSq: ROC_CARRY.rockRadius * ROC_CARRY.rockRadius,
+      onHit: () => endRock(false),
+    })
+  }, [sim, track, endRock])
+
   useEffect(() => {
-    if (isE2E) e2eBoss.projectiles = () => sim.bolts.filter((b) => b.live).map((b) => b.pos)
+    if (isE2E) {
+      e2eBoss.projectiles = () => {
+        const live = sim.bolts.filter((b) => b.live).map((b) => b.pos)
+        return sim.rock.falling ? [...live, sim.rock.mid] : live
+      }
+    }
     return () => {
       for (const b of sim.bolts) if (b.live) dropBolt(b)
+      if (sim.rock.falling) unregisterCollisionTarget(sim.rock.id)
       if (isE2E) e2eBoss.projectiles = null
     }
   }, [sim, dropBolt])
 
   const move = useCallback(
-    ({ root, camera, retract, dt, age, sinceDefeat }: BossFrame) => {
+    ({ root, camera, retract, state, dt, age, sinceDefeat }: BossFrame) => {
       const fighting = sinceDefeat < 0
-      diveAt(_dive, fighting ? age : -1)
+      if (fighting && sim.wingsAt < 0 && currentPhase(state) > 0) sim.wingsAt = age
+      const wings = sim.wingsAt < 0
+      // Its dives and ball lightning are its wings' phase; then it carries rocks.
+      diveAt(_dive, fighting && wings ? age : -1)
+      carryAt(_carry, fighting && !wings ? age - sim.wingsAt : -1)
       rocPose(_pose, age, _dive, sinceDefeat)
-      // It fights back (#1059): its gems shut while its wings beat.
-      const shut = fighting && gemsShut(age)
+      // It fights back (#1059): its gems shut while its wings beat, then its chest gem but while it holds a rock.
+      const shut = fighting && (wings ? gemsShut(age) : _carry.stage !== 'hold')
       for (const w of STORM_ROC.weakPoints) retract(w.id, shut)
 
       const slope = lookSlope(camera.getWorldDirection(_fwd))
@@ -208,8 +284,8 @@ export default function StormRoc(props: BossProps) {
       followHeading(sim.heading, _fwd.x, _fwd.z, dt, !sim.placed, ROC.headingTau)
       const h = sim.heading
       camera.getWorldPosition(_cam)
-      rocAnchor(_anchor, _cam, h, age, _dive.k, groundFn, slope)
-      _anchor.y += _pose.dy
+      rocAnchor(_anchor, _cam, h, age, _dive.k, groundFn, slope, carryHover(_carry))
+      _anchor.y += _pose.dy + carryLift(_carry)
 
       const k = 1 - Math.exp(-dt / ROC.followTau)
       if (!sim.placed) {
@@ -247,6 +323,32 @@ export default function StormRoc(props: BossProps) {
         sim.thundered = true
         flash(0, THUNDER_TRAUMA)
         getExplosionPool()?.explode(root.getWorldPosition(_at), ROC_THUNDER_DEATH_STYLE)
+        // The run ends on its fall, after the defeat's hold, whatever is still flying (GameTimer, #961).
+        eventBus.emit('run:cleared')
+      }
+
+      const r = sim.rock
+      if (fighting && (_carry.stage === 'grab' || _carry.stage === 'hold')) {
+        r.held = true
+        root.localToWorld(r.pos.copy(TALON))
+        // Torn off an island below, it comes up into its talons.
+        if (_carry.stage === 'grab') r.pos.y -= ROC_CARRY.rise * (1 - smooth(_carry.k))
+      } else if (r.held) {
+        // Its carry's drop, or its defeat: it lets go.
+        r.held = false
+        dropRock()
+      }
+      if (r.falling) {
+        r.s = Math.min(1, r.s + dt / r.fallS)
+        rockAt(r.pos, r.from, r.to, r.s)
+        if (r.s >= 1) endRock(true)
+      }
+      r.mid.copy(r.pos).y -= ROCK_MID
+      const rm = rockMesh.current
+      if (rm) {
+        rm.visible = r.held || r.falling
+        rm.position.copy(r.pos)
+        rm.rotation.set(0, age * 0.5, r.falling ? r.s * 0.6 : 0)
       }
 
       const arcMesh = arcs.current
@@ -264,7 +366,7 @@ export default function StormRoc(props: BossProps) {
 
       // Ball lightning from the beak in its glides, aimed beside where the camera is now so each one passes the rider.
       // Capped at `ROC_BOLT.max`, the bolt kills the server's score limits allow (`api/_lib/levelLimits.ts`), as the Yeti caps its snowballs.
-      if (fighting && !shut && _dive.k === 0 && !_dive.tell && age >= sim.nextThrow && sim.throws < ROC_BOLT.max) {
+      if (fighting && wings && !shut && _dive.k === 0 && !_dive.tell && age >= sim.nextThrow && sim.throws < ROC_BOLT.max) {
         sim.nextThrow = age + ROC_THROW.every
         sim.throws += 1
         throwBolt(root.localToWorld(_a.set(0, 40, 230)))
@@ -283,7 +385,7 @@ export default function StormRoc(props: BossProps) {
       }
       layBolts()
     },
-    [groundFn, sim, throwBolt, dropBolt, layBolts],
+    [groundFn, sim, throwBolt, dropBolt, layBolts, dropRock, endRock],
   )
 
   const body = (
@@ -317,6 +419,7 @@ export default function StormRoc(props: BossProps) {
       defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
     >
       <instancedMesh ref={bolts} args={[ROC_BOLT_GEO, ROC_GLOW_MAT, ROC_THROW.pool]} visible={active} frustumCulled={false} count={0} />
+      <mesh ref={rockMesh} geometry={ROC_ROCK_GEO} material={ROC_ROCK_MAT} scale={ROC_CARRY.rockRadius} visible={false} />
     </BossBase>
   )
 }

@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three'
+import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { clamp01, inWindow, smooth, windowCycle, type ExposureWindow, type FlatDir } from './bossCycle.hot'
 import { fallDrop, frameAnchor } from './bossAim.hot'
@@ -141,10 +142,99 @@ export function rocPose(out: RocPose, age: number, dive: DiveState, sinceDefeat:
  * `ROC_DIVE.near` by a dive's `k`. `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look; the
  * framing is `frameAnchor`'s.
  */
-export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, diveK: number, ground: HeightFunction, slope = 0): Vector3 {
+export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, diveK: number, ground: HeightFunction, slope = 0, hover = 0): Vector3 {
   const a = age * ROC.circleRate
   const circle = ROC.ahead + ROC.depth * Math.cos(a)
-  return frameAnchor(out, cam, h, circle + (ROC_DIVE.near - circle) * diveK, ROC.side * Math.sin(a) * (1 - diveK), ROC, ground, slope)
+  return frameAnchor(out, cam, h, circle + (ROC_DIVE.near - circle) * diveK, ROC.side * Math.sin(a) * (1 - diveK) * (1 - hover), ROC, ground, slope)
+}
+
+/**
+ * Its carries (#1402): once both wing gems are broken it stops diving and throwing, and every `period` s from `lead` after
+ * the wings fall it swoops low and tears a rock off the islands below (`grabS`, the rock rising `rise` into its talons from
+ * under it), then hovers over the track ahead with it, climbing `climb` (`holdS`, its chest gem open only now), and drops
+ * it onto the rails: shootable as it falls (`gravity`), it smashes the track if it lands. `talon` is where the rock's turf
+ * hangs in its local frame, the rock `rockRadius` across; it lands on the track no further than `reach` along it ahead.
+ */
+export const ROC_CARRY = {
+  lead: 0.4, grabS: 1, holdS: 3.5, period: 6, dip: 60, climb: 200, rise: 420,
+  talon: [0, -60, 0], rockRadius: 90, gravity: 260, reach: 1600,
+} as const
+
+export interface CarryState {
+  /** None yet (its wings' phase, or before the first), grabbing a rock, holding it (chest open), or after the drop. */
+  stage: 'none' | 'grab' | 'hold' | 'after'
+  /** 0 → 1 through its stage. */
+  k: number
+  /** Which carry, from 0. */
+  n: number
+}
+
+/** Its carry `sinceWings` s after both wing gems broke (negative before). */
+export function carryAt(out: CarryState, sinceWings: number): CarryState {
+  const { lead, grabS, holdS, period } = ROC_CARRY
+  const u = sinceWings - lead
+  out.stage = 'none'
+  out.k = 0
+  out.n = 0
+  if (sinceWings < 0 || u < 0) return out
+  out.n = Math.floor(u / period)
+  const c = u - out.n * period
+  if (c < grabS) {
+    out.stage = 'grab'
+    out.k = c / grabS
+  } else if (c < grabS + holdS) {
+    out.stage = 'hold'
+    out.k = (c - grabS) / holdS
+  } else {
+    out.stage = 'after'
+    out.k = (c - grabS - holdS) / (period - grabS - holdS)
+  }
+  return out
+}
+
+/** How far it has drawn in over the track ahead (0 its circle, 1 straight ahead on the rider's heading: `rocAnchor`'s `hover`). */
+export function carryHover(c: CarryState): number {
+  return c.stage === 'grab' ? smooth(c.k) : c.stage === 'hold' ? 1 : c.stage === 'after' ? 1 - smooth(c.k) : 0
+}
+
+/** Height added to its anchor through a carry: a dip to grab the rock, the climb holding it, easing back after the drop. */
+export function carryLift(c: CarryState): number {
+  const { dip, climb } = ROC_CARRY
+  if (c.stage === 'grab') return -dip * Math.sin(Math.PI * c.k)
+  if (c.stage === 'hold') return climb * smooth(c.k)
+  return c.stage === 'after' ? climb * (1 - smooth(c.k)) : 0
+}
+
+/** Seconds a dropped rock falls `height` under `ROC_CARRY.gravity`. */
+export function rockFallSeconds(height: number): number {
+  return Math.sqrt((2 * Math.max(height, 0)) / ROC_CARRY.gravity)
+}
+
+/** A dropped rock `s` of its fall from `from` onto `to` (1 on it): drifting across at a steady rate, falling ever faster. */
+export function rockAt(out: Vector3, from: Vector3, to: Vector3, s: number): Vector3 {
+  return out.set(from.x + (to.x - from.x) * s, from.y + (to.y - from.y) * s * s, from.z + (to.z - from.z) * s)
+}
+
+/**
+ * Where a rock dropped over (`x`, `z`) lands: the track sample nearest it across the ground, searched from sample `from`
+ * (the car's) to `ROC_CARRY.reach` along the ride ahead, so it lands on the rails in front of the car, never on another
+ * stretch of the loop under it.
+ */
+export function landingIndex(table: ArcTable, from: number, x: number, z: number): number {
+  const n = table.count - 1
+  const step = table.length / n
+  const span = Math.min(n, Math.ceil(ROC_CARRY.reach / step))
+  let best = from
+  let bestD = Infinity
+  for (let j = 0; j <= span; j++) {
+    const i = (from + j) % n
+    const d = (table.x[i] - x) ** 2 + (table.z[i] - z) ** 2
+    if (d < bestD) {
+      bestD = d
+      best = i
+    }
+  }
+  return best
 }
 
 /** A ball lightning's place `s` of its flight from `from` to `to` (1 at `to`, past it after): straight, wobbling as it goes. */
