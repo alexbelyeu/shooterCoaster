@@ -534,7 +534,10 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 1 },
-        { type: 'bat', count: 16, waveLabel: 'The Spire!', formation: 'ring', formationSpread: 4, weight: 14 },
+        // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
+        // circle crowd an aim-assist circle and keep crossing it into the Blimp's fight.
+        { type: 'bat', count: 8, waveLabel: 'The Spire!', formation: 'ring', formationSpread: 4, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12 },
       ],
       boss: 'goldenBlimp',
     }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1 }),
