@@ -2,11 +2,13 @@ import { useCallback, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { inRiderSight } from './riderSight'
-import { slipOffset, slipped, type SlipAway } from './slipAway.hot'
+import { scatterSeenAt, slipOffset, slipped, type SlipAway } from './slipAway.hot'
+import { useGameStore } from '@/store/useGameStore'
 
 /**
  * An enemy's slip away (`slipAway.hot.ts`): call it each frame from `updatePosition` with where it is; it returns how far
- * it has gone, or -1 once it is gone (return 'escaped'). Without `s` it always returns 0: it stays.
+ * it has gone, or -1 once it is gone (return 'escaped'). Without `s` it always returns 0: it stays. A `scatters` one goes
+ * when the boss falls.
  */
 export function useSlipAway(s: SlipAway | undefined): (position: THREE.Vector3, time: number) => number {
   const camera = useThree((st) => st.camera)
@@ -14,6 +16,7 @@ export function useSlipAway(s: SlipAway | undefined): (position: THREE.Vector3, 
   return useCallback(
     (position: THREE.Vector3, time: number) => {
       if (!s) return 0
+      seenAt.current = scatterSeenAt(s, seenAt.current, time, useGameStore.getState().bossSeconds !== null)
       if (seenAt.current < 0) {
         if (!inRiderSight(position, camera, s.near, s.seenCos)) return 0
         seenAt.current = time
