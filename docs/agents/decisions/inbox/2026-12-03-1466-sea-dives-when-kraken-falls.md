@@ -16,3 +16,7 @@ gone) is unchanged; the level's creatures now leave the sea with the Kraken.
 defeat loses them, as a missed creature dives anyway. `maxScore` and stars are unchanged; the model player (the
 review, pacing) shot nothing after the defeat before this either. Another level whose enemies slip away
 (`slipAway.hot.ts`) keeps its own rule.
+
+A shorter run has fewer calm seconds after the boss, so the same 4+ seconds weigh more in the bunching p90: CI's pacing
+step read level 3 at 4, over its `bunchingP90Max` of 3. The fix spreads the flying fish's lines at 8 instead of 6, rather
+than raising the budget, which brought it back to 3.

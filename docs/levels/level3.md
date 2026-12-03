@@ -18,6 +18,9 @@ From the review (seed 1337, this session's Chrome, not `--match-ci`): nothing sh
 boss framed 88%, base score share 76%, bunching p90 4 (4+ in one aim circle for 2 s from 28 s), the boss down in 10.6 s.
 CI's `pacing` read it at 75% / 3 / 12.5 s after #1186 (level 3's own `bunchingP90Max` is 3); this Chrome reads it over
 two limits, so the build issues hold it with margin.
+After #1466 (the sea dives when the Kraken falls, so the run ends ~4.5 s after the defeat) the pacing step read bunching p90 4,
+with fewer calm seconds after the boss to dilute 4+ in one circle at 15, 18 and 28–32 s; the flying fish's lines at spread 8
+brought it to 3 (pacing step `--match-ci`, seed 1337: 8% of 60 s, longest gap 1.5 s, base 75%, 4+ only at 15 s and 28 s).
 
 | Seconds | What happens | What is wrong |
 |---|---|---|
