@@ -248,6 +248,11 @@ export interface EnemyWave {
    * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.
    */
   wakes?: number
+  /**
+   * The wave comes in the dark (#1410, level 10's Echo, `combat/echo.ts`): `maxScore` counts an "Echo!" (`ECHO_KILL`) on
+   * each member, shot while a ping shows it. Any bat a ping shows pays it; this marks the ones the ride brings to the dark.
+   */
+  echo?: boolean
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */

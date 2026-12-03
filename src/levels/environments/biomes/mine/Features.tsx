@@ -8,6 +8,7 @@ import { createRng } from '@/utils/rng'
 import { HALL_COLORS, HEADFRAME } from './config'
 import { type BakedLight, buildCaveShell } from './caveShell'
 import { mineLayout } from './mineLayout'
+import EchoPings from './EchoPings'
 import { beamMatrix, cartGeometry, crystalMatrix, lanternGeometry, unitBeam, unitCrystal, wheelGeometry } from './mineGeometry'
 
 /** The lanterns' warm pool on the rock, and the crystals' cold one. */
@@ -19,7 +20,8 @@ const GLOW_SIZE = 46
 /**
  * The Haunted Mine's cave (#1184): the rock shell lit by what is in it, the timber (sets, trestle, headframe, side rails;
  * one instanced draw, iron in its own colour), the lanterns and their glow, the crystal clusters (unlit, glowing in their
- * own colours: the cavern's cold light), the ore carts and the headframe's wheel. Seven draw calls.
+ * own colours: the cavern's cold light), the ore carts and the headframe's wheel. Seven draw calls, and the echo's rings
+ * (`EchoPings`, #1410) while one sweeps.
  */
 export default function MineFeatures({ track }: BiomeFeaturesProps) {
   const layout = useMemo(() => mineLayout(track), [track])
@@ -100,6 +102,7 @@ export default function MineFeatures({ track }: BiomeFeaturesProps) {
       <points geometry={assets.glow} material={assets.glowMat} />
       <StaticInstances matrices={assets.cartMatrices} geometry={assets.cart} material={assets.paintMat} />
       <mesh geometry={assets.wheel} material={assets.paintMat} position={[HEADFRAME.x, HEADFRAME.y, HEADFRAME.z]} />
+      <EchoPings />
     </>
   )
 }

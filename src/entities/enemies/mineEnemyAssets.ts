@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { DARKNESS } from '@/track/darkSection.hot'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import type { Warmable } from './warmable'
@@ -101,16 +102,43 @@ if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
 }
 `
 
-/** Flaps the bat's wings on `BAT_TIME`; every material built the same way shares one program. */
+// Echo (#1410): the fleet's `instanceEcho` (0..1, how strongly a ring has outlined it) and, off the fleet, none. Its eyes
+// are the red at the head's height, between the shoulders.
+const BAT_ECHO_VERTEX = /* glsl */ `
+#ifdef USE_INSTANCING
+  vEcho = instanceEcho;
+#else
+  vEcho = 0.0;
+#endif
+vEchoEye = step(1.3, position.y) * step(abs(position.x), 0.8);
+`
+
+// In a dark section (`DARKNESS`) an unpinged bat is only its eyes: its lit body, rim and wing bones fade out. Outlined, it
+// shows whole with a cyan fresnel edge and a faint cyan fill.
+const BAT_ECHO_FRAGMENT = /* glsl */ `{
+  outgoingLight = mix(outgoingLight, totalEmissiveRadiance * vEchoEye, uEchoDark * (1.0 - vEcho) * 0.94);
+  float echoNdV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  outgoingLight += vec3(0.3, 0.95, 1.0) * vEcho * (2.4 * pow(1.0 - echoNdV, 1.6) + 0.12);
+}
+#include <opaque_fragment>`
+
+/** Flaps the bat's wings on `BAT_TIME` and hides it in the dark till an echo shows it; every material built the same way shares one program. */
 function withBatWings<T extends THREE.Material>(material: T): T {
   const base = material.onBeforeCompile
   const baseKey = material.customProgramCacheKey()
   material.onBeforeCompile = (shader, renderer) => {
     base.call(material, shader, renderer)
     shader.uniforms.uBatTime = BAT_TIME
+    shader.uniforms.uEchoDark = DARKNESS
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uBatTime;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BAT_WING_VERTEX}`)
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform float uBatTime;\nvarying float vEcho;\nvarying float vEchoEye;\n#ifdef USE_INSTANCING\nattribute float instanceEcho;\n#endif',
+      )
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BAT_ECHO_VERTEX}${BAT_WING_VERTEX}`)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uEchoDark;\nvarying float vEcho;\nvarying float vEchoEye;')
+      .replace('#include <opaque_fragment>', BAT_ECHO_FRAGMENT)
   }
   material.customProgramCacheKey = () => `${baseKey}-bat-wing`
   return material
@@ -126,7 +154,7 @@ export const BAT_MAT = withBatWings(withEmissivePatch(withRim(new THREE.MeshStan
 }), { color: '#ff5a4a', intensity: 0.9, power: 2.2 }), 'bat-glow', {}, '', BAT_GLOW_APPLY))
 
 /** Every live bat in one draw call: a swarm puts 20 on screen. */
-export const BAT_FLEET = new EnemyFleet(BAT_GEO, BAT_MAT, FLEET_SIZE)
+export const BAT_FLEET = new EnemyFleet(BAT_GEO, BAT_MAT, FLEET_SIZE, true)
 
 /** The lantern's six panes and posts: a hexagon turned so a flat pane, the one with the face, is to the rider. */
 const HEX_TURN = Math.PI / 6

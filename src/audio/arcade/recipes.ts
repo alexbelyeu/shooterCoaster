@@ -360,6 +360,11 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
     playInstrument(S, out, 'bell', t + 0.14, 0.35, keyNote(b.key, 4, 2), 0.8)
   } },
+  // Echo (#1410): a sonar ping, a high sine with a quick bloom, and its faint return off the rock. The mine only.
+  { id: 'echoPing', lengthS: fixed(1.1), when: (b) => b.biome === 'mine', render(S, out, t) {
+    partial(S, out, t, 1660, { a: 0.003, tau: 0.2, peak: 0.7 })
+    partial(S, out, t + 0.36, 1620, { a: 0.02, tau: 0.25, peak: 0.16 })
+  } },
   // Countdown: Ready / Set on the tonic, GO an octave up with the fifth and a crash.
   { id: 'countReady', lengthS: fixed(0.35), render(S, out, t, b) {
     playInstrument(S, out, 'chip', t, 0.12, keyNote(b.key, 0, 1), 1)

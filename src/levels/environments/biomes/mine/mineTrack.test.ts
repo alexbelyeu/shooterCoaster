@@ -73,7 +73,7 @@ describe("level 10's first ride and its cave (#1184)", () => {
 
   it('keeps every timber, crystal and cart off the rails, the sets clear round the car', () => {
     expect(layout.beams.length).toBeGreaterThan(100)
-    expect(layout.lanterns.length).toBeGreaterThan(20)
+    expect(layout.lanterns.length).toBeGreaterThan(15) // the drift's sets are dark (#1410)
     expect(layout.crystals.length).toBeGreaterThan(150)
     expect(layout.carts.length).toBeGreaterThanOrEqual(4)
     const step = 4

@@ -243,13 +243,13 @@ function sideRails(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
 export function mineLayout(t: ArcTable): MineLayout {
   const beams: Beam[] = []
   const lanterns: V3[] = []
-  let sets = 0
   let bents = 0
   let nextSet = 0
   let nextBent = 0
   for (let i = 0; i < t.count; i++) {
     if (inDrift(t, i) && t.s[i] >= nextSet) {
-      timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60)
+      // The shaft's sets are lit; the drift's are dark (#1410, Echo).
+      timberSet(t, i, beams, lanterns, t.y[i] > FLOOR_Y + 60)
       nextSet = t.s[i] + SET.every
     }
     if (onLift(t, i) && t.s[i] >= nextBent) {

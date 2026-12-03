@@ -59,6 +59,8 @@ export interface MineRide {
   markers: RideBuilder['markers']
   mechanics: RideMechanic[]
   zones: { kind: SpeedZone['kind']; from: number; to: number; speed: number; accel?: number }[]
+  /** The drift's points, from the shaft's foot round into the cavern: the run's first dark (#1410). */
+  drift: { from: number; to: number }
 }
 
 export function buildMineRide(): MineRide {
@@ -90,10 +92,12 @@ export function buildMineRide(): MineRide {
     b.straight(fall / Math.sin(DROP.grade))
     b.pitch(DROP.grade, DROP.bottom)
   })
+  const drift = { from: b.points.length - 1, to: 0 }
   zone('brake', SPEED.run, () => {
     b.mark('straight', () => straightTo(b, 'z', DRIFT.toZ + 2 * CORNER))
     corner(onto(EAST), { radius: 2 * CORNER })
   })
+  drift.to = b.points.length - 1
   zone('lift', SPEED.run, () => b.mark('straight', () => straightTo(b, 'x', EAST_RUN.toX - 2 * CORNER - 400)))
   airtimeHill(b, CREST)
   zone('lift', SPEED.run, () => {
@@ -108,7 +112,7 @@ export function buildMineRide(): MineRide {
   b.mark('straight', () => straightTo(b, 'z', STATION.z - CORNER, { rise: STATION.y - y(), ease: 4 * EYE }))
   corner(RIGHT)
   b.mark('straight', () => straightTo(b, 'x', STATION.x + SPACING))
-  return { points: b.points, markers: b.markers, mechanics, zones }
+  return { points: b.points, markers: b.markers, mechanics, zones, drift }
 }
 
 /** The ride's v2 spec, mechanics and the storyboard's beats placed on the built track. */
@@ -124,6 +128,10 @@ export function buildMineTrack(): SplineTrackParams {
     return { at: share(at === 'end' ? m.to : at === 'middle' ? Math.round((m.from + m.to) / 2) : m.from), second }
   })
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
+  // The drift rides dark (#1410, Echo: a shot pings and shows the bats), the light going over its first and last eighths.
+  const from = share(ride.drift.from)
+  const to = share(ride.drift.to)
+  const darkSections = [{ from, to, ramp: (to - from) / 8, flashReach: 300 }]
   return {
     curve: 'spline',
     controlPoints: points,
@@ -131,6 +139,7 @@ export function buildMineTrack(): SplineTrackParams {
     ride: 'v2',
     rideV2,
     mechanics: placeMechanics(curve, ride.mechanics),
+    darkSections,
     // Weathered timber ties, rust-red rails
     color1: 0x8a6a48,
     color2: 0xb8432a,

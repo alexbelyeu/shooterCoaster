@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { ECHO_KILL, SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -65,7 +65,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 2535],
       ['level8', 'templeGuardian', 2840],
       ['level9', 'stormRoc', 2890],
-      ['level10', 'goldenBlimp', 3455],
+      ['level10', 'goldenBlimp', 3615],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
@@ -177,6 +177,12 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'balloon', count: 1 }], BOSS_SPECS.goldenBlimp)).toBe(
       SCORE_VALUES.balloon + bossMaxScore(BOSS_SPECS.goldenBlimp),
     )
+  })
+
+  it('counts an Echo! (#1410) on each bat of a wave in the dark, and only bats come in it', () => {
+    expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
+    const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
+    expect(dark).toEqual(['level10 bat 8', 'level10 bat 8'])
   })
 
   it('counts each sand wake unearthed (#1361), never more wakes than the wave has members', () => {

@@ -66,12 +66,23 @@ export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)
 }
 
+/** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
+export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
+
+/** How many of a wave's members come in the dark, an "Echo!" each (`EnemyWave.echo`). */
+export function echoCount(wave: Pick<EnemyWave, 'count' | 'echo'>): number {
+  return wave.echo ? wave.count : 0
+}
+
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, plus the boss's
- * weak points and reward: the no-combo, kill-everything score.
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed and each bat in
+ * the dark shown by an echo, plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score, boss ? bossMaxScore(boss) : 0)
+  return waves.reduce(
+    (sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + echoCount(w) * ECHO_KILL.score,
+    boss ? bossMaxScore(boss) : 0,
+  )
 }
 
 /**
