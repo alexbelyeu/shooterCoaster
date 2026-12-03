@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
-import { BOT_FACE, BOT_GLYPH, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL } from './enemyPalette'
+import { BEAM } from '@/combat/surveillance.hot'
+import { BOT_FACE, BOT_GLYPH, DRONE_BLIND_RIM, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL, SPOTTER_LAMP } from './enemyPalette'
 import type { Warmable } from './warmable'
 
 // Neon Metropolis's enemies (briefs in docs/art/ENEMIES.md): the hover drone (#323) and the billboard bot (#963). +z faces the rider, +y is up.
@@ -42,28 +43,68 @@ export const DRONE_GEO = mergePainted([...DRONE_FRAME, ...DRONE_LIGHTS])
 
 // The frame's paint is dark (no channel above ~0.1 linear) and the lights' bright (one channel at 1): a bright vertex
 // colour drops its lit diffuse and burns at 1.8x, unlit as a basic material would draw it, for the bloom to take.
+// `droneGlow` is how bright: 1.8, or a blind drone's dimmed eye and rings (#1404).
 const DRONE_GLOW_APPLY = /* glsl */ `{
   float glow = smoothstep(0.4, 0.7, max(vColor.r, max(vColor.g, vColor.b)));
   diffuseColor.rgb *= 1.0 - glow;
-  totalEmissiveRadiance += vColor.rgb * glow * 1.8;
+  totalEmissiveRadiance += vColor.rgb * glow * droneGlow;
 }`
 
 /**
  * Gunmetal that catches the sky's haze, under a rim: a dark machine reads by its edges at night (the dark rule), its
  * bright paint burning. One program for every city machine (the drone, the Helicopter's parts): only uniforms differ.
  */
-export function cityMachineMaterial(rim: THREE.ColorRepresentation): THREE.MeshStandardMaterial {
+export function cityMachineMaterial(rim: THREE.ColorRepresentation, glow = 1.8, rimIntensity = 0.9): THREE.MeshStandardMaterial {
   return withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
     vertexColors: true,
     metalness: 0.55,
     roughness: 0.35,
     flatShading: true,
-  }), { color: rim, intensity: 0.9, power: 2.0 }), 'drone-glow', {}, '', DRONE_GLOW_APPLY)
+  }), { color: rim, intensity: rimIntensity, power: 2.0 }), 'drone-glow', { droneGlow: { value: glow } }, 'uniform float droneGlow;', DRONE_GLOW_APPLY)
 }
 
 export const DRONE_MAT = cityMachineMaterial(DRONE_GLOW)
 /** Every live drone in one draw call: a level 7 wave puts 30 on screen. */
 export const DRONE_FLEET = new EnemyFleet(DRONE_GEO, DRONE_MAT, FLEET_SIZE)
+
+/** A blind drone (#1404, its spotter shot): the same drone, its eye and rotor rings dimmed, its rim grey; a fleet of its own. */
+export const DRONE_BLIND_MAT = cityMachineMaterial(DRONE_BLIND_RIM, 0.25, 0.5)
+export const DRONE_BLIND_FLEET = new EnemyFleet(DRONE_GEO, DRONE_BLIND_MAT, FLEET_SIZE)
+
+/**
+ * A spotter's searchlight (#1404): the lamp's warm face and, from it along +z, the beam's open cone, `BEAM.length` long
+ * and `BEAM.halfAngle` wide, fading to nothing at its end (the street, which it meets at most lengths, hides the rest).
+ * Never scaled: the lamp stays the drone's size. Added light, so it brightens what it crosses.
+ */
+export const SPOTTER_BEAM_GEO = (() => {
+  const L = BEAM.length
+  const cone = new THREE.ConeGeometry(L * Math.tan(BEAM.halfAngle), L, 12, 4, true).translate(0, -L / 2, 0).rotateX(-Math.PI / 2)
+  const g = mergePainted([
+    painted(cone, SPOTTER_LAMP),
+    painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1]),
+    painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1], [0, Math.PI, 0]),
+  ])
+  const pos = g.attributes.position
+  const color = g.attributes.color
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i)
+    if (z <= 2) continue
+    const a = (1 - z / L) ** 1.5 * 0.9
+    color.setXYZ(i, color.getX(i) * a, color.getY(i) * a, color.getZ(i) * a)
+  }
+  return g
+})()
+export const SPOTTER_BEAM_MAT = new THREE.MeshBasicMaterial({
+  vertexColors: true,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  // Its outside only: a car inside the cone (locked on) would see the whole inner wall wash the frame.
+  fog: false,
+})
+/** Every spotter's searchlight in one draw call. */
+export const SPOTTER_BEAM_FLEET = new EnemyFleet(SPOTTER_BEAM_GEO, SPOTTER_BEAM_MAT, 16)
+SPOTTER_BEAM_FLEET.renderOrder = 2
 
 // The billboard bot (#963): a lit sign on two legs, feet at y = 0, painted by the drone's rule (dark lit, bright burns).
 
@@ -99,4 +140,4 @@ export const BOT_MAT = cityMachineMaterial(BOT_FACE)
 export const BOT_FLEET = new EnemyFleet(BOT_GEO, BOT_MAT, FLEET_SIZE)
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const CITY_ENEMY_WARMUP: readonly Warmable[] = [DRONE_MAT, DRONE_FLEET, BOT_MAT, BOT_FLEET]
+export const CITY_ENEMY_WARMUP: readonly Warmable[] = [DRONE_MAT, DRONE_FLEET, DRONE_BLIND_MAT, DRONE_BLIND_FLEET, SPOTTER_BEAM_MAT, SPOTTER_BEAM_FLEET, BOT_MAT, BOT_FLEET]

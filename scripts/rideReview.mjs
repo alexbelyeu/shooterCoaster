@@ -237,6 +237,9 @@ try {
     console.log(`  barker's call: a called balloon shootable in ${calls.filter((c) => c.withCalled > 0).length} of ${calls.length} calls; ` +
       calls.map((c) => `${c.colour} ${c.from.toFixed(0)} s ${Math.round((100 * c.withCalled) / c.steps)}%`).join(', '))
   }
+  // Spotted! (#1404): how level 7's spotter squads ended.
+  const squads = r.result?.squads
+  if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)
   // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   const seen = (key) => {
     const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)

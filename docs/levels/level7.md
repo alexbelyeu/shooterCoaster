@@ -40,7 +40,7 @@ blackout must not add to them, and should cut them after 26 s.
 
 ## Signature moments
 
-**(a) Special mechanic: Spotted!** (#1404). Every drone squad hunts with one spotter, a drone with a warm-white
+**(a) Special mechanic: Spotted!** (#1404, built: `combat/surveillance.ts`, `EnemyWave.spotter` on the V, the lift rings and the drop rings; the street rings keep `DRONE_FLEE`). Every drone squad hunts with one spotter, a drone with a warm-white
 searchlight sweeping the street ahead. While the beam is off the car the squad hovers in the canyon; when it finds the car
 the spotter calls it ("Spotted!") and the squad climbs out of reach a second later. Shoot the spotter first and the squad
 goes blind: eyes dim, they drift and never flee, and each blind kill pays a bonus. The beams stand above the roofs, so a
@@ -109,7 +109,7 @@ and the open briefs for levels 3 (#1388) and 6 (#1397):
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after, holds the `pacing`,
 `bossFramedShare` and `challenge` gates and the `scene.level7` ceilings, and updates level 7's variety row.
 
-1. #1404 Spotted!, the special mechanic.
+1. #1404 Spotted!, the special mechanic (built).
 2. #1405 Don't Walk, shoot the crosswalk signal (moves "Street March!" onto the crossing).
 3. #1406 Grid Down, the mid-run twist (relights everything on the kill until #1408 makes it hit by hit).
 4. #1407 The Rooftops, the ride's new finale: the climb and the rooftop circuit (the track only).

@@ -248,6 +248,12 @@ export interface EnemyWave {
    * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.
    */
   wakes?: number
+  /**
+   * The wave hunts as one squad with a spotter (#1404, level 7's Spotted!, `combat/surveillance.ts`): its first member
+   * carries a searchlight; once its beam finds the car the squad flees, and shot first it leaves the squad blind, each
+   * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
+   */
+  spotter?: boolean
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */
