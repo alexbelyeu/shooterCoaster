@@ -162,6 +162,16 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/** Written by level 9's moorings (`biomes/sky/Moorings.tsx`, #1399) when the e2e flag is on; read through `moorings()`. */
+export const e2eMoorings = {
+  mounted: false,
+  /** Lines cut, the level second the ship was released (null while moored), crates falling now and crates shot. */
+  cut: 0,
+  releasedAt: null as number | null,
+  falling: 0,
+  shot: 0,
+}
+
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */
 export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 0 }
 
