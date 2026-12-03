@@ -387,12 +387,12 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Back-to-back deploys: the job's concurrency group cancels the older run, which reports nothing.
 - **Nightly full smoke** (06:00 UTC): every step on every level, so it is also where the deep checks the PR shards leave
   out run (#372, "Two depths" above). One run outgrew its 60 min cap once level 6 joined every deep step (#570), so it runs
-  as five parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|rides|deep|pacing|pacing-late> --url <site> --seconds 10`
+  as six parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|rides|rides-late|deep|pacing|pacing-late> --url <site> --seconds 10`
   (`e2e/shards.mjs` `NIGHTLY_PARTS`: `main` the UI, first-level and phone steps and levels 1–4's ride / tour / shot / results / share,
-  `rides` the same five steps on every later level (#1046: with 8 levels and Boss Rush one `main` reached level 6 45 min in and stopped at the cap),
+  `rides` the same five steps on levels 5–7 and `rides-late` on every later level (#1046: with 8 levels and Boss Rush one `main` reached level 6 45 min in and stopped at the cap; with 10, `rides` alone did, 3 Dec),
   `deep` wave / weather / boss / pickup / switch / dark / audio, `pacing` levels 1–5's whole runs and `pacing-late` every later level's
   (#1203: with 8 levels one `pacing` took 42 min, with 10 on a slow runner it stopped at the cap on level 7); `shards.test.ts` holds the parts to the full run and to the workflow's matrix).
-  A sixth, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
+  A seventh, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
   (the part sets it), writing `throttle.json`. `slow` and both `pacing` parts set `gatePrograms`: a shader compiled after the warm-up fails the level.
   The parts check out **the commit production serves** (the `prod-ref` job, `scripts/deployedRef.cjs`: the newest `Production`
   deployment whose newest status is `success`; main's head if none is found), not main's head: production deploys once a day,
@@ -404,7 +404,10 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   that crashed) fails as that step, `threw: <message>` under its own id and level, and the run goes on to the next step
   with the contexts it opened closed (`e2e/runStep.mjs`, #707: one `ERR_CONNECTION_RESET` in `daily` used to cost the
   `main` part every step after it). An exception outside a step (the title's page, a level's ride) still escapes the run,
-  which writes `results.json` with what finished, plus a failed `crash` check naming it.
+  which writes `results.json` with what finished, plus a failed `crash` check naming it. Opening a page (the smoke's
+  `newPage`, the deploy check's `openPage`) goes through `e2e/gotoPage.mjs` (#1483): a navigation whose connection
+  dropped before any response (`ERR_CONNECTION_RESET`, `_CLOSED`, `_ABORTED`, `ERR_EMPTY_RESPONSE`, `ERR_NETWORK_CHANGED`)
+  is tried again, at most 3 times in all and logged; any other error, or a third drop, fails as before.
   **Production redeploys mid-run** (#822): `deploy.yml` can deploy main at any time (the daily deploy, Deploy now), and Vercel's atomic deploy removes
   the old build's hashed chunks, so a part can fail on a lazy chunk that no longer exists (`Failed to fetch dynamically
   imported module`). With `--url`, the smoke fingerprints the deployed build at the start (`index.html`'s entry script and
