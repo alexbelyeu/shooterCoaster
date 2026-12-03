@@ -110,8 +110,7 @@ function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
  * wings and gliding, diving at the car after a lightning flash, throwing ball lightning from its beak. Shoot its wing-joint
  * gems, open only in its glides. Then it carries rocks (#1402): it tears one off the islands below, hovers over the track
  * ahead with it, its chest gem open only while its talons are full, and drops it on the rails: shoot it apart as it falls
- * or it smashes onto the track ahead. Struck down, it drops the rock it holds and tumbles back through the clouds, and the
- * run ends on its fall (`run:cleared`, enemies left or not).
+ * or it smashes onto the track ahead. Struck down, it drops the rock it holds and tumbles back through the clouds.
  */
 export default function StormRoc(props: BossProps) {
   const { id, active, groundFn, track } = props
@@ -323,8 +322,6 @@ export default function StormRoc(props: BossProps) {
         sim.thundered = true
         flash(0, THUNDER_TRAUMA)
         getExplosionPool()?.explode(root.getWorldPosition(_at), ROC_THUNDER_DEATH_STYLE)
-        // The run ends on its fall, after the defeat's hold, whatever is still flying (GameTimer, #961).
-        eventBus.emit('run:cleared')
       }
 
       const r = sim.rock
