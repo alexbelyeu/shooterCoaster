@@ -10,11 +10,15 @@
  * - **20.5 s, the head-chopper**: north under the elevated highway's deck (`highwayLayout.ts`), the near miss.
  * - **26 s, the airtime crest** west along the north side, the hero tower ahead.
  * - **31–40 s, the helix**: a climbing turn and a quarter round the hero tower; it comes out as the helicopter arrives (40 s).
- * - **40–60 s, the face-off**: a slow run south down the west avenue, one long straight, so the helicopter hovering
- *   over the street ahead stays in the canyon's view for the fight (a corner puts it behind the towers).
- * - **After the run, home**: round the corner into the station.
+ * - **40–46 s, the face-off**: a slow run south down the west avenue, so the helicopter hovering over the street ahead
+ *   stays in the canyon's view (a corner puts it behind the towers).
+ * - **46–51 s, the climb** (#1407): a chain lift up the climb tower's face, nose to the sky, out of the canyon.
+ * - **51–60 s, the rooftop circuit**: a banked turn round, just over the roofs, the whole skyline round it and the
+ *   helicopter in the open sky over its middle; it comes round under its own start, a little lower.
+ * - **After the run, home**: down the avenue and round the corner into the station.
  *
- * `cityTrack.test.ts` holds it to the beats and to its clearances (the towers, the hero tower, the highway, itself).
+ * `cityTrack.test.ts` holds it to the beats and to its clearances (the towers, the hero tower, the highway, the climb
+ * tower's face, the roofs under the circuit, itself).
  */
 import type { RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams } from '@/types/level'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
@@ -42,7 +46,7 @@ const LEFT = Math.PI / 2
 const RIGHT = -Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 230, lift: 95, crest: 75, street: 170, helix: 200, run: 55, brake: 50 } as const
+const SPEED = { launch: 230, lift: 95, crest: 75, street: 170, helix: 200, run: 55, circuit: 150, home: 120, brake: 50 } as const
 
 /** A street corner's radius: a quarter turn from one street's centre line onto the cross street's. */
 const CORNER = 120
@@ -68,14 +72,29 @@ const RAIL = headChopper(
 const CREST = { fromX: 240, rise: 40, crestRadius: 160, angle: 28 * DEG } as const
 /** The helix: a climbing turn and a quarter round the hero tower, entered on its north side heading west. */
 const HELIX = { radius: 240, turns: 1.25, climb: 110, bank: 30 * DEG } as const
-/** The face-off: south down the west avenue from the helix to the station's street, coming down to this height. */
-const RUN = { y: 24 } as const
+/** The face-off: south down the west avenue from the helix to the foot of the climb, coming down to this height. */
+const RUN = { toZ: -310, y: 90 } as const
+/**
+ * The climb: on up the avenue beside the climb tower's face (`RIDE_TOWERS`), pitched up to `grade` on `bottom` and over
+ * the top on `top`, to the circuit's height.
+ */
+const CLIMB = { grade: 70 * DEG, bottom: 60, top: 80, topY: 400 } as const
+/**
+ * The rooftop circuit, `ahead` down the avenue from the top of the climb: once round to the left, east of the avenue,
+ * coming down `drop` to pass under its own start. Any closer and its way back passes through the climb.
+ */
+const CIRCUIT = { ahead: 120, radius: 240, drop: 120, bank: 25 * DEG } as const
+/** Home after the run: down the avenue to the station's street, at this height. */
+const HOME = { y: 24 } as const
 
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
   { kind: 'liftHill', second: 5 },
   { kind: 'airtimeHill', second: 26, at: 'middle' },
   { kind: 'helix', second: 40, at: 'end' },
+  { kind: 'liftHill', second: 46, nth: 1 },
+  { kind: 'helix', second: 51, nth: 1 },
+  { kind: 'helix', second: 60, nth: 1, at: 'end' },
 ]
 
 export interface CityRide {
@@ -124,7 +143,20 @@ export function buildCityRide(): CityRide {
     b.mark('straight', () => straightTo(b, 'x', LANDMARK_SITE.x))
     helix(b, { radius: HELIX.radius, turns: HELIX.turns, drop: -HELIX.climb, bank: HELIX.bank, hand: 1 })
   })
-  zone('brake', SPEED.run, () => b.mark('straight', () => straightTo(b, 'z', STATION.z - CORNER, { rise: RUN.y - y(), ease: 10 * EYE })))
+  zone('brake', SPEED.run, () => b.mark('straight', () => straightTo(b, 'z', RUN.toZ, { rise: RUN.y - y(), ease: 10 * EYE })))
+  zone('lift', SPEED.lift, () =>
+    b.mark('liftHill', () => {
+      const steep = CLIMB.topY - y() - (CLIMB.bottom + CLIMB.top) * (1 - Math.cos(CLIMB.grade))
+      b.pitch(CLIMB.grade, CLIMB.bottom)
+      b.straight(steep / Math.sin(CLIMB.grade))
+      b.pitch(-CLIMB.grade, CLIMB.top)
+    }),
+  )
+  zone('launch', SPEED.circuit, () => {
+    b.mark('straight', () => b.straight(CIRCUIT.ahead))
+    helix(b, { radius: CIRCUIT.radius, turns: 1, drop: CIRCUIT.drop, bank: CIRCUIT.bank, hand: 1 })
+  })
+  zone('brake', SPEED.home, () => b.mark('straight', () => straightTo(b, 'z', STATION.z - CORNER, { rise: HOME.y - y(), ease: 10 * EYE })))
   zone('brake', SPEED.brake, () => corner(LEFT))
   b.mark('straight', () => straightTo(b, 'x', STATION.x - SPACING, { rise: STATION.y - y(), ease: 2 * EYE }))
   return { points: b.points, markers: b.markers, mechanics, zones }
