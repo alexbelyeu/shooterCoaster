@@ -123,5 +123,6 @@ export function processFlaggedHits(): void {
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     targetList.length = 0
+    statues = 0
   })
 }
