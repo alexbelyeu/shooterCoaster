@@ -2781,6 +2781,8 @@ async function bossCheck(page, check) {
   if (!(await startLevelReady(page, level))) return { id: 'boss', problems: [NOT_LOADED(level)] }
   await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
   const startStats = await getStats(page)
+  // Counted before the ride jumps on: a ride-keyed tell (level4's Yeti) is due on the way to `summonAt`, so it runs there.
+  const toldBefore = (await events()).tell
   // The ride frozen before the summon, so a boss that picks its place off the rider's arrives in the same spot against
   // a still camera on any runner: riding on through its arrival, the car was wherever the wall clock had taken it by
   // then, and the same step saw the Yeti 15% to 49% of the frame wide (#920) and the Golden Blimp, placed off a heading
@@ -2790,7 +2792,6 @@ async function bossCheck(page, check) {
     window.__SC_TEST__.setTimeScale(0)
   }, summonAt ?? rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
-  const toldBefore = (await events()).tell
   // The summoned boss stays `incoming` until its tell has run a frame, so the tell and its event are covered too.
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
   const spawned = await pollUntil(page, async () => (await events()).spawn > 0, { ms: 20000 })
