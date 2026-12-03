@@ -8,6 +8,7 @@ import { DARK_LIT, DARKNESS, darkSectionAt, darkSectionDepth } from '@/track/dar
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { DarkLook, DarkSectionSpec } from '@/types/level'
 import type { AtmosphereConfig } from '../atmosphere'
+import type { LiveLight } from './dusk'
 import type { FogModifiers } from './sceneFog'
 
 interface Look {
@@ -63,6 +64,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 export default function DarkSections({
   sections,
   atmosphere,
+  light,
   hemiRef,
   sunRef,
   fogRef,
@@ -70,6 +72,8 @@ export default function DarkSections({
 }: {
   sections: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig
+  /** The run's light outside the dark (`Atmosphere`'s, the biome's blended towards its dusk): what the dark dims. */
+  light: LiveLight
   hemiRef: RefObject<THREE.HemisphereLight | null>
   sunRef: RefObject<THREE.DirectionalLight | null>
   fogRef: RefObject<THREE.Fog | null>
@@ -81,9 +85,9 @@ export default function DarkSections({
   const flashLeft = useRef(0)
   const colours = useMemo(
     () => ({
-      fog: new THREE.Color(atmosphere.sky.horizon),
-      sky: new THREE.Color(atmosphere.hemiSkyColor),
-      ground: new THREE.Color(atmosphere.hemiGroundColor),
+      fog: new THREE.Color(),
+      sky: new THREE.Color(),
+      ground: new THREE.Color(),
       dark: Object.fromEntries(
         Object.entries(LOOKS).map(([k, l]) => [k, { fog: new THREE.Color(l.fogColor), glow: l.glow === undefined ? null : new THREE.Color(l.glow) }]),
       ) as Record<DarkLook, { fog: THREE.Color; glow: THREE.Color | null }>,
@@ -93,7 +97,7 @@ export default function DarkSections({
       skyNow: new THREE.Color(),
       groundNow: new THREE.Color(),
     }),
-    [atmosphere],
+    [],
   )
   const reach = Math.max(...sections.map((s) => s.flashReach))
 
@@ -120,16 +124,23 @@ export default function DarkSections({
     const dark = colours.dark[kind]
     DARKNESS.value = depth
     const lit = DARK_LIT.value
-    const light = lerp(1, lerp(look.light, SUNLIT.light, lit), depth)
+    const dim = lerp(1, lerp(look.light, SUNLIT.light, lit), depth)
+    colours.sky.setHex(light.hemiSkyColor)
+    colours.ground.setHex(light.hemiGroundColor)
+    colours.fog.setHex(light.horizon)
     const hemi = hemiRef.current
     if (hemi) {
-      hemi.intensity = atmosphere.hemiIntensity * light
+      hemi.intensity = light.hemiIntensity * dim
       colours.skyNow.lerpColors(dark.glow ?? colours.sky, colours.sunlit.glow, lit)
       colours.groundNow.lerpColors(dark.glow ?? colours.ground, colours.sunlit.glow, lit)
       hemi.color.lerpColors(colours.sky, colours.skyNow, depth)
       hemi.groundColor.lerpColors(colours.ground, colours.groundNow, depth)
     }
-    if (sunRef.current) sunRef.current.intensity = atmosphere.sunLightIntensity * light
+    const sun = sunRef.current
+    if (sun) {
+      sun.intensity = light.sunLightIntensity * dim
+      sun.color.setHex(light.sunLightColor)
+    }
     // The baked sky lands on the frame after the mount (`SkyEnvironment`); before it there is nothing to dim.
     if (scene.environment) scene.environmentIntensity = lerp(atmosphere.envIntensity, lerp(look.envIntensity, SUNLIT.envIntensity, lit), depth)
     colours.fogNow.lerpColors(dark.fog, colours.sunlit.fog, lit)

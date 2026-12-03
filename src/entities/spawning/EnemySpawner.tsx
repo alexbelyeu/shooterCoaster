@@ -22,7 +22,7 @@ import { GOLDEN_TARGET_RADIUS, goldenTargetPosition } from '../enemies/goldenTar
 import BossSpawner from '../bosses/BossSpawner'
 import { BOSS_SPECS } from '../bosses/bossSpecs'
 import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
-import { GOLDEN_BALLOON, SCORE_VALUES } from '@/levels/scoring'
+import { GOLDEN_BALLOON, SCORE_VALUES, wakeCount } from '@/levels/scoring'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eState'
 import { requestSlowMo } from '@/combat/slowMo.hot'
@@ -41,6 +41,7 @@ import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWa
 import type { HardRoute } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
+import { planWake, type SandWake } from './sandWake'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
@@ -94,6 +95,8 @@ interface SpawnedEnemy {
   waveIndex: number
   /** Comes with its wave, never a target (#518): out of the counts and the wave's placement. */
   bystander?: boolean
+  /** One of its wave's `wakes` (#1361): travels under the sand to its trackside slot, its path planned at activation. */
+  underSand?: boolean
 }
 
 interface Placed {
@@ -103,6 +106,7 @@ interface Placed {
   wall?: WallSlot
   orbit?: SwimOrbit
   floor?: EnemyFloor
+  wake?: SandWake
 }
 
 const RADII: Record<EnemyType, number> = {
@@ -209,9 +213,11 @@ function generateEnemies(
       continue
     }
     if (scatter === 'trackside') {
-      for (const trackside of tracksideSlots(wave.count, surface, rng, wave.formationSpread)) {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside, ...base })
-      }
+      // Only a wave `wakesAllowed` sends wakes: `LevelRegistry.test.ts` holds every level to it.
+      const wakes = wakeCount(wave)
+      tracksideSlots(wave.count, surface, rng, wave.formationSpread).forEach((trackside, i) => {
+        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside, ...base, underSand: i < wakes })
+      })
       continue
     }
     for (let i = 0; i < wave.count; i++) {
@@ -310,7 +316,12 @@ export default function EnemySpawner({
         const placed = placeTracksideWave({
           table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround,
         })
-        return members.map((e, i) => [e.id, { position: toVector3(placed[i]), orbit: orbit?.(placed[i], e.id) }])
+        const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
+        return members.map((e, i) => [e.id, {
+          position: toVector3(placed[i]),
+          orbit: orbit?.(placed[i], e.id),
+          wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
+        }])
       }
       if (members[0]?.swarm) {
         const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections })
@@ -632,6 +643,7 @@ export default function EnemySpawner({
             wall={placed.wall}
             orbit={placed.orbit}
             floor={placed.floor}
+            wake={placed.wake}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
           />
