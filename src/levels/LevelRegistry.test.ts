@@ -37,6 +37,15 @@ describe('LevelRegistry', () => {
     expect(previousLevel('y', [{ id: 'x', nextLevel: 'y' }, { id: 'y', nextLevel: null }])).toBe('x')
   })
 
+  it('a surf wave is sharks on a level with a Rogue Wave (EnemySpawner throws on one without)', () => {
+    for (const l of levels) {
+      for (const w of l.enemies.filter((e) => e.surf)) {
+        expect(w.type, l.id).toBe('shark')
+        expect(l.environment.rogueWave, l.id).toBeDefined()
+      }
+    }
+  })
+
   it('combat overrides are hex colours and positive sizes', () => {
     for (const { combat } of levels) {
       if (combat?.bulletColor !== undefined) expect(combat.bulletColor).toMatch(/^#[0-9a-f]{6}$/i)

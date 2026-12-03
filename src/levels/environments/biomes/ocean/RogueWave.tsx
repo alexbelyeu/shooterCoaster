@@ -25,7 +25,7 @@ const MAX_TAU_STEP = 1.5
 const SPRAY_TRAUMA = 0.25
 const SPRAY_TRAUMA_MS = 500
 /** The spray's bursts either side of the car, along the lip. */
-const SPRAY_SIDES = [-55, 55] as const
+const SPRAY_SIDES = [-80, 80] as const
 
 /** Lit through under the lip, the sea's own shades down the face and the back, foam along the crest. */
 const LIT = new THREE.Color(0x5ff0d8)

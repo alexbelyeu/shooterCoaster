@@ -46,7 +46,7 @@ let something slip past. No other level's targets change worth under the rider's
   swims up to the light. It fills the tunnel's empty frame, and it pays off later: see (d).
 - **The Rogue Wave** (#1375, 19–26 s): out of the tunnel, one huge swell rises across the lagoon and rolls at the ride,
   its face lit through with sharks swimming inside it; the camelbacks' crest carries the car over its lip in spray.
-  The only world whose ground stands up.
+  The only world whose ground stands up. Built: `level3-rogue-wave.jpg` (the ride review, 24.0–27.3 s, a frame every 0.3 s).
 
 **(c) Mid-run twist: the Maelstrom** (#1378, 31–40 s). As the car rolls through the sea arch, the lagoon starts to turn.
 A whirlpool opens in its middle and deepens into a funnel, the reef and an old wreck showing on its walls; the bloom's
