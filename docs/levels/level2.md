@@ -39,6 +39,9 @@ From the sheet and `review.json` (57 s ridden, 7% with nothing shootable, boss d
 plume of dust at its head. Shoot the head and the scorpion is blown out of the ground ("Unearthed!", a bonus); miss it and
 it surfaces beside the rails and strikes. You lead a moving line in the sand, a target with no body: only a world made of
 sand can do it. Used at the station and on the sand before the door (#1361).
+**Built** (#1361): `EnemyWave.wakes` on the station's pack (4 of 9) and the pack before the door (3 of 5); the path,
+its head on the drawn ground and the hit window are `src/entities/spawning/sandWake.ts`, the look `Scorpion.tsx`, the
+bonus `scoring.ts` `UNEARTHED` (+15). A slot with no clear way in (under the rails high overhead) walks from the start.
 
 **(b) Set pieces.**
 - **The sun mirror** (shoot to trigger): a bronze mirror on a mast by the Pyramid's west door, turned away. Hit it on the
@@ -88,7 +91,7 @@ brief has merged, so the check is against today's levels:
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
 `pacing`, `bossFramedShare` and `challenge` gates.
 
-1. #1361 Sand wakes, the special mechanic.
+1. #1361 Sand wakes, the special mechanic. Built.
 2. #1362 The sun mirror, shoot to light the tomb. **Built** (`desert/SunMirror.tsx`, pure rules in `sunMirror.ts` and `sunMirror.hot.ts`).
 3. #1363 The haboob, the mid-run twist. **Built**: `environment.haboob` on the level, `desert/haboob.hot.ts` (timing, from the sandstorm wave's start on level time), `desert/Haboob.tsx` (the wall, `DUSK`), the desert's `AtmosphereConfig.dusk`.
 4. #1364 The dune slip, shoot to bury a pack (after #1361).
