@@ -23,7 +23,7 @@ import {
 import { createChain, dragSpan, GRIP, UNDER, type Chain, type HeadFrame, type Spot, type TentacleFrame } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  behind, dragAlong, eyeShut, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween,
+  behind, dragAlong, eyeShut, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -250,7 +250,7 @@ export default function Kraken(props: BossProps) {
       if (sim.headStarted && headRun.mode === 'waiting' && eyeAlive) {
         headRun.wait -= dt
         if (headRun.wait <= 0) {
-          if (span && !sim.underDone && along < span.length - UNDER.lead) {
+          if (span && !sim.underDone && goesUnder(span, along, _cam.x, _cam.z)) {
             // Dragged Under: it rises over the stretch under the sea and stays with the rider along it.
             sim.under = true
             headRun.mode = 'up'

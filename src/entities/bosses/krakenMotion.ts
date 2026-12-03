@@ -99,10 +99,10 @@ export const GRIP = {
 
 /**
  * The head over the run: its eye `lead` ahead of the rider along the span at `eyeY` (just under the surface, over the
- * rider's eye), the head tipped `tilt` face down; the eye opens `openS` then shuts `shutS`, round and round, while the
+ * rider's eye), the head tipped `tilt` face down, once the rider is within `reach` of the sea's edge; the eye opens `openS` then shuts `shutS`, round and round, while the
  * rider is under.
  */
-export const UNDER = { lead: 200, eyeY: -4, tilt: 0.9, openS: 1.8, shutS: 0.5 } as const
+export const UNDER = { reach: 400, lead: 200, eyeY: -4, tilt: 0.9, openS: 1.8, shutS: 0.5 } as const
 
 /**
  * The track's Dragged Under span (`ArcTable.dragUnder`, from `TrackParams.dragUnder`): from where its rails meet the sea to

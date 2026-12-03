@@ -164,6 +164,14 @@ export function dragAlong(span: DragSpan, x: number, z: number): number {
   return (x - span.x) * span.dirX + (z - span.z) * span.dirZ
 }
 
+/**
+ * Whether the head goes under with the rider at (x, z), `along` the drag: within `UNDER.reach` of the sea's edge and with
+ * room for its lead before the stretch ends. Anywhere else (summoned early, or the rider already out) it surfaces.
+ */
+export function goesUnder(span: DragSpan, along: number, x: number, z: number): boolean {
+  return along < span.length - UNDER.lead && Math.hypot(x - span.x, z - span.z) < UNDER.reach
+}
+
 /** A gripping tentacle with the rider `along` past the sea's edge: up and over the rails, held, then hauled under with them. */
 export function gripFrame(out: TentacleFrame, along: number): TentacleFrame {
   out.yaw = 0

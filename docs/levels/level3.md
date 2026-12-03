@@ -59,7 +59,7 @@ track names that stretch (`TrackParams.dragUnder`, from `oceanTrack.ts` `DRAG`),
 Two more tentacles rise either side of where the rails meet the sea, arch over them and haul under as the car passes
 (placed by ride distance, so a defeat mid-grip still finishes the haul). Once the pads are gone the head, instead of
 surfacing, hangs over the stretch tipped face down with its eye just under the surface ahead of the rider, opening and
-shutting; the rider shoots it from below. The eye has 14 hp; in the ride review the boss falls in about 13.6 s.
+shutting; the rider shoots it from below. The eye has 12 hp (14 put the fight over the nightly boss step's 20 s window).
 When the stretch has no room left ahead of the rider, the rider is already out, or the track has no `dragUnder` (Boss
 Rush on another track, the turntable), the head falls back to surfacing the old way (`surface()`). Still to come: the
 freed whale ramming the Kraken and holding the eye open (#1380), and the run ending on the defeat: dived sea enemies

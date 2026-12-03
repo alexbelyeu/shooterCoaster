@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
+import { indexAtT } from '@/track/arcLength.hot'
 import { withDragUnder } from '@/track/setPieces'
 import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -14,7 +15,7 @@ import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
 import { GRIP, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  dragAlong, eyeShut, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, slamBend, slamImpactBetween, tentacleFrame,
+  dragAlong, eyeShut, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, slamBend, slamImpactBetween, tentacleFrame,
   UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -111,7 +112,9 @@ describe('Kraken spec', () => {
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['pad-0', 'pad-1', 'pad-2', 'pad-3', 'pad-4'])
     for (const w of KRAKEN.weakPoints.filter((p) => p.phase === 0)) for (let h = 0; h < w.hp; h++) state = applyHit(state, w.id)
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['eye'])
-    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(14)
+    // 12 is the most the nightly boss step allows (e2e BOSS_FIGHT_SECONDS: 3 s to settle, 3 to surface, the pads it sees
+    // and the eye at 2 hits a second inside 20 s; 14 read 21.0 s).
+    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(12)
     expect(BOSS_SPECS.kraken).toBe(KRAKEN)
   })
 })
@@ -209,6 +212,18 @@ describe('Dragged Under (#1376)', () => {
     expect(dragSpan(buildArcTable(createTrackCurve(track)))).toBeNull()
     const deeper = { ...table, dragUnder: undefined, y: table.y.map((y) => y - 100) }
     expect(dragSpan(deeper)).toBeNull()
+  })
+
+  it('goes under only with the rider near the sea\'s edge: at the boss\'s arrival, not from the station or past the stretch', () => {
+    const at = (second: number) => {
+      const beat = track.rideV2!.beats!.find((b) => b.second === second)!
+      const i = indexAtT(table, beat.at)
+      return [dragAlong(span, table.x[i], table.z[i]), table.x[i], table.z[i]] as const
+    }
+    expect(goesUnder(span, ...at(40))).toBe(true)
+    expect(goesUnder(span, ...at(46.5))).toBe(true)
+    expect(goesUnder(span, dragAlong(span, table.x[0], table.z[0]), table.x[0], table.z[0])).toBe(false)
+    expect(goesUnder(span, ...at(54))).toBe(false)
   })
 
   it('ignores a later deep stretch: the span is the one the track names', () => {
