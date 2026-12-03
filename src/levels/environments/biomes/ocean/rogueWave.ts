@@ -40,7 +40,7 @@ export function waveSurfaceAt(site: RogueWaveSite, shape: WaveShape, x: number, 
 }
 
 /** A surfing line's sharks along the crest, `spacing` apart about its middle, each a little off its mark. */
-export const SURF_SPACING = 100
+export const SURF_SPACING = 130
 export function surfSlots(count: number, rng: Rng): number[] {
-  return Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * SURF_SPACING + (rng() - 0.5) * 20)
+  return Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * SURF_SPACING + (rng() - 0.5) * 40)
 }
