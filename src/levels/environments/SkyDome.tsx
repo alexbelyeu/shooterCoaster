@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { AtmosphereConfig } from './atmosphere'
 import { valueNoiseGlsl } from './shared/noiseGlsl'
+import { blendLight, createLiveLight, DUSK } from './shared/dusk'
 
 /**
  * Procedural per-biome sky dome, centred on the camera and drawn first with depth off
@@ -188,11 +189,25 @@ export default function SkyDome({ atmosphere }: { atmosphere: AtmosphereConfig }
   }, [geometry, material])
 
   const speed = atmosphere.sky.cloudSpeed * 0.01
+  // A biome's dusk (#1363) blends the sky in as `DUSK` moves; `shown` is the blend the uniforms hold.
+  const dusk = useMemo(() => atmosphere.dusk && { live: createLiveLight(), shown: 0 }, [atmosphere])
   useFrame(({ camera, clock }) => {
     // Keep the dome centred on the camera so it never clips the far plane
     mesh.position.copy(camera.position)
     const t = clock.elapsedTime * speed
     ;(material.uniforms.uCloudOffset.value as THREE.Vector2).set(t, t * 0.35)
+    if (!dusk || dusk.shown === DUSK.value) return
+    dusk.shown = DUSK.value
+    const { live } = dusk
+    blendLight(atmosphere, DUSK.value, live)
+    const u = material.uniforms
+    ;(u.uZenith.value as THREE.Color).setHex(live.zenith)
+    ;(u.uHorizon.value as THREE.Color).setHex(live.horizon)
+    ;(u.uSunColor.value as THREE.Color).setHex(live.sunColor)
+    ;(u.uCloudColor.value as THREE.Color).setHex(live.cloudColor)
+    u.uSunGlow.value = live.sunGlow
+    const [x, y, z] = live.sunDirection
+    ;(u.uSunDir.value as THREE.Vector3).set(x, y, z).normalize()
   })
 
   return <primitive object={mesh} />
