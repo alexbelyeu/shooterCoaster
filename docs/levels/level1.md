@@ -53,6 +53,9 @@ Built (#1367): five balloon colours round the wheel in every wave, a call every 
 wheel with its anchor line; the wheel tears off its stand and rolls west across the park, tipping stalls and
 spilling prize balloons, and comes to rest against the carousel, where the fight then happens over the wreck. The
 park you finish in is not the park you started in, and the boss is foreshadowed ten seconds early.
+Shipped (#1372) with the axle giving on its own at 30 s (a snap and a puff of steam) in place of the blimp's anchor
+line, and the wheel rolling south through the midway's east row to the carousel at (360, 320); its balloons are a `spill`
+wave flung toward the rider from the second lift. Sheet after it: `level1-sheet-wheel.jpg`.
 
 **(d) The boss: the Golden Blimp's tow** (#1370, 40–58 s). Phase 1 as today, its golden balloons cut. Then "Hold on!":
 its grapple drops onto the train and lifts the car off the rails. The rider hangs under it, swinging slowly over the
