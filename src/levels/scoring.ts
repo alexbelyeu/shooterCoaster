@@ -51,6 +51,8 @@ export const GOLDEN_BALLOON = { score: SCORE_VALUES.balloon * 5 } as const
 export const GOLDEN_TARGET = { score: 100 } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
+/** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */
+export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
 
 /**
  * A sand wake shot under the sand (#1361, `entities/spawning/sandWake.ts`): its kill plus this, with its popup's label.
