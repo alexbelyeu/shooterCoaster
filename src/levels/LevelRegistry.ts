@@ -212,8 +212,11 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
       hasWater: true,
-      /** Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s). */
-      whale: { startSeconds: 11, lead: 4000, aim: 0.2 },
+      /**
+       * Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s);
+       * then netted beside the glass tunnel, its floats a bonus to shoot (Free the Whale, #1380).
+       */
+      whale: { startSeconds: 11, lead: 4000, aim: 0.2, rescue: true },
     },
   },
   {

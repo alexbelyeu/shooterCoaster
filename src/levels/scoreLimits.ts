@@ -5,10 +5,11 @@ import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
 import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
+import { FLOAT, FLOAT_COUNT, FREED } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 
 export interface ScoreLimits {
-  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells and a boss's projectiles included (`maxScore` leaves them out). */
+  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Free the Whale's floats and a boss's projectiles included (`maxScore` leaves them out). */
   maxScore: number
   maxKills: number
   /** The most one kill can score at the top multiplier: the best enemy, or the boss's last weak point with its reward. */
@@ -26,6 +27,8 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const thrown = boss?.projectiles
   // Ring the Bell's shells (#1368): level 1's ride is the registry's own (`LevelConfig.ride`), so this table reads it.
   const shells = level.ride?.highStriker ? SHELL_COUNT : 0
+  // Free the Whale's floats (#1380), the fourth with the rescue's bonus.
+  const floats = level.environment.whale?.rescue ? FLOAT_COUNT : 0
   // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
   const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
   const killPoints = [
@@ -33,16 +36,17 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
+    ...(floats > 0 ? [FLOAT.score + FREED.score] : []),
     ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),
     ...(thrown ? [thrown.score] : []),
   ]
   const calledAll = level.barkerCall
     ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
     : 0
-  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (thrown ? thrown.max * thrown.score : 0) + calledAll
+  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (floats > 0 ? floats * FLOAT.score + FREED.score : 0) + (thrown ? thrown.max * thrown.score : 0) + calledAll
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + floats + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }

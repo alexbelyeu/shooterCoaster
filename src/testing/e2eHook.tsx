@@ -96,6 +96,7 @@ import {
   e2ePickups,
   e2eRide,
   e2eStriker,
+  e2eWhale,
   e2eSwitch,
   enemyRegistry,
   isBossId,
@@ -448,6 +449,9 @@ export interface SCTestApi {
   ringBell: () => boolean
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
   shootShell: () => boolean
+  // ── Free the Whale (issue #1380) ──
+  /** Level 3's netted whale: null unless mounted; its floats shot and whether that freed it. The floats are props `sight()` counts. */
+  whaleRescue: () => { shot: number; freed: boolean } | null
   // ── Death effects (issue #29) ──
   /** Death effects since mount, live now, the newest one's style (enemy type, 'bossPart' or 'custom') and origin on screen. */
   deaths: () => E2EDeaths
@@ -1024,7 +1028,9 @@ function bossSight(targets: readonly SightTarget[], cam: THREE.Camera, occluders
  * `REFERENCE_VIEWPORT_H` tall view, like `MIN_ENEMY_PX`, so the review's 960×540 and the smoke's 1280×720 measure alike.
  */
 function bunching(targets: readonly SightTarget[], shootable: readonly string[], cam: THREE.Camera): number {
-  const ids = new Set(shootable.filter((id) => !isBossId(id)))
+  // Enemies only: a prop the shot sets off (the sun mirror, Free the Whale's floats, #1380) is no sweep's worth of kills.
+  const props = new Set(getCollisionTargets().filter((t) => t.kind === 'prop').map((t) => t.id))
+  const ids = new Set(shootable.filter((id) => !isBossId(id) && !props.has(id)))
   const half = REFERENCE_VIEWPORT_H / 2
   const aspect = probeSize.width / probeSize.height
   const points = targets
@@ -1422,6 +1428,7 @@ export function installE2EApi() {
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
     striker: readStriker,
+    whaleRescue: () => (e2eWhale.mounted ? { shot: e2eWhale.shot, freed: e2eWhale.shot >= 4 } : null),
     ringBell: () => {
       for (let i = 0; i <= RING_NOTCHES; i++) {
         const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)

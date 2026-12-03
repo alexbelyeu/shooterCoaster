@@ -472,6 +472,7 @@ export const arcadeSfx: SfxEngine = {
   trackSwitch: () => void play('trackSwitch'),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
   bell: (at) => void play('bellClang', 0, 0, 1, 0, at),
+  whaleSong: (at) => void play('whaleSong', 0, 0, 1, 0, at),
   barkerCall: () => void play('barkerBell'),
   nodeCount: () => graphNodes,
   killsPlayed: () => killsPlayed,
