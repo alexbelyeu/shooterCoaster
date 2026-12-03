@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -127,6 +127,7 @@ async function run(browser, url) {
         golden: sight.goldenTarget,
         barker: sight.barker,
         striker: null,
+        mammoth: null,
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
       }
@@ -135,6 +136,13 @@ async function run(browser, url) {
       if (striker) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
+      }
+      // The Mammoth in the Glacier (#1383): a firing review bursts the block once it has been on screen a while, so the
+      // sheet shows the cracks, then the stampede.
+      const mammoth = t.mammoth()
+      if (mammoth) {
+        if (fire && mammoth.freedAt === null && mammoth.blockOnScreen && row.t >= 26) t.freeMammoth()
+        row.mammoth = { block: mammoth.blockOnScreen, hits: mammoth.hits, freedAt: mammoth.freedAt, running: mammoth.running, flung: mammoth.flung }
       }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
@@ -244,6 +252,14 @@ try {
   }
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)
+  }
+  // The Mammoth in the Glacier (#1383): the block in view, when it burst, the snowmen it flung.
+  const mammothRows = r.samples.filter((s) => s.mammoth && s.t !== null)
+  if (mammothRows.length) {
+    const block = mammothRows.filter((s) => s.mammoth.block).map((s) => s.t)
+    const last = mammothRows.at(-1).mammoth
+    console.log(`  mammoth: block on screen ${block.length ? `${block[0].toFixed(1)}-${block.at(-1).toFixed(1)} s` : 'never'}; ` +
+      `${last.freedAt === null ? `still frozen (${last.hits} hits)` : `burst free at ${last.freedAt.toFixed(1)} s, flung ${last.flung}`}`)
   }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)

@@ -147,6 +147,9 @@ export const e2eFireworks = {
   last: new THREE.Vector3(),
 }
 
+/** Written by level 4's Mammoth (`biomes/arctic/Mammoth.tsx`, #1383) when the e2e flag is on; read through `mammoth()`. */
+export const e2eMammoth = { mounted: false, hits: 0, needed: 0, freedAt: null as number | null, running: false, flung: 0 }
+
 /** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
 export const e2eStriker = {
   mounted: false,

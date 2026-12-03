@@ -83,6 +83,7 @@ import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
+import { ICE_BLOCK_ID } from '@/levels/environments/biomes/arctic/mammoth'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -95,6 +96,7 @@ import {
   e2eParticles,
   e2ePickups,
   e2eRide,
+  e2eMammoth,
   e2eStriker,
   e2eSwitch,
   enemyRegistry,
@@ -448,6 +450,11 @@ export interface SCTestApi {
   ringBell: () => boolean
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
   shootShell: () => boolean
+  // ── The Mammoth in the Glacier (issue #1383) ──
+  /** Level 4's mammoth: null unless mounted; its block's hits, when it burst free, whether it is running, snowmen flung, the block on screen now. */
+  mammoth: () => E2EMammoth | null
+  /** Hit the block through processHit (no accuracy counted) until it bursts; false when it isn't up (outside its window, or burst). */
+  freeMammoth: () => boolean
   // ── Death effects (issue #29) ──
   /** Death effects since mount, live now, the newest one's style (enemy type, 'bossPart' or 'custom') and origin on screen. */
   deaths: () => E2EDeaths
@@ -534,6 +541,15 @@ export interface E2EStriker {
   /** Whether the pad is a target now and in the view; shells in flight in the view. */
   padOnScreen: boolean
   shellsOnScreen: number
+}
+
+export interface E2EMammoth {
+  hits: number
+  needed: number
+  freedAt: number | null
+  running: boolean
+  flung: number
+  blockOnScreen: boolean
 }
 
 export interface E2EBoss {
@@ -822,6 +838,15 @@ function readStriker(): E2EStriker | null {
   }
   const { notches, ringAt, rungAt, launched, shot, burst, live, fizzled } = s
   return { notches, ringAt, rungAt, launched, shot, burst, live, fizzled, padOnScreen, shellsOnScreen }
+}
+
+function readMammoth(): E2EMammoth | null {
+  const m = e2eMammoth
+  if (!m.mounted) return null
+  const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
+  const blockOnScreen = !!block && !!probeCamera && onScreenNDC(block, probeCamera, _aim)
+  const { hits, needed, freedAt, running, flung } = m
+  return { hits, needed, freedAt, running, flung, blockOnScreen }
 }
 
 function readBullets(): E2EBullets {
@@ -1427,6 +1452,15 @@ export function installE2EApi() {
         const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)
         if (!pad) return i > 0 // the ringing hit takes the pad down
         processHit(pad, false)
+      }
+      return false
+    },
+    mammoth: readMammoth,
+    freeMammoth: () => {
+      for (let i = 0; i <= e2eMammoth.needed; i++) {
+        const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
+        if (!block) return i > 0 // the bursting hit takes the block down
+        processHit(block, false)
       }
       return false
     },
