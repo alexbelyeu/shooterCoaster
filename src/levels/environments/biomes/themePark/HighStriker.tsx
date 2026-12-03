@@ -24,7 +24,6 @@ import {
   STRIKER_PAD_ID,
   STRIKER_SIZE,
   STRIKER_YAW,
-  apexAt,
   createStriker,
   launchAt,
   notchesAt,
@@ -184,7 +183,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
         run.shells[i].state = 'waiting'
         unregisterCollisionTarget(targets.shells[i].id)
       }
-      e2eStriker.launched = e2eStriker.shot = e2eStriker.burst = e2eStriker.fizzled = 0
+      if (isE2E) e2eStriker.launched = e2eStriker.shot = e2eStriker.burst = e2eStriker.fizzled = 0
     }
     const t = levelSeconds()
     const playing = phase === 'playing'
@@ -214,16 +213,19 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
           if (isE2E) e2eStriker.fizzled += 1
         }
       }
-      if (shell.state === 'flying' && playing && t >= apexAt(i)) {
+      if (shell.state === 'flying' && shellPosition(i, t, batteryY, shell.at)) {
+        shells.setMatrixAt(i, _m.makeTranslation(shell.at))
+        live += 1
+        continue
+      }
+      shells.setMatrixAt(i, HIDDEN)
+      // Past its apex, `shell.at` is the apex, even when one long frame launched it too.
+      if (shell.state === 'flying' && playing) {
         shell.state = 'gone'
         unregisterCollisionTarget(targets.shells[i].id)
         eventBus.emit(FIREWORK_SHOW_EVENT, shell.at)
         if (isE2E) e2eStriker.burst += 1
       }
-      if (shell.state === 'flying' && shellPosition(i, t, batteryY, shell.at)) {
-        shells.setMatrixAt(i, _m.makeTranslation(shell.at))
-        live += 1
-      } else shells.setMatrixAt(i, HIDDEN)
     }
     shells.instanceMatrix.needsUpdate = true
     shells.visible = live > 0
