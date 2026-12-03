@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import SkyDome, { createSkyMaterial, setSkyUniforms } from '../SkyDome'
 import type { AtmosphereConfig } from '../atmosphere'
 import { markStartup } from '@/core/startupMarks'
 import type { DarkSectionSpec } from '@/types/level'
 import DarkSections from './DarkSections'
+import { blendLight, createLiveLight, DUSK } from './dusk'
 import type { FogModifiers } from './sceneFog'
 
 /**
@@ -48,7 +49,11 @@ function SkyEnvironment({ atmosphere }: { atmosphere: AtmosphereConfig }) {
   return null
 }
 
-/** Sky dome, its baked env map, hemisphere + sun lights and fog for one biome (see atmosphere.ts), dimmed in the track's dark sections. */
+/**
+ * Sky dome, its baked env map, hemisphere + sun lights and fog for one biome (see atmosphere.ts), dimmed in the track's dark
+ * sections. A biome with a `dusk` blends its lights and fog colour towards it by `DUSK` (`shared/dusk.ts`) every frame; the
+ * dark sections dim that blend, not the biome's own light.
+ */
 export default function Atmosphere({
   atmosphere,
   fogRef,
@@ -66,6 +71,32 @@ export default function Atmosphere({
     const len = Math.hypot(x, y, z) || 1
     return [(x / len) * 1000, (y / len) * 1000, (z / len) * 1000]
   }, [atmosphere])
+  const live = useMemo(() => blendLight(atmosphere, 0, createLiveLight()), [atmosphere])
+  const hasDusk = !!atmosphere.dusk
+  const lit = !darkSections?.sections.length
+
+  useFrame(() => {
+    if (!hasDusk) return
+    blendLight(atmosphere, DUSK.value, live)
+    const sun = sunRef.current
+    if (sun) {
+      const [x, y, z] = live.sunDirection
+      sun.position.set(x, y, z).setLength(1000)
+      if (lit) {
+        sun.color.setHex(live.sunLightColor)
+        sun.intensity = live.sunLightIntensity
+      }
+    }
+    // With dark sections they set the rest each frame, from `live`.
+    if (!lit) return
+    const hemi = hemiRef.current
+    if (hemi) {
+      hemi.color.setHex(live.hemiSkyColor)
+      hemi.groundColor.setHex(live.hemiGroundColor)
+      hemi.intensity = live.hemiIntensity
+    }
+    fogRef.current?.color.setHex(live.horizon)
+  })
 
   return (
     <>
@@ -92,7 +123,7 @@ export default function Atmosphere({
         args={[atmosphere.sky.horizon, atmosphere.fogNear, atmosphere.fogFar]}
       />
       {darkSections?.sections.length ? (
-        <DarkSections sections={darkSections.sections} atmosphere={atmosphere} hemiRef={hemiRef} sunRef={sunRef} fogRef={fogRef} fog={darkSections.fog} />
+        <DarkSections sections={darkSections.sections} atmosphere={atmosphere} light={live} hemiRef={hemiRef} sunRef={sunRef} fogRef={fogRef} fog={darkSections.fog} />
       ) : null}
     </>
   )

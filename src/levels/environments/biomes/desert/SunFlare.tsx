@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
+import type { DuskLook } from '../../atmosphere'
+import { DUSK, lerpHex } from '../../shared/dusk'
 import { sunOcclusion, type Occluder } from './sunOcclusion'
 
 /**
@@ -88,11 +90,17 @@ export default function SunFlare({
   sunColor,
   groundFn,
   occluders,
+  dusk,
+  veil,
 }: {
   sunDirection: readonly [number, number, number]
   sunColor: number
   groundFn: HeightFunction
   occluders: readonly Occluder[]
+  /** The sun the run's dusk ends on (#1363): the flare follows it by `DUSK`. */
+  dusk?: DuskLook
+  /** How much of the sun something not in `occluders` hides now, 0–1: the haboob's wall, its dust after. */
+  veil?: () => number
 }) {
   const geometry = useMemo(() => new THREE.PlaneGeometry(2, 2), [])
   const coreMat = useMemo(
@@ -153,6 +161,17 @@ export default function SunFlare({
 
   useFrame(({ camera, size }, delta) => {
     const { dir, forward, ndc } = state
+    if (dusk) {
+      const k = DUSK.value
+      dir.set(
+        sunDirection[0] + (dusk.sunDirection[0] - sunDirection[0]) * k,
+        sunDirection[1] + (dusk.sunDirection[1] - sunDirection[1]) * k,
+        sunDirection[2] + (dusk.sunDirection[2] - sunDirection[2]) * k,
+      ).normalize()
+      const colour = lerpHex(sunColor, dusk.sky.sunColor, k)
+      ;(coreMat.uniforms.uColor.value as THREE.Color).setHex(colour)
+      ;(ghostMat.uniforms.uColor.value as THREE.Color).setHex(colour)
+    }
     core.position.copy(camera.position).addScaledVector(dir, CORE_DISTANCE)
     core.quaternion.copy(camera.quaternion)
 
@@ -163,7 +182,7 @@ export default function SunFlare({
       const edge = Math.max(Math.abs(ndc.x), Math.abs(ndc.y))
       const onScreen = 1 - THREE.MathUtils.smoothstep(edge, 0.8, 1.2)
       if (onScreen > 0) {
-        target = onScreen * (1 - sunOcclusion(camera.position, dir, groundFn, occluders))
+        target = onScreen * (1 - sunOcclusion(camera.position, dir, groundFn, occluders)) * (1 - (veil?.() ?? 0))
         ;(ghostMat.uniforms.uSun.value as THREE.Vector2).set(ndc.x, ndc.y)
       }
     }

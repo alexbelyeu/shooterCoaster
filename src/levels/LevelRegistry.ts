@@ -162,7 +162,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, weight: 3 },
         { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
         { type: 'scorpion', count: 3, darkFloor: true, weight: 1 },
-        { type: 'crow', count: 26, waveLabel: 'A Murder of Crows!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
+        { type: 'crow', count: 26, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
         { type: 'scorpion', count: 3, darkFloor: true, weight: 2 },
         { type: 'crow', count: 26, formation: 'v', formationSpread: 6, weight: 5 },
         { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
@@ -177,6 +177,7 @@ const LEVELS: LevelConfig[] = [
     }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
+      haboob: true,
     },
   },
   {
