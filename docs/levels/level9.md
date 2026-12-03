@@ -98,7 +98,7 @@ merged) and the open briefs for levels 3 (#1388) and 6 (#1397):
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
 `pacing`, `bossFramedShare` and `challenge` gates.
 
-1. #1398 Crosswind, the special mechanic.
+1. #1398 Crosswind, the special mechanic: **built** (`combat/crosswind.ts`; the cloud streamers, the harbour's windsocks and the kites' lean follow in #FOLLOWUP).
 2. #1399 Slip the moorings, shoot the airship free (set piece).
 3. #1400 The clouds part, the mid-run twist.
 4. #1401 Thunderheads, puffs that merge (after #1398).

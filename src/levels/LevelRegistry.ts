@@ -469,9 +469,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    // 2370 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 2890, + the crosswind's 180 (`crosswindBonus`: 18
-    // "Read the Wind!" kills over its 12 s of gusts) = 3070
-    maxScore: 158 * 15 + 2 * 60 + 400 + 180,
+    // 2370 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 2890, + the crosswind's 240 (`crosswindBonus`: 24
+    // "Read the Wind!" kills over its 12 s of gusts) = 3130
+    maxScore: 158 * 15 + 2 * 60 + 400 + 240,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
