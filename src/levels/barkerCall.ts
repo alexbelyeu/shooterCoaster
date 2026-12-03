@@ -81,10 +81,7 @@ export function boardAt(calls: readonly BarkerCall[], t: number): BoardState {
  */
 export const balloonColour = (n: number) => n % CALL_COLOURS
 
-/**
- * Follows the call paying from level time `startAt` on: each step answers the call that has just begun, else null. It
- * starts on the call already paying, so a run that starts mid-call (a Boss Rush stage) rings no bell for it.
- */
+/** Each step answers the call that has just begun, else null; the one already paying at `startAt` never counts as begun. */
 export function callFollower(calls: readonly BarkerCall[], startAt: number): (t: number) => BarkerCall | null {
   let index = callIndexAt(calls, startAt)
   return (t) => {

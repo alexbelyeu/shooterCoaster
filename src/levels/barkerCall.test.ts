@@ -84,7 +84,6 @@ describe("the Barker's Call (#1367)", () => {
 
   it('calls nothing in a Boss Rush stage: it starts at the boss, after the last call began (#1425)', () => {
     const stage = rushStages(getAllLevels()).find((s) => s.levelId === 'level1')!
-    // The stage starts inside the last call's window, so that call must not carry over into it.
     expect(callIndexAt(barkerSchedule(1, end), stage.startAt)).toBeGreaterThanOrEqual(0)
     for (const seed of [1, 42, 1337]) {
       const calls = levelCalls(level1, seed, RUN_SECONDS, stage.startAt)!
@@ -94,7 +93,7 @@ describe("the Barker's Call (#1367)", () => {
     }
   })
 
-  it('rings the bell as each call begins, never for the one already paying when the run starts', () => {
+  it('rings the bell as each call begins, never on mount for the one already paying', () => {
     const calls = levelCalls(level1, 9, RUN_SECONDS)!
     const rung: number[] = []
     const follow = callFollower(calls, 0)
@@ -103,7 +102,6 @@ describe("the Barker's Call (#1367)", () => {
       if (call) rung.push(call.from)
     }
     expect(rung).toEqual(calls.map((c) => c.from))
-    // Mounted mid-call (a restart's first frame, a resumed tab): no bell until the next call.
     const midCall = callFollower(calls, calls[1].from + 1)
     expect(midCall(calls[1].from + 1.5)).toBeNull()
     expect(midCall(calls[2].from)).toBe(calls[2])

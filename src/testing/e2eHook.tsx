@@ -953,7 +953,6 @@ function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
   const i = calls ? callIndexAt(calls, RUN_SECONDS - timeRemaining) : -1
   if (!calls || i < 0) return null
   const colour = calls[i].colour
-  // Golden balloons register as balloons too, with no colour.
   const called = shootable.filter((id) => { const e = enemyRegistry.get(id); return e?.type === 'balloon' && e.colour === colour }).length
   return { colour: BALLOON_COLOR_NAMES[colour], called }
 }
