@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
@@ -8,6 +8,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/deathStyles'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
+import { SINKHOLE_HOLE } from '@/levels/environments/biomes/desert/sandRipples'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
@@ -23,6 +24,8 @@ import {
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider } from './bossAim.hot'
+import { smooth } from './bossCycle.hot'
+import { SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const B = SCORPION_BODY
 const T = SCORPION_TAIL
@@ -99,6 +102,83 @@ function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: Bo
   return false
 }
 
+/**
+ * In the sinkhole its stub stands `STUB_RISE` over the throat's sand, above the ground round the funnel so a sight line
+ * over the near rim reaches it; the body is pitched head down (`FUNNEL_PITCH`, about its own lateral axis) and buried
+ * under the near wall, towards the rider. `FUNNEL_TAIL` is the stub's place on the pitched body: [up, back].
+ */
+const STUB_RISE = 150
+const FUNNEL_PITCH = 0.35
+const FUNNEL_TAIL = [
+  B.tailBase[0] * Math.cos(FUNNEL_PITCH) - B.tailBase[1] * Math.sin(FUNNEL_PITCH),
+  B.tailBase[1] * Math.cos(FUNNEL_PITCH) + B.tailBase[0] * Math.sin(FUNNEL_PITCH),
+] as const
+const POUR_EVERY_S = 0.3
+const FUNNEL_RINGS = 16
+const FUNNEL_SEGMENTS = 40
+
+interface Funnel {
+  geo: THREE.BufferGeometry
+  ground: Float32Array
+  radius: Float32Array
+}
+
+/** The sinkhole's funnel (#1365): rings out to its lip on the drawn ground, laid by `layFunnel`; deeper sand is darker. */
+function buildFunnel(groundFn: HeightFunction): Funnel {
+  const outer = SINKHOLE.radius + SINKHOLE.lip
+  const count = 1 + FUNNEL_RINGS * FUNNEL_SEGMENTS
+  const ground = new Float32Array(count)
+  const radius = new Float32Array(count)
+  const pos = new Float32Array(count * 3)
+  const colors = new Float32Array(count * 3)
+  const rim = new THREE.Color('#b08e54')
+  const throat = new THREE.Color('#5e4526')
+  const c = new THREE.Color()
+  for (let v = 0; v < count; v++) {
+    const ring = v === 0 ? 0 : 1 + Math.floor((v - 1) / FUNNEL_SEGMENTS)
+    const a = ((v - 1) % FUNNEL_SEGMENTS) * ((Math.PI * 2) / FUNNEL_SEGMENTS) + ring * 0.37
+    const r = (outer * ring) / FUNNEL_RINGS
+    const x = SINKHOLE.x + Math.cos(a) * r
+    const z = SINKHOLE.z + Math.sin(a) * r
+    radius[v] = r
+    ground[v] = groundFn(x, z)
+    pos[v * 3] = x
+    pos[v * 3 + 2] = z
+    c.copy(throat).lerp(rim, Math.min(1, r / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
+  }
+  const index: number[] = []
+  for (let ring = 0; ring < FUNNEL_RINGS; ring++) {
+    for (let s = 0; s < FUNNEL_SEGMENTS; s++) {
+      const s1 = (s + 1) % FUNNEL_SEGMENTS
+      const b0 = 1 + ring * FUNNEL_SEGMENTS
+      if (ring === 0) {
+        index.push(0, b0 + s1, b0 + s)
+        continue
+      }
+      const a0 = b0 - FUNNEL_SEGMENTS
+      index.push(a0 + s, a0 + s1, b0 + s, a0 + s1, b0 + s1, b0 + s)
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  geo.setIndex(index)
+  const funnel = { geo, ground, radius }
+  layFunnel(funnel, 1)
+  geo.computeBoundingSphere()
+  return funnel
+}
+
+/** The funnel `open` 0..1; its outer ring tucked just under the ground round the hole. */
+function layFunnel({ geo, ground, radius }: Funnel, open: number) {
+  const pos = geo.attributes.position as THREE.BufferAttribute
+  const outer = SINKHOLE.radius + SINKHOLE.lip
+  for (let v = 0; v < ground.length; v++) {
+    pos.setY(v, ground[v] + (radius[v] >= outer - 1e-3 ? -2 : sinkholeHeight(radius[v], open)))
+  }
+  pos.needsUpdate = true
+}
+
 function layMound(mound: THREE.Mesh, height: number) {
   mound.visible = height > 0
   mound.scale.set(MOUND_RADIUS, Math.max(height, 1e-3), MOUND_RADIUS)
@@ -115,6 +195,10 @@ export default function GiantScorpion(props: BossProps) {
   const camera = useThree((s) => s.camera)
   const limbsRef = useRef<THREE.InstancedMesh>(null)
   const moundRef = useRef<THREE.Mesh>(null)
+  const funnelRef = useRef<THREE.Mesh>(null)
+  const funnel = useMemo(() => buildFunnel(groundFn), [groundFn])
+  useEffect(() => () => funnel.geo.dispose(), [funnel])
+  useEffect(() => () => void SINKHOLE_HOLE.value.set(0, 0, 0), [])
 
   const input = useMemo<PerchInput>(
     () => ({
@@ -149,6 +233,11 @@ export default function GiantScorpion(props: BossProps) {
       nextPuff: 0,
       mound: 0,
       defeatBurst: false,
+      /** Its age when the dive into the sinkhole began (-1: not yet), whether it stands in the throat, and where. */
+      diveFrom: -1,
+      inFunnel: false,
+      throat: { x: 0, z: 0 },
+      nextPour: 0,
       tail: createTailPose(),
       step: { dz: 0, lift: 0 } as FootStep,
       footGround: new Float32Array(2 * B.feet.length),
@@ -227,55 +316,100 @@ export default function GiantScorpion(props: BossProps) {
         layMound(moundRef.current, sim.mound)
       }
       const fighting = sinceDefeat < 0
-      if (fighting && aim(dt, frame)) {
+      // The dive (#1365): with the claws and the tail broken it sinks where it stands, the sinkhole opens and it bursts
+      // out of the throat, where its stinger is fought.
+      if (fighting && sim.diveFrom < 0 && currentPhase(state) > 0) sim.diveFrom = age
+      const sinceDive = sim.diveFrom < 0 ? -1 : age - sim.diveFrom
+      if (!sim.inFunnel && sinceDive >= SINKHOLE.diveS) {
+        sim.inFunnel = true
+        sim.placed = false
+        sim.riseFrom = age
+      }
+      const open = sinkholeOpen(sinceDive, sinceDefeat)
+      const funnelMesh = funnelRef.current
+      const showFunnel = sinceDive >= 0 && (fighting || open > 0)
+      if (funnelMesh && (showFunnel || funnelMesh.visible)) {
+        funnelMesh.visible = showFunnel
+        layFunnel(funnel, open)
+        SINKHOLE_HOLE.value.set(SINKHOLE.x, SINKHOLE.z, showFunnel ? SINKHOLE.radius + SINKHOLE.lip / 2 : 0)
+        if (showFunnel && age >= sim.nextPour) {
+          sim.nextPour = age + POUR_EVERY_S
+          const a = age * 2.3
+          const px = SINKHOLE.x + Math.cos(a) * SINKHOLE.radius * 0.85
+          const pz = SINKHOLE.z + Math.sin(a) * SINKHOLE.radius * 0.85
+          getExplosionPool()?.explode(_p.set(px, groundFn(px, pz), pz), SAND_BURST_DEATH_STYLE)
+        }
+      }
+      if (sim.inFunnel) {
+        if (fighting) {
+          aimAtRider(camera, _cam, sim, input, dt)
+          sinkholePerch(sim.perch, input.camera.x, input.camera.z, input.forwardX, input.forwardZ)
+        }
+      } else if (fighting && sinceDive < 0 && aim(dt, frame)) {
         sim.placed = false
         sim.riseFrom = age
         sim.unseen = 0
       }
       const p = sim.perch
+      // In the sinkhole the throat point follows the perch and the body hangs off it; on the sand the body does.
+      const follow = sim.inFunnel ? sim.throat : root.position
       if (!sim.placed) {
-        root.position.set(p.x, 0, p.z)
+        follow.x = p.x
+        follow.z = p.z
         sim.lastX = p.x
         sim.lastZ = p.z
       } else if (fighting) {
         const k = 1 - Math.exp(-dt / FOLLOW_TAU)
-        root.position.x += (p.x - root.position.x) * k
-        root.position.z += (p.z - root.position.z) * k
+        follow.x += (p.x - follow.x) * k
+        follow.z += (p.z - follow.z) * k
       }
-      const x = root.position.x
-      const z = root.position.z
+      const x = follow.x
+      const z = follow.z
       const target = faceYaw(Math.atan2(_cam.x - x, _cam.z - z), Math.atan2(sim.heading.x, sim.heading.z), FACE_BLEND)
       sim.yaw = sim.placed ? approachAngle(sim.yaw, target, 1 - Math.exp(-dt / TURN_TAU)) : target
+      root.rotation.order = 'YXZ'
       root.rotation.y = sim.yaw
+      root.rotation.x = sim.inFunnel ? FUNNEL_PITCH : 0
       const cy = Math.cos(sim.yaw)
       const sy = Math.sin(sim.yaw)
       if (fighting) sim.gait = advanceGait(sim.gait, Math.hypot(x - sim.lastX, z - sim.lastZ), dt)
       sim.lastX = x
       sim.lastZ = z
 
-      // On the sand under its feet, not on a crest under its middle (its belly may brush that).
-      const centre = groundFn(x, z)
-      let sum = centre
-      for (let s = 0; s < 2; s++) {
-        const side = s === 0 ? 1 : -1
-        for (let leg = 0; leg < B.feet.length; leg++) {
-          footStep(sim.step, sim.gait, leg, side)
-          const lx = side * B.feet[leg][0]
-          const lz = B.feet[leg][1] + sim.step.dz
-          const g = groundFn(x + lx * cy + lz * sy, z - lx * sy + lz * cy)
-          sim.footGround[s * B.feet.length + leg] = g
-          sum += g
+      let centre = groundFn(x, z)
+      let ground = centre
+      if (sim.inFunnel) {
+        // The stub stands `STUB_RISE` over the throat's sand; the body and legs are buried under the near wall.
+        centre += sinkholeHeight(Math.hypot(x - SINKHOLE.x, z - SINKHOLE.z), open)
+        ground = centre + STUB_RISE - FUNNEL_TAIL[0]
+        root.position.x = x - sy * FUNNEL_TAIL[1]
+        root.position.z = z - cy * FUNNEL_TAIL[1]
+      } else {
+        // On the sand under its feet, not on a crest under its middle (its belly may brush that).
+        let sum = centre
+        for (let s = 0; s < 2; s++) {
+          const side = s === 0 ? 1 : -1
+          for (let leg = 0; leg < B.feet.length; leg++) {
+            footStep(sim.step, sim.gait, leg, side)
+            const lx = side * B.feet[leg][0]
+            const lz = B.feet[leg][1] + sim.step.dz
+            const g = groundFn(x + lx * cy + lz * sy, z - lx * sy + lz * cy)
+            sim.footGround[s * B.feet.length + leg] = g
+            sum += g
+          }
         }
+        ground = Math.max(sum / (2 * B.feet.length + 1), centre - MAX_BELLY_DIP)
       }
-      const ground = Math.max(sum / (2 * B.feet.length + 1), centre - MAX_BELLY_DIP)
-      root.position.y = ground + riseOffset(age - sim.riseFrom, sinceDefeat)
+      const dive = sinceDive >= 0 && !sim.inFunnel ? -SCORPION_RISE.depth * smooth(sinceDive / SINKHOLE.diveS) : 0
+      root.position.y = ground + riseOffset(age - sim.riseFrom, sinceDefeat) + dive
       if (!sim.placed) {
         sim.placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)
       }
+      limbs.visible = !sim.inFunnel
 
       let n = 0
-      for (let s = 0; s < 2; s++) {
+      for (let s = 0; s < 2 && !sim.inFunnel; s++) {
         const side = s === 0 ? 1 : -1
         for (let leg = 0; leg < B.hips.length; leg++) {
           const [hx, hy, hz] = B.hips[leg]
@@ -341,8 +475,8 @@ export default function GiantScorpion(props: BossProps) {
       }
       if (fighting && lungeImpactBetween(sim.lastAge, age)) {
         const tz = pose.z[live] + Math.sin(th) * STINGER_REACH
-        const tx = x + tz * sy
-        const tzw = z + tz * cy
+        const tx = root.position.x + tz * sy
+        const tzw = root.position.z + tz * cy
         sandBurst(tx, groundFn(tx, tzw), tzw, LUNGE_TRAUMA)
       }
       sim.lastAge = age
@@ -352,11 +486,11 @@ export default function GiantScorpion(props: BossProps) {
         sim.defeatBurst = true
         for (let k = 0; k < 3; k++) {
           const a = (k / 3) * Math.PI * 2
-          sandBurst(x + Math.cos(a) * 220, ground, z + Math.sin(a) * 220, DEFEAT_TRAUMA)
+          sandBurst(x + Math.cos(a) * 220, centre, z + Math.sin(a) * 220, DEFEAT_TRAUMA)
         }
       }
     },
-    [aim, groundFn, sim],
+    [aim, groundFn, sim, camera, input, funnel],
   )
 
   const renderWeakPoint = useCallback(
@@ -408,6 +542,7 @@ export default function GiantScorpion(props: BossProps) {
       deathStyle={SCORPION_SHARD_DEATH_STYLE}
     >
       <mesh ref={moundRef} geometry={SCORPION_MOUND_GEO} material={SCORPION_MOUND_MAT} visible={false} />
+      <mesh ref={funnelRef} geometry={funnel.geo} material={SCORPION_MOUND_MAT} visible={false} />
     </BossBase>
   )
 }
