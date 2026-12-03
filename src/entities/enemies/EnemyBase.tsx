@@ -43,6 +43,8 @@ export interface EnemyProps {
   bonus?: boolean
   /** From a wave in the dark (#1410, `EnemyWave.echo`): hidden there till an echo shows it, and an Echo! on a kill while it does (`Bat.tsx`). */
   echo?: boolean
+  /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
+  colour?: number
 }
 
 export interface EnemyEntry {
@@ -102,6 +104,7 @@ export default function EnemyBase({
   deathStyle = DEATH_STYLES[type],
   after = 0,
   pointsAtHit,
+  colour,
 }: EnemyBaseProps) {
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
@@ -173,9 +176,9 @@ export default function EnemyBase({
   // e2e readability probe (no-op unless ?e2e=1)
   useEffect(() => {
     if (!alive || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, colour)
     return () => unregisterE2EEnemy(id)
-  }, [alive, waiting, id, type, bonus])
+  }, [alive, waiting, id, type, bonus, colour])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()
