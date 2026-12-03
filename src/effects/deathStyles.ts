@@ -187,7 +187,7 @@ export const AXLE_STEAM_DEATH_STYLE: DeathStyle = {
   lifetime: 1.6, scale: 3, lift: 0, flash: 1.5, flashColor: '#ffe0a0', sound: 'snap',
 }
 
-const BALLOON_CONFETTI =['#ff3b6b', '#ffd23f', '#3bc9ff', '#7dff6a', '#c86bff']
+const BALLOON_CONFETTI = ['#ff3b6b', '#ffd23f', '#3bc9ff', '#7dff6a', '#c86bff']
 const BALLOON_POP = (colors: readonly string[], sparkColors: readonly string[]): readonly DeathLayer[] => [
   layer({ shape: 'confetti', count: 40, colors, glow: 1.6, speed: [30, 90], up: 20, drag: 3, gravity: 18, size: 5, spin: 9, hold: 0.6 }),
   layer({ shape: 'spark', count: 8, colors: sparkColors, glow: 4, speed: [80, 140], drag: 4, size: 1.6 }),

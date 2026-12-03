@@ -9,12 +9,19 @@ import { CatmullRomCurve3, Vector3 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
-import { RIDES, STALL_DEPTH, STALL_WIDTH, type Stall } from './parkSpec'
+import { bulbsAlong } from './layout'
+import { RIDES, STALL_DEPTH, STALL_WIDTH, type Stall, type ThemeParkLayout } from './parkSpec'
+
+function ride(role: 'runaway' | 'restCarousel') {
+  const r = RIDES.find((x) => x.role === role)
+  if (!r) throw new Error(`parkSpec RIDES has no ${role} ride`)
+  return r
+}
 
 /** The park's biggest Ferris wheel, the one that runs away. */
-export const RUNAWAY_WHEEL = RIDES.filter((r) => r.kind === 'ferrisWheel').reduce((a, b) => (b.radius > a.radius ? b : a))
+export const RUNAWAY_WHEEL = ride('runaway')
 /** The carousel it comes to rest against: south of the first drop, in front of the rider on the second lift. */
-export const REST_CAROUSEL = RIDES.find((r) => r.kind === 'carousel' && r.x === 360)!
+export const REST_CAROUSEL = ride('restCarousel')
 
 /** `FerrisWheel.tsx`'s hub on its stand, above the ground. */
 export const STAND_HUB = RUNAWAY_WHEEL.radius + 10
@@ -85,6 +92,11 @@ function restReach(): number {
   return REST_CAROUSEL.radius + CAROUSEL_ROOF.overhang + Math.sqrt(r * r - (r - h) ** 2)
 }
 
+/** Where its hub comes to rest in plan, against the carousel: what the results orbit circles (`index.ts` `hero.results`). */
+export function restSpot(path: RollPath): { x: number; z: number } {
+  return { x: path.x[SAMPLES], z: path.z[SAMPLES] }
+}
+
 export function rollPath(): RollPath {
   const [lx, lz] = WAYPOINTS[WAYPOINTS.length - 1]
   const ax = REST_CAROUSEL.x - lx
@@ -133,6 +145,16 @@ export function stallHits(path: RollPath, stalls: readonly Stall[]): StallHit[] 
     hits.push({ index, at: Math.max(0, at * step - lead), dirX: path.dirX[at], dirZ: path.dirZ[at] })
   })
   return hits.sort((a, b) => a.at - b.at)
+}
+
+/**
+ * The park as the static midway draws it: without the stalls in the wheel's way (`RunawayWheel.tsx` draws and tips them),
+ * their marquee bulbs or their shadows.
+ */
+export function standingMidway(layout: ThemeParkLayout): ThemeParkLayout {
+  const hit = new Set(stallHits(rollPath(), layout.stalls).map((h) => h.index))
+  const stalls = layout.stalls.filter((_s, i) => !hit.has(i))
+  return { ...layout, stalls, bulbs: bulbsAlong(layout.lightWires, stalls, layout.arch) }
 }
 
 /** The roll timed on the ride: from the snap to rest, at the ride's own pace. */

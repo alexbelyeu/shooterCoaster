@@ -247,8 +247,8 @@ export default function RunawayWheel({
       </group>
       {tipped.map((group, k) => (
         <group key={k}>
-          <instancedMesh ref={tippedRefs[k][0]} args={[group.geometry.neutral, stallAssets.neutral, group.hits.length]} />
-          <instancedMesh ref={tippedRefs[k][1]} args={[group.geometry.accent, stallAssets.accent, group.hits.length]} />
+          <instancedMesh ref={tippedRefs[k][0]} args={[group.geometry.neutral, stallAssets.neutral, group.hits.length]} frustumCulled={false} />
+          <instancedMesh ref={tippedRefs[k][1]} args={[group.geometry.accent, stallAssets.accent, group.hits.length]} frustumCulled={false} />
         </group>
       ))}
     </>

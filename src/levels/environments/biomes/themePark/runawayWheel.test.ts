@@ -7,9 +7,11 @@ import { withTunnels } from '@/track/setPieces'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
-import { planThemePark } from './layout'
+import { bulbsAlong, planThemePark } from './layout'
 import { RIDES } from './parkSpec'
-import { REST_CAROUSEL, RUNAWAY, RUNAWAY_WHEEL, WHEEL_HALF_WIDTH, runawayRoll } from './runawayWheel'
+import { REST_CAROUSEL, RUNAWAY, RUNAWAY_WHEEL, WHEEL_HALF_WIDTH, runawayRoll, standingMidway } from './runawayWheel'
+import { themeParkShadowCasters } from './shadows'
+import { themePark } from './index'
 import { STRIKER } from './ringTheBell'
 import { rollPhase, stallTip, wheelPose, type WheelPose } from './runawayWheel.hot'
 
@@ -89,5 +91,28 @@ describe('the Runaway Wheel (#1372)', () => {
       if (hit.has(i)) continue
       for (const p of rolled) expect(toWheel(p, s.x, s.z)).toBeGreaterThan(WHEEL_HALF_WIDTH)
     }
+  })
+
+  it('leaves no marquee bulbs or shadows where the stalls it tips and its stand stood', () => {
+    const hits = roll.hits.map((h) => layout.stalls[h.index])
+    const key = (b: number[], i: number) => `${b[i]},${b[i + 1]},${b[i + 2]}`
+    const keys = (b: number[]) => new Set(b.filter((_v, i) => i % 3 === 0).map((_v, k) => key(b, 3 * k)))
+    // The marquees of the stalls it tips, alone: none may stay lit, upright, where they stood.
+    const tipped = keys(bulbsAlong([], hits, null))
+    const midway = standingMidway(layout)
+    expect(midway.stalls.length).toBe(layout.stalls.length - hits.length)
+    expect(tipped.size).toBeGreaterThan(0)
+    expect([...tipped].filter((k) => keys(midway.bulbs).has(k))).toEqual([])
+    expect(layout.bulbs.length - midway.bulbs.length).toBe(3 * tipped.size)
+    const casters = themeParkShadowCasters(midway)
+    const at = (x: number, z: number) => casters.filter((c) => Math.hypot(c.x - x, c.z - z) < 1).length
+    expect([...hits.map((s) => at(s.x, s.z)), at(RUNAWAY_WHEEL.x, RUNAWAY_WHEEL.z)]).toEqual([...hits.map(() => 0), 0])
+  })
+
+  it('has the results orbit circle it at rest, not its empty stand', () => {
+    wheelPose(roll, 1, groundFn, pose)
+    expect(themePark.hero.results).toBeDefined()
+    const { x, z } = themePark.hero.results!
+    expect(Math.hypot(x - pose.x, z - pose.z)).toBeLessThan(1)
   })
 })
