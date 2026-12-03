@@ -1,10 +1,14 @@
 import { useMemo } from 'react'
+import { gameTime } from '@/core/gameClock'
+import { useGameStore } from '@/store/useGameStore'
 import type { BiomeFeaturesProps } from '../../shared/types'
 import Pyramid from '../../Pyramid'
 import RockArches from '../../RockArches'
 import { ARCH_PILLAR_BASE_RADIUS, archFeet, PYRAMID_HALF_BASE, PYRAMID_HEIGHT } from '../../landmarkDimensions'
 import { layoutDesert, MESA_CLIFF_RADIUS, MESA_HEIGHT, MESA_SHADOW_RADIUS, MESA_TOP_RADIUS } from './desertLayout'
 import DustDevils from './DustDevils'
+import Haboob from './Haboob'
+import { sunVeil } from './haboob.hot'
 import { ARCHES, PYRAMID, PYRAMID_PASSAGE } from './landmarks'
 import Mesas from './Mesas'
 import SunFlare from './SunFlare'
@@ -19,11 +23,17 @@ const ARCH_SHADOWS: ShadowCaster[] = ARCHES.flatMap((a) =>
 )
 
 /**
- * Desert landmarks, mesas the ride threads between, dust devils, and by day the sun flare and the sun mirror at the
- * Pyramid's west door that lights its dark passage (#1362); torches on the Pyramid at night.
+ * Desert landmarks, mesas the ride threads between, dust devils, the haboob when the level asks for one (#1363), and by
+ * day the sun flare and the sun mirror at the Pyramid's west door that lights its dark passage (#1362); torches on the
+ * Pyramid at night.
  */
-export default function DesertFeatures({ heightFn, groundFn, track, darkSections, atmosphere }: BiomeFeaturesProps) {
+export default function DesertFeatures({ heightFn, groundFn, track, darkSections, atmosphere, haboobAt }: BiomeFeaturesProps) {
   const layout = useMemo(() => layoutDesert(groundFn, track), [groundFn, track])
+  // The storm hides the sun on level time (a Boss Rush stage starts past it, in its dusk).
+  const veil = useMemo(
+    () => (haboobAt === undefined ? undefined : () => sunVeil(haboobAt, gameTime() + useGameStore.getState().runStartAt)),
+    [haboobAt],
+  )
   const pyramidY = heightFn(PYRAMID.x, PYRAMID.z)
 
   const occluders = useMemo<Occluder[]>(
@@ -70,8 +80,11 @@ export default function DesertFeatures({ heightFn, groundFn, track, darkSections
           sunColor={atmosphere.sky.sunColor}
           groundFn={groundFn}
           occluders={occluders}
+          dusk={atmosphere.dusk}
+          veil={veil}
         />
       )}
+      {haboobAt !== undefined && <Haboob insideAt={haboobAt} horizon={atmosphere.sky.horizon} day={!atmosphere.lampGlow} />}
     </>
   )
 }
