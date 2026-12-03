@@ -126,7 +126,8 @@ their ranges are in `scrim/lint.ts`):
 
 ### Arcade palette
 
-ShooterCoaster's own instruments for the arcade rail-shooter sound (`SOUND-BIBLE.md`): pure
+ShooterCoaster's own electronic and orchestral instruments, added for the first arcade direction; the
+world sound table in `SOUND-BIBLE.md` says which worlds use them, and lists the ones still missing. Pure
 Web Audio synthesis, each note's nodes disconnected when it ends. Levels are calibrated
 against the nearest original instrument (the arcade one sits 0–3 dB louder at the same
 `vol`). Hear them in `renders/palette-melodic.mp3`, `palette-drums.mp3` and
