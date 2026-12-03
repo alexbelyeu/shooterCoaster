@@ -37,6 +37,8 @@ interface BiomeEnvironmentProps {
   whale?: WhaleBreachSpec
   rogueWave?: RogueWaveSpec
   seaArch?: SeaArchSpec
+  /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`), on the day ride only (Theme Park's Features). */
+  highStriker?: boolean
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -61,6 +63,7 @@ export default function BiomeEnvironment({
   whale,
   rogueWave,
   seaArch,
+  highStriker,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -133,7 +136,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} seaArch={seaArch} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} seaArch={seaArch} highStriker={highStriker} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

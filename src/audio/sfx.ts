@@ -59,6 +59,10 @@ export interface SfxEngine {
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */
   trackSwitch(): void
+  /** Ring the Bell (#1368): a hit on the High Striker's pad, its pitch rising with the puck (0 rest, 1 the bell). */
+  striker(puck: number, at: Placement | null): void
+  /** The High Striker's bell rung. */
+  bell(at: Placement | null): void
   /** The barker calls a new colour (#1367): his hand bell. */
   barkerCall(): void
   /** Ocean's Rogue Wave stands up (#1375): its roar, rising to the crest the car tops, and the lip's crash. */
@@ -89,7 +93,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, barkerCall: silent, rogueWave: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, barkerCall: silent, rogueWave: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,
