@@ -102,23 +102,23 @@ if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
 }
 `
 
-// Echo (#1410): the fleet's `instanceEcho` (0..1, how strongly a ring has outlined it) and, off the fleet, none. Its eyes
-// are the red at the head's height, between the shoulders.
+// Echo (#1410): the fleet's `instanceEcho` (0..1, how strongly a ring has outlined it; -1 for a bat from no wave in the
+// dark, which the dark never hides) and, off the fleet, -1. Its eyes are the red at the head's height, between the shoulders.
 const BAT_ECHO_VERTEX = /* glsl */ `
 #ifdef USE_INSTANCING
   vEcho = instanceEcho;
 #else
-  vEcho = 0.0;
+  vEcho = -1.0;
 #endif
 vEchoEye = step(1.3, position.y) * step(abs(position.x), 0.8);
 `
 
-// In a dark section (`DARKNESS`) an unpinged bat is only its eyes: its lit body, rim and wing bones fade out. Outlined, it
+// In a dark section (`DARKNESS`) an unpinged echo bat is only its eyes: its lit body, rim and wing bones fade out. Outlined, it
 // shows whole with a cyan fresnel edge and a faint cyan fill.
 const BAT_ECHO_FRAGMENT = /* glsl */ `{
-  outgoingLight = mix(outgoingLight, totalEmissiveRadiance * vEchoEye, uEchoDark * (1.0 - vEcho) * 0.94);
+  outgoingLight = mix(outgoingLight, totalEmissiveRadiance * vEchoEye, uEchoDark * (1.0 - abs(vEcho)) * 0.94);
   float echoNdV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-  outgoingLight += vec3(0.3, 0.95, 1.0) * vEcho * (2.4 * pow(1.0 - echoNdV, 1.6) + 0.12);
+  outgoingLight += vec3(0.3, 0.95, 1.0) * max(vEcho, 0.0) * (2.4 * pow(1.0 - echoNdV, 1.6) + 0.12);
 }
 #include <opaque_fragment>`
 

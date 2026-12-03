@@ -646,6 +646,7 @@ export default function EnemySpawner({
             wake={placed.wake}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
+            echo={waves[enemy.waveIndex].echo}
           />
         )
       })}

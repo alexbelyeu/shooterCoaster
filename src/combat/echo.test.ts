@@ -29,6 +29,14 @@ describe('emitPing', () => {
     expect(p.list.every((ping) => ping.serial === 0)).toBe(true)
     expect(emitPing(p, 0, 0, 0, 0)).toBe(true)
   })
+
+  it("treats a slot sent after now as a previous run's: a Retry restarts the clock, and the next drift still pings", () => {
+    const p = createEchoPings()
+    expect(emitPing(p, 0, 0, 0, 20)).toBe(true)
+    expect(emitPing(p, 1, 0, 0, 1)).toBe(true)
+    expect(p.list.filter((ping) => ping.at === 1)).toHaveLength(1)
+    expect(emitPing(p, 2, 0, 0, 1 + ECHO.minGapSeconds / 2)).toBe(false)
+  })
 })
 
 describe('sweepEcho', () => {

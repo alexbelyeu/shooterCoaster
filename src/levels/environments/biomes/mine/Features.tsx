@@ -21,9 +21,9 @@ const GLOW_SIZE = 46
  * The Haunted Mine's cave (#1184): the rock shell lit by what is in it, the timber (sets, trestle, headframe, side rails;
  * one instanced draw, iron in its own colour), the lanterns and their glow, the crystal clusters (unlit, glowing in their
  * own colours: the cavern's cold light), the ore carts and the headframe's wheel. Seven draw calls, and the echo's rings
- * (`EchoPings`, #1410) while one sweeps.
+ * (`EchoPings`, #1410) while one sweeps, on a level with a wave in the dark.
  */
-export default function MineFeatures({ track }: BiomeFeaturesProps) {
+export default function MineFeatures({ track, echo }: BiomeFeaturesProps) {
   const layout = useMemo(() => mineLayout(track), [track])
 
   const assets = useMemo(() => {
@@ -102,7 +102,7 @@ export default function MineFeatures({ track }: BiomeFeaturesProps) {
       <points geometry={assets.glow} material={assets.glowMat} />
       <StaticInstances matrices={assets.cartMatrices} geometry={assets.cart} material={assets.paintMat} />
       <mesh geometry={assets.wheel} material={assets.paintMat} position={[HEADFRAME.x, HEADFRAME.y, HEADFRAME.z]} />
-      <EchoPings />
+      {echo && <EchoPings />}
     </>
   )
 }

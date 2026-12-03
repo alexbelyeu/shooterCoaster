@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import { sfx } from '@/audio/sfx'
+import { useGameStore } from '@/store/useGameStore'
 import { getCollisionTargets, isEnemyTarget } from '@/combat/CollisionManager'
 import { lastShot } from '@/combat/hitFeedback'
 import { ECHO, emitPing, resetEchoPings, ringRadius } from '@/combat/echo'
@@ -30,6 +31,8 @@ const _fade = new THREE.Color()
  */
 export default function EchoPings() {
   const camera = useThree((s) => s.camera)
+  // A Retry keeps the scene and restarts the clock: last run's pings go with it.
+  const runId = useGameStore((s) => s.runId)
 
   useEffect(() => {
     resetEchoPings(ECHO_PINGS)
@@ -51,7 +54,7 @@ export default function EchoPings() {
       eventBus.off('weapon:fire', onFire)
       resetEchoPings(ECHO_PINGS)
     }
-  }, [camera])
+  }, [camera, runId])
 
   useFrame(() => {
     const now = gameTime()

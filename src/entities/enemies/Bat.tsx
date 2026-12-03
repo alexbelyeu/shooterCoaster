@@ -15,6 +15,8 @@ const FLUTTER = { x: 34, y: 14, z: 22, jink: 6 } as const
 const FLUTTER_RATE = 1.3
 /** A pinged bat's flinch (#1410): how far it lurches aside and drops, and how far it tumbles (radians), at its height. */
 const FLINCH = { aside: 34, drop: 26, roll: 1.4 } as const
+/** The fleet's `instanceEcho` for a bat from no wave in the dark (`EnemyProps.echo`): never hidden there, never outlined. */
+const NOT_ECHO = -1
 
 /**
  * A bat (brief: docs/art/ENEMIES.md, #1184): a plum cave bat with glowing red eyes and wing bones, fluttering a loose,
@@ -29,6 +31,7 @@ export default function Bat(props: EnemyProps) {
   }))
   const modelRef = useRef<THREE.Group>(null)
   const camera = useThree((s) => s.camera)
+  const echo = !!props.echo
   const mark = useRef(createEchoMark()).current
   const meshRef = useFleetSeat(BAT_FLEET)
 
@@ -36,21 +39,21 @@ export default function Bat(props: EnemyProps) {
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
       BAT_TIME.value = time
       const f = time * FLUTTER_RATE + phase
-      sweepEcho(ECHO_PINGS, mark, mesh.position.x, mesh.position.y, mesh.position.z, time)
+      if (echo) sweepEcho(ECHO_PINGS, mark, mesh.position.x, mesh.position.y, mesh.position.z, time)
       const lurch = Math.sin(Math.PI * flinchPhase(mark, time))
       mesh.position.x = spawnPos.x + Math.sin(f) * FLUTTER.x * hand + lurch * FLINCH.aside * hand
       mesh.position.z = spawnPos.z + Math.cos(f) * FLUTTER.z
       mesh.position.y = spawnPos.y + Math.sin(2 * f) * FLUTTER.y + Math.sin(7.3 * f) * FLUTTER.jink - lurch * FLINCH.drop
       const model = modelRef.current
       if (model) model.rotation.z = -Math.cos(f) * 0.4 * hand + lurch * FLINCH.roll * hand
-      if (meshRef.current) meshRef.current.userData.echo = revealLevel(mark, time)
+      if (meshRef.current) meshRef.current.userData.echo = echo ? revealLevel(mark, time) : NOT_ECHO
     },
-    [phase, hand, mark, meshRef],
+    [phase, hand, mark, meshRef, echo],
   )
   const killBonus = useCallback(() => {
-    const bonus = echoBonus(mark, gameTime())
+    const bonus = echo ? echoBonus(mark, gameTime()) : null
     return bonus && { points: bonus.score, label: bonus.label }
-  }, [mark])
+  }, [mark, echo])
 
   useFrame(() => {
     const model = modelRef.current

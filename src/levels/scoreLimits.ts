@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { BELL_SHELL, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, echoCount, wakeCount } from './scoring'
+import { BELL_SHELL, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 
@@ -28,9 +28,8 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const shells = level.ride?.highStriker ? SHELL_COUNT : 0
   // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
   const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
-  // Echo (#1410): bound it as though every bat of a level with a wave in the dark were shot while a ping showed it.
-  const echoes = level.enemies.some((w) => w.echo)
-  const echoed = (w: { type: keyof typeof SCORE_VALUES }) => (echoes && w.type === 'bat' ? ECHO_KILL.score : 0)
+  // Echo (#1410): only a bat from a wave in the dark can pay it (`Bat.tsx`), which `maxScore` already counts in full.
+  const echoed = (w: { echo?: boolean }) => (w.echo ? ECHO_KILL.score : 0)
   const killPoints = [
     ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + echoed(w)),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
@@ -42,8 +41,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const calledAll = level.barkerCall
     ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
     : 0
-  const echoedAll = level.enemies.reduce((n, w) => n + w.count * echoed(w) - echoCount(w) * ECHO_KILL.score, 0)
-  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + echoedAll
+  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (thrown ? thrown.max * thrown.score : 0) + calledAll
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
     maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),

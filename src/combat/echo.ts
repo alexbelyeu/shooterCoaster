@@ -66,13 +66,18 @@ export function ringRadius(age: number): number {
 
 /**
  * Sends a ping from (x, y, z) at game time `now` into the oldest slot. False, and nothing sent, while the newest ping is
- * under `minGapSeconds` old.
+ * under `minGapSeconds` old. A slot sent after `now` is a previous run's (the clock restarts on a Retry) and counts as free.
  */
 export function emitPing(p: EchoPings, x: number, y: number, z: number, now: number): boolean {
   let oldest = p.list[0]
+  let oldestAt = Infinity
   for (const ping of p.list) {
-    if (now - ping.at < ECHO.minGapSeconds) return false
-    if (ping.at < oldest.at) oldest = ping
+    const at = ping.at > now ? -Infinity : ping.at
+    if (now - at < ECHO.minGapSeconds) return false
+    if (at < oldestAt) {
+      oldest = ping
+      oldestAt = at
+    }
   }
   oldest.serial = ++p.serial
   oldest.x = x
