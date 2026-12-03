@@ -2,7 +2,7 @@ import { useRef, useMemo, useCallback, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
-import { countsForAccuracy, getCollisionTargets, processFlaggedHits } from '@/combat/CollisionManager'
+import { countsForAccuracy, getCollisionTargets, processFlaggedHits, type CollisionTarget } from '@/combat/CollisionManager'
 import { MAX_PIERCE } from '@/combat/weapons/weaponTypes'
 import { muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
@@ -22,6 +22,17 @@ const _toBullet = new THREE.Vector3()
 interface BulletPoolProps {
   bulletSize?: number
   bulletColor?: string
+}
+
+/** Flags `target` hit by `bullet` (processed after the pass); true when that spends the bullet. */
+function flagHit(bullet: Bullet, target: CollisionTarget): boolean {
+  target.hitThisFrame = true
+  target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
+  target.hitInFrenzy = bullet.firedInFrenzy
+  if (!recordHit(bullet, target)) return false
+  bullet.alive = false
+  bullet.position.set(0, -9999, 0)
+  return true
 }
 
 export default function BulletPool({
@@ -176,6 +187,8 @@ export default function BulletPool({
       for (let b = count - 1; b >= 0; b--) {
         const bullet = liveBulletBuffer.current[b]
         if (!bullet.alive) continue
+        // A bystander the bullet passes is hit only if nothing else is (#1391: a shot at a pest beside a climber hits the pest).
+        let spared = -1
         for (let t = 0; t < targets.length; t++) {
           const target = targets[t]
           if (target.hitThisFrame || hasHit(bullet, target)) continue
@@ -185,16 +198,14 @@ export default function BulletPool({
           const b = bullet.position
           const rSq = target.radiusSq * bullet.hitScale * bullet.hitScale
           if (segmentHitsSphere(a.x, a.y, a.z, b.x, b.y, b.z, pos.x, pos.y, pos.z, rSq)) {
-            target.hitThisFrame = true
-            target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
-            target.hitInFrenzy = bullet.firedInFrenzy
-            if (recordHit(bullet, target)) {
-              bullet.alive = false
-              bullet.position.set(0, -9999, 0)
-              break
+            if (target.kind === 'bystander') {
+              spared = t
+              continue
             }
+            if (flagHit(bullet, target)) break
           }
         }
+        if (spared >= 0 && bullet.alive && !targets[spared].hitThisFrame) flagHit(bullet, targets[spared])
       }
 
       // Phase 2: process hits — side effects happen outside the hot loop

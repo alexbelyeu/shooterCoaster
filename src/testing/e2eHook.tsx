@@ -613,6 +613,9 @@ export interface SCTestStats {
   /** How many bystanders the current level's roster brings (0: none to check). */
   levelBystanders: number
   bystandersHit: number
+  /** Belay duty (#1391): climbers saved from a pest this run, and whippers (a pest reached its climber). */
+  climbersSaved: number
+  whippers: number
   shotsFired: number
   hits: number
   bestCombo: number
@@ -1310,6 +1313,8 @@ export function installE2EApi() {
         onScreenBystanders,
         levelBystanders: bystanderCount((s.currentLevel ? getLevelConfig(s.currentLevel)?.enemies : undefined) ?? []),
         bystandersHit: s.bystandersHit.length,
+        climbersSaved: s.climbersSaved,
+        whippers: s.whippers,
         shotsFired: s.shotsFired,
         hits: s.hits,
         bestCombo: s.bestCombo,

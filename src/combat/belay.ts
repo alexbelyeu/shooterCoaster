@@ -1,0 +1,114 @@
+/**
+ * Belay duty (#1391), pure: level 6's pests go for the climbers. A pest that lands within `BELAY.reach` of a free climber
+ * (on its wall, or anywhere on the floor for one on the floor) claims the nearest one and crawls to them in
+ * `arrivalSeconds` (2.5–4 s, further takes longer). Shot while it is within `BELAY.dangerRadius` of them (their chevron
+ * blinks amber), the climber is saved: `BELAY.saveBonus`. If it gets there, they peel off onto their rope: a whipper,
+ * which costs the combo but no points. A climber is saved at most once, so `belayMaxBonus` is what `maxScore` holds.
+ * The runtime that holds the climbers and hunts is `belayBoard.ts`. No React or three.js imports.
+ */
+import type { EnemyWave } from '@/types/level'
+
+export const BELAY = {
+  /** How far a pest on a climber's wall goes for them, world units (the climbers stand `BYSTANDER_SPACING` 90 apart). */
+  reach: 320,
+  /** The same for a pest on the floor, measured across the floor to the foot of the climber's wall. */
+  floorReach: 420,
+  /** The approach: `minS` from right beside them, `maxS` from the edge of reach, so it can be shot on the way. */
+  minS: 2.5,
+  maxS: 4,
+  /** Within this of the climber the chevron blinks and a kill saves them. */
+  dangerRadius: 200,
+  /** Where it stops: this short of the climber, beside them, not in them. */
+  gap: 14,
+  /** A pest claims a climber only in its first seconds in play (as it lands), not later on its wanderings. */
+  claimWindowS: 1.5,
+  saveBonus: 25,
+} as const
+
+/** Emitted with a `BelayEvent` when a hunting pest is shot in time / reaches its climber. */
+export const BELAY_SAVED_EVENT = 'belay:saved'
+export const BELAY_WHIPPER_EVENT = 'belay:whipper'
+
+export interface BelayEvent {
+  /** The climber's id. */
+  climber: string
+  /** A copy of where the climber is: listeners may keep it. */
+  position: { x: number; y: number; z: number }
+  /** Points scored before the combo multiplier (0 for a whipper). */
+  points: number
+}
+
+/** The showman's words over the climber. */
+export const SAVED_WORD = 'Saved!'
+export const WHIPPER_WORD = 'Whipper!'
+
+export interface Point {
+  x: number
+  y: number
+  z: number
+}
+
+export interface BelayCandidate extends Point {
+  /** Its wall: a pest on a wall only goes for climbers on the same one. */
+  wall: unknown
+  /** Free to be hunted: not hunted now, never saved, not whipped. */
+  free: boolean
+}
+
+/**
+ * The climber a pest at `p` goes for: the nearest free one in reach, or -1. A pest on a wall (`wall` set) measures straight
+ * across its wall to climbers on it; one on the floor (`wall` null) measures across the floor to any climber.
+ */
+export function pickClimber(p: Point, wall: unknown, climbers: readonly BelayCandidate[]): number {
+  let best = -1
+  let bestD = Infinity
+  for (let i = 0; i < climbers.length; i++) {
+    const c = climbers[i]
+    if (!c.free) continue
+    if (wall !== null && c.wall !== wall) continue
+    const d = wall !== null ? distance(p, c) : floorDistance(p, c)
+    if (d <= (wall !== null ? BELAY.reach : BELAY.floorReach) && d < bestD) {
+      best = i
+      bestD = d
+    }
+  }
+  return best
+}
+
+/** Seconds a pest `d` from its climber takes to reach them: `minS` beside them to `maxS` at the edge of reach. */
+export function arrivalSeconds(d: number, onWall: boolean): number {
+  const f = Math.min(1, Math.max(0, d / (onWall ? BELAY.reach : BELAY.floorReach)))
+  return BELAY.minS + (BELAY.maxS - BELAY.minS) * f
+}
+
+/** How far along its approach it is, 0..1, `elapsed` s into an `arrival` s hunt: it sets off slowly and keeps going. */
+export function approachProgress(elapsed: number, arrival: number): number {
+  const t = Math.min(1, Math.max(0, elapsed / arrival))
+  return t * t * (2 - t)
+}
+
+/** Whether a hunting pest `d` from its climber puts them in danger: the chevron blinks, and a kill now saves them. */
+export function inDanger(d: number): boolean {
+  return d <= BELAY.dangerRadius
+}
+
+export type HuntOutcome = 'saved' | 'whipper' | 'none'
+
+/** A hunt's end: reached its climber (`arrived`) → a whipper; shot `d` from them before that → saved when in danger, else nothing. */
+export function huntOutcome(arrived: boolean, shot: boolean, d: number): HuntOutcome {
+  if (arrived) return 'whipper'
+  return shot && inDanger(d) ? 'saved' : 'none'
+}
+
+/** The most a roster's saves can score: each climber saved once. */
+export function belayMaxBonus(waves: readonly EnemyWave[]): number {
+  return waves.reduce((sum, w) => sum + (w.bystanders?.count ?? 0), 0) * BELAY.saveBonus
+}
+
+export function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+}
+
+export function floorDistance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.z - b.z)
+}

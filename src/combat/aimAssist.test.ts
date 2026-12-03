@@ -73,6 +73,13 @@ describe('aim assist and bystanders (#518)', () => {
     expect(pickAssistTarget(100, 100, [100, 130], [100, 100], 2, 44, weights)).toBe(1)
     expect(pickAssistTarget(100, 100, [100], [100], 1, 44, [0])).toBe(-1)
   })
+
+  it('picks the pest touching a climber (belay duty, #1391), whichever is nearer the pointer or first in the list', () => {
+    // The climber under the pointer, the pest a few pixels off it, both well inside the circle.
+    const weights = [assistWeight('bystander'), assistWeight(undefined)]
+    expect(pickAssistTarget(200, 200, [200, 206], [200, 203], 2, 44, weights)).toBe(1)
+    expect(pickAssistTarget(206, 203, [206, 200], [203, 200], 2, 44, [assistWeight(undefined), assistWeight('bystander')])).toBe(0)
+  })
 })
 
 describe('aim assist and the hidden golden target (#1304)', () => {

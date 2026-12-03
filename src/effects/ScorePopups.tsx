@@ -24,13 +24,14 @@ const POPUP_MS = 1000
 /** A penalty's warning stays long enough to read. */
 const LABELLED_POPUP_MS = 2000
 function popupClass(popup: ScorePopup): string {
-  if (popup.score < 0) return 'score-popup score-popup--penalty'
+  // A penalty, or a cost that takes no points (a whipper, #1391).
+  if (popup.score < 0 || (popup.score === 0 && popup.label)) return 'score-popup score-popup--penalty'
   return popup.big ? 'score-popup score-popup--big' : 'score-popup'
 }
 
 /**
  * Renders floating score popups projected from 3D kill positions.
- * Listens to 'score-popup:screen' events: a kill's or a bystander hit's (a red penalty) popup at screen coords.
+ * Listens to 'score-popup:screen' events: a kill's, a bystander hit's (a red penalty) or belay duty's (#1391) popup at screen coords.
  * Batches rapid kills into a single state update to avoid AnimatePresence thrashing.
  */
 export default function ScorePopups() {
@@ -101,8 +102,12 @@ export default function ScorePopups() {
             exit={{ opacity: 0 }}
             transition={{ duration: popup.label ? 1.9 : 0.9, ease: 'easeOut' }}
           >
-            {popup.score < 0 ? `−${-popup.score}` : `+${popup.score}`}
-            {popup.label && <span className="score-popup-label"> · {popup.label}</span>}
+            {popup.score === 0 && popup.label ? popup.label : (
+              <>
+                {popup.score < 0 ? `−${-popup.score}` : `+${popup.score}`}
+                {popup.label && <span className="score-popup-label"> · {popup.label}</span>}
+              </>
+            )}
             {popup.multiplier > 1 && (
               <span className="score-popup-combo">×{popup.multiplier}</span>
             )}

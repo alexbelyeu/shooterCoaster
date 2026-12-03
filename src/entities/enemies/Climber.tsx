@@ -1,10 +1,12 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import {
-  CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_HIP, CLIMBER_LEGS_GEO, CLIMBER_MARKER_GEO, CLIMBER_MARKER_MAT, CLIMBER_MARKER_Y, CLIMBER_MAT,
-  CLIMBER_SHOULDER,
+  CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_HIP, CLIMBER_LEGS_GEO, CLIMBER_MARKER_DANGER_MAT, CLIMBER_MARKER_GEO, CLIMBER_MARKER_MAT,
+  CLIMBER_MARKER_Y, CLIMBER_MAT, CLIMBER_ROPE_GEO, CLIMBER_ROPE_MAT, CLIMBER_SHOULDER,
 } from './gymEnemyAssets'
+import { newWhipperPose, whipperPose } from './whipperMotion.hot'
+import { registerClimber, unregisterClimber, type BelayClimber } from '@/combat/belayBoard'
 import { climbRoute, newClimbPose } from './climbMotion'
 import { climbPose } from './climbMotion.hot'
 import { WALL_STANDOFF, freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
@@ -26,11 +28,19 @@ const LEG_PITCH = -0.25
 const BYSTANDER_PACE = 0.5
 /** The friend marker bobs over the helmet. */
 const MARKER_BOB = { amplitude: 0.25, rate: 3.5 }
+/** Belay duty (#1391): the marker blinks amber this many times a second while a pest closes in. */
+const DANGER_BLINK_HZ = 4
+/** Saved, it waves its right arm overhead for this long. */
+const WAVE = { seconds: 1.6, rate: 14, sway: 0.4 }
 
-/** A toy climber figurine (#453), a bystander (#518): enters at the foot of its wall (no fly-in) and climbs `climbMotion.ts`'s route. */
+/**
+ * A toy climber figurine (#453), a bystander (#518): enters at the foot of its wall (no fly-in) and climbs `climbMotion.ts`'s route.
+ * On belay duty (#1391, `combat/belayBoard.ts`) its chevron blinks amber while a pest closes in; saved, it waves; reached, it
+ * peels off onto its rope (`whipperMotion.hot.ts`) and hangs there.
+ */
 export default function Climber(props: EnemyProps) {
-  const { id, spawnPosition } = props
-  const pace = props.bystander ? BYSTANDER_PACE : 1
+  const { id, spawnPosition, bystander } = props
+  const pace = bystander ? BYSTANDER_PACE : 1
   // Mount-time only, like EnemyBase's start.
   const [slot] = useState(() => props.wall ?? freeWallSlot(spawnPosition, WALL_STANDOFF))
   const route = useMemo(() => climbRoute(slot, slot.wall, slot.seed || hashString(id)), [slot, id])
@@ -51,9 +61,51 @@ export default function Climber(props: EnemyProps) {
   const rightArm = useRef<THREE.Group>(null)
   const legs = useRef<THREE.Group>(null)
   const marker = useRef<THREE.Mesh>(null)
+  const swing = useRef<THREE.Group>(null)
+  const rope = useRef<THREE.Mesh>(null)
+  const belay = useRef<BelayClimber | null>(null)
+  const fall = useRef(newWhipperPose()).current
+  const letGo = useRef(new THREE.Vector3()).current
+  useEffect(() => {
+    if (!bystander) return
+    const c = registerClimber(id, slot.wall)
+    belay.current = c
+    return () => {
+      unregisterClimber(c)
+      belay.current = null
+    }
+  }, [bystander, id, slot])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number) => {
+      const c = belay.current
+      if (marker.current) {
+        marker.current.position.y = CLIMBER_MARKER_Y + Math.sin(time * MARKER_BOB.rate) * MARKER_BOB.amplitude
+        marker.current.material = c?.danger && Math.floor(time * DANGER_BLINK_HZ * 2) % 2 === 0 ? CLIMBER_MARKER_DANGER_MAT : CLIMBER_MARKER_MAT
+      }
+      if (c && c.whippedAt >= 0) {
+        // Hangs on its rope, arms up on it, for the rest of its time on the wall.
+        if (!rope.current?.visible) letGo.copy(mesh.position)
+        whipperPose(time - c.whippedAt, fall)
+        const { up, right } = slot.wall
+        mesh.position.set(
+          letGo.x + up.x * fall.up + right.x * fall.right + normal.x * fall.out,
+          letGo.y + up.y * fall.up + right.y * fall.right + normal.y * fall.out,
+          letGo.z + up.z * fall.up + right.z * fall.right + normal.z * fall.out,
+        )
+        if (swing.current) swing.current.rotation.z = -fall.angle
+        if (rope.current) {
+          rope.current.visible = true
+          rope.current.scale.y = fall.rope / CLIMBER_SCALE
+        }
+        setArm(leftArm.current, 1, 1)
+        setArm(rightArm.current, 1, -1)
+        if (legs.current) legs.current.rotation.z = 0
+        c.x = mesh.position.x
+        c.y = mesh.position.y
+        c.z = mesh.position.z
+        return
+      }
       startedAt.current ??= time
       climbPose(route, (time - startedAt.current) * pace, pose)
       if (pose.escaped) return 'escaped' as const
@@ -61,26 +113,39 @@ export default function Climber(props: EnemyProps) {
       setArm(leftArm.current, pose.arms[0], 1)
       setArm(rightArm.current, pose.arms[1], -1)
       if (legs.current) legs.current.rotation.z = pose.legs * LEG_ROLL
-      if (marker.current) marker.current.position.y = CLIMBER_MARKER_Y + Math.sin(time * MARKER_BOB.rate) * MARKER_BOB.amplitude
+      if (!c) return
+      const waved = time - c.savedAt
+      if (c.savedAt >= 0 && waved < WAVE.seconds && rightArm.current) {
+        setArm(rightArm.current, 1, -1)
+        rightArm.current.rotation.z -= Math.sin(waved * WAVE.rate) * WAVE.sway
+      }
+      // Free to be hunted once it is on the wall.
+      if (c.y < -9000) c.free = true
+      c.x = mesh.position.x
+      c.y = mesh.position.y
+      c.z = mesh.position.z
     },
-    [route, pose, slot, normal, pace],
+    [route, pose, slot, normal, pace, fall, letGo],
   )
 
   const [sx, sy, sz] = CLIMBER_SHOULDER
   return (
     <EnemyBase {...props} updatePosition={updatePosition}>
       <group quaternion={facing} scale={CLIMBER_SCALE}>
-        <mesh geometry={CLIMBER_BODY_GEO} material={CLIMBER_MAT} />
-        <group ref={leftArm} position={[sx, sy, sz]} rotation={[ARM_LOW.pitch, 0, ARM_LOW.splay]}>
-          <mesh geometry={CLIMBER_ARM_GEO} material={CLIMBER_MAT} />
+        <group ref={swing}>
+          <mesh geometry={CLIMBER_BODY_GEO} material={CLIMBER_MAT} />
+          <group ref={leftArm} position={[sx, sy, sz]} rotation={[ARM_LOW.pitch, 0, ARM_LOW.splay]}>
+            <mesh geometry={CLIMBER_ARM_GEO} material={CLIMBER_MAT} />
+          </group>
+          <group ref={rightArm} position={[-sx, sy, sz]} rotation={[ARM_LOW.pitch, 0, -ARM_LOW.splay]}>
+            <mesh geometry={CLIMBER_ARM_GEO} material={CLIMBER_MAT} />
+          </group>
+          <group ref={legs} position={CLIMBER_HIP} rotation={[LEG_PITCH, 0, 0]}>
+            <mesh geometry={CLIMBER_LEGS_GEO} material={CLIMBER_MAT} />
+          </group>
+          <mesh ref={marker} geometry={CLIMBER_MARKER_GEO} material={CLIMBER_MARKER_MAT} position={[0, CLIMBER_MARKER_Y, -0.4]} scale={1.4} />
+          <mesh ref={rope} geometry={CLIMBER_ROPE_GEO} material={CLIMBER_ROPE_MAT} visible={false} />
         </group>
-        <group ref={rightArm} position={[-sx, sy, sz]} rotation={[ARM_LOW.pitch, 0, -ARM_LOW.splay]}>
-          <mesh geometry={CLIMBER_ARM_GEO} material={CLIMBER_MAT} />
-        </group>
-        <group ref={legs} position={CLIMBER_HIP} rotation={[LEG_PITCH, 0, 0]}>
-          <mesh geometry={CLIMBER_LEGS_GEO} material={CLIMBER_MAT} />
-        </group>
-        <mesh ref={marker} geometry={CLIMBER_MARKER_GEO} material={CLIMBER_MARKER_MAT} position={[0, CLIMBER_MARKER_Y, -0.4]} scale={1.4} />
       </group>
     </EnemyBase>
   )
