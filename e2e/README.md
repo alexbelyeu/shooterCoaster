@@ -244,6 +244,11 @@ entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, s
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
 why. Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
 the review as `after the boss:` with the enemies alive at the defeat and at the end.
+On a level the barker calls (#1367, level 1), `sight().barker` is the Barker's Call paying now (the store's `barkerCalls` at the
+store's level time, as `Balloon` scores a kill): `{ colour, called }`, the called colour's name and how many of the shootable
+balloons are that colour (each wave balloon registers its spawner-dealt `colour`; golden balloons have none), null between calls,
+before the first, from the boss's tell and on every other level. The review keeps it as each row's `barker` and prints
+`barker's call: a called balloon shootable in N of M calls; …`, each call's window and whether one of its colour was ever shootable.
 Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
 `src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts`, the model player in `src/testing/e2eHook.tsx` (#1273) or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each

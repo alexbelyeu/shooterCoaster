@@ -1,8 +1,9 @@
 /**
  * The Barker's Call (#1367, level 1's special mechanic, `docs/levels/level1.md`): every few seconds the showman names a
  * balloon colour and balloons of that colour pay double. Pure: the call schedule over level time, seeded from the run's
- * seed (a Daily is the same call for everyone), a balloon's colour from its id, and the points a kill scores. The
- * balloon's draw (`Balloon.tsx`), its score and the board (`ui/hud/BarkerBoard.tsx`) all read these, so they agree.
+ * seed (a Daily is the same call for everyone), worked out once a run (`GameTimer` keeps it in the store's `barkerCalls`),
+ * and the points a kill scores. A balloon's colour is dealt by the spawner (`EnemySpawner` `generateEnemies`); its draw
+ * (`Balloon.tsx`), its score and the board (`ui/hud/BarkerBoard.tsx`) all read these, so they agree.
  */
 import type { EnemyWave, LevelConfig } from '@/types/level'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
@@ -37,11 +38,8 @@ export function barkerCallsEnd(level: Pick<LevelConfig, 'boss'>, runSeconds: num
   return level.boss ? level.boss.at - BOSS_SPECS[level.boss.type].tell.seconds : runSeconds
 }
 
-let cached: { seed: number; until: number; calls: readonly BarkerCall[] } | null = null
-
 /** The run's calls, a new one every `BARKER_CALL.every` s from `firstAt` until `until`, never the same colour twice running. */
-export function barkerSchedule(seed: number, until: number): readonly BarkerCall[] {
-  if (cached && cached.seed === seed && cached.until === until) return cached.calls
+export function barkerSchedule(seed: number, until: number): BarkerCall[] {
   const rng = createRng(seed ^ hashString('barker-call'))
   const calls: BarkerCall[] = []
   let colour = -1
@@ -50,7 +48,6 @@ export function barkerSchedule(seed: number, until: number): readonly BarkerCall
     colour = colour < 0 ? Math.floor(rng() * CALL_COLOURS) : (colour + 1 + Math.floor(rng() * (CALL_COLOURS - 1))) % CALL_COLOURS
     calls.push({ colour, from, to: Math.min(until, from + BARKER_CALL.every) })
   }
-  cached = { seed, until, calls }
   return calls
 }
 
@@ -78,12 +75,24 @@ export function boardAt(calls: readonly BarkerCall[], t: number): BoardState {
 }
 
 /**
- * A balloon's colour from its id: the spawner numbers enemies in wave order (`enemy-<n>`), so colours run round the
- * wheel through each wave and any five balloons of one wave are five colours: the called one is a fifth of every wave.
+ * A balloon's colour from its number: the spawner numbers enemies in wave order (`EnemySpawner` `generateEnemies`), so
+ * colours run round the wheel through each wave and any five balloons of one wave are five colours: the called one is a
+ * fifth of every wave.
  */
-export function balloonColour(id: string): number {
-  const m = /(\d+)$/.exec(id)
-  return (m ? Number(m[1]) : hashString(id)) % CALL_COLOURS
+export const balloonColour = (n: number) => n % CALL_COLOURS
+
+/**
+ * Follows the call paying from level time `startAt` on: each step answers the call that has just begun, else null. It
+ * starts on the call already paying, so a run that starts mid-call (a Boss Rush stage) rings no bell for it.
+ */
+export function callFollower(calls: readonly BarkerCall[], startAt: number): (t: number) => BarkerCall | null {
+  let index = callIndexAt(calls, startAt)
+  return (t) => {
+    const i = callIndexAt(calls, t)
+    if (i === index) return null
+    index = i
+    return calls[i] ?? null
+  }
 }
 
 /** A balloon's base points at level time `t`: doubled while its colour is called. */
@@ -112,7 +121,12 @@ export function tellLine(colour: number): string {
   return `${BALLOON_COLOR_NAMES[colour]}s next!`
 }
 
-/** A level's calls for the run seeded `seed`, or null on a level the barker doesn't call. */
-export function levelCalls(level: Pick<LevelConfig, 'barkerCall' | 'boss'> | undefined, seed: number, runSeconds: number): readonly BarkerCall[] | null {
-  return level?.barkerCall ? barkerSchedule(seed, barkerCallsEnd(level, runSeconds)) : null
+/**
+ * A level's calls for the run seeded `seed` that starts at level time `startAt`, or null on a level the barker doesn't
+ * call. A call from before the start is dropped: a Boss Rush stage starts at its boss, where no call can pay.
+ */
+export function levelCalls(
+  level: Pick<LevelConfig, 'barkerCall' | 'boss'> | undefined, seed: number, runSeconds: number, startAt = 0,
+): readonly BarkerCall[] | null {
+  return level?.barkerCall ? barkerSchedule(seed, barkerCallsEnd(level, runSeconds)).filter((c) => c.from >= startAt) : null
 }

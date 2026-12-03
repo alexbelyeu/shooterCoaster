@@ -11,12 +11,15 @@ import { eventBus } from '@/core/EventBus'
 import { recordGhost, resetGhostRecording } from '@/combat/ghostTrack.hot'
 import { gameTime, setLevelSeconds } from '@/core/gameClock'
 import { getPointerState } from '@/input/pointerInput'
+import { getLevelConfig } from '@/levels/LevelRegistry'
+import { callFollower, levelCalls, type BarkerCall } from '@/levels/barkerCall'
 
 /**
  * Counts down the level; reset when a run starts (`runId`), from the run's `runStartAt` (a Boss Rush stage starts near its
  * boss, #1011), kept through GO, pause and resume. A boss win with nothing left (`run:cleared`, #961) ends it early, after
  * the defeat's hold; either way the store's `endRun` hears when play ended.
- * Also the frame that owns the exact level time (`levelSeconds`), the combo game clock (`tickCombo`), the slow-mo (`tickSlowMo`) and the ghost's recording (`recordGhost`).
+ * Also the frame that owns the exact level time (`levelSeconds`), the combo game clock (`tickCombo`), the slow-mo (`tickSlowMo`), the ghost's recording (`recordGhost`)
+ * and the Barker's Call (#1367): it works out the run's calls (the store's `barkerCalls`) and emits `barker:call` as each one begins.
  */
 export default function GameTimer() {
   const phase = useGameStore((s) => s.phase)
@@ -30,10 +33,14 @@ export default function GameTimer() {
   const endsAt = useRef<number | null>(null)
   /** Level time of this run's `run:cleared`, or null. */
   const clearedAt = useRef<number | null>(null)
+  const nextCall = useRef<((t: number) => BarkerCall | null) | null>(null)
 
   // A layout effect, so the reset lands in the same commit as the new run and no frame can tick the old run's time.
   useLayoutEffect(() => {
-    const { runStartAt, setTimeRemaining } = useGameStore.getState()
+    const { runStartAt, setTimeRemaining, currentLevel, runSeed } = useGameStore.getState()
+    const barkerCalls = levelCalls(getLevelConfig(currentLevel ?? ''), runSeed, RUN_SECONDS, runStartAt)
+    nextCall.current = barkerCalls && callFollower(barkerCalls, runStartAt)
+    useGameStore.setState({ barkerCalls })
     elapsed.current = runStartAt
     setLevelSeconds(runStartAt)
     running.current = false
@@ -78,6 +85,8 @@ export default function GameTimer() {
     } else running.current = true
     setLevelSeconds(elapsed.current)
     noteE2ELevelTime(elapsed.current)
+    const call = nextCall.current?.(elapsed.current)
+    if (call) eventBus.emit('barker:call', call)
     const aim = getPointerState()
     recordGhost(gameTime(), aim.x / window.innerWidth, aim.y / window.innerHeight, shotsFired)
 
