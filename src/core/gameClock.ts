@@ -13,6 +13,17 @@ export function resetGameTime(): void {
   seconds = 0
 }
 
+let level = 0
+
+/** The level timer's seconds into the run (`canvas/GameTimer.tsx`), exact, where the store's `timeRemaining` moves a whole second at a time. */
+export function levelSeconds(): number {
+  return level
+}
+
+export function setLevelSeconds(s: number): void {
+  level = s
+}
+
 /**
  * A per-frame reader of the game clock: each call returns the game seconds since its previous call (0 on the first).
  * Gameplay motion steps on it, never on the frame's delta, so it keeps pace with the level timer and the waves: a smoke

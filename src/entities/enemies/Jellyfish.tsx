@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react'
 import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
-import { SEA_DIVE } from './seaDive.hot'
+import { SEA_DIVE, divingY } from './seaDive.hot'
 import { JELLY_CHARGE_MATS, JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 import { gameTime } from '@/core/gameClock'
@@ -13,7 +13,7 @@ import { JELLY_CHARGED_DEATH_STYLE } from '@/effects/deathStyles'
 import { recordE2EJellyCharge } from '@/testing/e2eState'
 import {
   FULL_CHARGE, bellSwell, chargeJelly, chargedDive, createJellyCharge, jellyWorth,
-} from '@/levels/environments/biomes/ocean/jellyCharge'
+} from '@/levels/jellyCharge'
 
 const BELL_SCALE = 7
 
@@ -59,7 +59,7 @@ export default function Jellyfish(props: EnemyProps) {
       if (sunk >= 1) return 'escaped' as const
 
       if (sunk > 0) {
-        mesh.position.y = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2 - sunk * SEA_DIVE.depth
+        mesh.position.y = divingY(mesh.position.y, maxY + Math.sin(time * 1.5 + wobbleOffset) * 2, sunk)
       } else if (mesh.position.y < maxY) {
         mesh.position.y += riseSpeed * dt
       } else {

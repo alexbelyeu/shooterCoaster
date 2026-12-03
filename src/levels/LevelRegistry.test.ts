@@ -7,7 +7,7 @@ import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { barkerCallBonus } from './barkerCall'
-import { jellyChargeBonus } from './environments/biomes/ocean/jellyCharge'
+import { jellyChargeBonus } from './jellyCharge'
 
 const levels = getAllLevels()
 

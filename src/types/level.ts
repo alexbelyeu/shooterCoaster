@@ -288,7 +288,7 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
-  /** Charge the Jelly (#1374, `biomes/ocean/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
+  /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
@@ -315,6 +315,11 @@ export interface LevelRide {
   seaArch?: SeaArchSpec
   /** The world's hidden golden target (#1304, `entities/enemies/GoldenTarget.tsx`); every campaign level has one. */
   goldenTarget?: GoldenTargetSpot
+  /**
+   * Ring the Bell (#1368): the park's High Striker beside the lift and the fireworks battery it fires over the drop
+   * (`biomes/themePark/ringTheBell.ts`, placed on level 1's ride). Its shells are a bonus outside `maxScore`.
+   */
+  highStriker?: true
 }
 
 /**
