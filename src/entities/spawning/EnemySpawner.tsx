@@ -163,6 +163,7 @@ function generateEnemies(
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
   let id = 0
+  let spills = 0
 
   for (let waveIdx = 0; waveIdx < waves.length; waveIdx++) {
     const wave = waves[waveIdx]
@@ -192,7 +193,7 @@ function generateEnemies(
       continue
     }
     if (wave.spill) {
-      for (const spillSlot of spillSlots(wave.count, rng)) {
+      for (const spillSlot of spillSlots(wave.count, spills++, rng)) {
         enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, spillSlot, ...base })
       }
       continue
@@ -320,7 +321,7 @@ export default function EnemySpawner({
       }
       if (members[0]?.spillSlot) {
         if (!spill) throw new Error("a spill wave needs the biome's spill")
-        const placed = placeSpill(spill(table.s[riderIndex], {} as SpillRing), members.map((e) => e.spillSlot!))
+        const placed = placeSpill(spill(table.s[riderIndex], {} as SpillRing), members.map((e) => e.spillSlot!), camera)
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), entry: { from: placed[i].from, spin: 0, seconds: SPILL_ENTRY_SECONDS } }])
       }
       if (members[0]?.trackside) {
