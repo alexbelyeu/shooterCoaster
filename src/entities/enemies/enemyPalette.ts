@@ -80,6 +80,8 @@ export const DRONE_GLOW = '#2ee8ff'
 export const DRONE_TAIL = '#ff2fb0'
 /** A spotter's searchlight (#1404): warm white against the drones' cyan. */
 export const SPOTTER_LAMP = '#ffe6b8'
+/** The haze round the beam's core: the lamp's colour, dim. */
+export const SPOTTER_HAZE = '#3a3428'
 /** A blind drone's rim (#1404): the cyan gone grey. */
 export const DRONE_BLIND_RIM = '#4a6670'
 export const BOT_FACE = '#ff2fb0'

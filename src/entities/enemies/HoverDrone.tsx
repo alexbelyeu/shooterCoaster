@@ -3,8 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
-import { blindAge, noteSeen, spotterDown, squadFlee, squadSweep, watch } from '@/combat/surveillance'
-import { aimBeam, beamOnCar, blindDrift } from '@/combat/surveillance.hot'
+import { blindAge, noteSeen, spotterDown, squadFlee, squadSweep, watch } from '@/entities/spawning/surveillance'
+import { aimBeam, beamOnCar, blindDrift } from '@/entities/spawning/surveillance.hot'
 import { BLIND, SPOTTED_LABEL } from '@/levels/scoring'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
@@ -33,7 +33,7 @@ const _drift = { x: 0, y: 0, z: 0 }
  * A hover drone (brief: docs/art/ENEMIES.md, #323): a dark quad-drone with cyan rotor rings and eye, turned to watch
  * the rider. It hovers where it was placed, bobbing, and drifts a figure-eight round it, nose dipped into the drift. One
  * left too long once the rider has seen it climbs out of the canyon, unscored (`DRONE_FLEE`, #1059). One of a `squad`
- * (#1404, Spotted!, `combat/surveillance.ts`) climbs out when its spotter's beam has found the car instead; the `spotter`
+ * (#1404, Spotted!, `entities/spawning/surveillance.ts`) climbs out when its spotter's beam has found the car instead; the `spotter`
  * carries the searchlight, and shot while it hunts it leaves the squad blind: eyes dimmed, drifting, never fleeing.
  */
 export default function HoverDrone(props: EnemyProps) {
@@ -48,8 +48,10 @@ export default function HoverDrone(props: EnemyProps) {
   const camera = useThree((s) => s.camera)
   const flee = useSlipAway(squad ? undefined : DRONE_FLEE)
   const [blind, setBlind] = useState(false)
-  // Where its figure-eight stopped when the squad went blind.
+  // Where its figure-eight stopped and when, on its own first blind frame: a drone still entering when its spotter
+  // fell drifts from its landing, not from the squad's blind age.
   const stoppedAt = useRef<number | null>(null)
+  const blindSince = useRef(0)
   const beamRef = useFleetSeat(spotter ? SPOTTER_BEAM_FLEET : null)
 
   const updatePosition = useCallback(
@@ -69,10 +71,11 @@ export default function HoverDrone(props: EnemyProps) {
       const blindFor = squad ? blindAge(squad, time) : -1
       if (blindFor >= 0 && stoppedAt.current === null) {
         stoppedAt.current = time * FIGURE_EIGHT_RATE + phase
+        blindSince.current = time
         setBlind(true)
       }
       const f = stoppedAt.current ?? time * FIGURE_EIGHT_RATE + phase
-      blindDrift(blindFor, driftHeading, _drift)
+      blindDrift(blindFor < 0 ? -1 : time - blindSince.current, driftHeading, _drift)
       mesh.position.x = spawnPos.x + Math.sin(f) * DRONE_SWING.x + _drift.x
       mesh.position.z = spawnPos.z + Math.sin(2 * f) * DRONE_SWING.z + _drift.z
       mesh.position.y = spawnPos.y + Math.sin(time * bobRate + phase) * DRONE_BOB + fled + _drift.y

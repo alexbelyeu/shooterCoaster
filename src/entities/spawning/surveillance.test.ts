@@ -44,6 +44,18 @@ describe('surveillance (#1404, Spotted!)', () => {
     expect(beamOnCar(lamp, aimBeam(lamp, far, 0, v()), far)).toBe(false)
   })
 
+  it('pitches the beam up over the rooftops as it sweeps away from the car, down onto it as it crosses', () => {
+    const lamp = { x: 0, y: 60, z: 0 }
+    const car = { x: 0, y: 0, z: 400 }
+    const pitch = (yaw: number) => Math.asin(aimBeam(lamp, car, yaw, v()).y)
+    const onCar = Math.atan2(-60, 400)
+    expect(pitch(BEAM.halfAngle)).toBeCloseTo(onCar)
+    expect(pitch(-BEAM.liftYaw)).toBeCloseTo(onCar + BEAM.lift)
+    expect(pitch(0.6)).toBeCloseTo(onCar + BEAM.lift)
+    expect(pitch(0.2)).toBeGreaterThan(onCar)
+    expect(pitch(0.2)).toBeLessThan(onCar + BEAM.lift)
+  })
+
   it('never calls the car before the rider has seen the squad, nor within the grace after', () => {
     const s = squad({ amp: 0.5, period: 4, phase: 0 })
     for (let t = 0; t < 10; t += 0.05) expect(watch(s, t, true)).toBe(false)

@@ -11,7 +11,7 @@ import type { LivePickup } from '@/combat/pickups/Pickups'
 import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { BossState } from '@/entities/bosses/bossModel'
-import type { Squad } from '@/combat/surveillance'
+import type { Squad } from '@/entities/spawning/surveillance'
 import { hashString } from '@/utils/rng'
 import type { SCTestApi } from './e2eHook'
 

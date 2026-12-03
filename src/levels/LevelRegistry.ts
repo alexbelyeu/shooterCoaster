@@ -397,7 +397,7 @@ const LEVELS: LevelConfig[] = [
     // first drop and under the highway come 280 ahead (`DROP_RING`), since the street turns within 450 there and its towers
     // hid the ring; the rest 450 ahead (`NEAR_RING`). Spotted! (#1404): the V, the lift rings and the drop rings each hunt
     // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
-    // and shot first it leaves the squad blind (`combat/surveillance.ts`); the street rings keep `DRONE_FLEE`'s timer.
+    // and shot first it leaves the squad blind (`entities/spawning/surveillance.ts`); the street rings keep `DRONE_FLEE`'s timer.
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
     ...paceLevel({

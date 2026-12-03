@@ -40,7 +40,7 @@ blackout must not add to them, and should cut them after 26 s.
 
 ## Signature moments
 
-**(a) Special mechanic: Spotted!** (#1404, built: `combat/surveillance.ts`, `EnemyWave.spotter` on the V, the lift rings and the drop rings; the street rings keep `DRONE_FLEE`). Every drone squad hunts with one spotter, a drone with a warm-white
+**(a) Special mechanic: Spotted!** (#1404, built: `entities/spawning/surveillance.ts`, `EnemyWave.spotter` on the V, the lift rings and the drop rings; the street rings keep `DRONE_FLEE`). Every drone squad hunts with one spotter, a drone with a warm-white
 searchlight sweeping the street ahead. While the beam is off the car the squad hovers in the canyon; when it finds the car
 the spotter calls it ("Spotted!") and the squad climbs out of reach a second later. Shoot the spotter first and the squad
 goes blind: eyes dim, they drift and never flee, and each blind kill pays a bonus. The beams stand above the roofs, so a

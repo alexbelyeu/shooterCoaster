@@ -249,7 +249,7 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
-   * The wave hunts as one squad with a spotter (#1404, level 7's Spotted!, `combat/surveillance.ts`): its first member
+   * The wave hunts as one squad with a spotter (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`): its first member
    * carries a searchlight; once its beam finds the car the squad flees, and shot first it leaves the squad blind, each
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
    */

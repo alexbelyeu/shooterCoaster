@@ -5,8 +5,12 @@
  */
 import type { Vec3 } from '@/utils/vec3'
 
-/** The beam: its cone's half-angle (radians) and how long it is drawn, past the car to the street. */
-export const BEAM = { halfAngle: 0.1, length: 1600 } as const
+/**
+ * The beam: `halfAngle` (radians), the cone that finds the car; `drawHalfAngle`, the wider cone drawn, so it reads as a
+ * shaft across the frame; `length`, how long it is drawn; `lift`, how far (radians) it pitches up over the car once swept
+ * `liftYaw` off it, so a beam sweeping beside the car shows over the rooftops rather than into the towers.
+ */
+export const BEAM = { halfAngle: 0.1, drawHalfAngle: 0.09, length: 1600, lift: 0.75, liftYaw: 0.25 } as const
 
 /** How a blind drone drifts off its spot: `reach` sideways and `sink` down, most of it in its first `seconds`. */
 export const BLIND_DRIFT = { reach: 70, sink: 45, seconds: 2.5 } as const
@@ -18,18 +22,20 @@ export function sweepYaw(amp: number, period: number, phase: number, t: number):
 
 /**
  * The beam's unit direction from the lamp, into `out`: the bearing to the car turned `yaw` about the vertical, pitched
- * down at it. `yaw` 0 is the beam locked on the car.
+ * at it within `BEAM.halfAngle` of the car and up by as much as `BEAM.lift` as it swings `BEAM.liftYaw` away, over the
+ * rooftops. `yaw` 0 is the beam locked on the car.
  */
 export function aimBeam(lamp: Vec3, car: Vec3, yaw: number, out: Vec3): Vec3 {
   const dx = car.x - lamp.x
-  const dy = car.y - lamp.y
   const dz = car.z - lamp.z
   const h = Math.hypot(dx, dz)
-  const d = Math.hypot(h, dy) || 1
+  const off = Math.min(1, Math.max(0, (Math.abs(yaw) - BEAM.halfAngle) / (BEAM.liftYaw - BEAM.halfAngle)))
+  const pitch = Math.atan2(car.y - lamp.y, h) + BEAM.lift * off * off * (3 - 2 * off)
   const bearing = Math.atan2(dx, dz) + yaw
-  out.x = (Math.sin(bearing) * h) / d
-  out.y = dy / d
-  out.z = (Math.cos(bearing) * h) / d
+  const c = Math.cos(pitch)
+  out.x = Math.sin(bearing) * c
+  out.y = Math.sin(pitch)
+  out.z = Math.cos(bearing) * c
   return out
 }
 

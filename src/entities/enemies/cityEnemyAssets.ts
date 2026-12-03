@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
-import { BEAM } from '@/combat/surveillance.hot'
-import { BOT_FACE, BOT_GLYPH, DRONE_BLIND_RIM, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL, SPOTTER_LAMP } from './enemyPalette'
+import { BEAM } from '@/entities/spawning/surveillance.hot'
+import { BOT_FACE, BOT_GLYPH, DRONE_BLIND_RIM, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL, SPOTTER_HAZE, SPOTTER_LAMP } from './enemyPalette'
 import type { Warmable } from './warmable'
 
 // Neon Metropolis's enemies (briefs in docs/art/ENEMIES.md): the hover drone (#323) and the billboard bot (#963). +z faces the rider, +y is up.
@@ -73,14 +73,15 @@ export const DRONE_BLIND_FLEET = new EnemyFleet(DRONE_GEO, DRONE_BLIND_MAT, FLEE
 
 /**
  * A spotter's searchlight (#1404): the lamp's warm face and, from it along +z, the beam's open cone, `BEAM.length` long
- * and `BEAM.halfAngle` wide, fading to nothing at its end (the street, which it meets at most lengths, hides the rest).
- * Never scaled: the lamp stays the drone's size. Added light, so it brightens what it crosses.
+ * and `BEAM.drawHalfAngle` wide, a faint haze round a bright core a third as wide, both fading to nothing at its end. Never scaled: the
+ * lamp stays the drone's size. Added light, so it brightens what it crosses.
  */
 export const SPOTTER_BEAM_GEO = (() => {
   const L = BEAM.length
-  const cone = new THREE.ConeGeometry(L * Math.tan(BEAM.halfAngle), L, 12, 4, true).translate(0, -L / 2, 0).rotateX(-Math.PI / 2)
+  const cone = (halfAngle: number) => new THREE.ConeGeometry(L * Math.tan(halfAngle), L, 12, 4, true).translate(0, -L / 2, 0).rotateX(-Math.PI / 2)
   const g = mergePainted([
-    painted(cone, SPOTTER_LAMP),
+    painted(cone(BEAM.drawHalfAngle), SPOTTER_HAZE),
+    painted(cone(BEAM.drawHalfAngle / 3), SPOTTER_LAMP),
     painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1]),
     painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1], [0, Math.PI, 0]),
   ])
@@ -89,7 +90,7 @@ export const SPOTTER_BEAM_GEO = (() => {
   for (let i = 0; i < pos.count; i++) {
     const z = pos.getZ(i)
     if (z <= 2) continue
-    const a = (1 - z / L) ** 1.5 * 0.9
+    const a = (1 - z / L) ** 1.5 * 2
     color.setXYZ(i, color.getX(i) * a, color.getY(i) * a, color.getZ(i) * a)
   }
   return g

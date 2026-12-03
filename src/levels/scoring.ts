@@ -67,7 +67,7 @@ export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
 }
 
 /**
- * A drone shot once its squad's spotter is down (#1404, Spotted!, `combat/surveillance.ts`): its kill plus this, with its
+ * A drone shot once its squad's spotter is down (#1404, Spotted!, `entities/spawning/surveillance.ts`): its kill plus this, with its
  * popup's label. `maxScore` counts it for every drone of a `spotter` wave but the spotter; a squad whose spotter called
  * the car first flees instead, so blinding every squad is the way to three stars.
  */
