@@ -404,7 +404,10 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   that crashed) fails as that step, `threw: <message>` under its own id and level, and the run goes on to the next step
   with the contexts it opened closed (`e2e/runStep.mjs`, #707: one `ERR_CONNECTION_RESET` in `daily` used to cost the
   `main` part every step after it). An exception outside a step (the title's page, a level's ride) still escapes the run,
-  which writes `results.json` with what finished, plus a failed `crash` check naming it.
+  which writes `results.json` with what finished, plus a failed `crash` check naming it. Opening a page (the smoke's
+  `newPage`, the deploy check's `openPage`) goes through `e2e/gotoPage.mjs` (#1483): a navigation whose connection
+  dropped before any response (`ERR_CONNECTION_RESET`, `_CLOSED`, `_ABORTED`, `ERR_EMPTY_RESPONSE`, `ERR_NETWORK_CHANGED`)
+  is tried again, at most 3 times in all and logged; any other error, or a third drop, fails as before.
   **Production redeploys mid-run** (#822): `deploy.yml` can deploy main at any time (the daily deploy, Deploy now), and Vercel's atomic deploy removes
   the old build's hashed chunks, so a part can fail on a lazy chunk that no longer exists (`Failed to fetch dynamically
   imported module`). With `--url`, the smoke fingerprints the deployed build at the start (`index.html`'s entry script and
