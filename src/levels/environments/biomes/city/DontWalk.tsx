@@ -9,13 +9,15 @@ import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/pain
 import { useGameStore } from '@/store/useGameStore'
 import { e2eCrossing, isE2E } from '@/testing/e2eState'
 import { NEON_GAIN } from './cityNeon'
-import { SIGNAL, crossingSignal, knocks, resetCrossing, sinceFlip } from './crossing'
+import { SIGNAL, crossingSignal, knocks, resetCrossing, signalInReach, sinceFlip } from './crossing'
 import { carDistance } from './traffic.hot'
 import type { Traffic } from './trafficPaths'
 
 const TARGET_ID = 'crossing-signal'
 /** The head: a box facing the rider (-x), its two lamps one above the other. */
-const HEAD = { w: 14, h: 26, d: 8 } as const
+const HEAD = { w: 22, h: 40, d: 10 } as const
+/** The lit figures' scale over their drawn size, to fill the bigger head's lamps. */
+const FIG = 1.5
 /** Seconds after the light changes that the released cars can still knock a bot over (they are well past the crossing by then). */
 const KNOCK_SECONDS = 4
 /** The label waits this long after the last bot the cars took, so it counts them all. */
@@ -29,7 +31,7 @@ function box(w: number, h: number, d: number): THREE.BoxGeometry {
 function housingGeometry(): THREE.BufferGeometry {
   const top = SIGNAL.height
   return mergePainted([
-    paintedAt(box(2.4, top, 2.4), 0x2a2c34, pose([0, top / 2, 0])),
+    paintedAt(box(3.2, top, 3.2), 0x2a2c34, pose([0, top / 2, 0])),
     paintedAt(box(HEAD.d, HEAD.h, HEAD.w), 0x15161c, pose([0, top - HEAD.h / 2, 0])),
   ])
 }
@@ -38,7 +40,8 @@ function housingGeometry(): THREE.BufferGeometry {
 function figureGeometry(walk: boolean): THREE.BufferGeometry {
   const front = -HEAD.d / 2 - 0.2
   const y = SIGNAL.height - (walk ? HEAD.h * 0.75 : HEAD.h * 0.25)
-  const at = (geo: THREE.BufferGeometry, dy: number, dz: number, roll = 0) => paintedAt(geo, 0xffffff, pose([front, y + dy, dz], [roll, 0, 0]))
+  const at = (geo: THREE.BufferGeometry, dy: number, dz: number, roll = 0) =>
+    paintedAt(geo, 0xffffff, pose([front, y + dy * FIG, dz * FIG], [roll, 0, 0], [1, FIG, FIG]))
   const parts = walk
     ? [
         at(box(0.4, 2, 2), 4, 0),
@@ -63,7 +66,8 @@ function lampMaterial(color: number): THREE.MeshBasicMaterial {
 }
 
 /**
- * Don't Walk (#1405, `crossing.ts`): the pedestrian signal on the crossing's corner, a target. WALK burns white until it is
+ * Don't Walk (#1405, `crossing.ts`): the pedestrian signal on the crossing's corner, a target once the car is down the first
+ * drop and in reach of it (`SIGNAL_REACH`). WALK burns white until it is
  * shot; then the orange hand burns, the avenue's held cars pull away (`Traffic.tsx`) and those that reach a bot on the road
  * knock it flat, the rider's kill ("Jaywalkers ×N!"). Reset each run (`runId`).
  */
@@ -78,6 +82,8 @@ export default function DontWalk({ traffic, groundY }: { traffic: Traffic; groun
   const handRef = useRef<THREE.Mesh>(null)
   const runId = useGameStore((s) => s.runId)
   const tally = useRef({ knocked: 0, lastAt: 0, announced: false })
+  const signal = useRef<Parameters<typeof registerCollisionTarget>[0] | null>(null)
+  const armed = useRef(false)
 
   useEffect(
     () => () => {
@@ -91,7 +97,8 @@ export default function DontWalk({ traffic, groundY }: { traffic: Traffic; groun
     tally.current = { knocked: 0, lastAt: 0, announced: false }
     if (isE2E) Object.assign(e2eCrossing, { mounted: true, flippedAt: null, jaywalkers: 0 })
     const head = new THREE.Vector3(SIGNAL.x, groundY + SIGNAL.height - HEAD.h / 2, SIGNAL.z)
-    registerCollisionTarget({
+    armed.current = false
+    signal.current = {
       id: TARGET_ID,
       kind: 'prop',
       getPosition: () => head,
@@ -102,7 +109,7 @@ export default function DontWalk({ traffic, groundY }: { traffic: Traffic; groun
         if (isE2E) e2eCrossing.flippedAt = crossingSignal.flippedAt
         sfx().trackSwitch()
       },
-    })
+    }
     return () => {
       unregisterCollisionTarget(TARGET_ID)
       resetCrossing()
@@ -110,8 +117,14 @@ export default function DontWalk({ traffic, groundY }: { traffic: Traffic; groun
     }
   }, [groundY, runId])
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const since = sinceFlip(gameTime())
+    // The signal turns shootable once the car is near enough to see the crossing (`SIGNAL_REACH`), and stays so
+    const p = camera.position
+    if (!armed.current && since < 0 && signal.current && signalInReach(p.x, p.y, p.z, groundY)) {
+      armed.current = true
+      registerCollisionTarget(signal.current)
+    }
     if (walkRef.current) walkRef.current.visible = since < 0
     if (handRef.current) handRef.current.visible = since >= 0
     const t = tally.current

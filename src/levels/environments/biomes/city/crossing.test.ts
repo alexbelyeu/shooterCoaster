@@ -19,6 +19,7 @@ import {
   onRoad,
   releaseTravel,
   resetCrossing,
+  signalInReach,
   sinceFlip,
 } from './crossing'
 import { carDistance } from './traffic.hot'
@@ -96,5 +97,23 @@ describe("Don't Walk (#1405)", () => {
     expect(knocks(CROSSING.x, lane, CROSSING.x + 4, CROSSING.z)).toBe(true)
     expect(knocks(CROSSING.x, lane, CROSSING.x + 4, CROSSING.z + ROAD_HALF + 20)).toBe(false)
     expect(knocks(CROSSING.x - 40, lane, CROSSING.x, CROSSING.z)).toBe(false)
+    // Just off the road, inside the car's reach across its lane: on the kerb all the same
+    expect(knocks(CROSSING.x, lane, CROSSING.x, CROSSING.z + ROAD_HALF + 1)).toBe(false)
+    // A kerb bot stepped east into its waiting row, or anything low over the avenue off the stripes
+    expect(knocks(CROSSING.x + 30, lane, CROSSING.x + 30, CROSSING.z)).toBe(false)
+  })
+
+  it('can be shot only once the car is down the first drop, looking along the avenue at it', () => {
+    const curve = createTrackCurve(shippedLevel('level7').track)
+    const near = (u: number) => {
+      const p = curve.getPointAt(u)
+      return signalInReach(p.x, p.y, p.z, 0)
+    }
+    // The crest and the top of the drop: the crossing hides behind the towers below
+    expect(near(0.24)).toBe(false)
+    expect(near(0.26)).toBe(false)
+    // The drop's pull-out and the run down the avenue to the corner
+    expect(near(0.29)).toBe(true)
+    expect(near(0.31)).toBe(true)
   })
 })

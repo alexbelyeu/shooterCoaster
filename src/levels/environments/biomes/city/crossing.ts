@@ -16,7 +16,13 @@ export const WALK_HALF = 8
 /** How far a bot walks either way of the centre: across the road and onto both kerbs. */
 export const MARCH_REACH = ROAD_HALF + 22
 /** The signal's pole, on the north-west kerb, nearer the rider than the crossing; its head faces the rider (-x). */
-export const SIGNAL = { x: 632, z: -322, height: 46, hitRadius: 16 } as const
+export const SIGNAL = { x: 632, z: -322, height: 64, hitRadius: 24 } as const
+/**
+ * The signal can be shot only from within this of its head: from the foot of the first drop, where the car pulls out
+ * looking down the avenue at the crossing. From the crest (~620 away) the crossing is a speck behind the towers, and a
+ * flip there played out unseen while the car dived (#1500).
+ */
+export const SIGNAL_REACH = 420
 /** Seconds the hand shows: the bots on a kerb wait that long, then go on (and drop through the street, `STREET_DROP`). */
 export const HAND_SECONDS = 6
 /** Cars held at the red, per lane: the first stops `STOP` short of the crossing's centre, the rest `CAR_GAP` behind. */
@@ -25,7 +31,7 @@ const STOP = WALK_HALF + 14
 const CAR_GAP = 22
 /** A released car's pull-away (units/s²) up to its lane's speed. */
 const ACCEL = 70
-/** A car knocks a bot flat within this of its centre: along its lane (the car's half length and the bot's depth) and across (the sign's half width). */
+/** A car knocks a bot on the crosswalk's road flat within this of its centre: along its lane (the car's half length and the bot's depth) and across (the sign's half width). */
 const KNOCK = { along: 14, across: 24 } as const
 
 /** Which lanes cross it and where its run meets it: a run along x over the crossing's z band. */
@@ -93,7 +99,23 @@ export function releaseTravel(dt: number, speed: number): number {
   return dt < ramp ? 0.5 * ACCEL * dt * dt : 0.5 * speed * ramp + speed * (dt - ramp)
 }
 
-/** Whether a car at (carX, carZ) on a lane along x knocks over a bot at (botX, botZ). */
+/** Whether the rider at (x, y, z) is near enough the signal's head to shoot it (`SIGNAL_REACH`). */
+export function signalInReach(x: number, y: number, z: number, groundY: number): boolean {
+  const dx = x - SIGNAL.x
+  const dy = y - groundY - SIGNAL.height
+  const dz = z - SIGNAL.z
+  return dx * dx + dy * dy + dz * dz < SIGNAL_REACH * SIGNAL_REACH
+}
+
+/**
+ * Whether a car at (carX, carZ) on a lane along x knocks over a bot at (botX, botZ): only a bot on the crosswalk's road,
+ * never one waiting on a kerb (its row runs east of the stripes) or anything else low over the avenue.
+ */
 export function knocks(carX: number, carZ: number, botX: number, botZ: number): boolean {
-  return Math.abs(carX - botX) < KNOCK.along && Math.abs(carZ - botZ) < KNOCK.across
+  return (
+    Math.abs(botX - CROSSING.x) <= WALK_HALF &&
+    onRoad(botZ - CROSSING.z) &&
+    Math.abs(carX - botX) < KNOCK.along &&
+    Math.abs(carZ - botZ) < KNOCK.across
+  )
 }

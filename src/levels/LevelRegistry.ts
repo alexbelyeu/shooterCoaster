@@ -391,8 +391,9 @@ const LEVELS: LevelConfig[] = [
     // towers. A skill again (#1059): drones climb out of the canyon and bots drop through the street a few seconds after the
     // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, the
     // V comes down the street 500 ahead, and the lift rings are wide like the street's (`NEAR_RING`). A ring every two seconds from 12 s to the last at 33 s, after two lift rings (#1185),
-    // but for Street March at 14 s, which files across Don't Walk's crosswalk (#1405, `perch`: `biomes/city/crossing.ts`) at the
-    // foot of the first drop, the car diving straight at it from the crest; three seconds after Lockdown, so two waves don't stand one behind the other down the street (bunching): the four down the
+    // but for Street March at 18 s, which files across Don't Walk's crosswalk (#1405, `perch`: `biomes/city/crossing.ts`) at the
+    // foot of the first drop, fresh as the car pulls out of the dive looking down the avenue at it (#1500: at 14 s the bots
+    // were shot or gone before the rider could see the crossing); three seconds after Lockdown, so two waves don't stand one behind the other down the street (bunching): the four down the
     // first drop and under the highway come 280 ahead (`DROP_RING`), since the street turns within 450 there and its towers
     // hid the ring; the rest 450 ahead (`NEAR_RING`).
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them.
@@ -405,9 +406,9 @@ const LEVELS: LevelConfig[] = [
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5 },
         { type: 'hoverDrone', count: 5, formation: 'ring', weight: 2.5, formationSpread: 2.5 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
+        { ...DROP_RING, weight: 2, count: 7 },
+        { ...DROP_RING, weight: 2, count: 7 },
         { type: 'billboardBot', count: 7, waveLabel: 'Street March!', weight: 2, perch: true },
-        { ...DROP_RING, weight: 2, count: 7 },
-        { ...DROP_RING, weight: 2, count: 7 },
         { ...DROP_RING, weight: 2, count: 7 },
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 3, count: 7 },
         { ...NEAR_RING, weight: 2, count: 7 },

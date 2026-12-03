@@ -49,7 +49,7 @@ This is what makes the city's drones fight unlike level 9's flyers: a squad in t
 sees, where Sky Harbour's formations fly through open sky.
 
 **(b) Set pieces**
-- **Don't Walk** (#1405, built: shoot to trigger, at 14–19 s on the avenue at the first drop's foot, the car diving straight at it; 7 bots, `biomes/city/crossing.ts`): "Street March!" crosses a crosswalk the car rides
+- **Don't Walk** (#1405, built: shoot to trigger, at 18–20 s on the avenue at the first drop's foot, the march spawning as the car dives and the signal shootable from the dive's pull-out (`SIGNAL_REACH`); 7 bots, `biomes/city/crossing.ts`): "Street March!" crosses a crosswalk the car rides
   straight at, on a lit WALK figure, the cross street's cars waiting at the red. Shoot the signal and it flips to the
   DON'T WALK hand: the cars pull away and bowl over the bots on the crossing ("Jaywalkers ×N!"), and the rest wait at
   the kerb for the light instead of escaping. The rider throws the city's own traffic at a pack by changing one light.
