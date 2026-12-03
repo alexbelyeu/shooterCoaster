@@ -41,11 +41,12 @@ const GLINT_WIDTH = 20
 const GLINT_OPACITY = 0.7
 /**
  * The tow (#1426): it flies `ahead` of the car and `above` it, broadside with its hull centred in the rider's view, its
- * gas cells and gondola framed from below; it grapples the car as the rails end, its line dropping in `grappleSeconds`.
+ * gas cells and gondola framed from below (its balloons while any are left: `BALLOONS_X` centred); it keeps its place in
+ * the view as the car's nose dips to set it down; it grapples the car as the rails end, its line dropping in `grappleSeconds`.
  * "Hold on!" comes `holdOn` units of track before the tow; it waits for the tow only when it arrives within `reach`.
  * Beaten on the cable, it sags `sag` units and holds the car to the tow's end before it falls.
  */
-const TOW = { ahead: 430, above: 210, holdOn: 90, reach: 900, grappleSeconds: 0.6, blendTau: 0.7, sag: 30, sagPitch: 0.2 } as const
+const TOW = { ahead: 520, above: 150, holdOn: 90, reach: 900, grappleSeconds: 0.6, blendTau: 0.7, sag: 30, sagPitch: 0.2 } as const
 const { hullX, hullRx, gondolaY } = BLIMP_LAYOUT
 /** Shown only once it has the car (`waitsForTow`): phase 1 can't be beaten before the tow. */
 const TOW_POINTS = GOLDEN_BLIMP.weakPoints.filter((w) => w.phase === 1).map((w) => w.id)
@@ -55,6 +56,9 @@ const _fwd = new THREE.Vector3()
 const _anchor = new THREE.Vector3()
 const _towAnchor = new THREE.Vector3()
 const _camPos = new THREE.Vector3()
+const _look = new THREE.Vector3()
+/** Local x the tow centres in the view while balloons are left, between them and the hull. */
+const BALLOONS_X = -150
 const _gondola = new THREE.Vector3()
 const _line = new THREE.Vector3()
 
@@ -66,7 +70,9 @@ function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
   return <mesh geometry={BALLOON_GEO} material={BLIMP_BALLOON_MAT} scale={BLIMP_LAYOUT.balloonScale} />
 }
 
-const towLine = <mesh geometry={BLIMP_CABLE_GEO} material={BLIMP_CABLE_MAT} />
+/** Cables are thin: a shot past one still reaches what is behind it (`lineOfSight.ts`). */
+const SEE_THROUGH = { seeThrough: true }
+const towLine = <mesh geometry={BLIMP_CABLE_GEO} material={BLIMP_CABLE_MAT} userData={SEE_THROUGH} />
 
 /**
  * Theme Park finale: pop its five towed balloons as it weaves; then, on a track with a tow, it grapples the car and carries
@@ -86,6 +92,8 @@ export default function GoldenBlimp(props: BossProps) {
     heldOn: false,
     /** 0 hovering as before the tow, 1 on its anchor; the grapple's share of its line, dropping. */
     blend: 0,
+    /** Local x it centres in the rider's view on the tow. */
+    centre: BALLOONS_X,
     grapple: 0,
     /** Seconds after its defeat it started to fall; -1 while it still holds the car. */
     fallFrom: -1,
@@ -123,12 +131,16 @@ export default function GoldenBlimp(props: BossProps) {
       }
       motion.blend += ((carrying ? 1 : 0) - motion.blend) * (1 - Math.exp(-dt / TOW.blendTau))
       if (motion.blend > 0.001) {
-        _towAnchor.set(_camPos.x + h.x * TOW.ahead - rx * hullX, _camPos.y + TOW.above, _camPos.z + h.z * TOW.ahead - rz * hullX)
+        motion.centre += ((currentPhase(state) === 0 ? BALLOONS_X : hullX) - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
+        const c = motion.centre
+        camera.getWorldDirection(_look)
+        const pitchDrop = (TOW.ahead * _look.y) / Math.max(0.2, Math.hypot(_look.x, _look.z))
+        _towAnchor.set(_camPos.x + h.x * TOW.ahead - rx * c, _camPos.y + TOW.above + pitchDrop, _camPos.z + h.z * TOW.ahead - rz * c)
         if (sinceDefeat >= 0) _towAnchor.y -= TOW.sag * Math.min(1, sinceDefeat)
         _anchor.lerp(_towAnchor, motion.blend)
       }
 
-      const k = 1 - Math.exp(-dt / FOLLOW_TAU)
+      const k = 1 - Math.exp(-dt / (carrying ? TOW.blendTau : FOLLOW_TAU))
       if (!motion.placed) {
         root.position.copy(_anchor)
         motion.placed = true
@@ -207,7 +219,7 @@ export default function GoldenBlimp(props: BossProps) {
       exitSeconds={exitSeconds}
       defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
     >
-      <mesh ref={grapple} geometry={BLIMP_GRAPPLE_GEO} material={BLIMP_CABLE_MAT} visible={false} />
+      <mesh ref={grapple} geometry={BLIMP_GRAPPLE_GEO} material={BLIMP_CABLE_MAT} visible={false} userData={SEE_THROUGH} />
     </BossBase>
   )
 }
