@@ -12,6 +12,8 @@ describe('api level limits', () => {
 
   it('allow every kill at 5× on Theme Park, its golden balloons, hidden golden target, every balloon called and Ring the Bell\'s shells included', () => {
     const level1 = getLevelConfig('level1')!
+    // The shells count only while the striker is the registry's own data: moved into the world chunk, the bound would drop them.
+    expect(level1.ride?.highStriker).toBeTruthy()
     const balloons = 160 * SCORE_VALUES.balloon
     expect(scoreLimits(level1).maxScore).toBe((level1.maxScore + 3 * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + balloons - balloons / 5 + SHELL_COUNT * BELL_SHELL.score) * 5)
   })
