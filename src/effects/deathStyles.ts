@@ -242,6 +242,16 @@ export const SNOW_BURST_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
+/** A frozen snowman breaking out of the ice cave's wall (#1382, `IceCave.tsx`): ice shards and snow off the wall, a cold blue flash. */
+export const ICE_BREAK_OUT_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'chunk', count: 10, colors: ['#cfeaff', '#9fd8ff', '#f4f8ff'], speed: [40, 110], up: 40, drag: 0.6, gravity: 160, size: 6, spin: 9, hold: 0.7 }),
+    layer({ shape: 'mote', count: 28, colors: ['#ffffff', '#dbe9ff'], glow: 1.3, speed: [10, 60], drag: 2.2, gravity: -6, size: 3, hold: 0.2 }),
+    layer({ shape: 'spark', count: 10, colors: ['#bfe6ff', '#8fe0ff'], glow: 3, speed: [60, 150], drag: 3, size: 1.6 }),
+  ],
+  lifetime: 1.1, scale: 2.2, lift: 0, flash: 3, flashColor: '#bfe6ff', sound: 'crunch',
+}
+
 /** A lava golem's death; the Titan's parts throw more of the same. */
 const LAVA_CHUNKS = (count: number) =>
   layer({ shape: 'chunk', count, colors: ['#1c1412', '#2e1c16', '#4a2414', '#ff6a10'], speed: [30, 80], up: 50, drag: 0.4, gravity: 130, size: 9, spin: 4, hold: 0.75 })

@@ -1,9 +1,9 @@
+import * as THREE from 'three'
 import type { ArcTable } from '@/track/arcLength'
 import type { DarkSectionSpec } from '@/types/level'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Vec3 } from '@/utils/vec3'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
-import { createRng } from '@/utils/rng'
 import { trackFrameAt } from '../../shared/trackClearance'
 import { ICE_CAVE, iceCaveArchPoint, iceCaveCrown, iceCaveRings, iceCaveSpan } from './iceCaveGeometry'
 
@@ -54,13 +54,7 @@ export interface ThawSlot extends BreakOutSlot {
   thickness: number
 }
 
-const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z })
-const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z
-const unit = (a: Vec3): Vec3 => {
-  const l = Math.hypot(a.x, a.y, a.z) || 1
-  return { x: a.x / l, y: a.y / l, z: a.z / l }
-}
-const cross = (a: Vec3, b: Vec3): Vec3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x })
+const v = (p: Vec3) => new THREE.Vector3(p.x, p.y, p.z)
 
 /** The frozen snowmen in the walls of the ice cave over `section`, in break-out order. */
 export function thawSlots(table: ArcTable, section: DarkSectionSpec, groundFn: HeightFunction): ThawSlot[] {
@@ -78,16 +72,16 @@ export function thawSlots(table: ArcTable, section: DarkSectionSpec, groundFn: H
     const wall = i % 2 ? 1 : -1
     const column = THAW.columns[i % THAW.columns.length]
     const j = wall < 0 ? column : facets - column
-    const inner = iceCaveArchPoint(f, s, crown, j, 0, groundFn)
-    const outer = iceCaveArchPoint(f, s, crown, j, 1, groundFn)
-    const from = { x: (inner.x + outer.x) / 2, y: (inner.y + outer.y) / 2, z: (inner.z + outer.z) / 2 }
-    const climb = sub(iceCaveArchPoint(f, s, crown, j + 1, 0, groundFn), iceCaveArchPoint(f, s, crown, j - 1, 0, groundFn))
-    const up = unit(climb.y < 0 ? { x: -climb.x, y: -climb.y, z: -climb.z } : climb)
+    const arch = (col: number, layer: 0 | 1) => v(iceCaveArchPoint(f, s, crown, col, layer, groundFn))
+    const inner = arch(j, 0)
+    const through = arch(j, 1).sub(inner)
+    const from = through.clone().multiplyScalar(0.5).add(inner)
+    const up = arch(j + 1, 0).sub(arch(j - 1, 0)).normalize()
+    if (up.y < 0) up.negate()
     // A right-handed frame (side x up = facing), its facing turned toward the track.
-    const along = { x: f.tx, y: 0, z: f.tz }
-    const flip = dot(cross(along, up), sub(f, from)) < 0 ? -1 : 1
-    const side = { x: flip * along.x, y: 0, z: flip * along.z }
-    const facing = unit(cross(side, up))
+    const side = v({ x: f.tx, y: 0, z: f.tz })
+    if (side.clone().cross(up).dot(v(f).sub(from)) < 0) side.negate()
+    const facing = side.clone().cross(up).normalize()
 
     const lead = THAW.leadFirst + (THAW.leadLast - THAW.leadFirst) * share
     const land = trackFrameAt(table, Math.min(s + THAW.landAhead, span.toS - THAW.endClear))
@@ -97,7 +91,7 @@ export function thawSlots(table: ArcTable, section: DarkSectionSpec, groundFn: H
     const z = land.z - land.tx * out
     return {
       from, to: { x, y: groundFn(x, z) + THAW.stand, z }, breakS: s - lead,
-      s, wall, side, up, facing, thickness: Math.abs(dot(sub(outer, inner), facing)),
+      s, wall, side, up, facing, thickness: Math.abs(through.dot(facing)),
     }
   })
 }
@@ -106,37 +100,4 @@ export function thawSlots(table: ArcTable, section: DarkSectionSpec, groundFn: H
 export function arcticBreakOut(groundFn: HeightFunction, table: ArcTable, sections: readonly DarkSectionSpec[]): ThawSlot[] {
   const cave = sections.find((s) => s.look === 'ice')
   return cave ? thawSlots(table, cave, groundFn) : []
-}
-
-/** The break-out (`IceCave.tsx`): the crack of light on the ice, and the shards it sheds. */
-export const THAW_BURST = {
-  /** The crack: seconds it glows, seconds it takes to spread, its radius once spread. */
-  crackSeconds: 0.9,
-  crackSpread: 0.2,
-  crackRadius: 70,
-  /** Shards per snowman, seconds they fly, their fall (units/s²) and the size of the largest. */
-  shards: 10,
-  shardSeconds: 1.2,
-  gravity: 520,
-  shardSize: 9,
-} as const
-
-/** A shard's flight from its snowman's slot: velocity (units/s), spin (radians/s) and size. */
-export interface ThawShard {
-  slot: number
-  velocity: Vec3
-  spin: number
-  size: number
-}
-
-/** `THAW_BURST.shards` per slot, flung out of the ice toward the cave's middle and spread along the wall. Seeded, so every run's alike. */
-export function thawShards(slots: readonly ThawSlot[]): ThawShard[] {
-  const rng = createRng(1382)
-  return slots.flatMap((slot, i) => Array.from({ length: THAW_BURST.shards }, () => {
-    const out = rng.range(140, 320)
-    const along = rng.range(-130, 130)
-    const climb = rng.range(-110, 130)
-    const v = (axis: 'x' | 'y' | 'z') => slot.facing[axis] * out + slot.side[axis] * along + slot.up[axis] * climb
-    return { slot: i, velocity: { x: v('x'), y: v('y') + 60, z: v('z') }, spin: rng.range(-9, 9), size: rng.range(0.35, 1) * THAW_BURST.shardSize }
-  }))
 }
