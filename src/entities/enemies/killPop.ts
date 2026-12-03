@@ -16,8 +16,14 @@ export interface KillPop {
   ms: number
   frames: number
   points: number
-  /** A bonus's name on the kill's popup ("Read the Wind!", #1398), or null. */
-  label: string | null
+  /** Its popup's label (a bonus's, `KillBonus`). */
+  label?: string
+}
+
+/** Points a kill earns over its type's and the label its popup shows for them. */
+export interface KillBonus {
+  points: number
+  label: string
 }
 
 /** What a kill adds to its `enemy:killed` payload beyond the score (see `EnemyKilledEvent`). */
@@ -28,7 +34,7 @@ export interface KillExtras {
 }
 
 export function createKillPop(): KillPop {
-  return { active: false, ms: 0, frames: 0, points: 0, label: null }
+  return { active: false, ms: 0, frames: 0, points: 0 }
 }
 
 /** Counts the kill for the combo and adds its base points. */
@@ -39,9 +45,8 @@ export function scoreKill(points: number): void {
 }
 
 /** The hit: scored at once, `target` flashed white and popped. */
-export function startKillPop(pop: KillPop, target: THREE.Object3D | null | undefined, points: number, label: string | null = null): void {
+export function startKillPop(pop: KillPop, target: THREE.Object3D | null | undefined, points: number): void {
   scoreKill(points)
-  pop.label = label
   pop.active = true
   pop.ms = ENEMY_HIT_FLASH_MS
   pop.frames = 0
@@ -77,7 +82,7 @@ export function finishKillPop(
     target.traverse(restoreMesh)
     target.scale.setScalar(1)
   }
-  emitKill(position, pop.points, style, pop.label ? { ...extras, label: pop.label } : extras)
+  emitKill(position, pop.points, style, extras)
 }
 
 /** `enemy:killed` at the combo of the moment, and `style`'s burst; for a kill already scored (`scoreKill`). */

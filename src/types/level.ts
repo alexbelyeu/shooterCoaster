@@ -243,6 +243,12 @@ export interface EnemyWave {
    * roll across it), from just above it to its `rise` (`spawning/perch.ts`): a ground walker, no formation.
    */
   perch?: boolean
+  /**
+   * How many of a trackside ground wave's members travel under the sand first (#1361, level 2's sand wakes,
+   * `spawning/sandWake.ts`): a furrow ploughing to the member's slot, shot at its head for `UNEARTHED`'s bonus, surfacing
+   * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.
+   */
+  wakes?: number
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */

@@ -25,7 +25,7 @@ export interface EnemyKilledEvent {
   bossPart?: string
   /** The big score popup (`ScorePopups`): set on the kill that defeats a boss, never from the score alone. */
   big?: true
-  /** A bonus's name on the popup ("Read the Wind!", #1398). */
+  /** Its popup's label: why it scored more than its type (a sand wake "Unearthed!", #1361; "Read the Wind!", #1398). */
   label?: string
 }
 

@@ -13,8 +13,9 @@ import type { Vec3 } from '@/utils/vec3'
 import type { WallSlot } from '@/entities/spawning/enemyPlacement'
 import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
+import type { SandWake } from '@/entities/spawning/sandWake'
 import { DEATH_STYLES, type DeathStyle } from '@/effects/deathStyles'
-import { createKillPop, finishKillPop, startKillPop, tickKillPop } from './killPop'
+import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 
 export interface EnemyProps {
@@ -33,6 +34,8 @@ export interface EnemyProps {
   orbit?: SwimOrbit
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
+  /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
+  wake?: SandWake
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
@@ -58,6 +61,8 @@ interface EnemyBaseProps extends EnemyProps {
   ) => void | 'escaped'
   /** Its hit reaction (#463): called once as it is shot, to pose it for the kill pop (an imp throws its arms up). */
   onHit?: () => void
+  /** Points over `scoreValue` the hit earns and its popup's label, asked as it is shot (a sand wake unearthed, #1361). */
+  killBonus?: () => KillBonus | null
   /** Its burst instead of its type's (a golden balloon pops in gold). */
   deathStyle?: DeathStyle
   /** Game seconds after it mounts that it appears (a swarm's later group, #928): hidden, no target and still until then. */
@@ -92,6 +97,7 @@ export default function EnemyBase({
   children,
   updatePosition,
   onHit,
+  killBonus,
   deathStyle = DEATH_STYLES[type],
   after = 0,
   pointsAtHit,
@@ -117,18 +123,20 @@ export default function EnemyBase({
     if (!aliveRef.current) return
     aliveRef.current = false
     unregisterCollisionTarget(id)
+    const bonus = killBonus?.()
     onHit?.()
-    const points = pointsAtHit ? pointsAtHit() : scoreValue
     // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
-    if (hitReadsWind()) startKillPop(pop, meshRef.current, points + READ_THE_WIND.bonus, READ_THE_WIND.label)
-    else startKillPop(pop, meshRef.current, points)
-  }, [id, scoreValue, pointsAtHit, onHit, pop])
+    const read = hitReadsWind()
+    pop.label = read ? READ_THE_WIND.label : bonus?.label
+    const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0)
+    startKillPop(pop, meshRef.current, points)
+  }, [id, scoreValue, pointsAtHit, onHit, killBonus, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
     const group = meshRef.current
     if (group) {
-      finishKillPop(pop, group, group.position.clone(), deathStyle)
+      finishKillPop(pop, group, group.position.clone(), deathStyle, { label: pop.label })
       onKill(id)
     }
     setAlive(false)
