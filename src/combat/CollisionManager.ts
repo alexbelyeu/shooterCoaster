@@ -19,6 +19,8 @@ export interface CollisionTarget {
   firstHitThisFrame: boolean
   /** Whether the bullet that hit it this frame was fired in FRENZY (its shot was counted as one). */
   hitInFrenzy: boolean
+  /** Whether the bullet that hit it this frame was carried onto it by a gust (#1398, `crosswind.ts` `readsTheWind`). */
+  windReadThisFrame: boolean
 }
 
 /**
@@ -38,15 +40,21 @@ export interface EnemyHitEvent {
  */
 const targetList: CollisionTarget[] = []
 const hitEvent: EnemyHitEvent = { id: '', position: new THREE.Vector3() }
+let readingWind = false
+
+/** Inside a target's hit handler: whether the gust carried this hit's shot onto it ("Read the Wind!", #1398). */
+export function hitReadsWind(): boolean {
+  return readingWind
+}
 
 function removeTarget(id: string): void {
   const i = targetList.findIndex((t) => t.id === id)
   if (i >= 0) targetList.splice(i, 1)
 }
 
-export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>): void {
+export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>): void {
   removeTarget(target.id)
-  targetList.push({ ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false })
+  targetList.push({ ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false })
 }
 
 export function unregisterCollisionTarget(id: string): void {
@@ -70,12 +78,14 @@ export function countsForAccuracy(target: CollisionTarget): boolean {
 /**
  * Resolve one hit on a target: count it for accuracy, emit `enemy:hit`, then run its own
  * hit handler. The bullet pool's collision pass and the e2e hook both take this path. `inFrenzy` is whether
- * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now.
+ * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now. `windRead`:
+ * a gust carried the shot onto it (#1398), which the target's handler reads through `hitReadsWind`.
  */
 export function processHit(
   target: CollisionTarget,
   countHit = true,
   inFrenzy = useGameStore.getState().frenzy !== 'off',
+  windRead = false,
 ): void {
   if (target.kind === 'bystander') {
     target.onHit()
@@ -89,7 +99,9 @@ export function processHit(
   hitEvent.id = target.id
   hitEvent.position.copy(target.getPosition())
   eventBus.emit('enemy:hit', hitEvent)
+  readingWind = windRead
   target.onHit()
+  readingWind = false
 }
 
 /**
@@ -103,7 +115,7 @@ export function processFlaggedHits(): void {
     const target = targetList[t]
     if (target === undefined || !target.hitThisFrame) continue
     target.hitThisFrame = false
-    processHit(target, target.firstHitThisFrame, target.hitInFrenzy)
+    processHit(target, target.firstHitThisFrame, target.hitInFrenzy, target.windReadThisFrame)
   }
 }
 

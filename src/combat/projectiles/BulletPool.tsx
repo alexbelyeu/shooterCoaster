@@ -8,7 +8,8 @@ import { muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
-import { BULLET_SPEED_PER_SEC, hasHit, noCountedHit, recordHit, resetPierce, segmentHitsSphere, stepBullet } from './bulletMotion.hot'
+import { BULLET_SPEED_PER_SEC, hasHit, noCountedHit, recordHit, resetPierce, segmentDistanceSq, segmentHitsSphere, stepBullet } from './bulletMotion.hot'
+import { bendAt, readsTheWind } from '@/combat/crosswind'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
 const POOL_SIZE = 350
@@ -18,6 +19,20 @@ const _forward = new THREE.Vector3()
 const _muzzle = new THREE.Vector3()
 const _drawn = new THREE.Vector3()
 const _toBullet = new THREE.Vector3()
+
+/** How near the line the bullet was aimed along, without the gust's drift, passes `centre` this frame (#1398). */
+function straightMiss(bullet: Bullet, centre: THREE.Vector3): number {
+  const back = bendAt(bullet.alongPrev, bullet.wind)
+  const front = bendAt(bullet.along, bullet.wind)
+  const w = bullet.windDir
+  const a = bullet.prev
+  const b = bullet.position
+  return Math.sqrt(segmentDistanceSq(
+    a.x - w.x * back, a.y - w.y * back, a.z - w.z * back,
+    b.x - w.x * front, b.y - w.y * front, b.z - w.z * front,
+    centre.x, centre.y, centre.z,
+  ))
+}
 
 interface BulletPoolProps {
   bulletSize?: number
@@ -45,6 +60,10 @@ export default function BulletPool({
         muzzlePending: false,
         travelled: 0,
         firedInFrenzy: false,
+        windDir: new THREE.Vector3(),
+        wind: 0,
+        alongPrev: 0,
+        along: 0,
         pierce: 1,
         hitCount: 0,
         hitTargets: new Array(MAX_PIERCE).fill(null),
@@ -61,7 +80,7 @@ export default function BulletPool({
   const scaleVec = useRef(new THREE.Vector3()).current
 
   const fire = useCallback(
-    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale = 1, pierce = 1): boolean => {
+    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale = 1, pierce = 1, windDir?: THREE.Vector3, wind = 0): boolean => {
       // Scan from last known free index, wrapping around once
       let bullet: Bullet | null = null
       for (let i = 0; i < POOL_SIZE; i++) {
@@ -84,6 +103,10 @@ export default function BulletPool({
       bullet.muzzlePending = true
       bullet.travelled = 0
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
+      bullet.wind = windDir ? Math.abs(wind) : 0
+      if (windDir) bullet.windDir.copy(windDir).multiplyScalar(Math.sign(wind))
+      bullet.alongPrev = 0
+      bullet.along = 0
       resetPierce(bullet, pierce)
       return true
     },
@@ -138,7 +161,12 @@ export default function BulletPool({
       // Time-based (not per-frame) travel; the hit test below sweeps prev → position.
       bullet.prev.copy(bullet.position)
       stepBullet(bullet.position, bullet.direction, bullet.speed, testStep ?? delta)
-      bullet.travelled += bullet.prev.distanceTo(bullet.position)
+      const step = bullet.prev.distanceTo(bullet.position)
+      bullet.travelled += step
+      bullet.alongPrev = bullet.along
+      bullet.along += step
+      // A gust drifts it across the view by the bend's growth this step (#1398).
+      if (bullet.wind > 0) bullet.position.addScaledVector(bullet.windDir, bendAt(bullet.along, bullet.wind) - bendAt(bullet.alongPrev, bullet.wind))
 
       _drawn.copy(bullet.muzzleOffset).multiplyScalar(muzzleOffsetWeight(bullet.travelled)).add(bullet.position)
       const depth = _toBullet.subVectors(_drawn, camera.position).dot(_forward)
@@ -188,6 +216,7 @@ export default function BulletPool({
             target.hitThisFrame = true
             target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
             target.hitInFrenzy = bullet.firedInFrenzy
+            target.windReadThisFrame = bullet.wind > 0 && readsTheWind(bullet.wind, straightMiss(bullet, pos), Math.sqrt(rSq))
             if (recordHit(bullet, target)) {
               bullet.alive = false
               bullet.position.set(0, -9999, 0)

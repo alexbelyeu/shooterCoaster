@@ -3,6 +3,7 @@ import { eventBus } from '@/core/EventBus'
 import { getPointerState, subscribePointer, type PointerKind } from '@/input/pointerInput'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { isFeedbackHeld } from './hitFeedback'
+import { levelGusts, windNow } from './crosswind.hot'
 
 /** On touch the reticle sits this far above the finger so it isn't hidden by it. */
 const TOUCH_OFFSET_PX = 40
@@ -80,6 +81,25 @@ export default function Crosshair() {
   }, [kind, scale])
   const fingerY = 24 + TOUCH_OFFSET_PX / scale
 
+  // The crosswind's windsock tick (#1398): a painted tin sock on the ring's top, swung to the gust and filled with it.
+  const sockRef = useRef<SVGGElement>(null)
+  useEffect(() => {
+    if (!levelGusts()) return
+    let frame = 0
+    const tick = () => {
+      const wind = windNow()
+      const el = sockRef.current
+      if (el) {
+        el.style.opacity = wind === 0 ? '0' : String(0.4 + 0.6 * Math.abs(wind))
+        // Hanging (0°) to straight out (90°) as the gust fills; SVG turns clockwise, so a wind to the right turns it back.
+        el.setAttribute('transform', `rotate(${-Math.sign(wind) * (20 + 70 * Math.abs(wind))})`)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
   const tickOut = firing ? 9 : 13
   const tickIn = firing ? 5 : 7
   const dotR = firing ? 2.8 : 2
@@ -145,6 +165,15 @@ export default function Crosshair() {
         <line x1="32" y1="16" x2="28" y2="20" />
         <line x1="16" y1="32" x2="20" y2="28" />
         <line x1="32" y1="32" x2="28" y2="28" />
+      </g>
+
+      {/* Windsock tick: hangs from a post on the ring's top, swung downwind; hidden between gusts */}
+      <g transform="translate(24 3)">
+        <g ref={sockRef} className="crosshair-windsock" style={{ opacity: 0 }}>
+          <path d="M-2.5 0 L2.5 0 L1.6 14 L-1.6 14 Z" fill="#f2ead8" stroke="#2b1d14" strokeWidth="0.8" strokeLinejoin="round" />
+          <path d="M-2.2 4 L2.2 4 L1.9 9 L-1.9 9 Z" fill="#d23b2a" />
+        </g>
+        <circle r="1.6" fill="#2b1d14" />
       </g>
 
       {/* Centre dot */}

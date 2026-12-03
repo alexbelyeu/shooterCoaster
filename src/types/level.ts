@@ -1,4 +1,5 @@
 import type { PickupWeaponId } from '@/combat/weapons/weaponTypes'
+import type { Gust } from '@/combat/crosswind'
 
 /** Every biome id, the one list (#509): anything per biome is a `Record<BiomeType, …>`, so a missing one fails `tsc -b`. */
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky', 'mine'] as const
@@ -288,6 +289,8 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /** Crosswind (#1398, `combat/crosswind.ts`): the gusts that bend every shot, on the level timer; the bonus share in `maxScore`. */
+  crosswind?: readonly Gust[]
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */

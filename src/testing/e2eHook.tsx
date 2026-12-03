@@ -38,6 +38,8 @@ import { tourStages } from '@/levels/grandTour'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { balloonColour, callIndexAt, levelCalls } from '@/levels/barkerCall'
+import { bendAt, readsTheWind } from '@/combat/crosswind'
+import { windNow } from '@/combat/crosswind.hot'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
@@ -666,6 +668,10 @@ export interface E2ESight extends SightCounts {
   goldenTarget: SightVerdict | null
   /** The Barker's Call paying now (#1367): its colour and how many of the shootable balloons are that colour; null when none is. */
   barker: { colour: string; called: number } | null
+  /** The gust blowing now (#1398, `crosswind.ts`): the wind's signed strength across the view (+ right), 0 between gusts. */
+  wind: number
+  /** The player's "Read the Wind!" hits so far this page (`autoFire` with a rate leads into a gust). */
+  windReads: number
 }
 
 /** A boss weak point's sight: `retracted` (shut for now, `BossFrame.retract`), `unregistered` (exposed, yet no live collision target: never registered, or its part unmounted). */
@@ -945,7 +951,7 @@ function isMounted(t: CollisionTarget) {
   return t.getPosition().y > -9000
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0 }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -985,6 +991,8 @@ function readSight(): E2ESight {
     boss: bossSight(targets, cam, occluders),
     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
     barker: barkerSight(counts.ids),
+    wind: windNow(),
+    windReads,
   }
 }
 
@@ -1080,6 +1088,8 @@ let lastPlayerHit = 0
 /** A long frame's hits are capped: a player doesn't land a burst after a stall. */
 const PLAYER_MAX_HITS_A_FRAME = 4
 
+let windReads = 0
+
 function playerFireTick(camera: THREE.Camera, rate: number) {
   const now = gameTime()
   const due = Math.min(PLAYER_MAX_HITS_A_FRAME, Math.floor((now - lastPlayerHit) * rate))
@@ -1096,10 +1106,20 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   if (!victims.length) return
   // The shot's look only: a real bullet, throttled on wall-clock time, would land extra hits
   // that depend on the runner's speed. processHit is the one path that hits here.
-  if (onScreenNDC(victims[0].t, camera, _aim)) showShotAtNDC(_aim.x, _aim.y, victims.length)
+  // In a gust (#1398) the player leads into the wind (aims upwind of the target by its bend, so the tracer bows onto it),
+  // and a target far enough for the bend to pass outside it is a read.
+  const wind = windNow()
+  if (onScreenNDC(victims[0].t, camera, _aim)) {
+    const d = Math.sqrt(victims[0].d)
+    const perspective = camera as THREE.PerspectiveCamera
+    if (wind !== 0 && d > 0) _aim.x -= (Math.sign(wind) * bendAt(d, wind)) / d / (Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2)) * perspective.aspect)
+    showShotAtNDC(_aim.x, _aim.y, victims.length, wind)
+  }
   const live = getCollisionTargets()
-  for (const { t } of victims) {
-    processHit(t)
+  for (const { t, d } of victims) {
+    const read = readsTheWind(wind, bendAt(Math.sqrt(d), wind), Math.sqrt(t.radiusSq))
+    if (read) windReads++
+    processHit(t, true, useGameStore.getState().frenzy !== 'off', read)
     // A kill unregisters its target at once (`EnemyBase.kill`).
     if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
   }

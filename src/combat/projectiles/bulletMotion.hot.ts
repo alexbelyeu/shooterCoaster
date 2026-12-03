@@ -35,15 +35,14 @@ export function stepBullet(pos: Vec3Like, dir: Vec3Like, speedPerSec: number, dt
 }
 
 /**
- * True if the segment a→b passes within sqrt(radiusSq) of centre c.
+ * The squared distance from centre c to the segment a→b.
  * Scalar arguments so the per-frame collision loop never allocates.
  */
-export function segmentHitsSphere(
+export function segmentDistanceSq(
   ax: number, ay: number, az: number,
   bx: number, by: number, bz: number,
   cx: number, cy: number, cz: number,
-  radiusSq: number,
-): boolean {
+): number {
   const abx = bx - ax
   const aby = by - ay
   const abz = bz - az
@@ -57,7 +56,17 @@ export function segmentHitsSphere(
   const dx = acx - abx * t
   const dy = acy - aby * t
   const dz = acz - abz * t
-  return dx * dx + dy * dy + dz * dz < radiusSq
+  return dx * dx + dy * dy + dz * dz
+}
+
+/** True if the segment a→b passes within sqrt(radiusSq) of centre c. */
+export function segmentHitsSphere(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  cx: number, cy: number, cz: number,
+  radiusSq: number,
+): boolean {
+  return segmentDistanceSq(ax, ay, az, bx, by, bz, cx, cy, cz) < radiusSq
 }
 
 /** Piercing (#185): the targets a bullet has hit, so one it is still inside next frame is not hit again. */
