@@ -23,9 +23,8 @@ export interface Bullet extends PierceState<CollisionTarget> {
   /** Crosswind (#1398): the unit drift direction across the view at the shot, and the gust's strength then (0: a straight shot). */
   windDir: THREE.Vector3
   wind: number
-  /** Distance flown along `direction`, before this frame's step and after it: the drift is `bendAt` of it. */
-  alongPrev: number
-  along: number
+  /** `travelled` before this frame's step: the drift is `bendAt` of the two. */
+  travelledPrev: number
 }
 
 export interface BulletPoolHandle {

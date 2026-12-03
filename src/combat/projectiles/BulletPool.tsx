@@ -22,8 +22,8 @@ const _toBullet = new THREE.Vector3()
 
 /** How near the line the bullet was aimed along, without the gust's drift, passes `centre` this frame (#1398). */
 function straightMiss(bullet: Bullet, centre: THREE.Vector3): number {
-  const back = bendAt(bullet.alongPrev, bullet.wind)
-  const front = bendAt(bullet.along, bullet.wind)
+  const back = bendAt(bullet.travelledPrev, bullet.wind)
+  const front = bendAt(bullet.travelled, bullet.wind)
   const w = bullet.windDir
   const a = bullet.prev
   const b = bullet.position
@@ -62,8 +62,7 @@ export default function BulletPool({
         firedInFrenzy: false,
         windDir: new THREE.Vector3(),
         wind: 0,
-        alongPrev: 0,
-        along: 0,
+        travelledPrev: 0,
         pierce: 1,
         hitCount: 0,
         hitTargets: new Array(MAX_PIERCE).fill(null),
@@ -105,8 +104,7 @@ export default function BulletPool({
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
       bullet.wind = windDir ? Math.abs(wind) : 0
       if (windDir) bullet.windDir.copy(windDir).multiplyScalar(Math.sign(wind))
-      bullet.alongPrev = 0
-      bullet.along = 0
+      bullet.travelledPrev = 0
       resetPierce(bullet, pierce)
       return true
     },
@@ -162,11 +160,10 @@ export default function BulletPool({
       bullet.prev.copy(bullet.position)
       stepBullet(bullet.position, bullet.direction, bullet.speed, testStep ?? delta)
       const step = bullet.prev.distanceTo(bullet.position)
+      bullet.travelledPrev = bullet.travelled
       bullet.travelled += step
-      bullet.alongPrev = bullet.along
-      bullet.along += step
       // A gust drifts it across the view by the bend's growth this step (#1398).
-      if (bullet.wind > 0) bullet.position.addScaledVector(bullet.windDir, bendAt(bullet.along, bullet.wind) - bendAt(bullet.alongPrev, bullet.wind))
+      if (bullet.wind > 0) bullet.position.addScaledVector(bullet.windDir, bendAt(bullet.travelled, bullet.wind) - bendAt(bullet.travelledPrev, bullet.wind))
 
       _drawn.copy(bullet.muzzleOffset).multiplyScalar(muzzleOffsetWeight(bullet.travelled)).add(bullet.position)
       const depth = _toBullet.subVectors(_drawn, camera.position).dot(_forward)

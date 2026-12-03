@@ -1,15 +1,20 @@
-import { useRef, useEffect, useState } from 'react'
+import { lazy, Suspense, useRef, useEffect, useState } from 'react'
 import { eventBus } from '@/core/EventBus'
 import { getPointerState, subscribePointer, type PointerKind } from '@/input/pointerInput'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { isFeedbackHeld } from './hitFeedback'
-import { levelGusts, windNow } from './crosswind.hot'
+import { loadLevelScene } from '@/canvas/loadLevelScene'
 
 /** On touch the reticle sits this far above the finger so it isn't hidden by it. */
 const TOUCH_OFFSET_PX = 40
 const TOUCH_SCALE = 1.25
 /** Settings › Comfort › Large crosshair (#1286) draws the reticle this much bigger on every pointer. */
 const LARGE_CROSSHAIR_SCALE = 1.6
+
+/** The crosswind's windsock (#1398) rides in the level core; a failed fetch (`SceneManager` handles it) just leaves the ring without one. */
+const WindsockTick = lazy(() =>
+  loadLevelScene().then((core) => ({ default: core.WindsockTick }), () => ({ default: () => null })),
+)
 
 function reticleScale(kind: PointerKind, large: boolean): number {
   return (kind === 'touch' ? TOUCH_SCALE : 1) * (large ? LARGE_CROSSHAIR_SCALE : 1)
@@ -81,25 +86,6 @@ export default function Crosshair() {
   }, [kind, scale])
   const fingerY = 24 + TOUCH_OFFSET_PX / scale
 
-  // The crosswind's windsock tick (#1398): a painted tin sock on the ring's top, swung to the gust and filled with it.
-  const sockRef = useRef<SVGGElement>(null)
-  useEffect(() => {
-    if (!levelGusts()) return
-    let frame = 0
-    const tick = () => {
-      const wind = windNow()
-      const el = sockRef.current
-      if (el) {
-        el.style.opacity = wind === 0 ? '0' : String(0.4 + 0.6 * Math.abs(wind))
-        // Hanging (0°) to straight out (90°) as the gust fills; SVG turns clockwise, so a wind to the right turns it back.
-        el.setAttribute('transform', `rotate(${-Math.sign(wind) * (20 + 70 * Math.abs(wind))})`)
-      }
-      frame = requestAnimationFrame(tick)
-    }
-    tick()
-    return () => cancelAnimationFrame(frame)
-  }, [])
-
   const tickOut = firing ? 9 : 13
   const tickIn = firing ? 5 : 7
   const dotR = firing ? 2.8 : 2
@@ -167,14 +153,10 @@ export default function Crosshair() {
         <line x1="32" y1="32" x2="28" y2="28" />
       </g>
 
-      {/* Windsock tick: hangs from a post on the ring's top, swung downwind; hidden between gusts */}
-      <g transform="translate(24 3)">
-        <g ref={sockRef} className="crosshair-windsock" style={{ opacity: 0 }}>
-          <path d="M-2.5 0 L2.5 0 L1.6 14 L-1.6 14 Z" fill="#f2ead8" stroke="#2b1d14" strokeWidth="0.8" strokeLinejoin="round" />
-          <path d="M-2.2 4 L2.2 4 L1.9 9 L-1.9 9 Z" fill="#d23b2a" />
-        </g>
-        <circle r="1.6" fill="#2b1d14" />
-      </g>
+      {/* The crosswind's windsock tick (#1398), only on a level with gusts */}
+      <Suspense fallback={null}>
+        <WindsockTick />
+      </Suspense>
 
       {/* Centre dot */}
       <circle
