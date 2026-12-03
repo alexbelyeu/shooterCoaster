@@ -1,6 +1,6 @@
 import type { Vector3 } from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow, type FlatDir } from './bossCycle.hot'
+import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow, type FlatDir, type LeadTiming } from './bossCycle.hot'
 import { fallDrop, frameAnchor } from './bossAim.hot'
 
 /**
@@ -19,20 +19,24 @@ export const HELI = {
   ahead: 560,
   above: 100,
   minClearance: 60,
-  /** The camera's pitch it follows, as a slope (rise over run), is held within this either way. */
+  /**
+   * The camera's pitch it follows, as a slope (rise over run), is held within this looking down. Looking up it follows
+   * all the way, `ahead` measured along the look so it stays as far off: level 7's climb (#1407) looks ~70° up.
+   */
   maxLookSlope: 0.4,
   /**
    * It weaves across the street ahead, `side` either way, one sweep every `2π / weaveRate` s: within the street canyon,
    * since any further over the blocks puts the towers between it and the rider (#871).
    */
   side: 24,
-  weaveRate: 0.35,
-  followTau: 1,
   /**
-   * It turns with the rider's heading over this many seconds, not the bosses' `HEADING_TAU`: the fight starts coming
-   * out of the helix's turn, and a slower turn leaves it over the blocks beside the avenue, behind their towers (#966).
+   * Looking up, out of the canyon, it leans over to the left, to `climbLean` at a look of `maxLookSlope`: on level 7's
+   * climb (#1407) the rail runs up the middle of the view, and trailing its rising anchor it sank behind it.
    */
-  headingTau: 0.5,
+  climbLean: -300,
+  weaveRate: 0.35,
+  /** It eases to its anchor over this; `HELI_HEADING` leads the turn by about as much, so through a turn it holds in view. */
+  followTau: 0.25,
   /** It drops in from `dropIn` above its anchor over `dropSeconds` (the tell's beam comes from up there). */
   dropIn: 260,
   dropSeconds: 1.6,
@@ -42,6 +46,13 @@ export const HELI = {
   mainRotor: 22,
   tailRotor: 40,
 } as const
+
+/**
+ * Its heading: the rider's, eased over `headingTau` and turned on by the measured turn rate × `lead` (`leadHeading`, the
+ * Golden Blimp's rule). It once only followed, over 0.5 s, and with `followTau` (1 s then) it trailed ~50° round level
+ * 7's rooftop circuit (#1407), off the side of the frame; the lead covers both lags.
+ */
+export const HELI_HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.3, lead: 0.55 }
 
 /** The searchlight's spot on the street, from the camera along the rider's heading: ahead, swept across it. */
 export const BEAM = {
@@ -158,7 +169,11 @@ export function beamSpot(out: BeamSpot, t: number, tell = 1): BeamSpot {
  * `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look; the framing is `frameAnchor`'s.
  */
 export function anchorAt(out: Vector3, cam: Vector3, h: FlatDir, age: number, ground: HeightFunction, slope = 0): Vector3 {
-  return frameAnchor(out, cam, h, HELI.ahead, HELI.side * Math.sin(age * HELI.weaveRate), HELI, ground, slope)
+  const up = Math.max(slope, 0)
+  const ahead = HELI.ahead / Math.hypot(1, up)
+  const side = HELI.climbLean * clamp01(up / HELI.maxLookSlope) + HELI.side * Math.sin(age * HELI.weaveRate)
+  frameAnchor(out, cam, h, ahead, side, HELI, ground, Math.min(slope, 0)).y += up * ahead
+  return out
 }
 
 /** The searchlight's spot on the street for `spot`, on the rider's heading `h` from the camera. */

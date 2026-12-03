@@ -81,9 +81,11 @@ const RUN = { toZ: -310, y: 90 } as const
 const CLIMB = { grade: 70 * DEG, bottom: 60, top: 80, topY: 400 } as const
 /**
  * The rooftop circuit, `ahead` down the avenue from the top of the climb: once round to the left, east of the avenue,
- * coming down `drop` to pass under its own start. Any closer and its way back passes through the climb.
+ * coming down `drop` to pass under its own start. Any closer and its way back passes through the climb. Its steady turn
+ * and the straights either side of the climb take a point every `spacing`, twice the ride's: the shipped ride's bytes
+ * (`budgets.json` total JS).
  */
-const CIRCUIT = { ahead: 120, radius: 240, drop: 120, bank: 25 * DEG } as const
+const CIRCUIT = { ahead: 120, radius: 240, drop: 120, bank: 25 * DEG, spacing: 2 * SPACING } as const
 /** Home after the run: down the avenue to the station's street, at this height. */
 const HOME = { y: 24 } as const
 
@@ -143,7 +145,9 @@ export function buildCityRide(): CityRide {
     b.mark('straight', () => straightTo(b, 'x', LANDMARK_SITE.x))
     helix(b, { radius: HELIX.radius, turns: HELIX.turns, drop: -HELIX.climb, bank: HELIX.bank, hand: 1 })
   })
-  zone('brake', SPEED.run, () => b.mark('straight', () => straightTo(b, 'z', RUN.toZ, { rise: RUN.y - y(), ease: 10 * EYE })))
+  zone('brake', SPEED.run, () =>
+    b.spaced(CIRCUIT.spacing, () => b.mark('straight', () => straightTo(b, 'z', RUN.toZ, { rise: RUN.y - y(), ease: 10 * EYE }))),
+  )
   zone('lift', SPEED.lift, () =>
     b.mark('liftHill', () => {
       const steep = CLIMB.topY - y() - (CLIMB.bottom + CLIMB.top) * (1 - Math.cos(CLIMB.grade))
@@ -154,9 +158,11 @@ export function buildCityRide(): CityRide {
   )
   zone('launch', SPEED.circuit, () => {
     b.mark('straight', () => b.straight(CIRCUIT.ahead))
-    helix(b, { radius: CIRCUIT.radius, turns: 1, drop: CIRCUIT.drop, bank: CIRCUIT.bank, hand: 1 })
+    b.spaced(CIRCUIT.spacing, () => helix(b, { radius: CIRCUIT.radius, turns: 1, drop: CIRCUIT.drop, bank: CIRCUIT.bank, hand: 1 }))
   })
-  zone('brake', SPEED.home, () => b.mark('straight', () => straightTo(b, 'z', STATION.z - CORNER, { rise: HOME.y - y(), ease: 10 * EYE })))
+  zone('brake', SPEED.home, () =>
+    b.spaced(CIRCUIT.spacing, () => b.mark('straight', () => straightTo(b, 'z', STATION.z - CORNER, { rise: HOME.y - y(), ease: 10 * EYE }))),
+  )
   zone('brake', SPEED.brake, () => corner(LEFT))
   b.mark('straight', () => straightTo(b, 'x', STATION.x - SPACING, { rise: STATION.y - y(), ease: 2 * EYE }))
   return { points: b.points, markers: b.markers, mechanics, zones }

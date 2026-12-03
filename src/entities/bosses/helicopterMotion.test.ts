@@ -123,7 +123,8 @@ describe('the Helicopter motion', () => {
     const ground = (x: number, z: number) => 60 + 0.2 * x + 0.1 * z
     let minAhead = Infinity
     let maxAhead = -Infinity
-    let maxSide = 0
+    let minSide = Infinity
+    let maxSide = -Infinity
     let minAbove = Infinity
     let minClear = Infinity
     for (const a of [0, 0.7, 2, Math.PI, 4.5]) {
@@ -134,7 +135,8 @@ describe('the Helicopter motion', () => {
         const dz = out.z - cam.z
         minAhead = Math.min(minAhead, dx * h.x + dz * h.z)
         maxAhead = Math.max(maxAhead, dx * h.x + dz * h.z)
-        maxSide = Math.max(maxSide, Math.abs(dz * h.x - dx * h.z))
+        minSide = Math.min(minSide, dz * h.x - dx * h.z)
+        maxSide = Math.max(maxSide, dz * h.x - dx * h.z)
         minAbove = Math.min(minAbove, out.y - (cam.y + HELI.above))
         minClear = Math.min(minClear, out.y - (ground(out.x, out.z) + HELI.minClearance))
       }
@@ -143,6 +145,7 @@ describe('the Helicopter motion', () => {
     expect(maxAhead).toBeCloseTo(HELI.ahead, 6)
     expect(maxSide).toBeLessThanOrEqual(HELI.side + 1e-9)
     expect(maxSide).toBeGreaterThan(HELI.side * 0.95)
+    expect(minSide).toBeGreaterThanOrEqual(-HELI.side - 1e-9)
     expect(minAbove).toBeGreaterThanOrEqual(0)
     expect(minClear).toBeGreaterThanOrEqual(0)
     // Over high ground it climbs to keep its clearance.
@@ -159,6 +162,20 @@ describe('the Helicopter motion', () => {
     // A steep look is held to `maxLookSlope`, and the street floor still holds.
     expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, -5).y).toBe(Math.max(300 - HELI.maxLookSlope * HELI.ahead + HELI.above, HELI.minClearance))
     expect(anchorAt(out, new THREE.Vector3(0, 30, 0), { x: 0, z: -1 }, 0, () => 0, -0.4).y).toBe(HELI.minClearance)
+  })
+
+  it('rises with a look up a climb, `ahead` along the look, `above` the point it looks at (#1407)', () => {
+    const out = new THREE.Vector3()
+    const cam = new THREE.Vector3(0, 100, 0)
+    const steep = Math.tan(70 * (Math.PI / 180))
+    anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, steep)
+    const run = -out.z
+    expect(Math.hypot(run, steep * run)).toBeCloseTo(HELI.ahead, 6)
+    expect(out.y).toBeCloseTo(cam.y + steep * run + HELI.above, 6)
+    // Leaned over to its left, off the climb's rail up the middle of the view.
+    expect(out.x).toBeLessThanOrEqual(HELI.climbLean + HELI.side)
+    // Looking straight up it is `ahead` over the camera, no further.
+    expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 1e9).y).toBeCloseTo(cam.y + HELI.ahead + HELI.above, 3)
   })
 
   it('lands the searchlight\'s spot on the street, `ahead` along the heading and `side` to its right', () => {

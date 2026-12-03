@@ -12,9 +12,9 @@ import {
   HELI_TAIL_ROTOR_GEO,
 } from './helicopterAssets'
 import { flatForward, lookSlope } from './bossAim.hot'
-import { followHeading, smooth } from './bossCycle.hot'
+import { leadHeading, smooth } from './bossCycle.hot'
 import {
-  HELI, HELI_FALL, anchorAt, beamSpot, dropInHeight, heliPose, hubShut, lungePitch, spotAt,
+  HELI, HELI_FALL, HELI_HEADING, anchorAt, beamSpot, dropInHeight, heliPose, hubShut, lungePitch, spotAt,
   type BeamSpot, type HeliPose,
 } from './helicopterMotion.hot'
 
@@ -67,7 +67,7 @@ export default function Helicopter(props: BossProps) {
   const { groundFn } = props
   const camera = useThree((s) => s.camera)
   const motion = useRef({
-    placed: false, heading: { x: 0, z: -1 }, tell: 0, fallFrom: 0, nextSmoke: 0, crashed: false, exposedAt: -1,
+    placed: false, heading: { x: 0, z: -1, rate: 0, lastX: 0, lastZ: -1 }, tell: 0, fallFrom: 0, nextSmoke: 0, crashed: false, exposedAt: -1,
   }).current
   const rotor = useRef<THREE.Group>(null)
   const beam = useRef<THREE.Group>(null)
@@ -81,7 +81,7 @@ export default function Helicopter(props: BossProps) {
       const first = motion.tell === 0
       motion.tell += dt
       flatForward(camera, _fwd)
-      followHeading(motion.heading, _fwd.x, _fwd.z, dt, first, HELI.headingTau)
+      leadHeading(motion.heading, _fwd.x, _fwd.z, dt, first, HELI_HEADING)
       camera.getWorldPosition(_cam)
       anchorAt(_lamp, _cam, motion.heading, 0, groundFn).y += HELI.dropIn
       const k = motion.tell / HELICOPTER.tell.seconds
@@ -105,7 +105,7 @@ export default function Helicopter(props: BossProps) {
       retract('hub', lunging && hubShut(age - motion.exposedAt))
       const slope = lookSlope(camera.getWorldDirection(_fwd))
       flatForward(camera, _fwd)
-      followHeading(motion.heading, _fwd.x, _fwd.z, dt, !motion.placed, HELI.headingTau)
+      leadHeading(motion.heading, _fwd.x, _fwd.z, dt, !motion.placed, HELI_HEADING)
       const h = motion.heading
       camera.getWorldPosition(_cam)
       anchorAt(_anchor, _cam, h, age, groundFn, slope)
