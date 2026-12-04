@@ -42,6 +42,8 @@ interface BiomeEnvironmentProps {
   highStriker?: boolean
   /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`), out of Boss Rush (Jungle's Features). */
   overgrowth?: boolean
+  /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
+  sluice?: boolean
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -68,6 +70,7 @@ export default function BiomeEnvironment({
   seaArch,
   highStriker,
   overgrowth,
+  sluice,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -140,7 +143,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} highStriker={highStriker} overgrowth={overgrowth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} highStriker={highStriker} overgrowth={overgrowth} sluice={sluice} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

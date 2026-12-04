@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { levelSeconds } from '@/core/gameClock'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import { buildRingedRock } from '@/levels/environments/shared/ringedRock'
 import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
@@ -15,6 +16,8 @@ import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
 import JungleNight from './JungleNight'
 import Creepers from './Creepers'
+import { createSluice, dryFront } from './sluice'
+import SluiceShrine from './SluiceShrine'
 import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { raysGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
@@ -83,9 +86,10 @@ function curtainGeometry(): THREE.BufferGeometry {
  * torches (#1238), and the waterfall beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224)
  * and its splash, its pool and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and
  * the god rays slanting into the clearings (#1193), and level 8's creepers across the rails (#1415, `Creepers`). At night (#1296) no god rays, the curtain and the mist darkened, the
- * stone warm under the temple's torches, and the fireflies (`JungleNight`).
+ * stone warm under the temple's torches, and the fireflies (`JungleNight`). By day, the sluice gate on the falls' lip and the
+ * shrine behind them (#1416, `SluiceShrine`): shut, the curtain runs dry.
  */
-export default function JungleFeatures({ groundFn, track, speeds, atmosphere, overgrowth }: BiomeFeaturesProps) {
+export default function JungleFeatures({ groundFn, track, speeds, atmosphere, overgrowth, sluice: withSluice }: BiomeFeaturesProps) {
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
   const stone = useMemo(() => {
@@ -105,6 +109,8 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, ov
     () => createWaterfallMaterial({ ...CURTAIN_LOOK[night ? 'night' : 'day'], streaks: 38, spray: false, across: CURTAIN_ACROSS }),
     [night],
   )
+
+  const sluice = useMemo(() => (withSluice ? createSluice() : null), [withSluice])
 
   const water = useMemo(() => waterGeometry(), [])
   const poolMat = useMemo(
@@ -131,6 +137,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, ov
   useFrame(({ clock, camera }) => {
     sheetMat.uniforms.uTime.value = clock.elapsedTime
     sheetMat.uniforms.uRider.value.copy(camera.position)
+    sheetMat.uniforms.uDry.value = sluice ? dryFront(sluice, levelSeconds()) : 0
     mistMat.uniforms.uTime.value = clock.elapsedTime
   })
 
@@ -149,7 +156,8 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, ov
       <mesh geometry={sheet} material={sheetMat} renderOrder={1} />
       <mesh geometry={mist} material={mistMat} renderOrder={2} />
       {!night && <mesh geometry={rays} material={rayMat} renderOrder={3} />}
-      <CurtainSplash track={track} />
+      <CurtainSplash track={track} sluice={sluice} />
+      {sluice && <SluiceShrine sluice={sluice} />}
       <TemplePassage />
       {overgrowth && <Creepers track={track} speeds={speeds} groundFn={groundFn} />}
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}

@@ -1,0 +1,15 @@
+title    World palette: logdrum
+composer Claude (ShooterCoaster)
+about    The slit log drum alone (#1513): a rolling 12/8 figure on its low tongues, then up the range.
+tempo    112
+beats    4
+steps    3
+reverb   0.2
+
+voice log logdrum vol=0.8
+
+pattern A
+log | C3 . G3 C3 . G3 Bb3 . G3 C3 G3 . | C3 . G3 C3 . G3 Eb4 . C4 Bb3 G3 . | F3 . C4 F3 . C4 Eb4 . C4 Bb3 G3 F3 | C4 Bb3 G3 Eb3 . C3 C3- . C3- . |
+
+play A
+loop A

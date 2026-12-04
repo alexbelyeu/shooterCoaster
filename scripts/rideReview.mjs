@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `squads`: level 7's spotter squads so far, #1404), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -127,6 +127,7 @@ async function run(browser, url) {
         golden: sight.goldenTarget,
         barker: sight.barker,
         striker: null,
+        sluice: null,
         squads: t.runTally().squads,
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
@@ -139,6 +140,12 @@ async function run(browser, url) {
       }
       // Overgrowth (#1415): the run's creepers so far.
       row.overgrowth = t.overgrowth()
+      // Shut the falls (#1416): a firing review shuts the gate once its glyph is shootable, so the sheet shows the shrine.
+      const sluice = t.sluice()
+      if (sluice) {
+        if (fire && sluice.shutAt === null && sight.ids.includes('sluice-glyph')) t.shutFalls()
+        row.sluice = { glyph: sluice.glyphOnScreen, masks: sluice.masksOnScreen, shut: sluice.shutAt !== null, dry: sluice.dryFront }
+      }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
@@ -254,6 +261,15 @@ try {
   }
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)
+  }
+  // Shut the falls (#1416): when the glyph and the shrine's live masks were in view, and when the gate shut.
+  if (r.samples.some((s) => s.sluice)) {
+    const shut = r.samples.find((s) => s.sluice?.shut && s.t !== null)
+    const at = (key) => {
+      const ts = r.samples.filter((s) => s.sluice?.[key] && s.t !== null).map((s) => s.t)
+      return ts.length ? `${((ts.length * STEP_MS) / 1000).toFixed(1)} s, ${ts[0].toFixed(1)}-${ts.at(-1).toFixed(1)} s` : 'never'
+    }
+    console.log(`  shut the falls: glyph up and on screen ${at('glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${at('masks')}`)
   }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)

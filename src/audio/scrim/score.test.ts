@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compile, noteToMidi, type CompiledSong, type Timeline } from './score'
+import { ARTICULATION, compile, noteToMidi, type CompiledSong, type Timeline } from './score'
 import HTML from '../../../docs/audio/reference/scrimshaw-jukebox.html?raw'
 
 /** The original `ScrimScore` IIFE, run as CommonJS (it exports through `module.exports` when it can). */
@@ -101,5 +101,42 @@ describe('noteToMidi', () => {
 
   it('is null for anything else', () => {
     expect(['H4', 'C9', 'C-1', 'C', '4', 'C#', 'Cm', ''].map(noteToMidi)).toEqual(Array(8).fill(null))
+  })
+})
+
+describe('articulations and channel effects (#1513)', () => {
+  const song = (voice: string, line: string) => compile(`beats 4\nsteps 2\n${voice}\npattern A\n${line}\nloop A`)
+
+  it("reads ' / \\ > on a note, before or after its dashes, without changing its length or accent", () => {
+    const s = song('voice t trumpet', "t | C5'- D5-/ E5!\\ F5?> C5+E5' G4/> |")
+    expect(s.errors).toEqual([])
+    const ev = s.loop.events
+    expect(ev.map((e) => e.a)).toEqual([
+      ARTICULATION.mute, ARTICULATION.scoop, ARTICULATION.fall, ARTICULATION.throw, ARTICULATION.mute, ARTICULATION.scoop | ARTICULATION.throw,
+    ])
+    expect(ev.map((e) => e.d)).toEqual(song('voice t trumpet', 't | C5- D5- E5! F5? C5+E5 G4 |').loop.events.map((e) => e.d))
+    expect(ev[2].vel).toBeCloseTo(1)
+    expect(ev[3].vel).toBeCloseTo(0.48)
+  })
+
+  it('leaves a plain note without an `a`, as the original compiles it', () => {
+    expect(song('voice t trumpet', 't | C5- D5- E5- F5- |').loop.events.every((e) => !('a' in e))).toBe(true)
+  })
+
+  it('a % repeat keeps the marks', () => {
+    const ev = song('voice t trumpet', "t | C5'------- | % |").loop.events
+    expect(ev.map((e) => e.a)).toEqual([ARTICULATION.mute, ARTICULATION.mute])
+  })
+
+  it('reads the channel options, clamped to their ranges, and nothing when they are absent', () => {
+    const s = song('voice t twang echo=0.4 delay=6 fb=2 trem=5.2 tremdepth=0.3 spring=0.5 crush=3.6', 't | E2------- |')
+    expect(s.errors).toEqual([])
+    expect(s.voices[0]).toMatchObject({ echo: 0.4, delay: 6, fb: 0.85, trem: 5.2, tremDepth: 0.3, spring: 0.5, crush: 4 })
+    const plain = song('voice t twang', 't | E2------- |').voices[0]
+    for (const k of ['echo', 'delay', 'fb', 'trem', 'tremDepth', 'spring', 'crush']) expect(plain).not.toHaveProperty(k)
+  })
+
+  it('still rejects a mark it does not know', () => {
+    expect(song('voice t trumpet', 't | C5* D5- E5- F5-- |').errors[0].msg).toMatch(/Can't read "C5\*"/)
   })
 })
