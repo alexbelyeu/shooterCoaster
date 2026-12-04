@@ -6,9 +6,10 @@ import { getAllLevels } from './LevelRegistry'
 import { BELL_SHELL, BLIND, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, SLIP_THE_MOORINGS, UNEARTHED, blindCount, crosswindBonus, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
+import { FLASH_FREEZE } from '@/combat/flashFreeze'
 
 export interface ScoreLimits {
-  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, the falls' shrine masks, every crosswind read and a boss's projectiles included (`maxScore` leaves them out). */
+  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, the falls' shrine masks, every crosswind read, a boss's projectiles and Flash Freeze's shatters included (`maxScore` leaves them out). */
   maxScore: number
   maxKills: number
   /** The most one kill can score at the top multiplier: the best enemy, or the boss's last weak point with its reward. */
@@ -48,7 +49,9 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
     : 0
   const readAll = level.enemies.reduce((n, w) => n + w.count * read, 0) - crosswindBonus(level.crosswind)
-  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + readAll
+  // Flash Freeze (#1381): every kill's statue shot to pieces (a shatter is no kill).
+  const shattered = level.combat?.freeze ? level.enemies.reduce((n, w) => n + w.count, 0) * FLASH_FREEZE.shatterBonus : 0
+  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + readAll + shattered
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
     maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
