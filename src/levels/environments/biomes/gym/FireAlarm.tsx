@@ -14,7 +14,7 @@ import { GYM_SCALE } from './scale'
 /** The smoke's sheets under the trusses (their bottom chord is at 22.5 m): metres up; the wall ride rolls through them. */
 const SMOKE_SHEETS = [19.6, 20.8, 22] as const
 /** The sprinklers: their pipes along the trusses' bottom, raining over the pit and the hall's north half (metres). */
-const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.07 } as const
+const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.07, near: [4, 12] } as const
 /** Amber beacons high on the long walls and the Starr's, under the windows (metres). */
 const BEACON_Y = 11
 const BEACONS: readonly [number, number][] = [
@@ -80,6 +80,7 @@ const rainVertex = /* glsl */ `
   uniform float uTime;
   uniform float uRain;
   varying float vAlong;
+  varying float vNear;
   void main() {
     float top = ${(RAIN.top * GYM_SCALE).toFixed(1)};
     float range = top - aDrop.z;
@@ -93,6 +94,8 @@ const rainVertex = /* glsl */ `
       + vec3(0.0, position.y * min(${(RAIN.length * GYM_SCALE).toFixed(1)}, top - y), 0.0);
     vAlong = position.y;
     vec4 mvPosition = viewMatrix * vec4(pos, 1.0);
+    // A drop passing the lens would fill a patch of the screen for one frame: fade the near ones out (RIDE-KIT rule 8)
+    vNear = smoothstep(${(RAIN.near[0] * GYM_SCALE).toFixed(1)}, ${(RAIN.near[1] * GYM_SCALE).toFixed(1)}, -mvPosition.z);
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
   }
@@ -102,9 +105,10 @@ const rainFragment = /* glsl */ `
   #include <fog_pars_fragment>
   uniform float uLight;
   varying float vAlong;
+  varying float vNear;
   void main() {
     // Bright at the head, trailing off up the streak
-    float a = (1.0 - vAlong) * 0.7 * (0.5 + 0.5 * uLight);
+    float a = (1.0 - vAlong) * 0.6 * vNear * (0.5 + 0.5 * uLight);
     #ifdef USE_FOG
       a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
     #endif
