@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formationSlots } from '@/entities/spawning/spawnPlacement'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
@@ -23,6 +24,14 @@ const SEA_ARCH_SECONDS = 28
 it('rolls only where a level asks for it, at sea: level 3 over its camelbacks (#1375)', () => {
   expect(WAVE_LEVELS.map((l) => l.id)).toEqual(['level3'])
   for (const level of WAVE_LEVELS) expect(level.biome).toBe('ocean')
+})
+
+it("draws a line formation's seeded numbers for its surfers, so the waves after them keep their places", () => {
+  const surfed = createRng(1)
+  const lined = createRng(1)
+  surfSlots(4, surfed)
+  formationSlots('line', 4, lined, 6)
+  expect(surfed()).toBe(lined())
 })
 
 describe.each(WAVE_LEVELS.map((l) => [l.id, l] as const))('the Rogue Wave on %s', (_id, level) => {

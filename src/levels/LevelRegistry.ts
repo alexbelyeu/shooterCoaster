@@ -60,7 +60,7 @@ function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest once it has risen out of the sea (~21 s, after the earlier shoals have dived: spawned as it starts to rise, at 19 s, they stood near the horizon in one aim circle with those), riding it at the car. Weight 1, a shoal's. */
+/** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest once it has risen out of the sea (~21 s, after the earlier shoals have dived: spawned as it starts to rise, at 19 s, they stood near the horizon in one aim circle with those), riding it at the car. Weight 1, a shoal's; the bloom's two lines before it weigh 2.5 and 0.5, so its second line keeps the second it had behind the shoal this replaced. */
 function surfers(count: number, waveLabel: string): PacedWave {
   return { type: 'shark', count, waveLabel, surf: true, weight: 1 }
 }
@@ -216,7 +216,7 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(7, 3.5, 1, 2, 'Into the Deep!'), jellyfishLine(7, 3.5, -1), jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1),
         jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1, 1),
         shoal(4, 1, 4.5, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(4, -1), shoal(5), shoal(5, -1), flyingFish(12, 1, 'Flying Fish!'),
-        jellyfishLine(7, 6, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(6, 6, 1, 1.5), surfers(4, 'Rogue Wave!'), flyingFish(12, 2),
+        jellyfishLine(7, 6, 1, 2.5, 'Jellyfish Bloom!'), jellyfishLine(6, 6, 1, 0.5), surfers(4, 'Rogue Wave!'), flyingFish(12, 2),
         jellyfishLine(7, 6), shoal(4, 1, 6, 1), jellyfishLine(5, 6, 1, 1), flyingFish(12, 1.5),
         jellyfishLine(5, 6, 1, 1), flyingFish(12, 1), jellyfishLine(6, 3, 1, 17.5),
       ],

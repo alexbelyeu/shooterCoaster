@@ -39,8 +39,17 @@ export function waveSurfaceAt(site: RogueWaveSite, shape: WaveShape, x: number, 
   return top * crestTaper(v)
 }
 
-/** A surfing line's sharks along the crest, `spacing` apart about its middle, each a little off its mark. */
+/**
+ * A surfing line's sharks along the crest, `spacing` apart about its middle, each a little off its mark. Each takes three
+ * draws, a formation slot's (`formationSlots`), so the waves after it keep the seeded places they had behind the shoal it
+ * replaced: two fewer draws moved every later line's jitter and put four in one aim circle at 25–32 s (`pacing (level3)`).
+ */
 export const SURF_SPACING = 130
+const SURF_DRAWS = 3
 export function surfSlots(count: number, rng: Rng): number[] {
-  return Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * SURF_SPACING + (rng() - 0.5) * 40)
+  return Array.from({ length: count }, (_, i) => {
+    const jitter = rng() - 0.5
+    for (let d = 1; d < SURF_DRAWS; d++) rng()
+    return (i - (count - 1) / 2) * SURF_SPACING + jitter * 40
+  })
 }
