@@ -72,7 +72,7 @@ code-generated, flat-shaded, saturated look:
   rim light, not a brighter sky.
 - **Per-frame budget**: ≤ 250 draw calls, ≤ 250k triangles per level on the smoke
   test; no per-frame allocations in hot paths; everything created is disposed.
-- **Bundle**: `budgets.json` is a ceiling, not a target: 320 KB startup, 260 KB largest chunk, and since #1509
+- **Bundle**: `budgets.json` is a ceiling, not a target: 321 KB startup, 260 KB largest chunk, and since #1509
   a budget where each cost lands: every world's own chunk (`worldChunkGzipKB`, 16–50 KB gz), the shared code
   every level loads (`sharedJsGzipKB`, 514), and the total (783) as their sum. A world loads in its own chunk
   (~8–20 KB gz for an outdoor world, 39 for the gym) with its own enemies and boss (#1188), and never adds to

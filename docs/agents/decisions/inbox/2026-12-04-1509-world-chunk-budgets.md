@@ -11,7 +11,7 @@ stopgap and pointed here.
 ~2 KB for each open #1347 build issue of its level (`docs/levels/<id>.md` "Build issues"): themePark 16, desert 26,
 ocean 25, arctic 24, volcanic 28, gym 50, city 24, jungle 27, sky 24, mine 25. `sharedJsGzipKB` is main (509.8) + ~4 =
 514. `jsTotalGzipKB` stays as a backstop and is their sum, 783 (`bundleBudgets.test.ts` pins that, and that every biome
-has a budget). This supersedes the 700 KB "ten worlds" ceiling (already retired by #1510) and #1510's 725. Startup (320)
+has a budget). This supersedes the 700 KB "ten worlds" ceiling (already retired by #1510) and #1510's 725. Startup (321, #1510)
 and the largest chunk (260) are unchanged. `npm run new-world` gives a new world 10 KB and adds it to the total.
 
 **Consequences:** A set piece that stays in its world passes on its world's room alone; one that adds to `LevelScene`,
