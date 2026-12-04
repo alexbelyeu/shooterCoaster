@@ -65,8 +65,9 @@ skyline. Its chest gem opens only while its talons are full. The kill drops the 
 later (#1402).
 Built in part (#1402's first slice): the carries (a rock torn up from below, its chest gem open only while it holds it, the
 rock dropped onto the rails ahead, shootable as it falls, smashing onto the track with debris and a camera shake if not).
-Still to come: the broken span and the car jumping it, the grabbed islands gone from the skyline, and the run ending on
-the kill (follow-up issue).
+Then #1498: the finale's straight has two breakable spans (51.5 s and 56.4 s, short jumps whose rails show until a rock
+breaks them; the car flies the same hump either way), each rock aims at the first whole span far enough ahead, and the
+Roc's defeat ends the run 2 s after the kill. Still to come: the grabbed islands gone from the skyline (#1531).
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under

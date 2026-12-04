@@ -212,7 +212,7 @@ Vocabulary:
 | `level6` Climbing Gym | stops-the-car | protect-the-people | evacuation | `level6.md`: the stone gaze #1395, belay duty #1391, the fire alarm #1392 |
 | `level7` Neon Metropolis | climbs-out | none | blackout | `level7.md`: the Helicopter climbs out #1408, Grid Down #1406 (Spotted! shipped, #1404) |
 | `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Swallowed #1419, Overgrowth #1415, the Bloom #1418 |
-| `level9` Sky Harbour | breaks-the-rails | crosswind | floor-opens | `level9.md`: the Roc drops islands #1402, crosswind #1398, the clouds part #1400 |
+| `level9` Sky Harbour | breaks-the-rails | crosswind | floor-opens | `level9.md`: the Roc drops rocks and breaks the finale's spans, the run ends on its kill #1402 / #1498 (islands leave the skyline #1531), crosswind #1398, the clouds part #1400 |
 | `level10` Haunted Mine | hunts-by-sound, coils-round-the-track | echo | ghost-shift | `level10.md`: the Wyrm's coil #1414, Echo #1410, the Ghost Shift #1411 |
 
 **Reconciled, 2 Dec 2026 (#1360).** Where two briefs shared an idea, the level it fits less gave way:
