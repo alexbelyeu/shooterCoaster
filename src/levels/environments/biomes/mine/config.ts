@@ -83,10 +83,16 @@ export const LAKE_SURFACE = { y: FLOOR_Y - 2, shore: 0.025 } as const
 /** The crystal cavern: the hall's north-east, where the clusters crowd the walls, the floor and the lake shore. */
 export const CAVERN = { minX: 200, maxX: HALL.halfWidth, minZ: -HALL.halfDepth, maxZ: 400 } as const
 
-/** The headframe's wheel, hung in the shaft over the lift's crest: what the rider looks up at on the climb. */
-export const HEADFRAME = { x: -1100, y: 960, z: 480, radius: 95 } as const
+/** The headframe's wheel, hung over the shaft just past the lift's crest: what the rider looks up at on the climb and drops under. */
+export const HEADFRAME = { x: -1100, y: 780, z: 480, radius: 95 } as const
 /** The pulley blocks on the headframe's chains: its wheel's shape at this much of its size. */
 export const PULLEY_SCALE = 0.13
+
+/** The side rail beside the drift (#1339): `offset` to the car's right, from `start` units past the drift's foot, `length` long. */
+export const SIDE_RAIL = { offset: 64, gauge: 7, start: 200, length: 900 } as const
+
+/** Room round the rails on the helix's last turns for the Wyrm's coils (#1414): no prop inside it (`mineTrack.test.ts`). */
+export const COIL_CLEARANCE = 90
 
 export const HALL_COLORS = {
   rock: 0x4a3c3a,
