@@ -213,9 +213,11 @@ export default function Kraken(props: BossProps) {
       for (let i = 0; i < T.count; i++) if (state.hp[i] > 0) padsLeft++
       const headRun = sim.head
       const eyeAlive = state.hp[EYE_INDEX] > 0
+      // The head surfaces the moment the last pad falls: a pause here cost the eye its time in view before the ride turns
+      // away from the sea at ~52 s (#1374, level 3's pacing step).
       if (padsLeft === 0 && !sim.headStarted) {
         sim.headStarted = true
-        headRun.wait = 0.6
+        headRun.wait = 0
       }
       if (!eyeAlive) headRun.sinkS = H.defeatSinkS
       if (sinceDefeat >= 0 && !sim.defeatSplashed) {
