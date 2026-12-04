@@ -112,9 +112,10 @@ describe('Kraken spec', () => {
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['pad-0', 'pad-1', 'pad-2', 'pad-3', 'pad-4'])
     for (const w of KRAKEN.weakPoints.filter((p) => p.phase === 0)) for (let h = 0; h < w.hp; h++) state = applyHit(state, w.id)
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['eye'])
-    // 12 is the most the nightly boss step allows (e2e BOSS_FIGHT_SECONDS: 3 s to settle, 3 to surface, the pads it sees
-    // and the eye at 2 hits a second inside 20 s; 14 read 21.0 s).
-    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(12)
+    // 9, not 12 (#1376): under the sea the eye is shut a fifth of the time, and at 12 the pacing step's player (CI's
+    // Chromium, seed 1337) still had it at 2 hp as the car left the sea; it sank, rose again and fell 4 s later, 17% of the
+    // run with nothing to shoot. At 9 it falls under the sea, as the fight is built to end.
+    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(9)
     expect(BOSS_SPECS.kraken).toBe(KRAKEN)
   })
 })
