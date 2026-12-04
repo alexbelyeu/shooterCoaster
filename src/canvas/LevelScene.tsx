@@ -31,7 +31,7 @@ import { hardRouteFor, hardRouteOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
-import { BONUS_POPUP_EVENT, type BonusPopupEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { SCORE_BONUS_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
 import ShaderWarmup from './ShaderWarmup'
@@ -47,7 +47,7 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed', bystander-hit and bonus (`BONUS_POPUP_EVENT`) 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bonus (`SCORE_BONUS_EVENT`) and bystander-hit 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -67,17 +67,13 @@ function KillProjector() {
       const d = data as BystanderHitEvent
       emitAt(d.position, { multiplier: 1, score: -d.penalty, label: bystanderWarning(d.type) })
     }
-    const onBonus = (data: unknown) => {
-      const d = data as BonusPopupEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, label: d.label })
-    }
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
-    eventBus.on(BONUS_POPUP_EVENT, onBonus)
+    eventBus.on(SCORE_BONUS_EVENT, onKilled)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
-      eventBus.off(BONUS_POPUP_EVENT, onBonus)
+      eventBus.off(SCORE_BONUS_EVENT, onKilled)
     }
   }, [camera, size, vec])
 

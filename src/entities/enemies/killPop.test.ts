@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
-import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, SCORE_BONUS_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { setExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_PART_DEATH_STYLE, DEATH_STYLES } from '@/effects/deathStyles'
-import { createKillPop, finishKillPop, startKillPop, tickKillPop } from './killPop'
+import { createKillPop, emitBonus, finishKillPop, startKillPop, tickKillPop } from './killPop'
 
 const initial = useGameStore.getState()
 const killed = vi.fn()
@@ -73,5 +73,27 @@ describe('kill pop', () => {
     startKillPop(pop, null, 400)
     finishKillPop(pop, null, new THREE.Vector3(), DEATH_STYLES.balloon)
     expect(killed.mock.calls[1][0]).not.toHaveProperty('big')
+  })
+})
+
+describe('a bonus that is no kill (#1415)', () => {
+  it('scores at the multiplier without counting a kill, pops like a kill and bursts in its style', () => {
+    startKillPop(createKillPop(), null, 100)
+    startKillPop(createKillPop(), null, 100) // a multiplier over 1
+    const before = useGameStore.getState()
+    const bonus = vi.fn()
+    eventBus.on(SCORE_BONUS_EVENT, bonus)
+    const at = new THREE.Vector3(1, 2, 3)
+    emitBonus(at, { points: 25, label: 'Cut!' }, DEATH_STYLES.crow)
+    eventBus.off(SCORE_BONUS_EVENT, bonus)
+    const after = useGameStore.getState()
+    const { multiplier, count } = before.combo
+    expect(after.kills).toBe(before.kills)
+    expect(after.combo.count).toBe(count)
+    expect(after.score - before.score).toBe(Math.round(25 * multiplier))
+    expect(killed).not.toHaveBeenCalled()
+    const event = bonus.mock.calls[0][0] as EnemyKilledEvent
+    expect(event).toMatchObject({ position: at, multiplier, combo: count, score: Math.round(25 * multiplier), label: 'Cut!', sound: DEATH_STYLES.crow.sound })
+    expect(explode).toHaveBeenCalledWith(at, DEATH_STYLES.crow)
   })
 })

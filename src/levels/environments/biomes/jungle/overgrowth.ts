@@ -3,6 +3,7 @@ import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
 import type { RideDrag } from '@/track/rideDrag.hot'
+import { CREEPER_CUT } from '@/levels/scoring'
 
 /**
  * Overgrowth (#1415): the seconds of ride the car reaches each creeper's knot, three in the cut to the temple (before the
@@ -17,13 +18,16 @@ export const OVERGROWTH = {
   /** Seconds a cut creeper takes to whip back into the green from the knot, and a torn one to fall away. */
   whip: 0.4,
   tear: 0.2,
-  /** A cut's base points, before the combo multiplier. */
-  score: 25,
   /** In eye heights: how far either side of the rails the creeper roots, the knot's height over them, its radius and its hit radius. */
   reach: 6,
   knotUp: 1,
   knotRadius: 2.5,
   hitRadius: 3,
+  /**
+   * In eye heights: how near the camera comes before the knot stops taking hits. The seat rides through the knot, and a
+   * shot fired from inside its hit sphere always hits it; from twice the hit radius a shot must leave within 30° of it.
+   */
+  aimFrom: 6,
 } as const
 
 /** A snag's cost: the car's speed cut by 70% and easing back over 1.4 s (~0.33 s of ride lost), 1.5 s at most a run. */
@@ -33,7 +37,7 @@ export const SNAG_DRAG: RideDrag = { seconds: 1.4, depth: 0.7, cap: 1.5 }
 export const OVERGROWTH_EVENT = 'overgrowth'
 
 /** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut. */
-export const OVERGROWTH_BONUS = CREEPER_SECONDS.length * OVERGROWTH.score
+export const OVERGROWTH_BONUS = CREEPER_SECONDS.length * CREEPER_CUT.score
 
 export interface Creeper {
   /** The track t where it starts to grow (`lead` seconds of ride ahead of the knot) and the knot's own. */
@@ -74,6 +78,11 @@ export function placeCreepers(table: ArcTable, speeds: RideSpeeds, eye: number):
       rightZ: fx / h,
     }
   })
+}
+
+/** Whether a knot `dx`, `dy`, `dz` from the camera still takes hits: only while the camera is `aimFrom` eye heights off. */
+export function knotTakesHits(dx: number, dy: number, dz: number, eye: number): boolean {
+  return dx * dx + dy * dy + dz * dz > (OVERGROWTH.aimFrom * eye) ** 2
 }
 
 /** What happens to a creeper as the ride's progress moves on from `was` to `t`: it starts to grow, or the car reaches its knot. */

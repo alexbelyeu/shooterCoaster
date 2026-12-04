@@ -61,6 +61,9 @@ export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
  */
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
+/** A creeper cut at its knot (#1415, level 8's Overgrowth): no kill, these points and its popup's label. */
+export const CREEPER_CUT = { score: 25, label: 'Cut!' } as const
+
 /** How many of a wave's members travel under the sand (`EnemyWave.wakes`). */
 export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)

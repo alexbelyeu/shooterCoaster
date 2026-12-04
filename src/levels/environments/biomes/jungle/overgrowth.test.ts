@@ -8,7 +8,8 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { dragLost, draggedFrames, resetRideDrag, rideDragLost, snagLost, snagRide, snagSpeed } from '@/track/rideDrag.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { curtainCrossings } from './curtain'
-import { CREEPER_SECONDS, OVERGROWTH, SNAG_DRAG, creeperCrossing, creeperGap, creeperGrowth, knotScale, placeCreepers } from './overgrowth'
+import { segmentHitsSphere } from '@/combat/projectiles/bulletMotion.hot'
+import { CREEPER_SECONDS, OVERGROWTH, SNAG_DRAG, creeperCrossing, creeperGap, creeperGrowth, knotScale, knotTakesHits, placeCreepers } from './overgrowth'
 
 const level = shippedLevel('level8')
 const track = level.track
@@ -63,6 +64,22 @@ describe("level 8's Overgrowth (#1415)", () => {
     expect(creeperGap(OVERGROWTH.whip, false)).toBe(1)
     expect(creeperGap(OVERGROWTH.tear, true)).toBe(1)
     expect(creeperGap(OVERGROWTH.tear, false)).toBeLessThan(1)
+  })
+  it('stops taking hits before the seat reaches the knot, so only a shot aimed at it cuts it', () => {
+    const hit = OVERGROWTH.hitRadius * eye
+    // The seat rides through the knot: at the knot the camera sits inside its hit sphere, where any shot would hit it.
+    for (const c of creepers) {
+      expect(Math.abs(c.y - (c.railY + eye))).toBeLessThan(hit)
+      expect(knotTakesHits(0, c.y - (c.railY + eye), 0, eye)).toBe(false)
+    }
+    // It drops out well before the camera enters the sphere: from there a shot 35° off the knot misses it.
+    const from = OVERGROWTH.aimFrom * eye
+    expect(knotTakesHits(from + 0.01, 0, 0, eye)).toBe(true)
+    expect(knotTakesHits(hit * 1.5, 0, 0, eye)).toBe(false)
+    const off = (35 * Math.PI) / 180
+    const far = 4 * from
+    expect(segmentHitsSphere(0, 0, 0, far * Math.cos(off), far * Math.sin(off), 0, from + 0.01, 0, 0, hit * hit)).toBe(false)
+    expect(segmentHitsSphere(0, 0, 0, far, 0, 0, from + 0.01, 0, 0, hit * hit)).toBe(true)
   })
 })
 

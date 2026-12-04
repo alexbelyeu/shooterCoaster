@@ -3,12 +3,13 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
-import { BONUS_POPUP_EVENT, type BonusPopupEvent } from '@/combat/hitFeedback'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
-import { placeSound, sfx } from '@/audio/sfx'
+import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { CREEPER_CUT_DEATH_STYLE, CREEPER_SNAG_DEATH_STYLE } from '@/effects/deathStyles'
+import { emitBonus } from '@/entities/enemies/killPop'
+import { CREEPER_CUT } from '@/levels/scoring'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
@@ -26,6 +27,7 @@ import {
   creeperGrowth,
   creeperPoint,
   knotScale,
+  knotTakesHits,
   placeCreepers,
   type Creeper,
 } from './overgrowth'
@@ -39,7 +41,7 @@ const LEAF_GREEN = new THREE.Color('#5c9a2e')
 const SNAG_TRAUMA = 0.5
 const SNAG_TRAUMA_MS = 350
 const SNAG_AHEAD = 3 * RIDE_EYE
-const CUT_LABEL = 'Cut!'
+const CUT_BONUS = { points: CREEPER_CUT.score, label: CREEPER_CUT.label }
 const targetId = (i: number) => `creeper-${i}`
 
 /** A creeper's phase: not yet grown, growing across the rails (its knot shootable once it shows), cut, or torn through. */
@@ -89,7 +91,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
   const vines = useRef<THREE.InstancedMesh>(null)
   const knots = useRef<THREE.InstancedMesh>(null)
   const state = useMemo(
-    () => ({ phase: new Uint8Array(count), age: new Float32Array(count), gone: new Float32Array(count), was: 0 }),
+    () => ({ phase: new Uint8Array(count), age: new Float32Array(count), gone: new Float32Array(count), hittable: new Uint8Array(count), was: 0 }),
     [count],
   )
 
@@ -164,13 +166,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
       state.phase[i] = CUT
       state.gone[i] = 0
       unregisterCollisionTarget(targetId(i))
-      const store = useGameStore.getState()
-      store.addScore(OVERGROWTH.score)
-      const at = assets.positions[i]
-      const popup: BonusPopupEvent = { position: at, multiplier: store.combo.multiplier, score: OVERGROWTH.score, label: CUT_LABEL }
-      eventBus.emit(BONUS_POPUP_EVENT, popup)
-      getExplosionPool()?.explode(at, CREEPER_CUT_DEATH_STYLE)
-      sfx().kill(store.combo.count, 'snap', placeSound(at))
+      emitBonus(assets.positions[i], CUT_BONUS, CREEPER_CUT_DEATH_STYLE)
       eventBus.emit(OVERGROWTH_EVENT, 'cut')
     }
     return creepers.map((_, i) => ({
@@ -184,6 +180,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
 
   useEffect(() => {
     state.phase.fill(WAITING)
+    state.hittable.fill(0)
     state.was = 0
     return () => {
       for (const target of knotTargets) unregisterCollisionTarget(target.id)
@@ -224,7 +221,15 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
         const shown = knotScale(creeperGrowth(state.age[i])) > 0
         state.age[i] += dt
         growth = creeperGrowth(state.age[i])
-        if (p === GROWING && !shown && knotScale(growth) > 0) registerCollisionTarget(knotTargets[i])
+        if (p === GROWING && !shown && knotScale(growth) > 0) {
+          registerCollisionTarget(knotTargets[i])
+          state.hittable[i] = 1
+        }
+        const k = assets.positions[i]
+        if (p === GROWING && state.hittable[i] && !knotTakesHits(k.x - camera.position.x, k.y - camera.position.y, k.z - camera.position.z, RIDE_EYE)) {
+          unregisterCollisionTarget(targetId(i))
+          state.hittable[i] = 0
+        }
         if (p === CUT || p === TORN) {
           state.gone[i] += dt
           gap = creeperGap(state.gone[i], p === TORN)
