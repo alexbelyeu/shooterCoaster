@@ -64,9 +64,9 @@ Two more tentacles rise either side of where the rails meet the sea, arch over t
 surfacing, hangs over the stretch tipped face down with its eye just under the surface ahead of the rider, opening and
 shutting; the rider shoots it from below. The eye has 12 hp (14 put the fight over the nightly boss step's 20 s window).
 When the rider is more than `UNDER.reach` (400) short of the sea's edge, the stretch has no room left ahead of them, they are already out, or the track has no `dragUnder` (Boss
-Rush on another track, the turntable), the head falls back to surfacing the old way (`surface()`). Still to come: the
-freed whale ramming the Kraken and holding the eye open (#1380), and the run ending on the defeat: dived sea enemies
-still count after it, so the run runs on about 5 s (#1466).
+Rush on another track, the turntable), the head falls back to surfacing the old way (`surface()`). With #1466 the
+sea's creatures dive when the Kraken falls, so the run ends 5 s after the defeat (the review: 52.0 s to 57.0 s). Still to
+come: the freed whale ramming the Kraken and holding the eye open (#1380).
 
 ## Variety row
 
