@@ -81,8 +81,9 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
-import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID } from '@/levels/scoring'
+import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
+import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -96,12 +97,15 @@ import {
   e2ePickups,
   e2eRide,
   e2eStriker,
+  e2eMoorings,
+  e2eSluice,
   e2eSwitch,
   enemyRegistry,
   isBossId,
   isE2E,
   resetRunTally,
   runTally,
+  e2eSquads,
   spawnDigest,
   waveProbe,
   type E2EBossStage,
@@ -180,7 +184,8 @@ export interface SCTestApi {
   restartLevel: () => void
   /** This run's enemies (#1058): how many came into play and how many the model player (`autoFire(true, rate)`) killed,
    *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
-  runTally: () => { spawned: number; killed: number; basePoints: number }
+  /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
+  runTally: () => { spawned: number; killed: number; basePoints: number; squads: { all: number; spotted: number; fled: number; blind: number } }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
   spawnDigest: () => string | null
   /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */
@@ -446,6 +451,14 @@ export interface SCTestApi {
   striker: () => E2EStriker | null
   /** Hit the striker's pad through processHit (no accuracy counted) until the bell rings; false when the pad isn't up (outside its window, or rung). */
   ringBell: () => boolean
+  /** Level 9's Slip the Moorings (#1399): lines cut, release time, crates falling and shot; null off level 9. */
+  moorings: () => typeof e2eMoorings | null
+  /** Shoot every mooring shackle up now through processHit (no accuracy counted); true when the ship was released. */
+  slipMoorings: () => boolean
+  /** Level 8's sluice gate and shrine (#1416): null unless mounted (the day ride); the gate's hits, the sheet, the masks, and what is on screen now. */
+  sluice: () => E2ESluice | null
+  /** Hit the sluice gate's glyph through processHit (no accuracy counted) until it shuts; false when it isn't up (outside its window, or shut). */
+  shutFalls: () => boolean
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
   shootShell: () => boolean
   // ── Death effects (issue #29) ──
@@ -534,6 +547,21 @@ export interface E2EStriker {
   /** Whether the pad is a target now and in the view; shells in flight in the view. */
   padOnScreen: boolean
   shellsOnScreen: number
+}
+
+export interface E2ESluice {
+  /** The glyph's hits and the hits that shut the gate; the level time it shut, or null; how far down the sheet has run dry (0–1.08). */
+  hits: number
+  hitsToShut: number
+  shutAt: number | null
+  dryFront: number
+  /** Whether the shrine's masks are live, how many were shot, and splashes through the curtain this run. */
+  masksLive: boolean
+  masksShot: number
+  splashes: number
+  /** Whether the glyph is a target now and in the view; live masks in the view. */
+  glyphOnScreen: boolean
+  masksOnScreen: number
 }
 
 export interface E2EBoss {
@@ -824,6 +852,21 @@ function readStriker(): E2EStriker | null {
   return { notches, ringAt, rungAt, launched, shot, burst, live, fizzled, padOnScreen, shellsOnScreen }
 }
 
+function readSluice(): E2ESluice | null {
+  const s = e2eSluice
+  if (!s.mounted) return null
+  let glyphOnScreen = false
+  let masksOnScreen = 0
+  for (const t of getCollisionTargets()) {
+    if (t.id !== SLUICE_GLYPH_ID && !t.id.startsWith(SHRINE_MASK.idPrefix)) continue
+    if (!probeCamera || !onScreenNDC(t, probeCamera, _aim)) continue
+    if (t.id === SLUICE_GLYPH_ID) glyphOnScreen = true
+    else masksOnScreen += 1
+  }
+  const { hits, hitsToShut, shutAt, dryFront, masksLive, masksShot, splashes } = s
+  return { hits, hitsToShut, shutAt, dryFront, masksLive, masksShot, splashes, glyphOnScreen, masksOnScreen }
+}
+
 function readBullets(): E2EBullets {
   const b = e2eBullets
   let newest: E2EBullets['newest'] = null
@@ -943,6 +986,12 @@ const _fwd = new THREE.Vector3()
 /** Dead/unmounted enemies report a parking position far below the world. */
 function isMounted(t: CollisionTarget) {
   return t.getPosition().y > -9000
+}
+
+function squadTally() {
+  const states = [...e2eSquads.values()].map((q) => q.state)
+  const count = (...of: string[]) => states.filter((st) => of.includes(st)).length
+  return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
 }
 
 const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null }
@@ -1181,7 +1230,7 @@ export function installE2EApi() {
       resetRunTally()
       useGameStore.getState().restartRun('results')
     },
-    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints) }),
+    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), squads: squadTally() }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()
       return sceneReady && api.shaderWarmup?.levelId === currentLevel
@@ -1421,11 +1470,25 @@ export function installE2EApi() {
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
     striker: readStriker,
+    moorings: () => (e2eMoorings.mounted ? { ...e2eMoorings } : null),
+    slipMoorings: () => {
+      for (const t of getCollisionTargets().filter((c) => c.id.startsWith(SHACKLE_ID_PREFIX))) processHit(t, false)
+      return e2eMoorings.releasedAt !== null
+    },
     ringBell: () => {
       for (let i = 0; i <= RING_NOTCHES; i++) {
         const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)
         if (!pad) return i > 0 // the ringing hit takes the pad down
         processHit(pad, false)
+      }
+      return false
+    },
+    sluice: readSluice,
+    shutFalls: () => {
+      for (let i = 0; i <= e2eSluice.hitsToShut; i++) {
+        const glyph = getCollisionTargets().find((t) => t.id === SLUICE_GLYPH_ID)
+        if (!glyph) return i > 0 // the shutting hit takes the glyph down
+        processHit(glyph, false)
       }
       return false
     },

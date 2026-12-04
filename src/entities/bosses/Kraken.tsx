@@ -7,6 +7,7 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { KRAKEN_SPLASH_DEATH_STYLE } from '@/effects/deathStyles'
+import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import { createFoamMaterial, createFoamRingGeometry } from '@/levels/environments/biomes/ocean/seaMaterials'
@@ -19,13 +20,18 @@ import { KRAKEN } from './bossSpecs'
 import {
   KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
 } from './krakenAssets'
-import { createChain, type Chain, type HeadFrame, type Spot, type TentacleFrame } from './krakenMotion'
+import { createChain, dragSpan, GRIP, UNDER, type Chain, type HeadFrame, type Spot, type TentacleFrame } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
-import { behind, headFrame, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween, tentacleFrame } from './krakenMotion.hot'
+import {
+  behind, dragAlong, eyeShut, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween,
+  tentacleFrame, UNDER_EYE,
+} from './krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE
 const H = KRAKEN_HEAD
-const SEGMENT_COUNT = T.count * T.segments
+/** The pads' tentacles, then the two that grip the rails (#1376). */
+const ARMS = T.count + 2
+const SEGMENT_COUNT = ARMS * T.segments
 const HEAD_FOAM = T.count
 const EYE_INDEX = KRAKEN.weakPoints.findIndex((w) => w.id === 'eye')
 /** Segments wholly this far under the surface are not drawn. */
@@ -60,6 +66,9 @@ const _cam = new THREE.Vector3()
 const _fwd = new THREE.Vector3()
 const _p = new THREE.Vector3()
 const _camXZ = { x: 0, y: 0, z: 0 }
+const _under = { x: 0, y: 0, z: 0 }
+/** The eye squashed this flat while it is shut under the sea. */
+const EYE_SHUT_SCALE = 0.15
 
 /**
  * Lays tentacle `i`'s segments root-local, rising at (px, pz) and leaning along (dx, dz), and sets its pad on the
@@ -121,7 +130,11 @@ function splash(x: number, z: number, trauma: readonly [number, number], sound: 
   if (sound) sfx().kill(1, 'splash', placeSound(_p))
 }
 
-/** Ocean finale: shoot the sucker pad on each of five tentacles, then the eye of the head that surfaces after them. */
+/**
+ * Ocean finale: shoot the sucker pad on each of five tentacles, then the eye. On a ride with a stretch under the sea
+ * (`dragSpan`, #1376) two more tentacles grip the rails where they meet it and haul them under, and the head hangs over
+ * that stretch, eye down, opening and shutting; anywhere else, or once the rider is out again, it surfaces after the pads.
+ */
 export default function Kraken(props: BossProps) {
   const { track, groundFn } = props
   const runSeed = useGameStore((s) => s.runSeed)
@@ -135,7 +148,7 @@ export default function Kraken(props: BossProps) {
   useEffect(() => () => foam.material.dispose(), [foam])
 
   const world = useMemo(
-    () => ({ index: buildTrackIndex(track), avoid: seaObstacles(oceanLayout(groundFn, track)) }),
+    () => ({ index: buildTrackIndex(track), avoid: seaObstacles(oceanLayout(groundFn, track)), span: dragSpan(track) }),
     [track, groundFn],
   )
 
@@ -147,6 +160,12 @@ export default function Kraken(props: BossProps) {
       head: newRun(0, H.sinkS),
       headStarted: false,
       defeatSplashed: false,
+      /** The head is over the stretch under the sea; `underDone` once it has left it. */
+      under: false,
+      underDone: false,
+      /** Seconds the rider has been under the sea with the head there: the eye's open / shut cycle. */
+      underT: 0,
+      lastAlong: -Infinity,
       taken: tentacles.map((r) => r.spot),
       noTaken: [] as Spot[],
       chain: createChain(),
@@ -215,7 +234,7 @@ export default function Kraken(props: BossProps) {
       const eyeAlive = state.hp[EYE_INDEX] > 0
       if (padsLeft === 0 && !sim.headStarted) {
         sim.headStarted = true
-        headRun.wait = 0.6
+        headRun.wait = 0.2
       }
       if (!eyeAlive) headRun.sinkS = H.defeatSinkS
       if (sinceDefeat >= 0 && !sim.defeatSplashed) {
@@ -226,18 +245,51 @@ export default function Kraken(props: BossProps) {
         }
         eventBus.emit(SEA_SPRAY_EVENT, 0)
       }
+      const span = world.span
+      const along = span ? dragAlong(span, _cam.x, _cam.z) : -Infinity
       if (sim.headStarted && headRun.mode === 'waiting' && eyeAlive) {
         headRun.wait -= dt
         if (headRun.wait <= 0) {
-          if (surface(headRun, 'head')) {
+          if (span && !sim.underDone && goesUnder(span, along, _cam.x, _cam.z)) {
+            // Dragged Under: it rises over the stretch under the sea and stays with the rider along it.
+            sim.under = true
+            headRun.mode = 'up'
+            headRun.tau = 0
+            headRun.sinkAt = Infinity
+            headUnder(_under, span, Math.max(along + UNDER.lead, UNDER.lead / 2))
+            headRun.spot.x = _under.x
+            headRun.spot.z = _under.z
+            root.position.set(_under.x, 0, _under.z)
+            splash(_under.x, _under.z, RISE_TRAUMA, true)
+          } else if (surface(headRun, 'head')) {
             root.position.set(headRun.spot.x, 0, headRun.spot.z)
             splash(headRun.spot.x, headRun.spot.z, RISE_TRAUMA, true)
           } else headRun.wait = 0.25
+        }
+      } else if (sim.under && span) {
+        headRun.tau += dt
+        if (eyeAlive) {
+          headUnder(_under, span, Math.min(Math.max(along + UNDER.lead, UNDER.lead / 2), span.length))
+          headRun.spot.x = _under.x
+          headRun.spot.z = _under.z
+          root.position.set(_under.x, 0, _under.z)
+          if (_cam.y < WATER_Y) sim.underT += dt
+          // Out of the sea with the eye still open: it sinks and surfaces the old way.
+          if (along > span.length) headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
+        } else headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
+        if (headRun.tau >= headRun.sinkAt + headRun.sinkS) {
+          sim.under = false
+          sim.underDone = true
+          headRun.mode = eyeAlive ? 'waiting' : 'gone'
+          headRun.wait = H.gapS
         }
       } else if (headRun.mode === 'up' && !advance(headRun, dt, eyeAlive, H.riseS)) {
         headRun.mode = eyeAlive ? 'waiting' : 'gone'
         headRun.wait = H.gapS
       }
+      // Over the stretch under the sea it shuts every few seconds, counted from when the rider goes under.
+      const eyeShutNow = eyeAlive && sim.under && eyeShut(sim.underT)
+      retract('eye', eyeShutNow)
       const ox = root.position.x
       const oz = root.position.z
 
@@ -262,7 +314,9 @@ export default function Kraken(props: BossProps) {
             run.wait = T.gapS
           } else impact = slamImpactBetween(prev, run.tau, run.sinkAt, i)
         }
-        retract(KRAKEN.weakPoints[i].id, alive && run.mode === 'up' && padShut(run.tau, run.sinkAt, i))
+        // The last pad stays open through its slam, as the Medusa's crown snake does: with one pad left a shut one is
+        // nothing to shoot (#1376's pacing).
+        retract(KRAKEN.weakPoints[i].id, alive && padsLeft > 1 && run.mode === 'up' && padShut(run.tau, run.sinkAt, i))
 
         const base = i * T.segments
         if (run.mode !== 'up') {
@@ -298,21 +352,56 @@ export default function Kraken(props: BossProps) {
         foamRings.setMatrixAt(i, foamR > 0 ? _m.makeScale(foamR * 1.1 + wash, 1, foamR * 1.1 + wash).setPosition(px, 0, pz) : ZERO)
       }
 
+      // The grip (#1376): two tentacles over the rails where they meet the sea, hauling them under as the rider goes. Laid
+      // by ride distance even after a defeat mid-grip, so they finish the haul; only the alive boss groans and slams.
+      if (span && sinceDefeat < 0) {
+        if (sim.lastAlong < GRIP.riseFrom && along >= GRIP.riseFrom) {
+          sfx().bossArrival(placeSound(_p.set(span.x, 0, span.z)))
+          splash(span.x, span.z, RISE_TRAUMA, false)
+        }
+        if (sim.lastAlong < 0 && along >= 0) {
+          splash(span.x, span.z, SLAM_TRAUMA, true)
+          eventBus.emit(SEA_SPRAY_EVENT, 0)
+        }
+      }
+      sim.lastAlong = along
+      for (let g = 0; g < 2; g++) {
+        const i = T.count + g
+        const f = span ? gripFrame(sim.tentacle, along - g * GRIP.stagger) : null
+        if (!span || !f || f.emerge <= 0) {
+          for (let k = 0; k < T.segments; k++) segments.setMatrixAt(i * T.segments + k, ZERO)
+          foamRings.setMatrixAt(HEAD_FOAM + 1 + g, ZERO)
+          continue
+        }
+        // Either side of the rails, leaning over them: the rails' left is (−dirZ, dirX).
+        const side = g === 0 ? GRIP.side : -GRIP.side
+        const px = span.x + span.dirX * g * GRIP.stagger - span.dirZ * side - ox
+        const pz = span.z + span.dirZ * g * GRIP.stagger + span.dirX * side - oz
+        const sign = Math.sign(side)
+        const foamR = layTentacle(segments, i, layChain(sim.chain, f.emerge, f.bend), span.dirZ * sign, -span.dirX * sign, px, pz, undefined)
+        foamRings.setMatrixAt(HEAD_FOAM + 1 + g, foamR > 0 ? _m.makeScale(foamR * 1.1, 1, foamR * 1.1).setPosition(px, 0, pz) : ZERO)
+      }
+
       const eye = parts.get('eye')
       const hx = headRun.spot.x - root.position.x
       const hz = headRun.spot.z - root.position.z
       const pose = headFrame(sim.headPose, headRun.mode === 'up' ? headRun.tau : -1, headRun.sinkAt, headRun.sinkS)
-      const yaw = Math.atan2(_cam.x - headRun.spot.x, _cam.z - headRun.spot.z)
+      const under = sim.under && span !== null
+      const yaw = under ? Math.atan2(-span.dirX, -span.dirZ) : Math.atan2(_cam.x - headRun.spot.x, _cam.z - headRun.spot.z)
+      const headY = (under ? _under.y : 0) + pose.y
+      const tilt = under ? UNDER.tilt : 0
       head.visible = headRun.mode === 'up'
-      head.position.set(hx, pose.y, hz)
-      head.rotation.y = yaw
+      head.position.set(hx, headY, hz)
+      head.rotation.set(tilt, yaw, 0, 'YXZ')
       foamRings.setMatrixAt(HEAD_FOAM, headRun.mode === 'up' ? _m.makeScale(H.rx * 0.92, 1, H.rx * 0.92).setPosition(hx, 0, hz) : ZERO)
       if (eye) {
         if (eyeAlive) eye.visible = headRun.mode === 'up'
         if (headRun.mode === 'up' && pose.emerge > 0.3) {
-          eye.position.set(hx + Math.sin(yaw) * H.eyeOut, pose.y + H.eyeUp, hz + Math.cos(yaw) * H.eyeOut)
-          eye.rotation.set(0, yaw, 0)
+          const out = under ? UNDER_EYE.out : H.eyeOut
+          eye.position.set(hx + Math.sin(yaw) * out, headY + (under ? UNDER_EYE.y : H.eyeUp), hz + Math.cos(yaw) * out)
+          eye.rotation.set(tilt, yaw, 0, 'YXZ')
         } else eye.position.set(0, PARKED_Y, 0)
+        eye.scale.y = eyeShutNow ? EYE_SHUT_SCALE : 1
         if (eyeAlive) KRAKEN_EYE_MAT.emissiveIntensity = 0.9 + 0.5 * Math.sin(headRun.tau * 6)
       }
       KRAKEN_PAD_MAT.emissiveIntensity = 1.1 + 0.35 * Math.sin(age * 5)
@@ -322,7 +411,7 @@ export default function Kraken(props: BossProps) {
       segments.boundingBox = null
       foamRings.instanceMatrix.needsUpdate = true
     },
-    [sim, surface, advance],
+    [sim, surface, advance, world],
   )
 
   const body = (
@@ -335,7 +424,7 @@ export default function Kraken(props: BossProps) {
   )
   // After the water (renderOrder 0), which writes no depth.
   const rigging = (
-    <instancedMesh ref={foamRef} args={[foamGeo, foam.material, T.count + 1]} frustumCulled={false} renderOrder={1} />
+    <instancedMesh ref={foamRef} args={[foamGeo, foam.material, ARMS + 1]} frustumCulled={false} renderOrder={1} />
   )
 
   return (

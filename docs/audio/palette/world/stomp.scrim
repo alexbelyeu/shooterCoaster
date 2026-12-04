@@ -1,0 +1,15 @@
+title    World palette: stomp
+composer Claude (ShooterCoaster)
+about    Foot stomps alone (#1513): a jig's down beats on a wooden deck, the accent on `X`.
+tempo    126
+beats    2
+steps    3
+reverb   0.2
+
+voice feet stomp vol=0.8
+
+pattern A
+feet | X..x.. | X..x.. | X..x.. | X.xx.. | X..x.. | X..x.. | X..x.x | X..... |
+
+play A
+loop A

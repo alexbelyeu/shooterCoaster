@@ -1,0 +1,15 @@
+title    World palette: heartbeat
+composer Claude (ShooterCoaster)
+about    The heartbeat alone (#1513): lub-dub on the 4 + 3 limp of a 7/8 bar, quickening to two beats a bar at the end.
+tempo    120
+beats    7
+steps    2
+reverb   0.1
+
+voice heart heartbeat vol=0.8
+
+pattern A
+heart | x............. | x............. | x.......x..... | X.......X..... |
+
+play A
+loop A

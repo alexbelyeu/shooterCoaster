@@ -1,0 +1,15 @@
+title    World palette: anvil
+composer Claude (ShooterCoaster)
+about    The anvil alone (#1435): on the backbeat, then the accented ring.
+tempo    132
+beats    4
+steps    4
+reverb   0.25
+
+voice anvil anvil vol=0.8
+
+pattern A
+anvil | .... x... .... x... | .... x... .... x.x. | .... X... .... X... | X... .... .... .... |
+
+play A
+loop A
