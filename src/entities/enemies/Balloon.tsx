@@ -1,12 +1,11 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import type * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { useGameStore } from '@/store/useGameStore'
-import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { balloonColour, balloonPoints, levelCalls } from '@/levels/barkerCall'
+import { balloonPoints } from '@/levels/barkerCall'
 import { inRiderSight } from './riderSight'
 import { BALLOON_FLIGHT, balloonEscaped, balloonLift, balloonSway } from './balloonMotion.hot'
 import {
@@ -17,9 +16,9 @@ import {
 /**
  * Realistic balloon: teardrop body (scaled sphere), hanging string, one of the five callable colours, slight specular shine.
  * Sways on the wind and floats up; one left too long slips away (`balloonMotion.hot.ts`), unscored. One hung in a
- * tunnel's tube (`motion.kind === 'hang'`, #1369) only bobs. Its colour comes from its id (`barkerCall.ts`
+ * tunnel's tube (`motion.kind === 'hang'`, #1369) only bobs. Its colour is the spawner's (`colour`, `barkerCall.ts`
  * `balloonColour`), so on a level the barker calls (#1367) the draw and the double points agree, and so do its
- * reflections.
+ * reflections (`mirrorMaze.ts` `enemyColour`).
  */
 export default function Balloon(props: EnemyProps) {
   // The first draw was the colour once; still drawn, so the phases (and the run's motion) stay what they were.
@@ -27,14 +26,11 @@ export default function Balloon(props: EnemyProps) {
     rng()
     return { bobPhase: rng() * Math.PI * 2, swayPhase: rng() * Math.PI * 2 }
   })
-  const colorIndex = balloonColour(props.id)
-  const runSeed = useGameStore((s) => s.runSeed)
-  const currentLevel = useGameStore((s) => s.currentLevel)
-  const calls = useMemo(() => levelCalls(getLevelConfig(currentLevel ?? ''), runSeed, RUN_SECONDS), [currentLevel, runSeed])
-  const pointsAtHit = useMemo(
-    () => (calls ? () => balloonPoints(calls, colorIndex, RUN_SECONDS - useGameStore.getState().timeRemaining) : undefined),
-    [calls, colorIndex],
-  )
+  const colorIndex = props.colour ?? 0
+  const pointsAtHit = useCallback(() => {
+    const { barkerCalls, timeRemaining } = useGameStore.getState()
+    return barkerCalls ? balloonPoints(barkerCalls, colorIndex, RUN_SECONDS - timeRemaining) : props.scoreValue
+  }, [colorIndex, props.scoreValue])
   const holdSlot = props.motion?.kind === 'hold'
   const hang = props.motion?.kind === 'hang'
   const camera = useThree((s) => s.camera)

@@ -13,7 +13,7 @@ import { BALLOON_COLORS } from '@/entities/enemies/enemyPalette'
 import { e2eMirrors, isE2E } from '@/testing/e2eState'
 import type { ArcTable } from './arcLength'
 import type { TunnelDims } from './setPieces'
-import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, reflectionInPanel, type MirrorPanel } from './mirrorMaze'
+import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, reflectionInPanel, spawnNumber, type MirrorPanel } from './mirrorMaze'
 
 /** Reflections drawn at once: each tube balloon shows in a panel or two either side. */
 const MAX_REFLECTIONS = 24
@@ -215,7 +215,7 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
         if (!bounds.containsPoint(p)) continue
         let colour = colourOf.get(target.id)
         if (colour === undefined) {
-          colour = balloonColour(target.id)
+          colour = balloonColour(spawnNumber(target.id))
           colourOf.set(target.id, colour)
         }
         for (let j = 0; j < panels.length && n < MAX_REFLECTIONS; j++) {

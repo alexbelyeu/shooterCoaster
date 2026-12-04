@@ -1,8 +1,10 @@
 /** Combo-streak fireworks (#182): numbers, launch rules and burst patterns for `Fireworks.tsx`. Pure, for Node tests. */
 import type { Vec3 } from '@/utils/vec3'
 
-/** A launch past this many live rockets (or shows) steals the oldest slot: room for Ring the Bell's eight shells (#1368). */
-export const MAX_ROCKETS = 8
+/** The most rockets one frame's combo streaks launch. */
+export const MAX_ROCKETS = 3
+/** Burst slots: a launch or show past this many live ones steals the oldest. Room for Ring the Bell's eight shells (#1368). */
+export const MAX_SLOTS = 8
 export const SPARKS_PER_BURST = 90
 /** Fainter copies of each spark a little behind it in time, so sparks read as streaks. */
 export const SPARK_GHOSTS = 2

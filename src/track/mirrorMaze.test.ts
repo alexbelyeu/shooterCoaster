@@ -6,7 +6,7 @@ import { createTrackCurve } from './curves/createTrackCurve'
 import { buildArcTable } from './arcLength'
 import { getTrackDimensions } from './trackDimensions'
 import { getTunnelDims, withTunnels } from './setPieces'
-import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, placeInTube, reflectAcross, reflectionInPanel, tableFrame, tubeSlots, type MirrorPanel } from './mirrorMaze'
+import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, placeInTube, reflectAcross, reflectionInPanel, spawnNumber, tableFrame, tubeSlots, type MirrorPanel } from './mirrorMaze'
 
 const level = shippedLevel('level1')
 const { trackScale } = getTrackDimensions(level.track)
@@ -30,6 +30,10 @@ function offAxis(p: Vec3, s: number): number {
 }
 
 describe('mirrorMaze (#1369)', () => {
+  it("reads a spawned enemy's number from its id, as the spawner dealt its colour", () => {
+    expect([spawnNumber('enemy-0'), spawnNumber('enemy-37'), spawnNumber('mirror:3x')]).toEqual([0, 37, 0])
+  })
+
   it("level 1's tunnel is the Hall of Mirrors, its panels down both walls inside the tube", () => {
     expect(span.mirror).toBe(true)
     expect(panels.length).toBeGreaterThanOrEqual(40)

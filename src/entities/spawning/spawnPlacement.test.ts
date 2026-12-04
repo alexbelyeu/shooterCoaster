@@ -682,7 +682,8 @@ describe('placeWallSwarm (#516)', () => {
       const i = indexAhead(jungle, 0, profile[Math.round(w.spawnDelay! * 10)])
       return w.type === 'templeSpider' && jungle.t[i] >= dark.from - 0.02 && jungle.t[i] <= dark.to
     })
-    expect(passageWaves.length).toBeGreaterThanOrEqual(5)
+    // One a second, 21–24 s (#1183: the 25 s one gave way to a V at the curtain).
+    expect(passageWaves.length).toBeGreaterThanOrEqual(4)
     const walls = new Set<string>()
     for (const wave of passageWaves) {
       const riderIndex = indexAhead(jungle, 0, profile[Math.round(wave.spawnDelay! * 10)])

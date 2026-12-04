@@ -37,7 +37,7 @@ import type { RideVariant, RunMode } from '@/types/game'
 import { tourStages } from '@/levels/grandTour'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { balloonColour, callIndexAt, levelCalls } from '@/levels/barkerCall'
+import { callIndexAt } from '@/levels/barkerCall'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
@@ -954,12 +954,11 @@ const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, i
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
-  const { currentLevel, runSeed, timeRemaining } = useGameStore.getState()
-  const calls = levelCalls(getLevelConfig(currentLevel ?? ''), runSeed, RUN_SECONDS)
+  const { barkerCalls: calls, timeRemaining } = useGameStore.getState()
   const i = calls ? callIndexAt(calls, RUN_SECONDS - timeRemaining) : -1
   if (!calls || i < 0) return null
   const colour = calls[i].colour
-  const called = shootable.filter((id) => id.startsWith('enemy-') && enemyRegistry.get(id)?.type === 'balloon' && balloonColour(id) === colour).length
+  const called = shootable.filter((id) => { const e = enemyRegistry.get(id); return e?.type === 'balloon' && e.colour === colour }).length
   return { colour: BALLOON_COLOR_NAMES[colour], called }
 }
 

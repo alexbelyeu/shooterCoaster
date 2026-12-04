@@ -26,13 +26,15 @@ export const isE2E =
 export type E2EBossStage = 'none' | 'waiting' | 'incoming' | 'active' | 'defeated' | 'done'
 
 
-/** Live enemy objects, registered by EnemyBase only when the e2e flag is on. `bonus` is the hidden golden target (#1304), no enemy. */
-/** `scale`: the enemy drawn at that share of its type's size (`EnemyProps.scale`). */
-export const enemyRegistry = new Map<string, { type: E2EEnemyType; object: THREE.Object3D; scale: number }>()
+/**
+ * Live enemy objects, registered by EnemyBase only when the e2e flag is on. `bonus` is the hidden golden target (#1304),
+ * no enemy; `scale` the enemy drawn at that share of its type's size (`EnemyProps.scale`); `colour` a wave balloon's (#1367).
+ */
+export const enemyRegistry = new Map<string, { type: E2EEnemyType; object: THREE.Object3D; scale: number; colour?: number }>()
 export type E2EEnemyType = EnemyType | 'goldenBalloon' | 'bonus'
-export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.Object3D, scale = 1) {
+export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.Object3D, scale = 1, colour?: number) {
   if (!isE2E) return
-  enemyRegistry.set(id, { type, object, scale })
+  enemyRegistry.set(id, { type, object, scale, colour })
   if (countsInTally(id)) runTally.spawned.add(id)
 }
 

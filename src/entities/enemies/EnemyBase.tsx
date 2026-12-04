@@ -43,6 +43,8 @@ export interface EnemyProps {
   bonus?: boolean
   /** Drawn, hit and burst at this size (default 1): level 1's balloons in the Hall of Mirrors' tube (#1369). */
   scale?: number
+  /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
+  colour?: number
 }
 
 export interface EnemyEntry {
@@ -103,6 +105,7 @@ export default function EnemyBase({
   after = 0,
   scale = 1,
   pointsAtHit,
+  colour,
 }: EnemyBaseProps) {
   const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
   const hitRadius = radius * scale
@@ -176,9 +179,9 @@ export default function EnemyBase({
   // e2e readability probe (no-op unless ?e2e=1)
   useEffect(() => {
     if (!alive || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, scale)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, scale, colour)
     return () => unregisterE2EEnemy(id)
-  }, [alive, waiting, id, type, bonus, scale])
+  }, [alive, waiting, id, type, bonus, scale, colour])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()

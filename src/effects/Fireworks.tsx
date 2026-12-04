@@ -22,6 +22,7 @@ import {
   GHOST_LAG_S,
   HOLD_BURST_AGE_S,
   MAX_ROCKETS,
+  MAX_SLOTS,
   PAIR_DELAY_S,
   PAIR_SIDE,
   PATTERNS,
@@ -45,7 +46,7 @@ const IDLE_AGE = -1e4
 const TRAIL_COLOR = new THREE.Color(1, 0.8, 0.55)
 
 const vertexShader = /* glsl */ `
-  #define SLOTS ${MAX_ROCKETS}
+  #define SLOTS ${MAX_SLOTS}
   uniform vec3 uOrigin[SLOTS];
   uniform vec3 uBurst[SLOTS];
   uniform vec4 uState[SLOTS]; // age, drag, gravity, life
@@ -118,10 +119,10 @@ const fragmentShader = /* glsl */ `
 
 /** Fixed per-point layout: per slot, the sparks and their ghosts, then the rocket trail. */
 function createGeometry(): THREE.BufferGeometry {
-  const count = MAX_ROCKETS * POINTS_PER_SLOT
+  const count = MAX_SLOTS * POINTS_PER_SLOT
   const meta = new Float32Array(count * 4)
   const rand = createRng(0xf1e5)
-  for (let s = 0; s < MAX_ROCKETS; s++) {
+  for (let s = 0; s < MAX_SLOTS; s++) {
     for (let k = 0; k < POINTS_PER_SLOT; k++) {
       const j = (s * POINTS_PER_SLOT + k) * 4
       const sparkCopies = SPARKS_PER_BURST * (1 + SPARK_GHOSTS)
@@ -142,17 +143,17 @@ function createGeometry(): THREE.BufferGeometry {
 }
 
 function createMaterial(): THREE.ShaderMaterial {
-  const vec3s = () => Array.from({ length: MAX_ROCKETS }, () => new THREE.Vector3())
+  const vec3s = () => Array.from({ length: MAX_SLOTS }, () => new THREE.Vector3())
   return new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
     uniforms: {
       uOrigin: { value: vec3s() },
       uBurst: { value: vec3s() },
-      uState: { value: Array.from({ length: MAX_ROCKETS }, () => new THREE.Vector4(IDLE_AGE, 1, 0, 1)) },
-      uLook: { value: Array.from({ length: MAX_ROCKETS }, () => new THREE.Vector2()) },
-      uColorA: { value: Array.from({ length: MAX_ROCKETS }, () => new THREE.Color()) },
-      uColorB: { value: Array.from({ length: MAX_ROCKETS }, () => new THREE.Color()) },
+      uState: { value: Array.from({ length: MAX_SLOTS }, () => new THREE.Vector4(IDLE_AGE, 1, 0, 1)) },
+      uLook: { value: Array.from({ length: MAX_SLOTS }, () => new THREE.Vector2()) },
+      uColorA: { value: Array.from({ length: MAX_SLOTS }, () => new THREE.Color()) },
+      uColorB: { value: Array.from({ length: MAX_SLOTS }, () => new THREE.Color()) },
       uTrailColor: { value: TRAIL_COLOR },
       uFlight: { value: FLIGHT_S },
       uTrailS: { value: TRAIL_POINTS * TRAIL_LAG_S },
@@ -191,10 +192,10 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
   const material = useMemo(createMaterial, [])
   const halfHeightPx = useThree((s) => s.size.height * s.viewport.dpr * 0.5)
   const sim = useRef({
-    slots: Array.from({ length: MAX_ROCKETS }, (): Slot => ({ active: false, age: IDLE_AGE, end: 0, order: 0 })),
+    slots: Array.from({ length: MAX_SLOTS }, (): Slot => ({ active: false, age: IDLE_AGE, end: 0, order: 0 })),
     pending: 0,
     /** Bursts asked for at a point (`firework:show`) since the last frame. */
-    shows: Array.from({ length: MAX_ROCKETS }, () => new THREE.Vector3()),
+    shows: Array.from({ length: MAX_SLOTS }, () => new THREE.Vector3()),
     showCount: 0,
     launches: 0,
     rng: createRng(0xb0a7),
@@ -217,7 +218,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
       if (s.combo.count === prev.combo.count + 1) sim.pending += rocketsForStreak(s.combo.count)
     })
     const onShow = (at: unknown) => {
-      if (sim.showCount < MAX_ROCKETS) sim.shows[sim.showCount++].copy(at as Vec3)
+      if (sim.showCount < MAX_SLOTS) sim.shows[sim.showCount++].copy(at as Vec3)
     }
     eventBus.on(FIREWORK_SHOW_EVENT, onShow)
     if (isE2E) Object.assign(e2eFireworks, { mounted: true, launched: 0, bursts: 0, rocketsLive: 0, burstsLive: 0, hasLast: false })
@@ -315,7 +316,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     let any = false
     let rockets = 0
     let bursts = 0
-    for (let i = 0; i < MAX_ROCKETS; i++) {
+    for (let i = 0; i < MAX_SLOTS; i++) {
       const slot = sim.slots[i]
       if (!slot.active) continue
       const prev = slot.age

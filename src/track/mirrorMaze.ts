@@ -129,6 +129,11 @@ export function reflectionInPanel(panel: MirrorPanel, eye: Vec3, p: Vec3, lift: 
   return t
 }
 
+/** A spawned enemy's number from its id (`enemy-<n>`, `EnemySpawner`), which deals its colour (`balloonColour`): a reflection wears it. */
+export function spawnNumber(id: string): number {
+  return Number(id.slice(id.lastIndexOf('-') + 1)) || 0
+}
+
 /** A tube balloon's seeded spot: `along` the tube's free stretch, 0..1; `out` signed (its sign the side), and `up`, 0..1 in `HANG`. */
 export interface TubeSlot {
   along: number
