@@ -320,6 +320,8 @@ export interface LevelConfig {
   combat?: {
     bulletColor?: string
     bulletSize?: number
+    /** Flash Freeze (#1381, `combat/flashFreeze.ts`): every kill leaves an ice statue that stops a shot until shattered; level 4 only. */
+    freeze?: boolean
   }
   environment: {
     hasWater?: boolean

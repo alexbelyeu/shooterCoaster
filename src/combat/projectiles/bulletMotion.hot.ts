@@ -34,6 +34,9 @@ export function stepBullet(pos: Vec3Like, dir: Vec3Like, speedPerSec: number, dt
   return pos
 }
 
+/** Where along the segment `segmentDistanceSq` last measured lies its point nearest the centre (0..1). */
+let nearestT = 0
+
 /**
  * The squared distance from centre c to the segment a→b.
  * Scalar arguments so the per-frame collision loop never allocates.
@@ -53,20 +56,64 @@ export function segmentDistanceSq(
   let t = lenSq > 0 ? (acx * abx + acy * aby + acz * abz) / lenSq : 0
   if (t < 0) t = 0
   else if (t > 1) t = 1
+  nearestT = t
   const dx = acx - abx * t
   const dy = acy - aby * t
   const dz = acz - abz * t
   return dx * dx + dy * dy + dz * dz
 }
 
-/** True if the segment a→b passes within sqrt(radiusSq) of centre c. */
-export function segmentHitsSphere(
+/**
+ * Where along the segment a→b (0..1, its point nearest centre c) it passes within sqrt(radiusSq) of c, or -1 when it
+ * misses: a lower value is met first, which is how an ice statue (#1381) takes the shot before the enemy behind it.
+ */
+export function segmentHitAt(
   ax: number, ay: number, az: number,
   bx: number, by: number, bz: number,
   cx: number, cy: number, cz: number,
   radiusSq: number,
-): boolean {
-  return segmentDistanceSq(ax, ay, az, bx, by, bz, cx, cy, cz) < radiusSq
+): number {
+  return segmentDistanceSq(ax, ay, az, bx, by, bz, cx, cy, cz) < radiusSq ? nearestT : -1
+}
+
+/** A hit sphere that may be ice in a shot's way: any collision target is one. */
+export interface IceCandidate {
+  kind?: string
+  radiusSq: number
+  getPosition(): { x: number; y: number; z: number }
+}
+
+/** Where along its segment `nearestIceOnSegment`'s last answer was met (0..1), or -1 when it found none. */
+export const iceMet = { at: -1 }
+
+/**
+ * Flash Freeze (#1381), the one rule for "ice is in the way": the index of the nearest standing statue (`kind: 'statue'`;
+ * a statue is registered only while it stands) the segment a→b crosses before `before` (0..1 along it), its hit sphere
+ * scaled by `hitScale`, or -1. Where it was met goes to `iceMet.at`. The bullet pool calls it for every bullet step and
+ * the e2e player for its eye→victim line, so a shot and the pacing player meet the same ice.
+ */
+export function nearestIceOnSegment(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  targets: readonly IceCandidate[],
+  hitScale: number,
+  before: number,
+): number {
+  let best = -1
+  let bestAt = before
+  const scaleSq = hitScale * hitScale
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i]
+    if (target.kind !== 'statue') continue
+    const pos = target.getPosition()
+    const at = segmentHitAt(ax, ay, az, bx, by, bz, pos.x, pos.y, pos.z, target.radiusSq * scaleSq)
+    if (at >= 0 && at < bestAt) {
+      best = i
+      bestAt = at
+    }
+  }
+  iceMet.at = best >= 0 ? bestAt : -1
+  return best
 }
 
 /** Piercing (#185): the targets a bullet has hit, so one it is still inside next frame is not hit again. */
