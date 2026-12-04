@@ -15,9 +15,10 @@ import {
 
 /**
  * Realistic balloon: teardrop body (scaled sphere), hanging string, one of the five callable colours, slight specular shine.
- * Sways on the wind and floats up; one left too long slips away (`balloonMotion.hot.ts`), unscored.
- * Its colour is the spawner's (`colour`, `barkerCall.ts` `balloonColour`), so on a level the barker calls (#1367) the draw
- * and the double points agree.
+ * Sways on the wind and floats up; one left too long slips away (`balloonMotion.hot.ts`), unscored. One hung in a
+ * tunnel's tube (`motion.kind === 'hang'`, #1369) only bobs. Its colour is the spawner's (`colour`, `barkerCall.ts`
+ * `balloonColour`), so on a level the barker calls (#1367) the draw and the double points agree, and so do its
+ * reflections (`mirrorMaze.ts` `enemyColour`).
  */
 export default function Balloon(props: EnemyProps) {
   // The first draw was the colour once; still drawn, so the phases (and the run's motion) stay what they were.
@@ -31,11 +32,17 @@ export default function Balloon(props: EnemyProps) {
     return barkerCalls ? balloonPoints(barkerCalls, colorIndex, RUN_SECONDS - timeRemaining) : props.scoreValue
   }, [colorIndex, props.scoreValue])
   const holdSlot = props.motion?.kind === 'hold'
+  const hang = props.motion?.kind === 'hang'
   const camera = useThree((s) => s.camera)
   const clock = useRef({ settledAt: -1, nearAt: -1 })
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
+      // In a tunnel's tube (#1369): a slow bob, no wind to carry it off.
+      if (hang) {
+        mesh.position.y = spawnPos.y + Math.sin(time * 1.6 + bobPhase) * 6 * (props.scale ?? 1)
+        return
+      }
       const c = clock.current
       if (c.settledAt < 0) c.settledAt = time
       if (c.nearAt < 0 && inRiderSight(mesh.position, camera, BALLOON_FLIGHT.near, BALLOON_FLIGHT.seenCos)) c.nearAt = time
@@ -51,7 +58,7 @@ export default function Balloon(props: EnemyProps) {
       mesh.position.y = spawnPos.y + BALLOON_FLIGHT.rise * age + lift
       mesh.position.z = spawnPos.z + BALLOON_FLIGHT.drift * age
     },
-    [holdSlot, bobPhase, swayPhase, camera],
+    [holdSlot, hang, props.scale, bobPhase, swayPhase, camera],
   )
 
   return (
