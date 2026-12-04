@@ -44,17 +44,21 @@ export const SAND_WAKE = {
   headLift: 5,
   /**
    * It waits at its start, dust puffing, until the rider is this near its slot (or `maxWaitSeconds` have passed), so it
-   * ploughs in where the seat can see it: trackside slots stand up to ~2200 ahead when the wave comes (#1361 review).
+   * ploughs in where the seat can see it: trackside slots stand up to ~2200 ahead when the wave comes (#1361 review). The
+   * wait is short: its furrow is only drawn where the head has been, so a long wait leaves no ridge to see (#1451).
    */
   startRange: 1400,
-  maxWaitSeconds: 2.5,
+  maxWaitSeconds: 1.2,
   /** Its furrow and dust grow with distance past `readRange`, up to `maxScale`: read from the seat at 2000, not a speck. */
   readRange: 300,
   maxScale: 4,
 } as const
 
-/** Turns off "straight away from the rider" tried in turn, so the furrow crosses the view, not only towards it. */
-const TURNS = [0.8, 1.1, 0.5, 1.4, 0.2, 0]
+/**
+ * Turns off "straight away from the rider" tried in turn, nearly across the view first: a furrow coming at the seat is
+ * foreshortened behind its own dust, one crossing the view shows its ridge (#1451).
+ */
+const TURNS = [1.25, 1.05, 1.4, 0.8, 0.5, 0.2, 0]
 /** Furrow lengths tried, longest first: a slot hemmed in by the rails gets a shorter run in. */
 const LENGTHS = [SAND_WAKE.length, 0.7 * SAND_WAKE.length]
 /** Path samples, in units: checked against the rails and landmarks, and the ground's height there. */
