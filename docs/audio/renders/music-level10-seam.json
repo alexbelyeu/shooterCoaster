@@ -1,10 +1,11 @@
 {
-  "name": "theme-level10-shaft",
+  "name": "music-level10-seam",
   "kind": "music",
   "request": {
     "kind": "music",
-    "track": "level10.shaft",
-    "seam": false
+    "track": "level10",
+    "layers": 3,
+    "seam": true
   },
   "seed": 1,
   "sampleRate": 44100,
@@ -12,61 +13,69 @@
   "events": [
     {
       "t": 0.15,
-      "name": "level10.shaft score"
+      "name": "level10 score from 221.00 s"
     },
     {
-      "t": 2.9406976744186046,
-      "name": "loop starts"
+      "t": 0.15,
+      "name": "intensity 3"
     }
   ],
-  "seams": [],
+  "seams": [
+    10.150000000000006
+  ],
   "bar": {
-    "startS": 2.9406976744186046,
-    "barS": 1.3953488372093024
+    "startS": 3.1500000000000057,
+    "barS": 3.5
   },
   "metrics": {
     "seconds": 30,
-    "integrated": -17.9,
-    "shortTermMax": -17.5,
-    "lra": 0.6,
-    "truePeak": -9.4,
+    "integrated": -17.6,
+    "shortTermMax": -15.9,
+    "lra": 3.3,
+    "truePeak": -10.1,
     "clipped": 0,
-    "silence": 0.5,
-    "correlation": 0.967,
-    "below30Db": -30.8,
+    "silence": 2.2,
+    "correlation": 0.899,
+    "below30Db": -34.6,
     "bands": {
       "sub": {
-        "pct": 32,
-        "db": -5
+        "pct": 9,
+        "db": -10.5
       },
       "low": {
-        "pct": 36.5,
-        "db": -4.4
+        "pct": 47.5,
+        "db": -3.2
       },
       "mid": {
-        "pct": 26.2,
-        "db": -5.8
+        "pct": 43.2,
+        "db": -3.6
       },
       "presence": {
-        "pct": 4,
-        "db": -14
+        "pct": 0.3,
+        "db": -25.9
       },
       "air": {
-        "pct": 1.4,
-        "db": -18.7
+        "pct": 0,
+        "db": -35
       },
       "below30": {
-        "pct": 0.1,
-        "db": -30.8
+        "pct": 0,
+        "db": -34.6
       }
     },
-    "seamJumps": [],
-    "seamJumpMax": null
+    "seamJumps": [
+      {
+        "at": 10.15,
+        "db": 2.48,
+        "vsBars": -0.88
+      }
+    ],
+    "seamJumpMax": -0.88
   },
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -17.9,
+      "value": -17.6,
       "unit": "LUFS",
       "min": -18,
       "max": -16,
@@ -74,13 +83,13 @@
     },
     {
       "label": "Short-term max",
-      "value": -17.5,
+      "value": -15.9,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -9.4,
+      "value": -10.1,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -94,27 +103,34 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -30.8,
+      "value": -34.6,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.967,
+      "value": 0.899,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
+      "label": "Loop-seam jump vs bar lines",
+      "value": -0.88,
+      "unit": "dB",
+      "max": 1,
+      "status": "pass"
+    },
+    {
       "label": "Loudness range",
-      "value": 0.6,
+      "value": 3.3,
       "unit": "LU",
       "status": "info"
     },
     {
       "label": "Digital silence",
-      "value": 0.5,
+      "value": 2.2,
       "unit": "%",
       "status": "info"
     }
