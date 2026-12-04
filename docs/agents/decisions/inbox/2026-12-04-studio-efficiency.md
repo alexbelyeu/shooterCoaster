@@ -1,4 +1,4 @@
-# Studio efficiency: smaller context, union-merged docs, fewer repeat sessions (Alex, chat, #PR)
+# Studio efficiency: smaller context, union-merged docs, fewer repeat sessions (Alex, chat, #1620)
 
 4 Dec 2026, week of 27 Nov: 559M weighted tokens for 187 merged PRs (~3M per merged PR). 70% of it
 was agents re-reading their own context; every session started at ~60k tokens; 1,047 sessions, of
