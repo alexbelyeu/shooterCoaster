@@ -171,6 +171,20 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/** Written by level 8's sluice gate and shrine (`biomes/jungle/SluiceShrine.tsx`, #1416) when the e2e flag is on; read through `sluice()`. */
+export const e2eSluice = {
+  mounted: false,
+  /** The glyph's hits so far and the hits that shut the gate; when it shut (level seconds) and how far the sheet has run dry. */
+  hits: 0,
+  hitsToShut: 0,
+  shutAt: null as number | null,
+  dryFront: 0,
+  /** Whether the shrine's masks are live, how many were shot, and splashes through the curtain this run. */
+  masksLive: false,
+  masksShot: 0,
+  splashes: 0,
+}
+
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */
 export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 0 }
 
