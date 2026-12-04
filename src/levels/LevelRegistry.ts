@@ -204,8 +204,8 @@ const LEVELS: LevelConfig[] = [
     order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3600 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5388
-    maxScore: 50 * 18 * 4 + 32 * 25 + 24 * 12 + 5 * 60 + 400,
+    // reward (bossSpecs.ts) = 5413
+    maxScore: 50 * 18 * 4 + 33 * 25 + 24 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -224,7 +224,7 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(5, 5, 1, 2, 'Into the Deep!'), jellyfishLine(5, 5, -1), jellyfishLine(5, 5), jellyfishLine(5, 5, -1),
         jellyfishLine(5, 5), jellyfishLine(5, 5, -1, 1),
         shoal(4, 1, 6, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), flyingFish(8, 1, 'Flying Fish!'),
-        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 6, 1), jellyfishLine(4, 8, 1, 1.5), surfers(4, 'Rogue Wave!'), flyingFish(8, 2),
+        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
         jellyfishLine(4, 8), shoal(3, 1, 6, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
         flyingFish(8, 5), shoal(4, 1, 6, 14.5),
       ],
