@@ -2,7 +2,7 @@
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
 import {
-  SLAM_IMPACT_S, SPOTS, type Chain, type HeadFrame, type Spot, type SpotInput, type TentacleFrame,
+  GRIP, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type Spot, type SpotInput, type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 
@@ -157,6 +157,54 @@ function slamClear(input: SpotInput, x: number, z: number, outX: number, outZ: n
 
 export function behind(x: number, z: number, camera: Vec3, fx: number, fz: number): boolean {
   return (x - camera.x) * fx + (z - camera.z) * fz < 0
+}
+
+/** How far past the sea's edge (negative before it) the point (x, z) is along the drag. */
+export function dragAlong(span: DragSpan, x: number, z: number): number {
+  return (x - span.x) * span.dirX + (z - span.z) * span.dirZ
+}
+
+/**
+ * Whether the head goes under with the rider at (x, z), `along` the drag: within `UNDER.reach` of the sea's edge and with
+ * room for its lead before the stretch ends. Anywhere else (summoned early, or the rider already out) it surfaces.
+ */
+export function goesUnder(span: DragSpan, along: number, x: number, z: number): boolean {
+  return along < span.length - UNDER.lead && Math.hypot(x - span.x, z - span.z) < UNDER.reach
+}
+
+/** A gripping tentacle with the rider `along` past the sea's edge: up and over the rails, held, then hauled under with them. */
+export function gripFrame(out: TentacleFrame, along: number): TentacleFrame {
+  out.yaw = 0
+  if (along < GRIP.riseFrom || along > GRIP.haulTo) {
+    out.emerge = 0
+    out.bend = 0
+    return out
+  }
+  const rise = (along - GRIP.riseFrom) / (GRIP.riseTo - GRIP.riseFrom)
+  const haul = smooth((along - GRIP.haulFrom) / (GRIP.haulTo - GRIP.haulFrom))
+  out.emerge = erupt(rise) * (1 - haul)
+  out.bend = GRIP.wrap * smooth(rise) + (GRIP.haul - GRIP.wrap) * haul
+  return out
+}
+
+/** Whether the eye under the sea is shut `t` s after the rider went under: open, then shut, round and round. */
+export function eyeShut(t: number): boolean {
+  return t % (UNDER.openS + UNDER.shutS) >= UNDER.openS
+}
+
+/** The eye's offset from the head's centre, tipped face down by `UNDER.tilt`: down (`y`, negative) and toward the rider (`out`). */
+export const UNDER_EYE = {
+  y: KRAKEN_HEAD.eyeUp * Math.cos(UNDER.tilt) - KRAKEN_HEAD.eyeOut * Math.sin(UNDER.tilt),
+  out: KRAKEN_HEAD.eyeUp * Math.sin(UNDER.tilt) + KRAKEN_HEAD.eyeOut * Math.cos(UNDER.tilt),
+}
+
+/** The head's centre over the span, its eye `eyeAlong` along it at `UNDER.eyeY`, facing back along it at the rider. */
+export function headUnder(out: Vec3, span: DragSpan, eyeAlong: number): Vec3 {
+  const along = eyeAlong + UNDER_EYE.out
+  out.x = span.x + span.dirX * along
+  out.y = UNDER.eyeY - UNDER_EYE.y
+  out.z = span.z + span.dirZ * along
+  return out
 }
 
 export function headFrame(out: HeadFrame, tau: number, sinkAt: number, sinkS: number): HeadFrame {
