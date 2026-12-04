@@ -270,7 +270,8 @@ const LEVELS: LevelConfig[] = [
       boss: 'yeti',
     }),
     starThresholds: [0.2, 0.5, 0.8],
-    combat: { bulletColor: '#000000', bulletSize: 40 }, // big dark snowballs against the snow
+    // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
+    combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
     environment: {
       hasTrees: true,
       treeCount: 80,
