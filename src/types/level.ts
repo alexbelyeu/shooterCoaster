@@ -253,6 +253,12 @@ export interface EnemyWave {
    * each member, shot while a ping shows it. Any bat a ping shows pays it; this marks the ones the ride brings to the dark.
    */
   echo?: boolean
+  /**
+   * The wave hunts as one squad with a spotter (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`): its first member
+   * carries a searchlight; once its beam finds the car the squad flees, and shot first it leaves the squad blind, each
+   * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
+   */
+  spotter?: boolean
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */

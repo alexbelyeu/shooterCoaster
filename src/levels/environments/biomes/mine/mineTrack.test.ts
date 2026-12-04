@@ -7,7 +7,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { buildMineRide } from './mineTrack'
 import { mineLayout, SET } from './mineLayout'
 import { SHELL, roofHeight, shellRadius } from './caveShell'
-import { FLOOR_Y, HEADFRAME, SPIRE, hallFloor, lakeDepthShare } from './config'
+import { FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, SPIRE, hallFloor, lakeDepthShare } from './config'
 
 const DEG = 180 / Math.PI
 
@@ -91,5 +91,18 @@ describe("level 10's first ride and its cave (#1184)", () => {
     }
     expect([...new Set(tooClose)]).toEqual([])
     expect(SET.cap - SET.thick / 2).toBeGreaterThan(20)
+  })
+
+  it('circles the geode clear of its shell, its singing crystal facing the ride (#1340)', () => {
+    let nearest = Infinity
+    for (let i = 0; i < table.count; i++) {
+      if (table.y[i] > GEODE_CENTRE[1] + GEODE.height * 1.1) continue
+      nearest = Math.min(nearest, Math.hypot(table.x[i] - SPIRE.x, table.z[i] - SPIRE.z))
+    }
+    // The shell's lumps reach 7% past its radius; the car and rider keep 30 more
+    expect(nearest).toBeGreaterThan(GEODE.radius * 1.07 + 30)
+    const singing = layout.crystals[layout.singing]
+    expect(singing.height).toBeGreaterThan(SPIRE.height * 0.5)
+    expect(Math.atan2(singing.at[2] - SPIRE.z, singing.at[0] - SPIRE.x)).toBeCloseTo(layout.geodeFacing, 5)
   })
 })

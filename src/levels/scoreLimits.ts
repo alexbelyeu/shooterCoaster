@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { BELL_SHELL, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, wakeCount } from './scoring'
+import { BELL_SHELL, BLIND, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, blindCount, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 
@@ -31,7 +31,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   // Echo (#1410): only a bat from a wave in the dark can pay it (`Bat.tsx`), which `maxScore` already counts in full.
   const echoed = (w: { echo?: boolean }) => (w.echo ? ECHO_KILL.score : 0)
   const killPoints = [
-    ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + echoed(w)),
+    ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w)),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
