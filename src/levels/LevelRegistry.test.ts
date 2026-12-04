@@ -53,7 +53,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -63,7 +63,7 @@ describe('LevelRegistry', () => {
       ['level5', 'magmaTitan', 3806],
       ['level6', 'medusa', 3345],
       ['level7', 'helicopter', 3025],
-      ['level8', 'templeGuardian', 3545],
+      ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 2890],
       ['level10', 'goldenBlimp', 3455],
     ])
@@ -192,6 +192,14 @@ describe('computeMaxScore', () => {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
     expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(49)
+  })
+
+  it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {
+    for (const level of levels) {
+      const on = level.enemies.filter((w) => w.bridge)
+      expect(on.map((w) => w.type), level.id).toEqual(level.id === 'level8' ? ['templeSpider'] : [])
+    }
+    expect(computeMaxScore([{ type: 'templeSpider', count: 6, bridge: true }])).toBe(6 * SCORE_VALUES.templeSpider)
   })
 
   it('asks for sand wakes only from a trackside wave of a type that draws one, so maxScore counts no bonus nobody can earn', () => {

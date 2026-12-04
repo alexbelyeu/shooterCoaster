@@ -171,6 +171,16 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
+export const e2eBridge = {
+  mounted: false,
+  /** Ropes cut (two let it go), the level second it let go or null, and its riders cut loose and gone off the near end. */
+  cuts: 0,
+  cutAt: null as number | null,
+  fell: 0,
+  escaped: 0,
+}
+
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */
 export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 0 }
 

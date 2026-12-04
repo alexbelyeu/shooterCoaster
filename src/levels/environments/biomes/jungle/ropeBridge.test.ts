@@ -4,7 +4,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import { RAVINE } from './config'
-import { bridgeSlots, crossedTo, deckPoint, HANG, letGo, restPose, ROPE_BRIDGE, ropesOpen, swingBridge, SWING } from './ropeBridge'
+import { bridgeSlots, CUT_WINDOW, crossedTo, deckPoint, HANG, letGo, restPose, ROPE_BRIDGE, ropesOpen, swingBridge, SWING } from './ropeBridge'
 
 const track = shippedLevel('level8').track
 const curve = createTrackCurve(track)
@@ -75,7 +75,7 @@ describe("level 8's rope bridge (#1417)", () => {
 
   it('spreads a pack along the span, on alternate sides, clear of the near end', () => {
     const slots = bridgeSlots(6, createRng(7))
-    expect(slots.every((s) => s.u >= 0.3 && s.u <= 0.95 && Math.abs(s.v) <= 0.7)).toBe(true)
+    expect(slots.every((s) => s.u >= 0.3 && s.u <= 0.95 && Math.abs(s.v) <= 0.45)).toBe(true)
     for (let i = 1; i < slots.length; i++) {
       expect(slots[i].u - slots[i - 1].u).toBeGreaterThan(0.03)
       expect(Math.sign(slots[i].v)).toBe(-Math.sign(slots[i - 1].v))
@@ -94,9 +94,11 @@ describe("level 8's rope bridge (#1417)", () => {
     expect(crossedTo(0.95, 9, 5)).toBeLessThanOrEqual(0)
   })
 
-  it('opens the cut until the jump’s booster', () => {
+  it('opens the cut for the run down to the jump’s booster', () => {
     const closeT = (jump as { boostFrom?: number }).boostFrom ?? jump.from
     expect(ropesOpen(closeT - 0.01, closeT)).toBe(true)
     expect(ropesOpen(closeT, closeT)).toBe(false)
+    // Shut while the bridge is still far off up the valley.
+    expect(ropesOpen(closeT - CUT_WINDOW - 0.01, closeT)).toBe(false)
   })
 })

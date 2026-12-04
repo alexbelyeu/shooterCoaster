@@ -46,6 +46,7 @@ import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { planWake, type SandWake } from './sandWake'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import { bridgeSlots, deckPoint, restPose, type BridgeSlot } from '@/levels/environments/biomes/jungle/ropeBridge'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
 interface EnemySpawnerProps {
@@ -92,6 +93,8 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `bridge` wave's member: its spot on level 8's rope bridge (#1417). */
+  bridgeSlot?: BridgeSlot
   scoreValue: number
   radius: number
   waveIndex: number
@@ -113,6 +116,7 @@ interface Placed {
   orbit?: SwimOrbit
   floor?: EnemyFloor
   wake?: SandWake
+  bridge?: BridgeSlot
 }
 
 const RADII: Record<EnemyType, number> = {
@@ -195,6 +199,12 @@ function generateEnemies(
     if (wave.perch) {
       for (const perchSlot of perchSlots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, perchSlot, ...base })
+      }
+      continue
+    }
+    if (wave.bridge) {
+      for (const bridgeSlot of bridgeSlots(wave.count, rng)) {
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, bridgeSlot, ...base })
       }
       continue
     }
@@ -294,7 +304,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   const phase = useGameStore((s) => s.phase)
 
@@ -320,6 +330,9 @@ export default function EnemySpawner({
         if (!perch) throw new Error("a perch wave needs the biome's perch")
         const placed = placeOnPerch(perch, table, members.map((e) => e.perchSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
+      }
+      if (members[0]?.bridgeSlot) {
+        return members.map((e) => [e.id, { position: toVector3(deckPoint(restPose(), e.bridgeSlot!.u, e.bridgeSlot!.v, 0, { x: 0, y: 0, z: 0 })), bridge: e.bridgeSlot }])
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
@@ -662,6 +675,7 @@ export default function EnemySpawner({
             orbit={placed.orbit}
             floor={placed.floor}
             wake={placed.wake}
+            bridge={placed.bridge}
             squad={squads.get(enemy.waveIndex)}
             spotter={enemy.spotter}
             onEscape={enemy.bystander ? undefined : onEscape}

@@ -8,6 +8,11 @@ import { freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPl
 import { hashString } from '@/utils/rng'
 import { eventBus } from '@/core/EventBus'
 import type { EnemyHitEvent } from '@/combat/CollisionManager'
+import { isE2E, e2eBridge } from '@/testing/e2eState'
+import { BRIDGE } from '@/levels/environments/biomes/jungle/ropeBridge.hot'
+import {
+  CUT_LOOSE, RIDERS, ROPE_BRIDGE, crossedTo, deckPoint, deckSlope, letGo, restPose, swingBridge, type BridgeSlot,
+} from '@/levels/environments/biomes/jungle/ropeBridge'
 
 /** Its feet on the face: the model's reach behind its origin, scaled to its standoff (~100 across its legs). */
 const TEMPLE_SPIDER_SCALE = CRAWL.standoff / TEMPLE_SPIDER_FEET
@@ -18,7 +23,7 @@ const TEMPLE_SPIDER_SCALE = CRAWL.standoff / TEMPLE_SPIDER_FEET
  * lanternfly's startle (#928), so a swarm is chased across the wall, not cleared in one burst. Shot, it drops a short
  * way down the wall, head down on its thread (#1219), and the kill pop plays there.
  */
-export default function TempleSpider(props: EnemyProps) {
+function WallSpider(props: EnemyProps) {
   const { id, spawnPosition } = props
   // Mount-time only, like EnemyBase's start.
   const [slot] = useState(() => props.wall ?? freeWallSlot(spawnPosition, CRAWL.standoff))
@@ -91,4 +96,70 @@ export default function TempleSpider(props: EnemyProps) {
       </group>
     </EnemyBase>
   )
+}
+
+/** A rider's feet on the deck: the wall spider's standoff at its smaller size. */
+const RIDER_LIFT = CRAWL.standoff * ROPE_BRIDGE.riderScale
+const CUT_LOOSE_BONUS = { points: 0, label: CUT_LOOSE }
+
+/**
+ * One of the pack crossing level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): it creeps along the deck toward
+ * the near rim, its back to the sky, and hurries off it once the cut's window has closed. Cut, it holds on as the deck
+ * swings down until `letGo` for where it stands, then drops into the gorge, tumbling, and `RIDERS.fallS` later it is a
+ * kill, "Cut Loose!". Shot on the deck or in the fall, it pops like any other.
+ */
+function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot }) {
+  const pose = useRef(restPose()).current
+  const on = useRef({ clock: 0, u: bridge.u, fallAt: -1, fallX: 0, fallY: 0, fallZ: 0, tilt: 0, spin: 0 }).current
+  const fallen = useRef(false)
+
+  const updatePosition = useCallback(
+    (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, now: number, moved: number) => {
+      if (on.fallAt >= 0) {
+        const t = now - on.fallAt
+        mesh.position.set(on.fallX, on.fallY - 0.5 * RIDERS.gravity * t * t, on.fallZ + 40 * t)
+        on.spin += moved * 7
+        mesh.rotation.set(on.tilt + on.spin, on.spin * 0.6, 0)
+        if (t < RIDERS.fallS) return
+        fallen.current = true
+        if (isE2E) e2eBridge.fell += 1
+        return 'fell' as const
+      }
+      on.clock += moved
+      if (BRIDGE.cutAt < 0) {
+        BRIDGE.boarded = true
+        on.u = crossedTo(bridge.u, on.clock, BRIDGE.closedAt < 0 ? 0 : now - BRIDGE.closedAt)
+        if (on.u <= 0) {
+          if (isE2E) e2eBridge.escaped += 1
+          return 'escaped' as const
+        }
+      }
+      swingBridge(BRIDGE.cutAt < 0 ? -1 : now - BRIDGE.cutAt, pose)
+      deckPoint(pose, on.u, bridge.v, RIDER_LIFT, mesh.position)
+      // Its back (+z) out of the deck, its head (+y) toward the near rim.
+      mesh.rotation.set(-Math.PI / 2 - deckSlope(pose, on.u), 0, 0)
+      if (pose.angle >= letGo(on.u)) {
+        on.fallAt = now
+        on.fallX = mesh.position.x
+        on.fallY = mesh.position.y
+        on.fallZ = mesh.position.z
+        on.tilt = mesh.rotation.x
+      }
+    },
+    [bridge, on, pose],
+  )
+  const killBonus = useCallback(() => (fallen.current ? CUT_LOOSE_BONUS : null), [])
+
+  return (
+    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} after={RIDERS.boardS}>
+      <group scale={TEMPLE_SPIDER_SCALE * ROPE_BRIDGE.riderScale}>
+        <mesh geometry={TEMPLE_SPIDER_GEO} material={TEMPLE_SPIDER_MAT} />
+      </group>
+    </EnemyBase>
+  )
+}
+
+/** Level 8's temple spider: on the temple's walls (#1195), or one of the pack crossing the rope bridge (#1417). */
+export default function TempleSpider(props: EnemyProps) {
+  return props.bridge ? <BridgeSpider {...props} bridge={props.bridge} /> : <WallSpider {...props} />
 }

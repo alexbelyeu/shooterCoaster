@@ -14,6 +14,7 @@ import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
 import JungleNight from './JungleNight'
+import RopeBridge from './RopeBridge'
 import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { raysGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
@@ -150,6 +151,7 @@ export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFea
       {!night && <mesh geometry={rays} material={rayMat} renderOrder={3} />}
       <CurtainSplash track={track} />
       <TemplePassage />
+      <RopeBridge />
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
   )

@@ -14,6 +14,7 @@ import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
 import type { Squad } from '@/entities/spawning/surveillance'
+import type { BridgeSlot } from '@/levels/environments/biomes/jungle/ropeBridge'
 import { DEATH_STYLES, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
@@ -45,6 +46,8 @@ export interface EnemyProps {
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** Stands on level 8's rope bridge at this spot (#1417, `biomes/jungle/ropeBridge.ts`) and falls with it when it is cut. */
+  bridge?: BridgeSlot
   /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
   colour?: number
 }
@@ -63,7 +66,7 @@ interface EnemyBaseProps extends EnemyProps {
     spawnPos: THREE.Vector3,
     time: number,
     delta: number,
-  ) => void | 'escaped'
+  ) => void | 'escaped' | 'fell'
   /** Its hit reaction (#463): called once as it is shot, to pose it for the kill pop (an imp throws its arms up). */
   onHit?: () => void
   /** Points over `scoreValue` the hit earns and its popup's label, asked as it is shot (a sand wake unearthed, #1361). */
@@ -85,7 +88,8 @@ interface EnemyBaseProps extends EnemyProps {
  * Death is the shared kill pop (`killPop.ts`): on hit the enemy is scored immediately, stops moving and
  * flashes white at 1.2x scale for ENEMY_HIT_FLASH_MS (game time); then it emits
  * 'enemy:killed', plays its type's death effect (`effects/deathStyles.ts`) and unmounts.
- * An enemy whose `updatePosition` returns 'escaped' unmounts at once, unscored, through `onEscape`.
+ * An enemy whose `updatePosition` returns 'escaped' unmounts at once, unscored, through `onEscape`; 'fell', it is killed
+ * where it is, scored with its `killBonus` like a shot one (a rider of level 8's cut rope bridge, #1417).
  * A bystander is shot like an enemy but puffs out at once through `hitBystander`, with no kill pop.
  */
 export default function EnemyBase({
@@ -204,7 +208,9 @@ export default function EnemyBase({
       if (entryT.current === 1) setEntered(true)
     } else if (aliveRef.current) {
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
-      if (updatePosition(meshRef.current, spawnPosition, now, moved) === 'escaped') {
+      const outcome = updatePosition(meshRef.current, spawnPosition, now, moved)
+      if (outcome === 'fell') kill()
+      else if (outcome === 'escaped') {
         aliveRef.current = false
         unregisterCollisionTarget(id)
         setAlive(false)
