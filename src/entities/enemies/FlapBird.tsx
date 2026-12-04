@@ -101,7 +101,6 @@ export default function FlapBird(props: FlapBirdProps) {
         phase.current += delta * (stage === CARRION_STAGE.lift ? CROW_FLAP_DIVE * 1.5 : CROW_FLAP_HOVER * 0.5)
         if (ground) flap.value.set(MANTLE_ARM, MANTLE_HAND)
         else birdWingPose(phase.current, flap.value)
-        if (pose) pose(phase.current)
         if (rig) {
           rig.rotation.x = stage === CARRION_STAGE.spiral ? 0.4 : ground ? 0.2 : -0.25
           rig.rotation.z = stage === CARRION_STAGE.spiral ? -0.5 : 0
