@@ -241,7 +241,7 @@ export default function StormRoc(props: BossProps) {
     r.to.set(track.x[i], track.y[i] + ROCK_KEEL, track.z[i])
     r.from.copy(r.pos)
     r.s = 0
-    r.fallS = Math.max(0.4, rockFallSeconds(r.from.y - r.to.y))
+    r.fallS = rockFallSeconds(r.from.y - r.to.y)
     r.falling = true
     registerCollisionTarget({
       id: r.id,
@@ -316,7 +316,7 @@ export default function StormRoc(props: BossProps) {
 
       if (fighting && _dive.tell && !sim.wasTell) flash(0, BOLT_TRAUMA)
       sim.wasTell = fighting && _dive.tell
-      if (fighting && sim.wasDiving && !_dive.diving) flash(0, DIVE_TRAUMA)
+      if (fighting && wings && sim.wasDiving && !_dive.diving) flash(0, DIVE_TRAUMA)
       sim.wasDiving = _dive.diving
       if (!fighting && !sim.thundered) {
         sim.thundered = true

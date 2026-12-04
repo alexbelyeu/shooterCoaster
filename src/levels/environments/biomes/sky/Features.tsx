@@ -11,7 +11,7 @@ import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
 import FallSpray from './FallSpray'
 import { AIRSHIP, CLOUD, HARBOUR, LIGHTHOUSE, MAST } from './config'
-import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
+import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
 import { skyLayout } from './skyLayout'
 
 /** The airship's sway at its mooring: radians of yaw and units of bob, and how fast (radians a game second). */
@@ -46,7 +46,7 @@ export default function SkyFeatures({ track, atmosphere }: BiomeFeaturesProps) {
     harbour: harbourGeometry(),
     lamp: lampGeometry(),
     airship: airshipGeometry(),
-    propMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }),
+    propMat: islandMaterial(),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),
     lampMat: new THREE.MeshBasicMaterial({ color: 0xfff1c0, toneMapped: false }),
     veil: new THREE.SphereGeometry(VEIL_RADIUS, 16, 8),

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
-import { islandGeometry } from '@/levels/environments/biomes/sky/skyGeometry'
+import { islandGeometry, islandMaterial } from '@/levels/environments/biomes/sky/skyGeometry'
 
 // The Storm Roc (Sky Harbour's finale, #1174; brief in docs/art/ENEMIES.md). Only StormRoc.tsx imports this, so it rides
 // in the sky's world chunk; the dormant boss is mounted with the level, so ShaderWarmup's scene pass compiles it.
@@ -124,7 +124,7 @@ export const ROC_BOLT_GEO = new THREE.IcosahedronGeometry(26, 0)
 
 /** The rock it carries and drops on the track (#1402): one of the harbour's floating islands (unit radius, turf top at y 0), in their material. */
 export const ROC_ROCK_GEO = islandGeometry()
-export const ROC_ROCK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })
+export const ROC_ROCK_MAT = islandMaterial()
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const STORM_ROC_WARMUP: readonly Warmable[] = [ROC_MAT, ROC_GLOW_MAT, ROC_GEM_MAT, ROC_GEM_SHUT_MAT, ROC_ROCK_MAT]

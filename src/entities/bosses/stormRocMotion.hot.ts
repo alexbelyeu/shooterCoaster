@@ -205,9 +205,13 @@ export function carryLift(c: CarryState): number {
   return c.stage === 'after' ? climb * (1 - smooth(c.k)) : 0
 }
 
-/** Seconds a dropped rock falls `height` under `ROC_CARRY.gravity`. */
+/** The shortest fall, and the longest: one rock serves the carry, so a drop must land before the next grab starts. */
+export const ROCK_FALL_MIN_S = 0.4
+export const ROCK_FALL_MAX_S = ROC_CARRY.period - ROC_CARRY.grabS - ROC_CARRY.holdS - 0.05
+
+/** Seconds a dropped rock falls `height` under `ROC_CARRY.gravity`, within `ROCK_FALL_MIN_S`..`ROCK_FALL_MAX_S`. */
 export function rockFallSeconds(height: number): number {
-  return Math.sqrt((2 * Math.max(height, 0)) / ROC_CARRY.gravity)
+  return Math.min(ROCK_FALL_MAX_S, Math.max(ROCK_FALL_MIN_S, Math.sqrt((2 * Math.max(height, 0)) / ROC_CARRY.gravity)))
 }
 
 /** A dropped rock `s` of its fall from `from` onto `to` (1 on it): drifting across at a steady rate, falling ever faster. */

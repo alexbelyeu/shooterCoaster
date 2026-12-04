@@ -161,6 +161,14 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(period - grabS - holdS).toBeGreaterThan(rockFallSeconds(200))
   })
 
+  it('lands every dropped rock before the next grab, however far it falls (one rock serves the carry)', () => {
+    const gap = period - grabS - holdS
+    // The rider looking up, or the rails dipping ahead, can put the drop far above its landing.
+    const longest = Math.max(...[0, 100, 290, 420, 800, 2000, 1e5].map(rockFallSeconds))
+    expect(longest).toBeLessThan(gap)
+    expect(rockFallSeconds(0)).toBeGreaterThan(0)
+  })
+
   it('hovers straight ahead on the rider\'s heading while it holds the rock, climbing, and eases back after the drop', () => {
     const c = carry()
     const out = new THREE.Vector3()
