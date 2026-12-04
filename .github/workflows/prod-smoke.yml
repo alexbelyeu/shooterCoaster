@@ -112,7 +112,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [main, rides, deep, pacing, pacing-late, slow]
+        part: [main, rides, rides-late, deep, pacing, pacing-late, slow]
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     env:
@@ -159,7 +159,7 @@ jobs:
           path: parts
       - name: Combine the parts
         id: check
-        run: node scripts/nightlyParts.cjs parts e2e-results main,rides,deep,pacing,pacing-late,slow >> "$GITHUB_OUTPUT"
+        run: node scripts/nightlyParts.cjs parts e2e-results main,rides,rides-late,deep,pacing,pacing-late,slow >> "$GITHUB_OUTPUT"
       - name: Report
         if: ${{ !cancelled() && steps.check.outcome == 'success' && !inputs.dry_run }}
         uses: actions/github-script@v7

@@ -44,18 +44,22 @@ const PHONE_STEPS = ['mobile', 'mobileMenus']
  * one run outgrew the job's 60 min cap once level 6 joined every deep step. Together the parts not marked `extra` make
  * every step of the full run once. `gatePrograms` fails a level whose run compiled a shader after its warm-up (#539).
  * `main` rides the first `MAIN_LEVELS` and `rides` every later level, new ones included (`exceptLevels`): with 8 levels and
- * Boss Rush, one part reached level 6 45 min in, its Share clicks stalled 30 s each and it stopped at the cap on level 8 (#1046).
+ * Boss Rush, one part reached level 6 45 min in, its Share clicks stalled 30 s each and it stopped at the cap on level 8 (#1046);
+ * with 10, `rides` (levels 5 on) stopped at the cap too, so it takes levels 5–7 and `rides-late` every later one (3 Dec).
  * `pacing` plays the first `PACING_LEVELS` whole and `pacing-late` every later level, new ones included: with 8 levels one
  * part took 42 min, and with 10 on a slow runner it stopped at the cap on level 7 (#1203).
  * `slow` is an extra pass (#539): level1 and level3's ride under `--cpu-throttle 4`, for the long-frame trend (throttle.json);
  * `gateLongFrames` fails a level whose longest frame is over its budgets.json `throttle` ceiling (#848).
  */
 const MAIN_LEVELS = ['level1', 'level2', 'level3', 'level4']
+/** `rides` takes the levels after `main`'s up to these, `rides-late` the rest: with 10 levels `rides` alone hit the cap (3 Dec). */
+const RIDES_LEVELS = ['level5', 'level6', 'level7']
 const PACING_LEVELS = ['level1', 'level2', 'level3', 'level4', 'level5']
 const RIDE_STEPS = ['ride', 'tour', 'shot', 'results', 'share']
 export const NIGHTLY_PARTS = {
   main: { steps: [...UI_STEPS, ...FIRST_LEVEL_STEPS, ...RIDE_STEPS], levels: MAIN_LEVELS },
-  rides: { steps: RIDE_STEPS, exceptLevels: MAIN_LEVELS },
+  rides: { steps: RIDE_STEPS, levels: RIDES_LEVELS },
+  'rides-late': { steps: RIDE_STEPS, exceptLevels: [...MAIN_LEVELS, ...RIDES_LEVELS] },
   deep: { steps: ['wave', 'weather', 'boss', 'pickup', 'switch', 'dark', 'audio', 'night'] },
   pacing: { steps: ['pacing'], levels: PACING_LEVELS, gatePrograms: true },
   'pacing-late': { steps: ['pacing'], exceptLevels: PACING_LEVELS, gatePrograms: true },
