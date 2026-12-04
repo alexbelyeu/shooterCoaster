@@ -49,10 +49,12 @@ or a turn that climbs on the way, a straight to a line on the plan; a turn, and 
 The special mechanics (#699) are `TrackParams.mechanics` on a v2 ride, built with their track by `src/track/elements/mechanicElements.ts`:
 a **station** the ride starts in (GO launches it over fins), a **drop track** (the car stops on a piece of track that
 free-falls with it and locks into the track below), a **jump gap** (a booster sets the speed its ballistic flight was
-built for; no rails across), a **backwards** stretch between two turntables and a **tow** (#1370: the rails end, the
+built for; no rails across; a `breakable: true` one, #1498, keeps rails over the gap, a hump the car rides over, until
+`trackBreaks.hot.ts` marks it broken: level 9's Storm Roc drops a rock on it, the rails go and the car flies the same arc), a **backwards** stretch between two turntables and a **tow** (#1370: the rails end, the
 car hangs on a cable carried at exactly its speed, a `carry` zone, under a slow pendulum swing, a heartline twist about the
 cable's top, and is set down on the rails again; level 1's finale, 46–56 s). Their stops last their seconds whatever
-the beats' solver does to the stretches round them. `rides.png`'s second half rides them (`mechanicsRide.ts`).
+the beats' solver does to the stretches round them. `rides.png`'s second half rides them (`mechanicsRide.ts`), with a
+breakable jump from the side whole and broken.
 On a backwards stretch (`withBackwards` puts it on the level's arc table) the spawner looks where the seat does (#716):
 `trackView` turns the look half round, and a formation group the rider meets there lies back along the track already
 ridden, never ahead of where the rider is when it lands. Trackside and wall waves only get the honest view check: their
@@ -166,7 +168,9 @@ frame for the last 16 s); the Tree stays as scenery.
   out past a waterfall ~45 off the rails (`config.ts` `FALL_ISLE`), round west and back south, a jump gap between the two
   `JUMP_ISLES` (~25 s; their turf is the floor, `skyLayout.ts` `skyFloor`, so the ramps' towers stand on them), an airtime
   hill, the corkscrew round the mooring mast (31 s, ~90 from it, the airship beyond), a helix down round the island's
-  south-west to 40 s and the slow run east along its south shore for the fight.
+  south-west to 40 s and the slow run east along its south shore for the fight (`SPEED.finale` 22, half the 45 it was before
+  #1498, so the Roc's carries and rocks have time on it), broken by two breakable jump humps (~51.5 s and ~56.4 s,
+  `BREAKS`) whose rails the Roc's rocks knock out ahead of the car.
 - **Haunted Mine (10):** built from its brief (#1341, `mine/mineTrack.ts`, its storyboard and seconds at the top,
   `docs/levels/level10.md`): a station launch out of the lamp room (lit sets with a lantern each side, `mineLayout.ts`), a
   lift up the trestle (5 s), a 70° plunge down the shaft between the headframe's legs under its wheel (8 s), runaway swerves
