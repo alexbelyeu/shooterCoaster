@@ -3,6 +3,7 @@ import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/pain
 import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
 import { GUARDIAN_BODY } from './bossBodies'
+import { GUARDIAN_THROAT } from './guardianThroat'
 
 // ── The Temple Guardian (Jungle Ruins, #1180) ──
 // A toy-scale carved stone colossus, head and shoulders: blocky mossy grey-green stone, moss on whatever faces up, vines
@@ -84,19 +85,18 @@ export const GUARDIAN_BODY_GEO = mergePainted([
     block([270, 40, 330], [side * S[0], S[1] + 120, 0], [0, 0, side * -0.12]),
     mossClump([side * S[0], S[1] + 145, 40], 90),
   ]),
-  // Neck, then the head: brow ridge over the eye sockets, a heavy nose, ear spools.
-  block([220, 100, 200], [0, 420, 20]),
+  // Neck (behind its throat, #1419), then the head: brow ridge over the eye sockets, a heavy nose (over the throat's roof),
+  // ear spools.
+  block([220, 100, 110], [0, 420, -25]),
   block([340, 220, 300], [0, 560, 40]),
   block([360, 52, 56], [0, 575, 214]),
-  block([84, 110, 60], [0, 488, 214]),
+  block([84, 110, 60], [0, 510, 214]),
   ...SIDES.flatMap((side) => [
     flat(new THREE.BoxGeometry(120, 62, 20), SHADOW, [side * GUARDIAN_BODY.eye[0], GUARDIAN_BODY.eye[1], 186]),
     stone(new THREE.CylinderGeometry(75, 75, 34, 10).rotateX(Math.PI / 2), pose([side * 195, 520, 60])),
     flat(new THREE.CylinderGeometry(32, 32, 36, 8).rotateX(Math.PI / 2), SHADOW, [side * 195, 520, 62]),
     block([60, 160, 220], [side * 175, 520, 20]),
   ]),
-  // The mouth's dark hollow over the jaw.
-  flat(new THREE.BoxGeometry(250, 36, 40), SHADOW, [0, 440, 168]),
   // Its crown: two stepped tiers like the temple's, carved slabs fanned on top.
   block([400, 56, 330], [0, 698, 40]),
   block([310, 50, 260], [0, 750, 30]),
@@ -106,6 +106,29 @@ export const GUARDIAN_BODY_GEO = mergePainted([
   // Vines off the crown, the brow and the shoulders.
   ...[-150, -70, 40, 130].map((x, k) => vine([x, 690, 190], 120 + (k % 2) * 90, 0.08)),
   ...SIDES.flatMap((side) => [vine([side * 160, 720, 160], 260, side * 0.05), vine([side * (S[0] + 60), S[1] + 110, 140], 220, 0.1)]),
+])
+
+/** The mouth's dark hollow over the jaw, while it stands. */
+export const GUARDIAN_MOUTH_GEO = mergePainted([flat(new THREE.BoxGeometry(250, 36, 40), SHADOW, [0, 440, 168])])
+
+const T = GUARDIAN_THROAT
+const THROAT_LEN = T.mouthZ - T.heartZ + 4
+const THROAT_MID = (T.mouthZ + T.heartZ - 4) / 2
+const WALL = 140
+
+/**
+ * Its throat while its head lies across the rails (#1419): a stone tunnel from its lips back to the wall its heart is set in,
+ * wide walls either side filling the mouth, and teeth round its lips clear of the rails' way through.
+ */
+export const GUARDIAN_THROAT_GEO = mergePainted([
+  block([2 * (T.halfWidth + WALL), 10, THROAT_LEN], [0, T.floorY - 5, THROAT_MID]),
+  block([2 * (T.halfWidth + WALL), 10, THROAT_LEN], [0, T.roofY + 5, THROAT_MID]),
+  ...SIDES.map((side) => block([WALL, T.roofY - T.floorY, THROAT_LEN], [side * (T.halfWidth + WALL / 2), (T.floorY + T.roofY) / 2, THROAT_MID])),
+  block([2 * T.halfWidth, T.roofY - T.floorY, 10], [0, (T.floorY + T.roofY) / 2, T.heartZ - 9]),
+  ...SIDES.flatMap((side) => [44, 84, 124].flatMap((x) => [
+    flat(new THREE.ConeGeometry(11, 26, 4).rotateX(Math.PI), TOOTH, [side * x, T.roofY - 13, T.mouthZ + 2]),
+    flat(new THREE.ConeGeometry(11, 26, 4), TOOTH, [side * x, T.floorY + 13, T.mouthZ + 2]),
+  ])),
 ])
 
 /** About its hinge at the back of the mouth (`GUARDIAN_JAW_AT`); +x rotation grinds it open. */

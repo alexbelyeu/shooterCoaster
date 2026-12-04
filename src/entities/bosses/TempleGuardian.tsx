@@ -9,19 +9,23 @@ import {
   GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE,
 } from '@/effects/deathStyles'
 import { GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
+import { distanceAtT } from '@/track/arcLength.hot'
+import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
-import type { WeakPointSpec } from './bossModel'
+import { currentPhase, type WeakPointSpec } from './bossModel'
 import { GUARDIAN_BODY } from './bossBodies'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
   GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
-  GUARDIAN_JAW_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT,
+  GUARDIAN_JAW_GEO, GUARDIAN_MOUTH_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_THROAT_GEO,
 } from './guardianAssets'
 import {
-  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  crumbleSink, crumbleTilt, guardianShut, jawAngle, leanTarget, riseOffset, slamImpactBetween, slamRaise,
+  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
+  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, heartOpen, jawAngle, leanTarget, nextStance, riseOffset,
+  slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, type GuardianStance,
 } from './guardianMotion.hot'
+import { guardianThroat } from './guardianThroat'
 
 const B = GUARDIAN_BODY
 const SIDES = [1, -1] as const
@@ -30,7 +34,13 @@ const WEAK_POINTS = TEMPLE_GUARDIAN.weakPoints
 const ARM_REST = -0.75
 const ARM_RAISED = -2.6
 /** Each glyph's size: the chest's biggest, the eyes' smallest. */
-const GLYPH_SCALE: Record<string, number> = { 'chest-l': 1, 'chest-r': 1, 'eye-l': 0.62, 'eye-r': 0.62, brow: 0.78 }
+const GLYPH_SCALE: Record<string, number> = { 'chest-l': 1, 'chest-r': 1, 'eye-l': 0.62, 'eye-r': 0.62, heart: 0.2 }
+/** Its heart's glyph on its brow once it has reared up (a miss, #1419): the brow glyph's size it had before. */
+const HEART_REARED_SCALE = 0.78 / GLYPH_SCALE.heart
+const HEART = 'heart'
+/** The throat shakes round the car riding through it. */
+const THROAT_RUMBLE_EVERY_S = 0.5
+const THROAT_RUMBLE = [0.1, 400] as const
 const TURN_TAU = 0.8
 const RISE_TRAUMA = [0.45, 900] as const
 const SLAM_TRAUMA = [0.3, 350] as const
@@ -44,6 +54,7 @@ const EXIT_SECONDS = GUARDIAN_DEFEAT.breakS + GUARDIAN_DEFEAT.sinkS + 0.4
 
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
+const _from = new THREE.Vector3()
 
 function burst(at: THREE.Vector3, style = GUARDIAN_DUST_DEATH_STYLE, trauma?: readonly [number, number]) {
   getExplosionPool()?.explode(at, style)
@@ -61,16 +72,22 @@ const RUBBLE: BossProjectileKind = {
 
 /**
  * Jungle Ruins finale (#1180): a carved stone colossus tears out of a buried temple dead ahead of the finale's straight
- * (`GUARDIAN_SITE`) and leans over the track. Shoot its gold glyphs, chest, eyes, then brow, each open only between its
- * slams; the rubble each slam hurls is a bonus kill. On defeat it crumbles into the ground in a cloud of dust.
+ * (`GUARDIAN_SITE`) and leans over the track. Shoot its gold glyphs, chest then eyes, each open only between its slams; the
+ * rubble each slam hurls is a bonus kill. Swallowed (#1419): with its eyes broken it drops its head across the rails at the
+ * straight's end (`guardianThroat.ts`) and the car rides into its mouth, its heart glowing in the back of its throat. Broken,
+ * the head crumbles round the car; missed, it sinks away and rears up at its site, its heart on its brow. On defeat it
+ * crumbles into the ground in a cloud of dust.
  */
 export default function TempleGuardian(props: BossProps) {
-  const { id, groundFn, active } = props
+  const { id, groundFn, active, track } = props
   const camera = useThree((s) => s.camera)
   const armRefs = useRef<(THREE.Group | null)[]>([null, null])
   const fistRefs = useRef<(THREE.Group | null)[]>([null, null])
   const jawRef = useRef<THREE.Group>(null)
+  const mouthRef = useRef<THREE.Mesh>(null)
+  const throatRef = useRef<THREE.Mesh>(null)
   const rubble = useBossProjectiles(id, RUBBLE)
+  const throat = useMemo(() => guardianThroat(track), [track])
 
   const sim = useMemo(
     () => ({
@@ -84,6 +101,11 @@ export default function TempleGuardian(props: BossProps) {
       nextRumble: 0,
       broke: false,
       dusted: false,
+      stance: 'stand' as GuardianStance,
+      stanceAt: 0,
+      /** Whether it was posed head down when it was beaten: it breaks round the car. */
+      downAtDefeat: false,
+      throatRumble: 0,
     }),
     [],
   )
@@ -108,32 +130,77 @@ export default function TempleGuardian(props: BossProps) {
   )
 
   const move = useCallback(
-    ({ root, dt, age, sinceDefeat, retract }: BossFrame) => {
+    ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
       const fighting = sinceDefeat < 0
       camera.getWorldPosition(_cam)
       const { x, z } = GUARDIAN_SITE
       if (!sim.placed) sim.ground = groundFn(x, z)
 
-      // Every glyph shut while it tears out and through each slam (#1059).
-      const shut = fighting && guardianShut(age)
-      for (let i = 0; i < WEAK_POINTS.length; i++) retract(WEAK_POINTS[i].id, shut)
+      // Swallowed (#1419): its stance against where the car is on its way to the throat. On a track without one it fights
+      // standing to the end, its heart on its brow.
+      if (!throat && sim.stance === 'stand') sim.stance = 'reared'
+      const rideS = throat ? distanceAtT(track, rideProgress()) : 0
+      if (throat && fighting) {
+        const next = nextStance(sim.stance, age - sim.stanceAt, currentPhase(state), rideS, throat.mouthS, throat.heartS)
+        if (next !== sim.stance) {
+          sim.stance = next
+          sim.stanceAt = age
+          if (next === 'dive' || next === 'rear') eventBus.emit(CAMERA_TRAUMA_EVENT, RISE_TRAUMA[0], RISE_TRAUMA[1])
+        }
+      }
+      const since = age - sim.stanceAt
+      const stance = sim.stance
+      // Posed head down across the rails: from halfway through a dive until halfway through a rear.
+      const down = throat !== null && (stance === 'lowered' || stance === 'dive' ? stanceSwapped(stance, since) : stance === 'rear' && !stanceSwapped(stance, since))
+      const standing = stance === 'stand' || stance === 'reared'
+      if (fighting) sim.downAtDefeat = down
 
-      const raise = fighting ? slamRaise(age) : 0
+      // Every glyph shut while it tears out and through each slam (#1059), and through a dive or a rear; its chest buried
+      // and its heart shut, but for the car nearing its lips, while its head is down.
+      const shut = fighting && (standing ? guardianShut(age) : stance !== 'lowered')
+      for (let i = 0; i < WEAK_POINTS.length; i++) {
+        const wp = WEAK_POINTS[i].id
+        const buried = stance === 'lowered' && (wp === HEART ? !heartOpen(stance, rideS, throat?.mouthS ?? 0) : wp.startsWith('chest'))
+        const unborn = wp === HEART && stance === 'stand'
+        retract(wp, shut || buried || unborn)
+      }
+      const heart = parts.get(HEART)
+      if (heart && (stance === 'reared' || (stance === 'rear' && !down))) {
+        heart.position.set(B.brow[0], B.brow[1], B.brow[2])
+        heart.scale.setScalar(HEART_REARED_SCALE)
+      }
+
+      const raise = fighting && standing ? slamRaise(age) : 0
       const target = Math.atan2(_cam.x - x, _cam.z - z)
-      sim.yaw = sim.placed ? sim.yaw + Math.atan2(Math.sin(target - sim.yaw), Math.cos(target - sim.yaw)) * (1 - Math.exp(-dt / TURN_TAU)) : target
-      sim.lean += ((fighting ? leanTarget(age, raise) : 0) - sim.lean) * (1 - Math.exp(-dt / GUARDIAN_LEAN.tau))
+      sim.yaw = sim.placed && !(stance === 'rear' && since < GUARDIAN_DIVE.sinkS + dt)
+        ? sim.yaw + Math.atan2(Math.sin(target - sim.yaw), Math.cos(target - sim.yaw)) * (1 - Math.exp(-dt / TURN_TAU))
+        : target
+      sim.lean += ((fighting && standing ? leanTarget(age, raise) : 0) - sim.lean) * (1 - Math.exp(-dt / GUARDIAN_LEAN.tau))
       root.scale.setScalar(GUARDIAN_SCALE)
       root.rotation.order = 'YXZ'
-      root.rotation.y = sim.yaw
-      root.rotation.x = sim.lean + crumbleTilt(sinceDefeat)
-      root.position.set(x, sim.ground + riseOffset(age) + crumbleSink(sinceDefeat), z)
+      const lift = riseOffset(age) + stanceOffset(stance, since) + crumbleSink(sinceDefeat)
+      if (down && throat) {
+        const pose = throat.pose
+        root.rotation.y = pose.yaw
+        root.rotation.x = pose.pitch
+        root.position.set(pose.x, pose.y + lift, pose.z)
+      } else {
+        root.rotation.y = sim.yaw
+        root.rotation.x = sim.lean + crumbleTilt(sinceDefeat)
+        root.position.set(x, sim.ground + lift, z)
+      }
+      if (mouthRef.current) mouthRef.current.visible = !down
+      if (throatRef.current) throatRef.current.visible = down && !sim.broke
       if (!sim.placed) {
         sim.placed = true
         burst(_p.set(x, sim.ground + 80, z), GUARDIAN_BREAK_DEATH_STYLE, RISE_TRAUMA)
       }
 
       const jaw = jawRef.current
-      if (jaw) jaw.rotation.x = fighting ? jawAngle(age) : 0.1
+      if (jaw) {
+        jaw.position.y = GUARDIAN_JAW_AT[1] - (down ? GUARDIAN_DIVE.jawDrop : 0)
+        jaw.rotation.x = down ? GUARDIAN_DIVE.jawOpen : fighting ? jawAngle(age) : 0.1
+      }
       for (let i = 0; i < 2; i++) {
         const arm = armRefs.current[i]
         if (!arm) continue
@@ -142,7 +209,7 @@ export default function TempleGuardian(props: BossProps) {
       }
 
       // A slam's impact: the ground jolts, dust bursts off its fists and each fist hurls a block at the rider.
-      if (fighting && slamImpactBetween(age - dt, age)) {
+      if (fighting && standing && slamImpactBetween(age - dt, age)) {
         eventBus.emit(CAMERA_TRAUMA_EVENT, SLAM_TRAUMA[0], SLAM_TRAUMA[1])
         for (let i = 0; i < 2; i++) {
           const fist = fistRefs.current[i]
@@ -151,21 +218,30 @@ export default function TempleGuardian(props: BossProps) {
           if (sim.throws < GUARDIAN_RUBBLE.max && rubble.launch(fist, SIDES[i])) sim.throws++
         }
       }
+      // Its throat shaking round the car.
+      if (fighting && stance === 'lowered' && throat && rideS >= throat.mouthS && age >= sim.throatRumble) {
+        sim.throatRumble = age + THROAT_RUMBLE_EVERY_S
+        eventBus.emit(CAMERA_TRAUMA_EVENT, THROAT_RUMBLE[0], THROAT_RUMBLE[1])
+      }
 
       rubble.step(dt, camera)
 
-      // Defeat: it cracks into blocks and moss, then the dust of its fall rolls out over the ride.
+      // Defeat: it cracks into blocks and moss (round the car in its throat, with its head down), then the dust of its fall
+      // rolls out over the ride.
       if (!fighting && !sim.broke && sinceDefeat >= GUARDIAN_DEFEAT.breakS) {
         sim.broke = true
-        for (const p of GUARDIAN_BREAK_POINTS) burst(_p.set(p[0], p[1], p[2]).applyMatrix4(root.matrixWorld), GUARDIAN_BREAK_DEATH_STYLE)
+        const points = sim.downAtDefeat ? GUARDIAN_THROAT_BREAK_POINTS : GUARDIAN_BREAK_POINTS
+        for (const p of points) burst(_p.set(p[0], p[1], p[2]).applyMatrix4(root.matrixWorld), GUARDIAN_BREAK_DEATH_STYLE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, BREAK_TRAUMA[0], BREAK_TRAUMA[1])
       }
       if (!fighting && !sim.dusted && sinceDefeat >= GUARDIAN_DEFEAT.dustS) {
         sim.dusted = true
-        for (const f of GUARDIAN_DUST_ALONG) burst(_p.set(x, sim.ground + 200, z).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+        if (sim.downAtDefeat) _from.set(B.head[0], B.head[1], B.head[2]).applyMatrix4(root.matrixWorld)
+        else _from.set(x, sim.ground + 200, z)
+        for (const f of GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
     },
-    [camera, groundFn, sim, rubble],
+    [camera, groundFn, sim, rubble, throat, track],
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
@@ -178,6 +254,8 @@ export default function TempleGuardian(props: BossProps) {
   const body = (
     <>
       <mesh geometry={GUARDIAN_BODY_GEO} material={GUARDIAN_STONE_MAT} />
+      <mesh ref={mouthRef} geometry={GUARDIAN_MOUTH_GEO} material={GUARDIAN_STONE_MAT} />
+      <mesh ref={throatRef} geometry={GUARDIAN_THROAT_GEO} material={GUARDIAN_STONE_MAT} visible={false} />
       <group ref={jawRef} position={GUARDIAN_JAW_AT}>
         <mesh geometry={GUARDIAN_JAW_GEO} material={GUARDIAN_STONE_MAT} />
       </group>
