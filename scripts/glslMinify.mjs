@@ -56,6 +56,21 @@ function splitTemplate(code, start) {
 }
 
 /**
+ * Drops the spaces a GLSL statement doesn't need: runs of spaces become one, and none is left beside
+ * `= , ; ( ) { } * / < > ? :` (`float d = max( a, b ) * 2.0;` → `float d=max(a,b)*2.0;`). `+ - ! & |` keep theirs, so
+ * `a - -b` never becomes a `--`. Preprocessor lines and lines touching a `${…}` aren't passed here: a space
+ * there can carry meaning (`#define F (x)` is not `#define F(x)`).
+ * @param {string} line
+ * @returns {string}
+ */
+function tightenLine(line) {
+  return line
+    .replace(/ {2,}/g, ' ')
+    .replace(/ ?([=,;(){}*/<>?:]|&&|\|\|) ?/g, '$1')
+    .replace(/([^+\- ]) ([+-]) (?=[^+\- ])/g, '$1$2')
+}
+
+/**
  * One static part of a shader. `afterExpr` / `beforeExpr`: a `${…}` touches its start / end, so
  * that edge keeps its spaces. Null when a comment would swallow the expression that follows.
  * @param {string} text
@@ -74,6 +89,7 @@ function minifyPart(text, afterExpr, beforeExpr) {
     let line = raw.replace(/\/\/.*$/, '')
     if (!(k === 0 && afterExpr)) line = line.trimStart()
     if (!(k === last && beforeExpr)) line = line.trimEnd()
+    if (!line.startsWith('#') && !(k === 0 && afterExpr) && !(k === last && beforeExpr)) line = tightenLine(line)
     // The first and last line border the backtick or an expression: keep them, even empty, so
     // the newline after a `${…}` stays. Only the inner lines left empty go.
     if (line !== '' || k === 0 || k === last) out.push(line)
@@ -107,4 +123,15 @@ export function minifyGlsl(code) {
     from = end
   }
   return out + code.slice(from)
+}
+
+/**
+ * Drops the indentation from three's built shader chunks (`var lights_fragment_begin = "\n…\n\tfloat…"`), which ship
+ * as plain strings, not `/* glsl *\/` literals: every `\n\t…` escape becomes `\n`. Only the leading tabs go, so a
+ * game patch that finds a line of a chunk by its text (`darkLightSkip.ts`, `aerialFog.ts`) still matches it.
+ * @param {string} code three's `build/three.module.js` or `build/three.core.js`
+ * @returns {string}
+ */
+export function stripChunkIndent(code) {
+  return code.replace(/(?<!\\)\\n(?:\\t)+/g, '\\n')
 }
