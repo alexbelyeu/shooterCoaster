@@ -41,6 +41,8 @@ const HIPS: readonly [number, number][] = [
   [10, -18],
 ]
 const LEG = { length: 26, radius: 6 } as const
+/** The middle of its body over the ground: the point the e2e hook checks is on screen. */
+const MAMMOTH_MID_Y = 34
 const LOPE_HZ = 2.2
 const CRACK_LINES = 14
 const CRACK_STEPS = 4
@@ -290,6 +292,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       e2eMammoth.hits = state.hits
       e2eMammoth.freedAt = state.freedAt
       e2eMammoth.running = p.running
+      e2eMammoth.at.set(p.x, root.position.y + MAMMOTH_MID_Y, p.z)
     }
   })
 

@@ -264,9 +264,9 @@ const LEVELS: LevelConfig[] = [
         skuas(),
         skuas(),
         { ...skuas(undefined, 12), formationSpread: 2, weight: 0.5 },
-        // The brutes rise in two lines, one on the helix's east floor, where the Mammoth in the Glacier
-        // (#1383) charges through it once shot free (`biomes/arctic/mammoth.ts`), the other outside the rails.
-        { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 160, side: 80, up: 0 }, formationSpread: 0.7, weight: 10.5 },
+        // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
+        // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
+        { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 220, side: 80, up: 0 }, formationSpread: 0.7, weight: 10.5 },
       ],
       boss: 'yeti',
     }),

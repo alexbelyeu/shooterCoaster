@@ -1,13 +1,12 @@
 /**
  * The Mammoth in the Glacier (#1383), level 4's shoot-to-trigger set piece, pure: a woolly mammoth frozen in a block of
- * glacier ice inside the bobsled helix, and its stampede round the helix's floor once it is shot free. `Mammoth.tsx`
+ * glacier ice inside the bobsled helix, and its stampede round the helix once it is shot free. `Mammoth.tsx`
  * draws and runs it.
  *
  * The block faces the approach to the helix (the straight east along z -1156), the only stretch that looks into the
  * helix: once the car circles it, the helix's floor sits beside the rider, not ahead. Each hit on the block cracks it;
- * `CRACK_HITS` before `ICE_WINDOW` closes and it bursts. From `RUN.from` the mammoth charges round the inside of the
- * helix, a little ahead of the car, at the near edge of the turn the camera leans into, and flings the snowmen in its way:
- * each one the rider's kill. Not freed, it stays frozen. Times are level seconds; places are world units on the arctic
+ * `CRACK_HITS` before `ICE_WINDOW` closes and it bursts. From `RUN.from` the mammoth breaks out of the helix and leads
+ * the car round its outer floor, dead ahead from the seat, and flings the snowmen in its way: each one the rider's kill. Not freed, it stays frozen. Times are level seconds; places are world units on the arctic
  * ride (`arcticTrack.ts`).
  */
 
@@ -73,34 +72,33 @@ export function crackFraction(s: MammothState): number {
 }
 
 /**
- * The stampede: from the block at `from` out to `RING_R` over `JOIN_S`, then round the helix's floor `LEAD.from` degrees
- * ahead of the car on the upper turn; from `CHARGE.from` it charges, gaining on the car until it is `LEAD.to` ahead at
- * `CHARGE.until`, through the line of brutes rising on the east floor (~35.5–37 s), and pulls up at `until` + `STOP_S`.
+ * The stampede: it turns from the block toward the car's way round over `JOIN`, keeping inside the rails (the helix's
+ * exit runs out under its upper turn at phase 0–45), then breaks out under the upper turn, where the rails are over its
+ * back, to `RING_R`, outside the rails and `LEAD` degrees ahead of the car: dead ahead from the seat, round the helix's
+ * outer floor where the brutes walk out to trackside (~35.5–38 s). It pulls up at `until` + `STOP_S`, before the exit.
  */
-export const RUN = { from: 29.2, until: 37.2 } as const
-const JOIN_S = 1
+export const RUN = { from: 29.2, until: 38.6 } as const
+const JOIN = { until: 32.2, outFrom: 0.5 } as const
 const STOP_S = 1
-export const RING_R = 175
-const LEAD = { from: 85, to: 124 } as const
-const CHARGE = { from: 33, until: 36 } as const
+export const RING_R = 380
+const LEAD = 40
 
-const smooth = (u: number) => u * u * (3 - 2 * u)
-
-function ringPhase(t: number): number {
-  const u = Math.min(1, Math.max(0, (t - CHARGE.from) / (CHARGE.until - CHARGE.from)))
-  return RIDER_PHASE_AT_29 + RIDER_DEG_PER_S * (t - 29) + LEAD.from + (LEAD.to - LEAD.from) * smooth(u)
+const smooth = (u: number) => {
+  const c = Math.min(1, Math.max(0, u))
+  return c * c * (3 - 2 * c)
 }
+
+const ringPhase = (t: number) => RIDER_PHASE_AT_29 + RIDER_DEG_PER_S * (t - 29) + LEAD
 
 /** The mammoth's place at `t` (frozen in its block before the run, or not freed). */
 function placeAt(t: number, out: { x: number; z: number }): void {
-  const d = t - RUN.from
-  if (d <= 0) {
+  if (t <= RUN.from) {
     polar(BLOCK_PHASE, BLOCK_R, out)
     return
   }
-  if (d < JOIN_S) {
-    const e = smooth(d / JOIN_S)
-    polar(BLOCK_PHASE + (ringPhase(t) - BLOCK_PHASE) * e, BLOCK_R + (RING_R - BLOCK_R) * e, out)
+  if (t < JOIN.until) {
+    const u = (t - RUN.from) / (JOIN.until - RUN.from)
+    polar(BLOCK_PHASE + (ringPhase(t) - BLOCK_PHASE) * smooth(u), BLOCK_R + (RING_R - BLOCK_R) * smooth((u - JOIN.outFrom) / (1 - JOIN.outFrom)), out)
     return
   }
   const over = Math.min(STOP_S, t - RUN.until)

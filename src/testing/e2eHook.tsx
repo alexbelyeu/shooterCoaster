@@ -557,6 +557,8 @@ export interface E2EMammoth {
   running: boolean
   flung: number
   blockOnScreen: boolean
+  /** Whether the mammoth's body is in the view now (the frustum; terrain may still hide it). */
+  onScreen: boolean
 }
 
 export interface E2ESluice {
@@ -867,8 +869,16 @@ function readMammoth(): E2EMammoth | null {
   if (!m.mounted) return null
   const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
   const blockOnScreen = !!block && !!probeCamera && onScreenNDC(block, probeCamera, _aim)
+  let onScreen = false
+  if (probeCamera) {
+    probeCamera.getWorldDirection(_fwd)
+    if (_v.copy(m.at).sub(probeCamera.position).dot(_fwd) > 0) {
+      _aim.copy(m.at).project(probeCamera)
+      onScreen = _aim.z < 1 && Math.abs(_aim.x) <= 1 && Math.abs(_aim.y) <= 1
+    }
+  }
   const { hits, needed, freedAt, running, flung } = m
-  return { hits, needed, freedAt, running, flung, blockOnScreen }
+  return { hits, needed, freedAt, running, flung, blockOnScreen, onScreen }
 }
 
 function readSluice(): E2ESluice | null {

@@ -110,20 +110,21 @@ describe('the Mammoth on level 4’s ride', () => {
     expect(railGap(BLOCK.x, BLOCK.z, 200)).toBeGreaterThan(BLOCK_SIZE.halfWidth + 40)
   })
 
-  it('runs ahead of the car round the helix, on the side its camera leans into, and clear of the rails it could hit', () => {
+  it('leads the car round the helix in view from 32 s, clear of the rails it could hit', () => {
     const p = pose()
-    for (let s = 30; s <= RUN.until; s += 0.25) {
+    let hidden = 0
+    for (let s = 32; s <= RUN.until; s += 0.25) {
       mammothPose(s, 25, p)
       const v = sight(s, p.x, groundFn(p.x, p.z) + 25, p.z)
-      // Under 50 degrees off the track's heading: the camera leans 12 into the turn and a landscape view's half-width is over 50.
-      // Charging the brutes (from 33.5 s) it runs up to ~66 off it, where the brutes' line rises: at the view's edge at best
-      // (the 36 s review frame does not show it; see the PR).
-      expect(v.yaw, `${s.toFixed(2)} s`).toBeLessThan(s < 33.5 ? 50 : 68)
-      expect(v.hidden, `${s.toFixed(2)} s`).toBe(false)
+      // Ahead of the car round the outer floor: the middle of the view (a landscape view's half-width is over 50).
+      expect(v.yaw, `${s.toFixed(2)} s`).toBeLessThan(25)
+      if (v.hidden) hidden += 0.25
     }
+    // Its legs dip behind a rise of the outer floor for a moment near the end (~37.75 s); the probe sights 25 up.
+    expect(hidden).toBeLessThanOrEqual(0.5)
     for (let s = RUN.from; s <= RUN.until + 2; s += 0.1) {
       mammothPose(s, 25, p)
-      expect(railGap(p.x, p.z, 70), `${s.toFixed(1)} s`).toBeGreaterThan(35)
+      expect(railGap(p.x, p.z, 70), `${s.toFixed(1)} s`).toBeGreaterThan(60)
     }
   })
 
@@ -151,7 +152,7 @@ describe('the Mammoth on level 4’s ride', () => {
       return false
     })
     // Where they stand as placed: in the game they march and the rider shoots the nearest first, so the count the
-    // stampede flings is the review's `mammoth: … flung N` (2 at seed 1337), not this one.
+    // stampede flings is the review's `mammoth: … flung N` (4 at seed 1337), not this one.
     expect(flung.length).toBeGreaterThanOrEqual(2)
     expect(flung.length).toBeLessThanOrEqual(wave.count / 2)
   })

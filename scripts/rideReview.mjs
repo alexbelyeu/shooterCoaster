@@ -150,7 +150,7 @@ async function run(browser, url) {
           window.__reviewCracks = (window.__reviewCracks ?? 0) + crackPerStep
           window.__reviewCracks -= t.crackMammoth(Math.floor(window.__reviewCracks))
         }
-        row.mammoth = { block: mammoth.blockOnScreen, hits: mammoth.hits, freedAt: mammoth.freedAt, running: mammoth.running, flung: mammoth.flung }
+        row.mammoth = { block: mammoth.blockOnScreen, seen: mammoth.onScreen, hits: mammoth.hits, freedAt: mammoth.freedAt, running: mammoth.running, flung: mammoth.flung }
       }
       // Shut the falls (#1416): a firing review shuts the gate once its glyph is shootable, so the sheet shows the shrine.
       const sluice = t.sluice()
@@ -275,8 +275,10 @@ try {
   if (mammothRows.length) {
     const block = mammothRows.filter((s) => s.mammoth.block).map((s) => s.t)
     const last = mammothRows.at(-1).mammoth
+    const loose = mammothRows.filter((s) => s.mammoth.running && s.mammoth.seen).map((s) => s.t)
     console.log(`  mammoth: block on screen ${block.length ? `${block[0].toFixed(1)}-${block.at(-1).toFixed(1)} s` : 'never'}; ` +
-      `${last.freedAt === null ? `still frozen (${last.hits} hits)` : `burst free at ${last.freedAt.toFixed(1)} s, flung ${last.flung}`}`)
+      `${last.freedAt === null ? `still frozen (${last.hits} hits)` : `burst free at ${last.freedAt.toFixed(1)} s, flung ${last.flung}`}; ` +
+      `on screen running ${((loose.length * STEP_MS) / 1000).toFixed(1)} s${loose.length ? `, ${loose[0].toFixed(1)}-${loose.at(-1).toFixed(1)} s` : ''}`)
   }
   // Shut the falls (#1416): when the glyph and the shrine's live masks were in view, and when the gate shut.
   if (r.samples.some((s) => s.sluice)) {
