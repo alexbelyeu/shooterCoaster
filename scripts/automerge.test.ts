@@ -137,7 +137,7 @@ function fakeApi(opts: {
   }
   const warnings: string[] = []
   const log = { info: () => {}, warning: (m: string) => warnings.push(m) }
-  return { api, writes, warnings, log }
+  return { api, writes, warnings, log, prs: opts.prs }
 }
 
 const run = (f: ReturnType<typeof fakeApi>, event: string, payload: object = {}, dryRun = false) =>
@@ -223,6 +223,35 @@ describe('runGate', () => {
     expect((await run(later, 'schedule')).numbers).toEqual([])
     await run(later, 'pull_request', { pull_request: { number: 7 } })
     expect(later.writes).toEqual([])
+  })
+
+  it('a merge another run just made is noted, not handed back or commented on (#1568)', async () => {
+    const f = fakeApi({
+      prs: [pr(7)], verify: { [`${SHA}7`]: green },
+      fail: (route, p) => {
+        if (route !== MERGE) return undefined
+        Object.assign(f.prs[0], { state: 'closed', merged: true })
+        return 'Pull Request is not mergeable'
+      },
+    })
+    const res = await run(f, 'schedule')
+    expect(res.merged).toEqual([])
+    expect(f.writes.map((w) => w.route)).toEqual([MERGE])
+    expect(res.lines).toContain('#7: not merged here: already merged since this run read it (abc1234)')
+  })
+
+  it('a merge refused because QA\'s label went meanwhile says nothing', async () => {
+    const f = fakeApi({
+      prs: [pr(7)], verify: { [`${SHA}7`]: green },
+      fail: (route) => {
+        if (route !== MERGE) return undefined
+        f.prs[0].labels = [{ name: 'agent:needs-qa' }]
+        return 'Head branch was modified. Review and try the merge again.'
+      },
+    })
+    const res = await run(f, 'schedule')
+    expect(f.writes.map((w) => w.route)).toEqual([MERGE])
+    expect(res.lines).toContain('#7: not merged here: it changed since this run read it (abc1234)')
   })
 
   it('hands back on either wording of the merge API\'s conflict answer', async () => {
@@ -348,13 +377,18 @@ describe('revokeOnPush', () => {
 
 describe('automerge.yml', () => {
   const yml = readFileSync(new URL('../.github/workflows/automerge.yml', import.meta.url), 'utf8')
-  const mergeIf = yml.slice(yml.indexOf('\n  merge:'), yml.indexOf('concurrency:', yml.indexOf('\n  merge:')))
+  const mergeJob = yml.slice(yml.indexOf('\n  merge:'))
+  const mergeIf = mergeJob.slice(0, mergeJob.indexOf('runs-on:'))
 
   it('runs the merge job after every completed CI run, whatever its conclusion (#390)', () => {
     // decide() gates on the head's `verify` alone: a red `portal` must not skip the run.
     expect(yml).toMatch(/workflow_run:\s*\n\s*workflows: \[CI\]\s*\n\s*types: \[completed\]/)
     expect(mergeIf).toMatch(/github\.event_name == 'workflow_run' \|\|/)
     expect(mergeIf).not.toMatch(/conclusion/)
+  })
+
+  it('no concurrency group: a newer pending merge job would cancel the one waiting for a runner (#1568)', () => {
+    expect(yml.replace(/^\s*#.*$/gm, '')).not.toMatch(/concurrency:/)
   })
 
   it('revoke-on-push runs the tested revoke() from the script, not inline logic (#1329)', () => {
