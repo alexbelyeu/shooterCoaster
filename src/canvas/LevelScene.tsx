@@ -204,6 +204,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
             overgrowth={!bossOnly && config.overgrowth}
+            moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             whale={environment.whale}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
