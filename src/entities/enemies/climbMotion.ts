@@ -25,6 +25,9 @@ export const CLIMB = {
   bent: 0.35,
 } as const
 
+/** Lowering off at the fire alarm (#1392): world units a second down the wall, about an auto belay's 3.5 m/s. */
+export const LOWER_SPEED = 3.5 * METRE
+
 export const MOVE_SECONDS = CLIMB.reach + CLIMB.pull + CLIMB.rest
 
 export interface ClimbRoute {

@@ -3,12 +3,13 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { BELL_SHELL, BLIND, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, SHRINE_MASK, UNEARTHED, blindCount, wakeCount } from './scoring'
+import { BELL_SHELL, BLIND, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, SHRINE_MASK, SLIP_THE_MOORINGS, UNEARTHED, blindCount, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
+import { FLASH_FREEZE } from '@/combat/flashFreeze'
 
 export interface ScoreLimits {
-  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, the falls' shrine masks and a boss's projectiles included (`maxScore` leaves them out). */
+  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, the falls' shrine masks, a boss's projectiles and Flash Freeze's shatters included (`maxScore` leaves them out). */
   maxScore: number
   maxKills: number
   /** The most one kill can score at the top multiplier: the best enemy, or the boss's last weak point with its reward. */
@@ -26,6 +27,8 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const thrown = boss?.projectiles
   // Ring the Bell's shells (#1368): level 1's ride is the registry's own (`LevelConfig.ride`), so this table reads it.
   const shells = level.ride?.highStriker ? SHELL_COUNT : 0
+  // Slip the Moorings (#1399): its crates and bailing raiders are in `maxScore`, and each is a kill.
+  const moorings = level.environment.moorings ? SLIP_THE_MOORINGS.crates + SLIP_THE_MOORINGS.raiders : 0
   // Shut the falls' masks (#1416).
   const masks = level.sluice ? SHRINE_MASK.count : 0
   // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
@@ -35,6 +38,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
+    ...(moorings > 0 ? [SLIP_THE_MOORINGS.crateScore] : []),
     ...(masks > 0 ? [SHRINE_MASK.score] : []),
     ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),
     ...(thrown ? [thrown.score] : []),
@@ -42,10 +46,12 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const calledAll = level.barkerCall
     ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
     : 0
-  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll
+  // Flash Freeze (#1381): every kill's statue shot to pieces (a shatter is no kill).
+  const shattered = level.combat?.freeze ? level.enemies.reduce((n, w) => n + w.count, 0) * FLASH_FREEZE.shatterBonus : 0
+  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + shattered
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }

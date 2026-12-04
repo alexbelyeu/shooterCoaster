@@ -45,6 +45,7 @@ import type { EnemyWave, RideBeat } from '@/types/level'
 import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import type { GamePhase, LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { getCollisionTargets, isEnemyTarget, processHit, type CollisionTarget } from '@/combat/CollisionManager'
+import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
 import { gameTime } from '@/core/gameClock'
 import { startupTimings, type StartupPhase } from '@/core/startupMarks'
@@ -83,12 +84,14 @@ import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
+import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
   e2eBoss,
   e2eBullets,
   e2eDeaths,
+  e2eFreeze,
   e2eFireworks,
   e2eLevelSelect,
   e2eLevelTime,
@@ -96,6 +99,7 @@ import {
   e2ePickups,
   e2eRide,
   e2eStriker,
+  e2eMoorings,
   e2eSluice,
   e2eSwitch,
   enemyRegistry,
@@ -449,6 +453,10 @@ export interface SCTestApi {
   striker: () => E2EStriker | null
   /** Hit the striker's pad through processHit (no accuracy counted) until the bell rings; false when the pad isn't up (outside its window, or rung). */
   ringBell: () => boolean
+  /** Level 9's Slip the Moorings (#1399): lines cut, release time, crates falling and shot; null off level 9. */
+  moorings: () => typeof e2eMoorings | null
+  /** Shoot every mooring shackle up now through processHit (no accuracy counted); true when the ship was released. */
+  slipMoorings: () => boolean
   /** Level 8's sluice gate and shrine (#1416): null unless mounted (the day ride); the gate's hits, the sheet, the masks, and what is on screen now. */
   sluice: () => E2ESluice | null
   /** Hit the sluice gate's glyph through processHit (no accuracy counted) until it shuts; false when it isn't up (outside its window, or shut). */
@@ -688,6 +696,8 @@ export interface E2ESight extends SightCounts {
   goldenTarget: SightVerdict | null
   /** The Barker's Call paying now (#1367): its colour and how many of the shootable balloons are that colour; null when none is. */
   barker: { colour: string; called: number } | null
+  /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
+  freeze: { statues: number; shatters: number; blocked: number }
 }
 
 /** A boss weak point's sight: `retracted` (shut for now, `BossFrame.retract`), `unregistered` (exposed, yet no live collision target: never registered, or its part unmounted). */
@@ -988,7 +998,7 @@ function squadTally() {
   return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, freeze: { statues: 0, shatters: 0, blocked: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -1004,7 +1014,7 @@ function readSight(): E2ESight {
   const cam = probeCamera
   const scene = probeScene
   if (!cam || !scene) return { ...NO_SIGHT, levelTime: e2eLevelTime, bossStage: e2eBoss.stage }
-  const skip = new Set<THREE.Object3D>()
+  const skip = new Set<THREE.Object3D>(e2eFreeze.standing)
   for (const { object } of enemyRegistry.values()) skip.add(object)
   if (e2eBoss.handle) {
     skip.add(e2eBoss.handle.body)
@@ -1027,6 +1037,7 @@ function readSight(): E2ESight {
     boss: bossSight(targets, cam, occluders),
     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
     barker: barkerSight(counts.ids),
+    freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
   }
 }
 
@@ -1141,6 +1152,15 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   if (onScreenNDC(victims[0].t, camera, _aim)) showShotAtNDC(_aim.x, _aim.y, victims.length)
   const live = getCollisionTargets()
   for (const { t } of victims) {
+    // Flash Freeze (#1381): the bullets' own rule, along the eye→victim line: ice met before the victim takes the shot.
+    // A shattered statue unregisters at once, so the next victim's line is tested against what still stands.
+    const p = t.getPosition()
+    const blocked = nearestIceOnSegment(_w.x, _w.y, _w.z, p.x, p.y, p.z, live, 1, 1)
+    if (blocked >= 0) {
+      e2eFreeze.blocked++
+      processHit(live[blocked])
+      continue
+    }
     processHit(t)
     // A kill unregisters its target at once (`EnemyBase.kill`).
     if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
@@ -1464,6 +1484,11 @@ export function installE2EApi() {
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
     striker: readStriker,
+    moorings: () => (e2eMoorings.mounted ? { ...e2eMoorings } : null),
+    slipMoorings: () => {
+      for (const t of getCollisionTargets().filter((c) => c.id.startsWith(SHACKLE_ID_PREFIX))) processHit(t, false)
+      return e2eMoorings.releasedAt !== null
+    },
     ringBell: () => {
       for (let i = 0; i <= RING_NOTCHES; i++) {
         const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)
