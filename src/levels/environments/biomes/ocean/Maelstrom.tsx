@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import type { AtmosphereConfig } from '../../atmosphere'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { WATER_HOLE } from '../../shared/OceanWater'
 import { WATER_COLOURS } from '../../shared/waterSurface'
@@ -141,17 +140,15 @@ export default function Maelstrom({
   track,
   speeds,
   spec,
-  atmosphere,
 }: {
   track: ArcTable
   speeds: RideSpeeds
   spec: MaelstromSpec
-  atmosphere: AtmosphereConfig
 }) {
   const site = useMemo(() => maelstromSite(track, speeds, spec), [track, speeds, spec])
   const geometry = useMemo(createFunnelGeometry, [])
   const { material, uniforms } = useMemo(() => {
-    const look = atmosphere.water ?? WATER_COLOURS
+    const look = WATER_COLOURS
     const uniforms = {
       uTime: { value: 0 },
       uOpen: { value: 0 },
@@ -175,7 +172,7 @@ export default function Maelstrom({
     }
     material.customProgramCacheKey = () => 'ocean-maelstrom'
     return { material, uniforms }
-  }, [atmosphere])
+  }, [])
   const sprayGeometry = useMemo(createSprayGeometry, [])
   const sprayMaterial = useMemo(() => {
     const spray = new THREE.MeshBasicMaterial({

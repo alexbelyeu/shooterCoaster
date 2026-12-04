@@ -17,7 +17,7 @@ export default function OceanFeatures({ track, speeds, whale, maelstrom, seaArch
       <Splashdown track={track} />
       {seaArch && <SeaArch spec={seaArch} />}
       {whale && <Whale track={track} speeds={speeds} spec={whale} />}
-      {maelstrom && <Maelstrom track={track} speeds={speeds} spec={maelstrom} atmosphere={atmosphere} />}
+      {maelstrom && <Maelstrom track={track} speeds={speeds} spec={maelstrom} />}
     </>
   )
 }
