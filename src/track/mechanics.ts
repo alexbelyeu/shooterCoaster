@@ -111,7 +111,7 @@ export function withBackwards(table: ArcTable, mechanics: readonly RideMechanic[
 
 /**
  * Arc-distance spans with no rails, ties or towers: a jump's flight or a tow, a drop's shaft plus its piece at both ends. A
- * breakable jump's span (#1498) is one too: its rails are their own mesh (`breakableSpans`).
+ * breakable jump's span (#1498) is one too: its rails are drawn on their own (`breakableSpans`, `useBreakableRails.ts`).
  */
 export function trackGaps(mechanics: readonly RideMechanic[] | undefined, length: number, pieceLength: number): [number, number][] {
   const gaps: [number, number][] = []

@@ -2893,8 +2893,11 @@ async function bossCheck(page, check) {
   }
   const lastHits = await page.evaluate((n) => window.__SC_TEST__.bossHit(n), midway.exposed.reduce((sum, e) => sum + e.hp, 0))
   const finalHits = await boss()
-  // Let the last pop finish (slowly, so the confetti stays near) with its popup held.
+  // Let the last pop finish (slowly, so the confetti stays near) with its popup held, and the level timer with it: a boss
+  // whose kill ends the run (`endsRun`, #1498) would have the results up 2 s of level time after it.
+  const heldBefore = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
   await page.evaluate(() => {
+    window.__SC_TEST__.holdLevelTime = true
     window.__SC_TEST__.holdFeedback = true
     window.__SC_TEST__.setTimeScale(0.25)
   })
@@ -2907,10 +2910,11 @@ async function bossCheck(page, check) {
   const end = await getStats(page)
   const after = await boss()
   const stillPlaying = await playing()
-  await page.evaluate(() => {
+  await page.evaluate((held) => {
     window.__SC_TEST__.holdFeedback = false
+    window.__SC_TEST__.holdLevelTime = held
     window.__SC_TEST__.setTimeScale(1)
-  })
+  }, heldBefore)
 
   const result = {
     level, spawned, settled, surfaced, onScreenAtStart: before.exposed.filter((e) => e.onScreen).length, tell, bar, drawCalls, widthFrac: before.box?.widthFrac ?? 0, exposedAtStart: before.exposed.map((e) => e.id),

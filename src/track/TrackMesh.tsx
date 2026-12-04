@@ -13,7 +13,7 @@ import {
 import { trackViewportHeight, withMinThickness, withTrackHaze } from './minThickness'
 import { buildArcTable, type ArcTable } from './arcLength'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { buildTrackGeometry } from './trackGeometry'
+import { buildTrackGeometry, buildTrackSpanGeometry } from './trackGeometry'
 import {
   type TowerPlan,
   buildFootingGeometry,
@@ -25,7 +25,7 @@ import {
 import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import TrackTunnels from './TrackTunnels'
 import RideMechanics from './RideMechanics'
-import BreakableRails from './BreakableRails'
+import { useBreakableRails, type SpanIndexRange } from './useBreakableRails'
 import { breakableSpans, dropPieceLength, junctionOf, trackGaps } from './mechanics'
 import type { RideMechanic } from '@/types/level'
 
@@ -166,8 +166,12 @@ export default function TrackMesh({
 }: TrackMeshProps) {
   const gaps = useMemo(() => trackGaps(mechanics, table.length, dropPieceLength(dims.eyeHeight)), [mechanics, table, dims])
   const breakable = useMemo(() => breakableSpans(mechanics), [mechanics])
-  const geometry = useMemo(() => {
+  const { geometry, spanRanges } = useMemo(() => {
     const main = buildTrackGeometry(curve, table, dims, segments, color1, color2, gaps)
+    // A breakable jump's rails (#1498) follow the main track's in its index, a range each, collapsed once it is broken.
+    const spans = breakable.map((s) => buildTrackSpanGeometry(curve, table, dims, segments, color1, color2, s.from * table.length, s.to * table.length))
+    const spanRanges: SpanIndexRange[] = []
+    let start = main.getIndex()!.count
     // A junction's branch (#702) is more rails beside the main track's, in the same mesh (no extra draw call), at half
     // the main track's ring density: a short, gentle stretch, kept inside the level's triangle budget.
     const branches = (mechanics ?? []).flatMap((m) => {
@@ -177,14 +181,20 @@ export default function TrackMesh({
       const rings = Math.max(16, Math.ceil((segments * branchTable.length) / table.length / 2))
       return [buildTrackGeometry(branch, branchTable, dims, rings, color1, color2)]
     })
-    if (!branches.length) return main
-    const merged = mergeGeometries([main, ...branches])
+    if (!branches.length && !spans.length) return { geometry: main, spanRanges }
+    for (const g of spans) {
+      const count = g.getIndex()!.count
+      spanRanges.push({ start, count })
+      start += count
+    }
+    const merged = mergeGeometries([main, ...spans, ...branches])
     main.dispose()
-    for (const b of branches) b.dispose()
+    for (const g of [...spans, ...branches]) g.dispose()
     if (!merged) throw new Error('track branch geometry merge failed')
     merged.computeBoundingSphere()
-    return merged
-  }, [curve, table, dims, segments, color1, color2, gaps, mechanics])
+    return { geometry: merged, spanRanges }
+  }, [curve, table, dims, segments, color1, color2, gaps, mechanics, breakable])
+  useBreakableRails(geometry, breakable, spanRanges)
 
   const material = useMemo(() => createTrackMaterial(glow), [glow])
   const heightFn = useContext(TerrainContext)
@@ -202,9 +212,6 @@ export default function TrackMesh({
     <>
       <mesh name="track" geometry={geometry} material={material} />
       <SupportTowers curve={curve} table={table} dims={dims} groundFn={groundFn} gaps={gaps} />
-      {breakable.length ? (
-        <BreakableRails curve={curve} table={table} spans={breakable} dims={dims} segments={segments} color1={color1} color2={color2} material={material} />
-      ) : null}
       {mechanics?.length ? (
         <RideMechanics curve={curve} table={table} mechanics={mechanics} dims={dims} color1={color1} color2={color2} trackMaterial={material} />
       ) : null}
