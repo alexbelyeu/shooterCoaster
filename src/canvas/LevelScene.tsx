@@ -10,7 +10,7 @@ import TrackMesh from '@/track/TrackMesh'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { e2eRide, isE2E } from '@/testing/e2eState'
 import { buildArcTable } from '@/track/arcLength'
-import { withDarkSections, withTunnels } from '@/track/setPieces'
+import { withDarkSections, withDragUnder, withTunnels } from '@/track/setPieces'
 import CoasterCamera from '@/track/CoasterCamera'
 import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
@@ -139,8 +139,11 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
   const trackTable = useMemo(
     () =>
-      withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
-    [curve, track.tunnels, track.darkSections, track.mechanics, trackDims],
+      withDragUnder(
+        withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
+        track.dragUnder,
+      ),
+    [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, trackDims],
   )
   const pointAt = useMemo(() => (t: number) => curve.getPointAt(t), [curve])
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])

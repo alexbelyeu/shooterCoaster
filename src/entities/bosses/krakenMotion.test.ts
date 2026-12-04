@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
+import { indexAtT } from '@/track/arcLength.hot'
+import { withDragUnder } from '@/track/setPieces'
+import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
@@ -9,9 +12,12 @@ import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/se
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { SLAM_IMPACT_S, SPOTS, createChain, type Spot } from './krakenMotion'
+import { GRIP, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
-import { headFrame, layChain, padShut, pickSpot, slamBend, slamImpactBetween, tentacleFrame } from './krakenMotion.hot'
+import {
+  dragAlong, eyeShut, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, slamBend, slamImpactBetween, tentacleFrame,
+  UNDER_EYE,
+} from './krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE
 const LENGTH = T.segments * T.segLen
@@ -106,7 +112,10 @@ describe('Kraken spec', () => {
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['pad-0', 'pad-1', 'pad-2', 'pad-3', 'pad-4'])
     for (const w of KRAKEN.weakPoints.filter((p) => p.phase === 0)) for (let h = 0; h < w.hp; h++) state = applyHit(state, w.id)
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['eye'])
-    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(7)
+    // 9, not 12 (#1376): under the sea the eye is shut a fifth of the time, and at 12 the pacing step's player (CI's
+    // Chromium, seed 1337) still had it at 2 hp as the car left the sea; it sank, rose again and fell 4 s later, 17% of the
+    // run with nothing to shoot. At 9 it falls under the sea, as the fight is built to end.
+    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(9)
     expect(BOSS_SPECS.kraken).toBe(KRAKEN)
   })
 })
@@ -178,5 +187,88 @@ describe('surfacing spots (level 3)', () => {
         for (let j = i + 1; j < taken.length; j++)
           expect(Math.hypot(taken[i].x - taken[j].x, taken[i].z - taken[j].z)).toBeGreaterThanOrEqual(170)
     }
+  })
+})
+
+describe('Dragged Under (#1376)', () => {
+  const track = shippedLevel('level3').track
+  const table = withDragUnder(buildArcTable(createTrackCurve(track)), track.dragUnder)
+  const span = dragSpan(table)!
+
+  it("reads the fight run's dive under the lagoon from the track, not the glass tunnel", () => {
+    expect(span).not.toBeNull()
+    // The fight run heads east under the lagoon's north half; the glass tunnel runs west along the south side.
+    expect(span.dirX).toBeGreaterThan(0.95)
+    expect(span.z).toBeGreaterThan(0)
+    expect(span.length).toBeGreaterThan(UNDER.lead)
+    // It starts where the rails meet the sea, on or after where the track names the plunge.
+    const start = table.x.findIndex((x, i) => x === span.x && table.z[i] === span.z)
+    expect(start).toBeGreaterThanOrEqual(table.dragUnder!.from)
+    expect(table.y[start]).toBeLessThan(WATER_Y)
+    expect(table.y[start - 1]).toBeGreaterThanOrEqual(WATER_Y)
+    expect(dragAlong(span, span.x + span.dirX * 100, span.z + span.dirZ * 100)).toBeCloseTo(100)
+  })
+
+  it('has no span on a track without `dragUnder`, however deep its rails run', () => {
+    expect(dragSpan(buildArcTable(createTrackCurve(track)))).toBeNull()
+    const deeper = { ...table, dragUnder: undefined, y: table.y.map((y) => y - 100) }
+    expect(dragSpan(deeper)).toBeNull()
+  })
+
+  it('goes under only with the rider near the sea\'s edge: at the boss\'s arrival, not from the station or past the stretch', () => {
+    const at = (second: number) => {
+      const beat = track.rideV2!.beats!.find((b) => b.second === second)!
+      const i = indexAtT(table, beat.at)
+      return [dragAlong(span, table.x[i], table.z[i]), table.x[i], table.z[i]] as const
+    }
+    expect(goesUnder(span, ...at(40))).toBe(true)
+    expect(goesUnder(span, ...at(46.5))).toBe(true)
+    expect(goesUnder(span, dragAlong(span, table.x[0], table.z[0]), table.x[0], table.z[0])).toBe(false)
+    expect(goesUnder(span, ...at(54))).toBe(false)
+  })
+
+  it('ignores a later deep stretch: the span is the one the track names', () => {
+    const tail = Math.floor(table.count * 0.95)
+    const later = { ...table, y: table.y.map((y, i) => (i >= tail ? -50 : y)) }
+    expect(dragSpan(later)).toEqual(span)
+  })
+
+  it('grips: down until the rise, wrapped over the rails while held, hauled under after the rider passes', () => {
+    const f = frame()
+    expect(gripFrame(f, GRIP.riseFrom - 1).emerge).toBe(0)
+    gripFrame(f, (GRIP.riseTo + GRIP.haulFrom) / 2)
+    expect(f.emerge).toBeCloseTo(1)
+    expect(f.bend).toBeCloseTo(GRIP.wrap)
+    // Held, the arch's top stands over the rails (`side` out from the base) and the tip is in the sea beyond them.
+    const chain = layChain(createChain(), f.emerge, f.bend)
+    let top = 0
+    for (let k = 1; k <= T.segments; k++) if (chain.y[k] > chain.y[top]) top = k
+    expect(Math.abs(chain.u[top] - GRIP.side)).toBeLessThan(40)
+    expect(chain.y[top]).toBeGreaterThan(60)
+    expect(chain.u[T.segments]).toBeGreaterThan(GRIP.side)
+    expect(chain.y[T.segments]).toBeLessThan(0)
+    expect(gripFrame(f, (GRIP.haulFrom + GRIP.haulTo) / 2).emerge).toBeLessThan(0.75)
+    expect(gripFrame(f, GRIP.haulTo + 1).emerge).toBe(0)
+  })
+
+  it('opens and shuts the eye round and round, open most of the time', () => {
+    expect(eyeShut(0)).toBe(false)
+    expect(eyeShut(UNDER.openS + 0.01)).toBe(true)
+    expect(eyeShut(UNDER.openS + UNDER.shutS + 0.01)).toBe(false)
+    expect(UNDER.openS).toBeGreaterThan(UNDER.shutS)
+  })
+
+  it('hangs the head over the run, its eye under the surface and over the rider, facing back at them', () => {
+    const head = headUnder({ x: 0, y: 0, z: 0 }, span, UNDER.lead)
+    const eyeY = head.y + UNDER_EYE.y
+    expect(eyeY).toBeCloseTo(UNDER.eyeY)
+    expect(eyeY).toBeLessThan(0)
+    let deepest = 0
+    for (let i = 0; i < table.count; i++) {
+      const along = dragAlong(span, table.x[i], table.z[i])
+      if (along > 0 && along < span.length) deepest = Math.min(deepest, table.y[i])
+    }
+    expect(eyeY).toBeGreaterThan(deepest + 2 * 6)
+    expect(dragAlong(span, head.x, head.z)).toBeCloseTo(UNDER.lead + UNDER_EYE.out)
   })
 })
