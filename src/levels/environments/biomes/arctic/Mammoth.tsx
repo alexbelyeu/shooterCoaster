@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { levelSeconds } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
 import { placeSound, sfx } from '@/audio/sfx'
-import { getCollisionTargets, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { SNOW_BURST_DEATH_STYLE } from '@/effects/deathStyles'
 import { e2eMammoth, isE2E } from '@/testing/e2eState'
@@ -281,7 +281,8 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       const targets = getCollisionTargets()
       for (let i = targets.length - 1; i >= 0; i--) {
         const enemy = targets[i]
-        if (enemy === undefined || enemy.kind !== undefined || !enemy.id.startsWith('enemy-')) continue
+        // The wave spawner's snowmen only (`enemy-` ids): never the boss's parts or projectiles.
+        if (enemy === undefined || !isEnemyTarget(enemy) || !enemy.id.startsWith('enemy-')) continue
         const at = enemy.getPosition()
         if (!flings(p, at.x, at.y, at.z, groundFn(at.x, at.z))) continue
         processHit(enemy, false)

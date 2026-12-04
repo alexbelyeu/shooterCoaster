@@ -72,6 +72,8 @@ export interface BiomeFeaturesProps {
   highStriker?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`): the frozen mammoth and its stampede, on the day ride only (Antarctica's Features). */
+  mammoth?: boolean
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig

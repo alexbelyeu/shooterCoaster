@@ -234,6 +234,8 @@ const LEVELS: LevelConfig[] = [
     maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 3880
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
+    // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the brutes.
+    mammoth: true,
     // The ride kit's (#866, `arcticTrack.ts`).
     ...paceLevel({
       waves: [

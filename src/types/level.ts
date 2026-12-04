@@ -311,6 +311,11 @@ export interface LevelConfig {
    * `scoreLimits` (built from the registry alone) counts them.
    */
   sluice?: true
+  /**
+   * The Mammoth in the Glacier (#1383, `biomes/arctic/mammoth.ts`): the mammoth frozen in the helix's floor, shot free
+   * on the approach, leads the car through the brutes; on the day ride; level 4 only.
+   */
+  mammoth?: true
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */

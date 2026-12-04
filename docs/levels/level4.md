@@ -52,7 +52,9 @@ a shot on the ice. No other world's kills stay in the way.
   freed, it breaks out under the helix's upper turn (29–32 s) and leads the car round the helix's outer floor, ~40°
   ahead, dead ahead from the seat (32–40 s), and flings the snowmen in its path: the brutes' 33 s wave
   (`formationOrigin` `ahead: 220`) rises in its way at ~35 s and walks into it again at ~38.5 s (a firing review flings
-  4; the rider shoots the rest first).
+  4; the rider shoots the rest first). It is the day ride's (`LevelConfig.mammoth`, masked on the Night Ride and in
+  Boss Rush like the sluice; a Grand Tour stage keeps it). The brutes' placement is meant for both outcomes: the Night
+  Ride shares the wave list, and a block never shot leaves them where they rise, ahead of the car round the helix.
 
 **(c) Mid-run twist: the shelf breaks** (#1384, 18–28 s). The blizzard no longer pulses: it builds up the ridge until the
 valley is white, and at the airtime crest a boom and a crack race across the ice shelf below. The valley floor splits
