@@ -15,6 +15,9 @@ Read only what picking and claiming needs: this runbook, the runbooks README rul
    If that count has reached the budget, reply "Daily builder budget reached (<count>/<budget>)"
    and stop: no claims, no ledger entry. Fix (on label) and QA keep working.
 1. Read `builder_parallelism` (N) from STEERING.md (default 2, max 4).
+   A run costs about N × a builder's ~1.5M: the watchdog files a run over 5M only when one
+   agent in it is over 3M (`scripts/studioHealthRules.cjs` `isHeavyRun`, #1481), so the cost to
+   cut is a single builder's, in `.claude/agents/builder.md` "Token budget".
 2. Pick up to N assignments, in this order:
    a. Open, non-draft PRs labelled `agent:changes-requested` with no *live*
       `Builder run … is on it` claim (runbooks README, "Live claims"), oldest first.
