@@ -55,7 +55,7 @@ function jellyfishLine(count: number, formationSpread = 3, side: 1 | -1 = 1, wei
  * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle.
  */
 const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
-function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 1.5, waveLabel?: string): PacedWave {
+function shoal(count: number, side: 1 | -1 = 1, formationSpread = 6, weight = 1.5, waveLabel?: string): PacedWave {
   const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
@@ -86,14 +86,17 @@ function snowmen(type: EnemyType, waveLabel?: string, count = 9): PacedWave {
 
 /** Wave and boss times come from the pacing template (`pacing.ts`): a level lists its roster, never seconds. */
 /**
- * Waves that arrive during the boss's fight, at their own level seconds after the paced ones (#1059: level 2's crows over
- * the Giant Scorpion's slalom). Not a `Roster` field, to keep `paceLevel` out of the startup JS budget's way; their seconds
+ * Waves at their own level seconds, after the paced ones (so those keep their seeded slots): during the boss's fight (#1059:
+ * level 2's crows over the Giant Scorpion's slalom), or timed to a set-piece (#1369: level 1's balloons in the Hall of Mirrors). Not a `Roster` field, to keep `paceLevel` out of the startup JS budget's way; their seconds
  * are checked in LevelRegistry.test.ts.
  */
-function withFight(paced: PacedLevel, seconds: number[], wave: PacedWave): PacedLevel {
+function withWavesAt(paced: PacedLevel, seconds: number[], wave: PacedWave): PacedLevel {
   for (const spawnDelay of seconds) paced.enemies.push({ ...wave, spawnDelay })
   return paced
 }
+
+/** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
+const TUNNEL_BALLOONS_AT = 14
 
 const LEVELS: LevelConfig[] = [
   {
@@ -111,7 +114,7 @@ const LEVELS: LevelConfig[] = [
     ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 }, highStriker: true },
     goldenBalloons: 3,
     barkerCall: true,
-    ...paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
         { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 650, side: 0, up: 50 }, formationSpread: 1.6, weight: 5 },
@@ -122,16 +125,17 @@ const LEVELS: LevelConfig[] = [
         // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
         // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
         // and the last waves split so a few Vs are in view at a time, not the whole finale.
-        { type: 'balloon', count: 20, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
+        // Eight of them hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
+        { type: 'balloon', count: 18, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
         { type: 'balloon', count: 12, formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 18, formation: 'v', formationSpread: 4, weight: 5 },
-        { type: 'balloon', count: 15, formation: 'v', formationSpread: 4, weight: 4 },
+        { type: 'balloon', count: 16, formation: 'v', formationSpread: 4, weight: 5 },
+        { type: 'balloon', count: 13, formation: 'v', formationSpread: 4, weight: 4 },
         { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationSpread: 3.5, weight: 3 },
         { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 18, formation: 'v', formationSpread: 3.5, weight: 12 },
+        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 12 },
       ],
       boss: 'goldenBlimp',
-    }),
+    }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
     starThresholds: [0.3, 0.6, 0.9],
     environment: {
       hasTrees: true,
@@ -148,7 +152,7 @@ const LEVELS: LevelConfig[] = [
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
-    ...withFight(paceLevel({
+    ...withWavesAt(paceLevel({
       // Weights are seconds (45 over the wave span). Two scorpion packs so the straight run to the lift doesn't put all of
       // them in view (#864: draws); Vs of nine up the lift hill (1, 4 and 7 s: a player shoots about two a second, so
       // each is still up as the next arrives, and the last holds the sky to the crest, #1130); a small second pack on the
@@ -199,26 +203,30 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    maxScore: 78 * 18 + 34 * 25 + 48 * 12 + 5 * 60 + 400, // 2830 + the Kraken's 5 sucker pads and reward (bossSpecs.ts) = 3530
+    // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3600 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 5388
+    maxScore: 50 * 18 * 4 + 32 * 25 + 24 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
+    jellyCharge: true,
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
     ...paceLevel({
       waves: [
-        // Up the lift and down the drop (0–10 s; lines of 7 up the lift, so one is still up as the next arrives), the sharks
-        // four or five at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
+        // Up the lift and down the drop (0–10 s; lines of 5 up the lift, so one is still up as the next arrives), the sharks
+        // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
         // fish over the launch's crest (17 s), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
-        // flying fish every few seconds (18–31 s), the last line on to the Kraken. Lines of 12 fish, not 15 or 16: a bigger one
-        // filled one aim circle (#1059, #1186). From 19 s there are more than the rider can shoot, so what it misses dives
-        // (`SEA_DIVE`) and a clean run is a skill (#1186: base score 75% of max, not 84%). The bloom's lines are spread 6 so
-        // that many on screen at once don't put four in one aim circle (#1186), and its waves come close together with the
-        // last at ~31 s, so the sea is clear for the Kraken at 38 s: leftovers drew the shots it needed and it got away.
-        jellyfishLine(7, 3.5, 1, 2, 'Into the Deep!'), jellyfishLine(7, 3.5, -1), jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1),
-        jellyfishLine(7, 3.5), jellyfishLine(7, 3.5, -1, 1),
-        shoal(4, 1, 4.5, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(4, -1), shoal(5), shoal(5, -1), flyingFish(12, 1, 'Flying Fish!'),
-        jellyfishLine(7, 6, 1, 2.5, 'Jellyfish Bloom!'), jellyfishLine(6, 6, 1, 0.5), surfers(4, 'Rogue Wave!'), flyingFish(12, 2),
-        jellyfishLine(7, 6), shoal(4, 1, 6, 1), jellyfishLine(5, 6, 1, 1), flyingFish(12, 1.5),
-        jellyfishLine(5, 6, 1, 1), flyingFish(12, 1), jellyfishLine(6, 3, 1, 17.5),
+        // flying fish every few seconds (18–26 s), then flying fish and a last line of sharks on to the Kraken. From 19 s there are more than the rider can
+        // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
+        // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
+        // spread 8: what the rider leaves charging stays on screen, and more put four in one aim circle (`challenge` bunching).
+        // The waves end by ~32 s and the last jelly line is out at ~26 s, so the sea is clear for the Kraken at 38 s: a jelly
+        // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
+        jellyfishLine(5, 5, 1, 2, 'Into the Deep!'), jellyfishLine(5, 5, -1), jellyfishLine(5, 5), jellyfishLine(5, 5, -1),
+        jellyfishLine(5, 5), jellyfishLine(5, 5, -1, 1),
+        shoal(4, 1, 6, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), flyingFish(8, 1, 'Flying Fish!'),
+        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 6, 1), jellyfishLine(4, 8, 1, 1.5), surfers(4, 'Rogue Wave!'), flyingFish(8, 2),
+        jellyfishLine(4, 8), shoal(3, 1, 6, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
+        flyingFish(8, 5), shoal(4, 1, 6, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
@@ -463,7 +471,7 @@ const LEVELS: LevelConfig[] = [
     // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
     // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
-    ...withFight(withFight(withFight(paceLevel({
+    ...withWavesAt(withWavesAt(withWavesAt(paceLevel({
       waves: [
         { type: 'toucan', count: 12, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
@@ -542,7 +550,7 @@ const LEVELS: LevelConfig[] = [
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
     // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
-    ...withFight(paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
