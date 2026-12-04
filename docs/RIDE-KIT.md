@@ -168,6 +168,14 @@ frame for the last 16 s); the Tree stays as scenery.
   `JUMP_ISLES` (~25 s; their turf is the floor, `skyLayout.ts` `skyFloor`, so the ramps' towers stand on them), an airtime
   hill, the corkscrew round the mooring mast (31 s, ~90 from it, the airship beyond), a helix down round the island's
   south-west to 40 s and the slow run east along its south shore for the fight.
+- **Haunted Mine (10):** built from its brief (#1341, `mine/mineTrack.ts`, its storyboard and seconds at the top,
+  `docs/levels/level10.md`): a station launch out of the lamp room (lit sets with a lantern each side, `mineLayout.ts`), a
+  lift up the trestle (5 s), a 70° plunge down the shaft between the headframe's legs under its wheel (8 s), runaway swerves
+  north through the narrow drift (~10–20 s, its timber sets ±26 off the rails) with a side rail 64 to the car's right for
+  ~6 s (`config.ts` `SIDE_RAIL`, the skeleton miners' race, #1339), the drift opening east into the unlit cavern (21 s),
+  the crossing south-east low over the lake (~9 s over the water), round onto the geode straight pointed dead at the spire
+  (34 s), a left jog onto the helix round it (38 s, the Wyrm's first phase), the helix's last turns kept plain for the Coil
+  (50–56 s, `COIL_CLEARANCE` round the rails, #1414) and the brake run from 56 s: the run ends on the fight.
 
 ## Rules for building rides
 
