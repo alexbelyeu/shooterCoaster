@@ -35,9 +35,13 @@ export const STATION = { x: 480, y: HARBOUR.top + 12, z: 440 } as const
 /** The lighthouse on Harbour Island's north-east point (2× what feels right, the level-design skill): a white tower in red bands. */
 export const LIGHTHOUSE = { x: 300, z: -90, height: 300, radius: 34 } as const
 
-/** The mooring mast on Harbour Island's west edge and the airship tied to its head, riding in the wind off the island. */
+/**
+ * The mooring mast on Harbour Island's west edge and the airship moored to its head by three lines (`airshipRelease.ts`),
+ * riding in the wind off the island: its nose `lines` along its tail's heading from the mast head, ahead and right of the
+ * corkscrew so the rider sees its shackles (#1399). `yaw` turns the nose (+z of its geometry) round y.
+ */
 export const MAST = { x: -520, z: 380, height: 230 } as const
-export const AIRSHIP = { length: 420, radius: 62, yaw: 1.9 } as const
+export const AIRSHIP = { length: 420, radius: 62, yaw: 2.85, lines: 240 } as const
 
 /**
  * The islands Sky Harbour's ride is built round (#1175), placed before the seeded ones (`skyLayout.ts`), yaw 0. `FALL_ISLE`
