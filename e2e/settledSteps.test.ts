@@ -90,6 +90,20 @@ describe('installSettledStepper', () => {
     expect(rafQueue).toHaveLength(0)
   })
 
+  it('holds level time on every held frame, even after a caller clears timerStep', () => {
+    let calls = 0
+    win.__SC_STEP_SETTLED__(0.5, () => (++calls === 1 ? true : 'hold'))
+    // What the ride did before #1557: level time ran on the frame time until the first step.
+    win.__SC_TEST__.timerStep = null
+    frame()
+    expect(win.__SC_TEST__.timerStep).toBe(0)
+    framesUntil(() => calls, 1)
+    frame()
+    win.__SC_TEST__.timerStep = null
+    frame()
+    expect(win.__SC_TEST__.timerStep).toBe(0)
+  })
+
   it('waits at least three held frames after a step, even when React is quiet', () => {
     let calls = 0
     win.__SC_STEP_SETTLED__(0.5, () => (++calls === 1 ? true : 'hold'))

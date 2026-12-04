@@ -64,8 +64,11 @@ export function installSettledStepper() {
     // Registered after the game's own frame callback, so it runs after it on every frame: the step set here is
     // taken by exactly one game frame, the next one.
     const frame = () => {
+      // Held on every frame, not only after a step (#1557): the ride cleared `timerStep` after starting the stepper, so
+      // level time ran on the frame time from the level's mount to the first step (up to 1 s a frame on a slow runner),
+      // and every later step landed on a different grid of level times.
+      s.timerStep = 0
       if (stepped) {
-        s.timerStep = 0
         stepped = false
         quiet = false
         heldSinceStep = 0
