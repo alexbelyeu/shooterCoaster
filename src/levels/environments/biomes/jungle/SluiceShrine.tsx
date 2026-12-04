@@ -12,9 +12,8 @@ import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE } from '@/effects/
 import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { e2eSluice, isE2E } from '@/testing/e2eState'
-import { mergePainted, painted, paintedAt, pose } from '../../shared/paintedParts'
-import { CLIFF } from './config'
-import { MOSS, STONE, STONE_DARK } from './jungleProps'
+import { mergePainted, painted } from '../../shared/paintedParts'
+import { STONE, sluiceGateFoot } from './jungleProps'
 import {
   DRY_S,
   GATE,
@@ -22,7 +21,6 @@ import {
   MASK_COUNT,
   MASK_SIZE,
   SHRINE,
-  SHRINE_FRAME,
   type SluiceState,
   dryFront,
   gateOpen,
@@ -47,33 +45,6 @@ const SHRINE_GLOW = new THREE.Color('#ffb347')
 const SHRINE_GLOW_MAX = 1.1
 const MASK_GLOW_MAX = 0.35
 const LIGHT_S = 0.8
-
-/** A world matrix in a frame at `origin`, turned `yaw` about +y (its +z out from the cliff, +x across). */
-function frame(origin: THREE.Vector3, yaw: number): THREE.Matrix4 {
-  return pose([origin.x, origin.y, origin.z], [0, yaw, 0])
-}
-
-/** The gate's posts, sill and lintel on the cliff's top, and the shrine's ledge, pillars and lintel at its foot: one mesh in world space. */
-function buildStone(gateFoot: THREE.Vector3, shrineFoot: THREE.Vector3): THREE.BufferGeometry {
-  const gate = frame(gateFoot, GATE.bearing)
-  const shrine = frame(shrineFoot, SHRINE.bearing)
-  const at = (m: THREE.Matrix4, geo: THREE.BufferGeometry, color: string, p: [number, number, number]) => paintedAt(geo, color, m.clone().multiply(pose(p)))
-  const { width, postHeight } = GATE
-  const { halfWidth, height } = SHRINE
-  return mergePainted([
-    at(gate, new THREE.BoxGeometry(width + 44, 10, 34), STONE_DARK, [0, 5, 0]),
-    at(gate, new THREE.BoxGeometry(18, postHeight, 24), STONE, [-(width / 2 + 9), postHeight / 2, 0]),
-    at(gate, new THREE.BoxGeometry(18, postHeight, 24), STONE, [width / 2 + 9, postHeight / 2, 0]),
-    at(gate, new THREE.BoxGeometry(width + 56, 16, 30), STONE, [0, postHeight + 8, 0]),
-    at(gate, new THREE.BoxGeometry(44, 14, 22), STONE_DARK, [0, postHeight + 23, 0]),
-    at(gate, new THREE.BoxGeometry(width + 60, 3, 32), MOSS, [0, postHeight + 17.5, 0]),
-    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 30, 8, 26), STONE_DARK, [0, 4, 9]),
-    at(shrine, new THREE.BoxGeometry(14, height, 12), STONE, [-(halfWidth + 7), height / 2, 6]),
-    at(shrine, new THREE.BoxGeometry(14, height, 12), STONE, [halfWidth + 7, height / 2, 6]),
-    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 40, 14, 18), STONE, [0, height + 7, 6]),
-    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 16, 4, 2), '#b8892a', [0, height + 2, 15]),
-  ])
-}
 
 /** The gate's sun glyph, facing +z on the slab's face: a ring, rays and a disc, painted gold (the glyph's own unlit material). */
 function buildGlyph(): THREE.BufferGeometry {
@@ -112,16 +83,13 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
  * curtain. The gate's gold glyph is a target (`kind: 'prop'`, the shot sets the piece off) from the drop to the run in to
  * the falls; at `HITS_TO_SHUT` its slab grinds down, and `Features.tsx` runs the curtain dry from the lip (`dryFront`) and
  * `CurtainSplash` keeps its spray for water. Once the sheet is dry the shrine's wall lights gold and its masks are bonus
- * targets (`SHRINE_MASK`). It owns the run's `SluiceState`, which it resets on each run. Five draw calls: the stone, the
- * slab, its glyph, the shrine's wall and the masks (instanced).
+ * targets (`SHRINE_MASK`). It owns the run's `SluiceState`, which it resets on each run. Four draw calls: the slab, its
+ * glyph, the shrine's wall and the masks (instanced); the static stone is in `Features.tsx`'s stone mesh (`sluiceStoneGeometry`).
  */
 export default function SluiceShrine({ sluice }: { sluice: SluiceState }) {
   const run = useMemo(() => {
-    const gateFoot = new THREE.Vector3(CLIFF.x + Math.sin(GATE.bearing) * GATE.radius, GATE.foot, CLIFF.z + Math.cos(GATE.bearing) * GATE.radius)
-    const shrineFoot = new THREE.Vector3(SHRINE_FRAME.x, SHRINE_FRAME.y, SHRINE_FRAME.z)
     return {
-      gateFoot,
-      shrineFoot,
+      gateFoot: sluiceGateFoot(),
       runId: -1,
       glyphUp: false,
       flash: 0,
@@ -135,7 +103,6 @@ export default function SluiceShrine({ sluice }: { sluice: SluiceState }) {
   const assets = useMemo(() => {
     const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), SHRINE.bearing)
     return {
-      stone: buildStone(run.gateFoot, run.shrineFoot),
       slab: painted(new THREE.BoxGeometry(GATE.width, GATE.slabHeight, 10), STONE),
       glyph: buildGlyph(),
       wall: painted(new THREE.BoxGeometry(2 * SHRINE.halfWidth, SHRINE.height, 4), SHRINE_WALL),
@@ -151,7 +118,7 @@ export default function SluiceShrine({ sluice }: { sluice: SluiceState }) {
   }, [run])
   useEffect(
     () => () => {
-      for (const g of [assets.stone, assets.slab, assets.glyph, assets.wall, assets.mask]) g.dispose()
+      for (const g of [assets.slab, assets.glyph, assets.wall, assets.mask]) g.dispose()
       for (const m of [assets.stoneMaterial, assets.glyphMaterial, assets.wallMaterial, assets.maskMaterial]) m.dispose()
     },
     [assets],
@@ -269,7 +236,6 @@ export default function SluiceShrine({ sluice }: { sluice: SluiceState }) {
 
   return (
     <>
-      <mesh geometry={assets.stone} material={assets.stoneMaterial} />
       <group ref={slabRef} rotation={[0, GATE.bearing, 0]}>
         <mesh geometry={assets.slab} material={assets.stoneMaterial} />
         <mesh geometry={assets.glyph} material={assets.glyphMaterial} position={[0, 0, 7]} />
