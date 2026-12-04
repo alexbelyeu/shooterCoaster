@@ -68,6 +68,8 @@ export default function EchoPings() {
       ECHO_RING.setColorAt(n++, _fade.copy(CYAN).multiplyScalar((1 - age / ECHO.ringSeconds) ** 1.5))
     }
     ECHO_RING.count = n
+    // No live ring, no draw (and no object in the scene's count).
+    ECHO_RING.visible = n > 0
     ECHO_RING.instanceMatrix.needsUpdate = true
     ECHO_RING.instanceColor!.needsUpdate = true
   })
