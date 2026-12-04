@@ -12,7 +12,7 @@ import { CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
 import FallSpray from './FallSpray'
 import { CLOUD, LIGHTHOUSE } from './config'
 import Moorings from './Moorings'
-import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
+import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
 import { skyLayout } from './skyLayout'
 
 /**
@@ -45,7 +45,7 @@ export default function SkyFeatures({ track, atmosphere, moorings = false }: Bio
     harbour: harbourGeometry(),
     lamp: lampGeometry(),
     airship: airshipGeometry(),
-    propMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }),
+    propMat: islandMaterial(),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),
     lampMat: new THREE.MeshBasicMaterial({ color: 0xfff1c0, toneMapped: false }),
     veil: new THREE.SphereGeometry(VEIL_RADIUS, 16, 8),
