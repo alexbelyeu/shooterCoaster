@@ -98,31 +98,31 @@
     "clipped": 0,
     "silence": 14.3,
     "correlation": 0.998,
-    "below30Db": -41.2,
+    "below30Db": -41.1,
     "bands": {
       "sub": {
-        "pct": 36.2,
+        "pct": 36.5,
         "db": -4.4
       },
       "low": {
-        "pct": 36.7,
-        "db": -4.4
+        "pct": 38.7,
+        "db": -4.1
       },
       "mid": {
-        "pct": 18.4,
-        "db": -7.3
+        "pct": 16.4,
+        "db": -7.8
       },
       "presence": {
-        "pct": 4.4,
-        "db": -13.6
+        "pct": 4.3,
+        "db": -13.7
       },
       "air": {
-        "pct": 4.3,
-        "db": -13.6
+        "pct": 4.1,
+        "db": -13.9
       },
       "below30": {
         "pct": 0,
-        "db": -41.2
+        "db": -41.1
       }
     },
     "seamJumps": [],
@@ -174,19 +174,19 @@
       {
         "t": 3.9,
         "name": "kill 2x (+ thump)",
-        "peakDb": -4.4,
+        "peakDb": -4.2,
         "tailMs": 697
       },
       {
         "t": 4.6,
         "name": "kill 3x (+ ring)",
-        "peakDb": -4.3,
+        "peakDb": -4.5,
         "tailMs": 797
       },
       {
         "t": 5.4,
         "name": "kill 5x (+ payout)",
-        "peakDb": -4,
+        "peakDb": -4.1,
         "tailMs": 1097
       },
       {
@@ -204,43 +204,43 @@
       {
         "t": 7.4,
         "name": "kill 1x (splash)",
-        "peakDb": -6.3,
+        "peakDb": -6,
         "tailMs": 446
       },
       {
         "t": 7.85,
         "name": "kill 1x (hiss)",
-        "peakDb": -7.2,
+        "peakDb": -7.3,
         "tailMs": 446
       },
       {
         "t": 8.3,
         "name": "kill 1x (chalk)",
-        "peakDb": -7.5,
+        "peakDb": -7.7,
         "tailMs": 446
       },
       {
         "t": 8.75,
         "name": "kill 1x (squeak)",
-        "peakDb": -8.4,
+        "peakDb": -8.3,
         "tailMs": 446
       },
       {
         "t": 9.2,
         "name": "kill 1x (snap)",
-        "peakDb": -8.1,
+        "peakDb": -8,
         "tailMs": 446
       },
       {
         "t": 9.65,
         "name": "kill 1x (shatter)",
-        "peakDb": -9.9,
+        "peakDb": -10.1,
         "tailMs": 446
       },
       {
         "t": 10.1,
         "name": "kill 1x (zap)",
-        "peakDb": -8.3,
+        "peakDb": -8.6,
         "tailMs": 496
       }
     ]
@@ -274,7 +274,7 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -41.2,
+      "value": -41.1,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"

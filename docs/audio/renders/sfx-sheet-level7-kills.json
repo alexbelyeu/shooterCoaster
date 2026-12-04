@@ -91,38 +91,38 @@
   "bar": null,
   "metrics": {
     "seconds": 10.6,
-    "integrated": -24.7,
-    "shortTermMax": -22.6,
+    "integrated": -24.6,
+    "shortTermMax": -22.5,
     "lra": 7.5,
     "truePeak": -3.7,
     "clipped": 0,
     "silence": 14.2,
     "correlation": 0.999,
-    "below30Db": -40.1,
+    "below30Db": -39.9,
     "bands": {
       "sub": {
-        "pct": 16.8,
-        "db": -7.8
+        "pct": 16.1,
+        "db": -7.9
       },
       "low": {
-        "pct": 51.2,
-        "db": -2.9
+        "pct": 53.3,
+        "db": -2.7
       },
       "mid": {
-        "pct": 22.8,
-        "db": -6.4
+        "pct": 21.2,
+        "db": -6.7
       },
       "presence": {
-        "pct": 4.4,
+        "pct": 4.5,
         "db": -13.5
       },
       "air": {
-        "pct": 4.8,
-        "db": -13.2
+        "pct": 4.9,
+        "db": -13.1
       },
       "below30": {
         "pct": 0,
-        "db": -40.1
+        "db": -39.9
       }
     },
     "seamJumps": [],
@@ -174,7 +174,7 @@
       {
         "t": 3.9,
         "name": "kill 2x (+ thump)",
-        "peakDb": -5.5,
+        "peakDb": -5.4,
         "tailMs": 506
       },
       {
@@ -222,25 +222,25 @@
       {
         "t": 8.75,
         "name": "kill 1x (squeak)",
-        "peakDb": -9.1,
+        "peakDb": -9.2,
         "tailMs": 376
       },
       {
         "t": 9.2,
         "name": "kill 1x (snap)",
-        "peakDb": -10.3,
+        "peakDb": -10.4,
         "tailMs": 226
       },
       {
         "t": 9.65,
         "name": "kill 1x (shatter)",
-        "peakDb": -9.8,
+        "peakDb": -10.1,
         "tailMs": 346
       },
       {
         "t": 10.1,
         "name": "kill 1x (zap)",
-        "peakDb": -9.4,
+        "peakDb": -9.3,
         "tailMs": 496
       }
     ]
@@ -248,13 +248,13 @@
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -24.7,
+      "value": -24.6,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "Short-term max",
-      "value": -22.6,
+      "value": -22.5,
       "unit": "LUFS",
       "status": "info"
     },
@@ -274,7 +274,7 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -40.1,
+      "value": -39.9,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"

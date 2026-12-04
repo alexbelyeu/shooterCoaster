@@ -390,7 +390,9 @@ function killBody(sound: KillSound): Recipe {
     lengthS: fixed(body.lengthS),
     render(S, out, t, b) {
       body.render(S, out, t)
-      KILL_ACCENTS[SFX_COLOUR[b.biome].kill](S, G(S, ACCENT_GAIN).connect(out), t, b)
+      const accent = G(S, ACCENT_GAIN)
+      accent.connect(out)
+      KILL_ACCENTS[SFX_COLOUR[b.biome].kill](S, accent, t, b)
     },
   }
 }

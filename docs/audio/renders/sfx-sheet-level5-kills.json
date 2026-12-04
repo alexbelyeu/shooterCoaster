@@ -91,38 +91,38 @@
   "bar": null,
   "metrics": {
     "seconds": 10.6,
-    "integrated": -21.4,
-    "shortTermMax": -20.1,
-    "lra": 8.8,
+    "integrated": -21.7,
+    "shortTermMax": -20.4,
+    "lra": 8.6,
     "truePeak": -2.6,
     "clipped": 0,
     "silence": 14,
     "correlation": 0.998,
-    "below30Db": -42.1,
+    "below30Db": -41.6,
     "bands": {
       "sub": {
-        "pct": 18.4,
+        "pct": 18.7,
         "db": -7.3
       },
       "low": {
-        "pct": 41.9,
-        "db": -3.8
+        "pct": 47.1,
+        "db": -3.3
       },
       "mid": {
-        "pct": 25.4,
-        "db": -6
+        "pct": 21.8,
+        "db": -6.6
       },
       "presence": {
-        "pct": 6.9,
-        "db": -11.6
+        "pct": 5.9,
+        "db": -12.3
       },
       "air": {
-        "pct": 7.3,
-        "db": -11.3
+        "pct": 6.5,
+        "db": -11.9
       },
       "below30": {
         "pct": 0,
-        "db": -42.1
+        "db": -41.6
       }
     },
     "seamJumps": [],
@@ -168,7 +168,7 @@
       {
         "t": 3.4,
         "name": "kill 1x",
-        "peakDb": -6.1,
+        "peakDb": -6.2,
         "tailMs": 496
       },
       {
@@ -186,13 +186,13 @@
       {
         "t": 5.4,
         "name": "kill 5x (+ payout)",
-        "peakDb": -2.7,
+        "peakDb": -2.8,
         "tailMs": 1097
       },
       {
         "t": 6.5,
         "name": "kill 1x (flutter)",
-        "peakDb": -5.2,
+        "peakDb": -5.7,
         "tailMs": 446
       },
       {
@@ -216,7 +216,7 @@
       {
         "t": 8.3,
         "name": "kill 1x (chalk)",
-        "peakDb": -6,
+        "peakDb": -6.1,
         "tailMs": 446
       },
       {
@@ -228,13 +228,13 @@
       {
         "t": 9.2,
         "name": "kill 1x (snap)",
-        "peakDb": -7.5,
-        "tailMs": 356
+        "peakDb": -7.6,
+        "tailMs": 326
       },
       {
         "t": 9.65,
         "name": "kill 1x (shatter)",
-        "peakDb": -7.3,
+        "peakDb": -7.1,
         "tailMs": 446
       },
       {
@@ -248,13 +248,13 @@
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -21.4,
+      "value": -21.7,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "Short-term max",
-      "value": -20.1,
+      "value": -20.4,
       "unit": "LUFS",
       "status": "info"
     },
@@ -274,7 +274,7 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -42.1,
+      "value": -41.6,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
@@ -295,7 +295,7 @@
     },
     {
       "label": "Loudness range",
-      "value": 8.8,
+      "value": 8.6,
       "unit": "LU",
       "status": "info"
     },
