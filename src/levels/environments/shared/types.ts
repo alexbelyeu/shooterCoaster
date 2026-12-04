@@ -72,6 +72,10 @@ export interface BiomeFeaturesProps {
   highStriker?: boolean
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
+  /** Level 9's Slip the Moorings (#1399, `environment.moorings`): the airship's shackles and cargo, not in Boss Rush (Sky's Features). */
+  moorings?: boolean
+  /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
+  sluice?: boolean
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig

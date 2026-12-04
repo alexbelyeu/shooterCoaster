@@ -1,0 +1,125 @@
+{
+  "name": "talkingdrum",
+  "kind": "music",
+  "request": {
+    "kind": "score",
+    "seconds": 9,
+    "chain": "game",
+    "seam": false,
+    "score": "docs/audio/palette/world/talkingdrum.scrim",
+    "engine": "port"
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "render score"
+    },
+    {
+      "t": 8.721428571428572,
+      "name": "loop starts"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 8.721428571428572,
+    "barS": 2.142857142857143
+  },
+  "metrics": {
+    "seconds": 9,
+    "integrated": -17.8,
+    "shortTermMax": -17.1,
+    "lra": 1.6,
+    "truePeak": -10.8,
+    "clipped": 0,
+    "silence": 1.8,
+    "correlation": 0.999,
+    "below30Db": -40.1,
+    "bands": {
+      "sub": {
+        "pct": 0.2,
+        "db": -27
+      },
+      "low": {
+        "pct": 99.6,
+        "db": 0
+      },
+      "mid": {
+        "pct": 0.2,
+        "db": -27.2
+      },
+      "presence": {
+        "pct": 0,
+        "db": -47.1
+      },
+      "air": {
+        "pct": 0,
+        "db": -55.3
+      },
+      "below30": {
+        "pct": 0,
+        "db": -40.1
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -17.8,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -17.1,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -10.8,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -40.1,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.999,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 1.6,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 1.8,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}
