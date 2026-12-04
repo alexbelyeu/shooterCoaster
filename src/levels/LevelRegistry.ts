@@ -479,6 +479,8 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
     environment: { hasTrees: true, treeCount: 400 },
+    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
+    sluice: true,
   },
   {
     id: 'level9',
@@ -486,9 +488,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    // 2370 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 2890, + the crosswind's 240 (`crosswindBonus`: 24
-    // "Read the Wind!" kills over its 12 s of gusts) = 3130
-    maxScore: 158 * 15 + 2 * 60 + 400 + 240,
+    // 2370 + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's two wing gems and reward (bossSpecs.ts)
+    // = 3110, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3350
+    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -522,7 +524,8 @@ const LEVELS: LevelConfig[] = [
       { start: 26, end: 29, dir: 1, strength: 1 },
     ],
     starThresholds: [0.25, 0.55, 0.85],
-    environment: { hasTrees: false },
+    // Slip the Moorings (#1399): the airship at the mast, shot free over the helix.
+    environment: { hasTrees: false, moorings: true },
   },
   {
     id: 'level10',
