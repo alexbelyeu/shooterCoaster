@@ -12,13 +12,15 @@ Use a file's raw link to play it in the browser. The Sound designer writes these
 `baseline-*` is the game's sound before the audio overhaul (the Tone.js engine, removed in #416); `../BASELINE.md` reads it.
 `music-*` is the score engine playing its scores through
 the game's music chain (`--music <id>`; `-seam` renders start 10 s before the first loop seam, `--seam`). The
-title ("Neon Marquee") and level1 ("Midway Rush") are Alex's picks (#301), levels 2–5 ("Dune Rider", "Lagoon Run",
-"Aurora", "Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 ("Stone Idol") his pick from #1198 and level9 ("Lighthouse Gale") his pick from #1230: `music-level2…9` are their first 30 s with every layer,
+title ("Neon Marquee") and level1 ("Midway Rush") are Alex's picks (#301), levels 2, 3 and 5 ("Dune Rider", "Lagoon Run",
+"Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 ("Stone Idol") his pick from #1198 and level9 ("Lighthouse Gale") his pick from #1230: `music-level2…9` are their first 30 s with every layer,
 `-seam` crosses the loop seam with every layer (`--seam --layers 3`) and `-base` is 20 s of the base layer alone
 (`--layers 0 --seconds 20`), where the hook already plays. level1's has intensity layers, so it
 is rendered per layer: `music-level1` climbs through every layer and loses the combo
 (`--layers ramp`, 30 s), and `music-level1-base` / `-full` / `-frenzy` hold intensity 0 / 2 / 3
-(`--layers <n>`, 20 s). `parity-original-*` / `parity-port-*`
+(`--layers <n>`, 20 s). level4 is the #1439 rescore, "Ice Rink Waltz" (#1430's first world rebuilt from the sound
+table): `music-level4` is its ramp like level1's, `-seam` and `-base` as above, `mix-level4-boss` the Yeti's danse
+macabre and sting, and `level4-before` the first 30 s of the "Aurora" it replaced (#391's pick). `parity-original-*` / `parity-port-*`
 render the same vendored score through the original Scrimshaw page and through the port
 (`--score vendored:5 [--engine original]`). `palette-*` is the arcade instrument palette:
 each new instrument alone (`palette-melodic`, `palette-drums`) and an 8-bar groove using only

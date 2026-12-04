@@ -1,102 +1,164 @@
-title    Aurora
+title    Ice Rink Waltz
 composer Claude (ShooterCoaster)
-about    Antarctica (level4), Alex's pick (#391): cold and wide in D minor at 134. Vibraphone carries the hook over a pizzicato ostinato and a sustained choir, with timpani and a triangle on a hard four-on-the-floor. The last eight bars lift a tone. Layers: the vibraphone hook, pizzicato, choir and FM bass from the start, then kick, snare, timpani and triangle at 2x, a bell doubling the hook at 3x, straight hats at FRENZY.
-tempo    134
-beats    4
+about    Antarctica (level4), #1439: a salon waltz on an ice rink in D minor at 180, one-in-a-bar. Celesta carries the tune over pizzicato on the one and bowed strings on two and three, in rounded binary (A A B A, 16-bar phrases, B in F major). Almost no low end. Layers: celesta, pizz and strings from the start, then brushes and sleigh bells at 2x, the glass harmonica holding a line under the tune at 3x, strings swirling an octave up and the bells shaking every eighth at FRENZY. The boss is a danse macabre: two-against-three hemiola, timpani and low pizz on the cross-beat, a glass harmonica bending out of tune.
+tempo    180
+beats    3
 steps    2
-reverb   0.4
+reverb   0.45
 
-# untagged voices are the base layer, the hook among them (layers only add); the intro plays every layer
-voice pizz   pizz      vol=0.3  pan=0.35
-voice choir  voices    vol=0.24 pan=-0.25 center=D4
-voice bass   fmbass    vol=0.7  gate=0.75
-voice hit    orchhit   vol=0.36 pan=0.1
-voice kick   bigkick   vol=0.64 layer=drums
-voice snare  snare     vol=0.58 pan=0.05 layer=drums
-voice timp   timpani   vol=0.5  pan=-0.1 layer=drums
-voice tri    tri       vol=0.22 pan=0.5 layer=drums
-voice crash  crash     vol=0.3  pan=-0.2 layer=drums
-voice vibes  vibes     vol=0.78 pan=0.05
-voice bell   bell      vol=0.4  pan=-0.35 layer=lead
-voice hat    hat909    vol=0.3  pan=0.4 layer=frenzy
+# untagged voices are the base layer, the tune among them (layers only add); the intro plays every layer
+voice cel    celesta     vol=0.8  rev=0.4
+voice pizz   pizz        vol=0.5  pan=0.05
+voice str    strings     vol=0.13 pan=-0.3 center=F4 att=0.04 rel=0.2 gate=0.85
+voice warp   glass       vol=0.24 pan=0.3 glide=0.35
+voice timp   timpani     vol=0.3  pan=-0.1
+voice brush  brush       vol=0.32 pan=-0.35 layer=drums
+voice tap    brush       vol=0.26 pan=0.3 layer=drums
+voice bells  sleighbells vol=0.16 pan=0.45 layer=drums
+voice glass  glass       vol=0.3  pan=-0.2 layer=lead
+voice swirl  strings     vol=0.08 pan=0.4 att=0.02 rel=0.15 gate=0.9 layer=frenzy
+voice bells2 sleighbells vol=0.12 pan=-0.45 layer=frenzy
 
+# A one-bar flourish down from the top of the celesta, then the oom-pah-pah vamps on the dominant
 pattern intro
-choir | [Dm]------- | [A]------- |
-vibes | . . . . A4 D5 F5 A5 | C#6--- E5--- |
-timp  | D2------- | A2- A2- A2 A2 A2 A2 |
+cel    | A6 E6 C#6 A5 G5 E5 | C#5----- | A5- C#6- E6- | G6--- E6 C#6 |
+glass  | A4----- | G4----- | E5----- | C#5----- |
+pizz   | A2- .--- | A2- .--- | A2- .--- | E3- .--- |
+str    | _ | _ | .- [A7]- [A7]- | .- [A7]- [A7]- |
+brush  | o..... | o..... | o.x.x. | o.x.xX |
+tap    | _ | _ | ..X..X | % |
+bells  | X..... | _ | ..x.x. | % |
+swirl  | _ | _ | C#5 E5 G5 A5 G5 E5 | % |
+bells2 | _ | _ | xxxxxx | % |
 
-pattern A
-vibes | A5- F5 D5 A5- G5 F5 | Bb5- A5 F5 D5- C5 D5 | E5- G5 C6 Bb5- A5 G5 | A5--- C#5- E5- |
-pizz  | D4 A4 F4 A4 D4 A4 F4 A4 | D4 Bb4 F4 Bb4 D4 Bb4 F4 Bb4 | E4 C5 G4 C5 E4 C5 G4 C5 | E4 C#5 A4 C#5 E4 C#5 A4 C#5 |
-choir | [Dm]------- | [Bb]------- | [C]------- | [A]------- |
-bass  | D2- D2- D2- D3- | Bb2- Bb2- Bb2- F2- | C3- C3- C3- G2- | A2- A2- A2- E2- |
-kick  | x.x.x.x. | % | % | % |
-snare | ..x...x. | % | % | ..x..xxx |
-timp  | D2--- .--- | Bb2--- .--- | C3--- .--- | A2--- A2- A2 A2 |
-tri   | .x.x.x.x | % | % | % |
-crash | X....... | _ | _ | _ |
-bell  | A5- F5 D5 A5- G5 F5 | Bb5- A5 F5 D5- C5 D5 | E5- G5 C6 Bb5- A5 G5 | A5--- C#5- E5- |
-hat   | xxxxxxxx | % | % | % |
+# A, bars 1-12: D minor, the tune in long notes on the one
+pattern Aa
+cel    | A5--- F5 A5 | D6--- C6 Bb5 | D5- F5- Bb5- | D6--- C6- |
+cel    | Bb5- A5- G5- | E5--- G5 C#6 | D6- A5- F5- | E5----- |
+cel    | A5--- F5 A5 | F6--- E6 D6 | D6- Bb5- F5- | G5--- A5 Bb5 |
+pizz   | D3- .--- | A2- .--- | Bb2- .--- | F2- .--- |
+pizz   | G2- .--- | A2- .--- | D3- .--- | A2- .--- |
+pizz   | D3- .--- | C3- .--- | Bb2- .--- | G2- .--- |
+str    | .- [Dm]- [Dm]- | % | .- [Bb]- [Bb]- | % |
+str    | .- [Gm]- [Gm]- | .- [A7]- [A7]- | .- [Dm]- [Dm]- | .- [A7]- [A7]- |
+str    | .- [Dm]- [Dm]- | .- [D7]- [D7]- | .- [Bb]- [Bb]- | .- [Gm]- [Gm]- |
+glass  | F5----- | = | D5----- | = |
+glass  | D5----- | C#5----- | D5----- | E5----- |
+glass  | F5----- | F#5----- | F5----- | D5----- |
+brush  | o.x.x. | % | % | % |
+brush  | o.x.x. | % | % | o.x.xX |
+brush  | o.x.x. | % | % | % |
+tap    | ..X..X | % | % | % |
+tap    | ..X..X | % | % | X.X.X. |
+tap    | ..X..X | % | % | % |
+bells  | x..... | % | % | % |
+bells  | x..... | % | % | x.x.x. |
+bells  | x..... | % | % | % |
+swirl  | D5 F5 A5 D6 A5 F5 | % | D5 F5 Bb5 D6 Bb5 F5 | % |
+swirl  | D5 G5 Bb5 D6 Bb5 G5 | C#5 E5 G5 A5 G5 E5 | D5 F5 A5 D6 A5 F5 | C#5 E5 G5 A5 G5 E5 |
+swirl  | D5 F5 A5 D6 A5 F5 | D5 F#5 A5 C6 A5 F#5 | D5 F5 Bb5 D6 Bb5 F5 | D5 G5 Bb5 D6 Bb5 G5 |
+bells2 | xxxxxx | % | % | % |
+bells2 | xxxxxx | % | % | % |
+bells2 | xxxxxx | % | % | % |
 
-pattern A2 from A
-vibes | A5- F5 D5 A5- G5 F5 | Bb5- A5 F5 D5- C5 D5 | E5- G5 C6 D6- C6 Bb5 | C#6--- A5- E5- |
-bell  | A5- F5 D5 A5- G5 F5 | Bb5- A5 F5 D5- C5 D5 | E5- G5 C6 D6- C6 Bb5 | C#6--- A5- E5- |
-crash | _ | _ | _ | _ |
+# A, bars 13-16, first time: a half cadence on A7, back to the top
+pattern Ae from Aa
+cel    | G5- E5- Bb5- | A5- C#6- E6- | F6- D6- A5- | C#6--- G5 E5 |
+pizz   | E2- .--- | A2- .--- | D3- .--- | A2- .--- |
+str    | .- [Em7b5]- [Em7b5]- | .- [A7]- [A7]- | .- [Dm]- [Dm]- | .- [A7]- [A7]- |
+glass  | Bb4----- | C#5----- | D5----- | E5----- |
+brush  | o.x.x. | % | % | o.x.xX |
+tap    | ..X..X | % | % | X.X.X. |
+bells  | x..... | % | % | x.x.x. |
+swirl  | E5 G5 Bb5 D6 Bb5 G5 | C#5 E5 G5 A5 G5 E5 | D5 F5 A5 D6 A5 F5 | C#5 E5 G5 A5 G5 E5 |
+bells2 | xxxxxx | % | % | % |
 
-pattern B from A
-vibes | D6--- Bb5--- | A5--- F5--- | F5- G5 A5 Bb5- C6 D6 | C#6--- E5--- |
-bell  | D6--- Bb5--- | A5--- F5--- | F5- G5 A5 Bb5- C6 D6 | C#6--- E5--- |
-pizz  | D4 Bb4 G4 Bb4 D4 Bb4 G4 Bb4 | D4 A4 F4 A4 D4 A4 F4 A4 | D4 Bb4 F4 Bb4 D4 Bb4 F4 Bb4 | E4 C#5 G4 C#5 E4 C#5 G4 C#5 |
-choir | [Gm]------- | [Dm]------- | [Bb]------- | [A7]------- |
-bass  | G2- G2- G2- D2- | D2- D2- D2- A2- | Bb2- Bb2- Bb2- F2- | A2- A2- A2- E2- |
-timp  | G2--- .--- | D2--- .--- | Bb2--- .--- | A2--- A2- A2 A2 |
-crash | X....... | _ | _ | _ |
+# A, bars 13-16, second time: a full close on D minor, then C7 turns the key to F for B
+pattern Af from Ae
+cel    | Bb5- G5- D6- | C#6--- A5 C#6 | D6----- | C6- Bb5- G5- |
+pizz   | G2- .--- | A2- .--- | D3- .--- | C3- .--- |
+str    | .- [Gm]- [Gm]- | .- [A7]- [A7]- | .- [Dm]- [Dm]- | .- [C7]- [C7]- |
+glass  | D5----- | C#5----- | D5----- | E5----- |
+swirl  | D5 G5 Bb5 D6 Bb5 G5 | C#5 E5 G5 A5 G5 E5 | D5 F5 A5 D6 A5 F5 | C5 E5 G5 Bb5 G5 E5 |
 
-pattern B2 from B
-vibes | D6--- Bb5--- | A5--- F5--- | F5- G5 A5 Bb5- C6 D6 | E6- C#6 A5 E5- C#5 E5 |
-bell  | D6--- Bb5--- | A5--- F5--- | F5- G5 A5 Bb5- C6 D6 | E6- C#6 A5 E5- C#5 E5 |
-snare | ..x...x. | % | % | x.x.XXXX |
+# B: F major, the celesta skating in running eighths, the bells on every beat
+pattern B
+cel    | C6 A5 F5 A5 C6 F6 | E6--- D6 C6 | Bb5 G5 E5 G5 Bb5 C6 | D6--- C6 Bb5 |
+cel    | Bb5 G5 D5 G5 Bb5 D6 | C6--- Bb5 G5 | A5- C6- F6- | E6- F6--- |
+cel    | D6 Bb5 F5 Bb5 D6 F6 | G6--- F6 D6 | C6 A5 F5 A5 C6 F6 | A6--- F6 D6 |
+cel    | Bb5 D6 G6 D6 Bb5 G5 | E5--- G5 Bb5 | F6- C6- A5- | E5- G5- C#6- |
+pizz   | F2- .--- | C3- .--- | C3- .--- | G2- .--- |
+pizz   | G2- .--- | C3- .--- | F2- .--- | C3- .--- |
+pizz   | Bb2- .--- | F2- .--- | F2- .--- | D3- .--- |
+pizz   | G2- .--- | C3- .--- | F2- .--- | A2- .--- |
+str    | .- [F]- [F]- | % | .- [C7]- [C7]- | % |
+str    | .- [Gm]- [Gm]- | .- [C7]- [C7]- | .- [F]- [F]- | % |
+str    | .- [Bb]- [Bb]- | % | .- [F]- [F]- | .- [Dm]- [Dm]- |
+str    | .- [Gm]- [Gm]- | .- [C7]- [C7]- | .- [F]- [F]- | .- [A7]- [A7]- |
+glass  | A4----- | = | Bb4----- | = |
+glass  | Bb4----- | Bb4----- | A4----- | = |
+glass  | D5----- | = | C5----- | D5----- |
+glass  | D5----- | E5----- | F5----- | E5----- |
+brush  | o.x.x. | % | % | % |
+brush  | o.x.x. | % | % | o.x.xX |
+brush  | o.x.x. | % | % | % |
+brush  | o.x.x. | % | % | o.x.xX |
+tap    | X.X.X. | ..X..X | X.X.X. | ..X..X |
+tap    | X.X.X. | ..X..X | X.X.X. | ..X..X |
+tap    | X.X.X. | ..X..X | X.X.X. | ..X..X |
+tap    | X.X.X. | ..X..X | X.X.X. | X.X.XX |
+bells  | x.x.x. | % | % | % |
+bells  | x.x.x. | % | % | % |
+bells  | x.x.x. | % | % | % |
+bells  | x.x.x. | % | % | X..... |
+swirl  | C5 F5 A5 C6 A5 F5 | % | C5 E5 G5 Bb5 G5 E5 | % |
+swirl  | D5 G5 Bb5 D6 Bb5 G5 | C5 E5 G5 Bb5 G5 E5 | C5 F5 A5 C6 A5 F5 | % |
+swirl  | D5 F5 Bb5 D6 Bb5 F5 | % | C5 F5 A5 C6 A5 F5 | D5 F5 A5 D6 A5 F5 |
+swirl  | D5 G5 Bb5 D6 Bb5 G5 | C5 E5 G5 Bb5 G5 E5 | C5 F5 A5 C6 A5 F5 | C#5 E5 G5 A5 G5 E5 |
+bells2 | xxxxxx | % | % | % |
+bells2 | xxxxxx | % | % | % |
+bells2 | xxxxxx | % | % | % |
+bells2 | xxxxxx | % | % | % |
 
 play intro
-loop A A2 B B2 A A2 A+2 A2+2
+loop Aa Ae Aa Af B Aa Ae
 
-# Boss section (#598): the Yeti. The hook drops into the low vibraphone over driving FM-bass eighths, orchestra hits
-# and a timpani pulse, with a Neapolitan E-flat in the second half; the sting resolves to D major and the loop comes back.
+# Boss section (#598), the Yeti: a danse macabre. The waltz breaks into hemiola, every two bars of three
+# heard as three halves (accents on eighths 1 and 5, then 3), timpani and low pizz on the cross-beat,
+# and a glass harmonica sliding a semitone flat and back. X is D minor to A7 over G-sharp diminished, Y
+# turns through C-sharp diminished and E7; the sting snaps back into the waltz.
 pattern X
-vibes | D5- F5- A5- D6- | Bb5- A5 F5 D5--- | G5- Bb5- D6- C6 Bb5 | A5--- E5- C#5- |
-pizz  | D4 A4 F4 A4 D4 A4 F4 A4 | D4 Bb4 F4 Bb4 D4 Bb4 F4 Bb4 | D4 Bb4 G4 Bb4 D4 Bb4 G4 Bb4 | E4 C#5 A4 C#5 E4 C#5 A4 C#5 |
-choir | [Dm]------- | [Bb]------- | [Gm]------- | [A]------- |
-bass  | D2 D2 D3 D2 D2 D2 D3 D2 | Bb2 Bb2 Bb2 F2 Bb2 Bb2 Bb2 F2 | G2 G2 G2 D2 G2 G2 G2 D2 | A2 A2 A2 E2 A2 A2 A2 E2 |
-hit   | [Dm]!- .- .- .- | [Bb]!- .- .- .- | [Gm]!- .- .- .- | [A]!- .- [A]!- [A]!- |
-kick  | x.x.x.x. | % | % | % |
-snare | ..x...x. | % | % | ..x.xxXX |
-timp  | D2- D2- .--- | Bb2- Bb2- .--- | G2- G2- .--- | A2- A2- A2 A2 A2 A2 |
-tri   | .x.x.x.x | % | % | % |
-crash | X....... | _ | _ | _ |
-bell  | D5- F5- A5- D6- | Bb5- A5 F5 D5--- | G5- Bb5- D6- C6 Bb5 | A5--- E5- C#5- |
-hat   | xxxxxxxx | % | % | % |
+cel    | F6! E6 D6 A5 G#5! B5 | D6 F6 E6! C#6 A5 E5 | D6! A5 F5 A5 Bb5! D6 | F6 D6 C#6! E6 G6 E6 |
+pizz   | D3- .- G#2- | .- A2- .- | D3- .- Bb2- | .- A2- .- |
+timp   | D2- .- G#2- | .- A2- .- | D2- .- Bb2- | .- A2- .- |
+str    | [Dm]- .- [G#dim7]- | .- [A7]- .- | [Dm]- .- [Bb]- | .- [A7]- .- |
+warp   | A5--- ~G#5- | -- ~A5--- | A5--- ~Bb5- | -- ~A5--- |
+brush  | X...X. | ..X... | X...X. | ..X... |
+tap    | o.o.o. | % | % | % |
+bells  | X...x. | ..X... | X...x. | ..X... |
+glass  | D5--- D5- | -- C#5--- | D5--- D5- | -- C#5--- |
+swirl  | D5 Eb5 D5 C#5 D5 Eb5 | E5 F5 E5 Eb5 E5 F5 | D5 Eb5 D5 C#5 D5 Eb5 | E5 F5 E5 Eb5 E5 C#5 |
+bells2 | xxxxxx | % | % | % |
 
 pattern Y from X
-vibes | D6--- C6- A5- | Eb6--- D6- Bb5- | D6- Bb5 G5 F5- G5- | A5--- . . C#6 E6 |
-pizz  | D4 A4 F4 A4 D4 A4 F4 A4 | Eb4 Bb4 G4 Bb4 Eb4 Bb4 G4 Bb4 | D4 Bb4 F4 Bb4 D4 Bb4 F4 Bb4 | E4 C#5 G4 C#5 E4 C#5 G4 C#5 |
-choir | [Dm]------- | [Eb]------- | [Bb]------- | [A7]------- |
-bass  | D2 D2 D3 D2 D2 D2 D3 D2 | Eb2 Eb2 Eb3 Eb2 Eb2 Eb2 Eb3 Eb2 | Bb2 Bb2 Bb2 F2 Bb2 Bb2 Bb2 F2 | A2 A2 A2 E2 A2 A2 C#3 E3 |
-hit   | [Dm]!- .- .- .- | [Eb]!- .- .- .- | [Bb]!- .- .- .- | [A7]!- .- [A7]!- [A7]!- |
-timp  | D2- D2- .--- | Eb2- Eb2- .--- | Bb2- Bb2- .--- | A2- A2- A2 A2 A2 A2 |
-crash | _ | _ | _ | _ |
-bell  | D6--- C6- A5- | Eb6--- D6- Bb5- | D6- Bb5 G5 F5- G5- | A5--- . . C#6 E6 |
+cel    | G6! D6 Bb5 G5 E6! C#6 | G5 E5 D6! A5 F5 D5 | Bb5! D6 F6 D6 G#5! B5 | D6 E6 C#6! A5 G5 E5 |
+pizz   | G2- .- C#3- | .- D3- .- | Bb2- .- E2- | .- A2- .- |
+timp   | G2- .- C#2- | .- D2- .- | Bb2- .- E2- | .- A2- .- |
+str    | [Gm]- .- [C#dim7]- | .- [Dm]- .- | [Bb]- .- [E7]- | .- [A7]- .- |
+warp   | Bb5--- ~A5- | -- ~Bb5--- | F5--- ~E5- | -- ~E5--- |
+glass  | D5--- E5- | -- F5--- | D5--- D5- | -- C#5--- |
 
+# The waltz snaps back: a high run on the celesta and glass harmonica, then one D major chord and a sleigh-bell shake
 pattern S
-vibes | A5- F#5- D5- A5- | D6------- |
-bell  | A5- F#5- D5- A5- | D6------- |
-choir | [D]------- | [D]------- |
-hit   | [D]!- .- [D]!- [G]!- | [D]!------- |
-pizz  | D4 A4 F#4 A4 D4 A4 G4 B4 | D4 A4 F#4 A4 E4 C#5 A4 C#5 |
-bass  | D2- D2- D2- G2- | D2--- A2- A2- |
-kick  | x.x.x.x. | x...x.x. |
-snare | ..x.XXXX | X...xxXX |
-timp  | D2- D2- D2 D2 D2 D2 | D2--- A2- A2 A2 |
-crash | X....... | X....... |
+cel    | D5 F#5 A5 D6 F#6 A6 | D7----- |
+glass  | D5 F#5 A5 D6 F#6 A6 | A6----- |
+pizz   | D3- .--- | D3- .--- |
+str    | .- [D]- [D]- | [D]----- |
+brush  | o.x.x. | X..... |
+tap    | ..X..X | _ |
+bells  | x.x.xX | ooo... |
+swirl  | D5 F#5 A5 D6 A5 F#5 | D6----- |
+bells2 | xxxxxx | Xo.... |
 
 boss  X Y
 sting S
