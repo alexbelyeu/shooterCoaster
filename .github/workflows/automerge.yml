@@ -17,7 +17,8 @@ name: Auto-merge approved PRs
 #
 # An approved PR that conflicts with main is handed back to Fix: the label becomes
 # `agent:changes-requested` (+ `agent:conflict`) with a conflict-only change request, which starts the
-# Fix (on label) task. At most two at a time (HANDBACK_SLOTS): the rest wait approved, oldest first.
+# Fix (on label) task. At most two at a time (HANDBACK_SLOTS): the rest wait approved (`agent:merge-waiting`) and the
+# next run with a free slot hands back the oldest first (automerge.cjs).
 #
 # Safety:
 # - Only same-repo PRs from `agent/*` branches (and Alex's Claude sessions' `claude/*`, 2 Dec) into `main`, not drafts.

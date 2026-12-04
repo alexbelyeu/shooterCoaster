@@ -142,8 +142,11 @@ An approved PR that **conflicts** with `main` is handed back instead: the workfl
 `agent:qa-approved` → `agent:changes-requested` with a conflict-only change request
 ("merge conflict only; full review passed"), Fix (on label) merges `origin/main` and
 QA does the light re-review. These hand-backs don't count towards the 3 sends back. At most two are
-handed back at once (labelled `agent:conflict` too); other conflicting approved PRs wait approved, oldest first,
-so branches stop re-merging main all at once and breaking each other (4 Dec: 94 bounces in a day).
+handed back at once (labelled `agent:conflict` too, which Fix removes when it swaps to `agent:needs-qa`); other
+conflicting approved PRs wait approved with `agent:merge-waiting`, and the next auto-merge run with a free slot (after
+any CI run, or the control center's sweep every 12 minutes) hands back the oldest first. Branches stop re-merging main
+all at once and breaking each other (4 Dec: 94 bounces in a day). A conflicting approved branch Fix doesn't take
+(`claude/*`) is never handed back: it waits for its owner.
 Pushing new commits to an approved PR removes the label automatically, unless the newest `QA: approved` comment's `Reviewed head` already is the PR's head (a late job, #1329).
 
 QA applies `agent:qa-approved` only when **all** hold:

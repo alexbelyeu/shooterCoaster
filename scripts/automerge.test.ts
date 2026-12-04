@@ -225,15 +225,49 @@ describe('runGate', () => {
     expect(later.writes).toEqual([])
   })
 
-  it('hands back at most two conflicting PRs at a time; the rest wait approved, silently', async () => {
+  it('hands back at most two conflicting PRs at a time; the rest wait approved and labelled, silently', async () => {
     const inFix = pr(3, { labels: [{ name: 'agent:changes-requested' }, { name: 'agent:conflict' }] })
     const conflicting = [pr(7, { mergeable: false }), pr(8, { mergeable: false })]
     const f = fakeApi({ prs: [inFix, ...conflicting], verify: { [`${SHA}7`]: green, [`${SHA}8`]: green } })
     const res = await run(f, 'schedule')
     expect(f.writes.filter((w) => w.params.issue_number === 7).map((w) => w.route)).toEqual([COMMENT, ADD_LABEL, REMOVE_LABEL])
-    expect(f.writes.filter((w) => w.params.issue_number === 8)).toEqual([])
+    const on8 = f.writes.filter((w) => w.params.issue_number === 8)
+    expect(on8.map((w) => [w.route, w.params.labels])).toEqual([[ADD_LABEL, ['agent:merge-waiting']]])
     expect(res.lines.find((l) => l.startsWith('#8:'))).toMatch(/^#8: waiting: it conflicts with main, and 2 conflict fixes are in progress/)
-    expect(gate.conflictFixes([inFix, pr(9, { labels: [{ name: 'agent:conflict' }] })])).toEqual([3])
+  })
+
+  it('counts only conflict fixes on branches Fix takes; a stale agent:conflict on a claude/* PR holds no slot', () => {
+    const stale = pr(9, { labels: [{ name: 'agent:changes-requested' }, { name: 'agent:conflict' }], head: { ref: 'claude/x', sha: 'a' } })
+    const live = pr(3, { labels: [{ name: 'agent:changes-requested' }, { name: 'agent:conflict' }] })
+    const reviewing = pr(4, { labels: [{ name: 'agent:needs-qa' }, { name: 'agent:conflict' }] })
+    expect(gate.conflictFixes([stale, live, reviewing])).toEqual([3])
+  })
+
+  it("never hands back a conflicting approved claude/* branch: Fix doesn't take it, so it waits for its owner", async () => {
+    const own = pr(7, { mergeable: false, head: { ref: 'claude/x', sha: `${SHA}7`, repo: { full_name: REPO } } })
+    const f = fakeApi({ prs: [own], verify: { [`${SHA}7`]: green } })
+    const res = await run(f, 'schedule')
+    expect(f.writes.map((w) => [w.route, w.params.labels])).toEqual([[ADD_LABEL, ['agent:merge-waiting']]])
+    expect(res.lines.find((l) => l.startsWith('#7:'))).toMatch(/isn't one Fix takes/)
+  })
+
+  it('a freed slot goes to the oldest waiting PR first', async () => {
+    const waiting = pr(5, { mergeable: false, labels: [{ name: 'agent:qa-approved' }, { name: 'agent:merge-waiting' }] })
+    const newer = pr(9, { mergeable: false })
+    const f = fakeApi({ prs: [waiting, newer], verify: { [`${SHA}5`]: green, [`${SHA}9`]: green } })
+    // A CI run on #9 alone: #5 waits older, so #9 waits too.
+    expect(gate.olderWaiting([waiting, newer], 9)).toEqual([5])
+    const res = await run(f, 'schedule')
+    expect(f.writes.filter((w) => w.params.issue_number === 5).map((w) => w.route)).toEqual([COMMENT, ADD_LABEL, REMOVE_LABEL, REMOVE_LABEL])
+    expect(res.lines.find((l) => l.startsWith('#5:'))).toMatch(/handed back to Fix/)
+    expect(res.lines.find((l) => l.startsWith('#9:'))).toMatch(/handed back to Fix/)
+  })
+
+  it('an approved PR sheds agent:conflict and, once it no longer conflicts, agent:merge-waiting', async () => {
+    const back = pr(6, { labels: [{ name: 'agent:qa-approved' }, { name: 'agent:conflict' }, { name: 'agent:merge-waiting' }] })
+    const f = fakeApi({ prs: [back], verify: { [`${SHA}6`]: verify('in_progress') } })
+    await run(f, 'schedule')
+    expect(f.writes.map((w) => [w.route, w.params.name])).toEqual([[REMOVE_LABEL, 'agent:conflict'], [REMOVE_LABEL, 'agent:merge-waiting']])
   })
 
   it('a merge another run just made is noted, not handed back or commented on (#1568)', async () => {

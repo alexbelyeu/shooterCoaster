@@ -19,23 +19,40 @@
 
 const APPROVED = 'agent:qa-approved'
 const CHANGES_REQUESTED = 'agent:changes-requested'
-/** Marks a conflict-only hand-back while Fix has it (with CHANGES_REQUESTED). */
+/** Marks a conflict-only hand-back while Fix has it (with CHANGES_REQUESTED); cleared when the PR is approved again. */
 const CONFLICT = 'agent:conflict'
 /**
- * At most this many approved PRs are handed back for a conflict at once; the rest wait approved, oldest first.
+ * An approved PR held back while it conflicts: the hand-back slots are full, an older one waits first, or its branch
+ * isn't one Fix takes. The studio-health watchdog leaves it alone for 12 h (studioHealthRules.cjs rule 5); cleared
+ * when it's handed back, stops conflicting or merges.
+ */
+const WAITING = 'agent:merge-waiting'
+/**
+ * At most this many approved PRs are handed back for a conflict at once; the rest wait approved (WAITING), and any run
+ * that finds a free slot hands back the oldest waiting one first. Waiting PRs are picked up by the next run: after any
+ * CI run, or the sweep the control center starts every 12 minutes while an approved PR waits. Merge jobs run side by
+ * side (no concurrency group, #1568), so two at once can briefly go one over.
  * On 4 Dec every conflicting PR was handed back together: 45 branches re-merged main at once, each merge broke
  * the others, and the bot bounced PRs 94 times in a day (a Fix and a QA session each).
  */
 const HANDBACK_SLOTS = 2
 
-/** Open PRs Fix is resolving a conflict on: labelled both changes-requested and conflict. */
-function conflictFixes(openPrs) {
-  return openPrs.filter((p) => p.state === 'open' && hasLabel(p, CHANGES_REQUESTED) && hasLabel(p, CONFLICT)).map((p) => p.number)
-}
-
 // ---------- pure rules (unit-tested in automerge.test.ts) ----------
 
 const hasLabel = (pr, name) => (pr.labels || []).some((l) => l.name === name)
+
+/** Fix (on label) takes only `agent/*` branches (fix-on-label.md step 1). */
+const fixTakes = (pr) => String(pr.head?.ref || '').startsWith('agent/')
+
+/** Open PRs Fix is resolving a conflict on: an `agent/*` branch labelled both changes-requested and conflict. */
+function conflictFixes(openPrs) {
+  return openPrs.filter((p) => p.state === 'open' && fixTakes(p) && hasLabel(p, CHANGES_REQUESTED) && hasLabel(p, CONFLICT)).map((p) => p.number)
+}
+
+/** Approved PRs older than `number` held back with WAITING: they get a freed slot first. */
+function olderWaiting(openPrs, number) {
+  return openPrs.filter((p) => p.state === 'open' && p.number < number && fixTakes(p) && hasLabel(p, APPROVED) && hasLabel(p, WAITING)).map((p) => p.number)
+}
 
 /** Unique PR numbers, ascending, from any number of lists of `{ number }`. */
 function unionNumbers(...lists) {
@@ -187,19 +204,35 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     else await api('POST /repos/{owner}/{repo}/issues/{issue_number}/comments', { issue_number: number, body })
   }
 
-  // Conflict hand-backs in flight, read once per run (and counted up as this run adds them).
+  // Open PRs, read once per run; hand-backs and holds made in this run are tracked on top.
+  let open = null
+  const openPrs = async () => (open ??= await getAll(api, '/repos/{owner}/{repo}/pulls', { state: 'open' }))
   let inFix = null
-  const slotsLeft = async () => {
-    if (inFix === null) inFix = conflictFixes(await getAll(api, '/repos/{owner}/{repo}/pulls', { state: 'open' })).length
-    return HANDBACK_SLOTS - inFix
+  const handedBack = new Set()
+  const heldNow = new Set()
+
+  const removeLabel = async (pr, name) => {
+    if (!hasLabel(pr, name) || dryRun) return
+    try { await api('DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}', { issue_number: pr.number, name }) } catch { /* gone */ }
+  }
+  // A dry run counts its would-be hand-backs too, so it reports what a real run would do.
+  const hold = async (pr, why) => {
+    if (fixTakes(pr)) heldNow.add(pr.number)
+    if (!hasLabel(pr, WAITING) && !dryRun) await api('POST /repos/{owner}/{repo}/issues/{issue_number}/labels', { issue_number: pr.number, labels: [WAITING] })
+    note(pr.number, `waiting: it conflicts with main, ${why} (${pr.head.sha.slice(0, 7)})`)
   }
 
   // Add before remove: if a label call fails the PR stays approved, so the next sweep retries.
-  const handBack = async (number, sha) => {
-    if ((await slotsLeft()) <= 0) {
-      note(number, `waiting: it conflicts with main, and ${inFix} conflict fixes are in progress (at most ${HANDBACK_SLOTS}); the sweep hands it back when one ends (${sha.slice(0, 7)})`)
-      return
-    }
+  const handBack = async (pr) => {
+    const { number } = pr
+    const sha = pr.head.sha
+    if (!fixTakes(pr)) return hold(pr, `and its branch \`${pr.head.ref}\` isn't one Fix takes: its owner merges main`)
+    if (inFix === null) inFix = conflictFixes(await openPrs()).length
+    if (inFix >= HANDBACK_SLOTS) return hold(pr, `and ${inFix} conflict fixes are in progress (at most ${HANDBACK_SLOTS})`)
+    const older = [...new Set([...olderWaiting(await openPrs(), number), ...[...heldNow].filter((n) => n < number)])].filter((n) => !handedBack.has(n))
+    if (older.length) return hold(pr, `and older ones wait first (#${older.join(', #')})`)
+    inFix++
+    handedBack.add(number)
     if (dryRun) {
       note(number, `[dry run] would hand back to Fix: it conflicts with main (${sha.slice(0, 7)})`)
       return
@@ -207,7 +240,7 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     await comment(number, handbackComment(sha))
     await api('POST /repos/{owner}/{repo}/issues/{issue_number}/labels', { issue_number: number, labels: [CHANGES_REQUESTED, CONFLICT] })
     await api('DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}', { issue_number: number, name: APPROVED })
-    inFix++
+    await removeLabel(pr, WAITING)
     note(number, `handed back to Fix: it conflicts with main (${sha.slice(0, 7)})`)
   }
 
@@ -221,6 +254,11 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     }
     const verdict = decide(pr, verify, `${owner}/${repo}`)
     const sha = pr.head.sha.slice(0, 7)
+    if (pr.state === 'open' && hasLabel(pr, APPROVED)) {
+      // Approved again: any conflict fix is over. Not conflicting any more: it isn't held.
+      await removeLabel(pr, CONFLICT)
+      if (verdict.action !== 'handback') await removeLabel(pr, WAITING)
+    }
     if (verdict.action === 'ignore' || verdict.action === 'wait') {
       note(number, `${verdict.action === 'wait' ? 'waiting' : 'not a candidate'}: ${verdict.reason} (${sha})`)
       return
@@ -230,7 +268,7 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
       await comment(number, skipComment(verdict.reason, pr.head.sha))
       return
     }
-    if (verdict.action === 'handback') return handBack(number, pr.head.sha)
+    if (verdict.action === 'handback') return handBack(pr)
     if (dryRun) {
       note(number, `[dry run] would merge (${sha})`)
       return
@@ -248,7 +286,7 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
         note(number, `not merged here: ${now.merged ? 'already merged' : 'it changed'} since this run read it (${sha})`)
         return
       }
-      if (isConflictError(e.message)) return handBack(number, pr.head.sha)
+      if (isConflictError(e.message)) return handBack(pr)
       lines.push(`#${number}: merge failed: ${e.message} (${sha})`)
       await comment(number, failComment(e.message, pr.head.sha))
       return
@@ -347,6 +385,7 @@ module.exports.runGate = runGate
 module.exports.mergeableBranch = mergeableBranch
 module.exports.getAll = getAll
 module.exports.conflictFixes = conflictFixes
+module.exports.olderWaiting = olderWaiting
 module.exports.HANDBACK_SLOTS = HANDBACK_SLOTS
 
 if (require.main === module) {
