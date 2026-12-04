@@ -17,12 +17,11 @@ import { CLOUD_HOLE, CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
 import { holeRadius, tearsNow } from './cloudParting'
 import FallSpray from './FallSpray'
 import GroundBelow from './GroundBelow'
-import { AIRSHIP, CLOUD, HARBOUR, LIGHTHOUSE, MAST } from './config'
+import { CLOUD, LIGHTHOUSE } from './config'
+import Moorings from './Moorings'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
 import { skyLayout } from './skyLayout'
 
-/** The airship's sway at its mooring: radians of yaw and units of bob, and how fast (radians a game second). */
-const MOORING = { yaw: 0.12, bob: 6, rate: 0.35 } as const
 /**
  * The whiteout's veil (#1175): a white sphere this far round the camera, as opaque as the cloud deck's dark section is deep
  * (`DARKNESS`), over the sky dome, which no fog reaches, and everything past the white fog.
@@ -42,14 +41,14 @@ const TEAR_TRAUMA_MS = 1800
 /**
  * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
- * airship swaying at the mast (one), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
+ * airship at the mast (one, and its lines, shackles and cargo crates on the level with Slip the Moorings: `Moorings`), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
  * spray on the lens (one, only there: `FallSpray`); and the cloud sea's drift (`CLOUD_TIME`). At night (#1296) the cloud
  * sea, the falls and the veil take the moon's colours and the lighthouse burns with a halo (one more draw). From the
  * jump's landing on a level that asks for it (`environment.cloudParting`, its times in `cloudParting`) the clouds part
  * (#1400, `cloudParting.ts`): the hole's radius follows the ride (`CLOUD_HOLE`), the
  * world below shows through it (`GroundBelow`, one more draw, only then), and the tear roars and shakes the camera.
  */
-export default function SkyFeatures({ track, atmosphere, cloudParting: parting }: BiomeFeaturesProps) {
+export default function SkyFeatures({ track, atmosphere, moorings = false, cloudParting: parting }: BiomeFeaturesProps) {
   const night = (atmosphere.lampGlow ?? 0) > 0
   const layout = useMemo(() => skyLayout(track), [track])
   const assets = useMemo(() => ({
@@ -90,7 +89,6 @@ export default function SkyFeatures({ track, atmosphere, cloudParting: parting }
     new THREE.Vector3(f.width, f.length, 1),
   )), [layout])
 
-  const airshipRef = useRef<THREE.Mesh>(null)
   const veilRef = useRef<THREE.Mesh>(null)
   const groundRef = useRef<THREE.Mesh>(null)
   const lastRadius = useRef(0)
@@ -121,11 +119,6 @@ export default function SkyFeatures({ track, atmosphere, cloudParting: parting }
     }
     if (beacon) beacon.material.opacity = 0.75 + 0.25 * Math.sin(t * BEACON.pulse)
     assets.fallMat.uniforms.uTime.value = t
-    const ship = airshipRef.current
-    if (ship) {
-      ship.rotation.y = AIRSHIP.yaw + Math.sin(t * MOORING.rate) * MOORING.yaw
-      ship.position.y = HARBOUR.top + MAST.height - AIRSHIP.radius * 0.2 + Math.sin(t * MOORING.rate * 1.7) * MOORING.bob
-    }
     const veil = veilRef.current
     if (veil) {
       veil.visible = DARKNESS.value > 0
@@ -142,13 +135,7 @@ export default function SkyFeatures({ track, atmosphere, cloudParting: parting }
       <mesh geometry={assets.harbour} material={assets.propMat} />
       <mesh geometry={assets.lamp} material={assets.lampMat} />
       {beacon && <points geometry={beacon.point} material={beacon.material} />}
-      <mesh
-        ref={airshipRef}
-        geometry={assets.airship}
-        material={assets.propMat}
-        position={[MAST.x, HARBOUR.top + MAST.height, MAST.z]}
-        rotation={[0, AIRSHIP.yaw, 0]}
-      />
+      <Moorings active={moorings} airship={assets.airship} material={assets.propMat} />
       <mesh ref={veilRef} geometry={assets.veil} material={assets.veilMat} visible={false} frustumCulled={false} renderOrder={10} />
       <FallSpray fall={layout.falls[0]} />
       {parting && <GroundBelow ref={groundRef} night={night} />}
