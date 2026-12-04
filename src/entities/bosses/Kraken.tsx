@@ -157,7 +157,8 @@ export default function Kraken(props: BossProps) {
   const whale = useMemo(
     () => ({
       geometry: createWhaleGeometry(RAM.length),
-      material: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }),
+      // Lit a little from within, so its dark back still reads against the head in the murk under the sea.
+      material: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, emissive: 0x2a4258 }),
     }),
     [],
   )
@@ -443,8 +444,8 @@ export default function Kraken(props: BossProps) {
       if (whaleMesh && ram.show && span) {
         const sx = span.dirZ
         const sz = -span.dirX
-        const ex = headRun.spot.x - span.dirX * UNDER_EYE.out
-        const ez = headRun.spot.z - span.dirZ * UNDER_EYE.out
+        const ex = headRun.spot.x - span.dirX * (UNDER_EYE.out + RAM.hitFront)
+        const ez = headRun.spot.z - span.dirZ * (UNDER_EYE.out + RAM.hitFront)
         _ramTo.set(ex + sx * RAM.hitSide, RAM.hitY, ez + sz * RAM.hitSide)
         _ramFrom.set(ex + sx * (RAM.hitSide + RAM.fromSide), RAM.hitY - RAM.fromBelow, ez + sz * (RAM.hitSide + RAM.fromSide))
         if (ramHitBetween(ramWas, sim.ramT)) {
