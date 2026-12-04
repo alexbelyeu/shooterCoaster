@@ -1,7 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
-import { CAVERN, FLOOR_Y, HEADFRAME, LAKE, SPIRE, hallFloor, lakeDepthShare } from './config'
+import { CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
@@ -14,7 +14,9 @@ export interface Beam {
   a: V3
   b: V3
   thick: number
+  /** Iron (a rail, a chain link), or a lump of spilled ore; timber otherwise. */
   iron?: boolean
+  ore?: boolean
 }
 
 /** One crystal: its foot, how tall and wide it grows, which way (a unit vector) and its colour. */
@@ -34,26 +36,70 @@ export interface Cart {
   yaw: number
 }
 
+/** A cobweb in a timber set's corner: the corner, and the web's two edges from it (along the cap, down the post). */
+export interface Web {
+  at: V3
+  along: V3
+  down: V3
+}
+
+/** A height mirrored about the lake's surface. */
+export const mirrorY = (y: number) => 2 * LAKE_SURFACE.y - y
+
+/** A crystal's reflection in the lake: its foot and direction mirrored about the water's surface. */
+export function mirrored(c: Crystal): Crystal {
+  return { ...c, at: [c.at[0], mirrorY(c.at[1]), c.at[2]], dir: [c.dir[0], -c.dir[1], c.dir[2]] }
+}
+
+/** A drip's source and how far it falls to the floor. */
+export interface Drip {
+  at: V3
+  fall: number
+}
+
 export interface MineLayout {
   beams: Beam[]
   lanterns: V3[]
   crystals: Crystal[]
+  /** Which of `crystals` is the geode's singing crystal (#1413 makes it shootable). */
+  singing: number
   carts: Cart[]
+  /** The side rail beside the drift (`SIDE_RAIL`, the skeleton miners' race, #1339): its centre line, every `RAIL_STEP` units of the track. */
+  sideRail: V3[]
+  webs: Web[]
+  drips: Drip[]
+  /** The pulley blocks at the foot of the headframe's chains. */
+  pulleys: V3[]
+  /** The azimuth (from the spire) of the geode's notch, towards the ride's straight. */
+  geodeFacing: number
 }
 
 /** The timber sets round the track in the shaft and the drift: half their width, their cap over the rails, their spacing. */
 export const SET = { half: 26, cap: 34, every: 110, thick: 5 } as const
-/** The trestle's bents under the lift: their spacing and the legs' splay at the foot. */
-const BENT = { every: 90, top: 14, foot: 30, thick: 6 } as const
+/** The cobwebs' legs (world units): no deeper into a set's corner than this, well clear of the car. */
+const WEB = { min: 7, max: 13 } as const
 
-/** Is arc sample `i` in the timbered shaft and drift: down the drop and north along the cave's west side? */
-function inDrift(t: ArcTable, i: number): boolean {
-  return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z - 120
+/** What hangs in the air: the sets' cobwebs and drips. */
+interface Air {
+  webs: Web[]
+  drips: Drip[]
 }
 
-/** Is arc sample `i` on the lift up the trestle (the climb north under the headframe)? */
+/** The trestle's bents under the lift: their spacing and the legs' splay at the foot. */
+const BENT = { every: 90, top: 14, foot: 30, thick: 6 } as const
+/** The lamp room round the station: the first `length` units of the track, a lit set every `every`, a lantern each side. */
+const LAMP_ROOM = { length: 420, every: 70 } as const
+/** Track units between the side rail's points; its sleepers lie at every point, a post to the floor at every fourth. */
+const RAIL_STEP = 30
+
+/** Is arc sample `i` in the timbered shaft and drift: down the drop (past the headframe) and north along the cave's west side? */
+function inDrift(t: ArcTable, i: number): boolean {
+  return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z + 60
+}
+
+/** Is arc sample `i` on the lift up the trestle (the climb north to the headframe)? */
 function onLift(t: ArcTable, i: number): boolean {
-  return Math.abs(t.x[i] - HEADFRAME.x) < 30 && t.z[i] > HEADFRAME.z - 120 && t.y[i] > FLOOR_Y + 40
+  return Math.abs(t.x[i] - HEADFRAME.x) < 30 && t.z[i] >= HEADFRAME.z + 60 && t.y[i] > FLOOR_Y + 40
 }
 
 /** Arc sample at or after distance `s`. */
@@ -79,15 +125,20 @@ function tangent(t: ArcTable, i: number): V3 {
 
 const add = (p: V3, q: V3, k = 1): V3 => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k]
 
-/** A timber set across the track at sample `i`: two posts down to the floor (or the shaft's lining) and a cap. */
-function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean) {
-  const p: V3 = [t.x[i], t.y[i], t.z[i]]
+/** The track's frame at sample `i`: its tangent, the up square to it and the rider's right. */
+function frameAt(t: ArcTable, i: number): { f: V3; up: V3; right: V3 } {
   const f = tangent(t, i)
   const dot = f[1]
   const up0: V3 = [-f[0] * dot, 1 - f[1] * dot, -f[2] * dot]
   const ul = Math.hypot(...up0)
   const up: V3 = [up0[0] / ul, up0[1] / ul, up0[2] / ul]
-  const right: V3 = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]
+  return { f, up, right: [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]] }
+}
+
+/** A timber set across the track at sample `i`: two posts down to the floor (or the shaft's lining) and a cap; a lantern on its right post, or (`both`) on each. */
+function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean, both: boolean, rng?: () => number, air?: Air) {
+  const p: V3 = [t.x[i], t.y[i], t.z[i]]
+  const { up, right } = frameAt(t, i)
   const below = Math.min(40, Math.max(8, p[1] - hallFloor(p[0], p[2])))
   for (const s of [1, -1]) {
     const foot = add(add(p, right, s * SET.half), up, -below)
@@ -95,6 +146,50 @@ function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: b
   }
   beams.push({ a: add(add(p, right, -SET.half - 4), up, SET.cap), b: add(add(p, right, SET.half + 4), up, SET.cap), thick: SET.thick })
   if (lit) lanterns.push(add(add(p, right, SET.half - 7), up, SET.cap - 7))
+  if (lit && both) lanterns.push(add(add(p, right, 7 - SET.half), up, SET.cap - 7))
+  if (rng && air) setAir(p, up, right, rng, air)
+}
+
+/** A web in one or both top corners of the set at `p`, and a drip off the cap beside the post. */
+function setAir(p: V3, up: V3, right: V3, rng: () => number, air: Air) {
+  for (const s of [1, -1]) {
+    const corner = add(add(p, right, s * (SET.half - SET.thick / 2)), up, SET.cap - SET.thick / 2)
+    if (rng() < 0.55) {
+      const size = WEB.min + rng() * (WEB.max - WEB.min)
+      air.webs.push({ at: corner, along: add([0, 0, 0], right, -s * size), down: add([0, 0, 0], up, -size * (0.8 + rng() * 0.4)) })
+    }
+    if (rng() < 0.35) {
+      const at = add(add(p, right, s * (SET.half - 3)), up, SET.cap - SET.thick)
+      air.drips.push({ at, fall: Math.max(10, at[1] - hallFloor(at[0], at[2])) })
+    }
+  }
+}
+
+/**
+ * The side rail beside the drift (#1339): from `SIDE_RAIL.start` units past the drift's first sample on the floor, a pair
+ * of iron rails `SIDE_RAIL.offset` to the car's right at the track's height, on sleepers, a post to the floor at every
+ * fourth. Returns its centre line.
+ */
+function sideRail(t: ArcTable, beams: Beam[]): V3[] {
+  let first = 0
+  while (first < t.count && !(inDrift(t, first) && t.y[first] < FLOOR_Y + 30)) first++
+  const from = t.s[Math.min(first, t.count - 1)] + SIDE_RAIL.start
+  const line: V3[] = []
+  const rails: [V3, V3][] = []
+  for (let s = from; s <= from + SIDE_RAIL.length; s += RAIL_STEP) {
+    const i = sampleAt(t, s)
+    const { right } = frameAt(t, i)
+    const flat = Math.hypot(right[0], right[2]) || 1
+    const side: V3 = [right[0] / flat, 0, right[2] / flat]
+    const c = add([t.x[i], t.y[i], t.z[i]], side, SIDE_RAIL.offset)
+    const k = line.length
+    line.push(c)
+    rails.push([add(c, side, SIDE_RAIL.gauge), add(c, side, -SIDE_RAIL.gauge)])
+    beams.push({ a: add(add(c, side, 11), [0, -1.5, 0]), b: add(add(c, side, -11), [0, -1.5, 0]), thick: 2.4 })
+    if (k % 4 === 0) beams.push({ a: [c[0], hallFloor(c[0], c[2]), c[2]], b: [c[0], c[1] - 2.5, c[2]], thick: 4 })
+    if (k > 0) for (const g of [0, 1]) beams.push({ a: rails[k - 1][g], b: rails[k][g], thick: 1.6, iron: true })
+  }
+  return line
 }
 
 /** A trestle bent under the lift at sample `i`: two splayed legs from the floor to the track, braced. */
@@ -131,8 +226,48 @@ function headframe(beams: Beam[], lanterns: V3[]) {
     beams.push({ a: [x - w, yy, z], b: [x + w, yy, z], thick: 8 })
   }
   beams.push({ a: [x - 70, y, z], b: [x + 70, y, z], thick: 10, iron: true })
-  beams.push({ a: [x, y - HEADFRAME.radius, z], b: [x + 24, FLOOR_Y + 650, z + 60], thick: 1.5, iron: true })
+  beams.push({ a: [x, y - HEADFRAME.radius, z], b: [x + 40, FLOOR_Y + 40, z], thick: 1.5, iron: true })
   lanterns.push([x + 62, y - 40, z + 12], [x - 62, y - 40, z + 12], [x + 110, floor + (y - floor) * 0.45 + 12, z + 8])
+}
+
+/** A chain's links, `CHAIN.link` long with a gap between, hanging straight down from `top` for `length`. */
+const CHAIN = { link: 7, gap: 1.6, thick: 2.2 } as const
+
+/** Chains off the headframe's ledgers, outboard of the lift, each down to a pulley block (and a drip off the block). */
+function headframeChains(beams: Beam[], pulleys: V3[], drips: Drip[]) {
+  const { x, y, z } = HEADFRAME
+  const floor = hallFloor(x, z)
+  const hangs = [
+    { h: 0.75, out: 0.75, length: 150 },
+    { h: 0.75, out: -0.9, length: 230 },
+    { h: 0.45, out: 0.65, length: 110 },
+    { h: 0.45, out: -0.7, length: 190 },
+  ]
+  for (const { h, out, length } of hangs) {
+    const top = floor + (y - floor) * h - 4
+    const cx = x + (150 - 90 * h) * out
+    for (let d = 0; d + CHAIN.link <= length; d += CHAIN.link + CHAIN.gap) {
+      beams.push({ a: [cx, top - d - CHAIN.link, z], b: [cx, top - d, z], thick: CHAIN.thick, iron: true })
+    }
+    const block: V3 = [cx, top - length - 6, z]
+    pulleys.push(block)
+    drips.push({ at: [cx, block[1] - 8, z], fall: block[1] - 8 - floor })
+  }
+}
+
+/** Ore spilled round the side rails' carts: lumps on the floor beside each. */
+function spilledOre(rng: () => number, carts: readonly Cart[], beams: Beam[]) {
+  for (const c of carts) {
+    for (let k = 0; k < 6; k++) {
+      const a = rng() * Math.PI * 2
+      const r = 14 + rng() * 16
+      const lx = c.x + Math.cos(a) * r
+      const lz = c.z + Math.sin(a) * r
+      const size = 2.5 + rng() * 3
+      const tilt = rng() * Math.PI
+      beams.push({ a: [lx, FLOOR_Y - size * 0.3, lz], b: [lx + Math.cos(tilt) * size, FLOOR_Y + size * 0.4, lz + Math.sin(tilt) * size], thick: size, ore: true })
+    }
+  }
 }
 
 /** Crystals in a cluster round `at`: a tall one and smaller ones leaning out from it. */
@@ -147,6 +282,36 @@ function cluster(rng: () => number, at: V3, up: V3, size: number, out: Crystal[]
     const l = Math.hypot(...d)
     out.push({ at, dir: [d[0] / l, d[1] / l, d[2] / l], height: size * (0.35 + rng() * 0.45), radius: size * 0.12, violet: rng() < 0.5 ? violet : !violet })
   }
+}
+
+/** Which way (azimuth from the spire) the ride comes at the geode: from the straight ~450 before the helix closes in. */
+function geodeFacing(t: ArcTable): number {
+  let i = 0
+  while (i < t.count - 1 && Math.hypot(t.x[i] - SPIRE.x, t.z[i] - SPIRE.z) > 280) i++
+  const j = sampleAt(t, Math.max(0, t.s[i] - 450))
+  return Math.atan2(t.z[j] - SPIRE.z, t.x[j] - SPIRE.x)
+}
+
+/** The geode's lining (violet, a few cyan) growing in from its inner wall, and its singing crystal in the notch. */
+function geodeCrystals(rng: () => number, facing: number, out: Crystal[]): number {
+  const [gx, gy, gz] = GEODE_CENTRE
+  const inner = GEODE.radius - GEODE.thick
+  for (let tries = 0, placed = 0; placed < 44 && tries < 1000; tries++) {
+    const a = rng() * Math.PI * 2
+    const dy = -0.1 + rng() * (geodeRim(a, facing) - 0.05 + 0.1)
+    const r = Math.sqrt(1 - dy * dy)
+    const at: V3 = [gx + Math.cos(a) * r * inner, gy + dy * (GEODE.height - GEODE.thick), gz + Math.sin(a) * r * inner]
+    if (at[1] < FLOOR_Y + 2) continue
+    const d: V3 = [-Math.cos(a), 0.5 + rng() * 0.5, -Math.sin(a)]
+    const l = Math.hypot(...d)
+    const size = 16 + rng() * 30
+    out.push({ at, dir: [d[0] / l, d[1] / l, d[2] / l], height: size, radius: size * 0.2, violet: rng() < 0.8 })
+    placed++
+  }
+  const r = inner * 0.7
+  const lean = 0.12
+  out.push({ at: [gx + Math.cos(facing) * r, FLOOR_Y - 4, gz + Math.sin(facing) * r], dir: [Math.cos(facing) * lean, Math.sqrt(1 - lean * lean), Math.sin(facing) * lean], height: 300, radius: 20, violet: false })
+  return out.length - 1
 }
 
 /** The crystal cavern's clusters: the spire, the floor and lake shore off the rails, and the rock of its walls and roof. */
@@ -243,13 +408,23 @@ function sideRails(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
 export function mineLayout(t: ArcTable): MineLayout {
   const beams: Beam[] = []
   const lanterns: V3[] = []
+  const air: Air = { webs: [], drips: [] }
+  const pulleys: V3[] = []
+  const rng = createRng(1340_1)
   let sets = 0
   let bents = 0
   let nextSet = 0
   let nextBent = 0
+  for (let i = 0; i < t.count && t.s[i] < LAMP_ROOM.length; i += 1) {
+    if (t.s[i] >= nextSet) {
+      timberSet(t, i, beams, lanterns, true, true)
+      nextSet = t.s[i] + LAMP_ROOM.every
+    }
+  }
+  nextSet = 0
   for (let i = 0; i < t.count; i++) {
     if (inDrift(t, i) && t.s[i] >= nextSet) {
-      timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60)
+      timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60, false, rng, air)
       nextSet = t.s[i] + SET.every
     }
     if (onLift(t, i) && t.s[i] >= nextBent) {
@@ -258,6 +433,11 @@ export function mineLayout(t: ArcTable): MineLayout {
     }
   }
   headframe(beams, lanterns)
+  headframeChains(beams, pulleys, air.drips)
   const carts = sideRails(t, beams, lanterns)
-  return { beams, lanterns, crystals: crystals(t), carts }
+  spilledOre(rng, carts, beams)
+  const facing = geodeFacing(t)
+  const all = crystals(t)
+  const singing = geodeCrystals(rng, facing, all)
+  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: sideRail(t, beams), ...air, pulleys }
 }
