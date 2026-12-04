@@ -380,6 +380,15 @@ describe('heavy runs', () => {
     expect(f[0].lastSeen).toBe(NOW - 2 * H)
   })
 
+  it('judges a run with subagents by its heaviest agent, not its total (#1481)', () => {
+    const agents = (...w: number[]) => w.map((weighted, agent) => ({ agent, weighted, turns: 90, peakContext: 200_000 }))
+    // Four builders inside their 2.5M budget: ~6M by design.
+    expect(keys(snap({ ledgerRuns: [run('builders', 6.8e6, 2, { agents: agents(0.2e6, 1.8e6, 1.3e6, 1.5e6, 1.9e6) })] }))).toEqual([])
+    const f = findings(snap({ ledgerRuns: [run('builders', 7.5e6, 2, { agents: agents(0.3e6, 3.4e6, 1.3e6, 1.2e6, 1.3e6) })] }))
+    expect(f.map((x: { key: string }) => x.key)).toEqual(['heavy:builders'])
+    expect(f[0].body).toContain('one agent over 3.0M')
+  })
+
   it('does not refile runs its closed issue already listed, only newer ones (#444)', () => {
     const ledgerRuns = [run('builders', 7e6, 30), run('builders', 7e6, 10)]
     expect(keys(snap({ ledgerRuns, closedAt: { 'heavy:builders': NOW - 5 * H } }))).toEqual([])

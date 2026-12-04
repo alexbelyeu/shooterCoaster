@@ -5,6 +5,7 @@ import {
   EDITED_FILES,
   GOLDEN_TARGET_PLACEHOLDER,
   NewWorldError,
+  NEW_WORLD_CHUNK_KB,
   PLACEHOLDER,
   STARTER_HIDDEN_GOLD_LINE,
   STARTER_MEDALS,
@@ -96,6 +97,9 @@ describe('npm run new-world (#460)', () => {
     expect(budgets.smokeRideMsPerFrame[id]).toBe(budgets.smokeRideMsPerFrame[last.id])
     expect(budgets.scene[id]).toEqual(PLACEHOLDER)
     expect(budgets.pacing[id]).toEqual(PLACEHOLDER)
+    const before = JSON.parse(read(EDITED_FILES.budgets))
+    expect(budgets.worldChunkGzipKB.probeWorld).toBe(NEW_WORLD_CHUNK_KB)
+    expect(budgets.jsTotalGzipKB).toBe(before.jsTotalGzipKB + NEW_WORLD_CHUNK_KB)
     expect(edit(EDITED_FILES.shards)).toContain(`\n  ${id}: { levels: ['${id}'], steps: ['ride'] },`)
     expect(edit(EDITED_FILES.ci)).toMatch(new RegExp(`shard: \\[[^\\]]*\\b${last.id}, ${id}, `))
   })

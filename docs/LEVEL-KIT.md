@@ -26,7 +26,7 @@ without them is a level that isn't finished.
 | The **hero landmark(s)** and set-piece (Pyramid, Volcano, the gym's Starr and Flame) | **Placement**: where a wave lands, from the camera's look direction at activation (#451, `spawnPlacement.ts`); trackside / water / wall bands per enemy (`ENEMY_PLACEMENT`) |
 | **Enemy designs** (brief in `docs/art/ENEMIES.md`) and their death style and kill sound | **Enemy motion patterns**: fly, walk, swim, surface, climb (`climbMotion.ts`, #453) are shared modules an enemy picks |
 | **Bosses** (spec + choreography) | **Boss framework** (weak points, phases, retract, projectiles, tell, HUD): `bossModel.ts` |
-| **Music** (a theme round, Alex's pick) | **Score slot, key table, layers lint** |
+| **Music** (its own row in the sound bible's world table, #1430) | **Score slot, key table, layers lint** |
 | A world's **props** (what a cactus, a hold, a lamppost looks like) | **Scatter**: seeded placement off the track and its towers (`trackClearance.ts`, `StaticInstances`) |
 | | **Track**: a curve family + per-world params inside the extent formula; the generator must pass the pacing metric (no stretch facing away for > 3 s) |
 | | **Every registration**: level config, `nextLevel`, stars, `maxScore`, server limits, shard, `budgets.json`, `#about` copy, postcard stub, score slot: `npm run new-world` (#460); a new enemy's turntable subject stays by hand |
@@ -111,8 +111,9 @@ biome or score that already exists is refused, so a second run changes nothing. 
    world's name, and **(by hand)** place the golden target with `npm run review -- --level <id>` (`golden target: shootable`
    at least 0.8 s, after 5 s and before any boss's tell; a kit ride's spot goes in its `rides.ts`).
 5. Music. **(script)** `scores/<levelId>.scrim`, a copy of `--score-from`'s score (level1 by default), in
-   `scores/index.ts`, with that score's key in `SCORE_KEYS`. **(by hand)** A theme round for Alex
-   (`Listen:`); the winner replaces the copy and its `SCORE_KEYS` row.
+   `scores/index.ts`, with that score's key in `SCORE_KEYS`. **(by hand)** A new row in the sound bible's
+   world sound table (a genre, groove and lead no other world has, #1430), then a score from it that
+   replaces the copy and its `SCORE_KEYS` row, with before / after renders on a `Listen:` issue.
 6. Gates. **(script)** A shard in `e2e/shards.mjs` and the `ci.yml` smoke matrix; `budgets.json`
    `smokeSeconds.<id>` and `smokeRideMsPerFrame.<id>` (the previous level's), `scene.<id>` and `pacing.<id>` as `placeholder`s that
    two clean local smokes of the level fill from the higher of what they measured (CI fails on a placeholder); `#about` in `index.html` (a line naming the world and its enemies, the world count in the
@@ -196,10 +197,10 @@ Vocabulary:
 | `level4` Antarctica | lift-hill, first-drop, near-miss, dark-ride, climbing-turn, airtime-hill, helix | waddles-trackside, formation-line, flaps-and-dives, formation-ring, flees-if-ignored | relocates, throws-projectiles, roar-opens-chest | none | blizzard | `arcticTrack.ts` storyboard; `LevelRegistry.ts` level4 (`snowmen`, `skuas`, `weather: 'blizzard'`), `Skua.tsx`; Yeti: `yetiMotion.hot.ts` (`YETI_ROAM`, `YETI_THROW`, `chestRetracted`) |
 | `level5` Inferno | tunnel, lift-hill, drop-track, near-miss, camelbacks, turntable, backwards | drifts-figure-eight, formation-spiral, formation-column, hops-trackside, walks-trackside, soars, formation-v, formation-line | relocates, pound-beat | none | eruption | `infernoTrack.ts` storyboard; `LevelRegistry.ts` level5 (`isEruption` wave), `docs/art/ENEMIES.md` motion sets; Magma Titan: `titanMotion.hot.ts` (`pickRiverSpot`, `TITAN_BEAT`, `titanShut`), `bossSpecs.ts` `MAGMA_TITAN` tell `eruption:start` |
 | `level6` Climbing Gym | head-chopper, heartline-roll, dark-ride, wall-climb, jump-gap, drop-track, helix, serpentine | rolls-trackside, perches, scurries-trackside, swarms-wall | open-on-strike, snake-swarm | bystanders, route-choice | none | `gymTrack.ts` storyboard; `LevelRegistry.ts` level6 (`perch`, `bystanders`, `branch`), `dustBunnyMotion.hot.ts`, `ratMotion.hot.ts`, `hopGlideMotion.ts`; Medusa: `medusaMotion.hot.ts` (`snakeShut`, `SNAKE_SLOTS`) |
-| `level7` Neon Metropolis | lift-hill, first-drop, head-chopper, airtime-hill, helix | drifts-figure-eight, formation-v, formation-ring, walks-trackside | keeps-pace, searchlight-sweep | none | none | `cityTrack.ts` storyboard; `LevelRegistry.ts` level7, `hoverDroneMotion.ts`, `billboardBotMotion.ts`; Helicopter: `helicopterMotion.hot.ts` (`anchorAt`, `beamSpot`, `HUB_LUNGE`) |
+| `level7` Neon Metropolis | lift-hill, first-drop, head-chopper, airtime-hill, helix | drifts-figure-eight, formation-v, formation-ring, walks-trackside | keeps-pace, searchlight-sweep | squad-leader | none | `cityTrack.ts` storyboard; `LevelRegistry.ts` level7 (`spotter` drone waves: `entities/spawning/surveillance.ts`), `hoverDroneMotion.ts`, `billboardBotMotion.ts`; Helicopter: `helicopterMotion.hot.ts` (`anchorAt`, `beamSpot`, `HUB_LUNGE`) |
 | `level8` Jungle Ruins | lift-hill, first-drop, dark-ride, head-chopper, airtime-hill, jump-gap, helix | flaps-and-dives, flees-if-ignored, formation-v, formation-ring, formation-spiral, rears-trackside, swarms-wall | slam, throws-projectiles | none | none | `jungleTrack.ts` storyboard; `LevelRegistry.ts` level8, `Toucan.tsx`, `Snapjaw.tsx`; Temple Guardian: `guardianMotion.hot.ts` (`GUARDIAN_SLAM`, `GUARDIAN_RUBBLE_FLIGHT`) |
 | `level9` Sky Harbour | lift-hill, first-drop, whiteout, near-miss, jump-gap, airtime-hill, corkscrew, helix | drifts-figure-eight, dodges, formation-v, formation-ring, formation-line, formation-spiral | keeps-pace, dives-at-rider, throws-projectiles | none | none | `skyTrack.ts` storyboard; `LevelRegistry.ts` level9, `KiteRaider.tsx`, `StormPuff.tsx`; Storm Roc: `stormRocMotion.hot.ts` (`rocAnchor`, `ROC_DIVE`, `ROC_THROW`) |
-| `level10` Haunted Mine | lift-hill, first-drop, helix | flutters, formation-v, formation-ring, formation-spiral | keeps-pace, weave, towed-targets | none | none | `mineTrack.ts`; `LevelRegistry.ts` level10 (the Golden Blimp holds the boss slot until the Mine Wyrm, #1171), `Bat.tsx` |
+| `level10` Haunted Mine | lift-hill, first-drop, serpentine, near-miss, helix | flutters, formation-v, formation-ring, formation-spiral | keeps-pace, weave, towed-targets | none | none | `mineTrack.ts`; `LevelRegistry.ts` level10 (the Golden Blimp holds the boss slot until the Mine Wyrm, #1171), `Bat.tsx` |
 
 | Planned | Boss mechanic | Special mechanic | Mid-run event | Brief and build issues |
 |---|---|---|---|---|
@@ -209,7 +210,7 @@ Vocabulary:
 | `level4` Antarctica | boards-the-train | kills-leave-cover | ice-breakup | `level4.md`: the Yeti boards the train #1385, Flash Freeze #1381, the shelf breaks #1384 |
 | `level5` Inferno | chases-the-car | area-kill | overflow | `level5.md`: the Titan's surge #1389, lava bombs #1377, the Overflow #1386 |
 | `level6` Climbing Gym | stops-the-car | protect-the-people | evacuation | `level6.md`: the stone gaze #1395, belay duty #1391, the fire alarm #1392 |
-| `level7` Neon Metropolis | climbs-out | squad-leader | blackout | `level7.md`: the Helicopter climbs out #1408, Spotted! #1404, Grid Down #1406 |
+| `level7` Neon Metropolis | climbs-out | none | blackout | `level7.md`: the Helicopter climbs out #1408, Grid Down #1406 (Spotted! shipped, #1404) |
 | `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Swallowed #1419, Overgrowth #1415, the Bloom #1418 |
 | `level9` Sky Harbour | breaks-the-rails | crosswind | floor-opens | `level9.md`: the Roc drops islands #1402, crosswind #1398, the clouds part #1400 |
 | `level10` Haunted Mine | hunts-by-sound, coils-round-the-track | echo | ghost-shift | `level10.md`: the Wyrm's coil #1414, Echo #1410, the Ghost Shift #1411 |

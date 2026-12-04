@@ -117,7 +117,7 @@ and leaving a level mid-warm-up must log no error (#646: level select must first
 (`programs()`; the longest frame is reported). The step also prints the startup timings (`initTimings()`: boot, first title
 frame and PLAY from navigation; level mounted, env baked, warm-up done and first `playing` frame from the run's start) and writes
 them to `results.json` (`initTimings` on the `countdown` entry); no thresholds, software GL. A `speed` step holds the first level (or `--speed-level <id>`) at top speed on the most
-banked of ten sampled track points (plus, on a v2 ride, the hook's `rideFastest`: 1.5 s before its top speed) where the scan saw wind streaks (held opacity > 0.05, else the point with the most; picked by the streaks measured, not by speed, #913; the scan is in `results.json`): the wind streaks must show and the rail rumble shake there, the camera must bank ≥ 1° at the scan's most banked point, and GO's launch must have shoved the view (`cameraWeight.feelMax.launch` > 0.3, #697; the step waits for the shove to pass its peak before its first jump, which resets the rig) (`speed.png`). From the shove on it holds the level timer (the scan outlasts the 60 s run on a slow runner) and fails if the run left `playing`. On a level with a
+banked of ten sampled track points (plus, on a v2 ride, the hook's `rideFastest`: 1.5 s before its top speed) where the scan saw wind streaks (held opacity > 0.05, else the point with the most; picked by the streaks measured, not by speed, #913; the scan is in `results.json`): the wind streaks must show and the rail rumble shake there, the camera must bank ≥ 1° at the scan's most banked point (each point's bank is the most over its hold, since a jump resets the rig and its bank eases in), and GO's launch must have shoved the view (`cameraWeight.feelMax.launch` > 0.3, #697; the step waits for the shove to pass its peak before its first jump, which resets the rig) (`speed.png`). From the shove on it holds the level timer (the scan outlasts the 60 s run on a slow runner) and fails if the run left `playing`. On a level with a
 tunnel (#332, the hook's `tunnel.spans`), it then freezes game time, rides to the first one's approach
 (`<id>-tunnel-entry.png`, not blank) and 75% of the way through it (`<id>-tunnel.png`): the car must be inside (`tunnel.index`),
 at least 35% of the frame dark and some of it near white (its lights).
@@ -138,7 +138,8 @@ follow the combo with its intensity layers (time frozen, `primeCombo(8)` → 2, 
 → back to 0 through 2 or 1, not in one cut), hold its song position while paused and resume there through the pause menu's Resume, whose Ready / GO must play its two countdown sounds while the run is still paused (#246: `sfxVoices.ui`), then crossfade to the results score (the cut its stars pick, `results-win` or `results-lose`, #792; the summary prints which), and on to the title score on level select without opening a level score on the way (#236), with no page errors or dropped sounds.
 When level1 is in the run, a `boss` step summons the Golden Blimp (`summonBoss()`): the tell and `boss:spawn` must fire (a summoned boss stays `incoming`
 until BossBase has run its tell a frame, so the tell runs too, and its `BossSpec.tell.event`, `boss().tellEvent`, must reach the bus: level2's
-`scorpion:burrow`, level5's `eruption:start`, counted in `bossEvents.tell`), the
+`scorpion:burrow`, level4's `aurora:intensity`, level5's `eruption:start`, counted in `bossEvents.tell` from the step's start, since level4's
+ride-keyed tell is due on the jump to `summonAt`), the
 hull must be ≥ 15% of the frame wide and ≥ 1 balloon on screen (every boss is summoned into a ride frozen where it stands, and
 moved alone until its first phase is on screen, at most 20 s: the blimp places itself off the camera's heading, which riding on
 through its arrival had turned away from on some runners, #905), with the boss bar clear of the HUD (`level1-boss.png`; a bar that never shows prints the phase, the screens mounted and the `runLog`, #938), only the balloons exposed; a real
@@ -236,7 +237,8 @@ to the end of the run (at most `BOSS_FIGHT_SECONDS`), has a shootable weak point
 **Challenge** (#1058, `challengeMetrics`, `docs/RIDE-KIT.md` rule 9): the same run also measures how hard it was for the model player and
 appends it to the line (`score 186% of max (base 72%), killed 92% (120 of 130), bunching p90 3 (4+ for 6 s from 12 s), boss down in 7.5 s`), in
 `pacing.json` as each level's `challenge`: `scoreShare` (final score over `maxScore`, the stars' ratio: the combo multiplier takes it past 1) and `baseScoreShare` (the kills' points before the multiplier, `runTally().basePoints`), `killShare` (`__SC_TEST__.runTally()`: enemies
-killed over enemies that came into play, golden balloons, bystanders and weak points apart), `bunchingP90` (per level second the most
+killed over enemies that came into play, golden balloons, bystanders and weak points apart; its `squads`,
+`{ all, spotted, fled, blind }`, counts level 7's spotter squads (#1404) and which called the car, climbed out after or went blind), `bunchingP90` (per level second the most
 shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px view; the seconds' 90th percentile) with `longestBunch`
 (the longest stretch with 4 or more), and `bossSeconds` (arrival to defeat; null when not beaten). `budgets.json` `challenge` holds the
 limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier takes it to 1.7–4.3 times `maxScore`, so the ceiling is on the base share; `bunchingP90Max`, `bossSecondsMin`) under each level's own entry; a level over them fails, unless its
@@ -244,6 +246,11 @@ entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, s
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
 why. Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
 the review as `after the boss:` with the enemies alive at the defeat and at the end.
+On a level the barker calls (#1367, level 1), `sight().barker` is the Barker's Call paying now (the store's `barkerCalls` at the
+store's level time, as `Balloon` scores a kill): `{ colour, called }`, the called colour's name and how many of the shootable
+balloons are that colour (each wave balloon registers its spawner-dealt `colour`; golden balloons have none), null between calls,
+before the first, from the boss's tell and on every other level. The review keeps it as each row's `barker` and prints
+`barker's call: a called balloon shootable in N of M calls; …`, each call's window and whether one of its colour was ever shootable.
 Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
 `src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts`, the model player in `src/testing/e2eHook.tsx` (#1273) or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
@@ -387,12 +394,12 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Back-to-back deploys: the job's concurrency group cancels the older run, which reports nothing.
 - **Nightly full smoke** (06:00 UTC): every step on every level, so it is also where the deep checks the PR shards leave
   out run (#372, "Two depths" above). One run outgrew its 60 min cap once level 6 joined every deep step (#570), so it runs
-  as five parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|rides|deep|pacing|pacing-late> --url <site> --seconds 10`
+  as six parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|rides|rides-late|deep|pacing|pacing-late> --url <site> --seconds 10`
   (`e2e/shards.mjs` `NIGHTLY_PARTS`: `main` the UI, first-level and phone steps and levels 1–4's ride / tour / shot / results / share,
-  `rides` the same five steps on every later level (#1046: with 8 levels and Boss Rush one `main` reached level 6 45 min in and stopped at the cap),
+  `rides` the same five steps on levels 5–7 and `rides-late` on every later level (#1046: with 8 levels and Boss Rush one `main` reached level 6 45 min in and stopped at the cap; with 10, `rides` alone did, 3 Dec),
   `deep` wave / weather / boss / pickup / switch / dark / audio, `pacing` levels 1–5's whole runs and `pacing-late` every later level's
   (#1203: with 8 levels one `pacing` took 42 min, with 10 on a slow runner it stopped at the cap on level 7); `shards.test.ts` holds the parts to the full run and to the workflow's matrix).
-  A sixth, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
+  A seventh, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
   (the part sets it), writing `throttle.json`. `slow` and both `pacing` parts set `gatePrograms`: a shader compiled after the warm-up fails the level.
   The parts check out **the commit production serves** (the `prod-ref` job, `scripts/deployedRef.cjs`: the newest `Production`
   deployment whose newest status is `success`; main's head if none is found), not main's head: production deploys once a day,
@@ -404,7 +411,10 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   that crashed) fails as that step, `threw: <message>` under its own id and level, and the run goes on to the next step
   with the contexts it opened closed (`e2e/runStep.mjs`, #707: one `ERR_CONNECTION_RESET` in `daily` used to cost the
   `main` part every step after it). An exception outside a step (the title's page, a level's ride) still escapes the run,
-  which writes `results.json` with what finished, plus a failed `crash` check naming it.
+  which writes `results.json` with what finished, plus a failed `crash` check naming it. Opening a page (the smoke's
+  `newPage`, the deploy check's `openPage`) goes through `e2e/gotoPage.mjs` (#1483): a navigation whose connection
+  dropped before any response (`ERR_CONNECTION_RESET`, `_CLOSED`, `_ABORTED`, `ERR_EMPTY_RESPONSE`, `ERR_NETWORK_CHANGED`)
+  is tried again, at most 3 times in all and logged; any other error, or a third drop, fails as before.
   **Production redeploys mid-run** (#822): `deploy.yml` can deploy main at any time (the daily deploy, Deploy now), and Vercel's atomic deploy removes
   the old build's hashed chunks, so a part can fail on a lazy chunk that no longer exists (`Failed to fetch dynamically
   imported module`). With `--url`, the smoke fingerprints the deployed build at the start (`index.html`'s entry script and
