@@ -96,4 +96,4 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 3. #1363 The haboob, the mid-run twist. **Built**: `environment.haboob` on the level, `desert/haboob.hot.ts` (timing, from the sandstorm wave's start on level time), `desert/Haboob.tsx` (the wall, `DUSK`), the desert's `AtmosphereConfig.dusk`.
 4. #1364 The dune slip, shoot to bury a pack (after #1361).
 5. #1365 The sinkhole, the boss's ride-changing phase, and the run ending on the fight (after #1363).
-6. #1366 Carrion, crows that answer a scorpion kill (after #1361).
+6. #1366 Carrion, crows that answer a scorpion kill (after #1361). **Built** (pure `entities/enemies/carrion.hot.ts`: who answers, the spiral, the ring, the lift-off; `Scorpion.tsx` calls `answerKill`, `FlapBird.tsx` poses the crow).

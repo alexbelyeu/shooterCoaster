@@ -5,6 +5,7 @@ import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { useSlipAway } from './useSlipAway'
 import { SNOW_SINK } from './slipAway.hot'
+import { isDown } from './enemyDown'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { useMarch } from './useMarch'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
@@ -52,8 +53,9 @@ export default function SnowmanScout(props: EnemyProps) {
   )
 
   useFrame(() => {
-    if (!modelRef.current?.parent) return
-    const parent = modelRef.current.parent
+    const parent = modelRef.current?.parent
+    // Shot down, it stays as it fell: a Flash Freeze statue doesn't swivel with the ride (#1381).
+    if (!modelRef.current || !parent || isDown(parent)) return
     const dx = camera.position.x - parent.position.x
     const dz = camera.position.z - parent.position.z
     modelRef.current.rotation.y = Math.atan2(dx, dz)
