@@ -25,7 +25,8 @@ import {
 import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import TrackTunnels from './TrackTunnels'
 import RideMechanics from './RideMechanics'
-import { dropPieceLength, junctionOf, trackGaps } from './mechanics'
+import BreakableRails from './BreakableRails'
+import { breakableSpans, dropPieceLength, junctionOf, trackGaps } from './mechanics'
 import type { RideMechanic } from '@/types/level'
 
 interface TrackMeshProps {
@@ -164,6 +165,7 @@ export default function TrackMesh({
   mechanics,
 }: TrackMeshProps) {
   const gaps = useMemo(() => trackGaps(mechanics, table.length, dropPieceLength(dims.eyeHeight)), [mechanics, table, dims])
+  const breakable = useMemo(() => breakableSpans(mechanics), [mechanics])
   const geometry = useMemo(() => {
     const main = buildTrackGeometry(curve, table, dims, segments, color1, color2, gaps)
     // A junction's branch (#702) is more rails beside the main track's, in the same mesh (no extra draw call), at half
@@ -200,6 +202,9 @@ export default function TrackMesh({
     <>
       <mesh name="track" geometry={geometry} material={material} />
       <SupportTowers curve={curve} table={table} dims={dims} groundFn={groundFn} gaps={gaps} />
+      {breakable.length ? (
+        <BreakableRails curve={curve} table={table} spans={breakable} dims={dims} segments={segments} color1={color1} color2={color2} material={material} />
+      ) : null}
       {mechanics?.length ? (
         <RideMechanics curve={curve} table={table} mechanics={mechanics} dims={dims} color1={color1} color2={color2} trackMaterial={material} />
       ) : null}

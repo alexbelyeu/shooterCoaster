@@ -4,7 +4,7 @@ import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoint
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
   BEAT_SWING, ROC, ROC_BEAT, ROC_CARRY, ROC_DIVE, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, carryLift, diveAt, gemsShut,
-  landingIndex, riseHeight, rockAt, rockFallSeconds, rocAnchor, rocPose, wingFlap, type CarryState, type DiveState, type RocPose,
+  landingIndex, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
 import type { ArcTable } from '@/track/arcLength'
 import { fallDrop } from './bossAim.hot'
@@ -213,5 +213,26 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     const j = landingIndex(track, car, 190, -800)
     expect(j).toBeGreaterThanOrEqual(car)
     expect(track.s[j] - track.s[car]).toBeLessThanOrEqual(ROC_CARRY.reach + 4)
+  })
+})
+
+describe("the Storm Roc's aim at the breakable spans (#1498)", () => {
+  const track = hairpin(4000)
+  const car = 125
+  const here = track.s[car]
+  const span = (from: number, to: number, broken = false) => ({ from: (here + from) / track.length, to: (here + to) / track.length, broken })
+
+  it("drops on the middle of the first whole span far enough ahead to break before the car's there", () => {
+    // The first is behind the car and the second too close (under `spanLead`): the third, at its middle.
+    const spans = [span(-300, -200), span(100, 200), span(400, 520), span(900, 1000)]
+    expect(track.s[spanLandingIndex(track, car, spans)] - here).toBeCloseTo(460, -1)
+    // Once that one is broken, the next whole one.
+    spans[2].broken = true
+    expect(track.s[spanLandingIndex(track, car, spans)] - here).toBeCloseTo(950, -1)
+  })
+
+  it('aims at none out of reach, so the rock falls on the rails it hovers over', () => {
+    expect(spanLandingIndex(track, car, [span(ROC_CARRY.reach + 10, ROC_CARRY.reach + 100)])).toBe(-1)
+    expect(spanLandingIndex(track, car, [])).toBe(-1)
   })
 })
