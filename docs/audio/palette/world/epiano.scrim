@@ -1,0 +1,16 @@
+title    World palette: epiano
+composer Claude (ShooterCoaster)
+about    The Rhodes alone (#1513): a slow minor-ninth vamp, soft and hard, the tines barking on the accents, the autopan on.
+tempo    88
+beats    4
+steps    4
+swing    0.3
+reverb   0.2
+
+voice keys epiano vol=0.8 center=C4
+
+pattern A
+keys | [Dm9]-------- .- [Dm9]!---- | [G9]?----------- .--- | [Cmaj9]-------- . [Am9]!----- | D3+A3+C4+E4+F4!--------------- |
+
+play A
+loop A

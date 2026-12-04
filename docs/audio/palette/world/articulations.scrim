@@ -1,0 +1,20 @@
+title    World palette: articulations
+composer Claude (ShooterCoaster)
+about    The marks and channel effects (#1513): a palm-muted twang chug with a scoop and a fall, a melodica thrown into a tape echo through a spring, a crushed Rhodes.
+tempo    76
+beats    4
+steps    4
+swing    0.12
+reverb   0.2
+
+voice chug twang    vol=0.7 pan=-0.3
+voice mel  melodica vol=0.7 pan=0.2 delay=3 fb=0.6 spring=0.3
+voice keys epiano   vol=0.5 crush=5 trem=4 tremdepth=0.3
+
+pattern A
+chug | E2' E2' E2' E2' . E2' E2' . G2' G2' . A2' B2/--- | E2' E2' E2' E2' . E2' E2' . D2' D2' . E2\---- |
+mel  | .------- A4- C5- D5>--- | .--------- E5- D5>--- |
+keys | [Em9]----------- .--- | [Am9]----------- .--- |
+
+play A
+loop A
