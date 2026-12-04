@@ -88,6 +88,7 @@ export default function Bloom({
   }, [track, span])
 
   const last = useRef(0)
+  const group = useRef<THREE.Group>(null)
   useFrame(({ size, viewport }) => {
     const ridden = distanceAtT(track, rideProgress())
     const was = last.current
@@ -98,6 +99,8 @@ export default function Bloom({
     const testApi = window.__SC_TEST__
     if (testApi?.bloom) testApi.bloom.growth = g
     a.growth.value = g
+    // Nothing to draw before the east door: off the scene's draw list (and its object budget) until it starts to grow
+    if (group.current) group.current.visible = g > 0
     if (shafts) shafts.material.opacity = g
     if (flies) {
       flies.material.uniforms.uOn.value = g
@@ -107,10 +110,10 @@ export default function Bloom({
   })
 
   return (
-    <>
+    <group ref={group}>
       <mesh geometry={a.geometry} material={a.material} />
       {shafts && <mesh geometry={shafts.geometry} material={shafts.material} renderOrder={3} />}
       {flies && <points geometry={flies.geometry} material={flies.material} frustumCulled={false} />}
-    </>
+    </group>
   )
 }
