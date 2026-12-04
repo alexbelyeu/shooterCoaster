@@ -242,6 +242,21 @@ export const SNOW_BURST_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
+/** Flash Freeze (#1381): an ice statue shot (or a flier's meeting the snow) bursts into clear blue shards with a cold glint. */
+export const ICE_SHATTER_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'chunk', count: 12, colors: ['#bfe8ff', '#8fd0f5', '#e8f8ff'], speed: [35, 95], up: 40, drag: 0.5, gravity: 170, size: 5, spin: 11, hold: 0.7 }),
+    layer({ shape: 'confetti', count: 18, colors: ['#e8f8ff', '#a8e4ff'], glow: 1.8, speed: [30, 90], drag: 2.4, gravity: 60, size: 3, spin: 14, hold: 0.4 }),
+    layer({ shape: 'mote', count: 16, colors: ['#ffffff', '#dbefff'], glow: 1.3, speed: [10, 45], drag: 2.4, gravity: -4, size: 3, hold: 0.2 }),
+  ],
+  lifetime: 1.5, scale: 1.4, lift: 0, flash: 2.5, flashColor: '#a8e4ff', sound: 'shatter',
+}
+
+/** Flash Freeze's kill (#1381): no burst, the enemy stands as ice; a breath of frost as it freezes. */
+export const FREEZE_DEATH_LAYERS: readonly DeathLayer[] = [
+  layer({ shape: 'mote', count: 18, colors: ['#ffffff', '#dbefff', '#a8e4ff'], glow: 1.4, speed: [10, 40], drag: 2.6, gravity: -6, size: 3.5, hold: 0.25 }),
+]
+
 /** A lava golem's death; the Titan's parts throw more of the same. */
 const LAVA_CHUNKS = (count: number) =>
   layer({ shape: 'chunk', count, colors: ['#1c1412', '#2e1c16', '#4a2414', '#ff6a10'], speed: [30, 80], up: 50, drag: 0.4, gravity: 130, size: 9, spin: 4, hold: 0.75 })
