@@ -73,22 +73,23 @@ export function crackFraction(s: MammothState): number {
 }
 
 /**
- * The stampede: from the block at `from` out to `RING_R` over `JOIN_S`, then round the helix's floor `lead` degrees
- * ahead of the car (85 on the upper turn, 55 by the exit: the car gains on it), until it pulls up at `until` +
- * `STOP_S`, inside the exit's turn, beside the car as it leaves.
+ * The stampede: from the block at `from` out to `RING_R` over `JOIN_S`, then round the helix's floor `LEAD.from` degrees
+ * ahead of the car on the upper turn; from `CHARGE.from` it charges, gaining on the car until it is `LEAD.to` ahead at
+ * `CHARGE.until`, through the line of brutes rising on the east floor (~35.5–37 s), and pulls up at `until` + `STOP_S`.
  */
-export const RUN = { from: 29.2, until: 39.6 } as const
+export const RUN = { from: 29.2, until: 37.2 } as const
 const JOIN_S = 1
 const STOP_S = 1
 export const RING_R = 175
-const LEAD = { from: 85, to: 55 } as const
-
-function ringPhase(t: number): number {
-  const u = Math.min(1, Math.max(0, (t - 29) / (RUN.until - 29)))
-  return RIDER_PHASE_AT_29 + RIDER_DEG_PER_S * (t - 29) + LEAD.from + (LEAD.to - LEAD.from) * u
-}
+const LEAD = { from: 85, to: 124 } as const
+const CHARGE = { from: 33, until: 36 } as const
 
 const smooth = (u: number) => u * u * (3 - 2 * u)
+
+function ringPhase(t: number): number {
+  const u = Math.min(1, Math.max(0, (t - CHARGE.from) / (CHARGE.until - CHARGE.from)))
+  return RIDER_PHASE_AT_29 + RIDER_DEG_PER_S * (t - 29) + LEAD.from + (LEAD.to - LEAD.from) * smooth(u)
+}
 
 /** The mammoth's place at `t` (frozen in its block before the run, or not freed). */
 function placeAt(t: number, out: { x: number; z: number }): void {
@@ -107,9 +108,8 @@ function placeAt(t: number, out: { x: number; z: number }): void {
     polar(ringPhase(t), RING_R, out)
     return
   }
-  // Pulling up: the ring's pace easing to a stand over `STOP_S`.
-  const pace = RIDER_DEG_PER_S + (LEAD.to - LEAD.from) / (RUN.until - 29)
-  polar(ringPhase(RUN.until) + pace * over * (1 - over / (2 * STOP_S)), RING_R, out)
+  // Pulling up: the car's pace easing to a stand over `STOP_S`.
+  polar(ringPhase(RUN.until) + RIDER_DEG_PER_S * over * (1 - over / (2 * STOP_S)), RING_R, out)
 }
 
 export interface MammothPose {
@@ -147,7 +147,7 @@ export function mammothPose(t: number, freedAt: number | null, out: MammothPose)
 }
 
 /** How near (XZ) its path a snowman must stand to be flung, and how far over the ground it can be (no skua). */
-export const FLING_RADIUS = 60
+export const FLING_RADIUS = 80
 export const FLING_HEIGHT = 50
 
 /** Whether the mammoth at `m` flings an enemy at (`x`, `y`, `z`), the ground there at `groundY`. */

@@ -50,7 +50,8 @@ a shot on the ice. No other world's kills stay in the way.
   ride: the block stands on the helix's east floor and takes hits on the **approach (22–29 s)**, the only stretch that
   looks into the helix (once the car circles it, the floor sits ~45–90° off the heading, past the camera's look-ahead);
   freed, the mammoth charges round the helix's floor a little ahead of the car (29–40 s) and flings the snowmen in its
-  path (the brutes' 33 s wave is placed by its `formationOrigin` to cross it).
+  path: the brutes' 33 s wave rises in two lines (`formationOrigin` `ahead: 160`), one on the helix's east floor, which it charges through and
+  meets at ~36–38 s (a firing review flings 2; the rider shoots the rest first).
 
 **(c) Mid-run twist: the shelf breaks** (#1384, 18–28 s). The blizzard no longer pulses: it builds up the ridge until the
 valley is white, and at the airtime crest a boom and a crack race across the ice shelf below. The valley floor splits
