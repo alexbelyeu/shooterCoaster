@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { HALL_COLORS, HEADFRAME } from './config'
-import type { Beam, Crystal } from './mineLayout'
+import type { Beam, Crystal, Web } from './mineLayout'
 
 // The Haunted Mine's prop geometry (#1184): unit pieces its instanced meshes scale into place, and the headframe's wheel.
 
@@ -80,4 +80,55 @@ export function wheelGeometry(): THREE.BufferGeometry {
     painted(new THREE.CylinderGeometry(9, 9, 12, 10), 0x2a2420, [0, 0, 0], [Math.PI / 2, 0, 0]),
     ...spokes,
   ])
+}
+
+/** The cobweb texture's size, and its threads: radials fanned across the corner, rings sagging between them. */
+const WEB_TEX = { size: 64, radials: 6, rings: 6, sag: 0.12 } as const
+
+/**
+ * A corner cobweb's alpha (RGBA, white), `WEB_TEX.size` square: its corner at texel (0, 0), threads fanned out to the
+ * diagonal between the two edges, rings sagging towards the corner between each pair of threads.
+ */
+export function cobwebTexels(n: number = WEB_TEX.size): Uint8Array {
+  const out = new Uint8Array(n * n * 4)
+  const width = 1.3 / n
+  const step = Math.PI / 2 / (WEB_TEX.radials - 1)
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const u = (x + 0.5) / n
+      const v = (y + 0.5) / n
+      const r = Math.hypot(u, v)
+      const theta = Math.atan2(v, u)
+      const between = (theta / step) % 1
+      let d = Infinity
+      for (let k = 0; k < WEB_TEX.radials; k++) d = Math.min(d, r * Math.abs(Math.sin(theta - k * step)))
+      for (let j = 1; j <= WEB_TEX.rings; j++) {
+        const ring = (j / (WEB_TEX.rings + 1)) * 0.95 * (1 - WEB_TEX.sag * Math.sin(between * Math.PI))
+        d = Math.min(d, Math.abs(r - ring))
+      }
+      const inside = u + v < 0.97 && r < 0.92 ? 1 : 0
+      const a = inside * Math.max(0, 1 - d / width)
+      out.set([255, 255, 255, Math.round(a * 255)], (y * n + x) * 4)
+    }
+  }
+  return out
+}
+
+/** A unit corner: the right triangle (0,0)-(1,0)-(0,1) in xy, its uv the same, a web's matrix scales it into place. */
+export function unitWeb(): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3))
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2))
+  return geo
+}
+
+const _x = new THREE.Vector3()
+const _y = new THREE.Vector3()
+const _z = new THREE.Vector3()
+
+export function webMatrix(w: Web): THREE.Matrix4 {
+  _x.set(...w.along)
+  _y.set(...w.down)
+  _z.crossVectors(_x, _y).normalize()
+  return new THREE.Matrix4().makeBasis(_x, _y, _z).setPosition(w.at[0], w.at[1], w.at[2])
 }
