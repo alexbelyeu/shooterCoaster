@@ -1,0 +1,16 @@
+title    World palette: mutetrumpet
+composer Claude (ShooterCoaster)
+about    The harmon-muted trumpet alone (#1513): a smoky noir line, a scoop into the long note, a note thrown into its echo and a fall off the end.
+tempo    88
+beats    4
+steps    4
+swing    0.3
+reverb   0.25
+
+voice tpt mutetrumpet vol=0.8 echo=0.1 delay=3 fb=0.5
+
+pattern A
+tpt | .--- A4- C5- D5/------- | F5-- E5- D5- C5>------ .- | A4--- G4- A4- C5---- D5-- | E5\----------- .--- |
+
+play A
+loop A

@@ -46,7 +46,7 @@ voiced around the voice's `center`, `x X o .` a drum lane. Every bar must add up
 | What | Original | ShooterCoaster |
 |---|---|---|
 | Where scores live | pasted into the page | `src/audio/scores/<id>.scrim`: `title`, one per level id (`level1`…), `results-win` and `results-lose`; listed in `scores/index.ts` |
-| Theme options | — | `scores/themes/<slot>.<name>.scrim`: candidate themes for a slot (now level10's `ghosttrain`, `canary` and `shaft`, #1178; the folder is read by glob, so an option only adds files and their `SCORE_KEYS` rows). #1430 rejected those three and ended three-option rounds: level 10's rescore (#1243) replaces its default instead, so no new options are planned. `?theme=<name>[,<name>]` plays each named option in its slot's place (`themesFromQuery`, `scoreIdFor`; each option is a lazy chunk fetched only then, so it costs players nothing, #1229), arcade SFX included (each option has its own `SCORE_KEYS` entry); the default never changes. Render one with `--music <slot>.<name>`, or in a level's mix with `--mix <level> [--boss] --theme <name>` |
+| Theme options | — | `scores/themes/<slot>.<name>.scrim`: candidate themes for a slot (none now; the folder is read by glob, so an option only adds files and their `SCORE_KEYS` rows). #1430 ended three-option rounds: a world's rescore replaces its default (level 10's, #1243, deleted #1178's `ghosttrain`, `canary` and `shaft`), so no new options are planned. `?theme=<name>[,<name>]` plays each named option in its slot's place (`themesFromQuery`, `scoreIdFor`; each option is a lazy chunk fetched only then, so it costs players nothing, #1229), arcade SFX included (each option has its own `SCORE_KEYS` entry); the default never changes. Render one with `--music <slot>.<name>`, or in a level's mix with `--mix <level> [--boss] --theme <name>` |
 | Where it plays | its own `AudioContext`, to the speakers | the game's one `AudioContext` (`AudioEngine.ts`), into its own stereo music channel (`scoreChannel`): music volume, the slow-mo low-pass duck, the pause mix and the master limiter apply |
 | Mix bus | `jukebox` voicing: master 0.72 → +2 dB low shelf @180 Hz → −2.5 dB high shelf @7.5 kHz → compressor (−15 dB, 3.2:1) → limiter (−3 dB) → out 1.0 (≈ −9.5 LUFS) | `game` voicing (`GAME_VOICING` in `synth.ts`): 24 dB/oct high-pass at 32 Hz first, the same EQ and compressor, then a −6 dB limiter and out 0.53, so a score lands at −18…−16 LUFS through the music channel with true peaks near −9 dBTP. Each voice's panner takes a mono voice up to stereo before panning (`upmixPanner`: no 3 dB centre dip), as the scores were mixed (#416) |
 | Track changes | stop with a 60 ms fade | 1 s crossfade on a `musicBus` gain |
@@ -138,7 +138,7 @@ docs/audio/palette/palette-groove.scrim --chain game` renders one through the ga
 |---|---|---|---|---|
 | `fmbass` | melodic | E1–D4 | 2-operator FM bass: sine carrier, sine modulator at 3× (harmonics 1, 2, 4, 5, 7…, no DC). The index jumps on the attack, more with velocity, and falls in ~55 ms: a slap, then a round tone. Write it in octaves 2–3 | reverb 0.05. `bright` scales the FM index and the 2.4 kHz low-pass |
 | `supersaw` | melodic | C3–C7 | Seven saws (centre plus ±11, ±23, ±37 cents, the sides panned ±0.55) through a low-pass that snaps open in 20 ms and settles; 140 Hz high-pass; late vibrato. The lead of the title brief | reverb 0.3, attack 6 ms, release 0.18 s. `bright` scales the filter's peak and sustain |
-| `distguitar` | melodic | E2–E5 | Saw + square into the voice's own amp: 110 Hz high-pass, asymmetric tanh drive (4× oversampled), 24 dB/oct high-pass at 90 Hz (no DC, no difference-tone rumble), then a cab (−4 dB at 520 Hz, +3 dB at 1.9 kHz, low-passes at 4.6 and 6.2 kHz). A voice's notes share one amp, so `E2+B2` is a real power chord. `gate=0.5` for chugs | reverb 0.15. `bright` scales the cab low-passes |
+| `distguitar` | melodic | B1–E5 | Saw + square into the voice's own amp: 110 Hz high-pass, asymmetric tanh drive (4× oversampled), 24 dB/oct high-pass at 56 Hz, under a drop-tuned B1 (#1513; no DC, no difference-tone rumble), then a cab (−4 dB at 520 Hz, +3 dB at 1.9 kHz, low-passes at 4.6 and 6.2 kHz). A voice's notes share one amp, so `E2+B2` is a real power chord. `gate=0.5` for chugs; a muted note (`'`) is low-passed at 650 Hz before the drive, a palm-muted chug | reverb 0.15. `bright` scales the cab low-passes |
 | `orchhit` | melodic | C2–C6 | Orchestra stab: two brass saws, two string saws an octave up, a square an octave down and a bow-noise burst. Fixed ~0.5 s decay whatever the length; play chords (`E4+G4+B4`, `[Em]`) | reverb 0.4. `bright` scales the attack's filter |
 | `synbrass` | melodic | E2–E6 | 90s synth brass: two saws (±7 cents) and a sub square, a 3% scoop into the pitch, a resonant filter that swells over 70 ms; late vibrato. Stabs and pads | reverb 0.25, attack 25 ms, release 0.14 s. `bright` scales the filter swell |
 | `riser` | melodic | C3–C7 | Transition sweep as long as the written note: band-passed noise plus a saw climbing from half the note to 8× it, getting louder, cut at the end. `C6-------` is a one-bar riser at 8 steps | reverb 0.45. `bright` scales the top of the sweep |
@@ -155,6 +155,72 @@ docs/audio/palette/palette-groove.scrim --chain game` renders one through the ga
 | `clap909` | drum | — | Four quick taps and a short tail around 1.2 kHz | reverb 0.2 |
 | `kick808` | drum | — | 808-style kick (#1053): a sine diving 150 → 52 Hz and booming at 48 Hz for ~0.45 s, with a click. Keep the bass off its notes | reverb 0.03 |
 | `glitch` | drum | — | Bitcrushed glitch hit (#1053): a square chirp jumping octaves and a noise burst through a 3-bit staircase, ~70 ms | reverb 0.1 |
+
+### World palette
+
+The instruments the world sound table (`SOUND-BIBLE.md`, "What the table needs that the synth lacks")
+asked for, built for levels 2–6 (#1435). Built like the arcade palette: pure Web Audio, every note's nodes
+disconnected when its last source ends. Levels are calibrated against the nearest original instrument
+(named in each row). Hear each one alone in `renders/palette/<name>.mp3` (scores in `palette/world/`,
+`npm run audio:render -- --score docs/audio/palette/world/<name>.scrim --name <name> --out docs/audio/renders/palette`).
+Drums read their lane's velocity: `o` (0.42), `x` (0.8) and `X` (1.05) can be different strokes, as below.
+
+| Instrument | Kind | Range | What it is | Defaults and `bright` |
+|---|---|---|---|---|
+| `twang` | melodic | B1–E5 | Baritone guitar (level 2): a Karplus-Strong pluck, brighter-picked than `guitar`, a 1.3 kHz twang peak, through an amp tremolo (5.2 Hz, ±30 %) and the voice's own **spring tank** (a channel insert: four dispersive all-passes in a 37 ms feedback loop, damped at 3.6 kHz). Calibrated against `guitar` | reverb 0.1 (the tank is its room). `bright` scales the pick and the low-pass |
+| `whistle` | melodic | C5–C7 | A whistled lead (level 2): a sine scooping up 6 % into each note in 60 ms (not after a `~` slide), breath noise banded on its pitch, a slow wide vibrato (4.6 Hz, ±22 cents, after 0.25 s). Calibrated against `flute` | reverb 0.35, attack 40 ms. `bright` scales the breath |
+| `melodica` | melodic | F3–E6 | Melodica (level 3): a 30 % pulse, a nasal +7 dB formant at 1.2 kHz, a breathy attack and a 1.5 % scoop into the note; a slight late vibrato. Calibrated against `accordion` | reverb 0.25, attack 25 ms. `bright` scales the 4.2 kHz low-pass |
+| `glass` | melodic | C4–C7 | Glass harmonica (level 4): sine partials at 1, 2.01 and 3.02 swelling in over 80 ms, a twin 1.3 Hz above the fundamental beating against it, a long 0.5 s release. Hold its notes. Calibrated against `celesta` | reverb 0.5, attack 80 ms, release 0.5 s |
+| `castanet` | drum | — | Castanets (level 2): wooden clicks (4 kHz band-passed noise and a 2.1 kHz knock) 4–9 ms apart: `o` two, `x` three, `X` a four-click roll over ~60 ms. Calibrated against `clave` | reverb 0.2 |
+| `brush` | drum | — | Brushes on a snare (level 4, level 7's fills): `x` a swish (noise at 2–8 kHz, a 60 ms attack), `X` a brushed tap with a little body, `o` a stir sweeping up and back over ~350 ms. Calibrated against `shaker` | reverb 0.2 |
+| `sleighbells` | drum | — | Sleigh bells (level 4, level 9's chorus): five inharmonic squares (2.6–5.5 kHz) and noise, high-passed at 4 kHz, shaken as four tiny hits over 56 ms and ringing ~0.3 s. Calibrated against `tamb` | reverb 0.3 |
+| `anvil` | drum | — | Anvil (level 5, level 10): partials at 1, 2.76, 5.4 and 8.9 × 1.1 kHz (the lowest rings ~0.8 s), a hard hammer transient; `X` rings brighter. Calibrated against `cowbell` | reverb 0.3 |
+| `syntomlo` | drum | — | Simmons-style synth tom (level 6): a triangle diving an octave onto 98 Hz over 150 ms, a noise burst and a touch of ring. Calibrated against `tomlo` | reverb 0.15 |
+| `syntommid` | drum | — | The same onto 140 Hz. Calibrated against `tommid` | reverb 0.15 |
+| `syntomhi` | drum | — | The same onto 196 Hz. Calibrated against `tomhi` | reverb 0.15 |
+| `epiano` | melodic | E2–C6 | Rhodes (level 7, #1513): an FM tine (a 1:1 sine modulator whose index jumps with velocity, the bark, and falls in ~80 ms), a 14:1 bell ping on the attack, a long decay to 30 %; the voice's own autopan (3.1 Hz, ±0.5), a channel insert | reverb 0.2. `bright` scales the index and the ping |
+| `mutetrumpet` | melodic | E3–C6 | Harmon-muted trumpet (level 7): the `trumpet`'s saw and opening low-pass, a 450 Hz high-pass, a narrow +9 dB cup at 1.5 kHz and a buzz on the attack. Made for `\` falls and `>` throws | reverb 0.25, attack 15 ms. `bright` scales the filter's peak |
+| `vinyl` | melodic | C4–C7 | A record's surface (level 7), held for the written note (write it on the tonic): band-passed hiss wowing at 0.55 Hz, ~7 random clicks a second and the odd low pop | reverb 0.1, attack 50 ms. `bright` scales the 6 kHz low-pass |
+| `logdrum` | melodic | C2–C5 | Slit log drum (level 8): a sine (a 3 % strike bend) and a 2.3× partial, gone in ~200 ms, a woody knock on the attack. Struck: the written length doesn't hold it | reverb 0.2. `bright` scales the partial and the knock |
+| `talkingdrum` | melodic | C2–C4 | Talking drum (level 8): a membrane bent down 12 % onto each note in 40 ms, a 1.5× skin partial and a noise thump, held while the note is (squeezed), damped 40 ms after. A `~` slide bends it from the last note (`glide=` sets how fast) | reverb 0.2. `bright` scales the stick's slap |
+| `drone` | melodic | C1–C4 | Dark-ambient drone (level 10, level 9's bellows): three saws (−9, 0, +8 cents) through a resonant low-pass drifting on a 0.05–0.2 Hz LFO; attack up to 1.5 s (30 % of the note), 1.2 s release. One long note per phrase | reverb 0.45. `bright` scales the low-pass and its drift |
+| `scratch` | drum | — | A record scratched (level 7): a saw and noise band-passed together, swept up and back in pitch: `o` a push only (150 ms), `x` push and pull, `X` two quick strokes | reverb 0.1 |
+| `shout` | drum | — | A shouted syllable (level 8, level 9, level 6's count): a saw (pitch varying ±3 % a hit, falling 15 %) and breath through two formants: `o` "ho", `x` "hey", `X` a louder, brighter "HEY". A gang is several `shout` voices panned apart | reverb 0.25 |
+| `stomp` | drum | — | A foot on a wooden deck (level 9): a thud bending onto 95 Hz, low noise and a 1.1 kHz board knock | reverb 0.2 |
+| `drip` | drum | — | A cave drip (level 10): a sine blip rising an octave in 20 ms (`o` ~800 Hz, `x` ~1.1 kHz, `X` ~1.5 kHz, ±10 % a hit), its tail left to the room | reverb 0.7 |
+| `heartbeat` | drum | — | Lub-dub (level 10): soft thumps at 64 Hz, then 54 Hz 120 ms later, each with its octave so a phone speaker hears it | reverb 0.1 |
+
+#1513's rows are levelled by their demos' renders through the game's chain (`renders/palette/`), not against an
+original instrument.
+
+### Articulations and channel effects (#1513)
+
+Marks a melodic note takes after its name, before or after its dashes (`D5/---`, `C5---'`), with `!` and `?`:
+
+| Mark | What it does |
+|---|---|
+| `'` | **Mute**: the note cut to 110 ms, half as bright, over a low thud. On `distguitar` a palm mute (low-passed before the drive), on `guitar` and `twang` a dead chop (the string damped at once) |
+| `/` | **Scoop**: the note starts three semitones under and rises in 80 ms |
+| `\` | **Fall**: from 40 % of the note, the pitch drops toward an octave below by its end (a trumpet fall; a whammy dip on `twang`) |
+| `>` | **Echo throw**: the voice's echo send opens fully for the note (a dub engineer's throw); the voice gets an echo even without `echo=` |
+
+Plucked instruments take falls and scoops on `twang` only; `guitar` takes the mute and the fall, and never a `~` glide, as
+in the original. Instruments that build their own oscillators follow falls and scoops. Drums take none of the marks: write
+a thrown drum hit in a voice of its own with `echo=`.
+
+Voice options for a channel effect, each built only when written:
+
+| Option | What it does |
+|---|---|
+| `echo=0..1` | A tempo-synced echo send, post the inserts below and before the voice's level (so layers fade it too); its loop is band-limited (300 Hz – 2.8 kHz), like a tape echo |
+| `delay=` | The echo's time in steps (default 3: a dotted eighth at `steps 4`) |
+| `fb=0..0.85` | The echo's feedback (default 0.45) |
+| `trem=<Hz>` | Amplitude tremolo; `tremdepth=0..1` (default 0.4) |
+| `spring=0..1` | A spring tank (`twang`'s, #1435) on the voice: its wet level |
+| `crush=2..12` | Lo-fi: a staircase of that many bits and a 4.5 kHz low-pass. It doesn't reduce the sample rate (no AudioWorklet), so there is no aliasing |
+
+Inserts run in order: the instrument's own (`distguitar`'s amp, `twang`'s tank, `epiano`'s autopan), then `crush`,
+`trem`, `spring`; each stops and disconnects with the session. Not there yet: a wind-down / tape stop (#1513's follow-up).
 
 ## House rules for game scores
 

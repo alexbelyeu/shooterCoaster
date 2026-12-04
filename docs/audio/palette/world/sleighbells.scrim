@@ -1,0 +1,15 @@
+title    World palette: sleighbells
+composer Claude (ShooterCoaster)
+about    Sleigh bells alone (#1435): shaken on the beat in three, accented on the downbeat.
+tempo    180
+beats    3
+steps    2
+reverb   0.3
+
+voice sleighbells sleighbells vol=0.8
+
+pattern A
+sleighbells | X.x.x. | X.x.x. | X.xxx. | X..... | o.o.o. | x.x.x. | X.X.X. | X..... |
+
+play A
+loop A

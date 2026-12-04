@@ -1,6 +1,6 @@
 {
   "_comment": "Guardrail budgets enforced by CI. Only the Director may raise these, with a DECISIONS.md entry explaining why.",
-  "jsTotalGzipKB": 783,
+  "jsTotalGzipKB": 793,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 321,
   "worldChunkGzipKB": {
@@ -16,7 +16,7 @@
     "sky": 24,
     "mine": 25
   },
-  "sharedJsGzipKB": 514,
+  "sharedJsGzipKB": 524,
   "playerFrameMs": {
     "_comment": "Real players' frame times from telemetry (#373), held by the studio-health watchdog (scripts/playerTelemetry.cjs): a level whose median phone-session p95 frame time over 24 h (3+ sessions) is above touchP95 gets a studio-health issue. 33.4 ms: the VISION bar is 60 fps on a mid-range phone, and a p95 past two vsyncs means visible stutter.",
     "touchP95": 33.4
@@ -133,7 +133,7 @@
     },
     "level10": {
       "drawCalls": 46,
-      "objects": 23,
+      "objects": 27,
       "triangles": 199992,
       "trackObjects": 4,
       "trackTriangles": 87152

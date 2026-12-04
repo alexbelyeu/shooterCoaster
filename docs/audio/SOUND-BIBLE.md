@@ -65,15 +65,15 @@ and the layers.
 |---|---|---|---|---|---|---|
 | Title (keep) | Arcade synth-pop attract theme: late-90s cabinet, Eurobeat drive | 160, straight | 4/4, four-on-the-floor bigkick, gated snare, 909 hats | supersaw | none (no boss) | The only four-on-the-floor bigkick groove and the only supersaw lead: it is the game's logo in sound, so no world borrows its signature |
 | level1 Theme Park (keep) | Carnival meets arcade rock: a fairground band over a rock beat | 156, straight eighths | 4/4 rock backbeat, oom-pah tuba, accordion skank | drawbar organ (calliope riff) | the riff's minor twin over orchestral stabs (keep: no other world uses them) | The one bright major-key rock song: the title's synths become a fairground band. Level 2 drops to ~100 and swings |
-| level2 Desert | Spaghetti-western desert rock: standoff film-score westerns, twang and surf-western guitar, mariachi trumpet | ~100, triplet shuffle (a lope, not a drive) | 4/4 swung eighths (`steps 2`, `swing 0.33`): a loping tom-and-rim gallop, castanet rattles, a whip on the turnarounds | twangy baritone guitar (tremolo, spring reverb), answered by a human whistle | **The standoff:** the band drops out to a tolling bell, a rattlesnake shaker and the whistle alone; a mariachi trumpet duel takes the tune over a slow gallop that builds back in | After level 1's straight rock it swings and slows to ~100, all wood and twang, no keys or synths. Unlike level 3 it is dry and sharp (slapback, not echo), and its triplets are a shuffle, not level 8's 12/8 ensemble |
+| level2 Desert (**built**, #1437: "Sundown Standoff", F minor) | Spaghetti-western desert rock: standoff film-score westerns, twang and surf-western guitar, mariachi trumpet | ~100, triplet shuffle (a lope, not a drive) | 4/4 swung eighths (`steps 2`, `swing 0.33`): a loping tom-and-rim gallop, castanet rattles, a whip on the turnarounds | twangy baritone guitar (tremolo, spring reverb), answered by a human whistle | **The standoff:** the band drops out to a tolling bell, a rattlesnake shaker and the whistle alone; a mariachi trumpet duel takes the tune over a slow gallop that builds back in | After level 1's straight rock it swings and slows to ~100, all wood and twang, no keys or synths. Unlike level 3 it is dry and sharp (slapback, not echo), and its triplets are a shuffle, not level 8's 12/8 ensemble |
 | level3 Ocean | Island dub and roots reggae with a surf guitar's sparkle; sound-system mixing | ~76, half-time one-drop (kick and rim together on beat 3) | 4/4 sixteenths, light swing (`swing 0.12`): offbeat skank chops, an organ bubble, the bass carrying the riddim | melodica | **The dub-out:** everything but drums and bass drops away, the melodica and skank come back only as echo throws with long feedback, the spring tank is kicked on the Kraken's hits, and the bass plays the riddim an octave down | The slowest tempo in the game and the only one built from space and echo. Level 2 is dry and swung; level 4 is in three with almost no low end |
 | level4 Antarctica | An ice-rink waltz: a Viennese salon waltz played on glass and celesta, a brushed jazz waltz under it | ~180, one-in-a-bar (a glide, not a march) | 3/4 oom-pah-pah (pizz bass on 1, strings on 2 and 3), brushes swishing, sleigh bells | celesta (with glass harmonica) | **The danse macabre:** the waltz breaks into hemiola (two against three) as the Yeti stomps, low pizz and timpani on the cross-beat, the glass harmonica bending out of tune, then the waltz snaps back for the sting | The only waltz and the only 3/4. After level 3's heavy sub-bass it has almost no low end; before level 5's wall it is transparent and light |
 | level5 Inferno | Industrial metal: machine-stomp riffs, anvils and sheet metal on the grid, a big choir on the chorus | ~132, straight and mechanical (hard-quantised, no swing) | 4/4 straight sixteenths: a stomping kick-snare grid, double kick only in fills, anvils on the backbeat | detuned chugging distorted guitar | **Doom half-time:** the tempo stays but the feel halves, the guitar drops to its lowest string and rings, the choir holds long chords, one anvil strike per bar | The only distorted guitar, metal grid and choir chorus. Level 4 is in three and transparent; level 6 has a funk pocket and no guitars |
 | level6 Climbing Gym | 80s workout synth-funk: aerobics-video funk, gated drums, slap bass, synth brass (Alex's own New York gym, #513: grimy and funny) | ~118, straight sixteenths with a funk pocket | 4/4 drum machine: claps on 2 and 4, cowbell, synth toms, the slap bass's sixteenth ghost notes | slap bass (FM) | **The final set:** a cowbell count-off and the instructor's "one more!" (vocoder shout), the groove climbing a tone every 8 bars like a workout ladder, synth-tom fills on every turnaround | The only funk and the only bass lead. Level 5's grid is metal and guitar; level 7 is slower, swung and acoustic |
-| level7 Neon Metropolis | Noir trip-hop: a smoky jazz club sampled onto a dusty breakbeat, a city at night in the rain (#1053) | ~88, lazy swung sixteenths, behind the beat | 4/4 dusty breakbeat (a crushed kit), upright bass walking slowly, Rhodes chords, vinyl crackle | muted trumpet (harmon mute) | **Double-time breakbeat:** the helicopter's rotor chops the bass while the break doubles to drum & bass speed over the same slow harmony; a scratch and a tape stop cut it back | The only jazz harmony, swung sixteenths and acoustic upright bass. Level 6 is bright and straight; level 8 has no kit and no chords. Never the title's signature (no supersaw, gated snare or four-on-the-floor) |
+| level7 Neon Metropolis (**built**, #1442: "Rain on the Rhodes", G minor) | Noir trip-hop: a smoky jazz club sampled onto a dusty breakbeat, a city at night in the rain (#1053) | ~88, lazy swung sixteenths, behind the beat | 4/4 dusty breakbeat (a crushed kit), upright bass walking slowly, Rhodes chords, vinyl crackle | muted trumpet (harmon mute) | **Double-time breakbeat:** the helicopter's rotor chops the bass while the break doubles to drum & bass speed over the same slow harmony; a scratch and a tape stop cut it back | The only jazz harmony, swung sixteenths and acoustic upright bass. Level 6 is bright and straight; level 8 has no kit and no chords. Never the title's signature (no supersaw, gated snare or four-on-the-floor) |
 | level8 Jungle Ruins | A 12/8 drum ensemble: West African and Afro-Cuban percussion traditions, log drums, marimba, a chant | ~112 dotted quarters, rolling triplets | 12/8 (`beats 4` `steps 3`): a bell timeline in base, log drums, tumba and congas, a talking drum calling; **no kit** | marimba (with log drums) | **Call and response:** the talking drum calls the guardian, the whole ensemble answers in unison hits and shouts, the calls get shorter and the answers louder until every drum plays the stone guardian's steps together | The only percussion ensemble with no kit and the only chant. Level 7 is a sampled breakbeat with chords; level 9 is in six-eight with strings and squeezebox |
 | level9 Sky Harbour | A sea-shanty jig: a harbour pub band, Irish and Breton dance tunes, a capstan shanty's gang chorus | ~126 dotted quarters, a skipping jig | 6/8 (`beats 2` `steps 3`): bodhrán, foot stomps on a wooden deck, accordion oom-pah, a gang of voices on the choruses | fiddle | **The gale:** thunder in base, the fiddle sawing double stops in tremolo, the accordion's bellows droning, and the crew shouting the chorus back at the Storm Roc | The only folk dance and the only fiddle lead. Level 8's triplets are an ensemble of drums; level 10 has no tune for whole bars |
-| level10 Haunted Mine | Sparse horror: dark-ambient drones, a cursed music box, found sound (drips, creaking timber, a mine cart far off) | ~120 eighths, sparse and rubato-feeling; a heartbeat is the only steady pulse | 7/8 (`beats 7` `steps 2`, tempo counting eighths), a 4 + 3 limp: the heartbeat's lub-dub lands unevenly, rail clanks and chains the only percussion | music box | **The band arrives late:** the heartbeat doubles, the drones crack into a pounding low-tom and anvil rail rhythm, ghost choir wails, and the music box detunes as the Wyrm bursts out | The only 7/8, the only world that uses silence as an instrument, and the only one whose groove is a heartbeat. Level 9 before it is a crowded dance |
+| level10 Haunted Mine (**built**, #1243: "Lullaby for the Last Shift", C♯ minor) | Sparse horror: dark-ambient drones, a cursed music box, found sound (drips, creaking timber, a mine cart far off) | ~120 eighths, sparse and rubato-feeling; a heartbeat is the only steady pulse | 7/8 (`beats 7` `steps 2`, tempo counting eighths), a 4 + 3 limp: the heartbeat's lub-dub lands unevenly, rail clanks and chains the only percussion | music box | **The band arrives late:** the heartbeat doubles, the drones crack into a pounding low-tom and anvil rail rhythm, ghost choir wails, and the music box detunes as the Wyrm bursts out | The only 7/8, the only world that uses silence as an instrument, and the only one whose groove is a heartbeat. Level 9 before it is a crowded dance |
 
 ### World briefs
 
@@ -96,7 +96,12 @@ genre.
   twang pluck in the key for kills, a rattle on the scorpion; the dunes' dry slapback (the existing
   `BIOME_REVERB`); a wind bed with a hawk far off. Layers: base is the twang riff, bass and strummed
   acoustic; drums the loping tom-and-rim shuffle; lead the whistle answering; frenzy a mariachi
-  trumpet pair and castanet rolls.
+  trumpet pair and castanet rolls. Built (#1437) with two changes: the whistle's own scene is in base
+  (base carries the tune, and a lead-layer whistle sitting above the twang without doubling it fails
+  `lintLayers`), so the lead layer is a second whistle answering the twang's phrases and harmonising
+  under the first; and the whip is a `snare` crack until the synth has a whip. The boss section's duel
+  trumpets are base voices that play only there; the sting's second bar tolls the bell and brings the
+  strum and gallop back in, so the loop's top doesn't jump out of a dying chord.
 - **level3 Ocean** — Open sea, islands, the Kraken. Form: a riddim, not a song: two chords for 32
   bars, the arrangement made by muting and throwing parts the way a dub engineer mixes live. Sting:
   a rimshot and the last melodica phrase thrown into the echo, fading over the bar line. SFX: wooden
@@ -130,7 +135,9 @@ genre.
   tape stop and one muted-trumpet fall. SFX: a filtered rimshot snap and a vinyl-crackle glitch for
   kills; a wet street, rain slapping back off glass; rain, traffic and a siren far off (`rain`,
   `siren`). Layers: base is the trumpet, upright bass, Rhodes and vinyl; drums the dusty break; lead
-  vibes and string stabs answering the trumpet; frenzy ghost-note hats in double time.
+  vibes and string stabs answering the trumpet; frenzy ghost-note hats in double time. Built as written (#1442), with two
+  stand-ins: the tape stop (#1532) is `\` falls on the Rhodes, upright and trumpet over the sting's last bar,
+  and the rotor chop is a `reese` with `trem=5.87` (sixteenths at 88) that takes over from the upright for the boss.
 - **level8 Jungle Ruins** — An arcade jungle adventure (#1182): wet stone, a stepped temple, a
   waterfall, rope bridges; toucans, spider swarms, carnivorous plants, the stone temple guardian.
   Form: call and response in cycles: the talking drum calls, the ensemble answers, each 8-bar cycle
@@ -173,58 +180,61 @@ has (a hand-drum ensemble, brushes, rail clanks).
 
 ## What the table needs that the synth lacks
 
-The spec for the instruments issue (#1435). Today's instruments are listed in `SCORE-FORMAT.md`
-("Instruments", "Arcade palette") and live in `src/audio/scrim/synth.ts`. Each new one gets what
+The spec for the instruments issues. #1435 built levels 2–6's, #1513 levels 7–10's and the articulations (**built** below:
+`SCORE-FORMAT.md` "World palette" and "Articulations and channel effects", demos in `renders/palette/`); the wind-down and
+tape stop are #1532. Today's
+instruments are listed in `SCORE-FORMAT.md` ("Instruments", "Arcade palette", "World palette") and live
+in `src/audio/scrim/synth.ts`. Each new one gets what
 the arcade palette got: pure Web Audio, every node disconnected when its note ends, a range in
 `lintRanges`, and a row in `SCORE-FORMAT.md`.
 
 | Instrument | Kind | Worlds | Synthesis sketch |
 |---|---|---|---|
-| `twang` baritone guitar | melodic, B1–E5 | level2 | The `guitar` pluck an octave down with a brighter pick, through an amplitude tremolo (~5 Hz) and the spring tank below |
-| `whistle` | melodic, C5–C7 | level2 | A sine with band-passed breath noise around the fundamental, a scoop into each note and a slow, wide vibrato |
-| `castanet` | drum | level2 | Two or three bright wooden clicks 3–8 ms apart (band-passed noise at 3–5 kHz, very short); `X` plays a four-click roll |
-| `melodica` | melodic, F3–E6 | level3 | A ~30 % pulse wave with a breathy attack and a nasal formant near 1.2 kHz, a little pitch scoop under pressure |
-| `epiano` (Rhodes) | melodic, E2–C6 | level7 (level3's organ bubble may use it too) | FM tine: a sine carrier, a 1:1 modulator with a fast-falling index, a 14:1 bell ping on the attack, a slow stereo tremolo |
-| `mutetrumpet` | melodic, E3–C6 | level7 | The `trumpet` through a harmon mute: a narrow band-pass near 1.5 kHz, thin lows, a buzzy attack; plays the `fall` below |
-| `vinyl` | melodic texture, C4–C7 | level7 | Like `rain`: held for the written note, sparse random clicks and pops over a low hiss, a slight 0.55 Hz wow; written on the tonic |
-| `scratch` | drum | level7 | A saw and filtered noise swept fast up and back down in pitch (a record pushed and pulled), ~150 ms |
-| `glass` harmonica | melodic, C4–C7 | level4 | Sine partials at 1, 2.01 and 3.02 with a slow (~80 ms) swell, gentle beating and a long sustain |
-| `brush` | drum | level4, level7's fills | `x` a swish (band-passed noise 2–8 kHz with a slow attack, ~250 ms), `X` a brushed tap, `o` a stir |
-| `sleighbells` | drum | level4, level9's chorus | A cluster of high inharmonic square partials with noise, shaken: four tiny hits over ~60 ms, ~0.3 s ring |
-| `anvil` | drum | level5, level10 | Inharmonic metal partials (ratios 1, 2.76, 5.4, 8.9 at ~1.1 kHz), a hard hammer transient, ~0.8 s ring |
-| `syntom` | drum (three pitches, like `tomlo` / `tommid` / `tomhi`) | level6 | Simmons-style: a triangle diving an octave over ~150 ms plus a noise burst, with a touch of ring |
-| `logdrum` | melodic, C2–C5 | level8 | A tuned slit drum: a sine plus a 2.3× partial, both decaying in ~200 ms, with a woody knock on the attack |
-| `talkingdrum` | melodic, C2–C4 | level8 | A membrane (a sine with a pitch envelope and a noise thump) that follows `~` slides, so a call can bend up and down |
-| `shout` | drum | level8, level9, level6's count | A shouted syllable: a saw and noise burst through two formant band-passes ("hey" / "ho"), ~150 ms, `X` louder and brighter; several voices on one hit make a gang |
-| `stomp` | drum | level9 | A foot on a wooden deck: a low thud (80–120 Hz, ~120 ms) and a board knock |
-| `drone` | melodic, C1–C4 | level10, level9's bellows | Two or three detuned saws through a low-pass drifting on a 0.05–0.2 Hz LFO, slow attack and release; one long note per phrase |
-| `drip` | drum | level10 | A sine blip rising about an octave in ~20 ms, then a long wet tail |
-| `heartbeat` | drum | level10 | Lub-dub: two soft low sine thumps (~60 Hz, then ~50 Hz) about 120 ms apart |
+| `twang` baritone guitar (**built**) | melodic, B1–E5 | level2 | The `guitar` pluck an octave down with a brighter pick, through an amplitude tremolo (~5 Hz) and the spring tank below |
+| `whistle` (**built**) | melodic, C5–C7 | level2 | A sine with band-passed breath noise around the fundamental, a scoop into each note and a slow, wide vibrato |
+| `castanet` (**built**) | drum | level2 | Two or three bright wooden clicks 3–8 ms apart (band-passed noise at 3–5 kHz, very short); `X` plays a four-click roll |
+| `melodica` (**built**) | melodic, F3–E6 | level3 | A ~30 % pulse wave with a breathy attack and a nasal formant near 1.2 kHz, a little pitch scoop under pressure |
+| `epiano` (Rhodes) (**built**) | melodic, E2–C6 | level7 (level3's organ bubble may use it too) | FM tine: a sine carrier, a 1:1 modulator with a fast-falling index, a 14:1 bell ping on the attack, a slow stereo tremolo |
+| `mutetrumpet` (**built**) | melodic, E3–C6 | level7 | The `trumpet` through a harmon mute: a narrow band-pass near 1.5 kHz, thin lows, a buzzy attack; plays the `fall` below |
+| `vinyl` (**built**) | melodic texture, C4–C7 | level7 | Like `rain`: held for the written note, sparse random clicks and pops over a low hiss, a slight 0.55 Hz wow; written on the tonic |
+| `scratch` (**built**) | drum | level7 | A saw and filtered noise swept fast up and back down in pitch (a record pushed and pulled), ~150 ms |
+| `glass` harmonica (**built**) | melodic, C4–C7 | level4 | Sine partials at 1, 2.01 and 3.02 with a slow (~80 ms) swell, gentle beating and a long sustain |
+| `brush` (**built**) | drum | level4, level7's fills | `x` a swish (band-passed noise 2–8 kHz with a slow attack, ~250 ms), `X` a brushed tap, `o` a stir |
+| `sleighbells` (**built**) | drum | level4, level9's chorus | A cluster of high inharmonic square partials with noise, shaken: four tiny hits over ~60 ms, ~0.3 s ring |
+| `anvil` (**built**) | drum | level5, level10 | Inharmonic metal partials (ratios 1, 2.76, 5.4, 8.9 at ~1.1 kHz), a hard hammer transient, ~0.8 s ring |
+| `syntomlo` / `syntommid` / `syntomhi` (**built**) | drum (three pitches, like `tomlo` / `tommid` / `tomhi`) | level6 | Simmons-style: a triangle diving an octave over ~150 ms plus a noise burst, with a touch of ring |
+| `logdrum` (**built**) | melodic, C2–C5 | level8 | A tuned slit drum: a sine plus a 2.3× partial, both decaying in ~200 ms, with a woody knock on the attack |
+| `talkingdrum` (**built**) | melodic, C2–C4 | level8 | A membrane (a sine with a pitch envelope and a noise thump) that follows `~` slides, so a call can bend up and down |
+| `shout` (**built**) | drum | level8, level9, level6's count | A shouted syllable: a saw and noise burst through two formant band-passes ("hey" / "ho"), ~150 ms, `X` louder and brighter; several voices on one hit make a gang |
+| `stomp` (**built**) | drum | level9 | A foot on a wooden deck: a low thud (80–120 Hz, ~120 ms) and a board knock |
+| `drone` (**built**) | melodic, C1–C4 | level10, level9's bellows | Two or three detuned saws through a low-pass drifting on a 0.05–0.2 Hz LFO, slow attack and release; one long note per phrase |
+| `drip` (**built**) | drum | level10 | A sine blip rising about an octave in ~20 ms, then a long wet tail |
+| `heartbeat` (**built**) | drum | level10 | Lub-dub: two soft low sine thumps (~60 Hz, then ~50 Hz) about 120 ms apart |
 
 Articulations and score-format features:
 
-- **A mute** (palm mute on `distguitar` and `twang`, a dead chop for level 3's skank on `guitar`):
+- **A mute** (**built**, #1513: the `'` mark) (palm mute on `distguitar` and `twang`, a dead chop for level 3's skank on `guitar`):
   a short, dark note with a thud on the attack; a per-note mark or a voice option.
-- **Falls and scoops on one note** (a trumpet fall, a whammy dip on the twang, a fiddle sliding into
+- **Falls and scoops on one note** (**built**, #1513: `\` and `/`) (a trumpet fall, a whammy dip on the twang, a fiddle sliding into
   a note): `~` only slides between two written notes today.
 - **A wind-down** (level10's sting, the music box slowing and falling in pitch) and a **tape stop**
   (level7's sting): a pitch-and-speed fall over the sting's last notes, per voice or per section.
-- **Echo throws** (level3's whole form, level7's trumpet): a tempo-synced delay send per voice (time
+- **Echo throws** (**built**, #1513: `echo=` `delay=` `fb=` and the `>` mark) (level3's whole form, level7's trumpet): a tempo-synced delay send per voice (time
   in steps, feedback, a filter in the loop) and a per-note mark that throws just that note into it.
   The synth has no delay line today.
-- **A spring reverb** (level2's twang, level3's skank, the tank "kicked" on the Kraken's hits): a
+- **A spring reverb** (**built**, #1513: `spring=` on any voice) (`twang` has its own tank, #1435's `springTank`; still wanted as a send on any voice: level2's twang, level3's skank, the tank "kicked" on the Kraken's hits): a
   per-voice send to a spring model (a chain of dispersive all-passes and a short feedback delay);
   today there is one shared convolution reverb.
-- **Tremolo** (`trem=` rate and depth: the twang, the Rhodes, the accordion's bellows): an amplitude
+- **Tremolo** (**built**, #1513: `trem=` `tremdepth=`) (`trem=` rate and depth; `twang` has a fixed 5.2 Hz one built in: the twang, the Rhodes, the accordion's bellows): an amplitude
   LFO per voice.
-- **Lo-fi** (`crush=`: level7's dusty break): bit depth and sample-rate reduction plus a low-pass on
+- **Lo-fi** (**built**, #1513: `crush=`, bit depth and a low-pass; no sample-rate reduction without an AudioWorklet) (`crush=`: level7's dusty break): bit depth and sample-rate reduction plus a low-pass on
   one voice.
-- **3/4 and 7/8 through every section:** the format plays `beats 3` and `beats 7` already; check
+- **3/4 and 7/8 through every section** (**checked**, #1435: `sections.test.ts` runs a 3/4 and a 7/8 score through its loop, boss, sting, bar lines and lints): the format plays `beats 3` and `beats 7` already; check
   that `boss`, `sting`, the layer lints and `src/audio/scrim/sections.ts` assume nothing about four
   beats, and add a test for each.
 - Not needed by any row as written: a boss section in its own tempo or meter (every boss treatment
   above keeps the loop's bar length, which `scores.test.ts` requires).
-- The distorted guitar's range stops at E2: level5's "detuned" chug wants it down to B1 (drop
+- (**built**, #1513) The distorted guitar's range stopped at E2: level5's "detuned" chug wants it down to B1 (drop
   tuning) with the 90 Hz high-pass moved to match.
 
 ## Mix targets (starting numbers: tune with a decision entry)
@@ -277,6 +287,12 @@ These are measured on offline renders, at default settings, with nothing else pl
 3. **Look** at the spectrogram PNG: masking, mud, harsh highs, dead air.
 4. **Lint** every score: it compiles, every bar adds up, and every note is inside its
    instrument's useful range.
+   **No twins** (#1434, steering #1430): `src/audio/scores/variety.test.ts` fingerprints every level score, the
+   title and the theme options (`src/audio/scrim/variety.ts`: tempo and half-time feel, meter, the base layer's
+   lead, the kit and its kick / snare / hat grid, the bass's density, the form, the boss section's instruments) and
+   fails a pair under the twin line that `src/audio/scores/variety.baseline.json` doesn't list; that baseline only
+   shrinks, and a rescore takes its level's pairs out. `npm run audio:variety` prints the distance matrix and the
+   closest pairs with what they share.
 5. **Publish for Alex.** Every audio PR commits short renders (≤ 30 s, MP3, 128 kbps)
    plus a metrics JSON to `docs/audio/renders/`, overwriting the same file names. The
    **How to listen** section of the PR links them. The weekly report links everything

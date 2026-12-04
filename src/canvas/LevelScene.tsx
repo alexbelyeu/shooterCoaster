@@ -10,7 +10,7 @@ import TrackMesh from '@/track/TrackMesh'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { e2eRide, isE2E } from '@/testing/e2eState'
 import { buildArcTable } from '@/track/arcLength'
-import { withDarkSections, withTunnels } from '@/track/setPieces'
+import { withDarkSections, withDragUnder, withTunnels } from '@/track/setPieces'
 import CoasterCamera from '@/track/CoasterCamera'
 import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
@@ -33,6 +33,7 @@ import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
+import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
 import ShaderWarmup from './ShaderWarmup'
@@ -48,13 +49,16 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed' and bystander-hit 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bystander-hit and statue-shattered 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
 
   useEffect(() => {
-    const emitAt = (position: { x: number; y: number; z: number }, popup: { multiplier: number; score: number; label?: string; big?: true }) => {
+    const emitAt = (
+      position: { x: number; y: number; z: number },
+      popup: { multiplier: number; score: number; label?: string; big?: true; shatter?: true },
+    ) => {
       vec.set(position.x, position.y, position.z).project(camera)
       const screenX = ((vec.x + 1) / 2) * size.width
       const screenY = ((-vec.y + 1) / 2) * size.height
@@ -68,11 +72,17 @@ function KillProjector() {
       const d = data as BystanderHitEvent
       emitAt(d.position, { multiplier: 1, score: -d.penalty, label: bystanderWarning(d.type) })
     }
+    const onShattered = (data: unknown) => {
+      const d = data as StatueShatteredEvent
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
+    }
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
+    eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
+      eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
     }
   }, [camera, size, vec])
 
@@ -110,7 +120,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
-  // The Night Rides keep their own look; the hidden golden target (#1304) and Ring the Bell (#1368) are the day ride's.
+  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416) are the day ride's.
   const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
@@ -139,8 +149,11 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
   const trackTable = useMemo(
     () =>
-      withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
-    [curve, track.tunnels, track.darkSections, track.mechanics, trackDims],
+      withDragUnder(
+        withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
+        track.dragUnder,
+      ),
+    [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, trackDims],
   )
   const pointAt = useMemo(() => (t: number) => curve.getPointAt(t), [curve])
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])
@@ -200,6 +213,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
               weather={levelWeather(enemies)?.kind}
               seaArch={seaArch}
               highStriker={!bossOnly && !night && highStriker}
+              moorings={!bossOnly && environment.moorings}
+              sluice={!bossOnly && !night && !!config.sluice}
               whale={environment.whale}
               haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
               hasWater={environment.hasWater}

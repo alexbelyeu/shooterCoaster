@@ -352,7 +352,6 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
       s.stopAtLevelTime = null
       return false
     })
-    s.timerStep = null
     if (!started) s.startLevel(lid, seed, variant)
     s.setTimeScale(1)
   }, [id, SEED, RIDE_STEP, RIDE_RATE, seconds, minFrames, started, variant])
@@ -597,6 +596,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
 
   const photo = await ridePhotoProblems(page, id)
   problems.push(...photo.problems)
+  const falls = await fallsShot(page, id)
+  problems.push(...falls.problems)
   // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
@@ -779,6 +780,43 @@ async function ridePhotoProblems(page, id) {
     if (result.poseMs > PHOTO_POSE_MAX_MS) problems.push(`on-ride photo: writing its moment took ${result.poseMs.toFixed(1)} ms, over ${PHOTO_POSE_MAX_MS} (${result.parts} enemy parts)`)
   }
   return { problems, result: { ...result, flash: flash ? await flash : null, id } }
+}
+
+/** Where `<id>-falls*.png` look from: the car behind the curtain's chord, the shrine's back wall ahead (#1416). */
+const FALLS_SHOT_AT = 0.476
+/** Where the car is held while the gate's glyph is shot: inside its window (`sluice.ts` `GATE_WINDOW`). */
+const FALLS_GATE_AT = 0.3
+
+/**
+ * Shut the falls (#1416), on a level with a sluice gate: from behind the curtain with the gate open, the sheet must
+ * still run (`<id>-falls-open.png`); shot shut, it must run dry and the shrine's masks wake on screen (`<id>-falls.png`).
+ */
+async function fallsShot(page, id) {
+  if (!(await page.evaluate(() => window.__SC_TEST__.sluice()))) return { problems: [], result: null }
+  const problems = []
+  const freezeAt = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.setTimeScale(0); window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 4, { maxMs: 20000, pollMs: 100 })
+  }
+  const shoot = async (name) => imageStats(page, await page.screenshot({ path: path.join(OUT, `${id}-${name}.png`), timeout: SHOT_TIMEOUT }))
+  await freezeAt(FALLS_SHOT_AT)
+  const open = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls-open') }
+  if (open.shutAt !== null || open.dryFront > 0) problems.push(`falls: the sheet is not running with the gate open (${JSON.stringify(open)})`)
+  if (looksBlank(open.image)) problems.push('falls: the open shot looks blank')
+  await freezeAt(FALLS_GATE_AT)
+  const shut = await page.evaluate(() => window.__SC_TEST__.shutFalls())
+  if (!shut) problems.push(`falls: the gate didn't shut at track ${FALLS_GATE_AT}`)
+  // The sheet dries over level time (`DRY_S`): release the held timer for those ~2 s, then go behind it.
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
+  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryFront >= 1, null, { timeout: 30000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  await freezeAt(FALLS_SHOT_AT)
+  const dry = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls') }
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  if (dry.dryFront < 1) problems.push(`falls: the sheet didn't run dry (front ${dry.dryFront.toFixed(2)})`)
+  if (!dry.masksLive || dry.masksOnScreen < 4) problems.push(`falls: the shrine's masks aren't up behind the dry falls (live ${dry.masksLive}, ${dry.masksOnScreen} on screen)`)
+  if (looksBlank(dry.image)) problems.push('falls: the dry shot looks blank')
+  return { problems, result: { open, dry } }
 }
 
 /** The run's photo, developed behind the results (#701): its JPEG must arrive, at most 1280 px on its longer side. */
@@ -2275,10 +2313,15 @@ async function chunkRetryCheck(page, base, levelId) {
  * still closed and it opens two frames later, the features reaching a title already leaving.
  */
 async function lateMotionCheck(page, base, levelId, ticks) {
+  // The chunk is read from the build on disk, not with `route.fetch()`: that second request to the preview server could
+  // die with ECONNRESET and took the whole shard down as an uncaught rejection (PR #1479's level1-steps). Its file name
+  // carries the content hash, so a file of that name in DIST is the chunk the page asked for; only `--url` against
+  // another build falls back to fetching it.
   await page.route(/\/motionFeatures-[^/]*\.js$/, async (route) => {
-    const res = await route.fetch()
-    const body = `await new Promise((r) => { window.__SC_MOTION_GATE__ = r });\n${await res.text()}`
-    await route.fulfill({ response: res, body })
+    const local = path.join(DIST, 'assets', path.basename(new URL(route.request().url()).pathname))
+    const source = fs.existsSync(local) ? fs.readFileSync(local, 'utf8') : await (await route.fetch()).text()
+    const body = `await new Promise((r) => { window.__SC_MOTION_GATE__ = r });\n${source}`
+    await route.fulfill({ status: 200, contentType: 'text/javascript', body })
   })
   await page.goto(`${base}/?e2e=1`)
   await page.waitForFunction(() => !!window.__SC_TEST__ && !!window.__SC_MOTION_GATE__, null, { timeout: 30000 })
@@ -2355,7 +2398,9 @@ async function speedScan(page, levelId) {
   // The held point's streaks, or the scan's there if the re-ride came in a little slower on a slow runner.
   const streaks = Math.max(w.streaks ?? 0, best.streaks)
   if (!(streaks > STREAK_FLOOR)) problems.push(`no wind streaks at top speed (opacity ${streaks.toFixed(3)}, speed ${w.speed?.toFixed(2)}, the scan's most ${best.streaks.toFixed(3)} at track ${best.fraction.toFixed(3)})`)
-  const banked = samples.reduce((a, b) => (b.roll > a.roll ? b : a))
+  // The bank is judged on the scan and the held re-ride together: a slow runner's scan can under-read every point while the
+  // held point banks fully (#1479's CI run: 0.54° scanned, 6.4° held at 0.150).
+  const banked = [...samples, { fraction: best.fraction, roll: w.bank }].reduce((a, b) => (b.roll > a.roll ? b : a))
   if (!(banked.roll >= 1)) problems.push(`camera barely banks at speed (${banked.roll.toFixed(2)}° at track ${banked.fraction.toFixed(3)}, the most of the scan)`)
   // Ride feel (#697): GO's launch shoved the view, and the wheels rumble at top speed.
   if (!(w.feelMax?.launch > 0.3)) problems.push(`no launch shove after GO (peak ${w.feelMax?.launch?.toFixed(2)})`)

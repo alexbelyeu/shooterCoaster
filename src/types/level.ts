@@ -48,6 +48,11 @@ interface TrackBase {
   photo?: number
   /** Dark sections (#752): stretches ridden in the dark, the level's light and fog dimmed (`src/track/darkSection.hot.ts`). */
   darkSections?: readonly DarkSectionSpec[]
+  /**
+   * Dragged Under (#1376): the track fractions where a sea boss hauls the rails under, from the plunge to the climb out
+   * (`setPieces.ts` `withDragUnder`, read by `entities/bosses/Kraken.tsx`); none when unset.
+   */
+  dragUnder?: { from: number; to: number }
   /** Special ride mechanics (#699, `src/track/mechanics.ts`): they set a v2 ride's zones and stops; only a junction runs on either ride. */
   mechanics?: readonly RideMechanic[]
 }
@@ -300,12 +305,20 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /**
+   * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
+   * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
+   * `scoreLimits` (built from the registry alone) counts them.
+   */
+  sluice?: true
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */
   combat?: {
     bulletColor?: string
     bulletSize?: number
+    /** Flash Freeze (#1381, `combat/flashFreeze.ts`): every kill leaves an ice statue that stops a shot until shattered; level 4 only. */
+    freeze?: boolean
   }
   environment: {
     hasWater?: boolean
@@ -318,6 +331,11 @@ export interface LevelConfig {
      * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
      */
     haboob?: boolean
+    /**
+     * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
+     * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
+     */
+    moorings?: boolean
   }
 }
 
