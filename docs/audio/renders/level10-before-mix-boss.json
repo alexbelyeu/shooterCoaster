@@ -1,9 +1,9 @@
 {
-  "name": "theme-level10-canary-mix-boss",
+  "name": "level10-before-mix-boss",
   "kind": "mix",
   "request": {
     "kind": "mix",
-    "level": "level1",
+    "level": "level10",
     "seconds": 30,
     "boss": true
   },
@@ -13,7 +13,7 @@
   "events": [
     {
       "t": 0.15,
-      "name": "level1 music + wind"
+      "name": "level10 music + wind"
     },
     {
       "t": 1,
@@ -193,310 +193,310 @@
     }
   ],
   "seams": [
-    6.465789473684211,
-    22.25526315789474,
-    25.413157894736845
+    6.550000000000001,
+    22.55,
+    25.75
   ],
   "bar": {
     "startS": 0.15,
-    "barS": 1.5789473684210527
+    "barS": 1.6
   },
   "metrics": {
     "seconds": 30,
-    "integrated": -13.9,
-    "shortTermMax": -13,
-    "lra": 1.8,
-    "truePeak": -1.3,
+    "integrated": -14.1,
+    "shortTermMax": -13.3,
+    "lra": 1.7,
+    "truePeak": -1.5,
     "clipped": 0,
     "silence": 0.5,
-    "correlation": 0.888,
-    "below30Db": -33.8,
+    "correlation": 0.881,
+    "below30Db": -35.2,
     "bands": {
       "sub": {
-        "pct": 25.7,
-        "db": -5.9
+        "pct": 20.8,
+        "db": -6.8
       },
       "low": {
         "pct": 46,
         "db": -3.4
       },
       "mid": {
-        "pct": 25.6,
-        "db": -5.9
+        "pct": 26.9,
+        "db": -5.7
       },
       "presence": {
-        "pct": 2,
-        "db": -17
+        "pct": 5.7,
+        "db": -12.5
       },
       "air": {
-        "pct": 0.7,
-        "db": -21.7
+        "pct": 0.6,
+        "db": -22.1
       },
       "below30": {
         "pct": 0,
-        "db": -33.8
+        "db": -35.2
       }
     },
     "seamJumps": [
       {
-        "at": 6.466,
-        "db": 1.42,
+        "at": 6.55,
+        "db": 0.27,
+        "vsBars": 0.05
+      },
+      {
+        "at": 22.55,
+        "db": 0.33,
+        "vsBars": 0.11
+      },
+      {
+        "at": 25.75,
+        "db": 1.67,
         "vsBars": 0.04
-      },
-      {
-        "at": 22.255,
-        "db": -0.34,
-        "vsBars": 0
-      },
-      {
-        "at": 25.413,
-        "db": 1.52,
-        "vsBars": 0.13
       }
     ],
-    "seamJumpMax": 0.13,
-    "killOverMusicDb": 7.5,
+    "seamJumpMax": 0.11,
+    "killOverMusicDb": 7.4,
     "kills": [
       {
         "t": 1.68,
-        "killDb": -1.9,
-        "musicDb": -10.4,
-        "overDb": 8.5
+        "killDb": -2.2,
+        "musicDb": -10.5,
+        "overDb": 8.3
       },
       {
         "t": 2.43,
-        "killDb": -2.4,
-        "musicDb": -10.3,
-        "overDb": 7.9
+        "killDb": -2.6,
+        "musicDb": -10.4,
+        "overDb": 7.8
       },
       {
         "t": 3.18,
-        "killDb": -2.6,
+        "killDb": -2.8,
         "musicDb": -10.5,
-        "overDb": 7.9
-      },
-      {
-        "t": 3.93,
-        "killDb": -2.2,
-        "musicDb": -10.1,
-        "overDb": 7.9
-      },
-      {
-        "t": 4.68,
-        "killDb": -2.5,
-        "musicDb": -10.3,
-        "overDb": 7.8
-      },
-      {
-        "t": 5.43,
-        "killDb": -2.5,
-        "musicDb": -10.4,
-        "overDb": 7.9
-      },
-      {
-        "t": 6.18,
-        "killDb": -2.3,
-        "musicDb": -10.2,
-        "overDb": 7.9
-      },
-      {
-        "t": 6.93,
-        "killDb": -1.7,
-        "musicDb": -10.2,
-        "overDb": 8.5
-      },
-      {
-        "t": 7.68,
-        "killDb": -2.3,
-        "musicDb": -10.2,
-        "overDb": 7.9
-      },
-      {
-        "t": 8.43,
-        "killDb": -1.6,
-        "musicDb": -9.8,
-        "overDb": 8.2
-      },
-      {
-        "t": 9.18,
-        "killDb": -2,
-        "musicDb": -9.7,
         "overDb": 7.7
       },
       {
-        "t": 9.93,
+        "t": 3.93,
         "killDb": -2,
-        "musicDb": -9.6,
+        "musicDb": -10.3,
+        "overDb": 8.3
+      },
+      {
+        "t": 4.68,
+        "killDb": -2,
+        "musicDb": -9.9,
+        "overDb": 7.9
+      },
+      {
+        "t": 5.43,
+        "killDb": -2.4,
+        "musicDb": -9.9,
         "overDb": 7.6
       },
       {
-        "t": 10.68,
+        "t": 6.18,
         "killDb": -2,
-        "musicDb": -9.8,
-        "overDb": 7.8
+        "musicDb": -10,
+        "overDb": 8
       },
       {
-        "t": 11.43,
+        "t": 6.93,
         "killDb": -1.9,
-        "musicDb": -10,
+        "musicDb": -10.1,
         "overDb": 8.1
       },
       {
-        "t": 12.18,
+        "t": 7.68,
         "killDb": -2,
         "musicDb": -9.5,
         "overDb": 7.5
       },
       {
-        "t": 12.93,
-        "killDb": -1.7,
-        "musicDb": -9.8,
-        "overDb": 8.2
+        "t": 8.43,
+        "killDb": -2,
+        "musicDb": -9.6,
+        "overDb": 7.6
       },
       {
-        "t": 13.68,
-        "killDb": -1.9,
+        "t": 9.18,
+        "killDb": -2,
+        "musicDb": -10,
+        "overDb": 8
+      },
+      {
+        "t": 9.93,
+        "killDb": -2.3,
+        "musicDb": -10,
+        "overDb": 7.7
+      },
+      {
+        "t": 10.68,
+        "killDb": -2,
         "musicDb": -10.1,
-        "overDb": 8.3
+        "overDb": 8.1
       },
       {
-        "t": 14.43,
-        "killDb": -2.1,
+        "t": 11.43,
+        "killDb": -2,
         "musicDb": -9.9,
         "overDb": 7.8
       },
       {
-        "t": 15.18,
+        "t": 12.18,
+        "killDb": -2.5,
+        "musicDb": -9.9,
+        "overDb": 7.4
+      },
+      {
+        "t": 12.93,
         "killDb": -2.1,
-        "musicDb": -10,
-        "overDb": 7.9
-      },
-      {
-        "t": 15.93,
-        "killDb": -1.9,
-        "musicDb": -10,
-        "overDb": 8.1
-      },
-      {
-        "t": 16.68,
-        "killDb": -2.2,
-        "musicDb": -10.2,
+        "musicDb": -10.1,
         "overDb": 8
       },
       {
-        "t": 17.43,
-        "killDb": -2,
+        "t": 13.68,
+        "killDb": -2.1,
         "musicDb": -10.1,
+        "overDb": 8
+      },
+      {
+        "t": 14.43,
+        "killDb": -2.3,
+        "musicDb": -10,
+        "overDb": 7.7
+      },
+      {
+        "t": 15.18,
+        "killDb": -2,
+        "musicDb": -10,
+        "overDb": 8
+      },
+      {
+        "t": 15.93,
+        "killDb": -2.1,
+        "musicDb": -10.1,
+        "overDb": 8
+      },
+      {
+        "t": 16.68,
+        "killDb": -2.4,
+        "musicDb": -10.1,
+        "overDb": 7.8
+      },
+      {
+        "t": 17.43,
+        "killDb": -2.1,
+        "musicDb": -10.2,
         "overDb": 8.1
       },
       {
         "t": 18.18,
         "killDb": -2,
-        "musicDb": -10.1,
-        "overDb": 8.1
+        "musicDb": -10.3,
+        "overDb": 8.2
       },
       {
         "t": 18.93,
-        "killDb": -1.9,
+        "killDb": -2.1,
         "musicDb": -10,
-        "overDb": 8.1
+        "overDb": 8
       },
       {
         "t": 19.68,
         "killDb": -2,
-        "musicDb": -10,
-        "overDb": 7.9
+        "musicDb": -10.2,
+        "overDb": 8.2
       },
       {
         "t": 20.43,
-        "killDb": -2.1,
-        "musicDb": -9.9,
+        "killDb": -2.2,
+        "musicDb": -10,
         "overDb": 7.8
       },
       {
         "t": 21.18,
         "killDb": -2.1,
         "musicDb": -10.2,
-        "overDb": 8
+        "overDb": 8.1
       },
       {
         "t": 21.93,
-        "killDb": -1.8,
-        "musicDb": -9.9,
-        "overDb": 8.1
+        "killDb": -2,
+        "musicDb": -10.2,
+        "overDb": 8.2
       },
       {
         "t": 22.68,
-        "killDb": -1.9,
+        "killDb": -2.2,
         "musicDb": -10.1,
-        "overDb": 8.1
+        "overDb": 7.9
       },
       {
         "t": 23.43,
         "killDb": -2.2,
-        "musicDb": -10.4,
-        "overDb": 8.2
+        "musicDb": -9.8,
+        "overDb": 7.5
       },
       {
         "t": 24.18,
-        "killDb": -2,
-        "musicDb": -10.3,
-        "overDb": 8.3
-      },
-      {
-        "t": 24.93,
-        "killDb": -1.9,
-        "musicDb": -10.3,
-        "overDb": 8.4
-      },
-      {
-        "t": 25.68,
-        "killDb": -2.1,
-        "musicDb": -9.9,
-        "overDb": 7.8
-      },
-      {
-        "t": 26.43,
         "killDb": -1.9,
         "musicDb": -10,
         "overDb": 8.1
       },
       {
-        "t": 27.18,
+        "t": 24.93,
         "killDb": -2.1,
         "musicDb": -10.2,
-        "overDb": 8.1
-      },
-      {
-        "t": 27.93,
-        "killDb": -2,
-        "musicDb": -10.1,
         "overDb": 8.2
       },
       {
+        "t": 25.68,
+        "killDb": -2.3,
+        "musicDb": -10,
+        "overDb": 7.7
+      },
+      {
+        "t": 26.43,
+        "killDb": -2.3,
+        "musicDb": -9.7,
+        "overDb": 7.4
+      },
+      {
+        "t": 27.18,
+        "killDb": -2.2,
+        "musicDb": -9.7,
+        "overDb": 7.5
+      },
+      {
+        "t": 27.93,
+        "killDb": -2.3,
+        "musicDb": -10.2,
+        "overDb": 7.8
+      },
+      {
         "t": 28.68,
-        "killDb": -1.8,
-        "musicDb": -10.1,
-        "overDb": 8.3
+        "killDb": -2.2,
+        "musicDb": -10.2,
+        "overDb": 8
       },
       {
         "t": 29.43,
-        "killDb": -1.8,
-        "musicDb": -10.1,
-        "overDb": 8.3
+        "killDb": -2.2,
+        "musicDb": -10.2,
+        "overDb": 8
       }
     ]
   },
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -13.9,
+      "value": -14.1,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "Short-term max",
-      "value": -13,
+      "value": -13.3,
       "unit": "LUFS",
       "min": -15,
       "max": -13,
@@ -504,7 +504,7 @@
     },
     {
       "label": "True peak",
-      "value": -1.3,
+      "value": -1.5,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -518,35 +518,35 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -33.8,
+      "value": -35.2,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.888,
+      "value": 0.881,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
       "label": "Loop-seam jump vs bar lines",
-      "value": 0.13,
+      "value": 0.11,
       "unit": "dB",
       "max": 1,
       "status": "pass"
     },
     {
       "label": "Kill peak over the music around it",
-      "value": 7.5,
+      "value": 7.4,
       "unit": "dB",
       "min": 6,
       "status": "pass"
     },
     {
       "label": "Loudness range",
-      "value": 1.8,
+      "value": 1.7,
       "unit": "LU",
       "status": "info"
     },
