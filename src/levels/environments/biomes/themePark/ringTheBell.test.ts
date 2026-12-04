@@ -9,6 +9,7 @@ import {
   BELL_WINDOW,
   FALL_NOTCHES_PER_S,
   RING_NOTCHES,
+  RISE_S,
   SHELL_COUNT,
   STRIKER,
   STRIKER_SIZE,
@@ -95,6 +96,10 @@ describe('the High Striker (#1368)', () => {
       const apex = shellApex(i, 10, { x: 0, y: 0, z: 0 })
       shellPosition(i, apexAt(i) - 1e-6, 10, at)
       expect(Math.hypot(at.x - apex.x, at.y - apex.y, at.z - apex.z)).toBeLessThan(1e-3)
+      // A long frame from before its launch to past its apex still leaves the shell at its apex, where it bursts (#1455).
+      const late = { x: 0, y: 0, z: 0 }
+      expect(shellPosition(i, apexAt(i) + RISE_S, 10, late)).toBe(false)
+      expect(late).toEqual(apex)
     }
   })
 })

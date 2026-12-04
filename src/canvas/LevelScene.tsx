@@ -62,7 +62,7 @@ function KillProjector() {
     }
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big })
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, label: d.label })
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent

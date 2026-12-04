@@ -14,6 +14,7 @@ import { launchBrowser } from '../scripts/headless.mjs'
 import { assetRefs, leaderboardApiProblems, missingAssets, responseProblems } from '../scripts/prodCheckRules.mjs'
 import { readManifest } from '../scripts/swPrecache.mjs'
 import { headersFor, route } from '../scripts/vercelRoutes.mjs'
+import { gotoPage } from './gotoPage.mjs'
 import { TITLE_UI, ignored, imageStats, looksBlank, tapCentre, waitFrames, waitVisible } from './pageChecks.mjs'
 
 const args = Object.fromEntries(
@@ -162,7 +163,7 @@ async function openPage(browser, base, query, options = {}) {
   page.on('console', (m) => m.type() === 'error' && !ignored(m.text()) && errors.push(`console: ${m.text()}`))
   page.on('response', (r) => r.status() >= 400 && r.url().startsWith(origin) && errors.push(`HTTP ${r.status()} ${r.url()}`))
   page.on('requestfailed', (r) => r.url().startsWith(origin) && errors.push(`${r.failure()?.errorText ?? 'failed'} ${r.url()}`))
-  await page.goto(`${base}/?${query}`, { waitUntil: 'load' })
+  await gotoPage(page, `${base}/?${query}`, { waitUntil: 'load' }, { onRetry: () => { errors.length = 0 } })
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 60000 })
   return { ctx, page, errors }
 }

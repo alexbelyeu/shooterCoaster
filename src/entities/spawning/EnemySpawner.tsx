@@ -22,7 +22,8 @@ import { GOLDEN_TARGET_RADIUS, goldenTargetPosition } from '../enemies/goldenTar
 import BossSpawner from '../bosses/BossSpawner'
 import { BOSS_SPECS } from '../bosses/bossSpecs'
 import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
-import { GOLDEN_BALLOON, SCORE_VALUES } from '@/levels/scoring'
+import { GOLDEN_BALLOON, SCORE_VALUES, wakeCount } from '@/levels/scoring'
+import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eState'
 import { requestSlowMo } from '@/combat/slowMo.hot'
@@ -41,6 +42,7 @@ import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWa
 import type { HardRoute } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
+import { planWake, type SandWake } from './sandWake'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
@@ -94,6 +96,10 @@ interface SpawnedEnemy {
   waveIndex: number
   /** Comes with its wave, never a target (#518): out of the counts and the wave's placement. */
   bystander?: boolean
+  /** A balloon's callable colour (the Barker's Call, #1367); others ignore it. */
+  colour?: number
+  /** One of its wave's `wakes` (#1361): travels under the sand to its trackside slot, its path planned at activation. */
+  underSand?: boolean
 }
 
 interface Placed {
@@ -103,6 +109,7 @@ interface Placed {
   wall?: WallSlot
   orbit?: SwimOrbit
   floor?: EnemyFloor
+  wake?: SandWake
 }
 
 const RADII: Record<EnemyType, number> = {
@@ -158,6 +165,8 @@ function generateEnemies(
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
   let id = 0
+  // Numbered in wave order, and coloured by number: a wave's balloons run round the colour wheel (`balloonColour`).
+  const next = () => ({ id: `enemy-${id}`, colour: balloonColour(id++) })
 
   for (let waveIdx = 0; waveIdx < waves.length; waveIdx++) {
     const wave = waves[waveIdx]
@@ -176,13 +185,13 @@ function generateEnemies(
     }
     if (wave.darkFloor) {
       for (const floorSlot of darkFloorSlots(wave.count, rng)) {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, floorSlot, ...base })
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, floorSlot, ...base })
       }
       continue
     }
     if (wave.perch) {
       for (const perchSlot of perchSlots(wave.count, rng)) {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, perchSlot, ...base })
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, perchSlot, ...base })
       }
       continue
     }
@@ -190,7 +199,7 @@ function generateEnemies(
       if (wave.formation && wave.formation !== 'scatter') throw new Error(`${wave.type} climbs a wall: no formation`)
       for (const wall of wallSlots(wave.count, walls, rng)) {
         const position = toVector3(wallPoint(wall.wall, wall.u, wall.v, WALL_STANDOFF, { x: 0, y: 0, z: 0 }))
-        enemies.push({ id: `enemy-${id++}`, position, slot: null, trackside: null, wall, ...base })
+        enemies.push({ ...next(), position, slot: null, trackside: null, wall, ...base })
       }
       continue
     }
@@ -198,25 +207,27 @@ function generateEnemies(
       if (wave.formation && wave.formation !== 'scatter') throw new Error(`${wave.type} swarms on a wall: no formation`)
       if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
       for (const swarm of swarmSlots(wave.count, rng, wave.formationSpread)) {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, swarm, ...base })
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, swarm, ...base })
       }
       continue
     }
     if (wave.formation && wave.formation !== 'scatter') {
       for (const slot of formationSlots(wave.formation, wave.count, rng, wave.formationSpread)) {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot, trackside: null, ...base })
+        enemies.push({ ...next(), position: null, slot, trackside: null, ...base })
       }
       continue
     }
     if (scatter === 'trackside') {
-      for (const trackside of tracksideSlots(wave.count, surface, rng, wave.formationSpread)) {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside, ...base })
-      }
+      // Only a wave `wakesAllowed` sends wakes: `LevelRegistry.test.ts` holds every level to it.
+      const wakes = wakeCount(wave)
+      tracksideSlots(wave.count, surface, rng, wave.formationSpread).forEach((trackside, i) => {
+        enemies.push({ ...next(), position: null, slot: null, trackside, ...base, underSand: i < wakes })
+      })
       continue
     }
     for (let i = 0; i < wave.count; i++) {
       const position = toVector3(readableScatterSpawn(wave.type, scatter, surface, table, heightFn, rng))
-      enemies.push({ id: `enemy-${id++}`, position, slot: null, trackside: null, ...base })
+      enemies.push({ ...next(), position, slot: null, trackside: null, ...base })
     }
   }
 
@@ -310,7 +321,12 @@ export default function EnemySpawner({
         const placed = placeTracksideWave({
           table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround,
         })
-        return members.map((e, i) => [e.id, { position: toVector3(placed[i]), orbit: orbit?.(placed[i], e.id) }])
+        const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
+        return members.map((e, i) => [e.id, {
+          position: toVector3(placed[i]),
+          orbit: orbit?.(placed[i], e.id),
+          wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
+        }])
       }
       if (members[0]?.swarm) {
         const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections })
@@ -643,8 +659,10 @@ export default function EnemySpawner({
             wall={placed.wall}
             orbit={placed.orbit}
             floor={placed.floor}
+            wake={placed.wake}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
+            colour={enemy.colour}
           />
         )
       })}
