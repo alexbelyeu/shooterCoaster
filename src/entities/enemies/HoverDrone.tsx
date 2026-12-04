@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
-import { blindAge, noteSeen, spotterDown, squadFlee, squadSweep, watch } from '@/entities/spawning/surveillance'
+import { blindAge, bossFell, noteSeen, spotterDown, squadFlee, squadSweep, watch } from '@/entities/spawning/surveillance'
 import { aimBeam, beamOnCar, blindDrift } from '@/entities/spawning/surveillance.hot'
 import { BLIND, SPOTTED_LABEL } from '@/levels/scoring'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
@@ -15,6 +15,7 @@ import {
 } from './cityEnemyAssets'
 import { inRiderSight } from './riderSight'
 import { DRONE_FLEE } from './slipAway.hot'
+import { useGameStore } from '@/store/useGameStore'
 import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
 
@@ -58,6 +59,7 @@ export default function HoverDrone(props: EnemyProps) {
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
       let fled: number
       if (squad) {
+        if (useGameStore.getState().boss?.defeated) bossFell(squad, time)
         if (squad.seenAt < 0 && inRiderSight(mesh.position, camera, DRONE_FLEE.near, DRONE_FLEE.seenCos)) noteSeen(squad, time)
         fled = squadFlee(squad, time)
       } else {

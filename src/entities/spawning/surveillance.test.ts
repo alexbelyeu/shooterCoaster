@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DRONE_FLEE } from '@/entities/enemies/slipAway.hot'
 import { createRng } from '@/utils/rng'
-import { SPOTTER, blindAge, createSquad, noteSeen, spotterDown, squadFlee, squadSweep, watch, type Squad } from './surveillance'
+import { SPOTTER, blindAge, bossFell, createSquad, noteSeen, spotterDown, squadFlee, squadSweep, watch, type Squad } from './surveillance'
 import { BEAM, BLIND_DRIFT, aimBeam, beamOnCar, blindDrift, sweepYaw } from './surveillance.hot'
 
 const v = () => ({ x: 0, y: 0, z: 0 })
@@ -107,6 +107,28 @@ describe('surveillance (#1404, Spotted!)', () => {
     expect(called.state).toBe('spotted')
     expect(blindAge(called, 5)).toBe(-1)
     expect(squadFlee(called, 4 + SPOTTER.delay + DRONE_FLEE.goS + 1e-9)).toBe(-1)
+  })
+
+  it('when the boss falls, a hunting or blind squad climbs out at once, keeps its state and never calls the car (#961)', () => {
+    const blind = squad()
+    noteSeen(blind, 1)
+    spotterDown(blind, 2)
+    const hunting = squad()
+    noteSeen(hunting, 1)
+    for (const s of [blind, hunting]) {
+      const before = s.state
+      bossFell(s, 10)
+      bossFell(s, 12)
+      expect(s.leftAt).toBe(10)
+      expect(squadFlee(s, 10)).toBe(0)
+      expect(squadFlee(s, 10 + DRONE_FLEE.goS / 2)).toBeGreaterThan(0)
+      expect(squadFlee(s, 10 + DRONE_FLEE.goS + 1e-9)).toBe(-1)
+      expect(s.state).toBe(before)
+      expect(watch(s, 11, true)).toBe(false)
+    }
+    const called = squad({ state: 'spotted', changedAt: 9 })
+    bossFell(called, 10)
+    expect(called.leftAt).toBe(-1)
   })
 
   it('a blind drone eases off its spot sideways and down, and hangs there', () => {
