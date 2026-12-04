@@ -2210,7 +2210,9 @@ const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
  * Hold top speed from `fraction` until the ride stops speeding up (1.5–4 s and ≥ 3 frames, so the rig and streaks ease
  * in); returns the camera weight at the fastest reading. The speed peaks in game time: a slow runner draws a frame or
  * two per poll, so a fixed 1.5 s caught level 1's fastest point at 0.76 on the way up (#913), and one poll past its peak
- * (0.90) it was back at 0.71.
+ * (0.90) it was back at 0.71. `bank` is the most roll (degrees, absolute) over the hold's counted readings: every `rideTo`
+ * resets the rig, whose bank eases in (`BANK_RESPONSE`), and on a slow runner the fastest reading came a few frames after
+ * the jump with level 1's 0.15 at 0.5° where the settled bank is 6.4° (PR #1478's red `level1-steps`).
  */
 async function rideFast(page, fraction) {
   await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, fraction)
@@ -2218,6 +2220,7 @@ async function rideFast(page, fraction) {
   const f0 = await getFrames(page)
   let w
   let top = null
+  let bank = 0
   let last = { frames: f0, speed: -1 }
   while (Date.now() - start < 20000) {
     await page.evaluate(() => { window.__SC_TEST__.rideSpeed = 1 })
@@ -2229,11 +2232,12 @@ async function rideFast(page, fraction) {
     const climbing = w.speed > last.speed + 0.005
     last = { frames: now.frames, speed: w.speed }
     if (now.frames - f0 < 3) continue
+    bank = Math.max(bank, Math.abs(w.roll))
     if (!top || w.speed > top.speed) top = w
     // At most 4 s: a point still speeding up after that is a long climb, and longer holds run the level clock out.
     if (Date.now() - start >= (climbing ? 4000 : 1500)) break
   }
-  return { ...(top ?? w) }
+  return { ...(top ?? w), bank }
 }
 
 /**
@@ -2339,7 +2343,7 @@ async function speedScan(page, levelId) {
   const fastest = await page.evaluate(() => window.__SC_TEST__.rideFastest)
   for (const fraction of fastest === null ? SPEED_SCAN : [...SPEED_SCAN, fastest]) {
     const w = await rideFast(page, fraction)
-    samples.push({ fraction, roll: Math.abs(w.roll), speed: w.speed, streaks: w.streaks ?? 0 })
+    samples.push({ fraction, roll: w.bank, speed: w.speed, streaks: w.streaks ?? 0 })
   }
   const streaky = samples.filter((s) => s.streaks > STREAK_FLOOR)
   const best = streaky.length
