@@ -48,6 +48,11 @@ interface TrackBase {
   photo?: number
   /** Dark sections (#752): stretches ridden in the dark, the level's light and fog dimmed (`src/track/darkSection.hot.ts`). */
   darkSections?: readonly DarkSectionSpec[]
+  /**
+   * Dragged Under (#1376): the track fractions where a sea boss hauls the rails under, from the plunge to the climb out
+   * (`setPieces.ts` `withDragUnder`, read by `entities/bosses/Kraken.tsx`); none when unset.
+   */
+  dragUnder?: { from: number; to: number }
   /** Special ride mechanics (#699, `src/track/mechanics.ts`): they set a v2 ride's zones and stops; only a junction runs on either ride. */
   mechanics?: readonly RideMechanic[]
 }

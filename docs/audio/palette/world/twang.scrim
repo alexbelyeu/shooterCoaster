@@ -1,0 +1,16 @@
+title    World palette: twang
+composer Claude (ShooterCoaster)
+about    The baritone twang alone (#1435): a western lope from its low strings to the top, tremolo and spring tank on.
+tempo    100
+beats    4
+steps    2
+swing    0.33
+reverb   0.15
+
+voice twang twang vol=0.8
+
+pattern A
+twang | E2 . B2 E2 G2- A2 B2 | D3--- B2- G2 A2 | E3 . G3 A3 B3- D4 E4 | B3------- |
+
+play A
+loop A

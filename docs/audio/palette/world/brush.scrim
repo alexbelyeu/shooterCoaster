@@ -1,0 +1,15 @@
+title    World palette: brush
+composer Claude (ShooterCoaster)
+about    Brushes alone (#1435), a jazz waltz: x swishes, X brushed taps, o stirs.
+tempo    180
+beats    3
+steps    2
+reverb   0.2
+
+voice brush brush vol=0.8
+
+pattern A
+brush | o.x.x. | o.x.X. | o.x.x. | o.X.X. | x.x.x. | X.X.X. | o.o.o. | X..... |
+
+play A
+loop A

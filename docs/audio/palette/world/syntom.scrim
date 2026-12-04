@@ -1,0 +1,19 @@
+title    World palette: syntom
+composer Claude (ShooterCoaster)
+about    The synth toms alone (#1435): low, mid and high, then a workout-video fill down them.
+tempo    118
+beats    4
+steps    4
+reverb   0.15
+
+voice lo  syntomlo  vol=0.8
+voice mid syntommid vol=0.8
+voice hi  syntomhi  vol=0.8
+
+pattern A
+lo  | x... .... .... .... | .... .... .... x.x. | .... .... ..x. xxX. | X... .... .... .... |
+mid | .... x... .... .... | .... .... xx.. .... | .... ..x. xx.. .... | .... .... .... .... |
+hi  | .... .... x... .... | .... xxX. .... .... | xxx. xx.. .... .... | .... .... .... .... |
+
+play A
+loop A
