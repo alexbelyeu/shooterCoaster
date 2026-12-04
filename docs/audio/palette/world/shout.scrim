@@ -1,0 +1,19 @@
+title    World palette: shout
+composer Claude (ShooterCoaster)
+about    The shout alone (#1513): one voice calling "ho" and "hey", then a gang of three answering, a loud "HEY" on the last hit.
+tempo    112
+beats    4
+steps    3
+reverb   0.25
+
+voice s1 shout vol=0.8
+voice s2 shout vol=0.6 pan=-0.4
+voice s3 shout vol=0.6 pan=0.4
+
+pattern A
+s1 | o.. ... x.. ... | o.. ... x.. x.. | x.. ... x.. ... | x.. x.. X.. ... |
+s2 | ... ... ... ... | ... ... ... ... | x.. ... x.. ... | x.. x.. X.. ... |
+s3 | ... ... ... ... | ... ... ... ... | x.. ... x.. ... | x.. x.. X.. ... |
+
+play A
+loop A

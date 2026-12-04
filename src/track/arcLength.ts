@@ -23,6 +23,8 @@ export interface ArcTable {
   tunnels?: readonly TunnelSpan[]
   /** Other set-pieces built over the track (a dark section's `reach`, `setPieces.ts` `withDarkSections`): props keep out, like a tunnel's. */
   clearances?: readonly ClearanceSpan[]
+  /** Dragged Under (#1376): the sample indices of `TrackParams.dragUnder` (`setPieces.ts` `withDragUnder`); absent without one. */
+  dragUnder?: { from: number; to: number }
   /** Arc-distance spans the seat rides facing back, between a backwards mechanic's turntables (`mechanics.ts` `withBackwards`). */
   backwards?: readonly { from: number; to: number }[]
 }
