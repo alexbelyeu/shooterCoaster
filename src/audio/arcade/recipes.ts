@@ -2,6 +2,7 @@
 import type { BiomeType } from '@/types/level'
 import { keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, type ArcadeSoundId, type KillSound, type MusicKey } from '../sfxDesign'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
+import { AMBIENCE_RECIPES } from './ambience'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
 
@@ -14,6 +15,8 @@ export interface BakeSpec {
   fireworks: boolean
   /** The level has the Barker's Call (`LevelConfig.barkerCall`). */
   barker: boolean
+  /** A level, not the menus: its world's ambience bed and details (#1446). */
+  ambience: boolean
 }
 
 export interface Recipe {
@@ -370,4 +373,5 @@ export const RECIPES: readonly Recipe[] = [
     chord(S, out, 'chip', t, 0.35, b, [0, 4, 7], 1, 1.4)
     hitDrum(S, out, 'crash', t, 0.4)
   } },
+  ...AMBIENCE_RECIPES,
 ]

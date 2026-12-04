@@ -1,0 +1,182 @@
+{
+  "name": "ambience-level5",
+  "kind": "sfx",
+  "request": {
+    "kind": "ambience",
+    "level": "level5"
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0,
+      "name": "level5 ambience bed + details"
+    },
+    {
+      "t": 27,
+      "name": "results: the bed fades out"
+    }
+  ],
+  "seams": [],
+  "clicks": [
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21,
+    24
+  ],
+  "bar": null,
+  "metrics": {
+    "seconds": 30,
+    "integrated": -32.9,
+    "shortTermMax": -29.7,
+    "lra": 5.2,
+    "truePeak": -15.9,
+    "clipped": 0,
+    "silence": 3.9,
+    "correlation": 0.733,
+    "below30Db": -38.4,
+    "bands": {
+      "sub": {
+        "pct": 5.3,
+        "db": -12.8
+      },
+      "low": {
+        "pct": 80.3,
+        "db": -1
+      },
+      "mid": {
+        "pct": 3.5,
+        "db": -14.6
+      },
+      "presence": {
+        "pct": 5.7,
+        "db": -12.4
+      },
+      "air": {
+        "pct": 5.2,
+        "db": -12.8
+      },
+      "below30": {
+        "pct": 0,
+        "db": -38.4
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null,
+    "clicks": [
+      {
+        "at": 3,
+        "db": 8.4
+      },
+      {
+        "at": 6,
+        "db": 3.5
+      },
+      {
+        "at": 9,
+        "db": 8.4
+      },
+      {
+        "at": 12,
+        "db": 8.5
+      },
+      {
+        "at": 15,
+        "db": 8.4
+      },
+      {
+        "at": 18,
+        "db": 8.5
+      },
+      {
+        "at": 21,
+        "db": 8.3
+      },
+      {
+        "at": 24,
+        "db": 3.1
+      }
+    ],
+    "clickMax": 8.5,
+    "sounds": [
+      {
+        "t": 0,
+        "name": "level5 ambience bed + details",
+        "peakDb": -15.9,
+        "tailMs": 26996
+      },
+      {
+        "t": 27,
+        "name": "results: the bed fades out",
+        "peakDb": -21.7,
+        "tailMs": 987
+      }
+    ]
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -32.9,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "Short-term max",
+      "value": -29.7,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -15.9,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -38.4,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.733,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Steepest 1 ms drop at a cut",
+      "value": 8.5,
+      "unit": "dB",
+      "max": 15,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 5.2,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 3.9,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

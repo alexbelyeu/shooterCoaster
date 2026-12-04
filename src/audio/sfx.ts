@@ -55,6 +55,10 @@ export interface SfxEngine {
   wind(speed: number): void
   /** The lift's chain clanking, every frame: 0 off, else the clanks' rate (the game's time scale). */
   chain(rate: number): void
+  /** Every frame of a level: its world's ambience bed while the run is on screen, gone on results (#1446). */
+  ambience(on: boolean): void
+  /** A level's own silence over the bed, kept until the level is disposed (level 10's Blackout, #1411). */
+  ambienceHush(on: boolean): void
   /** The car leaves the station: the launch whoosh. */
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */
@@ -91,7 +95,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, barkerCall: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, ambienceHush: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, barkerCall: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

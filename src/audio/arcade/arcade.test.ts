@@ -147,7 +147,7 @@ describe('recipes', () => {
 
   it('guns stay dry and short, so they are silent within 150 ms', () => {
     const fire = RECIPES.find((r) => r.id === 'fire')!
-    const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false }
+    const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false, ambience: false }
     expect(ARCADE_SOUNDS.fire.send).toBe(0)
     expect(fire.lengthS(spec, 0)).toBeLessThanOrEqual(0.16)
   })
