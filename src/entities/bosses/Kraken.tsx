@@ -234,7 +234,7 @@ export default function Kraken(props: BossProps) {
       const eyeAlive = state.hp[EYE_INDEX] > 0
       if (padsLeft === 0 && !sim.headStarted) {
         sim.headStarted = true
-        headRun.wait = 0.6
+        headRun.wait = 0.2
       }
       if (!eyeAlive) headRun.sinkS = H.defeatSinkS
       if (sinceDefeat >= 0 && !sim.defeatSplashed) {
@@ -314,7 +314,9 @@ export default function Kraken(props: BossProps) {
             run.wait = T.gapS
           } else impact = slamImpactBetween(prev, run.tau, run.sinkAt, i)
         }
-        retract(KRAKEN.weakPoints[i].id, alive && run.mode === 'up' && padShut(run.tau, run.sinkAt, i))
+        // The last pad stays open through its slam, as the Medusa's crown snake does: with one pad left a shut one is
+        // nothing to shoot (#1376's pacing).
+        retract(KRAKEN.weakPoints[i].id, alive && padsLeft > 1 && run.mode === 'up' && padShut(run.tau, run.sinkAt, i))
 
         const base = i * T.segments
         if (run.mode !== 'up') {
