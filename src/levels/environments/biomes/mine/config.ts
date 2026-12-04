@@ -30,7 +30,7 @@ export const HALL_BOUNDS: PlacementBounds = {
   maxY: HALL.height - HALL_INSET,
 }
 
-/** The cave floor's height; the lake's bed sinks below the water (y = 0, the Ocean's water plane) inside `LAKE`. */
+/** The cave floor's height; the lake's bed sinks below the water (`LAKE_SURFACE`) inside `LAKE`. */
 export const FLOOR_Y = 20
 
 /** The underground lake: an ellipse in the loop's middle, its bed `depth` under the water at the centre. */
@@ -51,6 +51,35 @@ export const hallFloor: HeightFunction = (x, z) => {
 /** The crystal spire the helix circles: the cavern's hero, the cold key light. */
 export const SPIRE = { x: 1270, z: -60, height: 520, radius: 70 } as const
 
+/**
+ * The great geode round the spire's foot (#1340): a hollow shell broken open at the top, its inside lined with violet
+ * crystals; `radius` across and `height` up from its centre, which stands `lift` over the floor; the rock `thick`.
+ * Inside the helix's 220.
+ */
+export const GEODE = { radius: 125, height: 150, lift: 25, thick: 12 } as const
+
+/** The geode's notch: how wide (radians either side of the side it faces) and how deep it cuts the rim. */
+const NOTCH = { half: 0.5, depth: 0.4 } as const
+
+/**
+ * The geode's broken rim, as the height on its unit shell (-1 its foot, 1 its crown) the rock reaches round azimuth `a`:
+ * jagged all round, notched down on the side facing the ride's straight (`facing`), so the rider sees in.
+ */
+export function geodeRim(a: number, facing: number): number {
+  const off = Math.abs(Math.atan2(Math.sin(a - facing), Math.cos(a - facing)))
+  const notch = off < NOTCH.half ? NOTCH.depth * (1 - off / NOTCH.half) : 0
+  return 0.38 + 0.12 * Math.sin(3 * a + 1) + 0.07 * Math.sin(7 * a + 2) - notch
+}
+
+/** The geode's centre. */
+export const GEODE_CENTRE: readonly [number, number, number] = [SPIRE.x, FLOOR_Y + GEODE.lift, SPIRE.z]
+
+/**
+ * The lake's surface: brimming just under the floor's lip, so a rider low beside it sees across it (sunk to y = 0 the
+ * shore hid it), and how far in from its ellipse (`lakeDepthShare`) the shore meets it.
+ */
+export const LAKE_SURFACE = { y: FLOOR_Y - 2, shore: 0.025 } as const
+
 /** The crystal cavern: the hall's north-east, where the clusters crowd the walls, the floor and the lake shore. */
 export const CAVERN = { minX: 200, maxX: HALL.halfWidth, minZ: -HALL.halfDepth, maxZ: 400 } as const
 
@@ -64,5 +93,7 @@ export const HALL_COLORS = {
   lantern: 0xffb45a,
   crystalCyan: 0x52e8ff,
   crystalViolet: 0xb46cff,
+  /** The geode's singing crystal (#1413), paler than the rest. */
+  crystalSinging: 0xb8f6ff,
   cart: 0x5a4a40,
 } as const
