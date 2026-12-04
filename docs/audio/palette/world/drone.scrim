@@ -1,0 +1,15 @@
+title    World palette: drone
+composer Claude (ShooterCoaster)
+about    The drone alone (#1513): one long low note per phrase, its filter drifting, swelling in and fading out.
+tempo    120
+beats    7
+steps    2
+reverb   0.45
+
+voice dr drone vol=0.8
+
+pattern A
+dr | D2------------- | = | = | Eb2------------- | = | . . . . . . . . . . . . . . |
+
+play A
+loop A
