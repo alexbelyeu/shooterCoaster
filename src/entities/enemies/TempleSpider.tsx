@@ -102,12 +102,7 @@ function WallSpider(props: EnemyProps) {
 const RIDER_LIFT = CRAWL.standoff * ROPE_BRIDGE.riderScale
 const CUT_LOOSE_BONUS = { points: 0, label: CUT_LOOSE }
 
-/**
- * One of the pack crossing level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): it creeps along the deck toward
- * the near rim, its back to the sky, and hurries off it once the cut's window has closed. Cut, it holds on as the deck
- * swings down until `letGo` for where it stands, then drops into the gorge, tumbling, and `RIDERS.fallS` later it is a
- * kill, "Cut Loose!". Shot on the deck or in the fall, it pops like any other.
- */
+/** One of the pack crossing level 8's rope bridge (#1417): cut, it holds on until `letGo` for its spot, falls, and is a kill `RIDERS.fallS` later. */
 function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot }) {
   const pose = useRef(restPose()).current
   const on = useRef({ clock: 0, u: bridge.u, fallAt: -1, fallX: 0, fallY: 0, fallZ: 0, tilt: 0, spin: 0 }).current

@@ -20,7 +20,6 @@ describe("level 8's rope bridge (#1417)", () => {
     for (const { z, y } of [ROPE_BRIDGE.near, ROPE_BRIDGE.far]) {
       for (const side of [-1, 1]) expect(Math.abs(ground(ROPE_BRIDGE.x + side * ROPE_BRIDGE.halfWidth, z) - y)).toBeLessThan(25)
     }
-    // Its middle over the gorge's floor, far below the deck.
     const mid = deckPoint(restPose(), 0.5, 0, 0, p)
     expect(ground(mid.x, mid.z)).toBe(RAVINE.y)
     expect(mid.y - RAVINE.y).toBeGreaterThan(250)
@@ -45,7 +44,6 @@ describe("level 8's rope bridge (#1417)", () => {
       expect(far.y).toBeCloseTo(ROPE_BRIDGE.far.y)
       expect(far.z).toBeCloseTo(ROPE_BRIDGE.far.z)
       low = Math.min(low, deckPoint(pose, 0, 0, 0, p).y)
-      // Never back up over the far rim, nor into the ravine's floor.
       expect(pose.angle).toBeLessThan(HANG + SWING.overshoot + 1e-9)
       expect(deckPoint(pose, 0, 0, 0, p).y).toBeGreaterThan(RAVINE.y)
     }
@@ -88,7 +86,6 @@ describe("level 8's rope bridge (#1417)", () => {
   })
 
   it('crosses slowly while the cut is open, so no rider is off before the jump; hurried, all are off soon after', () => {
-    // The wave arrives ~4 s before the booster closes the cut (level seconds 28 and 31.4).
     expect(crossedTo(0.3, 4, 0)).toBeGreaterThan(0)
     expect(crossedTo(0.95, 6, 2)).toBeLessThan(0.95 - 0.4)
     expect(crossedTo(0.95, 9, 5)).toBeLessThanOrEqual(0)
@@ -98,7 +95,6 @@ describe("level 8's rope bridge (#1417)", () => {
     const closeT = (jump as { boostFrom?: number }).boostFrom ?? jump.from
     expect(ropesOpen(closeT - 0.01, closeT)).toBe(true)
     expect(ropesOpen(closeT, closeT)).toBe(false)
-    // Shut while the bridge is still far off up the valley.
     expect(ropesOpen(closeT - CUT_WINDOW - 0.01, closeT)).toBe(false)
   })
 })

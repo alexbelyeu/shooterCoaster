@@ -1,8 +1,4 @@
-/**
- * Level 8's rope bridge at run time (#1417): written by `RopeBridge.tsx` (the cut, the window closing) and by the temple
- * spiders crossing it (`boarded`), read by both. Game seconds (`core/gameClock.ts`), -1 until it happens; `RopeBridge`
- * resets it each run.
- */
+/** Level 8's rope bridge at run time (#1417), shared by `RopeBridge.tsx` and its riders: game seconds, -1 until it happens. */
 export const BRIDGE = {
   /** A rider is on the deck: the ropes are a target only then, so the model player never drops an empty bridge. */
   boarded: false,

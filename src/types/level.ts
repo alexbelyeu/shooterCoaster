@@ -254,11 +254,7 @@ export interface EnemyWave {
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
    */
   spotter?: boolean
-  /**
-   * The wave crosses level 8's rope bridge over the ravine (#1417, `biomes/jungle/ropeBridge.ts`), spread along its deck:
-   * shoot its two anchor ropes and it swings down into the gorge, every member still on it a kill ("Cut Loose!"); uncut,
-   * they get away off its near end once the car is past. Temple spiders only (`LevelRegistry.test.ts`).
-   */
+  /** The wave crosses level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): cut, its riders fall as kills; uncut, they get away. Temple spiders only. */
   bridge?: boolean
 }
 
