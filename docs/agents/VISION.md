@@ -72,9 +72,11 @@ code-generated, flat-shaded, saturated look:
   rim light, not a brighter sky.
 - **Per-frame budget**: ≤ 250 draw calls, ≤ 250k triangles per level on the smoke
   test; no per-frame allocations in hot paths; everything created is disposed.
-- **Bundle**: `budgets.json` (668 KB gz total, 260 KB largest chunk, 365 KB startup; 700 KB total is
-  the hard ceiling for ten worlds) is a ceiling, not a target. A world loads in its own chunk (~12–15 KB gz
-  for an outdoor world, 30 for the gym) with its own enemies and boss (#1188), and never adds to startup.
+- **Bundle**: `budgets.json` is a ceiling, not a target: 320 KB startup, 260 KB largest chunk, and since #1509
+  a budget where each cost lands: every world's own chunk (`worldChunkGzipKB`, 16–50 KB gz), the shared code
+  every level loads (`sharedJsGzipKB`, 514), and the total (783) as their sum. A world loads in its own chunk
+  (~8–20 KB gz for an outdoor world, 39 for the gym) with its own enemies and boss (#1188), and never adds to
+  startup; a set piece that stays in its world spends only that world's room.
 - **The ride is a thrill** (`docs/RIDE-KIT.md`): every level's ride is a storyboard with a start, a drop,
   airtime, a near miss and an ending, inside the comfort limits (`rideComfort.ts`).
 
