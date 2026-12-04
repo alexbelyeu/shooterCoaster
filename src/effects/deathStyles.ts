@@ -169,6 +169,9 @@ export const SAND_BURST_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
+/** Level 2's dune slip (#1364): the sand burst blown up big, the dust its front throws up as it pours down the dune. */
+export const DUNE_SLIP_DUST_DEATH_STYLE: DeathStyle = { ...SAND_BURST_DEATH_STYLE, lifetime: 2.6, scale: 11 }
+
 const BALLOON_CONFETTI = ['#ff3b6b', '#ffd23f', '#3bc9ff', '#7dff6a', '#c86bff']
 const BALLOON_POP = (colors: readonly string[], sparkColors: readonly string[]): readonly DeathLayer[] => [
   layer({ shape: 'confetti', count: 40, colors, glow: 1.6, speed: [30, 90], up: 20, drag: 3, gravity: 18, size: 5, spin: 9, hold: 0.6 }),

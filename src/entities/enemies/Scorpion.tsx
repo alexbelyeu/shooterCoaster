@@ -11,7 +11,8 @@ import { SCUTTLE_RADIUS } from '../spawning/enemyPlacement'
 import { SAND_WAKE } from '../spawning/sandWake'
 import { surfaced, unearths, wakeDistance, wakePoint, wakeScale, wakeSetsOff } from '../spawning/sandWake.hot'
 import { poseWake } from './scorpionWake.hot'
-import { UNEARTHED } from '@/levels/scoring'
+import { BURIED, UNEARTHED } from '@/levels/scoring'
+import { SLIP_BURIAL } from '@/levels/environments/biomes/desert/duneSlip.hot'
 import {
   SCORPION_GEO, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
   SCORPION_SHELL_MAT, SCORPION_TAIL_MAT,
@@ -37,6 +38,7 @@ const SURFACE_DEPTH = 22
 const UNEARTHED_LIFT = 16
 
 const UNEARTHED_BONUS: KillBonus = { points: UNEARTHED.score, label: UNEARTHED.label }
+const BURIED_BONUS: KillBonus = { points: BURIED.score, label: BURIED.label }
 
 export default function Scorpion(props: EnemyProps) {
   const { floor, wake } = props
@@ -129,12 +131,13 @@ export default function Scorpion(props: EnemyProps) {
     [moveAngle, turnRate, heightFn, floor, burrow, wake, camera],
   )
 
-  // Shot under the sand: thrown up out of it for the kill pop, and the bonus.
-  const killBonus = useCallback(() => (underSand.current ? UNEARTHED_BONUS : null), [])
+  // Shot under the sand: thrown up out of it for the kill pop, and the bonus. Buried by the dune slip (#1364): gone under it, and its bonus.
+  const killBonus = useCallback(() => (underSand.current ? UNEARTHED_BONUS : SLIP_BURIAL.on ? BURIED_BONUS : null), [])
   const onHit = useCallback(() => {
     // Its furrow goes with the burst: never flashed white (an instanced white is a program the warm-up never drew).
     if (furrowRef.current) furrowRef.current.visible = false
     const body = bodyRef.current
+    if (SLIP_BURIAL.on && body) body.visible = false
     if (!underSand.current || !body) return
     body.visible = true
     body.position.y = UNEARTHED_LIFT
@@ -142,7 +145,7 @@ export default function Scorpion(props: EnemyProps) {
   }, [])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} killBonus={wake ? killBonus : undefined} onHit={wake ? onHit : undefined}>
+    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} onHit={onHit}>
       <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle, 0]} visible={!wake}>
         <mesh geometry={SCORPION_GEO} material={SCORPION_SHELL_MAT} />
         <mesh ref={tailRef} position={SCORPION_TAIL_PIVOT} geometry={SCORPION_TAIL_GEO} material={SCORPION_TAIL_MAT} />

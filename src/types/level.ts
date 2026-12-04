@@ -249,6 +249,12 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
+   * The wave crosses the run-out of level 2's dune slip (#1364, `biomes/desert/duneSlip.ts`): its members stand at the
+   * dune's foot, placed against the ride from the wave's start, and the cornice's crack over them is a target; shot, the
+   * slide buries them for `BURIED`'s bonus each. Scorpions, no formation; one wave, on level 2 (`duneSlip.test.ts`).
+   */
+  slip?: boolean
+  /**
    * The wave hunts as one squad with a spotter (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`): its first member
    * carries a searchlight; once its beam finds the car the squad flees, and shot first it leaves the squad blind, each
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).

@@ -46,6 +46,7 @@ import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { planWake, type SandWake } from './sandWake'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import { placeOnSlip, slipSlots, type SlipSite, type SlipSlot } from '@/levels/environments/biomes/desert/duneSlip'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
 interface EnemySpawnerProps {
@@ -76,6 +77,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** The dune a `slip` wave crosses the foot of (#1364, level 2's dune slip), placed by the scene from the wave's start. */
+  duneSlip?: SlipSite
 }
 
 interface SpawnedEnemy {
@@ -92,6 +95,8 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `slip` wave's member: its spot on the dune's run-out, placed when the wave activates. */
+  slipSlot?: SlipSlot
   scoreValue: number
   radius: number
   waveIndex: number
@@ -192,6 +197,12 @@ function generateEnemies(
       }
       continue
     }
+    if (wave.slip) {
+      for (const slipSlot of slipSlots(wave.count, rng)) {
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, slipSlot, ...base })
+      }
+      continue
+    }
     if (wave.perch) {
       for (const perchSlot of perchSlots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, perchSlot, ...base })
@@ -279,6 +290,7 @@ export default function EnemySpawner({
   hardRoute,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  duneSlip,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -294,7 +306,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.slipSlot && { x: e.slipSlot.a, y: 0, z: e.slipSlot.b }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   const phase = useGameStore((s) => s.phase)
 
@@ -320,6 +332,11 @@ export default function EnemySpawner({
         if (!perch) throw new Error("a perch wave needs the biome's perch")
         const placed = placeOnPerch(perch, table, members.map((e) => e.perchSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
+      }
+      if (members[0]?.slipSlot) {
+        if (!duneSlip) throw new Error('a slip wave needs the dune slip')
+        const placed = placeOnSlip(duneSlip, members.map((e) => e.slipSlot!), groundFn)
+        return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
@@ -364,7 +381,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, duneSlip],
   )
 
   const placeWave = useCallback(
