@@ -14,7 +14,7 @@ import { GYM_SCALE } from './scale'
 /** The smoke's sheets under the trusses (their bottom chord is at 22.5 m): metres up; the wall ride rolls through them. */
 const SMOKE_SHEETS = [19.6, 20.8, 22] as const
 /** The sprinklers: their pipes along the trusses' bottom, raining over the pit and the hall's north half (metres). */
-const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 0.7, width: 0.035 } as const
+const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.07 } as const
 /** Amber beacons high on the long walls and the Starr's, under the windows (metres). */
 const BEACON_Y = 11
 const BEACONS: readonly [number, number][] = [
@@ -63,8 +63,8 @@ const smokeFragment = /* glsl */ `
     float n = fbm(p + fbm(p * 1.7 - uTime * 0.02) * 0.6);
     vec2 off = (vWorld.xz - vec2(${FLAME.centre.x.toFixed(1)}, ${FLAME.centre.z.toFixed(1)})) / vec2(26.0, 14.0);
     float over = exp(-dot(off, off));
-    float density = smoothstep(-0.25, 0.45, n + uDensity - 1.0 + over * 0.5) * (0.3 + 0.25 * over) * uDensity;
-    vec3 rgb = vec3(0.3, 0.285, 0.27) * uLight * density;
+    float density = smoothstep(-0.25, 0.45, n + uDensity - 1.0 + over * 0.5) * (0.5 + 0.3 * over) * uDensity;
+    vec3 rgb = vec3(0.52, 0.5, 0.47) * uLight * density;
     #ifdef USE_FOG
       float fade = 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
       rgb *= fade;
@@ -104,7 +104,7 @@ const rainFragment = /* glsl */ `
   varying float vAlong;
   void main() {
     // Bright at the head, trailing off up the streak
-    float a = (1.0 - vAlong) * 0.35 * (0.5 + 0.5 * uLight);
+    float a = (1.0 - vAlong) * 0.7 * (0.5 + 0.5 * uLight);
     #ifdef USE_FOG
       a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
     #endif
