@@ -19,6 +19,45 @@ const BIOME_LEVEL = { themePark: 'level1', desert: 'level2', ocean: 'level3', ar
 const SHARED_PACING = /^(src\/track\/|src\/levels\/(LevelRegistry|pacing)\.ts$|src\/entities\/|src\/testing\/(lineOfSight\.ts|e2eHook\.tsx)$|e2e\/pacingMetric\.mjs$)/
 const isTest = (f) => /\.test\.[cm]?[jt]sx?$/.test(f)
 
+/** Every PR smoke shard, in ci.yml's order: exactly the keys of SHARDS in e2e/shards.mjs (e2e/shards.test.ts checks it). */
+const ALL_SHARDS = ['ui', 'menus', 'level1', 'level1-steps', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9', 'level10', 'mobile']
+
+/**
+ * Files a level-local PR may change beside its biome folders without running every shard: docs (any), tests (run by
+ * `unit`), and `budgets.json` (its pacing / challenge entries pick their own jobs; a scene ceiling is checked by the
+ * level's own shard).
+ */
+const LEVEL_NEUTRAL = (f) => isTest(f) || f === 'budgets.json' || isDocsOnly([f])
+
+/**
+ * The smoke shards a PR needs (4 Dec: a game PR started ~27 jobs; their 3–6 minutes of work waited ~2.5 h for a
+ * runner). A PR whose game changes are all inside levels' biome folders runs `ui` (the page loads) and those levels'
+ * shards; anything shared runs every shard, as do main, the nightly and hand-started runs.
+ */
+function smokeShards(files) {
+  const game = files.filter((f) => !LEVEL_NEUTRAL(f))
+  const levels = new Set()
+  for (const f of game) {
+    const biome = /^src\/levels\/environments\/biomes\/([^/]+)\//.exec(f)?.[1]
+    if (!biome || !BIOME_LEVEL[biome]) return ALL_SHARDS
+    levels.add(BIOME_LEVEL[biome])
+  }
+  if (!levels.size) return ALL_SHARDS
+  return ALL_SHARDS.filter((s) => s === 'ui' || levels.has(s))
+}
+
+/** At most this many pacing jobs: the levels split evenly between them, each job playing its levels in turn. */
+const PACING_JOBS = 3
+
+/** `['level1', …, 'level10']` → `['level1,level2,level3,level4', …]`: PACING_JOBS groups at most, in order. */
+function pacingGroups(levels) {
+  const n = Math.min(PACING_JOBS, levels.length)
+  const groups = Array.from({ length: n }, () => [])
+  const per = Math.ceil(levels.length / n)
+  levels.forEach((id, i) => groups[Math.floor(i / per)].push(id))
+  return groups.filter((g) => g.length).map((g) => g.join(','))
+}
+
 /**
  * The levels whose time with nothing to shoot a PR can change (#761): a level's own biome folder, or code they all
  * share (then every level). Each gets a `pacing (<level>)` job, the smoke's `pacing` step against `budgets.json`.
@@ -65,7 +104,7 @@ function ciPlan({ event, files = [], merged = '', budgets }) {
   if (event !== 'pull_request') {
     // main's pacing is the nightly's (prod-smoke.yml); a PR checks the levels it touches.
     const nightlyOrByHand = event === 'schedule' || (event === 'workflow_dispatch' && !merged)
-    return { game: true, unit: true, portal: nightlyOrByHand, offline: nightlyOrByHand, pacing: [] }
+    return { game: true, unit: true, portal: nightlyOrByHand, offline: nightlyOrByHand, pacing: [], smoke: ALL_SHARDS }
   }
   const game = !isDocsOnly(files)
   return {
@@ -73,8 +112,9 @@ function ciPlan({ event, files = [], merged = '', budgets }) {
     unit: game || files.some((f) => f.startsWith('scripts/') || f === 'docs/LEVEL-KIT.md'),
     portal: files.some((f) => PORTAL_INPUT.test(f)),
     offline: files.some((f) => SW_INPUT.test(f) && !isTest(f)),
-    pacing: game ? pacing(files, budgets) : [],
+    pacing: game ? pacingGroups(pacing(files, budgets)) : [],
+    smoke: game ? smokeShards(files) : [],
   }
 }
 
-module.exports = { ciPlan, BIOME_LEVEL }
+module.exports = { ciPlan, BIOME_LEVEL, ALL_SHARDS, pacingGroups, smokeShards }

@@ -1,0 +1,1 @@
+- `scripts/`: `ciPlan.cjs` also plans the smoke shards (`smokeShards`: a PR changing only levels' biome folders runs `ui` and those levels' shards; `ALL_SHARDS` is ci.yml's smoke matrix, held to `e2e/shards.mjs` by `shards.test.ts`) and groups pacing levels into at most three jobs (`pacingGroups`).
