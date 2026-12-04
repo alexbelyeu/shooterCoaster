@@ -74,7 +74,7 @@ export const DRONE_BLIND_FLEET = new EnemyFleet(DRONE_GEO, DRONE_BLIND_MAT, FLEE
 /**
  * A spotter's searchlight (#1404): the lamp's warm face and, from it along +z, the beam's open cone, `BEAM.length` long
  * and `BEAM.drawHalfAngle` wide, a faint haze round a bright core a third as wide, both fading to nothing at its end. Never scaled: the
- * lamp stays the drone's size. Added light, so it brightens what it crosses.
+ * lamp stays the drone's size. Added light, so it brightens what it crosses, and never hidden by a tower.
  */
 export const SPOTTER_BEAM_GEO = (() => {
   const L = BEAM.length
@@ -90,7 +90,7 @@ export const SPOTTER_BEAM_GEO = (() => {
   for (let i = 0; i < pos.count; i++) {
     const z = pos.getZ(i)
     if (z <= 2) continue
-    const a = (1 - z / L) ** 1.5 * 2
+    const a = (1 - z / L) ** 1.2 * 2.5
     color.setXYZ(i, color.getX(i) * a, color.getY(i) * a, color.getZ(i) * a)
   }
   return g
@@ -100,6 +100,8 @@ export const SPOTTER_BEAM_MAT = new THREE.MeshBasicMaterial({
   transparent: true,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
+  // Light in the haze over the street: drawn over the towers, so a squad behind them still shows its beam (#1404).
+  depthTest: false,
   // Its outside only: a car inside the cone (locked on) would see the whole inner wall wash the frame.
   fog: false,
 })

@@ -10,7 +10,7 @@ import type { Vec3 } from '@/utils/vec3'
  * shaft across the frame; `length`, how long it is drawn; `lift`, how far (radians) it pitches up over the car once swept
  * `liftYaw` off it, so a beam sweeping beside the car shows over the rooftops rather than into the towers.
  */
-export const BEAM = { halfAngle: 0.1, drawHalfAngle: 0.09, length: 1600, lift: 0.75, liftYaw: 0.25 } as const
+export const BEAM = { halfAngle: 0.1, drawHalfAngle: 0.12, length: 1600, lift: 0.75, liftYaw: 0.25 } as const
 
 /** How a blind drone drifts off its spot: `reach` sideways and `sink` down, most of it in its first `seconds`. */
 export const BLIND_DRIFT = { reach: 70, sink: 45, seconds: 2.5 } as const
