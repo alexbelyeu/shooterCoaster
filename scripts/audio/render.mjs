@@ -53,8 +53,7 @@ const theme = flag('theme')
 if (theme !== undefined) {
   // Only a --mix puts the theme in its name; anywhere else it would change the sound but not the file.
   if (!flag('mix')) throw new Error('--theme <name> is for --mix (a theme alone: --music <slot>.<name>)')
-  const options = fs
-    .readdirSync('src/audio/scores/themes')
+  const options = (fs.existsSync('src/audio/scores/themes') ? fs.readdirSync('src/audio/scores/themes') : [])
     .filter((f) => f.startsWith(`${flag('mix')}.`) && f.endsWith('.scrim'))
     .map((f) => f.slice(flag('mix').length + 1, -'.scrim'.length))
   if (!options.includes(theme)) {
