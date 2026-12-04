@@ -44,6 +44,7 @@ import type { HardRoute } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { planWake, type SandWake } from './sandWake'
+import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
@@ -296,6 +297,15 @@ export default function EnemySpawner({
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
     recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
+  // The ground a scorpion's kill draws crows down onto (#1366): clear of every route's rails and the landmarks.
+  useEffect(() => {
+    const tracks = hardRoute ? [buildTrackIndex(trackTable), buildTrackIndex(hardRoute.table)] : [buildTrackIndex(trackTable)]
+    const ground = { tracks, keepOff: keepOff ?? [], groundAt: heightFn }
+    CARRION_GROUND.current = ground
+    return () => {
+      if (CARRION_GROUND.current === ground) CARRION_GROUND.current = null
+    }
+  }, [trackTable, hardRoute, keepOff, heightFn])
   const phase = useGameStore((s) => s.phase)
 
   const waveDelays = useMemo(() => waves.map((w) => w.spawnDelay ?? 0), [waves])

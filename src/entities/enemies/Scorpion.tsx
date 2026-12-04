@@ -11,7 +11,7 @@ import { SCUTTLE_RADIUS } from '../spawning/enemyPlacement'
 import { SAND_WAKE } from '../spawning/sandWake'
 import { surfaced, unearths, wakeDistance, wakePoint, wakeScale, wakeSetsOff } from '../spawning/sandWake.hot'
 import { poseWake } from './scorpionWake.hot'
-import { answerKill } from './carrion.hot'
+import { CARRION_GROUND, answerKill } from './carrion.hot'
 import { gameTime } from '@/core/gameClock'
 import { UNEARTHED } from '@/levels/scoring'
 import {
@@ -139,7 +139,8 @@ export default function Scorpion(props: EnemyProps) {
   const killBonus = useCallback(() => (underSand.current ? UNEARTHED_BONUS : null), [])
   const onHit = useCallback(() => {
     const p = at.current?.position
-    if (p && !floor) answerKill(p.x, p.z, gameTime(), heightFn)
+    const ground = CARRION_GROUND.current
+    if (p && ground && !floor) answerKill(p.x, p.z, gameTime(), ground)
     // Its furrow goes with the burst: never flashed white (an instanced white is a program the warm-up never drew).
     if (furrowRef.current) furrowRef.current.visible = false
     const body = bodyRef.current
@@ -147,7 +148,7 @@ export default function Scorpion(props: EnemyProps) {
     body.visible = true
     body.position.y = UNEARTHED_LIFT
     body.rotation.x = -0.6
-  }, [floor, heightFn])
+  }, [floor])
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} killBonus={wake ? killBonus : undefined} onHit={onHit}>

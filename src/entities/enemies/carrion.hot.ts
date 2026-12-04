@@ -4,9 +4,16 @@
  * there a moment, hopping, and lift off back to the height they came from, then fly on. The ring is wide enough that its
  * crows never sit in one aim-assist circle (`carrion.test.ts`).
  *
- * Every crow alive joins `FLOCK` (`joinFlock`) and posts where it is each frame (`postCrow`); a scorpion's kill calls
- * `answerKill`; each crow then reads its pose from `carrionPose`. Times are game seconds.
+ * Every crow alive joins `FLOCK` (`joinFlock`) and posts where it is each frame (`postCrow`); one that stops posting (shot:
+ * its `FlapBird` stays mounted) stops answering. A scorpion's kill calls `answerKill` with the level's ground
+ * (`CARRION_GROUND`, set by `EnemySpawner`): a ring spot on the rails or inside a landmark is never landed on, the ring
+ * turns to clear them, and fewer crows come down when it can't. Each crow then reads its pose from `carrionPose`. Times
+ * are game seconds.
  */
+import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
+import type { KeepOff } from '@/entities/spawning/spawnPlacement'
+import type { HeightFunction } from '@/utils/terrainNoise'
+
 
 export const CARRION = {
   /** Crows that answer one kill. */
@@ -28,6 +35,12 @@ export const CARRION = {
   liftWiden: 1.5,
   /** Its origin above the ground standing: its feet, ~2 model units under it at the crow's scale of 8. */
   perch: 16,
+  /** A ring spot keeps this far (in plan) from the rails and their supports: a sand wake's clearance. */
+  trackClearance: 45,
+  /** Turns of the ring tried to clear the rails, across one slot's share of the circle. */
+  turns: 8,
+  /** Seconds since its last post that a crow still counts as alive: a shot one stops posting. */
+  postedWithin: 0.5,
 } as const
 
 const TAU = Math.PI * 2
@@ -41,6 +54,8 @@ export interface Carrion {
   y: number
   z: number
   posted: boolean
+  /** Game time of its last post. */
+  postedAt: number
   /** Climbing out of the frame (its slip away): it no longer answers. */
   fleeing: boolean
   /** Game time it answered a kill, -1 none. */
@@ -68,7 +83,7 @@ export interface CarrionPose {
 /** A crow's carrion state, once as it mounts. */
 export function createCarrion(hopOffset: number): Carrion {
   // eslint-disable-next-line sc/no-hot-path-alloc -- cold: once per crow, as it mounts
-  return { x: 0, y: 0, z: 0, posted: false, fleeing: false, at: -1, from: { x: 0, y: 0, z: 0 }, killX: 0, killZ: 0, slot: 0, groundY: 0, sweep: 0, hopOffset }
+  return { x: 0, y: 0, z: 0, posted: false, postedAt: -1, fleeing: false, at: -1, from: { x: 0, y: 0, z: 0 }, killX: 0, killZ: 0, slot: 0, groundY: 0, sweep: 0, hopOffset }
 }
 
 /** Every crow alive on the level. */
@@ -83,11 +98,12 @@ export function leaveFlock(c: Carrion): void {
   if (i >= 0) FLOCK.splice(i, 1)
 }
 
-export function postCrow(c: Carrion, x: number, y: number, z: number, fleeing: boolean): void {
+export function postCrow(c: Carrion, x: number, y: number, z: number, fleeing: boolean, time: number): void {
   c.x = x
   c.y = y
   c.z = z
   c.posted = true
+  c.postedAt = time
   c.fleeing = fleeing
 }
 
@@ -109,19 +125,63 @@ function picked(c: Carrion, n: number): boolean {
 
 const bearing = (c: Carrion, x: number, z: number) => Math.atan2(c.z - z, c.x - x)
 
+/** What a ring spot must keep clear of: the level's rails (every route's), its landmarks, and the ground it stands on. */
+export interface CarrionGround {
+  tracks: readonly TrackIndex[]
+  keepOff: readonly KeepOff[]
+  groundAt: HeightFunction
+}
+
+/** The running level's ground, set by `EnemySpawner` while it is mounted; a kill with none draws no crows. */
+export const CARRION_GROUND: { current: CarrionGround | null } = { current: null }
+
+/** A ring spot at `angle` round (`x`, `z`) clear of every rail and outside every landmark. */
+export function slotClear(x: number, z: number, angle: number, ground: CarrionGround): boolean {
+  const px = x + CARRION.ring * Math.cos(angle)
+  const pz = z + CARRION.ring * Math.sin(angle)
+  for (const t of ground.tracks) if (t.near(px, pz, CARRION.trackClearance)) return false
+  for (const k of ground.keepOff) if (Math.hypot(px - k.x, pz - k.z) < k.r) return false
+  return true
+}
+
+/** The clear ones of `n` evenly spread ring spots, in order round: written by `clearSlots`. */
+const SLOTS: number[] = []
+
+/** Turns `n` evenly spread spots round the kill to clear the most of them, the least turn first; their count. */
+function clearSlots(x: number, z: number, first: number, n: number, ground: CarrionGround): number {
+  let best = 0
+  for (let turn = 0; turn < CARRION.turns && best < n; turn++) {
+    // Alternately either side of where the first crow stands: the least turn that clears the most.
+    const step = Math.ceil(turn / 2) * (turn % 2 ? 1 : -1)
+    const start = first + (step * TAU) / (n * CARRION.turns)
+    let clear = 0
+    for (let k = 0; k < n; k++) if (slotClear(x, z, start + (TAU * k) / n, ground)) clear++
+    if (clear <= best) continue
+    best = clear
+    let m = 0
+    for (let k = 0; k < n; k++) {
+      const a = start + (TAU * k) / n
+      if (slotClear(x, z, a, ground)) SLOTS[m++] = a
+    }
+  }
+  return best
+}
+
 /**
- * A scorpion killed at (`x`, `z`) on ground `groundAt` gives: the nearest free crows of `flock` within `reach` answer,
- * each taking a spot on the ring in the order they stand round the kill, so no two paths cross. Returns how many answered.
+ * A scorpion killed at (`x`, `z`) on `ground` gives: the nearest free crows of `flock` within `reach` answer, each
+ * taking a spot on the ring in the order they stand round the kill, so no two paths cross. Spots stay evenly spread
+ * (`ringSpacing` apart at least) and clear of the rails and landmarks: the ring turns to clear them, and a spot it
+ * can't clear is left empty, its crow not called. Returns how many answered.
  */
-export function answerKill(x: number, z: number, time: number, groundAt: (x: number, z: number) => number, flock: readonly Carrion[] = FLOCK): number {
-  const y = groundAt(x, z)
+export function answerKill(x: number, z: number, time: number, ground: CarrionGround, flock: readonly Carrion[] = FLOCK): number {
+  const y = ground.groundAt(x, z)
   const reachSq = CARRION.reach * CARRION.reach
   let n = 0
   while (n < CARRION.answer) {
     let best: Carrion | null = null
     let bestSq = reachSq
     for (const c of flock) {
-      if (!c.posted || c.fleeing || busy(c, time) || picked(c, n)) continue
+      if (!c.posted || time - c.postedAt > CARRION.postedWithin || c.fleeing || busy(c, time) || picked(c, n)) continue
       const dSq = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2
       if (dSq <= bestSq) {
         best = c
@@ -131,6 +191,9 @@ export function answerKill(x: number, z: number, time: number, groundAt: (x: num
     if (!best) break
     PICKED[n++] = best
   }
+  if (n === 0) return 0
+  // Only as many as the ring has clear spots: the nearest of them answer.
+  n = clearSlots(x, z, bearing(PICKED[0], x, z), n, ground)
   // Round the kill by bearing (insertion sort: four at most).
   for (let i = 1; i < n; i++) {
     const c = PICKED[i]
@@ -142,7 +205,10 @@ export function answerKill(x: number, z: number, time: number, groundAt: (x: num
     }
     PICKED[j + 1] = c
   }
-  const first = n > 0 ? bearing(PICKED[0], x, z) : 0
+  // The spots round from the one nearest the first crow's bearing, so the k-th crow round takes the k-th spot round.
+  const b0 = n > 0 ? bearing(PICKED[0], x, z) : 0
+  let k0 = 0
+  for (let k = 1; k < n; k++) if (Math.cos(SLOTS[k] - b0) > Math.cos(SLOTS[k0] - b0)) k0 = k
   for (let k = 0; k < n; k++) {
     const c = PICKED[k]
     c.at = time
@@ -151,8 +217,8 @@ export function answerKill(x: number, z: number, time: number, groundAt: (x: num
     c.from.z = c.z
     c.killX = x
     c.killZ = z
-    c.slot = first + (TAU * k) / n
-    c.groundY = groundAt(x + CARRION.ring * Math.cos(c.slot), z + CARRION.ring * Math.sin(c.slot))
+    c.slot = SLOTS[(k0 + k) % n]
+    c.groundY = ground.groundAt(x + CARRION.ring * Math.cos(c.slot), z + CARRION.ring * Math.sin(c.slot))
     // Anticlockwise from where it is to its slot, at least `minSweep` round.
     const off = ((c.slot - bearing(c, x, z)) % TAU + TAU) % TAU
     c.sweep = off + CARRION.minSweep

@@ -115,7 +115,7 @@ export default function FlapBird(props: FlapBirdProps) {
       back.fled = fled
       // A fleeing bird stops flying back, even mid-flight: the fly-back's pull toward the eye would cancel the climb.
       if (fled > 0) back.flying = false
-      if (carrion) postCrow(carrion, mesh.position.x, mesh.position.y, mesh.position.z, fled > 0)
+      if (carrion) postCrow(carrion, mesh.position.x, mesh.position.y, mesh.position.z, fled > 0, time)
       const game = useGameStore.getState()
       const start = game.bossArrivedAt === null || game.bossSeconds !== null
       const facing = (fled === 0 ? flyBack(back, mesh.position, camera.position, camera.getWorldDirection(LOOK), delta, rode, start) : null) ?? moveAngle
