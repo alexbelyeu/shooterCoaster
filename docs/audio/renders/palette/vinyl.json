@@ -1,0 +1,125 @@
+{
+  "name": "vinyl",
+  "kind": "music",
+  "request": {
+    "kind": "score",
+    "seconds": 9,
+    "chain": "game",
+    "seam": false,
+    "score": "docs/audio/palette/world/vinyl.scrim",
+    "engine": "port"
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "render score"
+    },
+    {
+      "t": 11.059090909090909,
+      "name": "loop starts"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 11.059090909090909,
+    "barS": 2.727272727272727
+  },
+  "metrics": {
+    "seconds": 9,
+    "integrated": -27,
+    "shortTermMax": -25.9,
+    "lra": 2,
+    "truePeak": -11,
+    "clipped": 0,
+    "silence": 1.8,
+    "correlation": 1,
+    "below30Db": -42.1,
+    "bands": {
+      "sub": {
+        "pct": 0.1,
+        "db": -30.6
+      },
+      "low": {
+        "pct": 0.4,
+        "db": -23.9
+      },
+      "mid": {
+        "pct": 29.5,
+        "db": -5.3
+      },
+      "presence": {
+        "pct": 60.2,
+        "db": -2.2
+      },
+      "air": {
+        "pct": 9.8,
+        "db": -10.1
+      },
+      "below30": {
+        "pct": 0,
+        "db": -42.1
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -27,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "fail"
+    },
+    {
+      "label": "Short-term max",
+      "value": -25.9,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -11,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -42.1,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 1,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 2,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 1.8,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}
