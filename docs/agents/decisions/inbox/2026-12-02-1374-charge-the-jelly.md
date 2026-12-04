@@ -8,8 +8,10 @@ before the pop is absorbed in `EnemyBase` (`absorbHit`), so it still counts as a
 in place of the sea dive's "seen" clock, so one being shot never sinks under the rider's fire; one shot and away scores
 nothing, which is the price of leaving it. The glow is a material per charge × colour made at load (one shader program,
 all warmed), not a per-jelly material or a uniform written per draw. `maxScore` holds every jelly popped at full charge
-(level 3 3530 → 5648), so most of it is now the jellies. The waves are thinned so the model player, three shots a jelly,
+(level 3 3530 → 5388), so most of it is now the jellies. The waves are thinned so the model player, three shots a jelly,
 doesn't leave creatures stacked in one aim circle (`challenge` bunching p90 3): lift lines of five jellies (were seven),
 shark lines of three or four spread 6, flying-fish lines of eight (were twelve), the bloom's lines of four jellies spread 8.
+The bloom ends on flying fish and a shark line, the last jelly line out at ~26 s: a jelly still charging when the
+Kraken arrives draws three of the hits its pads need, and the pacing player then lost the eye at ~52 s unbeaten.
 **Consequences:** Level 3's jellies take three times the shots; `killNearest` hits a victim until it is gone, so the
 smoke's "kill" steps still kill. Another level can turn the mechanic on with `jellyCharge: true` if it has jellyfish.

@@ -194,9 +194,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3960 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5648
-    maxScore: 55 * 18 * 4 + 28 * 25 + 24 * 12 + 5 * 60 + 400,
+    // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3600 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 5388
+    maxScore: 50 * 18 * 4 + 32 * 25 + 24 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -206,17 +206,18 @@ const LEVELS: LevelConfig[] = [
         // Up the lift and down the drop (0–10 s; lines of 5 up the lift, so one is still up as the next arrives), the sharks
         // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
         // fish over the launch's crest (17 s), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
-        // flying fish every few seconds (18–33 s), the last line on to the Kraken. From 19 s there are more than the rider can
+        // flying fish every few seconds (18–26 s), then flying fish and a last line of sharks on to the Kraken. From 19 s there are more than the rider can
         // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
         // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
         // spread 8: what the rider leaves charging stays on screen, and more put four in one aim circle (`challenge` bunching).
-        // The waves end by ~33 s, so the sea is clear for the Kraken at 38 s: leftovers drew the shots it needed and it got away.
+        // The waves end by ~32 s and the last jelly line is out at ~26 s, so the sea is clear for the Kraken at 38 s: a jelly
+        // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
         jellyfishLine(5, 5, 1, 2, 'Into the Deep!'), jellyfishLine(5, 5, -1), jellyfishLine(5, 5), jellyfishLine(5, 5, -1),
         jellyfishLine(5, 5), jellyfishLine(5, 5, -1, 1),
         shoal(4, 1, 6, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), flyingFish(8, 1, 'Flying Fish!'),
         jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 6, 1), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
-        jellyfishLine(4, 8), shoal(3, 1, 6, 1), jellyfishLine(4, 8, 1, 1), flyingFish(8, 1.5),
-        jellyfishLine(4, 8, 1, 5), jellyfishLine(5, 8, 1, 14.5),
+        jellyfishLine(4, 8), shoal(3, 1, 6, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
+        flyingFish(8, 5), shoal(4, 1, 6, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
