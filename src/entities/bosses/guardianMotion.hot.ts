@@ -137,24 +137,22 @@ export function crumbleTilt(sinceDefeat: number): number {
 
 /**
  * Swallowed (#1419): once its eyes break it sinks where it stands and tears up head
- * first across the rails (`guardianThroat.ts`), its jaw dropped and its throat open; its heart opens as the car nears.
+ * first across the rails (`guardianThroat.ts`), its jaw dropped and its throat open, its heart open in the back of it.
  * Unbroken when the car is about to reach it, it sinks away and rears up at its site for the last of the fight.
  */
 export type GuardianStance = 'stand' | 'dive' | 'lowered' | 'rear' | 'reared'
 
 export const GUARDIAN_DIVE = {
-  sinkS: 0.8,
-  riseS: 1.2,
+  sinkS: 0.6,
+  riseS: 0.9,
   /** Its crown is ~400 over the rails while its head is down: deep enough to bury it whole. */
   depth: 850,
   shudder: 10,
   /**
-   * Its eyes broken with the car nearer its heart than this (arc), too late to lie down in front of it (the dive and the
-   * heart's window at the finale's 51 a second), it fights on standing, its heart on its brow.
+   * Its eyes broken with the car nearer its heart than this (arc), too late to lie down in front of it (the dive done short
+   * of its lips at the finale's 51 a second), it fights on standing, its heart on its brow.
    */
-  lateAhead: 350,
-  /** Its heart opens with the car this far short of its lips. */
-  openAhead: 100,
+  lateAhead: 300,
   /** Unbroken with the car this far short of its heart, it sinks away and rears up at its site (a miss). */
   rearAhead: 30,
   /** Its jaw while its head is down: dropped and swung open, clear under the throat's floor. */
@@ -196,10 +194,6 @@ export function stanceOffset(stance: GuardianStance, since: number): number {
   return -depth * (1 - smooth(t)) + (t < 1 ? Math.sin(since * 47) * shudder * (1 - t) : 0)
 }
 
-/** Whether its heart is open: its head down across the rails, the car within `openAhead` of its lips. */
-export function heartOpen(stance: GuardianStance, rideS: number, mouthS: number): boolean {
-  return stance === 'lowered' && rideS >= mouthS - GUARDIAN_DIVE.openAhead
-}
 
 /** Where it breaks with its head down: round the car in its throat and out through its crown. */
 export const GUARDIAN_THROAT_BREAK_POINTS: readonly (readonly [number, number, number])[] = [

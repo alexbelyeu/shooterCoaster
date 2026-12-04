@@ -166,10 +166,16 @@ export const GUARDIAN_STONE_MAT = withRim(
   { color: '#ffe2a0', intensity: 0.45, power: 2.6 },
 )
 
+/** Its throat's stone: the same shader with its rim all but out, so the tunnel's grazing walls stay dark round the heart. */
+export const GUARDIAN_THROAT_MAT = withRim(
+  new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.95, flatShading: true }),
+  { color: '#ffb84a', intensity: 0.06, power: 2.6 },
+)
+
 export const GUARDIAN_GLYPH_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.4, emissive: GOLD, emissiveIntensity: 1.5 }),
   { color: GOLD_HOT, intensity: 0.9, power: 2 },
 )
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const GUARDIAN_WARMUP: readonly Warmable[] = [GUARDIAN_STONE_MAT, GUARDIAN_GLYPH_MAT]
+export const GUARDIAN_WARMUP: readonly Warmable[] = [GUARDIAN_STONE_MAT, GUARDIAN_THROAT_MAT, GUARDIAN_GLYPH_MAT]

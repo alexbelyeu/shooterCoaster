@@ -171,6 +171,9 @@ her first four snakes must be on screen (`level6-boss.png`); it clears them, let
 phase between the first and the last) and clears those, then only the crown snake is exposed (`level6-boss-crown.png`;
 with her ducked back into the star for it (#856) it then rides to 0.627 and 0.64 of the lap, `level6-boss-pass-63.png` / `-64.png`, the turn away round her shoulder; the checks and their lap fractions are in `e2e/bossChecks.mjs`, held to each boss's arrival on the ride by `bossChecks.test.ts`)
 before she laughs and sinks back into the star in a chalk burst (`level6-boss-down.png`).
+On level8 the Temple Guardian lays its head across the finale's straight once its eyes break (#1419): the step waits for its
+heart to open (`level8-boss-lowered.png`), rides into its throat (`lastShot`, `level8-boss-inside.png`, failing unless the
+heart is on screen from there) and beats it inside, so `level8-boss-down.png` is the burst round the car.
 Every boss must fit its fight window (#452: the boss arrives at 40 s of the 60 s run): the game seconds it moved before
 each phase was on screen plus every weak point's hp at 2 hits a second must be ≤ 20 s (`fight` on the summary line).
 When level1 is in the run, a `pickup` step checks its 2–4 weapon pickups (`pickups()`), parks the coaster behind the first

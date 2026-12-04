@@ -6,7 +6,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { GUARDIAN_BODY } from './bossBodies'
-import { GUARDIAN_DIVE, GUARDIAN_SCALE, heartOpen, nextStance } from './guardianMotion.hot'
+import { GUARDIAN_DIVE, GUARDIAN_SCALE, nextStance } from './guardianMotion.hot'
 import { GUARDIAN_THROAT, guardianThroat } from './guardianThroat'
 
 const track = shippedLevel('level8').track
@@ -42,9 +42,9 @@ describe("the Temple Guardian's throat (#1419)", () => {
     expect(worst).toBeLessThan(0)
   })
 
-  it('dives once its eyes break, opens its heart as the car nears, and rears up if the car reaches it unbroken', () => {
+  it('dives once its eyes break and rears up if the car reaches it unbroken', () => {
     const { mouthS, heartS } = throat
-    const { sinkS, riseS, lateAhead, openAhead, rearAhead } = GUARDIAN_DIVE
+    const { sinkS, riseS, lateAhead, rearAhead } = GUARDIAN_DIVE
     const far = heartS - lateAhead - 1
     expect(nextStance('stand', 5, 1, far, mouthS, heartS)).toBe('stand')
     expect(nextStance('stand', 5, 2, far, mouthS, heartS)).toBe('dive')
@@ -52,12 +52,10 @@ describe("the Temple Guardian's throat (#1419)", () => {
     expect(nextStance('stand', 5, 2, heartS - lateAhead, mouthS, heartS)).toBe('reared')
     expect(nextStance('dive', sinkS + riseS - 0.01, 2, far, mouthS, heartS)).toBe('dive')
     expect(nextStance('dive', sinkS + riseS, 2, far, mouthS, heartS)).toBe('lowered')
-    expect(heartOpen('lowered', mouthS - openAhead - 1, mouthS)).toBe(false)
-    expect(heartOpen('lowered', mouthS - openAhead, mouthS)).toBe(true)
     expect(nextStance('lowered', 3, 2, heartS - rearAhead, mouthS, heartS)).toBe('rear')
     expect(nextStance('rear', sinkS + riseS, 2, heartS, mouthS, heartS)).toBe('reared')
-    // A dive at the last moment it takes is lowered before the car is `openAhead` from its lips at the finale's 51 a second.
-    expect(heartS - lateAhead + (sinkS + riseS) * 51).toBeLessThan(mouthS - openAhead)
+    // A dive at the last moment it takes is lowered before the car reaches its lips at the finale's 51 a second.
+    expect(heartS - lateAhead + (sinkS + riseS) * 51).toBeLessThan(mouthS)
     expect(distanceAtT(table, 1)).toBeGreaterThan(heartS)
   })
 })

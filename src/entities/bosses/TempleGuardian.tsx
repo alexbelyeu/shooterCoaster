@@ -18,11 +18,11 @@ import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
   GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
-  GUARDIAN_JAW_GEO, GUARDIAN_MOUTH_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_THROAT_GEO,
+  GUARDIAN_JAW_GEO, GUARDIAN_MOUTH_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_THROAT_GEO, GUARDIAN_THROAT_MAT,
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, heartOpen, jawAngle, leanTarget, nextStance, riseOffset,
+  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, jawAngle, leanTarget, nextStance, riseOffset,
   slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, type GuardianStance,
 } from './guardianMotion.hot'
 import { guardianThroat } from './guardianThroat'
@@ -34,7 +34,7 @@ const WEAK_POINTS = TEMPLE_GUARDIAN.weakPoints
 const ARM_REST = -0.75
 const ARM_RAISED = -2.6
 /** Each glyph's size: the chest's biggest, the eyes' smallest. */
-const GLYPH_SCALE: Record<string, number> = { 'chest-l': 1, 'chest-r': 1, 'eye-l': 0.62, 'eye-r': 0.62, heart: 0.2 }
+const GLYPH_SCALE: Record<string, number> = { 'chest-l': 1, 'chest-r': 1, 'eye-l': 0.62, 'eye-r': 0.62, heart: 0.24 }
 /** Its heart's glyph on its brow once it has reared up (a miss, #1419): the brow glyph's size it had before. */
 const HEART_REARED_SCALE = 0.78 / GLYPH_SCALE.heart
 const HEART = 'heart'
@@ -155,12 +155,12 @@ export default function TempleGuardian(props: BossProps) {
       const standing = stance === 'stand' || stance === 'reared'
       if (fighting) sim.downAtDefeat = down
 
-      // Every glyph shut while it tears out and through each slam (#1059), and through a dive or a rear; its chest buried
+      // buried while its head is down.
       // and its heart shut, but for the car nearing its lips, while its head is down.
       const shut = fighting && (standing ? guardianShut(age) : stance !== 'lowered')
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const wp = WEAK_POINTS[i].id
-        const buried = stance === 'lowered' && (wp === HEART ? !heartOpen(stance, rideS, throat?.mouthS ?? 0) : wp.startsWith('chest'))
+        const buried = stance === 'lowered' && wp.startsWith('chest')
         const unborn = wp === HEART && stance === 'stand'
         retract(wp, shut || buried || unborn)
       }
@@ -255,7 +255,7 @@ export default function TempleGuardian(props: BossProps) {
     <>
       <mesh geometry={GUARDIAN_BODY_GEO} material={GUARDIAN_STONE_MAT} />
       <mesh ref={mouthRef} geometry={GUARDIAN_MOUTH_GEO} material={GUARDIAN_STONE_MAT} />
-      <mesh ref={throatRef} geometry={GUARDIAN_THROAT_GEO} material={GUARDIAN_STONE_MAT} visible={false} />
+      <mesh ref={throatRef} geometry={GUARDIAN_THROAT_GEO} material={GUARDIAN_THROAT_MAT} visible={false} />
       <group ref={jawRef} position={GUARDIAN_JAW_AT}>
         <mesh geometry={GUARDIAN_JAW_GEO} material={GUARDIAN_STONE_MAT} />
       </group>
