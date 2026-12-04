@@ -42,8 +42,8 @@ interface BiomeEnvironmentProps {
   highStriker?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
-  /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features). */
-  ropeBridge?: boolean
+  /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features): the track fraction its cut closes at. */
+  ropeBridge?: number
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number

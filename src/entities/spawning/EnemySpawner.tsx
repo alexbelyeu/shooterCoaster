@@ -46,7 +46,7 @@ import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { planWake, type SandWake } from './sandWake'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
-import { bridgeSlots, deckPoint, restPose, type BridgeSlot } from '@/levels/environments/biomes/jungle/ropeBridge'
+import { bridgeSlots, type BridgeSlot, type BridgeSpec } from './bridge'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
 interface EnemySpawnerProps {
@@ -77,6 +77,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** The deck a `bridge` wave crosses (`BiomeDefinition.bridge`). */
+  bridge?: BridgeSpec
 }
 
 interface SpawnedEnemy {
@@ -289,6 +291,7 @@ export default function EnemySpawner({
   hardRoute,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  bridge,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -332,7 +335,8 @@ export default function EnemySpawner({
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
       }
       if (members[0]?.bridgeSlot) {
-        return members.map((e) => [e.id, { position: toVector3(deckPoint(restPose(), e.bridgeSlot!.u, e.bridgeSlot!.v, 0, { x: 0, y: 0, z: 0 })), bridge: e.bridgeSlot }])
+        if (!bridge) throw new Error("a bridge wave needs the biome's bridge")
+        return members.map((e) => [e.id, { position: toVector3(bridge.restPoint(e.bridgeSlot!, { x: 0, y: 0, z: 0 })), bridge: e.bridgeSlot }])
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
@@ -377,7 +381,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, bridge],
   )
 
   const placeWave = useCallback(

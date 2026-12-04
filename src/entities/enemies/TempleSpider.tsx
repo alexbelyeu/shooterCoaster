@@ -9,10 +9,11 @@ import { hashString } from '@/utils/rng'
 import { eventBus } from '@/core/EventBus'
 import type { EnemyHitEvent } from '@/combat/CollisionManager'
 import { isE2E, e2eBridge } from '@/testing/e2eState'
-import { BRIDGE } from '@/levels/environments/biomes/jungle/ropeBridge.hot'
+import { BRIDGE, board, leave, type Rider } from '@/levels/environments/biomes/jungle/ropeBridge.hot'
 import {
-  CUT_LOOSE, RIDERS, ROPE_BRIDGE, crossedTo, deckPoint, deckSlope, letGo, restPose, swingBridge, type BridgeSlot,
+  CUT_LOOSE, RIDERS, ROPE_BRIDGE, crossedTo, deckPoint, deckSlope, letGo, restPose, swingBridge,
 } from '@/levels/environments/biomes/jungle/ropeBridge'
+import type { BridgeSlot } from '@/entities/spawning/bridge'
 
 /** Its feet on the face: the model's reach behind its origin, scaled to its standoff (~100 across its legs). */
 const TEMPLE_SPIDER_SCALE = CRAWL.standoff / TEMPLE_SPIDER_FEET
@@ -107,6 +108,9 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
   const pose = useRef(restPose()).current
   const on = useRef({ clock: 0, u: bridge.u, fallAt: -1, fallX: 0, fallY: 0, fallZ: 0, tilt: 0, spin: 0 }).current
   const fallen = useRef(false)
+  // On the deck from its first frame (`RIDERS.boardS` after the wave), off it shot, fallen, away or unmounted: `BRIDGE.aboard`.
+  const rider = useRef<Rider>({ deck: 'waiting' }).current
+  useEffect(() => () => leave(rider), [rider])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, now: number, moved: number) => {
@@ -121,10 +125,11 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
         return 'fell' as const
       }
       on.clock += moved
+      board(rider)
       if (BRIDGE.cutAt < 0) {
-        BRIDGE.boarded = true
         on.u = crossedTo(bridge.u, on.clock, BRIDGE.closedAt < 0 ? 0 : now - BRIDGE.closedAt)
         if (on.u <= 0) {
+          leave(rider)
           if (isE2E) e2eBridge.escaped += 1
           return 'escaped' as const
         }
@@ -134,6 +139,7 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
       // Its back (+z) out of the deck, its head (+y) toward the near rim.
       mesh.rotation.set(-Math.PI / 2 - deckSlope(pose, on.u), 0, 0)
       if (pose.angle >= letGo(on.u)) {
+        leave(rider)
         on.fallAt = now
         on.fallX = mesh.position.x
         on.fallY = mesh.position.y
@@ -142,12 +148,13 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
       }
       if (BRIDGE.cutAt >= 0) return 'doomed' as const
     },
-    [bridge, on, pose],
+    [bridge, on, pose, rider],
   )
   const killBonus = useCallback(() => (fallen.current ? CUT_LOOSE_BONUS : null), [])
+  const onHit = useCallback(() => leave(rider), [rider])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} after={RIDERS.boardS}>
+    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit} killBonus={killBonus} after={RIDERS.boardS}>
       <group scale={TEMPLE_SPIDER_SCALE * ROPE_BRIDGE.riderScale}>
         <mesh geometry={TEMPLE_SPIDER_GEO} material={TEMPLE_SPIDER_MAT} />
       </group>

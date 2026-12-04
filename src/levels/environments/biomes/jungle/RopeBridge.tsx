@@ -8,15 +8,12 @@ import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { e2eBridge, e2eLevelTime, isE2E } from '@/testing/e2eState'
 import type { Vec3 } from '@/utils/vec3'
-import { JUNGLE_LEVEL_TRACK } from './jungleLevel'
 import { BRIDGE_WOOD } from './jungleProps'
 import {
-  ANCHOR_ROPES, ROPE_BRIDGE, SWING, deckPoint, deckSlope, restPose, ropesOpen, ropeWrap, swingBridge,
+  ANCHOR_ROPES, ROPE_BRIDGE, SWING, deckPoint, deckSlope, restPose, ropeWrap, swingBridge,
 } from './ropeBridge'
-import { BRIDGE } from './ropeBridge.hot'
+import { BRIDGE, ropesArmed } from './ropeBridge.hot'
 
-/** The jump's booster: the cut's window closes as the car is launched over the gap beside the bridge. */
-const BOOST_FROM = JUNGLE_LEVEL_TRACK.mechanics?.find((m) => m.kind === 'jumpGap')?.boostFrom ?? 1
 const SIDES = [-1, 1] as const
 const LIFTS = [0, ROPE_BRIDGE.rail] as const
 const ROPE_ID = (side: number) => `rope-bridge-${side < 0 ? 'west' : 'east'}`
@@ -62,8 +59,9 @@ function setSegment(mesh: THREE.InstancedMesh, i: number, a: Vec3, b: Vec3, hidd
  * box with a colour each (the posts are static, in the temple's stone mesh: `bridgePostsGeometry`).
  * While a pack is on it and the jump is still ahead, each near post's frayed wrap is a target (glinting); shoot both and the
  * bridge lets go, "Cut Loose!", and swings down into the gorge from the far rim, its riders (`TempleSpider`) falling off it.
+ * `closeT` is the jump's booster (track fraction): the cut's window closes as the car is launched over the gap beside the bridge.
  */
-export default function RopeBridge() {
+export default function RopeBridge({ closeT }: { closeT: number }) {
   const runId = useGameStore((s) => s.runId)
   const parts = useRef<THREE.InstancedMesh>(null)
   const cut = useRef([false, false])
@@ -129,7 +127,8 @@ export default function RopeBridge() {
   }
 
   useEffect(() => {
-    Object.assign(BRIDGE, { boarded: false, cuts: 0, cutAt: -1, closedAt: -1 })
+    // `aboard` is the riders' own: each that boards leaves again, at the latest as it unmounts.
+    Object.assign(BRIDGE, { cuts: 0, cutAt: -1, closedAt: -1 })
     cut.current = [false, false]
     drawnAge.current = -1
     if (isE2E) Object.assign(e2eBridge, { mounted: true, cuts: 0, cutAt: null, fell: 0, escaped: 0 })
@@ -140,12 +139,12 @@ export default function RopeBridge() {
   }, [runId])
 
   useFrame(() => {
-    const open = BRIDGE.boarded && BRIDGE.cutAt < 0 && ropesOpen(rideProgress(), BOOST_FROM)
+    const open = ropesArmed(rideProgress(), closeT)
     for (let i = 0; i < SIDES.length; i++) {
       if (open && !armed.current[i] && !cut.current[i]) arm(i)
       else if (!open && armed.current[i]) disarm(i)
     }
-    if (BRIDGE.boarded && BRIDGE.cutAt < 0 && BRIDGE.closedAt < 0 && rideProgress() >= BOOST_FROM) BRIDGE.closedAt = gameTime()
+    if (BRIDGE.aboard > 0 && BRIDGE.cutAt < 0 && BRIDGE.closedAt < 0 && rideProgress() >= closeT) BRIDGE.closedAt = gameTime()
     const mesh = parts.current
     if (!mesh) return
     // The wraps glint every ~2.5 s while they can be cut.
