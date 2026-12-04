@@ -1,9 +1,12 @@
 import { defineConfig } from 'vitest/config'
 import path from 'path'
+import { globCacheBailout } from './scripts/vitestGlobCache'
 
 // Unit tests for pure modules only: plain Node, no DOM, no WebGL.
 // Rendering and gameplay are covered by the headless smoke test (`npm run smoke`).
 export default defineConfig({
+  // A module that globs other files stays out of the on-disk module cache, so a file added under a glob counts (#1558).
+  plugins: [globCacheBailout()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
