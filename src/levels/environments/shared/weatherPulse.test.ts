@@ -3,7 +3,7 @@ import { getAllLevels } from '@/levels/LevelRegistry'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import { boostStrength } from './particlePresets'
 import { combineFog, createFogModifiers } from './sceneFog'
-import { levelWeather, maxWeatherStreaks, WEATHER_LOOKS, weatherFog, weatherSeconds } from './weatherPulse'
+import { levelWeather, maxWeatherStreaks, scaleStreaks, WEATHER_LOOKS, weatherFog, weatherSeconds } from './weatherPulse'
 
 describe('weatherFog', () => {
   const look = WEATHER_LOOKS.sandstorm
@@ -40,6 +40,8 @@ describe('weather looks', () => {
     expect(maxWeatherStreaks(look, 1, false)).toBe(look.streaks)
     expect(maxWeatherStreaks(look, 0.5, false)).toBeLessThan(look.streaks)
     expect(maxWeatherStreaks(look, 1, true)).toBe(look.streaks / 2)
+    // The gym's sprinklers scale their own count the same way
+    expect(scaleStreaks(2400, 0.5, true)).toBe(600)
   })
 })
 
