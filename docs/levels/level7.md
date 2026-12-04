@@ -112,7 +112,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 1. #1404 Spotted!, the special mechanic.
 2. #1405 Don't Walk, shoot the crosswalk signal (moves "Street March!" onto the crossing).
 3. #1406 Grid Down, the mid-run twist (relights everything on the kill until #1408 makes it hit by hit).
-4. #1407 The Rooftops, the ride's new finale: the climb and the rooftop circuit (the track only).
+4. #1407 The Rooftops, the ride's new finale: the climb and the rooftop circuit (the track only). Built: the climb at 46 s, the circuit 51–60 s (`cityTrack.ts`); the Helicopter leans off the climb's rail (`helicopterMotion.hot.ts` `railRise`).
 5. #1408 The Helicopter climbs out, the boss's ride-changing phase (after #1407 and #1406).
 6. #1409 The Big Screen, the surprise.
 

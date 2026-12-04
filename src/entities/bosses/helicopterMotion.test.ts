@@ -4,9 +4,10 @@ import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoint
 import { HELICOPTER } from './bossSpecs'
 import {
   BEAM, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, TAIL_LOST_WOBBLE, anchorAt, beamSpot, dropInHeight, fallSpin, heliPose,
-  hubShut, lungePitch, spotAt, type BeamSpot, type HeliPose,
+  hubShut, lungePitch, railRise, spotAt, type BeamSpot, type HeliPose,
 } from './helicopterMotion.hot'
 import { fallDrop as fallDropUnder, lookSlope } from './bossAim.hot'
+import type { ArcTable } from '@/track/arcLength'
 
 const fallDrop = (t: number) => fallDropUnder(t, HELI_FALL.gravity)
 
@@ -176,6 +177,28 @@ describe('the Helicopter motion', () => {
     expect(out.x).toBeLessThanOrEqual(HELI.climbLean + HELI.side)
     // Looking straight up it is `ahead` over the camera, no further.
     expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 1e9).y).toBeCloseTo(cam.y + HELI.ahead + HELI.above, 3)
+  })
+
+  it('leans off a climb\'s rail before the look comes up, from the rail\'s rise ahead (#1407)', () => {
+    // 2000 units north on the level, then 1000 up the climb's face; a sample a unit apart.
+    const n = 3000
+    const table = {
+      count: n + 1, length: n,
+      t: Float64Array.from({ length: n + 1 }, (_, i) => i / n),
+      s: Float64Array.from({ length: n + 1 }, (_, i) => i),
+      x: new Float64Array(n + 1),
+      y: Float64Array.from({ length: n + 1 }, (_, i) => Math.max(0, i - 2000)),
+      z: Float64Array.from({ length: n + 1 }, (_, i) => -Math.min(i, 2000)),
+    } as ArcTable
+    expect(railRise(table, 1000 / n)).toBe(0)
+    expect(railRise(table, (2000 - HELI.ahead / 2) / n)).toBeCloseTo(0.5, 6)
+    expect(railRise(table, 2000 / n)).toBeCloseTo(1, 6)
+    const out = new THREE.Vector3()
+    const cam = new THREE.Vector3(0, 100, 0)
+    expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 0, 0).x).toBe(0)
+    expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 0, HELI.maxLookSlope).x).toBeCloseTo(HELI.climbLean, 6)
+    // The rise only leans it: it stays `above` a level look, `ahead` on the heading.
+    expect([out.y, out.z]).toEqual([cam.y + HELI.above, -HELI.ahead])
   })
 
   it('lands the searchlight\'s spot on the street, `ahead` along the heading and `side` to its right', () => {

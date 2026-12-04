@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { rideProgress } from '@/track/rideProgress.hot'
 import { BOSS_DEFEAT_DEATH_STYLE, HELI_CRASH_DEATH_STYLE, HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE } from '@/effects/deathStyles'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
@@ -14,7 +15,7 @@ import {
 import { flatForward, lookSlope } from './bossAim.hot'
 import { leadHeading, smooth } from './bossCycle.hot'
 import {
-  HELI, HELI_FALL, HELI_HEADING, anchorAt, beamSpot, dropInHeight, heliPose, hubShut, lungePitch, spotAt,
+  HELI, HELI_FALL, HELI_HEADING, anchorAt, railRise, beamSpot, dropInHeight, heliPose, hubShut, lungePitch, spotAt,
   type BeamSpot, type HeliPose,
 } from './helicopterMotion.hot'
 
@@ -64,7 +65,7 @@ function renderWeakPoint(w: WeakPointSpec) {
  * street trailing smoke and crashes in sparks.
  */
 export default function Helicopter(props: BossProps) {
-  const { groundFn } = props
+  const { groundFn, track } = props
   const camera = useThree((s) => s.camera)
   const motion = useRef({
     placed: false, heading: { x: 0, z: -1, rate: 0, lastX: 0, lastZ: -1 }, tell: 0, fallFrom: 0, nextSmoke: 0, crashed: false, exposedAt: -1,
@@ -108,7 +109,7 @@ export default function Helicopter(props: BossProps) {
       leadHeading(motion.heading, _fwd.x, _fwd.z, dt, !motion.placed, HELI_HEADING)
       const h = motion.heading
       camera.getWorldPosition(_cam)
-      anchorAt(_anchor, _cam, h, age, groundFn, slope)
+      anchorAt(_anchor, _cam, h, age, groundFn, slope, railRise(track, rideProgress()))
       _anchor.y += _pose.dy + dropInHeight(age)
 
       const k = 1 - Math.exp(-dt / HELI.followTau)
@@ -158,7 +159,7 @@ export default function Helicopter(props: BossProps) {
       layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
       HELI_BEAM_MAT.opacity = BEAM_OPACITY
     },
-    [groundFn, motion],
+    [groundFn, motion, track],
   )
 
   const body = (
