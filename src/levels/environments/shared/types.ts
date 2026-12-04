@@ -165,8 +165,9 @@ export interface BiomeDefinition {
   /** Landmarks and big props a ground enemy stood away from the track keeps out of (`spawnPlacement.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */
   keepOff?: (groundFn: HeightFunction, track: ArcTable) => readonly KeepOff[]
   /**
-   * What the enemies stand on over `ground` when the level opts in to the biome's twist (`LevelScene`: Antarctica's floes
-   * once its shelf breaks, `environment.shelfBreak`, #1384), on level time; the terrain, the track and the props keep `ground`.
+   * What the enemies and the boss stand on over `ground` when the level opts in to the biome's twist (`LevelScene`:
+   * Antarctica's sea among the floes once its shelf breaks, `environment.shelfBreak`, #1384), on level time; the terrain, the
+   * track and the props keep `ground`.
    */
   standOn?: (ground: HeightFunction) => HeightFunction
   /** Moves an air enemy's placed spot out of the world's buildings (the city's towers, #323): scatter and formation alike, a formation's to where its approach sees it best (#871). */

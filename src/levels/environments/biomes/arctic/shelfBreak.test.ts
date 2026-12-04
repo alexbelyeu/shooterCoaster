@@ -8,7 +8,7 @@ import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { boostStrength } from '../../shared/particlePresets'
 import { levelWeather, WEATHER_LOOKS } from '../../shared/weatherPulse'
 import { CRACK_PATH, fromCrack, layFloes, SHELF } from './shelfBreak'
-import { crackFront, FLOE_TOP, floePose, seaReach, shelfFloor, type FloePose } from './shelfBreak.hot'
+import { crackDistance, crackFront, floePose, seaReach, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
 
 const level = shippedLevel('level4')
 const curve = createTrackCurve(level.track)
@@ -73,12 +73,31 @@ describe('the shelf break (#1384)', () => {
     expect(arrives).toBeLessThan(45)
   })
 
-  it('stands the snowmen on the floes once the shelf has broken, and nowhere else', () => {
+  it('stands the snowmen and the Yeti in the sea among the floes once it has come in, rising with them', () => {
     const [x, z] = CRACK_PATH[1]
     expect(shelfFloor(SHELF.floorY, x, z, SHELF.splitAt - 0.1)).toBe(SHELF.floorY)
-    expect(shelfFloor(SHELF.floorY, x, z, SHELF.splitAt + 1)).toBe(FLOE_TOP)
+    expect(shelfFloor(SHELF.floorY, x, z, SHELF.splitAt + 1)).toBe(STAND_Y)
     expect(shelfFloor(SHELF.floorY, -500, 300, SHELF.splitAt + 1)).toBe(SHELF.floorY)
     expect(shelfFloor(200, x, z, SHELF.splitAt + 1)).toBe(200)
+    // Under the sea's surface, and under the tops of the floes the sea has reached as far from the crack, at every moment:
+    // never over the water, never in a floe's slab; and no step a frame (60 fps) that the eye catches as a pop
+    const pose: FloePose = { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 0 }
+    let over = -Infinity
+    let step = 0
+    for (const f of floes) {
+      let last = SHELF.floorY
+      for (let t = SHELF.splitAt - 0.5; t < SHELF.splitAt + SHELF.splitS + 2; t += 1 / 60) {
+        const stand = shelfFloor(SHELF.floorY, f.x, f.z, t)
+        floePose({ ...f, phase: -Math.PI / 2 - 0.9 * t }, t, pose)
+        over = Math.max(over, stand - (pose.y + SHELF.floeThickness / 2))
+        step = Math.max(step, Math.abs(stand - last))
+        last = stand
+      }
+      expect(Math.abs(crackDistance(f.x, f.z) - f.fromCrack)).toBeLessThan(1e-9)
+    }
+    expect(over).toBeLessThan(0)
+    expect(STAND_Y).toBeLessThan(SHELF.waterY)
+    expect(step).toBeLessThan(0.1)
   })
 
   it('starts each floe whole and moves it off the crack once the sea reaches it', () => {
@@ -86,9 +105,11 @@ describe('the shelf break (#1384)', () => {
     const pose: FloePose = { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 0 }
     floePose(f, SHELF.splitAt, pose)
     expect(pose.scale).toBeCloseTo(f.r * SHELF.closedScale)
-    expect(pose.y).toBe(SHELF.waterY)
+    // Its top just over the snow until the sea comes in, then afloat
+    expect(pose.y + SHELF.floeThickness / 2).toBeCloseTo(SHELF.floorY + 2)
     floePose(f, SHELF.splitAt + 20, pose)
     expect(pose.scale).toBeCloseTo(f.r)
+    expect(pose.y).toBeGreaterThan(SHELF.waterY - 0.5)
     expect(fromCrack(pose.x, pose.z).distance).toBeGreaterThan(f.fromCrack)
   })
 })

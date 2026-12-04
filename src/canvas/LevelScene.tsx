@@ -152,10 +152,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     [heightFn, biome, def],
   )
 
-  // Antarctica's floes (#1384): the enemies stand on them once the shelf breaks; the terrain, the track and the props keep the ground.
+  // Antarctica's floes (#1384): the enemies and the boss rise with them once the shelf breaks; the terrain, the track and the props keep the ground.
   const standOn = useMemo(
     () => (environment.shelfBreak && def.standOn ? def.standOn(heightFn) : heightFn),
     [environment.shelfBreak, def, heightFn],
+  )
+  const bossGround = useMemo(
+    () => (environment.shelfBreak && def.standOn ? def.standOn(groundFn) : groundFn),
+    [environment.shelfBreak, def, groundFn],
   )
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
@@ -228,6 +232,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             goldenTarget={bossOnly || night ? undefined : goldenTarget}
             trackTable={trackTable}
             groundFn={groundFn}
+            bossGround={bossGround}
             boss={stageBoss}
             rideSpeeds={speeds}
             trackScale={trackDims.trackScale}
