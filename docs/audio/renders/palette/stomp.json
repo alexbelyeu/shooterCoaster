@@ -1,0 +1,125 @@
+{
+  "name": "stomp",
+  "kind": "music",
+  "request": {
+    "kind": "score",
+    "seconds": 9,
+    "chain": "game",
+    "seam": false,
+    "score": "docs/audio/palette/world/stomp.scrim",
+    "engine": "port"
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "render score"
+    },
+    {
+      "t": 7.769047619047619,
+      "name": "loop starts"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 7.769047619047619,
+    "barS": 0.9523809523809523
+  },
+  "metrics": {
+    "seconds": 9,
+    "integrated": -24.6,
+    "shortTermMax": -24,
+    "lra": 1.4,
+    "truePeak": -10.6,
+    "clipped": 0,
+    "silence": 1.8,
+    "correlation": 0.999,
+    "below30Db": -32.7,
+    "bands": {
+      "sub": {
+        "pct": 0.8,
+        "db": -21
+      },
+      "low": {
+        "pct": 97.9,
+        "db": -0.1
+      },
+      "mid": {
+        "pct": 1.3,
+        "db": -19
+      },
+      "presence": {
+        "pct": 0,
+        "db": -43.1
+      },
+      "air": {
+        "pct": 0,
+        "db": -53.2
+      },
+      "below30": {
+        "pct": 0.1,
+        "db": -32.7
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -24.6,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "fail"
+    },
+    {
+      "label": "Short-term max",
+      "value": -24,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -10.6,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -32.7,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.999,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 1.4,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 1.8,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}
