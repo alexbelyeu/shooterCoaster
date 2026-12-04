@@ -29,9 +29,9 @@ export const LAVA_BOMB = {
   side: 90,
   /** No rail sample nearer than this (XZ) to the landing: pushed further out until there is none. */
   clearance: 60,
-  /** The shot's hit radius and the core's drawn radius. */
-  hitRadius: 40,
-  size: 26,
+  /** The shot's hit radius and the core's drawn radius: 60 reads among the lift's embers at their ~1000 range (26 was a speck). */
+  hitRadius: 60,
+  size: 60,
   /** Every enemy this near the bomb as it bursts goes with it: about 3–6 embers of a spiral. */
   blastRadius: 280,
   /** In the air at once, at most: launches are 2 s or more apart. */

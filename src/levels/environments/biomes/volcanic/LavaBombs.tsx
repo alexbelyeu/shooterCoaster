@@ -69,8 +69,8 @@ function buildBombGeometry(): THREE.BufferGeometry {
   const colors = new Float32Array(pos.count * 3)
   for (let i = 0; i < pos.count; i++) {
     // A crack wherever a band of a fixed wave crosses the surface: deterministic, no rng.
-    const crack = Math.abs(Math.sin(pos.getX(i) * 5.1 + pos.getY(i) * 3.7) + Math.sin(pos.getZ(i) * 4.3)) < 0.55
-    const [r, g, b] = crack ? [3.2, 1.3, 0.25] : [0.45, 0.12, 0.05]
+    const crack = Math.abs(Math.sin(pos.getX(i) * 5.1 + pos.getY(i) * 3.7) + Math.sin(pos.getZ(i) * 4.3)) < 0.4
+    const [r, g, b] = crack ? [2.6, 0.8, 0.12] : [0.3, 0.06, 0.02]
     colors.set([r, g, b], i * 3)
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
