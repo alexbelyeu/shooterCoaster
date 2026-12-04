@@ -63,6 +63,10 @@ small island out of the harbour, carries it over the track ahead and lets it fal
 smashes a span of rails and the car jumps the break. Twice on the finale, and each island it takes is gone from the
 skyline. Its chest gem opens only while its talons are full. The kill drops the last rock and the run ends on it, not 6 s
 later (#1402).
+Built in part (#1402's first slice): the carries (a rock torn up from below, its chest gem open only while the rock is in its talons, the
+rock dropped onto the rails ahead, shootable as it falls, smashing onto the track with debris and a camera shake if not).
+Still to come: the broken span and the car jumping it, the grabbed islands gone from the skyline, and the run ending on
+the kill (follow-up issue).
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under

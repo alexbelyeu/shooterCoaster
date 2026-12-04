@@ -14,7 +14,7 @@ import WindTells from './WindTells'
 import { createFlagSwing, withFlagSwing } from './flagSwing'
 import { CLOUD, LIGHTHOUSE } from './config'
 import Moorings from './Moorings'
-import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
+import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
 import { skyLayout } from './skyLayout'
 
 /**
@@ -49,7 +49,7 @@ export default function SkyFeatures({ track, atmosphere, moorings = false }: Bio
     harbour: harbourGeometry(),
     lamp: lampGeometry(),
     airship: airshipGeometry(),
-    propMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }),
+    propMat: islandMaterial(),
     // The harbour's own, double-sided for the windsocks' open cones, swinging their cloth (#1468)
     harbourMat: withFlagSwing(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide }), swing),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),
