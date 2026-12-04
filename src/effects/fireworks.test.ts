@@ -3,6 +3,8 @@ import { createRng } from '@/utils/rng'
 import {
   FLIGHT_S,
   MAX_PAD_REACH,
+  MAX_ROCKETS,
+  MAX_SLOTS,
   PATTERNS,
   PATTERN_ORDER,
   SPARKS_PER_BURST,
@@ -13,6 +15,7 @@ import {
   sparkOffset,
 } from './fireworks'
 import type { Vec3 } from '@/utils/vec3'
+import { SHELL_COUNT } from '@/levels/environments/biomes/themePark/ringTheBell'
 
 const v3 = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
 
@@ -32,6 +35,11 @@ describe('rocketsForStreak', () => {
 
   it('ignores bad counts', () => {
     expect([0, -5, NaN, 7.5].map(rocketsForStreak)).toEqual([0, 0, 0, 0])
+  })
+
+  it("caps a frame's combo launches at three, apart from the slots Ring the Bell's show needs (#1455)", () => {
+    expect(MAX_ROCKETS).toBe(3)
+    expect(MAX_SLOTS).toBeGreaterThanOrEqual(SHELL_COUNT)
   })
 })
 
