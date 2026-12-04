@@ -52,6 +52,9 @@ Work through these in order; stop early only if something is on fire.
    titled `docs(decisions): fold inbox <date>` on branch `agent/fold-decisions-<date>` (auto-merge
    only takes `agent/*` branches), labelled `agent:needs-qa`. You are the
    only role that edits `DECISIONS.md`.
+   In the same PR, tidy the union-merged docs (`.gitattributes` `merge=union`: CODEMAP.md, LEVEL-KIT.md,
+   RIDE-KIT.md, ASSETS.md, e2e/README.md): where a merge kept two versions of one row or paragraph, keep the
+   newer one that holds both changes (`git log -p --since=2.days -- docs/CODEMAP.md` shows them).
 6. **Tech debt** (if time remains): claim the highest-priority `agent:ready` issue
    labelled `type:tech` or `type:perf` and work it exactly like a Builder (branch,
    verify, PR labelled `agent:needs-qa`). If none exist, improve the test harness

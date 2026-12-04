@@ -15,3 +15,11 @@
 *.PDF	 diff=astextplain
 *.rtf	 diff=astextplain
 *.RTF	 diff=astextplain
+
+# Docs most PRs edit (4 Dec 2026: CODEMAP.md was in 43 of 45 PRs conflicting with main).
+# Their lines merge by keeping both sides; scripts/merge-main.sh applies this to older branches too.
+docs/CODEMAP.md merge=union
+docs/LEVEL-KIT.md merge=union
+docs/RIDE-KIT.md merge=union
+docs/ASSETS.md merge=union
+e2e/README.md merge=union
