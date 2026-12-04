@@ -319,6 +319,8 @@ export interface LevelConfig {
   combat?: {
     bulletColor?: string
     bulletSize?: number
+    /** Flash Freeze (#1381, `combat/flashFreeze.ts`): every kill leaves an ice statue that stops a shot until shattered; level 4 only. */
+    freeze?: boolean
   }
   environment: {
     hasWater?: boolean
@@ -331,6 +333,11 @@ export interface LevelConfig {
      * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
      */
     haboob?: boolean
+    /**
+     * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
+     * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
+     */
+    moorings?: boolean
   }
 }
 
