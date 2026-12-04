@@ -39,6 +39,14 @@ stands frozen. A statue is solid ice and stops a shot, so a pack behind a fresh 
 shatters it ("Shatter!", a small bonus) or it falls. The rider orders the kills: take the back of a pack first, or spend
 a shot on the ice. No other world's kills stay in the way.
 
+Built (#1381): `combat.freeze` on level 4 (`combat/flashFreeze.ts`). Each kill's pop ends in a breath of frost and the
+enemy stands in one shared ice material for 1.5 s: a skua hangs 0.2 s, then tumbles down and breaks on the snow; a snowman
+stands 0.9 s, then sinks. Its hit sphere is a `kind: 'statue'` target: the bullet pool gives the shot to the nearest ice
+on its path, piercing or not, and nothing behind it is hit; aim assist never pulls toward ice. A shot shatters it: ice
+shards, a glass crack, "Shatter!" and 5 points at the combo (bonus score, outside `maxScore`, in the server's limits).
+After: `level4-sheet-freeze.jpg` (seed 1337, this session's Chrome): 92 statues, 15 shattered, 15 of the model player's shots
+stopped by ice; nothing shootable 5% of 53 s, no gap of 1 s, boss framed 9.1 of 10 s, base score share 59%.
+
 **(b) Set pieces**
 - **The Thaw** (#1382, the surprise, 13–17 s): the ice cave's walls are clear blue ice with snowmen frozen inside them,
   dark shapes the car's light sweeps across. As it passes they crack out of the walls onto the floor ahead. The dark
