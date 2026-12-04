@@ -86,7 +86,7 @@ function cobwebTexture(): THREE.DataTexture {
 
 /**
  * The Haunted Mine's cave (#1184, #1340): the rock shell lit by what is in it, with the great geode round the spire's
- * foot; the timber (sets, trestle, headframe and its chains, side rails, spilled ore: one instanced draw); the lanterns;
+ * foot; the timber (sets, trestle, headframe and its chains, cart spurs, side rail, spilled ore: one instanced draw); the lanterns;
  * the crystal clusters (unlit, glowing in their own colours: the cavern's cold light) and their mirror in the lake; the
  * lake's misty surface; the sets' cobwebs; one draw of points (the lanterns' glow and its mirror, the drips); the ore
  * carts; the headframe's wheel and its pulleys. Nine draw calls.
