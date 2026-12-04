@@ -234,7 +234,8 @@ Beats are the last section's (`beats 7` `steps 2` counts eighths). The section k
 its bar line and the loop comes back on time; a note under the slowing tape is played at its speed (`ScoreEvent.w`, the pitch
 ratio at its start and end, which the synth follows like a fall). Instruments that bend falls bend with the tape; the
 struck ones (`musicbox`, `marimba`…) step down note by note. Write the last notes you want heard into the window's first
-half (a tape stop) or five sixths (a wind-down). Demos: `palette/world/tapestop.scrim`, `windown.scrim`, rendered with
+half (a tape stop) or five sixths (a wind-down). A note that starts before the window and is held into it keeps its
+full pitch while the rest slows: start a held pad inside the window if it should bend too. Demos: `palette/world/tapestop.scrim`, `windown.scrim`, rendered with
 `npm run audio:render -- --score docs/audio/palette/world/<name>.scrim --chain game --sting --seconds 18 --name <name> --out docs/audio/renders/palette`
 (`--sting` asks for the sting near the end, as a boss's defeat does).
 

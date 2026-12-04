@@ -79,5 +79,7 @@ export function applyStop(tl: Timeline, spec: StopSpec, isDrum: (voice: number) 
     else out.w = [v0, Math.max(MIN_SPEED, curve.speed(u1))]
     events.push(out)
   }
+  // Stretched notes can now land after drum hits that kept their time; the scheduler needs `t` order (compile's comparator).
+  events.sort((a, b) => a.t - b.t || a.v - b.v)
   return { ...tl, events }
 }

@@ -3,6 +3,7 @@ import { compile } from './score'
 import { barLineAtOrAfter, sectionSong } from './sections'
 import { MIN_SPEED, STOP_CURVES } from './windDown'
 import { lintRanges } from './lint'
+import { ScoreScheduler } from './scheduler'
 
 // 120 BPM, 4 beats: 2 s bars, a sixteenth every 0.125 s. A 1-bar sting of sixteenths over a kick on every beat.
 const score = (stop: string) => compile(`tempo 120
@@ -68,6 +69,32 @@ describe('tapestop= / windown= endings (#1532)', () => {
   it('keeps the drums in time under a wind-down', () => {
     const drums = (tl: typeof plain.sting) => tl.events.filter((e) => !e.m)
     expect(drums(score('windown=4').sting)).toEqual(drums(plain.sting))
+  })
+
+  it('plays every drum hit a wind-down keeps in time, though stretched notes now land between them', () => {
+    // QA's repro on #1589: a G5 late in the window moves past the next beat's heartbeat
+    const song = compile(`tempo 60
+steps 2
+voice kick kick
+voice lead saw
+pattern A
+kick | x.x.x.x. |
+pattern S
+kick | x.x.x.x. | x.x.x.x. |
+lead | . . . . . . . . | . . . . . G5 . . |
+loop A
+boss A
+sting S windown=8`)
+    expect(song.errors).toEqual([])
+    const { sting } = song
+    expect(sting.events.every((e, i) => i === 0 || e.t >= sting.events[i - 1].t)).toBe(true)
+    const played: number[] = []
+    const s = new ScoreScheduler(sectionSong(song, 'sting')!, (ev, t) => {
+      if (!ev.m) played.push(t - 1)
+    })
+    s.start(1)
+    for (let now = 0; now < 1 + sting.dur - 0.5; now += 0.025) s.tick(now)
+    expect(played.filter((t) => t < sting.dur - 1e-9)).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map((t) => expect.closeTo(t, 9)))
   })
 
   it('fades the drums with the tape instead of bending them', () => {
