@@ -4,7 +4,7 @@ import { CAVE_BOUNDS } from './caveShell'
 import { COLOR_RAMP, FLOOR_Y, SPIRE, hallFloor } from './config'
 import Features from './Features'
 
-/** Haunted Mine (#1184): an interior cave hall; its lake is the Ocean's water (`environment.hasWater`). */
+/** Haunted Mine (#1184): an interior cave hall; its lake is its own still, misty mirror (`Features.tsx`, #1340), not the Ocean's water. */
 export const mine: BiomeDefinition = {
   colorRamp: COLOR_RAMP,
   trees: null,

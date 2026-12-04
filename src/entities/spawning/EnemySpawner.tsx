@@ -25,7 +25,8 @@ import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
 import { GOLDEN_BALLOON, SCORE_VALUES, wakeCount } from '@/levels/scoring'
 import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
-import { recordE2EEscape, recordE2ESpawns, registerE2EWaves } from '@/testing/e2eState'
+import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
+import { createSquad, type Squad } from '@/entities/spawning/surveillance'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { FIRE_IMP_HIT_RADIUS } from '../enemies/fireImpHop.hot'
@@ -100,6 +101,8 @@ interface SpawnedEnemy {
   colour?: number
   /** One of its wave's `wakes` (#1361): travels under the sand to its trackside slot, its path planned at activation. */
   underSand?: boolean
+  /** Its wave's spotter (#1404, `EnemyWave.spotter`): carries the squad's searchlight. */
+  spotter?: boolean
 }
 
 interface Placed {
@@ -212,9 +215,10 @@ function generateEnemies(
       continue
     }
     if (wave.formation && wave.formation !== 'scatter') {
-      for (const slot of formationSlots(wave.formation, wave.count, rng, wave.formationSpread)) {
-        enemies.push({ ...next(), position: null, slot, trackside: null, ...base })
-      }
+      formationSlots(wave.formation, wave.count, rng, wave.formationSpread).forEach((slot, i) => {
+        // A spotter wave's first member carries the searchlight (#1404): the V's point drone.
+        enemies.push({ ...next(), position: null, slot, trackside: null, ...base, spotter: wave.spotter && i === 0 })
+      })
       continue
     }
     if (scatter === 'trackside') {
@@ -446,6 +450,15 @@ export default function EnemySpawner({
   const [generation, setGeneration] = useState(0)
   const runRef = useRef(runId)
   const firstWaveAnnounced = useRef(phase === 'playing')
+  // Each spotter wave's squad (#1404), fresh for every run (a restart too) as its drones remount, its sweep seeded from the run and the wave.
+  const squads = useMemo(() => {
+    const byWave = new Map<number, Squad>()
+    waves.forEach((w, i) => {
+      if (w.spotter) byWave.set(i, createSquad(createRng(runSeed ^ hashString(`squad:${i}`))))
+    })
+    return byWave
+  }, [waves, runSeed, generation])
+  useEffect(() => recordE2ESquads(squads), [squads])
 
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.
   useEffect(() => {
@@ -649,6 +662,8 @@ export default function EnemySpawner({
             orbit={placed.orbit}
             floor={placed.floor}
             wake={placed.wake}
+            squad={squads.get(enemy.waveIndex)}
+            spotter={enemy.spotter}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
             colour={enemy.colour}
