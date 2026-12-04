@@ -71,6 +71,8 @@ export interface BiomeFeaturesProps {
   seaArch?: SeaArchSpec
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`): the High Striker and its battery, on the day ride only (Theme Park's Features). */
   highStriker?: boolean
+  /** Level 9's Slip the Moorings (#1399, `environment.moorings`): the airship's shackles and cargo, not in Boss Rush (Sky's Features). */
+  moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
   /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */

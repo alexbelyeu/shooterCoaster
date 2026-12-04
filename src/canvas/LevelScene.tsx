@@ -209,6 +209,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             weather={levelWeather(enemies)?.kind}
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
+            moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             ropeBridge={bridgeCloses}
             whale={environment.whale}

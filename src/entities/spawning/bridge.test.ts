@@ -11,5 +11,4 @@ describe('a bridge wave (#1417)', () => {
       expect(Math.sign(slots[i].v)).toBe(-Math.sign(slots[i - 1].v))
     }
   })
-
 })
