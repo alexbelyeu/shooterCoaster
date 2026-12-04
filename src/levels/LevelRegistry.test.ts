@@ -84,7 +84,7 @@ describe('LevelRegistry', () => {
     (_id, level) => {
       expect(RUN_SECONDS).toBe(60)
       // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) by the boss.
-      const delays = level.enemies.filter((w) => !w.route && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
+      const delays = level.enemies.filter((w) => !w.route && !w.tunnel && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
       expect([...delays].sort((a, b) => a - b)).toEqual(delays)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
@@ -96,7 +96,7 @@ describe('LevelRegistry', () => {
       // Up to 28 s where the boss comes sooner (level2, #1059: the Giant Scorpion before the final lift turns the view away).
       expect(RUN_SECONDS - finaleAt).toBeLessThanOrEqual(28)
       if (level.boss) expect(level.boss.at - BOSS_SPECS[level.boss.type].tell.seconds).toBeGreaterThan(Math.max(...waves))
-      // A fight wave (`withFight`) at a whole second of the fight, before the run ends.
+      // A fight wave (`withWavesAt`) at a whole second of the fight, before the run ends.
       for (const fight of level.enemies.filter((w) => inFight(level, w))) expect(Number.isInteger(fight.spawnDelay) && fight.spawnDelay! < RUN_SECONDS).toBe(true)
     },
   )
@@ -322,7 +322,7 @@ describe('nextStar', () => {
   })
 })
 
-/** A wave that arrives during the boss's fight (`withFight` in LevelRegistry.ts, #1059). */
+/** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059). */
 function inFight(level: LevelConfig, wave: EnemyWave): boolean {
   return !!level.boss && (wave.spawnDelay ?? 0) > level.boss.at
 }
