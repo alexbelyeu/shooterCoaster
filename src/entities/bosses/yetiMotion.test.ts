@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { scoreLimits } from '@/levels/scoreLimits'
+import { AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
 import {
   applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, hpFraction, isDefeated, setRetracted, type BossState,
 } from './bossModel'
@@ -21,6 +22,11 @@ const FIST_HP = hpOf('fist-l')
 const atRoarTime = (s: BossState, roarT: number) => setRetracted(s, 'chest', chestRetracted(currentPhase(s) === 1, roarT))
 
 describe('the Yeti spec', () => {
+  it("its tell flares the aurora (#1336)", () => {
+    expect(YETI.tell.event).toBe(AURORA_INTENSITY_EVENT)
+    expect(YETI.tell.eventArg).toBeGreaterThan(1)
+  })
+
   it('both fists first, in either order; then the chest', () => {
     const start = createBossState(YETI)
     expect(ids(start)).toEqual(['fist-l', 'fist-r'])
