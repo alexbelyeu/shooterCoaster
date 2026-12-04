@@ -54,6 +54,18 @@ export const GOLDEN_TARGET_ID = 'golden-target'
 /** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */
 export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
 /**
+ * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
+ * worth `crateScore`) and the kite raiders who bail out of its gondola, all counted in `maxScore` (`mooringsMaxScore`).
+ */
+export const SLIP_THE_MOORINGS = { crates: 8, crateScore: 20, raiders: 4 } as const
+
+/** What Slip the Moorings adds to a level's `maxScore`: every crate and bailing raider, on the level that has it. */
+export function mooringsMaxScore(level: Pick<LevelConfig, 'environment'>): number {
+  const m = SLIP_THE_MOORINGS
+  return level.environment.moorings ? m.crates * m.crateScore + m.raiders * SCORE_VALUES.kiteRaider : 0
+}
+
+/**
  * Each of the shrine's masks behind level 8's dry falls (#1416, `LevelConfig.sluice`): a bonus outside `maxScore`. Its
  * targets' ids, and the sluice gate's glyph's, are here so the e2e hook names them without the jungle's chunk.
  */

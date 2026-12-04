@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `sluice`: Shut the falls' glyph and masks on screen, #1416; `slip`: the dune slip's crack shootable and shot, #1364; `squads`: level 7's spotter squads so far, #1404), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `sluice`: Shut the falls' glyph and masks on screen, #1416; `slip`: the dune slip's crack shootable and shot, #1364; `squads`: level 7's spotter squads so far, #1404), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -126,7 +126,9 @@ async function run(browser, url) {
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
+        freeze: sight.freeze,
         striker: null,
+        moorings: null,
         sluice: null,
         squads: t.runTally().squads,
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
@@ -137,6 +139,13 @@ async function run(browser, url) {
       if (striker) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
+      }
+      // Slip the Moorings (#1399): a firing review shoots the shackles as soon as they are up, so the sheet shows the cargo fall.
+      const moorings = t.moorings()
+      if (moorings) {
+        if (fire && moorings.releasedAt === null) t.slipMoorings()
+        const now = t.moorings()
+        row.moorings = { released: now.releasedAt, falling: now.falling, shot: now.shot }
       }
       // Shut the falls (#1416): a firing review shuts the gate once its glyph is shootable, so the sheet shows the shrine.
       const sluice = t.sluice()
@@ -253,6 +262,9 @@ try {
     console.log(`  barker's call: a called balloon shootable in ${calls.filter((c) => c.withCalled > 0).length} of ${calls.length} calls; ` +
       calls.map((c) => `${c.colour} ${c.from.toFixed(0)} s ${Math.round((100 * c.withCalled) / c.steps)}%`).join(', '))
   }
+  // Flash Freeze (#1381): the run's statues, those shot to pieces and the player's shots ice stopped short of an enemy.
+  const freeze = r.samples.at(-1)?.freeze
+  if (freeze?.statues) console.log(`  flash freeze: ${freeze.statues} statues, ${freeze.shatters} shattered, ${freeze.blocked} shots stopped by ice`)
   // Spotted! (#1404): how level 7's spotter squads ended.
   const squads = r.result?.squads
   if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)
@@ -263,6 +275,14 @@ try {
   }
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)
+  }
+  // Slip the Moorings (#1399): when the ship was released, how long its crates fell and how many were shot.
+  const moored = r.samples.filter((s) => s.moorings && s.t !== null)
+  if (moored.length) {
+    const released = moored.find((s) => s.moorings.released !== null)?.moorings.released
+    const falling = moored.filter((s) => s.moorings.falling > 0).map((s) => s.t)
+    const fell = falling.length ? `${((falling.length * STEP_MS) / 1000).toFixed(1)} s, ${falling[0].toFixed(1)}-${falling.at(-1).toFixed(1)} s` : 'never'
+    console.log(`  slip the moorings: ${released == null ? 'never released' : `released at ${released.toFixed(1)} s`}; crates falling ${fell}, ${moored.at(-1).moorings.shot} shot`)
   }
   // Shut the falls (#1416): when the glyph and the shrine's live masks were in view, and when the gate shut.
   if (r.samples.some((s) => s.sluice)) {
