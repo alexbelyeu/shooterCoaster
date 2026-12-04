@@ -2394,7 +2394,9 @@ async function speedScan(page, levelId) {
   // The held point's streaks, or the scan's there if the re-ride came in a little slower on a slow runner.
   const streaks = Math.max(w.streaks ?? 0, best.streaks)
   if (!(streaks > STREAK_FLOOR)) problems.push(`no wind streaks at top speed (opacity ${streaks.toFixed(3)}, speed ${w.speed?.toFixed(2)}, the scan's most ${best.streaks.toFixed(3)} at track ${best.fraction.toFixed(3)})`)
-  const banked = samples.reduce((a, b) => (b.roll > a.roll ? b : a))
+  // The bank is judged on the scan and the held re-ride together: a slow runner's scan can under-read every point while the
+  // held point banks fully (#1479's CI run: 0.54° scanned, 6.4° held at 0.150).
+  const banked = [...samples, { fraction: best.fraction, roll: w.bank }].reduce((a, b) => (b.roll > a.roll ? b : a))
   if (!(banked.roll >= 1)) problems.push(`camera barely banks at speed (${banked.roll.toFixed(2)}° at track ${banked.fraction.toFixed(3)}, the most of the scan)`)
   // Ride feel (#697): GO's launch shoved the view, and the wheels rumble at top speed.
   if (!(w.feelMax?.launch > 0.3)) problems.push(`no launch shove after GO (peak ${w.feelMax?.launch?.toFixed(2)})`)
