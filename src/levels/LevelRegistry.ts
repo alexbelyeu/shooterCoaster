@@ -26,7 +26,7 @@ const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
  */
 const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 3.2 } as const
 /** Nearer still down the first drop and under the highway (16–24 s), where the street turns within 450 and its towers hid the ring. */
-const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 } } as const
+const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 }, spotter: true } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
@@ -387,7 +387,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    maxScore: 101 * 15 + 25 * 20 + 60 + 60 + 400, // 101 drones and 25 bots, 2015, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 2535
+    // 101 drones and 25 bots, 2015, + 49 drones shot blind (the V's, the lift rings' and the drop rings' but their spotters,
+    // #1404), 490, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3025
+    maxScore: 101 * 15 + 25 * 20 + 49 * 10 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -402,16 +404,18 @@ const LEVELS: LevelConfig[] = [
     // V comes down the street 500 ahead, and the lift rings are wide like the street's (`NEAR_RING`). A ring every two seconds from 14 s to the last at 33 s, after two lift rings and Street March (#1185),
     // and two seconds after Street March, three after Lockdown, so two waves don't stand one behind the other down the street (bunching): the four down the
     // first drop and under the highway come 280 ahead (`DROP_RING`), since the street turns within 450 there and its towers
-    // hid the ring; the rest 450 ahead (`NEAR_RING`).
+    // hid the ring; the rest 450 ahead (`NEAR_RING`). Spotted! (#1404): the V, the lift rings and the drop rings each hunt
+    // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
+    // and shot first it leaves the squad blind (`entities/spawning/surveillance.ts`); the street rings keep `DRONE_FLEE`'s timer.
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
     ...paceLevel({
       waves: [
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4 },
-        { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 } },
-        { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5 },
-        { type: 'hoverDrone', count: 5, formation: 'ring', weight: 2.5, formationSpread: 2.5 },
+        { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
+        { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'hoverDrone', count: 5, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 2, formationSpread: 4 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
         { ...DROP_RING, weight: 2, count: 7 },
