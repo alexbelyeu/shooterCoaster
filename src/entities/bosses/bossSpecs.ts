@@ -110,7 +110,8 @@ export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
 
 export const YETI: BossSpec = {
   name: 'The Yeti',
-  tell: { seconds: 2.5, label: 'A Roar From The Ridge!' },
+  /** The aurora flares to 2.2x (its roar is 2.6x, Yeti.tsx). The event is arctic/aurora.ts `AURORA_INTENSITY_EVENT`, spelled out so this pure module doesn't pull in the aurora's shaders (yetiMotion.test.ts pins it). */
+  tell: { seconds: 2.5, label: 'A Roar From The Ridge!', event: 'aurora:intensity', eventArg: 2.2 },
   reward: 400,
   weakPoints: [
     yetiFist('fist-l'),

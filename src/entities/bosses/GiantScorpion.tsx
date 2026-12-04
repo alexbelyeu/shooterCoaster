@@ -229,7 +229,7 @@ export default function GiantScorpion(props: BossProps) {
       lastX: 0,
       lastZ: 0,
       lastAge: 0,
-      tell: -1,
+      tell: 0,
       nextPuff: 0,
       mound: 0,
       defeatBurst: false,
@@ -291,7 +291,7 @@ export default function GiantScorpion(props: BossProps) {
     (dt: number) => {
       const mound = moundRef.current
       if (!mound) return
-      sim.tell = Math.max(0, sim.tell) + dt
+      sim.tell += dt
       aim(dt, null)
       const ground = groundFn(sim.perch.x, sim.perch.z)
       sim.mound = MOUND_HEIGHT * Math.min(1, sim.tell / 2) * (1 + 0.12 * Math.sin(sim.tell * 11))
