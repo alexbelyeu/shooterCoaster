@@ -12,8 +12,9 @@ import type { Vec3 } from '@/utils/vec3'
 import type { WallSlot } from '@/entities/spawning/enemyPlacement'
 import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
+import type { SandWake } from '@/entities/spawning/sandWake'
 import { DEATH_STYLES, type DeathStyle } from '@/effects/deathStyles'
-import { createKillPop, finishKillPop, startKillPop, tickKillPop } from './killPop'
+import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 
 export interface EnemyProps {
@@ -32,12 +33,16 @@ export interface EnemyProps {
   orbit?: SwimOrbit
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
+  /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
+  wake?: SandWake
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
+  colour?: number
 }
 
 export interface EnemyEntry {
@@ -57,6 +62,8 @@ interface EnemyBaseProps extends EnemyProps {
   ) => void | 'escaped'
   /** Its hit reaction (#463): called once as it is shot, to pose it for the kill pop (an imp throws its arms up). */
   onHit?: () => void
+  /** Points over `scoreValue` the hit earns and its popup's label, asked as it is shot (a sand wake unearthed, #1361). */
+  killBonus?: () => KillBonus | null
   /** Its burst instead of its type's (a golden balloon pops in gold). */
   deathStyle?: DeathStyle
   /** Game seconds after it mounts that it appears (a swarm's later group, #928): hidden, no target and still until then. */
@@ -91,9 +98,11 @@ export default function EnemyBase({
   children,
   updatePosition,
   onHit,
+  killBonus,
   deathStyle = DEATH_STYLES[type],
   after = 0,
   pointsAtHit,
+  colour,
 }: EnemyBaseProps) {
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
@@ -116,15 +125,17 @@ export default function EnemyBase({
     if (!aliveRef.current) return
     aliveRef.current = false
     unregisterCollisionTarget(id)
+    const bonus = killBonus?.()
     onHit?.()
-    startKillPop(pop, meshRef.current, pointsAtHit ? pointsAtHit() : scoreValue)
-  }, [id, scoreValue, pointsAtHit, onHit, pop])
+    pop.label = bonus?.label
+    startKillPop(pop, meshRef.current, (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0))
+  }, [id, scoreValue, pointsAtHit, onHit, killBonus, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
     const group = meshRef.current
     if (group) {
-      finishKillPop(pop, group, group.position.clone(), deathStyle)
+      finishKillPop(pop, group, group.position.clone(), deathStyle, { label: pop.label })
       onKill(id)
     }
     setAlive(false)
@@ -163,9 +174,9 @@ export default function EnemyBase({
   // e2e readability probe (no-op unless ?e2e=1)
   useEffect(() => {
     if (!alive || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, colour)
     return () => unregisterE2EEnemy(id)
-  }, [alive, waiting, id, type, bonus])
+  }, [alive, waiting, id, type, bonus, colour])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()

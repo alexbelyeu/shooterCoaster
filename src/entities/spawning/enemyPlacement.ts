@@ -1,4 +1,4 @@
-import type { EnemyType, WallSurface } from '@/types/level'
+import type { EnemyType, EnemyWave, WallSurface } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Rng } from '@/utils/rng'
@@ -34,6 +34,19 @@ export interface EnemyPlacementRule {
   fit?: { margin: number; standoff: number }
   /** How far from its placed spot the enemy wanders: a trackside spot keeps this much further out of `keepOff` (#708). */
   roam?: number
+  /** Can travel under the sand to its trackside slot first (#1361, `EnemyWave.wakes`, `sandWake.ts`): only the scorpion draws one. */
+  wakes?: boolean
+}
+
+/**
+ * Whether a wave's `wakes` can come in under the sand: only a type that draws a wake (`wakes`), placed trackside as a
+ * scatter (not a dark floor, perch or formation, which the spawner places first). `maxScore` counts every wake's bonus, so
+ * a level that asks for one elsewhere fails `LevelRegistry.test.ts`.
+ */
+export function wakesAllowed(wave: EnemyWave): boolean {
+  if (!wave.wakes) return true
+  const rule = ENEMY_PLACEMENT[wave.type]
+  return !!rule.wakes && rule.scatter === 'trackside' && !wave.darkFloor && !wave.perch && (!wave.formation || wave.formation === 'scatter')
 }
 
 /** The radius of the loop a scorpion scuttles round, through its spawn (`Scorpion.tsx`): it wanders up to twice this away. */
@@ -49,7 +62,7 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
   toucan: { surface: 'air', scatter: band(100, 1200, 100, 160) },
   snapjaw: { surface: 'ground', scatter: 'trackside' },
   skua: { surface: 'air', scatter: band(100, 1200, 100, 160) },
-  scorpion: { surface: 'ground', scatter: 'trackside', roam: 2 * SCUTTLE_RADIUS },
+  scorpion: { surface: 'ground', scatter: 'trackside', roam: 2 * SCUTTLE_RADIUS, wakes: true },
   shark: { surface: 'water', scatter: 'trackside' },
   jellyfish: { surface: 'water', scatter: 'trackside' },
   flyingFish: { surface: 'water', scatter: band(100, 1000, 0) },

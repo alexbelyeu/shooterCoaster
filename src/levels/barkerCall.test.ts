@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { getLevelConfig } from './LevelRegistry'
+import { getAllLevels, getLevelConfig } from './LevelRegistry'
+import { rushStages } from './bossRush'
 import { RUN_SECONDS } from './pacing'
 import { SCORE_VALUES } from './scoring'
 import {
   BARKER_CALL, CALL_COLOURS, balloonColour, balloonPoints, barkerCallBonus, barkerCallsEnd, barkerSchedule, boardAt,
-  callIndexAt, callLine, levelCalls, tellLine,
+  callFollower, callIndexAt, callLine, levelCalls, tellLine,
 } from './barkerCall'
 
 const level1 = getLevelConfig('level1')!
@@ -70,7 +71,7 @@ describe("the Barker's Call (#1367)", () => {
   it("colours each wave round the wheel: every colour in every wave, the called one at most a quarter of it", () => {
     let id = 0
     for (const wave of level1.enemies) {
-      const colours = Array.from({ length: wave.count }, () => balloonColour(`enemy-${id++}`))
+      const colours = Array.from({ length: wave.count }, () => balloonColour(id++))
       expect(wave.count).toBeGreaterThanOrEqual(CALL_COLOURS)
       for (let c = 0; c < CALL_COLOURS; c++) {
         const share = colours.filter((x) => x === c).length / wave.count
@@ -78,8 +79,32 @@ describe("the Barker's Call (#1367)", () => {
         expect(share).toBeLessThanOrEqual(0.25)
       }
     }
-    expect(balloonColour('enemy-7')).toBe(2)
-    expect(balloonColour('balloon')).toBe(balloonColour('balloon'))
+    expect(balloonColour(7)).toBe(2)
+  })
+
+  it('calls nothing in a Boss Rush stage: it starts at the boss, after the last call began (#1425)', () => {
+    const stage = rushStages(getAllLevels()).find((s) => s.levelId === 'level1')!
+    expect(callIndexAt(barkerSchedule(1, end), stage.startAt)).toBeGreaterThanOrEqual(0)
+    for (const seed of [1, 42, 1337]) {
+      const calls = levelCalls(level1, seed, RUN_SECONDS, stage.startAt)!
+      expect(calls).toEqual([])
+      const follow = callFollower(calls, stage.startAt)
+      for (let t = stage.startAt; t < RUN_SECONDS; t += 0.25) expect(follow(t)).toBeNull()
+    }
+  })
+
+  it('rings the bell as each call begins, never on mount for the one already paying', () => {
+    const calls = levelCalls(level1, 9, RUN_SECONDS)!
+    const rung: number[] = []
+    const follow = callFollower(calls, 0)
+    for (let t = 0; t < RUN_SECONDS; t += 1 / 60) {
+      const call = follow(t)
+      if (call) rung.push(call.from)
+    }
+    expect(rung).toEqual(calls.map((c) => c.from))
+    const midCall = callFollower(calls, calls[1].from + 1)
+    expect(midCall(calls[1].from + 1.5)).toBeNull()
+    expect(midCall(calls[2].from)).toBe(calls[2])
   })
 
   it("adds a fifth of the balloons' base to maxScore, and only level 1 calls", () => {
