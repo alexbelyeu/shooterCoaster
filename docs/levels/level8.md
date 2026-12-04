@@ -116,7 +116,7 @@ challenge back on target), whose waves and Guardian framing they build on. Each 
 after, holds the `pacing`, `bossFramedShare` and `challenge` gates and `scene.level8`, and updates level 8's variety row.
 
 1. #1415 Overgrowth, the special mechanic.
-2. #1416 Shut the falls, the shrine behind the waterfall (shoot to trigger).
+2. #1416 Shut the falls, the shrine behind the waterfall (shoot to trigger). **Built** (`jungle/sluice.ts`, `SluiceShrine.tsx`).
 3. #1417 Cut the rope bridge (shoot to trigger).
 4. #1418 The Bloom, the mid-run twist (with the temple's answer).
 5. #1419 Swallowed, the Guardian's ride-changing phase, and the run ending on the kill.

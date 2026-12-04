@@ -66,6 +66,36 @@ describe.each([
     }
     expect(closest).toBeGreaterThan(40)
   })
+
+  it('drags the fight run under the lagoon (#1376): the rider under the water for 300 units, the seabed under the rails', () => {
+    const { eyeHeight } = getTrackDimensions(track)
+    const ground = createHeightFunction('ocean', sampleTrackPath((t) => curve.getPointAt(t)))
+    // The last stretch with the rider's eye under the sea, past the glass tunnel (the first half of the ride).
+    let from = -1
+    let to = -1
+    for (let i = 0; i < table.count; i++) {
+      const under = table.y[i] + eyeHeight < 0
+      if (under && from < 0) from = i
+      if (!under && from >= 0) {
+        to = i - 1
+        if (table.s[from] < table.length / 2) from = -1
+        else break
+      }
+    }
+    expect(from).toBeGreaterThan(0)
+    expect(table.s[to] - table.s[from]).toBeGreaterThan(300)
+    for (let i = from; i <= to; i++) expect(ground(table.x[i], table.z[i])).toBeLessThan(table.y[i] - eyeHeight)
+  })
+
+  it("names the dive as track data (`dragUnder`, #1376): from the fight run's plunge to the climb out, at depth", () => {
+    const span = track.dragUnder!
+    const from = distanceAtT(table, span.from)
+    const to = distanceAtT(table, span.to)
+    expect(to - from).toBeGreaterThan(300)
+    // The plunge starts over the sea; by the climb out the rails are deep under it.
+    expect(curve.getPointAt(span.from).y).toBeGreaterThan(0)
+    expect(curve.getPointAt(span.to).y).toBeLessThan(-10)
+  })
 })
 
 describe("level 3's sea arch (#865)", () => {
