@@ -128,6 +128,7 @@ async function run(browser, url) {
         barker: sight.barker,
         wind: sight.wind,
         windReads: sight.windReads,
+        freeze: sight.freeze,
         striker: null,
         moorings: null,
         sluice: null,
@@ -262,6 +263,9 @@ try {
     console.log(`  crosswind: gusts ${((gusty.length * STEP_MS) / 1000).toFixed(1)} s, shootable in ${Math.round((100 * gusty.filter((s) => s.targets > 0).length) / gusty.length)}%, ` +
       `${r.samples.at(-1)?.windReads ?? 0} "Read the Wind!" hits`)
   }
+  // Flash Freeze (#1381): the run's statues, those shot to pieces and the player's shots ice stopped short of an enemy.
+  const freeze = r.samples.at(-1)?.freeze
+  if (freeze?.statues) console.log(`  flash freeze: ${freeze.statues} statues, ${freeze.shatters} shattered, ${freeze.blocked} shots stopped by ice`)
   // Spotted! (#1404): how level 7's spotter squads ended.
   const squads = r.result?.squads
   if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)

@@ -48,6 +48,7 @@ import type { EnemyWave, RideBeat } from '@/types/level'
 import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import type { GamePhase, LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { getCollisionTargets, isEnemyTarget, processHit, type CollisionTarget } from '@/combat/CollisionManager'
+import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
 import { gameTime } from '@/core/gameClock'
 import { startupTimings, type StartupPhase } from '@/core/startupMarks'
@@ -93,6 +94,7 @@ import {
   e2eBoss,
   e2eBullets,
   e2eDeaths,
+  e2eFreeze,
   e2eFireworks,
   e2eLevelSelect,
   e2eLevelTime,
@@ -701,6 +703,8 @@ export interface E2ESight extends SightCounts {
   wind: number
   /** The player's "Read the Wind!" hits so far this page (`autoFire` with a rate leads into a gust). */
   windReads: number
+  /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
+  freeze: { statues: number; shatters: number; blocked: number }
 }
 
 /** A boss weak point's sight: `retracted` (shut for now, `BossFrame.retract`), `unregistered` (exposed, yet no live collision target: never registered, or its part unmounted). */
@@ -1001,7 +1005,7 @@ function squadTally() {
   return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0 }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -1017,7 +1021,7 @@ function readSight(): E2ESight {
   const cam = probeCamera
   const scene = probeScene
   if (!cam || !scene) return { ...NO_SIGHT, levelTime: e2eLevelTime, bossStage: e2eBoss.stage }
-  const skip = new Set<THREE.Object3D>()
+  const skip = new Set<THREE.Object3D>(e2eFreeze.standing)
   for (const { object } of enemyRegistry.values()) skip.add(object)
   if (e2eBoss.handle) {
     skip.add(e2eBoss.handle.body)
@@ -1042,6 +1046,7 @@ function readSight(): E2ESight {
     barker: barkerSight(counts.ids),
     wind: windNow(),
     windReads,
+    freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
   }
 }
 
@@ -1164,6 +1169,15 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   }
   const live = getCollisionTargets()
   for (const { t, d } of victims) {
+    // Flash Freeze (#1381): the bullets' own rule, along the eye→victim line: ice met before the victim takes the shot.
+    // A shattered statue unregisters at once, so the next victim's line is tested against what still stands.
+    const p = t.getPosition()
+    const blocked = nearestIceOnSegment(_w.x, _w.y, _w.z, p.x, p.y, p.z, live, 1, 1)
+    if (blocked >= 0) {
+      e2eFreeze.blocked++
+      processHit(live[blocked])
+      continue
+    }
     const read = readsTheWind(wind, bendAt(Math.sqrt(d), wind), Math.sqrt(t.radiusSq))
     if (read) windReads++
     processHit(t, true, useGameStore.getState().frenzy !== 'off', read)

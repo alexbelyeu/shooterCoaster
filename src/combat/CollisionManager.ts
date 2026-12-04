@@ -14,8 +14,10 @@ export interface CollisionTarget {
    * target, #1304) is hit like an enemy (`enemy:hit`, a burst) but is none to count, draw on the radar or play to. A prop
    * (level 2's sun mirror, #1362; level 8's sluice glyph and shrine masks, #1416; level 9's mooring shackles and cargo crates, #1399) is a set piece's own target: no `enemy:hit`, yet
    * the e2e player counts it as shootable.
+   * A statue (a kill frozen in ice on a Flash Freeze level, #1381) takes the shot from anything behind it and shatters: no
+   * `enemy:hit`, no kill, never an aim assist pull.
    */
-  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop'
+  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue'
   hitThisFrame: boolean
   /** The hitting bullet's first target that counts (`countsForAccuracy`): only that hit counts for accuracy. */
   firstHitThisFrame: boolean
@@ -50,14 +52,20 @@ const targetList: CollisionTarget[] = []
 const hitEvent: EnemyHitEvent = { id: '', position: new THREE.Vector3() }
 const hitInfo: HitInfo = { windRead: false }
 
+/** Registered `kind: 'statue'` targets (#1381): the bullets' ice pass runs only while one stands. */
+let statues = 0
+
 function removeTarget(id: string): void {
   const i = targetList.findIndex((t) => t.id === id)
-  if (i >= 0) targetList.splice(i, 1)
+  if (i < 0) return
+  if (targetList[i].kind === 'statue') statues--
+  targetList.splice(i, 1)
 }
 
 export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>): void {
   removeTarget(target.id)
   targetList.push({ ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false })
+  if (target.kind === 'statue') statues++
 }
 
 export function unregisterCollisionTarget(id: string): void {
@@ -66,6 +74,11 @@ export function unregisterCollisionTarget(id: string): void {
 
 export function getCollisionTargets(): readonly CollisionTarget[] {
   return targetList
+}
+
+/** How many ice statues are registered now. */
+export function statueCount(): number {
+  return statues
 }
 
 /** Whether a target is an enemy (one the radar draws, the e2e hook counts): any `kind` is something else. */
@@ -96,7 +109,7 @@ export function processHit(
     return
   }
   if (countHit) useGameStore.getState().registerHit(inFrenzy)
-  if (target.kind === 'pickup' || target.kind === 'switch' || target.kind === 'prop') {
+  if (target.kind === 'pickup' || target.kind === 'switch' || target.kind === 'prop' || target.kind === 'statue') {
     target.onHit(hitInfo)
     return
   }
@@ -124,5 +137,6 @@ export function processFlaggedHits(): void {
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     targetList.length = 0
+    statues = 0
   })
 }
