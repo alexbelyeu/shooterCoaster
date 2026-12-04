@@ -1,0 +1,15 @@
+title    World palette: glass
+composer Claude (ShooterCoaster)
+about    The glass harmonica alone (#1435): slow swells in three, low to high.
+tempo    120
+beats    3
+steps    2
+reverb   0.4
+
+voice glass glass vol=0.75
+
+pattern A
+glass | C4----- | E4--- G4- | C5----- | B4--- E5- | G5----- | C6--- E6- | G6----- | C7----- |
+
+play A
+loop A
