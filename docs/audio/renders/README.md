@@ -13,7 +13,7 @@ Use a file's raw link to play it in the browser. The Sound designer writes these
 `music-*` is the score engine playing its scores through
 the game's music chain (`--music <id>`; `-seam` renders start 10 s before the first loop seam, `--seam`). The
 title ("Neon Marquee") and level1 ("Midway Rush") are Alex's picks (#301), levels 2–5 ("Dune Rider", "Lagoon Run",
-"Aurora", "Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 ("Stone Idol") his pick from #1198 and level9 ("Lighthouse Gale") his pick from #1230: `music-level2…9` are their first 30 s with every layer,
+"Aurora", "Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 was "Stone Idol" (#1198) until #1443 rescored it as "Temple Drums" from the world sound table (`level8-before` is Stone Idol's first 30 s, `music-level8-ramp` the new score climbing through its layers, `--layers ramp`), and level9 ("Lighthouse Gale") his pick from #1230: `music-level2…9` are their first 30 s with every layer,
 `-seam` crosses the loop seam with every layer (`--seam --layers 3`) and `-base` is 20 s of the base layer alone
 (`--layers 0 --seconds 20`), where the hook already plays. level1's has intensity layers, so it
 is rendered per layer: `music-level1` climbs through every layer and loses the combo
