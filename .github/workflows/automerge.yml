@@ -16,8 +16,8 @@ name: Auto-merge approved PRs
 # GITHUB_TOKEN writes don't trigger workflows, so it can't loop.
 #
 # An approved PR that conflicts with main is handed back to Fix: the label becomes
-# `agent:changes-requested` with a conflict-only change request, which starts the
-# Fix (on label) task.
+# `agent:changes-requested` (+ `agent:conflict`) with a conflict-only change request, which starts the
+# Fix (on label) task. At most two at a time (HANDBACK_SLOTS): the rest wait approved, oldest first.
 #
 # Safety:
 # - Only same-repo PRs from `agent/*` branches (and Alex's Claude sessions' `claude/*`, 2 Dec) into `main`, not drafts.
@@ -65,8 +65,11 @@ jobs:
             await revoke({ github, context, core })
 
   merge:
+    # A label event only matters when the label is the approval: every other label (needs-qa, P2, type:…) queued a
+    # merge job too, and on 4 Dec 58 of 129 queued runs were this workflow, waiting behind the CI it gates.
     if: >
-      (github.event_name == 'pull_request' && github.event.action != 'synchronize') ||
+      (github.event_name == 'pull_request' && github.event.action != 'synchronize' &&
+        (github.event.action != 'labeled' || github.event.label.name == 'agent:qa-approved')) ||
       github.event_name == 'workflow_run' ||
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     # No concurrency group (#1568): GitHub keeps one pending job per group and a newer one

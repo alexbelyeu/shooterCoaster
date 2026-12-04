@@ -19,6 +19,19 @@
 
 const APPROVED = 'agent:qa-approved'
 const CHANGES_REQUESTED = 'agent:changes-requested'
+/** Marks a conflict-only hand-back while Fix has it (with CHANGES_REQUESTED). */
+const CONFLICT = 'agent:conflict'
+/**
+ * At most this many approved PRs are handed back for a conflict at once; the rest wait approved, oldest first.
+ * On 4 Dec every conflicting PR was handed back together: 45 branches re-merged main at once, each merge broke
+ * the others, and the bot bounced PRs 94 times in a day (a Fix and a QA session each).
+ */
+const HANDBACK_SLOTS = 2
+
+/** Open PRs Fix is resolving a conflict on: labelled both changes-requested and conflict. */
+function conflictFixes(openPrs) {
+  return openPrs.filter((p) => p.state === 'open' && hasLabel(p, CHANGES_REQUESTED) && hasLabel(p, CONFLICT)).map((p) => p.number)
+}
 
 // ---------- pure rules (unit-tested in automerge.test.ts) ----------
 
@@ -174,15 +187,27 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     else await api('POST /repos/{owner}/{repo}/issues/{issue_number}/comments', { issue_number: number, body })
   }
 
+  // Conflict hand-backs in flight, read once per run (and counted up as this run adds them).
+  let inFix = null
+  const slotsLeft = async () => {
+    if (inFix === null) inFix = conflictFixes(await getAll(api, '/repos/{owner}/{repo}/pulls', { state: 'open' })).length
+    return HANDBACK_SLOTS - inFix
+  }
+
   // Add before remove: if a label call fails the PR stays approved, so the next sweep retries.
   const handBack = async (number, sha) => {
+    if ((await slotsLeft()) <= 0) {
+      note(number, `waiting: it conflicts with main, and ${inFix} conflict fixes are in progress (at most ${HANDBACK_SLOTS}); the sweep hands it back when one ends (${sha.slice(0, 7)})`)
+      return
+    }
     if (dryRun) {
       note(number, `[dry run] would hand back to Fix: it conflicts with main (${sha.slice(0, 7)})`)
       return
     }
     await comment(number, handbackComment(sha))
-    await api('POST /repos/{owner}/{repo}/issues/{issue_number}/labels', { issue_number: number, labels: [CHANGES_REQUESTED] })
+    await api('POST /repos/{owner}/{repo}/issues/{issue_number}/labels', { issue_number: number, labels: [CHANGES_REQUESTED, CONFLICT] })
     await api('DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}', { issue_number: number, name: APPROVED })
+    inFix++
     note(number, `handed back to Fix: it conflicts with main (${sha.slice(0, 7)})`)
   }
 
@@ -321,6 +346,8 @@ module.exports.handbackComment = handbackComment
 module.exports.runGate = runGate
 module.exports.mergeableBranch = mergeableBranch
 module.exports.getAll = getAll
+module.exports.conflictFixes = conflictFixes
+module.exports.HANDBACK_SLOTS = HANDBACK_SLOTS
 
 if (require.main === module) {
   const { execFileSync } = require('node:child_process')

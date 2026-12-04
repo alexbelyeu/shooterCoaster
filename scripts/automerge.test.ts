@@ -210,7 +210,7 @@ describe('runGate', () => {
     expect(res.merged).toEqual([8])
     const on7 = f.writes.filter((w) => w.params.issue_number === 7)
     expect(on7.map((w) => w.route)).toEqual([COMMENT, ADD_LABEL, REMOVE_LABEL])
-    expect(on7[1].params.labels).toEqual(['agent:changes-requested'])
+    expect(on7[1].params.labels).toEqual(['agent:changes-requested', 'agent:conflict'])
     expect(on7[2].params.name).toBe('agent:qa-approved')
     expect(on7[0].params.body).toBe(gate.handbackComment(`${SHA}7`))
     expect(on7[0].params.body).toMatch(/^Auto-merge failed: this branch conflicts with `main`\.\nHead: `abc1234def7`\. Merge conflict only; full review passed/)
@@ -223,6 +223,17 @@ describe('runGate', () => {
     expect((await run(later, 'schedule')).numbers).toEqual([])
     await run(later, 'pull_request', { pull_request: { number: 7 } })
     expect(later.writes).toEqual([])
+  })
+
+  it('hands back at most two conflicting PRs at a time; the rest wait approved, silently', async () => {
+    const inFix = pr(3, { labels: [{ name: 'agent:changes-requested' }, { name: 'agent:conflict' }] })
+    const conflicting = [pr(7, { mergeable: false }), pr(8, { mergeable: false })]
+    const f = fakeApi({ prs: [inFix, ...conflicting], verify: { [`${SHA}7`]: green, [`${SHA}8`]: green } })
+    const res = await run(f, 'schedule')
+    expect(f.writes.filter((w) => w.params.issue_number === 7).map((w) => w.route)).toEqual([COMMENT, ADD_LABEL, REMOVE_LABEL])
+    expect(f.writes.filter((w) => w.params.issue_number === 8)).toEqual([])
+    expect(res.lines.find((l) => l.startsWith('#8:'))).toMatch(/^#8: waiting: it conflicts with main, and 2 conflict fixes are in progress/)
+    expect(gate.conflictFixes([inFix, pr(9, { labels: [{ name: 'agent:conflict' }] })])).toEqual([3])
   })
 
   it('a merge another run just made is noted, not handed back or commented on (#1568)', async () => {

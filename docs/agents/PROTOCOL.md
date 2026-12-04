@@ -141,7 +141,9 @@ once per head in a PR comment starting `Auto-merge skipped:` or `Auto-merge fail
 An approved PR that **conflicts** with `main` is handed back instead: the workflow swaps
 `agent:qa-approved` → `agent:changes-requested` with a conflict-only change request
 ("merge conflict only; full review passed"), Fix (on label) merges `origin/main` and
-QA does the light re-review. These hand-backs don't count towards the 3 sends back.
+QA does the light re-review. These hand-backs don't count towards the 3 sends back. At most two are
+handed back at once (labelled `agent:conflict` too); other conflicting approved PRs wait approved, oldest first,
+so branches stop re-merging main all at once and breaking each other (4 Dec: 94 bounces in a day).
 Pushing new commits to an approved PR removes the label automatically, unless the newest `QA: approved` comment's `Reviewed head` already is the PR's head (a late job, #1329).
 
 QA applies `agent:qa-approved` only when **all** hold:
