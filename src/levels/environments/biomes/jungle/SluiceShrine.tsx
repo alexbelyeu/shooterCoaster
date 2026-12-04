@@ -109,7 +109,7 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 
 /**
  * Shut the falls (#1416, `sluice.ts`): the stone sluice gate on the waterfall's lip and the shrine in the cliff behind its
- * curtain. The gate's gold glyph is a target (`kind: 'prop'`, the shot sets the piece off) from the drop to the run in to
+ * curtain. The gate's gold glyph is a bonus target (`kind: 'bonus'`, like Ring the Bell's pad) from the drop to the run in to
  * the falls; at `HITS_TO_SHUT` its slab grinds down, and `Features.tsx` runs the curtain dry from the lip (`dryFront`) and
  * `CurtainSplash` keeps its spray for water. Once the sheet is dry the shrine's wall lights gold and its masks are bonus
  * targets (`SHRINE_MASK`). It owns the run's `SluiceState`, which it resets on each run. Five draw calls: the stone, the
@@ -163,26 +163,24 @@ export default function SluiceShrine({ sluice }: { sluice: SluiceState }) {
   const targets = useMemo(() => {
     const glyph = {
       id: SLUICE_GLYPH_ID,
-      kind: 'prop' as const,
+      kind: 'bonus' as const,
       getPosition: () => run.glyph,
       radiusSq: GATE.hitRadius ** 2,
       onHit: () => {
         const shut = hitGate(sluice, levelSeconds(), rideProgress())
         run.flash = 1
-        const at = placeSound(run.glyph)
-        sfx().hit(0, at)
         if (!shut) return
         unregisterCollisionTarget(SLUICE_GLYPH_ID)
         run.glyphUp = false
         sfx().trackSwitch()
-        sfx().kill(1, 'crunch', at)
+        sfx().kill(1, 'crunch', placeSound(run.glyph))
         getExplosionPool()?.explode(run.glyph, GUARDIAN_DUST_DEATH_STYLE)
         eventBus.emit('wave:announce', DRY_LABEL)
       },
     }
     const masks = run.masks.map((mask, i) => ({
       id: maskId(i),
-      kind: 'prop' as const,
+      kind: 'bonus' as const,
       getPosition: () => mask.at,
       radiusSq: MASK_SIZE.hitRadius ** 2,
       onHit: () => {

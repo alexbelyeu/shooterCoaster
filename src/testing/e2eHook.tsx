@@ -1011,8 +1011,7 @@ function readSight(): E2ESight {
     // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
-  // A prop the shot sets off (the sun mirror, #1362) is something a player shoots, so it counts as shootable too.
-  const targets = getCollisionTargets().filter((t) => isLive(t) || t.kind === 'prop').map(sightTarget)
+  const targets = getCollisionTargets().filter((t) => isLive(t) || isSetPieceTarget(t)).map(sightTarget)
   const golden = getCollisionTargets().find(isBonus)
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
@@ -1081,6 +1080,11 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
 /** Weapon pickups, a junction's switch, bystanders and the hidden golden target are targets too, but no enemy. */
 function isLive(t: CollisionTarget) {
   return isEnemyTarget(t) && isMounted(t)
+}
+
+/** A set piece's own target (a prop, or a bonus but the hidden golden target), which the sight counts as shootable. */
+function isSetPieceTarget(t: CollisionTarget) {
+  return t.kind === 'prop' || (t.kind === 'bonus' && t.id !== GOLDEN_TARGET_ID)
 }
 
 /** The hidden golden target (#1304), while it is out. */
