@@ -14,6 +14,7 @@ import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
 import JungleNight from './JungleNight'
+import Creepers from './Creepers'
 import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { raysGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
@@ -81,10 +82,10 @@ function curtainGeometry(): THREE.BufferGeometry {
  * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop, its dark passage's
  * torches (#1238), and the waterfall beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224)
  * and its splash, its pool and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and
- * the god rays slanting into the clearings (#1193). At night (#1296) no god rays, the curtain and the mist darkened, the
+ * the god rays slanting into the clearings (#1193), and level 8's creepers across the rails (#1415, `Creepers`). At night (#1296) no god rays, the curtain and the mist darkened, the
  * stone warm under the temple's torches, and the fireflies (`JungleNight`).
  */
-export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFeaturesProps) {
+export default function JungleFeatures({ groundFn, track, speeds, atmosphere, overgrowth }: BiomeFeaturesProps) {
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
   const stone = useMemo(() => {
@@ -150,6 +151,7 @@ export default function JungleFeatures({ groundFn, track, atmosphere }: BiomeFea
       {!night && <mesh geometry={rays} material={rayMat} renderOrder={3} />}
       <CurtainSplash track={track} />
       <TemplePassage />
+      {overgrowth && <Creepers track={track} speeds={speeds} groundFn={groundFn} />}
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
   )

@@ -6,9 +6,10 @@ import { getAllLevels } from './LevelRegistry'
 import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
+import { OVERGROWTH_BONUS } from './environments/biomes/jungle/overgrowth'
 
 export interface ScoreLimits {
-  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells and a boss's projectiles included (`maxScore` leaves them out). */
+  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Overgrowth's creepers and a boss's projectiles included (`maxScore` leaves them out). */
   maxScore: number
   maxKills: number
   /** The most one kill can score at the top multiplier: the best enemy, or the boss's last weak point with its reward. */
@@ -40,6 +41,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
     : 0
   const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (thrown ? thrown.max * thrown.score : 0) + calledAll
+    + (level.overgrowth ? OVERGROWTH_BONUS : 0)
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
     maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),

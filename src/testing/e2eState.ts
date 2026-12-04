@@ -46,7 +46,12 @@ export const countsInTally = (id: string) => {
   const type = enemyRegistry.get(id)?.type
   return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
 }
+/** This run's creepers (#1415, level 8's Overgrowth): grown across the rails, cut at the knot, torn through by the car. */
+export const overgrowthTally = { grown: 0, cut: 0, snagged: 0 }
 export function resetRunTally() {
+  overgrowthTally.grown = 0
+  overgrowthTally.cut = 0
+  overgrowthTally.snagged = 0
   runTally.spawned.clear()
   runTally.killed.clear()
   runTally.escaped.clear()

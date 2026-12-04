@@ -29,6 +29,19 @@ export interface EnemyKilledEvent {
   label?: string
 }
 
+/**
+ * A score that is no kill, popped where it was earned (`LevelScene`'s projector): a creeper cut at its knot (#1415). Its
+ * `score` is the base points, already added to the store at `multiplier`.
+ */
+export const BONUS_POPUP_EVENT = 'score:bonus'
+
+export interface BonusPopupEvent {
+  position: { x: number; y: number; z: number }
+  multiplier: number
+  score: number
+  label: string
+}
+
 /** Muzzle flash lifetime. */
 export const MUZZLE_FLASH_MS = 60
 /** Enemy white flash + 1.2x pop between the hit and the explosion. */
