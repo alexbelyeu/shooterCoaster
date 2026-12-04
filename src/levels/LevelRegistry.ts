@@ -479,6 +479,8 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
     environment: { hasTrees: true, treeCount: 400 },
+    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
+    sluice: true,
   },
   {
     id: 'level9',
