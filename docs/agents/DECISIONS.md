@@ -3627,3 +3627,247 @@ stream, so check any roster change against the whole run.
 **Decision:** the hits land after the sample. `challenge` `bunchingP90Max` 3 for level2, level6, level7 and level8 (level3 already has 3, #1186), from #1280's CI figures. `_default` stays at 2, so new levels are still held to it. `pacing.level4` gets `knownOver: "#1288"` until #1288 removes the gap. #1280 carries the `budgets.json` lines.
 
 **Consequences:** levels 2, 6, 7 and 8 can bunch one more enemy in an aim-assist circle at p90. That is the same game measured one sample earlier, not a level that got easier. A level that drops back to 2 under the new measure loses its own entry. Before #1280, level 6's Medusa could stall on CI; now CI and local runs read the same line.
+
+## 2026-11-29 — CI keeps measuring the composer's MSAA; level 6's "a third" ride target is retired (Director, #1165, #1163)
+
+**Context:** #1149 / #1153 / #1163 chased level 6's CI ride ms/frame down by a third, on the premise that a weak phone GPU
+pays what CI's software GL pays. #1149 and #1155 took ~28% off the hall's shading. #1163's measurements then showed the
+shader has nothing measurable left (pools + firelight removed: no gain; bloom off: no gain on CI's Chromium) and that
+the rest of CI's frame is the composer's multisampled target (`multisampling={0}`: ~27% off), which SwiftShader shades
+per sample in software while a real GPU, and above all a phone's tile-based one, resolves it almost for free.
+**Decision:** Keep the composer's samples as they are (`graphicsQuality.ts`: high 8 fine / 4 coarse, medium 4 / 2,
+low 0) and keep CI rendering with them: the smoke measures what players run, and a CI-only switch would game the gate.
+No player loses anti-aliasing for a software-renderer figure. The "a third under pre-#1149" acceptance is retired; no
+budget changes. Players' real frame cost is watched by player telemetry (the watchdog's phone frame-budget issue per
+level) and absorbed by quality `auto`; level 6's shard time by `smokeRideMsPerFrame` scaling.
+**Consequences:** Reopen level 6's render cost only on player evidence (a telemetry phone frame-budget issue for
+level6), not on CI ms/frame. A cheaper AA for every device (fewer samples, FXAA/SMAA) is a look decision, judged on
+screenshots against MSAA, not a perf-gate one.
+
+## 2026-12-01 — Night skies get their stars from the dome, not a points layer (builder, #1296)
+
+**Context:** Sky Harbour's Night Ride had to show stars, and the Jungle's sky opens over the canopy. No sky had stars: the dome shader has a gradient, clouds and a sun disc.
+**Decision:** `SkyConfig.stars` (0 or absent = none) draws a starfield in the dome shader itself: a hashed grid on the view ray, one cell in about 170 lit, each star a dot about a pixel and a half wide from `fwidth`, so it neither aliases nor grows with the resolution; the clouds cover it and it fades into the horizon. It is one uniform on the program every level already compiles, so no new program, no draw and no geometry, and `setSkyUniforms(…, sunDisc = false)` leaves it out of the baked env map as it does the sun disc. Sky Harbour's cloud sea, unlit like the sky, takes its night colours from two module uniforms that `SkyFeatures` sets on every mount (`setCloudSeaLook`), so a day run after a night one is painted by day again.
+**Consequences:** Any night preset (or a day sky) can have stars with one field; the smoke's `NIGHT_CHECK.maxSkyLuma` still bounds how bright they may be.
+
+## 2026-12-02 — Hidden Gold is a fourth medal, its target gone at the boss's tell (Builder, #1304)
+
+**Context:** each world hides one golden target; hitting it once should be kept and shown on level select. It could be a
+fourth medal or a separate saved flag, and a target out for the whole run comes back into view on looping tracks
+during the boss fight.
+**Decision:** a fourth medal (`hiddenGold`, feat `goldenTarget`) in `LEVEL_MEDALS`, so saving, the results board and level
+select's medals and prize ticket all carry it with no new store or save format. The target (`LevelRide.goldenTarget`) is
+out on the day ride until its boss's tell (`GoldenTarget` `until`), never in Boss Rush or a Night Ride; the e2e hook treats
+it as no enemy (not in `sight()`'s counts, `autoFire`, `killNearest` or the run tally), so the pacing and challenge gates
+measure the run without it.
+**Consequences:** every level has four medals (the smoke's level select checks 4); a new world needs a `goldenTarget`
+spot (`medals.test.ts` fails without one). `npm run review` prints how long it is shootable.
+
+## 2026-12-02 — Total JS 666 → 675 KB gz for seven verified features; a cut comes before the next raise (Director, #1290, #1297, #1301, #1305, #1310, #1314)
+
+**Context:** #1303 (666 → 671 for four PRs) was QA-approved but never merged: auto-merge only takes `agent/*` branches and it sat on a `claude/*` one. Since then three more asks arrived. `main` measures 681 582 B gz (budget 681 984 B); startup 330 503 / 330 752 B. Measured costs: #1298 Night Rides for the Jungle and Sky Harbour +1 798 B, #1293 level 9's spray and pier +1 392 B, #1291 aim assist and large crosshair +~400 B, #1302 the Grand Tour +1 006 B, #1306 hidden golden targets +~1 250 B, #1311 the boss kill-cam +~1 630 B, #1314 level 1's teacups with #1278's benches +~600 B (~60 B of it startup). Sum ≈ 689 650 B ≈ 673.5 KB. Every PR except #1314's is built and verified, and the cuts their asks list would drop something their acceptance criteria require.
+
+**Decision:** one raise covers all seven: `jsTotalGzipKB` 675 (691 200 B, ~1.5 KB of slack once all land). It supersedes #1303 (closed unmerged). `startupJsGzipKB` (323) and `jsLargestChunkGzipKB` (260) stay the same: first load is what the budget guards, and each of these features loads in a world chunk or a lazy screen. Director PRs go on `agent/director-*` branches so auto-merge takes them.
+
+**Consequences:** the total has grown about 38 KB in two days (637 → 675). As #1303's entry said it should, the next raise waits on a `type:perf` cut, #1316, filed with this entry (shared world code, three.js / r3f tree-shaking). The next feature over the total finds its room there first. The 700 KB ceiling for ten worlds stands.
+
+## 2026-12-02 — The kill-cam keeps the drawn frames, sampled only where game time moved (Builder, #1309)
+
+**Context:** The kill-cam replays the boss's defeat on the results. The ghost recording (#844) holds only the aim, so
+the replay can't be re-simulated; reading frames back costs a copy per kept frame (~0.2 s each under the CI runners'
+software GL, a GPU-side blit on a player's machine).
+**Decision:** Copy the drawn frame (`drawImage` of the drawing buffer in an `addAfterEffect`, `RidePhoto`'s read path)
+into a ring of small 2D canvases made on `boss:spawn`, on a clock of real playing seconds (what the player saw,
+slow-mo included), and keep a frame only when game time moved since the last one: a frozen or held frame (a debug
+freeze, the smoke's settled steps) shows nothing new. The canvases live in the game store for the run and are zeroed
+by every `startRun` and the level's unmount.
+**Consequences:** A level costs nothing until its boss comes. The smoke's settled-step runs (pacing, boss) keep one
+frame a step instead of one a frame, so the capture doesn't stretch them. Keeping every frame regardless of game time,
+or reading back with `preserveDrawingBuffer`, would undo both.
+
+## 2026-12-02 — The haboob's dusk is a biome `dusk` blended by one shared `DUSK` value (Builder, #1363)
+
+Level 2's haboob leaves the rest of the run in a red dusk. Rather than the desert reaching into the lights, the sky dome
+and the fog, `AtmosphereConfig` gained an optional `dusk` (the sky's colours and sun, the lights) and `shared/dusk.ts` a
+module-level `DUSK.value` (0–1, the `DARKNESS` pattern), written each frame on level time (`gameTime() + runStartAt`)
+by the effect that brings it (`desert/Haboob.tsx`, so a restart starts at 0 and a Boss Rush stage, which starts past the
+storm, starts in the full dusk) and read by `Atmosphere`, `DarkSections` (which now dims the blended
+light, not the biome's own) and `SkyDome`. A Night Ride's atmosphere has no `dusk`, so it is untouched. The haboob is an
+opt-in level spec (`environment.haboob`, like `environment.whale`), mounted only when set and timed from the level's own
+sandstorm wave: that wave's `weather` still starts the storm's streaks and fog (one trigger, `shared/Weather.tsx`), and
+the wall reaches the Pyramid and the dusk follows on the same second. The fog's range is left alone after the storm (only its colour changes), so
+the weather step's "fog back to the biome's" check still holds. Not blended: the baked env map and the colour grade.
+
+## 2026-12-02 — The Barker's Call: five named balloon colours, a fifth of the balloons in maxScore (builder, #1367)
+
+**Context:** Level 1's special mechanic calls a balloon colour that pays double. The balloons had ten colours, several
+of them the same name to a player (two oranges, two greens, two pinks), and the issue suggested `parkSpec.ts` `PALETTE`.
+**Decision:** Balloons now have five colours, each a name the showman can call (Red, Yellow, Green, Blue, Pink), kept
+in `enemyPalette.ts` (the colour-blind readability test's home for enemy colours) rather than the park's flag palette.
+A balloon's colour is its spawn index mod 5, so every wave runs round the wheel and the called colour is a fifth of
+it. `maxScore` adds a fifth of the balloons' base (the called share paid once more: level 1 2805 → 3221), so a player
+who shoots the nearest balloon keeps the same share of it and the one who follows the call earns more; the leaderboard
+limit (`scoreLimits.ts`) allows every balloon called. The score reads the store's whole-second level timer, the same
+one the board shows, so what the board promises is what a kill pays.
+**Consequences:** Level 1's balloons look less varied (five colours, not ten). Another level can turn the call on with
+`barkerCall: true` if it has balloons; its calls stop at its boss's tell.
+
+## 2026-12-02 — The #179 trackside list is `scatter: 'trackside'` in `ENEMY_PLACEMENT` (Builder, #294)
+
+**Context:** the #179 entry ("Ground enemies are placed beside the track") names `placedBesideTrack` in
+`spawnPlacement.ts` and `pickSpawn`. Since #293 the per-enemy rule lives in one table, `ENEMY_PLACEMENT`
+(`src/entities/spawning/enemyPlacement.ts`), and `placedBesideTrack` had no production caller; #294 deleted it.
+**Decision:** an enemy is placed beside the ride when its `ENEMY_PLACEMENT` rule has `scatter: 'trackside'`
+(every ground enemy, and the sea enemies that should float beside the ride). That field is the one source.
+**Consequences:** read #179's `placedBesideTrack` as `scatter: 'trackside'`: a ground enemy that should be in the
+player's face gets that rule, not a wider scatter band; taking it away brings back the "nothing to shoot" ride
+(`enemyPlacement.test.ts` fails a ground enemy without it).
+
+## 2026-12-02 — BossBase runs boss tells; a tell's bus event is spec data (builder, #358)
+
+**Context:** six bosses (Scorpion, Yeti, Titan, Medusa, Helicopter, Guardian) each ran their tell in a `useFrame` of their own with their own game-clock reader, and the Scorpion and the Titan latched and emitted their tell's bus event from the component. The smoke's `summonBoss()` skipped the tell entirely (waiting → active in one frame).
+
+**Decision:** a boss passes `tell(dt)` to `BossBase`, which calls it from its one `useFrame` while `incoming`, with `move`'s gating (paused / `timeScale` 0 hold it, the first tell frame always runs, e2e `bossStep`) and the same game-clock reader, so no boss has a tell `useFrame`. A tell's world event is `BossSpec.tell.event` (+ `eventArg`), emitted by `BossSpawner` next to `wave:incoming`. A summoned boss (e2e) stays `incoming` until its tell has run a frame (`e2eBoss.told`), and the boss step checks the event reached the bus. The Yeti's aurora stays in its component: its roar drives the same event.
+
+**Consequences:** a new boss gets its tell timing for free and declares its world event in its spec; don't add a tell `useFrame` to a boss component. The smoke's boss step now plays the tell's first frame (the Titan's final eruption fog, the Scorpion's dust boost) before the arrival.
+
+## 2026-12-02 — Pan gain (#321) also lifts hits, the golden balloon and the kill tier layers (Sound designer, #361)
+
+**Context:** An addendum to "2026-11-03 — Arcade SFX: a placed sound keeps its louder channel at its level"
+(`2026-11-03-321-centred-kills-pan-gain`). That entry names the kill bodies as what came down to make room for `panGain`,
+but every placed sound gets it: in `src/audio/arcade/engine.ts` `play()` applies `panGain(pan)` to any call with a
+`Placement`, which also covers `hit`, the golden balloon (`bossPart`) and the kill tier layers (`kill.thump`,
+`kill.ring`, `kill.payout`). Since then, the boss's arrival, hits and defeat were placed too, 3 dB under their unplaced
+level on purpose (#802).
+**Decision:** Hits, the golden balloon and the thump / ring / payout layers rise up to 3 dB at the centre with no
+trim to offset it; only the kill bodies were brought down 1 dB. A centred hit (−15 + 3 dB per channel)
+now sits about 1 dB over the default gun (−13 − 3), where it was 2 dB under. The combat mix render
+(`npm run audio:render -- --mix <level>`, `mixPlan` in `src/testing/audioRender.ts`) places its hits at their enemy's
+place (`killPlacement`), as `LevelAudio` does, so it measures that in-game level; it used to play them unplaced.
+**Consequences:** level1's combat mix with placed hits: short-term max −13.5 LUFS, true peak −1.8 dBTP, worst kill
+6.7 dB over the music, all inside the sound bible's targets and within 0.1 dB of the unplaced-hit render. Trimming any
+of these sounds should account for the centre's +3 dB; the SFX sheet still renders every sound unplaced.
+
+## 2026-12-02 — Auto-merge takes Alex's Claude sessions' branches too (Alex's session)
+
+**Context:** Auto-merge only merged `agent/*` branches (2026-10-19: Alex merges his own). PRs from Alex's own Claude
+sessions get `claude/*` branch names from the Claude app, so each one QA approved waited for Alex to merge it by hand:
+#1166, #1210 and #1303 sat for up to a day and a half (#1246, #1307, #1308), and the work waiting on #1303 stalled with
+them. Alex, 29 Nov and 2 Dec: nothing may depend on him; the studio moves ahead.
+
+**Decision:** `scripts/automerge.cjs` merges approved, green, non-draft same-repo PRs into `main` from `agent/*` and
+`claude/*` branches (`mergeableBranch`). A branch with any other name is a person's own and still waits for them (the
+watchdog's `merge-own` alert stays for those).
+
+**Consequences:** Alex's sessions still need QA's `agent:qa-approved` and a green `verify`, like every agent's PR. Don't
+widen this to other prefixes without Alex's word.
+
+## 2026-12-03 — Spotted!: the beam sweeps across the car, not the street (builder, #1404)
+
+Level 7's spotter beam is aimed along the bearing to the car and swept either side of it (`entities/spawning/surveillance.ts`,
+`surveillance.hot.ts`), so it crosses the car once every half period. A beam sweeping a fixed patch of street would find
+a car riding high on the lift or the helix only by chance: the squads would either never flee (an easy level) or flee at
+random. Aimed at the car, the call comes between `SPOTTER.grace` and half a sweep after the rider first sees the squad,
+which keeps the waves' timing close to the `DRONE_FLEE` timer it replaces (the pacing gate). A crossing between two frames
+counts, so the review's long steps never miss one.
+
+The squad's sweep is seeded from the run seed and its wave index (not the restart count), so a Daily hunts the same for
+everyone. `maxScore` counts `BLIND` for every drone of a spotter wave but the spotter: blinding every squad is the way to
+three stars.
+
+A blind squad never flees on its own, so blinded drones drifting in reach held the boss win (#961) to the timer's end
+(10 alive at the Helicopter's defeat in the review). When the boss falls, every squad still hunting or blind climbs out
+at once (`bossFell`, `DRONE_FLEE`'s climb with no linger), as #1466 does for the sea, keeping its state, so the tally
+still counts it blind.
+
+## 2026-12-03 — One record per world: the sound bible's template is gone (Sound designer, #1433)
+
+**Context:** Alex, #1430: levels 2–10's music is "all variations of the same thing" and tiring after
+a few levels. The sound bible and composer prompt had written one template into the rules (134–176
+BPM, a hook-first A / B / lift loop over a kit, a Phrygian boss over orchestral stabs, a major sting),
+and every score and theme round followed it.
+**Decision:** `docs/audio/SOUND-BIBLE.md` now holds a world sound table, one row per world: genre,
+tempo and feel (~70–190), meter (3/4, 6/8, 12/8, 7/8 allowed), groove, a lead no other world leads
+with, form, boss treatment, sting, SFX colour and layers, each saying how it differs from its
+neighbours. Shared rules are only arcade confidence, a mix that reads under gunfire, originality and
+the mix targets. The composer prompt keeps its technical rules and takes the world's row instead of
+a style. The Sound designer role is a music producer: genre groove and production first, a "how it
+differs" section before composing, and an eyes-closed test. Rescores ship straight into their level
+with before / after on the listening issue (#1436), no three-option rounds. The title and level 1
+stay. `STEERING.md`'s "arcade rail-shooter style" line is overridden in genre by #1430 (Alex to reword).
+**Consequences:** Don't put a tempo band, a form or a boss recipe back as a rule for every world; a
+row may change with its reason, as long as the table stays unique. The variety gate (#1434) enforces
+it on scores; the bible's "What the table needs that the synth lacks" list is the spec for #1435.
+
+## 2026-12-03 — Level 3's sea creatures dive when the Kraken falls (builder, #1466)
+
+**Context:** After the Kraken fell, level 3's run went on to the 60 s timer (11.3 s on the review, 29 alive at the
+defeat). The leftovers were not dived creatures (a dived one escapes and leaves every count): they were creatures the
+rider had not yet seen (`SEA_DIVE.near` / `seenCos`), out on the lagoon 1000–1500 units off the finale, which
+`outOfReach` (#983) rightly keeps as reachable (in range and in view of the rest of the ride) but which the review
+finds hidden or a speck from the seat. Tightening `outOfReach` for them (range capped at `near`) still left the
+ones the finale meets late: seen at 53–56 s, each stays its 4 s before diving, so the clear came at ~59 s anyway.
+
+**Decision:** The boss's defeat sends every sea creature still up into its dive at once (`useSeaDive`, pure
+`seaDive.hot.ts` `fleeSeenAt`; one already diving keeps its dive). They escape unscored in `SEA_DIVE.diveS` and the
+spawner's clear (`bossWin.ts`) fires as soon as they are under. `bossWin.ts`'s rule (nothing reachable is counted
+gone) is unchanged; the level's creatures now leave the sea with the Kraken.
+
+**Consequences:** Nothing is scorable after the Kraken on level 3: a player who has not killed the leftovers by the
+defeat loses them, as a missed creature dives anyway. `maxScore` and stars are unchanged; the model player (the
+review, pacing) shot nothing after the defeat before this either. Another level whose enemies slip away
+(`slipAway.hot.ts`) keeps its own rule.
+
+A shorter run has fewer calm seconds after the boss, so the same 4+ seconds weigh more in the bunching p90: CI's pacing
+step read level 3 at 4, over its `bunchingP90Max` of 3. The fix spreads the flying fish's lines at 8 instead of 6, rather
+than raising the budget, which brought it back to 3.
+
+## 2026-12-03 — Token-heavy runs with subagents are judged per agent (builder, #1481)
+
+**Context:** The watchdog filed every Builders run over 5M weighted tokens. At `builder_parallelism: 4`
+a run is a dispatcher (~0.3M) plus four builders, each inside its 2.5M budget (1.1–2.1M in all six runs #1481 listed),
+so a healthy run is ~5.5–7M and the issue reopened on runs with nothing to fix.
+**Decision:** A run split into agents (the ledger's `agents`) counts as heavy only when it is over 5M *and* one
+agent in it is over 3M (`HEAVY_AGENT`, just above a builder's 2.5M stop line). A run without a split keeps the 5M rule.
+**Consequences:** A builder that blows past its OVER BUDGET stop is still filed, whatever the parallelism. Raising
+`builder_parallelism` raises a run's total without filing anything; the daily total is what `builder_runs_per_day` caps.
+
+## 2026-12-04 — Total JS 675 → 725 KB gz, startup 320 → 321, for #1347's set pieces; each world chunk gets its own budget next (Director, #1471, #1509)
+
+**Context:** Alex's #1347 ("x100 more fun within the existing 10 levels", above anything else) turned into ten level briefs and about 50 build issues: a special mechanic, a shoot-to-trigger, a mid-run twist and a boss phase per level. Each costs ~1–3 KB gz, almost all of it in its own world chunk. By 4 Dec, 20 of them were finished, most QA-approved, and every one was stopped by `jsTotalGzipKB` (675, 691 200 B; `main` 690 959 B). Their measured costs are on #1471: #1456 +3 197, #1460 +2 190, #1467 +2 090, #1429 +2 881, #1461 +2 165, #1476 +1 900, #1462 +1 073, #1452 +3 637, #1474 +1 315, #1470 +1 750, #1457 ~+2 500, #1459 +1 510, #1487 +1 505, #1488 +1 359, #1458 +560, #1494 ~+2 000, #1495 +1 435, #1496 ~+1 550, #1499 +973, #1502 ~+1 000, #1503 ~+3 200, #1497 +402, #1472 ~+2 900. Together that is ≈ 43.1 KB, so ≈ 734 050 B once all of them land. Each also adds 20–115 B to startup, ≈ 600 B in all, against ~450 B of startup room.
+
+**Decision:** one raise covers all of them: `jsTotalGzipKB` 725 (742 400 B, ~8 KB of room, about four more set pieces) and `startupJsGzipKB` 321 (+1 KB). `jsLargestChunkGzipKB` stays. The "700 KB ceiling for ten worlds" (2026-11-30) is retired. It was the Director's own number, set before #1347 put ~100 KB of planned set pieces on the levels, and it guards the wrong thing: a player downloads startup plus the one world they ride, not the sum of all ten. The 2 Dec entry's "a cut comes before the next raise" was met by #1316 (8 KB, merged 2 Dec).
+
+**Consequences:** #1509 (P1) replaces the single total with a budget per world chunk plus one for shared code. A set piece that stays in its world then passes on its own, and creep in `LevelScene` / `index` still fails. Until #1509 lands, the next set piece over 725 files its measured cost on a `budget:` issue as before. The PRs above need only a merge of `main` and `agent:needs-qa` (or ready-for-review for the drafts).
+
+**Also (#1508):** `scene.level7.triangles` 195 330 → 210 000 for #1407's rooftop finale (#1497 measures 207 882). The cost is about 20 tall support towers under the climb and the circuit, which are real structure. It stays under VISION's 250k-per-level bar. Standing the circuit on the roofs instead is a feature of its own, not a cut.
+
+## 2026-12-04 — Build diet: tighter shaders, no console warnings, chunks folded under 2.5 KB (builder, #1507)
+
+**Context:** `main` had 119 B of `jsTotalGzipKB` room and 17 returned PRs waiting on it (#1471). #1507 asked for at least 4 KB gz cut with nothing a player sees changing and no budget moved.
+**Decision:** Three build-only changes in `vite.config.ts` / `scripts/glslMinify.mjs`, measured on c287a8f: total JS 690 959 → 685 343 B gz (−5 616), startup 327 224 → 324 819 B gz (−2 405).
+- The GLSL minifier also drops the spaces a statement doesn't need (`max( a, b ) * 2.0` → `max(a,b)*2.0`; never beside `+ -` nor on a `#` line), and runs on three's, three-stdlib's and drei's `/* glsl */` literals too; three's shader chunks (plain strings) lose only their leading tabs, so the game's chunk patches that find a line by its text (`darkLightSkip.ts`, `aerialFog.ts`) still match (`scripts/glslMinify.test.ts` pins it): −2.5 KB.
+- Terser drops `console.warn` / `console.log` calls (`pure_funcs`), three's ~80 warnings and their text: −1.8 KB. `console.error` stays (the smoke, prod-check and telemetry read errors only); `npm run dev` still prints every warning.
+- `experimentalMinChunkSize` 1000 → 2500: −1.5 KB in all, +0.6 KB at startup (#1030 chose 1000 when startup had no room).
+**Consequences:** A warning the game needs a player's build to print must be a `console.error`. Don't tighten three's chunk strings past their indentation: the game's patches match their spaced text. Terser's `pure_getters: true` (another −1 KB) was left out: it assumes no property read throws on null, which a library's try/catch could rely on.
+
+## 2026-12-04 — A budget per world chunk and one for shared code; the total is their sum (Builder, Director's call in #1509)
+
+**Context:** Steering #1347 adds about five set pieces per level, each ~1–3 KB gz, almost all of it in its own world's
+chunk, which a player downloads only when riding that world. All of them queued on one number, `jsTotalGzipKB`: on 3 Dec
+it stopped 20 finished PRs (#1471), and each one-off raise was used up within hours. #1510 raised the total to 725 as a
+stopgap and pointed here.
+
+**Decision:** `check:bundle` sorts every chunk a player can download into **world** (`world-<biome>-*.js`) and **shared**
+(everything else, a new lazy screen included; the e2e hook and `?theme=` options still don't count), in pure
+`scripts/bundleBudgets.mjs`. Each world has its own `worldChunkGzipKB` entry: main's measure on 4 Dec rounded up, plus
+~2 KB for each open #1347 build issue of its level (`docs/levels/<id>.md` "Build issues"): themePark 16, desert 26,
+ocean 25, arctic 24, volcanic 28, gym 50, city 24, jungle 27, sky 24, mine 25. `sharedJsGzipKB` is main (509.8) + ~4 =
+514. `jsTotalGzipKB` stays as a backstop and is their sum, 783 (`bundleBudgets.test.ts` pins that, and that every biome
+has a budget). This supersedes the 700 KB "ten worlds" ceiling (already retired by #1510) and #1510's 725. Startup (321, #1510)
+and the largest chunk (260) are unchanged. `npm run new-world` gives a new world 10 KB and adds it to the total.
+
+**Consequences:** A set piece that stays in its world passes on its world's room alone; one that adds to `LevelScene`,
+`index` or the audio engine spends the shared room, which has ~4 KB and is where drift shows. A world past its budget
+or shared code past 514 is still a Director raise with an entry; a world's room is spent by its own brief's issues, not
+lent to another world. Raising a world's budget raises the total by the same amount.
