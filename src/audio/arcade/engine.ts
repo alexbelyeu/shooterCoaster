@@ -267,6 +267,7 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     boss: !!config?.boss,
     fireworks: FIREWORK_BIOMES.includes(levelBiome),
     barker: !!config?.barkerCall,
+    duneSlip: !!config?.enemies.some((w) => w.slip),
   }
 }
 
@@ -471,6 +472,7 @@ export const arcadeSfx: SfxEngine = {
   chain: setChain,
   rideLaunch: () => void play('rideLaunch'),
   trackSwitch: () => void play('trackSwitch'),
+  duneSlip: (at) => void play('duneSlip', 0, 0, 1, 0, at),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
   bell: (at) => void play('bellClang', 0, 0, 1, 0, at),
   barkerCall: () => void play('barkerBell'),

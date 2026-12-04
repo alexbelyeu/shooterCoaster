@@ -1,6 +1,7 @@
 /** The arcade SFX drawn with the score engine's own instruments; musical ones in scale degrees of the level score's key. */
 import type { BiomeType } from '@/types/level'
-import { keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, type ArcadeSoundId, type KillSound, type MusicKey } from '../sfxDesign'
+import { keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, DUNE_SLIP_SOUND, type ArcadeSoundId, type KillSound, type MusicKey } from '../sfxDesign'
+import { createRng } from '@/utils/rng'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
@@ -14,6 +15,8 @@ export interface BakeSpec {
   fireworks: boolean
   /** The level has the Barker's Call (`LevelConfig.barkerCall`). */
   barker: boolean
+  /** The level has a dune slip (a `slip` wave, #1364). */
+  duneSlip: boolean
 }
 
 export interface Recipe {
@@ -59,6 +62,20 @@ function sweep(S: SynthCore, out: AudioNode, t: number, s: number, fromHz: numbe
   g.gain.setValueAtTime(peak, t + s - 0.04)
   g.gain.linearRampToValueAtTime(0, t + s + 0.04)
   src.connect(bp).connect(g).connect(out)
+}
+
+/** Filtered noise held at `peak` from `t` to `end` (rising over `rise`, then falling with time constant `fadeTau`), its filter gliding `fromHz` to `toHz`; nothing under 50 Hz. */
+function pour(S: SynthCore, out: AudioNode, t: number, end: number, o: { type: BiquadFilterType; fromHz: number; toHz: number; q: number; peak: number; rise: number; fadeTau: number }) {
+  const src = noiseSrc(S, t, end + o.fadeTau * 7)
+  const f = F(S, o.type, o.fromHz, o.q)
+  f.frequency.setValueAtTime(o.fromHz, t)
+  f.frequency.exponentialRampToValueAtTime(o.toHz, end)
+  const g = G(S)
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(o.peak, t + o.rise)
+  g.gain.setValueAtTime(o.peak, end)
+  g.gain.setTargetAtTime(0, end, o.fadeTau)
+  src.connect(F(S, 'highpass', 50, 0.7)).connect(f).connect(g).connect(out)
 }
 
 const fixed = (s: number) => () => s
@@ -342,6 +359,25 @@ export const RECIPES: readonly Recipe[] = [
     noise(S, out, t, { type: 'bandpass', f: 900, q: 1.5, a: 0.001, tau: 0.03, peak: 0.5 })
     partial(S, out, t + 0.09, 1450, { a: 0.0005, tau: 0.015, peak: 0.35 })
     noise(S, out, t + 0.09, { type: 'bandpass', f: 3000, q: 1.2, a: 0.0005, tau: 0.01, peak: 0.45 })
+  } },
+  // The dune slip (#1554, level 2's `DUNE_SLIP`): the cornice cracks, then a low pouring rumble with a grain hiss over it runs
+  // the slide's length (`breakS` + `runS`), sinking in pitch and thinning out as the fan settles. Only a level with a slip.
+  { id: 'duneSlip', lengthS: fixed(3.6), when: (b) => b.duneSlip, render(S, out, t) {
+    noise(S, out, t, { type: 'bandpass', f: 1900, q: 0.9, a: 0.0005, tau: 0.025, peak: 0.9 })
+    noise(S, out, t + 0.045, { type: 'bandpass', f: 3200, q: 1.4, a: 0.0005, tau: 0.012, peak: 0.5 })
+    partial(S, out, t, 130, { type: 'triangle', a: 0.002, tau: 0.12, peak: 0.75, bend: 1.7, bendTau: 0.04 })
+    hitDrum(S, out, 'kick', t + 0.02, 0.45)
+    const from = t + 0.2
+    const end = t + DUNE_SLIP_SOUND.breakS + DUNE_SLIP_SOUND.runS
+    pour(S, out, from, end, { type: 'lowpass', fromHz: 280, toHz: 120, q: 0.8, peak: 0.8, rise: 0.45, fadeTau: 0.3 })
+    pour(S, out, from, end, { type: 'bandpass', fromHz: 900, toHz: 420, q: 0.6, peak: 0.75, rise: 0.3, fadeTau: 0.22 })
+    pour(S, out, from + 0.1, end, { type: 'bandpass', fromHz: 3200, toHz: 1700, q: 0.8, peak: 0.3, rise: 0.25, fadeTau: 0.18 })
+    // The grains: a trickle of ticks, thick at the break and thinning as the slide slows.
+    const rng = createRng(1554)
+    for (let i = 0; i < 48; i++) {
+      const u = (i + rng()) / 48
+      noise(S, out, from + (end + 0.3 - from) * u ** 1.6, { type: 'bandpass', f: 4200 + 1800 * rng(), q: 2.2, a: 0.0005, tau: 0.004, peak: 0.28 * (1 - 0.7 * u) })
+    }
   } },
   // Ring the Bell (#1368): the striker's mallet on its pad, a hollow wooden thunk (pitched up the scale as it plays).
   { id: 'strikerThunk', lengthS: fixed(0.3), when: (b) => b.fireworks, render(S, out, t) {

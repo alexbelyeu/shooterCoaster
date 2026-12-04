@@ -1,0 +1,409 @@
+{
+  "name": "sfx-sheet-level2",
+  "kind": "sfx",
+  "request": {
+    "kind": "sfxSheet",
+    "level": "level2",
+    "kills": false
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.3,
+      "name": "fire (single shot)"
+    },
+    {
+      "t": 0.65,
+      "name": "fire (auto, held trigger)"
+    },
+    {
+      "t": 1,
+      "name": "autofire burst (6 shots, 100 ms apart)"
+    },
+    {
+      "t": 1.8,
+      "name": "fire (spread pickup)"
+    },
+    {
+      "t": 2.15,
+      "name": "rapid pickup burst (8 shots, 100 ms apart)"
+    },
+    {
+      "t": 3.05,
+      "name": "fire (piercing pickup)"
+    },
+    {
+      "t": 3.45,
+      "name": "pickup chime"
+    },
+    {
+      "t": 4.45,
+      "name": "hit tick"
+    },
+    {
+      "t": 4.75,
+      "name": "combo break"
+    },
+    {
+      "t": 5.4,
+      "name": "bystander penalty"
+    },
+    {
+      "t": 6,
+      "name": "wave tell"
+    },
+    {
+      "t": 7.5,
+      "name": "boss arrival"
+    },
+    {
+      "t": 9.5,
+      "name": "boss hit (full hp)"
+    },
+    {
+      "t": 9.95,
+      "name": "boss hit (low hp)"
+    },
+    {
+      "t": 10.4,
+      "name": "boss defeat"
+    },
+    {
+      "t": 12.6,
+      "name": "dune slip (crack, then the pour)"
+    },
+    {
+      "t": 16.2,
+      "name": "photo shutter"
+    },
+    {
+      "t": 16.8,
+      "name": "star chime 1"
+    },
+    {
+      "t": 17.5,
+      "name": "star chime 2"
+    },
+    {
+      "t": 18.2,
+      "name": "star chime 3"
+    },
+    {
+      "t": 19.7,
+      "name": "golden balloon"
+    },
+    {
+      "t": 20.7,
+      "name": "FRENZY sting"
+    },
+    {
+      "t": 22.3,
+      "name": "FRENZY lift (held 1.5 s)"
+    },
+    {
+      "t": 24.2,
+      "name": "ui select"
+    },
+    {
+      "t": 24.45,
+      "name": "ui back"
+    },
+    {
+      "t": 24.75,
+      "name": "ui launch"
+    },
+    {
+      "t": 25.35,
+      "name": "title PLAY whoosh"
+    },
+    {
+      "t": 25.95,
+      "name": "countdown Ready"
+    },
+    {
+      "t": 26.35,
+      "name": "countdown GO"
+    }
+  ],
+  "seams": [],
+  "bar": null,
+  "metrics": {
+    "seconds": 27.2,
+    "integrated": -21.7,
+    "shortTermMax": -19.2,
+    "lra": 8.6,
+    "truePeak": -6.9,
+    "clipped": 0,
+    "silence": 6.1,
+    "correlation": 0.993,
+    "below30Db": -41.1,
+    "bands": {
+      "sub": {
+        "pct": 3.7,
+        "db": -14.3
+      },
+      "low": {
+        "pct": 34.5,
+        "db": -4.6
+      },
+      "mid": {
+        "pct": 47.7,
+        "db": -3.2
+      },
+      "presence": {
+        "pct": 12.7,
+        "db": -9
+      },
+      "air": {
+        "pct": 1.4,
+        "db": -18.4
+      },
+      "below30": {
+        "pct": 0,
+        "db": -41.1
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null,
+    "gunTailMs": 220,
+    "sounds": [
+      {
+        "t": 0.3,
+        "name": "fire (single shot)",
+        "peakDb": -15.5,
+        "tailMs": 125
+      },
+      {
+        "t": 0.65,
+        "name": "fire (auto, held trigger)",
+        "peakDb": -19.1,
+        "tailMs": 125
+      },
+      {
+        "t": 1,
+        "name": "autofire burst (6 shots, 100 ms apart)",
+        "peakDb": -19.2,
+        "tailMs": 411
+      },
+      {
+        "t": 1.8,
+        "name": "fire (spread pickup)",
+        "peakDb": -14,
+        "tailMs": 185
+      },
+      {
+        "t": 2.15,
+        "name": "rapid pickup burst (8 shots, 100 ms apart)",
+        "peakDb": -23.2,
+        "tailMs": 461
+      },
+      {
+        "t": 3.05,
+        "name": "fire (piercing pickup)",
+        "peakDb": -14,
+        "tailMs": 220
+      },
+      {
+        "t": 3.45,
+        "name": "pickup chime",
+        "peakDb": -11.1,
+        "tailMs": 997
+      },
+      {
+        "t": 4.45,
+        "name": "hit tick",
+        "peakDb": -15.9,
+        "tailMs": 296
+      },
+      {
+        "t": 4.75,
+        "name": "combo break",
+        "peakDb": -14.8,
+        "tailMs": 646
+      },
+      {
+        "t": 5.4,
+        "name": "bystander penalty",
+        "peakDb": -11,
+        "tailMs": 581
+      },
+      {
+        "t": 6,
+        "name": "wave tell",
+        "peakDb": -10,
+        "tailMs": 1438
+      },
+      {
+        "t": 7.5,
+        "name": "boss arrival",
+        "peakDb": -10.7,
+        "tailMs": 2000
+      },
+      {
+        "t": 9.5,
+        "name": "boss hit (full hp)",
+        "peakDb": -13.8,
+        "tailMs": 446
+      },
+      {
+        "t": 9.95,
+        "name": "boss hit (low hp)",
+        "peakDb": -13.8,
+        "tailMs": 446
+      },
+      {
+        "t": 10.4,
+        "name": "boss defeat",
+        "peakDb": -12.3,
+        "tailMs": 2200
+      },
+      {
+        "t": 12.6,
+        "name": "dune slip (crack, then the pour)",
+        "peakDb": -6.9,
+        "tailMs": 3292
+      },
+      {
+        "t": 16.2,
+        "name": "photo shutter",
+        "peakDb": -12.8,
+        "tailMs": 391
+      },
+      {
+        "t": 16.8,
+        "name": "star chime 1",
+        "peakDb": -13.9,
+        "tailMs": 697
+      },
+      {
+        "t": 17.5,
+        "name": "star chime 2",
+        "peakDb": -11.3,
+        "tailMs": 697
+      },
+      {
+        "t": 18.2,
+        "name": "star chime 3",
+        "peakDb": -9.2,
+        "tailMs": 1498
+      },
+      {
+        "t": 19.7,
+        "name": "golden balloon",
+        "peakDb": -7.3,
+        "tailMs": 997
+      },
+      {
+        "t": 20.7,
+        "name": "FRENZY sting",
+        "peakDb": -8.8,
+        "tailMs": 1599
+      },
+      {
+        "t": 22.3,
+        "name": "FRENZY lift (held 1.5 s)",
+        "peakDb": -24.5,
+        "tailMs": 1834
+      },
+      {
+        "t": 24.2,
+        "name": "ui select",
+        "peakDb": -20,
+        "tailMs": 140
+      },
+      {
+        "t": 24.45,
+        "name": "ui back",
+        "peakDb": -19.9,
+        "tailMs": 241
+      },
+      {
+        "t": 24.75,
+        "name": "ui launch",
+        "peakDb": -14.8,
+        "tailMs": 596
+      },
+      {
+        "t": 25.35,
+        "name": "title PLAY whoosh",
+        "peakDb": -17.8,
+        "tailMs": 551
+      },
+      {
+        "t": 25.95,
+        "name": "countdown Ready",
+        "peakDb": -15.9,
+        "tailMs": 396
+      },
+      {
+        "t": 26.35,
+        "name": "countdown GO",
+        "peakDb": -13,
+        "tailMs": 832
+      }
+    ]
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -21.7,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "Short-term max",
+      "value": -19.2,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -6.9,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -41.1,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.993,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Gun to silence (−60 dB)",
+      "value": 220,
+      "unit": "ms",
+      "max": 150,
+      "status": "fail"
+    },
+    {
+      "label": "Loudness range",
+      "value": 8.6,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 6.1,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

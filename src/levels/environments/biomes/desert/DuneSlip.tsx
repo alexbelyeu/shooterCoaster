@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
-import { sfx } from '@/audio/sfx'
+import { placeSound, sfx } from '@/audio/sfx'
 import { gameTime } from '@/core/gameClock'
 import { DUNE_SLIP_DUST_DEATH_STYLE } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
@@ -170,7 +170,7 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
         s.registered = false
         age.current = 0
         unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
-        sfx().trackSwitch()
+        sfx().duneSlip(placeSound(at))
       },
     }
   }, [site, crestY])

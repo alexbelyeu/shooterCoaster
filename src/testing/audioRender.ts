@@ -69,6 +69,9 @@ interface Plan {
 /** A held trigger's cadence: the blaster's, as `useShooting` auto-fires it. */
 const AUTOFIRE_S = WEAPONS.blaster.fireIntervalMs / 1000
 
+/** The level has a dune slip (#1364): its sheet and mix play the slip's sound (#1554). */
+const hasDuneSlip = (level: string) => !!getLevelConfig(level)?.enemies.some((w) => w.slip)
+
 function biomeOf(level: string): BiomeType {
   const biome = getLevelConfig(level)?.biome
   if (!biome) throw new Error(`unknown level ${level}`)
@@ -202,6 +205,7 @@ function sfxSheetPlan(level = 'level1', kills = false): Plan {
           { name: 'firework pop', slotS: 0.8, play: () => s.fireworkPop() },
         ]
       : []),
+    ...(hasDuneSlip(level) ? [{ name: 'dune slip (crack, then the pour)', slotS: 3.6, play: () => s.duneSlip(null) }] : []),
     { name: 'photo shutter', slotS: 0.6, play: () => s.shutter() },
     { name: 'star chime 1', slotS: 0.7, play: () => s.starChime(0) },
     { name: 'star chime 2', slotS: 0.7, play: () => s.starChime(1) },
@@ -253,6 +257,9 @@ function placeAhead(screenX: number, ahead: number, out: Placement): Placement {
 function killPlacement(n: number, out: Placement): Placement {
   return placeAhead(0.8 * Math.sin(n * 2.1), n % 3 === 2 ? 150 : 25, out)
 }
+
+/** A level with a dune slip: when its crack is shot in the mix, and where the dune stands (`DUNE_SLIP.lead` ahead, right of the ride). */
+const SLIP_MIX = { atS: 9, screenX: 0.45, ahead: 1000 }
 
 /** A `boss` mix: when the boss arrives and how long before the end it falls (the sting and the loop after it), and where it is. */
 const BOSS_MIX = { arriveS: 6, defeatBeforeEndS: 9, arrive: { screenX: 0.4, ahead: 120 }, defeat: { screenX: -0.25, ahead: 70 } }
@@ -309,6 +316,10 @@ function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): 
       const wave = 4
       events.push({ t: wave, name: 'wave tell' })
       at(wave, () => s.waveIncoming())
+      if (!boss && hasDuneSlip(level)) {
+        events.push({ t: SLIP_MIX.atS, name: 'dune slip: the crack shot, the sand pours' })
+        at(SLIP_MIX.atS, () => s.duneSlip(placeAhead(SLIP_MIX.screenX, SLIP_MIX.ahead, bossAt)))
+      }
       // The 5× tier starts the slow-mo, which ducks the music.
       let combo = 0
       for (let t = 1.6; t < seconds - 0.5; t += KILL_EVERY_S) {
