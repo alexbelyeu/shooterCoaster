@@ -118,7 +118,7 @@ export function bridgeSlots(count: number, rng: Rng): BridgeSlot[] {
  * Crossing speeds in deck lengths a second (`hurry` once the cut has closed), the fall's length before a rider is a kill,
  * and `boardS`: the pack boards after its wave arrives, out of the curtain's spray, so the cut drops them, not single picks.
  */
-export const RIDERS = { crawl: 0.035, hurry: 0.25, fallS: 0.9, gravity: 900, boardS: 2 } as const
+export const RIDERS = { crawl: 0.035, hurry: 0.25, fallS: 0.9, gravity: 900, boardS: 3 } as const
 
 /** Radians of swing at which a rider at `u` loses its footing. */
 export function letGo(u: number): number {

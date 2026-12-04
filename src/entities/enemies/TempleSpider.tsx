@@ -115,7 +115,7 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
         mesh.position.set(on.fallX, on.fallY - 0.5 * RIDERS.gravity * t * t, on.fallZ + 40 * t)
         on.spin += moved * 7
         mesh.rotation.set(on.tilt + on.spin, on.spin * 0.6, 0)
-        if (t < RIDERS.fallS) return
+        if (t < RIDERS.fallS) return 'doomed' as const
         fallen.current = true
         if (isE2E) e2eBridge.fell += 1
         return 'fell' as const
@@ -140,6 +140,7 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
         on.fallZ = mesh.position.z
         on.tilt = mesh.rotation.x
       }
+      if (BRIDGE.cutAt >= 0) return 'doomed' as const
     },
     [bridge, on, pose],
   )

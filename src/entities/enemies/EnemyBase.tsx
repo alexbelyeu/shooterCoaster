@@ -66,7 +66,7 @@ interface EnemyBaseProps extends EnemyProps {
     spawnPos: THREE.Vector3,
     time: number,
     delta: number,
-  ) => void | 'escaped' | 'fell'
+  ) => void | 'escaped' | 'fell' | 'doomed'
   /** Its hit reaction (#463): called once as it is shot, to pose it for the kill pop (an imp throws its arms up). */
   onHit?: () => void
   /** Points over `scoreValue` the hit earns and its popup's label, asked as it is shot (a sand wake unearthed, #1361). */
@@ -89,7 +89,8 @@ interface EnemyBaseProps extends EnemyProps {
  * flashes white at 1.2x scale for ENEMY_HIT_FLASH_MS (game time); then it emits
  * 'enemy:killed', plays its type's death effect (`effects/deathStyles.ts`) and unmounts.
  * An enemy whose `updatePosition` returns 'escaped' unmounts at once, unscored, through `onEscape`; 'fell', it is killed
- * where it is, scored with its `killBonus` like a shot one (a rider of level 8's cut rope bridge, #1417).
+ * where it is, scored with its `killBonus` like a shot one (a rider of level 8's cut rope bridge, #1417); 'doomed', it
+ * stops being a target and goes on moving until it falls, so the model player spends no shot on a kill already made.
  * A bystander is shot like an enemy but puffs out at once through `hitBystander`, with no kill pop.
  */
 export default function EnemyBase({
@@ -210,6 +211,7 @@ export default function EnemyBase({
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
       const outcome = updatePosition(meshRef.current, spawnPosition, now, moved)
       if (outcome === 'fell') kill()
+      else if (outcome === 'doomed') unregisterCollisionTarget(id)
       else if (outcome === 'escaped') {
         aliveRef.current = false
         unregisterCollisionTarget(id)
