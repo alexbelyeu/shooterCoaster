@@ -138,7 +138,7 @@
     "clipped": 0,
     "silence": 0.8,
     "correlation": 0.883,
-    "below30Db": -38.4,
+    "below30Db": -38.5,
     "bands": {
       "sub": {
         "pct": 7.9,
@@ -162,7 +162,7 @@
       },
       "below30": {
         "pct": 0,
-        "db": -38.4
+        "db": -38.5
       }
     },
     "seamJumps": [],
@@ -173,19 +173,19 @@
         "t": 1.68,
         "killDb": -2.2,
         "musicDb": -10.8,
-        "overDb": 8.5
+        "overDb": 8.6
       },
       {
         "t": 2.43,
-        "killDb": -3.4,
+        "killDb": -3.2,
         "musicDb": -10.8,
-        "overDb": 7.4
+        "overDb": 7.5
       },
       {
         "t": 3.18,
-        "killDb": -3.8,
+        "killDb": -3.2,
         "musicDb": -10.7,
-        "overDb": 6.9
+        "overDb": 7.5
       },
       {
         "t": 3.93,
@@ -215,13 +215,13 @@
         "t": 6.93,
         "killDb": -1.7,
         "musicDb": -10.3,
-        "overDb": 8.6
+        "overDb": 8.5
       },
       {
         "t": 7.68,
         "killDb": -2.2,
         "musicDb": -9.8,
-        "overDb": 7.7
+        "overDb": 7.6
       },
       {
         "t": 8.43,
@@ -231,7 +231,7 @@
       },
       {
         "t": 9.18,
-        "killDb": -2,
+        "killDb": -1.9,
         "musicDb": -9.2,
         "overDb": 7.2
       },
@@ -275,11 +275,11 @@
         "t": 14.43,
         "killDb": -1.9,
         "musicDb": -10.3,
-        "overDb": 8.3
+        "overDb": 8.4
       },
       {
         "t": 15.18,
-        "killDb": -1.9,
+        "killDb": -2,
         "musicDb": -10.1,
         "overDb": 8.1
       },
@@ -291,15 +291,15 @@
       },
       {
         "t": 16.68,
-        "killDb": -2.1,
+        "killDb": -2.2,
         "musicDb": -10.2,
         "overDb": 8.1
       },
       {
         "t": 17.43,
-        "killDb": -1.9,
+        "killDb": -2,
         "musicDb": -9.7,
-        "overDb": 7.8
+        "overDb": 7.7
       },
       {
         "t": 18.18,
@@ -309,7 +309,7 @@
       },
       {
         "t": 18.93,
-        "killDb": -2.3,
+        "killDb": -2.2,
         "musicDb": -10.2,
         "overDb": 8
       }
@@ -346,7 +346,7 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -38.4,
+      "value": -38.5,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
