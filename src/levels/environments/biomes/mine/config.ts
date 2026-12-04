@@ -85,6 +85,8 @@ export const CAVERN = { minX: 200, maxX: HALL.halfWidth, minZ: -HALL.halfDepth, 
 
 /** The headframe's wheel, hung over the shaft just past the lift's crest: what the rider looks up at on the climb and drops under. */
 export const HEADFRAME = { x: -1100, y: 780, z: 480, radius: 95 } as const
+/** The pulley blocks on the headframe's chains: its wheel's shape at this much of its size. */
+export const PULLEY_SCALE = 0.13
 
 /** The side rail beside the drift (#1339): `offset` to the car's right, from `start` units past the drift's foot, `length` long. */
 export const SIDE_RAIL = { offset: 64, gauge: 7, start: 200, length: 900 } as const
