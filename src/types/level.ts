@@ -315,6 +315,8 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
+  jellyCharge?: boolean
   /**
    * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
    * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so

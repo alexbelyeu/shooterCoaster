@@ -55,10 +55,26 @@ export function resetRunTally() {
   runTally.killed.clear()
   runTally.escaped.clear()
   runTally.basePoints = 0
+  e2eJellies.charge.clear()
+  e2eJellies.charges = 0
+  e2eJellies.pops = 0
   e2eFreeze.statues = 0
   e2eFreeze.shatters = 0
   e2eFreeze.blocked = 0
   e2eFreeze.standing.clear()
+}
+
+/** Charge the Jelly (#1374), written by `Jellyfish.tsx` when the e2e flag is on: each live jelly's charge, and this run's charging hits and full-charge pops. */
+export const e2eJellies = { charge: new Map<string, number>(), charges: 0, pops: 0 }
+export function recordE2EJellyCharge(id: string, charge: number, popped: boolean) {
+  if (!isE2E) return
+  if (popped) {
+    e2eJellies.pops++
+    e2eJellies.charge.delete(id)
+  } else {
+    e2eJellies.charges++
+    e2eJellies.charge.set(id, charge)
+  }
 }
 
 /** This run's drone squads with a spotter (#1404, Spotted!), by wave index: set by EnemySpawner as it builds them, read by `runTally()`. */
@@ -74,7 +90,9 @@ export function recordE2EEscape(id: string) {
   if (isE2E) runTally.escaped.add(id)
 }
 export function unregisterE2EEnemy(id: string) {
-  if (isE2E) enemyRegistry.delete(id)
+  if (!isE2E) return
+  enemyRegistry.delete(id)
+  e2eJellies.charge.delete(id)
 }
 
 /** Hash of the current run's spawn positions (all waves + golden balloons), set by EnemySpawner. */

@@ -81,6 +81,8 @@ interface EnemyBaseProps extends EnemyProps {
   after?: number
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
+  /** Called on each hit before the kill: true when it takes the hit and lives on (a jellyfish charging, #1374). */
+  absorbHit?: () => boolean
 }
 
 /**
@@ -117,6 +119,7 @@ export default function EnemyBase({
   after = 0,
   scale = 1,
   pointsAtHit,
+  absorbHit,
   colour,
 }: EnemyBaseProps) {
   const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
@@ -165,7 +168,7 @@ export default function EnemyBase({
   }, [endStatue])
 
   const kill = useCallback(() => {
-    if (!aliveRef.current) return
+    if (!aliveRef.current || absorbHit?.()) return
     aliveRef.current = false
     unregisterCollisionTarget(id)
     if (meshRef.current) markDown(meshRef.current)
@@ -173,7 +176,7 @@ export default function EnemyBase({
     onHit?.()
     pop.label = bonus?.label
     startKillPop(pop, meshRef.current, (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0))
-  }, [id, scoreValue, pointsAtHit, onHit, killBonus, pop])
+  }, [id, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
