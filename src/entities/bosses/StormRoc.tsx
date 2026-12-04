@@ -24,7 +24,7 @@ import {
 import { flatForward, lookSlope } from './bossAim.hot'
 import { followHeading, smooth } from './bossCycle.hot'
 import {
-  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, carryLift, diveAt, gemsShut, landingIndex, passedCamera, spanLandingIndex,
+  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut, landingIndex, passedCamera, spanLandingIndex,
   rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
 
@@ -282,8 +282,8 @@ export default function StormRoc(props: BossProps) {
       diveAt(_dive, fighting && wings ? age : -1)
       carryAt(_carry, fighting && !wings ? age - sim.wingsAt : -1)
       rocPose(_pose, age, _dive, sinceDefeat)
-      // It fights back (#1059): its gems shut while its wings beat, then its chest gem but while it holds a rock.
-      const shut = fighting && (wings ? gemsShut(age) : _carry.stage !== 'hold')
+      // It fights back (#1059): its gems shut while its wings beat, then its chest gem but while a rock is in its talons.
+      const shut = fighting && (wings ? gemsShut(age) : !chestOpen(_carry))
       for (const w of STORM_ROC.weakPoints) retract(w.id, shut)
 
       const slope = lookSlope(camera.getWorldDirection(_fwd))

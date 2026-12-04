@@ -63,7 +63,7 @@ small island out of the harbour, carries it over the track ahead and lets it fal
 smashes a span of rails and the car jumps the break. Twice on the finale, and each island it takes is gone from the
 skyline. Its chest gem opens only while its talons are full. The kill drops the last rock and the run ends on it, not 6 s
 later (#1402).
-Built in part (#1402's first slice): the carries (a rock torn up from below, its chest gem open only while it holds it, the
+Built in part (#1402's first slice): the carries (a rock torn up from below, its chest gem open only while the rock is in its talons, the
 rock dropped onto the rails ahead, shootable as it falls, smashing onto the track with debris and a camera shake if not).
 Then #1498: the finale's straight has two breakable spans (51.5 s and 56.4 s, short jumps whose rails show until a rock
 breaks them; the car flies the same hump either way), each rock aims at the first whole span far enough ahead, and the

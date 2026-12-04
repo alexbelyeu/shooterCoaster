@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, ROC, ROC_BEAT, ROC_CARRY, ROC_DIVE, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, carryLift, diveAt, gemsShut,
+  BEAT_SWING, ROC, ROC_BEAT, ROC_CARRY, ROC_DIVE, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut,
   landingIndex, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
 import type { ArcTable } from '@/track/arcLength'
@@ -153,10 +153,13 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(carryAt(c, lead + period + 0.1)).toEqual({ stage: 'grab', k: expect.closeTo(0.1 / grabS, 6), n: 1 })
   })
 
-  it('opens its chest gem (holds a rock) for most of each carry, so the fight stays framed', () => {
+  it('opens its chest gem while a rock is in its talons, most of each carry, so the fight stays framed', () => {
     const c = carry()
-    const open = times(lead, lead + 4 * period, 0.01).filter((t) => carryAt(c, t).stage === 'hold').length / times(lead, lead + 4 * period, 0.01).length
-    expect(open).toBeGreaterThan(0.55)
+    const ts = times(lead, lead + 4 * period, 0.01)
+    const open = ts.filter((t) => chestOpen(carryAt(c, t))).length / ts.length
+    // Over the pacing gate's 90% shootable share once the falling rock fills the rest (#1499: hold alone left 11% no target).
+    expect(open).toBeGreaterThan(0.7)
+    expect(chestOpen(carryAt(c, lead + grabS + holdS + 0.1))).toBe(false)
     // The rock falls (shootable) between a hold and the next grab, with time to land.
     expect(period - grabS - holdS).toBeGreaterThan(rockFallSeconds(200))
   })
