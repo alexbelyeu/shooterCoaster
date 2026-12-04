@@ -91,6 +91,8 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
  * `maxScore` counts it for every member of a `slip` wave: the way to three stars is to shoot the crack, not the pack.
  */
 export const BURIED = { score: 20, label: 'Buried Alive!' } as const
+/** The dune slip's crack, the `prop` target that sets the slide off (the e2e hook's `slipDune` hits it). */
+export const DUNE_SLIP_CRACK_ID = 'dune-slip-crack'
 
 /** How many of a wave's members the dune slip can bury: all of a `slip` wave (`EnemyWave.slip`). */
 export function buriedCount(wave: Pick<EnemyWave, 'count' | 'slip'>): number {

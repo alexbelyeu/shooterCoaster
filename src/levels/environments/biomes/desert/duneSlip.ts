@@ -39,7 +39,6 @@ export const DUNE_SLIP = {
   buryHeight: 60,
 } as const
 
-/** The slide's length, crest to fan end. */
 export const RUN = DUNE_SLIP.face + DUNE_SLIP.runout
 
 /** Where the dune stands: its crest's centre (on the ground there), the face's downhill direction, and the slip's level second. */
@@ -68,7 +67,6 @@ export function slipSite(table: ArcTable, speeds: RideSpeeds, at: number, ground
   return { x, z, y: groundFn(x, z), fx: -dx, fz: -dz, at }
 }
 
-/** A point of the dune's frame in plan. */
 export function slipToWorld(site: SlipSite, u: number, v: number): { x: number; z: number } {
   return { x: site.x + site.fx * u - site.fz * v, z: site.z + site.fz * u + site.fx * v }
 }
@@ -80,7 +78,6 @@ const CREST = 0.35
 export function duneRise(u: number, v: number): number {
   const across = Math.abs(v) / DUNE_SLIP.halfWidth
   if (across >= 1 || u <= -DUNE_SLIP.back || u >= DUNE_SLIP.face) return 0
-  // A broad crest along the middle, falling away to the horns.
   const taper = across <= CREST ? 1 : Math.cos(((Math.PI / 2) * (across - CREST)) / (1 - CREST)) ** 2
   const along = u <= 0 ? 1 - (u / -DUNE_SLIP.back) ** 1.6 : (1 - u / DUNE_SLIP.face) ** 1.25
   return DUNE_SLIP.height * along * taper

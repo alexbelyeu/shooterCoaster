@@ -1,10 +1,6 @@
 import { DUNE_SLIP, RUN, slideHalfWidth, type SlipSite } from './duneSlip'
 
-/**
- * The slide's front `age` game seconds after the hit, as `u` down the dune's frame (`duneSlip.ts`): -1 until the cornice
- * breaks away (and when never hit), then from the crest (0) to the fan's end (`RUN`), fast down the face and slowing out
- * over the run-out like water running out of push. Called every frame by `DuneSlip.tsx`.
- */
+/** The slide's front `age` game seconds after the hit, as `u` down the dune's frame: -1 until the cornice breaks away, then crest (0) to fan end (`RUN`), slowing as it runs out. */
 export function slideFront(age: number): number {
   const t = (age - DUNE_SLIP.breakS) / DUNE_SLIP.runS
   if (age < 0 || t < 0) return -1

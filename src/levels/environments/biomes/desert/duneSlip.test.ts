@@ -57,7 +57,6 @@ describe("level 2's dune slip (#1364)", () => {
     expect(duneRise(DUNE_SLIP.face / 2, 0)).toBeLessThan(DUNE_SLIP.height)
     expect(duneRise(DUNE_SLIP.face, 0)).toBe(0)
     expect(duneRise(0, DUNE_SLIP.halfWidth)).toBe(0)
-    // Downhill along the face is towards the rider it was placed from.
     const look = site.at + DUNE_SLIP.lookS
     const rider = trackFrameAt(table, riddenBetween(rideProfile(table, speeds, look), 0, look))
     const toRider = Math.hypot(rider.x - site.x, rider.z - site.z)
@@ -68,7 +67,6 @@ describe("level 2's dune slip (#1364)", () => {
     const profile = rideProfile(table, speeds, site.at + DUNE_SLIP.openS)
     const lip = slipToWorld(site, DUNE_SLIP.lip, 0)
     const pack = slipToWorld(site, DUNE_SLIP.face + 0.4 * DUNE_SLIP.runout, 0)
-    // Within the view's half width (with a margin) and in range of the scorpions' slip-away.
     const inView = (rider: { x: number; z: number; tx: number; tz: number }, p: { x: number; z: number }) => {
       const d = Math.hypot(p.x - rider.x, p.z - rider.z)
       return d < 1300 && ((p.x - rider.x) * rider.tx + (p.z - rider.z) * rider.tz) / d > Math.cos(0.85)
@@ -86,9 +84,7 @@ describe("level 2's dune slip (#1364)", () => {
     expect(placed).toHaveLength(wave.count)
     for (const p of placed) {
       expect(buries(site, RUN, p.x, p.y + 5, p.z, p.y)).toBe(true)
-      // Even scuttling round its loop (`SCUTTLE_RADIUS`, 20) it stays under the slide.
       for (const [dx, dz] of [[40, 0], [-40, 0], [0, 40], [0, -40]]) expect(buries(site, RUN, p.x + dx, p.y + 5, p.z + dz, p.y)).toBe(true)
-      // Not until the front gets there.
       expect(buries(site, DUNE_SLIP.face, p.x, p.y + 5, p.z, p.y)).toBe(false)
     }
   })

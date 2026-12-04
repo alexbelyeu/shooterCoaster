@@ -6,12 +6,12 @@ import { sfx } from '@/audio/sfx'
 import { gameTime } from '@/core/gameClock'
 import { DUNE_SLIP_DUST_DEATH_STYLE } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { DUNE_SLIP_CRACK_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { DUNE_SLIP, RUN, duneRise, slideHalfWidth, slipToWorld, type SlipSite } from './duneSlip'
 import { SLIP_BURIAL, buries, slideFront, slipOpen } from './duneSlip.hot'
 
-const TARGET_ID = 'dune-slip-crack'
 /** The dune's sand (the terrain's golden dunes), the fresh slide's, paler, and the crack's shadow. */
 const DUNE_SAND = 0xd4b36a
 const FRESH_SAND = 0xe9cf98
@@ -47,10 +47,7 @@ function buildDune(site: SlipSite, groundFn: HeightFunction): THREE.BufferGeomet
   return geo
 }
 
-/**
- * The cornice: a lip of sand over the face along the crest's middle, and under it the dark crack where it will break.
- * Its cross-section per sample: the top from behind the crest out to the lip's edge, the edge, the underside back to the face.
- */
+/** The cornice: a lip of sand over the face along the crest's middle, and under it the dark crack where it will break. */
 function buildCornice(site: SlipSite, groundFn: HeightFunction): { lip: THREE.BufferGeometry; crack: THREE.BufferGeometry } {
   const half = slideHalfWidth(0)
   const lip: number[] = []
@@ -59,7 +56,6 @@ function buildCornice(site: SlipSite, groundFn: HeightFunction): { lip: THREE.Bu
   for (let k = 0; k <= LIP_SAMPLES; k++) {
     const v = (k / LIP_SAMPLES - 0.5) * 2 * half
     const crest = surfaceY(site, groundFn, 0, v)
-    // Thinner towards its ends, and the crack a zig-zag under it.
     const thick = lipThick * (0.55 + 0.45 * Math.cos((Math.PI / 2) * (2 * k / LIP_SAMPLES - 1)))
     lip.push(-14, crest + 2, v, out, crest - 3, v, out - 6, crest - 0.7 * thick, v, 3, surfaceY(site, groundFn, 3, v) + 1, v)
     const jag = k % 2 === 0 ? 0 : 7
@@ -82,7 +78,6 @@ function buildCornice(site: SlipSite, groundFn: HeightFunction): { lip: THREE.Bu
     geo.computeVertexNormals()
     return geo
   }
-  // The lip in the cornice's group, at the crest's height (it tips and rides down from there).
   return { lip: strip(lip, 4).translate(0, -surfaceY(site, groundFn, 0, 0), 0), crack: strip(crack, 2) }
 }
 
@@ -124,13 +119,7 @@ function buildSheet(site: SlipSite, groundFn: HeightFunction): { geo: THREE.Buff
   return { geo, base, depth, u: us }
 }
 
-/**
- * Level 2's dune slip (#1364; pure rules in `duneSlip.ts`, per frame `duneSlip.hot.ts`): a tall dune beside the esses with
- * a cornice over its slip face and the slip wave's scorpions crossing its foot. From the wave's start the crack under the
- * cornice is a `prop` target; shot, the cornice breaks away and a sheet of sand pours down the face and out into a fan,
- * burying every enemy it reaches (a kill through the normal path, `BURIED`'s bonus each), throwing dust along its front,
- * and stays as a fresh fan. Missed, the pack is a normal wave. Reset each run (`runId`).
- */
+/** Level 2's dune slip (#1364, rules in `duneSlip.ts` / `duneSlip.hot.ts`): shoot the cornice's crack and the slide buries the pack at the dune's foot. */
 export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) {
   const runId = useGameStore((s) => s.runId)
   const cornice = useRef<THREE.Group>(null)
@@ -170,7 +159,7 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
     const p = slipToWorld(site, 0.6 * DUNE_SLIP.lip, 0)
     const at = new THREE.Vector3(p.x, crestY - 0.5 * DUNE_SLIP.lipThick, p.z)
     return {
-      id: TARGET_ID,
+      id: DUNE_SLIP_CRACK_ID,
       kind: 'prop' as const,
       getPosition: () => at,
       radiusSq: DUNE_SLIP.hitRadius ** 2,
@@ -180,7 +169,7 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
         s.armed = false
         s.registered = false
         age.current = 0
-        unregisterCollisionTarget(TARGET_ID)
+        unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
         sfx().trackSwitch()
       },
     }
@@ -201,7 +190,7 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
       c.rotation.set(0, 0, 0)
       c.scale.setScalar(1)
     }
-    return () => unregisterCollisionTarget(TARGET_ID)
+    return () => unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
   }, [assets, crestY, runId])
 
   useFrame((_, delta) => {
@@ -212,7 +201,7 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
       if (open !== s.registered) {
         s.registered = open
         if (open) registerCollisionTarget(crack)
-        else unregisterCollisionTarget(TARGET_ID)
+        else unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
       }
     }
     if (age.current < 0 || s.settled) return
@@ -224,10 +213,8 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
     const c = cornice.current
     if (c) {
       if (front < 0) {
-        // Breaking away: the lip tips out over the face from the crack.
         c.rotation.z = -0.45 * Math.min(1, age.current / DUNE_SLIP.breakS) ** 2
       } else {
-        // Carried down the face by the slide it set off, breaking up as it goes.
         const row = Math.min(SHEET_GRID.u, Math.round((front / RUN) * SHEET_GRID.u))
         const left = 1 - front / DUNE_SLIP.face
         c.visible = left > 0
@@ -237,7 +224,7 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
     }
     if (front < 0) return
 
-    // The sheet as far as the front: its settled depth, and the wave of sand at the front, gone by the time it stops.
+    // The wave of sand at the front dies out by the time the front stops.
     const rows = Math.min(SHEET_GRID.u, Math.floor((front / RUN) * SHEET_GRID.u) + 1)
     const wave = SHEET.bulge * Math.sqrt(1 - front / RUN)
     const pos = geo.attributes.position as THREE.BufferAttribute
@@ -253,7 +240,7 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
     pos.needsUpdate = true
     geo.setDrawRange(0, rows * SHEET_GRID.v * 6)
 
-    // Everything under it is buried: a kill through the normal path, with its bonus. Backwards: a kill unregisters its target.
+    // Backwards: a kill unregisters its target.
     const targets = getCollisionTargets()
     for (let t = targets.length - 1; t >= 0; t--) {
       const target = targets[t]
@@ -265,7 +252,6 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
       SLIP_BURIAL.on = false
     }
 
-    // Dust thrown up along the front, across it in turn.
     s.dustIn -= delta * timeScale
     if (s.dustIn <= 0 && front < RUN) {
       s.dustIn = DUST_EVERY
