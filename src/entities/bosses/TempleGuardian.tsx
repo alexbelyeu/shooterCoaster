@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
@@ -10,6 +10,7 @@ import {
 } from '@/effects/deathStyles'
 import { GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { distanceAtT } from '@/track/arcLength.hot'
+import { DARK_GATE } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
@@ -22,7 +23,7 @@ import {
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, jawAngle, leanTarget, nextStance, riseOffset,
+  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, heartOnBrow, heartRadius, jawAngle, leanTarget, nextStance, riseOffset,
   slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, type GuardianStance,
 } from './guardianMotion.hot'
 import { guardianThroat } from './guardianThroat'
@@ -38,6 +39,8 @@ const GLYPH_SCALE: Record<string, number> = { 'chest-l': 1, 'chest-r': 1, 'eye-l
 /** Its heart's glyph on its brow once it has reared up (a miss, #1419): the brow glyph's size it had before. */
 const HEART_REARED_SCALE = 0.78 / GLYPH_SCALE.heart
 const HEART = 'heart'
+/** How fast the throat's darkness follows its head down and away, s. */
+const THROAT_DARK_TAU = 0.25
 /** The throat shakes round the car riding through it. */
 const THROAT_RUMBLE_EVERY_S = 0.5
 const THROAT_RUMBLE = [0.1, 400] as const
@@ -88,6 +91,10 @@ export default function TempleGuardian(props: BossProps) {
   const throatRef = useRef<THREE.Mesh>(null)
   const rubble = useBossProjectiles(id, RUBBLE)
   const throat = useMemo(() => guardianThroat(track), [track])
+  // Its throat's dark section stays lit unless it is down across the rails (`DARK_GATE`): lit again when it goes.
+  useEffect(() => () => {
+    DARK_GATE.value = 0
+  }, [])
 
   const sim = useMemo(
     () => ({
@@ -130,7 +137,7 @@ export default function TempleGuardian(props: BossProps) {
   )
 
   const move = useCallback(
-    ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
+    ({ root, parts, state, dt, age, sinceDefeat, retract, resize }: BossFrame) => {
       const fighting = sinceDefeat < 0
       camera.getWorldPosition(_cam)
       const { x, z } = GUARDIAN_SITE
@@ -155,8 +162,8 @@ export default function TempleGuardian(props: BossProps) {
       const standing = stance === 'stand' || stance === 'reared'
       if (fighting) sim.downAtDefeat = down
 
-      // buried while its head is down.
-      // and its heart shut, but for the car nearing its lips, while its head is down.
+      // Its glyphs shut through each slam while it stands, its chest buried while its head is down; its heart unborn until
+      // its eyes break, then shut through the dive and the rear, open only while its head lies across the rails.
       const shut = fighting && (standing ? guardianShut(age) : stance !== 'lowered')
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const wp = WEAK_POINTS[i].id
@@ -164,8 +171,10 @@ export default function TempleGuardian(props: BossProps) {
         const unborn = wp === HEART && stance === 'stand'
         retract(wp, shut || buried || unborn)
       }
+      // Hit as drawn: small in its throat, the old brow glyph's size on its brow.
+      resize(HEART, heartRadius(stance, down))
       const heart = parts.get(HEART)
-      if (heart && (stance === 'reared' || (stance === 'rear' && !down))) {
+      if (heart && heartOnBrow(stance, down)) {
         heart.position.set(B.brow[0], B.brow[1], B.brow[2])
         heart.scale.setScalar(HEART_REARED_SCALE)
       }
@@ -191,6 +200,9 @@ export default function TempleGuardian(props: BossProps) {
       }
       if (mouthRef.current) mouthRef.current.visible = !down
       if (throatRef.current) throatRef.current.visible = down && !sim.broke
+      // The throat's dark section (`jungleTrack.ts`) only while its head lies across the rails, whole: not where it stands
+      // on (eyes unbroken or broken late), sank away (a miss) or crumbled ahead of the car (its heart shot from down the straight).
+      DARK_GATE.value = sim.broke ? 0 : DARK_GATE.value + ((down ? 1 : 0) - DARK_GATE.value) * (1 - Math.exp(-dt / THROAT_DARK_TAU))
       if (!sim.placed) {
         sim.placed = true
         burst(_p.set(x, sim.ground + 80, z), GUARDIAN_BREAK_DEATH_STYLE, RISE_TRAUMA)

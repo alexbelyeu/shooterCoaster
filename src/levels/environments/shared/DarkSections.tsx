@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { useGameStore } from '@/store/useGameStore'
-import { DARK_LIT, DARKNESS, darkSectionAt, darkSectionDepth } from '@/track/darkSection.hot'
+import { DARK_GATE, DARK_LIT, DARKNESS, darkSectionAt, darkSectionDepth } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { DarkLook, DarkSectionSpec } from '@/types/level'
 import type { AtmosphereConfig } from '../atmosphere'
@@ -111,6 +111,7 @@ export default function DarkSections({
     return () => {
       eventBus.off('weapon:fire', onFire)
       DARKNESS.value = 0
+      DARK_GATE.value = 0
       fog.dark.far = 1
       if (testApi) testApi.darkSection = { spans: [], depth: 0, flash: 0 }
     }

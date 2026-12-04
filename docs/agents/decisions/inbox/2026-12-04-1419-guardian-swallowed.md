@@ -11,3 +11,9 @@
   with its heart on its brow, today's fight. A car that reaches the heart unbroken sees it sink away and rear up at its site.
 - The throat uses its own copy of the stone material with the rim all but out (same shader program, no new warm-up), so
   its walls stay dark round the heart.
+- **The throat's dark section is gated** (`DarkSectionSpec.gated`, `DARK_GATE`): fixed on the track, it would dim the sky
+  for 3–4 s at the straight's end whenever the head is not there (eyes unbroken or broken late, a miss, the heart shot from
+  down the straight). The Guardian eases the gate to 1 while its head lies across the rails and drops it when the head
+  shatters; it resets to 0 when the boss or the level unmounts.
+- **The heart is hit as drawn** (`heartRadius`): 30 in the throat, 75 (the old brow glyph's) on its brow, set each frame
+  through `BossFrame.resize`, which re-registers the weak point's target when its radius changes.

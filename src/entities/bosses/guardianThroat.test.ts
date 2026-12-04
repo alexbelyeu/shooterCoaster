@@ -5,6 +5,8 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { getTrackDimensions } from '@/track/trackDimensions'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { GUARDIAN_BODY } from './bossBodies'
 import { GUARDIAN_DIVE, GUARDIAN_SCALE, nextStance } from './guardianMotion.hot'
 import { GUARDIAN_THROAT, guardianThroat } from './guardianThroat'
@@ -54,8 +56,12 @@ describe("the Temple Guardian's throat (#1419)", () => {
     expect(nextStance('dive', sinkS + riseS, 2, far, mouthS, heartS)).toBe('lowered')
     expect(nextStance('lowered', 3, 2, heartS - rearAhead, mouthS, heartS)).toBe('rear')
     expect(nextStance('rear', sinkS + riseS, 2, heartS, mouthS, heartS)).toBe('reared')
-    // A dive at the last moment it takes is lowered before the car reaches its lips at the finale's 51 a second.
-    expect(heartS - lateAhead + (sinkS + riseS) * 51).toBeLessThan(mouthS)
+    // A dive at the last moment it takes (the car `lateAhead` short of its heart) is lowered before the car, as the ride
+    // model runs it, reaches its lips.
+    const profile = rideProfile(table, rideModel(track, table), 60)
+    const lastDive = profile.findIndex((s) => s >= heartS - lateAhead)
+    expect(lastDive).toBeGreaterThan(0)
+    expect(profile[lastDive + Math.ceil((sinkS + riseS) * PROFILE_RATE)]).toBeLessThan(mouthS)
     expect(distanceAtT(table, 1)).toBeGreaterThan(heartS)
   })
 })

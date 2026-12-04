@@ -32,6 +32,8 @@ export interface BossFrame {
   sinceDefeat: number
   /** Hide a weak point for now or show it again (`BossState.retracted`); its target follows at once. */
   retract: (weakPoint: string, retracted: boolean) => void
+  /** Set a weak point's hit radius for now, as drawn (the Temple Guardian's heart, small in its throat, large on its brow). */
+  resize: (weakPoint: string, radius: number) => void
 }
 
 export interface BossProps {
@@ -124,6 +126,7 @@ export default function BossBase({
   const [gameStep] = useState(gameClockStep)
   const [tellStep] = useState(gameClockStep)
   const positions = useMemo(() => spec.weakPoints.map(() => new THREE.Vector3()), [spec])
+  const radii = useMemo(() => spec.weakPoints.map((w) => w.radius), [spec])
 
   const targetId = useCallback((wp: string) => `boss:${id}:${wp}`, [id])
 
@@ -171,7 +174,7 @@ export default function BossBase({
         registerCollisionTarget({
           id: key,
           getPosition: () => parts.get(w.id)?.getWorldPosition(position) ?? position.set(0, -9999, 0),
-          radiusSq: w.radius * w.radius,
+          radiusSq: radii[i] * radii[i],
           onHit: () => hit(w.id),
         })
       } else if (!want && registered.has(key)) {
@@ -180,6 +183,20 @@ export default function BossBase({
       }
     })
   }
+
+  const resize = useCallback((wpId: string, radius: number) => {
+    // Called every frame: a loop, no closure.
+    let i = spec.weakPoints.length - 1
+    while (i >= 0 && spec.weakPoints[i].id !== wpId) i--
+    if (i < 0 || radii[i] === radius) return
+    radii[i] = radius
+    const key = targetId(wpId)
+    // Registered again at its new size; unregistered, it takes it when it next opens.
+    if (registered.delete(key)) {
+      unregisterCollisionTarget(key)
+      syncRef.current(stateRef.current)
+    }
+  }, [spec, radii, targetId])
 
   const retract = useCallback((wpId: string, retracted: boolean) => {
     const before = stateRef.current
@@ -277,6 +294,7 @@ export default function BossBase({
     frame.age = c.age
     frame.sinceDefeat = sinceDefeat
     frame.retract = retract
+    frame.resize = resize
     move(frame)
     // Announced once placed, so the arrival is heard from where the boss is.
     if (!c.announced) {

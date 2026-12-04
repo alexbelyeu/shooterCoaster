@@ -33,3 +33,14 @@ describe('darkSectionDepth', () => {
     expect(darkSectionAt([cave, later], 0.5)).toBeUndefined()
   })
 })
+
+describe('a gated dark section (#1419)', () => {
+  const throat = { ...cave, gated: true }
+  it('is as dark as its gate, and an ungated one ignores the gate', () => {
+    expect(darkSectionDepth([throat], 0.35, 0)).toBe(0)
+    expect(darkSectionDepth([throat], 0.35, 0.5)).toBe(0.5)
+    expect(darkSectionDepth([throat], 0.35, 1)).toBe(1)
+    expect(darkSectionDepth([throat], 0.31, 1)).toBeCloseTo(0.5, 6)
+    expect(darkSectionDepth([cave], 0.35, 0)).toBe(1)
+  })
+})

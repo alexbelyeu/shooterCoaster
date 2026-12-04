@@ -5,10 +5,10 @@ import { smoothstep } from '@/utils/ease'
  * Dark sections (#752): how dark the ride is at track parameter `t`, 0 in the light to 1 once a section's `ramp` past its
  * start, easing back to 0 at its end (smoothstep). Read each frame by `DarkSections`, which dims the level's light and fog by it.
  */
-export function darkSectionDepth(sections: readonly DarkSectionSpec[] | undefined, t: number): number {
+export function darkSectionDepth(sections: readonly DarkSectionSpec[] | undefined, t: number, gate = DARK_GATE.value): number {
   const s = darkSectionAt(sections, t)
   if (!s) return 0
-  return smoothstep(Math.min(t - s.from, s.to - t) / Math.max(s.ramp, 1e-6))
+  return smoothstep(Math.min(t - s.from, s.to - t) / Math.max(s.ramp, 1e-6)) * (s.gated ? gate : 1)
 }
 
 /** The dark section the ride is in at track parameter `t`, if any. */
@@ -26,3 +26,9 @@ export const DARKNESS = { value: 0 }
  * eases its dim toward a sunlit gold by it. 0 (never lit) leaves every dark section as dark as it is built.
  */
 export const DARK_LIT = { value: 0 }
+
+/**
+ * How far a `gated` dark section is in force this frame, 0..1, set by what makes it dark (level 8's Temple Guardian, its head
+ * down across the rails, #1419). 0 (nothing there) leaves a gated section lit; ungated sections ignore it.
+ */
+export const DARK_GATE = { value: 0 }

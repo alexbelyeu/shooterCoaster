@@ -160,6 +160,22 @@ export const GUARDIAN_DIVE = {
   jawOpen: 0.3,
 } as const
 
+/**
+ * Its heart's hit radius, as drawn: small in the back of its throat, and the old brow glyph's size on its brow once it has
+ * reared up (a miss, a late eye break, a track with no throat: Boss Rush and the Grand Tour fight it reared from the start).
+ */
+export const GUARDIAN_HEART_RADIUS = { throat: 30, brow: 75 } as const
+
+/** True while its heart sits on its brow: reared, or rearing with its head no longer down across the rails. */
+export function heartOnBrow(stance: GuardianStance, down: boolean): boolean {
+  return stance === 'reared' || (stance === 'rear' && !down)
+}
+
+/** Its heart's hit radius this frame (`GUARDIAN_HEART_RADIUS`). */
+export function heartRadius(stance: GuardianStance, down: boolean): number {
+  return heartOnBrow(stance, down) ? GUARDIAN_HEART_RADIUS.brow : GUARDIAN_HEART_RADIUS.throat
+}
+
 /** Its stance after this frame: `since` s in `stance`, the fight's `phase`, the car at arc `rideS` against its throat's. */
 export function nextStance(stance: GuardianStance, since: number, phase: number, rideS: number, mouthS: number, heartS: number): GuardianStance {
   const { sinkS, riseS, lateAhead, rearAhead } = GUARDIAN_DIVE
@@ -193,7 +209,6 @@ export function stanceOffset(stance: GuardianStance, since: number): number {
   const t = clamp01((since - sinkS) / riseS)
   return -depth * (1 - smooth(t)) + (t < 1 ? Math.sin(since * 47) * shudder * (1 - t) : 0)
 }
-
 
 /** Where it breaks with its head down: round the car in its throat and out through its crown. */
 export const GUARDIAN_THROAT_BREAK_POINTS: readonly (readonly [number, number, number])[] = [

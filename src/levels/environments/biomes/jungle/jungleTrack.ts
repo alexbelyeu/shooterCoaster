@@ -210,6 +210,7 @@ export function buildJungleRide(): JungleRide {
 /**
  * The Temple Guardian's throat (#1419), ridden dark: from its lips, its head down across the end of the finale's straight
  * (`guardianThroat.ts`), to just short of its heart, where it breaks or sinks away; `reach` keeps the trees out of its head.
+ * Gated: the Guardian darkens it only while its head is there (`TempleGuardian.tsx` sets `DARK_GATE`).
  */
 const THROAT_DARK = { ramp: 30, flashReach: 120, reach: 300 } as const
 
@@ -225,6 +226,7 @@ function guardianThroatDark(curve: ReturnType<typeof createSplineCurve>): DarkSe
     ramp: at(throat.mouthS) - at(throat.mouthS - ramp),
     flashReach,
     reach,
+    gated: true,
   }
 }
 

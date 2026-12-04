@@ -1,6 +1,7 @@
 import { SCORE_VALUES } from '@/levels/scoring'
 import type { BossType } from '@/types/level'
 import type { BossSpec, WeakPointSpec } from './bossModel'
+import { GUARDIAN_HEART_RADIUS } from './guardianMotion.hot'
 import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
 
 /** Local frame: +x = nose; the root sits near the middle of hull + tow chain. */
@@ -233,7 +234,7 @@ export const TEMPLE_GUARDIAN: BossSpec = {
     guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 3, 0),
     guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 3, 1),
     guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 3, 1),
-    guardianGlyph('heart', GUARDIAN_BODY.heart, 1, 30, 10, 2, 0),
+    guardianGlyph('heart', GUARDIAN_BODY.heart, 1, GUARDIAN_HEART_RADIUS.throat, 10, 2, 0),
   ],
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
 }
