@@ -11,9 +11,9 @@ import { upmixPanner } from '../scrim/synth'
 import { SCORES, scoreIdFor } from '../scores'
 import {
   ARCADE_SOUNDS, AUTO_FIRE_DB, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
-  CHAIN, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
-  rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
-  type ArcadeSoundId, type BiomeReverb, type VoiceState, type WindRamp,
+  CHAIN, ROAR, ROAR_BIOMES, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
+  roarGain, roarHz, roarUpdateDue, rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
+  type ArcadeSoundId, type BiomeReverb, type RoarAim, type VoiceState, type WindRamp,
 } from '../sfxDesign'
 import type { Placement, SfxEngine, UiSound, VoiceStats } from '../sfx'
 import { bakeBank, type Bank } from './bake'
@@ -52,6 +52,23 @@ interface Graph {
   /** The rail rumble: the same noise → low band-pass → gain, aimed with the wind. */
   rumbleBand: BiquadFilterNode
   rumbleAmp: GainNode
+  /** The Maelstrom's roar, on a `ROAR_BIOMES` graph only. */
+  roar: Roar | null
+}
+
+/** Brown noise → low-pass body + band-passed wash → churn (swelled by one LFO) → gain → pan; another LFO sweeps the body. */
+interface Roar {
+  src: AudioBufferSourceNode
+  body: BiquadFilterNode
+  wash: BiquadFilterNode
+  washGain: GainNode
+  churn: GainNode
+  churnLfo: OscillatorNode
+  churnDepth: GainNode
+  swirlLfo: OscillatorNode
+  swirlDepth: GainNode
+  amp: GainNode
+  pan: StereoPannerNode
 }
 
 const LIFT_FADE_S = 0.12
@@ -101,7 +118,8 @@ const VOICE_NODES = 4
 const ROOM_NODES = 3
 const BUS_NODES = 2 + 2 * ROOM_NODES
 const WIND_NODES = 5
-const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + VOICE_NODES * (g.voices.length + g.uiVoices.length + 1)
+const ROAR_NODES = 11
+const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + (g.roar ? ROAR_NODES : 0) + VOICE_NODES * (g.voices.length + g.uiVoices.length + 1)
 
 interface Room {
   verb: ConvolverNode
@@ -143,6 +161,7 @@ function ensureGraph(): Graph {
   graph = {
     ctx, channel: arcadeChannel, biome, out, uiOut, room: gameRoom, voices, uiVoices, uiRoom,
     lift: createVoice(ctx, out, gameRoom.verb), ...createWind(ctx, out),
+    roar: ROAR_BIOMES.includes(biome) ? createRoar(ctx, out) : null,
   }
   graphNodes += nodesOf(graph)
   return graph
@@ -187,6 +206,88 @@ function createWind(ctx: BaseAudioContext, out: AudioNode) {
 }
 
 const windRamp: WindRamp = { speed: 0, at: -Infinity }
+
+/** Not a multiple of the wind's loop, nor of the LFOs' periods: no repeat lines up with another. */
+const ROAR_LOOP_S = 4.7
+
+/** A loop of brown noise, its drift tilted out so the end meets the start (no click at the seam), zero-mean, peak 1. */
+function roarBuffer(ctx: BaseAudioContext): AudioBuffer {
+  const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * ROAR_LOOP_S), ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  const rng = createRng(hashString('maelstrom'))
+  let b = 0
+  for (let i = 0; i < data.length; i++) {
+    b = (b + 0.02 * (rng() * 2 - 1)) / 1.02
+    data[i] = b
+  }
+  const last = data.length - 1
+  const tilt = data[last] - data[0]
+  let mean = 0
+  for (let i = 0; i <= last; i++) {
+    data[i] -= (tilt * i) / last
+    mean += data[i] / data.length
+  }
+  let peak = 0
+  for (let i = 0; i <= last; i++) {
+    data[i] -= mean
+    peak = Math.max(peak, Math.abs(data[i]))
+  }
+  for (let i = 0; i <= last; i++) data[i] /= peak
+  return buffer
+}
+
+function createRoar(ctx: BaseAudioContext, out: AudioNode): Roar {
+  const src = ctx.createBufferSource()
+  src.buffer = roarBuffer(ctx)
+  src.loop = true
+  const body = ctx.createBiquadFilter()
+  body.type = 'lowpass'
+  body.frequency.value = ROAR.bodyMinHz
+  body.Q.value = 0.7
+  const wash = ctx.createBiquadFilter()
+  wash.type = 'bandpass'
+  wash.frequency.value = ROAR.washHz
+  wash.Q.value = ROAR.washQ
+  const washGain = ctx.createGain()
+  washGain.gain.value = ROAR.washShare
+  const churn = ctx.createGain()
+  const amp = ctx.createGain()
+  amp.gain.value = 0
+  const pan = upmixPanner(ctx)
+  src.connect(body).connect(churn)
+  src.connect(wash).connect(washGain).connect(churn)
+  churn.connect(amp).connect(pan).connect(out)
+  const churnLfo = ctx.createOscillator()
+  churnLfo.frequency.value = ROAR.churnHz
+  const churnDepth = ctx.createGain()
+  churnDepth.gain.value = ROAR.churnDepth
+  churnLfo.connect(churnDepth).connect(churn.gain)
+  const swirlLfo = ctx.createOscillator()
+  swirlLfo.frequency.value = ROAR.swirlHz
+  const swirlDepth = ctx.createGain()
+  swirlDepth.gain.value = ROAR.swirlDepthHz
+  swirlLfo.connect(swirlDepth).connect(body.frequency)
+  for (const s of [src, churnLfo, swirlLfo]) s.start()
+  roarAim.level = roarAim.pan = 0
+  roarAim.at = -Infinity
+  return { src, body, wash, washGain, churn, churnLfo, churnDepth, swirlLfo, swirlDepth, amp, pan }
+}
+
+const roarAim: RoarAim = { level: 0, pan: 0, at: -Infinity }
+
+function setMaelstrom(level: number, pan: number) {
+  const roar = graph?.roar
+  if (!roar) return
+  try {
+    const t = clock()
+    if (!roarUpdateDue(level, pan, t, roarAim)) return
+    roar.amp.gain.setTargetAtTime(roarGain(level), t, ROAR.smoothS)
+    roar.body.frequency.setTargetAtTime(roarHz(level), t, ROAR.smoothS)
+    roar.pan.pan.setTargetAtTime(Math.max(-ROAR.panWidth, Math.min(ROAR.panWidth, pan)), t, ROAR.smoothS)
+  } catch (e) {
+    dropSound('maelstrom', e)
+  }
+}
 
 function setWind(speed: number) {
   if (!graph) return
@@ -242,14 +343,17 @@ function disposeGraph() {
     for (const v of voices) for (const n of [v.src, v.gain, v.lp, v.pan, v.send]) n?.disconnect()
     for (const r of [g.room, g.uiRoom]) for (const n of [r.verb, r.tone, r.ret]) n.disconnect()
     for (const n of [g.windSrc, g.windBand, g.windAmp, g.rumbleBand, g.rumbleAmp, g.out, g.uiOut]) n.disconnect()
+    if (g.roar) for (const n of Object.values(g.roar)) n.disconnect()
     graphNodes -= nodesOf(g)
   }
+  const roarSources = g.roar ? [g.roar.src, g.roar.churnLfo, g.roar.swirlLfo] : []
   if (fade) {
     for (const out of [g.out, g.uiOut]) out.gain.setTargetAtTime(0, t, STEAL_FADE_S / 3)
+    for (const s of roarSources) s.stop(end)
     g.windSrc.onended = disconnect
     g.windSrc.stop(end)
   } else {
-    g.windSrc.stop()
+    for (const s of [...roarSources, g.windSrc]) s.stop()
     disconnect()
   }
 }
@@ -469,6 +573,7 @@ export const arcadeSfx: SfxEngine = {
   countdown: (go) => void play(go ? 'countGo' : 'countReady'),
   wind: setWind,
   chain: setChain,
+  maelstrom: setMaelstrom,
   rideLaunch: () => void play('rideLaunch'),
   trackSwitch: () => void play('trackSwitch'),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
@@ -483,6 +588,7 @@ export const arcadeSfx: SfxEngine = {
     if (level !== undefined && !wanted?.startsWith(`${scoreIdOf(level)}:`)) {
       setWind(0)
       setChain(0)
+      setMaelstrom(0, 0)
       return
     }
     wanted = null

@@ -40,6 +40,70 @@ export function nextClankAt(last: number, now: number, rate: number): number {
   return next < now ? now : next
 }
 
+/** The biomes whose graph builds the Maelstrom's roar (#1564): level 3's whirlpool. */
+export const ROAR_BIOMES: readonly BiomeType[] = ['ocean']
+
+/**
+ * The Maelstrom's roar (#1564): a churning bed of brown noise at the eye. Its level (0–1) is how far the funnel is
+ * open times how near the rider is (`farFloor` of it from `farM` out, all of it inside `nearM`), and falls to
+ * `settled` of that once the Kraken has risen and the eye has filled round it, so it sits under the fight. The body
+ * is low-passed from `bodyMinHz` (a far, shut roar) up to `bodyMinHz + bodySpanHz` (full and near), with `washShare`
+ * of the same noise band-passed at `washHz`: the water's churn a phone speaker can still carry. A slow `churnHz`
+ * swell (±`churnDepth`) and a slower `swirlHz` sweep of the body (±`swirlDepthHz`) keep the loop from reading as one.
+ */
+export const ROAR = {
+  nearM: 200,
+  farM: 800,
+  farFloor: 0.3,
+  settled: 0.5,
+  maxGain: 0.17,
+  bodyMinHz: 110,
+  bodySpanHz: 190,
+  washHz: 520,
+  washQ: 0.9,
+  washShare: 0.25,
+  churnHz: 0.23,
+  churnDepth: 0.3,
+  swirlHz: 0.07,
+  swirlDepthHz: 30,
+  /** Pan at most this far from the eye's side: a roar that size is never a point. */
+  panWidth: 0.5,
+  smoothS: 0.3 / 3,
+  minStep: 0.02,
+  minIntervalS: 0.1,
+} as const
+
+/** The roar's level from the funnel's open share, its fill after the Kraken's rise (0–1) and the rider's distance (m) to the eye. */
+export function roarLevel(open: number, fill: number, distance: number): number {
+  if (!(open > 0)) return 0
+  const u = Math.min(1, Math.max(0, (ROAR.farM - distance) / (ROAR.farM - ROAR.nearM)))
+  const near = ROAR.farFloor + (1 - ROAR.farFloor) * u * u * (3 - 2 * u)
+  return Math.min(1, open) * near * (1 + (ROAR.settled - 1) * Math.min(1, Math.max(0, fill)))
+}
+
+/** On a level^1.5 curve like the wind: a far, half-open funnel is a murmur, a near one fills the low end. */
+export const roarGain = (level: number) => level * Math.sqrt(level) * ROAR.maxGain
+export const roarHz = (level: number) => ROAR.bodyMinHz + level * ROAR.bodySpanHz
+
+/** The roar's last aim: its level, pan and when (audio-clock seconds). */
+export interface RoarAim {
+  level: number
+  pan: number
+  at: number
+}
+
+/** Whether to re-aim the roar now; records it in `last` when so. Like `windUpdateDue`: a stop (level 0) is never held back, and a silent roar is never re-aimed. */
+export function roarUpdateDue(level: number, pan: number, now: number, last: RoarAim): boolean {
+  if (level === 0 && last.level === 0) return false
+  const moved = Math.max(Math.abs(level - last.level), Math.abs(pan - last.pan))
+  if (moved === 0) return false
+  if (level !== 0 && (moved < ROAR.minStep || now - last.at < ROAR.minIntervalS)) return false
+  last.level = level
+  last.pan = pan
+  last.at = now
+  return true
+}
+
 /** The last speed the wind was aimed at, and when (audio-clock seconds). */
 export interface WindRamp {
   speed: number

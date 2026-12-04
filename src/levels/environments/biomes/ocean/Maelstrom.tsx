@@ -9,6 +9,9 @@ import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import type { MaelstromSpec } from '@/types/level'
+import { placeSound, sfx } from '@/audio/sfx'
+import { roarLevel } from '@/audio/sfxDesign'
+import { useGameStore } from '@/store/useGameStore'
 import { FUNNEL, funnelDepth, funnelRadius, maelstromOpen, maelstromSite } from './maelstrom'
 import { MAELSTROM_NOW } from './maelstromNow'
 
@@ -17,6 +20,8 @@ const RINGS = 24
 const SEGMENTS = 72
 const REEF = 0xd8735a
 const WRECK = 0x3a2a1c
+/** The eye, for the roar: one vector, set every frame. */
+const _eye = new THREE.Vector3()
 
 /** A unit disc in x / z, its rings bunched toward the centre; the shader sinks it into the funnel. */
 function createFunnelGeometry(): THREE.BufferGeometry {
@@ -204,11 +209,12 @@ export default function Maelstrom({
       MAELSTROM_NOW.radius = 0
       MAELSTROM_NOW.depth = 0
       MAELSTROM_NOW.risen = false
+      sfx().maelstrom(0, 0)
     },
     [],
   )
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
     const mesh = meshRef.current
     const spray = sprayRef.current
     if (!mesh || !spray) return
@@ -222,6 +228,10 @@ export default function Maelstrom({
     MAELSTROM_NOW.z = site.z
     MAELSTROM_NOW.radius = radius
     MAELSTROM_NOW.depth = depth
+    // The roar (#1564) comes from the eye, grows as it opens and the rider nears it, and settles as it fills; never behind the results.
+    _eye.set(site.x, -depth, site.z)
+    const roar = useGameStore.getState().phase === 'results' ? 0 : roarLevel(open, fill.current, camera.position.distanceTo(_eye))
+    sfx().maelstrom(roar, roar > 0 ? placeSound(_eye)?.pan ?? 0 : 0)
     WATER_HOLE.value.set(site.x, site.z, radius * FUNNEL.hole)
     mesh.visible = radius > 0
     spray.visible = mesh.visible
