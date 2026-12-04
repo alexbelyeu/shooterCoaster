@@ -1,0 +1,15 @@
+title    World palette: talkingdrum
+composer Claude (ShooterCoaster)
+about    The talking drum alone (#1513): a call bending up and down on `~` slides, squeezed notes held, struck notes short.
+tempo    112
+beats    4
+steps    3
+reverb   0.2
+
+voice talk talkingdrum vol=0.8 glide=0.12
+
+pattern A
+talk | G2 . G2 ~C3- . G2 ~D3 ~C3-- . | G2- G2 ~Bb2 ~C3-- . . G2 G2 . | C3 . ~G2- C3 . ~F3- ~C3-- . | G2 G2 G2 ~C3----- . . . |
+
+play A
+loop A
