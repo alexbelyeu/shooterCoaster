@@ -41,6 +41,8 @@ jobs:
       offline: ${{ steps.plan.outputs.offline }}
       pacing: ${{ steps.plan.outputs.pacing }}
       smoke: ${{ steps.plan.outputs.smoke }}
+      smokeParallel: ${{ steps.plan.outputs.smokeParallel }}
+      pacingParallel: ${{ steps.plan.outputs.pacingParallel }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,6 +73,10 @@ jobs:
             const plan = ciPlan({ event: context.eventName, files, merged: context.payload.inputs?.merged || '', budgets })
             core.info(`${files.length} changed files → ${JSON.stringify(plan)}`)
             for (const [job, run] of Object.entries(plan)) core.setOutput(job, Array.isArray(run) ? JSON.stringify(run) : String(run))
+            const { parallelism } = require(`${process.env.GITHUB_WORKSPACE}/scripts/ciPlan.cjs`)
+            const par = parallelism(new Date().getUTCHours())
+            core.setOutput('smokeParallel', String(par.smoke))
+            core.setOutput('pacingParallel', String(par.pacing))
 
   unit:
     name: unit + build
@@ -152,6 +158,8 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      # One PR's jobs at once (ciPlan.cjs `parallelism`): the account's job slots are shared with other repos by day.
+      max-parallel: ${{ fromJSON(needs.changes.outputs.smokeParallel || '4') }}
       matrix:
         shard: ${{ fromJSON(needs.changes.outputs.smoke || '["none"]') }}
     steps:
@@ -193,6 +201,7 @@ jobs:
     timeout-minutes: 45 # up to four levels' whole runs in turn
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.changes.outputs.pacingParallel || '2') }}
       matrix:
         level: ${{ fromJSON(needs.changes.outputs.pacing || '["none"]') }}
     steps:

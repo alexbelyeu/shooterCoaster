@@ -46,6 +46,17 @@ function smokeShards(files) {
   return ALL_SHARDS.filter((s) => s === 'ui' || levels.has(s))
 }
 
+/**
+ * How many of one PR's smoke / pacing jobs run at once (4 Dec): the account's concurrent-job slots are shared with Alex's
+ * other repos, whose CI runs by day, so by day one PR takes at most 4 + 2 slots. At night (23:00–06:00 New York, when
+ * they're idle) the cap lifts. `hourUtc` is the planning hour.
+ */
+function parallelism(hourUtc) {
+  const ny = (hourUtc + 24 - 5) % 24 // EST; in summer this is an hour early, which is fine
+  const night = ny >= 23 || ny < 6
+  return night ? { smoke: 14, pacing: 3 } : { smoke: 4, pacing: 2 }
+}
+
 /** At most this many pacing jobs: the levels split evenly between them, each job playing its levels in turn. */
 const PACING_JOBS = 3
 
@@ -117,4 +128,4 @@ function ciPlan({ event, files = [], merged = '', budgets }) {
   }
 }
 
-module.exports = { ciPlan, BIOME_LEVEL, ALL_SHARDS, pacingGroups, smokeShards }
+module.exports = { ciPlan, BIOME_LEVEL, ALL_SHARDS, pacingGroups, smokeShards, parallelism }

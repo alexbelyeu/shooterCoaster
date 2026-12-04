@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import plan from './ciPlan.cjs'
 
-const { ciPlan, BIOME_LEVEL, ALL_SHARDS, pacingGroups } = plan
+const { ciPlan, BIOME_LEVEL, ALL_SHARDS, pacingGroups, parallelism } = plan
 const pr = (...files: string[]) => ciPlan({ event: 'pull_request', files })
 const levelsOf = (p: { pacing: string[] }) => p.pacing.flatMap((g) => g.split(','))
 
@@ -87,6 +87,14 @@ describe('ciPlan', () => {
     expect(pr('src/ui/HUD.test.ts').smoke).toEqual(ALL_SHARDS)
     expect(pr('docs/x.md').smoke).toEqual([])
     expect(ciPlan({ event: 'push' }).smoke).toEqual(ALL_SHARDS)
+  })
+
+  it('caps one PR at 4 smoke + 2 pacing jobs at once by day, none at night (New York)', () => {
+    expect(parallelism(18)).toEqual({ smoke: 4, pacing: 2 }) // 13:00 New York
+    expect(parallelism(5)).toEqual({ smoke: 14, pacing: 3 }) // 00:00
+    expect(parallelism(10)).toEqual({ smoke: 14, pacing: 3 }) // 05:00
+    expect(parallelism(11)).toEqual({ smoke: 4, pacing: 2 }) // 06:00
+    expect(parallelism(4)).toEqual({ smoke: 14, pacing: 3 }) // 23:00
   })
 
   it('plays every pacing level in at most three jobs', () => {
