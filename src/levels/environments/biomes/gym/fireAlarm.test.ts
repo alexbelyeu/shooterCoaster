@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { buildArcTable } from '@/track/arcLength'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { rideModel } from '@/track/ridePhysics'
+import { GYM_LEVEL_TRACK } from './gymLevel'
+import { ALARM_AT, ALARM_LIGHTS, BEACON_HZ, fireAlarm, newAlarmState } from './fireAlarm.hot'
+
+const at = (t: number) => fireAlarm(t, newAlarmState())
+
+describe('the fire alarm (#1392)', () => {
+  it('sounds as the car stops on the Shield for the auto-belay drop', () => {
+    const table = buildArcTable(createTrackCurve(GYM_LEVEL_TRACK))
+    const drop = GYM_LEVEL_TRACK.mechanics!.find((m) => m.kind === 'dropTrack')!
+    const stop = rideModel(GYM_LEVEL_TRACK, table).plan!.stops.find((s) => Math.abs(s.distance - drop.from * table.length) < 1)!
+    expect(Math.abs(stop.start - ALARM_AT)).toBeLessThanOrEqual(0.5)
+  })
+
+  it('gathers smoke under the trusses from the start, thickest by the wall ride', () => {
+    expect(at(0).smoke).toBeGreaterThan(0.2)
+    expect(at(25).smoke).toBeCloseTo(1, 2)
+    expect(at(10).smoke).toBeLessThan(at(20).smoke)
+  })
+
+  it('is quiet before it sounds: house lights on, no beacon, no rain', () => {
+    const s = at(ALARM_AT - 0.01)
+    expect(s).toMatchObject({ alarm: 0, lights: 1, beacon: 0, rain: 0 })
+  })
+
+  it('then holds to the end: lights at 60 %, the sprinklers on as the car falls, the smoke thinned by them', () => {
+    expect(at(ALARM_AT + 0.55).rain).toBe(0)
+    let lowestRain = 1
+    for (let t = ALARM_AT + 2.2; t <= 70; t += 0.25) lowestRain = Math.min(lowestRain, at(t).rain)
+    expect(lowestRain).toBe(1)
+    const late = at(60)
+    expect(late.lights).toBeCloseTo(ALARM_LIGHTS, 5)
+    expect(late.smoke).toBeLessThan(at(ALARM_AT).smoke)
+    expect(late.signs).toBe(1)
+  })
+
+  it('pulses the beacons slowly from dark, never a flash', () => {
+    expect(BEACON_HZ).toBeLessThanOrEqual(1)
+    expect(at(ALARM_AT).beacon).toBe(0)
+    // The biggest change in any 1/60 s: a soft sine, never a jump
+    let steepest = 0
+    for (let t = ALARM_AT; t < ALARM_AT + 5; t += 1 / 60) steepest = Math.max(steepest, Math.abs(at(t + 1 / 60).beacon - at(t).beacon))
+    expect(steepest).toBeLessThan(0.05)
+  })
+})
