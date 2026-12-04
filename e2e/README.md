@@ -154,7 +154,8 @@ When level2 is in the run, the same `boss` step summons the Giant Scorpion: afte
 stinger on the bare stub (`level2-boss-stinger.png`) before it collapses into the sand (`level2-boss-down.png`).
 When level3 is in the run, the same `boss` step summons the Kraken: after 3 s of game time ≥ 3 sucker pads must be on screen
 above the water (`level3-boss.png`, only pads exposed), and after the pads go the head must surface with only its eye exposed
-(`level3-boss-head.png`) before the eye is shot and it sinks in a splash (`level3-boss-down.png`).
+(`level3-boss-head.png`); then the step frees the whale (`freeWhale()`), rides under the sea and steps the boss until
+the whale's ram holds the eye open (`whaleRescue().ramHeld`, #1486, `level3-boss-ram.png`), before the eye is shot and it sinks in a splash (`level3-boss-down.png`).
 When level4 is in the run, the same `boss` step summons the Yeti: after 4 s of game time (it climbs its ridge, roars and
 throws) both fists must be on screen and ≥ 1 snowball in flight inside the frame, not on its edge (`level4-boss.png`, only the fists
 exposed; `boss().projectiles`, each within 0.9 NDC). The Yeti picks its ridge off the rider's place, so the step summons it with the
