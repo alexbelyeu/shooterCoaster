@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { gameTime } from '@/core/gameClock'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
+import { createRng, hashString } from '@/utils/rng'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
+import { scaleStreaks } from '../../shared/weatherPulse'
 import { FLAME, HALL, PIT, floorAt, toWorld } from './blockout'
 import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, fireAlarm, newAlarmState } from './fireAlarm.hot'
 import { HOUSE_LIGHTS } from './grimeShader'
@@ -15,6 +18,8 @@ import { GYM_SCALE } from './scale'
 const SMOKE_SHEETS = [19.6, 20.8, 22] as const
 /** The sprinklers: their pipes along the trusses' bottom, raining over the pit and the hall's north half (metres). */
 const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.07, near: [4, 12] } as const
+/** The Flame in world units: the smoke's `vWorld` is world / `GYM_SCALE`, hall-centred, not the blockout's corner frame. */
+const FLAME_AT = toWorld({ ...FLAME.centre, y: 0 })
 /** Amber beacons high on the long walls and the Starr's, under the windows (metres). */
 const BEACON_Y = 11
 const BEACONS: readonly [number, number][] = [
@@ -61,7 +66,7 @@ const smokeFragment = /* glsl */ `
     float layer = vWorld.y * 3.7;
     vec2 p = vWorld.xz * 0.07 + vec2(uTime * 0.03 + layer, layer * 0.6);
     float n = fbm(p + fbm(p * 1.7 - uTime * 0.02) * 0.6);
-    vec2 off = (vWorld.xz - vec2(${FLAME.centre.x.toFixed(1)}, ${FLAME.centre.z.toFixed(1)})) / vec2(26.0, 14.0);
+    vec2 off = (vWorld.xz - vec2(${(FLAME_AT.x / GYM_SCALE).toFixed(1)}, ${(FLAME_AT.z / GYM_SCALE).toFixed(1)})) / vec2(26.0, 14.0);
     float over = exp(-dot(off, off));
     float density = smoothstep(-0.25, 0.45, n + uDensity - 1.0 + over * 0.5) * (0.5 + 0.3 * over) * uDensity;
     vec3 rgb = vec3(0.52, 0.5, 0.47) * uLight * density;
@@ -126,25 +131,22 @@ function smokeGeometry(): THREE.BufferGeometry {
   )
 }
 
-/** Every drop's streak as one instance of a unit quad (x across -1..1, y up 0..1), spread over the rain's plan from a seeded hash. */
+/** Every drop's streak as one instance of a unit quad (x across -1..1, y up 0..1), spread over the rain's plan from a seeded rng, built for the
+ * most any device draws (`FireAlarm` sets how many it draws). */
 function rainGeometry(): THREE.InstancedBufferGeometry {
   const geometry = new THREE.InstancedBufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3))
   geometry.setIndex([0, 1, 2, 0, 2, 3])
   const drops = new Float32Array(RAIN.count * 4)
-  const hash = (i: number, k: number) => {
-    const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453
-    return s - Math.floor(s)
-  }
+  const rng = createRng(hashString('gym:sprinklers'))
   for (let i = 0; i < RAIN.count; i++) {
-    const x = RAIN.minX + (RAIN.maxX - RAIN.minX) * hash(i, 1)
-    const z = 0.5 + (HALL.d - 1) * hash(i, 2)
+    const x = rng.range(RAIN.minX, RAIN.maxX)
+    const z = rng.range(0.5, HALL.d - 0.5)
     const floor = floorAt(x, z) + (floorAt(x, z) < 0 ? PIT.mats : 0)
     const world = toWorld({ x, y: floor, z })
-    drops.set([world.x, world.z, world.y, hash(i, 3)], i * 4)
+    drops.set([world.x, world.z, world.y, rng()], i * 4)
   }
   geometry.setAttribute('aDrop', new THREE.InstancedBufferAttribute(drops, 4))
-  geometry.instanceCount = RAIN.count
   // The drops move in the vertex shader: bound the whole rain so it is never culled
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), HALL.w * GYM_SCALE)
   return geometry
@@ -176,6 +178,11 @@ interface FireAlarmProps {
 export default function FireAlarm({ houseLights, fittings, fittingsLevel }: FireAlarmProps) {
   const smoke = useMemo(smokeGeometry, [])
   const rain = useMemo(rainGeometry, [])
+  const drops = scaleStreaks(RAIN.count, useQualityProfile().particleScale, isCoarsePointer)
+  // As many drops as the shared weather would draw on this device; at least one, so its program is always warmed
+  useEffect(() => {
+    rain.instanceCount = Math.max(1, drops)
+  }, [rain, drops])
   const beacons = useMemo(() => wallBoxes(BEACONS.map(([x, z]) => [x, BEACON_Y, z, 0]), [0.4, 0.4, 0.4]), [])
   const signs = useMemo(() => wallBoxes(EXITS, [1.1, 0.4, 0.08]), [])
   const materials = useMemo(
