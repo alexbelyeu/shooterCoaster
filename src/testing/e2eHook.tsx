@@ -104,6 +104,7 @@ import {
   isE2E,
   resetRunTally,
   runTally,
+  e2eSquads,
   spawnDigest,
   waveProbe,
   type E2EBossStage,
@@ -182,7 +183,8 @@ export interface SCTestApi {
   restartLevel: () => void
   /** This run's enemies (#1058): how many came into play and how many the model player (`autoFire(true, rate)`) killed,
    *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
-  runTally: () => { spawned: number; killed: number; basePoints: number }
+  /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
+  runTally: () => { spawned: number; killed: number; basePoints: number; squads: { all: number; spotted: number; fled: number; blind: number } }
   /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
   jellies: () => { charges: number; pops: number; charged: Record<string, number> }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
@@ -951,6 +953,12 @@ function isMounted(t: CollisionTarget) {
   return t.getPosition().y > -9000
 }
 
+function squadTally() {
+  const states = [...e2eSquads.values()].map((q) => q.state)
+  const count = (...of: string[]) => states.filter((st) => of.includes(st)).length
+  return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
+}
+
 const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, chargedJellies: 0 }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
@@ -1190,7 +1198,7 @@ export function installE2EApi() {
       resetRunTally()
       useGameStore.getState().restartRun('results')
     },
-    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints) }),
+    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), squads: squadTally() }),
     jellies: () => ({ charges: e2eJellies.charges, pops: e2eJellies.pops, charged: Object.fromEntries(e2eJellies.charge) }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()
