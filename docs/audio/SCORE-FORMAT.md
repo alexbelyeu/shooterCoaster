@@ -46,7 +46,7 @@ voiced around the voice's `center`, `x X o .` a drum lane. Every bar must add up
 | What | Original | ShooterCoaster |
 |---|---|---|
 | Where scores live | pasted into the page | `src/audio/scores/<id>.scrim`: `title`, one per level id (`level1`…), `results-win` and `results-lose`; listed in `scores/index.ts` |
-| Theme options | — | `scores/themes/<slot>.<name>.scrim`: candidate themes for a slot, waiting on Alex's pick (sound bible "taste gate"; now level10's `ghosttrain`, `canary` and `shaft`, #1178: the folder is read by glob, so a listening round only adds files and their `SCORE_KEYS` rows). `?theme=<name>[,<name>]` plays each named option in its slot's place (`themesFromQuery`, `scoreIdFor`; each option is a lazy chunk fetched only then, so it costs players nothing, #1229), arcade SFX included (each option has its own `SCORE_KEYS` entry); the default never changes. Render one with `--music <slot>.<name>`, or in a level's mix with `--mix <level> [--boss] --theme <name>` |
+| Theme options | — | `scores/themes/<slot>.<name>.scrim`: candidate themes for a slot (now level10's `ghosttrain`, `canary` and `shaft`, #1178; the folder is read by glob, so an option only adds files and their `SCORE_KEYS` rows). #1430 rejected those three and ended three-option rounds: level 10's rescore (#1243) replaces its default instead, so no new options are planned. `?theme=<name>[,<name>]` plays each named option in its slot's place (`themesFromQuery`, `scoreIdFor`; each option is a lazy chunk fetched only then, so it costs players nothing, #1229), arcade SFX included (each option has its own `SCORE_KEYS` entry); the default never changes. Render one with `--music <slot>.<name>`, or in a level's mix with `--mix <level> [--boss] --theme <name>` |
 | Where it plays | its own `AudioContext`, to the speakers | the game's one `AudioContext` (`AudioEngine.ts`), into its own stereo music channel (`scoreChannel`): music volume, the slow-mo low-pass duck, the pause mix and the master limiter apply |
 | Mix bus | `jukebox` voicing: master 0.72 → +2 dB low shelf @180 Hz → −2.5 dB high shelf @7.5 kHz → compressor (−15 dB, 3.2:1) → limiter (−3 dB) → out 1.0 (≈ −9.5 LUFS) | `game` voicing (`GAME_VOICING` in `synth.ts`): 24 dB/oct high-pass at 32 Hz first, the same EQ and compressor, then a −6 dB limiter and out 0.53, so a score lands at −18…−16 LUFS through the music channel with true peaks near −9 dBTP. Each voice's panner takes a mono voice up to stereo before panning (`upmixPanner`: no 3 dB centre dip), as the scores were mixed (#416) |
 | Track changes | stop with a 60 ms fade | 1 s crossfade on a `musicBus` gain |
@@ -126,7 +126,8 @@ their ranges are in `scrim/lint.ts`):
 
 ### Arcade palette
 
-ShooterCoaster's own instruments for the arcade rail-shooter sound (`SOUND-BIBLE.md`): pure
+ShooterCoaster's own electronic and orchestral instruments, added for the first arcade direction; the
+world sound table in `SOUND-BIBLE.md` says which worlds use them, and lists the ones still missing. Pure
 Web Audio synthesis, each note's nodes disconnected when it ends. Levels are calibrated
 against the nearest original instrument (the arcade one sits 0–3 dB louder at the same
 `vol`). Hear them in `renders/palette-melodic.mp3`, `palette-drums.mp3` and
