@@ -10,11 +10,11 @@
  * access to the instruments and drums are exported for the arcade SFX bake (`audio/arcade/`); a session plays a score's
  * intensity layers (`layers.ts`) by ramping each voice's level gain, plus a low-pass when the score has layers; the game
  * voicing's panners take a mono voice up to stereo first (`upmixPanner`).
- * The original instruments are unchanged. The arcade palette (`fmbass` … `rain`, `bigkick` … `glitch`, marked below) is
+ * The original instruments are unchanged, but for the world palette's marks (`'` `\` `/`, #1513) where a score writes them. The arcade palette (`fmbass` … `rain`, `bigkick` … `glitch`, marked below) is
  * ShooterCoaster's own, not from Scrimshaw.
  */
 
-import type { CompiledSong, ScoreEvent, Voice } from './score'
+import { ARTICULATION, type CompiledSong, type ScoreEvent, type Voice } from './score'
 import { LAYER_RAMP_S, LIFT, MAX_INTENSITY, layerSounds, liftHz } from './layers'
 
 type Ctx = BaseAudioContext
@@ -47,6 +47,10 @@ interface NoteOpts {
   rel: number | null
   glide: number
   from: number | null
+  /** When a fall (`\`) starts: the pitch drops toward an octave below by the note's end; 0 for none. */
+  fallAt: number
+  /** A palm mute or dead chop (`'`): instruments that know it play darker and damp at once. */
+  mute: boolean
 }
 
 /** A voice's channel effect between its notes and its level gain, built once per session. */
@@ -71,6 +75,10 @@ interface Drum {
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
+/** A fall (`\`) ends an octave down; a scoop (`/`) starts three semitones under and rises in `SCOOP_S`. */
+const FALL_TO = 0.5
+const SCOOP_FROM = Math.pow(2, -3 / 12)
+const SCOOP_S = 0.08
 
 /* --------------------------------------------------------------- helpers */
 /**
@@ -112,6 +120,10 @@ function O(S: SynthCore, type: OscillatorType | PeriodicWave, f: number, t: numb
     o.frequency.setValueAtTime(clamp(p.from * ratio, 1, S.nyq * 0.98), t)
     o.frequency.exponentialRampToValueAtTime(ff, t + p.glide)
   } else o.frequency.setValueAtTime(ff, t)
+  if (p && p.fallAt) {
+    o.frequency.setValueAtTime(ff, p.fallAt)
+    o.frequency.exponentialRampToValueAtTime(Math.max(1, ff * FALL_TO), stop)
+  }
   if (detune) o.detune.value = detune
   o.start(t)
   o.stop(stop)
@@ -221,6 +233,8 @@ const WAVES: Record<string, number[]> = {
   bassoon: [.45, 1, .78, .56, .42, .3, .22, .14, .1, .06],
   reed: [1, .55, .45, .32, .3, .22, .18, .13, .11, .08, .06, .05],
   horn: [1, .5, .3, .18, .1, .05],
+  /** A 30 % pulse (the melodica's reed): harmonic n at sin(0.3πn)/n. */
+  pulse30: Array.from({ length: 16 }, (_, i) => Math.abs(Math.sin(Math.PI * (i + 1) * .3)) / (i + 1)),
 }
 function wave(S: SynthCore, name: string) {
   if (!S.waves[name]) {
@@ -256,19 +270,31 @@ function ks(S: SynthCore, f: number, cfg: PluckCfg) {
   }
   return e
 }
-function pluck(S: SynthCore, out: AudioNode, t: number, d: number, f: number, v: number, cfg: PluckCfg, chain: AudioNode[]) {
+/** Plays the plucked string; returns the time its source stops. `p` (the world palette's) bends it for a scoop, fall or mute. */
+function pluck(S: SynthCore, out: AudioNode, t: number, d: number, f: number, v: number, cfg: PluckCfg, chain: AudioNode[], p?: NoteOpts) {
   const e = ks(S, f, cfg)
-  const src = S.ctx.createBufferSource()
+  const src = keep(S.ctx.createBufferSource())
   src.buffer = e.buf
   const rate = f / e.f0
   src.playbackRate.value = rate
   const g = G(S)
-  const end = perc(g.gain, t, { a: 0.001, tau: 50, peak: v, damp: t + d + cfg.hang, dampTau: cfg.dampTau })
+  const mute = !!p && p.mute
+  const end = perc(g.gain, t, { a: 0.001, tau: 50, peak: v, damp: t + d + (mute ? 0 : cfg.hang), dampTau: mute ? .02 : cfg.dampTau })
+  if (p && p.from) {
+    src.playbackRate.setValueAtTime(rate * p.from / f, t)
+    src.playbackRate.exponentialRampToValueAtTime(rate, t + p.glide)
+  }
+  if (p && p.fallAt) {
+    src.playbackRate.setValueAtTime(rate, p.fallAt)
+    src.playbackRate.exponentialRampToValueAtTime(rate * FALL_TO, end)
+  }
   let node: AudioNode = src
   for (const n of chain) { node.connect(n); node = n }
   node.connect(g).connect(out)
+  const stop = Math.min(end, t + e.buf.duration / rate)
   src.start(t)
-  src.stop(Math.min(end, t + e.buf.duration / rate))
+  src.stop(stop)
+  return stop
 }
 
 const PLUCK: Record<string, PluckCfg> = {
@@ -278,6 +304,7 @@ const PLUCK: Record<string, PluckCfg> = {
   harpsichord: { id: 'hpsi', b: .14, decay: .994, color: 0, dur: 1.6, hang: .12, dampTau: .05 },
   pizz: { id: 'pizz', b: .5, decay: .982, color: .6, dur: .8, hang: .15, dampTau: .05 },
   upright: { id: 'upr', b: .5, decay: .996, color: .7, dur: 1.7, hang: .04, dampTau: .07 },
+  twang: { id: 'twang', b: .26, decay: .9965, color: .15, dur: 2.2, hang: .3, dampTau: .07 },
 }
 
 /* ------------------------------------------------------------ instruments */
@@ -465,7 +492,8 @@ const INST: Record<string, Instrument> = {
     partial(S, out, t, f, { a: .003, tau: .9, peak: v * .12 })
   } },
   guitar: { rev: 0.25, level: 1.53, play(S, out, t, d, f, v, p) {
-    pluck(S, out, t, d, f, v * .55, PLUCK.guitar, [F(S, 'lowpass', 4200 * p.bright, .5), F(S, 'peaking', 220, 1, 3)])
+    // only the world palette's marks reach the original's pluck: it never followed a `~` glide
+    pluck(S, out, t, d, f, v * .55, PLUCK.guitar, [F(S, 'lowpass', 4200 * p.bright, .5), F(S, 'peaking', 220, 1, 3)], p.mute || p.fallAt ? p : undefined)
   } },
   banjo: { rev: 0.18, level: 1.18, play(S, out, t, d, f, v) {
     pluck(S, out, t, d, f, v * .5, PLUCK.banjo, [F(S, 'highpass', 250, .5), F(S, 'peaking', 2500, 1.5, 5)])
@@ -627,7 +655,10 @@ const ARCADE: Record<string, Instrument> = {
   distguitar: {
     rev: 0.15, level: 0.43,
     play: ownedNote((S, out, t, d, f, v, p) => {
-      const amp = G(S); amp.connect(out)
+      const amp = G(S)
+      // a palm mute: the strings darkened before the drive, so the amp chugs instead of ringing
+      if (p.mute) amp.connect(F(S, 'lowpass', 650, .8)).connect(out)
+      else amp.connect(out)
       const end = adsr(amp.gain, t, d, { a: p.att || .003, dc: .4, s: .9, r: p.rel || .06, peak: v * .5 })
       O(S, 'sawtooth', f, t, end, p, 1, -7).connect(amp)
       const sq = G(S, .6); O(S, 'square', f, t, end, p, 1, 7).connect(sq).connect(amp)
@@ -638,8 +669,8 @@ const ARCADE: Record<string, Instrument> = {
       const shaper = S.ctx.createWaveShaper()
       shaper.curve = driveCurve(S)
       shaper.oversample = '4x'
-      // 24 dB/oct: the shaper's DC and a power chord's difference tone (E2+B2 → 41 Hz)
-      const lo1 = F(S, 'highpass', 90, .7), lo2 = F(S, 'highpass', 90, .7)
+      // 24 dB/oct under the drop-tuned chug's B1 (62 Hz): the shaper's DC and a power chord's difference tone (B1+F#2 → 31 Hz)
+      const lo1 = F(S, 'highpass', 56, .7), lo2 = F(S, 'highpass', 56, .7)
       const scoop = F(S, 'peaking', 520, .9, -4)
       const presence = F(S, 'peaking', 1900, 1.1, 3)
       const cab1 = F(S, 'lowpass', 4600 * bright, .8)
@@ -971,12 +1002,384 @@ function hat909(S: SynthCore, out: AudioNode, t: number, v: number, tau: number)
 }
 Object.assign(DRUM, ARCADE_DRUMS)
 
+/* ------------------------------------------- world palette (#1435, SOUND-BIBLE.md) */
+/** The spring tank's dispersive all-passes, inside its feedback loop: the drip and boing of a guitar amp's spring. */
+const SPRING_ALLPASS: [number, number][] = [[1450, 3], [1900, 4], [2600, 4], [3400, 5]]
+/** A spring reverb tank on one voice: dry through, plus a dispersive feedback loop around a 37 ms delay. */
+function springTank(S: SynthCore, wet: number): Insert {
+  const input = G(S, 1), output = G(S, 1)
+  const send = F(S, 'highpass', 280, .6)
+  const sum = G(S, 1)
+  const aps = SPRING_ALLPASS.map(([f, q]) => F(S, 'allpass', f, q))
+  const delay = S.ctx.createDelay(0.1)
+  delay.delayTime.value = 0.037
+  const damp = F(S, 'lowpass', 3600, .5)
+  const fb = G(S, 0.58)
+  const ret = G(S, wet)
+  input.connect(output)
+  input.connect(send).connect(sum)
+  let node: AudioNode = sum
+  for (const ap of aps) { node.connect(ap); node = ap }
+  node.connect(delay).connect(damp).connect(fb).connect(sum)
+  damp.connect(ret).connect(output)
+  return { input, output, nodes: [input, output, send, sum, ...aps, delay, damp, fb, ret] }
+}
+
+/** A voice's running LFO into `param` (stopped with its session: `stopSources`). */
+function voiceLfo(S: SynthCore, rate: number, depth: number, param: AudioParam): AudioNode[] {
+  const o = S.ctx.createOscillator(); o.frequency.value = rate
+  const g = S.ctx.createGain(); g.gain.value = depth
+  o.connect(g).connect(param)
+  o.start()
+  return [o, g]
+}
+/** The Rhodes' stereo tremolo: the voice panned side to side. */
+function autopan(S: SynthCore, rate: number, width: number): Insert {
+  const pan = S.ctx.createStereoPanner()
+  return { input: pan, output: pan, nodes: [pan, ...voiceLfo(S, rate, width, pan.pan)] }
+}
+/** `trem=`: amplitude tremolo, the gain swinging `depth` around 1 − depth / 2. */
+function tremolo(S: SynthCore, rate: number, depth: number): Insert {
+  const g = S.ctx.createGain(); g.gain.value = 1 - depth / 2
+  return { input: g, output: g, nodes: [g, ...voiceLfo(S, rate, depth / 2, g.gain)] }
+}
+/** `crush=`: a staircase of 2^(bits − 1) steps a side and a 4.5 kHz low-pass (the dust of a low sample rate, without its aliasing). */
+function crusher(S: SynthCore, bits: number): Insert {
+  const shaper = S.ctx.createWaveShaper()
+  const key = `bits${bits}`
+  let c = S.curves[key]
+  if (!c) {
+    const n = 4096, steps = Math.pow(2, bits - 1)
+    c = S.curves[key] = new Float32Array(n)
+    for (let i = 0; i < n; i++) c[i] = Math.round(((i / (n - 1)) * 2 - 1) * steps) / steps
+  }
+  shaper.curve = c
+  const lp = F(S, 'lowpass', 4500, .7)
+  shaper.connect(lp)
+  return { input: shaper, output: lp, nodes: [shaper, lp] }
+}
+/** `echo=` and `>` throws: a tempo-synced delay, band-limited in its feedback loop like a tape echo; `send` is the throw's fader. */
+function echo(S: SynthCore, seconds: number, feedback: number, sendLevel: number) {
+  const send = S.ctx.createGain(); send.gain.value = sendLevel
+  const delay = S.ctx.createDelay(seconds + .05); delay.delayTime.value = seconds
+  const hp = F(S, 'highpass', 300, .6), lp = F(S, 'lowpass', 2800, .6)
+  const fb = S.ctx.createGain(); fb.gain.value = feedback
+  send.connect(delay).connect(hp).connect(lp).connect(fb).connect(delay)
+  return { send, output: lp as AudioNode, nodes: [send, delay, hp, lp, fb] }
+}
+/** A unity gain: the echo's tap on a channel with no other insert. */
+function passThrough(S: SynthCore): Insert {
+  const g = G(S, 1)
+  return { input: g, output: g, nodes: [g] }
+}
+function stopSources(nodes: AudioNode[]) {
+  for (const n of nodes) if (typeof (n as AudioScheduledSourceNode).stop === 'function') (n as AudioScheduledSourceNode).stop()
+}
+
+const GLASS_PARTIALS: [number, number][] = [[1, 1], [2.01, .35], [3.02, .18]]
+const DRONE_CENTS = [-9, 0, 8]
+
+const WORLD: Record<string, Instrument> = {
+  /** Baritone guitar: a bright-picked pluck through the amp's tremolo (~5 Hz), into the voice's own spring tank. */
+  twang: {
+    rev: 0.1, level: 1.76,
+    play: ownedNote((S, out, t, d, f, v, p) => {
+      const trem = G(S, .7); trem.connect(out)
+      const stop = pluck(S, trem, t, d, f, v * .55, PLUCK.twang,
+        [F(S, 'highpass', 70, .6), F(S, 'peaking', 1300, 1, 4), F(S, 'lowpass', 5200 * p.bright, .6)], p)
+      const lfo = O(S, 'sine', 5.2, t, stop); const depth = G(S, .3)
+      lfo.connect(depth).connect(trem.gain)
+      noise(S, out, t, { type: 'highpass', f: 2500, q: .5, tau: .003, peak: v * .12 * p.bright })
+    }),
+    insert(S) { return springTank(S, 0.45) },
+  },
+  /** Whistled lead: a sine scooping up into each note, breath noise banded on its pitch, a slow wide vibrato. */
+  whistle: { rev: 0.35, level: 1.41, play: ownedNote((S, out, t, d, f, v, p) => {
+    const amp = G(S); amp.connect(out)
+    const end = adsr(amp.gain, t, d, { a: p.att || .04, dc: .1, s: .9, r: p.rel || .09, peak: v * .35 })
+    const o = O(S, 'sine', f, t, end, p)
+    if (!p.from) {
+      o.frequency.setValueAtTime(f * .94, t)
+      o.frequency.exponentialRampToValueAtTime(f, t + .06)
+    }
+    o.connect(amp)
+    const bp = F(S, 'bandpass', f, 5); const breath = G(S, .05 * p.bright)
+    noiseSrc(S, t, end).connect(bp).connect(breath).connect(amp)
+    vibrato(S, t, end, [o], { rate: 4.6, depth: 22, delay: .25, rise: .4 })
+  }) },
+  /** Melodica: a 30 % pulse with a nasal formant near 1.2 kHz, a breathy attack and a little scoop under pressure. */
+  melodica: { rev: 0.25, level: 1.17, play: ownedNote((S, out, t, d, f, v, p) => {
+    const amp = G(S); const hp = F(S, 'highpass', 180, .6); const nose = F(S, 'peaking', 1200, 1.8, 7)
+    const lp = F(S, 'lowpass', 4200 * p.bright, .6)
+    hp.connect(nose).connect(lp).connect(amp).connect(out)
+    const end = adsr(amp.gain, t, d, { a: p.att || .025, dc: .15, s: .85, r: p.rel || .07, peak: v * .3 })
+    const o = O(S, wave(S, 'pulse30'), f, t, end, p)
+    if (!p.from) {
+      o.frequency.setValueAtTime(f * .985, t)
+      o.frequency.exponentialRampToValueAtTime(f, t + .05)
+    }
+    o.connect(hp)
+    const bp = F(S, 'bandpass', 1800, .8); const breath = G(S)
+    perc(breath.gain, t, { a: .004, tau: .05, peak: v * .12 })
+    noiseSrc(S, t, end).connect(bp).connect(breath).connect(amp)
+    vibrato(S, t, end, [o], { rate: 5, depth: 6, delay: .4, rise: .3 })
+  }) },
+  /** Glass harmonica: sine partials at 1, 2.01 and 3.02 swelling in over ~80 ms, a beating twin on the fundamental. */
+  glass: { rev: 0.5, level: 1.24, play: ownedNote((S, out, t, d, f, v, p) => {
+    const amp = G(S); amp.connect(out)
+    const end = adsr(amp.gain, t, d, { a: p.att || .08, dc: .5, s: .8, r: p.rel || .5, peak: v * .22 })
+    for (const [ratio, gain] of GLASS_PARTIALS) {
+      const g = G(S, gain); g.connect(amp)
+      O(S, 'sine', f, t, end, p, ratio).connect(g)
+    }
+    const twin = G(S, .45); twin.connect(amp)
+    O(S, 'sine', f + 1.3, t, end).connect(twin)
+  }) },
+  /** Rhodes: an FM tine (a 1:1 modulator whose index falls fast, harder with velocity), a 14:1 bell ping, through a slow autopan. */
+  epiano: {
+    rev: 0.2, level: 2.0,
+    play: ownedNote((S, out, t, d, f, v, p) => {
+      const amp = G(S); amp.connect(out)
+      const end = adsr(amp.gain, t, d, { a: p.att || .002, dc: 1.4, s: .3, r: p.rel || .25, peak: v * .4 })
+      const car = O(S, 'sine', f, t, end, p)
+      const mod = O(S, 'sine', f, t, end, p)
+      const index = G(S)
+      index.gain.setValueAtTime(f * (1 + 1.8 * v) * p.bright, t)
+      index.gain.setTargetAtTime(f * .12, t, .08)
+      mod.connect(index).connect(car.frequency)
+      car.connect(amp)
+      partial(S, out, t, f * 14, { a: .0005, tau: .01, peak: v * .04 * p.bright })
+    }),
+    insert(S) { return autopan(S, 3.1, .5) },
+  },
+  /** Harmon-muted trumpet: the `trumpet`'s saw and opening filter, thinned under 450 Hz, a narrow +9 dB cup at 1.5 kHz, a buzzy attack. */
+  mutetrumpet: { rev: 0.25, level: 1.2, play: ownedNote((S, out, t, d, f, v, p) => {
+    const g = G(S); const lp = F(S, 'lowpass', f, 1.6); const hp = F(S, 'highpass', 450, .7); const cup = F(S, 'peaking', 1500, 2.2, 9)
+    lp.connect(hp).connect(cup).connect(g).connect(out)
+    const end = adsr(g.gain, t, d, { a: p.att || .015, dc: .15, s: .75, r: p.rel || .08, peak: v * .3 })
+    const pk = Math.min(9000, (f * 6 + 1200) * p.bright * (.5 + .5 * v))
+    lp.frequency.setValueAtTime(f * 1.5, t)
+    lp.frequency.linearRampToValueAtTime(pk, t + .03)
+    lp.frequency.setTargetAtTime(f * 2 + (pk - f) * .4, t + .03, .12)
+    const o = O(S, 'sawtooth', f, t, end, p); o.connect(lp)
+    noise(S, cup, t, { f: 1500, q: 2, tau: .012, peak: v * .12 })
+    vibrato(S, t, end, [o], { rate: 5.2, depth: 9, delay: .3, rise: .3 })
+  }) },
+  /** A record's surface, held for the written note: a hiss wowing at 0.55 Hz, sparse clicks and the odd pop. */
+  vinyl: { rev: 0.1, level: 2.5, play: ownedNote((S, out, t, d, f, v, p) => {
+    const amp = G(S); const bp = F(S, 'bandpass', clamp(f * 6, 1500, 5000), .5); const lp = F(S, 'lowpass', 6000 * p.bright, .5)
+    bp.connect(lp).connect(amp).connect(out)
+    const end = adsr(amp.gain, t, d, { a: p.att || .05, dc: .2, s: 1, r: p.rel || .1, peak: v * .08 })
+    noiseSrc(S, t, end).connect(bp)
+    const wow = O(S, 'sine', .55, t, end); const wowDepth = G(S, 600); wow.connect(wowDepth).connect(bp.frequency)
+    const clicks = Math.min(24, Math.floor(d * 7))
+    for (let i = 0; i < clicks; i++) {
+      noise(S, out, t + Math.random() * d, { type: 'highpass', f: 3000 + Math.random() * 4000, q: .7, a: .0003, tau: .0015, peak: v * (.1 + Math.random() * .2) })
+    }
+    const pops = Math.min(4, Math.floor(d * .8))
+    for (let i = 0; i < pops; i++) noise(S, out, t + Math.random() * d, { type: 'lowpass', f: 900, q: 1, a: .0005, tau: .006, peak: v * .35 })
+  }) },
+  /** Slit log drum: a sine and a 2.3× partial, both gone in ~200 ms, a woody knock on the attack. */
+  logdrum: { rev: 0.2, level: 1.5, play: ownedNote((S, out, t, d, f, v, p) => {
+    partial(S, out, t, f, { a: .001, tau: .07, peak: v * .5, bend: 1.03, bendTau: .01 })
+    partial(S, out, t, f * 2.3, { a: .001, tau: .04, peak: v * .2 * p.bright })
+    noise(S, out, t, { f: Math.min(f * 8, 5000), q: 2, a: .0005, tau: .004, peak: v * .25 * p.bright })
+  }) },
+  /** Talking drum: a membrane bent down onto each note, held while squeezed; it follows a `~` slide, so a call bends. */
+  talkingdrum: { rev: 0.2, level: 1, play: ownedNote((S, out, t, d, f, v, p) => {
+    const g = G(S); g.connect(out)
+    const end = perc(g.gain, t, { a: .002, tau: .25, peak: v * .6, damp: t + d + .04, dampTau: .05 })
+    const o = O(S, 'sine', f, t, end, p)
+    if (!p.from) {
+      o.frequency.setValueAtTime(f * 1.12, t)
+      o.frequency.exponentialRampToValueAtTime(f, t + .04)
+    }
+    o.connect(g)
+    const skin = G(S); perc(skin.gain, t, { a: .002, tau: .06, peak: v * .15 })
+    O(S, 'sine', f, t, end, p, 1.5).connect(skin).connect(out)
+    noise(S, out, t, { type: 'lowpass', f: 400, q: .8, tau: .012, peak: v * .35 })
+    noise(S, out, t, { f: 2500, q: 1, tau: .004, peak: v * .1 * p.bright })
+  }) },
+  /** Drone: three detuned saws through a low-pass drifting on a slow (0.05–0.2 Hz) LFO; slow in, slow out. */
+  drone: { rev: 0.45, level: 1, play: ownedNote((S, out, t, d, f, v, p) => {
+    const amp = G(S); const lp = F(S, 'lowpass', Math.max(f * 3, 220) * p.bright, 1.2)
+    lp.connect(amp).connect(out)
+    const end = adsr(amp.gain, t, d, { a: p.att || Math.min(1.5, d * .3), dc: .5, s: 1, r: p.rel || 1.2, peak: v * .18 })
+    for (const cents of DRONE_CENTS) O(S, 'sawtooth', f, t, end, p, 1, cents).connect(lp)
+    const lfo = O(S, 'sine', .05 + Math.random() * .15, t, end); const depth = G(S, Math.max(f * 1.6, 120) * p.bright)
+    lfo.connect(depth).connect(lp.frequency)
+  }) },
+}
+Object.assign(INST, WORLD)
+
+const CASTANET_CLICKS = [0, .004, .009]
+const CASTANET_ROLL = [0, .019, .038, .058]
+const SLEIGH_PARTIALS = [2637, 3171, 3952, 4682, 5531]
+const SLEIGH_SHAKES: [number, number][] = [[0, 1], [.018, .7], [.036, .85], [.056, .6]]
+const ANVIL_PARTIALS: [number, number, number][] = [[1, .22, .5], [2.76, .14, .3], [5.4, .08, .2], [8.9, .05, .12]]
+
+const WORLD_DRUMS: Record<string, Drum> = {
+  /** Two or three wooden clicks 4–9 ms apart; `X` a four-click roll over ~60 ms. */
+  castanet: { rev: 0.2, level: 2.2, hit: ownedHit((S, out, t, v) => {
+    const clicks = v > .95 ? CASTANET_ROLL : v < .6 ? CASTANET_CLICKS.slice(0, 2) : CASTANET_CLICKS
+    for (let i = 0; i < clicks.length; i++) {
+      const at = t + clicks[i], k = i ? .75 : 1
+      noise(S, out, at, { f: 4000, q: 3, a: .0005, tau: .0025, peak: v * .6 * k })
+      partial(S, out, at, 2100, { a: .0005, tau: .008, peak: v * .25 * k })
+    }
+  }) },
+  /** Brushes: `x` a swish, `X` a brushed tap on the snare, `o` a stir. */
+  brush: { rev: 0.2, level: 0.9, hit: ownedHit((S, out, t, v) => {
+    if (v > .95) {
+      noise(S, out, t, { f: 3200, q: .7, a: .001, tau: .025, peak: v * .5 })
+      partial(S, out, t, 190, { a: .001, tau: .05, peak: v * .2 })
+      return
+    }
+    const stir = v < .6
+    const bp = F(S, 'bandpass', stir ? 2200 : 4500, stir ? 1.2 : .6); const hp = F(S, 'highpass', 2000, .5); const g = G(S)
+    bp.connect(hp).connect(g).connect(out)
+    const a = stir ? .12 : .06, tau = stir ? .08 : .05
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(v * (stir ? .6 : .45), t + a)
+    g.gain.setTargetAtTime(0, t + a, tau)
+    if (stir) {
+      bp.frequency.setValueAtTime(2200, t)
+      bp.frequency.linearRampToValueAtTime(4200, t + .18)
+      bp.frequency.linearRampToValueAtTime(2600, t + .35)
+    }
+    noiseSrc(S, t, t + a + tau * 7).connect(bp)
+  }) },
+  /** A shaken cluster of inharmonic squares and noise: four tiny hits over ~60 ms, ringing ~0.3 s. */
+  sleighbells: { rev: 0.3, level: 0.75, hit: ownedHit((S, out, t, v) => {
+    const hp = F(S, 'highpass', 4000, .7)
+    const end = t + .056 + .07 * 7
+    const metalSum = G(S, .12); metalSum.connect(hp)
+    for (const f of SLEIGH_PARTIALS) O(S, 'square', f, t, end).connect(metalSum)
+    const nhp = F(S, 'highpass', 6000, .7); const ng = G(S, .5)
+    noiseSrc(S, t, end).connect(nhp).connect(ng).connect(hp)
+    for (let i = 0; i < SLEIGH_SHAKES.length; i++) {
+      const [at, k] = SLEIGH_SHAKES[i]
+      const g = G(S); hp.connect(g).connect(out)
+      perc(g.gain, t + at, { a: .002, tau: i === SLEIGH_SHAKES.length - 1 ? .07 : .02, peak: v * .5 * k })
+    }
+  }) },
+  /** Anvil: inharmonic partials over ~1.1 kHz under a hard hammer transient; `X` rings brighter. */
+  anvil: { rev: 0.3, level: 0.53, hit: ownedHit((S, out, t, v) => {
+    const top = v > .95 ? 1.4 : 1
+    for (let i = 0; i < ANVIL_PARTIALS.length; i++) {
+      const [ratio, tau, peak] = ANVIL_PARTIALS[i]
+      partial(S, out, t, 1100 * ratio, { a: .0008, tau, peak: v * peak * (i ? top : 1) })
+    }
+    noise(S, out, t, { type: 'highpass', f: 2500, q: .5, a: .0005, tau: .005, peak: v * .5 })
+    partial(S, out, t, 220, { type: 'triangle', a: .0005, tau: .012, peak: v * .3 })
+  }) },
+  syntomlo: { rev: 0.15, level: 1.3, hit: ownedHit((S, out, t, v) => { synTom(S, out, t, v, 98) }) },
+  syntommid: { rev: 0.15, level: 1.3, hit: ownedHit((S, out, t, v) => { synTom(S, out, t, v, 140) }) },
+  syntomhi: { rev: 0.15, level: 1.3, hit: ownedHit((S, out, t, v) => { synTom(S, out, t, v, 196) }) },
+  /** A record scratched: a saw and band-passed noise pushed up in pitch and pulled back in ~150 ms; `o` a push only, `X` two quick strokes. */
+  scratch: { rev: 0.1, level: 1.8, hit: ownedHit((S, out, t, v) => {
+    if (v > .95) {
+      scratchStroke(S, out, t, v, true, .07)
+      scratchStroke(S, out, t + .075, v, true, .07)
+    } else scratchStroke(S, out, t, v, v >= .6, .15)
+  }) },
+  /** A shouted syllable: a saw and breath through two formants, the pitch falling; `o` "ho", `x` "hey", `X` a louder, brighter "HEY". */
+  shout: { rev: 0.25, level: 2, hit: ownedHit((S, out, t, v) => {
+    const ho = v < .6, loud = v > .95
+    const f0 = (ho ? 165 : 185) * (loud ? 1.12 : 1) * (.97 + Math.random() * .06)
+    const len = ho ? .17 : .14
+    const g = G(S); g.connect(out)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(v * .5, t + .025)
+    g.gain.setValueAtTime(v * .5, t + len * .6)
+    g.gain.linearRampToValueAtTime(0, t + len)
+    const voice = O(S, 'sawtooth', f0, t, t + len + .01)
+    voice.frequency.linearRampToValueAtTime(f0 * .85, t + len)
+    const breath = G(S, .25); noiseSrc(S, t, t + len + .01).connect(breath)
+    for (const [f, k] of ho ? SHOUT_HO : SHOUT_HEY) {
+      const bp = F(S, 'bandpass', f * (loud ? 1.08 : 1), 6); const fg = G(S, k)
+      voice.connect(bp); breath.connect(bp); bp.connect(fg).connect(g)
+    }
+    noise(S, out, t, { type: 'highpass', f: 1800, q: .6, a: .004, tau: .02, peak: v * (loud ? .35 : .2) })
+  }) },
+  /** A foot on a wooden deck: a low thud bending onto 95 Hz and a board knock. */
+  stomp: { rev: 0.2, level: 1, hit: ownedHit((S, out, t, v) => {
+    partial(S, out, t, 95, { a: .002, tau: .035, peak: v * .9, bend: 1.4, bendTau: .02 })
+    noise(S, out, t, { type: 'lowpass', f: 300, q: .7, a: .001, tau: .02, peak: v * .4 })
+    noise(S, out, t, { f: 1100, q: 2.5, a: .0005, tau: .008, peak: v * .3 })
+    partial(S, out, t, 330, { type: 'triangle', a: .0005, tau: .015, peak: v * .2 })
+  }) },
+  /** A cave drip: a sine blip rising an octave in 20 ms (`o` lower, `X` higher), its tail left to the room. */
+  drip: { rev: 0.7, level: 1.5, hit: ownedHit((S, out, t, v) => {
+    const f = (v > .95 ? 1500 : v < .6 ? 800 : 1100) * (.9 + Math.random() * .2)
+    const g = G(S); g.connect(out)
+    const end = perc(g.gain, t, { a: .001, tau: .025, peak: v * .5 })
+    const o = O(S, 'sine', f, t, end)
+    o.frequency.exponentialRampToValueAtTime(f * 2, t + .02)
+    o.connect(g)
+  }) },
+  /** Lub-dub: two soft low thumps (64 Hz, then 54 Hz 120 ms later), each with its octave so a small speaker hears it. */
+  heartbeat: { rev: 0.1, level: 1, hit: ownedHit((S, out, t, v) => {
+    partial(S, out, t, 64, { a: .015, tau: .045, peak: v * .8, bend: 1.3, bendTau: .015 })
+    partial(S, out, t, 128, { a: .006, tau: .025, peak: v * .25 })
+    partial(S, out, t + .12, 54, { a: .015, tau: .05, peak: v * .6, bend: 1.25, bendTau: .015 })
+    partial(S, out, t + .12, 108, { a: .006, tau: .03, peak: v * .18 })
+  }) },
+}
+/** Formants (Hz, gain) of a shouted "hey" and "ho". */
+const SHOUT_HEY: [number, number][] = [[600, 1], [1900, .6]]
+const SHOUT_HO: [number, number][] = [[480, 1], [850, .7]]
+/** One scratch stroke: pitch and band pushed up over the stroke (or its first 45 % when it comes `back`). */
+function scratchStroke(S: SynthCore, out: AudioNode, t: number, v: number, back: boolean, len: number) {
+  const g = G(S); const bp = F(S, 'bandpass', 600, 1.2)
+  bp.connect(g).connect(out)
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(v * .5, t + .008)
+  g.gain.setValueAtTime(v * .5, t + len * .8)
+  g.gain.linearRampToValueAtTime(0, t + len)
+  const top = back ? t + len * .45 : t + len
+  const o = O(S, 'sawtooth', 160, t, t + len + .01)
+  o.frequency.exponentialRampToValueAtTime(900, top)
+  bp.frequency.setValueAtTime(600, t)
+  bp.frequency.exponentialRampToValueAtTime(2600, top)
+  if (back) {
+    o.frequency.exponentialRampToValueAtTime(140, t + len)
+    bp.frequency.exponentialRampToValueAtTime(500, t + len)
+  }
+  const og = G(S, .5); o.connect(og).connect(bp)
+  noiseSrc(S, t, t + len + .01).connect(bp)
+}
+/** Simmons-style tom: a triangle diving an octave onto `f` over ~150 ms, a noise burst and a touch of ring. */
+function synTom(S: SynthCore, out: AudioNode, t: number, v: number, f: number) {
+  const g = G(S); g.connect(out)
+  const end = perc(g.gain, t, { a: .002, tau: .14, peak: v * .8 })
+  const o = O(S, 'triangle', f * 2, t, end)
+  o.frequency.exponentialRampToValueAtTime(f, t + .15)
+  o.connect(g)
+  noise(S, out, t, { f: f * 6, q: .8, tau: .02, peak: v * .25 })
+  partial(S, out, t, f * 1.5, { a: .002, tau: .25, peak: v * .06 })
+}
+Object.assign(DRUM, WORLD_DRUMS)
+
 export const MELODIC_INSTRUMENTS = Object.keys(INST)
 export const DRUM_INSTRUMENTS = Object.keys(DRUM)
 export const ARCADE_INSTRUMENTS = [...Object.keys(ARCADE), ...Object.keys(ARCADE_DRUMS)]
+/** The instruments the world sound table asked for (#1435): pure Web Audio, every note's nodes freed when it ends. */
+export const WORLD_INSTRUMENTS = [...Object.keys(WORLD), ...Object.keys(WORLD_DRUMS)]
 
 /* ------------------------------------------------------- SFX toolbox (arcade/) */
-const SFX_NOTE: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null }
+const SFX_NOTE: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null, fallAt: 0, mute: false }
+
+/** A muted (`'`) note is cut to this, played darker, over a thud. */
+const MUTE_S = 0.11
+const muteThud = ownedHit((S, out, t, v) => { noise(S, out, t, { type: 'lowpass', f: 260, q: .8, a: .001, tau: .018, peak: v * .3 }) })
+/** Whether voice `vi` throws any note into its echo (`>`). */
+function throwsIn(song: CompiledSong, vi: number) {
+  for (const tl of [song.intro, song.loop, song.boss, song.sting]) {
+    for (const e of tl.events) if (e.v === vi && e.a && e.a & ARTICULATION.throw) return true
+  }
+  return false
+}
 
 /** The building blocks the arcade SFX recipes (`audio/arcade/recipes.ts`) bake one-shots from. */
 export const toolbox = { G, F, O, perc, partial, noise, noiseSrc }
@@ -1138,7 +1541,7 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
       const sendBus = G(S, 1); sendBus.connect(verbIn)
       verbRet.gain.setValueAtTime(0.25 + 1.6 * (song.reverb != null ? song.reverb : 0.3), ctx.currentTime)
       const inserts: AudioNode[] = []
-      const ch = song.voices.map((v) => {
+      const ch = song.voices.map((v, vi) => {
         const def = v.drum ? DRUM[v.inst] : INST[v.inst]
         const full = v.vol * def.level
         const level = G(S, layerSounds(v.layer, intensity) ? full : 0)
@@ -1147,13 +1550,32 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
         level.connect(pan).connect(bus)
         const send = G(S, v.rev != null ? v.rev : def.rev)
         level.connect(send).connect(sendBus)
-        const fx = !v.drum && (def as Instrument).insert?.(S, v.bright)
-        if (fx) { fx.output.connect(level); inserts.push(...fx.nodes) }
-        return { v, def, input: fx ? fx.input : level, level: level.gain, full }
+        // the channel's inserts, in order: the instrument's own, then the voice's `crush=`, `trem=` and `spring=`
+        const fx: Insert[] = []
+        const own = !v.drum && (def as Instrument).insert?.(S, v.bright)
+        if (own) fx.push(own)
+        if (v.crush) fx.push(crusher(S, v.crush))
+        if (v.trem) fx.push(tremolo(S, v.trem, v.tremDepth ?? 0.4))
+        if (v.spring) fx.push(springTank(S, v.spring))
+        const delay = v.echo || throwsIn(song, vi) ? echo(S, (v.delay ?? 3) * 60 / song.tempo / song.steps, v.fb ?? 0.45, v.echo ?? 0) : null
+        // the echo taps the channel before its level gain, which its return goes into (so the layers fade it too)
+        if (delay && !fx.length) fx.push(passThrough(S))
+        let input: AudioNode = level
+        for (let i = fx.length - 1; i >= 0; i--) {
+          fx[i].output.connect(input)
+          input = fx[i].input
+          inserts.push(...fx[i].nodes)
+        }
+        if (delay) {
+          fx[fx.length - 1].output.connect(delay.send)
+          delay.output.connect(level)
+          inserts.push(...delay.nodes)
+        }
+        return { v, def, input, level: level.gain, full, echoSend: delay ? delay.send.gain : null }
       })
       if (lift) inserts.push(lift)
       sessions.set(bus, { sendBus, nodes: 2 + 4 * ch.length + inserts.length, inserts })
-      const p: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null }
+      const p: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null, fallAt: 0, mute: false }
       return {
         play(ev, t) {
           const c = ch[ev.v]
@@ -1161,11 +1583,27 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
           try {
             if (c.v.drum) { (c.def as Drum).hit(S, c.input, t, ev.vel); return }
             const m = ev.m as number[]
-            const n = m.length, vs = ev.vel / Math.sqrt(n)
+            const n = m.length, vs = ev.vel / Math.sqrt(n), art = ev.a || 0
+            let d = ev.d
             p.bright = c.v.bright; p.att = c.v.att; p.rel = c.v.rel; p.glide = c.v.glide
+            p.mute = (art & ARTICULATION.mute) !== 0
+            if (p.mute) {
+              d = Math.min(d, MUTE_S)
+              p.bright *= 0.5
+              muteThud(S, c.input, t, vs)
+            }
+            p.fallAt = art & ARTICULATION.fall ? t + d * 0.4 : 0
+            if (art & ARTICULATION.throw && c.echoSend) {
+              c.echoSend.cancelScheduledValues(t)
+              c.echoSend.setValueAtTime(1, t)
+              c.echoSend.setValueAtTime(c.v.echo ?? 0, t + d)
+            }
+            const scoop = (art & ARTICULATION.scoop) !== 0
+            if (scoop) p.glide = SCOOP_S
             for (let i = 0; i < n; i++) {
-              p.from = ev.g != null && i === n - 1 ? mtof(ev.g) : null
-              ;(c.def as Instrument).play(S, c.input, t, ev.d, mtof(m[i]), vs, p)
+              const f = mtof(m[i])
+              p.from = scoop ? f * SCOOP_FROM : ev.g != null && i === n - 1 ? mtof(ev.g) : null
+              ;(c.def as Instrument).play(S, c.input, t, d, f, vs, p)
             }
           } catch {
             /* keep the music going if one note fails */
@@ -1188,6 +1626,7 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
           sendBus.gain.cancelScheduledValues(now); sendBus.gain.setTargetAtTime(0, now, fade)
           later(() => {
             bus.disconnect(); sendBus.disconnect(); sessions.delete(bus)
+            stopSources(inserts)
             for (const n of inserts) n.disconnect()
           }, 1500)
         },
@@ -1203,6 +1642,7 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
       timers.clear()
       for (const [bus, s] of sessions) {
         bus.disconnect(); s.sendBus.disconnect()
+        stopSources(s.inserts)
         for (const n of s.inserts) n.disconnect()
       }
       sessions.clear()

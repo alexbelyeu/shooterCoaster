@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { valueNoiseGlsl } from './noiseGlsl'
 
 // A waterfall's falling sheet (#870, shared with Sky Harbour in #1172): foam streaks scrolling down over the water,
-// soft at the sides, parted round the rider passing through it (#1224). uv.y is 1 at the lip, 0 at the foot. Works on a
-// mesh or an InstancedMesh.
+// soft at the sides, parted round the rider passing through it (#1224), and run dry from the lip down when its water is
+// shut off (level 8's sluice, #1416). uv.y is 1 at the lip, 0 at the foot. Works on a mesh or an InstancedMesh.
 
 const vertex = /* glsl */ `
   #include <common>
@@ -25,6 +25,8 @@ const vertex = /* glsl */ `
 
 /** The hole the rider tears in the sheet, world units: clear inside `inner`, whole from `outer`. */
 const PARTING = { inner: 14, outer: 38 } as const
+/** The dry front's soft edge (`sluice.ts` `DRY_SOFT`, which its tests hold to), and the drips left above it: the columns whose streak noise is over `dripCut`. */
+export const WATERFALL_DRY = { soft: 0.08, dripCut: 0.88 } as const
 
 const fragment = /* glsl */ `
   #include <fog_pars_fragment>
@@ -35,6 +37,7 @@ const fragment = /* glsl */ `
   uniform float uSpray;
   uniform float uAcross;
   uniform vec3 uRider;
+  uniform float uDry;
   varying vec2 vUv;
   varying vec3 vWorld;
   ${valueNoiseGlsl}
@@ -53,7 +56,11 @@ const fragment = /* glsl */ `
     float edge = smoothstep(0.0, 0.12 / uAcross, vUv.x) * smoothstep(1.0, 1.0 - 0.12 / uAcross, vUv.x);
     // A spraying fall thins out over its lower part, gone before its foot
     float body = mix(1.0, 1.0 - smoothstep(0.35, 1.0, down), uSpray);
-    gl_FragColor = vec4(col, edge * body * part * mix(0.75, 0.95, streak));
+    float alpha = edge * body * part * mix(0.75, 0.95, streak);
+    // Shut off at the lip, the last water falls away and leaves a few thin drips above it
+    float wet = smoothstep(uDry - ${WATERFALL_DRY.soft.toFixed(2)}, uDry, down);
+    float drip = smoothstep(${WATERFALL_DRY.dripCut.toFixed(2)}, 0.97, vnoise(vec2(across * uStreaks * 0.7, 1.7))) * step(0.6, fract(fall * 3.0 - uTime * 1.6 + across * 9.0));
+    gl_FragColor = vec4(col, mix(edge * part * drip * 0.6, alpha, wet));
     #include <fog_fragment>
   }
 `
@@ -74,7 +81,8 @@ export interface WaterfallLook {
 
 /**
  * The falling sheet's material; drive `uniforms.uTime` with game seconds, and `uRider` with the camera's world position on a
- * sheet the ride goes through (left alone, it sits far below the world and nothing parts).
+ * sheet the ride goes through (left alone, it sits far below the world and nothing parts). `uDry` is how far down from
+ * the lip the sheet has run dry (0 running, past 1 all gone but its drips; `sluice.ts` `dryFront`).
  */
 export function createWaterfallMaterial(look: WaterfallLook): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -88,6 +96,7 @@ export function createWaterfallMaterial(look: WaterfallLook): THREE.ShaderMateri
       uSpray: { value: look.spray ? 1 : 0 },
       uAcross: { value: look.across ?? 1 },
       uRider: { value: new THREE.Vector3(0, -1e5, 0) },
+      uDry: { value: 0 },
     }]),
     transparent: true,
     depthWrite: false,
