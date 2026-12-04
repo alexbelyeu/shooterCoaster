@@ -1,5 +1,6 @@
 import type { ArcTable } from '@/track/arcLength'
-import { VOLCANO, VOLCANO_SITE, coneRadius } from '../../volcanoGeometry'
+import type { WaveRelease } from '@/entities/spawning/waveRelease'
+import { VOLCANO, VOLCANO_SITE, coneCrossings, coneRadius } from '../../volcanoGeometry'
 
 /**
  * Level 5's plug (#1379): a dome of black crust on the cone's inner wall across from the drop tower, three glowing seams
@@ -73,10 +74,6 @@ export function seamPoints(baseY: number): Vec3[] {
   })
 }
 
-/**
- * Whether the plug blows, and by whom: the rider's third seam, else the car reaching the drop's floor (`floorT`, the
- * track's share there) on its own; null while it holds.
- */
 /** How far from the tower's top the drop's shaft and its foot run, past its two bends. */
 const TOWER_FOOT = 120
 
@@ -92,13 +89,28 @@ export function dropFloorT(table: Pick<ArcTable, 't' | 'x' | 'y' | 'z' | 'count'
   throw new Error('volcano plug: the track never reaches the drop tower\'s floor')
 }
 
+/** The track's share where it first rides into the cone (the volcano's base at `baseY`): no shot reaches a seam through the rock before it. */
+export function coneEntryT(table: Pick<ArcTable, 't' | 'x' | 'y' | 'z' | 'count'>, baseY: number): number {
+  const entry = coneCrossings(table, baseY).find((c) => c.inward)
+  if (!entry) throw new Error('volcano plug: the track never rides into the cone')
+  return entry.t
+}
+
+/** Whether the seams are targets at the track's share `t`: inside the cone (`entryT`) and before the drop's floor (`floorT`). */
+export function seamsOpen(t: number, entryT: number, floorT: number): boolean {
+  return t >= entryT && t < floorT
+}
+
+/**
+ * Whether the plug blows, and by whom: the rider's third seam, else the car reaching the drop's floor (`floorT`, the
+ * track's share there) on its own; null while it holds.
+ */
 export function plugBlow(seamsHit: number, t: number, floorT: number): 'rider' | 'timer' | null {
   if (seamsHit >= SEAM_COUNT) return 'rider'
   return t >= floorT ? 'timer' : null
 }
 
-/** The payload of `UNCORKED.event`: who blew it, and the hole the eruption comes out of (EnemySpawner pours the Eruption wave from it). */
-export interface Uncorked {
+/** The payload of `UNCORKED.event`: who blew it, and the hole the eruption comes out of (the Eruption wave's `releasedBy`, poured from `at`). */
+export interface Uncorked extends WaveRelease {
   byRider: boolean
-  at: Vec3
 }

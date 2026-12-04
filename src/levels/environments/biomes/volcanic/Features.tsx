@@ -23,10 +23,10 @@ const NIGHT_RIVER_GAIN = 0.4
 const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
 
 /**
- * Volcano, its plug (level 5's uncorking, #1379: its blow-out starts the eruption), lava rivers and the eruption (camera
+ * Volcano, its plug on a ride that has one (level 5's uncorking, #1379, `LevelRide.volcanoPlug`: its blow-out starts the eruption), lava rivers and the eruption (camera
  * rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's boost).
  */
-export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere, fog }: BiomeFeaturesProps) {
+export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere, fog, volcanoPlug }: BiomeFeaturesProps) {
   const fogPulseRef = useRef({ active: false, startTime: 0, far: ERUPTION_FOG_FAR })
   const riverPulseRef = useRef({ active: false, startTime: 0 })
   const runId = useGameStore((s) => s.runId)
@@ -38,7 +38,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
   const lavaFlowMat = useMemo(() => createLavaMaterial(0.12, 1.8, false, octaves), [octaves])
 
   const volcanoY = heightFn(VOLCANO_SITE.x, VOLCANO_SITE.z)
-  const holes = useMemo(() => coneCrossings(track, volcanoY).map((p) => ({ ...p, y: p.y + CONE_HOLE.centreUp })), [track, volcanoY])
+  const holes = useMemo(() => coneCrossings(track, volcanoY).map((p) => ({ x: p.x, y: p.y + CONE_HOLE.centreUp, z: p.z })), [track, volcanoY])
   const lavaRiverGeos = useMemo(() => createLavaRiverGeometries(groundFn), [groundFn])
   // The plug's blow-out lights the cone's inside (#1379): VolcanoPlug drives it, the rock's shader draws it.
   const flood = useMemo<VolcanoFlood>(() => ({ uFlood: { value: 0 }, uFloodAt: { value: new THREE.Vector3() } }), [])
@@ -111,7 +111,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
   return (
     <>
       <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} flood={flood} />
-      <VolcanoPlug baseY={volcanoY} track={track} flood={flood} />
+      {volcanoPlug && <VolcanoPlug baseY={volcanoY} track={track} flood={flood} />}
       {lavaRiverGeos.map((geo, i) => (
         <mesh
           key={`lava-river-${i}`}
