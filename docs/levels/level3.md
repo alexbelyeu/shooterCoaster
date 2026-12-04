@@ -18,6 +18,9 @@ From the review (seed 1337, this session's Chrome, not `--match-ci`): nothing sh
 boss framed 88%, base score share 76%, bunching p90 4 (4+ in one aim circle for 2 s from 28 s), the boss down in 10.6 s.
 CI's `pacing` read it at 75% / 3 / 12.5 s after #1186 (level 3's own `bunchingP90Max` is 3); this Chrome reads it over
 two limits, so the build issues hold it with margin.
+After #1466 (the sea dives when the Kraken falls, so the run ends ~4.5 s after the defeat) the pacing step read bunching p90 4,
+with fewer calm seconds after the boss to dilute 4+ in one circle at 15, 18 and 28–32 s; the flying fish's lines at spread 8
+brought it to 3 (pacing step `--match-ci`, seed 1337: 8% of 60 s, longest gap 1.5 s, base 75%, 4+ only at 15 s and 28 s).
 
 | Seconds | What happens | What is wrong |
 |---|---|---|
@@ -28,7 +31,7 @@ two limits, so the build issues hold it with margin.
 | 28–32 | The corkscrew through the sea arch | The arch is a black silhouette for one frame; 16 shootable and 5 in one circle at 32 s, the run's bunching peak |
 | 35–40 | The second lift, "The Kraken Rises!" | Nothing tells you it is coming; it appears on cue |
 | 40–49 | The Kraken: tentacles surface round the fight run, their sucker pads shot, then the head and its eye | A big thing hovering ahead with weak points to cut, like the Golden Blimp (1) or the Yeti (4); the ride doesn't change. Down in 10.6 s |
-| 49–60 | After the Kraken sinks: 11.3 s to the end | 0 shootable in the 50–56 s frames, 29 enemies alive but dived; the run ends on a cruise, not the fight (`RIDE-KIT.md` rule 4) |
+| 49–53 | After the Kraken sinks: 4.3 s to the end (was 11.3, #1466) | The sea's creatures dive with it (29 still up at the defeat, never met), so the boss win ends the run on the defeat's hold, not a cruise (`RIDE-KIT.md` rule 4) |
 
 The sea never changes from the first frame to the last, and nothing the rider does changes it.
 
