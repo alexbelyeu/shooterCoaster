@@ -171,6 +171,16 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/** Written by level 9's moorings (`biomes/sky/Moorings.tsx`, #1399) when the e2e flag is on; read through `moorings()`. */
+export const e2eMoorings = {
+  mounted: false,
+  /** Lines cut, the level second the ship was released (null while moored), crates falling now and crates shot. */
+  cut: 0,
+  releasedAt: null as number | null,
+  falling: 0,
+  shot: 0,
+}
+
 /** Written by level 8's sluice gate and shrine (`biomes/jungle/SluiceShrine.tsx`, #1416) when the e2e flag is on; read through `sluice()`. */
 export const e2eSluice = {
   mounted: false,
