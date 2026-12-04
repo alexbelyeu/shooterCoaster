@@ -1,9 +1,8 @@
-import type { ArcTable } from '@/track/arcLength'
-import type { TrackParams } from '@/types/level'
+import type { PartingTimes } from '@/levels/environments/shared/partingTimes'
 import { JUMP_GAP } from './config'
 
-// The clouds part (#1400), pure: level 9's mid-run twist. As the car lands the jump gap the wind tears the cloud sea open
-// under the jump isles; the hole races outward and keeps widening until, by the corkscrew, every island the rest of the
+// The clouds part (#1400), pure: level 9's mid-run twist (`environment.cloudParting`, timed by `shared/partingTimes.ts`).
+// As the car lands the jump gap the wind tears the cloud sea open under the jump isles; the hole races outward and keeps widening until, by the corkscrew, every island the rest of the
 // run passes hangs over the drop. The cloud shader (`cloudSea.ts`) cuts it by `holeEdge`, the world below shows through
 // it (`GroundBelow.tsx`), and the test hook reports its radius.
 
@@ -38,40 +37,18 @@ export function holeEdge(radius: number, angle: number): number {
   return radius * k
 }
 
-/** When it tears and when it is full, as the ride's track parameter (`rideProgress`). */
-export interface PartingTimes {
-  /** The jump gap's landing. */
-  tear: number
-  /** The corkscrew's middle: the first storyboard beat after the landing. */
-  full: number
-}
-
-/** The track parameter where the ride has covered `share` of its lap's arc length (mechanics and beats are placed so). */
-function tAtShare(table: ArcTable, share: number): number {
-  const s = share * table.length
-  let lo = 0
-  let hi = table.count - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (table.s[mid] < s) lo = mid
-    else hi = mid
-  }
-  const span = table.s[hi] - table.s[lo]
-  const k = span > 0 ? (s - table.s[lo]) / span : 0
-  return table.t[lo] + k * (table.t[hi] - table.t[lo])
-}
-
-/** Level 9's tear and full moments from its ride: the jump gap's end and the next beat (the corkscrew, 31 s). */
-export function partingTimes(track: TrackParams, table: ArcTable): PartingTimes {
-  const jump = track.mechanics?.find((m) => m.kind === 'jumpGap')
-  const landing = jump?.to ?? 1
-  const next = track.rideV2?.beats?.find((b) => b.at > landing)?.at ?? 1
-  return { tear: tAtShare(table, landing), full: tAtShare(table, next) }
-}
-
 /** The hole's mean radius with the car at track parameter `t`: 0 before the landing, full from the corkscrew on. */
 export function holeRadius(times: PartingTimes, t: number): number {
   if (t <= times.tear) return 0
   const p = Math.min(1, (t - times.tear) / (times.full - times.tear))
   return PARTING.radius * (1 - (1 - p) ** PARTING.ease)
+}
+
+/**
+ * Whether the tear plays (its roar and camera shake) this frame: only as the hole opens during play, from shut last frame
+ * to still growing now. A run that starts with it already open (Boss Rush's level 9 stage, ≈35 s in) or a frame outside
+ * play opens it silently.
+ */
+export function tearsNow(lastRadius: number, radius: number, playing: boolean): boolean {
+  return playing && lastRadius === 0 && radius > 0 && radius < PARTING.radius
 }

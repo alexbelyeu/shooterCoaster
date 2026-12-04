@@ -24,7 +24,7 @@ const GroundBelow = forwardRef<THREE.Mesh, { night: boolean }>(function GroundBe
     map.magFilter = THREE.LinearFilter
     map.anisotropy = 4
     map.needsUpdate = true
-    const material = new THREE.MeshBasicMaterial({ map, color: night ? NIGHT_TINT : 0xffffff })
+    const material = new THREE.MeshBasicMaterial({ map })
     material.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader.replace(
         '#include <fog_vertex>',
@@ -35,10 +35,14 @@ const GroundBelow = forwardRef<THREE.Mesh, { night: boolean }>(function GroundBe
     const geometry = new THREE.PlaneGeometry(GROUND.size, GROUND.size)
     geometry.rotateX(-Math.PI / 2)
     return { map, material, geometry }
-  }, [night])
+  }, [])
   useEffect(() => () => {
     for (const a of Object.values(assets)) a.dispose()
   }, [assets])
+  // Only the tint is the night's: the texture is painted once per world mount, never again for a Night Ride.
+  useEffect(() => {
+    assets.material.color.set(night ? NIGHT_TINT : 0xffffff)
+  }, [assets, night])
 
   return (
     <mesh

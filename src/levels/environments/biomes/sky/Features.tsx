@@ -7,16 +7,16 @@ import { sfx } from '@/audio/sfx'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { DARKNESS } from '@/track/darkSection.hot'
+import { useGameStore } from '@/store/useGameStore'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { CLOUD_HOLE, CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
-import { holeRadius, partingTimes } from './cloudParting'
+import { holeRadius, tearsNow } from './cloudParting'
 import FallSpray from './FallSpray'
 import GroundBelow from './GroundBelow'
-import { SKY_LEVEL_TRACK } from './skyLevel'
 import { AIRSHIP, CLOUD, HARBOUR, LIGHTHOUSE, MAST } from './config'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
 import { skyLayout } from './skyLayout'
@@ -45,13 +45,13 @@ const TEAR_TRAUMA_MS = 1800
  * airship swaying at the mast (one), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
  * spray on the lens (one, only there: `FallSpray`); and the cloud sea's drift (`CLOUD_TIME`). At night (#1296) the cloud
  * sea, the falls and the veil take the moon's colours and the lighthouse burns with a halo (one more draw). From the
- * jump's landing the clouds part (#1400, `cloudParting.ts`): the hole's radius follows the ride (`CLOUD_HOLE`), the
+ * jump's landing on a level that asks for it (`environment.cloudParting`, its times in `cloudParting`) the clouds part
+ * (#1400, `cloudParting.ts`): the hole's radius follows the ride (`CLOUD_HOLE`), the
  * world below shows through it (`GroundBelow`, one more draw, only then), and the tear roars and shakes the camera.
  */
-export default function SkyFeatures({ track, atmosphere }: BiomeFeaturesProps) {
+export default function SkyFeatures({ track, atmosphere, cloudParting: parting }: BiomeFeaturesProps) {
   const night = (atmosphere.lampGlow ?? 0) > 0
   const layout = useMemo(() => skyLayout(track), [track])
-  const parting = useMemo(() => partingTimes(SKY_LEVEL_TRACK, track), [track])
   const assets = useMemo(() => ({
     island: islandGeometry(),
     rock: new THREE.DodecahedronGeometry(1, 0),
@@ -93,8 +93,9 @@ export default function SkyFeatures({ track, atmosphere }: BiomeFeaturesProps) {
   const airshipRef = useRef<THREE.Mesh>(null)
   const veilRef = useRef<THREE.Mesh>(null)
   const groundRef = useRef<THREE.Mesh>(null)
-  const torn = useRef(false)
+  const lastRadius = useRef(0)
   useEffect(() => {
+    if (!parting) return
     const testApi = window.__SC_TEST__
     if (testApi) testApi.cloudHole = { radius: 0, tear: parting.tear, full: parting.full }
     return () => {
@@ -106,16 +107,18 @@ export default function SkyFeatures({ track, atmosphere }: BiomeFeaturesProps) {
   useFrame(({ camera }) => {
     const t = gameTime()
     CLOUD_TIME.value = t
-    const radius = holeRadius(parting, rideProgress())
-    CLOUD_HOLE.value = radius
-    if (groundRef.current) groundRef.current.visible = radius > 0
-    if (radius > 0 && !torn.current) {
-      eventBus.emit(CAMERA_TRAUMA_EVENT, TEAR_TRAUMA, TEAR_TRAUMA_MS)
-      sfx().cloudTear()
+    if (parting) {
+      const radius = holeRadius(parting, rideProgress())
+      CLOUD_HOLE.value = radius
+      if (groundRef.current) groundRef.current.visible = radius > 0
+      if (tearsNow(lastRadius.current, radius, useGameStore.getState().phase === 'playing')) {
+        eventBus.emit(CAMERA_TRAUMA_EVENT, TEAR_TRAUMA, TEAR_TRAUMA_MS)
+        sfx().cloudTear()
+      }
+      lastRadius.current = radius
+      const report = window.__SC_TEST__?.cloudHole
+      if (report) report.radius = radius
     }
-    torn.current = radius > 0
-    const report = window.__SC_TEST__?.cloudHole
-    if (report) report.radius = radius
     if (beacon) beacon.material.opacity = 0.75 + 0.25 * Math.sin(t * BEACON.pulse)
     assets.fallMat.uniforms.uTime.value = t
     const ship = airshipRef.current
@@ -148,7 +151,7 @@ export default function SkyFeatures({ track, atmosphere }: BiomeFeaturesProps) {
       />
       <mesh ref={veilRef} geometry={assets.veil} material={assets.veilMat} visible={false} frustumCulled={false} renderOrder={10} />
       <FallSpray fall={layout.falls[0]} />
-      <GroundBelow ref={groundRef} night={night} />
+      {parting && <GroundBelow ref={groundRef} night={night} />}
     </>
   )
 }

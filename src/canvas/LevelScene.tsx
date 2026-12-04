@@ -41,6 +41,7 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { photoDistance } from '@/track/photoMarker'
 import LevelAudio from './LevelAudio'
 import { levelWeather } from '@/levels/environments/shared/weatherPulse'
+import { partingTimes } from '@/levels/environments/shared/partingTimes'
 import { useGameStore } from '@/store/useGameStore'
 import type { EnemyWave } from '@/types/level'
 
@@ -141,6 +142,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
       withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
     [curve, track.tunnels, track.darkSections, track.mechanics, trackDims],
   )
+  const cloudParting = useMemo(
+    () => (environment.cloudParting ? partingTimes(track, trackTable) : undefined),
+    [environment.cloudParting, track, trackTable],
+  )
   const pointAt = useMemo(() => (t: number) => curve.getPointAt(t), [curve])
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])
   const heightFn = useMemo(() => groundOf(biome, def, trackSamples), [biome, def, trackSamples])
@@ -199,6 +204,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
             whale={environment.whale}
+            cloudParting={cloudParting}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}

@@ -513,7 +513,8 @@ const LEVELS: LevelConfig[] = [
       boss: 'stormRoc',
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: { hasTrees: false },
+    // The clouds part as the car lands the jump gap (#1400): the rest of the ride hangs over the world below.
+    environment: { hasTrees: false, cloudParting: true },
   },
   {
     id: 'level10',

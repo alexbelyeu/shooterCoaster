@@ -4,13 +4,14 @@ import { buildArcTable } from '@/track/arcLength'
 import { rideModel } from '@/track/ridePhysics'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { ROC } from '@/entities/bosses/stormRocMotion.hot'
-import { EDGE, EDGE_FRAY, PARTING, holeEdge, holeRadius, partingTimes } from './cloudParting'
+import { partingTimes } from '@/levels/environments/shared/partingTimes'
+import { EDGE, EDGE_FRAY, PARTING, holeEdge, holeRadius, tearsNow } from './cloudParting'
 import { CLOUD_Y } from './config'
 
 describe('the clouds part (#1400)', () => {
   const track = shippedLevel('level9').track
   const table = buildArcTable(createTrackCurve(track))
-  const times = partingTimes(track, table)
+  const times = partingTimes(track, table)!
   const plan = rideModel(track, table).plan!
   /** The table's sample nearest track parameter `t`. */
   const at = (t: number) => {
@@ -80,5 +81,17 @@ describe('the clouds part (#1400)', () => {
     expect(Math.hypot(x - PARTING.x, z - PARTING.z)).toBeLessThan(holeEdge(PARTING.radius, angleOf(x, z)) * (1 - EDGE_FRAY) - 100)
     // It starts well under the cloud sea's top, so it is seen rising up through the hole
     expect(table.y[i] + ROC.above - ROC.riseDepth).toBeLessThan(CLOUD_Y - 400)
+  })
+
+  it('roars and shakes only as the hole opens during play, never on a run that starts with it open', () => {
+    const opening = holeRadius(times, times.tear + 0.001)
+    expect(tearsNow(0, opening, true)).toBe(true)
+    // Boss Rush's level 9 stage starts past the corkscrew: the hole is full on its first frame.
+    expect(tearsNow(0, holeRadius(times, times.full + 0.01), true)).toBe(false)
+    // A Boss Rush stage, or a restart, frozen mid-opening under Ready / GO.
+    expect(tearsNow(0, opening, false)).toBe(false)
+    // Already tearing: once only.
+    expect(tearsNow(opening, holeRadius(times, times.tear + 0.002), true)).toBe(false)
+    expect(tearsNow(0, 0, true)).toBe(false)
   })
 })

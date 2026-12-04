@@ -318,6 +318,11 @@ export interface LevelConfig {
      * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
      */
     haboob?: boolean
+    /**
+     * Opt-in: a sky level's clouds part (#1400, `biomes/sky/cloudParting.ts`), the cloud sea tearing open under its jump
+     * gap's landing and full by its next beat (`shared/partingTimes.ts`; the ride needs both, `LevelRegistry.test.ts`).
+     */
+    cloudParting?: boolean
   }
 }
 
