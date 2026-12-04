@@ -550,7 +550,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'goldenBlimp',
     }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'v', formationSpread: 3.5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: { hasTrees: false, hasWater: true },
+    environment: { hasTrees: false, hasWater: false },
   },
 ]
 
