@@ -1,0 +1,178 @@
+import * as THREE from 'three'
+import { LAKE, LAKE_SURFACE } from './config'
+
+// The Haunted Mine's patched materials (#1340): the lake's mirror, its misty surface, and the points that glow and drip.
+//
+// The mirror is no reflection pass. The crystals and the lanterns' glow have mirrored copies under the water (y flipped
+// about its surface); each copy's fragment finds where the ray from the camera through it meets the surface, is dropped
+// when that is off the lake, and takes the surface's depth there, so whatever stands between the rider and the water
+// still hides it, and the lake bed under the water never does.
+
+/** How far in from the shore (in `lakeDepthShare`) the mirror fades up to full. */
+const SHORE_FADE = 0.08
+/** The mirrored crystals' share of their own colour: the black water keeps most of it. */
+const CRYSTAL_MIRROR = 0.55
+
+/** `uLake`: the lake's ellipse (centre x, z, radii); `uLakeSurface`: the water's height and its shore's share. */
+function lakeUniforms() {
+  return {
+    uLake: { value: new THREE.Vector4(LAKE.x, LAKE.z, LAKE.rx, LAKE.rz) },
+    uLakeSurface: { value: new THREE.Vector2(LAKE_SURFACE.y, LAKE_SURFACE.shore) },
+  }
+}
+
+// `lakeMirror(world)`: where the camera's ray through mirrored point `world` meets the water (xyz), and how much of the
+// mirror shows there (w: 0 off the lake or with the camera under it, 1 well inside the shore). `surfaceDepth` is that
+// point's NDC depth.
+const MIRROR_GLSL = /* glsl */ `
+uniform vec4 uLake;
+uniform vec2 uLakeSurface;
+vec4 lakeMirror(vec3 world) {
+  vec3 ray = world - cameraPosition;
+  if (cameraPosition.y <= uLakeSurface.x || ray.y >= 0.0) return vec4(0.0);
+  vec3 surface = cameraPosition + ray * ((uLakeSurface.x - cameraPosition.y) / ray.y);
+  float share = 1.0 - length((surface.xz - uLake.xy) / uLake.zw);
+  return vec4(surface, smoothstep(uLakeSurface.y, uLakeSurface.y + ${SHORE_FADE.toFixed(2)}, share));
+}
+float surfaceDepth(vec3 surface) {
+  vec4 clip = projectionMatrix * viewMatrix * vec4(surface, 1.0);
+  return clip.z / clip.w;
+}
+`
+
+const after = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
+
+/**
+ * The crystals' material, drawing the real crystals and (instance attribute `aMirror` = 1) their mirrored copies: over
+ * white, so they burn a little past their colour for the bloom to take.
+ */
+export function crystalMaterial(): THREE.MeshBasicMaterial {
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5) })
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, lakeUniforms())
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', 'attribute float aMirror;\nvarying float vMirror;\nvarying vec3 vMirrorWorld;')
+    shader.vertexShader = after(
+      shader.vertexShader,
+      '#include <project_vertex>',
+      `vMirror = aMirror;
+vec4 mirrorWorld = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+mirrorWorld = instanceMatrix * mirrorWorld;
+#endif
+vMirrorWorld = (modelMatrix * mirrorWorld).xyz;`,
+    )
+    shader.fragmentShader = after(
+      shader.fragmentShader,
+      '#include <common>',
+      `uniform mat4 projectionMatrix;\nvarying float vMirror;\nvarying vec3 vMirrorWorld;\n${MIRROR_GLSL}`,
+    )
+    shader.fragmentShader = after(
+      shader.fragmentShader,
+      '#include <clipping_planes_fragment>',
+      `float mirrorShow = 1.0;
+gl_FragDepth = gl_FragCoord.z;
+if (vMirror > 0.5) {
+  vec4 lake = lakeMirror(vMirrorWorld);
+  if (lake.w <= 0.0) discard;
+  mirrorShow = lake.w * ${CRYSTAL_MIRROR.toFixed(2)};
+  gl_FragDepth = 0.5 * surfaceDepth(lake.xyz) + 0.5;
+}`,
+    )
+    shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', 'diffuseColor.rgb *= mirrorShow;')
+  }
+  material.customProgramCacheKey = () => 'mine-crystal'
+  return material
+}
+
+/** What each point of `minePointsMaterial` is (its `aKind`). */
+export const POINT_KIND = { glow: 0, mirroredGlow: 1, drip: 2 } as const
+
+/** A drip hangs from its source this share of its cycle, then falls. */
+const DRIP_HANG = 0.6
+
+/**
+ * The cave's points, one additive draw: the lanterns' glow, its mirror in the lake, and the drips (`aDrip`: fall, cycle
+ * seconds, phase), each its own colour (`color`) and size (`aSize` times `size`), the drips on `uTime`'s clock.
+ */
+export function minePointsMaterial(map: THREE.Texture, size: number, uTime: { value: number }): THREE.PointsMaterial {
+  const material = new THREE.PointsMaterial({
+    map,
+    size,
+    vertexColors: true,
+    sizeAttenuation: true,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  })
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, lakeUniforms(), { uTime })
+    shader.vertexShader = after(
+      shader.vertexShader,
+      '#include <common>',
+      `attribute float aKind;\nattribute float aSize;\nattribute vec3 aDrip;\nuniform float uTime;\nvarying float vShow;\n${MIRROR_GLSL}`,
+    )
+    shader.vertexShader = after(
+      shader.vertexShader,
+      '#include <begin_vertex>',
+      `vShow = 1.0;
+if (aKind > 1.5) {
+  float cycle = fract(uTime / aDrip.y + aDrip.z);
+  float fall = max(0.0, cycle - ${DRIP_HANG.toFixed(2)}) / ${(1 - DRIP_HANG).toFixed(2)};
+  transformed.y -= aDrip.x * fall * fall;
+  vShow = smoothstep(0.0, 0.25, cycle) * (1.0 - smoothstep(0.85, 1.0, fall));
+}`,
+    )
+    shader.vertexShader = shader.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;')
+    shader.vertexShader = after(
+      shader.vertexShader,
+      '#include <fog_vertex>',
+      `if (aKind > 0.5 && aKind < 1.5) {
+  vec4 lake = lakeMirror((modelMatrix * vec4(transformed, 1.0)).xyz);
+  vShow = lake.w;
+  if (lake.w <= 0.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+  else gl_Position.z = surfaceDepth(lake.xyz) * gl_Position.w;
+}`,
+    )
+    shader.fragmentShader = after(shader.fragmentShader, '#include <common>', 'varying float vShow;')
+    shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', 'diffuseColor *= vShow;')
+  }
+  material.customProgramCacheKey = () => 'mine-points'
+  return material
+}
+
+/** The lake's surface: near black, see-through enough for its mirror, a thin mist drifting over it. */
+const LAKE_LOOK = { water: 0x03060a, mist: 0x5a6478, opacity: 0.5, mistOpacity: 0.32 } as const
+
+/** The lake's surface material, its mist drifting on `uTime`'s clock. */
+export function lakeSurfaceMaterial(uTime: { value: number }): THREE.MeshBasicMaterial {
+  const material = new THREE.MeshBasicMaterial({ color: LAKE_LOOK.water, transparent: true, depthWrite: false })
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uTime, uMist: { value: new THREE.Color(LAKE_LOOK.mist) } })
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', 'varying vec2 vLakeXZ;')
+    shader.vertexShader = after(shader.vertexShader, '#include <project_vertex>', 'vLakeXZ = (modelMatrix * vec4(transformed, 1.0)).xz;')
+    shader.fragmentShader = after(
+      shader.fragmentShader,
+      '#include <common>',
+      `uniform float uTime;
+uniform vec3 uMist;
+varying vec2 vLakeXZ;
+float lakeHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float lakeNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lakeHash(i), lakeHash(i + vec2(1.0, 0.0)), f.x), mix(lakeHash(i + vec2(0.0, 1.0)), lakeHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}`,
+    )
+    shader.fragmentShader = after(
+      shader.fragmentShader,
+      '#include <color_fragment>',
+      `float mist = lakeNoise(vLakeXZ * 0.006 + uTime * vec2(0.03, 0.012)) * lakeNoise(vLakeXZ * 0.015 - uTime * vec2(0.02, 0.045));
+mist = smoothstep(0.12, 0.6, mist);
+diffuseColor.rgb = mix(diffuseColor.rgb, uMist, mist);
+diffuseColor.a = ${LAKE_LOOK.opacity.toFixed(2)} + mist * ${LAKE_LOOK.mistOpacity.toFixed(2)};`,
+    )
+  }
+  material.customProgramCacheKey = () => 'mine-lake'
+  return material
+}
