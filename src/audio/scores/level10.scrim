@@ -1,114 +1,214 @@
-title    Haunted Mine (placeholder)
+title    Lullaby for the Last Shift
 composer Claude (ShooterCoaster)
-about    Haunted Mine's score slot: a copy of level5's until its theme round (docs/audio/SOUND-BIBLE.md).
-tempo    150
-beats    4
-steps    4
-reverb   0.32
+about    Haunted Mine: sparse horror in a 4 + 3 limp, a cursed music box over drones, drips and a heartbeat, in C sharp minor (#1243). The box plays fragments of its tune and only finishes it near the end of the 64 bars.
+tempo    120          # counts eighths: a bar is seven of them (4 + 3), 3.5 s
+beats    7
+steps    2
+reverb   0.5
 
-# untagged voices are the base layer, the hook among them (layers only add); the intro plays every layer
-voice str    strings   vol=0.32 pan=0.3 gate=0.7
-voice bass   fmbass    vol=0.64 gate=0.6
-voice chug   distguitar vol=0.3 pan=-0.2 gate=0.5
-voice kick   bigkick   vol=0.62 layer=drums
-voice snare  snare     vol=0.6  pan=0.05 layer=drums
-voice timp   timpani   vol=0.55 pan=-0.1 layer=drums
-voice hit    orchhit   vol=0.42 layer=drums
-voice gong   gong      vol=0.3  pan=-0.3 layer=drums
-voice crash  crash     vol=0.3  pan=-0.2 layer=drums
-voice brass  brass     vol=0.8  pan=-0.1
-voice horn   horn      vol=0.5  pan=0.25 oct=-1 layer=lead
-voice choir  voices    vol=0.32 pan=-0.3 center=C4 layer=frenzy
-voice hat    hat909    vol=0.28 pan=0.4 layer=frenzy
+# Base is the whole song (layers only add): the box, the drones, the heartbeat and the drips.
+# The heartbeat lands on the 4 + 3 split, so its pulse limps; it plays in every bar.
+voice box    musicbox  vol=2.0  rev=0.6 bright=1.5
+voice drone  drone     vol=0.95 bright=1.6
+voice drone2 drone     vol=0.5  bright=1.6 pan=-0.35
+voice heart  heartbeat vol=0.95
+voice drip   drip      vol=0.55 pan=0.45
+voice creak  guiro     vol=0.16 pan=-0.6 rev=0.7
+# Boss only, in base so the band arrives whatever the combo: the box a semitone flat beside itself, low toms, an anvil
+voice sour   musicbox  vol=0.6 pan=0.3 rev=0.6 trans=-1
+voice tom    tomlo     vol=0.7
+voice tom2   tommid    vol=0.45 pan=0.2
+voice slam   anvil     vol=0.3  pan=-0.2
+# drums: the rail's joints under a cart and the chains; lead: the ghost choir's wails; frenzy: string tremolo and the heart racing
+voice clank  anvil     vol=0.2  pan=0.25 layer=drums
+voice chain  tamb      vol=0.24 pan=-0.4 layer=drums
+voice ghost  choir     vol=0.5  pan=-0.2 layer=lead
+voice trem   strings   vol=0.26 pan=0.3 trem=9 tremdepth=0.8 layer=frenzy
+voice race   heartbeat vol=0.7  layer=frenzy
+
+# The tune, eight bars (box): p1 G#5- E5- C#5- E5- D#5--- C#5- | p2 B#4----- .------- | p3 G#5- A5- G#5- E5- F#5--- E5- |
+# p4 D#5------- .----- | p5 C#6- B5- A5- G#5- A5--- F#5- | p6 G#5--- E5--- D#5--- .- | p7 E5- D#5- C#5- B#4- D#5--- G#4- |
+# p8 C#5------------- . Only G, the loop's last section, plays p7 and p8.
 
 pattern intro
-str   | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | D4 D4 B4 D4 G4 D4 B4 D4 D4 D4 B4 D4 G4 D4 B4 D4 |
-hit   | [Cm]!--------------- | [G]!--- [G]!--- [G]!------- |
-timp  | C2--- .--- C2--- .--- | G2--- G2--- G2- G2- G2 G2 G2 G2 |
-gong  | x... .... .... .... | .... .... .... .... |
+drone | C#2------------- | = |
+box   | _ | G#5- E5- C#5- .------- |
+heart | x... .... x... .. | % |
+drip  | X... .... .... .. | .... .... ..o. .. |
+clank | _ | xo.. .... xo.. .. |
+chain | _ | .... ...o .... .x |
+ghost | E4/------------- | G#4/------------- |
+trem  | C#4+D4------------- | = |
+race  | _ | .... x... ...x .. |
 
+# A: the shaft. The drone swells in alone; the box tries its first phrase.
 pattern A
-brass | G4--- C5--- Eb5--- D5- C5- | Eb5------- C5--- Ab4--- | D5--- F5--- Bb5--- Ab5- G5- | G5------- F5- Eb5- D5- B4- |
-horn  | G4--- C5--- Eb5--- D5- C5- | Eb5------- C5--- Ab4--- | D5--- F5--- Bb5--- Ab5- G5- | G5------- F5- Eb5- D5- B4- |
-str   | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 | D4 D4 Bb4 D4 F4 D4 Bb4 D4 D4 D4 Bb4 D4 F4 D4 Bb4 D4 | D4 D4 B4 D4 G4 D4 B4 D4 D4 D4 B4 D4 G4 D4 B4 D4 |
-bass  | C2- C2- C3- C2- C2- C2- C3- C2- | Ab2- Ab2- Ab3- Ab2- Ab2- Ab2- Ab3- Ab2- | Bb2- Bb2- Bb3- Bb2- Bb2- Bb2- Bb3- Bb2- | G2- G2- G3- G2- G2- G2- G3- G2- |
-kick  | x... ..x. x... ..x. | % | % | x... ..x. x.x. xxxx |
-snare | .... x... .... x... | % | % | .... x... ..x. x.xx |
-timp  | C2--- .--- .--- .--- | Ab2--- .--- .--- .--- | Bb2--- .--- .--- .--- | G2--- .--- G2- G2- G2 G2 G2 G2 |
-hit   | [Cm]!--- .----------- | _ | _ | _ |
-crash | X... .... .... .... | _ | _ | _ |
-gong  | x... .... .... .... | _ | _ | _ |
-choir | [Cm]--------------- | [Ab]--------------- | [Bb]--------------- | [G]--------------- |
-hat   | x.x. x.x. x.x. x.x. | % | % | % |
+drone  | C#2------------- | = | C#2------------- | = |
+drone  | C#2------------- | = | C#2------------- | = |
+drone2 | _ | _ | _ | _ |
+drone2 | G#2------------- | = | G#2------------- | _ |
+box    | _ | _ | G#5- E5- C#5- E5- D#5--- C#5- | B#4----- .------- |
+box    | _ | _ | G#5- E5- C#5- .------- | _ |
+heart  | x... .... x... .. | % | % | % |
+heart  | % | % | % | % |
+drip   | .... ..o. .... .. | _ | .... .... ..x. .. | _ |
+drip   | ...o .... .... .. | _ | .... .x.. .... .. | _ |
+creak  | _ | _ | _ | _ |
+creak  | _ | .... .... o... .. | _ | _ |
+clank  | xo.. .... xo.. .. | % | % | % |
+clank  | % | % | % | xo.. ..o. xo.. xo |
+chain  | .... ...o .... .x | % | % | % |
+chain  | % | % | % | % |
+ghost  | _ | _ | _ | _ |
+ghost  | G#4/------- E4\----- | _ | A4/------------- | G#4\------------- |
+trem   | C#4+D4------------- | = | C#4+D4------------- | = |
+trem   | C#4+D4------------- | = | B#3+C#4------------- | = |
+race   | .... x... ...x .. | % | % | % |
+race   | % | % | % | % |
 
-pattern A2 from A
-brass | G4--- C5--- Eb5--- D5- C5- | Eb5------- C5--- Ab4--- | D5--- F5--- Bb5--- Ab5- G5- | G5------- Ab5--- B5--- |
-horn  | G4--- C5--- Eb5--- D5- C5- | Eb5------- C5--- Ab4--- | D5--- F5--- Bb5--- Ab5- G5- | G5------- Ab5--- B5--- |
-hit   | _ | _ | _ | [G]!--- [G]!--- [G]!------- |
-gong  | _ | _ | _ | _ |
-crash | _ | _ | _ | _ |
-
+# B: deeper. A fifth opens over the drone; the box gets two phrases further and stops on the dominant.
 pattern B from A
-brass | Ab5------- G5--- F5--- | Eb5------- D5--- C5--- | C5--- Eb5--- Ab5--- G5- F5- | G5------- F5--- D5--- |
-horn  | Ab5------- G5--- F5--- | Eb5------- D5--- C5--- | C5--- Eb5--- Ab5--- G5- F5- | G5------- F5--- D5--- |
-str   | C4 C4 Ab4 C4 F4 C4 Ab4 C4 C4 C4 Ab4 C4 F4 C4 Ab4 C4 | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 | D4 D4 B4 D4 F4 D4 B4 D4 D4 D4 B4 D4 F4 D4 B4 D4 |
-bass  | F2- F2- F3- F2- F2- F2- F3- F2- | C2- C2- C3- C2- C2- C2- C3- C2- | Ab2- Ab2- Ab3- Ab2- Ab2- Ab2- Ab3- Ab2- | G2- G2- G3- G2- G2- G2- G3- G2- |
-timp  | F2--- .--- .--- .--- | C2--- .--- .--- .--- | Ab2--- .--- .--- .--- | G2--- .--- G2- G2- G2 G2 G2 G2 |
-hit   | [Fm]!--- .----------- | _ | _ | _ |
-choir | [Fm]--------------- | [Cm]--------------- | [Ab]--------------- | [G7]--------------- |
-crash | X... .... .... .... | _ | _ | _ |
+drone2 | G#2------------- | = | G#2------------- | = |
+drone2 | _ | _ | _ | _ |
+box    | G#5- E5- C#5- E5- D#5--- C#5- | B#4----- .------- | _ | _ |
+box    | G#5- A5- G#5- E5- F#5--- E5- | D#5------- .----- | _ | _ |
+drip   | .... .... .... o. | _ | _ | ..x. .... .... .. |
+drip   | _ | .... ...o .... .. | _ | _ |
+creak  | _ | _ | _ | _ |
+creak  | _ | _ | _ | .... .o.. .... .. |
+ghost  | _ | _ | E4/------------- | D#4\------------- |
+ghost  | _ | _ | B#3/------- C#4\----- | _ |
 
-pattern B2 from B
-brass | Ab5------- G5--- F5--- | Eb5------- D5--- C5--- | C5--- Eb5--- Ab5--- G5- F5- | B4- D5- F5- Ab5- B5------- |
-horn  | Ab5------- G5--- F5--- | Eb5------- D5--- C5--- | C5--- Eb5--- Ab5--- G5- F5- | B4- D5- F5- Ab5- B5------- |
-snare | .... x... .... x... | % | % | ..x. x.x. xxxx XXXX |
+# C: the drop. The drones go to nothing: a heart, drips, one high note. Then a drone a semitone up, a tritone over it.
+pattern C from A
+drone  | _ | _ | _ | _ |
+drone  | D2------------- | = | D2------------- | = |
+drone2 | _ | _ | _ | _ |
+drone2 | _ | _ | G#2------------- | = |
+box    | _ | .... .... G#5--- .- | _ | _ |
+box    | G#5- E5- C#5- E5- D#5--- C#5- | _ | G#5- A5- G#5- E5- F#5--- E5- | _ |
+drip   | ..o. .... .... .. | .... .... .X.. .. | _ | o... .... ..o. .. |
+drip   | _ | _ | .... ..x. .... .. | _ |
+creak  | .... .o.. .... .. | _ | _ | _ |
+creak  | _ | _ | _ | _ |
+clank  | _ | _ | xo.. .... .... .. | _ |
+clank  | xo.. .... xo.. .. | % | % | % |
+chain  | _ | _ | _ | _ |
+chain  | .... ...o .... .x | % | % | % |
+ghost  | _ | _ | _ | _ |
+ghost  | A4/------- G#4\----- | _ | D5/------------- | C#5\------------- |
+trem   | _ | _ | _ | _ |
+trem   | D4+D#4------------- | = | D4+D#4------------- | = |
+
+# D: the swell. Both drones full; the box gets six bars into its tune and breaks off.
+pattern D from A
+drone2 | G#2------------- | = | G#2------------- | = |
+drone2 | G#2------------- | = | _ | _ |
+box    | G#5- E5- C#5- E5- D#5--- C#5- | B#4----- .------- | G#5- A5- G#5- E5- F#5--- E5- | D#5------- .----- |
+box    | C#6- B5- A5- G#5- A5--- F#5- | G#5--- E5--- D#5--- .- | _ | _ |
+ghost  | G#4/------- E4\----- | _ | A4/------------- | G#4\------------- |
+ghost  | C#5/------------- | B#4\------------- | _ | _ |
+trem   | C#4+D4------------- | = | C#4+D4------------- | = |
+trem   | B#3+C#4------------- | = | B#3+C#4------------- | = |
+
+# A2: the shaft again, the drone on the relative major's root first; the box starts mid-tune.
+pattern A2 from A
+drone  | E2------------- | = | E2------------- | = |
+drone  | C#2------------- | = | C#2------------- | = |
+box    | _ | _ | G#5- A5- G#5- E5- F#5--- E5- | D#5------- .----- |
+box    | _ | _ | G#5- E5- C#5- E5- D#5--- C#5- | B#4----- .------- |
+
+# E: the dark. No drone for six bars: the heart, a drip a bar and two far notes on the box. A low drone creeps in.
+pattern E from A
+drone  | _ | _ | _ | _ |
+drone  | _ | _ | A1------------- | = |
+drone2 | _ | _ | _ | _ |
+drone2 | _ | _ | _ | _ |
+box    | _ | _ | C#6?------------- | _ |
+box    | _ | _ | G#5?------------- | _ |
+drip   | X... .... .... .. | .... ..o. .... .. | .... .... .x.. .. | ...o .... .... .. |
+drip   | .... .... .... o. | ..x. .... .... .. | .... .o.. .... .. | .... .... ..o. .. |
+creak  | _ | _ | .... .... o... .. | _ |
+creak  | _ | _ | _ | _ |
+clank  | _ | _ | _ | _ |
+clank  | _ | _ | xo.. .... xo.. .. | % |
+chain  | _ | _ | _ | _ |
+chain  | _ | _ | _ | .... ...o .... .x |
+ghost  | _ | _ | _ | _ |
+ghost  | _ | _ | E4/------------- | D#4\------------- |
+trem   | _ | _ | _ | _ |
+trem   | _ | _ | A3+Bb3------------- | = |
+
+# F: the build. The drones climb A, B, C#; the box plays seven bars of its tune and stops a note short.
+pattern F from A
+drone  | A1------------- | = | B1------------- | = |
+drone  | C#2------------- | = | C#2------------- | = |
+drone2 | E2------------- | = | F#2------------- | = |
+drone2 | G#2------------- | = | G#2------------- | _ |
+box    | G#5- E5- C#5- E5- D#5--- C#5- | B#4----- .------- | G#5- A5- G#5- E5- F#5--- E5- | D#5------- .----- |
+box    | C#6- B5- A5- G#5- A5--- F#5- | G#5--- E5--- D#5--- .- | E5- D#5- C#5- B#4- D#5--- G#4- | _ |
+clank  | xo.. ..o. xo.. .. | % | % | % |
+clank  | xo.. ..o. xo.. xo | % | % | XoXo ..o. XoXo Xo |
+ghost  | _ | _ | E4/------- F#4\----- | _ |
+ghost  | G#4/------------- | A4\------------- | B#4/------------- | _ |
+trem   | A3+Bb3------------- | = | B3+C4------------- | = |
+trem   | C#4+D4------------- | = | C#4+D4------------- | = |
+
+# G: the tune, whole at last, over the tonic drone; the fifth drops away under its final note.
+pattern G from A
+drone  | C#2------------- | = | C#2------------- | = |
+drone  | C#2------------- | = | C#2------------- | = |
+drone2 | G#2------------- | = | G#2------------- | = |
+drone2 | G#2------------- | _ | _ | _ |
+box    | G#5- E5- C#5- E5- D#5--- C#5- | B#4----- .------- | G#5- A5- G#5- E5- F#5--- E5- | D#5------- .----- |
+box    | C#6- B5- A5- G#5- A5--- F#5- | G#5--- E5--- D#5--- .- | E5- D#5- C#5- B#4- D#5--- G#4- | C#5------------- |
+clank  | xo.. .... xo.. .. | % | % | % |
+clank  | % | % | _ | _ |
+ghost  | G#4/------- E4\----- | _ | A4/------------- | G#4\------------- |
+ghost  | C#5/------------- | B#4\------------- | _ | _ |
+trem   | C#4+D4------------- | = | C#4+D4------------- | = |
+trem   | C#4+D4------------- | = | C#4+D4------------- | = |
 
 play intro
-loop A A2 B B2 A A2 A+3 A2+3
+loop A B C D A2 E F G
 
-# Boss section (#598): the Magma Titan, and the Medusa while level6 plays this score. C Phrygian: the brass hook over
-# D-flat, a distorted-guitar chug with the bass on its rhythm (gaps in the low end, as the brief asks), orchestra hits
-# and timpani; the sting is a C major chord and the loop comes back.
+# Boss section (#598), the Mine Wyrm: the band arrives late. The heartbeat doubles, the drones crack to a tritone,
+# low toms (rising through the first bar) and an anvil pound the 4 + 3, and the box goes out of tune: a second box a
+# semitone flat joins it.
 pattern X
-brass | C5--- Db5--- C5--- G4--- | Eb5------- Db5--- C5--- | Ab4--- C5--- Eb5--- G5--- | G5------- F5- Eb5- D5- B4- |
-horn  | C5--- Db5--- C5--- G4--- | Eb5------- Db5--- C5--- | Ab4--- C5--- Eb5--- G5--- | G5------- F5- Eb5- D5- B4- |
-str   | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | Db4 Db4 Ab4 Db4 F4 Db4 Ab4 Db4 Db4 Db4 Ab4 Db4 F4 Db4 Ab4 Db4 | C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 | D4 D4 B4 D4 G4 D4 B4 D4 D4 D4 B4 D4 G4 D4 B4 D4 |
-bass  | C2- C2- .- C2 C2 C2- C2- .- C2 C2 | Db2- Db2- .- Db2 Db2 Db2- Db2- .- Db2 Db2 | Ab2- Ab2- .- Ab2 Ab2 Ab2- Ab2- .- Ab2 Ab2 | G2- G2- .- G2 G2 G2- G2- .- G2 G2 |
-chug  | C3+G3- C3+G3- .- C3+G3 C3+G3 C3+G3- C3+G3- .- C3+G3 C3+G3 | Db3+Ab3- Db3+Ab3- .- Db3+Ab3 Db3+Ab3 Db3+Ab3- Db3+Ab3- .- Db3+Ab3 Db3+Ab3 | Ab2+Eb3- Ab2+Eb3- .- Ab2+Eb3 Ab2+Eb3 Ab2+Eb3- Ab2+Eb3- .- Ab2+Eb3 Ab2+Eb3 | G2+D3- G2+D3- .- G2+D3 G2+D3 G2+D3- G2+D3- .- G2+D3 G2+D3 |
-kick  | x... ..x. x... ..x. | % | % | x... ..x. x.x. xxxx |
-snare | .... x... .... x... | % | % | .... x... ..x. x.xx |
-timp  | C2--- .--- C2--- .--- | Db2--- .--- Db2--- .--- | Ab2--- .--- Ab2--- .--- | G2--- .--- G2- G2- G2 G2 G2 G2 |
-hit   | [Cm]!--- .------- [Cm]!--- | [Db]!--- .----------- | [Ab]!--- .----------- | [G]!--- [G]!--- [G]!------- |
-gong  | x... .... .... .... | _ | _ | _ |
-crash | X... .... .... .... | _ | _ | _ |
-choir | [Cm]--------------- | [Db]--------------- | [Ab]--------------- | [G]--------------- |
-hat   | x.x. x.x. x.x. x.x. | % | % | % |
+drone  | C#2------------- | = | C#2------------- | = |
+drone2 | G2------------- | = | G2------------- | = |
+box    | _ | G#5- E5- C#5- E5- D#5--- C#5- | B#4----- .------- | G#5- A5- G#5- E5- F#5--- E5- |
+sour   | _ | _ | B#4----- .------- | G#5- A5- G#5- E5- F#5--- E5- |
+heart  | x... x... x..x .. | % | % | % |
+tom    | o.o. o.o. x.x. x. | X.x. x.x. X.x. x. | % | % |
+tom2   | _ | _ | _ | .... ..x. x.x. XX |
+slam   | _ | X... .... x... .. | % | % |
+clank  | ..x. ..x. ..x. x. | % | % | % |
+chain  | .o.o .o.x .o.o .x | % | % | % |
+ghost  | _ | C#5/------------- | B#4\------------- | E5/------- D#5\----- |
+trem   | C#4+D4------------- | = | C#4+D4------------- | = |
+race   | ..x. ..x. ..x. .. | % | % | % |
 
 pattern Y from X
-brass | C6------- Bb5--- Ab5--- | Db6------- C6--- Bb5--- | Ab5--- G5--- F5--- Eb5--- | D5--- F5--- Ab5--- B5--- |
-horn  | C6------- Bb5--- Ab5--- | Db6------- C6--- Bb5--- | Ab5--- G5--- F5--- Eb5--- | D5--- F5--- Ab5--- B5--- |
-str   | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | Db4 Db4 Ab4 Db4 F4 Db4 Ab4 Db4 Db4 Db4 Ab4 Db4 F4 Db4 Ab4 Db4 | C4 C4 Ab4 C4 F4 C4 Ab4 C4 C4 C4 Ab4 C4 F4 C4 Ab4 C4 | D4 D4 B4 D4 F4 D4 B4 D4 D4 D4 B4 D4 F4 D4 B4 D4 |
-bass  | C2- C2- .- C2 C2 C2- C2- .- C2 C2 | Db2- Db2- .- Db2 Db2 Db2- Db2- .- Db2 Db2 | F2- F2- .- F2 F2 F2- F2- .- F2 F2 | G2- G2- .- G2 G2 G2- G2- .- G2 G2 |
-chug  | C3+G3- C3+G3- .- C3+G3 C3+G3 C3+G3- C3+G3- .- C3+G3 C3+G3 | Db3+Ab3- Db3+Ab3- .- Db3+Ab3 Db3+Ab3 Db3+Ab3- Db3+Ab3- .- Db3+Ab3 Db3+Ab3 | F2+C3- F2+C3- .- F2+C3 F2+C3 F2+C3- F2+C3- .- F2+C3 F2+C3 | G2+D3- G2+D3- .- G2+D3 G2+D3 G2+D3- G2+D3- .- G2+D3 G2+D3 |
-timp  | C2--- .--- C2--- .--- | Db2--- .--- Db2--- .--- | F2--- .--- F2--- .--- | G2--- .--- G2- G2- G2 G2 G2 G2 |
-hit   | [Cm]!--- .------- [Cm]!--- | [Db]!--- .----------- | [Fm]!--- .----------- | [G7]!--- [G7]!--- [G7]!------- |
-gong  | _ | _ | _ | _ |
-crash | _ | _ | _ | _ |
-choir | [Cm]--------------- | [Db]--------------- | [Fm]--------------- | [G7]--------------- |
+tom    | X.x. x.x. X.x. x. | % | % | % |
+slam   | X... .... x... .. | % | % | % |
+drone  | D2------------- | = | C#2------------- | = |
+drone2 | G#2------------- | = | G2------------- | = |
+box    | D#5------- .----- | C#6- B5- A5- G#5- A5--- F#5- | G#5--- E5--- D#5--- .- | G#5- E5- C#5- E5- D#5--- C#5- |
+sour   | D#5------- .----- | C#6- B5- A5- G#5- A5--- F#5- | G#5--- E5--- D#5--- .- | G#5- E5- C#5- E5- D#5--- C#5- |
+tom2   | .... .... ..x. .. | _ | .... .... ..x. .. | .... ..x. x.x. XX |
+ghost  | E5/------------- | D#5\------------- | C#5/------- B#4\----- | G#4\------------- |
 
+# Sting: the box winds down, each note later and lower, the heart slows, one last tom, then a single drip.
 pattern S
-brass | G4--- C5--- E5--- G5--- | C6--------------- |
-horn  | G4--- C5--- E5--- G5--- | C6--------------- |
-str   | C4 C4 G4 C4 E4 C4 G4 C4 C4 C4 G4 C4 E4 C4 G4 C4 | C4--------------- |
-bass  | C2--- C2--- C2--- C2--- | C2--------------- |
-chug  | C3+G3--- C3+G3--- C3+G3--- C3+G3--- | C3+G3--------------- |
-hit   | [C]!--- .--- [C]!--- [F]!--- | [C]!--------------- |
-timp  | C2--- C2--- C2- C2- C2 C2 C2 C2 | C2--------------- |
-kick  | x... x... x... x... | x............... |
-snare | .... .... xxxx XXXX | x............... |
-gong  | _ | x............... |
-crash | X............... | X............... |
-choir | [C]--------------- | [C]--------------- |
+drone  | C#2------------- | _ |
+box    | G#5- E5- D#5-- C#5--- B#4-- | -- A4----- G#4----- |
+heart  | x... .... x... .. | x... .... .... .. |
+tom    | X... .... .... .. | _ |
+slam   | X... .... .... .. | _ |
+ghost  | G#4\------------- | _ |
+drip   | _ | .... .... .... X. |
 
 boss  X Y
 sting S
