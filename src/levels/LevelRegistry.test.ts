@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { BLIND, SCORE_VALUES, UNEARTHED, computeMaxScore, crosswindBonus, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, SCORE_VALUES, UNEARTHED, computeMaxScore, mooringsMaxScore, crosswindBonus, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -12,9 +12,9 @@ import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, and the Barker's Call's bonus on a level that calls (#1367). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), Slip the Moorings' cargo (#1399) and the crosswind's reads (#1398). */
 const expectedMaxScore = (l: LevelConfig) =>
-  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0) + crosswindBonus(l.crosswind)
+  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0) + mooringsMaxScore(l) + crosswindBonus(l.crosswind)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -47,13 +47,13 @@ describe('LevelRegistry', () => {
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
-    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call and the crosswind",
+    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call, Slip the Moorings and the crosswind",
     (_id, level) => {
       expect(level.maxScore).toBe(expectedMaxScore(level))
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945, Sky Harbour 3350', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -64,11 +64,12 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 3345],
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3545],
-      ['level9', 'stormRoc', 3130],
+      ['level9', 'stormRoc', 3350],
       ['level10', 'goldenBlimp', 3455],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
+    expect(levels.filter((l) => l.environment.moorings).map((l) => l.id)).toEqual(['level9'])
   })
 
   it("counts the hard route's wave in maxScore (#720): every wave and the boss, the gym's V8 rats included", () => {

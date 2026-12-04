@@ -1,0 +1,15 @@
+title    World palette: castanet
+composer Claude (ShooterCoaster)
+about    The castanet alone (#1435): soft and plain clicks, then four-click rolls.
+tempo    100
+beats    4
+steps    4
+reverb   0.15
+
+voice castanet castanet vol=0.8
+
+pattern A
+castanet | x... x.x. x... x.x. | o.o. x.o. X... X... | x.x. x.xx X... x... | X... .... X.X. X... |
+
+play A
+loop A
