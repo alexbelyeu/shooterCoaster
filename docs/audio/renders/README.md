@@ -36,9 +36,11 @@ and the re-renders match their old numbers to within 0.1 LU.
 `music-results-win` / `music-results-lose` (and their `-seam` renders) are the results screen's two cuts (#792): the win cut after a
 2 or 3 star run, the lose cut after 0 or 1.
 
-Listening rounds ended with #1430 (a world's rescore now ships as its default, judged keep / redo in #1436); from the last round, `theme-<slot>-<name>` / `theme-<slot>-<name>-seam` are the options waiting on Alex's pick:
-the first 30 s of each, 30 s across its loop seam (`--music <slot>.<name> [--seam]`), and `theme-<slot>-<name>-mix-boss`, the
-option in its level's combat mix with the boss's arrival, section and defeat sting (`--mix <slot> --boss --theme <name>`). They are
-deleted once #1243 replaces level 10's default: level10's `ghosttrain`, `canary` and `shaft` (#1178): the Haunted Mine isn't built yet, so their `-mix-boss` renders put each option in level1's combat mix and boss fight (a local `themes/level1.<name>.scrim` copy, not committed).
+Listening rounds ended with #1430: a world's rescore ships as its default, judged keep / redo in #1436, with its old score kept as
+`<level>-before` (`--music <level> --name <level>-before`) and `<level>-before-mix-boss` beside the new renders. Level 10's
+(#1243, "Lullaby for the Last Shift") is the first: `music-level10` (the first 30 s, every layer), `music-level10-seam`,
+`music-level10-base` (30 s of base alone), `music-level10-ramp` (`--layers ramp`) and `mix-level10-boss`; `level10-before*`
+are the placeholder it replaced (level 5's score). A listening round's `theme-<slot>-<name>` renders (#1178's three level 10
+options) were deleted with their options.
 
 Revisions overwrite the same names, so this folder always holds the current sound.
