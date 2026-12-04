@@ -26,7 +26,14 @@ export const SINKHOLE = {
   /** Seconds the dive takes (sinking at its last perch) before it bursts out of the throat; the funnel opens over it. */
   diveS: 1.5,
   openS: 1.8,
-  collapseS: 2.2,
+  /** No longer than the boss's exit, so the funnel has filled in when it unmounts. */
+  collapseS: 2.0,
+  /**
+   * The ride's track fraction (`rideProgress`) from which the dive may start: the final lift, where the stinger comes
+   * out of the throat (`diveS` later) in the rider's frame. A player who breaks the claws and tail sooner fights the
+   * stinger on the sand until then; before it, the funnel is beside or behind the rider (40–45 s).
+   */
+  diveFromT: 0.87,
 } as const
 
 /** Whether ground clutter at `p` stands clear of the funnel's mouth and lip, so nothing hangs over the hole when it opens. */

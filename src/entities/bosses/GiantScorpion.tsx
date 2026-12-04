@@ -9,6 +9,7 @@ import { BOSS_DEFEAT_DEATH_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_S
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
 import { SINKHOLE_HOLE } from '@/levels/environments/biomes/desert/sandRipples'
+import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
@@ -236,6 +237,8 @@ export default function GiantScorpion(props: BossProps) {
       /** Its age when the dive into the sinkhole began (-1: not yet), whether it stands in the throat, and where. */
       diveFrom: -1,
       inFunnel: false,
+      /** How open the funnel was last laid (-1: never), so it is uploaded only while it moves. */
+      funnelOpen: -1,
       throat: { x: 0, z: 0 },
       nextPour: 0,
       tail: createTailPose(),
@@ -316,9 +319,10 @@ export default function GiantScorpion(props: BossProps) {
         layMound(moundRef.current, sim.mound)
       }
       const fighting = sinceDefeat < 0
-      // The dive (#1365): with the claws and the tail broken it sinks where it stands, the sinkhole opens and it bursts
-      // out of the throat, where its stinger is fought.
-      if (fighting && sim.diveFrom < 0 && currentPhase(state) > 0) sim.diveFrom = age
+      // The dive (#1365): with the claws and the tail broken and the ride on the final lift, it sinks where it stands, the
+      // sinkhole opens and it bursts out of the throat, where its stinger is fought. Broken sooner, the stinger is fought
+      // on the sand until then.
+      if (fighting && sim.diveFrom < 0 && currentPhase(state) > 0 && rideProgress() >= SINKHOLE.diveFromT) sim.diveFrom = age
       const sinceDive = sim.diveFrom < 0 ? -1 : age - sim.diveFrom
       if (!sim.inFunnel && sinceDive >= SINKHOLE.diveS) {
         sim.inFunnel = true
@@ -330,7 +334,8 @@ export default function GiantScorpion(props: BossProps) {
       const showFunnel = sinceDive >= 0 && (fighting || open > 0)
       if (funnelMesh && (showFunnel || funnelMesh.visible)) {
         funnelMesh.visible = showFunnel
-        layFunnel(funnel, open)
+        if (open !== sim.funnelOpen) layFunnel(funnel, open)
+        sim.funnelOpen = open
         SINKHOLE_HOLE.value.set(SINKHOLE.x, SINKHOLE.z, showFunnel ? SINKHOLE.radius + SINKHOLE.lip / 2 : 0)
         if (showFunnel && age >= sim.nextPour) {
           sim.nextPour = age + POUR_EVERY_S

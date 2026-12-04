@@ -35,10 +35,14 @@ describe('scorpionSinkhole', () => {
     expect(nearest).toBeGreaterThan(SINKHOLE.radius + SINKHOLE.lip + 20)
   })
 
-  it('puts the stinger ahead of the rider through the final lift (46–53 s)', () => {
+  it('puts the stinger ahead of the rider from the earliest dive (diveFromT) through the final lift to 53 s', () => {
+    // The earliest the stinger can stand in the throat: the ride reaches `diveFromT` and the dive takes `diveS`.
+    let diveAt = 0
+    while (profile[Math.round(diveAt * rate)] / table.length < SINKHOLE.diveFromT) diveAt += 0.05
+    expect(diveAt, 'the dive can start no sooner than the final lift').toBeGreaterThan(43)
     const perch = { x: 0, z: 0 }
     let worst = 0
-    for (let s = 46; s <= 53; s += 0.25) {
+    for (let s = diveAt + SINKHOLE.diveS; s <= 53; s += 0.25) {
       const { p, fx, fz } = at(s)
       sinkholePerch(perch, p.x, p.z, fx, fz)
       const dx = perch.x - p.x
