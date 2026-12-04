@@ -126,6 +126,7 @@ async function run(browser, url) {
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
+        freeze: sight.freeze,
         striker: null,
         moorings: null,
         sluice: null,
@@ -253,6 +254,9 @@ try {
     console.log(`  barker's call: a called balloon shootable in ${calls.filter((c) => c.withCalled > 0).length} of ${calls.length} calls; ` +
       calls.map((c) => `${c.colour} ${c.from.toFixed(0)} s ${Math.round((100 * c.withCalled) / c.steps)}%`).join(', '))
   }
+  // Flash Freeze (#1381): the run's statues, those shot to pieces and the player's shots ice stopped short of an enemy.
+  const freeze = r.samples.at(-1)?.freeze
+  if (freeze?.statues) console.log(`  flash freeze: ${freeze.statues} statues, ${freeze.shatters} shattered, ${freeze.blocked} shots stopped by ice`)
   // Spotted! (#1404): how level 7's spotter squads ended.
   const squads = r.result?.squads
   if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)

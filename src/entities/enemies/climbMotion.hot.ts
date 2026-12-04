@@ -1,5 +1,5 @@
 /** The Climber's pose on its route at a moment (`climbMotion.ts` has the route and the cycle's timings). */
-import { CLIMB, MOVE_SECONDS, type ClimbPhase, type ClimbPose, type ClimbRoute } from './climbMotion'
+import { CLIMB, LOWER_SPEED, MOVE_SECONDS, type ClimbPhase, type ClimbPose, type ClimbRoute } from './climbMotion'
 
 const ease = (x: number) => x * x * (3 - 2 * x)
 
@@ -26,6 +26,15 @@ export function climbPose(route: ClimbRoute, t: number, out: ClimbPose): ClimbPo
   // The clip: the free hand (the next move's lead) goes up to the bolt and back.
   const clip = after >= 0 ? Math.sin(Math.PI * Math.min(1, after / CLIMB.clip)) : 0
   return setPose(out, route.u[k + 1], route.v[k + 1], after >= 0 ? 'clip' : 'rest', lead, CLIMB.bent, 0.55 * clip, -legSign, false)
+}
+
+/**
+ * Lowering off (the fire alarm, #1392): from `fromV`, `seconds` ago, down the wall at `LOWER_SPEED`, both hands on the rope
+ * and the feet on the wall; at its foot it has gone (escaped).
+ */
+export function lowerPose(u: number, fromV: number, seconds: number, out: ClimbPose): ClimbPose {
+  const v = Math.max(0, fromV - LOWER_SPEED * seconds)
+  return setPose(out, u, v, 'rest', 0, 0.6, 0.6, 0, v === 0)
 }
 
 function setPose(
