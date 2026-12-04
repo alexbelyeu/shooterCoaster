@@ -6,6 +6,7 @@ import {
   isEnemyTarget,
   processFlaggedHits,
   registerCollisionTarget,
+  statueCount,
   unregisterCollisionTarget,
 } from './CollisionManager'
 
@@ -83,5 +84,16 @@ describe('isEnemyTarget', () => {
   it('counts only a target with no kind: the radar and the e2e hook skip pickups, switches, bystanders and the golden target (#1304)', () => {
     expect(isEnemyTarget({})).toBe(true)
     for (const kind of ['pickup', 'switch', 'bystander', 'bonus'] as const) expect(isEnemyTarget({ kind })).toBe(false)
+  })
+
+  it('counts the ice statues registered, so the bullets skip their ice pass without one (#1381)', () => {
+    registerCollisionTarget({ ...target('ice-a'), kind: 'statue' })
+    registerCollisionTarget({ ...target('ice-a'), kind: 'statue' })
+    registerCollisionTarget(target('enemy-a'))
+    expect(statueCount()).toBe(1)
+    unregisterCollisionTarget('ice-a')
+    unregisterCollisionTarget('ice-a')
+    unregisterCollisionTarget('enemy-a')
+    expect(statueCount()).toBe(0)
   })
 })
