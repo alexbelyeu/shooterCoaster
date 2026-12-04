@@ -32,6 +32,7 @@ import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
+import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
 import ShaderWarmup from './ShaderWarmup'
@@ -48,13 +49,16 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed' and bystander-hit 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bystander-hit and statue-shattered 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
 
   useEffect(() => {
-    const emitAt = (position: { x: number; y: number; z: number }, popup: { multiplier: number; score: number; label?: string; big?: true }) => {
+    const emitAt = (
+      position: { x: number; y: number; z: number },
+      popup: { multiplier: number; score: number; label?: string; big?: true; shatter?: true },
+    ) => {
       vec.set(position.x, position.y, position.z).project(camera)
       const screenX = ((vec.x + 1) / 2) * size.width
       const screenY = ((-vec.y + 1) / 2) * size.height
@@ -68,11 +72,17 @@ function KillProjector() {
       const d = data as BystanderHitEvent
       emitAt(d.position, { multiplier: 1, score: -d.penalty, label: bystanderWarning(d.type) })
     }
+    const onShattered = (data: unknown) => {
+      const d = data as StatueShatteredEvent
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
+    }
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
+    eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
+      eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
     }
   }, [camera, size, vec])
 
