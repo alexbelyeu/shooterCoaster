@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
-import { minifyGlsl } from './glslMinify.mjs'
+import { RE_DIRECT_CALL } from '../src/canvas/darkLightSkip'
+import { minifyGlsl, stripChunkIndent } from './glslMinify.mjs'
 
 const glsl = (body: string) => 'const S = /* glsl */ `' + body + '`\n'
 
@@ -16,7 +17,7 @@ describe('minifyGlsl', () => {
         gl_FragColor = vec4(1.0); // white
       }
     `)
-    expect(minifyGlsl(src)).toBe(glsl('\nuniform float uRim;\nvoid main() {\ngl_FragColor = vec4(1.0);\n}\n'))
+    expect(minifyGlsl(src)).toBe(glsl('\nuniform float uRim;\nvoid main(){\ngl_FragColor=vec4(1.0);\n}\n'))
   })
 
   it('keeps preprocessor lines on their own line', () => {
@@ -25,7 +26,7 @@ describe('minifyGlsl', () => {
 
   it('keeps the spaces and newlines that touch an interpolation', () => {
     const src = glsl('\n  float ${name} = 1.0;\n  ${chunk}\n  x += 1.0;  // c\n')
-    expect(minifyGlsl(src)).toBe(glsl('\nfloat ${name} = 1.0;\n${chunk}\nx += 1.0;\n'))
+    expect(minifyGlsl(src)).toBe(glsl('\nfloat ${name} = 1.0;\n${chunk}\nx +=1.0;\n'))
   })
 
   it('leaves a literal alone when a comment runs into an interpolation or one nests a template', () => {
@@ -33,6 +34,11 @@ describe('minifyGlsl', () => {
     const nested = glsl('\n  ${list.map((v) => `float ${v};`).join("")}\n')
     expect(minifyGlsl(commented)).toBe(commented)
     expect(minifyGlsl(nested)).toBe(nested)
+  })
+
+  it('drops the spaces around punctuation, never beside + - or on a preprocessor line', () => {
+    const src = glsl('\n  #define F (x)\n  float d = max( a,  b ) * 2.0 / c;\n  y = a - -b + +c;\n  z = p < q ? r : s;\n')
+    expect(minifyGlsl(src)).toBe(glsl('\n#define F (x)\nfloat d=max(a,b)*2.0/c;\ny=a - -b + +c;\nz=p<q?r:s;\n'))
   })
 
   it('touches only glsl-tagged literals', () => {
@@ -52,5 +58,21 @@ describe('minifyGlsl', () => {
       }
     }
     expect(kept).toEqual([])
+  })
+})
+
+describe('stripChunkIndent', () => {
+  it("drops the tabs after each newline escape of three's chunk strings, nothing else", () => {
+    const src = 'var a = "\\n#ifdef A\\n\\tfloat x = f( y );\\n\\t\\t#include <b>\\n#endif";\nvar b = "\\\\n\\t";'
+    expect(stripChunkIndent(src)).toBe('var a = "\\n#ifdef A\\nfloat x = f( y );\\n#include <b>\\n#endif";\nvar b = "\\\\n\\t";')
+  })
+
+  // `darkLightSkip.ts` and `aerialFog.ts` patch three's chunks by finding these lines.
+  it("keeps every line the game's chunk patches look for", () => {
+    const three = fs.readFileSync(path.resolve('node_modules/three/build/three.module.js'), 'utf8')
+    const stripped = stripChunkIndent(three)
+    for (const line of [RE_DIRECT_CALL, '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', 'mix( gl_FragColor.rgb, fogColor, fogFactor )']) {
+      expect(stripped.includes(JSON.stringify(line).slice(1, -1))).toBe(true)
+    }
   })
 })
