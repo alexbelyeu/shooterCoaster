@@ -107,11 +107,11 @@ export const UNDER = { reach: 400, lead: 200, eyeY: -4, tilt: 0.9, openS: 2.6, s
 /**
  * The freed whale's ram (#1486, Free the Whale #1380), timed on the same clock as the eye: it sets off `chargeS` before
  * `at`, from `fromSide` out to the side of the eye and `fromBelow` under it, and hits the head's face `hitSide` beside
- * the eye at `hitY` at `at`; the stagger holds the eye open `holdS` (its cycle paused), and the whale backs off and sinks `sinkBy`
+ * the eye and `hitFront` toward the rider (on the face, in front of the head's bulk) at `hitY` at `at`; the stagger holds the eye open `holdS` (its cycle paused), and the whale backs off and sinks `sinkBy`
  * over `leaveS`. `at` falls in the eye's first open stretch, so a freed run's eye stays open `UNDER.openS + holdS` before
  * it first shuts. `length` is the whale's, bigger than the netted one's 80 so it reads against the 460-wide head.
  */
-export const RAM = { at: 2.2, chargeS: 1.4, holdS: 2, leaveS: 2.4, length: 130, fromSide: 320, fromBelow: 12, sinkBy: 8, hitSide: 90, hitY: -10 } as const
+export const RAM = { at: 2.2, chargeS: 1.4, holdS: 2, leaveS: 2.4, length: 130, fromSide: 320, fromBelow: 12, sinkBy: 8, hitSide: 90, hitFront: 40, hitY: -10 } as const
 
 /** The ram's frame: hidden, or `reach` along its path from the deep (0) to the head (1), `sink` (0–1) down as it leaves. */
 export interface RamFrame {
