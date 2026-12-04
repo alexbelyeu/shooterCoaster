@@ -453,7 +453,7 @@ const LEVELS: LevelConfig[] = [
     // through the dark passage (#1238, 21–24 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
     // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), a pack of six temple spiders crossing the
-    // rope bridge over the ravine (27 s, #1417: shoot its two anchor ropes and it swings down into the gorge with them,
+    // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
     // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
     // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
@@ -472,7 +472,7 @@ const LEVELS: LevelConfig[] = [
         PASSAGE_SPIDERS,
         { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'v', formationOrigin: { ahead: 500, side: 0, up: 40 }, formationSpread: 3.5, weight: 1 },
         { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 1 },
-        { type: 'templeSpider', count: 6, waveLabel: 'The Rope Bridge!', bridge: true, weight: 1 },
+        { type: 'templeSpider', count: 6, bridge: true, weight: 1 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'toucan', count: 14, formation: 'ring', formationSpread: 6, weight: 2 },
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },

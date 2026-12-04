@@ -4,7 +4,6 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { sfx } from '@/audio/sfx'
-import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -12,7 +11,7 @@ import { e2eBridge, e2eLevelTime, isE2E } from '@/testing/e2eState'
 import type { Vec3 } from '@/utils/vec3'
 import { JUNGLE_LEVEL_TRACK } from './jungleLevel'
 import {
-  ANCHOR_ROPES, CUT_LOOSE, ROPE_BRIDGE, SWING, deckPoint, deckSlope, postFoot, restPose, ropesOpen, ropeWrap, swingBridge,
+  ANCHOR_ROPES, ROPE_BRIDGE, SWING, deckPoint, deckSlope, postFoot, restPose, ropesOpen, ropeWrap, swingBridge,
 } from './ropeBridge'
 import { BRIDGE } from './ropeBridge.hot'
 
@@ -132,7 +131,6 @@ export default function RopeBridge() {
         BRIDGE.cutAt = gameTime()
         if (isE2E) e2eBridge.cutAt = e2eLevelTime
         sfx().starChime(1)
-        eventBus.emit('wave:announce', CUT_LOOSE)
       },
     })
   }

@@ -2697,6 +2697,13 @@ async function pacingCheck(page, id) {
   const hard = challengeGate(pacing.challenge, challenge)
   if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)
   problems.push(...hard.fail)
+  // Cut the rope bridge (#1417): the model player shoots level 8's two ropes while its pack is aboard and sends riders down.
+  const bridge = await page.evaluate(() => window.__SC_TEST__.bridge())
+  if (bridge) {
+    pacing.bridge = bridge
+    if (bridge.cutAt === null) problems.push(`the rope bridge was never cut (${bridge.cuts} of 2 ropes)`)
+    else if (!bridge.fell) problems.push(`the rope bridge was cut at ${bridge.cutAt.toFixed(1)} s with no rider on it`)
+  }
   // A run that fails with its boss standing prints the fight step by step (#1273): CI's log names the stall's cause.
   if (problems.length && pacing.boss && pacing.boss.beatenAt == null) for (const line of bossTrace(samples)) console.log(`     ${line}`)
   return { id: 'pacing', level: id, problems, placeholder, samples: samples.length, heldFrames: stepper.heldFrames, pacing, timeline: pacingTimeline(samples), shaders }

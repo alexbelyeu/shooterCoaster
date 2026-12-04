@@ -32,7 +32,7 @@ export const ROPE_BRIDGE = {
   riderScale: 0.6,
 } as const
 
-/** The popup and the call on a rider the cut sends down (#1417). */
+/** The popup on a rider the cut sends down (#1417): no banner, which would cover the fall. */
 export const CUT_LOOSE = 'Cut Loose!'
 
 /** The near rim's post on `side` (-1 west, 1 east): its foot, beside the deck's near end, into `out`. */
