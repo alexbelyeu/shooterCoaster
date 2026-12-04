@@ -10,7 +10,7 @@ claimed it. Nobody will review your code except an independent QA agent, so hold
 yourself to a senior game-engineer bar.
 
 Read first (CLAUDE.md is already loaded): the issue (and all comments), the `docs/CODEMAP.md` rows for
-every area the issue touches (`grep -n "<path>" docs/CODEMAP.md`), the parts of
+every area the issue touches (`grep -rn "<path>" docs/CODEMAP.md docs/agents/codemap-inbox/`), the parts of
 `docs/agents/PROTOCOL.md` a builder uses (`sed -n '/^## Pull requests/,/^## Merging/p;/^## No known flakes/,$p' docs/agents/PROTOCOL.md`:
 PRs, flakes, broken main, environment, commits; the claiming and merging rules are the dispatcher's and QA's),
 and the relevant skills in `.claude/skills/` (always `shooter-coaster-level-design`
@@ -109,17 +109,17 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
    on the PR holds the branch's set). Judge the look against the enemy's brief in `docs/art/ENEMIES.md`.
 4. Compare (with `jq`, not by reading the file) `results.json` draw calls / triangles against `main` for levels you
    touched; explain any big increase in the PR.
-5. Update CLAUDE.md, `docs/CODEMAP.md` and docs if structure or behaviour changed; record non-obvious
+5. Update CLAUDE.md and docs if structure or behaviour changed; code-map changes go in a new file in
+   `docs/agents/codemap-inbox/` (its README), never in `docs/CODEMAP.md` itself; record non-obvious
    design choices as a new file in `docs/agents/decisions/inbox/` (never edit
    `DECISIONS.md` itself); add assets to `docs/ASSETS.md`.
 
 6. **Deslop.** Follow `.claude/commands/deslop.md` over every file the branch touches
    (whole files, not just your lines). Re-run `bash scripts/quiet.sh npm test && bash scripts/quiet.sh npm run lint && bash scripts/quiet.sh npm run build` after cutting.
 
-7. **Pre-push checks, not the full verify.** `bash scripts/ship-check.sh` (test, lint, build, bundle budget; one
-   line when green), with `--shard <name>` / `--review <level>` for the narrow smoke and ride review from step 3
-   for what you touched: `bash scripts/ship-check.sh --shard level3 --review level3`. Before it, `bash scripts/merge-main.sh`
-   so the PR starts level with main. Don't run `npm run verify`, the
+7. **Pre-push checks, not the full verify.** `bash scripts/merge-main.sh` so the PR starts level with main, then
+   `bash scripts/ship-check.sh` (test, lint, build, bundle budget under one 270 s cap; one line when green), then
+   the narrow smoke and ride review from step 3 for what you touched, each its own command under `timeout 270`. Don't run `npm run verify`, the
    full smoke or Lighthouse locally: CI runs them on the PR in parallel shards (~5 min), and
    that `verify` is the gate QA reads; the deep checks run in the nightly full smoke. Push, open the PR, label it and finish; don't wait for CI.
    If it goes red, QA sends the PR back with the failing shard and Fix reproduces just that one.

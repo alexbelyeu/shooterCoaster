@@ -16,9 +16,9 @@
 *.rtf	 diff=astextplain
 *.RTF	 diff=astextplain
 
-# Docs most PRs edit (4 Dec 2026: CODEMAP.md was in 43 of 45 PRs conflicting with main).
-# Their lines merge by keeping both sides; scripts/merge-main.sh applies this to older branches too.
-docs/CODEMAP.md merge=union
+# Docs many PRs edit, with short lines: they merge by keeping both sides in local merges
+# (scripts/merge-main.sh applies this to older branches too). GitHub's own conflict check ignores it.
+# CODEMAP.md is not here: its rows are single long lines, so feature PRs use docs/agents/codemap-inbox/.
 docs/LEVEL-KIT.md merge=union
 docs/RIDE-KIT.md merge=union
 docs/ASSETS.md merge=union

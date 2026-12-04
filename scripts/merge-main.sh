@@ -9,15 +9,25 @@ set -uo pipefail
 git fetch -q origin main || { echo "merge-main: git fetch failed"; exit 2; }
 attrs="$(git rev-parse --git-common-dir)/info/attributes"
 mkdir -p "$(dirname "$attrs")"
-git show origin/main:.gitattributes 2>/dev/null | grep 'merge=union' | while read -r line; do
+git show origin/main:.gitattributes 2>/dev/null | grep -v '^#' | grep 'merge=union' | while read -r line; do
   grep -qxF "$line" "$attrs" 2>/dev/null || echo "$line" >>"$attrs"
 done
 main=$(git rev-parse --short origin/main)
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "merge-main: uncommitted changes in tracked files; commit or stash them first"
+  exit 2
+fi
 if git merge-base --is-ancestor origin/main HEAD; then echo "merge-main: already up to date with origin/main ($main)"; exit 0; fi
-if git merge --no-edit -q origin/main >/dev/null 2>&1; then
+if out=$(git merge --no-edit -q origin/main 2>&1); then
   echo "merge-main: merged origin/main ($main) cleanly"
   exit 0
 fi
+conflicts=$(git diff --name-only --diff-filter=U)
+if [ -z "$conflicts" ]; then
+  echo "merge-main: git merge failed without conflicts:"
+  printf '%s\n' "$out" | tail -n 5
+  exit 2
+fi
 echo "merge-main: merged origin/main ($main); conflicts left in:"
-git diff --name-only --diff-filter=U | sed 's/^/  /'
+printf '%s\n' "$conflicts" | sed 's/^/  /'
 exit 1

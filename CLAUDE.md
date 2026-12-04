@@ -20,10 +20,10 @@ anything else.
 - **Commands, unit tests, the headless browser and the smoke:** `docs/COMMANDS.md`
   (`grep -n "npm run <name>" docs/COMMANDS.md`). Everyday ones: `npm ci`, `npm test`, `npm run lint`,
   `npm run build` (typecheck + build), `npm run check:bundle`, `node e2e/smoke.mjs --shard <name>`,
-  `npm run review -- --level <id>`. Before pushing, builders run `bash scripts/ship-check.sh` (one status line).
+  `npm run review -- --level <id>`. Before pushing, builders run `bash scripts/ship-check.sh` (test, lint, build, bundle under one 270 s cap; one line).
 - **Stack, deploy, service worker, leaderboard, telemetry, analytics, SEO head:** `docs/PLATFORM.md`.
 - **Smoke steps, flags and the `?e2e=1` test hook:** `e2e/README.md`.
-- **Merging main into a branch:** `bash scripts/merge-main.sh` (doc files merge by keeping both sides).
+- **Merging main into a branch:** `bash scripts/merge-main.sh` (some busy docs merge by keeping both sides locally).
 
 React 19 + @react-three/fiber 9 + drei, three 0.172, Web Audio (procedural, no library), zustand,
 Vite 6, TypeScript strict. Unit tests (`src/**/*.test.ts`) run in plain Node: no DOM, no WebGL; keep
@@ -34,7 +34,8 @@ pure helpers free of React/three imports. Deployed on Vercel at https://scoaster
 
 **`docs/CODEMAP.md`** has one row per area: what lives where, which pure module holds each
 rule, which test pins it. Grep it for the paths you touch (`grep -n "src/combat" docs/CODEMAP.md`)
-and read those rows before changing code there; don't read it whole. Areas: `src/app/App.tsx`, `src/canvas/`, `src/levels/LevelRegistry.ts`, `src/levels/scoring.ts`, `src/levels/daily.ts`, `src/levels/environments/`, `src/track/`, `src/entities/enemies/`, `src/entities/bosses/`, `src/utils/rng.ts`, `src/input/`, `src/combat/`, `src/effects/`, `src/audio/`, `src/perf/`, `src/telemetry/`, `src/store/`, `src/ui/`, `api/`, `supabase/migrations/`, `src/dev/turntable/`, `tools/art/`, `src/testing/`, `e2e/`, `scripts/`, `.claude/agents/`, `.claude/commands/`, `.claude/scripts/`, `docs/`.
+and read those rows before changing code there; don't read it whole. Facts not folded in yet are in
+`docs/agents/codemap-inbox/`: grep both. Feature PRs add a file there, never edit CODEMAP.md (its README). Areas: `src/app/App.tsx`, `src/canvas/`, `src/levels/LevelRegistry.ts`, `src/levels/scoring.ts`, `src/levels/daily.ts`, `src/levels/environments/`, `src/track/`, `src/entities/enemies/`, `src/entities/bosses/`, `src/utils/rng.ts`, `src/input/`, `src/combat/`, `src/effects/`, `src/audio/`, `src/perf/`, `src/telemetry/`, `src/store/`, `src/ui/`, `api/`, `supabase/migrations/`, `src/dev/turntable/`, `tools/art/`, `src/testing/`, `e2e/`, `scripts/`, `.claude/agents/`, `.claude/commands/`, `.claude/scripts/`, `docs/`.
 
 ## Skills in this repo
 
@@ -82,7 +83,8 @@ subagents, weighted tokens / turns / peak context per agent).
 7. Large rewrites (engine, renderer, state, physics) land behind a feature flag or in parallel modules until they reach parity — never a big-bang swap.
 8. Dispose three.js geometries/materials/textures and disconnect Web Audio nodes you create; no allocations in per-frame hot paths. See `docs/HEAP-BOTTLENECKS.md`.
    Lint enforces it: `sc/no-hot-path-alloc` (`scripts/eslint/no-hot-path-alloc.mjs`) fails an allocation inside a `useFrame` callback or any function of a `*.hot.ts` module (the per-frame helpers they call); a cold line is allow-listed with `// eslint-disable-next-line sc/no-hot-path-alloc -- <why>`.
-9. Keep this file and `docs/CODEMAP.md` accurate. If you change commands, structure or rules, update them in the same PR.
+9. Keep this file and the code map accurate. If you change commands, structure or rules, update them in the same PR
+   (the code map through a new file in `docs/agents/codemap-inbox/`; only the Maintainer edits `docs/CODEMAP.md`).
 10. Never create, fire, update or delete scheduled tasks or reminders, and never call the studio
    control center (`control.scoaster.com`, repo `alexbelyeu/studio-control`, Alex's console that starts runs): no safety-net check-ins, no `send_later`, `create_trigger`, `fire_trigger`, `update_trigger` or `delete_trigger`, even if a default habit suggests re-checking a PR later. Follow-up on every PR is already automatic: QA (on label) reviews it, Fix (on label) fixes what QA sends back, and the Maintainer sweeps anything stuck each night. End your session when your runbook's work is done. Only Alex, or his own interactive Claude session, manages scheduled tasks.
 

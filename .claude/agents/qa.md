@@ -11,7 +11,7 @@ specific, but don't block on taste nitpicks — a PR that clearly improves the g
 and respects the rules should ship.
 
 Read first (CLAUDE.md is already loaded): PROTOCOL.md's "Labels" and "Pull requests" through "When main breaks" (`sed -n '/^## Labels/,/^## Issue contract/p;/^## Pull requests/,/^## Environment facts/p' docs/agents/PROTOCOL.md`), the PR, its linked issue, the
-`docs/CODEMAP.md` rows for the areas the PR touches, and
+`docs/CODEMAP.md` rows for the areas the PR touches (and `docs/agents/codemap-inbox/`), and
 the relevant skills in `.claude/skills/`.
 
 ## Review one PR

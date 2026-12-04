@@ -42,8 +42,8 @@ Work through these in order; stop early only if something is on fire.
      if every issue or PR they wait on is closed (merged, or a `Listen:` issue Alex has
      closed with his pick), swap `agent:blocked` → `agent:ready` and comment
      `Unblocked: #<n> is done` (quote Alex's closing comment if it has one).
-5. **Fold the decisions inbox** (skip if `docs/agents/decisions/inbox/` holds only its
-   README, or if an earlier fold PR is still open): append every inbox entry
+5. **Fold the inboxes**: decisions and the code map (skip if `docs/agents/decisions/inbox/` and
+   `docs/agents/codemap-inbox/` hold only their READMEs, or if an earlier fold PR is still open): append every inbox entry
    to the bottom of `docs/agents/DECISIONS.md` in date order (filename order), as
    `## YYYY-MM-DD — Title (role, #PR)` sections with the entry body unchanged, then
    `git rm` exactly those inbox files, and run `node scripts/decisionsFold.cjs` before pushing (it
@@ -52,9 +52,11 @@ Work through these in order; stop early only if something is on fire.
    titled `docs(decisions): fold inbox <date>` on branch `agent/fold-decisions-<date>` (auto-merge
    only takes `agent/*` branches), labelled `agent:needs-qa`. You are the
    only role that edits `DECISIONS.md`.
-   In the same PR, tidy the union-merged docs (`.gitattributes` `merge=union`: CODEMAP.md, LEVEL-KIT.md,
-   RIDE-KIT.md, ASSETS.md, e2e/README.md): where a merge kept two versions of one row or paragraph, keep the
-   newer one that holds both changes (`git log -p --since=2.days -- docs/CODEMAP.md` shows them).
+   In the same PR, fold `docs/agents/codemap-inbox/` the same way: each fact into its area's row of
+   `docs/CODEMAP.md` (reworded to fit, nothing dropped), then `git rm` exactly those inbox files (not its README).
+   You are the only role that edits `docs/CODEMAP.md`. And tidy the union-merged docs (`.gitattributes`
+   `merge=union`): where a merge kept two versions of one line, keep the newer one that holds both changes
+   (`scripts/unionDocs.test.ts` fails on a duplicated long line).
 6. **Tech debt** (if time remains): claim the highest-priority `agent:ready` issue
    labelled `type:tech` or `type:perf` and work it exactly like a Builder (branch,
    verify, PR labelled `agent:needs-qa`). If none exist, improve the test harness

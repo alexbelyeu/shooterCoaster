@@ -9,9 +9,12 @@ nothing to do); 45 of 57 open PRs conflicted with main, CODEMAP.md in 43 of them
   moved verbatim to `docs/COMMANDS.md` and `docs/PLATFORM.md`.
 - Roles read only the PROTOCOL.md sections their role file names (Director, Maintainer, Reporter,
   Marketer read it whole).
-- The busiest docs merge by keeping both sides (`.gitattributes` `merge=union`, `scripts/merge-main.sh`
-  for older branches); the Maintainer tidies duplicated rows when it folds the inbox.
-- `scripts/ship-check.sh`: the builder's pre-push checks in one command and one line.
+- Feature PRs no longer edit `docs/CODEMAP.md` (in 43 of the 45 conflicting PRs): they add a file to
+  `docs/agents/codemap-inbox/`, which the Maintainer folds in nightly, like the decisions inbox.
+- Busy docs with short lines (LEVEL-KIT, RIDE-KIT, ASSETS, e2e/README) merge by keeping both sides in
+  local merges (`.gitattributes` `merge=union`, `scripts/merge-main.sh`). GitHub's own conflict check
+  ignores that, so this only makes agents' merges cheaper; `scripts/unionDocs.test.ts` fails a line kept twice.
+- `scripts/ship-check.sh`: the builder's pre-push checks in one command and one line, under one 270 s cap.
 - `pr-consistency` runs on Sonnet; `pr-correctness`, QA and builders stay on Opus.
 - `builder_parallelism` 4 → 3; the control center holds new Builders while 15 agent PRs are open and
   stops re-running QA/Fix on a PR whose run already reported (studio-control #13).
