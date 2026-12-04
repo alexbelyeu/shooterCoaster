@@ -283,6 +283,12 @@ These are measured on offline renders, at default settings, with nothing else pl
 3. **Look** at the spectrogram PNG: masking, mud, harsh highs, dead air.
 4. **Lint** every score: it compiles, every bar adds up, and every note is inside its
    instrument's useful range.
+   **No twins** (#1434, steering #1430): `src/audio/scores/variety.test.ts` fingerprints every level score, the
+   title and the theme options (`src/audio/scrim/variety.ts`: tempo and half-time feel, meter, the base layer's
+   lead, the kit and its kick / snare / hat grid, the bass's density, the form, the boss section's instruments) and
+   fails a pair under the twin line that `src/audio/scores/variety.baseline.json` doesn't list; that baseline only
+   shrinks, and a rescore takes its level's pairs out. `npm run audio:variety` prints the distance matrix and the
+   closest pairs with what they share.
 5. **Publish for Alex.** Every audio PR commits short renders (≤ 30 s, MP3, 128 kbps)
    plus a metrics JSON to `docs/audio/renders/`, overwriting the same file names. The
    **How to listen** section of the PR links them. The weekly report links everything
