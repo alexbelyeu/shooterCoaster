@@ -14,6 +14,8 @@ import {
   WALK_HALF,
   crossingOnRun,
   crossingSignal,
+  kerbDx,
+  kerbDz,
   knocks,
   onCrossing,
   onRoad,
@@ -31,18 +33,23 @@ const runs = laneRuns(table, trackExtent(table) * CITY_REACH, towers)
 const traffic = layoutTraffic(runs, 0)
 const track = buildTrackIndex(table)
 
-/** Held car `i`'s x (the avenue runs along x) `since` seconds after the release. */
-const carX = (i: number, since: number) => traffic.start[i * 3] + traffic.dir[i * 2] * carDistance(traffic, i, 0, since)
+/** Held car `i`'s z (the street runs along z) `since` seconds after the release. */
+const carZ = (i: number, since: number) => traffic.start[i * 3 + 2] + traffic.dir[i * 2 + 1] * carDistance(traffic, i, 0, since)
 
 describe("Don't Walk (#1405)", () => {
-  it('stands on the avenue, clear of the rails and the towers, its signal on the kerb', () => {
+  it('stands on the street past the corner, clear of the rails and the towers, its signal and its kerb bots too', () => {
     expect(track.near(CROSSING.x, CROSSING.z, 60)).toBe(false)
     expect(track.near(SIGNAL.x, SIGNAL.z, 40)).toBe(false)
     for (const t of towers) {
       expect(footprintDistance(t, CROSSING.x, CROSSING.z)).toBeGreaterThan(ROAD_HALF)
       expect(footprintDistance(t, SIGNAL.x, SIGNAL.z)).toBeGreaterThan(1)
+      // The march's ends and every place in the waiting rows stand off every tower's footprint
+      for (const side of [-1, 1]) for (let slot = 0; slot <= 6; slot++) {
+        expect(footprintDistance(t, CROSSING.x + side * MARCH_REACH + kerbDx(slot, side), CROSSING.z + kerbDz(slot))).toBeGreaterThan(0)
+      }
     }
-    expect(Math.abs(SIGNAL.z - CROSSING.z)).toBeGreaterThan(ROAD_HALF)
+    expect(SIGNAL.z - CROSSING.z).toBeGreaterThan(WALK_HALF)
+    expect(Math.abs(SIGNAL.x - CROSSING.x)).toBeGreaterThan(ROAD_HALF)
   })
 
   it('flips to the hand when shot, and back to WALK each run', () => {
@@ -67,53 +74,59 @@ describe("Don't Walk (#1405)", () => {
       const s = Math.sin(CROSSING_PERCH.yaw)
       expect(onCrossing(CROSSING.x + a * c + b * s, CROSSING.z - a * s + b * c)).toBe(true)
     }
-    expect(onCrossing(CROSSING.x + 40, CROSSING.z)).toBe(false)
+    expect(onCrossing(CROSSING.x, CROSSING.z + 20)).toBe(false)
+    expect(onCrossing(CROSSING.x + MARCH_REACH + 1, CROSSING.z)).toBe(false)
   })
 
-  it('holds both lanes of the avenue at the red, short of the crosswalk, and nothing else', () => {
+  it('holds both lanes of the street at the red, short of the crosswalk, and nothing else', () => {
     const crossing = runs.filter((r) => crossingOnRun(r) >= 0)
-    expect(crossing.map((r) => r.dx).sort()).toEqual([-1, 1])
+    expect(crossing.map((r) => r.dz).sort()).toEqual([-1, 1])
     expect(traffic.held).toBeGreaterThanOrEqual(4)
     for (let i = 0; i < traffic.held; i++) {
-      const x = carX(i, -1)
+      const z = carZ(i, -1)
       // Waiting on the near side of the stripes for its way, and the same until the light changes
-      expect((CROSSING.x - x) * traffic.dir[i * 2]).toBeGreaterThan(WALK_HALF)
-      expect(carX(i, 0)).toBe(x)
+      expect((CROSSING.z - z) * traffic.dir[i * 2 + 1]).toBeGreaterThan(WALK_HALF)
+      expect(carZ(i, 0)).toBe(z)
     }
   })
 
   it('releases them through the crossing: they pull away, then run at their speed', () => {
     expect(releaseTravel(-1, 100)).toBe(0)
-    expect(releaseTravel(0.5, 100)).toBeLessThan(50)
+    expect(releaseTravel(0.2, 100)).toBeLessThan(20)
     expect(releaseTravel(3, 100) - releaseTravel(2, 100)).toBeCloseTo(100)
     for (let i = 0; i < traffic.held; i++) {
-      // Past the far side of the stripes within four seconds of the release (`KNOCK_SECONDS` in DontWalk.tsx)
-      expect((carX(i, 4) - CROSSING.x) * traffic.dir[i * 2]).toBeGreaterThan(WALK_HALF)
+      // The first of each lane on the stripes within a second, while the rider still looks at them; all of them past
+      // the far side within four (`KNOCK_SECONDS` in DontWalk.tsx)
+      expect((carZ(i, 4) - CROSSING.z) * traffic.dir[i * 2 + 1]).toBeGreaterThan(WALK_HALF)
     }
+    const firsts = [0, 1, 2, 3, 4, 5].filter((i) => i < traffic.held).map((i) => Math.abs(carZ(i, 0.8) - CROSSING.z))
+    expect(firsts.filter((d) => d < WALK_HALF + 14).length).toBeGreaterThanOrEqual(2)
   })
 
   it('knocks over a bot on the road in its lane, not one on a kerb', () => {
-    const lane = CROSSING.z + 11
-    expect(knocks(CROSSING.x, lane, CROSSING.x + 4, CROSSING.z)).toBe(true)
-    expect(knocks(CROSSING.x, lane, CROSSING.x + 4, CROSSING.z + ROAD_HALF + 20)).toBe(false)
-    expect(knocks(CROSSING.x - 40, lane, CROSSING.x, CROSSING.z)).toBe(false)
+    const lane = CROSSING.x + 11
+    expect(knocks(lane, CROSSING.z, CROSSING.x, CROSSING.z + 4)).toBe(true)
+    expect(knocks(lane, CROSSING.z, CROSSING.x + ROAD_HALF + 20, CROSSING.z + 4)).toBe(false)
+    expect(knocks(lane, CROSSING.z - 40, CROSSING.x, CROSSING.z)).toBe(false)
     // Just off the road, inside the car's reach across its lane: on the kerb all the same
-    expect(knocks(CROSSING.x, lane, CROSSING.x, CROSSING.z + ROAD_HALF + 1)).toBe(false)
-    // A kerb bot stepped east into its waiting row, or anything low over the avenue off the stripes
-    expect(knocks(CROSSING.x + 30, lane, CROSSING.x + 30, CROSSING.z)).toBe(false)
+    expect(knocks(lane, CROSSING.z, CROSSING.x + ROAD_HALF + 1, CROSSING.z)).toBe(false)
+    // A kerb bot stepped out into its waiting row, or anything low over the street off the stripes
+    expect(knocks(lane, CROSSING.z, CROSSING.x + MARCH_REACH + kerbDx(3, 1), CROSSING.z)).toBe(false)
+    expect(knocks(lane, CROSSING.z + 30, lane, CROSSING.z + 30)).toBe(false)
   })
 
-  it('can be shot only once the car is down the first drop, looking along the avenue at it', () => {
+  it('can be shot only on the straight down the street, looking at it', () => {
     const curve = createTrackCurve(shippedLevel('level7').track)
     const near = (u: number) => {
       const p = curve.getPointAt(u)
       return signalInReach(p.x, p.y, p.z, 0)
     }
-    // The crest and the top of the drop: the crossing hides behind the towers below
-    expect(near(0.24)).toBe(false)
+    // The drop and the run down the avenue to the corner: the crossing hides behind the towers
     expect(near(0.26)).toBe(false)
-    // The drop's pull-out and the run down the avenue to the corner
-    expect(near(0.29)).toBe(true)
-    expect(near(0.31)).toBe(true)
+    expect(near(0.3)).toBe(false)
+    expect(near(0.32)).toBe(false)
+    // The straight down x = 600 to it
+    expect(near(0.34)).toBe(true)
+    expect(near(0.36)).toBe(true)
   })
 })

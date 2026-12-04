@@ -49,10 +49,10 @@ This is what makes the city's drones fight unlike level 9's flyers: a squad in t
 sees, where Sky Harbour's formations fly through open sky.
 
 **(b) Set pieces**
-- **Don't Walk** (#1405, built: shoot to trigger, at 18–20 s on the avenue at the first drop's foot, the march spawning as the car dives and the signal shootable from the dive's pull-out (`SIGNAL_REACH`); 7 bots, `biomes/city/crossing.ts`): "Street March!" crosses a crosswalk the car rides
-  straight at, on a lit WALK figure, the cross street's cars waiting at the red. Shoot the signal and it flips to the
-  DON'T WALK hand: the cars pull away and bowl over the bots on the crossing ("Jaywalkers ×N!"), and the rest wait at
-  the kerb for the light instead of escaping. The rider throws the city's own traffic at a pack by changing one light.
+- **Don't Walk** (#1405, built: shoot to trigger, at 18–22 s on the street x = 600 the car runs straight down after the first drop, the crossing just past the corner where the rails turn west, dead ahead for the whole straight, and the signal shootable only from it (`SIGNAL_REACH`); 7 bots, `biomes/city/crossing.ts`): "Street March!" crosses a crosswalk the car rides
+  straight at, on a lit WALK figure, the street's cars waiting at the red either side. Shoot the signal and it flips to the
+  DON'T WALK hand: the cars pull away and bowl over the bots on the crossing ("Jaywalkers ×N!"), and the rest step out from
+  the kerb and wait for the light instead of escaping. The rider throws the city's own traffic at a pack by changing one light.
 - **The Big Screen** (#1409, the surprise, 31–40 s): the hero tower's giant screen shows the rider live, the car on the
   rails from a real drone's camera, "LIVE · NEON 7 NEWS" and the score under it. Shoot that drone and the screen cuts to
   static, then picks up the next drone's feed. In the blackout it is the one big light still on.

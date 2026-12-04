@@ -9,12 +9,12 @@ import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/pain
 import { useGameStore } from '@/store/useGameStore'
 import { e2eCrossing, isE2E } from '@/testing/e2eState'
 import { NEON_GAIN } from './cityNeon'
-import { SIGNAL, crossingSignal, knocks, resetCrossing, signalInReach, sinceFlip } from './crossing'
+import { CROSSING, ROAD_HALF, SIGNAL, WALK_HALF, crossingSignal, knocks, resetCrossing, signalInReach, sinceFlip } from './crossing'
 import { carDistance } from './traffic.hot'
 import type { Traffic } from './trafficPaths'
 
 const TARGET_ID = 'crossing-signal'
-/** The head: a box facing the rider (-x), its two lamps one above the other. */
+/** The head: a box facing -x, turned to face the rider coming down the street (+z), its two lamps one above the other. */
 const HEAD = { w: 22, h: 40, d: 10 } as const
 /** The lit figures' scale over their drawn size, to fill the bigger head's lamps. */
 const FIG = 1.5
@@ -34,6 +34,15 @@ function housingGeometry(): THREE.BufferGeometry {
     paintedAt(box(3.2, top, 3.2), 0x2a2c34, pose([0, top / 2, 0])),
     paintedAt(box(HEAD.d, HEAD.h, HEAD.w), 0x15161c, pose([0, top - HEAD.h / 2, 0])),
   ])
+}
+
+/** The crosswalk's painted stripes across the road, from the signal's foot; a hair over the road so they never z-fight it. */
+function stripesGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = []
+  for (let x = -ROAD_HALF + 4; x < ROAD_HALF; x += 8) {
+    parts.push(paintedAt(box(4, 0.2, WALK_HALF * 2), 0xc9ccd4, pose([CROSSING.x - SIGNAL.x + x, 0.35, CROSSING.z - SIGNAL.z])))
+  }
+  return mergePainted(parts)
 }
 
 /** A lamp's lit figure on the head's front (-x), `y` its middle: the walking figure, or the raised hand. */
@@ -66,13 +75,14 @@ function lampMaterial(color: number): THREE.MeshBasicMaterial {
 }
 
 /**
- * Don't Walk (#1405, `crossing.ts`): the pedestrian signal on the crossing's corner, a target once the car is down the first
- * drop and in reach of it (`SIGNAL_REACH`). WALK burns white until it is
+ * Don't Walk (#1405, `crossing.ts`): the crosswalk's stripes and the pedestrian signal on its near kerb, a target once the
+ * car is on the straight down to it (`SIGNAL_REACH`). WALK burns white until it is
  * shot; then the orange hand burns, the avenue's held cars pull away (`Traffic.tsx`) and those that reach a bot on the road
  * knock it flat, the rider's kill ("Jaywalkers ×N!"). Reset each run (`runId`).
  */
 export default function DontWalk({ traffic, groundY }: { traffic: Traffic; groundY: number }) {
   const housing = useMemo(housingGeometry, [])
+  const stripes = useMemo(stripesGeometry, [])
   const walkFigure = useMemo(() => figureGeometry(true), [])
   const handFigure = useMemo(() => figureGeometry(false), [])
   const housingMaterial = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true }), [])
@@ -87,9 +97,9 @@ export default function DontWalk({ traffic, groundY }: { traffic: Traffic; groun
 
   useEffect(
     () => () => {
-      for (const d of [housing, walkFigure, handFigure, housingMaterial, walkMaterial, handMaterial]) d.dispose()
+      for (const d of [housing, stripes, walkFigure, handFigure, housingMaterial, walkMaterial, handMaterial]) d.dispose()
     },
-    [housing, walkFigure, handFigure, housingMaterial, walkMaterial, handMaterial],
+    [housing, stripes, walkFigure, handFigure, housingMaterial, walkMaterial, handMaterial],
   )
 
   useEffect(() => {
@@ -157,9 +167,12 @@ export default function DontWalk({ traffic, groundY }: { traffic: Traffic; groun
 
   return (
     <group position={[SIGNAL.x, groundY, SIGNAL.z]}>
-      <mesh geometry={housing} material={housingMaterial} />
-      <mesh ref={walkRef} geometry={walkFigure} material={walkMaterial} />
-      <mesh ref={handRef} geometry={handFigure} material={handMaterial} visible={false} />
+      <mesh geometry={stripes} material={housingMaterial} />
+      <group rotation-y={Math.PI / 2}>
+        <mesh geometry={housing} material={housingMaterial} />
+        <mesh ref={walkRef} geometry={walkFigure} material={walkMaterial} />
+        <mesh ref={handRef} geometry={handFigure} material={handMaterial} visible={false} />
+      </group>
     </group>
   )
 }
