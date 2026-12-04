@@ -18,6 +18,8 @@ export const INSTRUMENT_RANGES: Readonly<Record<string, readonly [number, number
   // arcade palette (SCORE-FORMAT.md, "Instruments")
   fmbass: [28, 62], supersaw: [48, 96], distguitar: [40, 76], orchhit: [36, 84], synbrass: [40, 88],
   riser: [48, 96], downlifter: [48, 96], vocoder: [48, 84], reese: [28, 64], fmbell: [60, 96], siren: [60, 84], rain: [60, 96],
+  // world palette
+  twang: [35, 76], whistle: [72, 96], melodica: [53, 88], glass: [60, 96],
 }
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']

@@ -221,6 +221,8 @@ const WAVES: Record<string, number[]> = {
   bassoon: [.45, 1, .78, .56, .42, .3, .22, .14, .1, .06],
   reed: [1, .55, .45, .32, .3, .22, .18, .13, .11, .08, .06, .05],
   horn: [1, .5, .3, .18, .1, .05],
+  /** A 30 % pulse (the melodica's reed): harmonic n at sin(0.3πn)/n. */
+  pulse30: Array.from({ length: 16 }, (_, i) => Math.abs(Math.sin(Math.PI * (i + 1) * .3)) / (i + 1)),
 }
 function wave(S: SynthCore, name: string) {
   if (!S.waves[name]) {
@@ -256,9 +258,10 @@ function ks(S: SynthCore, f: number, cfg: PluckCfg) {
   }
   return e
 }
+/** Plays the plucked string; returns the time its source stops. */
 function pluck(S: SynthCore, out: AudioNode, t: number, d: number, f: number, v: number, cfg: PluckCfg, chain: AudioNode[]) {
   const e = ks(S, f, cfg)
-  const src = S.ctx.createBufferSource()
+  const src = keep(S.ctx.createBufferSource())
   src.buffer = e.buf
   const rate = f / e.f0
   src.playbackRate.value = rate
@@ -267,8 +270,10 @@ function pluck(S: SynthCore, out: AudioNode, t: number, d: number, f: number, v:
   let node: AudioNode = src
   for (const n of chain) { node.connect(n); node = n }
   node.connect(g).connect(out)
+  const stop = Math.min(end, t + e.buf.duration / rate)
   src.start(t)
-  src.stop(Math.min(end, t + e.buf.duration / rate))
+  src.stop(stop)
+  return stop
 }
 
 const PLUCK: Record<string, PluckCfg> = {
@@ -278,6 +283,7 @@ const PLUCK: Record<string, PluckCfg> = {
   harpsichord: { id: 'hpsi', b: .14, decay: .994, color: 0, dur: 1.6, hang: .12, dampTau: .05 },
   pizz: { id: 'pizz', b: .5, decay: .982, color: .6, dur: .8, hang: .15, dampTau: .05 },
   upright: { id: 'upr', b: .5, decay: .996, color: .7, dur: 1.7, hang: .04, dampTau: .07 },
+  twang: { id: 'twang', b: .26, decay: .9965, color: .15, dur: 2.2, hang: .3, dampTau: .07 },
 }
 
 /* ------------------------------------------------------------ instruments */
@@ -971,9 +977,172 @@ function hat909(S: SynthCore, out: AudioNode, t: number, v: number, tau: number)
 }
 Object.assign(DRUM, ARCADE_DRUMS)
 
+/* ------------------------------------------- world palette (#1435, SOUND-BIBLE.md) */
+/** The spring tank's dispersive all-passes, inside its feedback loop: the drip and boing of a guitar amp's spring. */
+const SPRING_ALLPASS: [number, number][] = [[1450, 3], [1900, 4], [2600, 4], [3400, 5]]
+/** A spring reverb tank on one voice: dry through, plus a dispersive feedback loop around a 37 ms delay. */
+function springTank(S: SynthCore, wet: number): Insert {
+  const input = G(S, 1), output = G(S, 1)
+  const send = F(S, 'highpass', 280, .6)
+  const sum = G(S, 1)
+  const aps = SPRING_ALLPASS.map(([f, q]) => F(S, 'allpass', f, q))
+  const delay = S.ctx.createDelay(0.1)
+  delay.delayTime.value = 0.037
+  const damp = F(S, 'lowpass', 3600, .5)
+  const fb = G(S, 0.58)
+  const ret = G(S, wet)
+  input.connect(output)
+  input.connect(send).connect(sum)
+  let node: AudioNode = sum
+  for (const ap of aps) { node.connect(ap); node = ap }
+  node.connect(delay).connect(damp).connect(fb).connect(sum)
+  damp.connect(ret).connect(output)
+  return { input, output, nodes: [input, output, send, sum, ...aps, delay, damp, fb, ret] }
+}
+
+const GLASS_PARTIALS: [number, number][] = [[1, 1], [2.01, .35], [3.02, .18]]
+
+const WORLD: Record<string, Instrument> = {
+  /** Baritone guitar: a bright-picked pluck through the amp's tremolo (~5 Hz), into the voice's own spring tank. */
+  twang: {
+    rev: 0.1, level: 1.76,
+    play: ownedNote((S, out, t, d, f, v, p) => {
+      const trem = G(S, .7); trem.connect(out)
+      const stop = pluck(S, trem, t, d, f, v * .55, PLUCK.twang,
+        [F(S, 'highpass', 70, .6), F(S, 'peaking', 1300, 1, 4), F(S, 'lowpass', 5200 * p.bright, .6)])
+      const lfo = O(S, 'sine', 5.2, t, stop); const depth = G(S, .3)
+      lfo.connect(depth).connect(trem.gain)
+      noise(S, out, t, { type: 'highpass', f: 2500, q: .5, tau: .003, peak: v * .12 * p.bright })
+    }),
+    insert(S) { return springTank(S, 0.45) },
+  },
+  /** Whistled lead: a sine scooping up into each note, breath noise banded on its pitch, a slow wide vibrato. */
+  whistle: { rev: 0.35, level: 1.41, play: ownedNote((S, out, t, d, f, v, p) => {
+    const amp = G(S); amp.connect(out)
+    const end = adsr(amp.gain, t, d, { a: p.att || .04, dc: .1, s: .9, r: p.rel || .09, peak: v * .35 })
+    const o = O(S, 'sine', f, t, end, p)
+    if (!p.from) {
+      o.frequency.setValueAtTime(f * .94, t)
+      o.frequency.exponentialRampToValueAtTime(f, t + .06)
+    }
+    o.connect(amp)
+    const bp = F(S, 'bandpass', f, 5); const breath = G(S, .05 * p.bright)
+    noiseSrc(S, t, end).connect(bp).connect(breath).connect(amp)
+    vibrato(S, t, end, [o], { rate: 4.6, depth: 22, delay: .25, rise: .4 })
+  }) },
+  /** Melodica: a 30 % pulse with a nasal formant near 1.2 kHz, a breathy attack and a little scoop under pressure. */
+  melodica: { rev: 0.25, level: 1.17, play: ownedNote((S, out, t, d, f, v, p) => {
+    const amp = G(S); const hp = F(S, 'highpass', 180, .6); const nose = F(S, 'peaking', 1200, 1.8, 7)
+    const lp = F(S, 'lowpass', 4200 * p.bright, .6)
+    hp.connect(nose).connect(lp).connect(amp).connect(out)
+    const end = adsr(amp.gain, t, d, { a: p.att || .025, dc: .15, s: .85, r: p.rel || .07, peak: v * .3 })
+    const o = O(S, wave(S, 'pulse30'), f, t, end, p)
+    if (!p.from) {
+      o.frequency.setValueAtTime(f * .985, t)
+      o.frequency.exponentialRampToValueAtTime(f, t + .05)
+    }
+    o.connect(hp)
+    const bp = F(S, 'bandpass', 1800, .8); const breath = G(S)
+    perc(breath.gain, t, { a: .004, tau: .05, peak: v * .12 })
+    noiseSrc(S, t, end).connect(bp).connect(breath).connect(amp)
+    vibrato(S, t, end, [o], { rate: 5, depth: 6, delay: .4, rise: .3 })
+  }) },
+  /** Glass harmonica: sine partials at 1, 2.01 and 3.02 swelling in over ~80 ms, a beating twin on the fundamental. */
+  glass: { rev: 0.5, level: 1.24, play: ownedNote((S, out, t, d, f, v, p) => {
+    const amp = G(S); amp.connect(out)
+    const end = adsr(amp.gain, t, d, { a: p.att || .08, dc: .5, s: .8, r: p.rel || .5, peak: v * .22 })
+    for (const [ratio, gain] of GLASS_PARTIALS) {
+      const g = G(S, gain); g.connect(amp)
+      O(S, 'sine', f, t, end, p, ratio).connect(g)
+    }
+    const twin = G(S, .45); twin.connect(amp)
+    O(S, 'sine', f + 1.3, t, end).connect(twin)
+  }) },
+}
+Object.assign(INST, WORLD)
+
+const CASTANET_CLICKS = [0, .004, .009]
+const CASTANET_ROLL = [0, .019, .038, .058]
+const SLEIGH_PARTIALS = [2637, 3171, 3952, 4682, 5531]
+const SLEIGH_SHAKES: [number, number][] = [[0, 1], [.018, .7], [.036, .85], [.056, .6]]
+const ANVIL_PARTIALS: [number, number, number][] = [[1, .22, .5], [2.76, .14, .3], [5.4, .08, .2], [8.9, .05, .12]]
+
+const WORLD_DRUMS: Record<string, Drum> = {
+  /** Two or three wooden clicks 4–9 ms apart; `X` a four-click roll over ~60 ms. */
+  castanet: { rev: 0.2, level: 2.2, hit: ownedHit((S, out, t, v) => {
+    const clicks = v > .95 ? CASTANET_ROLL : v < .6 ? CASTANET_CLICKS.slice(0, 2) : CASTANET_CLICKS
+    for (let i = 0; i < clicks.length; i++) {
+      const at = t + clicks[i], k = i ? .75 : 1
+      noise(S, out, at, { f: 4000, q: 3, a: .0005, tau: .0025, peak: v * .6 * k })
+      partial(S, out, at, 2100, { a: .0005, tau: .008, peak: v * .25 * k })
+    }
+  }) },
+  /** Brushes: `x` a swish, `X` a brushed tap on the snare, `o` a stir. */
+  brush: { rev: 0.2, level: 0.9, hit: ownedHit((S, out, t, v) => {
+    if (v > .95) {
+      noise(S, out, t, { f: 3200, q: .7, a: .001, tau: .025, peak: v * .5 })
+      partial(S, out, t, 190, { a: .001, tau: .05, peak: v * .2 })
+      return
+    }
+    const stir = v < .6
+    const bp = F(S, 'bandpass', stir ? 2200 : 4500, stir ? 1.2 : .6); const hp = F(S, 'highpass', 2000, .5); const g = G(S)
+    bp.connect(hp).connect(g).connect(out)
+    const a = stir ? .12 : .06, tau = stir ? .08 : .05
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(v * (stir ? .6 : .45), t + a)
+    g.gain.setTargetAtTime(0, t + a, tau)
+    if (stir) {
+      bp.frequency.setValueAtTime(2200, t)
+      bp.frequency.linearRampToValueAtTime(4200, t + .18)
+      bp.frequency.linearRampToValueAtTime(2600, t + .35)
+    }
+    noiseSrc(S, t, t + a + tau * 7).connect(bp)
+  }) },
+  /** A shaken cluster of inharmonic squares and noise: four tiny hits over ~60 ms, ringing ~0.3 s. */
+  sleighbells: { rev: 0.3, level: 0.75, hit: ownedHit((S, out, t, v) => {
+    const hp = F(S, 'highpass', 4000, .7)
+    const end = t + .056 + .07 * 7
+    const metalSum = G(S, .12); metalSum.connect(hp)
+    for (const f of SLEIGH_PARTIALS) O(S, 'square', f, t, end).connect(metalSum)
+    const nhp = F(S, 'highpass', 6000, .7); const ng = G(S, .5)
+    noiseSrc(S, t, end).connect(nhp).connect(ng).connect(hp)
+    for (let i = 0; i < SLEIGH_SHAKES.length; i++) {
+      const [at, k] = SLEIGH_SHAKES[i]
+      const g = G(S); hp.connect(g).connect(out)
+      perc(g.gain, t + at, { a: .002, tau: i === SLEIGH_SHAKES.length - 1 ? .07 : .02, peak: v * .5 * k })
+    }
+  }) },
+  /** Anvil: inharmonic partials over ~1.1 kHz under a hard hammer transient; `X` rings brighter. */
+  anvil: { rev: 0.3, level: 0.53, hit: ownedHit((S, out, t, v) => {
+    const top = v > .95 ? 1.4 : 1
+    for (let i = 0; i < ANVIL_PARTIALS.length; i++) {
+      const [ratio, tau, peak] = ANVIL_PARTIALS[i]
+      partial(S, out, t, 1100 * ratio, { a: .0008, tau, peak: v * peak * (i ? top : 1) })
+    }
+    noise(S, out, t, { type: 'highpass', f: 2500, q: .5, a: .0005, tau: .005, peak: v * .5 })
+    partial(S, out, t, 220, { type: 'triangle', a: .0005, tau: .012, peak: v * .3 })
+  }) },
+  syntomlo: { rev: 0.15, level: 1.3, hit: ownedHit((S, out, t, v) => { synTom(S, out, t, v, 98) }) },
+  syntommid: { rev: 0.15, level: 1.3, hit: ownedHit((S, out, t, v) => { synTom(S, out, t, v, 140) }) },
+  syntomhi: { rev: 0.15, level: 1.3, hit: ownedHit((S, out, t, v) => { synTom(S, out, t, v, 196) }) },
+}
+/** Simmons-style tom: a triangle diving an octave onto `f` over ~150 ms, a noise burst and a touch of ring. */
+function synTom(S: SynthCore, out: AudioNode, t: number, v: number, f: number) {
+  const g = G(S); g.connect(out)
+  const end = perc(g.gain, t, { a: .002, tau: .14, peak: v * .8 })
+  const o = O(S, 'triangle', f * 2, t, end)
+  o.frequency.exponentialRampToValueAtTime(f, t + .15)
+  o.connect(g)
+  noise(S, out, t, { f: f * 6, q: .8, tau: .02, peak: v * .25 })
+  partial(S, out, t, f * 1.5, { a: .002, tau: .25, peak: v * .06 })
+}
+Object.assign(DRUM, WORLD_DRUMS)
+
 export const MELODIC_INSTRUMENTS = Object.keys(INST)
 export const DRUM_INSTRUMENTS = Object.keys(DRUM)
 export const ARCADE_INSTRUMENTS = [...Object.keys(ARCADE), ...Object.keys(ARCADE_DRUMS)]
+/** The instruments the world sound table asked for (#1435): pure Web Audio, every note's nodes freed when it ends. */
+export const WORLD_INSTRUMENTS = [...Object.keys(WORLD), ...Object.keys(WORLD_DRUMS)]
 
 /* ------------------------------------------------------- SFX toolbox (arcade/) */
 const SFX_NOTE: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null }

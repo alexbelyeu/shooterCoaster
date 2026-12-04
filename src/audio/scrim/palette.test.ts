@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { compile, DRUMS, MELODIC, noteToMidi } from './score'
 import { INSTRUMENT_RANGES, lintRanges } from './lint'
-import { ARCADE_INSTRUMENTS, createCore, createSynth, DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from './synth'
+import { ARCADE_INSTRUMENTS, createCore, createSynth, DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS, WORLD_INSTRUMENTS } from './synth'
 import FORMAT from '../../../docs/audio/SCORE-FORMAT.md?raw'
 
 const PALETTE: Record<string, string> = import.meta.glob('../../../docs/audio/palette/*.scrim', { query: '?raw', import: 'default', eager: true })
+const WORLD_DEMOS: Record<string, string> = import.meta.glob('../../../docs/audio/palette/world/*.scrim', { query: '?raw', import: 'default', eager: true })
 const paletteScore = (name: string) => PALETTE[`../../../docs/audio/palette/${name}.scrim`]
 
 const midi = (name: string) => {
@@ -58,6 +59,21 @@ describe('palette scores', () => {
     for (const v of song.voices) expect(ARCADE_INSTRUMENTS, v.inst).toContain(v.inst)
   })
 
+  it('each world instrument has a demo score that compiles, keeps its notes in range and plays it alone', () => {
+    const demos = Object.entries(WORLD_DEMOS).map(([file, text]) => [file.replace(/^.*\/(\w+)\.scrim$/, '$1'), text])
+    const named = new Set<string>()
+    for (const [name, text] of demos) {
+      const song = compile(text)
+      expect(song.errors, name).toEqual([])
+      expect(lintRanges(song), name).toEqual([])
+      for (const v of song.voices) {
+        expect(WORLD_INSTRUMENTS, name).toContain(v.inst)
+        named.add(v.inst)
+      }
+    }
+    expect([...named].sort()).toEqual([...WORLD_INSTRUMENTS].sort())
+  })
+
   it('the groove is eight bars', () => {
     const song = compile(paletteScore('palette-groove'))
     const bar = song.loop.sections[0].barDur
@@ -101,6 +117,7 @@ function fakeContext() {
     createWaveShaper: () => node(new FakeNode()),
     createConvolver: () => node(new FakeNode()),
     createDynamicsCompressor: () => node(new FakeNode()),
+    createDelay: () => node(Object.assign(new FakeNode(), { delayTime: new FakeParam() })),
     createOscillator: () => node(new FakeSource()),
     createBufferSource: () => node(new FakeSource()),
     createPeriodicWave: () => ({}),
@@ -109,8 +126,8 @@ function fakeContext() {
   return { ctx: ctx as unknown as BaseAudioContext, made }
 }
 
-describe('arcade instruments free their nodes', () => {
-  it.each(ARCADE_INSTRUMENTS)('%s: every source stops, and every node disconnects once the last one ends', (inst) => {
+describe('arcade and world instruments free their nodes', () => {
+  it.each([...ARCADE_INSTRUMENTS, ...WORLD_INSTRUMENTS])('%s: every source stops, and every node disconnects once the last one ends', (inst) => {
     const drum = DRUMS.includes(inst)
     const song = compile(`beats 2\nsteps 1\nvoice x ${inst}\npattern A\nx | ${drum ? 'X.' : 'C4-'} |\nloop A`)
     expect(song.errors).toEqual([])

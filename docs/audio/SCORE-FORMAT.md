@@ -156,6 +156,29 @@ docs/audio/palette/palette-groove.scrim --chain game` renders one through the ga
 | `kick808` | drum | — | 808-style kick (#1053): a sine diving 150 → 52 Hz and booming at 48 Hz for ~0.45 s, with a click. Keep the bass off its notes | reverb 0.03 |
 | `glitch` | drum | — | Bitcrushed glitch hit (#1053): a square chirp jumping octaves and a noise burst through a 3-bit staircase, ~70 ms | reverb 0.1 |
 
+### World palette
+
+The instruments the world sound table (`SOUND-BIBLE.md`, "What the table needs that the synth lacks")
+asked for, built for levels 2–6 (#1435). Built like the arcade palette: pure Web Audio, every note's nodes
+disconnected when its last source ends. Levels are calibrated against the nearest original instrument
+(named in each row). Hear each one alone in `renders/palette/<name>.mp3` (scores in `palette/world/`,
+`npm run audio:render -- --score docs/audio/palette/world/<name>.scrim --name <name> --out docs/audio/renders/palette`).
+Drums read their lane's velocity: `o` (0.42), `x` (0.8) and `X` (1.05) can be different strokes, as below.
+
+| Instrument | Kind | Range | What it is | Defaults and `bright` |
+|---|---|---|---|---|
+| `twang` | melodic | B1–E5 | Baritone guitar (level 2): a Karplus-Strong pluck, brighter-picked than `guitar`, a 1.3 kHz twang peak, through an amp tremolo (5.2 Hz, ±30 %) and the voice's own **spring tank** (a channel insert: four dispersive all-passes in a 37 ms feedback loop, damped at 3.6 kHz). Calibrated against `guitar` | reverb 0.1 (the tank is its room). `bright` scales the pick and the low-pass |
+| `whistle` | melodic | C5–C7 | A whistled lead (level 2): a sine scooping up 6 % into each note in 60 ms (not after a `~` slide), breath noise banded on its pitch, a slow wide vibrato (4.6 Hz, ±22 cents, after 0.25 s). Calibrated against `flute` | reverb 0.35, attack 40 ms. `bright` scales the breath |
+| `melodica` | melodic | F3–E6 | Melodica (level 3): a 30 % pulse, a nasal +7 dB formant at 1.2 kHz, a breathy attack and a 1.5 % scoop into the note; a slight late vibrato. Calibrated against `accordion` | reverb 0.25, attack 25 ms. `bright` scales the 4.2 kHz low-pass |
+| `glass` | melodic | C4–C7 | Glass harmonica (level 4): sine partials at 1, 2.01 and 3.02 swelling in over 80 ms, a twin 1.3 Hz above the fundamental beating against it, a long 0.5 s release. Hold its notes. Calibrated against `celesta` | reverb 0.5, attack 80 ms, release 0.5 s |
+| `castanet` | drum | — | Castanets (level 2): wooden clicks (4 kHz band-passed noise and a 2.1 kHz knock) 4–9 ms apart: `o` two, `x` three, `X` a four-click roll over ~60 ms. Calibrated against `clave` | reverb 0.2 |
+| `brush` | drum | — | Brushes on a snare (level 4, level 7's fills): `x` a swish (noise at 2–8 kHz, a 60 ms attack), `X` a brushed tap with a little body, `o` a stir sweeping up and back over ~350 ms. Calibrated against `shaker` | reverb 0.2 |
+| `sleighbells` | drum | — | Sleigh bells (level 4, level 9's chorus): five inharmonic squares (2.6–5.5 kHz) and noise, high-passed at 4 kHz, shaken as four tiny hits over 56 ms and ringing ~0.3 s. Calibrated against `tamb` | reverb 0.3 |
+| `anvil` | drum | — | Anvil (level 5, level 10): partials at 1, 2.76, 5.4 and 8.9 × 1.1 kHz (the lowest rings ~0.8 s), a hard hammer transient; `X` rings brighter. Calibrated against `cowbell` | reverb 0.3 |
+| `syntomlo` | drum | — | Simmons-style synth tom (level 6): a triangle diving an octave onto 98 Hz over 150 ms, a noise burst and a touch of ring. Calibrated against `tomlo` | reverb 0.15 |
+| `syntommid` | drum | — | The same onto 140 Hz. Calibrated against `tommid` | reverb 0.15 |
+| `syntomhi` | drum | — | The same onto 196 Hz. Calibrated against `tomhi` | reverb 0.15 |
+
 ## House rules for game scores
 
 These are not enforced by the compiler; `src/audio/scores/scores.test.ts` checks the first two.

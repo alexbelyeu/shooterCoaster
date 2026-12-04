@@ -18,11 +18,14 @@ export const MELODIC = ['steeldrum', 'marimba', 'vibes', 'celesta', 'glock', 'xy
   'chip', 'sine', 'square', 'saw', 'triangle',
   // ShooterCoaster's arcade palette (SCORE-FORMAT.md)
   'fmbass', 'supersaw', 'distguitar', 'orchhit', 'synbrass', 'riser', 'downlifter',
-  'vocoder', 'reese', 'fmbell', 'siren', 'rain']
+  'vocoder', 'reese', 'fmbell', 'siren', 'rain',
+  // the world palette (#1435)
+  'twang', 'whistle', 'melodica', 'glass']
 export const DRUMS = ['kick', 'snare', 'rim', 'hat', 'ohat', 'ride', 'crash', 'shaker', 'tamb',
   'conga', 'tumba', 'bongo', 'bongolo', 'clave', 'block', 'cowbell', 'guiro',
   'tomlo', 'tommid', 'tomhi', 'bodhran', 'timbale', 'tri', 'clap', 'gong', 'thunder', 'surf',
-  'bigkick', 'gatesnare', 'hat909', 'ohat909', 'clap909', 'kick808', 'glitch']
+  'bigkick', 'gatesnare', 'hat909', 'ohat909', 'clap909', 'kick808', 'glitch',
+  'castanet', 'brush', 'sleighbells', 'anvil', 'syntomlo', 'syntommid', 'syntomhi']
 
 const PC: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
 const NOTE_RE = /^([A-Ga-g])(##|bb|#|b)?([0-8])$/
