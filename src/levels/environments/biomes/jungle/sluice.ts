@@ -1,14 +1,7 @@
 /**
- * Shut the falls (#1416), level 8's shoot-to-trigger set piece, pure: the stone sluice gate on the waterfall's lip and
- * the shrine in the cliff behind its curtain. `SluiceShrine.tsx` draws and runs it.
- *
- * The gate's gold glyph takes hits while the car is between the drop and the run in to the falls (`GATE_WINDOW`, track
- * progress). At `HITS_TO_SHUT` the gate grinds shut and the water stops at the lip: the last of it falls away, so the
- * sheet dries from the lip down (`dryFront`) over `DRY_S`, leaving a few drips. Once it is dry the shrine's masks are
- * live, bonus targets (`SHRINE_MASK`, outside `maxScore`), and the car rides through no water. Not shut, the curtain
- * falls as it always did (#1224) and the masks are only dark shapes behind it.
- * Places are world units round the cliff (`config.ts` `CLIFF`): a bearing from its centre (`RideBuilder`'s headings: +z
- * at 0, +x at a quarter turn) and a radius out from it.
+ * Shut the falls (#1416), pure: `HITS_TO_SHUT` hits on the sluice gate's glyph inside `GATE_WINDOW` shut it, the sheet
+ * dries from the lip down over `DRY_S`, then the shrine's masks behind it are live bonus targets (outside `maxScore`).
+ * Places are a bearing from the cliff's centre (`RideBuilder`'s headings) and a radius out from it. Drawn by `SluiceShrine.tsx`.
  */
 import { SHRINE_MASK } from '@/levels/scoring'
 import type { Vec3 } from '@/utils/vec3'
@@ -40,11 +33,7 @@ function aroundCliff<T extends Vec3>(bearing: number, radius: number, y: number,
   return out
 }
 
-/**
- * The gate on the cliff's top over the lip, turned out from the cliff toward the drop and the cut (the curtain's arc is
- * centred on the ride behind it, so the gate sits a little round from its middle, toward where the rider comes from).
- * `foot` is the cliff's top over the pool's ground; the slab rides `lift` up between the posts while the water runs.
- */
+/** The gate on the cliff's top over the lip, a little round from the curtain's middle toward where the rider comes from; the slab rides `lift` up while the water runs. */
 export const GATE = {
   bearing: CURTAIN.bearing + 14 * (Math.PI / 180),
   radius: CLIFF.radius * 0.96,
@@ -64,12 +53,7 @@ export function glyphCentre<T extends Vec3>(shut: number, out: T): T {
   return aroundCliff(GATE.bearing, GATE.radius + 8, y, out)
 }
 
-/**
- * The shrine: a flat-backed alcove at the foot of the cliff behind the sheet, a little short of the middle of the car's
- * run behind it: the cliff bulges toward the run in, so further round it would be hidden behind the rock until the car
- * was beside it; here it stands ahead and to the left from the passage's exit until the car passes it. Its back wall
- * `back` out from the cliff's centre, `halfWidth` either side, `height` tall from the pool's ground.
- */
+/** The shrine's alcove behind the sheet, short of the run's middle: further round, the cliff's bulge hides it until the car is beside it. */
 export const SHRINE = {
   bearing: CURTAIN.bearing - 8 * (Math.PI / 180),
   back: 203,
@@ -91,10 +75,7 @@ export const MASK_COUNT = MASK_AT.length
 /** A mask's size (drawn) and hit radius, a little over its face. */
 export const MASK_SIZE = { width: 20, height: 26, hitRadius: 15 } as const
 
-/**
- * The shrine's frame: its back wall's middle on the ground, its across axis (`ax`, `az`, a unit vector along the wall)
- * and its out axis (`ox`, `oz`, toward the ride).
- */
+/** The back wall's middle on the ground, its across axis (`ax`, `az`) and its out axis toward the ride (`ox`, `oz`). */
 export const SHRINE_FRAME = (() => {
   const ox = Math.sin(SHRINE.bearing)
   const oz = Math.cos(SHRINE.bearing)
