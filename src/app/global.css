@@ -3247,6 +3247,22 @@ canvas {
   font-weight: 600;
 }
 
+/* Flash Freeze (#1381): a statue shot to pieces, "Shatter!" in the poster face over its bonus, sky blue with a hard shadow. */
+.score-popup--shatter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+  color: var(--fair-cream);
+  text-shadow: 0 2px 0 var(--fair-tar);
+}
+
+.score-popup-shatter {
+  font-size: 1.7rem;
+  color: var(--fair-sky);
+}
+
 .score-popup--big {
   font-size: 2.6rem;
   font-weight: 800;
