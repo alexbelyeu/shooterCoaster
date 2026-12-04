@@ -362,6 +362,22 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
     playInstrument(S, out, 'bell', t + 0.14, 0.35, keyNote(b.key, 4, 2), 0.8)
   } },
+  // The clouds part (#1400): a roar of wind through a band of noise swept up and back down as the cloud sea tears, and a
+  // pressure drop under it, a low sine falling away with a rumble of low noise. Only Sky Harbour's bank.
+  { id: 'cloudTear', lengthS: fixed(3.6), when: (b) => b.biome === 'sky', render(S, out, t) {
+    const roar = F(S, 'bandpass', 280, 0.9)
+    const amp = G(S)
+    roar.connect(amp).connect(out)
+    roar.frequency.setValueAtTime(280, t)
+    roar.frequency.exponentialRampToValueAtTime(1500, t + 1.1)
+    roar.frequency.exponentialRampToValueAtTime(420, t + 3.4)
+    amp.gain.setValueAtTime(0, t)
+    amp.gain.linearRampToValueAtTime(0.8, t + 0.8)
+    amp.gain.setTargetAtTime(0, t + 1.3, 0.6)
+    noiseSrc(S, t, t + 3.6).connect(roar)
+    partial(S, out, t, 34, { a: 0.2, tau: 0.9, peak: 0.7, bend: 2.2, bendTau: 0.7 })
+    noise(S, out, t, { type: 'lowpass', f: 110, q: 0.7, a: 0.35, tau: 0.8, peak: 0.9 })
+  } },
   // Countdown: Ready / Set on the tonic, GO an octave up with the fifth and a crash.
   { id: 'countReady', lengthS: fixed(0.35), render(S, out, t, b) {
     playInstrument(S, out, 'chip', t, 0.12, keyNote(b.key, 0, 1), 1)

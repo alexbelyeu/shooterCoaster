@@ -146,6 +146,7 @@ export type ArcadeSoundId =
   | 'strikerThunk'
   | 'bellClang'
   | 'barkerBell'
+  | 'cloudTear'
   | 'countReady'
   | 'countGo'
 
@@ -210,6 +211,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   strikerThunk: { prio: PRIO.hit, db: -14, send: 0.15 },
   bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  // The clouds part (#1400): a world event under the guns, wide in the room.
+  cloudTear: { prio: PRIO.cue, db: -10, send: 0.4 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
 }

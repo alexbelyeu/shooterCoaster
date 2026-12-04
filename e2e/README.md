@@ -121,6 +121,9 @@ banked of ten sampled track points (plus, on a v2 ride, the hook's `rideFastest`
 tunnel (#332, the hook's `tunnel.spans`), it then freezes game time, rides to the first one's approach
 (`<id>-tunnel-entry.png`, not blank) and 75% of the way through it (`<id>-tunnel.png`): the car must be inside (`tunnel.index`),
 at least 35% of the frame dark and some of it near white (its lights).
+On level 9 the ride step also shoots the clouds parted (#1400, the hook's `cloudHole`): with game time held it jumps the car
+just past the corkscrew, where the hole is full (`<id>-hole.png`, not blank, `cloudHole.radius` > 0, its draw calls in `results.json`
+`cloudHole`), then back to the ride step's moment, where the hole must be shut again.
 When level2 is in the run, a `wave` step rides it to the crow wave: its `wave:incoming` tell (screen-edge pulse +
 label, looked for among every banner card: an earlier wave's can still be exiting) must come before the wave, on time by the level timer (`waveTellSeconds` ahead; the timer steps a fixed 0.25 s a frame
 around it, `timerStep`, so a slow frame can't land both together), the run is paused and resumed in between (the level timer is held on the tick the tell fires, so the pause lands in the gap on any runner, and the step fails if the wave came before the pause; no tell or wave may fire twice), then the V flies in and is frozen for `level2-wave.png` (≥ 5 crows on screen, none within 40 units).
