@@ -29,6 +29,11 @@ const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ah
 const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 } } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
+/** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
+const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7, weight: 1 } as const
+const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -350, up: 80 } } as const
+const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
+const FIGHT_LAST = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -420, up: 120 }, formationSpread: 9 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -55,10 +60,14 @@ function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. */
+/**
+ * Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. Spread 8, not
+ * 6 (#1466): at 6 the bloom's two late lines put four in one aim circle for four seconds (28–32 s), over level3's
+ * `bunchingP90Max` once the run ended at the Kraken's defeat instead of cruising on to 60 s.
+ */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 6, weight }
+  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 8, weight }
 }
 
 /**
@@ -130,7 +139,7 @@ const LEVELS: LevelConfig[] = [
     description: 'A murder of Crows',
     order: 2,
     biome: 'desert',
-    maxScore: 34 * 20 + 144 * 15 + 2 * 60 + 4 * 40 + 400, // 2840 + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3520
+    maxScore: 34 * 20 + 144 * 15 + 7 * 15 + 2 * 60 + 4 * 40 + 400, // 2945 (7 sand wakes unearthed) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3625
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -151,12 +160,14 @@ const LEVELS: LevelConfig[] = [
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
+      // #1361: the two packs on the open sand, at the station and before the door, send some of theirs as sand wakes
+      // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
       waves: [
-        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, weight: 1 },
+        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, wakes: 4, weight: 1 },
         { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, weight: 3 },
+        { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 3 },
         { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
         { type: 'scorpion', count: 3, darkFloor: true, weight: 1 },
         { type: 'crow', count: 26, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
@@ -424,42 +435,43 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 140 * 15 + 4 * 60 + 500, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 2840
+    maxScore: 187 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 11 temple spiders, 2805, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3545
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
-    // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
-    // the turn onto the lift, 7 s the lift, 12 s the crest and drop), each arriving as the last is shot down, then the
-    // temple guardian (#1180), tearing out of the ground dead ahead of the finale's straight. Each V is one group of 9: on this curve a second
-    // group would sit within reading range of the rider from the wave's start. Toucans fly off unscored soon after the
-    // rider sees them (`TOUCAN_FLEE`), and every wave is spread wide and bigger than the model player can clear (#1059).
+    // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
+    // 6 s the lift, 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
+    // (`TOUCAN_FLEE`, ~3 s after the rider sees it), every wave spread wide and bigger than the model player can clear
+    // (#1059); the first two Vs are two groups, the second further on, so they hold until the next wave shows (#1183).
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
     // beside the track where its walls hide the toucans; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
     // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
-    // through the dark passage (#1238, 21–25 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
+    // through the dark passage (#1238, 21–24 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
-    // one aim-assist circle. Toucans again past the curtain (26 s), over the
-    // jump (29 s) and the helix (33 s); the last ring, met during the boss fight, opens wider (6).
-    ...paceLevel({
+    // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), over the jump (28 s), on the helix
+    // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
+    // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
+    ...withFight(withFight(withFight(paceLevel({
       waves: [
-        { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'toucan', count: 12, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
-        { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5, weight: 5 },
-        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 4 },
+        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5 },
+        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
-        { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 1.5, weight: 1 },
+        { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 3, weight: 1 },
         { ...PASSAGE_SPIDERS, waveLabel: 'In the Dark!' },
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
-        PASSAGE_SPIDERS,
-        { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 4 },
-        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 12 },
+        { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'v', formationOrigin: { ahead: 500, side: 0, up: 40 }, formationSpread: 3.5, weight: 1 },
+        { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 2 },
+        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'toucan', count: 14, formation: 'ring', formationSpread: 6, weight: 2 },
+        { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
       boss: 'templeGuardian',
-    }),
+    }), [41, 45, 49, 53], FIGHT_LEFT), [42, 47, 51, 55], FIGHT_RIGHT), [57], FIGHT_LAST),
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
     environment: { hasTrees: true, treeCount: 400 },

@@ -26,7 +26,7 @@ without them is a level that isn't finished.
 | The **hero landmark(s)** and set-piece (Pyramid, Volcano, the gym's Starr and Flame) | **Placement**: where a wave lands, from the camera's look direction at activation (#451, `spawnPlacement.ts`); trackside / water / wall bands per enemy (`ENEMY_PLACEMENT`) |
 | **Enemy designs** (brief in `docs/art/ENEMIES.md`) and their death style and kill sound | **Enemy motion patterns**: fly, walk, swim, surface, climb (`climbMotion.ts`, #453) are shared modules an enemy picks |
 | **Bosses** (spec + choreography) | **Boss framework** (weak points, phases, retract, projectiles, tell, HUD): `bossModel.ts` |
-| **Music** (a theme round, Alex's pick) | **Score slot, key table, layers lint** |
+| **Music** (its own row in the sound bible's world table, #1430) | **Score slot, key table, layers lint** |
 | A world's **props** (what a cactus, a hold, a lamppost looks like) | **Scatter**: seeded placement off the track and its towers (`trackClearance.ts`, `StaticInstances`) |
 | | **Track**: a curve family + per-world params inside the extent formula; the generator must pass the pacing metric (no stretch facing away for > 3 s) |
 | | **Every registration**: level config, `nextLevel`, stars, `maxScore`, server limits, shard, `budgets.json`, `#about` copy, postcard stub, score slot: `npm run new-world` (#460); a new enemy's turntable subject stays by hand |
@@ -111,8 +111,9 @@ biome or score that already exists is refused, so a second run changes nothing. 
    world's name, and **(by hand)** place the golden target with `npm run review -- --level <id>` (`golden target: shootable`
    at least 0.8 s, after 5 s and before any boss's tell; a kit ride's spot goes in its `rides.ts`).
 5. Music. **(script)** `scores/<levelId>.scrim`, a copy of `--score-from`'s score (level1 by default), in
-   `scores/index.ts`, with that score's key in `SCORE_KEYS`. **(by hand)** A theme round for Alex
-   (`Listen:`); the winner replaces the copy and its `SCORE_KEYS` row.
+   `scores/index.ts`, with that score's key in `SCORE_KEYS`. **(by hand)** A new row in the sound bible's
+   world sound table (a genre, groove and lead no other world has, #1430), then a score from it that
+   replaces the copy and its `SCORE_KEYS` row, with before / after renders on a `Listen:` issue.
 6. Gates. **(script)** A shard in `e2e/shards.mjs` and the `ci.yml` smoke matrix; `budgets.json`
    `smokeSeconds.<id>` and `smokeRideMsPerFrame.<id>` (the previous level's), `scene.<id>` and `pacing.<id>` as `placeholder`s that
    two clean local smokes of the level fill from the higher of what they measured (CI fails on a placeholder); `#about` in `index.html` (a line naming the world and its enemies, the world count in the
@@ -178,7 +179,8 @@ Vocabulary:
   it is shattered), `area-kill` (one shot kills the group round where it bursts), `protect-the-people` (enemies hunt
   people the rider defends), `squad-leader` (kill a squad's leader and the squad goes blind), `track-snags` (targets on
   the track that slow the car when missed), `crosswind` (the world bends every shot), `echo` (every shot shows what is
-  in the dark).
+  in the dark), `sand-wakes` (scorpions plough in under the sand; shoot the head of the wake before it surfaces,
+  #1361).
 - **Mid-run event**: `sandstorm`, `blizzard` (weather pulses, #798), `whale-breach`, `eruption`, `runaway-ride` (a ride
   tears loose and crosses the world), `haboob` (weather that blows in once and leaves the rest of the run in its light),
   `maelstrom` (the sea turns round one point), `ice-breakup` (the ground breaks into drifting floes that carry enemies),
@@ -190,7 +192,7 @@ Vocabulary:
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
 |---|---|---|---|---|---|---|
 | `level1` Theme Park | lift-hill, first-drop, tunnel, camelbacks, head-chopper, near-miss, second-lift, tow | floats, formation-v, formation-ring, formation-line | keeps-pace, weave, towed-targets, tows-the-car | golden-balloons, barkers-call | none | `parkTrack.ts` storyboard; `LevelRegistry.ts` level1 (`goldenBalloons`, `barkerCall`); Golden Blimp: `blimpMotion.hot.ts`, `GoldenBlimp.tsx` |
-| `level2` Desert | lift-hill, first-drop, dark-ride, head-chopper, climbing-turn, jump-gap, esses, airtime-hill, slalom | flaps-and-dives, formation-v, scuttles-trackside, walks-dark-floor | relocates, open-on-strike | sun-mirror | haboob | `desertTrack.ts` storyboard; `LevelRegistry.ts` level2 (crows' Vs, `darkFloor` scorpions, `weather: 'sandstorm'`, `environment.haboob`); `desert/SunMirror.tsx` (pure: `sunMirror.ts`); `desert/haboob.hot.ts` (the wall, the storm, the dusk); Giant Scorpion: `scorpionMotion.hot.ts` (`pickPerch`, `scorpionShut`) |
+| `level2` Desert | lift-hill, first-drop, dark-ride, head-chopper, climbing-turn, jump-gap, esses, airtime-hill, slalom | flaps-and-dives, formation-v, scuttles-trackside, walks-dark-floor | relocates, open-on-strike | sand-wakes, sun-mirror | haboob | `desertTrack.ts` storyboard; `LevelRegistry.ts` level2 (crows' Vs, `darkFloor` scorpions, `wakes` scorpions: `sandWake.ts`, `weather: 'sandstorm'`, `environment.haboob`); `desert/SunMirror.tsx` (pure: `sunMirror.ts`); `desert/haboob.hot.ts` (the wall, the storm, the dusk); Giant Scorpion: `scorpionMotion.hot.ts` (`pickPerch`, `scorpionShut`) |
 | `level3` Ocean | lift-hill, first-drop, splashdown, glass-tunnel, camelbacks, corkscrew, near-miss, second-lift, helix | bobs-on-water, swims-surface, leaps-from-water, formation-line | relocates, sink-and-resurface, slam | none | whale-breach | `oceanTrack.ts` storyboard; `LevelRegistry.ts` level3 (`jellyfishLine`, `shoal`, `flyingFish`, `environment.whale`); Kraken: `krakenMotion.hot.ts` (`pickSpot`, `headFrame`, `slamBend`, `padShut`) |
 | `level4` Antarctica | lift-hill, first-drop, near-miss, dark-ride, climbing-turn, airtime-hill, helix | waddles-trackside, formation-line, flaps-and-dives, formation-ring, flees-if-ignored | relocates, throws-projectiles, roar-opens-chest | none | blizzard | `arcticTrack.ts` storyboard; `LevelRegistry.ts` level4 (`snowmen`, `skuas`, `weather: 'blizzard'`), `Skua.tsx`; Yeti: `yetiMotion.hot.ts` (`YETI_ROAM`, `YETI_THROW`, `chestRetracted`) |
 | `level5` Inferno | tunnel, lift-hill, drop-track, near-miss, camelbacks, turntable, backwards | drifts-figure-eight, formation-spiral, formation-column, hops-trackside, walks-trackside, soars, formation-v, formation-line | relocates, pound-beat | none | eruption | `infernoTrack.ts` storyboard; `LevelRegistry.ts` level5 (`isEruption` wave), `docs/art/ENEMIES.md` motion sets; Magma Titan: `titanMotion.hot.ts` (`pickRiverSpot`, `TITAN_BEAT`, `titanShut`), `bossSpecs.ts` `MAGMA_TITAN` tell `eruption:start` |

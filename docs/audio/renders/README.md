@@ -35,9 +35,9 @@ and the re-renders match their old numbers to within 0.1 LU.
 `music-results-win` / `music-results-lose` (and their `-seam` renders) are the results screen's two cuts (#792): the win cut after a
 2 or 3 star run, the lose cut after 0 or 1.
 
-During a listening round, `theme-<slot>-<name>` / `theme-<slot>-<name>-seam` are the options waiting on Alex's pick:
+Listening rounds ended with #1430 (a world's rescore now ships as its default, judged keep / redo in #1436); from the last round, `theme-<slot>-<name>` / `theme-<slot>-<name>-seam` are the options waiting on Alex's pick:
 the first 30 s of each, 30 s across its loop seam (`--music <slot>.<name> [--seam]`), and `theme-<slot>-<name>-mix-boss`, the
 option in its level's combat mix with the boss's arrival, section and defeat sting (`--mix <slot> --boss --theme <name>`). They are
-deleted with the losing options once he picks. Now level10's `ghosttrain`, `canary` and `shaft` (#1178): the Haunted Mine isn't built yet, so their `-mix-boss` renders put each option in level1's combat mix and boss fight (a local `themes/level1.<name>.scrim` copy, not committed).
+deleted once #1243 replaces level 10's default: level10's `ghosttrain`, `canary` and `shaft` (#1178): the Haunted Mine isn't built yet, so their `-mix-boss` renders put each option in level1's combat mix and boss fight (a local `themes/level1.<name>.scrim` copy, not committed).
 
 Revisions overwrite the same names, so this folder always holds the current sound.

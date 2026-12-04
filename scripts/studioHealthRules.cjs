@@ -29,6 +29,21 @@ const STALL_SLOTS = 2
 const BUILDERS_IDLE = 3 * HOUR
 /** A run over this many weighted tokens is filed (`heavy:<role>`): a typical run is 0.1–2.5M. */
 const HEAVY_RUN = 5e6
+/**
+ * A run split into agents (a dispatcher and its subagents) is filed only when one agent is over
+ * this: each builder's budget is 2.5M (`.claude/agents/builder.md`), so four in parallel cost ~6M
+ * by design and their total alone says nothing (#1481).
+ */
+const HEAVY_AGENT = 3e6
+
+const M = (n) => `${(n / 1e6).toFixed(1)}M`
+
+/** Over `HEAVY_RUN`, and for a run with subagents, one agent over `HEAVY_AGENT`. */
+const isHeavyRun = (r) => {
+  if (r.weighted <= HEAVY_RUN) return false
+  const agents = r.agents || []
+  return agents.length < 2 || agents.some((a) => a.weighted > HEAVY_AGENT)
+}
 
 /** ci.yml's `verify` gate fails whenever a job it needs fails: that failure is filed once, under the job (#401). */
 const isGateEcho = (r, job) =>
@@ -366,11 +381,10 @@ function findings(snap) {
   // settles the runs it listed: only a run newer than the close files it again.
   const heavy = {}
   for (const r of snap.ledgerRuns || []) {
-    if (r.weighted <= HEAVY_RUN || now - r.at > 48 * HOUR || r.at <= (closedAt[`heavy:${r.role}`] || 0)) continue
+    if (!isHeavyRun(r) || now - r.at > 48 * HOUR || r.at <= (closedAt[`heavy:${r.role}`] || 0)) continue
     ;(heavy[r.role] = heavy[r.role] || []).push(r)
   }
   for (const [role, runs] of Object.entries(heavy)) {
-    const M = (n) => `${(n / 1e6).toFixed(1)}M`
     const lines = runs.map((r) => {
       const waste = r.missTokens ? `, ${M(r.missTokens)} of it ${r.misses} cache misses${r.missesAfter.length ? ` (after: ${r.missesAfter.map((a) => `\`${a.slice(0, 80)}\``).join(', ')})` : ''}` : ''
       const big = r.heaviest.length ? `; heaviest results: ${r.heaviest.join(', ')}` : ''
@@ -385,7 +399,7 @@ function findings(snap) {
       title: `Token-heavy ${role} runs: ${runs.length} over ${HEAVY_RUN / 1e6}M in 48 h`,
       owner: 'agents',
       lastSeen: Math.max(...runs.map((r) => r.at)),
-      body: `${role} runs over ${HEAVY_RUN / 1e6}M weighted tokens (a typical run is 0.1–2.5M):\n\n${lines.join('\n')}\n\n` +
+      body: `${role} runs over ${HEAVY_RUN / 1e6}M weighted tokens (a typical run is 0.1–2.5M; a run with subagents counts only with one agent over ${M(HEAVY_AGENT)}):\n\n${lines.join('\n')}\n\n` +
         'Find where the tokens went (the ledger line\'s `diag`: cache misses after idle waits, re-read files, large tool results) ' +
         'and fix the cause in the role or runbook (`.claude/agents/`, `docs/agents/runbooks/`), not just the run. ' +
         'Usual causes: sleeping or polling past 5 minutes (each wake re-reads the whole context), a foreground command over ~4.5 minutes (the same idle gap: a whole smoke shard chained after test + build), running the full smoke or `verify` locally, `cat` of big files or logs, hundreds of turns at a 200k+ context.',
