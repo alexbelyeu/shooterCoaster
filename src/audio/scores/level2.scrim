@@ -1,98 +1,194 @@
-title    Dune Rider
+title    Sundown Standoff
 composer Claude (ShooterCoaster)
-about    Desert (level2), Alex's pick (#391): fast desert trance in F minor. A plucked harpsichord ostinato (a qanun stand-in) runs sixteenths through the Phrygian G-flat chord, congas and bongos ride a four-on-the-floor bigkick, and a supersaw carries the hook. The last eight bars lift a tone. Layers: the supersaw hook, ostinato, rolling FM bass and hand drums from the start, then the kit at 2x, a twang guitar doubling the hook an octave down at 3x, sixteenth hats at FRENZY.
-tempo    168
+about    Desert (level2), rescored from the world sound table (#1437, #1430): spaghetti-western desert rock in F minor at 100, a triplet shuffle. A twangy baritone guitar plays the riff over a loping tom-and-rim gallop, upright bass and a strummed acoustic; a whistle answers, then sings its own scene in the relative major; a standoff break of tolling bell and castanets. Layers: base is the twang riff, whistle, bass and strum, then the gallop at 2x, a second whistle answering and harmonising at 3x, a mariachi trumpet pair and castanet rolls at FRENZY. The Giant Scorpion is a standoff: bell, rattlesnake shaker and the whistle alone, then a trumpet duel over a gallop that builds back in.
+tempo    100
 beats    4
-steps    4
-reverb   0.24
+steps    2
+swing    0.33
+reverb   0.12
 
-# untagged voices are the base layer, the hook among them (layers only add); the intro plays every layer
-voice ost    harpsichord vol=0.3  pan=0.3
-voice bass   fmbass      vol=0.6  gate=0.6
-voice conga  conga       vol=0.5  pan=-0.35
-voice bongo  bongo       vol=0.44 pan=0.4
-voice hit    orchhit     vol=0.34 pan=0.1
-voice kick   bigkick     vol=0.52 layer=drums
-voice clap   clap909     vol=0.42 pan=0.05 layer=drums
-voice ohat   ohat909     vol=0.24 pan=-0.25 layer=drums
-voice crash  crash       vol=0.32 pan=-0.2 layer=drums
-voice rise   riser       vol=0.28 layer=drums
-voice lead   supersaw    vol=0.8
-voice twang  guitar      vol=0.55 pan=-0.3 oct=-1 bright=1.4 layer=lead
-voice hat    hat909      vol=0.3  pan=0.3 layer=frenzy
+# Dry and sharp: the twang's own spring tank is its room. Untagged voices are the base layer (layers only add);
+# the duel trumpets are base voices that play only in the boss section.
+voice twang   twang    vol=0.72
+voice whistle whistle  vol=0.7  rev=0.3
+voice duel1   trumpet  vol=0.5  pan=-0.3
+voice duel2   trumpet  vol=0.5  pan=0.3
+voice gtr     guitar   vol=0.35 pan=-0.4 center=C4 gate=0.5
+voice bass    upright  vol=0.75
+voice bell    bell     vol=0.32 pan=0.25 rev=0.4
+voice shaker  shaker   vol=0.35 pan=0.45
+voice cast    castanet vol=0.45 pan=0.35
+voice tom     tomlo    vol=0.5  pan=-0.1 layer=drums
+voice rim     rim      vol=0.4  pan=0.2  layer=drums
+voice whip    snare    vol=0.45 pan=-0.2 layer=drums
+voice wans    whistle  vol=0.5  pan=0.3  rev=0.3 layer=lead
+voice tp1     trumpet  vol=0.45 pan=-0.35 layer=frenzy
+voice tp2     trumpet  vol=0.4  pan=0.35 layer=frenzy
+voice croll   castanet vol=0.4  pan=-0.4 layer=frenzy
 
+# The whistle alone, then the twang's low F and the whip into the loop
 pattern intro
-ost   | F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 | E4 C5 G4 Bb4 E4 C5 G4 Bb4 E4 C5 G4 Bb4 E4 C5 G4 Bb4 |
-rise  | _ | F5--------------- |
-conga | ..x. x..x ..x. x.x. | ..x. x..x xxxx XXXX |
-kick  | x... .... x... .... | x... x... x... x.x. |
+whistle | C5--- F5- Ab5 G5 | F5----- . . |
+twang   | _ | F2------- |
+bell    | _ | C5------- |
+whip    | _ | .... ..X. |
 
+# Scene 1: the twang riff (Fm Fm Eb C | Db Eb Fm C), the second whistle answering in its gaps
 pattern A
-lead  | C5--- Ab4- C5- F5--- Eb5- C5- | Db5--- C5- Bb4- Ab4--- Gb4- F4- | C5--- Ab4- C5- F5- G5- Ab5- G5- | E5------- C5------- |
-ost   | F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 | Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 | F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 | E4 C5 G4 Bb4 E4 C5 G4 Bb4 E4 C5 G4 Bb4 E4 C5 G4 Bb4 |
-bass  | .- F2- .- F2- .- F2- .- F3- | .- Gb2- .- Gb2- .- Gb2- .- Gb3- | .- F2- .- F2- .- F2- .- F3- | .- C3- .- C3- .- C3- .- E2- |
-conga | ..x. x..x ..x. x.x. | % | % | % |
-bongo | x.o. .xo. x.o. .xo. | % | % | % |
-kick  | x... x... x... x... | % | % | % |
-clap  | .... x... .... x... | % | % | .... x... .... x.xx |
-ohat  | ..x. ..x. ..x. ..x. | % | % | % |
-crash | X... .... .... .... | _ | _ | _ |
-twang | C5--- Ab4- C5- F5--- Eb5- C5- | Db5--- C5- Bb4- Ab4--- Gb4- F4- | C5--- Ab4- C5- F5- G5- Ab5- G5- | E5------- C5------- |
-hat   | xxxx xxxx xxxx xxxx | % | % | % |
+twang | F2- C3 F3 Ab3- G3 F3 | C3!------- | Eb3- Bb2 Eb3 G3- F3 Eb3 | E3------- |
+twang | Db3- Ab2 Db3 F3- Eb3 Db3 | Eb3--- G3- Bb3- | C4- Ab3 F3 C3- Ab2 F2 | E2--- G2- C3 E3 |
+bass  | F2--- C3-- C3 | F2--- C3-- E2 | Eb2--- Bb2-- Bb2 | C2--- G2-- G2 |
+bass  | Db2--- Ab2-- Ab2 | Eb2--- Bb2-- Bb2 | F2--- C3-- C3 | C2--- G2-- E2 |
+gtr   | .- [Fm]- .- [Fm] [Fm] | % | .- [Eb]- .- [Eb] [Eb] | .- [C]- .- [C] [C] |
+gtr   | .- [Db]- .- [Db] [Db] | .- [Eb]- .- [Eb] [Eb] | .- [Fm]- .- [Fm] [Fm] | .- [C7]- .- [C7] [C7] |
+cast  | .... .... | .... ..o. | .... .... | .... .xX. |
+cast  | .... .... | .... ..o. | .... .... | .... .xX. |
+tom   | X.o. x.o. | % | % | % |
+tom   | % | % | % | X.o. x.xx |
+rim   | .x.x .x.x | % | % | % |
+rim   | % | % | % | .x.x .xx. |
+whip  | _ | _ | _ | _ |
+whip  | _ | _ | _ | .... ..X. |
+wans  | _ | . Ab5 G5 F5 C6--- | _ | . G5 Ab5 Bb5 C6- E5- |
+wans  | _ | . Bb5 Ab5 G5 Eb5--- | _ | . C6 Bb5 Ab5 G5--- |
+tp1   | F4- C5 F5 Ab5- G5 F5 | _ | Eb4- Bb4 Eb5 G5- F5 Eb5 | _ |
+tp1   | Db4- Ab4 Db5 F5- Eb5 Db5 | _ | C6- Ab5 F5 C5- Ab4 F4 | _ |
+tp2   | C4- Ab4 C5 F5- Eb5 C5 | _ | Bb3- G4 Bb4 Eb5- C5 Bb4 | _ |
+tp2   | Ab3- F4 Ab4 Db5- C5 Ab4 | _ | Ab5- F5 C5 Ab4- F4 C4 | _ |
+croll | X.x. X.x. | % | % | % |
+croll | % | % | % | % |
 
+# The riff again, turning on Eb7 toward the relative major
 pattern A2 from A
-lead  | C5--- Ab4- C5- F5--- Eb5- C5- | Db5--- C5- Bb4- Ab4--- Gb4- F4- | C5--- Ab4- C5- F5- G5- Ab5- Bb5- | C6------- G5--- E5--- |
-twang | C5--- Ab4- C5- F5--- Eb5- C5- | Db5--- C5- Bb4- Ab4--- Gb4- F4- | C5--- Ab4- C5- F5- G5- Ab5- Bb5- | C6------- G5--- E5--- |
-crash | _ | _ | _ | _ |
+twang | F2- C3 F3 Ab3- G3 F3 | C3!------- | Eb3- Bb2 Eb3 G3- F3 Eb3 | E3------- |
+twang | Db3- Ab2 Db3 F3- Eb3 Db3 | Eb3--- G3- Bb3- | C4- Ab3 F3 C3- Ab2 F2 | Eb3--- G3 Bb3 Db4 Eb4 |
+bass  | F2--- C3-- C3 | F2--- C3-- E2 | Eb2--- Bb2-- Bb2 | C2--- G2-- G2 |
+bass  | Db2--- Ab2-- Ab2 | Eb2--- Bb2-- Bb2 | F2--- C3-- C3 | Eb2--- Bb2-- G2 |
+gtr   | .- [Fm]- .- [Fm] [Fm] | % | .- [Eb]- .- [Eb] [Eb] | .- [C]- .- [C] [C] |
+gtr   | .- [Db]- .- [Db] [Db] | .- [Eb]- .- [Eb] [Eb] | .- [Fm]- .- [Fm] [Fm] | .- [Eb7]- .- [Eb7] [Eb7] |
+wans  | _ | . Ab5 G5 F5 C6--- | _ | . G5 Ab5 Bb5 C6- E5- |
+wans  | _ | . Bb5 Ab5 G5 Eb5--- | _ | . G5 Ab5 Bb5 G5--- |
 
-pattern B from A
-lead  | F5------- Ab5--- F5--- | G5------- Bb5--- G5--- | E5--- G5--- C6--- Bb5--- | Ab5- G5- F5- E5- C5------- |
-ost   | F4 Db5 Ab4 Db5 F4 Db5 Ab4 Db5 F4 Db5 Ab4 Db5 F4 Db5 Ab4 Db5 | G4 Eb5 Bb4 Eb5 G4 Eb5 Bb4 Eb5 G4 Eb5 Bb4 Eb5 G4 Eb5 Bb4 Eb5 | E4 C5 G4 C5 E4 C5 G4 C5 E4 C5 G4 C5 E4 C5 G4 C5 | E4 C5 G4 Bb4 E4 C5 G4 Bb4 E4 C5 G4 Bb4 E4 C5 G4 Bb4 |
-bass  | .- Db2- .- Db2- .- Db2- .- Db3- | .- Eb2- .- Eb2- .- Eb2- .- Eb3- | .- C3- .- C3- .- C3- .- C2- | .- C3- .- C3- .- C3- .- E2- |
-twang | F5------- Ab5--- F5--- | G5------- Bb5--- G5--- | E5--- G5--- C6--- Bb5--- | Ab5- G5- F5- E5- C5------- |
-crash | X... .... .... .... | _ | _ | _ |
+# Scene 2: the whistle's own tune in A-flat (Ab Eb Db Eb | Ab Fm Bbm C), the twang ringing under it
+pattern B
+whistle | C6--- Eb6- C6 Ab5 | Bb5----- G5 Ab5 | F5--- Ab5- Db6 C6 | Bb5--- G5- Eb5- |
+whistle | Ab5- C6- Eb6--- | F6--- Eb6 C6 Ab5- | Bb5- Db6- C6 Bb5 Ab5 F5 | E5------- |
+twang   | Ab2--- Eb3--- | Eb3--- Bb2--- | Db3--- Ab2--- | Eb3--- G3--- |
+twang   | Ab2--- C3--- | F2--- C3--- | Bb2--- F3--- | C3--- E3- G3- |
+bass    | Ab2--- Eb3-- Eb3 | Eb2--- Bb2-- Bb2 | Db2--- Ab2-- Ab2 | Eb2--- Bb2-- Bb2 |
+bass    | Ab2--- Eb3-- Eb3 | F2--- C3-- C3 | Bb2--- F2-- F2 | C2--- G2-- E2 |
+gtr     | .- [Ab]- .- [Ab] [Ab] | .- [Eb]- .- [Eb] [Eb] | .- [Db]- .- [Db] [Db] | .- [Eb]- .- [Eb] [Eb] |
+gtr     | .- [Ab]- .- [Ab] [Ab] | .- [Fm]- .- [Fm] [Fm] | .- [Bbm]- .- [Bbm] [Bbm] | .- [C]- .- [C] [C] |
+cast    | .... .... | .... ..o. | .... .... | .... .xX. |
+cast    | .... .... | .... ..o. | .... .... | .... .xX. |
+tom     | X.o. x.o. | % | % | % |
+tom     | % | % | % | X.o. x.xx |
+rim     | .x.x .x.x | % | % | % |
+rim     | % | % | % | .x.x .xx. |
+whip    | _ | _ | _ | _ |
+whip    | _ | _ | _ | .... ..X. |
+wans    | Ab5--- C6- Ab5 Eb5 | G5----- Eb5 F5 | Db5--- F5- Ab5 Ab5 | G5--- Eb5- Eb5- |
+wans    | Eb5- Ab5- C6--- | C6--- C6 Ab5 F5- | F5- Bb5- Ab5 F5 F5 Db5 | C5------- |
+tp1     | .- C5- .- C5 C5 | .- Bb4- .- Bb4 Bb4 | .- Ab4- .- Ab4 Ab4 | .- Bb4- .- Bb4 Bb4 |
+tp1     | .- C5- .- C5 C5 | .- C5- .- C5 C5 | .- Db5- .- Db5 Db5 | .- E5- .- E5 E5 |
+tp2     | .- Ab4- .- Ab4 Ab4 | .- G4- .- G4 G4 | .- F4- .- F4 F4 | .- G4- .- G4 G4 |
+tp2     | .- Ab4- .- Ab4 Ab4 | .- Ab4- .- Ab4 Ab4 | .- Bb4- .- Bb4 Bb4 | .- C5- .- C5 C5 |
+croll   | X.x. X.x. | % | % | % |
+croll   | % | % | % | % |
 
+# The whistle's tune again, cadencing for the standoff
 pattern B2 from B
-rise  | _ | _ | _ | F5--------------- |
-clap  | .... x... .... x... | % | % | ..x. x.x. xxxx XXXX |
+whistle | C6--- Eb6- C6 Ab5 | Bb5----- G5 Ab5 | F5--- Ab5- Db6 C6 | Bb5--- G5- Eb5- |
+whistle | Ab5- C6- Eb6--- | F6--- Eb6 C6 Ab5- | Bb5- Db6- C6 Bb5 Ab5 G5 | C6----- . . |
+wans    | Ab5--- C6- Ab5 Eb5 | G5----- Eb5 F5 | Db5--- F5- Ab5 Ab5 | G5--- Eb5- Eb5- |
+wans    | Eb5- Ab5- C6--- | C6--- C6 Ab5 F5- | F5- Bb5- Ab5 F5 F5 E5 | G5----- . . |
+
+# Scene 3: the standoff break. The band drops to a tolling bell, castanets, a held bass and the twang alone
+pattern C
+twang | F2------- | . C3 F3 Ab3- G3 F3 Eb3 | Db3----- F3 Ab3 | G3--- E3--- |
+twang | F3------- | . Ab3 C4 F4- Eb4 C4 Ab3 | Bb3--- Db4- C4 Bb3 | C4------- |
+bell  | C5------- | % | F4------- | G4------- |
+bell  | C5------- | % | F4------- | G4------- |
+bass  | F2------- | % | Db2------- | C2------- |
+bass  | F2------- | % | Bb2------- | C2------- |
+cast  | X... .... | .... .oxX | X... .... | .... .oxX |
+cast  | X... .... | .... .oxX | X... .... | .... .oxX |
+tom   | X... .... | % | % | % |
+tom   | % | % | % | % |
+croll | X... .... | % | % | % |
+croll | % | % | % | % |
+
+# The gallop builds back in under the twang, the trumpets doubling it at FRENZY (Db Eb Fm Eb | Db Bbm C C)
+pattern C2
+twang | Ab3--- F3- Db3- | G3--- Bb3- Eb4- | C4--- Ab3- F3- | Bb3--- G3- Eb3- |
+twang | Db4--- C4- Ab3- | Bb3--- Db4- F4- | E4--- C4- G3- | E3--- G3- C4- |
+bell  | F4------- | G4------- | C5------- | G4------- |
+bell  | F4------- | % | G4------- | % |
+bass  | Db2--- Ab2-- Ab2 | Eb2--- Bb2-- Bb2 | F2--- C3-- C3 | Eb2--- Bb2-- Bb2 |
+bass  | Db2--- Ab2-- Ab2 | Bb2--- F2-- F2 | C2--- G2-- G2 | C2--- G2-- E2 |
+gtr   | .- [Db]- .- [Db] [Db] | .- [Eb]- .- [Eb] [Eb] | .- [Fm]- .- [Fm] [Fm] | .- [Eb]- .- [Eb] [Eb] |
+gtr   | .- [Db]- .- [Db] [Db] | .- [Bbm]- .- [Bbm] [Bbm] | .- [C]- .- [C] [C] | .- [C7]- .- [C7] [C7] |
+cast  | X... .... | .... .oxX | X... .... | .... .oxX |
+cast  | X... .... | .... .oxX | X... .... | .... xxXX |
+tom   | X... x... | % | X.o. x.o. | % |
+tom   | % | % | % | X.o. xxXX |
+rim   | .... .... | .... .... | .x.x .x.x | % |
+rim   | % | % | % | .x.x .xx. |
+whip  | _ | _ | _ | _ |
+whip  | _ | _ | _ | .... ..X. |
+tp1   | Ab4--- F4- Db4- | G4--- Bb4- Eb5- | C5--- Ab4- F4- | Bb4--- G4- Eb4- |
+tp1   | Db5--- C5- Ab4- | Bb4--- Db5- F5- | E5--- C5- G4- | E4--- G4- C5- |
+tp2   | F4--- Db4- Ab3- | Eb4--- G4- Bb4- | Ab4--- F4- C4- | G4--- Eb4- Bb3- |
+tp2   | Ab4--- Ab4- F4- | F4--- Bb4- Db5- | C5--- G4- E4- | C4--- E4- G4- |
+croll | X.x. X.x. | % | % | % |
+croll | % | % | % | % |
 
 play intro
-loop A A2 B B2 A A2 A+2 A2+2
+loop A A2 B B2 C C2
 
-# Boss section (#598): the Giant Scorpion. The supersaw hook falls a half step to G-flat and climbs through D-flat over
-# orchestra hits and pounding eighth-note bass; the sting lands on F major and the loop comes back.
+# Boss section: the Giant Scorpion. The standoff: the band drops out to a tolling bell, a rattlesnake shaker and the
+# whistle alone; then a trumpet duel trades the tune left and right over a slow gallop that builds back in.
 pattern X
-lead  | F5--- C5--- F5- Ab5- G5- F5- | Gb5------- F5--- Eb5--- | Db5--- F5--- Ab5--- Db6--- | C6------- E5--- G5--- |
-ost   | F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 | Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 | F4 Db5 Ab4 Db5 F4 Db5 Ab4 Db5 F4 Db5 Ab4 Db5 F4 Db5 Ab4 Db5 | E4 C5 G4 C5 E4 C5 G4 C5 E4 C5 G4 C5 E4 C5 G4 C5 |
-bass  | F2- F2- F3- F2- F2- F2- F3- F2- | Gb2- Gb2- Gb3- Gb2- Gb2- Gb2- Gb3- Gb2- | Db2- Db2- Db3- Db2- Db2- Db2- Db3- Db2- | C2- C2- C3- C2- C2- C2- C3- E2- |
-hit   | [Fm]!--- .--- .--- .--- | [Gb]!--- .--- .--- .--- | [Db]!--- .--- .--- .--- | [C]!--- .--- [C]!--- [C]!--- |
-conga | ..x. x..x ..x. x.x. | % | % | % |
-bongo | x.o. .xo. x.o. .xo. | % | % | % |
-kick  | x... x... x... x... | % | % | x... x... x.x. xxxx |
-clap  | .... x... .... x... | % | % | .... x... x.x. xxxx |
-ohat  | ..x. ..x. ..x. ..x. | % | % | % |
-crash | X... .... .... .... | _ | _ | _ |
-twang | F5--- C5--- F5- Ab5- G5- F5- | Gb5------- F5--- Eb5--- | Db5--- F5--- Ab5--- Db6--- | C6------- E5--- G5--- |
-hat   | xxxx xxxx xxxx xxxx | % | % | % |
+whistle | C6?----- Db6? C6? | B5?--- C6?--- | Ab5?----- G5? F5? | E5?----- . . |
+bell    | F4------- | % | % | E4------- |
+shaker  | xoxo xoxo | % | % | xxxx XXXX |
 
-pattern Y from X
-lead  | Ab5--- G5--- F5--- C5--- | Db5--- F5--- Bb5------- | Ab5--- Gb5--- F5--- Eb5--- | E5--- G5--- C6------- |
-ost   | F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 F4 C5 Ab4 C5 | F4 Db5 Bb4 Db5 F4 Db5 Bb4 Db5 F4 Db5 Bb4 Db5 F4 Db5 Bb4 Db5 | Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 Gb4 Db5 Bb4 Db5 | E4 C5 G4 Bb4 E4 C5 G4 Bb4 E4 C5 G4 Bb4 E4 C5 G4 Bb4 |
-bass  | F2- F2- F3- F2- F2- F2- F3- F2- | Bb2- Bb2- Bb2- F2- Bb2- Bb2- Bb2- F2- | Gb2- Gb2- Gb3- Gb2- Gb2- Gb2- Gb3- Gb2- | C2- C2- C3- C2- C2- C2- C3- E2- |
-hit   | [Fm]!--- .--- .--- .--- | [Bbm]!--- .--- .--- .--- | [Gb]!--- .--- .--- .--- | [C7]!--- .--- [C7]!--- [C7]!--- |
-rise  | _ | _ | _ | F5--------------- |
-crash | _ | _ | _ | _ |
-twang | Ab5--- G5--- F5--- C5--- | Db5--- F5--- Bb5------- | Ab5--- Gb5--- F5--- Eb5--- | E5--- G5--- C6------- |
+pattern Y
+duel1  | C5- F5 Ab5 C6--- | _ | Db6- C6 Ab5 F5- Ab5 Db6 | _ |
+duel1  | F5- Ab5 C6 Ab5- G5 F5 | Db6--- C6- Bb5- | Ab5- F5- G5- E5- | G5----- . . |
+duel2  | _ | Ab4- C5 F5 Ab5--- | _ | C6- Bb5 G5 E5- G5 C6 |
+duel2  | C5- F5 Ab5 F5- E5 C5 | Bb5--- Ab5- F5- | F5- Db5- E5- C5- | E5----- . . |
+bass   | F2------- | % | Db2------- | C2------- |
+bass   | F2--- C3-- C3 | Bb2--- F2-- F2 | Db2--- C2--- | C2--- G2-- E2 |
+twang  | F2------- | _ | Db3------- | C3--- E3--- |
+twang  | F2- C3 F3 Ab3- G3 F3 | Bb2------- | Db3--- C3--- | E3------- |
+gtr    | _ | _ | _ | _ |
+gtr    | .- [Fm]- .- [Fm] [Fm] | .- [Bbm]- .- [Bbm] [Bbm] | [Db]- [Db]- [C]- [C]- | .- [C]- .- [C] [C] |
+bell   | F4------- | _ | F4------- | _ |
+bell   | F4------- | _ | _ | E4------- |
+shaker | xoxo xoxo | % | % | % |
+shaker | % | % | % | % |
+tom    | X... .... | X... x... | % | X.o. x.o. |
+tom    | % | % | % | X.o. xxXX |
+rim    | _ | _ | .... .x.x | .x.x .x.x |
+rim    | % | % | % | % |
+whip   | _ | _ | _ | _ |
+whip   | _ | _ | _ | .... ..X. |
+wans   | _ | _ | _ | _ |
+wans   | F5--- Ab5- F5- | F5--- Db5- F5- | F5--- E5--- | E5------- |
+croll  | _ | _ | _ | _ |
+croll  | X.x. X.x. | % | % | % |
 
+# The sting: one tremolo twang chord left ringing, and a whip crack; the bell tolls it out and the castanets pick up the loop
 pattern S
-lead  | C5--- F5--- A5--- C6--- | F6--------------- |
-twang | C5--- F5--- A5--- C6--- | F6--------------- |
-ost   | F4 C5 A4 C5 F4 C5 A4 C5 F4 C5 A4 C5 F4 C5 A4 C5 | F4--------------- |
-bass  | F2--- F2--- F2--- F2--- | F2--------------- |
-hit   | [F]!--- .--- [F]!--- [Bb]!--- | [F]!--------------- |
-kick  | x... x... x... x... | x............... |
-clap  | .... x... .... xxxx | x............... |
-crash | X............... | X............... |
+twang | F2+C3+F3+Ab3+C4!------- | . . . . F2+C3+F3+Ab3!--- |
+gtr   | _ | .- [Fm]- .- [Fm]! [Fm]! |
+bass  | F2------- | F2--- C3-- C3 |
+bell  | _ | F4------- |
+whip  | X... .... | _ |
+tom   | _ | .... X.xx |
+rim   | _ | .... .xx. |
+cast  | _ | .... .oxX |
 
 boss  X Y
 sting S

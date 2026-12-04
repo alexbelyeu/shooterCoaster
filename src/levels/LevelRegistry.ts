@@ -269,7 +269,8 @@ const LEVELS: LevelConfig[] = [
       boss: 'yeti',
     }),
     starThresholds: [0.2, 0.5, 0.8],
-    combat: { bulletColor: '#000000', bulletSize: 40 }, // big dark snowballs against the snow
+    // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
+    combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
     environment: {
       hasTrees: true,
       treeCount: 80,
@@ -489,7 +490,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    maxScore: 158 * 15 + 2 * 60 + 400, // 2370 + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 2890
+    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400, // 2370 + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 3110
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -516,7 +517,8 @@ const LEVELS: LevelConfig[] = [
       boss: 'stormRoc',
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: { hasTrees: false },
+    // Slip the Moorings (#1399): the airship at the mast, shot free over the helix.
+    environment: { hasTrees: false, moorings: true },
   },
   {
     id: 'level10',
