@@ -12,9 +12,8 @@ all warmed), not a per-jelly material or a uniform written per draw. `maxScore` 
 doesn't leave creatures stacked in one aim circle (`challenge` bunching p90 3): lift lines of five jellies (were seven),
 shark lines of three or four spread 6, flying-fish lines of eight (were twelve), the bloom's lines of four jellies spread 8.
 The bloom ends on flying fish and a shark line, the last jelly line out at ~26 s: a jelly still charging when the
-Kraken arrives draws three of the hits its pads need, and the pacing player then lost the eye at ~52 s unbeaten. Even
-then the pads' retractions left the eye too little time before the ride turns away at ~52 s, so the Kraken's head now
-surfaces the moment its last pad falls, where it waited 0.6 s (pacing step, `--match-ci`: not beaten before; beaten at
-53 s after, a 15.0 s fight). Pads of 3 hp also passed, but at exactly the 12 s `challenge` floor.
+Kraken arrives draws three of the hits its pads need, and the pacing player then lost the eye at ~52 s unbeaten. With
+Dragged Under's fight from below (#1376) the eye stays in view to the end, and the Kraken is beaten at 54 s, a 15.5 s
+fight (ride review at the pacing step, `--match-ci`, seed 1337).
 **Consequences:** Level 3's jellies take three times the shots; `killNearest` hits a victim until it is gone, so the
 smoke's "kill" steps still kill. Another level can turn the mechanic on with `jellyCharge: true` if it has jellyfish.
