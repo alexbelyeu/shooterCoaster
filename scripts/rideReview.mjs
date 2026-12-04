@@ -136,6 +136,8 @@ async function run(browser, url) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
       }
+      // Overgrowth (#1415): the run's creepers so far.
+      row.overgrowth = t.overgrowth()
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
@@ -241,6 +243,10 @@ try {
   const seen = (key) => {
     const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)
     return at.length ? `${((at.length * STEP_MS) / 1000).toFixed(1)} s, ${at[0].toFixed(1)}-${at.at(-1).toFixed(1)} s` : 'never'
+  }
+  const creepers = r.samples.at(-1)?.overgrowth
+  if (creepers?.grown) {
+    console.log(`  overgrowth: ${creepers.grown} creepers grown, ${creepers.cut} cut, ${creepers.snagged} snagged (${creepers.lostSeconds.toFixed(2)} s of ride lost)`)
   }
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)

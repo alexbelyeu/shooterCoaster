@@ -30,7 +30,6 @@ import {
   type Creeper,
 } from './overgrowth'
 
-/** Vine segments along each creeper, root to root. */
 const SEGMENTS = 28
 const VINE_RADIUS = 0.3 * RIDE_EYE
 const LEAF = { length: 1.4 * RIDE_EYE, width: 0.6 * RIDE_EYE } as const
@@ -71,11 +70,7 @@ const VINE_PARS = /* glsl */ `
 attribute vec2 aVine;
 uniform vec2 uCreeper[${CREEPER_SECONDS.length}];
 `
-/**
- * `aVine`: the segment's creeper and its place along it (0–1); `uCreeper[i]`: that creeper's growth (unrolled from its
- * left root) and the gap opening from its knot when cut. A segment past the growth or in the gap collapses to its origin;
- * the stem fattens toward the knot.
- */
+/** `aVine`: a segment's creeper and place along it; past `uCreeper[i]`'s growth or inside its gap the segment collapses. */
 const VINE_GROW = /* glsl */ `
   vec2 creeper = uCreeper[int(aVine.x + 0.5)];
   float shown = smoothstep(aVine.y, aVine.y + 0.06, creeper.x * 1.06);
@@ -86,13 +81,7 @@ const VINE_GROW = /* glsl */ `
   transformed *= shown * kept;
 `
 
-/**
- * Overgrowth (#1415, pure rules in `overgrowth.ts`): creepers that grow across the rails a moment before the car gets
- * there, every creeper's segments one instanced draw (growth and gap in uniforms) and their seed-pod knots another. A
- * knot is a `prop` collision target while it shows: shot, the creeper is cut ("Cut!", a bonus) and whips back from the
- * knot; missed, the car tears through it, a burst of leaves, a kick, and the ride is held back (`rideDrag.hot.ts`).
- * Reset each run (`runId`).
- */
+/** Overgrowth (#1415, rules in `overgrowth.ts`): the creepers in one instanced draw, their knots `prop` targets while they show. */
 export default function Creepers({ track, speeds, groundFn }: { track: ArcTable; speeds: RideSpeeds; groundFn: HeightFunction }) {
   const runId = useGameStore((s) => s.runId)
   const creepers = useMemo(() => placeCreepers(track, speeds, RIDE_EYE), [track, speeds])
@@ -169,7 +158,6 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
     mesh.instanceMatrix.needsUpdate = true
   }, [assets])
 
-  /** The knot's collision target, registered as it shows; a hit cuts the creeper. */
   const knotTargets = useMemo(() => {
     const cut = (i: number) => {
       if (state.phase[i] !== GROWING) return

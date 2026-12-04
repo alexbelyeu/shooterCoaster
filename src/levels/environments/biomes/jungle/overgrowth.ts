@@ -5,11 +5,8 @@ import { riddenBetween } from '@/track/ridePhysics.hot'
 import type { RideDrag } from '@/track/rideDrag.hot'
 
 /**
- * Overgrowth (#1415), level 8's special mechanic: creepers grow across the rails ahead of the car, each with a seed-pod
- * knot where it crosses. Shot, the knot cuts the creeper (a bonus outside `maxScore`); missed, the car tears through and
- * is snagged (`SNAG_DRAG`). The seconds of ride the car reaches each knot: three on the valley run in the cut to the
- * temple's west face (14–21 s, before the dark passage), and two in the east valley out of the falls: one on the run to
- * the ravine's jump and one on its landing, before the helix and the boss.
+ * Overgrowth (#1415): the seconds of ride the car reaches each creeper's knot, three in the cut to the temple (before the
+ * dark passage) and two in the east valley out of the falls (the ravine's jump and its landing), none in the fight.
  */
 export const CREEPER_SECONDS = [15.2, 17.2, 19.2, 30.9, 33.3] as const
 
@@ -32,7 +29,7 @@ export const OVERGROWTH = {
 /** A snag's cost: the car's speed cut by 70% and easing back over 1.4 s (~0.33 s of ride lost), 1.5 s at most a run. */
 export const SNAG_DRAG: RideDrag = { seconds: 1.4, depth: 0.7, cap: 1.5 }
 
-/** The bus event a creeper sends as it starts to grow, is cut and snags the car (`'grow'`, `'cut'`, `'snag'`): the e2e hook counts them. */
+/** Bus event with `'grow'`, `'cut'` or `'snag'`, counted by the e2e hook. */
 export const OVERGROWTH_EVENT = 'overgrowth'
 
 /** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut. */

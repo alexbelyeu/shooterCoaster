@@ -1,8 +1,6 @@
 /**
- * A drag on the ride (#1415, level 8's Overgrowth): a snag slows the car for `seconds`, its speed cut by `depth` at the
- * snag and easing back to the plan's, and the run loses at most `cap` seconds of ride in all. The ride follows its solved
- * time-to-progress (`rideV2`), so the drag holds back the ride's own clock: `draggedFrames` takes what the snags cost out
- * of each frame's step (`CoasterCamera`). Reset with the ride at each run's start.
+ * A drag on the ride (#1415): the ride follows its solved time-to-progress, so a snag holds back the ride's own clock
+ * (`draggedFrames`, in `CoasterCamera`) rather than its speed. Reset with the ride at each run's start.
  */
 export interface RideDrag {
   seconds: number
@@ -38,7 +36,6 @@ export function dragLost(ages: ArrayLike<number>, n: number, d: RideDrag): numbe
   return Math.min(sum, d.cap)
 }
 
-/** A snag now. */
 export function snagRide(d: RideDrag): void {
   drag = d
   if (count < MAX_SNAGS) since[count++] = 0
