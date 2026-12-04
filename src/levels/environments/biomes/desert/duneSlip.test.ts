@@ -11,7 +11,7 @@ import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/uti
 import { BIOMES, biomeHeightFunction } from '../../biomeRegistry'
 import { buildTrackIndex, trackFrameAt } from '../../shared/trackClearance'
 import { DUNE_SLIP, RUN, duneRise, placeOnSlip, slideHalfWidth, slipSite, slipSlots, slipToWorld } from './duneSlip'
-import { buries, slideFront, slipOpen } from './duneSlip.hot'
+import { SLIP_PACK, buries, slideBuries, slideFront, slipOpen } from './duneSlip.hot'
 
 const SLIP_LEVELS = shippedLevels().filter((l) => l.enemies.some((w) => w.slip))
 const level = SLIP_LEVELS.find((l) => l.id === 'level2')!
@@ -117,6 +117,16 @@ describe('the slide (duneSlip.hot.ts)', () => {
     expect(buries(site, RUN, beside.x, 5, beside.z, ground)).toBe(false)
     const behind = at(-50, 0)
     expect(buries(site, RUN, behind.x, 5, behind.z, ground)).toBe(false)
+  })
+
+  it("buries only the slip pack's members: a boss weak point or another wave's scorpion in the fan is spared (#1553)", () => {
+    const on = slipToWorld(site, DUNE_SLIP.face + 100, 0)
+    SLIP_PACK.clear()
+    SLIP_PACK.add('enemy-7')
+    expect(slideBuries(site, RUN, 'enemy-7', on.x, 5, on.z, 0)).toBe(true)
+    expect(slideBuries(site, RUN, 'enemy-8', on.x, 5, on.z, 0)).toBe(false)
+    expect(slideBuries(site, RUN, 'boss-weakpoint-0', on.x, 5, on.z, 0)).toBe(false)
+    SLIP_PACK.clear()
   })
 
   it('opens the crack from the wave for `openS`', () => {

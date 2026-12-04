@@ -23,5 +23,16 @@ export function slipOpen(levelTime: number, site: SlipSite): boolean {
   return levelTime >= site.at && levelTime < site.at + DUNE_SLIP.openS
 }
 
+/**
+ * The slip wave's members' target ids, set by the spawner when it places them (`EnemySpawner`). The slide buries only
+ * these: a boss weak point or a neighbouring wave's scorpion inside the fan is no target of it (#1553).
+ */
+export const SLIP_PACK = new Set<string>()
+
+/** Whether the slide, its front at `front`, buries target `id` at (x, y, z) over ground `groundY`: a slip pack member under the sand. */
+export function slideBuries(site: SlipSite, front: number, id: string, x: number, y: number, z: number, groundY: number): boolean {
+  return SLIP_PACK.has(id) && buries(site, front, x, y, z, groundY)
+}
+
 /** Set while the slide buries a target (`DuneSlip.tsx` around its `processHit`): the scorpion's kill asks it for `BURIED`'s bonus. */
 export const SLIP_BURIAL = { on: false }

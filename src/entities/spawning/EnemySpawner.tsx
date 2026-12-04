@@ -47,6 +47,7 @@ import { planWake, type SandWake } from './sandWake'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import { placeOnSlip, slipSlots, type SlipSite, type SlipSlot } from '@/levels/environments/biomes/desert/duneSlip'
+import { SLIP_PACK } from '@/levels/environments/biomes/desert/duneSlip.hot'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
 interface EnemySpawnerProps {
@@ -336,6 +337,8 @@ export default function EnemySpawner({
       if (members[0]?.slipSlot) {
         if (!duneSlip) throw new Error('a slip wave needs the dune slip')
         const placed = placeOnSlip(duneSlip, members.map((e) => e.slipSlot!), groundFn)
+        SLIP_PACK.clear()
+        for (const e of members) SLIP_PACK.add(e.id)
         return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
       }
       if (members[0]?.trackside) {

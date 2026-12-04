@@ -10,7 +10,7 @@ import { DUNE_SLIP_CRACK_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { DUNE_SLIP, RUN, duneRise, slideHalfWidth, slipToWorld, type SlipSite } from './duneSlip'
-import { SLIP_BURIAL, buries, slideFront, slipOpen } from './duneSlip.hot'
+import { SLIP_BURIAL, slideBuries, slideFront, slipOpen } from './duneSlip.hot'
 
 /** The dune's sand (the terrain's golden dunes), the fresh slide's, paler, and the crack's shadow. */
 const DUNE_SAND = 0xd4b36a
@@ -204,8 +204,10 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
         else unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
       }
     }
-    if (age.current < 0 || s.settled) return
-    if (phase === 'playing') age.current += delta * timeScale
+    // Paused (or any phase but play), the slide and its dust hold still.
+    if (age.current < 0 || s.settled || phase !== 'playing') return
+    const dt = delta * timeScale
+    age.current += dt
     const front = slideFront(age.current)
     const { geo, base, depth, u: rowU } = assets.sheet
     const cols = SHEET_GRID.v + 1
@@ -246,13 +248,16 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
       const target = targets[t]
       if (target === undefined || !isEnemyTarget(target)) continue
       const p = target.getPosition()
-      if (!buries(site, front, p.x, p.y, p.z, groundFn(p.x, p.z))) continue
+      if (!slideBuries(site, front, target.id, p.x, p.y, p.z, groundFn(p.x, p.z))) continue
       SLIP_BURIAL.on = true
-      processHit(target, false)
-      SLIP_BURIAL.on = false
+      try {
+        processHit(target, false)
+      } finally {
+        SLIP_BURIAL.on = false
+      }
     }
 
-    s.dustIn -= delta * timeScale
+    s.dustIn -= dt
     if (s.dustIn <= 0 && front < RUN) {
       s.dustIn = DUST_EVERY
       s.dustSide = (s.dustSide + 1) % 3
