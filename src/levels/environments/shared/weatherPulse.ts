@@ -23,11 +23,11 @@ export interface WeatherLook {
 
 /**
  * The sandstorm sweeps in and out round its wave (#798); the blizzard builds from its wave up Antarctica's ridge to its
- * height at the airtime crest, 9 s on, and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
+ * height over the top of the ridge, held through the airtime crest 9 s on, and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
  */
 export const WEATHER_LOOKS: Record<WeatherKind, WeatherLook> = {
   sandstorm: { pulse: { riseS: 1.5, holdS: 4, fadeS: 2 }, fogNear: 0.3, fogFar: 0.3, streaks: 1400, color: 0xc8955a, opacity: 0.55, dir: [1, -0.08], speed: 150, length: 9, width: 0.12, gust: 0.4 },
-  blizzard: { pulse: { riseS: 8.5, holdS: 1, fadeS: 1.5 }, fogNear: 0.4, fogFar: 0.32, streaks: 1100, color: 0xf6f9ff, opacity: 0.65, dir: [-0.85, -0.5], speed: 75, length: 3.2, width: 0.22, gust: 0.5 },
+  blizzard: { pulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, fogNear: 0.4, fogFar: 0.32, streaks: 1100, color: 0xf6f9ff, opacity: 0.65, dir: [-0.85, -0.5], speed: 75, length: 3.2, width: 0.22, gust: 0.5 },
 }
 
 /** Game seconds from a pulse's wave to clear sky. */

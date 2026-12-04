@@ -47,7 +47,7 @@ a shot on the ice. No other world's kills stay in the way.
   circles. Hits crack the ice; crack it open and the mammoth tears free, trumpets and stampedes down the slope through
   the brutes, flinging snowmen ("Stampede!"). Missed, it stays frozen.
 
-**(c) Mid-run twist: the shelf breaks** (#1384, 18–28 s). The blizzard no longer pulses: it builds up the ridge until the
+**(c) Mid-run twist: the shelf breaks** (#1384, 18–28 s; built: `biomes/arctic/shelfBreak.ts`). The blizzard no longer pulses: it builds up the ridge until the
 valley is white, and at the airtime crest a boom and a crack race across the ice shelf below. The valley floor splits
 into floes with black water between, the storm blows out to a clear aurora, and the helix's foot and the Yeti's valley
 are ridden over broken sea ice, snowmen standing on drifting floes.

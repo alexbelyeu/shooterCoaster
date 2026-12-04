@@ -128,7 +128,7 @@ label, looked for among every banner card: an earlier wave's can still be exitin
 around it, `timerStep`, so a slow frame can't land both together), the run is paused and resumed in between (the level timer is held on the tick the tell fires, so the pause lands in the gap on any runner, and the step fails if the wave came before the pause; no tell or wave may fire twice), then the V flies in and is frozen for `level2-wave.png` (≥ 5 crows on screen, none within 40 units).
 When level2 or level4 is in the run, a `weather` step rides it to its weather pulse (#798, `EnemyWave.weather`: the
 sandstorm with level2's first crows, the blizzard with level4's snowmen; when, how long and its `peak` from `levels()`'s `weather`),
-3 s after its wave arrives or at its height when it builds longer (level4's blizzard, to the airtime crest, #1384), and freezes for `<id>-weather.png`: the pulse at full strength (`weather.envelope` ≥ 0.9),
+3 s after its wave arrives, or just before its height when it builds longer (level4's blizzard, to the airtime crest, #1384), and freezes for `<id>-weather.png`: the pulse at full strength (`weather.envelope` ≥ 0.9; ≥ 0.75 for a storm still building),
 streaks drawn, the fog closed in from the biome's own, at least 3 enemies on screen; then plays on until it clears,
 when the fog must be the biome's own again. Its line reports the shader programs compiled past the warm-up (+0: the
 streaks' material is in the scene from the start, at 0 instances).

@@ -34,7 +34,7 @@ describe('the shelf break (#1384)', () => {
     const strength = (t: number) => boostStrength(pulse, t - from)
     // At its height through the crest, gone a couple of seconds after
     expect(strength(SHELF.crackAt)).toBe(1)
-    expect(from + pulse.riseS).toBeGreaterThan(SHELF.crackAt - 1)
+    expect(from + pulse.riseS).toBeGreaterThanOrEqual(SHELF.crackAt - 2)
     expect(strength(SHELF.crackAt + 3)).toBe(0)
     // It builds: thicker at 24 s than at 18 s
     expect(strength(24)).toBeGreaterThan(0.6)
