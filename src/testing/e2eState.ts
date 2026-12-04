@@ -11,6 +11,7 @@ import type { LivePickup } from '@/combat/pickups/Pickups'
 import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { BossState } from '@/entities/bosses/bossModel'
+import type { Squad } from '@/entities/spawning/surveillance'
 import { hashString } from '@/utils/rng'
 import type { SCTestApi } from './e2eHook'
 
@@ -54,6 +55,14 @@ export function resetRunTally() {
   runTally.killed.clear()
   runTally.escaped.clear()
   runTally.basePoints = 0
+}
+
+/** This run's drone squads with a spotter (#1404, Spotted!), by wave index: set by EnemySpawner as it builds them, read by `runTally()`. */
+export const e2eSquads = new Map<number, Squad>()
+export function recordE2ESquads(squads: ReadonlyMap<number, Squad>) {
+  if (!isE2E) return
+  e2eSquads.clear()
+  for (const [wave, squad] of squads) e2eSquads.set(wave, squad)
 }
 
 /** An enemy gone unscored (`onEscape`: one that slipped away, a climber topped out): off the kill count's total (#1059). */
