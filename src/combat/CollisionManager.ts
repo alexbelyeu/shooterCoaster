@@ -11,7 +11,7 @@ export interface CollisionTarget {
    * A weapon pickup (#185) or a junction's switch (#702) is shot like an enemy but is none: no `enemy:hit`. A bystander
    * (#518) is no target at all: no `enemy:hit`, and its bullet counts as a miss for accuracy. A bonus (the hidden golden
    * target, #1304) is hit like an enemy (`enemy:hit`, a burst) but is none to count, draw on the radar or play to. A prop
-   * (level 2's sun mirror, #1362; level 8's sluice glyph and shrine masks, #1416) is a set piece's own target: no `enemy:hit`, yet
+   * (level 2's sun mirror, #1362; level 8's sluice glyph and shrine masks, #1416; level 9's mooring shackles and cargo crates, #1399) is a set piece's own target: no `enemy:hit`, yet
    * the e2e player counts it as shootable.
    */
   kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop'

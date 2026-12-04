@@ -99,7 +99,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 `pacing`, `bossFramedShare` and `challenge` gates.
 
 1. #1398 Crosswind, the special mechanic: **built** (`combat/crosswind.ts`). Its world tells (#1468): **built**: cloud streamers race across the view downwind for each gust, the windsocks and pennants on the lighthouse, the mast head and the pier stream downwind with it (limp between gusts), and kite raiders drift and lean downwind (`biomes/sky/WindTells.tsx`, `KiteRaider.tsx`).
-2. #1399 Slip the moorings, shoot the airship free (set piece).
+2. #1399 Slip the moorings, shoot the airship free (set piece). Shipped.
 3. #1400 The clouds part, the mid-run twist.
 4. #1401 Thunderheads, puffs that merge (after #1398).
 5. #1402 The Storm Roc drops islands on the track, and the run ends on the kill (the boss's ride-changing phase).
