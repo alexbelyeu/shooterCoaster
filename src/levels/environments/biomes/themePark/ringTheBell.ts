@@ -133,16 +133,17 @@ export function shellApex<T extends Vec3>(i: number, groundY: number, out: T): T
 }
 
 /**
- * Where shell `i` is at `t`, rising from the battery to its apex and easing out as a mortar shell does; false (and
- * `out` left alone) before its launch and after its apex.
+ * Where shell `i` is at `t`, rising from the battery to its apex and easing out as a mortar shell does: true while it
+ * rises; false before its launch (`out` left alone) and from its apex on, with `out` at the apex, where it bursts however
+ * long the frame that took it there.
  */
 export function shellPosition<T extends Vec3>(i: number, t: number, groundY: number, out: T): boolean {
-  const u = (t - launchAt(i)) / RISE_S
-  if (u < 0 || u > 1) return false
+  const u = Math.min(1, (t - launchAt(i)) / RISE_S)
+  if (u < 0) return false
   const e = 1 - (1 - u) * (1 - u)
   const [dx, up, dz] = APEX[i]
   out.x = BATTERY.x + dx * e
   out.y = groundY + up * e
   out.z = BATTERY.z + dz * e
-  return true
+  return u < 1
 }
