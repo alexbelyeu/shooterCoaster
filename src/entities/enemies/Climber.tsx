@@ -6,7 +6,10 @@ import {
   CLIMBER_SHOULDER,
 } from './gymEnemyAssets'
 import { climbRoute, newClimbPose } from './climbMotion'
-import { climbPose } from './climbMotion.hot'
+import { climbPose, lowerPose } from './climbMotion.hot'
+import { unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { FIRE_ALARM } from '@/levels/environments/biomes/gym/fireAlarm.hot'
+import { useGameStore } from '@/store/useGameStore'
 import { WALL_STANDOFF, freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
 
@@ -27,7 +30,10 @@ const BYSTANDER_PACE = 0.5
 /** The friend marker bobs over the helmet. */
 const MARKER_BOB = { amplitude: 0.25, rate: 3.5 }
 
-/** A toy climber figurine (#453), a bystander (#518): enters at the foot of its wall (no fly-in) and climbs `climbMotion.ts`'s route. */
+/**
+ * A toy climber figurine (#453), a bystander (#518): enters at the foot of its wall (no fly-in) and climbs `climbMotion.ts`'s
+ * route. At the fire alarm (#1392) it lowers off and leaves, no longer a bystander to spare.
+ */
 export default function Climber(props: EnemyProps) {
   const { id, spawnPosition } = props
   const pace = props.bystander ? BYSTANDER_PACE : 1
@@ -47,6 +53,9 @@ export default function Climber(props: EnemyProps) {
   }, [slot, normal])
   const pose = useRef(newClimbPose()).current
   const startedAt = useRef<number | null>(null)
+  /** The height and game second it began lowering off at the fire alarm (NaN until then). */
+  const lowerFrom = useRef(0)
+  const lowerAt = useRef(Number.NaN)
   const leftArm = useRef<THREE.Group>(null)
   const rightArm = useRef<THREE.Group>(null)
   const legs = useRef<THREE.Group>(null)
@@ -55,7 +64,13 @@ export default function Climber(props: EnemyProps) {
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number) => {
       startedAt.current ??= time
-      climbPose(route, (time - startedAt.current) * pace, pose)
+      if (Number.isNaN(lowerAt.current) && time + useGameStore.getState().runStartAt >= FIRE_ALARM.at) {
+        lowerFrom.current = pose.v
+        lowerAt.current = time
+        unregisterCollisionTarget(id)
+      }
+      if (!Number.isNaN(lowerAt.current)) lowerPose(pose.u, lowerFrom.current, time - lowerAt.current, pose)
+      else climbPose(route, (time - startedAt.current) * pace, pose)
       if (pose.escaped) return 'escaped' as const
       wallPoint(slot.wall, pose.u, pose.v, WALL_STANDOFF, mesh.position, normal)
       setArm(leftArm.current, pose.arms[0], 1)
@@ -63,7 +78,7 @@ export default function Climber(props: EnemyProps) {
       if (legs.current) legs.current.rotation.z = pose.legs * LEG_ROLL
       if (marker.current) marker.current.position.y = CLIMBER_MARKER_Y + Math.sin(time * MARKER_BOB.rate) * MARKER_BOB.amplitude
     },
-    [route, pose, slot, normal, pace],
+    [route, pose, slot, normal, pace, id],
   )
 
   const [sx, sy, sz] = CLIMBER_SHOULDER

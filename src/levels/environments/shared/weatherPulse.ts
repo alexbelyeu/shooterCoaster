@@ -45,7 +45,12 @@ export function weatherFog(look: WeatherLook, envelope: number, out: FogModifier
   return out
 }
 
-/** Streaks at full strength, scaled by the quality profile (`particleScale`) and halved on a phone; the envelope scales them. */
+/** `count` streaks scaled by the quality profile (`particleScale`) and halved on a phone (the gym's sprinklers use it too). */
+export function scaleStreaks(count: number, qualityScale: number, coarsePointer: boolean): number {
+  return Math.round(count * qualityScale * (coarsePointer ? 0.5 : 1))
+}
+
+/** Streaks at full strength on this device; the envelope scales them. */
 export function maxWeatherStreaks(look: WeatherLook, qualityScale: number, coarsePointer: boolean): number {
-  return Math.round(look.streaks * qualityScale * (coarsePointer ? 0.5 : 1))
+  return scaleStreaks(look.streaks, qualityScale, coarsePointer)
 }
