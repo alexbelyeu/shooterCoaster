@@ -58,11 +58,17 @@ A whirlpool opens in its middle and deepens into a funnel, the reef and an old w
 last jellyfish circle in toward the eye and are swallowed if not shot. The second lift crosses over its rim, and the
 Kraken rises out of the eye. The sea you finish in is not the sea you started in, and the boss is foreshadowed.
 
-**(d) The boss: Dragged Under** (#1376, 40–56 s). Phase 1 as today, the tentacles' pads shot. Then two tentacles wrap
-the rails ahead and haul that stretch of track into the sea: the car rides on underwater, the surface bright overhead
-and the Kraken's head above it, its huge eye looking down. The rider shoots the eye from below; if the whale was freed,
-it rams the Kraken from the deep and holds the eye open for 2 s (#1380). When the eye goes, the grip lets go and the car
-climbs out through its own spray into the finale: the fight lasts 12 s or more and the run ends on it.
+**(d) The boss: Dragged Under** (#1376, shipped). Phase 1 as before, the tentacles' pads shot over the open lagoon
+(40–46 s). The fight run then dives under the lagoon (46.5 s) and runs on at depth to 54 s before it climbs out: the
+track names that stretch (`TrackParams.dragUnder`, from `oceanTrack.ts` `DRAG`), and the rails stay where they are.
+Two more tentacles rise either side of where the rails meet the sea, arch over them and haul under as the car passes
+(placed by ride distance, so a defeat mid-grip still finishes the haul). Once the pads are gone the head, instead of
+surfacing, hangs over the stretch tipped face down with its eye just under the surface ahead of the rider, opening and
+shutting; the rider shoots it from below. The eye has 9 hp: at 12 (14 put the fight over the nightly boss step's 20 s window) the pacing step's player still had it at 2 hp as the car left the sea, and it sank and rose again for 4 s more (17% of the run with nothing to shoot); at 9 it falls under the sea. To the same end the eye shuts for 0.4 s every 3 s (it was 0.5 s every 2.3 s), the head comes up 0.2 s after the last pad (it was 0.6 s), and the last pad stays open through its slam (pacing at CI's settings: 7%, down in 13.5 s).
+When the rider is more than `UNDER.reach` (400) short of the sea's edge, the stretch has no room left ahead of them, they are already out, or the track has no `dragUnder` (Boss
+Rush on another track, the turntable), the head falls back to surfacing the old way (`surface()`). With #1466 the
+sea's creatures dive when the Kraken falls, so the run ends 5 s after the defeat (the review: 52.0 s to 57.0 s). Still to
+come: the freed whale ramming the Kraken and holding the eye open (#1380).
 
 ## Variety row
 

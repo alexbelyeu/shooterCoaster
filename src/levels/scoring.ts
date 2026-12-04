@@ -56,6 +56,12 @@ export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
 /** Each of Free the Whale's net floats (#1380, level 3, `biomes/ocean/whaleRescue.ts`) and the fourth's rescue: bonuses outside `maxScore`. */
 export const WHALE_FLOAT = { score: 20 } as const
 export const WHALE_FREED = { score: 100 } as const
+/**
+ * Each of the shrine's masks behind level 8's dry falls (#1416, `LevelConfig.sluice`): a bonus outside `maxScore`. Its
+ * targets' ids, and the sluice gate's glyph's, are here so the e2e hook names them without the jungle's chunk.
+ */
+export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix: 'shrine-mask-' } as const
+export const SLUICE_GLYPH_ID = 'sluice-glyph'
 
 /**
  * A sand wake shot under the sand (#1361, `entities/spawning/sandWake.ts`): its kill plus this, with its popup's label.

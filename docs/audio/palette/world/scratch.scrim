@@ -1,0 +1,16 @@
+title    World palette: scratch
+composer Claude (ShooterCoaster)
+about    The scratch alone (#1513): `o` pushes, `x` push-and-pull strokes, `X` two quick strokes, in a lazy swung bar.
+tempo    88
+beats    4
+steps    4
+swing    0.3
+reverb   0.1
+
+voice scr scratch vol=0.8
+
+pattern A
+scr | x... ..x. o.o. x... | x.x. ..X. ...x X... | o... o... x... x... | X.X. X... x.x. X... |
+
+play A
+loop A

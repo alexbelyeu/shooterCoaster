@@ -1,0 +1,15 @@
+title    World palette: melodica
+composer Claude (ShooterCoaster)
+about    The melodica alone (#1435): a dub lead from the low reeds to the top.
+tempo    76
+beats    4
+steps    4
+reverb   0.25
+
+voice melodica melodica vol=0.75
+
+pattern A
+melodica | A3--- C4--- E4- G4- A4--- | C5----- B4- A4- G4- E4--- | A4- C5- E5--- G5- A5- C6--- | E6------- . . . . . . . . |
+
+play A
+loop A
