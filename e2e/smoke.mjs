@@ -5750,6 +5750,8 @@ async function run() {
           ` | startup ${startupSummary(r.initTimings)}`
       : r.wave
         ? ` ${r.wave.level} wave at ${r.wave.timing?.due ?? '-'}s: tell at ${r.wave.timing?.tellAt?.toFixed(2) ?? '-'}s (tick before ${r.wave.timing?.tickBefore?.toFixed(2) ?? '-'}s), on screen ${r.wave.onScreen} (largest ${r.wave.largestPx}px, nearest ${r.wave.nearest})`
+      : r.bloom
+        ? ` ${r.level} grown ${r.bloom.before.toFixed(2)} short of the east door, ${r.bloom.after.toFixed(2)} in the nave${programGrowthSummary(r.bloom.programs)}`
       : r.weather
         ? ` ${r.level} ${r.weather.kind} at ${r.weather.envelope}: ${r.weather.streaks} streaks, fog far ${r.weather.fogFar}, on screen ${r.weather.onScreen}${programGrowthSummary(r.weather.programs)}`
       : r.boss

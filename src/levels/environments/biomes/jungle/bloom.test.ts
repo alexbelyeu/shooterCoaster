@@ -53,7 +53,6 @@ describe("level 8's Bloom (#1418)", () => {
       expect(g).toBeGreaterThanOrEqual(was)
       was = g
     }
-    // Every piece is whole at full growth
     const grow = geometry.getAttribute('aGrow')
     let latest = 0
     for (let i = 0; i < grow.count; i++) latest = Math.max(latest, grow.getX(i))
@@ -94,7 +93,6 @@ describe("level 8's Bloom (#1418)", () => {
         return false
       })
     }
-    // Over the rider's eye wherever it is over the rails (the leaves droop a little below the creepers' own clearance)
     expect(worst).toBeGreaterThan(2)
   })
 

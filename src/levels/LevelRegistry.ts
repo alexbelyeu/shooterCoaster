@@ -477,8 +477,8 @@ const LEVELS: LevelConfig[] = [
       boss: 'templeGuardian',
     }), [41, 45, 49, 53], FIGHT_LEFT), [42, 47, 51, 55], FIGHT_RIGHT), [57], FIGHT_LAST),
     starThresholds: [0.25, 0.55, 0.85],
-    // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
-    environment: { hasTrees: true, treeCount: 400 },
+    // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
+    environment: { hasTrees: true, treeCount: 360 },
   },
   {
     id: 'level9',

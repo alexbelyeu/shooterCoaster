@@ -45,7 +45,6 @@ class Builder {
 
 const v = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z)
 
-/** A ring of `SIDES` points round `at`, `r` out, square to `axis` (`u`, `w` span the plane). */
 function ring(at: THREE.Vector3, u: THREE.Vector3, w: THREE.Vector3, r: number): THREE.Vector3[] {
   return Array.from({ length: SIDES }, (_, k) => {
     const a = (k / SIDES) * Math.PI * 2
