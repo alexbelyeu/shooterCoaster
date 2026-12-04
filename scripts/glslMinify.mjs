@@ -57,8 +57,8 @@ function splitTemplate(code, start) {
 
 /**
  * Drops the spaces a GLSL statement doesn't need: runs of spaces become one, and none is left beside
- * `= , ; ( ) { } * / < > ? :` (`float d = max( a, b ) * 2.0;` → `float d=max(a,b)*2.0;`). `+ - ! & |` keep theirs, so
- * `a - -b` never becomes a `--`. Preprocessor lines and lines touching a `${…}` aren't passed here: a space
+ * `= , ; ( ) { } * / < > ? : && ||` (`float d = max( a, b ) * 2.0;` → `float d=max(a,b)*2.0;`). A binary `+` / `-` loses
+ * its spaces only between two operands that aren't `+` / `-`, so `a - -b` never becomes a `--`. Preprocessor lines and lines touching a `${…}` aren't passed here: a space
  * there can carry meaning (`#define F (x)` is not `#define F(x)`).
  * @param {string} line
  * @returns {string}
