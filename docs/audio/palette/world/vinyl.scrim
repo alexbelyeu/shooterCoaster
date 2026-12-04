@@ -1,0 +1,15 @@
+title    World palette: vinyl
+composer Claude (ShooterCoaster)
+about    A record's surface alone (#1513): hiss, clicks and the odd pop, held two bars at a time on the tonic.
+tempo    88
+beats    4
+steps    4
+reverb   0.1
+
+voice crackle vinyl vol=0.8
+
+pattern A
+crackle | D4--------------- | = | D4!--------------- | = |
+
+play A
+loop A
