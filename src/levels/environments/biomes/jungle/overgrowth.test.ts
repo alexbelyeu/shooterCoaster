@@ -8,7 +8,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { dragLost, draggedFrames, resetRideDrag, rideDragLost, snagLost, snagRide, snagSpeed } from '@/track/rideDrag.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { curtainCrossings } from './curtain'
-import { segmentHitsSphere } from '@/combat/projectiles/bulletMotion.hot'
+import { segmentHitAt } from '@/combat/projectiles/bulletMotion.hot'
 import { CREEPER_SECONDS, OVERGROWTH, SNAG_DRAG, creeperCrossing, creeperGap, creeperGrowth, knotScale, knotTakesHits, placeCreepers } from './overgrowth'
 
 const level = shippedLevel('level8')
@@ -78,8 +78,8 @@ describe("level 8's Overgrowth (#1415)", () => {
     expect(knotTakesHits(hit * 1.5, 0, 0, eye)).toBe(false)
     const off = (35 * Math.PI) / 180
     const far = 4 * from
-    expect(segmentHitsSphere(0, 0, 0, far * Math.cos(off), far * Math.sin(off), 0, from + 0.01, 0, 0, hit * hit)).toBe(false)
-    expect(segmentHitsSphere(0, 0, 0, far, 0, 0, from + 0.01, 0, 0, hit * hit)).toBe(true)
+    expect(segmentHitAt(0, 0, 0, far * Math.cos(off), far * Math.sin(off), 0, from + 0.01, 0, 0, hit * hit)).toBe(-1)
+    expect(segmentHitAt(0, 0, 0, far, 0, 0, from + 0.01, 0, 0, hit * hit)).toBeGreaterThanOrEqual(0)
   })
 })
 
