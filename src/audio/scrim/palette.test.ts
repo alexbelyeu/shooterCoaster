@@ -164,4 +164,25 @@ describe('arcade and world instruments free their nodes', () => {
     synth.dispose()
     expect(amp.filter((n) => !n.disconnected)).toEqual([])
   })
+
+  it('a voice\'s channel effects (#1513) are built only when written, counted, and stopped and disconnected with the session', () => {
+    const plain = compile('beats 2\nsteps 1\nvoice g melodica\npattern A\ng | C4- |\nloop A')
+    const fx = compile('beats 2\nsteps 1\nvoice g melodica crush=4 trem=5 spring=0.3\npattern A\ng | C4> D4 |\nloop A')
+    const { ctx, made } = fakeContext()
+    const synth = createSynth(createCore(ctx), ctx.destination)
+    const base = synth.nodeCount()
+    synth.session(plain)
+    const channel = synth.nodeCount() - base
+    const before = made.length
+    synth.session(fx)
+    // after the bus, send bus and channel: crush 2, tremolo 3 (its LFO), spring tank 12, and the echo a `>` throw asks for, 5
+    const effects = made.slice(before + 5)
+    expect(effects.length).toBe(2 + 3 + 12 + 5)
+    expect(synth.nodeCount() - base - channel).toBe(channel + effects.length)
+    const lfos = effects.filter((n): n is FakeSource => n instanceof FakeSource)
+    expect(lfos.length).toBe(1)
+    synth.dispose()
+    expect(lfos[0].stopped).not.toBeNull()
+    expect(effects.filter((n) => !n.disconnected)).toEqual([])
+  })
 })

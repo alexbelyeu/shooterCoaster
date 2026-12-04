@@ -19,13 +19,14 @@ export const MELODIC = ['steeldrum', 'marimba', 'vibes', 'celesta', 'glock', 'xy
   // ShooterCoaster's arcade palette (SCORE-FORMAT.md)
   'fmbass', 'supersaw', 'distguitar', 'orchhit', 'synbrass', 'riser', 'downlifter',
   'vocoder', 'reese', 'fmbell', 'siren', 'rain',
-  // the world palette (#1435)
-  'twang', 'whistle', 'melodica', 'glass']
+  // the world palette (#1435, #1513)
+  'twang', 'whistle', 'melodica', 'glass', 'epiano', 'mutetrumpet', 'vinyl', 'logdrum', 'talkingdrum', 'drone']
 export const DRUMS = ['kick', 'snare', 'rim', 'hat', 'ohat', 'ride', 'crash', 'shaker', 'tamb',
   'conga', 'tumba', 'bongo', 'bongolo', 'clave', 'block', 'cowbell', 'guiro',
   'tomlo', 'tommid', 'tomhi', 'bodhran', 'timbale', 'tri', 'clap', 'gong', 'thunder', 'surf',
   'bigkick', 'gatesnare', 'hat909', 'ohat909', 'clap909', 'kick808', 'glitch',
-  'castanet', 'brush', 'sleighbells', 'anvil', 'syntomlo', 'syntommid', 'syntomhi']
+  'castanet', 'brush', 'sleighbells', 'anvil', 'syntomlo', 'syntommid', 'syntomhi',
+  'scratch', 'shout', 'stomp', 'drip', 'heartbeat']
 
 const PC: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
 const NOTE_RE = /^([A-Ga-g])(##|bb|#|b)?([0-8])$/
@@ -69,12 +70,26 @@ function chordToMidis(sym: string, center: number): number[] | null {
 const T_HOLD = /^-+$/
 const T_REST = /^(\.+)(-*)$/
 const NOTE_SRC = '[A-Ga-g](?:##|bb|#|b)?[0-8]'
-const T_NOTE = new RegExp('^(~?)(\\[[^\\]]+\\]|' + NOTE_SRC + '(?:\\+' + NOTE_SRC + ')*)([!?]*)(-*)([!?]*)$')
+/** Accents (`!` `?`) and ShooterCoaster's articulations (`ARTICULATION`), before or after the note's dashes. */
+const MARKS = "([!?'>/\\\\]*)"
+const T_NOTE = new RegExp('^(~?)(\\[[^\\]]+\\]|' + NOTE_SRC + '(?:\\+' + NOTE_SRC + ')*)' + MARKS + '(-*)' + MARKS + '$')
+
+/** ShooterCoaster's per-note articulations (#1513), a bit each in a note's `a`: `'` mute, `>` echo throw, `/` scoop, `\` fall. */
+export const ARTICULATION = { mute: 1, throw: 2, scoop: 4, fall: 8 } as const
+const ART_MARK: Record<string, number> = { "'": ARTICULATION.mute, '>': ARTICULATION.throw, '/': ARTICULATION.scoop, '\\': ARTICULATION.fall }
 
 function velFrom(marks: string) {
   let v = 0.8
-  for (const ch of marks) v *= ch === '!' ? 1.25 : 0.6
+  for (const ch of marks) {
+    if (ch === '!') v *= 1.25
+    else if (ch === '?') v *= 0.6
+  }
   return Math.min(1.35, v)
+}
+function artFrom(marks: string) {
+  let a = 0
+  for (const ch of marks) a |= ART_MARK[ch] ?? 0
+  return a
 }
 
 function num(s: string, lo: number, hi: number, def: number) {
@@ -105,6 +120,17 @@ export interface Voice {
   ln: number
   /** Absent means `base`, as the original compiles every voice. */
   layer?: Layer
+  /** ShooterCoaster's channel effects (#1513), absent unless written: the echo's send, its time in steps and its feedback. */
+  echo?: number
+  delay?: number
+  fb?: number
+  /** Tremolo rate (Hz) and depth. */
+  trem?: number
+  tremDepth?: number
+  /** The spring tank's wet level. */
+  spring?: number
+  /** Bit depth of the lo-fi crush. */
+  crush?: number
 }
 
 interface PatternOpts {
@@ -198,6 +224,13 @@ function parse(text: string): { song: ParsedSong; errors: ScoreError[] } {
           else v.center = m
           break
         }
+        case 'echo': v.echo = num(val, 0, 1, 0.3); break
+        case 'delay': v.delay = num(val, 0.5, 16, 3); break
+        case 'fb': v.fb = num(val, 0, 0.85, 0.45); break
+        case 'trem': v.trem = num(val, 0.5, 12, 5); break
+        case 'tremdepth': v.tremDepth = num(val, 0, 1, 0.4); break
+        case 'spring': v.spring = num(val, 0, 1, 0.4); break
+        case 'crush': v.crush = Math.round(num(val, 2, 12, 6)); break
         case 'layer': {
           const l = val.toLowerCase()
           if (isLayer(l)) v.layer = l
@@ -301,6 +334,7 @@ interface StepEvent {
   vel: number
   notes?: number[]
   glide?: boolean
+  art?: number
 }
 
 interface BarCtx {
@@ -351,6 +385,8 @@ function parseMelodicBars(bars: string[], barSteps: number, voice: Voice, ctx: B
         }
         const len = 1 + m[4].length
         const ev: StepEvent = { step: pos, len, notes, vel: velFrom(m[3] + m[5]), glide: m[1] === '~' }
+        const art = artFrom(m[3] + m[5])
+        if (art) ev.art = art
         last = ev
         if (notes.length) events.push(ev)
         pos += len
@@ -412,6 +448,8 @@ export interface ScoreEvent {
   s: number
   m?: number[]
   g?: number
+  /** ShooterCoaster: the note's `ARTICULATION` bits. */
+  a?: number
 }
 
 export interface Section {
@@ -569,6 +607,7 @@ export function compile(text: string): CompiledSong {
               ev.m = (e.notes as number[]).map((n) => n + voice.trans + ref.trans)
               ev.d = Math.max(0.02, d * voice.gate)
               if (e.glide && lastMidi[vi] != null) ev.g = lastMidi[vi] + 0
+              if (e.art) ev.a = e.art
             }
             evs.push(ev)
           }

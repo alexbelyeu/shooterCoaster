@@ -173,8 +173,9 @@ has (a hand-drum ensemble, brushes, rail clanks).
 
 ## What the table needs that the synth lacks
 
-The spec for the instruments issues. #1435 built levels 2–6's (**built** below: `SCORE-FORMAT.md`
-"World palette", demos in `renders/palette/`); #1513 builds the rest and the articulations. Today's
+The spec for the instruments issues. #1435 built levels 2–6's, #1513 levels 7–10's and the articulations (**built** below:
+`SCORE-FORMAT.md` "World palette" and "Articulations and channel effects", demos in `renders/palette/`); the wind-down and
+tape stop are #1532. Today's
 instruments are listed in `SCORE-FORMAT.md` ("Instruments", "Arcade palette", "World palette") and live
 in `src/audio/scrim/synth.ts`. Each new one gets what
 the arcade palette got: pure Web Audio, every node disconnected when its note ends, a range in
@@ -186,47 +187,47 @@ the arcade palette got: pure Web Audio, every node disconnected when its note en
 | `whistle` (**built**) | melodic, C5–C7 | level2 | A sine with band-passed breath noise around the fundamental, a scoop into each note and a slow, wide vibrato |
 | `castanet` (**built**) | drum | level2 | Two or three bright wooden clicks 3–8 ms apart (band-passed noise at 3–5 kHz, very short); `X` plays a four-click roll |
 | `melodica` (**built**) | melodic, F3–E6 | level3 | A ~30 % pulse wave with a breathy attack and a nasal formant near 1.2 kHz, a little pitch scoop under pressure |
-| `epiano` (Rhodes) | melodic, E2–C6 | level7 (level3's organ bubble may use it too) | FM tine: a sine carrier, a 1:1 modulator with a fast-falling index, a 14:1 bell ping on the attack, a slow stereo tremolo |
-| `mutetrumpet` | melodic, E3–C6 | level7 | The `trumpet` through a harmon mute: a narrow band-pass near 1.5 kHz, thin lows, a buzzy attack; plays the `fall` below |
-| `vinyl` | melodic texture, C4–C7 | level7 | Like `rain`: held for the written note, sparse random clicks and pops over a low hiss, a slight 0.55 Hz wow; written on the tonic |
-| `scratch` | drum | level7 | A saw and filtered noise swept fast up and back down in pitch (a record pushed and pulled), ~150 ms |
+| `epiano` (Rhodes) (**built**) | melodic, E2–C6 | level7 (level3's organ bubble may use it too) | FM tine: a sine carrier, a 1:1 modulator with a fast-falling index, a 14:1 bell ping on the attack, a slow stereo tremolo |
+| `mutetrumpet` (**built**) | melodic, E3–C6 | level7 | The `trumpet` through a harmon mute: a narrow band-pass near 1.5 kHz, thin lows, a buzzy attack; plays the `fall` below |
+| `vinyl` (**built**) | melodic texture, C4–C7 | level7 | Like `rain`: held for the written note, sparse random clicks and pops over a low hiss, a slight 0.55 Hz wow; written on the tonic |
+| `scratch` (**built**) | drum | level7 | A saw and filtered noise swept fast up and back down in pitch (a record pushed and pulled), ~150 ms |
 | `glass` harmonica (**built**) | melodic, C4–C7 | level4 | Sine partials at 1, 2.01 and 3.02 with a slow (~80 ms) swell, gentle beating and a long sustain |
 | `brush` (**built**) | drum | level4, level7's fills | `x` a swish (band-passed noise 2–8 kHz with a slow attack, ~250 ms), `X` a brushed tap, `o` a stir |
 | `sleighbells` (**built**) | drum | level4, level9's chorus | A cluster of high inharmonic square partials with noise, shaken: four tiny hits over ~60 ms, ~0.3 s ring |
 | `anvil` (**built**) | drum | level5, level10 | Inharmonic metal partials (ratios 1, 2.76, 5.4, 8.9 at ~1.1 kHz), a hard hammer transient, ~0.8 s ring |
 | `syntomlo` / `syntommid` / `syntomhi` (**built**) | drum (three pitches, like `tomlo` / `tommid` / `tomhi`) | level6 | Simmons-style: a triangle diving an octave over ~150 ms plus a noise burst, with a touch of ring |
-| `logdrum` | melodic, C2–C5 | level8 | A tuned slit drum: a sine plus a 2.3× partial, both decaying in ~200 ms, with a woody knock on the attack |
-| `talkingdrum` | melodic, C2–C4 | level8 | A membrane (a sine with a pitch envelope and a noise thump) that follows `~` slides, so a call can bend up and down |
-| `shout` | drum | level8, level9, level6's count | A shouted syllable: a saw and noise burst through two formant band-passes ("hey" / "ho"), ~150 ms, `X` louder and brighter; several voices on one hit make a gang |
-| `stomp` | drum | level9 | A foot on a wooden deck: a low thud (80–120 Hz, ~120 ms) and a board knock |
-| `drone` | melodic, C1–C4 | level10, level9's bellows | Two or three detuned saws through a low-pass drifting on a 0.05–0.2 Hz LFO, slow attack and release; one long note per phrase |
-| `drip` | drum | level10 | A sine blip rising about an octave in ~20 ms, then a long wet tail |
-| `heartbeat` | drum | level10 | Lub-dub: two soft low sine thumps (~60 Hz, then ~50 Hz) about 120 ms apart |
+| `logdrum` (**built**) | melodic, C2–C5 | level8 | A tuned slit drum: a sine plus a 2.3× partial, both decaying in ~200 ms, with a woody knock on the attack |
+| `talkingdrum` (**built**) | melodic, C2–C4 | level8 | A membrane (a sine with a pitch envelope and a noise thump) that follows `~` slides, so a call can bend up and down |
+| `shout` (**built**) | drum | level8, level9, level6's count | A shouted syllable: a saw and noise burst through two formant band-passes ("hey" / "ho"), ~150 ms, `X` louder and brighter; several voices on one hit make a gang |
+| `stomp` (**built**) | drum | level9 | A foot on a wooden deck: a low thud (80–120 Hz, ~120 ms) and a board knock |
+| `drone` (**built**) | melodic, C1–C4 | level10, level9's bellows | Two or three detuned saws through a low-pass drifting on a 0.05–0.2 Hz LFO, slow attack and release; one long note per phrase |
+| `drip` (**built**) | drum | level10 | A sine blip rising about an octave in ~20 ms, then a long wet tail |
+| `heartbeat` (**built**) | drum | level10 | Lub-dub: two soft low sine thumps (~60 Hz, then ~50 Hz) about 120 ms apart |
 
 Articulations and score-format features:
 
-- **A mute** (palm mute on `distguitar` and `twang`, a dead chop for level 3's skank on `guitar`):
+- **A mute** (**built**, #1513: the `'` mark) (palm mute on `distguitar` and `twang`, a dead chop for level 3's skank on `guitar`):
   a short, dark note with a thud on the attack; a per-note mark or a voice option.
-- **Falls and scoops on one note** (a trumpet fall, a whammy dip on the twang, a fiddle sliding into
+- **Falls and scoops on one note** (**built**, #1513: `\` and `/`) (a trumpet fall, a whammy dip on the twang, a fiddle sliding into
   a note): `~` only slides between two written notes today.
 - **A wind-down** (level10's sting, the music box slowing and falling in pitch) and a **tape stop**
   (level7's sting): a pitch-and-speed fall over the sting's last notes, per voice or per section.
-- **Echo throws** (level3's whole form, level7's trumpet): a tempo-synced delay send per voice (time
+- **Echo throws** (**built**, #1513: `echo=` `delay=` `fb=` and the `>` mark) (level3's whole form, level7's trumpet): a tempo-synced delay send per voice (time
   in steps, feedback, a filter in the loop) and a per-note mark that throws just that note into it.
   The synth has no delay line today.
-- **A spring reverb** (`twang` has its own tank, #1435's `springTank`; still wanted as a send on any voice: level2's twang, level3's skank, the tank "kicked" on the Kraken's hits): a
+- **A spring reverb** (**built**, #1513: `spring=` on any voice) (`twang` has its own tank, #1435's `springTank`; still wanted as a send on any voice: level2's twang, level3's skank, the tank "kicked" on the Kraken's hits): a
   per-voice send to a spring model (a chain of dispersive all-passes and a short feedback delay);
   today there is one shared convolution reverb.
-- **Tremolo** (`trem=` rate and depth; `twang` has a fixed 5.2 Hz one built in: the twang, the Rhodes, the accordion's bellows): an amplitude
+- **Tremolo** (**built**, #1513: `trem=` `tremdepth=`) (`trem=` rate and depth; `twang` has a fixed 5.2 Hz one built in: the twang, the Rhodes, the accordion's bellows): an amplitude
   LFO per voice.
-- **Lo-fi** (`crush=`: level7's dusty break): bit depth and sample-rate reduction plus a low-pass on
+- **Lo-fi** (**built**, #1513: `crush=`, bit depth and a low-pass; no sample-rate reduction without an AudioWorklet) (`crush=`: level7's dusty break): bit depth and sample-rate reduction plus a low-pass on
   one voice.
 - **3/4 and 7/8 through every section** (**checked**, #1435: `sections.test.ts` runs a 3/4 and a 7/8 score through its loop, boss, sting, bar lines and lints): the format plays `beats 3` and `beats 7` already; check
   that `boss`, `sting`, the layer lints and `src/audio/scrim/sections.ts` assume nothing about four
   beats, and add a test for each.
 - Not needed by any row as written: a boss section in its own tempo or meter (every boss treatment
   above keeps the loop's bar length, which `scores.test.ts` requires).
-- The distorted guitar's range stops at E2: level5's "detuned" chug wants it down to B1 (drop
+- (**built**, #1513) The distorted guitar's range stopped at E2: level5's "detuned" chug wants it down to B1 (drop
   tuning) with the 90 Hz high-pass moved to match.
 
 ## Mix targets (starting numbers: tune with a decision entry)
