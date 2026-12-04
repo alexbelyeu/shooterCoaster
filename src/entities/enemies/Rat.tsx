@@ -68,7 +68,13 @@ export default function Rat(props: EnemyProps) {
         const under = dive(mesh.position, time)
         if (under < 0) return 'escaped'
         mesh.position.y -= under
-      } else if (flip.stage === SIT) mesh.position.copy(spawnPos)
+      } else if (flip.stage === SIT) {
+        // Sat on a pad no one opens, it slips away as the pit's other rats do (`MAT_DIVE`), not waiting out the boss.
+        mesh.position.copy(spawnPos)
+        const under = dive(mesh.position, time)
+        if (under < 0) return 'escaped'
+        mesh.position.y -= under
+      }
       if (heading.current) heading.current.rotation.y = run ? pose.heading : base
       if (body.current) {
         body.current.position.y = run ? pose.hop * HOP : 0
