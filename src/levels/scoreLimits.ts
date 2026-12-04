@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, UNEARTHED, crosswindBonus, wakeCount } from './scoring'
+import { BELL_SHELL, BLIND, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, UNEARTHED, blindCount, crosswindBonus, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 
@@ -31,7 +31,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   // Crosswind (#1398): bound it as though every enemy were a "Read the Wind!" kill (`maxScore` holds `crosswindBonus`).
   const read = level.crosswind ? READ_THE_WIND.bonus : 0
   const killPoints = [
-    ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + read),
+    ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + read),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
