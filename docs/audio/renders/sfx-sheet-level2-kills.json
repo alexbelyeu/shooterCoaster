@@ -91,38 +91,38 @@
   "bar": null,
   "metrics": {
     "seconds": 10.6,
-    "integrated": -22.2,
-    "shortTermMax": -21,
-    "lra": 9.6,
-    "truePeak": -3.6,
+    "integrated": -23,
+    "shortTermMax": -21.8,
+    "lra": 8.8,
+    "truePeak": -4.2,
     "clipped": 0,
     "silence": 14.3,
     "correlation": 0.999,
-    "below30Db": -40.6,
+    "below30Db": -41.7,
     "bands": {
       "sub": {
-        "pct": 15.3,
-        "db": -8.1
+        "pct": 18.2,
+        "db": -7.4
       },
       "low": {
-        "pct": 55.5,
-        "db": -2.6
+        "pct": 49.8,
+        "db": -3
       },
       "mid": {
-        "pct": 15.3,
-        "db": -8.1
+        "pct": 19.1,
+        "db": -7.2
       },
       "presence": {
-        "pct": 8.8,
-        "db": -10.6
+        "pct": 9.2,
+        "db": -10.3
       },
       "air": {
-        "pct": 5,
-        "db": -13
+        "pct": 3.6,
+        "db": -14.4
       },
       "below30": {
         "pct": 0,
-        "db": -40.6
+        "db": -41.7
       }
     },
     "seamJumps": [],
@@ -168,79 +168,79 @@
       {
         "t": 3.4,
         "name": "kill 1x",
-        "peakDb": -8.7,
-        "tailMs": 451
+        "peakDb": -7.6,
+        "tailMs": 446
       },
       {
         "t": 3.9,
         "name": "kill 2x (+ thump)",
-        "peakDb": -5.2,
+        "peakDb": -4.6,
         "tailMs": 556
       },
       {
         "t": 4.6,
         "name": "kill 3x (+ ring)",
-        "peakDb": -4.6,
+        "peakDb": -5.6,
         "tailMs": 566
       },
       {
         "t": 5.4,
         "name": "kill 5x (+ payout)",
-        "peakDb": -3.6,
-        "tailMs": 551
+        "peakDb": -5.5,
+        "tailMs": 546
       },
       {
         "t": 6.5,
         "name": "kill 1x (flutter)",
-        "peakDb": -6.7,
-        "tailMs": 441
+        "peakDb": -7.3,
+        "tailMs": 401
       },
       {
         "t": 6.95,
         "name": "kill 1x (crunch)",
         "peakDb": -6.4,
-        "tailMs": 441
+        "tailMs": 401
       },
       {
         "t": 7.4,
         "name": "kill 1x (splash)",
-        "peakDb": -7.8,
+        "peakDb": -6.6,
         "tailMs": 446
       },
       {
         "t": 7.85,
         "name": "kill 1x (hiss)",
-        "peakDb": -8.2,
+        "peakDb": -7.5,
         "tailMs": 446
       },
       {
         "t": 8.3,
         "name": "kill 1x (chalk)",
-        "peakDb": -7.5,
+        "peakDb": -7.4,
         "tailMs": 446
       },
       {
         "t": 8.75,
         "name": "kill 1x (squeak)",
-        "peakDb": -8.7,
-        "tailMs": 431
+        "peakDb": -8.8,
+        "tailMs": 401
       },
       {
         "t": 9.2,
         "name": "kill 1x (snap)",
         "peakDb": -9.3,
-        "tailMs": 351
+        "tailMs": 346
       },
       {
         "t": 9.65,
         "name": "kill 1x (shatter)",
-        "peakDb": -8.6,
+        "peakDb": -9.7,
         "tailMs": 446
       },
       {
         "t": 10.1,
         "name": "kill 1x (zap)",
-        "peakDb": -8.8,
+        "peakDb": -9.4,
         "tailMs": 496
       }
     ]
@@ -248,19 +248,19 @@
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -22.2,
+      "value": -23,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "Short-term max",
-      "value": -21,
+      "value": -21.8,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -3.6,
+      "value": -4.2,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -274,7 +274,7 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -40.6,
+      "value": -41.7,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
@@ -295,7 +295,7 @@
     },
     {
       "label": "Loudness range",
-      "value": 9.6,
+      "value": 8.8,
       "unit": "LU",
       "status": "info"
     },

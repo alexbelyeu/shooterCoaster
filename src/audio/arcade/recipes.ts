@@ -248,10 +248,11 @@ const KILL_ACCENTS: Record<KillAccent, (S: SynthCore, out: AudioNode, t: number,
     playInstrument(S, out, 'bell', t + 0.02, 0.15, keyNote(b.key, 4, 1), 0.6)
     partial(S, out, t + 0.02, hz(keyNote(b.key, 4, 3)), { a: 0.0005, tau: 0.03, peak: 0.2 })
   },
-  // A twang pluck on the tonic and a ricochet ping off a rock.
+  // A wood crack, a twang pluck on the tonic and a ricochet ping off a rock.
   twang(S, out, t, b) {
-    playInstrument(S, out, 'guitar', t + 0.015, 0.2, keyNote(b.key, 0, -1), 0.5)
-    partial(S, out, t + 0.05, 3300, { type: 'triangle', a: 0.001, tau: 0.04, peak: 0.25, bend: 1.5, bendTau: 0.05 })
+    hitDrum(S, out, 'block', t, 1)
+    playInstrument(S, out, 'guitar', t + 0.015, 0.2, keyNote(b.key, 0, 0), 0.6)
+    partial(S, out, t + 0.03, 3300, { type: 'triangle', a: 0.001, tau: 0.04, peak: 0.4, bend: 1.5, bendTau: 0.05 })
   },
   // A rim click thrown into the echo on the sixteenth, twice, each throw darker.
   dubThrow(S, out, t, b) {
