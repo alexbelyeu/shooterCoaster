@@ -3,6 +3,7 @@ import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/envi
 import { createRng } from '@/utils/rng'
 import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
 import { onHarbourTurf } from './skyLayout'
+import { FLAGS, type Flag } from './gustTells'
 
 // Sky Harbour's props as vertex-coloured geometry (#1172), each one merged mesh: the island (unit radius, turf top at
 // y 0), the harbour's lighthouse, mooring mast and pier, and the moored airship. Callers dispose.
@@ -99,7 +100,7 @@ export function harbourGeometry(): THREE.BufferGeometry {
   const top = HARBOUR.top
   const band = (_x: number, y: number) => (Math.floor(((y + h / 2) / h) * 6) % 2 ? '#c8352e' : '#f6f1e6')
   const mast = MAST.height
-  return sunShaded(mergePainted([
+  const parts = [
     // Lighthouse: a stone footing, the banded tower, the gallery, the lamp room's glazing bars and the cap
     painted(new THREE.CylinderGeometry(r * 1.9, r * 2.2, 24, 12), '#a8977f', at(x, top + 12, z)),
     paintedAt(new THREE.CylinderGeometry(r * 0.72, r, h, 12, 6), band, pose(at(x, top + 24 + h / 2, z))),
@@ -114,7 +115,30 @@ export function harbourGeometry(): THREE.BufferGeometry {
     ...[0.25, 0.5, 0.75].map((f) => painted(new THREE.BoxGeometry(34 * (1 - f * 0.7), 3, 3), '#5a525e', at(MAST.x, top + mast * f, MAST.z))),
     painted(new THREE.CylinderGeometry(9, 6, 12, 8), '#c8352e', at(MAST.x, top + mast + 6, MAST.z)),
     ...pierParts(),
-  ]))
+    // The windsocks' and pennants' staffs (#1468, `gustTells.ts`); their cloth follows, swung by `flagSwing.ts`
+    ...FLAGS.map((f) => painted(new THREE.CylinderGeometry(f.length * 0.025, f.length * 0.035, f.y - f.base + 2, 5), '#2c2a30', at(f.x, (f.base + f.y) / 2, f.z))),
+  ]
+  for (const part of parts) tagFlag(part, 0, 0, 0, 0)
+  return sunShaded(mergePainted([...parts, ...FLAGS.map(flagCloth)]))
+}
+
+/**
+ * A windsock's or pennant's cloth (#1468) at rest, streaming along +x from its hoist: an open cone in red and cream
+ * bands (a pennant's flattened, in red and gold), tagged so the harbour's material swings it (`flagSwing.ts`).
+ */
+function flagCloth(f: Flag, i: number): THREE.BufferGeometry {
+  const light = f.flat < 1 ? '#f2b33d' : '#f6f1e6'
+  const band = (_x: number, y: number) => (Math.floor((0.5 - y) * 5) % 2 ? light : '#c8352e')
+  const at = pose([f.x + f.length / 2, f.y, f.z], [0, 0, -Math.PI / 2], [f.length, f.length, f.length * f.flat])
+  return tagFlag(paintedAt(new THREE.ConeGeometry(0.16, 1, 10, 5, true), band, at), f.x, f.y, f.z, i + 1)
+}
+
+/** Every harbour vertex's `aFlag`: its flag's hoist and its number from 1, or 0 for what never moves. */
+function tagFlag(g: THREE.BufferGeometry, x: number, y: number, z: number, flag: number): THREE.BufferGeometry {
+  const tag = new Float32Array(g.attributes.position.count * 4)
+  for (let i = 0; i < tag.length; i += 4) tag.set([x, y, z, flag], i)
+  g.setAttribute('aFlag', new THREE.BufferAttribute(tag, 4))
+  return g
 }
 
 /** The lamp room's light's height, its middle. */
