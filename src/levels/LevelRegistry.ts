@@ -26,9 +26,14 @@ const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
  */
 const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 3.2 } as const
 /** Nearer still down the first drop and under the highway (16–24 s), where the street turns within 450 and its towers hid the ring. */
-const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 } } as const
+const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 }, spotter: true } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
+/** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
+const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7, weight: 1 } as const
+const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -350, up: 80 } } as const
+const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
+const FIGHT_LAST = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -420, up: 120 }, formationSpread: 9 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -55,10 +60,14 @@ function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. */
+/**
+ * Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. Spread 8, not
+ * 6 (#1466): at 6 the bloom's two late lines put four in one aim circle for four seconds (28–32 s), over level3's
+ * `bunchingP90Max` once the run ended at the Kraken's defeat instead of cruising on to 60 s.
+ */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 6, weight }
+  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 8, weight }
 }
 
 /**
@@ -378,7 +387,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    maxScore: 101 * 15 + 25 * 20 + 60 + 60 + 400, // 101 drones and 25 bots, 2015, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 2535
+    // 101 drones and 25 bots, 2015, + 49 drones shot blind (the V's, the lift rings' and the drop rings' but their spotters,
+    // #1404), 490, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3025
+    maxScore: 101 * 15 + 25 * 20 + 49 * 10 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -393,16 +404,18 @@ const LEVELS: LevelConfig[] = [
     // V comes down the street 500 ahead, and the lift rings are wide like the street's (`NEAR_RING`). A ring every two seconds from 14 s to the last at 33 s, after two lift rings and Street March (#1185),
     // and two seconds after Street March, three after Lockdown, so two waves don't stand one behind the other down the street (bunching): the four down the
     // first drop and under the highway come 280 ahead (`DROP_RING`), since the street turns within 450 there and its towers
-    // hid the ring; the rest 450 ahead (`NEAR_RING`).
+    // hid the ring; the rest 450 ahead (`NEAR_RING`). Spotted! (#1404): the V, the lift rings and the drop rings each hunt
+    // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
+    // and shot first it leaves the squad blind (`entities/spawning/surveillance.ts`); the street rings keep `DRONE_FLEE`'s timer.
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
     ...paceLevel({
       waves: [
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4 },
-        { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 } },
-        { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5 },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5 },
-        { type: 'hoverDrone', count: 5, formation: 'ring', weight: 2.5, formationSpread: 2.5 },
+        { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
+        { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'hoverDrone', count: 5, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 2, formationSpread: 4 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
         { ...DROP_RING, weight: 2, count: 7 },
@@ -426,45 +439,48 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 140 * 15 + 4 * 60 + 500, // 117 toucans, 10 snapjaws and 13 temple spiders, 2100, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 2840
+    maxScore: 187 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 11 temple spiders, 2805, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3545
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
-    // Toucans over the canopy in Vs, rings and spirals ahead of the rider, one wave per stretch (0 s the station, 3 s
-    // the turn onto the lift, 7 s the lift, 12 s the crest and drop), each arriving as the last is shot down, then the
-    // temple guardian (#1180), tearing out of the ground dead ahead of the finale's straight. Each V is one group of 9: on this curve a second
-    // group would sit within reading range of the rider from the wave's start. Toucans fly off unscored soon after the
-    // rider sees them (`TOUCAN_FLEE`), and every wave is spread wide and bigger than the model player can clear (#1059).
+    // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
+    // 6 s the lift, 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
+    // (`TOUCAN_FLEE`, ~3 s after the rider sees it), every wave spread wide and bigger than the model player can clear
+    // (#1059); the first two Vs are two groups, the second further on, so they hold until the next wave shows (#1183).
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
     // beside the track where its walls hide the toucans; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
     // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
-    // through the dark passage (#1238, 21–25 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
+    // through the dark passage (#1238, 21–24 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
-    // one aim-assist circle. Toucans again past the curtain (26 s), over the
-    // jump (29 s) and the helix (33 s); the last ring, met during the boss fight, opens wider (6).
-    ...paceLevel({
+    // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), over the jump (28 s), on the helix
+    // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
+    // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
+    ...withFight(withFight(withFight(paceLevel({
       waves: [
-        { type: 'toucan', count: 9, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'toucan', count: 12, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
-        { type: 'toucan', count: 9, waveLabel: 'The Flock!', formation: 'v', formationSpread: 2.5, weight: 5 },
-        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 4, weight: 4 },
+        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5 },
+        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
-        { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 1.5, weight: 1 },
+        { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 3, weight: 1 },
         { ...PASSAGE_SPIDERS, waveLabel: 'In the Dark!' },
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
-        PASSAGE_SPIDERS,
-        { type: 'toucan', count: 9, waveLabel: 'Down the Falls!', formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 4 },
-        { type: 'toucan', count: 19, formation: 'ring', formationSpread: 6, weight: 12 },
+        { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'v', formationOrigin: { ahead: 500, side: 0, up: 40 }, formationSpread: 3.5, weight: 1 },
+        { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 2 },
+        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'toucan', count: 14, formation: 'ring', formationSpread: 6, weight: 2 },
+        { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
       boss: 'templeGuardian',
-    }),
+    }), [41, 45, 49, 53], FIGHT_LEFT), [42, 47, 51, 55], FIGHT_RIGHT), [57], FIGHT_LAST),
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
     environment: { hasTrees: true, treeCount: 400 },
+    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
+    sluice: true,
   },
   {
     id: 'level9',
@@ -510,37 +526,41 @@ const LEVELS: LevelConfig[] = [
     maxScore: 174 * 15 + 6 * 20 + 5 * 65 + 400, // 174 bats and 6 ghost lanterns (2730) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3455
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
-    // The first ride through the cave hall (#1184, `mineTrack.ts`), shipped in the mine world's chunk: up the trestle,
-    // down the shaft, through the drift into the crystal cavern. Bats in swarms out of the dark, then the boss slot, held
-    // by the Golden Blimp until the Mine Wyrm (#1171).
+    // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
+    // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
+    // round the spire (38 s). Bats in swarms out of the dark, then the boss slot, held by the Golden Blimp until the Mine
+    // Wyrm (#1337).
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
-    // flock in ~4, so a small flock comes every two seconds to the cavern's last crest (33 s), each spread wide so no
-    // two share an aim circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
+    // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
+    // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
     ...withFight(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 1 },
         { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, waveLabel: 'Out of the Drift!', formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1 },
         { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3 },
-        // The ghost lanterns' first entrance (#1338), out of the drift into the cavern.
-        { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 4, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'ring', formationSpread: 3.5, weight: 2 },
+        // The ghost lanterns' first entrance (#1338), as the drift opens into the cavern.
+        { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 4, weight: 3 },
+        { type: 'bat', count: 10, waveLabel: 'Over the Lake!', formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 16, formation: 'ring', formationSpread: 4, weight: 12 },
+        { type: 'bat', count: 8, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 1 },
+        // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
+        // circle crowd an aim-assist circle and keep crossing it into the Blimp's fight.
+        { type: 'bat', count: 8, waveLabel: 'The Spire!', formation: 'ring', formationSpread: 4, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12 },
       ],
       boss: 'goldenBlimp',
-    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'v', formationSpread: 3.5, weight: 1 }),
+    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: { hasTrees: false, hasWater: true },
+    environment: { hasTrees: false, hasWater: false },
   },
 ]
 

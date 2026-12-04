@@ -13,6 +13,7 @@ import type { WallSlot } from '@/entities/spawning/enemyPlacement'
 import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
+import type { Squad } from '@/entities/spawning/surveillance'
 import { DEATH_STYLES, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
@@ -35,12 +36,17 @@ export interface EnemyProps {
   floor?: EnemyFloor
   /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
   wake?: SandWake
+  /** Hunts with its wave's squad (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`); `spotter`: it carries the searchlight. */
+  squad?: Squad
+  spotter?: boolean
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
+  colour?: number
 }
 
 export interface EnemyEntry {
@@ -100,6 +106,7 @@ export default function EnemyBase({
   deathStyle = DEATH_STYLES[type],
   after = 0,
   pointsAtHit,
+  colour,
 }: EnemyBaseProps) {
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
@@ -171,9 +178,9 @@ export default function EnemyBase({
   // e2e readability probe (no-op unless ?e2e=1)
   useEffect(() => {
     if (!alive || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, colour)
     return () => unregisterE2EEnemy(id)
-  }, [alive, waiting, id, type, bonus])
+  }, [alive, waiting, id, type, bonus, colour])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()

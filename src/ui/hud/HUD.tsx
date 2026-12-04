@@ -98,7 +98,7 @@ export default function HUD() {
       <ComboMeter />
       <WeaponBadge />
       <BystanderHint levelId={currentLevel} />
-      <BarkerBoard levelId={currentLevel} />
+      <BarkerBoard />
       <TrackRadar levelId={currentLevel} />
       {/* Touch has no Escape key: an always-available pause button. */}
       <button

@@ -248,6 +248,12 @@ export interface EnemyWave {
    * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.
    */
   wakes?: number
+  /**
+   * The wave hunts as one squad with a spotter (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`): its first member
+   * carries a searchlight; once its beam finds the car the squad flees, and shot first it leaves the squad blind, each
+   * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
+   */
+  spotter?: boolean
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */
@@ -294,6 +300,12 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /**
+   * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
+   * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
+   * `scoreLimits` (built from the registry alone) counts them.
+   */
+  sluice?: true
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */

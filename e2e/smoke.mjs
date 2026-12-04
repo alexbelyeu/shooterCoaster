@@ -105,6 +105,7 @@ import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudg
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 import { runStep } from './runStep.mjs'
+import { gotoPage } from './gotoPage.mjs'
 import { createRideDeadline } from './rideDeadline.mjs'
 
 const SECONDS = Number(arg('seconds', 10))
@@ -596,6 +597,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
 
   const photo = await ridePhotoProblems(page, id)
   problems.push(...photo.problems)
+  const falls = await fallsShot(page, id)
+  problems.push(...falls.problems)
   // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
@@ -778,6 +781,43 @@ async function ridePhotoProblems(page, id) {
     if (result.poseMs > PHOTO_POSE_MAX_MS) problems.push(`on-ride photo: writing its moment took ${result.poseMs.toFixed(1)} ms, over ${PHOTO_POSE_MAX_MS} (${result.parts} enemy parts)`)
   }
   return { problems, result: { ...result, flash: flash ? await flash : null, id } }
+}
+
+/** Where `<id>-falls*.png` look from: the car behind the curtain's chord, the shrine's back wall ahead (#1416). */
+const FALLS_SHOT_AT = 0.476
+/** Where the car is held while the gate's glyph is shot: inside its window (`sluice.ts` `GATE_WINDOW`). */
+const FALLS_GATE_AT = 0.3
+
+/**
+ * Shut the falls (#1416), on a level with a sluice gate: from behind the curtain with the gate open, the sheet must
+ * still run (`<id>-falls-open.png`); shot shut, it must run dry and the shrine's masks wake on screen (`<id>-falls.png`).
+ */
+async function fallsShot(page, id) {
+  if (!(await page.evaluate(() => window.__SC_TEST__.sluice()))) return { problems: [], result: null }
+  const problems = []
+  const freezeAt = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.setTimeScale(0); window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 4, { maxMs: 20000, pollMs: 100 })
+  }
+  const shoot = async (name) => imageStats(page, await page.screenshot({ path: path.join(OUT, `${id}-${name}.png`), timeout: SHOT_TIMEOUT }))
+  await freezeAt(FALLS_SHOT_AT)
+  const open = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls-open') }
+  if (open.shutAt !== null || open.dryFront > 0) problems.push(`falls: the sheet is not running with the gate open (${JSON.stringify(open)})`)
+  if (looksBlank(open.image)) problems.push('falls: the open shot looks blank')
+  await freezeAt(FALLS_GATE_AT)
+  const shut = await page.evaluate(() => window.__SC_TEST__.shutFalls())
+  if (!shut) problems.push(`falls: the gate didn't shut at track ${FALLS_GATE_AT}`)
+  // The sheet dries over level time (`DRY_S`): release the held timer for those ~2 s, then go behind it.
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
+  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryFront >= 1, null, { timeout: 30000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  await freezeAt(FALLS_SHOT_AT)
+  const dry = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls') }
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  if (dry.dryFront < 1) problems.push(`falls: the sheet didn't run dry (front ${dry.dryFront.toFixed(2)})`)
+  if (!dry.masksLive || dry.masksOnScreen < 4) problems.push(`falls: the shrine's masks aren't up behind the dry falls (live ${dry.masksLive}, ${dry.masksOnScreen} on screen)`)
+  if (looksBlank(dry.image)) problems.push('falls: the dry shot looks blank')
+  return { problems, result: { open, dry } }
 }
 
 /** The run's photo, developed behind the results (#701): its JPEG must arrive, at most 1280 px on its longer side. */
@@ -2209,7 +2249,9 @@ const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
  * Hold top speed from `fraction` until the ride stops speeding up (1.5–4 s and ≥ 3 frames, so the rig and streaks ease
  * in); returns the camera weight at the fastest reading. The speed peaks in game time: a slow runner draws a frame or
  * two per poll, so a fixed 1.5 s caught level 1's fastest point at 0.76 on the way up (#913), and one poll past its peak
- * (0.90) it was back at 0.71.
+ * (0.90) it was back at 0.71. `bank` is the most roll (degrees, absolute) over the hold's counted readings: every `rideTo`
+ * resets the rig, whose bank eases in (`BANK_RESPONSE`), and on a slow runner the fastest reading came a few frames after
+ * the jump with level 1's 0.15 at 0.5° where the settled bank is 6.4° (PR #1478's red `level1-steps`).
  */
 async function rideFast(page, fraction) {
   await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, fraction)
@@ -2217,6 +2259,7 @@ async function rideFast(page, fraction) {
   const f0 = await getFrames(page)
   let w
   let top = null
+  let bank = 0
   let last = { frames: f0, speed: -1 }
   while (Date.now() - start < 20000) {
     await page.evaluate(() => { window.__SC_TEST__.rideSpeed = 1 })
@@ -2228,11 +2271,12 @@ async function rideFast(page, fraction) {
     const climbing = w.speed > last.speed + 0.005
     last = { frames: now.frames, speed: w.speed }
     if (now.frames - f0 < 3) continue
+    bank = Math.max(bank, Math.abs(w.roll))
     if (!top || w.speed > top.speed) top = w
     // At most 4 s: a point still speeding up after that is a long climb, and longer holds run the level clock out.
     if (Date.now() - start >= (climbing ? 4000 : 1500)) break
   }
-  return { ...(top ?? w) }
+  return { ...(top ?? w), bank }
 }
 
 /**
@@ -2338,7 +2382,7 @@ async function speedScan(page, levelId) {
   const fastest = await page.evaluate(() => window.__SC_TEST__.rideFastest)
   for (const fraction of fastest === null ? SPEED_SCAN : [...SPEED_SCAN, fastest]) {
     const w = await rideFast(page, fraction)
-    samples.push({ fraction, roll: Math.abs(w.roll), speed: w.speed, streaks: w.streaks ?? 0 })
+    samples.push({ fraction, roll: w.bank, speed: w.speed, streaks: w.streaks ?? 0 })
   }
   const streaky = samples.filter((s) => s.streaks > STREAK_FLOOR)
   const best = streaky.length
@@ -2780,6 +2824,8 @@ async function bossCheck(page, check) {
   if (!(await startLevelReady(page, level))) return { id: 'boss', problems: [NOT_LOADED(level)] }
   await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
   const startStats = await getStats(page)
+  // Counted before the ride jumps on: a ride-keyed tell (level4's Yeti) is due on the way to `summonAt`, so it runs there.
+  const toldBefore = (await events()).tell
   // The ride frozen before the summon, so a boss that picks its place off the rider's arrives in the same spot against
   // a still camera on any runner: riding on through its arrival, the car was wherever the wall clock had taken it by
   // then, and the same step saw the Yeti 15% to 49% of the frame wide (#920) and the Golden Blimp, placed off a heading
@@ -2789,7 +2835,6 @@ async function bossCheck(page, check) {
     window.__SC_TEST__.setTimeScale(0)
   }, summonAt ?? rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
-  const toldBefore = (await events()).tell
   // The summoned boss stays `incoming` until its tell has run a frame, so the tell and its event are covered too.
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
   const spawned = await pollUntil(page, async () => (await events()).spawn > 0, { ms: 20000 })
@@ -5362,7 +5407,7 @@ async function run() {
     if (LEVEL_CHUNK_DELAY_MS > 0) await delayLevelChunk(page)
     const errors = []
     collectErrors(page, errors)
-    await page.goto(`${base}/?${query}`, { waitUntil: whileLoading ? 'commit' : 'load' })
+    await gotoPage(page, `${base}/?${query}`, { waitUntil: whileLoading ? 'commit' : 'load' }, { onRetry: () => { errors.length = 0 } })
     const loading = whileLoading ? await whileLoading(page) : null
     await page.waitForLoadState('load')
     await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
