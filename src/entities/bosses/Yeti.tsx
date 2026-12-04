@@ -33,7 +33,6 @@ const FISTS = ['fist-l', 'fist-r'] as const
 const FIST_SIDE = [1, -1] as const
 const TURN_TAU = 0.5
 const AURORA_ROAR = 2.6
-const AURORA_TELL = 2.2
 const PUFF_EVERY_S = 0.5
 const RISE_TRAUMA = [0.3, 450] as const
 const LAND_TRAUMA = [0.12, 250] as const
@@ -132,7 +131,7 @@ export default function Yeti(props: BossProps) {
       nextArm: 0,
       nextSide: 1 as 1 | -1,
       throws: 0,
-      tell: -1,
+      tell: 0,
       nextPuff: 0,
       fell: false,
       fist: { x: 0, y: 0, z: 0 } as Point3,
@@ -193,13 +192,9 @@ export default function Yeti(props: BossProps) {
     [camera, sim, input],
   )
 
-  // The tell: the aurora flares and snow puffs off the ridge it will climb.
+  // The tell: snow puffs off the ridge it will climb (the aurora's flare is `YETI.tell.event`).
   const tell = useCallback(
     (dt: number) => {
-      if (sim.tell < 0) {
-        sim.tell = 0
-        eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_TELL)
-      }
       sim.tell += dt
       aim(dt, true)
       if (sim.tell >= sim.nextPuff) {

@@ -59,6 +59,8 @@ const onKilled = (e: unknown) => {
   else sfx().kill(combo, sound, placeSound(position))
 }
 const onWaveIncoming = () => sfx().waveIncoming()
+/** A new Barker's Call (#1367, `GameTimer`): the showman's hand bell. */
+const onBarkerCall = () => sfx().barkerCall()
 const onComboBreak = () => sfx().comboBreak()
 const _at = new Vector3()
 const onBystanderHit = (e: unknown) => {
@@ -88,6 +90,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   ['enemy:hit', onHit],
   ['enemy:killed', onKilled],
   ['wave:incoming', onWaveIncoming],
+  ['barker:call', onBarkerCall],
   ['combo:broken', onComboBreak],
   [BYSTANDER_HIT_EVENT, onBystanderHit],
   ['combo:frenzy', onFrenzy],
@@ -97,7 +100,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   [FIREWORK_BURST_EVENT, onFireworkBurst],
 ]
 
-/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / wave / combo / boss / firework sounds, slow-mo and pause duck, music intensity. */
+/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / wave / barker's call / combo / boss / firework sounds, slow-mo and pause duck, music intensity. */
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const camera = useThree((s) => s.camera)

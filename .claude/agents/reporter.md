@@ -33,8 +33,8 @@ Read first: `CLAUDE.md`, `docs/agents/PROTOCOL.md`, `docs/agents/VISION.md`,
 4. **Screenshots** — title + every level, saved as JPEG (quality ~70, 1280×720)
    under `docs/reports/<YYYY>-W<ww>/`, embedded in the markdown.
 5. **Listen** — every file in `docs/audio/renders/` that changed this week (from the
-   merged PRs), as raw links with one line each on what changed. Also list any open
-   `Listen:` issues waiting for Alex's pick. Skip this section if nothing changed.
+   merged PRs), as raw links with one line each on what changed. Also list the rescores on
+   the open listening issue (#1436) still waiting for Alex's `keep` or `redo`. Skip this section if nothing changed.
 6. **Under the hood** — architecture/perf/tooling changes.
 7. **Players** — the headline numbers and trend from this week's
    `docs/marketing/metrics/<YYYY>-W<ww>.md` (written by the Marketer an hour earlier), and any
@@ -70,7 +70,7 @@ Write the body for a phone screen:
 1. Headline (one sentence) and the same play link as **Play it** in the report
 2. What's new for players (bullets, each linked to its PR)
 3. Players in one line (visitors, top source, week-over-week) and any `needs-alex` drafts
-   (and any open `Listen:` issues: links to the renders waiting for his pick)
+   (and the rescores on the listening issue #1436: before / after links waiting for his `keep` or `redo`)
 4. Health in one line (PRs merged / sent back / reverted, bundle KB vs budget, smoke status)
    and tokens in one line (week total, most expensive PR)
 5. Next up (the milestone line(s), then the top 3 issues)
