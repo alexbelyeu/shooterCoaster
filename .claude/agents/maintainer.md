@@ -56,7 +56,7 @@ Work through these in order; stop early only if something is on fire.
    `docs/CODEMAP.md` (reworded to fit, nothing dropped), then `git rm` exactly those inbox files (not its README).
    You are the only role that edits `docs/CODEMAP.md`. And tidy the union-merged docs (`.gitattributes`
    `merge=union`): where a merge kept two versions of one line, keep the newer one that holds both changes
-   (`scripts/unionDocs.test.ts` fails on a duplicated long line).
+   (`scripts/unionDocs.test.ts` fails on a long line or a table row left twice).
 6. **Tech debt** (if time remains): claim the highest-priority `agent:ready` issue
    labelled `type:tech` or `type:perf` and work it exactly like a Builder (branch,
    verify, PR labelled `agent:needs-qa`). If none exist, improve the test harness

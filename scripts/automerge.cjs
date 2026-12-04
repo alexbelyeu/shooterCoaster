@@ -103,7 +103,7 @@ const handbackComment = (sha) =>
     `Changes requested (\`${APPROVED}\` → \`${CHANGES_REQUESTED}\`):`,
     '1. `bash scripts/merge-main.sh` (merges `origin/main`; doc files keep both sides): no rebase, no force-push.',
     "2. Resolve each conflict keeping both sides' behaviour. Change nothing else.",
-    '3. Run `npm test` and `npm run build`, push, and swap the label to `agent:needs-qa` for a light re-review.',
+    '3. Run `bash scripts/ship-check.sh`, push, and swap the label to `agent:needs-qa` for a light re-review.',
   ].join('\n')
 
 /** False when the newest auto-merge comment on the PR already says exactly this. */

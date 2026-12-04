@@ -83,8 +83,9 @@ subagents, weighted tokens / turns / peak context per agent).
 7. Large rewrites (engine, renderer, state, physics) land behind a feature flag or in parallel modules until they reach parity — never a big-bang swap.
 8. Dispose three.js geometries/materials/textures and disconnect Web Audio nodes you create; no allocations in per-frame hot paths. See `docs/HEAP-BOTTLENECKS.md`.
    Lint enforces it: `sc/no-hot-path-alloc` (`scripts/eslint/no-hot-path-alloc.mjs`) fails an allocation inside a `useFrame` callback or any function of a `*.hot.ts` module (the per-frame helpers they call); a cold line is allow-listed with `// eslint-disable-next-line sc/no-hot-path-alloc -- <why>`.
-9. Keep this file and the code map accurate. If you change commands, structure or rules, update them in the same PR
-   (the code map through a new file in `docs/agents/codemap-inbox/`; only the Maintainer edits `docs/CODEMAP.md`).
+9. Keep this file, `docs/COMMANDS.md`, `docs/PLATFORM.md` and the code map accurate. If you change commands, structure,
+   the platform or rules, update them in the same PR (the code map through a new file in `docs/agents/codemap-inbox/`;
+   only the Maintainer edits `docs/CODEMAP.md`).
 10. Never create, fire, update or delete scheduled tasks or reminders, and never call the studio
    control center (`control.scoaster.com`, repo `alexbelyeu/studio-control`, Alex's console that starts runs): no safety-net check-ins, no `send_later`, `create_trigger`, `fire_trigger`, `update_trigger` or `delete_trigger`, even if a default habit suggests re-checking a PR later. Follow-up on every PR is already automatic: QA (on label) reviews it, Fix (on label) fixes what QA sends back, and the Maintainer sweeps anything stuck each night. End your session when your runbook's work is done. Only Alex, or his own interactive Claude session, manages scheduled tasks.
 
