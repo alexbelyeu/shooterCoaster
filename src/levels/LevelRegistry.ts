@@ -479,6 +479,8 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193: the triangles went to the undergrowth and the giants by the rails.
     environment: { hasTrees: true, treeCount: 400 },
+    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
+    sluice: true,
   },
   {
     id: 'level9',
@@ -525,35 +527,39 @@ const LEVELS: LevelConfig[] = [
     maxScore: 174 * 15 + 6 * 20 + 5 * 65 + 400, // 174 bats and 6 ghost lanterns (2730) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3455
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
-    // The first ride through the cave hall (#1184, `mineTrack.ts`), shipped in the mine world's chunk: up the trestle,
-    // down the shaft, through the drift into the crystal cavern. Bats in swarms out of the dark, then the boss slot, held
-    // by the Golden Blimp until the Mine Wyrm (#1171).
+    // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
+    // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
+    // round the spire (38 s). Bats in swarms out of the dark, then the boss slot, held by the Golden Blimp until the Mine
+    // Wyrm (#1337).
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
-    // flock in ~4, so a small flock comes every two seconds to the cavern's last crest (33 s), each spread wide so no
-    // two share an aim circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
+    // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
+    // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
     ...withFight(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 1 },
         { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, waveLabel: 'Out of the Drift!', formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1 },
         { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3 },
-        // The ghost lanterns' first entrance (#1338), out of the drift into the cavern.
-        { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 4, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 10, waveLabel: 'The Roost!', formation: 'ring', formationSpread: 3.5, weight: 2 },
+        // The ghost lanterns' first entrance (#1338), as the drift opens into the cavern.
+        { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 4, weight: 3 },
+        { type: 'bat', count: 10, waveLabel: 'Over the Lake!', formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 16, formation: 'ring', formationSpread: 4, weight: 12 },
+        { type: 'bat', count: 8, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 1 },
+        // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
+        // circle crowd an aim-assist circle and keep crossing it into the Blimp's fight.
+        { type: 'bat', count: 8, waveLabel: 'The Spire!', formation: 'ring', formationSpread: 4, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12 },
       ],
       boss: 'goldenBlimp',
-    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'v', formationSpread: 3.5, weight: 1 }),
+    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false, hasWater: false },
   },

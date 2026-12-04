@@ -66,6 +66,13 @@ export function mooringsMaxScore(level: Pick<LevelConfig, 'environment'>): numbe
 }
 
 /**
+ * Each of the shrine's masks behind level 8's dry falls (#1416, `LevelConfig.sluice`): a bonus outside `maxScore`. Its
+ * targets' ids, and the sluice gate's glyph's, are here so the e2e hook names them without the jungle's chunk.
+ */
+export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix: 'shrine-mask-' } as const
+export const SLUICE_GLYPH_ID = 'sluice-glyph'
+
+/**
  * A sand wake shot under the sand (#1361, `entities/spawning/sandWake.ts`): its kill plus this, with its popup's label.
  * `maxScore` counts it for every wake, though a slot with no clear way in (`planWake` null, under 15% of them on level 2)
  * walks on the surface instead: a little slack in the star thresholds, never a score past `maxScore`.
