@@ -69,11 +69,11 @@ jobs:
       (github.event_name == 'pull_request' && github.event.action != 'synchronize') ||
       github.event_name == 'workflow_run' ||
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    # Job-level, so revoke-on-push is never queued behind (or replaced by) a merge run:
-    # GitHub keeps only one pending run per group, and every CI run and sweep queues one.
-    concurrency:
-      group: automerge
-      cancel-in-progress: false
+    # No concurrency group (#1568): GitHub keeps one pending job per group and a newer one
+    # cancels it, and a job waiting for a runner counts as pending. With the runner queue
+    # backed up (~80 min on 4 Dec) a PR label, CI run or sweep came every few minutes, so
+    # every merge job was replaced before it got a runner: none ran for 2 h, 78 of 100 runs
+    # cancelled. Each job now runs; the script is safe to run twice at once (its header).
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
