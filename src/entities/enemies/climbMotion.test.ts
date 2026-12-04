@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { WallSurface } from '@/types/level'
 import { WALL_STANDOFF, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
-import { CLIMB, METRE, climbRoute, newClimbPose } from './climbMotion'
-import { climbPose } from './climbMotion.hot'
+import { CLIMB, LOWER_SPEED, METRE, climbRoute, newClimbPose } from './climbMotion'
+import { climbPose, lowerPose } from './climbMotion.hot'
 
 const wall: WallSurface = {
   id: 'w',
@@ -112,5 +112,14 @@ describe('climbPose', () => {
     const top = climbRoute({ u: 50, v: wall.height }, wall, 1)
     expect(top.duration).toBe(0)
     expect(climbPose(top, 0, pose).escaped).toBe(true)
+  })
+})
+
+describe('lowerPose (the fire alarm, #1392)', () => {
+  it('lowers straight down from where it was, and has gone at the foot of the wall', () => {
+    const pose = newClimbPose()
+    expect(lowerPose(120, 400, 0, pose)).toMatchObject({ u: 120, v: 400, escaped: false })
+    expect(lowerPose(120, 400, 1, pose).v).toBeCloseTo(400 - LOWER_SPEED, 6)
+    expect(lowerPose(120, 400, 400 / LOWER_SPEED, pose)).toMatchObject({ v: 0, escaped: true })
   })
 })
