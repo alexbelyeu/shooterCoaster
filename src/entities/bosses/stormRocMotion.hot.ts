@@ -161,7 +161,7 @@ export const ROC_CARRY = {
 } as const
 
 export interface CarryState {
-  /** None yet (its wings' phase, or before the first), grabbing a rock, holding it (chest open), or after the drop. */
+  /** None yet (its wings' phase, or before the first), grabbing a rock, holding it (both with its chest open, `chestOpen`), or after the drop. */
   stage: 'none' | 'grab' | 'hold' | 'after'
   /** 0 → 1 through its stage. */
   k: number
@@ -190,6 +190,11 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
     out.k = (c - grabS - holdS) / (period - grabS - holdS)
   }
   return out
+}
+
+/** Its chest gem is open while the rock is in its talons (grabbed or held), shut once it lets go: then the falling rock is the target. */
+export function chestOpen(c: CarryState): boolean {
+  return c.stage === 'grab' || c.stage === 'hold'
 }
 
 /** How far it has drawn in over the track ahead (0 its circle, 1 straight ahead on the rider's heading: `rocAnchor`'s `hover`). */
