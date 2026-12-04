@@ -73,8 +73,9 @@ claims against the code/screenshots and that nothing outside `docs/` changed.
      listen** section, and its renders are committed in `docs/audio/renders/`. The
      measurements are inside the targets in `docs/audio/SOUND-BIBLE.md` (or the gap is
      explained). Read the spectrograms it changed. Every score compiles with no bar-count
-     errors. A level's first new theme is not wired in as the default without Alex's pick
-     (a closed `Listen:` issue). Audio has one engine (the score engine + arcade SFX, #416): no audio library comes back.
+     errors. A world's rescore ships as its level's default and comments its before / after
+     render links on the listening issue (#1436, sound bible "How we check sound" step 6);
+     no three-option round. Audio has one engine (the score engine + arcade SFX, #416): no audio library comes back.
    - Tests: for each test the PR adds, is there a plausible wrong version of the change
      it would catch? Tests that only cover untouched or happy-path behaviour should be
      cut; pure logic the PR adds (scoring, curves, timing) should be tested.

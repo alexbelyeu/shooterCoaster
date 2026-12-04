@@ -117,7 +117,7 @@ and leaving a level mid-warm-up must log no error (#646: level select must first
 (`programs()`; the longest frame is reported). The step also prints the startup timings (`initTimings()`: boot, first title
 frame and PLAY from navigation; level mounted, env baked, warm-up done and first `playing` frame from the run's start) and writes
 them to `results.json` (`initTimings` on the `countdown` entry); no thresholds, software GL. A `speed` step holds the first level (or `--speed-level <id>`) at top speed on the most
-banked of ten sampled track points (plus, on a v2 ride, the hook's `rideFastest`: 1.5 s before its top speed) where the scan saw wind streaks (held opacity > 0.05, else the point with the most; picked by the streaks measured, not by speed, #913; the scan is in `results.json`): the wind streaks must show and the rail rumble shake there, the camera must bank ≥ 1° at the scan's most banked point, and GO's launch must have shoved the view (`cameraWeight.feelMax.launch` > 0.3, #697; the step waits for the shove to pass its peak before its first jump, which resets the rig) (`speed.png`). From the shove on it holds the level timer (the scan outlasts the 60 s run on a slow runner) and fails if the run left `playing`. On a level with a
+banked of ten sampled track points (plus, on a v2 ride, the hook's `rideFastest`: 1.5 s before its top speed) where the scan saw wind streaks (held opacity > 0.05, else the point with the most; picked by the streaks measured, not by speed, #913; the scan is in `results.json`): the wind streaks must show and the rail rumble shake there, the camera must bank ≥ 1° at the scan's most banked point (each point's bank is the most over its hold, since a jump resets the rig and its bank eases in), and GO's launch must have shoved the view (`cameraWeight.feelMax.launch` > 0.3, #697; the step waits for the shove to pass its peak before its first jump, which resets the rig) (`speed.png`). From the shove on it holds the level timer (the scan outlasts the 60 s run on a slow runner) and fails if the run left `playing`. On a level with a
 tunnel (#332, the hook's `tunnel.spans`), it then freezes game time, rides to the first one's approach
 (`<id>-tunnel-entry.png`, not blank) and 75% of the way through it (`<id>-tunnel.png`): the car must be inside (`tunnel.index`),
 at least 35% of the frame dark and some of it near white (its lights).
@@ -138,7 +138,8 @@ follow the combo with its intensity layers (time frozen, `primeCombo(8)` → 2, 
 → back to 0 through 2 or 1, not in one cut), hold its song position while paused and resume there through the pause menu's Resume, whose Ready / GO must play its two countdown sounds while the run is still paused (#246: `sfxVoices.ui`), then crossfade to the results score (the cut its stars pick, `results-win` or `results-lose`, #792; the summary prints which), and on to the title score on level select without opening a level score on the way (#236), with no page errors or dropped sounds.
 When level1 is in the run, a `boss` step summons the Golden Blimp (`summonBoss()`): the tell and `boss:spawn` must fire (a summoned boss stays `incoming`
 until BossBase has run its tell a frame, so the tell runs too, and its `BossSpec.tell.event`, `boss().tellEvent`, must reach the bus: level2's
-`scorpion:burrow`, level5's `eruption:start`, counted in `bossEvents.tell`), the
+`scorpion:burrow`, level4's `aurora:intensity`, level5's `eruption:start`, counted in `bossEvents.tell` from the step's start, since level4's
+ride-keyed tell is due on the jump to `summonAt`), the
 hull must be ≥ 15% of the frame wide and ≥ 1 balloon on screen (every boss is summoned into a ride frozen where it stands, and
 moved alone until its first phase is on screen, at most 20 s: the blimp places itself off the camera's heading, which riding on
 through its arrival had turned away from on some runners, #905), with the boss bar clear of the HUD (`level1-boss.png`; a bar that never shows prints the phase, the screens mounted and the `runLog`, #938), only the balloons exposed; a real
@@ -244,6 +245,11 @@ entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, s
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
 why. Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
 the review as `after the boss:` with the enemies alive at the defeat and at the end.
+On a level the barker calls (#1367, level 1), `sight().barker` is the Barker's Call paying now (the store's `barkerCalls` at the
+store's level time, as `Balloon` scores a kill): `{ colour, called }`, the called colour's name and how many of the shootable
+balloons are that colour (each wave balloon registers its spawner-dealt `colour`; golden balloons have none), null between calls,
+before the first, from the boss's tell and on every other level. The review keeps it as each row's `barker` and prints
+`barker's call: a called balloon shootable in N of M calls; …`, each call's window and whether one of its colour was ever shootable.
 Besides the nightly, CI runs this step on a PR for every level the PR can change
 (`pacing (<level>)` jobs, which `verify` requires; `scripts/ciPlan.cjs` `pacingLevels`: the level's biome folder, or every level for
 `src/track/`, `src/levels/LevelRegistry.ts`, `src/levels/pacing.ts`, `src/entities/` (spawning, the bosses' framing, #925, and how every enemy moves, #1023), `src/testing/lineOfSight.ts`, the model player in `src/testing/e2eHook.tsx` (#1273) or this metric, #761; and a level whose `budgets.json` `pacing` or `challenge` entry the PR changes, `_default` counting for every level and `_comment` for none, `budgetPacingLevels`, #1090). A level takes 120 steps plus about one held frame each
