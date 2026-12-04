@@ -150,6 +150,31 @@ export function pickSpot(out: Spot, input: SpotInput): boolean {
   return false
 }
 
+const EYE_TURNS = [0, 0.9, -0.9, 1.8, -1.8, Math.PI]
+
+/**
+ * Surfacing at a given spot (the Maelstrom's eye, #1378): facing away from the rider, or turned so the slam lands clear of
+ * the track; false if no turn does.
+ */
+export function spotAt(out: Spot, input: SpotInput, x: number, z: number): boolean {
+  const h = Math.hypot(x - input.camera.x, z - input.camera.z) || 1
+  const nx = (x - input.camera.x) / h
+  const nz = (z - input.camera.z) / h
+  for (const turn of EYE_TURNS) {
+    const c = Math.cos(turn)
+    const s = Math.sin(turn)
+    const outX = nx * c - nz * s
+    const outZ = nx * s + nz * c
+    if (!slamClear(input, x, z, outX, outZ)) continue
+    out.x = x
+    out.z = z
+    out.outX = outX
+    out.outZ = outZ
+    return true
+  }
+  return false
+}
+
 function slamClear(input: SpotInput, x: number, z: number, outX: number, outZ: number): boolean {
   const reach = KRAKEN_TENTACLE.segments * KRAKEN_TENTACLE.segLen
   return clear(input, x + outX * reach * 0.5, z + outZ * reach * 0.5, 0) && clear(input, x + outX * reach * 0.9, z + outZ * reach * 0.9, 0)

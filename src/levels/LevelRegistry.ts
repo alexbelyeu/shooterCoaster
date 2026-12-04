@@ -223,6 +223,11 @@ const LEVELS: LevelConfig[] = [
       hasWater: true,
       /** Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s). */
       whale: { startSeconds: 11, lead: 4000, aim: 0.2 },
+      /**
+       * The Maelstrom (#1378): it opens as the car rolls through the sea arch, out in the lagoon to the right of the second
+       * lift, in front of the rider from the lift to the fight run, and the Kraken's first tentacle rises out of its eye.
+       */
+      maelstrom: { x: 170, z: -30, openSeconds: 31, fullSeconds: 38 },
     },
   },
   {

@@ -12,6 +12,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import { createFoamMaterial, createFoamRingGeometry } from '@/levels/environments/biomes/ocean/seaMaterials'
 import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/seaPlacement'
+import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
 import { createRng, hashString } from '@/utils/rng'
 import { SEA_SPRAY_EVENT } from '@/ui/hud/SnowSplat'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -23,7 +24,7 @@ import {
 import { createChain, dragSpan, GRIP, UNDER, type Chain, type HeadFrame, type Spot, type TentacleFrame } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  behind, dragAlong, eyeShut, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, segmentRadius, slamImpactBetween,
+  behind, dragAlong, eyeShut, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, segmentRadius, spotAt, slamImpactBetween,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -159,6 +160,8 @@ export default function Kraken(props: BossProps) {
       tentacles,
       head: newRun(0, H.sinkS),
       headStarted: false,
+      /** The first tentacle has tried the Maelstrom's eye (#1378): it rises there once, when the level has one open. */
+      eyeTried: false,
       defeatSplashed: false,
       /** The head is over the stretch under the sea; `underDone` once it has left it. */
       under: false,
@@ -180,7 +183,7 @@ export default function Kraken(props: BossProps) {
 
   const surface = useCallback(
     (run: Run, kind: 'tentacle' | 'head'): boolean => {
-      const ok = pickSpot(run.spot, {
+      const input = {
         index: world.index,
         groundFn,
         camera: _camXZ,
@@ -191,8 +194,12 @@ export default function Kraken(props: BossProps) {
         // A tentacle's own old spot is in the list too: it surfaces somewhere new.
         taken: kind === 'tentacle' ? sim.taken : sim.noTaken,
         avoid: world.avoid,
-      })
-      if (!ok) return false
+      }
+      const sea = MAELSTROM_NOW
+      const fromEye = kind === 'tentacle' && !sim.eyeTried && sea.radius > 0 && spotAt(run.spot, input, sea.x, sea.z)
+      if (kind === 'tentacle') sim.eyeTried = true
+      if (fromEye) sea.risen = true
+      else if (!pickSpot(run.spot, input)) return false
       run.mode = 'up'
       run.tau = 0
       run.sinkAt = (kind === 'head' ? H.riseS + H.upS : T.riseS + T.upS)

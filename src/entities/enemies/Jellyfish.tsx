@@ -1,14 +1,17 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE } from './seaDive.hot'
 import { JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
+import { funnelY, spiralAt, spiralSeconds, type SpiralPoint } from '@/levels/environments/biomes/ocean/maelstrom'
+import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
 
 /**
  * Translucent jellyfish on the water beside the track: rises until its bell is clear of the surface, bobs there, and sinks
- * away if the rider leaves it too long (`useSeaDive`).
+ * away if the rider leaves it too long (`useSeaDive`). Once level 3's Maelstrom is open (#1378), one within its pull is
+ * taken: it spirals in down the funnel's wall (`spiralAt`) and is swallowed at the eye, a miss.
  */
 export default function Jellyfish(props: EnemyProps) {
   const { colorIdx, wobbleOffset, riseSpeed, maxY } = useEnemyRandom(props.id, (rng) => ({
@@ -18,11 +21,31 @@ export default function Jellyfish(props: EnemyProps) {
     maxY: 3 + rng() * 5,
   }))
   const bodyRef = useRef<THREE.Group>(null)
-  const dive = useSeaDive('jellyfish', props.onEscape !== undefined)
+  const escapes = props.onEscape !== undefined
+  const dive = useSeaDive('jellyfish', escapes)
+  const swirl = useMemo(() => ({ caught: false, t0: 0, r0: 0, angle0: 0, at: { r: 0, angle: 0, s: 0 } as SpiralPoint }), [])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
       const dt = delta * 60
+      const sea = MAELSTROM_NOW
+      if (!swirl.caught && escapes && sea.radius > 0) {
+        const r0 = Math.hypot(mesh.position.x - sea.x, mesh.position.z - sea.z)
+        if (Number.isFinite(spiralSeconds(r0))) {
+          swirl.caught = true
+          swirl.t0 = time
+          swirl.r0 = r0
+          swirl.angle0 = Math.atan2(mesh.position.z - sea.z, mesh.position.x - sea.x)
+        }
+      }
+      if (swirl.caught) {
+        const p = spiralAt(swirl.r0, swirl.angle0, time - swirl.t0, swirl.at)
+        if (p.s >= 1) return 'escaped' as const
+        mesh.position.x = sea.x + Math.cos(p.angle) * p.r
+        mesh.position.z = sea.z + Math.sin(p.angle) * p.r
+        mesh.position.y = funnelY(p.r, sea.radius, sea.depth) + (maxY + Math.sin(time * 1.5 + wobbleOffset) * 2) * (1 - p.s)
+        return
+      }
       const sunk = dive(mesh, time)
       if (sunk >= 1) return 'escaped' as const
 
@@ -44,7 +67,7 @@ export default function Jellyfish(props: EnemyProps) {
         body.rotation.z = Math.cos(time * 1.2 + wobbleOffset) * 0.08
       }
     },
-    [riseSpeed, wobbleOffset, maxY, dive],
+    [riseSpeed, wobbleOffset, maxY, dive, escapes, swirl],
   )
 
   return (
