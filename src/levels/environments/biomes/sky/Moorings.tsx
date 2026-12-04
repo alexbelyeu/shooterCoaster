@@ -71,7 +71,7 @@ function buildCrate(): THREE.BufferGeometry {
  * Slip the Moorings (#1399, `airshipRelease.ts`): the airship at the mooring mast on its three lines, each a brass shackle
  * the rider can shoot (`kind: 'prop'`) on the run into the corkscrew. With all three cut the ship swings free over the helix;
  * as its hold opens four raiders bail out on their kites (`joinEnemy`, `bailOutAt`) and eight crates fall on striped chutes
- * past the car, each a target in `maxScore` (`SLIP_THE_MOORINGS`). Without `active` (Boss Rush) it is the moored ship
+ * past the car, each a bonus target (`kind: 'bonus'`, hit like an enemy) in `maxScore` (`SLIP_THE_MOORINGS`). Without `active` (Boss Rush) it is the moored ship
  * alone. Two draws: the ship, whose geometry also carries the lines and shackles (rewritten in the ship's frame each frame,
  * so level 9's `scene` budget pays no extra object for them), and the crates (instanced).
  */
@@ -150,7 +150,7 @@ export default function Moorings({ active, airship, material }: { active: boolea
     }))
     const crates = run.crates.map((crate, i) => ({
       id: crateId(i),
-      kind: 'prop' as const,
+      kind: 'bonus' as const,
       getPosition: () => crate.at,
       radiusSq: CRATE_HIT_RADIUS ** 2,
       onHit: () => {

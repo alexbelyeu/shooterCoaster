@@ -83,7 +83,7 @@ import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
-import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
+import { CRATE_ID_PREFIX, SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -1017,8 +1017,9 @@ function readSight(): E2ESight {
     // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
-  // A prop the shot sets off (the sun mirror, #1362) is something a player shoots, so it counts as shootable too.
-  const targets = getCollisionTargets().filter((t) => isLive(t) || t.kind === 'prop').map(sightTarget)
+  // A prop the shot sets off (the sun mirror, #1362) and level 9's falling cargo crates (bonus targets, #1526) are
+  // things a player shoots, so they count as shootable too.
+  const targets = getCollisionTargets().filter((t) => isLive(t) || t.kind === 'prop' || t.id.startsWith(CRATE_ID_PREFIX)).map(sightTarget)
   const golden = getCollisionTargets().find(isBonus)
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
