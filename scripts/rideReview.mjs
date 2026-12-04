@@ -42,6 +42,9 @@ const EPOCH = Date.UTC(2026, 0, 1)
 /** The flicker probe's downscale: a ~1/12 screenshot is enough to see a region light up. */
 const PROBE_SCALE = 1 / 12
 
+/** Hits a second a firing review puts on level 4's ice block while it is on screen (#1383): half the blaster's 16 shots a second, a rider holding the trigger on it. */
+const MAMMOTH_HITS_PER_SECOND = 8
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function run(browser, url) {
@@ -105,7 +108,7 @@ async function run(browser, url) {
   let nextSheet = 0
   for (let step = 0; ; step++) {
     await frame(STEP_MS)
-    const s = await hook((fire) => {
+    const s = await hook(([fire, crackPerStep]) => {
       const t = window.__SC_TEST__
       const st = t.stats()
       const w = t.nextWave()
@@ -138,11 +141,14 @@ async function run(browser, url) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
       }
-      // The Mammoth in the Glacier (#1383): a firing review bursts the block once it has been on screen a while, so the
-      // sheet shows the cracks, then the stampede.
+      // The Mammoth in the Glacier (#1383): a firing review holds the trigger on the block while it is on screen
+      // (`crackPerStep`), so the sheet shows the cracks spread, the burst, then the stampede.
       const mammoth = t.mammoth()
       if (mammoth) {
-        if (fire && mammoth.freedAt === null && mammoth.blockOnScreen && row.t >= 26) t.freeMammoth()
+        if (fire && mammoth.freedAt === null && mammoth.blockOnScreen) {
+          window.__reviewCracks = (window.__reviewCracks ?? 0) + crackPerStep
+          window.__reviewCracks -= t.crackMammoth(Math.floor(window.__reviewCracks))
+        }
         row.mammoth = { block: mammoth.blockOnScreen, hits: mammoth.hits, freedAt: mammoth.freedAt, running: mammoth.running, flung: mammoth.flung }
       }
       const label = document.getElementById('review-label')
@@ -154,7 +160,7 @@ async function run(browser, url) {
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
-    }, FIRE)
+    }, [FIRE, (MAMMOTH_HITS_PER_SECOND * STEP_MS) / 1000])
     if (s.phase !== 'playing' || s.t == null) {
       if (samples.length) break
       continue

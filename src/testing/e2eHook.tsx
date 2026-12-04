@@ -455,8 +455,8 @@ export interface SCTestApi {
   // ── The Mammoth in the Glacier (issue #1383) ──
   /** Level 4's mammoth: null unless mounted; its block's hits, when it burst free, whether it is running, snowmen flung, the block on screen now. */
   mammoth: () => E2EMammoth | null
-  /** Hit the block through processHit (no accuracy counted) until it bursts; false when it isn't up (outside its window, or burst). */
-  freeMammoth: () => boolean
+  /** Hit the block through processHit (no accuracy counted) up to `hits` times, stopping when it bursts; the hits landed (0 when it isn't up: outside its window, or burst). */
+  crackMammoth: (hits: number) => number
   // ── Death effects (issue #29) ──
   /** Death effects since mount, live now, the newest one's style (enemy type, 'bossPart' or 'custom') and origin on screen. */
   deaths: () => E2EDeaths
@@ -1463,13 +1463,13 @@ export function installE2EApi() {
       return false
     },
     mammoth: readMammoth,
-    freeMammoth: () => {
-      for (let i = 0; i <= e2eMammoth.needed; i++) {
+    crackMammoth: (hits) => {
+      for (let i = 0; i < hits; i++) {
         const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
-        if (!block) return i > 0 // the bursting hit takes the block down
+        if (!block) return i // the bursting hit takes the block down
         processHit(block, false)
       }
-      return false
+      return hits
     },
     shootShell: () => {
       const shell = getCollisionTargets().find((t) => t.id.startsWith(SHELL_ID_PREFIX))

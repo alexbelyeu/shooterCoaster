@@ -35,8 +35,8 @@ export const BLOCK_CENTRE_Y = 32
 
 /** Level seconds the block takes hits: the approach, while it is ahead of the car. */
 export const ICE_WINDOW = { from: 22, until: 29 } as const
-/** Hits that burst it: at the blaster's 16 shots a second about two seconds of steady fire, misses included. */
-export const CRACK_HITS = 22
+/** Hits that burst it: at the blaster's 16 shots a second about a second of steady fire, misses included. */
+export const CRACK_HITS = 12
 
 export interface MammothState {
   hits: number
@@ -147,7 +147,7 @@ export function mammothPose(t: number, freedAt: number | null, out: MammothPose)
 }
 
 /** How near (XZ) its path a snowman must stand to be flung, and how far over the ground it can be (no skua). */
-export const FLING_RADIUS = 48
+export const FLING_RADIUS = 60
 export const FLING_HEIGHT = 50
 
 /** Whether the mammoth at `m` flings an enemy at (`x`, `y`, `z`), the ground there at `groundY`. */
