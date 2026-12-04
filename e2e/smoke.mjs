@@ -2314,10 +2314,15 @@ async function chunkRetryCheck(page, base, levelId) {
  * still closed and it opens two frames later, the features reaching a title already leaving.
  */
 async function lateMotionCheck(page, base, levelId, ticks) {
+  // The chunk is read from the build on disk, not with `route.fetch()`: that second request to the preview server could
+  // die with ECONNRESET and took the whole shard down as an uncaught rejection (PR #1479's level1-steps). Its file name
+  // carries the content hash, so a file of that name in DIST is the chunk the page asked for; only `--url` against
+  // another build falls back to fetching it.
   await page.route(/\/motionFeatures-[^/]*\.js$/, async (route) => {
-    const res = await route.fetch()
-    const body = `await new Promise((r) => { window.__SC_MOTION_GATE__ = r });\n${await res.text()}`
-    await route.fulfill({ response: res, body })
+    const local = path.join(DIST, 'assets', path.basename(new URL(route.request().url()).pathname))
+    const source = fs.existsSync(local) ? fs.readFileSync(local, 'utf8') : await (await route.fetch()).text()
+    const body = `await new Promise((r) => { window.__SC_MOTION_GATE__ = r });\n${source}`
+    await route.fulfill({ status: 200, contentType: 'text/javascript', body })
   })
   await page.goto(`${base}/?e2e=1`)
   await page.waitForFunction(() => !!window.__SC_TEST__ && !!window.__SC_MOTION_GATE__, null, { timeout: 30000 })
