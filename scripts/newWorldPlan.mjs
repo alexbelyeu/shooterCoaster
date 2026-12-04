@@ -29,6 +29,8 @@ export const EDITED_FILES = {
 
 /** What `budgets.json` holds for a level's `scene` and `pacing` until two clean local smokes have measured them. */
 export const PLACEHOLDER = { placeholder: 'npm run new-world: set by two clean local smokes of this level (scene: the ride; pacing: --steps pacing), e2e/placeholderBudget.mjs' }
+/** A new world's chunk budget (`check:bundle`, #1509) until the Director sets it from what the world weighs; the total grows with it. */
+export const NEW_WORLD_CHUNK_KB = 10
 
 export class NewWorldError extends Error {}
 
@@ -325,6 +327,8 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
   budgets.smokeRideMsPerFrame = insertKeyAfter(budgets.smokeRideMsPerFrame, previous, id, rideMs)
   budgets.scene[id] = { ...PLACEHOLDER }
   budgets.pacing[id] = { ...PLACEHOLDER }
+  budgets.worldChunkGzipKB[biome] = NEW_WORLD_CHUNK_KB
+  budgets.jsTotalGzipKB += NEW_WORLD_CHUNK_KB
 
   const shards = replaceOnce(
     text(F.shards),
@@ -364,7 +368,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     { path: F.sfx, content: sfx, what: `BIOME_REVERB.${biome}, SCORE_KEYS.${id} (${scoreFrom}'s key)` },
     { path: F.scores, content: scores, what: `SCORES.${id}` },
     { path: F.medals, content: insertInObject(text(F.medals), /export const LEVEL_MEDALS\b/, medalsEntry(id), F.medals), what: `LEVEL_MEDALS.${id}: starter medals (${STARTER_MEDALS.map((m) => m.name).join(', ')}, Hidden Gold)` },
-    { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} and smokeRideMsPerFrame.${id} = ${rideMs} (${previous}'s), scene.${id} + pacing.${id} placeholders` },
+    { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} and smokeRideMsPerFrame.${id} = ${rideMs} (${previous}'s), scene.${id} + pacing.${id} placeholders, worldChunkGzipKB.${biome} = ${NEW_WORLD_CHUNK_KB} (jsTotalGzipKB with it)` },
     { path: F.shards, content: shards, what: `the ${id} shard (ride)` },
     { path: F.ci, content: ci, what: `the smoke matrix + ${id}` },
     { path: F.indexHtml, content: html, what: `#about: ${name}, ${NUMBER_WORDS[worlds + 1]} worlds` },

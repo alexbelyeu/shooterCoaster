@@ -1,7 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
-import { CAVERN, FLOOR_Y, HEADFRAME, LAKE, SPIRE, hallFloor, lakeDepthShare } from './config'
+import { CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
@@ -14,7 +14,9 @@ export interface Beam {
   a: V3
   b: V3
   thick: number
+  /** Iron (a rail, a chain link), or a lump of spilled ore; timber otherwise. */
   iron?: boolean
+  ore?: boolean
 }
 
 /** One crystal: its foot, how tall and wide it grows, which way (a unit vector) and its colour. */
@@ -34,15 +36,53 @@ export interface Cart {
   yaw: number
 }
 
+/** A cobweb in a timber set's corner: the corner, and the web's two edges from it (along the cap, down the post). */
+export interface Web {
+  at: V3
+  along: V3
+  down: V3
+}
+
+/** A height mirrored about the lake's surface. */
+export const mirrorY = (y: number) => 2 * LAKE_SURFACE.y - y
+
+/** A crystal's reflection in the lake: its foot and direction mirrored about the water's surface. */
+export function mirrored(c: Crystal): Crystal {
+  return { ...c, at: [c.at[0], mirrorY(c.at[1]), c.at[2]], dir: [c.dir[0], -c.dir[1], c.dir[2]] }
+}
+
+/** A drip's source and how far it falls to the floor. */
+export interface Drip {
+  at: V3
+  fall: number
+}
+
 export interface MineLayout {
   beams: Beam[]
   lanterns: V3[]
   crystals: Crystal[]
+  /** Which of `crystals` is the geode's singing crystal (#1413 makes it shootable). */
+  singing: number
   carts: Cart[]
+  webs: Web[]
+  drips: Drip[]
+  /** The pulley blocks at the foot of the headframe's chains. */
+  pulleys: V3[]
+  /** The azimuth (from the spire) of the geode's notch, towards the ride's straight. */
+  geodeFacing: number
 }
 
 /** The timber sets round the track in the shaft and the drift: half their width, their cap over the rails, their spacing. */
 export const SET = { half: 26, cap: 34, every: 110, thick: 5 } as const
+/** The cobwebs' legs (world units): no deeper into a set's corner than this, well clear of the car. */
+const WEB = { min: 7, max: 13 } as const
+
+/** What hangs in the air: the sets' cobwebs and drips. */
+interface Air {
+  webs: Web[]
+  drips: Drip[]
+}
+
 /** The trestle's bents under the lift: their spacing and the legs' splay at the foot. */
 const BENT = { every: 90, top: 14, foot: 30, thick: 6 } as const
 
@@ -80,7 +120,7 @@ function tangent(t: ArcTable, i: number): V3 {
 const add = (p: V3, q: V3, k = 1): V3 => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k]
 
 /** A timber set across the track at sample `i`: two posts down to the floor (or the shaft's lining) and a cap. */
-function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean) {
+function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean, rng: () => number, air: Air) {
   const p: V3 = [t.x[i], t.y[i], t.z[i]]
   const f = tangent(t, i)
   const dot = f[1]
@@ -95,6 +135,18 @@ function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: b
   }
   beams.push({ a: add(add(p, right, -SET.half - 4), up, SET.cap), b: add(add(p, right, SET.half + 4), up, SET.cap), thick: SET.thick })
   if (lit) lanterns.push(add(add(p, right, SET.half - 7), up, SET.cap - 7))
+  // A web in one or both top corners, and a drip off the cap beside the post
+  for (const s of [1, -1]) {
+    const corner = add(add(p, right, s * (SET.half - SET.thick / 2)), up, SET.cap - SET.thick / 2)
+    if (rng() < 0.55) {
+      const size = WEB.min + rng() * (WEB.max - WEB.min)
+      air.webs.push({ at: corner, along: add([0, 0, 0], right, -s * size), down: add([0, 0, 0], up, -size * (0.8 + rng() * 0.4)) })
+    }
+    if (rng() < 0.35) {
+      const at = add(add(p, right, s * (SET.half - 3)), up, SET.cap - SET.thick)
+      air.drips.push({ at, fall: Math.max(10, at[1] - hallFloor(at[0], at[2])) })
+    }
+  }
 }
 
 /** A trestle bent under the lift at sample `i`: two splayed legs from the floor to the track, braced. */
@@ -135,6 +187,46 @@ function headframe(beams: Beam[], lanterns: V3[]) {
   lanterns.push([x + 62, y - 40, z + 12], [x - 62, y - 40, z + 12], [x + 110, floor + (y - floor) * 0.45 + 12, z + 8])
 }
 
+/** A chain's links, `CHAIN.link` long with a gap between, hanging straight down from `top` for `length`. */
+const CHAIN = { link: 7, gap: 1.6, thick: 2.2 } as const
+
+/** Chains off the headframe's ledgers, outboard of the lift, each down to a pulley block (and a drip off the block). */
+function headframeChains(beams: Beam[], pulleys: V3[], drips: Drip[]) {
+  const { x, y, z } = HEADFRAME
+  const floor = hallFloor(x, z)
+  const hangs = [
+    { h: 0.75, out: 0.75, length: 150 },
+    { h: 0.75, out: -0.9, length: 230 },
+    { h: 0.45, out: 0.65, length: 110 },
+    { h: 0.45, out: -0.7, length: 190 },
+  ]
+  for (const { h, out, length } of hangs) {
+    const top = floor + (y - floor) * h - 4
+    const cx = x + (150 - 90 * h) * out
+    for (let d = 0; d + CHAIN.link <= length; d += CHAIN.link + CHAIN.gap) {
+      beams.push({ a: [cx, top - d - CHAIN.link, z], b: [cx, top - d, z], thick: CHAIN.thick, iron: true })
+    }
+    const block: V3 = [cx, top - length - 6, z]
+    pulleys.push(block)
+    drips.push({ at: [cx, block[1] - 8, z], fall: block[1] - 8 - floor })
+  }
+}
+
+/** Ore spilled round the side rails' carts: lumps on the floor beside each. */
+function spilledOre(rng: () => number, carts: readonly Cart[], beams: Beam[]) {
+  for (const c of carts) {
+    for (let k = 0; k < 6; k++) {
+      const a = rng() * Math.PI * 2
+      const r = 14 + rng() * 16
+      const lx = c.x + Math.cos(a) * r
+      const lz = c.z + Math.sin(a) * r
+      const size = 2.5 + rng() * 3
+      const tilt = rng() * Math.PI
+      beams.push({ a: [lx, FLOOR_Y - size * 0.3, lz], b: [lx + Math.cos(tilt) * size, FLOOR_Y + size * 0.4, lz + Math.sin(tilt) * size], thick: size, ore: true })
+    }
+  }
+}
+
 /** Crystals in a cluster round `at`: a tall one and smaller ones leaning out from it. */
 function cluster(rng: () => number, at: V3, up: V3, size: number, out: Crystal[]) {
   const violet = rng() < 0.4
@@ -147,6 +239,36 @@ function cluster(rng: () => number, at: V3, up: V3, size: number, out: Crystal[]
     const l = Math.hypot(...d)
     out.push({ at, dir: [d[0] / l, d[1] / l, d[2] / l], height: size * (0.35 + rng() * 0.45), radius: size * 0.12, violet: rng() < 0.5 ? violet : !violet })
   }
+}
+
+/** Which way (azimuth from the spire) the ride comes at the geode: from the straight ~450 before the helix closes in. */
+function geodeFacing(t: ArcTable): number {
+  let i = 0
+  while (i < t.count - 1 && Math.hypot(t.x[i] - SPIRE.x, t.z[i] - SPIRE.z) > 280) i++
+  const j = sampleAt(t, Math.max(0, t.s[i] - 450))
+  return Math.atan2(t.z[j] - SPIRE.z, t.x[j] - SPIRE.x)
+}
+
+/** The geode's lining (violet, a few cyan) growing in from its inner wall, and its singing crystal in the notch. */
+function geodeCrystals(rng: () => number, facing: number, out: Crystal[]): number {
+  const [gx, gy, gz] = GEODE_CENTRE
+  const inner = GEODE.radius - GEODE.thick
+  for (let tries = 0, placed = 0; placed < 44 && tries < 1000; tries++) {
+    const a = rng() * Math.PI * 2
+    const dy = -0.1 + rng() * (geodeRim(a, facing) - 0.05 + 0.1)
+    const r = Math.sqrt(1 - dy * dy)
+    const at: V3 = [gx + Math.cos(a) * r * inner, gy + dy * (GEODE.height - GEODE.thick), gz + Math.sin(a) * r * inner]
+    if (at[1] < FLOOR_Y + 2) continue
+    const d: V3 = [-Math.cos(a), 0.5 + rng() * 0.5, -Math.sin(a)]
+    const l = Math.hypot(...d)
+    const size = 16 + rng() * 30
+    out.push({ at, dir: [d[0] / l, d[1] / l, d[2] / l], height: size, radius: size * 0.2, violet: rng() < 0.8 })
+    placed++
+  }
+  const r = inner * 0.7
+  const lean = 0.12
+  out.push({ at: [gx + Math.cos(facing) * r, FLOOR_Y - 4, gz + Math.sin(facing) * r], dir: [Math.cos(facing) * lean, Math.sqrt(1 - lean * lean), Math.sin(facing) * lean], height: 300, radius: 20, violet: false })
+  return out.length - 1
 }
 
 /** The crystal cavern's clusters: the spire, the floor and lake shore off the rails, and the rock of its walls and roof. */
@@ -243,13 +365,16 @@ function sideRails(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
 export function mineLayout(t: ArcTable): MineLayout {
   const beams: Beam[] = []
   const lanterns: V3[] = []
+  const air: Air = { webs: [], drips: [] }
+  const pulleys: V3[] = []
+  const rng = createRng(1340_1)
   let sets = 0
   let bents = 0
   let nextSet = 0
   let nextBent = 0
   for (let i = 0; i < t.count; i++) {
     if (inDrift(t, i) && t.s[i] >= nextSet) {
-      timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60)
+      timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60, rng, air)
       nextSet = t.s[i] + SET.every
     }
     if (onLift(t, i) && t.s[i] >= nextBent) {
@@ -258,6 +383,11 @@ export function mineLayout(t: ArcTable): MineLayout {
     }
   }
   headframe(beams, lanterns)
+  headframeChains(beams, pulleys, air.drips)
   const carts = sideRails(t, beams, lanterns)
-  return { beams, lanterns, crystals: crystals(t), carts }
+  spilledOre(rng, carts, beams)
+  const facing = geodeFacing(t)
+  const all = crystals(t)
+  const singing = geodeCrystals(rng, facing, all)
+  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, ...air, pulleys }
 }
