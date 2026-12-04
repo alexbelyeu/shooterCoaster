@@ -22,8 +22,8 @@ export const OVERGROWTH = {
   /** In eye heights: how far either side of the rails the creeper roots, the knot's height over them, its radius and its hit radius. */
   reach: 6,
   knotUp: 1,
-  knotRadius: 1.5,
-  hitRadius: 2,
+  knotRadius: 2.5,
+  hitRadius: 3,
 } as const
 
 /** A snag's cost: the car's speed cut by 70% and easing back over 1.4 s (~0.33 s of ride lost), 1.5 s at most a run. */

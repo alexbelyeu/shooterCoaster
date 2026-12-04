@@ -32,10 +32,8 @@ describe("level 8's Overgrowth (#1415)", () => {
       for (const m of track.mechanics ?? []) expect(c.knotT < m.from || c.knotT > m.to).toBe(true)
       expect(c.knotT).toBeLessThan(helix)
     }
-    // Three in the cut to the temple, before the passage; two in the east valley, out of the falls
     expect(creepers.filter((c) => c.knotT < dark.from)).toHaveLength(3)
     expect(creepers.filter((c) => c.knotT > outAt)).toHaveLength(2)
-    // Every one missed, the car still reaches the last knot before the boss arrives
     expect(CREEPER_SECONDS[CREEPER_SECONDS.length - 1] + SNAG_DRAG.cap).toBeLessThan(level.boss!.at)
   })
 
@@ -46,7 +44,6 @@ describe("level 8's Overgrowth (#1415)", () => {
       expect(c.y - c.railY).toBeCloseTo(OVERGROWTH.knotUp * eye)
       expect(Math.hypot(c.rightX, c.rightZ)).toBeCloseTo(1)
     }
-    // Each grows after the last one's knot: one creeper ahead at a time
     for (let i = 1; i < creepers.length; i++) expect(creepers[i].growT).toBeGreaterThan(creepers[i - 1].knotT)
   })
 
@@ -75,7 +72,6 @@ describe('a snag drags the car (#1415)', () => {
     expect(snagSpeed(SNAG_DRAG.seconds / 2, SNAG_DRAG)).toBeCloseTo(1 - SNAG_DRAG.depth / 4)
     expect(snagSpeed(SNAG_DRAG.seconds, SNAG_DRAG)).toBe(1)
     expect(snagSpeed(5, SNAG_DRAG)).toBe(1)
-    // One snag loses about a third of a second of ride
     expect(snagLost(SNAG_DRAG.seconds, SNAG_DRAG)).toBeCloseTo((SNAG_DRAG.depth * SNAG_DRAG.seconds) / 3)
     expect(snagLost(10, SNAG_DRAG)).toBeCloseTo(0.327, 3)
   })

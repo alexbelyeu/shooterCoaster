@@ -31,9 +31,9 @@ import {
 } from './overgrowth'
 
 const SEGMENTS = 28
-const VINE_RADIUS = 0.3 * RIDE_EYE
-const LEAF = { length: 1.4 * RIDE_EYE, width: 0.6 * RIDE_EYE } as const
-const VINE_GREEN = new THREE.Color('#2f5a1e')
+const VINE_RADIUS = 0.7 * RIDE_EYE
+const LEAF = { length: 2.6 * RIDE_EYE, width: 1.1 * RIDE_EYE } as const
+const VINE_BROWN = new THREE.Color('#6b4a22')
 const LEAF_GREEN = new THREE.Color('#5c9a2e')
 /** The car tearing through: a kick, and the leaves burst this far ahead of the seat. */
 const SNAG_TRAUMA = 0.5
@@ -52,7 +52,7 @@ const TORN = 3
 function segmentGeometry(): THREE.BufferGeometry {
   const stem = new THREE.CylinderGeometry(VINE_RADIUS, VINE_RADIUS, 1, 5, 1, true).toNonIndexed()
   const leaf = new THREE.PlaneGeometry(LEAF.width, LEAF.length).toNonIndexed().rotateZ(-0.9).translate(LEAF.length * 0.4, 0.2, 0)
-  for (const [g, c] of [[stem, VINE_GREEN], [leaf, LEAF_GREEN]] as const) {
+  for (const [g, c] of [[stem, VINE_BROWN], [leaf, LEAF_GREEN]] as const) {
     const n = g.attributes.position.count
     const colors = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
