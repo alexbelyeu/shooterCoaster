@@ -287,6 +287,22 @@ describe('findings', () => {
     expect(f).toEqual(['stuck-approved:5', 'qa-backlog'])
   })
 
+  it('an agent PR open over 6 h with no queue label is filed, one issue per PR', () => {
+    const pr = (number: number, head: string, labels: string[], ageH: number) => ({ number, title: 't', head, labels, created_at: iso(ageH * H), updated_at: iso(H) })
+    const s = snap({
+      openPrs: [
+        pr(1, 'agent/1434-gate', [], 28),
+        pr(2, 'agent/1435-palette', ['agent:blocked'], 28),
+        pr(3, 'agent/1436-new', [], 2),
+        pr(4, 'claude/alex-session', [], 28),
+        pr(5, 'agent/1437-x', ['type:audio'], 7),
+      ],
+    })
+    const f = findings(s).filter((x: { key: string }) => x.key.startsWith('unlabelled:'))
+    expect(f.map((x: { key: string }) => x.key)).toEqual(['unlabelled:1', 'unlabelled:5'])
+    expect(f[0]).toMatchObject({ owner: 'agents', title: 'PR #1 has no queue label after 28 h' })
+  })
+
   it("an approved PR on Alex's own branch is his to merge, not an agents' issue", () => {
     const approved = (head: string) => ({ number: 8, title: 'a', head, labels: ['agent:qa-approved'], created_at: iso(10 * H), updated_at: iso(H), labelledAt: { 'agent:qa-approved': iso(4 * H) } })
     const [own] = findings(snap({ openPrs: [approved('fix/gym-star')] }))
