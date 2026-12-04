@@ -148,6 +148,10 @@ export function withDarkSections(table: ArcTable, sections: readonly DarkSection
   const clearances = (sections ?? []).flatMap((d) => (d.reach ? [{ from: indexAtT(table, d.from), to: indexAtT(table, d.to), reach: d.reach }] : []))
   return clearances.length ? { ...table, clearances } : table
 }
+/** `table` with `TrackParams.dragUnder` as sample indices, or `table` itself without one. */
+export function withDragUnder(table: ArcTable, span: { from: number; to: number } | undefined): ArcTable {
+  return span ? { ...table, dragUnder: { from: indexAtT(table, span.from), to: indexAtT(table, span.to) } } : table
+}
 
 /** Ribs' centres along a span: evenly spaced, none closer than half a spacing to either end. */
 export function ribCentres(span: TunnelSpan, dims: TunnelDims): number[] {
