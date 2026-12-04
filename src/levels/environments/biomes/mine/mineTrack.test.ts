@@ -7,7 +7,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { buildMineRide } from './mineTrack'
 import { mineLayout, SET } from './mineLayout'
 import { SHELL, roofHeight, shellRadius } from './caveShell'
-import { FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, SPIRE, hallFloor, lakeDepthShare } from './config'
+import { FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, PULLEY_SCALE, SPIRE, hallFloor, lakeDepthShare } from './config'
 
 const DEG = 180 / Math.PI
 
@@ -71,11 +71,22 @@ describe("level 10's first ride and its cave (#1184)", () => {
     expect(FLOOR_Y).toBeGreaterThan(0)
   })
 
-  it('keeps every timber, crystal and cart off the rails, the sets clear round the car', () => {
+  it('keeps every timber, crystal, cart, web, pulley and drip off the rails, the sets clear round the car', () => {
     expect(layout.beams.length).toBeGreaterThan(100)
     expect(layout.lanterns.length).toBeGreaterThan(20)
     expect(layout.crystals.length).toBeGreaterThan(150)
     expect(layout.carts.length).toBeGreaterThanOrEqual(4)
+    expect(layout.webs.length).toBeGreaterThan(10)
+    expect(layout.pulleys.length).toBeGreaterThanOrEqual(4)
+    expect(layout.drips.length).toBeGreaterThan(layout.pulleys.length)
+    // A web's triangle (corner, along the cap, down the post) as points a quarter of each leg apart
+    const webPoints = layout.webs.flatMap((w) =>
+      [0, 1, 2, 3, 4].flatMap((u) =>
+        Array.from({ length: 5 - u }, (_, v) => [0, 1, 2].map((k) => w.at[k] + (w.along[k] * u + w.down[k] * v) / 4)),
+      ),
+    )
+    // The wheel's rim (its tyre included) at the blocks' scale
+    const pulleyRadius = (HEADFRAME.radius + 4.5) * PULLEY_SCALE
     const step = 4
     const tooClose: string[] = []
     for (let i = 0; i < table.count; i += step) {
@@ -87,6 +98,14 @@ describe("level 10's first ride and its cave (#1184)", () => {
       for (const c of layout.crystals) {
         const tip = [c.at[0] + c.dir[0] * c.height, c.at[1] + c.dir[1] * c.height, c.at[2] + c.dir[2] * c.height]
         if (toSegment(p, c.at, tip) < c.radius + 20) tooClose.push(`crystal at ${c.at.map(Math.round)}`)
+      }
+      const eye = [p[0], p[1] + 8, p[2]]
+      for (const w of webPoints) if (Math.hypot(eye[0] - w[0], eye[1] - w[1], eye[2] - w[2]) < 15) tooClose.push(`web at ${w.map(Math.round)}`)
+      for (const q of layout.pulleys) {
+        if (Math.hypot(eye[0] - q[0], eye[1] - q[1], eye[2] - q[2]) < pulleyRadius + 20) tooClose.push(`pulley at ${q.map(Math.round)}`)
+      }
+      for (const d of layout.drips) {
+        if (toSegment(eye, d.at, [d.at[0], d.at[1] - d.fall, d.at[2]]) < 15) tooClose.push(`drip at ${d.at.map(Math.round)}`)
       }
     }
     expect([...new Set(tooClose)]).toEqual([])

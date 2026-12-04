@@ -85,6 +85,8 @@ export const CAVERN = { minX: 200, maxX: HALL.halfWidth, minZ: -HALL.halfDepth, 
 
 /** The headframe's wheel, hung in the shaft over the lift's crest: what the rider looks up at on the climb. */
 export const HEADFRAME = { x: -1100, y: 960, z: 480, radius: 95 } as const
+/** The pulley blocks on the headframe's chains: its wheel's shape at this much of its size. */
+export const PULLEY_SCALE = 0.13
 
 export const HALL_COLORS = {
   rock: 0x4a3c3a,
