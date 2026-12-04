@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BELAY, approachProgress, arrivalSeconds, belayMaxBonus, huntOutcome, inDanger, pickClimber, type BelayCandidate } from './belay'
+import { BELAY, approachProgress, arrivalSeconds, belayMaxBonus, inDanger, lostSight, pickClimber, type BelayCandidate } from './belay'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 
 const WALL_A = { name: 'Alaska' }
@@ -9,9 +9,15 @@ const climber = (x: number, wall: unknown, free = true, inView = true): BelayCan
 describe('belay duty (#1391): which climber a pest goes for', () => {
   const climbers = [climber(0, WALL_A), climber(90, WALL_A), climber(180, WALL_A), climber(100, WALL_B)]
 
-  it('a pest on a wall picks the nearest free climber on that wall', () => {
+  it('a pest on a wall picks the nearest free climber on that wall, even with a nearer one on another', () => {
     expect(pickClimber({ x: 120, y: 50, z: 0 }, WALL_A, climbers)).toBe(1)
     expect(pickClimber({ x: 100, y: 50, z: 0 }, WALL_B, climbers)).toBe(3)
+  })
+
+  it('with none on its own wall (a perch), it goes for the nearest in reach on another', () => {
+    expect(pickClimber({ x: 170, y: 50, z: 40 }, 'perch', climbers)).toBe(2)
+    expect(pickClimber({ x: 120, y: 50, z: 0 }, 'perch', climbers)).toBe(3)
+    expect(pickClimber({ x: 180 + BELAY.reach + 1, y: 50, z: 0 }, 'perch', climbers)).toBe(-1)
   })
 
   it('never picks a climber off the rider\'s screen', () => {
@@ -57,12 +63,14 @@ describe('belay duty: the approach', () => {
 })
 
 describe('belay duty: the outcome', () => {
-  it('the chevron blinks within the danger radius; a hunting pest shot on its way saves its climber; arriving is a whipper', () => {
+  it('a hunt whose climber has been off screen past `lostS` is given up: no whipper out of sight', () => {
+    expect(lostSight(10, 10 + BELAY.lostS)).toBe(false)
+    expect(lostSight(10, 10 + BELAY.lostS + 0.01)).toBe(true)
+  })
+
+  it('the chevron blinks within the danger radius', () => {
     expect(inDanger(BELAY.dangerRadius)).toBe(true)
     expect(inDanger(BELAY.dangerRadius + 1)).toBe(false)
-    expect(huntOutcome(false, true)).toBe('saved')
-    expect(huntOutcome(true, false)).toBe('whipper')
-    expect(huntOutcome(false, false)).toBe('none')
   })
 
   it("level 6's maxScore holds every climber saved once", () => {

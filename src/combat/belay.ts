@@ -22,6 +22,8 @@ export const BELAY = {
   gap: 14,
   /** A pest claims a climber only in its first seconds in play (as it lands), not later on its wanderings. */
   claimWindowS: 1.5,
+  /** A climber off the rider's screen this long (the car has moved on) is given up: no whipper the rider could not see. */
+  lostS: 0.75,
   saveBonus: 25,
 } as const
 
@@ -58,20 +60,24 @@ export interface BelayCandidate extends Point {
 }
 
 /**
- * The climber a pest at `p` goes for: the nearest free one in reach and in view, or -1. A pest on a wall (`wall` set) measures straight
- * across its wall to climbers on it; one on the floor (`wall` null) measures across the floor to any climber.
+ * The climber a pest at `p` goes for: the nearest free one in reach and in view, or -1. A pest on a wall (`wall` set) measures
+ * straight to them and takes one on its own wall first; with none there it glides to one on another (level 6's lanternflies land
+ * on the roof, a perch no climber is on). One on the floor (`wall` null) measures across the floor to any climber.
  */
 export function pickClimber(p: Point, wall: unknown, climbers: readonly BelayCandidate[]): number {
   let best = -1
   let bestD = Infinity
+  let bestOwn = false
   for (let i = 0; i < climbers.length; i++) {
     const c = climbers[i]
     if (!c.free || !c.inView) continue
-    if (wall !== null && c.wall !== wall) continue
+    const own = wall !== null && c.wall === wall
+    if (bestOwn && !own) continue
     const d = wall !== null ? distance(p, c) : floorDistance(p, c)
-    if (d <= (wall !== null ? BELAY.reach : BELAY.floorReach) && d < bestD) {
+    if (d <= (wall !== null ? BELAY.reach : BELAY.floorReach) && (d < bestD || (own && !bestOwn))) {
       best = i
       bestD = d
+      bestOwn = own
     }
   }
   return best
@@ -89,25 +95,19 @@ export function approachProgress(elapsed: number, arrival: number): number {
   return t * t * (2 - t)
 }
 
+/** Whether a hunt gives up its climber, last on the rider's screen at `seenAt`. */
+export function lostSight(seenAt: number, time: number): boolean {
+  return time - seenAt > BELAY.lostS
+}
+
 /** Whether a hunting pest `d` from its climber puts them in danger: the chevron blinks. */
 export function inDanger(d: number): boolean {
   return d <= BELAY.dangerRadius
 }
 
-export type HuntOutcome = 'saved' | 'whipper' | 'none'
-
-/**
- * A hunt's end: reached its climber (`arrived`) → a whipper; shot before that → saved. Any kill on the way counts: the
- * rider who picks the pest off as it lands, right beside a figure they must not hit, has done the job.
- */
-export function huntOutcome(arrived: boolean, shot: boolean): HuntOutcome {
-  if (arrived) return 'whipper'
-  return shot ? 'saved' : 'none'
-}
-
-/** The most a roster's saves can score: each climber saved once. */
+/** The most a roster's saves can score: each climber saved once (only climbers can be saved). */
 export function belayMaxBonus(waves: readonly EnemyWave[]): number {
-  return waves.reduce((sum, w) => sum + (w.bystanders?.count ?? 0), 0) * BELAY.saveBonus
+  return waves.reduce((sum, w) => sum + (w.bystanders?.type === 'climber' ? w.bystanders.count : 0), 0) * BELAY.saveBonus
 }
 
 export function distance(a: Point, b: Point): number {

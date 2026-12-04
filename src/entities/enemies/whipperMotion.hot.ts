@@ -14,7 +14,14 @@ export const WHIPPER = {
   damp: 1.3,
   /** The rope draws them this far off the wall as it bites. */
   out: 8,
+  /** Seconds from peeling off until they are lowered off the wall and leave it: the swing has died away by then. */
+  leaveS: 4.5,
 } as const
+
+/** `t` s after they peel off, they have been lowered off: the climber leaves the wall (its wave's bystander is gone). */
+export function whipperOver(t: number): boolean {
+  return t >= WHIPPER.leaveS
+}
 
 export interface WhipperPose {
   /** Offsets from where they let go, world units. */

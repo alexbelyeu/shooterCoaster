@@ -428,7 +428,10 @@ export const useGameStore = create<GameState>()(
         set({ score, bystandersHit: [...s.bystandersHit, id] })
         return s.score - score
       },
-      saveClimber: (points) => set((s) => ({ score: s.score + points * s.combo.multiplier, climbersSaved: s.climbersSaved + 1 })),
+      saveClimber: (points) => {
+        get().addScore(points)
+        set((s) => ({ climbersSaved: s.climbersSaved + 1 }))
+      },
       addWhipper: () => set((s) => ({ whippers: s.whippers + 1 })),
 
       registerKill: () =>

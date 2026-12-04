@@ -30,7 +30,7 @@ import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { FIRE_IMP_HIT_RADIUS } from '../enemies/fireImpHop.hot'
 import {
-  clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
+  clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, firstLanding, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
   trackPoint, tracksideSlots,
   type FormationMotion, type FormationSlot, type SpotClearer, type KeepOff, type PlacementBounds, type RideAhead, type TracksideSlot,
 } from './spawnPlacement'
@@ -385,6 +385,7 @@ export default function EnemySpawner({
       }
       const onWalls = placeWallClimbers({
         table, riderIndex, type: wave.bystanders!.type, walls, slots: bystanders.map((e) => e.swarm!), ride, near,
+        beside: firstLanding(placedMembers.flatMap(([, p]) => (p.wall ? [p.wall] : []))),
       })
       const placedBystanders = onWalls.map((wall, i): [string, Placed] => [
         bystanders[i].id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, WALL_STANDOFF, { x: 0, y: 0, z: 0 })), wall },
@@ -713,3 +714,4 @@ export default function EnemySpawner({
     </>
   )
 }
+

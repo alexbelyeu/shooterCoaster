@@ -22,7 +22,7 @@ import { MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
 import {
   AIR_CLEARANCE, ENTRY_SECONDS_MAX, FORMATIONS, RIDE_PACE_SLACK, facingBack, NEAR_FIELD, clampToBounds, clearOfKeepOff, entryPoint, formationFrame, formationSlots, groupStep,
   indexAhead, insideBounds, marchHeading, marchMoving, outsideNearField, placeFormationWave, placeTracksideWave, slotOffset, trackPoint,
-  inRiderFrame, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge, riderFrame, trackTangent, trackView, tracksideAhead, tracksideBand, tracksideSlots,
+  BESIDE_DROP, firstLanding, inRiderFrame, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge, riderFrame, trackTangent, trackView, tracksideAhead, tracksideBand, tracksideSlots,
   type ChoreographedFormation, type RideAhead,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
@@ -713,6 +713,35 @@ describe('placeWallSwarm (#516)', () => {
     const near = wallPoint(walls[0], 120, 0, 0, { x: 0, y: 0, z: 0 })
     const placed = placeWallClimbers({ table, riderIndex: 0, type: 'climber', walls, slots: bystanderSlots(3, createRng(9)), ride: STILL, near })
     expect(new Set(placed.map((p) => p.wall.id))).toEqual(new Set(['behind']))
+  })
+
+  it('stands the climbers of a wave of wall pests on the wall their first group lands on, just below it (#1391)', () => {
+    const walls = [wallAt('behind', -400), wallAt('ahead', 400)]
+    const landed = [
+      { wall: walls[0], u: 100, v: 40, seed: 1 },
+      { wall: walls[0], u: 140, v: 60, seed: 2 },
+      { wall: walls[1], u: 60, v: 20, seed: 3 },
+      { wall: walls[1], u: 60, v: 20, seed: 4, after: 2 },
+      { wall: walls[1], u: 60, v: 20, seed: 5, after: 2 },
+    ]
+    const beside = firstLanding(landed)!
+    expect([beside.wall.id, beside.u, beside.v]).toEqual(['behind', 120, 50])
+    expect(firstLanding([])).toBeUndefined()
+    const placed = placeWallClimbers({ table, riderIndex: 0, type: 'climber', walls, slots: bystanderSlots(3, createRng(9)), ride: STILL, beside })
+    for (const p of placed) {
+      expect(p.wall.id).toBe('behind')
+      expect(p.v >= 50 - BESIDE_DROP * 200 && p.v <= 50 - BESIDE_DROP * 200 + WALL_START_SPREAD * 200).toBe(true)
+    }
+    // Never on a perch: the wall the rider sees, where the rider sees it, not at its foot (level 6's roof, 24 s).
+    const perch = { ...walls[0], perch: true }
+    const off = placeWallClimbers({ table, riderIndex: 0, type: 'climber', walls: [perch, walls[1]], slots: bystanderSlots(3, createRng(9)), ride: STILL, beside: { ...beside, wall: perch } })
+    const spot = placeWallSwarm({ table, riderIndex: 0, type: 'climber', walls: [walls[1]], slots: [{ du: 0, dv: 0, seed: 0 }], ride: STILL })[0]
+    expect(spot.v).toBeGreaterThan(BESIDE_DROP * 200)
+    for (const p of off) {
+      expect(p.wall.id).toBe('ahead')
+      expect(inRiderFrame(view, wallPoint(p.wall, p.u, p.v, 0, { x: 0, y: 0, z: 0 }), maxReadableDistance('climber'))).toBe(true)
+      expect(p.v).toBeGreaterThan(WALL_START_SPREAD * 200)
+    }
   })
 
   it('stands bystander climbers (#518) in a row at the foot of the wall in front of the rider', () => {

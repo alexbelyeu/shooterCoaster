@@ -6,7 +6,7 @@ import {
   CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_HIP, CLIMBER_LEGS_GEO, CLIMBER_MARKER_DANGER_MAT, CLIMBER_MARKER_GEO, CLIMBER_MARKER_MAT,
   CLIMBER_MARKER_Y, CLIMBER_MAT, CLIMBER_ROPE_GEO, CLIMBER_ROPE_MAT, CLIMBER_SHOULDER,
 } from './gymEnemyAssets'
-import { newWhipperPose, whipperPose } from './whipperMotion.hot'
+import { newWhipperPose, whipperOver, whipperPose } from './whipperMotion.hot'
 import { registerClimber, unregisterClimber, type BelayClimber } from '@/combat/belayBoard'
 import { climbRoute, newClimbPose } from './climbMotion'
 import { climbPose } from './climbMotion.hot'
@@ -40,7 +40,7 @@ const WAVE = { seconds: 1.6, rate: 14, sway: 0.4 }
 /**
  * A toy climber figurine (#453), a bystander (#518): enters at the foot of its wall (no fly-in) and climbs `climbMotion.ts`'s route.
  * On belay duty (#1391, `combat/belayBoard.ts`) its chevron blinks amber while a pest closes in; saved, it waves; reached, it
- * peels off onto its rope (`whipperMotion.hot.ts`) and hangs there.
+ * peels off onto its rope (`whipperMotion.hot.ts`), hangs there and is lowered off.
  */
 export default function Climber(props: EnemyProps) {
   const { id, spawnPosition, bystander } = props
@@ -89,7 +89,8 @@ export default function Climber(props: EnemyProps) {
         marker.current.material = c?.danger && Math.floor(time * DANGER_BLINK_HZ * 2) % 2 === 0 ? CLIMBER_MARKER_DANGER_MAT : CLIMBER_MARKER_MAT
       }
       if (c && c.whippedAt >= 0) {
-        // Hangs on its rope, arms up on it, for the rest of its time on the wall.
+        // Hangs on its rope, arms up on it, until it is lowered off and leaves.
+        if (whipperOver(time - c.whippedAt)) return 'escaped' as const
         if (!rope.current?.visible) letGo.copy(mesh.position)
         whipperPose(time - c.whippedAt, fall)
         const { up, right } = slot.wall

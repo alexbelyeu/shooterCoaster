@@ -6,7 +6,7 @@
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import {
-  BELAY, BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, approachProgress, arrivalSeconds, distance, floorDistance, huntOutcome, inDanger, pickClimber,
+  BELAY, BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, approachProgress, arrivalSeconds, distance, floorDistance, inDanger, lostSight, pickClimber,
   type BelayEvent, type Point,
 } from './belay'
 import { breakCombo } from './comboRuntime.hot'
@@ -41,12 +41,14 @@ export interface Hunt {
   sy: number
   sz: number
   startedAt: number
+  /** Game time its climber was last on the rider's screen. */
+  seenAt: number
   arrival: number
   /** Where the pest is on its approach, written by `steerHunt`. */
   x: number
   y: number
   z: number
-  /** Over: arrived (a whipper), shot, or its climber gone. */
+  /** Over: arrived (a whipper), shot, or its climber gone or lost from sight. */
   over: boolean
 }
 
@@ -74,7 +76,7 @@ export function claimClimber(pest: string, at: Point, wall: unknown, time: numbe
   c.free = false
   c.hunted = true
   const hunt: Hunt = {
-    pest, climber: c, onWall, sx: at.x, sy: at.y, sz: at.z, startedAt: time,
+    pest, climber: c, onWall, sx: at.x, sy: at.y, sz: at.z, startedAt: time, seenAt: time,
     arrival: arrivalSeconds(onWall ? distance(at, c) : floorDistance(at, c), onWall), x: at.x, y: at.y, z: at.z, over: false,
   }
   hunts.set(pest, hunt)
@@ -83,11 +85,16 @@ export function claimClimber(pest: string, at: Point, wall: unknown, time: numbe
 
 /**
  * Moves the hunt's pest along its approach to `time` (into `hunt.x/y/z`): from where it claimed its climber to `BELAY.gap`
- * short of them, on their side. Arriving is a whipper. A hunt that is over holds where it ended.
+ * short of them, on their side. Arriving is a whipper. A climber the rider has lost sight of is given up (`lostSight`).
  */
 export function steerHunt(hunt: Hunt, time: number): void {
   const c = hunt.climber
   if (hunt.over || !c) return
+  if (c.inView) hunt.seenAt = time
+  else if (lostSight(hunt.seenAt, time)) {
+    endHunt(hunt)
+    return
+  }
   let dx = hunt.sx - c.x
   let dy = hunt.onWall ? hunt.sy - c.y : 0
   let dz = hunt.sz - c.z
@@ -117,20 +124,22 @@ export function releaseHunt(pest: string): void {
   hunts.delete(pest)
 }
 
+/**
+ * A hunt's end: its pest reached its climber (`arrived`) → a whipper; shot before that → saved. Any kill on the way counts:
+ * the rider who picks the pest off as it lands, right beside a figure they must not hit, has done the job.
+ */
 function settle(hunt: Hunt, arrived: boolean, time: number): void {
   const c = hunt.climber
   if (!c) return
-  const outcome = huntOutcome(arrived, !arrived)
-  if (outcome === 'whipper') c.whippedAt = time
-  else if (outcome === 'saved') {
+  if (arrived) c.whippedAt = time
+  else {
     c.saved = true
     c.savedAt = time
   }
   endHunt(hunt)
-  if (outcome === 'none') return
   const store = useGameStore.getState()
-  const event: BelayEvent = { climber: c.id, position: { x: c.x, y: c.y, z: c.z }, points: outcome === 'saved' ? BELAY.saveBonus : 0 }
-  if (outcome === 'saved') {
+  const event: BelayEvent = { climber: c.id, position: { x: c.x, y: c.y, z: c.z }, points: arrived ? 0 : BELAY.saveBonus }
+  if (!arrived) {
     store.saveClimber(BELAY.saveBonus)
     eventBus.emit(BELAY_SAVED_EVENT, event)
   } else {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WHIPPER, newWhipperPose, whipperPose } from './whipperMotion.hot'
+import { WHIPPER, newWhipperPose, whipperOver, whipperPose } from './whipperMotion.hot'
 
 describe('a whipper (#1391)', () => {
   it('drops about a body length, swings on the rope and settles hanging below where they let go', () => {
@@ -14,5 +14,15 @@ describe('a whipper (#1391)', () => {
     expect(p.right).toBeCloseTo(0, 1)
     expect(p.out).toBeCloseTo(WHIPPER.out, 1)
     expect(p.rope).toBe(WHIPPER.rope)
+  })
+
+  it('leaves the wall a few seconds on, once the swing has died away (QA, #1467)', () => {
+    const p = newWhipperPose()
+    expect(whipperOver(WHIPPER.fallS + 1)).toBe(false)
+    expect(whipperOver(WHIPPER.leaveS)).toBe(true)
+    // Still by then: less than a tenth of the swing it started with.
+    let widest = 0
+    for (let t = WHIPPER.leaveS - 1; t < WHIPPER.leaveS; t += 0.02) widest = Math.max(widest, Math.abs(whipperPose(t, p).angle))
+    expect(widest).toBeLessThan(WHIPPER.swing / 10)
   })
 })
