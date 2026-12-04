@@ -41,6 +41,8 @@ export interface EnemyProps {
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
+  colour?: number
 }
 
 export interface EnemyEntry {
@@ -103,6 +105,7 @@ export default function EnemyBase({
   after = 0,
   pointsAtHit,
   absorbHit,
+  colour,
 }: EnemyBaseProps) {
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
@@ -174,9 +177,9 @@ export default function EnemyBase({
   // e2e readability probe (no-op unless ?e2e=1)
   useEffect(() => {
     if (!alive || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, colour)
     return () => unregisterE2EEnemy(id)
-  }, [alive, waiting, id, type, bonus])
+  }, [alive, waiting, id, type, bonus, colour])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()
