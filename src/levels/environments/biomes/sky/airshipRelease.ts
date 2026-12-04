@@ -70,7 +70,10 @@ export const CRATE_HIT_RADIUS = 14
  */
 const HELIX_RIDE = { at: 35, bearing: (84 * Math.PI) / 180, rate: (-76 * Math.PI) / 180, lead: (32 * Math.PI) / 180, look: 2.6 } as const
 
-/** The raiders bailing out of the gondola on release: each kite flies from it to its spot round the helix in `seconds`. */
+/**
+ * The raiders bailing out of the gondola as its hold opens (`bailOutAt`): each kite flies from it to its spot round the helix
+ * in `seconds`.
+ */
 export const BAIL_OUT = {
   seconds: 2.5,
   spots: [
@@ -166,6 +169,14 @@ export function shacklePoint<T extends Vec3>(i: number, out: T): T {
 /** The gondola, the ship at `pose`. */
 export function gondolaPoint<T extends Vec3>(pose: ShipPose, out: T): T {
   return shipToWorld(pose, GONDOLA, out)
+}
+
+/**
+ * The level second the raiders bail out of a ship released at `releasedAt`: with the first crate (`CARGO.first`), so they fill
+ * the helix's thin stretch rather than the busy run into the corkscrew, or at once from a ship released later.
+ */
+export function bailOutAt(releasedAt: number): number {
+  return Math.max(releasedAt, CARGO.first)
 }
 
 export function crateDropAt(i: number): number {

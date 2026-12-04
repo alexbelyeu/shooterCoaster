@@ -8,12 +8,14 @@ import type { Vec3 } from '@/utils/vec3'
 import { AIRSHIP } from './config'
 import {
   BAIL_OUT,
+  CARGO,
   CRATE_COUNT,
   HELIX_CENTRE,
   LINE_COUNT,
   SHACKLE_WINDOW,
   type ShipPose,
   crateDropAt,
+  bailOutAt,
   cratePosition,
   createMoorings,
   cutLine,
@@ -52,6 +54,12 @@ describe('slipping the moorings (#1399)', () => {
     }
     expect(cratePosition(0, SHACKLE_WINDOW.until - 0.01, crateDropAt(0) + 1, at)).toBe(false)
     expect(cratePosition(CRATE_COUNT - 1, SHACKLE_WINDOW.until - 0.01, crateDropAt(CRATE_COUNT - 1) + 1, at)).toBe(true)
+  })
+
+  it('bails the raiders out with the first crate, or at once from a ship released after it', () => {
+    expect(bailOutAt(SHACKLE_WINDOW.from)).toBe(crateDropAt(0))
+    expect(bailOutAt(SHACKLE_WINDOW.until - 0.01)).toBe(crateDropAt(0))
+    expect(bailOutAt(CARGO.first + 2)).toBe(CARGO.first + 2)
   })
 })
 

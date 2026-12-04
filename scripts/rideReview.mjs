@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `moorings`: Slip the Moorings' release, crates falling and shot, #1399), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -127,6 +127,7 @@ async function run(browser, url) {
         golden: sight.goldenTarget,
         barker: sight.barker,
         striker: null,
+        moorings: null,
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
       }
@@ -135,6 +136,13 @@ async function run(browser, url) {
       if (striker) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
+      }
+      // Slip the Moorings (#1399): a firing review shoots the shackles as soon as they are up, so the sheet shows the cargo fall.
+      const moorings = t.moorings()
+      if (moorings) {
+        if (fire && moorings.releasedAt === null) t.slipMoorings()
+        const now = t.moorings()
+        row.moorings = { released: now.releasedAt, falling: now.falling, shot: now.shot }
       }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
@@ -244,6 +252,14 @@ try {
   }
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)
+  }
+  // Slip the Moorings (#1399): when the ship was released, how long its crates fell and how many were shot.
+  const moored = r.samples.filter((s) => s.moorings && s.t !== null)
+  if (moored.length) {
+    const released = moored.find((s) => s.moorings.released !== null)?.moorings.released
+    const falling = moored.filter((s) => s.moorings.falling > 0).map((s) => s.t)
+    const fell = falling.length ? `${((falling.length * STEP_MS) / 1000).toFixed(1)} s, ${falling[0].toFixed(1)}-${falling.at(-1).toFixed(1)} s` : 'never'
+    console.log(`  slip the moorings: ${released == null ? 'never released' : `released at ${released.toFixed(1)} s`}; crates falling ${fell}, ${moored.at(-1).moorings.shot} shot`)
   }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)
