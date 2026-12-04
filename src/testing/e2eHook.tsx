@@ -83,6 +83,7 @@ import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
+import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -97,6 +98,7 @@ import {
   e2eRide,
   e2eStriker,
   e2eWhale,
+  e2eMoorings,
   e2eSluice,
   e2eSwitch,
   enemyRegistry,
@@ -450,6 +452,10 @@ export interface SCTestApi {
   striker: () => E2EStriker | null
   /** Hit the striker's pad through processHit (no accuracy counted) until the bell rings; false when the pad isn't up (outside its window, or rung). */
   ringBell: () => boolean
+  /** Level 9's Slip the Moorings (#1399): lines cut, release time, crates falling and shot; null off level 9. */
+  moorings: () => typeof e2eMoorings | null
+  /** Shoot every mooring shackle up now through processHit (no accuracy counted); true when the ship was released. */
+  slipMoorings: () => boolean
   /** Level 8's sluice gate and shrine (#1416): null unless mounted (the day ride); the gate's hits, the sheet, the masks, and what is on screen now. */
   sluice: () => E2ESluice | null
   /** Hit the sluice gate's glyph through processHit (no accuracy counted) until it shuts; false when it isn't up (outside its window, or shut). */
@@ -1471,6 +1477,11 @@ export function installE2EApi() {
     fireworks: readFireworks,
     striker: readStriker,
     whaleRescue: () => (e2eWhale.mounted ? { shot: e2eWhale.shot, floats: e2eWhale.floats, freed: e2eWhale.freed } : null),
+    moorings: () => (e2eMoorings.mounted ? { ...e2eMoorings } : null),
+    slipMoorings: () => {
+      for (const t of getCollisionTargets().filter((c) => c.id.startsWith(SHACKLE_ID_PREFIX))) processHit(t, false)
+      return e2eMoorings.releasedAt !== null
+    },
     ringBell: () => {
       for (let i = 0; i <= RING_NOTCHES; i++) {
         const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)
