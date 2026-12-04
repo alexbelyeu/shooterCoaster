@@ -273,6 +273,7 @@ const LEVELS: LevelConfig[] = [
     environment: {
       hasTrees: true,
       treeCount: 80,
+      shelfBreak: true,
     },
   },
   {
