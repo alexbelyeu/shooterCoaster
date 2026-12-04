@@ -55,10 +55,14 @@ function shoal(count: number, side: 1 | -1 = 1, formationSpread = 4.5, weight = 
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. */
+/**
+ * Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. Spread 8, not
+ * 6 (#1466): at 6 the bloom's two late lines put four in one aim circle for four seconds (28–32 s), over level3's
+ * `bunchingP90Max` once the run ended at the Kraken's defeat instead of cruising on to 60 s.
+ */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 6, weight }
+  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 8, weight }
 }
 
 /**
