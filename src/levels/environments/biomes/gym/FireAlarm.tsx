@@ -1,0 +1,265 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
+import { gameTime } from '@/core/gameClock'
+import { eventBus } from '@/core/EventBus'
+import { useGameStore } from '@/store/useGameStore'
+import { createRng, hashString } from '@/utils/rng'
+import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
+import { scaleStreaks } from '../../shared/weatherPulse'
+import { FLAME, HALL, PIT, floorAt, toWorld } from './blockout'
+import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, fireAlarm, newAlarmState } from './fireAlarm.hot'
+import { HOUSE_LIGHTS } from './grimeShader'
+import { GYM_SCALE } from './scale'
+
+/** The smoke's sheets under the trusses (their bottom chord is at 22.5 m): metres up; the wall ride rolls through them. */
+const SMOKE_SHEETS = [19.6, 20.8, 22] as const
+/** The sprinklers: their pipes along the trusses' bottom, raining over the pit and the hall's north half (metres). */
+const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.07, near: [4, 12] } as const
+/** The Flame in world units: the smoke's `vWorld` is world / `GYM_SCALE`, hall-centred, not the blockout's corner frame. */
+const FLAME_AT = toWorld({ ...FLAME.centre, y: 0 })
+/** Amber beacons high on the long walls and the Starr's, under the windows (metres). */
+const BEACON_Y = 11
+const BEACONS: readonly [number, number][] = [
+  ...[8, 24, 40, 56, 72].flatMap((x): [number, number][] => [[x, 0.25], [x, HALL.d - 0.25]]),
+  [0.25, 6],
+  [0.25, HALL.d - 6],
+]
+const BEACON_COLOUR = new THREE.Color('#ffb347')
+/** Green exit signs over the doors: the entrance, the upstairs door and the fire exits either side of the Starr. x, y, z, facing (radians about y). */
+const EXITS: readonly [number, number, number, number][] = [
+  [76.75, 3.7, HALL.d - 0.1, Math.PI],
+  [HALL.w - 0.1, 3.1, 37, -Math.PI / 2],
+  [0.1, 3.2, 3, Math.PI / 2],
+  [0.1, 3.2, HALL.d - 3, Math.PI / 2],
+]
+const EXIT_COLOUR = new THREE.Color('#2bd46a')
+/** Over 1 at full, so Bloom picks the beacons and signs up. */
+const GLOW = { beacon: [0.25, 2.6], sign: 1.8 } as const
+
+const fogUniforms = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog)
+
+const smokeVertex = /* glsl */ `
+  #include <fog_pars_vertex>
+  varying vec3 vWorld;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz / ${GYM_SCALE.toFixed(1)};
+    vec4 mvPosition = viewMatrix * world;
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }
+`
+
+const smokeFragment = /* glsl */ `
+  #define FBM_OCTAVES 3
+  #include <fog_pars_fragment>
+  uniform float uTime;
+  uniform float uDensity;
+  uniform float uLight;
+  varying vec3 vWorld;
+  ${gradientNoiseGlsl}
+  void main() {
+    // Each sheet rolls its own way along the hall, thickest over the Flame it comes off
+    float layer = vWorld.y * 3.7;
+    vec2 p = vWorld.xz * 0.07 + vec2(uTime * 0.03 + layer, layer * 0.6);
+    float n = fbm(p + fbm(p * 1.7 - uTime * 0.02) * 0.6);
+    vec2 off = (vWorld.xz - vec2(${(FLAME_AT.x / GYM_SCALE).toFixed(1)}, ${(FLAME_AT.z / GYM_SCALE).toFixed(1)})) / vec2(26.0, 14.0);
+    float over = exp(-dot(off, off));
+    float density = smoothstep(-0.25, 0.45, n + uDensity - 1.0 + over * 0.5) * (0.5 + 0.3 * over) * uDensity;
+    vec3 rgb = vec3(0.52, 0.5, 0.47) * uLight * density;
+    #ifdef USE_FOG
+      float fade = 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+      rgb *= fade;
+      density *= fade;
+    #endif
+    gl_FragColor = vec4(rgb, density);
+  }
+`
+
+const rainVertex = /* glsl */ `
+  #include <fog_pars_vertex>
+  attribute vec4 aDrop; // x, z, the floor under it (world units), and its phase
+  uniform float uTime;
+  uniform float uRain;
+  varying float vAlong;
+  varying float vNear;
+  void main() {
+    float top = ${(RAIN.top * GYM_SCALE).toFixed(1)};
+    float range = top - aDrop.z;
+    float y = top - mod(uTime * ${(RAIN.speed * GYM_SCALE).toFixed(1)} + aDrop.w * range, range);
+    vec3 head = vec3(aDrop.x, y, aDrop.y);
+    // Upright, turned to face the camera round y; a drop whose share of the rain isn't on yet has no width
+    vec3 toCam = cameraPosition - head;
+    vec3 across = normalize(vec3(toCam.z, 0.0, -toCam.x) + 1e-4);
+    float on = step(fract(aDrop.w * 7.31), uRain);
+    vec3 pos = head + across * position.x * ${(RAIN.width * GYM_SCALE).toFixed(2)} * on
+      + vec3(0.0, position.y * min(${(RAIN.length * GYM_SCALE).toFixed(1)}, top - y), 0.0);
+    vAlong = position.y;
+    vec4 mvPosition = viewMatrix * vec4(pos, 1.0);
+    // A drop passing the lens would fill a patch of the screen for one frame: fade the near ones out (RIDE-KIT rule 8)
+    vNear = smoothstep(${(RAIN.near[0] * GYM_SCALE).toFixed(1)}, ${(RAIN.near[1] * GYM_SCALE).toFixed(1)}, -mvPosition.z);
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }
+`
+
+const rainFragment = /* glsl */ `
+  #include <fog_pars_fragment>
+  uniform float uLight;
+  varying float vAlong;
+  varying float vNear;
+  void main() {
+    // Bright at the head, trailing off up the streak
+    float a = (1.0 - vAlong) * 0.6 * vNear * (0.5 + 0.5 * uLight);
+    #ifdef USE_FOG
+      a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+    #endif
+    gl_FragColor = vec4(vec3(0.62, 0.68, 0.75) * a, a);
+  }
+`
+
+/** The smoke's sheets, one geometry: the hall's whole plan at each height. */
+function smokeGeometry(): THREE.BufferGeometry {
+  const centre = toWorld({ x: HALL.w / 2, y: 0, z: HALL.d / 2 })
+  return mergeGeometries(
+    SMOKE_SHEETS.map((y) =>
+      new THREE.PlaneGeometry((HALL.w - 1) * GYM_SCALE, (HALL.d - 1) * GYM_SCALE).rotateX(-Math.PI / 2).translate(centre.x, y * GYM_SCALE, centre.z),
+    ),
+  )
+}
+
+/** Every drop's streak as one instance of a unit quad (x across -1..1, y up 0..1), spread over the rain's plan from a seeded rng, built for the
+ * most any device draws (`FireAlarm` sets how many it draws). */
+function rainGeometry(): THREE.InstancedBufferGeometry {
+  const geometry = new THREE.InstancedBufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3))
+  geometry.setIndex([0, 1, 2, 0, 2, 3])
+  const drops = new Float32Array(RAIN.count * 4)
+  const rng = createRng(hashString('gym:sprinklers'))
+  for (let i = 0; i < RAIN.count; i++) {
+    const x = rng.range(RAIN.minX, RAIN.maxX)
+    const z = rng.range(0.5, HALL.d - 0.5)
+    const floor = floorAt(x, z) + (floorAt(x, z) < 0 ? PIT.mats : 0)
+    const world = toWorld({ x, y: floor, z })
+    drops.set([world.x, world.z, world.y, rng()], i * 4)
+  }
+  geometry.setAttribute('aDrop', new THREE.InstancedBufferAttribute(drops, 4))
+  // The drops move in the vertex shader: bound the whole rain so it is never culled
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), HALL.w * GYM_SCALE)
+  return geometry
+}
+
+/** Small boxes on the walls, each turned by `facing` about y, merged into one geometry. */
+function wallBoxes(spots: readonly [number, number, number, number][], size: [number, number, number]): THREE.BufferGeometry {
+  return mergeGeometries(
+    spots.map(([x, y, z, facing]) => {
+      const at = toWorld({ x, y, z })
+      return new THREE.BoxGeometry(size[0] * GYM_SCALE, size[1] * GYM_SCALE, size[2] * GYM_SCALE).rotateY(facing).translate(at.x, at.y, at.z)
+    }),
+  )
+}
+
+interface FireAlarmProps {
+  /** The strip lights' level before the alarm (lower after hours) and the light fittings' material and its level. */
+  houseLights: number
+  fittings: THREE.MeshBasicMaterial
+  fittingsLevel: number
+}
+
+/**
+ * Level 6's fire alarm (#1392, timeline in pure `fireAlarm.hot.ts`): the Flame's smoke in sheets under the trusses from
+ * the start, then at the auto-belay drop the house lights down, amber beacons pulsing, the exit signs lit and the
+ * sprinklers' rain over the pit and the north hall, in four draw calls; the banner as it sounds. It owns the strip
+ * lights' level (`HOUSE_LIGHTS`) and the fittings' glow while mounted.
+ */
+export default function FireAlarm({ houseLights, fittings, fittingsLevel }: FireAlarmProps) {
+  const smoke = useMemo(smokeGeometry, [])
+  const rain = useMemo(rainGeometry, [])
+  const drops = scaleStreaks(RAIN.count, useQualityProfile().particleScale, isCoarsePointer)
+  // As many drops as the shared weather would draw on this device; at least one, so its program is always warmed
+  useEffect(() => {
+    rain.instanceCount = Math.max(1, drops)
+  }, [rain, drops])
+  const beacons = useMemo(() => wallBoxes(BEACONS.map(([x, z]) => [x, BEACON_Y, z, 0]), [0.4, 0.4, 0.4]), [])
+  const signs = useMemo(() => wallBoxes(EXITS, [1.1, 0.4, 0.08]), [])
+  const materials = useMemo(
+    () => ({
+      smoke: new THREE.ShaderMaterial({
+        vertexShader: smokeVertex,
+        fragmentShader: smokeFragment,
+        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uDensity: { value: 0 }, uLight: { value: 1 } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        side: THREE.DoubleSide,
+        fog: true,
+      }),
+      rain: new THREE.ShaderMaterial({
+        vertexShader: rainVertex,
+        fragmentShader: rainFragment,
+        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uRain: { value: 0 }, uLight: { value: 1 } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        fog: true,
+      }),
+      beacon: new THREE.MeshBasicMaterial({ color: BEACON_COLOUR.clone(), toneMapped: false }),
+      sign: new THREE.MeshBasicMaterial({ color: EXIT_COLOUR.clone(), toneMapped: false }),
+    }),
+    [],
+  )
+  useEffect(() => {
+    FIRE_ALARM.at = ALARM_AT
+    return () => {
+      FIRE_ALARM.at = Number.POSITIVE_INFINITY
+      HOUSE_LIGHTS.value = 1
+    }
+  }, [])
+  useEffect(
+    () => () => {
+      for (const g of [smoke, rain, beacons, signs]) g.dispose()
+      for (const m of Object.values(materials)) m.dispose()
+    },
+    [smoke, rain, beacons, signs, materials],
+  )
+
+  const state = useRef(newAlarmState()).current
+  /** The level second last frame, to announce the alarm once as play crosses it (not at a Boss Rush stage's start). */
+  const lastT = useRef(Number.POSITIVE_INFINITY)
+
+  useFrame(() => {
+    const { phase, runStartAt } = useGameStore.getState()
+    const t = gameTime() + runStartAt
+    if (phase === 'playing' && lastT.current < ALARM_AT && t >= ALARM_AT) eventBus.emit('wave:announce', ALARM_LABEL)
+    lastT.current = t
+    const s = fireAlarm(t, state)
+    HOUSE_LIGHTS.value = houseLights * s.lights
+    fittings.color.setScalar(fittingsLevel * s.lights)
+    const light = Math.min(1, houseLights) * s.lights
+    const u = materials.smoke.uniforms
+    u.uTime.value = t
+    u.uDensity.value = s.smoke
+    u.uLight.value = light
+    materials.rain.uniforms.uTime.value = t
+    materials.rain.uniforms.uRain.value = s.rain
+    materials.rain.uniforms.uLight.value = light
+    materials.beacon.color.copy(BEACON_COLOUR).multiplyScalar(GLOW.beacon[0] + (GLOW.beacon[1] - GLOW.beacon[0]) * s.beacon)
+    materials.sign.color.copy(EXIT_COLOUR).multiplyScalar(GLOW.sign * s.signs)
+  })
+
+  return (
+    <>
+      <mesh geometry={smoke} material={materials.smoke} />
+      {/* Drawn from the start, its drops without width until they fall, so its program is warmed with the rest */}
+      <mesh geometry={rain} material={materials.rain} frustumCulled={false} />
+      <mesh geometry={beacons} material={materials.beacon} />
+      <mesh geometry={signs} material={materials.sign} />
+    </>
+  )
+}

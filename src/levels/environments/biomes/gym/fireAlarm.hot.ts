@@ -1,0 +1,66 @@
+/**
+ * Level 6's fire alarm (#1392), pure: its timeline on level time. The Flame's smoke gathers under the trusses from the
+ * start; the alarm goes as the car stops on the Shield for the auto-belay drop (`ALARM_AT`, the ride plan's stop,
+ * pinned by `fireAlarm.test.ts`): the house lights go down, the beacons pulse, the exit signs light up and the
+ * sprinklers open as the car falls into the pit. `FireAlarm` draws it; the climbers read `FIRE_ALARM` to lower off and
+ * leave (`Climber`).
+ */
+
+/** The level second the car stops on the Shield's top (the drop track's stop in the ride's plan). */
+export const ALARM_AT = 28.5
+export const ALARM_LABEL = 'Everybody Out!'
+
+/**
+ * The alarm's second while the gym's world is mounted (`FireAlarm` sets it), `Infinity` when nothing sounds one: the
+ * dev pages draw climbers with no hall round them.
+ */
+export const FIRE_ALARM = { at: Number.POSITIVE_INFINITY }
+
+/** The smoke's share at GO and the second it is all gathered; once the rain is on it thins to `rained` over `clear` s. */
+const SMOKE = { start: 0.35, full: 24, rained: 0.5, clear: 6 } as const
+/** The house lights' level in the alarm and the seconds they take to get there. */
+export const ALARM_LIGHTS = 0.6
+const LIGHTS_FADE = 1
+/** Beacon pulses a second: slow, under the 3 a second photosensitivity limit by far (RIDE-KIT rule 8). */
+export const BEACON_HZ = 0.8
+/** Seconds from the alarm to the sprinklers opening (the car falls as they do) and to them running full. */
+const SPRINKLERS = { delay: 0.6, open: 1.5 } as const
+/** The exit signs are always lit; the alarm turns them up. */
+const SIGNS_IDLE = 0.35
+
+export interface AlarmState {
+  /** 0..1: how thick the smoke under the trusses is. */
+  smoke: number
+  /** 0 before the alarm, 1 once it sounds. */
+  alarm: number
+  /** The house lights' level, 1 = on. */
+  lights: number
+  /** 0..1: the beacons' glow, a soft pulse from dark. */
+  beacon: number
+  /** 0..1: the sprinklers' rain. */
+  rain: number
+  /** 0..1: the exit signs' glow. */
+  signs: number
+}
+
+// eslint-disable-next-line sc/no-hot-path-alloc -- once per mount, not per frame
+export const newAlarmState = (): AlarmState => ({ smoke: 0, alarm: 0, lights: 1, beacon: 0, rain: 0, signs: SIGNS_IDLE })
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
+const smooth = (x: number) => {
+  const c = clamp01(x)
+  return c * c * (3 - 2 * c)
+}
+
+/** The alarm at level second `t`, into `out`. */
+export function fireAlarm(t: number, out: AlarmState): AlarmState {
+  const since = t - ALARM_AT
+  const gathered = SMOKE.start + (1 - SMOKE.start) * smooth(t / SMOKE.full)
+  out.rain = smooth((since - SPRINKLERS.delay) / SPRINKLERS.open)
+  out.smoke = gathered + (SMOKE.rained - gathered) * smooth((since - SPRINKLERS.delay) / SMOKE.clear)
+  out.alarm = since >= 0 ? 1 : 0
+  out.lights = 1 - (1 - ALARM_LIGHTS) * smooth(since / LIGHTS_FADE)
+  out.beacon = out.alarm * (0.5 - 0.5 * Math.cos(2 * Math.PI * BEACON_HZ * since))
+  out.signs = SIGNS_IDLE + (1 - SIGNS_IDLE) * out.alarm
+  return out
+}
