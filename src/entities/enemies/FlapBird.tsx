@@ -9,6 +9,7 @@ import { setFlashMaterial } from './hitFlash'
 import { useMarch } from './useMarch'
 import { useSlipAway } from './useSlipAway'
 import type { SlipAway } from './slipAway.hot'
+import { CARRION_STAGE, carrionPose, createCarrion, joinFlock, leaveFlock, postCrow, type CarrionPose } from './carrion.hot'
 import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose } from './birdEnemyAssets'
 
 /** Flap rates (radians of flap phase per game second) while hovering and in a dive. */
@@ -17,6 +18,11 @@ const CROW_FLAP_DIVE = 8
 
 /** The rider's look this frame, shared: one bird reads it at a time. */
 const LOOK = new THREE.Vector3()
+/** A bird's pose down at a kill this frame, shared the same way. */
+const CARRION_POSE: CarrionPose = { x: 0, y: 0, z: 0, heading: 0 }
+/** Wings (arm, hand) standing at a kill: the arm raised, the hand hanging, a crow mantling over the body. */
+const MANTLE_ARM = -0.7
+const MANTLE_HAND = 1.6
 
 const tagFlinch = (mesh: THREE.Mesh | null) => {
   if (mesh) setFlashMaterial(mesh, CROW_FLINCH_MAT)
@@ -25,6 +31,8 @@ const tagFlinch = (mesh: THREE.Mesh | null) => {
 type FlapBirdProps = EnemyProps & {
   /** Climbs out of the frame, unscored, once seen this long (the crow, #1059); without it, it stays. */
   flee?: SlipAway
+  /** Answers a scorpion's kill nearby (the crow, #1366, `carrion.hot.ts`): spirals down to it, stands, lifts off. */
+  carrion?: boolean
 } & (
   | {
       /** Its feathers, painted, with the crow's wings (`aWing`), and its unlit eyes. */
@@ -44,7 +52,7 @@ type FlapBirdProps = EnemyProps & {
  * feather material's vertex shader. It takes turns hovering (slow flap, body bob) and diving (fast flap, nose down),
  * banking into its sway. One the rider has gone past unshot flies back round in front of it (`flyBack`; every bird
  * flies in a formation wave, placed ahead of the rider for that stretch alone). With `flee`, one left too long once seen
- * climbs out of the frame instead, unscored, and never flies back.
+ * climbs out of the frame instead, unscored, and never flies back. With `carrion`, it answers a scorpion's kill nearby.
  */
 export default function FlapBird(props: FlapBirdProps) {
   const pose = 'model' in props ? props.pose : undefined
@@ -67,6 +75,12 @@ export default function FlapBird(props: FlapBirdProps) {
   // Its fly-back state, and where the rider's eye was last frame: a bird flying back outpaces the ride.
   const back = useMemo(() => ({ flying: false, lastEye: camera.position.clone(), fled: 0 }), [camera])
   const flee = useSlipAway(props.flee)
+  const carrion = useMemo(() => (props.carrion ? createCarrion(flapOffset / (Math.PI * 2)) : null), [props.carrion, flapOffset])
+  useEffect(() => {
+    if (!carrion) return
+    joinFlock(carrion)
+    return () => leaveFlock(carrion)
+  }, [carrion])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
@@ -74,6 +88,27 @@ export default function FlapBird(props: FlapBirdProps) {
       const wobble = Math.sin(time * 1.5) * 0.3
       const rode = back.lastEye.distanceTo(camera.position)
       back.lastEye.copy(camera.position)
+      const rig = rigRef.current
+      const stage = carrion ? carrionPose(carrion, time, CARRION_POSE) : CARRION_STAGE.none
+      if (stage !== CARRION_STAGE.none) {
+        // Down at a kill: its slip away waits, and it flies back from wherever it lifts off.
+        flee(mesh.position, time, true)
+        back.flying = false
+        mesh.position.set(CARRION_POSE.x, CARRION_POSE.y, CARRION_POSE.z)
+        mesh.rotation.y = moveAngle - CARRION_POSE.heading
+        const ground = stage === CARRION_STAGE.ground
+        // A glide down on slow beats, nose down; standing, mantling; lifting off, beating hard, nose up.
+        phase.current += delta * (stage === CARRION_STAGE.lift ? CROW_FLAP_DIVE * 1.5 : CROW_FLAP_HOVER * 0.5)
+        if (ground) flap.value.set(MANTLE_ARM, MANTLE_HAND)
+        else birdWingPose(phase.current, flap.value)
+        if (pose) pose(phase.current)
+        if (rig) {
+          rig.rotation.x = stage === CARRION_STAGE.spiral ? 0.4 : ground ? 0.2 : -0.25
+          rig.rotation.z = stage === CARRION_STAGE.spiral ? -0.5 : 0
+          rig.position.y = 0
+        }
+        return
+      }
       // None starts back during the boss fight: the rider's shots belong to the boss then.
       const fled = flee(mesh.position, time)
       if (fled < 0) return 'escaped'
@@ -81,6 +116,7 @@ export default function FlapBird(props: FlapBirdProps) {
       back.fled = fled
       // A fleeing bird stops flying back, even mid-flight: the fly-back's pull toward the eye would cancel the climb.
       if (fled > 0) back.flying = false
+      if (carrion) postCrow(carrion, mesh.position.x, mesh.position.y, mesh.position.z, fled > 0)
       const game = useGameStore.getState()
       const start = game.bossArrivedAt === null || game.bossSeconds !== null
       const facing = (fled === 0 ? flyBack(back, mesh.position, camera.position, camera.getWorldDirection(LOOK), delta, rode, start) : null) ?? moveAngle
@@ -98,7 +134,6 @@ export default function FlapBird(props: FlapBirdProps) {
       if (pose) pose(phase.current)
       else birdWingPose(phase.current, flap.value)
 
-      const rig = rigRef.current
       if (rig) {
         rig.rotation.x = 0.1 + 0.25 * dive
         rig.rotation.z = -0.5 * sway * Math.cos(time * 1.5)
@@ -106,7 +141,7 @@ export default function FlapBird(props: FlapBirdProps) {
         rig.position.y = -0.35 * (1 - dive) * Math.cos(phase.current)
       }
     },
-    [moveAngle, moveSpeed, moving, flapOffset, flap, sway, camera, back, pose, flee],
+    [moveAngle, moveSpeed, moving, flapOffset, flap, sway, camera, back, pose, flee, carrion],
   )
 
   return (
