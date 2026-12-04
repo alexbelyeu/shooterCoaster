@@ -201,11 +201,9 @@ not blank, its blacklit holds showing (`DARK_SHOT.glow`, saturated bright pixels
 These frame captures are nightly only, like the tour's (#766: the dark shots took the `level6` shard's
 `switch` step from ~90 s to ~260 s on a 2-core box). The ride no longer goes through the Tree's gap (#926), so there is no gap still.
 **Settled steps** (#471, `settledSteps.mjs`, its contract pinned by `settledSteps.test.ts`): the ride and the pacing run advance level time one fixed step on one frame,
-then hold it (`timerStep` 0) until React has gone quiet (no commit on a held frame, and a message posted on the frame before
+then hold it (`timerStep` 0, set again on every held frame and from the stepper's start, so level time never runs on the frame time before the first step: #1557, the ride cleared it and a slow runner's level 8 reached its steps' grid up to a second late, 10 enemies on screen against 6) until React has gone quiet (no commit on a held frame, and a message posted on the frame before
 answered, and no render task or commit pending on any React root, #1582: a concurrent render that yields goes on in a task posted after that
 message) and at least `MIN_HELD_FRAMES` (3) frames have passed, and only then take the next step (#1107: on the first quiet frame a boss's
-then hold it (`timerStep` 0, set again on every held frame and from the stepper's start, so level time never runs on the frame time before the first step: #1557, the ride cleared it and a slow runner's level 8 reached its steps' grid up to a second late, 10 enemies on screen against 6) until React has gone quiet (no commit on a held frame, and a message posted on the frame before
-answered) and at least `MIN_HELD_FRAMES` (3) frames have passed, and only then take the next step (#1107: on the first quiet frame a boss's
 weak points could still stand where the step began, and level 4's pacing share moved 4 points between a local session and CI). What the pacing
 run counts must not depend on wall time either: the kill pop, the pickups' bob and the camera shake's wobble run on the game clock or a fixed
 sequence, and the death debris, which ages on the frame's time, is `userData.seeThrough` to `sight()`. Waves, enemy mounts, fly-ins ending and boss arrivals go through React state
