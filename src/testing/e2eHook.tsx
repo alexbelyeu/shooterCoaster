@@ -1017,8 +1017,11 @@ function readSight(): E2ESight {
     // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
-  const targets = getCollisionTargets().filter((t) => isLive(t) || isSetPieceTarget(t)).map(sightTarget)
-  const golden = getCollisionTargets().find(isBonus)
+  const all = getCollisionTargets()
+  const targets = all.filter((t) => isLive(t) || isSetPieceTarget(t)).map(sightTarget)
+  // A set piece's targets count as shootable, never as a bunch: the striker's shells rise together, but are no enemies.
+  const enemies = new Set(all.filter(isLive).map((t) => t.id))
+  const golden = all.find(isBonus)
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
   const bossFramed = e2eBoss.stage === 'active' && counts.ids.some((id) => isBossId(id))
@@ -1028,7 +1031,7 @@ function readSight(): E2ESight {
     if (type) byType[type] = (byType[type] ?? 0) + 1
   }
   return {
-    ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, byType, bunch: bunching(targets, counts.ids, cam),
+    ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, byType, bunch: bunching(targets, counts.ids.filter((id) => enemies.has(id)), cam),
     boss: bossSight(targets, cam, occluders),
     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
     barker: barkerSight(counts.ids),
