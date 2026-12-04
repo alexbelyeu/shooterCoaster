@@ -619,7 +619,10 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
         t.primeCombo(t.longestComboMedal - 1)
         noMedalKill = t.killNearest(1) === 0
         // #1304: the world's hidden golden target is out, and hitting it wins its Hidden Gold (the board shows and saves it below).
-        golden = { out: t.sight().goldenTarget !== null, hit: t.hitGoldenTarget(), won: t.medalsWon().includes('hiddenGold') }
+        // A stray bullet of the shot steps (the pad's RT stream flies on past its balloon) may have won it already: then it is gone.
+        golden = t.medalsWon().includes('hiddenGold')
+          ? { earlier: true, won: true }
+          : { out: t.sight().goldenTarget !== null, hit: t.hitGoldenTarget(), won: t.medalsWon().includes('hiddenGold') }
       }
       const score = Math.round(t.stats().score)
       const seeded = seed && score > 0
@@ -638,7 +641,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   // With the level timer held this can't happen; if it does, say so instead of failing the board checks on it.
   if (seeding.phase !== 'playing') problems.push(`level left play (${seeding.phase}) before the results checks, with the level timer held`)
   if (seeding.noMedalKill) problems.push('no enemy left to win the combo medal (killNearest found none)')
-  if (seeding.golden && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
+  if (seeding.golden && !seeding.golden.earlier && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
     problems.push(`hidden golden target ${JSON.stringify(seeding.golden)}, expected out, hit and its Hidden Gold won`)
   const seededRank = seeding.rank
   // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays.
