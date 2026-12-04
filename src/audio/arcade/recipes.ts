@@ -12,6 +12,8 @@ export interface BakeSpec {
   biome: BiomeType
   boss: boolean
   fireworks: boolean
+  /** The level has the Barker's Call (`LevelConfig.barkerCall`). */
+  barker: boolean
 }
 
 export interface Recipe {
@@ -355,8 +357,8 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t, 0.6, keyNote(b.key, 0, 2), 1)
     playInstrument(S, out, 'glock', t + 0.08, 0.3, keyNote(b.key, 4, 2), 0.6)
   } },
-  // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. The park only.
-  { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.biome === 'themePark', render(S, out, t, b) {
+  // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
+  { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
     playInstrument(S, out, 'bell', t + 0.14, 0.35, keyNote(b.key, 4, 2), 0.8)
   } },
