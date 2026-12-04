@@ -9,7 +9,7 @@ import { withTunnels } from '@/track/setPieces'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import {
-  FUNNEL, SPIRAL, funnelDepth, funnelRadius, funnelY, maelstromOpen, maelstromSite, spiralAt, spiralSeconds, type SpiralPoint,
+  FUNNEL, SPIRAL, funnelDepth, funnelSlope, inPull, funnelRadius, funnelY, maelstromOpen, maelstromSite, spiralAt, spiralSeconds, type SpiralPoint,
 } from './maelstrom'
 import { oceanLayout, seaObstacles } from './seaPlacement'
 import { rideHeading } from './whaleBreach'
@@ -44,12 +44,13 @@ describe('the Maelstrom on level 3 (#1378)', () => {
     expect(funnelRadius(0.5)).toBeLessThan(FUNNEL.radius)
   })
 
-  it('sinks through the lagoon floor at its eye, and fills to a shallow whirlpool once the Kraken has risen', () => {
+  it('sinks to just above the lagoon floor at its eye, and fills to a shallow whirlpool once the Kraken has risen', () => {
     const groundFn = createTerrainSurface(
       createHeightFunction('ocean', sampleTrackPath((t) => curve.getPointAt(t))),
       getTerrainMeshSize('ocean'),
     )
-    expect(funnelY(0, FUNNEL.radius, funnelDepth(1, 0))).toBeLessThan(groundFn(site.x, site.z))
+    // Its whole wall shows: the eye stays above the lagoon's floor, which would hide the wall below it.
+    expect(funnelY(0, FUNNEL.radius, funnelDepth(1, 0))).toBeGreaterThan(groundFn(site.x, site.z) + 2)
     expect(funnelY(FUNNEL.radius, FUNNEL.radius, FUNNEL.depth)).toBe(0)
     expect(funnelY(FUNNEL.radius / 2, FUNNEL.radius, FUNNEL.depth)).toBeGreaterThan(funnelY(FUNNEL.radius / 4, FUNNEL.radius, FUNNEL.depth))
     expect(funnelDepth(1, 1)).toBe(FUNNEL.filled)
@@ -60,6 +61,22 @@ describe('the Maelstrom on level 3 (#1378)', () => {
       nearest = Math.min(nearest, Math.hypot(o.x - site.x, o.z - site.z) - o.r)
     }
     expect(nearest).toBeGreaterThan(60)
+  })
+
+  it('rises from the eye to the rim, so its lit side faces the eye (the shader normal leans inward)', () => {
+    const R = FUNNEL.radius
+    const D = FUNNEL.depth
+    let worst = 0
+    let falls = 0
+    for (let r = 1; r < R - 1; r += 3) {
+      const slope = funnelSlope(r, R, D)
+      const numeric = (funnelY(r + 0.01, R, D) - funnelY(r - 0.01, R, D)) / 0.02
+      worst = Math.max(worst, Math.abs(slope - numeric))
+      falls = Math.min(falls, slope)
+    }
+    expect(worst).toBeLessThan(1e-3)
+    expect(falls).toBe(0)
+    expect(funnelSlope(R, R, D)).toBe(0)
   })
 
   it('keeps every rail clear of its walls: none passes over the funnel', () => {
@@ -116,5 +133,13 @@ describe('a floater in the Maelstrom', () => {
     expect(spiralSeconds(FUNNEL.radius)).toBeLessThan(spiralSeconds(2 * FUNNEL.radius))
     expect(spiralSeconds(SPIRAL.pull * FUNNEL.radius)).toBe(SPIRAL.seconds)
     expect(spiralSeconds(SPIRAL.pull * FUNNEL.radius + 1)).toBe(Infinity)
+  })
+
+  it('pulls from as far as the funnel is open, not its full size', () => {
+    const half = funnelRadius(0.1)
+    expect(inPull(SPIRAL.pull * half, half)).toBe(true)
+    expect(inPull(SPIRAL.pull * half + 1, half)).toBe(false)
+    expect(inPull(10, 0)).toBe(false)
+    expect(Number.isFinite(spiralSeconds(SPIRAL.pull * FUNNEL.radius))).toBe(true)
   })
 })

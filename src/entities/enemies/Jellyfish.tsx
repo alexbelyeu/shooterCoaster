@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE } from './seaDive.hot'
 import { JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
-import { funnelY, spiralAt, spiralSeconds, type SpiralPoint } from '@/levels/environments/biomes/ocean/maelstrom'
+import { funnelY, inPull, spiralAt, type SpiralPoint } from '@/levels/environments/biomes/ocean/maelstrom'
 import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
 
 /**
@@ -23,7 +23,7 @@ export default function Jellyfish(props: EnemyProps) {
   const bodyRef = useRef<THREE.Group>(null)
   const escapes = props.onEscape !== undefined
   const dive = useSeaDive('jellyfish', escapes)
-  const swirl = useMemo(() => ({ caught: false, t0: 0, r0: 0, angle0: 0, at: { r: 0, angle: 0, s: 0 } as SpiralPoint }), [])
+  const swirl = useRef({ caught: false, t0: 0, r0: 0, angle0: 0, y0: 0, at: { r: 0, angle: 0, s: 0 } as SpiralPoint }).current
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
@@ -31,11 +31,12 @@ export default function Jellyfish(props: EnemyProps) {
       const sea = MAELSTROM_NOW
       if (!swirl.caught && escapes && sea.radius > 0) {
         const r0 = Math.hypot(mesh.position.x - sea.x, mesh.position.z - sea.z)
-        if (Number.isFinite(spiralSeconds(r0))) {
+        if (inPull(r0, sea.radius)) {
           swirl.caught = true
           swirl.t0 = time
           swirl.r0 = r0
           swirl.angle0 = Math.atan2(mesh.position.z - sea.z, mesh.position.x - sea.x)
+          swirl.y0 = mesh.position.y
         }
       }
       if (swirl.caught) {
@@ -43,23 +44,25 @@ export default function Jellyfish(props: EnemyProps) {
         if (p.s >= 1) return 'escaped' as const
         mesh.position.x = sea.x + Math.cos(p.angle) * p.r
         mesh.position.z = sea.z + Math.sin(p.angle) * p.r
-        mesh.position.y = funnelY(p.r, sea.radius, sea.depth) + (maxY + Math.sin(time * 1.5 + wobbleOffset) * 2) * (1 - p.s)
-        return
-      }
-      const sunk = dive(mesh, time)
-      if (sunk >= 1) return 'escaped' as const
-
-      if (sunk > 0) {
-        mesh.position.y = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2 - sunk * SEA_DIVE.depth
-      } else if (mesh.position.y < maxY) {
-        mesh.position.y += riseSpeed * dt
+        // From the height it was caught at (still rising, or sinking away) to its bob over the first second.
+        const bob = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2
+        const hover = swirl.y0 + (bob - swirl.y0) * Math.min(1, time - swirl.t0)
+        mesh.position.y = funnelY(p.r, sea.radius, sea.depth) + hover * (1 - p.s)
       } else {
-        mesh.position.y = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2
+        const sunk = dive(mesh, time)
+        if (sunk >= 1) return 'escaped' as const
+
+        if (sunk > 0) {
+          mesh.position.y = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2 - sunk * SEA_DIVE.depth
+        } else if (mesh.position.y < maxY) {
+          mesh.position.y += riseSpeed * dt
+        } else {
+          mesh.position.y = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2
+        }
+
+        mesh.position.x += Math.sin(time * 2 + wobbleOffset) * 0.15 * dt
+        mesh.position.z += Math.cos(time * 1.5 + wobbleOffset) * 0.1 * dt
       }
-
-      mesh.position.x += Math.sin(time * 2 + wobbleOffset) * 0.15 * dt
-      mesh.position.z += Math.cos(time * 1.5 + wobbleOffset) * 0.1 * dt
-
       // The bell rocks, so the tentacles below it sway.
       const body = bodyRef.current
       if (body) {

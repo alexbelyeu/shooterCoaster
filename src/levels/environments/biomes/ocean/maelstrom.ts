@@ -10,13 +10,14 @@ import { riddenBetween } from '@/track/ridePhysics.hot'
 import type { MaelstromSpec } from '@/types/level'
 
 /**
- * The funnel: `radius` across the rim when full (from `openRadius` of it as it starts), sunk `depth` at the eye (through
- * the lagoon's floor, which shows there), its wall `(1 - r / radius) ^ profile` down (steep at the eye, flat at the rim,
- * the way a whirlpool's surface falls). The sea is cut away inside `hole` of the rim, where the wall is still at the
- * surface. Once the Kraken has risen out of the eye, the eye fills round it over `fillSeconds` to `filled` deep (the
- * tentacle's base), a broad shallow whirlpool for the fight.
+ * The funnel: `radius` across the rim when full (from `openRadius` of it as it starts), sunk `depth` at the eye (to just
+ * above the lagoon's floor, 40 down there, which would otherwise hide its lower wall), its wall `(1 - r / radius) ^ profile`
+ * down (steep at the eye, flat at the rim, the way a whirlpool's surface falls). The sea is cut away inside `hole` of the
+ * rim, where the wall is still at the surface. Spray stands `spray` high round the rim, so it reads from the seat at a
+ * grazing angle (#1563). Once the Kraken has risen out of the eye, the eye fills round it over `fillSeconds` to `filled`
+ * deep (the tentacle's base), a broad shallow whirlpool for the fight.
  */
-export const FUNNEL = { radius: 150, openRadius: 0.35, depth: 90, profile: 2, hole: 0.9, filled: 14, fillSeconds: 1.5 } as const
+export const FUNNEL = { radius: 150, openRadius: 0.35, depth: 36, profile: 2, hole: 0.9, spray: 14, filled: 14, fillSeconds: 1.5 } as const
 
 /**
  * A floater's spiral: it crosses from `pull` (in rims) to the eye in `seconds` at the edge of the pull, sooner from
@@ -65,11 +66,25 @@ export function funnelY(r: number, radius: number, depth: number): number {
   return -depth * Math.pow(1 - r / radius, FUNNEL.profile)
 }
 
+/**
+ * The wall's rise outward, dy/dr, at `r` (positive: it climbs from the eye to the rim). Its upward normal is
+ * `(-slope * outward, 1)`, leaning in toward the eye, which `Maelstrom.tsx`'s vertex shader lights it by.
+ */
+export function funnelSlope(r: number, radius: number, depth: number): number {
+  if (r >= radius || radius <= 0) return 0
+  return ((depth * FUNNEL.profile) / radius) * Math.pow(1 - r / radius, FUNNEL.profile - 1)
+}
+
 export interface SpiralPoint {
   r: number
   angle: number
   /** 0 when it starts, 1 at the eye: swallowed. */
   s: number
+}
+
+/** Whether a funnel `radius` across (as open as it is now) takes a floater `r` from its eye: within `pull` rims of it. */
+export function inPull(r: number, radius: number): boolean {
+  return radius > 0 && r <= SPIRAL.pull * radius
 }
 
 /** Seconds a floater `r0` from the eye takes to reach it, or Infinity when it is past the pull. */
