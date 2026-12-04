@@ -174,8 +174,8 @@ has (a hand-drum ensemble, brushes, rail clanks).
 ## What the table needs that the synth lacks
 
 The spec for the instruments issues. #1435 built levels 2–6's, #1513 levels 7–10's and the articulations (**built** below:
-`SCORE-FORMAT.md` "World palette" and "Articulations and channel effects", demos in `renders/palette/`); the wind-down and
-tape stop are #1532. Today's
+`SCORE-FORMAT.md` "World palette" and "Articulations and channel effects", demos in `renders/palette/`), #1532 the wind-down and
+tape stop. Today's
 instruments are listed in `SCORE-FORMAT.md` ("Instruments", "Arcade palette", "World palette") and live
 in `src/audio/scrim/synth.ts`. Each new one gets what
 the arcade palette got: pure Web Audio, every node disconnected when its note ends, a range in
@@ -210,7 +210,7 @@ Articulations and score-format features:
   a short, dark note with a thud on the attack; a per-note mark or a voice option.
 - **Falls and scoops on one note** (**built**, #1513: `\` and `/`) (a trumpet fall, a whammy dip on the twang, a fiddle sliding into
   a note): `~` only slides between two written notes today.
-- **A wind-down** (level10's sting, the music box slowing and falling in pitch) and a **tape stop**
+- **A wind-down** (**built**, #1532: `windown=` on the sting line) (level10's sting, the music box slowing and falling in pitch) and a **tape stop** (**built**, #1532: `tapestop=`)
   (level7's sting): a pitch-and-speed fall over the sting's last notes, per voice or per section.
 - **Echo throws** (**built**, #1513: `echo=` `delay=` `fb=` and the `>` mark) (level3's whole form, level7's trumpet): a tempo-synced delay send per voice (time
   in steps, feedback, a filter in the loop) and a per-note mark that throws just that note into it.

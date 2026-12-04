@@ -32,9 +32,10 @@ export type AudioRenderRequest =
   | { kind: 'mix'; level: string; seconds?: number; stem?: 'music'; boss?: boolean }
   /**
    * Score text through the ported engine alone (`synth.renderOffline`, no game chain): parity with the original page.
-   * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`.
+   * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
+   * sting is asked for near the end, as a boss's defeat asks for it, and the loop comes back after it (`withSting`).
    */
-  | { kind: 'score'; text: string; seconds?: number; voicing?: Voicing; chain?: 'game'; seam?: boolean }
+  | { kind: 'score'; text: string; seconds?: number; voicing?: Voicing; chain?: 'game'; seam?: boolean; sting?: boolean }
   /** The ride's own sounds (#697): GO's launch whoosh, a crawl, a chain lift, then the drop's wind and rumble up to top speed. */
   | { kind: 'ride'; level: string }
   /** Level select's launch blip for `level`, its bank and room landing under the blip's ring (#246), then the countdown and a kill. */
@@ -488,6 +489,31 @@ async function renderScore(req: Extract<AudioRenderRequest, { kind: 'score' }>, 
   }
 }
 
+/** Render seconds left after a `--sting` render's sting: the loop coming back after it. */
+const STING_TAIL_S = 2.5
+
+/** `plan` asking for the sting a bar, its length and `STING_TAIL_S` before the render ends: it lands on the next bar line. */
+function withSting(p: ScrimPlayer, id: string, song: CompiledSong, plan: Plan): Plan {
+  if (!song.sting.dur || !song.boss.dur) throw new Error('--sting needs a score with a boss and a sting line')
+  const barS = barSection(song)!.barDur
+  const askS = Math.max(p.SCORE_START_DELAY_S + 0.5, plan.seconds - STING_TAIL_S - song.sting.dur - barS)
+  const seams: number[] = []
+  return {
+    ...plan,
+    events: [...plan.events, { t: askS, name: 'sting asked: it plays from the next bar line, then the loop' }],
+    seams,
+    script: (scope) => {
+      plan.script(scope)
+      scope.at(askS, () => {
+        p.playSection(id, 'sting')
+        const { tracks } = p.scrimState()
+        const landsAt = tracks[tracks.length - 1]?.switchAt
+        if (landsAt != null) seams.push(landsAt, landsAt + song.sting.dur)
+      })
+    },
+  }
+}
+
 /** The player plays the text like a game score for the length of one render. */
 async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score' }>, seed: number): Promise<AudioRenderResult> {
   const song = compileOrThrow(req.text)
@@ -496,7 +522,8 @@ async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score
   const id = 'render'
   scrim.registerSong(id, song)
   try {
-    const plan = musicPlan(scrim, id, req.seconds ?? 20, req.seam)
+    const loopPlan = musicPlan(scrim, id, req.seconds ?? 20, req.seam)
+    const plan = req.sting ? withSting(scrim, id, song, loopPlan) : loopPlan
     const buffer = await renderOffline({ seconds: plan.seconds, seed }, plan.script, stopAll)
     return { sampleRate: buffer.sampleRate, seconds: plan.seconds, pcm: toBase64(buffer), events: plan.events, seams: plan.seams, bar: plan.bar }
   } finally {
