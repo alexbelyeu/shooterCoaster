@@ -48,8 +48,11 @@ const GLINT_OPACITY = 0.7
  */
 const TOW = { ahead: 520, above: 150, holdOn: 90, reach: 900, grappleSeconds: 0.6, blendTau: 0.7, sag: 30, sagPitch: 0.2 } as const
 const { hullX, hullRx, gondolaY } = BLIMP_LAYOUT
-/** Shown only once it has the car (`waitsForTow`): phase 1 can't be beaten before the tow. */
-const TOW_POINTS = GOLDEN_BLIMP.weakPoints.filter((w) => w.phase === 1).map((w) => w.id)
+/**
+ * Shown only once it has the car (`waitsForTow`): phase 1 can't be beaten before the tow. The gondola is not in it: its
+ * hatch decides its retraction, and two calls a frame disagreeing would commit a React render on every frame.
+ */
+const TOW_POINTS = GOLDEN_BLIMP.weakPoints.filter((w) => w.phase === 1 && w.id !== 'gondola').map((w) => w.id)
 const UP = new THREE.Vector3(0, 1, 0)
 
 const _fwd = new THREE.Vector3()
@@ -193,7 +196,7 @@ export default function GoldenBlimp(props: BossProps) {
       const waiting = motion.waits && !motion.towed && sinceDefeat < 0
       for (let i = 0; i < TOW_POINTS.length; i++) retract(TOW_POINTS[i], waiting)
       if (sinceDefeat < 0 && !waiting && motion.exposedAt < 0 && currentPhase(state) === 1) motion.exposedAt = age
-      if (!waiting) retract('gondola', sinceDefeat < 0 && motion.exposedAt >= 0 && hatchShut(age - motion.exposedAt))
+      retract('gondola', waiting || (sinceDefeat < 0 && motion.exposedAt >= 0 && hatchShut(age - motion.exposedAt)))
       if (isExposed(state, 'gondola')) BLIMP_GONDOLA_EXPOSED_MAT.emissiveIntensity = 1 + 0.6 * Math.sin(age * 7)
     },
     [heightFn, motion, tow, track],
