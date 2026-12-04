@@ -2,7 +2,7 @@ import { useRef, useMemo, useCallback, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
-import { countsForAccuracy, getCollisionTargets, processFlaggedHits, type CollisionTarget } from '@/combat/CollisionManager'
+import { countsForAccuracy, getCollisionTargets, processFlaggedHits, statueCount, type CollisionTarget } from '@/combat/CollisionManager'
 import { MAX_PIERCE } from '@/combat/weapons/weaponTypes'
 import { muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
@@ -180,10 +180,11 @@ export default function BulletPool({
     const targets = getCollisionTargets()
     if (targets.length > 0 && count > 0) {
       // Phase 1: pure math — flag hits, no side effects
+      const iceStands = statueCount() > 0
       for (let b = count - 1; b >= 0; b--) {
         const bullet = liveBulletBuffer.current[b]
         if (!bullet.alive) continue
-        if (collideSegment(bullet, targets, testHitOnly, flagHit)) {
+        if (collideSegment(bullet, targets, testHitOnly, flagHit, iceStands)) {
           bullet.alive = false
           bullet.position.set(0, -9999, 0)
         }
