@@ -1,0 +1,15 @@
+title    World palette: drip
+composer Claude (ShooterCoaster)
+about    Cave drips alone (#1513): irregular plips at three heights (`o` low, `x`, `X` high), the room carrying the tail.
+tempo    120
+beats    7
+steps    2
+reverb   0.6
+
+voice drip drip vol=0.8
+
+pattern A
+drip | x.....o....... | ....X.....x... | .x.......o.... | ......X....... |
+
+play A
+loop A
