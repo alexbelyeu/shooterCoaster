@@ -15,49 +15,49 @@
       "name": "level2 score"
     },
     {
-      "t": 3.007142857142857,
+      "t": 4.95,
       "name": "loop starts"
     }
   ],
   "seams": [],
   "bar": {
-    "startS": 3.007142857142857,
-    "barS": 1.4285714285714286
+    "startS": 4.95,
+    "barS": 2.4
   },
   "metrics": {
     "seconds": 30,
-    "integrated": -17.7,
-    "shortTermMax": -17.5,
-    "lra": 0.3,
+    "integrated": -17.1,
+    "shortTermMax": -16.1,
+    "lra": 0.6,
     "truePeak": -9.4,
     "clipped": 0,
     "silence": 0.5,
-    "correlation": 0.886,
-    "below30Db": -35,
+    "correlation": 0.944,
+    "below30Db": -43.3,
     "bands": {
       "sub": {
-        "pct": 28.8,
-        "db": -5.4
+        "pct": 0.2,
+        "db": -26.8
       },
       "low": {
-        "pct": 22.2,
-        "db": -6.5
+        "pct": 24.9,
+        "db": -6
       },
       "mid": {
-        "pct": 40.8,
-        "db": -3.9
+        "pct": 66.8,
+        "db": -1.8
       },
       "presence": {
-        "pct": 7,
-        "db": -11.6
+        "pct": 7.9,
+        "db": -11
       },
       "air": {
-        "pct": 1.2,
-        "db": -19.2
+        "pct": 0.2,
+        "db": -27.2
       },
       "below30": {
         "pct": 0,
-        "db": -35
+        "db": -43.3
       }
     },
     "seamJumps": [],
@@ -66,7 +66,7 @@
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -17.7,
+      "value": -17.1,
       "unit": "LUFS",
       "min": -18,
       "max": -16,
@@ -74,7 +74,7 @@
     },
     {
       "label": "Short-term max",
-      "value": -17.5,
+      "value": -16.1,
       "unit": "LUFS",
       "status": "info"
     },
@@ -94,21 +94,21 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -35,
+      "value": -43.3,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.886,
+      "value": 0.944,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
       "label": "Loudness range",
-      "value": 0.3,
+      "value": 0.6,
       "unit": "LU",
       "status": "info"
     },

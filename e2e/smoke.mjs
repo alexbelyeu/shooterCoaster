@@ -352,7 +352,6 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
       s.stopAtLevelTime = null
       return false
     })
-    s.timerStep = null
     if (!started) s.startLevel(lid, seed, variant)
     s.setTimeScale(1)
   }, [id, SEED, RIDE_STEP, RIDE_RATE, seconds, minFrames, started, variant])
