@@ -4,7 +4,7 @@ import path from 'path'
 import fs from 'fs'
 import { createHash } from 'crypto'
 import { build as esbuild } from 'esbuild'
-import { minifyGlsl } from './scripts/glslMinify.mjs'
+import { minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
@@ -35,15 +35,21 @@ function stripBlockoutNotes(): Plugin {
   }
 }
 
-// Strips the comments and indentation from the shaders' glsl-tagged source in builds (scripts/glslMinify.mjs).
+// Strips the comments and indentation from the shaders' glsl-tagged source in builds (scripts/glslMinify.mjs): the game's,
+// and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's shader
+// chunks are plain strings: they lose their leading tabs only (#1507).
 function minifyGlslPlugin(): Plugin {
   return {
     name: 'minify-glsl',
     apply: 'build',
     enforce: 'pre',
     transform(code, id) {
-      if (!/\/src\/.*\.tsx?$/.test(id) || !code.includes('/* glsl */')) return null
-      return { code: minifyGlsl(code), map: null }
+      const game = /\/src\/.*\.tsx?$/.test(id)
+      if (!game && !/\/node_modules\/(three|three-stdlib|@react-three\/drei)\/.*\.js$/.test(id)) return null
+      const chunks = /\/node_modules\/three\/build\/three\.(module|core)\.js$/.test(id)
+      if (!chunks && !code.includes('/* glsl */')) return null
+      const out = minifyGlsl(chunks ? stripChunkIndent(code) : code)
+      return out === code ? null : { code: out, map: null }
     },
   }
 }
@@ -142,16 +148,19 @@ export default defineConfig(({ mode }) => {
       target: ['es2020', 'chrome91', 'edge91', 'firefox90', 'safari15'],
       sourcemap: false,
       // Terser over esbuild's minifier: ~24 KB gz less JS in all, ~12 of it at startup, for ~8 s more build (#1026, DECISIONS).
-      // Two passes is where it stops paying (a third saves nothing measurable).
+      // Two passes is where it stops paying (a third saves nothing measurable). Builds drop `console.warn` / `console.log`
+      // calls, three's ~80 warnings with their text (~1.8 KB gz, #1507): no player reads them, the smoke and telemetry read
+      // only errors, and `npm run dev` (unminified) still prints them. `console.error` stays.
       minify: 'terser',
-      terserOptions: { ecma: 2020, module: true, compress: { passes: 2 } },
+      terserOptions: { ecma: 2020, module: true, compress: { passes: 2, pure_funcs: ['console.warn', 'console.log'] } },
       rollupOptions: {
         ...(turntable && { input: [path.resolve(__dirname, 'turntable.html'), path.resolve(__dirname, 'rides.html')] }),
         output: {
-          // Folds shared chunks under ~1 KB (bossAim, trackScatter, the score layers, the service worker's
-          // registrar) into a chunk that imports them: each costs its own gzip frame and import lines, ~0.6 KB gz in all,
-          // +0.08 KB at startup (the registrar, still run on `load`). Above ~1.6 KB it starts folding into the startup JS (#1030).
-          experimentalMinChunkSize: 1000,
+          // Folds shared chunks under ~2.5 KB (bossAim, trackScatter, the score layers, perfRecorder, screenShake, the
+          // service worker's registrar…) into a chunk that imports them: each costs its own gzip frame and import lines.
+          // 1000 → 2500 saved 1.5 KB gz in all for +0.6 KB at startup (#1507; 1000 was #1030's, when startup had no room).
+          // Rollup only folds where it changes no side effect any entry runs.
+          experimentalMinChunkSize: 2500,
           // A world's chunk (#862, `levels/environments/worlds.ts`) is named after its biome: `world-desert-<hash>.js`.
           // A theme option waiting on Alex's pick (`audio/scores/index.ts`) is `theme-<slot>.<name>-<hash>.js`, which check:bundle's total leaves out.
           chunkFileNames: (chunk) => {

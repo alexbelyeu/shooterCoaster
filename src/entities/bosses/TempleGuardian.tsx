@@ -79,7 +79,7 @@ export default function TempleGuardian(props: BossProps) {
       yaw: 0,
       lean: 0,
       throws: 0,
-      tell: -1,
+      tell: 0,
       nextDust: 0,
       nextRumble: 0,
       broke: false,
@@ -91,7 +91,7 @@ export default function TempleGuardian(props: BossProps) {
   // The tell: dust raining over the site and the ground rumbling.
   const tell = useCallback(
     (dt: number) => {
-      sim.tell = Math.max(0, sim.tell) + dt
+      sim.tell += dt
       const ground = groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z)
       if (sim.tell >= sim.nextDust) {
         const k = Math.round(sim.nextDust / TELL_DUST_EVERY_S)
