@@ -8,6 +8,7 @@ reverb   0.45
 
 # untagged voices are the base layer, the tune among them (layers only add); the intro plays every layer
 voice cel    celesta     vol=0.8  rev=0.4
+voice bone   celesta     vol=0.6  rev=0.3
 voice pizz   pizz        vol=0.5  pan=0.05
 voice str    strings     vol=0.13 pan=-0.3 center=F4 att=0.04 rel=0.2 gate=0.85
 voice warp   glass       vol=0.24 pan=0.3 glide=0.35
@@ -124,11 +125,13 @@ play intro
 loop Aa Ae Aa Af B Aa Ae
 
 # Boss section (#598), the Yeti: a danse macabre. The waltz breaks into hemiola, every two bars of three
-# heard as three halves (accents on eighths 1 and 5, then 3), timpani and low pizz on the cross-beat,
+# heard as three halves: the celesta rattles eighths on a drier voice of its own (`bone`, quieter so the
+# fight sits at the loop's level under its SFX), accents on eighths 1 and 5, then 3, the rest ghosted;
+# timpani and low pizz on the cross-beat,
 # and a glass harmonica sliding a semitone flat and back. X is D minor to A7 over G-sharp diminished, Y
 # turns through C-sharp diminished and E7; the sting snaps back into the waltz.
 pattern X
-cel    | F6! E6 D6 A5 G#5! B5 | D6 F6 E6! C#6 A5 E5 | D6! A5 F5 A5 Bb5! D6 | F6 D6 C#6! E6 G6 E6 |
+bone   | F6! E6? D6? A5? G#5! B5? | D6? F6? E6! C#6? A5? E5? | D6! A5? F5? A5? Bb5! D6? | F6? D6? C#6! E6? G6? E6? |
 pizz   | D3- .- G#2- | .- A2- .- | D3- .- Bb2- | .- A2- .- |
 timp   | D2- .- G#2- | .- A2- .- | D2- .- Bb2- | .- A2- .- |
 str    | [Dm]- .- [G#dim7]- | .- [A7]- .- | [Dm]- .- [Bb]- | .- [A7]- .- |
@@ -141,17 +144,19 @@ swirl  | D5 Eb5 D5 C#5 D5 Eb5 | E5 F5 E5 Eb5 E5 F5 | D5 Eb5 D5 C#5 D5 Eb5 | E5 F
 bells2 | xxxxxx | % | % | % |
 
 pattern Y from X
-cel    | G6! D6 Bb5 G5 E6! C#6 | G5 E5 D6! A5 F5 D5 | Bb5! D6 F6 D6 G#5! B5 | D6 E6 C#6! A5 G5 E5 |
+bone   | G6! D6? Bb5? G5? E6! C#6? | G5? E5? D6! A5? F5? D5? | Bb5! D6? F6? D6? G#5! B5? | D6? E6? C#6! A5? G5? E5? |
 pizz   | G2- .- C#3- | .- D3- .- | Bb2- .- E2- | .- A2- .- |
 timp   | G2- .- C#2- | .- D2- .- | Bb2- .- E2- | .- A2- .- |
 str    | [Gm]- .- [C#dim7]- | .- [Dm]- .- | [Bb]- .- [E7]- | .- [A7]- .- |
 warp   | Bb5--- ~A5- | -- ~Bb5--- | F5--- ~E5- | -- ~E5--- |
 glass  | D5--- E5- | -- F5--- | D5--- D5- | -- C#5--- |
 
-# The waltz snaps back: a high run on the celesta and glass harmonica, then one D major chord and a sleigh-bell shake
+# The waltz snaps back: a soft run up the boss's celesta and the glass harmonica, then the waltz's own celesta on one
+# D major chord and a sleigh-bell shake (the run stays soft: it lands on the boss's defeat, the loudest SFX)
 pattern S
-cel    | D5 F#5 A5 D6 F#6 A6 | D7----- |
-glass  | D5 F#5 A5 D6 F#6 A6 | A6----- |
+bone   | D5? F#5? A5? D6? F#6? A6 | _ |
+cel    | _ | D7----- |
+glass  | D5? F#5? A5? D6? F#6? A6? | A6----- |
 pizz   | D3- .--- | D3- .--- |
 str    | .- [D]- [D]- | [D]----- |
 brush  | o.x.x. | X..... |

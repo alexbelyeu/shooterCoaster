@@ -116,6 +116,9 @@ genre.
   and sleigh bells, no kick or snare; FRENZY adds a second set of sleigh bells on every eighth beside the
   strings' swirl. The boss puts the timpani and a second glass harmonica (sliding a semitone flat and back,
   `glide=0.35`) in base, so the danse macabre is heard from the first bar of the fight.
+  Its celesta is a voice of its own (`bone`, 2.5 dB under the waltz's, the off-accents ghosted), and the sting's
+  run is soft: the boss's defeat is the loudest SFX, and the fight with its kills must stay under the mix's
+  −13 LUFS short-term ceiling (the celesta drives the music bus's compressor, so a cut there moves it most).
 - **level5 Inferno** — The volcano, the Magma Titan (and the Medusa while level 6 shares it). Form:
   riff / chorus / breakdown like a metal song: a chug riff, a choir chorus, a stripped breakdown of
   kick, bass and anvils. Keep gaps in the low end: the bass follows the chug's rhythm, or kick, bass
