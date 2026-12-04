@@ -3,7 +3,7 @@ import { createRng } from '@/utils/rng'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
-import { HALL, HALL_BOUNDS, HALL_COLORS } from './config'
+import { GEODE, GEODE_CENTRE, HALL, HALL_BOUNDS, HALL_COLORS, geodeRim } from './config'
 
 // The Haunted Mine's rock shell (#1184): a lumpy superellipsoid seen from inside, its light baked once into its vertex
 // colours, so the whole cave is one unlit draw call with no runtime light.
@@ -115,12 +115,34 @@ const KEY = new THREE.Vector3(...ATMOSPHERES.mine.sunDirection).normalize()
 const KEY_COLOR = new THREE.Color(0.45, 0.75, 1.1)
 const AMBIENT = new THREE.Color(0.7, 0.6, 0.85)
 
+const ROCK = new THREE.Color(HALL_COLORS.rock)
+const ROCK_DARK = new THREE.Color(HALL_COLORS.rockDark)
+
 const _rock = new THREE.Color()
 const _lit = new THREE.Color()
 const _tmp = new THREE.Color()
 const _n = new THREE.Vector3()
 const _e1 = new THREE.Vector3()
 const _e2 = new THREE.Vector3()
+
+/** The rock's colour at face centre (cx, cy, cz) with normal `_n`, lit by the key and `lights`, into `_rock`. */
+function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLight[]): void {
+  // Strata: darker bands with height, a lighter streak here and there
+  const strata = 0.5 + 0.5 * Math.sin(cy * 0.02 + Math.sin(cx * 0.004) * 2 + Math.cos(cz * 0.003))
+  _rock.copy(ROCK_DARK).lerp(ROCK, 0.35 + 0.65 * strata)
+  _lit.copy(AMBIENT).add(_tmp.copy(KEY_COLOR).multiplyScalar(Math.max(0, _n.dot(KEY))))
+  for (const l of lights) {
+    const lx = l.x - cx
+    const ly = l.y - cy
+    const lz = l.z - cz
+    const d = Math.hypot(lx, ly, lz)
+    if (d > l.reach) continue
+    const facing = Math.max(0, (_n.x * lx + _n.y * ly + _n.z * lz) / d)
+    const fall = 1 - d / l.reach
+    _lit.add(_tmp.copy(l.color).multiplyScalar(l.strength * facing * fall * fall))
+  }
+  _rock.multiply(_lit)
+}
 
 /** The shell's geometry, flat shaded (non-indexed), its colours lit by the key and `lights`. */
 export function buildCaveShell(lights: readonly BakedLight[], segments = 96): THREE.BufferGeometry {
@@ -134,8 +156,6 @@ export function buildCaveShell(lights: readonly BakedLight[], segments = 96): TH
     pos.setXYZ(i, SHELL.x + dx * r, SHELL.y + dy * r, SHELL.z + dz * r)
   }
   const colors = new Float32Array(pos.count * 3)
-  const base = new THREE.Color(HALL_COLORS.rock)
-  const dark = new THREE.Color(HALL_COLORS.rockDark)
   for (let i = 0; i < pos.count; i += 3) {
     // The face's normal, turned to face into the cave
     _e1.set(pos.getX(i + 1) - pos.getX(i), pos.getY(i + 1) - pos.getY(i), pos.getZ(i + 1) - pos.getZ(i))
@@ -145,21 +165,7 @@ export function buildCaveShell(lights: readonly BakedLight[], segments = 96): TH
     const cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3
     const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3
     if (_n.x * (SHELL.x - cx) + _n.y * (SHELL.y - cy) + _n.z * (SHELL.z - cz) < 0) _n.negate()
-    // Strata: darker bands with height, a lighter streak here and there
-    const strata = 0.5 + 0.5 * Math.sin(cy * 0.02 + Math.sin(cx * 0.004) * 2 + Math.cos(cz * 0.003))
-    _rock.copy(dark).lerp(base, 0.35 + 0.65 * strata)
-    _lit.copy(AMBIENT).add(_tmp.copy(KEY_COLOR).multiplyScalar(Math.max(0, _n.dot(KEY))))
-    for (const l of lights) {
-      const lx = l.x - cx
-      const ly = l.y - cy
-      const lz = l.z - cz
-      const d = Math.hypot(lx, ly, lz)
-      if (d > l.reach) continue
-      const facing = Math.max(0, (_n.x * lx + _n.y * ly + _n.z * lz) / d)
-      const fall = 1 - d / l.reach
-      _lit.add(_tmp.copy(l.color).multiplyScalar(l.strength * facing * fall * fall))
-    }
-    _rock.multiply(_lit)
+    bakeRock(cx, cy, cz, lights)
     for (let k = 0; k < 3; k++) _rock.toArray(colors, (i + k) * 3)
   }
   sphere.setAttribute('color', new THREE.BufferAttribute(colors, 3))
@@ -167,4 +173,57 @@ export function buildCaveShell(lights: readonly BakedLight[], segments = 96): TH
   sphere.deleteAttribute('normal')
   sphere.computeBoundingSphere()
   return sphere
+}
+
+/** The geode's outside: a dark husk, darker than the cave's rock, so its violet inside is what reads. */
+const GEODE_HUSK = 0.45
+
+/** The geode's inside: violet, brightest deep in the bowl, darker up to the broken rim. */
+const GEODE_GLOW = { deep: new THREE.Color(0.75, 0.32, 1.25), rim: new THREE.Color(0.22, 0.1, 0.38) } as const
+
+/**
+ * The great geode (#1340): a hollow shell round the spire's foot, broken open above `geodeRim` (notched towards
+ * `facing`), flat shaded like the cave. Its outside is rock lit like the shell's, its inside glows violet. Wound so the
+ * shell's back-side material draws both: the outside reversed, the inside as the sphere comes.
+ */
+export function buildGeode(lights: readonly BakedLight[], facing: number, segments = 40): THREE.BufferGeometry {
+  const sphere = new THREE.SphereGeometry(1, segments, segments / 2).toNonIndexed()
+  const unit = sphere.attributes.position
+  const out: number[] = []
+  const colors: number[] = []
+  const [gx, gy, gz] = GEODE_CENTRE
+  const glow = new THREE.Color()
+  // What glows inside the geode lights its inside, not the rock round it
+  const outside = lights.filter((l) => Math.hypot(l.x - gx, l.z - gz) > GEODE.radius)
+  // Lumps on the shell, the same at a vertex both faces share
+  const lumpAt = (k: number) => 1 + 0.07 * Math.sin(unit.getX(k) * 9 + unit.getZ(k) * 5) * Math.cos(unit.getY(k) * 7 - unit.getX(k) * 4)
+  for (let i = 0; i < unit.count; i += 3) {
+    const dx = (unit.getX(i) + unit.getX(i + 1) + unit.getX(i + 2)) / 3
+    const dy = (unit.getY(i) + unit.getY(i + 1) + unit.getY(i + 2)) / 3
+    const dz = (unit.getZ(i) + unit.getZ(i + 1) + unit.getZ(i + 2)) / 3
+    if (dy > geodeRim(Math.atan2(dz, dx), facing)) continue
+    if (gy + dy * GEODE.height < 0) continue
+    for (const inside of [false, true]) {
+      const r = inside ? GEODE.radius - GEODE.thick : GEODE.radius
+      const h = inside ? GEODE.height - GEODE.thick : GEODE.height
+      const order = inside ? [0, 1, 2] : [0, 2, 1]
+      for (const k of order) {
+        const bump = lumpAt(i + k)
+        out.push(gx + unit.getX(i + k) * r * bump, gy + unit.getY(i + k) * h * bump, gz + unit.getZ(i + k) * r * bump)
+      }
+      if (inside) {
+        glow.copy(GEODE_GLOW.rim).lerp(GEODE_GLOW.deep, Math.min(1, Math.max(0, 0.6 - dy)))
+      } else {
+        _n.set(dx, dy, dz).normalize()
+        bakeRock(gx + dx * r, gy + dy * h, gz + dz * r, outside)
+        glow.copy(_rock).multiplyScalar(GEODE_HUSK)
+      }
+      for (let k = 0; k < 3; k++) colors.push(glow.r, glow.g, glow.b)
+    }
+  }
+  sphere.dispose()
+  const geode = new THREE.BufferGeometry()
+  geode.setAttribute('position', new THREE.Float32BufferAttribute(out, 3))
+  geode.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  return geode
 }

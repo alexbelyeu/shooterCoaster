@@ -23,7 +23,7 @@ function setLump(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: 
 /**
  * The wake's lumps in the enemy's group (its origin at `head`): the furrow's mounds up to the head, fresher and higher
  * near it, then flattening by `settle` (1 standing, 0 gone); the hole and the dust at the head, `dust` of their size.
- * `scale` grows them all with distance (`wakeScale`), so a far wake reads as a ridge and a dust column, not a speck.
+ * `scale` grows them all with distance (`wakeScale`), so a far wake reads as a ridge and a dust plume, not a speck.
  */
 export function poseWake(
   mesh: THREE.InstancedMesh, wake: SandWake, head: THREE.Vector3, d: number, settle: number, dust: number, time: number, scale: number,
@@ -42,10 +42,13 @@ export function poseWake(
   const s = dust * scale
   setLump(mesh, hole, 0, 1.5 - SAND_WAKE.headLift, 0, 22 * s, 4 * s, 22 * s)
   for (let p = 0; p < WAKE_PLUME_PUFFS; p++) {
-    const phase = time * 3 + p * 2.1
-    // A column thinning as it rises, each puff circling the head: dust thrown up, not a clump.
-    const r = (20 - 4 * p + 5 * Math.sin(phase)) * s
-    setLump(mesh, hole + 1 + p, Math.cos(phase) * 10 * s, (12 + 24 * p + 5 * Math.sin(phase * 1.3)) * s, Math.sin(phase) * 10 * s, r, r * 0.9, r)
+    // A spray of sand grains thrown up and out from the head, each shrinking to nothing as it falls and thrown again:
+    // thrown dust, never a standing stack of balls that hides the furrow behind it (#1451).
+    const life = (time * 1.3 + p * 0.618) % 1
+    const out = 26 * life * s
+    const r = 4.5 * (1 - life) * s
+    const a = p * 2.4
+    setLump(mesh, hole + 1 + p, Math.cos(a) * out, (4 + 64 * life * (1 - life)) * s, Math.sin(a) * out, r, r, r)
   }
   mesh.instanceMatrix.needsUpdate = true
 }
