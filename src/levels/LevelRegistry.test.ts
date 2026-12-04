@@ -52,7 +52,9 @@ describe('LevelRegistry', () => {
       if (combat?.bulletColor !== undefined) expect(combat.bulletColor).toMatch(/^#[0-9a-f]{6}$/i)
       if (combat?.bulletSize !== undefined) expect(combat.bulletSize).toBeGreaterThan(0)
     }
-    expect(getLevelConfig('level4')?.combat).toEqual({ bulletColor: '#000000', bulletSize: 40 })
+    expect(getLevelConfig('level4')?.combat).toEqual({ bulletColor: '#000000', bulletSize: 40, freeze: true })
+    // Flash Freeze (#1381) is level 4's alone.
+    expect(getAllLevels().filter((l) => l.combat?.freeze).map((l) => l.id)).toEqual(['level4'])
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
