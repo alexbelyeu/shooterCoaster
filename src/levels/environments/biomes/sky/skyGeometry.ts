@@ -12,6 +12,11 @@ export const KEEL_DEPTH = HARBOUR.depth / HARBOUR.radius
 
 const lerp = (a: THREE.Color, b: THREE.Color, t: number) => a.clone().lerp(b, Math.min(1, Math.max(0, t)))
 
+/** The material the islands and harbour props are painted in (their vertex colours, flat shaded). Callers dispose. */
+export function islandMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })
+}
+
 /**
  * A floating island of unit radius: a turf disc (its top at y 0) over a stone keel tapering to a point, its rim
  * knobbled so no two edges read as a perfect circle (seeded, the same every load).
