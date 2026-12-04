@@ -55,8 +55,20 @@ export const ENEMY_HIT_FLASH_MAT = new THREE.MeshBasicMaterial({
   fog: false,
 })
 
+// ── Ice statue (Flash Freeze, #1381) ────────────────────────────────
+// A frozen kill's every mesh wears this one material: pale clear blue with a white frost rim. Lit like the balloons
+// (Phong + rim, smooth), so it shares their program and warms nothing new.
+export const ENEMY_ICE_MAT = withRim(new THREE.MeshPhongMaterial({
+  color: '#9fd6f5',
+  emissive: '#2f6f9e',
+  emissiveIntensity: 0.8,
+  specular: '#ffffff',
+  shininess: 90,
+}), { color: '#f2fbff', intensity: 0.9, power: 1.8 })
+
 /** For ShaderWarmup (`warmable.ts`). */
 export const SHARED_ENEMY_WARMUP: readonly Warmable[] = [
+  ENEMY_ICE_MAT,
   BALLOON_BODY_MATS,
   BALLOON_STRING_MAT,
   GOLDEN_BODY_MAT,
