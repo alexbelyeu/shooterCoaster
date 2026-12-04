@@ -47,7 +47,7 @@ let something slip past. No other level's targets change worth under the rider's
 - **Free the Whale** (#1380, shot to trigger, 13–18 s): in the glass tunnel, the whale from the first drop hangs in a
   ghost net beside the glass, its floats glowing. Shoot the four floats and the net falls away; the whale sings and
   swims up to the light. It fills the tunnel's empty frame, and it pays off later: see (d). Built (#1380,
-  `ocean/whaleRescue.ts`); the ram waits on Dragged Under (#1376). The floats are live only inside the tunnel, and the tunnel's
+  `ocean/whaleRescue.ts`); the ram is built too (#1486, below). The floats are live only inside the tunnel, and the tunnel's
   shark lines are spread 6, not 4.5: while the rider shoots the floats, the lines left alive otherwise bunched four in one aim circle.
 - **The Rogue Wave** (#1375, 19–26 s): out of the tunnel, one huge swell rises across the lagoon and rolls at the ride,
   its face lit through with sharks swimming inside it; the camelbacks' crest carries the car over its lip in spray.
@@ -58,7 +58,9 @@ A whirlpool opens in its middle and deepens into a funnel, the reef and an old w
 last jellyfish circle in toward the eye and are swallowed if not shot. The second lift crosses over its rim, and the
 Kraken rises out of the eye. The sea you finish in is not the sea you started in, and the boss is foreshadowed.
 
-**(d) The boss: Dragged Under** (#1376, shipped). Phase 1 as before, the tentacles' pads shot over the open lagoon
+**(d) The boss: Dragged Under** (#1376, shipped). A run that freed the whale (#1486): 0.8 s after the rider goes under
+it charges up out of the deep beside the eye and rams the head's face (bubbles, a thump, camera trauma) at 2.2 s, and
+the stagger holds the eye open 2 s (`krakenMotion.ts` `RAM`, `eyeShutUnder`); it never hurts the Kraken or scores. Phase 1 as before, the tentacles' pads shot over the open lagoon
 (40–46 s). The fight run then dives under the lagoon (46.5 s) and runs on at depth to 54 s before it climbs out: the
 track names that stretch (`TrackParams.dragUnder`, from `oceanTrack.ts` `DRAG`), and the rails stay where they are.
 Two more tentacles rise either side of where the rails meet the sea, arch over them and haul under as the car passes
