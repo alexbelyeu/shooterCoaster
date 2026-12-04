@@ -55,6 +55,8 @@ export interface SfxEngine {
   wind(speed: number): void
   /** The lift's chain clanking, every frame: 0 off, else the clanks' rate (the game's time scale). */
   chain(rate: number): void
+  /** The Maelstrom's roar (#1564), every frame: its level (`roarLevel`, 0 silences it) and the eye's pan; silent off an ocean graph. */
+  maelstrom(level: number, pan: number): void
   /** The car leaves the station: the launch whoosh. */
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */
@@ -65,7 +67,7 @@ export interface SfxEngine {
   bell(at: Placement | null): void
   /** The barker calls a new colour (#1367): his hand bell. */
   barkerCall(): void
-  /** Long-lived nodes, the wind's and rumble's included: must not grow while playing. */
+  /** Long-lived nodes, the wind's, rumble's and roar's included: must not grow while playing. */
   nodeCount(): number
   /** e2e: kills since load that reached the audio engine (not throttled, not refused a voice). */
   killsPlayed(): number
@@ -91,7 +93,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, barkerCall: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, maelstrom: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, barkerCall: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,
