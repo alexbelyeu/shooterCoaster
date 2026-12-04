@@ -4,7 +4,9 @@
 // Run by .github/workflows/automerge.yml (actions/github-script) on PR events, after
 // every CI run whatever its conclusion, and as a best-effort scheduled sweep (GitHub
 // runs it every few hours, not every 10 minutes), so a missed or stale event can't
-// strand an approved PR for good. Each run picks its candidate PRs, puts every one through the
+// strand an approved PR for good. Runs may overlap (no concurrency group, #1568), so
+// every write is safe to repeat: a merge pins the head SHA, labels are idempotent,
+// comments are deduped, and a failed merge re-reads the PR before acting on it. Each run picks its candidate PRs, puts every one through the
 // same checks, merges what passes and says why it skipped the rest: a PR comment
 // (once per reason and head) for approved PRs, and one line per PR in the job summary.
 // An approved PR that conflicts with main goes back to Fix instead of sitting approved,
@@ -214,6 +216,13 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
       })
     } catch (e) {
       log.warning(`#${number}: merge failed — ${e.message}`)
+      // Merge jobs run side by side (automerge.yml has no concurrency group, #1568): another run may have just
+      // merged this PR, or it changed under us, and GitHub answers that too with "not mergeable".
+      const now = await api('GET /repos/{owner}/{repo}/pulls/{pull_number}', { pull_number: number })
+      if (now.merged || now.state !== 'open' || now.head.sha !== pr.head.sha || !hasLabel(now, APPROVED)) {
+        note(number, `not merged here: ${now.merged ? 'already merged' : 'it changed'} since this run read it (${sha})`)
+        return
+      }
       if (isConflictError(e.message)) return handBack(number, pr.head.sha)
       lines.push(`#${number}: merge failed: ${e.message} (${sha})`)
       await comment(number, failComment(e.message, pr.head.sha))
