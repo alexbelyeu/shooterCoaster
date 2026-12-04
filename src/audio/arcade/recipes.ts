@@ -363,6 +363,13 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t, 380, { a: 0.35, tau: 0.6, peak: 0.12, bend: 0.65, bendTau: 0.45 })
     partial(S, out, t + 1.2, 330, { a: 0.25, tau: 0.9, peak: 0.4, bend: 1.35, bendTau: 0.6 })
   } },
+  // The freed whale rams the Kraken (#1486): a deep body blow through the water, a kick and low tom under a sinking hum.
+  { id: 'whaleRam', lengthS: fixed(1.2), when: (b) => b.biome === 'ocean', render(S, out, t) {
+    hitDrum(S, out, 'kick', t, 1)
+    hitDrum(S, out, 'tomlo', t + 0.02, 0.8)
+    partial(S, out, t, 70, { type: 'triangle', a: 0.002, tau: 0.35, peak: 0.7, bend: 0.6, bendTau: 0.3 })
+    noise(S, out, t, { type: 'lowpass', f: 400, q: 0.8, a: 0.004, tau: 0.25, peak: 0.4 })
+  } },
   // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
   { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)

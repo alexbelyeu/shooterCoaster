@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380, and its ram on the Kraken, #1486), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -149,8 +149,9 @@ async function run(browser, url) {
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
         const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
+        const ramText = row.whale?.ramHeld ? ' · WHALE RAM, eye held open' : ''
         label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}`
+          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${ramText}`
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
@@ -258,7 +259,9 @@ try {
   const whale = r.samples.filter((s) => s.whale)
   if (whale.length) {
     const freed = whale.find((s) => s.whale.freed && s.t !== null)
-    console.log(`  free the whale: ${whale.at(-1).whale.shot} of ${whale.at(-1).whale.floats} floats shot; ${freed ? `freed at ${freed.t.toFixed(1)} s` : 'never freed'}`)
+    const rammed = whale.find((s) => s.whale.rammed && s.t !== null)
+    const ram = freed ? `; ${rammed ? `rammed the Kraken by ${rammed.t.toFixed(1)} s` : 'no ram'}` : ''
+    console.log(`  free the whale: ${whale.at(-1).whale.shot} of ${whale.at(-1).whale.floats} floats shot; ${freed ? `freed at ${freed.t.toFixed(1)} s` : 'never freed'}${ram}`)
   }
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)

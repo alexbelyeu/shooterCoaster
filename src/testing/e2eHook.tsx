@@ -457,8 +457,13 @@ export interface SCTestApi {
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
   shootShell: () => boolean
   // ── Free the Whale (issue #1380) ──
-  /** Level 3's netted whale: null unless mounted; its floats shot and whether that freed it. The floats are props `sight()` counts. */
-  whaleRescue: () => { shot: number; floats: number; freed: boolean } | null
+  /**
+   * Level 3's netted whale: null unless mounted; its floats shot and whether that freed it (the floats are props `sight()`
+   * counts), and its ram on the Kraken under the sea (#1486): `rammed` once it lands, `ramHeld` while the eye is held open.
+   */
+  whaleRescue: () => { shot: number; floats: number; freed: boolean; rammed: boolean; ramHeld: boolean } | null
+  /** Frees the whale for this run as its fourth float would (the store's `whaleFreed`), so the Kraken's ram comes. */
+  freeWhale: () => void
   // ── Death effects (issue #29) ──
   /** Death effects since mount, live now, the newest one's style (enemy type, 'bossPart' or 'custom') and origin on screen. */
   deaths: () => E2EDeaths
@@ -1470,7 +1475,8 @@ export function installE2EApi() {
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
     striker: readStriker,
-    whaleRescue: () => (e2eWhale.mounted ? { shot: e2eWhale.shot, floats: e2eWhale.floats, freed: e2eWhale.freed } : null),
+    whaleRescue: () => (e2eWhale.mounted ? { ...e2eWhale } : null),
+    freeWhale: () => useGameStore.getState().freeWhale(),
     ringBell: () => {
       for (let i = 0; i <= RING_NOTCHES; i++) {
         const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)
