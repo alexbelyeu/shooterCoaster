@@ -13,6 +13,8 @@ interface ScorePopup {
   label?: string
   /** A boss defeat's (`EnemyKilledEvent.big`). */
   big: boolean
+  /** An ice statue shot to pieces (Flash Freeze, #1381): its bonus under "Shatter!". */
+  shatter: boolean
   /** Test hold (`holdFeedback`): stays at full opacity until released. */
   held: boolean
 }
@@ -26,12 +28,14 @@ const LABELLED_POPUP_MS = 2000
 function popupClass(popup: ScorePopup): string {
   // A penalty, or a cost that takes no points (a whipper, #1391).
   if (popup.score < 0 || (popup.score === 0 && popup.label)) return 'score-popup score-popup--penalty'
+  if (popup.shatter) return 'score-popup score-popup--shatter'
   return popup.big ? 'score-popup score-popup--big' : 'score-popup'
 }
 
 /**
  * Renders floating score popups projected from 3D kill positions.
- * Listens to 'score-popup:screen' events: a kill's, a bystander hit's (a red penalty) or belay duty's (#1391) popup at screen coords.
+ * Listens to 'score-popup:screen' events: a kill's, a bystander hit's (a red penalty), belay duty's (#1391) or a shattered statue's
+ * popup at screen coords.
  * Batches rapid kills into a single state update to avoid AnimatePresence thrashing.
  */
 export default function ScorePopups() {
@@ -42,17 +46,18 @@ export default function ScorePopups() {
   const mountedRef = useRef(true)
 
   const handleKill = useCallback((data: unknown) => {
-    const { screenX, screenY, multiplier, score, label, big = false } = data as {
+    const { screenX, screenY, multiplier, score, label, big = false, shatter = false } = data as {
       screenX: number
       screenY: number
       multiplier: number
       score: number
       label?: string
       big?: boolean
+      shatter?: boolean
     }
 
     const id = nextId++
-    pendingRef.current.push({ id, score, multiplier, screenX, screenY, label, big, held: isFeedbackHeld() })
+    pendingRef.current.push({ id, score, multiplier, screenX, screenY, label, big, shatter, held: isFeedbackHeld() })
 
     // Schedule removal (re-armed while a test holds feedback)
     const remove = () => {
@@ -102,6 +107,7 @@ export default function ScorePopups() {
             exit={{ opacity: 0 }}
             transition={{ duration: popup.label ? 1.9 : 0.9, ease: 'easeOut' }}
           >
+            {popup.shatter && <span className="score-popup-shatter">Shatter!</span>}
             {popup.score === 0 && popup.label ? popup.label : (
               <>
                 {popup.score < 0 ? `−${-popup.score}` : `+${popup.score}`}

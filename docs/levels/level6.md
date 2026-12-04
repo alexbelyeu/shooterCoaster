@@ -101,7 +101,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 1. #1391 Belay duty, the special mechanic (built).
 2. #1393 The catch, shoot the quickdraw to save a falling climber (after #1391).
 3. #1394 The crash pads, shoot a buckle to flip the pack over the pit.
-4. #1392 The fire alarm, the mid-run twist.
+4. #1392 The fire alarm, the mid-run twist. **Built**: `gym/fireAlarm.hot.ts` (the timeline on level time: the alarm at the drop track's stop, 28.5 s, pinned to the ride's plan by `fireAlarm.test.ts`), `gym/FireAlarm.tsx` (the smoke's sheets under the trusses, the house lights to 60 %, amber beacons at 0.8 pulses a second, the exit signs, the sprinklers' rain over the pit and the north hall, "Everybody Out!"), the climbers lowering off and leaving (`Climber`, no longer bystanders). Still to come (#1475): the bell and the rain's hiss, the lanternflies crawling in the rain, the Flame doused to steam, splashes on the mats.
 5. #1395 The Medusa's stone gaze, the boss's ride-changing phase, and the run ending on her kill (after #1392).
 
 1, 3 and 4 are independent of each other.

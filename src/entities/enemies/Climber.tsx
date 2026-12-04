@@ -9,7 +9,10 @@ import {
 import { newWhipperPose, whipperOver, whipperPose } from './whipperMotion.hot'
 import { registerClimber, unregisterClimber, type BelayClimber } from '@/combat/belayBoard'
 import { climbRoute, newClimbPose } from './climbMotion'
-import { climbPose } from './climbMotion.hot'
+import { climbPose, lowerPose } from './climbMotion.hot'
+import { unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { FIRE_ALARM } from '@/levels/environments/biomes/gym/fireAlarm.hot'
+import { useGameStore } from '@/store/useGameStore'
 import { WALL_STANDOFF, freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
 
@@ -40,7 +43,8 @@ const WAVE = { seconds: 1.6, rate: 14, sway: 0.4 }
 /**
  * A toy climber figurine (#453), a bystander (#518): enters at the foot of its wall (no fly-in) and climbs `climbMotion.ts`'s route.
  * On belay duty (#1391, `combat/belayBoard.ts`) its chevron blinks amber while a pest closes in; saved, it waves; reached, it
- * peels off onto its rope (`whipperMotion.hot.ts`), hangs there and is lowered off.
+ * peels off onto its rope (`whipperMotion.hot.ts`), hangs there and is lowered off. At the fire alarm (#1392) it lowers off and
+ * leaves, no longer a bystander to spare nor a climber to hunt.
  */
 export default function Climber(props: EnemyProps) {
   const { id, spawnPosition, bystander } = props
@@ -61,6 +65,9 @@ export default function Climber(props: EnemyProps) {
   }, [slot, normal])
   const pose = useRef(newClimbPose()).current
   const startedAt = useRef<number | null>(null)
+  /** The height and game second it began lowering off at the fire alarm (NaN until then). */
+  const lowerFrom = useRef(0)
+  const lowerAt = useRef(Number.NaN)
   const leftArm = useRef<THREE.Group>(null)
   const rightArm = useRef<THREE.Group>(null)
   const legs = useRef<THREE.Group>(null)
@@ -113,13 +120,22 @@ export default function Climber(props: EnemyProps) {
         return
       }
       startedAt.current ??= time
-      climbPose(route, (time - startedAt.current) * pace, pose)
+      if (Number.isNaN(lowerAt.current) && time + useGameStore.getState().runStartAt >= FIRE_ALARM.at) {
+        lowerFrom.current = pose.v
+        lowerAt.current = time
+        unregisterCollisionTarget(id)
+        // Off the wall: no pest hunts it now (#1391).
+        if (c) unregisterClimber(c)
+        belay.current = null
+      }
+      if (!Number.isNaN(lowerAt.current)) lowerPose(pose.u, lowerFrom.current, time - lowerAt.current, pose)
+      else climbPose(route, (time - startedAt.current) * pace, pose)
       if (pose.escaped) return 'escaped' as const
       wallPoint(slot.wall, pose.u, pose.v, WALL_STANDOFF, mesh.position, normal)
       setArm(leftArm.current, pose.arms[0], 1)
       setArm(rightArm.current, pose.arms[1], -1)
       if (legs.current) legs.current.rotation.z = pose.legs * LEG_ROLL
-      if (!c) return
+      if (!c || !Number.isNaN(lowerAt.current)) return
       const waved = time - c.savedAt
       if (c.savedAt >= 0 && waved < WAVE.seconds && rightArm.current) {
         setArm(rightArm.current, 1, -1)
@@ -133,7 +149,7 @@ export default function Climber(props: EnemyProps) {
       c.y = mesh.position.y
       c.z = mesh.position.z
     },
-    [route, pose, slot, normal, pace, fall, letGo, camera],
+    [route, pose, slot, normal, pace, fall, letGo, camera, id],
   )
 
   const [sx, sy, sz] = CLIMBER_SHOULDER
