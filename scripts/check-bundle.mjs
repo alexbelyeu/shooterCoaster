@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Bundle-size guardrail. Run after `npm run build`.
- * Fails if total gzipped JS in dist/, the largest chunk, or the startup JS (what index.html loads before the title, #376)
+ * Fails if a world's chunk, the shared JS (every other chunk a player can download; `bundleBudgets.mjs`, #1509), total
+ * gzipped JS in dist/ (the backstop), the largest chunk, or the startup JS (what index.html loads before the title, #376)
  * exceeds its budget in budgets.json.
  * The test hook's chunk (`e2eHook-*.js`, loaded only under `?e2e=1`, #1113) is listed and held to the largest-chunk budget but
  * left out of the total, which measures what a player can download (#1114); it fails if index.html ever loads it. So is every
@@ -14,6 +15,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
+import { checkChunkBudgets } from './bundleBudgets.mjs'
 
 const budgets = JSON.parse(fs.readFileSync('budgets.json', 'utf8'))
 const dir = 'dist/assets'
@@ -72,12 +74,17 @@ let totalGz = 0
 let largestGz = 0
 let startupGz = 0
 const rows = []
+/** What a player can download, for the per-world and shared budgets. */
+const counted = []
 for (const f of chunkFiles) {
   const buf = fs.readFileSync(path.join(dir, f))
   const gz = zlib.gzipSync(buf, { level: 9 }).length
   const e2eOnly = !reachable.has(f)
   const themeOnly = THEME_OPTION.test(f)
-  if (!e2eOnly && !themeOnly) totalGz += gz
+  if (!e2eOnly && !themeOnly) {
+    totalGz += gz
+    counted.push({ file: f, gz })
+  }
   largestGz = Math.max(largestGz, gz)
   if (startup.has(f)) startupGz += gz
   const text = buf.toString('utf8')
@@ -94,10 +101,16 @@ const hookAtStartup = [...startup].filter((f) => E2E_HOOK.test(f) || THEME_OPTIO
 const totalKb = totalGz / 1024
 const largestKb = largestGz / 1024
 const startupKb = startupGz / 1024
+const perChunk = checkChunkBudgets(counted, budgets)
+for (const line of perChunk.lines) console.log(line)
 console.log(`Startup JS: ${startupKb.toFixed(0)} KB gz, ${startupGz} B (budget ${budgets.startupJsGzipKB} KB; ${startup.size} files from index.html, the rest loads on demand)`)
 console.log(`Total JS: ${totalKb.toFixed(0)} KB gz, ${totalGz} B, without the e2e hook and theme options (budget ${budgets.jsTotalGzipKB} KB); largest chunk ${largestKb.toFixed(0)} KB gz (budget ${budgets.jsLargestChunkGzipKB} KB)`)
 
 let ok = true
+for (const failure of perChunk.failures) {
+  console.error(`FAIL: ${failure}`)
+  ok = false
+}
 if (totalKb > budgets.jsTotalGzipKB) {
   console.error(`FAIL: total JS over budget by ${(totalKb - budgets.jsTotalGzipKB).toFixed(0)} KB`)
   ok = false
