@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -54,7 +54,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3670, Helicopter 2535, Temple Guardian 3545, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3670, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -63,7 +63,7 @@ describe('LevelRegistry', () => {
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3806],
       ['level6', 'medusa', 3670],
-      ['level7', 'helicopter', 2535],
+      ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3545],
       ['level9', 'stormRoc', 2890],
       ['level10', 'goldenBlimp', 3455],
@@ -183,6 +183,16 @@ describe('computeMaxScore', () => {
   it('counts each sand wake unearthed (#1361), never more wakes than the wave has members', () => {
     expect(computeMaxScore([{ type: 'scorpion', count: 5, wakes: 3 }])).toBe(5 * SCORE_VALUES.scorpion + 3 * UNEARTHED.score)
     expect(computeMaxScore([{ type: 'scorpion', count: 2, wakes: 9 }])).toBe(2 * (SCORE_VALUES.scorpion + UNEARTHED.score))
+  })
+
+  it('counts each drone shot blind (#1404): every member of a spotter wave but the spotter, only hover drones hunt so', () => {
+    expect(computeMaxScore([{ type: 'hoverDrone', count: 7, spotter: true }])).toBe(7 * SCORE_VALUES.hoverDrone + 6 * BLIND.score)
+    expect(computeMaxScore([{ type: 'hoverDrone', count: 7 }])).toBe(7 * SCORE_VALUES.hoverDrone)
+    // Its first member is the spotter, so a formation's (a scatter wave would hunt with none and never flee).
+    for (const level of levels) {
+      for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
+    }
+    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(49)
   })
 
   it('asks for sand wakes only from a trackside wave of a type that draws one, so maxScore counts no bonus nobody can earn', () => {

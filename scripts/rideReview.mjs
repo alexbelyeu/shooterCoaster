@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `saved` / `whippers`: belay duty's running counts, #1391), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `saved` / `whippers`: belay duty's running counts, #1391; `squads`: level 7's spotter squads so far, #1404), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -130,6 +130,7 @@ async function run(browser, url) {
         golden: sight.goldenTarget,
         barker: sight.barker,
         striker: null,
+        squads: t.runTally().squads,
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
       }
@@ -230,7 +231,8 @@ try {
     for (const k of ['saved', 'whippers']) if (b[k] > a[k] && b.t !== null) belay[k].push(b.t.toFixed(1))
   }
   if (r.samples.at(-1).saved + r.samples.at(-1).whippers > 0) {
-    console.log(`  belay duty: ${belay.saved.length} saved (${belay.saved.join(', ')} s), ${belay.whippers.length} whippers (${belay.whippers.join(', ')} s)`)
+    const when = (ts) => (ts.length ? ` (${ts.join(', ')} s)` : '')
+    console.log(`  belay duty: ${belay.saved.length} saved${when(belay.saved)}, ${belay.whippers.length} whippers${when(belay.whippers)}`)
   }
   // The hidden golden target (#1304): how long the rider has to spot and hit it.
   const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
@@ -249,6 +251,9 @@ try {
     console.log(`  barker's call: a called balloon shootable in ${calls.filter((c) => c.withCalled > 0).length} of ${calls.length} calls; ` +
       calls.map((c) => `${c.colour} ${c.from.toFixed(0)} s ${Math.round((100 * c.withCalled) / c.steps)}%`).join(', '))
   }
+  // Spotted! (#1404): how level 7's spotter squads ended.
+  const squads = r.result?.squads
+  if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)
   // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   const seen = (key) => {
     const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)
