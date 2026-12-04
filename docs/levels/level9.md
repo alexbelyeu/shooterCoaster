@@ -42,7 +42,8 @@ From the sheet and `review.json` (59 s ridden, 7% with nothing shootable, longes
 **(a) Special mechanic: crosswind.** Three times a run a gust crosses the ride, seen coming: cloud streamers race across
 the sky, the windsocks on the lighthouse and the mast snap round, a windsock tick on the crosshair swings to it. While it
 blows every shot bends downwind, more the farther the target: you lead into the wind, and a kill carried onto its target
-by the gust pays "Read the Wind!". Kites surge with it. Alex's idea, kept: no other level changes where a shot goes (#1398).
+by the gust pays "Read the Wind!" (on touch, aim assist snaps a tap onto the lead, so only a tap that itself led
+upwind of the target pays it, #1473). Kites surge with it. Alex's idea, kept: no other level changes where a shot goes (#1398).
 
 **(b) Set pieces.**
 - **Slip the moorings** (shoot to trigger): on the corkscrew round the mast, three brass shackles hold the raiders' prize
