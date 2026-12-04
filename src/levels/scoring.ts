@@ -70,11 +70,25 @@ export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
 }
 
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, plus the boss's
- * weak points and reward: the no-combo, kill-everything score.
+ * A drone shot once its squad's spotter is down (#1404, Spotted!, `entities/spawning/surveillance.ts`): its kill plus this, with its
+ * popup's label. `maxScore` counts it for every drone of a `spotter` wave but the spotter; a squad whose spotter called
+ * the car first flees instead, so blinding every squad is the way to three stars.
+ */
+export const BLIND = { score: 10, label: 'Blind!' } as const
+/** What the spotter calls when its beam finds the car (no points: the squad's flee is the cost). */
+export const SPOTTED_LABEL = 'Spotted!'
+
+/** How many of a wave's members can be shot blind: all but the spotter of a `spotter` wave (`EnemyWave.spotter`). */
+export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
+  return wave.spotter ? Math.max(0, wave.count - 1) : 0
+}
+
+/**
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed and each drone
+ * shot blind, plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score, boss ? bossMaxScore(boss) : 0)
+  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score, boss ? bossMaxScore(boss) : 0)
 }
 
 /**
