@@ -165,31 +165,48 @@ function setAir(p: V3, up: V3, right: V3, rng: () => number, air: Air) {
   }
 }
 
+/** The side rail's centre line (#1339): a point every `step` units of the track from arc distance `from`, and the flat right at each. */
+export interface SideRail {
+  from: number
+  step: number
+  line: V3[]
+  side: V3[]
+}
+
 /**
- * The side rail beside the drift (#1339): from `SIDE_RAIL.start` units past the drift's first sample on the floor, a pair
- * of iron rails `SIDE_RAIL.offset` to the car's right at the track's height, on sleepers, a post to the floor at every
- * fourth. Returns its centre line.
+ * The side rail beside the drift (#1339): from `SIDE_RAIL.start` units past the drift's first sample on the floor,
+ * `SIDE_RAIL.offset` to the car's right at the track's height, `SIDE_RAIL.length` long. Its line is what the rails are
+ * laid on (`sideRailBeams`) and what the skeleton miners' carts roll along (`SkeletonMiner.tsx`).
  */
-function sideRail(t: ArcTable, beams: Beam[]): V3[] {
+export function sideRailLine(t: ArcTable): SideRail {
   let first = 0
   while (first < t.count && !(inDrift(t, first) && t.y[first] < FLOOR_Y + 30)) first++
   const from = t.s[Math.min(first, t.count - 1)] + SIDE_RAIL.start
   const line: V3[] = []
-  const rails: [V3, V3][] = []
+  const side: V3[] = []
   for (let s = from; s <= from + SIDE_RAIL.length; s += RAIL_STEP) {
     const i = sampleAt(t, s)
     const { right } = frameAt(t, i)
     const flat = Math.hypot(right[0], right[2]) || 1
-    const side: V3 = [right[0] / flat, 0, right[2] / flat]
-    const c = add([t.x[i], t.y[i], t.z[i]], side, SIDE_RAIL.offset)
-    const k = line.length
-    line.push(c)
-    rails.push([add(c, side, SIDE_RAIL.gauge), add(c, side, -SIDE_RAIL.gauge)])
-    beams.push({ a: add(add(c, side, 11), [0, -1.5, 0]), b: add(add(c, side, -11), [0, -1.5, 0]), thick: 2.4 })
-    if (k % 4 === 0) beams.push({ a: [c[0], hallFloor(c[0], c[2]), c[2]], b: [c[0], c[1] - 2.5, c[2]], thick: 4 })
-    if (k > 0) for (const g of [0, 1]) beams.push({ a: rails[k - 1][g], b: rails[k][g], thick: 1.6, iron: true })
+    const r: V3 = [right[0] / flat, 0, right[2] / flat]
+    side.push(r)
+    line.push(add([t.x[i], t.y[i], t.z[i]], r, SIDE_RAIL.offset))
   }
-  return line
+  return { from, step: RAIL_STEP, line, side }
+}
+
+/** The side rail's iron: a pair of rails `SIDE_RAIL.gauge` either side of its line, on sleepers, a post to the floor at every fourth. */
+function sideRailBeams({ line, side }: SideRail, beams: Beam[]) {
+  for (let k = 0; k < line.length; k++) {
+    const c = line[k]
+    beams.push({ a: add(add(c, side[k], 11), [0, -1.5, 0]), b: add(add(c, side[k], -11), [0, -1.5, 0]), thick: 2.4 })
+    if (k % 4 === 0) beams.push({ a: [c[0], hallFloor(c[0], c[2]), c[2]], b: [c[0], c[1] - 2.5, c[2]], thick: 4 })
+    if (k > 0) {
+      for (const g of [1, -1]) {
+        beams.push({ a: add(line[k - 1], side[k - 1], g * SIDE_RAIL.gauge), b: add(c, side[k], g * SIDE_RAIL.gauge), thick: 1.6, iron: true })
+      }
+    }
+  }
 }
 
 /** A trestle bent under the lift at sample `i`: two splayed legs from the floor to the track, braced. */
@@ -436,8 +453,10 @@ export function mineLayout(t: ArcTable): MineLayout {
   headframeChains(beams, pulleys, air.drips)
   const carts = sideRails(t, beams, lanterns)
   spilledOre(rng, carts, beams)
+  const rail = sideRailLine(t)
+  sideRailBeams(rail, beams)
   const facing = geodeFacing(t)
   const all = crystals(t)
   const singing = geodeCrystals(rng, facing, all)
-  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: sideRail(t, beams), ...air, pulleys }
+  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys }
 }

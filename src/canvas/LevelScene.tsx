@@ -16,6 +16,7 @@ import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
 import BiomeEnvironment from '@/levels/environments/BiomeEnvironment'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
+import { TrackTableContext } from '@/track/TrackTableContext'
 import { forgetWorldFailures, groundOf, levelRide, loadedWorld, loadWorld, WorldContext, type World } from '@/levels/environments/worlds'
 import ContactShadows from '@/levels/environments/shared/ContactShadows'
 import {
@@ -165,76 +166,78 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   return (
     <WorldContext.Provider value={world}>
       <TerrainContext.Provider value={heightFn}>
-        <CoasterCamera
-          curve={curve}
-          table={trackTable}
-          trackScale={trackDims.trackScale}
-          speeds={speeds}
-          mechanics={track.mechanics}
-          heightOffset={trackDims.eyeHeight}
-          hero={def.hero}
-          groundFn={groundFn}
-          bounds={def.bounds}
-        />
-        <PhotoCamera groundFn={groundFn} bounds={def.bounds} eyeHeight={trackDims.eyeHeight} />
-        <ContactShadows groundFn={groundFn}>
-          <TrackMesh
+        <TrackTableContext.Provider value={trackTable}>
+          <CoasterCamera
             curve={curve}
-            color1={color1}
-            color2={color2}
-            glow={track.glow}
-            segments={track.segments}
-            dims={trackDims}
-            groundFn={groundFn}
             table={trackTable}
-            mechanics={track.mechanics}
-          />
-          <BiomeEnvironment
-            biome={biome}
-            groundFn={groundFn}
-            track={trackTable}
+            trackScale={trackDims.trackScale}
             speeds={speeds}
-            darkSections={track.darkSections}
-            weather={levelWeather(enemies)?.kind}
-            seaArch={seaArch}
-            highStriker={!bossOnly && !night && highStriker}
-            whale={environment.whale}
-            haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
-            hasWater={environment.hasWater}
-            hasTrees={environment.hasTrees}
-            treeCount={environment.treeCount}
+            mechanics={track.mechanics}
+            heightOffset={trackDims.eyeHeight}
+            hero={def.hero}
+            groundFn={groundFn}
+            bounds={def.bounds}
           />
-        </ContactShadows>
-        <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} />
-        <ParticleExplosionPool />
-        <Pickups levelId={levelId} ids={pickups} pointAt={pointAt} trackScale={trackDims.trackScale} />
-        {/* Before EnemySpawner: its mount effect announces the first wave, and the
-            stinger listener must already be subscribed. */}
-        <LevelAudio />
-        <EnemySpawner
-          waves={bossOnly ? NO_WAVES : enemies}
-          goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
-          goldenTarget={bossOnly || night ? undefined : goldenTarget}
-          trackTable={trackTable}
-          groundFn={groundFn}
-          boss={stageBoss}
-          rideSpeeds={speeds}
-          trackScale={trackDims.trackScale}
-          walls={walls}
-          bounds={def.bounds}
-          keepOff={keepOff}
-          clearAir={clearAir}
-          clearGround={clearGround}
-          hardRoute={hardRoute}
-          darkSections={track.darkSections}
-          perch={def.perch}
-        />
-        <ShootingController />
-        <GameTimer />
-        <KillProjector />
-        <RidePhoto table={trackTable} at={photoAt} />
-        <KillCam />
-        <ShaderWarmup levelId={levelId} />
+          <PhotoCamera groundFn={groundFn} bounds={def.bounds} eyeHeight={trackDims.eyeHeight} />
+          <ContactShadows groundFn={groundFn}>
+            <TrackMesh
+              curve={curve}
+              color1={color1}
+              color2={color2}
+              glow={track.glow}
+              segments={track.segments}
+              dims={trackDims}
+              groundFn={groundFn}
+              table={trackTable}
+              mechanics={track.mechanics}
+            />
+            <BiomeEnvironment
+              biome={biome}
+              groundFn={groundFn}
+              track={trackTable}
+              speeds={speeds}
+              darkSections={track.darkSections}
+              weather={levelWeather(enemies)?.kind}
+              seaArch={seaArch}
+              highStriker={!bossOnly && !night && highStriker}
+              whale={environment.whale}
+              haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
+              hasWater={environment.hasWater}
+              hasTrees={environment.hasTrees}
+              treeCount={environment.treeCount}
+            />
+          </ContactShadows>
+          <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} />
+          <ParticleExplosionPool />
+          <Pickups levelId={levelId} ids={pickups} pointAt={pointAt} trackScale={trackDims.trackScale} />
+          {/* Before EnemySpawner: its mount effect announces the first wave, and the
+              stinger listener must already be subscribed. */}
+          <LevelAudio />
+          <EnemySpawner
+            waves={bossOnly ? NO_WAVES : enemies}
+            goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
+            goldenTarget={bossOnly || night ? undefined : goldenTarget}
+            trackTable={trackTable}
+            groundFn={groundFn}
+            boss={stageBoss}
+            rideSpeeds={speeds}
+            trackScale={trackDims.trackScale}
+            walls={walls}
+            bounds={def.bounds}
+            keepOff={keepOff}
+            clearAir={clearAir}
+            clearGround={clearGround}
+            hardRoute={hardRoute}
+            darkSections={track.darkSections}
+            perch={def.perch}
+          />
+          <ShootingController />
+          <GameTimer />
+          <KillProjector />
+          <RidePhoto table={trackTable} at={photoAt} />
+          <KillCam />
+          <ShaderWarmup levelId={levelId} />
+        </TrackTableContext.Provider>
       </TerrainContext.Provider>
     </WorldContext.Provider>
   )

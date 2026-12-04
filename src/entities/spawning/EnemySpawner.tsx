@@ -142,6 +142,7 @@ const RADII: Record<EnemyType, number> = {
   kiteRaider: 60,
   bat: 55,
   ghostLantern: 50,
+  skeletonMiner: 45,
   stormPuff: 50,
 }
 

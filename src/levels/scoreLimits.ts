@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { BELL_SHELL, BLIND, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, blindCount, wakeCount } from './scoring'
+import { BELL_SHELL, BLIND, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, UNEARTHED, blindCount, freedBy, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 
@@ -30,6 +30,10 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
   const killPoints = [
     ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0)),
+    ...level.enemies.flatMap((w) => {
+      const freed = freedBy(w)
+      return freed ? [SCORE_VALUES[freed.type]] : []
+    }),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
@@ -42,7 +46,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (thrown ? thrown.max * thrown.score : 0) + calledAll
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count + (freedBy(w)?.count ?? 0), golden + 1 + shells + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }
