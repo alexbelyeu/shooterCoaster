@@ -364,6 +364,24 @@ function findings(snap) {
         'Read its latest "Auto-merge" comment and its `verify` check, then fix whatever blocks it (red check, conflict, a gap in `scripts/automerge.cjs`).',
     })
   }
+  // A builder PR that left draft with no queue label: nothing reviews, fixes or merges it, and the issue
+  // stays `agent:in-progress` (#1479 sat 28 h after its run ended before labelling it).
+  const parked = ['agent:needs-qa', 'agent:changes-requested', 'agent:qa-approved', 'agent:blocked']
+  for (const p of snap.openPrs) {
+    if (!p.head?.startsWith('agent/') || p.labels.some((l) => parked.includes(l))) continue
+    const age = now - Date.parse(p.created_at)
+    if (age <= 6 * HOUR) continue
+    out.push({
+      state: true,
+      lastSeen: now,
+      key: `unlabelled:${p.number}`,
+      title: `PR #${p.number} has no queue label after ${Math.floor(age / HOUR)} h`,
+      owner: 'agents',
+      body: `#${p.number} (${p.title}) is open, not a draft, on \`${p.head}\`, with none of ${parked.map((l) => `\`${l}\``).join(', ')}, ` +
+        'so no QA, Fix or merge picks it up. Its builder run most likely ended before labelling it: if it is finished and its `verify` is green, label it `agent:needs-qa`; ' +
+        'if it is unfinished, put its issue back in `agent:ready` with a `Handoff:` comment naming the PR; if it waits on something, label it `agent:blocked`.',
+    })
+  }
   const waiting = snap.openPrs.filter((p) => p.labels.includes('agent:needs-qa') && now - since(p, 'agent:needs-qa') > 24 * HOUR)
   if (waiting.length) {
     out.push({

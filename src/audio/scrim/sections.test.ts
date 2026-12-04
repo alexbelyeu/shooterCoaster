@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compile } from './score'
 import { barLineAtOrAfter, sectionSong } from './sections'
+import { lintLayers, lintRanges } from './lint'
 
 // 120 BPM, 4 beats: 2 s bars. A 1-bar intro, a 2-bar loop, a 1-bar boss section, a 1-bar sting.
 const song = compile(`tempo 120
@@ -44,5 +45,47 @@ describe('score sections (#598)', () => {
     expect(barLineAtOrAfter(song, 2.1)).toBeCloseTo(4)
     expect(barLineAtOrAfter(song, 5.9)).toBeCloseTo(6)
     expect(barLineAtOrAfter(song, 13.2)).toBeCloseTo(14)
+  })
+})
+
+// The world table's odd meters (#1430, #1435): level4 waltzes in 3/4, level10 limps in 7/8. Nothing assumes four beats.
+describe.each([
+  { meter: '3/4', beats: 3, bar: 1.5, kick: 'x.x.x.', lead: 'C5-----', sting: 'G5-----' },
+  { meter: '7/8', beats: 7, bar: 3.5, kick: 'x...x.x...x.x.', lead: 'C5-------------', sting: 'G5-------------' },
+])('score sections in $meter', ({ beats, bar, kick, lead, sting }) => {
+  const odd = compile(`tempo 120
+beats ${beats}
+steps 2
+voice kick kick layer=drums
+voice lead flute
+pattern A
+kick | ${kick} | % |
+lead | ${lead} | % |
+pattern X
+kick | ${kick} |
+lead | ${lead} |
+pattern S
+lead | ${sting} | % |
+loop A
+boss X
+sting S`)
+
+  it('compiles the loop, boss and sting on its own bar length', () => {
+    expect(odd.errors).toEqual([])
+    expect(odd.loop.sections[0].barDur).toBeCloseTo(bar)
+    expect(odd.loop.dur).toBeCloseTo(2 * bar)
+    expect(odd.boss.dur).toBeCloseTo(bar)
+    expect(odd.sting.dur).toBeCloseTo(2 * bar)
+  })
+
+  it('moves between sections on its bar lines', () => {
+    expect(barLineAtOrAfter(odd, 0.1)).toBeCloseTo(bar)
+    expect(barLineAtOrAfter(odd, bar * 5 + 0.1)).toBeCloseTo(bar * 6)
+    expect(barLineAtOrAfter(sectionSong(odd, 'sting')!, bar * 2 + 0.1)).toBeCloseTo(bar * 3)
+  })
+
+  it('passes the range and layer lints', () => {
+    expect(lintRanges(odd)).toEqual([])
+    expect(lintLayers(odd)).toEqual([])
   })
 })
