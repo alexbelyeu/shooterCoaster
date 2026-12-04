@@ -11,6 +11,8 @@ import { SCUTTLE_RADIUS } from '../spawning/enemyPlacement'
 import { SAND_WAKE } from '../spawning/sandWake'
 import { surfaced, unearths, wakeDistance, wakePoint, wakeScale, wakeSetsOff } from '../spawning/sandWake.hot'
 import { poseWake } from './scorpionWake.hot'
+import { CARRION_GROUND, answerKill } from './carrion.hot'
+import { gameTime } from '@/core/gameClock'
 import { UNEARTHED } from '@/levels/scoring'
 import {
   SCORPION_GEO, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
@@ -28,6 +30,7 @@ import {
  * passage's stone floor, which it holds while the car is in the dark.
  * With a `wake` (#1361) it first travels under the sand to its spot: only its furrow and the dust at its head show, the
  * head is the target, and a shot there blows it out of the ground for `UNEARTHED`'s bonus; missed, it rises at its spot.
+ * Shot on the open sand (not the passage's floor), it draws the nearest crows down round its body (`carrion.hot.ts`, #1366).
  */
 /** On a floor: how far it shuffles either way down the passage, and how far it turns either side of facing the car (radians). */
 const FLOOR_SHUFFLE = 8
@@ -59,6 +62,8 @@ export default function Scorpion(props: EnemyProps) {
   const wakeSeen = useRef<number | null>(null)
   const wakeStart = useRef<number | null>(null)
   const underSand = useRef(!!wake)
+  /** Where it is, for the crows its kill draws down. */
+  const at = useRef<THREE.Object3D | null>(null)
 
   useLayoutEffect(() => {
     const furrow = furrowRef.current
@@ -71,6 +76,7 @@ export default function Scorpion(props: EnemyProps) {
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
+      at.current = mesh
       let heading: number
       let loopTime = time
       if (wake) {
@@ -132,6 +138,9 @@ export default function Scorpion(props: EnemyProps) {
   // Shot under the sand: thrown up out of it for the kill pop, and the bonus.
   const killBonus = useCallback(() => (underSand.current ? UNEARTHED_BONUS : null), [])
   const onHit = useCallback(() => {
+    const p = at.current?.position
+    const ground = CARRION_GROUND.current
+    if (p && ground && !floor) answerKill(p.x, p.z, gameTime(), ground)
     // Its furrow goes with the burst: never flashed white (an instanced white is a program the warm-up never drew).
     if (furrowRef.current) furrowRef.current.visible = false
     const body = bodyRef.current
@@ -139,10 +148,10 @@ export default function Scorpion(props: EnemyProps) {
     body.visible = true
     body.position.y = UNEARTHED_LIFT
     body.rotation.x = -0.6
-  }, [])
+  }, [floor])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} killBonus={wake ? killBonus : undefined} onHit={wake ? onHit : undefined}>
+    <EnemyBase {...props} updatePosition={updatePosition} killBonus={wake ? killBonus : undefined} onHit={onHit}>
       <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle, 0]} visible={!wake}>
         <mesh geometry={SCORPION_GEO} material={SCORPION_SHELL_MAT} />
         <mesh ref={tailRef} position={SCORPION_TAIL_PIVOT} geometry={SCORPION_TAIL_GEO} material={SCORPION_TAIL_MAT} />
