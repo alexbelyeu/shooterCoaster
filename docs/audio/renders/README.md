@@ -34,6 +34,9 @@ game's own Web Audio graph; the `-base` / `-seam` / `-full` / `-frenzy` variants
 and the re-renders match their old numbers to within 0.1 LU.
 `music-results-win` / `music-results-lose` (and their `-seam` renders) are the results screen's two cuts (#792): the win cut after a
 2 or 3 star run, the lose cut after 0 or 1.
+`level5-before` is level5's old score ("Hellgate", #391) as main played it, kept to compare with its rescore, "Slag Engine"
+(#1440, industrial metal at 128): `music-level5` (every layer), `-seam`, `-base`, `music-level5-ramp` (`--layers ramp`) and
+`mix-level5` / `mix-level5-boss` are the new score.
 
 Listening rounds ended with #1430 (a world's rescore now ships as its default, judged keep / redo in #1436); from the last round, `theme-<slot>-<name>` / `theme-<slot>-<name>-seam` are the options waiting on Alex's pick:
 the first 30 s of each, 30 s across its loop seam (`--music <slot>.<name> [--seam]`), and `theme-<slot>-<name>-mix-boss`, the
