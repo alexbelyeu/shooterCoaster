@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { BELL_SHELL, BLIND, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, SHRINE_MASK, UNEARTHED, blindCount, wakeCount } from './scoring'
+import { BELL_SHELL, BLIND, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES, SHRINE_MASK, SLIP_THE_MOORINGS, UNEARTHED, blindCount, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 
@@ -26,6 +26,8 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const thrown = boss?.projectiles
   // Ring the Bell's shells (#1368): level 1's ride is the registry's own (`LevelConfig.ride`), so this table reads it.
   const shells = level.ride?.highStriker ? SHELL_COUNT : 0
+  // Slip the Moorings (#1399): its crates and bailing raiders are in `maxScore`, and each is a kill.
+  const moorings = level.environment.moorings ? SLIP_THE_MOORINGS.crates + SLIP_THE_MOORINGS.raiders : 0
   // Shut the falls' masks (#1416).
   const masks = level.sluice ? SHRINE_MASK.count : 0
   // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
@@ -37,6 +39,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
+    ...(moorings > 0 ? [SLIP_THE_MOORINGS.crateScore] : []),
     ...(masks > 0 ? [SHRINE_MASK.score] : []),
     ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),
     ...(thrown ? [thrown.score] : []),
@@ -47,7 +50,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }

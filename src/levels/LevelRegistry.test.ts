@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { BLIND, ECHO_KILL, SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, ECHO_KILL, SCORE_VALUES, UNEARTHED, computeMaxScore, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -18,9 +18,9 @@ import { planDistance } from '@/track/rideV2.hot'
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, and the Barker's Call's bonus on a level that calls (#1367). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367) and Slip the Moorings' cargo (#1399). */
 const expectedMaxScore = (l: LevelConfig) =>
-  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0)
+  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0) + mooringsMaxScore(l)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -70,11 +70,12 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 3345],
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3545],
-      ['level9', 'stormRoc', 2890],
+      ['level9', 'stormRoc', 3110],
       ['level10', 'goldenBlimp', 3995],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
+    expect(levels.filter((l) => l.environment.moorings).map((l) => l.id)).toEqual(['level9'])
   })
 
   it("counts the hard route's wave in maxScore (#720): every wave and the boss, the gym's V8 rats included", () => {

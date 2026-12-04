@@ -67,8 +67,6 @@ export interface AtmosphereConfig {
   enemyRimLift?: number
   /** The fog's tint towards and away from the sun (`shared/aerialFog.ts`, #836); absent derives it from the sky. */
   aerialFog?: AerialFogConfig
-  /** The water's shades and swell (`shared/OceanWater.tsx`); absent is the Ocean's open sea (`WATER_COLOURS`, swell 1). */
-  water?: WaterLook
   /** The light an event leaves the run in (`shared/dusk.ts` `DUSK`): level 2's haboob's dusk (#1363); absent, nothing changes it. */
   dusk?: DuskLook
 }
@@ -82,15 +80,6 @@ export interface DuskLook {
   hemiSkyColor: number
   hemiGroundColor: number
   hemiIntensity: number
-}
-
-/** A level's water: its body by depth (sRGB hex), the shore's foam, and how hard it moves (0 still as glass, 1 the open sea). */
-export interface WaterLook {
-  shallow: number
-  mid: number
-  deep: number
-  foam: number
-  swell: number
 }
 
 export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
@@ -505,7 +494,5 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     },
     // Bats are dark on dark: their rims burn brighter here
     enemyRimLift: 1.4,
-    // The underground lake: still, black-green, a faint cyan where it laps the shore
-    water: { shallow: 0x1c3038, mid: 0x0c1a22, deep: 0x04080c, foam: 0x5fd8f0, swell: 0.12 },
   },
 }

@@ -7,7 +7,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
-import { GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE } from './config'
+import { GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, PULLEY_SCALE } from './config'
 import { type BakedLight, buildCaveShell, buildGeode } from './caveShell'
 import { type MineLayout, mineLayout, mirrorY, mirrored } from './mineLayout'
 import {
@@ -35,8 +35,6 @@ const GLOW_BRIGHTNESS = 0.55
 const MIRRORED_GLOW = 0.4
 /** The drips: their share of a glow sprite's size, their colour (catching the crystals' light), their cycle in seconds. */
 const DRIP = { size: 0.07, color: new THREE.Color(0.55, 0.75, 0.85), cycle: 1.6, cycleSpread: 2.2 } as const
-/** The pulley blocks: the headframe wheel's shape at this much of its size. */
-const PULLEY_SCALE = 0.13
 /** Spilled ore: dark rock, a copper glint now and then. */
 const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
 /** The cobwebs: dusty grey, half see-through. */
