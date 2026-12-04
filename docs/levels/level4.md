@@ -46,6 +46,11 @@ a shot on the ice. No other world's kills stay in the way.
 - **The Mammoth in the Glacier** (#1383, shot to trigger, 29–40 s): a woolly mammoth frozen in the glacier wall the helix
   circles. Hits crack the ice; crack it open and the mammoth tears free, trumpets and stampedes down the slope through
   the brutes, flinging snowmen ("Stampede!"). Missed, it stays frozen.
+  Built (#1383: `arctic/Mammoth.tsx`, pure `mammoth.ts`), with two changes from the brief, measured on the shipped
+  ride: the block stands on the helix's east floor and takes hits on the **approach (22–29 s)**, the only stretch that
+  looks into the helix (once the car circles it, the floor sits ~45–90° off the heading, past the camera's look-ahead);
+  freed, the mammoth charges round the helix's floor a little ahead of the car (29–40 s) and flings the brutes in its
+  path, which now stand on the helix's floor (`formationOrigin`). The brutes keep their 33 s wave.
 
 **(c) Mid-run twist: the shelf breaks** (#1384, 18–28 s). The blizzard no longer pulses: it builds up the ridge until the
 valley is white, and at the airtime crest a boom and a crack race across the ice shelf below. The valley floor splits
@@ -89,7 +94,7 @@ Checked against `docs/RIDE-KIT.md`, the levels' configs on main and the two brie
 
 1. #1381 Flash Freeze (special mechanic)
 2. #1382 The Thaw (set piece; the ice cave)
-3. #1383 The Mammoth in the Glacier (shoot-to-trigger set piece)
+3. #1383 The Mammoth in the Glacier (shoot-to-trigger set piece; built)
 4. #1384 The shelf breaks (mid-run twist)
 5. #1385 The Yeti Boards (boss phase that changes the ride, was the Deep Freeze, #1360; waits on #1384, whose floes it bounds across and
    which re-times the second half)
