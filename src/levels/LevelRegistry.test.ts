@@ -57,11 +57,11 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5388, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3705, Kraken 5388, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
-      ['level2', 'giantScorpion', 3625],
+      ['level2', 'giantScorpion', 3705],
       ['level3', 'kraken', 5388],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3806],

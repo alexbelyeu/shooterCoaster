@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `sluice`: Shut the falls' glyph and masks on screen, #1416; `slip`: the dune slip's crack shootable and shot, #1364; `squads`: level 7's spotter squads so far, #1404), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -154,6 +154,8 @@ async function run(browser, url) {
         if (fire && sluice.shutAt === null && sight.ids.includes('sluice-glyph')) t.shutFalls()
         row.sluice = { glyph: sluice.glyphOnScreen, masks: sluice.masksOnScreen, shut: sluice.shutAt !== null, dry: sluice.dryFront }
       }
+      // The dune slip (#1364): a firing review shoots the crack once it is shootable, so the sheet shows the slide.
+      if (sight.ids.includes('dune-slip-crack')) row.slip = { crack: true, shot: fire && t.slipDune() }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
@@ -246,6 +248,12 @@ try {
   console.log(golden.length
     ? `  golden target: shootable ${((golden.length * STEP_MS) / 1000).toFixed(1)} s, ${golden[0].t.toFixed(1)}-${golden.at(-1).t.toFixed(1)} s`
     : `  golden target: never shootable${r.samples.some((s) => s.golden) ? '' : ' (not out)'}`)
+  // The dune slip (#1364): how long its crack was shootable, and when the review shot it.
+  const crack = r.samples.filter((s) => s.slip && s.t !== null)
+  if (crack.length) {
+    const shot = crack.find((s) => s.slip.shot)
+    console.log(`  dune slip: crack shootable from ${crack[0].t.toFixed(1)} s${shot ? `, shot at ${shot.t.toFixed(1)} s` : ', not shot'}`)
+  }
   // The Barker's Call (#1367): each call's window, and whether a balloon of its colour was ever shootable in it.
   const calls = []
   for (const s of r.samples) {
