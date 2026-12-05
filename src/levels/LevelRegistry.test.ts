@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { BLIND, SCORE_VALUES, UNEARTHED, computeMaxScore, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, ECHO_KILL, SCORE_VALUES, UNEARTHED, computeMaxScore, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -9,6 +9,12 @@ import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { barkerCallBonus } from './barkerCall'
 import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
+import { shippedLevels } from './shippedLevels'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { buildArcTable } from '@/track/arcLength'
+import { tAtLoopDistance } from '@/track/arcLength.hot'
+import { rideModel } from '@/track/ridePhysics'
+import { planDistance } from '@/track/rideV2.hot'
 
 const levels = getAllLevels()
 
@@ -69,7 +75,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3545],
       ['level9', 'stormRoc', 3110],
-      ['level10', 'goldenBlimp', 3455],
+      ['level10', 'goldenBlimp', 3995],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
@@ -182,6 +188,25 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'balloon', count: 1 }], BOSS_SPECS.goldenBlimp)).toBe(
       SCORE_VALUES.balloon + bossMaxScore(BOSS_SPECS.goldenBlimp),
     )
+  })
+
+  it('counts an Echo! (#1410) on each bat of a wave in the dark, and only bats come in it', () => {
+    expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
+    const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
+    expect(dark).toEqual([...Array(5).fill('level10 bat 8'), 'level10 bat 14'])
+  })
+
+  it('flags exactly the bat waves that have flown in inside a dark section, so maxScore counts every Echo! the ride can pay', () => {
+    for (const level of shippedLevels().filter((l) => l.enemies.some((w) => w.echo))) {
+      const table = buildArcTable(createTrackCurve(level.track))
+      const plan = rideModel(level.track, table).plan!
+      const dark = level.track.darkSections ?? []
+      for (const wave of level.enemies.filter((w) => w.type === 'bat' && !w.route)) {
+        const t = tAtLoopDistance(table, planDistance(plan, (wave.spawnDelay ?? 0) + ENTRY_SECONDS_MAX))
+        const inDark = dark.some((d) => t >= d.from && t <= d.to)
+        expect(!!wave.echo, `${level.id} ${wave.waveLabel ?? ''} bat wave at ${wave.spawnDelay} s (track ${t.toFixed(3)})`).toBe(inDark)
+      }
+    }
   })
 
   it('counts each sand wake unearthed (#1361), never more wakes than the wave has members', () => {

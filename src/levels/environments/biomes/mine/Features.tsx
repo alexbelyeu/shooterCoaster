@@ -22,6 +22,7 @@ import {
   webMatrix,
   wheelGeometry,
 } from './mineGeometry'
+import EchoPings from './EchoPings'
 import { POINT_KIND, crystalMaterial, lakeSurfaceMaterial, minePointsMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
@@ -87,9 +88,10 @@ function cobwebTexture(): THREE.DataTexture {
  * foot; the timber (sets, trestle, headframe and its chains, side rails, spilled ore: one instanced draw); the lanterns;
  * the crystal clusters (unlit, glowing in their own colours: the cavern's cold light) and their mirror in the lake; the
  * lake's misty surface; the sets' cobwebs; one draw of points (the lanterns' glow and its mirror, the drips); the ore
- * carts; the headframe's wheel and its pulleys. Nine draw calls.
+ * carts; the headframe's wheel and its pulleys. Nine draw calls, and the echo's rings (`EchoPings`, #1410) while one
+ * sweeps, on a level with a wave in the dark.
  */
-export default function MineFeatures({ track }: BiomeFeaturesProps) {
+export default function MineFeatures({ track, echo }: BiomeFeaturesProps) {
   const layout = useMemo(() => mineLayout(track), [track])
 
   const assets = useMemo(() => {
@@ -194,6 +196,7 @@ export default function MineFeatures({ track }: BiomeFeaturesProps) {
       <points geometry={assets.points} material={assets.pointsMat} renderOrder={1} />
       <StaticInstances matrices={assets.cartMatrices} geometry={assets.cart} material={assets.paintMat} />
       <StaticInstances matrices={assets.wheelMatrices} geometry={assets.wheel} material={assets.paintMat} />
+      {echo && <EchoPings />}
     </>
   )
 }
