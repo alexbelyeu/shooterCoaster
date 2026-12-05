@@ -107,8 +107,8 @@ describe("the Barker's Call (#1367)", () => {
     expect(midCall(calls[2].from)).toBe(calls[2])
   })
 
-  it("adds a fifth of the balloons' base to maxScore, and only level 1 calls", () => {
-    expect(barkerCallBonus(level1.enemies)).toBe((160 * 13) / 5)
+  it("adds a fifth of the balloons' base to maxScore, balloon animals' loose ones included, and only level 1 calls", () => {
+    expect(barkerCallBonus(level1.enemies)).toBe(((135 + 30) * 13) / 5)
     expect(levelCalls(level1, 1, RUN_SECONDS)).toHaveLength(6)
     expect(levelCalls(getLevelConfig('level2'), 1, RUN_SECONDS)).toBeNull()
     expect(levelCalls(undefined, 1, RUN_SECONDS)).toBeNull()

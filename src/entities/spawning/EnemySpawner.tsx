@@ -48,7 +48,7 @@ import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
-import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
+import { ENEMY_JOIN, ENEMY_SPLIT, type EnemyJoin, type EnemySplit } from './joinEnemy'
 
 interface EnemySpawnerProps {
   waves: EnemyWave[]
@@ -551,6 +551,18 @@ export default function EnemySpawner({
     eventBus.on(ENEMY_JOIN, onJoin)
     return () => eventBus.off(ENEMY_JOIN, onJoin)
   }, [publishCounts, components])
+
+  // Targets out of a shot enemy (#1608's loose balloons): mounted with it, they join the count as they show.
+  useEffect(() => {
+    const onSplit = (split: unknown) => {
+      const { type, ids } = split as EnemySplit
+      for (const id of ids) joinedTypes.current.set(id, type)
+      joinedEnemies.current += ids.length
+      publishCounts()
+    }
+    eventBus.on(ENEMY_SPLIT, onSplit)
+    return () => eventBus.off(ENEMY_SPLIT, onSplit)
+  }, [publishCounts])
 
   useEffect(() => {
     registerE2EWaves(() => ({

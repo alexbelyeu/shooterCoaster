@@ -18,6 +18,20 @@ export function joinEnemy(join: EnemyJoin): void {
   eventBus.emit(ENEMY_JOIN, join)
 }
 
+/** The event `EnemySpawner` counts an enemy's split-off targets in on. */
+export const ENEMY_SPLIT = 'enemy:split'
+
+/** Targets that come out of a shot enemy, already mounted with it (a balloon animal's loose balloons, #1608). */
+export interface EnemySplit {
+  type: EnemyType
+  ids: readonly string[]
+}
+
+/** Counts `split`'s targets into the run as they show: counted and scored like a wave's, never before. */
+export function splitEnemy(split: EnemySplit): void {
+  eventBus.emit(ENEMY_SPLIT, split)
+}
+
 /** How high a freed ghost lantern lifts out of where it was freed, and how long it takes. */
 export const GHOST_RISE = { height: 60, seconds: 0.9 } as const
 

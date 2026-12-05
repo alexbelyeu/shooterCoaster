@@ -4,6 +4,7 @@ import { FIRE_IMP_HIT_RADIUS } from '../enemies/fireImpHop.hot'
 /** Each enemy's hit radius at scale 1 (`EnemyEntry.radius`; a wave's `scale` multiplies it). */
 export const ENEMY_RADII: Record<EnemyType, number> = {
   balloon: 45,
+  balloonAnimal: 70,
   crow: 65,
   toucan: 70,
   snapjaw: 60,
