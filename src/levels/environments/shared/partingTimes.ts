@@ -1,4 +1,5 @@
 import type { ArcTable } from '@/track/arcLength'
+import { tAtDistance } from '@/track/arcLength.hot'
 import type { TrackParams } from '@/types/level'
 
 // When a level's clouds part (#1400, `environment.cloudParting`), pure and biome-free: `LevelScene` works it out from the
@@ -12,21 +13,6 @@ export interface PartingTimes {
   full: number
 }
 
-/** The track parameter where the ride has covered `share` of its lap's arc length (mechanics and beats are placed so). */
-function tAtShare(table: ArcTable, share: number): number {
-  const s = share * table.length
-  let lo = 0
-  let hi = table.count - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (table.s[mid] < s) lo = mid
-    else hi = mid
-  }
-  const span = table.s[hi] - table.s[lo]
-  const k = span > 0 ? (s - table.s[lo]) / span : 0
-  return table.t[lo] + k * (table.t[hi] - table.t[lo])
-}
-
 /**
  * The tear and full moments from a ride: its jump gap's landing and the next beat. Undefined for a ride without both
  * (`LevelRegistry.test.ts` holds every `cloudParting` level to having them).
@@ -36,5 +22,6 @@ export function partingTimes(track: TrackParams, table: ArcTable): PartingTimes 
   if (landing === undefined) return undefined
   const next = track.rideV2?.beats?.find((b) => b.at > landing)?.at
   if (next === undefined) return undefined
-  return { tear: tAtShare(table, landing), full: tAtShare(table, next) }
+  // Mechanics and beats are placed by share of the lap's arc length.
+  return { tear: tAtDistance(table, landing * table.length), full: tAtDistance(table, next * table.length) }
 }
