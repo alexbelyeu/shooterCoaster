@@ -5,6 +5,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import type { DarkSectionSpec, LevelConfig, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
+import type { SlipSite } from '../biomes/desert/duneSlip'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
@@ -66,6 +67,8 @@ export interface BiomeFeaturesProps {
   whale?: WhaleBreachSpec
   /** The level second the rider goes into its haboob (`environment.haboob`, its sandstorm wave's start), when it has one (Desert's Features). */
   haboobAt?: number
+  /** Where the level's dune slip stands (#1364, its `slip` wave's dune), when it has one (Desert's Features). */
+  duneSlip?: SlipSite
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
   /** The level's lava bombs (`LevelConfig.lavaBombs`, #1377), when it throws them (Volcanic's Features). */

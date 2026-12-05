@@ -62,6 +62,8 @@ export interface SfxEngine {
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */
   trackSwitch(): void
+  /** Level 2's dune slip shot (#1554): the cornice cracks and the sand pours down the dune for the slide's run. */
+  duneSlip(at: Placement | null): void
   /** Ring the Bell (#1368): a hit on the High Striker's pad, its pitch rising with the puck (0 rest, 1 the bell). */
   striker(puck: number, at: Placement | null): void
   /** The High Striker's bell rung. */
@@ -98,7 +100,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, barkerCall: silent, jellyCharge: silent, jellyPop: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, bell: silent, barkerCall: silent, jellyCharge: silent, jellyPop: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,
