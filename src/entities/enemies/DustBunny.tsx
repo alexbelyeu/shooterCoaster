@@ -7,6 +7,7 @@ import { DUST_BUNNY_GEO, DUST_BUNNY_MAT, DUST_BUNNY_RADIUS, DUST_BUNNY_REACH, du
 import { DUST_BUNNY, dustBunnyCirclePose, dustBunnyDrop, dustBunnyPose, newDustBunnyPose } from './dustBunnyMotion.hot'
 import type { SlipAway } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
+import { useBelayHunt } from './useBelayHunt'
 
 const DUST_BUNNY_SCALE = 8
 /**
@@ -36,6 +37,7 @@ export default function DustBunny(props: EnemyProps) {
   // r3f sets the geometry after construction: the mesh only picks up its morph targets here.
   useLayoutEffect(() => fluff.current?.updateMorphTargets(), [])
   const draught = useSlipAway(DUST_DRAUGHT)
+  const belay = useBelayHunt(props.id, null)
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
@@ -45,13 +47,15 @@ export default function DustBunny(props: EnemyProps) {
       else dustBunnyPose(base, DUST_BUNNY_RADIUS * DUST_BUNNY_SCALE, t, pose)
       mesh.position.x = spawnPos.x + pose.x
       mesh.position.z = spawnPos.z + pose.z
+      // On the floor, one near a climber rolls at them (#1391) instead of drifting off.
+      const hunting = !floor && belay.step(mesh.position, time, true) === 'hunting'
       // The highest floor under its footprint, not just under its centre: on a slope or at the pit's edge.
       const { x, z } = mesh.position
       const ground = floor ? floor.y : Math.max(
         heightFn(x, z), heightFn(x + FOOTPRINT, z), heightFn(x - FOOTPRINT, z), heightFn(x, z + FOOTPRINT), heightFn(x, z - FOOTPRINT),
       )
       mesh.position.y = ground + REST_HEIGHT
-      const lifted = draught(mesh.position, time)
+      const lifted = hunting ? 0 : draught(mesh.position, time)
       if (lifted < 0) return 'escaped'
       mesh.position.y += lifted
       if (heading.current) heading.current.rotation.y = pose.heading
@@ -61,11 +65,11 @@ export default function DustBunny(props: EnemyProps) {
       }
       if (fluff.current?.morphTargetInfluences) dustBunnyRoll(fluff.current.morphTargetInfluences, pose.roll)
     },
-    [base, phase, heightFn, pose, floor, draught],
+    [base, phase, heightFn, pose, floor, draught, belay],
   )
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition}>
+    <EnemyBase {...props} updatePosition={updatePosition} onHit={belay.shot}>
       <group ref={heading} rotation={[0, base, 0]}>
         <group ref={ball} scale={DUST_BUNNY_SCALE}>
           <mesh ref={fluff} geometry={DUST_BUNNY_GEO} material={DUST_BUNNY_MAT} />

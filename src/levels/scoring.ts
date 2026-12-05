@@ -5,6 +5,7 @@
  */
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
+import type { Gust } from '@/combat/crosswind'
 
 /** Points awarded per kill, before the combo multiplier (`combat/comboTiers.ts`). */
 export const SCORE_VALUES: Record<EnemyType, number> = {
@@ -49,10 +50,25 @@ export function scoreAfterPenalty(score: number, penalty: number): number {
 export const GOLDEN_BALLOON = { score: SCORE_VALUES.balloon * 5 } as const
 /** Every world's hidden golden target (#1304, `LevelRide.goldenTarget`): out until the boss's tell, outside the waves and `maxScore`. */
 export const GOLDEN_TARGET = { score: 100 } as const
+/**
+ * Level 5's "Uncorked!" (#1379): the rider's shot blows the volcano's plug (`plug.ts`), base points before the combo, in its
+ * `maxScore`. `event` is the blow-out's either way (`volcano:uncorked`, `{ byRider, at }`), which the Eruption wave waits on.
+ */
+export const UNCORKED = { score: 120, event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
 /** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */
 export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
+/** Crosswind (#1398): a kill a gust carried the shot onto (`combat/crosswind.ts` `readsTheWind`) pays this on top of its points. */
+export const READ_THE_WIND = { bonus: 10, label: 'Read the Wind!', readsPerSecond: 2 } as const
+
+/** The crosswind's share of `maxScore` (#1398): `READ_THE_WIND.readsPerSecond` reads in every second a gust blows. */
+export function crosswindBonus(gusts: readonly Gust[] | undefined): number {
+  if (!gusts) return 0
+  const seconds = gusts.reduce((n, g) => n + g.end - g.start, 0)
+  return Math.round(seconds * READ_THE_WIND.readsPerSecond) * READ_THE_WIND.bonus
+}
+
 /**
  * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
  * worth `crateScore`) and the kite raiders who bail out of its gondola, all counted in `maxScore` (`mooringsMaxScore`).

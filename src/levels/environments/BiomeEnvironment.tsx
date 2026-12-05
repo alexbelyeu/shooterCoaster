@@ -46,6 +46,8 @@ interface BiomeEnvironmentProps {
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features). */
+  ropeBridge?: boolean
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -75,6 +77,7 @@ export default function BiomeEnvironment({
   highStriker,
   moorings,
   sluice,
+  ropeBridge,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -147,7 +150,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
