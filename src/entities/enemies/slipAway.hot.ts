@@ -56,7 +56,8 @@ export function slipOffset(s: SlipAway, seen: number): number {
 /** When it counts as first seen (-1: not yet) once the boss has fallen (`bossDown`): a `scatters` one starts going at `time`. */
 export function scatterSeenAt(s: SlipAway, seenAt: number, time: number, bossDown: boolean): number {
   if (!bossDown || !s.scatters) return seenAt
-  return seenAt < 0 ? time - s.linger : Math.min(seenAt, time - s.linger)
+  const t = time - s.linger
+  return seenAt < 0 || seenAt > t ? t : seenAt
 }
 
 export function slipped(s: SlipAway, seen: number): boolean {
