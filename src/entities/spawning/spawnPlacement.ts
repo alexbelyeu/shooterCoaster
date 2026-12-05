@@ -1069,6 +1069,49 @@ export interface PlaceSwarmInput {
   darkSections?: readonly Pick<DarkSectionSpec, 'from' | 'to'>[]
 }
 
+/**
+ * Bystander climbers' input, for belay duty (#1391): `near`, the middle of their wave's pests on the floor, puts them on
+ * the wall by those pests; `beside`, where their wave's wall pests land, puts them on that wall at that height.
+ */
+export interface PlaceClimbersInput extends PlaceSwarmInput {
+  near?: Vec3
+  beside?: { wall: WallSurface; u: number; v: number }
+}
+
+/** How far below the wall pests' landing a row `beside` them starts, a fraction of the wall's height: they climb up into view. */
+export const BESIDE_DROP = 0.08
+
+/** Where a wave of wall pests' first group lands: the middle of it, on the wall most of it takes (belay duty's climbers go there, #1391). */
+export function firstLanding(slots: readonly WallSlot[]): WallSlot | undefined {
+  let first = Infinity
+  for (const s of slots) first = Math.min(first, s.after ?? 0)
+  const group = slots.filter((s) => (s.after ?? 0) === first)
+  if (group.length === 0) return undefined
+  const counts = new Map<WallSurface, number>()
+  for (const s of group) counts.set(s.wall, (counts.get(s.wall) ?? 0) + 1)
+  const [[wall]] = [...counts].sort((a, b) => b[1] - a[1])
+  const on = group.filter((s) => s.wall === wall)
+  return { wall, u: on.reduce((t, s) => t + s.u, 0) / on.length, v: on.reduce((t, s) => t + s.v, 0) / on.length, seed: 0 }
+}
+
+/** The wall whose foot comes nearest `p` across the floor. */
+export function nearestWall(walls: readonly WallSurface[], p: Vec3): WallSurface {
+  const foot = { x: 0, y: 0, z: 0 }
+  let best = walls[0]
+  let bestD = Infinity
+  for (const w of walls) {
+    for (let k = 0; k <= 4; k++) {
+      wallPoint(w, (w.width * k) / 4, 0, 0, foot)
+      const d = Math.hypot(foot.x - p.x, foot.z - p.z)
+      if (d < bestD) {
+        best = w
+        bestD = d
+      }
+    }
+  }
+  return best
+}
+
 /** The spot on any wall the rider sees face-on, in frame and within reading distance in the most `views`; the nearest to the first on a tie. */
 function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame[], reach: number, margin: number): { wall: WallSurface; u: number; v: number } {
   const spot = { x: 0, y: 0, z: 0 }
@@ -1164,11 +1207,21 @@ function swarmViewAhead(ride: RideAhead, g: number, groups: number, arrival: num
 
 /**
  * Bystander climbers (#518) at the foot of the wall a swarm would take (`placeWallSwarm`: the one the rider sees most over
- * the wave's window, never a perch), in a row across it round that spot, closer together on a narrow wall. `slots` are
- * `bystanderSlots`.
+ * the wave's window, never a perch), in a row across it round that spot, closer together on a narrow wall. With `near`
+ * (a wave of floor pests, belay duty #1391) it is the climbable wall nearest them instead, so the pests can go for them;
+ * with `beside` (a wave of wall pests) they start on that wall a little below where the pests land, in the rider's view
+ * (pests on a perch: on the wall the rider sees most, at the height the rider sees it).
+ * `slots` are `bystanderSlots`.
  */
-export function placeWallClimbers(input: PlaceSwarmInput): WallSlot[] {
-  const [{ wall, u }] = placeWallSwarm({ ...input, walls: climbableWalls(input.walls), slots: [{ du: 0, dv: 0, seed: 0 }] })
+export function placeWallClimbers(input: PlaceClimbersInput): WallSlot[] {
+  const climbable = climbableWalls(input.walls)
+  const walls = input.near ? [nearestWall(climbable, input.near)] : climbable
+  const beside = input.beside && climbable.includes(input.beside.wall) ? input.beside : undefined
+  const spot = beside ?? placeWallSwarm({ ...input, walls, slots: [{ du: 0, dv: 0, seed: 0 }] })[0]
+  const { wall, u } = spot
+  // With wall pests, a little below where they land (or, theirs a perch, where the rider looks on a wall they may climb),
+  // with room left to climb; otherwise at the foot.
+  const base = input.beside ? Math.max(0, Math.min(spot.v - BESIDE_DROP * wall.height, wall.height - CLIMB.topOut - 4 * CLIMB.step)) : 0
   const n = input.slots.length
   const margin = Math.min(CLIMB.margin, wall.width / 2)
   const spacing = Math.min(BYSTANDER_SPACING, (wall.width - 2 * margin) / Math.max(1, n))
@@ -1177,7 +1230,7 @@ export function placeWallClimbers(input: PlaceSwarmInput): WallSlot[] {
   return input.slots.map((s, i) => ({
     wall,
     u: Math.min(wall.width - margin, Math.max(margin, first + i * spacing + s.du * (spacing / BYSTANDER_SPACING))),
-    v: s.dv * wall.height,
+    v: base + s.dv * wall.height,
     seed: s.seed,
   }))
 }
