@@ -228,6 +228,7 @@ export const STORM_ROC: BossSpec = {
     { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 16, score: 0, phase: 1 },
   ],
   projectiles: { score: ROC_BOLT.score, max: ROC_BOLT.max },
+  endsRun: true,
 }
 
 const guardianGlyph = (id: string, at: readonly [number, number, number], side: 1 | -1, radius: number, hp: number, phase: number, score = 60): WeakPointSpec => ({

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
-import { buildTrackGeometry } from '@/track/trackGeometry'
+import { buildTrackGeometry, buildTrackSpanGeometry } from '@/track/trackGeometry'
 import { buildMechanicsRide } from '@/track/elements/mechanicsRide'
 import { dropPieceLength, trackGaps, withMechanics } from '@/track/mechanics'
 import { dropHeading, dropPiecePosition } from '@/track/mechanics.hot'
@@ -18,7 +18,7 @@ import type { MarkerKind } from '@/track/elements/rideBuilder'
  * Dev-only (#698): the ride elements demo circuit ridden by the game's seat (`seatPose`, what `CoasterCamera`
  * rides), one cell per moment, plus a shot aimed and fired by the game's raycast at a target while upside down; then
  * the special mechanics' circuit (#699): the station, the jump gap, the drop track, the backwards stretch (and a shot
- * fired facing back), each posed at a moment of its solved v2 ride.
+ * fired facing back), each posed at a moment of its solved v2 ride, and a breakable jump (#1498) whole and broken.
  * Never part of the game's build (`vite build --mode turntable`, `npm run turntable -- --rides`).
  */
 interface RidesApi {
@@ -193,13 +193,17 @@ overview('overview', table, scene)
   const structures = buildMechanicsGeometry(mech.curve, mechTable, mech.mechanics, dims)!
   const structureMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 })
   const pieceGeometry = buildDropPieceGeometry(dims, red, yellow)
-  world.add(new THREE.Mesh(rails, trackMaterial), new THREE.Mesh(structures, structureMaterial))
+  // The breakable jump's rails, their own mesh here (the game merges them into the track's and collapses them, #1498).
+  const breakableGap = mech.mechanics.find((m) => m.kind === 'jumpGap' && m.breakable)!
+  const spanRails = buildTrackSpanGeometry(mech.curve, mechTable, dims, 4000, red, yellow, breakableGap.from * mechTable.length, breakableGap.to * mechTable.length)
+  const spanMesh = new THREE.Mesh(spanRails, trackMaterial)
+  world.add(new THREE.Mesh(rails, trackMaterial), spanMesh, new THREE.Mesh(structures, structureMaterial))
   const find = (kind: RideMechanic['kind']) => mech.mechanics.find((m) => m.kind === kind)!
   const drop = find('dropTrack')
   const piece = new THREE.Mesh(pieceGeometry, trackMaterial)
   piece.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dropHeading(mech.curve, drop, new THREE.Vector3()))
   world.add(piece)
-  disposables.push(rails, structures, structureMaterial, pieceGeometry)
+  disposables.push(rails, spanRails, structures, structureMaterial, pieceGeometry)
 
   /** Poses the seat and the drop's piece the way the game does `time` seconds after GO. */
   const poseAt = (time: number) => {
@@ -235,8 +239,16 @@ overview('overview', table, scene)
     api.cells.push({ label, t, upY: pose.up.y, coverage: cell(label, world) })
   }
 
-  // The jump and the drop from beside the track, mid-way: the open gap, the piece halfway down its shaft.
-  for (const [name, m] of [['jump gap from the side', gap], ['drop track from the side', drop]] as const) {
+  // The jumps and the drop from beside the track, mid-way: the open gap, the breakable one's rails whole then broken, the
+  // piece halfway down its shaft.
+  const sideViews: [string, RideMechanic, boolean][] = [
+    ['jump gap from the side', gap, true],
+    ['breakable jump: whole', breakableGap, true],
+    ['breakable jump: broken', breakableGap, false],
+    ['drop track from the side', drop, true],
+  ]
+  for (const [name, m, whole] of sideViews) {
+    spanMesh.visible = whole
     const t = poseAt(timeOf(m, 0.5))
     const a = mech.curve.getPointAt(m.from).clone()
     const b = mech.curve.getPointAt(m.to).clone()
