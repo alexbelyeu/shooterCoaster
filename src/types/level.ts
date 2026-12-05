@@ -253,6 +253,12 @@ export interface EnemyWave {
    */
   perch?: boolean
   /**
+   * The wave breaks out of the biome's slots (`BiomeDefinition.breakOut`, #1382: level 4's snowmen frozen in the ice cave's
+   * walls), each member leaping to the floor ahead as the rider comes to its slot (`spawning/breakOut.ts`): a ground walker,
+   * no formation.
+   */
+  breakOut?: boolean
+  /**
    * The wave hangs inside the tube of the tunnel the rider is in or comes to next (#1369: level 1's balloons in the Hall of
    * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
    */

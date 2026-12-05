@@ -49,6 +49,7 @@ import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } fro
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
+import { BREAK_OUT_SECONDS, placeBreakOut, type BreakOutSlot } from './breakOut'
 
 interface EnemySpawnerProps {
   waves: EnemyWave[]
@@ -80,6 +81,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** The slots a `breakOut` wave leaps from (`BiomeDefinition.breakOut`). */
+  breakOut?: readonly BreakOutSlot[]
 }
 
 interface SpawnedEnemy {
@@ -96,6 +99,8 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `breakOut` wave's member: its slot is the next one the rider comes to when the wave activates. */
+  breakOut?: true
   /** A `tunnel` wave's member: its spot in the tube, placed when the wave activates. */
   tubeSlot?: TubeSlot
   scoreValue: number
@@ -118,6 +123,8 @@ interface Placed {
   wall?: WallSlot
   orbit?: SwimOrbit
   floor?: EnemyFloor
+  /** Seconds after it mounts that it appears (a break-out wave's member waits for the rider). */
+  after?: number
   /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube. */
   scale?: number
   wake?: SandWake
@@ -125,6 +132,7 @@ interface Placed {
 
 const NO_WALLS: readonly WallSurface[] = []
 const NO_DARK_SECTIONS: readonly DarkSectionSpec[] = []
+const NO_BREAK_OUT: readonly BreakOutSlot[] = []
 
 const toVector3 = (p: Vec3) => new THREE.Vector3(p.x, p.y, p.z)
 
@@ -174,6 +182,10 @@ function generateEnemies(
       for (const floorSlot of darkFloorSlots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, floorSlot, ...base })
       }
+      continue
+    }
+    if (wave.breakOut) {
+      for (let i = 0; i < wave.count; i++) enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, breakOut: true, ...base })
       continue
     }
     if (wave.perch) {
@@ -264,6 +276,7 @@ export default function EnemySpawner({
   tow,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  breakOut = NO_BREAK_OUT,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -279,7 +292,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   // The ground a scorpion's kill draws crows down onto (#1366): clear of every route's rails and the landmarks.
   useEffect(() => {
@@ -318,6 +331,13 @@ export default function EnemySpawner({
         if (!perch) throw new Error("a perch wave needs the biome's perch")
         const placed = placeOnPerch(perch, table, members.map((e) => e.perchSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
+      }
+      if (members[0]?.breakOut) {
+        if (members.length > breakOut.length) throw new Error(`a breakOut wave of ${members.length} needs as many of the biome's slots, not ${breakOut.length}`)
+        return placeBreakOut(breakOut, table.s[riderIndex], members.length, ride).map(({ slot, after }, i) => {
+          const { from, to } = breakOut[slot]
+          return [members[i].id, { position: toVector3(to), entry: { from, spin: 0, seconds: BREAK_OUT_SECONDS }, after }]
+        })
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
@@ -362,7 +382,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, trackScale],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, breakOut, trackScale],
   )
 
   const placeWave = useCallback(
@@ -659,6 +679,7 @@ export default function EnemySpawner({
             wall={placed.wall}
             orbit={placed.orbit}
             floor={placed.floor}
+            after={placed.after}
             scale={placed.scale}
             wake={placed.wake}
             squad={squads.get(enemy.waveIndex)}
