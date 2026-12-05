@@ -253,6 +253,11 @@ export interface EnemyWave {
    */
   perch?: boolean
   /**
+   * The wave spills from the biome's moving landmark (`BiomeDefinition.spill`, #1372: prize balloons flung from level 1's
+   * runaway Ferris wheel), from wherever it is when the wave arrives (`spawning/spill.ts`): no formation.
+   */
+  spill?: boolean
+  /**
    * The wave hangs inside the tube of the tunnel the rider is in or comes to next (#1369: level 1's balloons in the Hall of
    * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
    */
