@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { DARKNESS } from '@/track/darkSection.hot'
-import { withPetrify } from '@/effects/petrify'
+import { withPetrify } from '@/effects/petrifyShader'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { FLAME, HALL, PIT } from './blockout'
 import { GYM_SCALE } from './scale'

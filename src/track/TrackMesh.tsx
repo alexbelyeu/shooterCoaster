@@ -11,7 +11,7 @@ import {
   getTrackDimensions,
 } from './trackDimensions'
 import { trackViewportHeight, withMinThickness, withTrackHaze } from './minThickness'
-import { withPetrify } from '@/effects/petrify'
+import { trackPetrify } from '@/effects/petrify'
 import { buildArcTable, type ArcTable } from './arcLength'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { buildTrackGeometry } from './trackGeometry'
@@ -65,7 +65,7 @@ function createTrackMaterial(glow: number): THREE.MeshStandardMaterial {
     material.customProgramCacheKey = () => 'track-glow'
   }
   // The rails turn to stone with the hall under the Medusa's stare (#1395); nothing elsewhere sets it.
-  return withPetrify(withTrackHaze(withMinThickness(material, RAIL_PIXEL_FLOOR)))
+  return trackPetrify(withTrackHaze(withMinThickness(material, RAIL_PIXEL_FLOOR)))
 }
 
 const _m = new THREE.Matrix4()
