@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, hasHit, noCountedHit, recordHit, resetPierce, segmentHitsSphere, stepBullet, type PierceState,
+  BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, collideSegment, hasHit, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet, iceMet, nearestIceOnSegment, type IceCandidate, type PierceState,
 } from './bulletMotion.hot'
 
 /** Simulate `seconds` of flight at a fixed frame rate; return the distance covered. */
@@ -36,26 +36,58 @@ describe('stepBullet', () => {
   })
 })
 
-describe('segmentHitsSphere', () => {
+describe('segmentHitAt', () => {
   it('hits a sphere the segment passes through, even if both ends are outside it', () => {
     // A 500-unit step (a slow frame) straight through a radius-10 target at z=-250.
-    expect(segmentHitsSphere(0, 0, 0, 0, 0, -500, 0, 0, -250, 100)).toBe(true)
+    expect(segmentHitAt(0, 0, 0, 0, 0, -500, 0, 0, -250, 100)).toBeGreaterThanOrEqual(0)
   })
 
   it('misses a sphere beside the path', () => {
-    expect(segmentHitsSphere(0, 0, 0, 0, 0, -500, 11, 0, -250, 100)).toBe(false)
-    expect(segmentHitsSphere(0, 0, 0, 0, 0, -500, 9, 0, -250, 100)).toBe(true)
+    expect(segmentHitAt(0, 0, 0, 0, 0, -500, 11, 0, -250, 100)).toBe(-1)
+    expect(segmentHitAt(0, 0, 0, 0, 0, -500, 9, 0, -250, 100)).toBeGreaterThanOrEqual(0)
   })
 
   it('only counts the swept segment, not the infinite line', () => {
-    expect(segmentHitsSphere(0, 0, 0, 0, 0, -100, 0, 0, -150, 100)).toBe(false) // ahead
-    expect(segmentHitsSphere(0, 0, 0, 0, 0, -100, 0, 0, 50, 100)).toBe(false) // behind
-    expect(segmentHitsSphere(0, 0, 0, 0, 0, -100, 0, 0, -105, 100)).toBe(true) // end inside
+    expect(segmentHitAt(0, 0, 0, 0, 0, -100, 0, 0, -150, 100)).toBe(-1) // ahead
+    expect(segmentHitAt(0, 0, 0, 0, 0, -100, 0, 0, 50, 100)).toBe(-1) // behind
+    expect(segmentHitAt(0, 0, 0, 0, 0, -100, 0, 0, -105, 100)).toBeGreaterThanOrEqual(0) // end inside
   })
 
   it('degenerates to a point test for a zero-length segment', () => {
-    expect(segmentHitsSphere(1, 2, 3, 1, 2, 3, 1, 2, 5, 9)).toBe(true)
-    expect(segmentHitsSphere(1, 2, 3, 1, 2, 3, 1, 2, 7, 9)).toBe(false)
+    expect(segmentHitAt(1, 2, 3, 1, 2, 3, 1, 2, 5, 9)).toBeGreaterThanOrEqual(0)
+    expect(segmentHitAt(1, 2, 3, 1, 2, 3, 1, 2, 7, 9)).toBe(-1)
+  })
+})
+
+describe('nearestIceOnSegment (Flash Freeze, #1381)', () => {
+  const at = (x: number, y: number, z: number, kind: IceCandidate['kind'] | null = 'statue'): IceCandidate => ({ kind: kind ?? undefined, radiusSq: 16, getPosition: () => ({ x, y, z }) })
+  // The eye at the origin, an enemy 100 ahead: the e2e player's line, ending at the victim (before = 1).
+  const line = (targets: IceCandidate[], before = 1) => nearestIceOnSegment(0, 0, 0, 0, 0, -100, targets, 1, before)
+
+  it('a statue between the eye and an enemy takes the shot, and says where it was met', () => {
+    expect(line([at(0.5, 0, -50)])).toBe(0)
+    expect(iceMet.at).toBeCloseTo(0.5)
+  })
+
+  it('a statue beside the line, behind the enemy or level with it is no cover', () => {
+    expect(line([at(12, 0, -50)])).toBe(-1)
+    expect(line([at(0, 0, -150)])).toBe(-1)
+    expect(line([at(0, 0, -100)])).toBe(-1)
+    expect(iceMet.at).toBe(-1)
+  })
+
+  it('only statues count: an enemy, a pickup or a prop in the line is not ice', () => {
+    expect(line([at(0, 0, -50, null), at(0, 0, -40, 'pickup'), at(0, 0, -30, 'prop')])).toBe(-1)
+  })
+
+  it('the nearest of two statues in the line takes the shot', () => {
+    expect(line([at(0, 0, -70), at(0, 0, -40)])).toBe(1)
+  })
+
+  it('a bullet step meets ice anywhere along it, its sphere scaled by the shot\'s hit scale', () => {
+    expect(nearestIceOnSegment(0, 0, 0, 0, 0, -100, [at(0, 0, -103)], 1, 2)).toBe(0)
+    expect(nearestIceOnSegment(0, 0, 0, 0, 0, -100, [at(6, 0, -50)], 1, 2)).toBe(-1)
+    expect(nearestIceOnSegment(0, 0, 0, 0, 0, -100, [at(6, 0, -50)], 2, 2)).toBe(0)
   })
 })
 
@@ -102,5 +134,60 @@ describe('piercing', () => {
     const b = bullet()
     resetPierce(b, 9)
     expect(b.pierce).toBe(3)
+  })
+})
+
+describe('collideSegment', () => {
+  interface T { id: string; kind?: string; radiusSq: number; hitThisFrame: boolean; at: { x: number; y: number; z: number }; getPosition(): { x: number; y: number; z: number } }
+  const target = (id: string, z: number, kind?: string): T => ({
+    id, kind, radiusSq: 100, hitThisFrame: false, at: { x: 0, y: 0, z }, getPosition() { return this.at },
+  })
+  const bullet = (pierce = 1) => ({
+    prev: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: -500 }, hitScale: 1, pierce, hitCount: 0, hitTargets: [null, null, null] as (T | null)[],
+  })
+  const hits = (b: ReturnType<typeof bullet>, targets: T[]) => {
+    const order: string[] = []
+    const spent = collideSegment(b, targets, null, (t) => { t.hitThisFrame = true; order.push(t.id) })
+    return { order, spent }
+  }
+
+  it('gives the bullet to the enemy when its segment crosses a decoy registered first (#1369)', () => {
+    // The decoy is nearer on the segment and first in the list, as the mirrors register at mount.
+    expect(hits(bullet(), [target('mirror:0', -100, 'decoy'), target('enemy', -300)])).toEqual({ order: ['enemy'], spent: true })
+  })
+
+  it('lets a decoy take a bullet that no real target spent', () => {
+    expect(hits(bullet(), [target('mirror:0', -100, 'decoy'), target('enemy', -300)].map((t, i) => (i === 1 ? { ...t, at: { x: 50, y: 0, z: -300 } } : t))))
+      .toEqual({ order: ['mirror:0'], spent: true })
+    expect(hits(bullet(2), [target('mirror:0', -100, 'decoy'), target('enemy', -300)])).toEqual({ order: ['enemy', 'mirror:0'], spent: true })
+  })
+
+  it('skips targets already hit, and ids outside the e2e prefix', () => {
+    const b = bullet(3)
+    const enemy = target('enemy', -300)
+    enemy.hitThisFrame = true
+    expect(hits(b, [enemy, target('other', -200)]).order).toEqual(['other'])
+    const only: string[] = []
+    collideSegment(bullet(), [target('a', -100), target('b', -200)], 'b', (t) => { only.push(t.id) })
+    expect(only).toEqual(['b'])
+  })
+
+  it('stops at the nearest standing ice statue: nothing behind it is hit, piercing or not (#1381)', () => {
+    const shoot = (b: ReturnType<typeof bullet>, targets: T[], only: string | null = null) => {
+      const order: string[] = []
+      const spent = collideSegment(b, targets, only, (t) => { t.hitThisFrame = true; order.push(t.id) }, true)
+      return { order, spent }
+    }
+    expect(shoot(bullet(3), [target('enemy', -300), target('ice', -200, 'statue')])).toEqual({ order: ['ice'], spent: true })
+    // In front of the ice it is hit; a decoy behind it is not.
+    expect(shoot(bullet(3), [target('ice', -200, 'statue'), target('enemy', -100), target('mirror:0', -300, 'decoy')]))
+      .toEqual({ order: ['enemy', 'ice'], spent: true })
+    // A statue another bullet hit this frame still stops this one, without a second hit.
+    const struck = target('ice', -200, 'statue')
+    struck.hitThisFrame = true
+    expect(shoot(bullet(), [struck, target('enemy', -300)])).toEqual({ order: [], spent: true })
+    // Ice is passed by without `iceStands`, and by an e2e `only` bullet.
+    expect(hits(bullet(), [target('ice', -200, 'statue'), target('enemy', -300)])).toEqual({ order: ['enemy'], spent: true })
+    expect(shoot(bullet(), [target('ice', -200, 'statue'), target('enemy', -300)], 'enemy')).toEqual({ order: ['enemy'], spent: true })
   })
 })

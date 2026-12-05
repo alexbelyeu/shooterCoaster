@@ -12,8 +12,9 @@ Use a file's raw link to play it in the browser. The Sound designer writes these
 `baseline-*` is the game's sound before the audio overhaul (the Tone.js engine, removed in #416); `../BASELINE.md` reads it.
 `music-*` is the score engine playing its scores through
 the game's music chain (`--music <id>`; `-seam` renders start 10 s before the first loop seam, `--seam`). The
-title ("Neon Marquee") and level1 ("Midway Rush") are Alex's picks (#301), levels 2–5 ("Dune Rider", "Lagoon Run",
-"Aurora", "Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 ("Stone Idol") his pick from #1198 and level9 ("Lighthouse Gale") his pick from #1230: `music-level2…9` are their first 30 s with every layer,
+title ("Neon Marquee") and level1 ("Midway Rush") are Alex's picks (#301), level2 is "Sundown Standoff", its rescore from the
+world sound table (#1437: `music-level2-ramp` climbs its layers, `level2-before` is the "Dune Rider" it replaced), levels 3–5 ("Lagoon Run",
+"Aurora", "Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 was "Stone Idol" (#1198) until #1443 rescored it as "Temple Drums" from the world sound table (`level8-before` is Stone Idol's first 30 s, `music-level8-ramp` the new score climbing through its layers, `--layers ramp`), and level9 ("Lighthouse Gale") his pick from #1230: `music-level2…9` are their first 30 s with every layer,
 `-seam` crosses the loop seam with every layer (`--seam --layers 3`) and `-base` is 20 s of the base layer alone
 (`--layers 0 --seconds 20`), where the hook already plays. level1's has intensity layers, so it
 is rendered per layer: `music-level1` climbs through every layer and loses the combo
@@ -25,7 +26,7 @@ each new instrument alone (`palette-melodic`, `palette-drums`) and an 8-bar groo
 it (`palette-groove`), scores in `../palette/`, rendered with `--score <file> --chain game`.
 `sfx-sheet-*` / `mix-*` are the arcade SFX
 (`--sfx-sheet`, `--mix <level>`): every sound alone, then 20 s of combat over the
-level score; the kills have their own sheet, `sfx-sheet-level1-kills` (`--sfx-sheet --kills`: the combo tiers, then every
+level score; the kills have their own sheet, `sfx-sheet-level1-kills` (`--sfx-sheet --kills`: the world's guns and hit tick, the combo tiers, then every
 other sound in `KILL_SOUNDS`, so a new kill sound is in it without an edit, #525), one mix per level (`mix-level6-boss` … `mix-level9-boss`: the Medusa's, the helicopter's, the temple guardian's or the Storm Roc's arrival, boss section and sting, `--mix <level> --boss`); compare them with `baseline-sfx-sheet-*` / `baseline-mix-*`.
 `ride-level1` / `ride-level6` are the ride's own sounds (#697, `--ride <level>`): the countdown, GO's launch whoosh, a crawl,
 a chain lift clanking, then the drop's wind and rail rumble up to top speed and easing off. `mix-level1` was re-rendered with them.
@@ -35,9 +36,11 @@ and the re-renders match their old numbers to within 0.1 LU.
 `music-results-win` / `music-results-lose` (and their `-seam` renders) are the results screen's two cuts (#792): the win cut after a
 2 or 3 star run, the lose cut after 0 or 1.
 
-During a listening round, `theme-<slot>-<name>` / `theme-<slot>-<name>-seam` are the options waiting on Alex's pick:
-the first 30 s of each, 30 s across its loop seam (`--music <slot>.<name> [--seam]`), and `theme-<slot>-<name>-mix-boss`, the
-option in its level's combat mix with the boss's arrival, section and defeat sting (`--mix <slot> --boss --theme <name>`). They are
-deleted with the losing options once he picks. Now level10's `ghosttrain`, `canary` and `shaft` (#1178): the Haunted Mine isn't built yet, so their `-mix-boss` renders put each option in level1's combat mix and boss fight (a local `themes/level1.<name>.scrim` copy, not committed).
+Listening rounds ended with #1430: a world's rescore ships as its default, judged keep / redo in #1436, with its old score kept as
+`<level>-before` (`--music <level> --name <level>-before`) and `<level>-before-mix-boss` beside the new renders. Level 10's
+(#1243, "Lullaby for the Last Shift") is the first: `music-level10` (the first 30 s, every layer), `music-level10-seam`,
+`music-level10-base` (30 s of base alone), `music-level10-ramp` (`--layers ramp`) and `mix-level10-boss`; `level10-before*`
+are the placeholder it replaced (level 5's score). A listening round's `theme-<slot>-<name>` renders (#1178's three level 10
+options) were deleted with their options.
 
 Revisions overwrite the same names, so this folder always holds the current sound.

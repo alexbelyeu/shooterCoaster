@@ -352,7 +352,6 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
       s.stopAtLevelTime = null
       return false
     })
-    s.timerStep = null
     if (!started) s.startLevel(lid, seed, variant)
     s.setTimeScale(1)
   }, [id, SEED, RIDE_STEP, RIDE_RATE, seconds, minFrames, started, variant])
@@ -597,6 +596,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
 
   const photo = await ridePhotoProblems(page, id)
   problems.push(...photo.problems)
+  const falls = await fallsShot(page, id)
+  problems.push(...falls.problems)
   // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
@@ -617,7 +618,10 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
         t.primeCombo(t.longestComboMedal - 1)
         noMedalKill = t.killNearest(1) === 0
         // #1304: the world's hidden golden target is out, and hitting it wins its Hidden Gold (the board shows and saves it below).
-        golden = { out: t.sight().goldenTarget !== null, hit: t.hitGoldenTarget(), won: t.medalsWon().includes('hiddenGold') }
+        // A stray bullet of the shot steps (the pad's RT stream flies on past its balloon) may have won it already: then it is gone.
+        golden = t.medalsWon().includes('hiddenGold')
+          ? { earlier: true, won: true }
+          : { out: t.sight().goldenTarget !== null, hit: t.hitGoldenTarget(), won: t.medalsWon().includes('hiddenGold') }
       }
       const score = Math.round(t.stats().score)
       const seeded = seed && score > 0
@@ -636,7 +640,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   // With the level timer held this can't happen; if it does, say so instead of failing the board checks on it.
   if (seeding.phase !== 'playing') problems.push(`level left play (${seeding.phase}) before the results checks, with the level timer held`)
   if (seeding.noMedalKill) problems.push('no enemy left to win the combo medal (killNearest found none)')
-  if (seeding.golden && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
+  if (seeding.golden && !seeding.golden.earlier && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
     problems.push(`hidden golden target ${JSON.stringify(seeding.golden)}, expected out, hit and its Hidden Gold won`)
   const seededRank = seeding.rank
   // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays.
@@ -779,6 +783,43 @@ async function ridePhotoProblems(page, id) {
     if (result.poseMs > PHOTO_POSE_MAX_MS) problems.push(`on-ride photo: writing its moment took ${result.poseMs.toFixed(1)} ms, over ${PHOTO_POSE_MAX_MS} (${result.parts} enemy parts)`)
   }
   return { problems, result: { ...result, flash: flash ? await flash : null, id } }
+}
+
+/** Where `<id>-falls*.png` look from: the car behind the curtain's chord, the shrine's back wall ahead (#1416). */
+const FALLS_SHOT_AT = 0.476
+/** Where the car is held while the gate's glyph is shot: inside its window (`sluice.ts` `GATE_WINDOW`). */
+const FALLS_GATE_AT = 0.3
+
+/**
+ * Shut the falls (#1416), on a level with a sluice gate: from behind the curtain with the gate open, the sheet must
+ * still run (`<id>-falls-open.png`); shot shut, it must run dry and the shrine's masks wake on screen (`<id>-falls.png`).
+ */
+async function fallsShot(page, id) {
+  if (!(await page.evaluate(() => window.__SC_TEST__.sluice()))) return { problems: [], result: null }
+  const problems = []
+  const freezeAt = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.setTimeScale(0); window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 4, { maxMs: 20000, pollMs: 100 })
+  }
+  const shoot = async (name) => imageStats(page, await page.screenshot({ path: path.join(OUT, `${id}-${name}.png`), timeout: SHOT_TIMEOUT }))
+  await freezeAt(FALLS_SHOT_AT)
+  const open = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls-open') }
+  if (open.shutAt !== null || open.dryFront > 0) problems.push(`falls: the sheet is not running with the gate open (${JSON.stringify(open)})`)
+  if (looksBlank(open.image)) problems.push('falls: the open shot looks blank')
+  await freezeAt(FALLS_GATE_AT)
+  const shut = await page.evaluate(() => window.__SC_TEST__.shutFalls())
+  if (!shut) problems.push(`falls: the gate didn't shut at track ${FALLS_GATE_AT}`)
+  // The sheet dries over level time (`DRY_S`): release the held timer for those ~2 s, then go behind it.
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
+  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryFront >= 1, null, { timeout: 30000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  await freezeAt(FALLS_SHOT_AT)
+  const dry = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls') }
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  if (dry.dryFront < 1) problems.push(`falls: the sheet didn't run dry (front ${dry.dryFront.toFixed(2)})`)
+  if (!dry.masksLive || dry.masksOnScreen < 4) problems.push(`falls: the shrine's masks aren't up behind the dry falls (live ${dry.masksLive}, ${dry.masksOnScreen} on screen)`)
+  if (looksBlank(dry.image)) problems.push('falls: the dry shot looks blank')
+  return { problems, result: { open, dry } }
 }
 
 /** The run's photo, developed behind the results (#701): its JPEG must arrive, at most 1280 px on its longer side. */
@@ -2210,7 +2251,9 @@ const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
  * Hold top speed from `fraction` until the ride stops speeding up (1.5–4 s and ≥ 3 frames, so the rig and streaks ease
  * in); returns the camera weight at the fastest reading. The speed peaks in game time: a slow runner draws a frame or
  * two per poll, so a fixed 1.5 s caught level 1's fastest point at 0.76 on the way up (#913), and one poll past its peak
- * (0.90) it was back at 0.71.
+ * (0.90) it was back at 0.71. `bank` is the most roll (degrees, absolute) over the hold's counted readings: every `rideTo`
+ * resets the rig, whose bank eases in (`BANK_RESPONSE`), and on a slow runner the fastest reading came a few frames after
+ * the jump with level 1's 0.15 at 0.5° where the settled bank is 6.4° (PR #1478's red `level1-steps`).
  */
 async function rideFast(page, fraction) {
   await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, fraction)
@@ -2218,6 +2261,7 @@ async function rideFast(page, fraction) {
   const f0 = await getFrames(page)
   let w
   let top = null
+  let bank = 0
   let last = { frames: f0, speed: -1 }
   while (Date.now() - start < 20000) {
     await page.evaluate(() => { window.__SC_TEST__.rideSpeed = 1 })
@@ -2229,11 +2273,12 @@ async function rideFast(page, fraction) {
     const climbing = w.speed > last.speed + 0.005
     last = { frames: now.frames, speed: w.speed }
     if (now.frames - f0 < 3) continue
+    bank = Math.max(bank, Math.abs(w.roll))
     if (!top || w.speed > top.speed) top = w
     // At most 4 s: a point still speeding up after that is a long climb, and longer holds run the level clock out.
     if (Date.now() - start >= (climbing ? 4000 : 1500)) break
   }
-  return { ...(top ?? w) }
+  return { ...(top ?? w), bank }
 }
 
 /**
@@ -2271,10 +2316,15 @@ async function chunkRetryCheck(page, base, levelId) {
  * still closed and it opens two frames later, the features reaching a title already leaving.
  */
 async function lateMotionCheck(page, base, levelId, ticks) {
+  // The chunk is read from the build on disk, not with `route.fetch()`: that second request to the preview server could
+  // die with ECONNRESET and took the whole shard down as an uncaught rejection (PR #1479's level1-steps). Its file name
+  // carries the content hash, so a file of that name in DIST is the chunk the page asked for; only `--url` against
+  // another build falls back to fetching it.
   await page.route(/\/motionFeatures-[^/]*\.js$/, async (route) => {
-    const res = await route.fetch()
-    const body = `await new Promise((r) => { window.__SC_MOTION_GATE__ = r });\n${await res.text()}`
-    await route.fulfill({ response: res, body })
+    const local = path.join(DIST, 'assets', path.basename(new URL(route.request().url()).pathname))
+    const source = fs.existsSync(local) ? fs.readFileSync(local, 'utf8') : await (await route.fetch()).text()
+    const body = `await new Promise((r) => { window.__SC_MOTION_GATE__ = r });\n${source}`
+    await route.fulfill({ status: 200, contentType: 'text/javascript', body })
   })
   await page.goto(`${base}/?e2e=1`)
   await page.waitForFunction(() => !!window.__SC_TEST__ && !!window.__SC_MOTION_GATE__, null, { timeout: 30000 })
@@ -2339,7 +2389,7 @@ async function speedScan(page, levelId) {
   const fastest = await page.evaluate(() => window.__SC_TEST__.rideFastest)
   for (const fraction of fastest === null ? SPEED_SCAN : [...SPEED_SCAN, fastest]) {
     const w = await rideFast(page, fraction)
-    samples.push({ fraction, roll: Math.abs(w.roll), speed: w.speed, streaks: w.streaks ?? 0 })
+    samples.push({ fraction, roll: w.bank, speed: w.speed, streaks: w.streaks ?? 0 })
   }
   const streaky = samples.filter((s) => s.streaks > STREAK_FLOOR)
   const best = streaky.length
@@ -2351,7 +2401,9 @@ async function speedScan(page, levelId) {
   // The held point's streaks, or the scan's there if the re-ride came in a little slower on a slow runner.
   const streaks = Math.max(w.streaks ?? 0, best.streaks)
   if (!(streaks > STREAK_FLOOR)) problems.push(`no wind streaks at top speed (opacity ${streaks.toFixed(3)}, speed ${w.speed?.toFixed(2)}, the scan's most ${best.streaks.toFixed(3)} at track ${best.fraction.toFixed(3)})`)
-  const banked = samples.reduce((a, b) => (b.roll > a.roll ? b : a))
+  // The bank is judged on the scan and the held re-ride together: a slow runner's scan can under-read every point while the
+  // held point banks fully (#1479's CI run: 0.54° scanned, 6.4° held at 0.150).
+  const banked = [...samples, { fraction: best.fraction, roll: w.bank }].reduce((a, b) => (b.roll > a.roll ? b : a))
   if (!(banked.roll >= 1)) problems.push(`camera barely banks at speed (${banked.roll.toFixed(2)}° at track ${banked.fraction.toFixed(3)}, the most of the scan)`)
   // Ride feel (#697): GO's launch shoved the view, and the wheels rumble at top speed.
   if (!(w.feelMax?.launch > 0.3)) problems.push(`no launch shove after GO (peak ${w.feelMax?.launch?.toFixed(2)})`)
@@ -2391,6 +2443,7 @@ async function tunnelShot(page, levelId) {
   await freezeAt(at)
   const state = await page.evaluate(() => ({ ...window.__SC_TEST__.tunnel, fovKick: window.__SC_TEST__.cameraWeight.fovKick, streaks: window.__SC_TEST__.cameraWeight.streaks }))
   const png = await page.screenshot({ path: path.join(OUT, `${levelId}-tunnel.png`), timeout: SHOT_TIMEOUT })
+  const mirror = await mirrorShatter(page, levelId, () => freezeAt(at))
   await page.evaluate(() => { window.__SC_TEST__.setTimeScale(1) })
   const light = await page.evaluate(async (b64) => {
     const img = new Image()
@@ -2419,7 +2472,40 @@ async function tunnelShot(page, levelId) {
   if (looksBlank(entry)) problems.push('tunnel entry shot looks blank')
   if (light.dark < 0.35) problems.push(`tunnel shot: only ${(light.dark * 100).toFixed(0)}% of the frame is dark (the tube should close round the rider)`)
   if (light.bright < 0.003) problems.push(`tunnel shot: its lights barely show (${(light.bright * 100).toFixed(2)}% near white)`)
-  return { problems, result: { at, ...state, ...light, image: img } }
+  problems.push(...mirror.problems)
+  return { problems, result: { at, ...state, ...light, image: img, mirror: mirror.result } }
+}
+
+/**
+ * The Hall of Mirrors (#1369, `TunnelSpec.mirror`): inside the tunnel, shoot one reflection (`shootReflection()`). Its panel
+ * must shatter (`mirrors().shattered` 1) and the score must not move: a reflection is a decoy, not an enemy.
+ * `<id>-mirror-shattered.png` shows the dark panel. Only on a level whose tunnel has mirrors (`mirrors().panels`).
+ */
+async function mirrorShatter(page, levelId, rideBack) {
+  const before = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
+  if (!before.panels) return { problems: [], result: null }
+  // The speed step holds the level timer early in the run, before the tube's balloons hang (level 1's `TUNNEL_BALLOONS_AT`,
+  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was.
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(4) })
+  await page
+    .waitForFunction(() => window.__SC_TEST__.sight().levelTime >= 14.5, null, { timeout: 30000, polling: 100 })
+    .catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.setTimeScale(0); window.__SC_TEST__.holdLevelTime = true })
+  await rideBack()
+  const shown = await page
+    .waitForFunction(() => window.__SC_TEST__.mirrors().reflections > 0, null, { timeout: 10000, polling: 100 })
+    .then(() => true, () => false)
+  if (!shown) return { problems: ['mirror maze: no reflection showed in the tunnel'], result: before }
+  Object.assign(before, await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score })))
+  const hit = await page.evaluate(() => window.__SC_TEST__.shootReflection())
+  await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+  const after = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
+  await page.screenshot({ path: path.join(OUT, `${levelId}-mirror-shattered.png`), timeout: SHOT_TIMEOUT })
+  const problems = []
+  if (!hit) problems.push('mirror maze: shootReflection() found no reflection to hit')
+  else if (after.shattered !== before.shattered + 1) problems.push(`mirror maze: a shot reflection shattered ${after.shattered - before.shattered} panels, want 1`)
+  if (after.score !== before.score) problems.push(`mirror maze: a shot reflection scored ${after.score - before.score}, want 0`)
+  return { problems, result: { before, after } }
 }
 
 /** The wave the spawn-choreography check watches arrive: level2's first crow wave, a V (#30). */
@@ -2781,6 +2867,8 @@ async function bossCheck(page, check) {
   if (!(await startLevelReady(page, level))) return { id: 'boss', problems: [NOT_LOADED(level)] }
   await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
   const startStats = await getStats(page)
+  // Counted before the ride jumps on: a ride-keyed tell (level4's Yeti) is due on the way to `summonAt`, so it runs there.
+  const toldBefore = (await events()).tell
   // The ride frozen before the summon, so a boss that picks its place off the rider's arrives in the same spot against
   // a still camera on any runner: riding on through its arrival, the car was wherever the wall clock had taken it by
   // then, and the same step saw the Yeti 15% to 49% of the frame wide (#920) and the Golden Blimp, placed off a heading
@@ -2790,7 +2878,6 @@ async function bossCheck(page, check) {
     window.__SC_TEST__.setTimeScale(0)
   }, summonAt ?? rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
-  const toldBefore = (await events()).tell
   // The summoned boss stays `incoming` until its tell has run a frame, so the tell and its event are covered too.
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
   const spawned = await pollUntil(page, async () => (await events()).spawn > 0, { ms: 20000 })

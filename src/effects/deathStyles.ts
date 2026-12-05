@@ -147,6 +147,15 @@ export const KRAKEN_SPLASH_DEATH_STYLE: DeathStyle = {
   lifetime: 1.8, scale: 2.4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'splash',
 }
 
+/** A jellyfish popped at full charge (#1374): its motes, twice the size, burst out in its charge's cyan-white with a spark ring. */
+export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'mote', count: 34, colors: ['#ffffff', '#bff8ff', '#7af0ff', '#ff7ae0'], glow: 3.2, speed: [10, 50], drag: 1.6, gravity: -14, size: 3.4, hold: 0.35 }),
+    layer({ shape: 'spark', count: 14, colors: ['#ffffff', '#bff8ff'], glow: 4, speed: [70, 120], drag: 2.2, size: 1.2, hold: 0.1 }),
+  ],
+  lifetime: 2.2, scale: 2, lift: 0, flash: 9, flashColor: '#bff8ff', sound: 'hiss',
+}
+
 /** Ocean's breaching whale crashing back (#793), ~3.7 km off: the Kraken's splash, a plume ~300 units high. */
 export const WHALE_SPLASH_DEATH_STYLE: DeathStyle = { ...KRAKEN_SPLASH_DEATH_STYLE, scale: 10 }
 
@@ -179,6 +188,15 @@ const BALLOON_POP = (colors: readonly string[], sparkColors: readonly string[]):
 export const GOLDEN_BALLOON_DEATH_STYLE: DeathStyle = {
   layers: BALLOON_POP(['#ffd700', '#ffc21a', '#ffe680', '#e0a010'], ['#fff4c0']),
   lifetime: 1.8, scale: 1, lift: 0, flash: 5, flashColor: '#ffcc44', sound: 'pop',
+}
+
+/** A shot mirror in the Hall of Mirrors (#1369): silver glass shards and a glint, at the tube's small scale. */
+export const MIRROR_SHATTER_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'confetti', count: 26, colors: ['#eef4ff', '#c8d4e8', '#9fb0c8', '#ffffff'], glow: 1.6, speed: [40, 120], up: 20, drag: 1.8, gravity: 160, size: 5, spin: 12, hold: 0.5 }),
+    layer({ shape: 'spark', count: 8, colors: ['#ffffff', '#dff0ff'], glow: 3, speed: [60, 140], drag: 3, size: 1.6 }),
+  ],
+  lifetime: 1.4, scale: 0.12, lift: 0, flash: 2, flashColor: '#dff0ff', sound: 'shatter',
 }
 
 /** The hidden golden target (#1304): a ring of gold sparks flung wide, then the gold leaf, brighter than a golden balloon's pop. */
@@ -242,6 +260,21 @@ export const SNOW_BURST_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
+/** Flash Freeze (#1381): an ice statue shot (or a flier's meeting the snow) bursts into clear blue shards with a cold glint. */
+export const ICE_SHATTER_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'chunk', count: 12, colors: ['#bfe8ff', '#8fd0f5', '#e8f8ff'], speed: [35, 95], up: 40, drag: 0.5, gravity: 170, size: 5, spin: 11, hold: 0.7 }),
+    layer({ shape: 'confetti', count: 18, colors: ['#e8f8ff', '#a8e4ff'], glow: 1.8, speed: [30, 90], drag: 2.4, gravity: 60, size: 3, spin: 14, hold: 0.4 }),
+    layer({ shape: 'mote', count: 16, colors: ['#ffffff', '#dbefff'], glow: 1.3, speed: [10, 45], drag: 2.4, gravity: -4, size: 3, hold: 0.2 }),
+  ],
+  lifetime: 1.5, scale: 1.4, lift: 0, flash: 2.5, flashColor: '#a8e4ff', sound: 'shatter',
+}
+
+/** Flash Freeze's kill (#1381): no burst, the enemy stands as ice; a breath of frost as it freezes. */
+export const FREEZE_DEATH_LAYERS: readonly DeathLayer[] = [
+  layer({ shape: 'mote', count: 18, colors: ['#ffffff', '#dbefff', '#a8e4ff'], glow: 1.4, speed: [10, 40], drag: 2.6, gravity: -6, size: 3.5, hold: 0.25 }),
+]
+
 /** A lava golem's death; the Titan's parts throw more of the same. */
 const LAVA_CHUNKS = (count: number) =>
   layer({ shape: 'chunk', count, colors: ['#1c1412', '#2e1c16', '#4a2414', '#ff6a10'], speed: [30, 80], up: 50, drag: 0.4, gravity: 130, size: 9, spin: 4, hold: 0.75 })
@@ -259,6 +292,9 @@ export const TITAN_BREAK_DEATH_STYLE: DeathStyle = {
   layers: [LAVA_CHUNKS(12), LAVA_SPARKS(48)],
   lifetime: 2.6, scale: 6, lift: 0, flash: 10, flashColor: '#ffb060', sound: 'crunch',
 }
+
+/** A lava bomb shot in the air (#1377): the Titan's break burst with a bright flash, so the airburst reads over its kills. */
+export const LAVA_BOMB_AIRBURST_DEATH_STYLE: DeathStyle = { ...TITAN_BREAK_DEATH_STYLE, lifetime: 2, scale: 5, flash: 12, flashColor: '#ffc070' }
 
 /** Lava heaving where the Titan climbs out: sparks and a few clots, no flash. */
 export const LAVA_BURST_DEATH_STYLE: DeathStyle = {

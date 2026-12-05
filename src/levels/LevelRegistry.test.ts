@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { SCORE_VALUES, UNEARTHED, computeMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, SCORE_VALUES, UNEARTHED, computeMaxScore, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { barkerCallBonus } from './barkerCall'
+import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, and the Barker's Call's bonus on a level that calls (#1367). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374) and Slip the Moorings' cargo (#1399). */
 const expectedMaxScore = (l: LevelConfig) =>
-  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0)
+  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
+  (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) + mooringsMaxScore(l)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -43,32 +45,35 @@ describe('LevelRegistry', () => {
       if (combat?.bulletColor !== undefined) expect(combat.bulletColor).toMatch(/^#[0-9a-f]{6}$/i)
       if (combat?.bulletSize !== undefined) expect(combat.bulletSize).toBeGreaterThan(0)
     }
-    expect(getLevelConfig('level4')?.combat).toEqual({ bulletColor: '#000000', bulletSize: 40 })
+    expect(getLevelConfig('level4')?.combat).toEqual({ bulletColor: '#000000', bulletSize: 40, freeze: true })
+    // Flash Freeze (#1381) is level 4's alone.
+    expect(getAllLevels().filter((l) => l.combat?.freeze).map((l) => l.id)).toEqual(['level4'])
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
-    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss and the Barker's Call",
+    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call and Charge the Jelly",
     (_id, level) => {
       expect(level.maxScore).toBe(expectedMaxScore(level))
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2415, Temple Guardian 2840, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5388, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 2905, Temple Guardian 3545, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
       ['level2', 'giantScorpion', 3625],
-      ['level3', 'kraken', 3530],
+      ['level3', 'kraken', 5388],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3806],
       ['level6', 'medusa', 3345],
-      ['level7', 'helicopter', 2415],
-      ['level8', 'templeGuardian', 2840],
-      ['level9', 'stormRoc', 2890],
+      ['level7', 'helicopter', 2905],
+      ['level8', 'templeGuardian', 3545],
+      ['level9', 'stormRoc', 3110],
       ['level10', 'goldenBlimp', 3455],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
+    expect(levels.filter((l) => l.environment.moorings).map((l) => l.id)).toEqual(['level9'])
   })
 
   it("counts the hard route's wave in maxScore (#720): every wave and the boss, the gym's V8 rats included", () => {
@@ -81,7 +86,7 @@ describe('LevelRegistry', () => {
     (_id, level) => {
       expect(RUN_SECONDS).toBe(60)
       // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) by the boss.
-      const delays = level.enemies.filter((w) => !w.route && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
+      const delays = level.enemies.filter((w) => !w.route && !w.tunnel && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
       expect([...delays].sort((a, b) => a - b)).toEqual(delays)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
@@ -93,7 +98,7 @@ describe('LevelRegistry', () => {
       // Up to 28 s where the boss comes sooner (level2, #1059: the Giant Scorpion before the final lift turns the view away).
       expect(RUN_SECONDS - finaleAt).toBeLessThanOrEqual(28)
       if (level.boss) expect(level.boss.at - BOSS_SPECS[level.boss.type].tell.seconds).toBeGreaterThan(Math.max(...waves))
-      // A fight wave (`withFight`) at a whole second of the fight, before the run ends.
+      // A fight wave (`withWavesAt`) at a whole second of the fight, before the run ends.
       for (const fight of level.enemies.filter((w) => inFight(level, w))) expect(Number.isInteger(fight.spawnDelay) && fight.spawnDelay! < RUN_SECONDS).toBe(true)
     },
   )
@@ -182,6 +187,16 @@ describe('computeMaxScore', () => {
   it('counts each sand wake unearthed (#1361), never more wakes than the wave has members', () => {
     expect(computeMaxScore([{ type: 'scorpion', count: 5, wakes: 3 }])).toBe(5 * SCORE_VALUES.scorpion + 3 * UNEARTHED.score)
     expect(computeMaxScore([{ type: 'scorpion', count: 2, wakes: 9 }])).toBe(2 * (SCORE_VALUES.scorpion + UNEARTHED.score))
+  })
+
+  it('counts each drone shot blind (#1404): every member of a spotter wave but the spotter, only hover drones hunt so', () => {
+    expect(computeMaxScore([{ type: 'hoverDrone', count: 7, spotter: true }])).toBe(7 * SCORE_VALUES.hoverDrone + 6 * BLIND.score)
+    expect(computeMaxScore([{ type: 'hoverDrone', count: 7 }])).toBe(7 * SCORE_VALUES.hoverDrone)
+    // Its first member is the spotter, so a formation's (a scatter wave would hunt with none and never flee).
+    for (const level of levels) {
+      for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
+    }
+    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(49)
   })
 
   it('asks for sand wakes only from a trackside wave of a type that draws one, so maxScore counts no bonus nobody can earn', () => {
@@ -309,7 +324,7 @@ describe('nextStar', () => {
   })
 })
 
-/** A wave that arrives during the boss's fight (`withFight` in LevelRegistry.ts, #1059). */
+/** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059). */
 function inFight(level: LevelConfig, wave: EnemyWave): boolean {
   return !!level.boss && (wave.spawnDelay ?? 0) > level.boss.at
 }

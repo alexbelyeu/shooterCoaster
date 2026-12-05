@@ -26,11 +26,15 @@ function answer() {
     port1.onmessage?.()
   }
 }
-const commit = () => win.__REACT_DEVTOOLS_GLOBAL_HOOK__.onCommitFiberRoot()
+/** A React root as the devtools hook gets it: no render task, suspended commit or commit timeout pending. */
+const idleRoot = () => ({ callbackNode: null as object | null, cancelPendingCommit: null as (() => void) | null, timeoutHandle: -1 })
+let root: ReturnType<typeof idleRoot>
+const commit = () => win.__REACT_DEVTOOLS_GLOBAL_HOOK__.onCommitFiberRoot(1, root)
 
 beforeEach(() => {
   rafQueue = []
   pending = 0
+  root = idleRoot()
   win = { __SC_TEST__: { timerStep: null } }
   vi.stubGlobal('window', win)
   vi.stubGlobal('requestAnimationFrame', (cb: () => void) => rafQueue.push(cb))
@@ -86,6 +90,20 @@ describe('installSettledStepper', () => {
     expect(rafQueue).toHaveLength(0)
   })
 
+  it('holds level time on every held frame, even after a caller clears timerStep', () => {
+    let calls = 0
+    win.__SC_STEP_SETTLED__(0.5, () => (++calls === 1 ? true : 'hold'))
+    // What the ride did before #1557: level time ran on the frame time until the first step.
+    win.__SC_TEST__.timerStep = null
+    frame()
+    expect(win.__SC_TEST__.timerStep).toBe(0)
+    framesUntil(() => calls, 1)
+    frame()
+    win.__SC_TEST__.timerStep = null
+    frame()
+    expect(win.__SC_TEST__.timerStep).toBe(0)
+  })
+
   it('waits at least three held frames after a step, even when React is quiet', () => {
     let calls = 0
     win.__SC_STEP_SETTLED__(0.5, () => (++calls === 1 ? true : 'hold'))
@@ -118,6 +136,27 @@ describe('installSettledStepper', () => {
     answer()
     frame()
     expect(calls).toBe(1)
+  })
+
+  it('does not settle while a root React committed has render work pending (#1582)', () => {
+    let calls = 0
+    win.__SC_STEP_SETTLED__(0.5, () => { calls++; return 'hold' })
+    commit()
+    // A concurrent render that yielded to the browser: no commit, the message answered, its task still queued.
+    root.callbackNode = {}
+    framesUntil(() => calls, 1, 10)
+    expect(calls).toBe(0)
+    // A finished render whose commit waits on suspensey resources, then on a throttle timeout.
+    root.callbackNode = null
+    root.cancelPendingCommit = () => {}
+    framesUntil(() => calls, 1, 10)
+    expect(calls).toBe(0)
+    root.cancelPendingCommit = null
+    root.timeoutHandle = 7
+    framesUntil(() => calls, 1, 10)
+    expect(calls).toBe(0)
+    root.timeoutHandle = -1
+    expect(framesUntil(() => calls, 1)).toBe(1)
   })
 
   it("'hold' takes no step; a passed deadline settles a busy page", () => {

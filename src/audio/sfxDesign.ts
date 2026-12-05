@@ -56,8 +56,8 @@ export function windUpdateDue(speed: number, now: number, last: WindRamp): boole
   return true
 }
 
-/** Biomes whose sounds have the combo-streak fireworks (#182). */
-export const FIREWORK_BIOMES: readonly BiomeType[] = ['themePark']
+/** Biomes whose banks bake the firework whistle and pop: the theme park's combo-streak fireworks (#182), the volcano's lava bombs (#1377). */
+export const FIREWORK_BIOMES: readonly BiomeType[] = ['themePark', 'volcanic']
 
 /** Firework whistle (#182): noise through a rising narrow band-pass, as long as the rocket's flight. */
 export const FIREWORK_SFX = {
@@ -86,20 +86,17 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   title: { tonic: 69, minor: true }, // A minor
   level1: { tonic: 65, minor: false }, // F major
   level2: { tonic: 65, minor: true }, // F minor
-  level3: { tonic: 67, minor: false }, // G major
+  level3: { tonic: 57, minor: true }, // A minor (dorian), A3: below C4 to keep its SFX and kills next to C's (#1438)
   level4: { tonic: 62, minor: true }, // D minor
   level5: { tonic: 60, minor: true }, // C minor
   level6: { tonic: 64, minor: true }, // E minor
   level7: { tonic: 67, minor: true }, // G minor
   level8: { tonic: 66, minor: true }, // F sharp minor
   level9: { tonic: 59, minor: true }, // B minor, B3: at a higher tonic its kills sat too far over the music (#1177, #1229)
-  level10: { tonic: 60, minor: true }, // level5's score, copied until Haunted Mine's theme round
+  level10: { tonic: 61, minor: true }, // C sharp minor
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
-  // Theme options waiting on Alex's pick (`?theme=`, scores/themes/) get a row each: `'<slot>.<name>': key`
-  'level10.ghosttrain': { tonic: 61, minor: true }, // C sharp minor
-  'level10.canary': { tonic: 57, minor: true }, // A minor
-  'level10.shaft': { tonic: 62, minor: true }, // D minor
+  // A theme option (`?theme=`, scores/themes/) gets a row too: `'<slot>.<name>': key`
 }
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
@@ -146,6 +143,8 @@ export type ArcadeSoundId =
   | 'strikerThunk'
   | 'bellClang'
   | 'barkerBell'
+  | 'jellyCharge'
+  | 'jellyPop'
   | 'countReady'
   | 'countGo'
 
@@ -210,6 +209,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   strikerThunk: { prio: PRIO.hit, db: -14, send: 0.15 },
   bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
+  jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
 }

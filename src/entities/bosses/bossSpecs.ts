@@ -18,6 +18,11 @@ export const BLIMP_LAYOUT = {
     [-465, -110],
     [-600, -140],
   ] as const,
+  /** [x, y] of each gas cell bulging under the hull (#1426), either side of the gondola. */
+  cells: [
+    [140, -60],
+    [360, -60],
+  ] as const,
 } as const
 
 /**
@@ -39,9 +44,20 @@ const blimpBalloons: WeakPointSpec[] = BLIMP_LAYOUT.balloons.map(([x, y], i) => 
   id: `balloon-${i}`,
   radius: 62,
   offset: [x, y, 0],
-  hp: 5,
+  hp: 3,
   score: GOLDEN_BALLOON_SCORE,
   phase: 0,
+}))
+
+/** Phase 1 with the gondola: shown only once the blimp has the car on its cable, over the tow (`GoldenBlimp.tsx`). */
+const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
+  id: `cell-${i}`,
+  radius: 45,
+  offset: [x, y, 0],
+  hp: 7,
+  // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
+  score: 0,
+  phase: 1,
 }))
 
 export const GOLDEN_BLIMP: BossSpec = {
@@ -50,6 +66,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   reward: 400,
   weakPoints: [
     ...blimpBalloons,
+    ...blimpCells,
     { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1 },
   ],
 }
@@ -72,7 +89,7 @@ export const KRAKEN: BossSpec = {
   name: 'The Kraken',
   tell: { seconds: 2, label: 'The Kraken Rises!' },
   reward: 400,
-  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: [0, 0, 0], hp: 7, score: 0, phase: 1 }],
+  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 }],
 }
 
 /** Placed every frame on its arm or along the tail (GiantScorpion.tsx), so no offset. */
@@ -109,7 +126,8 @@ export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
 
 export const YETI: BossSpec = {
   name: 'The Yeti',
-  tell: { seconds: 2.5, label: 'A Roar From The Ridge!' },
+  /** The aurora flares to 2.2x (its roar is 2.6x, Yeti.tsx). The event is arctic/aurora.ts `AURORA_INTENSITY_EVENT`, spelled out so this pure module doesn't pull in the aurora's shaders (yetiMotion.test.ts pins it). */
+  tell: { seconds: 2.5, label: 'A Roar From The Ridge!', event: 'aurora:intensity', eventArg: 2.2 },
   reward: 400,
   weakPoints: [
     yetiFist('fist-l'),

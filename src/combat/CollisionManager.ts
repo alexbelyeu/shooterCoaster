@@ -11,9 +11,13 @@ export interface CollisionTarget {
    * A weapon pickup (#185) or a junction's switch (#702) is shot like an enemy but is none: no `enemy:hit`. A bystander
    * (#518) is no target at all: no `enemy:hit`, and its bullet counts as a miss for accuracy. A bonus (the hidden golden
    * target, #1304) is hit like an enemy (`enemy:hit`, a burst) but is none to count, draw on the radar or play to. A prop
-   * (level 2's sun mirror, #1362) is a set piece the shot sets off: no `enemy:hit`, yet the e2e player counts it as shootable.
+   * (level 2's sun mirror, #1362; level 5's lava bombs, #1377; level 8's sluice glyph and shrine masks, #1416; level 9's mooring shackles and cargo crates, #1399) is a set piece's own target: no `enemy:hit`, yet
+   * the e2e player counts it as shootable.
+   * A statue (a kill frozen in ice on a Flash Freeze level, #1381) takes the shot from anything behind it and shatters: no
+   * `enemy:hit`, no kill, never an aim assist pull.
+   * A decoy (a balloon's reflection in the Hall of Mirrors, #1369) is a miss like a bystander, with no penalty: its mirror shatters.
    */
-  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop'
+  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue' | 'decoy'
   hitThisFrame: boolean
   /** The hitting bullet's first target that counts (`countsForAccuracy`): only that hit counts for accuracy. */
   firstHitThisFrame: boolean
@@ -39,14 +43,23 @@ export interface EnemyHitEvent {
 const targetList: CollisionTarget[] = []
 const hitEvent: EnemyHitEvent = { id: '', position: new THREE.Vector3() }
 
+/** Registered `kind: 'statue'` targets (#1381): the bullets' ice pass runs only while one stands. */
+let statues = 0
+
 function removeTarget(id: string): void {
   const i = targetList.findIndex((t) => t.id === id)
-  if (i >= 0) targetList.splice(i, 1)
+  if (i < 0) return
+  if (targetList[i].kind === 'statue') statues--
+  targetList.splice(i, 1)
 }
 
-export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>): void {
+/** Returns the registered target (a copy of `target`), for a caller that changes its radius as it goes. */
+export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>): CollisionTarget {
   removeTarget(target.id)
-  targetList.push({ ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false })
+  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false }
+  targetList.push(registered)
+  if (target.kind === 'statue') statues++
+  return registered
 }
 
 export function unregisterCollisionTarget(id: string): void {
@@ -57,14 +70,19 @@ export function getCollisionTargets(): readonly CollisionTarget[] {
   return targetList
 }
 
+/** How many ice statues are registered now. */
+export function statueCount(): number {
+  return statues
+}
+
 /** Whether a target is an enemy (one the radar draws, the e2e hook counts): any `kind` is something else. */
 export function isEnemyTarget(target: Pick<CollisionTarget, 'kind'>): boolean {
   return target.kind === undefined
 }
 
-/** A bystander hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */
+/** A bystander or decoy hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */
 export function countsForAccuracy(target: CollisionTarget): boolean {
-  return target.kind !== 'bystander'
+  return target.kind !== 'bystander' && target.kind !== 'decoy'
 }
 
 /**
@@ -77,12 +95,12 @@ export function processHit(
   countHit = true,
   inFrenzy = useGameStore.getState().frenzy !== 'off',
 ): void {
-  if (target.kind === 'bystander') {
+  if (target.kind === 'bystander' || target.kind === 'decoy') {
     target.onHit()
     return
   }
   if (countHit) useGameStore.getState().registerHit(inFrenzy)
-  if (target.kind === 'pickup' || target.kind === 'switch' || target.kind === 'prop') {
+  if (target.kind === 'pickup' || target.kind === 'switch' || target.kind === 'prop' || target.kind === 'statue') {
     target.onHit()
     return
   }
@@ -110,5 +128,6 @@ export function processFlaggedHits(): void {
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     targetList.length = 0
+    statues = 0
   })
 }

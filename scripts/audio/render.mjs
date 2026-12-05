@@ -4,7 +4,7 @@
  *
  *   npm run build && npm run audio:render -- --music <title|level1..5|results-win|results-lose|<slot>.<theme>> [--seconds 30] [--seam]
  *     [--layers 0..3|ramp]  (the score's intensity layers, 0–3 held, or `ramp` up through them and down again)
- *   npm run audio:render -- --sfx-sheet [--level level1] [--kills]   (--kills: every kill sound and combo tier, its own sheet)
+ *   npm run audio:render -- --sfx-sheet [--level level1] [--kills]   (--kills: the world's guns, hit, combo tiers and every kill sound, its own sheet)
  *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--theme <name>]   (--theme: a theme option in its slot's place, `?theme=`)
  *   npm run audio:render -- --ride level1   (the ride's sounds: GO's launch whoosh, a chain lift, the drop's wind and rumble to top speed)
  *   npm run audio:render -- --resume level1 [--unpaused]   (a paused run's resume Ready / GO, the pause gate opening at GO; --unpaused: the same with no pause, the reference)
@@ -53,8 +53,7 @@ const theme = flag('theme')
 if (theme !== undefined) {
   // Only a --mix puts the theme in its name; anywhere else it would change the sound but not the file.
   if (!flag('mix')) throw new Error('--theme <name> is for --mix (a theme alone: --music <slot>.<name>)')
-  const options = fs
-    .readdirSync('src/audio/scores/themes')
+  const options = (fs.existsSync('src/audio/scores/themes') ? fs.readdirSync('src/audio/scores/themes') : [])
     .filter((f) => f.startsWith(`${flag('mix')}.`) && f.endsWith('.scrim'))
     .map((f) => f.slice(flag('mix').length + 1, -'.scrim'.length))
   if (!options.includes(theme)) {

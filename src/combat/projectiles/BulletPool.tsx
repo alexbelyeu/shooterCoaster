@@ -2,13 +2,13 @@ import { useRef, useMemo, useCallback, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
-import { countsForAccuracy, getCollisionTargets, processFlaggedHits } from '@/combat/CollisionManager'
+import { countsForAccuracy, getCollisionTargets, processFlaggedHits, statueCount, type CollisionTarget } from '@/combat/CollisionManager'
 import { MAX_PIERCE } from '@/combat/weapons/weaponTypes'
 import { muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
-import { BULLET_SPEED_PER_SEC, hasHit, noCountedHit, recordHit, resetPierce, segmentHitsSphere, stepBullet } from './bulletMotion.hot'
+import { BULLET_SPEED_PER_SEC, collideSegment, noCountedHit, resetPierce, stepBullet } from './bulletMotion.hot'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
 const POOL_SIZE = 350
@@ -22,6 +22,13 @@ const _toBullet = new THREE.Vector3()
 interface BulletPoolProps {
   bulletSize?: number
   bulletColor?: string
+}
+
+/** Flags a hit for `processFlaggedHits`: pure math in the loop, side effects after it. */
+function flagHit(target: CollisionTarget, bullet: Bullet): void {
+  target.hitThisFrame = true
+  target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
+  target.hitInFrenzy = bullet.firedInFrenzy
 }
 
 export default function BulletPool({
@@ -173,27 +180,13 @@ export default function BulletPool({
     const targets = getCollisionTargets()
     if (targets.length > 0 && count > 0) {
       // Phase 1: pure math — flag hits, no side effects
+      const iceStands = statueCount() > 0
       for (let b = count - 1; b >= 0; b--) {
         const bullet = liveBulletBuffer.current[b]
         if (!bullet.alive) continue
-        for (let t = 0; t < targets.length; t++) {
-          const target = targets[t]
-          if (target.hitThisFrame || hasHit(bullet, target)) continue
-          if (testHitOnly !== null && !target.id.startsWith(testHitOnly)) continue
-          const pos = target.getPosition()
-          const a = bullet.prev
-          const b = bullet.position
-          const rSq = target.radiusSq * bullet.hitScale * bullet.hitScale
-          if (segmentHitsSphere(a.x, a.y, a.z, b.x, b.y, b.z, pos.x, pos.y, pos.z, rSq)) {
-            target.hitThisFrame = true
-            target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
-            target.hitInFrenzy = bullet.firedInFrenzy
-            if (recordHit(bullet, target)) {
-              bullet.alive = false
-              bullet.position.set(0, -9999, 0)
-              break
-            }
-          }
+        if (collideSegment(bullet, targets, testHitOnly, flagHit, iceStands)) {
+          bullet.alive = false
+          bullet.position.set(0, -9999, 0)
         }
       }
 
