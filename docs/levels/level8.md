@@ -67,6 +67,14 @@ open east valley closes into a green nave with sunlight in shafts, toucans divin
 inside it, and the Guardian tears its clearing out of it. Not weather, light or the ground breaking: the world grows in
 round the rider and stays grown.
 
+**Built** (#1418): pure `jungle/bloom.ts` puts the growth on ride distance, from the passage's east door (26 s at the
+ride's own pace) to grown at 33 s, and the temple's exterior glyphs flare gold there (`sfx().templeHorn` with them) and
+settle to a glow. Two dozen creeper arches over the east valley, the ravine and the helix, car-sized flowers beside the rails and
+sun shafts through the gaps, all clear of every stretch of the ride, the jump's flight and the Guardian's clearing
+(`bloom.test.ts`); one merged mesh grown by a uniform. At night no shafts, thicker fireflies in the nave. Level 8's far
+trees went from 400 to 360 to pay for its triangles. The smoke's nightly `bloom` step shoots `level8-bloom-before.png` and
+`level8-bloom.png`. Not done here: toucan waves re-placed to dive in through the gaps (the pacing gate passes without it).
+
 **(d) The boss: Swallowed** (#1419). The chest and eye phases as today. When both eyes break, the Guardian drops its head
 across the rails ahead and grinds its jaw open, and the car rides **into its mouth**: a short stone throat, dark but for
 its gold heart (the last weak point, where the brow's sun disc was), rubble shaking loose overhead. Break the heart and
@@ -118,7 +126,7 @@ after, holds the `pacing`, `bossFramedShare` and `challenge` gates and `scene.le
 1. #1415 Overgrowth, the special mechanic.
 2. #1416 Shut the falls, the shrine behind the waterfall (shoot to trigger). **Built** (`jungle/sluice.ts`, `SluiceShrine.tsx`).
 3. #1417 Cut the rope bridge (shoot to trigger).
-4. #1418 The Bloom, the mid-run twist (with the temple's answer).
+4. #1418 The Bloom, the mid-run twist (with the temple's answer). Built.
 5. #1419 Swallowed, the Guardian's ride-changing phase, and the run ending on the kill.
 
 They are independent of each other; once #1415 and #1418 have both landed, the Bloom may grow creepers across the helix.

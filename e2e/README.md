@@ -136,6 +136,11 @@ streaks drawn, the fog closed in from the biome's own, at least 3 enemies on scr
 when the fog must be the biome's own again. Its line reports the shader programs compiled past the warm-up (+0: the
 streaks' material is in the scene from the start, at 0 instances).
 
+When level8 is in the run, a `bloom` step checks its Bloom (#1418, `jungle/bloom.ts`): the game frozen, the car put
+just short of the temple passage's east door (`level8-bloom-before.png`, the hook's `bloom.growth` must be 0) and then
+in the grown nave over the helix (`level8-bloom.png`, growth 1), neither frame blank. Its line reports both growths and
+the shader programs compiled past the warm-up (+0: the nave's meshes are in the scene from the start, grown by a uniform).
+
 When level1 is in the run, an `audio` step plays its sound from the title on (the score engine and the arcade SFX, the game's only engine since #416): a click must unlock audio and start the
 title score, the level score must crossfade from it, keep its long-lived node count flat (≤ 150) and advance, run `audioBurst(64, 32)`
 on the arcade SFX twice (never more live sources than the budget: counted from each source's start to its end, steal or `onended`; voices stolen, SFX node count flat, nothing thrown or dropped), duck with time frozen,
@@ -310,7 +315,7 @@ first level's FRENZY kill, leaderboard entry and frenzy-end rerun, inside its ri
 (hidden-pause + pause menu), `countdown`, `speed`, `chunkRetry` (the level core's chunk aborted once at startup: the page must reload, #888, and the reloaded page load the level; then runs started as the held `motionFeatures` chunk lands (0, 1 and 2 scheduler tasks after it) and two frames before it: the title must leave and the HUD mount, #938) (on the run's first level); `ride` (every level: its intro tour pinned at four marks, #675, on the level held at its start (`timerStep` / `rideRate` 0), which the ride then goes on from: one mount; at each mark the camera must be on the tour and over the ground, at the landmark looking at it; the ride, the perf
 gate, the enemy probe, combat, the level's end), on the ride's own page `tour` (before the ride: each tour mark also shot, `<id>-tour-{reveal,landmark,track,landing}.png`, and not blank; nightly only, a capture costs ~15 s on a software renderer), `shot` (the frozen fresh shot and aim jump),
 `results` (the results screen's reveal, stats, buttons, board) and `share` (its Share line, menu and score cards); and
-`pacing` (every level, a whole run on its own page) and `wave`, `weather`, `boss`, `pickup`, `audio`, `night` (only on the levels in `e2e/shards.mjs` `STEP_LEVELS`, where each
+`pacing` (every level, a whole run on its own page) and `wave`, `weather`, `bloom`, `boss`, `pickup`, `audio`, `night` (only on the levels in `e2e/shards.mjs` `STEP_LEVELS`, where each
 check takes its level from; `boss`'s are `e2e/bossChecks.mjs`'s). A step that runs on another's page needs it in the same run (`tour` needs `ride`, `share` and `frenzy` need `ride` and
 `results`, `mobileMenus` needs `mobile`). `--steps ride,boss --levels level2` runs just those. Without `--steps` every
 desktop step runs, plus `mobile` and `mobileMenus` with `--mobile`; `--skip-desktop` leaves `title`, plus the phone run with `--mobile`.
@@ -318,7 +323,7 @@ desktop step runs, plus `mobile` and `mobileMenus` with `--mobile`; `--skip-desk
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
 job each (`ci.yml` matrix): `ui` (title, landing), `menus` (levelSelect, settings), `level1` (ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
-`shards.mjs`: daily, frenzy, seed, pause, countdown, tour, wave, weather, boss, pickup, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
+`shards.mjs`: daily, frenzy, seed, pause, countdown, tour, wave, weather, bloom, boss, pickup, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red
 nightly opens the `agent:prod-broken` P1 issue the Maintainer takes first. To reproduce one, run its step:
@@ -339,6 +344,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 | `countdown` | `startPhase.test.ts`, `loadProgress.test.ts`, `introCamera.test.ts`, `useGameStore.test.ts` "startRun", `programReadiness.test.ts`, `startupMarks.test.ts` | the loading screen, the intro's length and skip, Ready / Set / GO, no new shader on the first shot |
 | `wave` | `waveSchedule.test.ts` (tell 1 s early, on time, no replay after a pause), `spawnPlacement.test.ts` (the V) | the V of crows on screen |
 | `weather` | `weatherPulse.test.ts` (the fog back to the biome's own, the levels' pulses) | the pulse on screen, the enemies in it |
+| `bloom` | `bloom.test.ts` (the growth over ride distance, the nave clear of the ride, the jump and the Guardian's clearing) | the nave grown over the helix, nothing grown before the east door |
 | `boss` | `bossModel.test.ts`, `krakenMotion.test.ts`, `scorpionMotion.test.ts` (the `turntable` workflow draws every boss on PRs touching `src/entities/`) | the full fights |
 | `pickup` | `weaponTypes.test.ts`, `pickupPlacement.test.ts`, `useGameStore.test.ts` (a run starts with the blaster) | the shot pickup, fan and badge |
 | `audio` | `src/audio/scrim/*.test.ts` (layers, scheduler, score), `arcade.test.ts`, `AudioEngine.test.ts` | the score engine and arcade SFX in a page |

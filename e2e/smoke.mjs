@@ -2682,6 +2682,39 @@ async function weatherCheck(page, id) {
   }
 }
 
+/** Seconds into level 8's run before the Bloom's shots: the scene in and settled. */
+const BLOOM_START_AT = 2
+
+/**
+ * Level 8's Bloom (#1418): the game frozen, the car put just short of the passage's east door (`<id>-bloom-before.png`,
+ * nothing grown) and then in the grown nave over the helix (`<id>-bloom.png`, all of it), neither frame blank, and no
+ * shader compiled past the warm-up.
+ */
+async function bloomCheck(page, id) {
+  const problems = []
+  const ride = await rideToLevelTime(page, id, BLOOM_START_AT, MIN_FRAMES)
+  if (ride.levelTime == null) return { id: 'bloom', level: id, problems: [NOT_LOADED(id)] }
+  if (ride.stuck) problems.push(ride.stuck)
+  const marks = await page.evaluate(() => window.__SC_TEST__.bloom && { ...window.__SC_TEST__.bloom })
+  if (!marks) return { id: 'bloom', level: id, problems: [`${id} has no Bloom in the test hook`] }
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
+  const at = async (t, name) => {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+    const growth = await page.evaluate(() => window.__SC_TEST__.bloom.growth)
+    const img = await imageStats(page, await page.screenshot({ path: path.join(OUT, `${id}-${name}.png`), timeout: SHOT_TIMEOUT }))
+    if (looksBlank(img)) problems.push(`${name} shot looks blank`)
+    return growth
+  }
+  const before = await at(marks.wake - 0.004, 'bloom-before')
+  const after = await at(marks.nave, 'bloom')
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  if (before !== 0) problems.push(`the jungle has grown ${before.toFixed(2)} before the east door (want 0)`)
+  if (after !== 1) problems.push(`the jungle is grown ${after.toFixed(2)} in the nave (want 1)`)
+  const programs = await programsAfterWarmup(page)
+  return { id: 'bloom', level: id, problems, bloom: { before, after, programs } }
+}
+
 /** Level seconds a pacing step (settled steps, `settledSteps.mjs`: the same run on any runner): 0.5 is 120 steps a run. */
 const PACING_STEP = Number(arg('pacing-step', 0.5))
 
@@ -5694,6 +5727,9 @@ async function run() {
   // 6b'. The weather pulse with its wave: sandstorm, blizzard (<level>-weather.png)
   for (const id of has('weather') ? WEATHER_LEVELS.filter((l) => wanted.includes(l)) : []) await pageStep('weather', id, (page) => weatherCheck(page, id))
 
+  // 6b''. Level 8's Bloom: nothing grown short of the east door, all of it over the helix (level8-bloom-before.png, level8-bloom.png)
+  for (const id of has('bloom') ? STEP_LEVELS.bloom.filter((l) => wanted.includes(l)) : []) await pageStep('bloom', id, (page) => bloomCheck(page, id))
+
   // 6c. The finales: summoned, shot down in phase order (<level>-boss.png, <level>-boss-down.png)
   for (const check of has('boss') ? BOSS_CHECKS.filter((c) => wanted.includes(c.level)) : []) {
     await pageStep('boss', check.level, (page) => bossCheck(page, check))
@@ -5796,6 +5832,8 @@ async function run() {
           ` | startup ${startupSummary(r.initTimings)}`
       : r.wave
         ? ` ${r.wave.level} wave at ${r.wave.timing?.due ?? '-'}s: tell at ${r.wave.timing?.tellAt?.toFixed(2) ?? '-'}s (tick before ${r.wave.timing?.tickBefore?.toFixed(2) ?? '-'}s), on screen ${r.wave.onScreen} (largest ${r.wave.largestPx}px, nearest ${r.wave.nearest})`
+      : r.bloom
+        ? ` ${r.level} grown ${r.bloom.before.toFixed(2)} short of the east door, ${r.bloom.after.toFixed(2)} in the nave${programGrowthSummary(r.bloom.programs)}`
       : r.weather
         ? ` ${r.level} ${r.weather.kind} at ${r.weather.envelope}: ${r.weather.streaks} streaks, fog far ${r.weather.fogFar}, on screen ${r.weather.onScreen}${programGrowthSummary(r.weather.programs)}`
       : r.boss

@@ -616,6 +616,15 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
     playInstrument(S, out, 'bell', t + 0.14, 0.35, keyNote(b.key, 4, 2), 0.8)
   } },
+  // The Bloom (#1418): the temple's horn, a conch-like low note two octaves down with a tuba under it, and the jungle's
+  // rustle swelling under it as it grows. Only the jungle.
+  { id: 'templeHorn', lengthS: fixed(5), when: (b) => b.biome === 'jungle', render(S, out, t, b) {
+    playInstrument(S, out, 'horn', t, 2.4, keyNote(b.key, 0, -2), 0.9)
+    playInstrument(S, out, 'tuba', t + 0.05, 2.2, keyNote(b.key, 0, -3), 0.6)
+    playInstrument(S, out, 'horn', t + 1.4, 1.2, keyNote(b.key, 4, -2), 0.5)
+    noise(S, out, t + 0.6, { type: 'bandpass', f: 2400, q: 0.7, a: 1.8, tau: 0.9, peak: 0.22 })
+    noise(S, out, t + 1.4, { type: 'bandpass', f: 4800, q: 0.9, a: 1.4, tau: 0.7, peak: 0.16 })
+  } },
   // Charge the Jelly (#1374): a jellyfish charged, a glassy rising chime, the fifth then the octave over the tonic.
   { id: 'jellyCharge', variants: 2, lengthS: fixed(0.45), when: (b) => b.biome === 'ocean', render(S, out, t, b, v) {
     playInstrument(S, out, 'glock', t, 0.12, keyNote(b.key, v ? 7 : 4, 2), 0.7)

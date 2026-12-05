@@ -143,6 +143,7 @@ export type ArcadeSoundId =
   | 'strikerThunk'
   | 'bellClang'
   | 'barkerBell'
+  | 'templeHorn'
   | 'jellyCharge'
   | 'jellyPop'
   | 'countReady'
@@ -209,6 +210,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   strikerThunk: { prio: PRIO.hit, db: -14, send: 0.15 },
   bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  // The Bloom (#1418): a moment over the valleys, wet, as the boss's arrival is.
+  templeHorn: { prio: PRIO.event, db: -10, send: 0.45 },
   jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
   jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
