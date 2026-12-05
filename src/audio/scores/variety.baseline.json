@@ -1,8 +1,6 @@
 {
   "about": "Score pairs that are twins today (src/audio/scrim/variety.ts, #1434). It may only shrink: a new twin fails src/audio/scores/variety.test.ts, and a pair that has become distinct must be removed. A rescore removes its level's pairs. `npm run audio:variety` prints the matrix.",
   "twins": [
-    "level3|level5",
-    "level3|level9",
     "level5|level9"
   ]
 }
