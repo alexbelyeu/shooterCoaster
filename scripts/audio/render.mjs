@@ -4,7 +4,7 @@
  *
  *   npm run build && npm run audio:render -- --music <title|level1..5|results-win|results-lose|<slot>.<theme>> [--seconds 30] [--seam]
  *     [--layers 0..3|ramp]  (the score's intensity layers, 0–3 held, or `ramp` up through them and down again)
- *   npm run audio:render -- --sfx-sheet [--level level1] [--kills]   (--kills: every kill sound and combo tier, its own sheet)
+ *   npm run audio:render -- --sfx-sheet [--level level1] [--kills]   (--kills: the world's guns, hit, combo tiers and every kill sound, its own sheet)
  *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--theme <name>]   (--theme: a theme option in its slot's place, `?theme=`)
  *   npm run audio:render -- --ride level1   (the ride's sounds: GO's launch whoosh, a chain lift, the drop's wind and rumble to top speed)
  *   npm run audio:render -- --resume level1 [--unpaused]   (a paused run's resume Ready / GO, the pause gate opening at GO; --unpaused: the same with no pause, the reference)
