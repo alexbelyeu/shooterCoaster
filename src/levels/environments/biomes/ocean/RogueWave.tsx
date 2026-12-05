@@ -5,7 +5,7 @@ import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { ROGUE_SPRAY_DEATH_STYLE } from '@/effects/deathStyles'
+import { layer, type DeathStyle } from '@/effects/deathStyles'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import type { RideSpeeds } from '@/track/ridePhysics'
@@ -17,6 +17,18 @@ import { rogueWaveSite } from './rogueWave'
 import {
   ROGUE_WAVE, SECTION_SAMPLES, crestTaper, rogueWaveNow, shapeWave, waveSeconds, waveVisible, wavePoint,
 } from './rogueWave.hot'
+
+/**
+ * The Rogue Wave's spray as the car clears its lip (#1375), either side of the car: many fine drops held close to where
+ * they burst (high drag, a low throw), so none flies into the camera as a big flat quad.
+ */
+const ROGUE_SPRAY_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'drop', count: 44, colors: ['#ffffff', '#c8f8ff', '#5fe8f8'], glow: 1.9, speed: [6, 22], up: 40, drag: 1.6, gravity: 60, size: 0.7, hold: 0.6 }),
+    layer({ shape: 'mote', count: 4, colors: ['#eafcff', '#9ff4ff'], glow: 1.4, speed: [8, 20], drag: 2.5, size: 1.6, hold: 0.3 }),
+  ],
+  lifetime: 1.6, scale: 4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'splash',
+}
 
 /** Rows along the crest. */
 const ROWS = 72
