@@ -129,6 +129,7 @@ async function run(browser, url) {
         charged: sight.chargedJellies,
         freeze: sight.freeze,
         striker: null,
+        bridge: t.bridge(),
         moorings: null,
         sluice: null,
         squads: t.runTally().squads,
@@ -270,6 +271,11 @@ try {
   // Spotted! (#1404): how level 7's spotter squads ended.
   const squads = r.result?.squads
   if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)
+  // Cut the rope bridge (#1417): level 8's, when it let go and how its pack ended.
+  const bridge = r.samples.findLast((s) => s.bridge)?.bridge
+  if (bridge) {
+    console.log(`  rope bridge: ${bridge.cutAt === null ? `not cut (${bridge.cuts} of 2 ropes)` : `cut at ${bridge.cutAt.toFixed(1)} s`}, ${bridge.fell} fell, ${bridge.escaped} got away`)
+  }
   // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   const seen = (key) => {
     const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)

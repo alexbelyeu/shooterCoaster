@@ -8,6 +8,8 @@ import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
+import type { Squad } from '@/entities/spawning/surveillance'
 import type { PerchSpec } from '@/entities/spawning/perch'
 import type { HeroShot } from '@/track/introCamera.hot'
 
@@ -76,6 +78,8 @@ export interface BiomeFeaturesProps {
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** Level 8's rope bridge (#1417, a wave with `bridge` riders), not in Boss Rush (Jungle Ruins' Features). */
+  ropeBridge?: boolean
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig
@@ -184,6 +188,10 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** The rope bridge a `bridge` wave stands on (`spawning/bridgeSpec.ts`): the jungle's, #1417. */
+  bridge?: BridgeSpec
+  /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */
+  squad?: (rng: () => number) => Squad
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot
 }
