@@ -1,0 +1,122 @@
+{
+  "name": "level8-before",
+  "kind": "music",
+  "request": {
+    "kind": "music",
+    "track": "level8",
+    "seam": false
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "level8 score"
+    },
+    {
+      "t": 3.6282608695652177,
+      "name": "loop starts"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 3.6282608695652177,
+    "barS": 1.7391304347826089
+  },
+  "metrics": {
+    "seconds": 30,
+    "integrated": -17.5,
+    "shortTermMax": -17.3,
+    "lra": 0.3,
+    "truePeak": -9.8,
+    "clipped": 0,
+    "silence": 0.5,
+    "correlation": 0.966,
+    "below30Db": -32.2,
+    "bands": {
+      "sub": {
+        "pct": 16.5,
+        "db": -7.8
+      },
+      "low": {
+        "pct": 46.3,
+        "db": -3.3
+      },
+      "mid": {
+        "pct": 36.5,
+        "db": -4.4
+      },
+      "presence": {
+        "pct": 0.3,
+        "db": -25.2
+      },
+      "air": {
+        "pct": 0.4,
+        "db": -23.8
+      },
+      "below30": {
+        "pct": 0.1,
+        "db": -32.2
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -17.5,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -17.3,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -9.8,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -32.2,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.966,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 0.3,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.5,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

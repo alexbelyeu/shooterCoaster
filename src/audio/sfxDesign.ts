@@ -56,8 +56,8 @@ export function windUpdateDue(speed: number, now: number, last: WindRamp): boole
   return true
 }
 
-/** Biomes whose sounds have the combo-streak fireworks (#182). */
-export const FIREWORK_BIOMES: readonly BiomeType[] = ['themePark']
+/** Biomes whose banks bake the firework whistle and pop: the theme park's combo-streak fireworks (#182), the volcano's lava bombs (#1377). */
+export const FIREWORK_BIOMES: readonly BiomeType[] = ['themePark', 'volcanic']
 
 /** Firework whistle (#182): noise through a rising narrow band-pass, as long as the rocket's flight. */
 export const FIREWORK_SFX = {
@@ -86,7 +86,7 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   title: { tonic: 69, minor: true }, // A minor
   level1: { tonic: 65, minor: false }, // F major
   level2: { tonic: 65, minor: true }, // F minor
-  level3: { tonic: 67, minor: false }, // G major
+  level3: { tonic: 57, minor: true }, // A minor (dorian), A3: below C4 to keep its SFX and kills next to C's (#1438)
   level4: { tonic: 62, minor: true }, // D minor
   level5: { tonic: 60, minor: true }, // C minor
   level6: { tonic: 64, minor: true }, // E minor
