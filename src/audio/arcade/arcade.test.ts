@@ -173,9 +173,9 @@ describe('recipes', () => {
 describe('world colours (#1445)', () => {
   const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
   const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, ambience: false })
-  // A sound only some worlds play (the ocean's jelly) is that world's own, not a colour: compare the recipes every world bakes.
-  const everyWorld = (r: (typeof RECIPES)[number]) => !r.when || BIOME_TYPES.every((b) => r.when!(spec(b)))
-  const bakeS = (biome: BiomeType) => RECIPES.filter(everyWorld).reduce((s, r) => s + (r.variants ?? 1) * r.lengthS(spec(biome), 0), 0)
+  // A level's own cues (the jellyfish's, only in the ocean) are not a world's colour: the bake's length is compared without them.
+  const LEVEL_CUES = ['jellyCharge', 'jellyPop']
+  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (LEVEL_CUES.includes(r.id) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
     for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
