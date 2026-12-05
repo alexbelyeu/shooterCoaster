@@ -48,6 +48,8 @@ Built (#1367): five balloon colours round the wheel in every wave, a call every 
 - **The Hall of Mirrors** (#1369, 15.5–17 s): the tunnel becomes the fair's mirror maze. Balloons hang in it with
   their reflections in the panels; shoot the real one, and a shot reflection shatters its mirror. It fills the run's
   one gap, and it is the only level where you tell a target from its double.
+  Built: eight balloons hang in the tube from 14 s (`TUNNEL_BALLOONS_AT`, `mirrorMaze.ts` `placeInTube`); in the
+  review (seed 1337) one to three are shootable every step through the tunnel, with their reflections in the panels.
 
 **(c) Mid-run twist: the Runaway Wheel** (#1372, 30–40 s). The Golden Blimp's first pass, high and far, snags the big
 wheel with its anchor line; the wheel tears off its stand and rolls west across the park, tipping stalls and
