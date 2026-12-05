@@ -8,6 +8,7 @@ import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 import { FLASH_FREEZE } from '@/combat/flashFreeze'
 import { FULL_CHARGE, jellyWorth } from './jellyCharge'
+import { BALLOON_SPLIT, looseBalloonCount } from '@/entities/enemies/balloonSplit'
 
 export interface ScoreLimits {
   /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, the falls' shrine masks, a boss's projectiles, Flash Freeze's shatters and lava bombs' airbursts included (`maxScore` leaves them out). */
@@ -37,8 +38,12 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   // Charge the Jelly (#1374): a jelly pops at its full charge's worth (`maxScore` holds every one popped so).
   const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
     level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE) : SCORE_VALUES[w.type] * called(w)
+  // A balloon animal's loose balloons (#1608): each a balloon of its colour (so called with it), the last of a bunch with the BUNCH bonus.
+  const loose = looseBalloonCount(level.enemies)
+  const looseWorth = SCORE_VALUES.balloon * called({ type: 'balloon' })
   const killPoints = [
     ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0)),
+    ...(loose > 0 ? [looseWorth + BALLOON_SPLIT.bunch] : []),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
@@ -48,7 +53,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(thrown ? [thrown.score] : []),
   ]
   const calledAll = level.barkerCall
-    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
+    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), loose * (looseWorth - SCORE_VALUES.balloon)) - barkerCallBonus(level.enemies)
     : 0
   // Every lava bomb airbursting with its capped bonus (#1377); its kills are the waves' own.
   const airbursts = (level.lavaBombs?.at.length ?? 0) * airburstBonus(AIRBURST.maxExtraKills + 1)
@@ -57,7 +62,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + shattered + airbursts
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count, loose + golden + 1 + shells + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }

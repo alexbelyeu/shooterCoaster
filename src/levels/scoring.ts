@@ -5,10 +5,12 @@
  */
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
+import { BALLOON_SPLIT } from '@/entities/enemies/balloonSplit'
 
 /** Points awarded per kill, before the combo multiplier (`combat/comboTiers.ts`). */
 export const SCORE_VALUES: Record<EnemyType, number> = {
   balloon: 13,
+  balloonAnimal: 20,
   crow: 15,
   toucan: 15,
   snapjaw: 15,
@@ -109,12 +111,17 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
   return wave.spotter ? Math.max(0, wave.count - 1) : 0
 }
 
+/** A wave's balloon animals' loose balloons, every bunch caught (#1608, `balloonSplit.ts`). */
+const splitScore = (w: Pick<EnemyWave, 'type' | 'count'>) =>
+  w.type === 'balloonAnimal' ? w.count * (BALLOON_SPLIT.loose * SCORE_VALUES.balloon + BALLOON_SPLIT.bunch) : 0
+
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed and each drone
- * shot blind, plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
+ * shot blind and each balloon animal's loose balloons, plus the boss's weak points and reward: the no-combo,
+ * kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score, boss ? bossMaxScore(boss) : 0)
+  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + splitScore(w), boss ? bossMaxScore(boss) : 0)
 }
 
 /**
