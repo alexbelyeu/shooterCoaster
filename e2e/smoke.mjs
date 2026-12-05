@@ -352,6 +352,8 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
       s.stopAtLevelTime = null
       return false
     })
+    // Nobody shoots in the ride, so pests would whip every climber off its wall before the bystander check (belay duty, #1391).
+    s.belayHunting = false
     if (!started) s.startLevel(lid, seed, variant)
     s.setTimeScale(1)
   }, [id, SEED, RIDE_STEP, RIDE_RATE, seconds, minFrames, started, variant])

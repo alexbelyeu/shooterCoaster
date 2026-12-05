@@ -3704,3 +3704,8 @@ span:is(.fair-board-shadow, .fair-board) {
 .reduce-motion .fair-hook {
   animation: none;
 }
+
+/* The crosswind's windsock tick (#1398, Crosshair.tsx): swung about its post from a rAF loop. */
+.crosshair-svg .crosshair-windsock {
+  transition: opacity 0.2s ease-out;
+}

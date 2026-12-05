@@ -22,7 +22,7 @@ import { GOLDEN_TARGET_RADIUS, goldenTargetPosition } from '../enemies/goldenTar
 import BossSpawner from '../bosses/BossSpawner'
 import { BOSS_SPECS } from '../bosses/bossSpecs'
 import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
-import { GOLDEN_BALLOON, SCORE_VALUES, wakeCount } from '@/levels/scoring'
+import { GOLDEN_BALLOON, SCORE_VALUES, UNCORKED, wakeCount } from '@/levels/scoring'
 import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
@@ -31,11 +31,12 @@ import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { ENEMY_RADII } from './enemyRadii'
 import {
-  clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
+  clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, firstLanding, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
   trackPoint, tracksideSlots,
   type FormationMotion, type FormationSlot, type SpotClearer, type KeepOff, type PlacementBounds, type RideAhead, type TracksideSlot,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
+import type { Uncorked } from '@/levels/environments/biomes/volcanic/plug'
 import {
   ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
@@ -395,13 +396,25 @@ export default function EnemySpawner({
       const inWave = enemies.filter((e) => e.waveIndex === waveIdx)
       const members = inWave.filter((e) => !e.bystander)
       const bystanders = inWave.filter((e) => e.bystander)
-      const onWalls = bystanders.length === 0 ? [] : placeWallClimbers({
-        table, riderIndex, type: wave.bystanders!.type, walls, slots: bystanders.map((e) => e.swarm!), ride,
+      const placedMembers = placeMembers(table, wave, ride, members, riderIndex, camera)
+      if (bystanders.length === 0) return placedMembers
+      // Floor pests: the climbers go on the wall beside them, for belay duty (#1391).
+      let near: Vec3 | undefined
+      if (ENEMY_PLACEMENT[wave.type].surface === 'ground' && placedMembers.length) {
+        near = { x: 0, y: 0, z: 0 }
+        for (const [, p] of placedMembers) {
+          near.x += p.position.x / placedMembers.length
+          near.z += p.position.z / placedMembers.length
+        }
+      }
+      const onWalls = placeWallClimbers({
+        table, riderIndex, type: wave.bystanders!.type, walls, slots: bystanders.map((e) => e.swarm!), ride, near,
+        beside: firstLanding(placedMembers.flatMap(([, p]) => (p.wall ? [p.wall] : []))),
       })
       const placedBystanders = onWalls.map((wall, i): [string, Placed] => [
         bystanders[i].id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, WALL_STANDOFF, { x: 0, y: 0, z: 0 })), wall },
       ])
-      return [...placeMembers(table, wave, ride, members, riderIndex, camera), ...placedBystanders]
+      return [...placedMembers, ...placedBystanders]
     },
     [waves, enemies, rideAhead, placeMembers, trackTable, hardRoute, walls],
   )
@@ -436,6 +449,8 @@ export default function EnemySpawner({
   const waveProgress = useRef(newWaveProgress(waves.length))
   /** Level time of the last wave tick, for the e2e probe. */
   const lastWaveTick = useRef<number | null>(null)
+  /** Where level 5's plug blew (#1379, `UNCORKED.event`): the Eruption wave (`isEruption`) waits for it and pours out of it. */
+  const uncorkedAt = useRef<Vec3 | null>(null)
   const goneEnemies = useRef(new Set<string>())
   const escapedEnemies = useRef(new Set<string>())
   /** Golden balloons popped or floated off: outside the kill tally, but one still up is something left to shoot. */
@@ -491,6 +506,7 @@ export default function EnemySpawner({
     firstWaveAnnounced.current = false
     waveProgress.current = newWaveProgress(waves.length)
     lastWaveTick.current = null
+    uncorkedAt.current = null
     goneEnemies.current.clear()
     escapedEnemies.current.clear()
     goneGolden.current.clear()
@@ -532,7 +548,8 @@ export default function EnemySpawner({
 
   /**
    * Places wave `i` ahead of the rider (once per run), mounts and announces it. A hard-route wave (#720) comes only on that
-   * route, as soon as the switch is shot from its second on; false while the switch is still open, so it is asked again.
+   * route, as soon as the switch is shot from its second on; false while the switch is still open, so it is asked again. The
+   * Eruption wave (#1379) waits the same way for level 5's plug to blow, and its members fly in from the hole.
    */
   const activateWave = useCallback(
     (i: number): boolean => {
@@ -540,6 +557,8 @@ export default function EnemySpawner({
         const t = rideProgress()
         return t - Math.floor(t) >= hardRoute!.signT
       }
+      const eruptsFrom = waves[i].isEruption ? uncorkedAt.current : null
+      if (waves[i].isEruption && !eruptsFrom) return false
       const p = getThree().camera.position
       const camera = { x: p.x, y: p.y, z: p.z }
       const riderIndex = indexAtT(trackTable, rideProgress())
@@ -547,12 +566,13 @@ export default function EnemySpawner({
         const first = enemies.find((e) => e.waveIndex === i)
         if (!first || prev.has(first.id)) return prev
         const next = new Map(prev)
-        for (const [id, placed] of placeWave(i, riderIndex, camera)) next.set(id, placed)
+        for (const [id, placed] of placeWave(i, riderIndex, camera)) {
+          next.set(id, eruptsFrom && placed.entry ? { ...placed, entry: { ...placed.entry, from: eruptsFrom } } : placed)
+        }
         return next
       })
       setActiveWaveIndex((a) => Math.max(a, i))
       if (waves[i].waveLabel) setWaveAnnouncement(waves[i].waveLabel!)
-      if (waves[i].isEruption) eventBus.emit('eruption:start')
       if (waves[i].weather) eventBus.emit('weather:start', waves[i].weather)
       if (waves[i].route) {
         joinedEnemies.current += waves[i].count
@@ -562,6 +582,14 @@ export default function EnemySpawner({
     },
     [getThree, trackTable, hardRoute, enemies, placeWave, waves, publishCounts],
   )
+
+  useEffect(() => {
+    const onUncorked = (e: unknown) => {
+      uncorkedAt.current = (e as Uncorked).at
+    }
+    eventBus.on(UNCORKED.event, onUncorked)
+    return () => eventBus.off(UNCORKED.event, onUncorked)
+  }, [])
 
   // An enemy out of another (#1339's ghosts): joins the count, mounted where it came out.
   useEffect(() => {
@@ -742,3 +770,4 @@ export default function EnemySpawner({
     </>
   )
 }
+
