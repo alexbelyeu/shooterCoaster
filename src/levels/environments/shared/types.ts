@@ -122,6 +122,13 @@ export interface ParticleBoost {
 /** A boost's rise / hold / fade alone: what `boostStrength` and `stepBoost` read (the weather pulse's too, `weatherPulse.ts`). */
 export type BoostEnvelope = Pick<ParticleBoost, 'riseS' | 'holdS' | 'fadeS'>
 
+/** What `BiomeEnvironment` hands a biome's `Water`. */
+export interface BiomeWaterProps {
+  atmosphere: AtmosphereConfig
+  groundFn: HeightFunction
+  terrainSize: number
+}
+
 /** Ambient particles wrapping in a box around the camera (`shared/ParticleField.tsx`, presets in `shared/particlePresets.ts`). */
 export interface ParticleFieldPreset {
   count: number
@@ -153,6 +160,11 @@ export interface BiomeDefinition {
   Decorations?: ComponentType<BiomeDecorationsProps>
   /** Landmarks, terrain-conforming features and biome events. */
   Features?: ComponentType<BiomeFeaturesProps>
+  /**
+   * The sea a level with `environment.hasWater` draws (Ocean's `OceanWater`): the world's own, so the biomes without
+   * one never download it (#1670).
+   */
+  Water?: ComponentType<BiomeWaterProps>
   /** Ambient air particles around the camera (one draw call). */
   particles?: ParticleFieldPreset
   /** An authored floor in place of the noise terrain (an interior: the gym's hall and its pit; its terrain config is `authoredFloor`); no track suppression. Read through `groundOf` (`worlds.ts`). */
