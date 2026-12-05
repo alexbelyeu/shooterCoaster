@@ -8,7 +8,6 @@ import { DRONE_CLEARANCE } from '@/entities/enemies/hoverDroneMotion'
 import { cityTowers, clearOfTowers, onPavement } from './cityLayout'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import Features from './Features'
-import { CROSSING_PERCH } from './crossing'
 
 /** Neon Metropolis (level7, #323): a night city on a flat street grid; towers, neon and a hero spire. */
 export const city: BiomeDefinition = {
@@ -29,7 +28,5 @@ export const city: BiomeDefinition = {
     const index = buildTrackIndex(track)
     return (p, eyesSeeing) => onPavement(towers, index, p, eyesSeeing)
   },
-  // "Street March!" files across Don't Walk's crosswalk (#1405)
-  perch: CROSSING_PERCH,
   hero: HERO_SHOT,
 }

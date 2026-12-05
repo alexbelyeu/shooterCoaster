@@ -3,7 +3,6 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import type { Tower } from './cityLayout'
 import { STREET_GRID } from './config'
-import { crossingOnRun, heldQueue } from './crossing'
 
 /** Neon Metropolis's traffic (#324), pure and seeded: lanes cut into runs clear of the towers (the skyline and the hero tower stand across some streets) and of the track's supports. */
 
@@ -21,10 +20,9 @@ const SPEED = { min: 60, max: 110 } as const
 /** Within `length` of a run's ends a car sinks up to `depth` into the road: it leaves and joins the street out of sight. */
 export const SINK = { length: 26, depth: 9 } as const
 
-/** Every car as flat arrays, shuffled so any prefix thins the traffic evenly, after the `held` cars waiting at Don't Walk's red (#1405, `crossing.ts`). */
+/** Every car as flat arrays, shuffled so any prefix thins the traffic evenly. */
 export interface Traffic {
   count: number
-  held: number
   /** Run start (x, y, z) per car. */
   start: Float32Array
   /** Unit heading (x, z) per car. */
@@ -33,7 +31,7 @@ export interface Traffic {
   run: Float32Array
 }
 
-export interface Run {
+interface Run {
   x: number
   z: number
   dx: number
@@ -81,17 +79,11 @@ export function laneRuns(track: ArcTable, reach: number, towers: readonly Tower[
   return runs
 }
 
-/** Seeded cars on `runs`; `groundY` is the road's height (the city is flat). A run over the crossing carries only its held queue. */
+/** Seeded cars on `runs`; `groundY` is the road's height (the city is flat). */
 export function layoutTraffic(runs: readonly Run[], groundY: number, seed = 7324): Traffic {
   const rng = createRng(seed)
-  const held: number[][] = []
   const cars: number[][] = []
   for (const r of runs) {
-    const crossing = crossingOnRun(r)
-    if (crossing >= 0) {
-      for (const s of heldQueue(crossing)) held.push([r.x, groundY, r.z, r.dx, r.dz, r.length, s, SPEED.max])
-      continue
-    }
     const gap = rng.range(GAP.min, GAP.max)
     const speed = rng.range(SPEED.min, SPEED.max)
     const n = Math.max(1, Math.floor(r.length / gap))
@@ -105,7 +97,6 @@ export function layoutTraffic(runs: readonly Run[], groundY: number, seed = 7324
     const j = Math.floor(rng() * (i + 1))
     ;[cars[i], cars[j]] = [cars[j], cars[i]]
   }
-  cars.unshift(...held)
   const start = new Float32Array(cars.length * 3)
   const dir = new Float32Array(cars.length * 2)
   const run = new Float32Array(cars.length * 3)
@@ -114,5 +105,5 @@ export function layoutTraffic(runs: readonly Run[], groundY: number, seed = 7324
     dir.set(c.slice(3, 5), i * 2)
     run.set(c.slice(5, 8), i * 3)
   })
-  return { count: cars.length, held: held.length, start, dir, run }
+  return { count: cars.length, start, dir, run }
 }

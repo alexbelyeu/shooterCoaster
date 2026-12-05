@@ -101,7 +101,6 @@ import {
   e2ePickups,
   e2eRide,
   e2eStriker,
-  e2eCrossing,
   e2eMoorings,
   e2eSluice,
   e2eSwitch,
@@ -461,8 +460,6 @@ export interface SCTestApi {
   // ── Ring the Bell (issue #1368) ──
   /** Level 1's High Striker: null unless mounted (the day ride); the puck, the bell, its shells, and what is on screen now. */
   striker: () => E2EStriker | null
-  /** Level 7's Don't Walk (#1405): when its signal was shot (game time) and how many bots the released cars took; null off level 7. */
-  crossing: () => { flippedAt: number | null; jaywalkers: number } | null
   /** Hit the striker's pad through processHit (no accuracy counted) until the bell rings; false when the pad isn't up (outside its window, or rung). */
   ringBell: () => boolean
   /** Level 9's Slip the Moorings (#1399): lines cut, release time, crates falling and shot; null off level 9. */
@@ -1516,7 +1513,6 @@ export function installE2EApi() {
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
     striker: readStriker,
-    crossing: () => (e2eCrossing.mounted ? { flippedAt: e2eCrossing.flippedAt, jaywalkers: e2eCrossing.jaywalkers } : null),
     moorings: () => (e2eMoorings.mounted ? { ...e2eMoorings } : null),
     slipMoorings: () => {
       for (const t of getCollisionTargets().filter((c) => c.id.startsWith(SHACKLE_ID_PREFIX))) processHit(t, false)

@@ -132,7 +132,6 @@ async function run(browser, url) {
         moorings: null,
         sluice: null,
         squads: t.runTally().squads,
-        crossing: t.crossing(),
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
       }
@@ -247,12 +246,6 @@ try {
   console.log(golden.length
     ? `  golden target: shootable ${((golden.length * STEP_MS) / 1000).toFixed(1)} s, ${golden[0].t.toFixed(1)}-${golden.at(-1).t.toFixed(1)} s`
     : `  golden target: never shootable${r.samples.some((s) => s.golden) ? '' : ' (not out)'}`)
-  // Don't Walk (#1405): when the signal was shot (level time) and the bots its released cars took.
-  const crossed = r.samples.filter((s) => s.crossing)
-  if (crossed.length) {
-    const flip = crossed.find((s) => s.crossing.flippedAt !== null)
-    console.log(`  don't walk: ${flip ? `signal shot by ${flip.t?.toFixed(1)} s` : 'signal never shot'}, jaywalkers ${crossed.at(-1).crossing.jaywalkers}`)
-  }
   // The Barker's Call (#1367): each call's window, and whether a balloon of its colour was ever shootable in it.
   const calls = []
   for (const s of r.samples) {

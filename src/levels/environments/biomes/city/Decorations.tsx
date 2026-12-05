@@ -5,11 +5,10 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { CITY_REACH, layoutCity, streetTowers } from './cityLayout'
 import { createNeonMaterial, createTowerGeometry, neonGeometry, towerMatrix, useNeonClock } from './cityNeon'
 import { createTowerMaterial } from './cityShaders'
-import DontWalk from './DontWalk'
 import Traffic from './Traffic'
 import { laneRuns, layoutTraffic } from './trafficPaths'
 
-/** The city (#323): the towers and skyline in one instanced draw call, all the neon in one more, the traffic (#324) in a third; Don't Walk's signal (#1405). */
+/** The city (#323): the towers and skyline in one instanced draw call, all the neon in one more, the traffic (#324) in a third. */
 export default function CityDecorations({ groundFn, track }: BiomeDecorationsProps) {
   const extent = useMemo(() => trackExtent(track), [track])
   const layout = useMemo(() => layoutCity(track, extent), [track, extent])
@@ -42,7 +41,6 @@ export default function CityDecorations({ groundFn, track }: BiomeDecorationsPro
       <StaticInstances matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
       <mesh geometry={neon} material={neonMaterial} />
       <Traffic traffic={traffic} />
-      <DontWalk traffic={traffic} groundY={groundFn(0, 0)} />
     </>
   )
 }

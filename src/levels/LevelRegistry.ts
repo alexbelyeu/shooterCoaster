@@ -399,9 +399,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    // 101 drones and 19 bots, 1895, + 49 drones shot blind (the V's, the lift rings' and the drop rings' but their spotters,
-    // #1404), 490, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 2905
-    maxScore: 101 * 15 + 19 * 20 + 49 * 10 + 60 + 60 + 400,
+    // 101 drones and 25 bots, 2015, + 49 drones shot blind (the V's, the lift rings' and the drop rings' but their spotters,
+    // #1404), 490, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3025
+    maxScore: 101 * 15 + 25 * 20 + 49 * 10 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -413,11 +413,8 @@ const LEVELS: LevelConfig[] = [
     // a ring's anchor is on the rails ahead, where the rider looks, and a spiral's 260 off to the side, behind the
     // towers. A skill again (#1059): drones climb out of the canyon and bots drop through the street a few seconds after the
     // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, the
-    // V comes down the street 500 ahead, and the lift rings are wide like the street's (`NEAR_RING`). A ring every two seconds from 12 s to the last at 33 s, after two lift rings (#1185),
-    // but for Street March, the first wave (#1405, `perch`: `biomes/city/crossing.ts`): it files across Don't Walk's crosswalk
-    // at the first intersection past the station launch's corner, dead ahead down the avenue while the car launches at it
-    // (#1500: further on, the crossing was behind the towers, the highway or the rider's shoulder); the rider's other waves
-    // follow it, two seconds on, and each two seconds after the one before, three after Lockdown, so two waves don't stand one behind the other down the street (bunching): the four down the
+    // V comes down the street 500 ahead, and the lift rings are wide like the street's (`NEAR_RING`). A ring every two seconds from 14 s to the last at 33 s, after two lift rings and Street March (#1185),
+    // and two seconds after Street March, three after Lockdown, so two waves don't stand one behind the other down the street (bunching): the four down the
     // first drop and under the highway come 280 ahead (`DROP_RING`), since the street turns within 450 there and its towers
     // hid the ring; the rest 450 ahead (`NEAR_RING`). Spotted! (#1404): the V, the lift rings and the drop rings each hunt
     // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
@@ -426,12 +423,12 @@ const LEVELS: LevelConfig[] = [
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
     ...paceLevel({
       waves: [
-        { type: 'billboardBot', count: 7, waveLabel: 'Street March!', weight: 2, perch: true },
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
         { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 5, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 2, formationSpread: 4 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
         { ...DROP_RING, weight: 2, count: 7 },
         { ...DROP_RING, weight: 2, count: 7 },
