@@ -173,7 +173,9 @@ describe('recipes', () => {
 describe('world colours (#1445)', () => {
   const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
   const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false })
-  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (r.when && !r.when(spec(biome)) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
+  // Only the colours may differ between worlds: a recipe one biome plays and another doesn't (level 3's jelly) is that world's own cue.
+  const sharedBakeS = (biome: BiomeType) =>
+    RECIPES.reduce((s, r) => s + (r.when && !r.when(spec(biome)) ? 0 : r.when && r.when(spec(biome)) !== r.when(spec('themePark')) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
     for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
@@ -189,7 +191,7 @@ describe('world colours (#1445)', () => {
   })
 
   it('leaves the bake the same length in every world', () => {
-    for (const biome of BIOME_TYPES) expect(bakeS(biome)).toBeCloseTo(bakeS('themePark'), 6)
+    for (const biome of BIOME_TYPES) expect(sharedBakeS(biome)).toBeCloseTo(sharedBakeS('themePark'), 6)
   })
 })
 
