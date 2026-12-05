@@ -67,6 +67,8 @@ describe('aim assist', () => {
 describe('aim assist and bystanders (#518)', () => {
   it('never pulls toward a bystander, even the nearest', () => {
     expect(assistWeight('bystander')).toBe(0)
+    // A reflection in the Hall of Mirrors (#1369): never snapped to.
+    expect(assistWeight('decoy')).toBe(0)
     expect(assistWeight('pickup')).toBe(PICKUP_ASSIST_WEIGHT)
     expect(assistWeight(undefined)).toBe(1)
     const weights = [assistWeight('bystander'), assistWeight(undefined)]

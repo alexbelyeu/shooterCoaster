@@ -1,0 +1,122 @@
+{
+  "name": "music-level10",
+  "kind": "music",
+  "request": {
+    "kind": "music",
+    "track": "level10",
+    "seam": false
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "level10 score"
+    },
+    {
+      "t": 7.15,
+      "name": "loop starts"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 7.15,
+    "barS": 3.5
+  },
+  "metrics": {
+    "seconds": 30,
+    "integrated": -17.7,
+    "shortTermMax": -15.9,
+    "lra": 2.7,
+    "truePeak": -10,
+    "clipped": 0,
+    "silence": 0.5,
+    "correlation": 0.928,
+    "below30Db": -35.1,
+    "bands": {
+      "sub": {
+        "pct": 8.5,
+        "db": -10.7
+      },
+      "low": {
+        "pct": 50.6,
+        "db": -3
+      },
+      "mid": {
+        "pct": 40.5,
+        "db": -3.9
+      },
+      "presence": {
+        "pct": 0.4,
+        "db": -23.9
+      },
+      "air": {
+        "pct": 0,
+        "db": -35.2
+      },
+      "below30": {
+        "pct": 0,
+        "db": -35.1
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -17.7,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -15.9,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -10,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -35.1,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.928,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 2.7,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.5,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}
