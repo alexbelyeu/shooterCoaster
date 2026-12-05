@@ -16,6 +16,7 @@ import {
   DEATH_STYLES,
   GOLDEN_BALLOON_DEATH_STYLE,
   GOLDEN_TARGET_DEATH_STYLE,
+  JELLY_CHARGED_DEATH_STYLE,
   KRAKEN_SPLASH_DEATH_STYLE,
   GLOW_PER_SLOT,
   SHAPE_STRETCH,
@@ -166,6 +167,7 @@ function styleName(style: DeathStyle): string {
   for (const [type, s] of Object.entries(DEATH_STYLES)) if (s === style) return type
   if (style === GOLDEN_BALLOON_DEATH_STYLE) return 'goldenBalloon'
   if (style === GOLDEN_TARGET_DEATH_STYLE) return 'goldenTarget'
+  if (style === JELLY_CHARGED_DEATH_STYLE) return 'jellyCharged'
   if (style === BOSS_DEFEAT_DEATH_STYLE) return 'bossDefeat'
   // Flash Freeze (#1381): a kill's frost puff (its type's style, frost layers) and a statue's shatter.
   if (style.layers === FREEZE_DEATH_LAYERS) return 'frost'
