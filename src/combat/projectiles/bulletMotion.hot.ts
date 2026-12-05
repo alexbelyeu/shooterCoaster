@@ -144,3 +144,61 @@ export function resetPierce<T>(p: PierceState<T>, pierce: number): void {
   for (let i = 0; i < p.hitCount; i++) p.hitTargets[i] = null
   p.hitCount = 0
 }
+
+/** What the collision pass reads of a target (`CollisionTarget` has more). */
+export interface SegmentTarget {
+  readonly id: string
+  readonly kind?: string
+  readonly radiusSq: number
+  readonly hitThisFrame: boolean
+  getPosition(): Vec3Like
+}
+
+/** What the collision pass reads of a bullet: the segment it swept this frame and its pierce state. */
+export interface SegmentBullet<T> extends PierceState<T> {
+  readonly prev: Vec3Like
+  readonly position: Vec3Like
+  readonly hitScale: number
+}
+
+/**
+ * One bullet's hits this frame, in two passes: every target but a decoy, then the decoys (#1369). A decoy (a balloon's
+ * reflection) only takes a bullet that no real target on the same segment spent, whatever order the targets registered
+ * in: the mirrors register at mount, before the balloons they reflect. `onHit` runs before the hit is recorded (so it
+ * can read the bullet's earlier hits) and must set `hitThisFrame`. `only` (the e2e hook) skips ids without that prefix.
+ * Flash Freeze (#1381), when `iceStands`: the nearest ice statue the segment crosses takes the shot, piercing or not;
+ * nothing behind it is hit. A statue another bullet hit this frame still stands in the way: it shatters once, but stops
+ * both. A test's `only` bullet passes through ice, which isn't the target it names.
+ * Returns true when the bullet is spent.
+ */
+export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<T>>(
+  bullet: B,
+  targets: readonly T[],
+  only: string | null,
+  onHit: (target: T, bullet: B) => void,
+  iceStands = false,
+): boolean {
+  const a = bullet.prev
+  const b = bullet.position
+  const scaleSq = bullet.hitScale * bullet.hitScale
+  const iceIndex = iceStands && only === null ? nearestIceOnSegment(a.x, a.y, a.z, b.x, b.y, b.z, targets, bullet.hitScale, 2) : -1
+  const iceAt = iceIndex >= 0 ? iceMet.at : 2
+  for (let pass = 0; pass < 2; pass++) {
+    const decoys = pass === 1
+    for (let t = 0; t < targets.length; t++) {
+      const target = targets[t]
+      if (target.kind === 'statue' || (target.kind === 'decoy') !== decoys) continue
+      if (target.hitThisFrame || hasHit(bullet, target)) continue
+      if (only !== null && !target.id.startsWith(only)) continue
+      const c = target.getPosition()
+      const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq)
+      if (at < 0 || at > iceAt) continue
+      onHit(target, bullet)
+      if (recordHit(bullet, target)) return true
+    }
+  }
+  if (iceIndex < 0) return false
+  const ice = targets[iceIndex]
+  if (!ice.hitThisFrame) onHit(ice, bullet)
+  return true
+}

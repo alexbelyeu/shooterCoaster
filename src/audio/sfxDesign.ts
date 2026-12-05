@@ -143,6 +143,8 @@ export type ArcadeSoundId =
   | 'strikerThunk'
   | 'bellClang'
   | 'barkerBell'
+  | 'jellyCharge'
+  | 'jellyPop'
   | 'countReady'
   | 'countGo'
 
@@ -207,6 +209,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   strikerThunk: { prio: PRIO.hit, db: -14, send: 0.15 },
   bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
+  jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
 }
