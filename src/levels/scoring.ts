@@ -53,7 +53,7 @@ export const GOLDEN_TARGET = { score: 100 } as const
  * Level 5's "Uncorked!" (#1379): the rider's shot blows the volcano's plug (`plug.ts`), base points before the combo, in its
  * `maxScore`. `event` is the blow-out's either way (`volcano:uncorked`, `{ byRider, at }`), which the Eruption wave waits on.
  */
-export const UNCORKED = { score: 120, label: 'Uncorked!', event: 'volcano:uncorked' } as const
+export const UNCORKED = { score: 120, event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
 /** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */

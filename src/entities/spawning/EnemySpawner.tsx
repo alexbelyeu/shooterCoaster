@@ -573,8 +573,7 @@ export default function EnemySpawner({
 
   useEffect(() => {
     const onUncorked = (e: unknown) => {
-      const { at } = e as Uncorked
-      uncorkedAt.current = { x: at.x, y: at.y, z: at.z }
+      uncorkedAt.current = (e as Uncorked).at
     }
     eventBus.on(UNCORKED.event, onUncorked)
     return () => eventBus.off(UNCORKED.event, onUncorked)

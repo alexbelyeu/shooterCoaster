@@ -102,3 +102,6 @@ export interface Uncorked {
   byRider: boolean
   at: Vec3
 }
+
+/** The blow-out's popup (`BonusScoredEvent.label`): here, in the volcano's chunk, not in `scoring.ts`' shared `UNCORKED`. */
+export const UNCORKED_LABEL = 'Uncorked!'

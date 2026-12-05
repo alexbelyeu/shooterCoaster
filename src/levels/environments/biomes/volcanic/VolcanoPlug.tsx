@@ -12,7 +12,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { ArcTable } from '@/track/arcLength'
 import type { VolcanoFlood } from '../../Volcano'
-import { PLUG, PLUG_AXIS, SEAM_COUNT, dropFloorT, plugBlow, plugCentre, seamPoints, type Uncorked } from './plug'
+import { PLUG, PLUG_AXIS, SEAM_COUNT, UNCORKED_LABEL, dropFloorT, plugBlow, plugCentre, seamPoints, type Uncorked } from './plug'
 
 const seamId = (i: number) => `volcano-seam-${i}`
 
@@ -118,7 +118,7 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
       const store = useGameStore.getState()
       sfx().kill(store.combo.count, 'crunch', placeSound(frame.mouth))
       if (byRider) {
-        const bonus: BonusScoredEvent = { position: frame.mouth, score: UNCORKED.score, multiplier: store.combo.multiplier, label: UNCORKED.label }
+        const bonus: BonusScoredEvent = { position: frame.mouth, score: UNCORKED.score, multiplier: store.combo.multiplier, label: UNCORKED_LABEL }
         store.addScore(UNCORKED.score)
         sfx().starChime(2)
         eventBus.emit(BONUS_SCORED_EVENT, bonus)

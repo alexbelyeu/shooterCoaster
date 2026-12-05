@@ -75,10 +75,7 @@ function KillProjector() {
       const d = data as StatueShatteredEvent
       emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
     }
-    const onBonus = (data: unknown) => {
-      const d = data as BonusScoredEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, label: d.label, big: true })
-    }
+    const onBonus = (data: unknown) => emitAt((data as BonusScoredEvent).position, { ...(data as BonusScoredEvent), big: true })
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
     eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
