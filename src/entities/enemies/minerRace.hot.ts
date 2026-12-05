@@ -10,7 +10,7 @@
 export const RACE = {
   /** Arc units ahead of the car the first cart of a wave keeps pace, and how much further each next one keeps. */
   ahead: 40,
-  gap: 42,
+  gap: 60,
   /** Carts in a wave before the places repeat. */
   slots: 3,
   /** Share of the car's run along the rail the carts keep pace for; by its end they have dropped `dropBack` further behind. */
