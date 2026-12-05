@@ -69,7 +69,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3545],
       ['level9', 'stormRoc', 3110],
-      ['level10', 'goldenBlimp', 3455],
+      ['level10', 'goldenBlimp', 3590],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
