@@ -60,6 +60,30 @@ export function segmentHitAt(
   return dx * dx + dy * dy + dz * dz < radiusSq ? t : -1
 }
 
+/**
+ * The squared distance from centre c to the segment a→b (scalar arguments, so the per-frame loop never allocates).
+ */
+export function segmentDistanceSq(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  cx: number, cy: number, cz: number,
+): number {
+  const abx = bx - ax
+  const aby = by - ay
+  const abz = bz - az
+  const acx = cx - ax
+  const acy = cy - ay
+  const acz = cz - az
+  const lenSq = abx * abx + aby * aby + abz * abz
+  let t = lenSq > 0 ? (acx * abx + acy * aby + acz * abz) / lenSq : 0
+  if (t < 0) t = 0
+  else if (t > 1) t = 1
+  const dx = acx - abx * t
+  const dy = acy - aby * t
+  const dz = acz - abz * t
+  return dx * dx + dy * dy + dz * dz
+}
+
 /** A hit sphere that may be ice in a shot's way: any collision target is one. */
 export interface IceCandidate {
   kind?: string
