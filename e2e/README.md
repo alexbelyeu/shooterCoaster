@@ -157,7 +157,8 @@ When level2 is in the run, the same `boss` step summons the Giant Scorpion: afte
 stinger on the bare stub (`level2-boss-stinger.png`) before it collapses into the sand (`level2-boss-down.png`).
 When level3 is in the run, the same `boss` step summons the Kraken: after 3 s of game time ≥ 3 sucker pads must be on screen
 above the water (`level3-boss.png`, only pads exposed), and after the pads go the head must surface with only its eye exposed
-(`level3-boss-head.png`) before the eye is shot and it sinks in a splash (`level3-boss-down.png`).
+(`level3-boss-head.png`); then the step frees the whale (`freeWhale()`), rides under the sea and steps the boss until
+the whale's ram holds the eye open (`whaleRescue().ramHeld`, #1486, `level3-boss-ram.png`), before the eye is shot and it sinks in a splash (`level3-boss-down.png`).
 When level4 is in the run, the same `boss` step summons the Yeti: after 4 s of game time (it climbs its ridge, roars and
 throws) both fists must be on screen and ≥ 1 snowball in flight inside the frame, not on its edge (`level4-boss.png`, only the fists
 exposed; `boss().projectiles`, each within 0.9 NDC). The Yeti picks its ridge off the rider's place, so the step summons it with the
@@ -245,7 +246,7 @@ appends it to the line (`score 186% of max (base 72%), killed 92% (120 of 130), 
 `pacing.json` as each level's `challenge`: `scoreShare` (final score over `maxScore`, the stars' ratio: the combo multiplier takes it past 1) and `baseScoreShare` (the kills' points before the multiplier, `runTally().basePoints`), `killShare` (`__SC_TEST__.runTally()`: enemies
 killed over enemies that came into play, golden balloons, bystanders and weak points apart; its `squads`,
 `{ all, spotted, fled, blind }`, counts level 7's spotter squads (#1404) and which called the car, climbed out after or went blind), `bunchingP90` (per level second the most
-shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px view; the seconds' 90th percentile) with `longestBunch`
+shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px view, props such as Free the Whale's floats left out, #1380; the seconds' 90th percentile) with `longestBunch`
 (the longest stretch with 4 or more), and `bossSeconds` (arrival to defeat; null when not beaten). `budgets.json` `challenge` holds the
 limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier takes it to 1.7–4.3 times `maxScore`, so the ceiling is on the base share; `bunchingP90Max`, `bossSecondsMin`) under each level's own entry; a level over them fails, unless its
 entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, so it never excuses a `pacing` ceiling) (`challengeGate`).

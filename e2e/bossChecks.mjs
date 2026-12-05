@@ -16,14 +16,17 @@
  * back that its lobbed snowball stays inside the frame (#920). All are fractions of the lap, so they move whenever the
  * track is reshaped: `bossChecks.test.ts` holds `rideTo` and `summonAt` to the boss's first 4 s on the ride (#769 moved
  * the Medusa from 0.69 to 0.59 of the lap and the step rode on to 0.7, past her; #926 moved her finale to 0.68–0.75), `summonAt` past `rideTo` and `passShots` after it.
- * `killCam`: the step then ends the run and checks the results' kill-cam card (#1309). `faceOffS`: how far past the boss's
+ * `killCam`: the step then ends the run and checks the results' kill-cam card (#1309). `ram`: level 3's freed whale (#1486):
+ * after `midShot` the step frees it, rides to this fraction (under the sea, the head over the rider) and steps the boss
+ * until the ram holds the eye open, `<level>-boss-ram.png`.
+ * `faceOffS`: how far past the boss's
  * arrival `rideTo` may be, when not the usual 4 s (the Golden Blimp's second phase shows only over the tow, 46–56 s, #1426:
  * level1-boss.png is the car hanging under it).
  */
 export const BOSS_CHECKS = [
   { level: 'level1', minWidthFrac: 0.15, weakPoints: 8, firstPhase: 'balloon-', lastPhase: ['cell-0', 'cell-1', 'gondola'], midShot: 'boss-gondola', minOnScreen: 1, settleS: 0, midSettleS: 0, rideTo: 0.89, faceOffS: 10, killCam: true },
   { level: 'level2', minWidthFrac: 0.15, weakPoints: 7, firstPhase: ['claw-', 'tail-'], lastPhase: ['stinger'], midShot: 'boss-stinger', minOnScreen: 4, settleS: 2, midSettleS: 1 },
-  { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56 },
+  { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },
   { level: 'level5', minWidthFrac: 0.15, weakPoints: 4, firstPhase: ['vent-', 'heart'], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 3, settleS: 3, midSettleS: 0 },
   { level: 'level6', minWidthFrac: 0.15, weakPoints: 9, firstPhase: 'snake-', midPhases: 1, lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.69, passShots: [0.71, 0.73] },
