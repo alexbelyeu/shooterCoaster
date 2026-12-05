@@ -38,6 +38,7 @@ import { tourStages } from '@/levels/grandTour'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { callIndexAt } from '@/levels/barkerCall'
+import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
@@ -93,6 +94,7 @@ import {
   e2eDeaths,
   e2eFreeze,
   e2eFireworks,
+  e2eJellies,
   e2eLevelSelect,
   e2eLevelTime,
   e2eParticles,
@@ -105,6 +107,7 @@ import {
   enemyRegistry,
   isBossId,
   isE2E,
+  e2eMirrors,
   resetRunTally,
   runTally,
   e2eSquads,
@@ -188,6 +191,8 @@ export interface SCTestApi {
    *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
   /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
   runTally: () => { spawned: number; killed: number; basePoints: number; squads: { all: number; spotted: number; fled: number; blind: number } }
+  /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
+  jellies: () => { charges: number; pops: number; charged: Record<string, number> }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
   spawnDigest: () => string | null
   /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */
@@ -436,6 +441,10 @@ export interface SCTestApi {
    * the boss is in its fight and one of its weak points is shootable. Walks and raycasts the scene: sample it, not per frame.
    */
   sight: () => E2ESight
+  /** The Hall of Mirrors (#1369): its panels, the shattered ones and the balloons' reflections drawn this frame; all 0 on a level without one. */
+  mirrors: () => { panels: number; shattered: number; reflections: number }
+  /** Shoots the first reflection drawn (through processHit, as a bullet would): whether there was one. Its panel shatters. */
+  shootReflection: () => boolean
   /** n hits on the boss's exposed weak points (nearest first), each through processHit. Returns how many landed. */
   bossHit: (n: number) => number
   /** One hit on each of the boss's live projectiles (the Yeti's snowballs), through processHit. Returns how many landed. */
@@ -698,6 +707,8 @@ export interface E2ESight extends SightCounts {
   goldenTarget: SightVerdict | null
   /** The Barker's Call paying now (#1367): its colour and how many of the shootable balloons are that colour; null when none is. */
   barker: { colour: string; called: number } | null
+  /** Charge the Jelly (#1374): how many of the shootable jellyfish are charged now. */
+  chargedJellies: number
   /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
   freeze: { statues: number; shatters: number; blocked: number }
 }
@@ -1000,7 +1011,7 @@ function squadTally() {
   return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, freeze: { statues: 0, shatters: 0, blocked: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, chargedJellies: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -1039,6 +1050,7 @@ function readSight(): E2ESight {
     boss: bossSight(targets, cam, occluders),
     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
     barker: barkerSight(counts.ids),
+    chargedJellies: counts.ids.filter((id) => e2eJellies.charge.has(id)).length,
     freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
   }
 }
@@ -1051,7 +1063,8 @@ function sightTarget(t: CollisionTarget): SightTarget {
   return {
     id: t.id,
     position: t.getPosition().clone(),
-    size: type && type !== 'bonus' ? (ENEMY_SILHOUETTE[type] ?? 2 * radius) : 2 * radius,
+    // A drawn-small enemy (`EnemyProps.scale`, #1369) at its own size; `radius` is already its hit radius.
+    size: type && type !== 'bonus' && ENEMY_SILHOUETTE[type] !== undefined ? ENEMY_SILHOUETTE[type] * enemy.scale : 2 * radius,
     radius,
     ...(body ? { body } : {}),
   }
@@ -1132,6 +1145,8 @@ let playerRate: number | null = null
 /** The settled stepper fires (`playerFire`), not the frame. */
 let playerOnSettle = false
 let lastPlayerHit = 0
+/** `killNearest`'s most hits on one victim: a jellyfish at full charge pops on its third (#1374). */
+const KILL_NEAREST_MAX_HITS = FULL_CHARGE
 /** A long frame's hits are capped: a player doesn't land a burst after a stall. */
 const PLAYER_MAX_HITS_A_FRAME = 4
 
@@ -1247,6 +1262,7 @@ export function installE2EApi() {
       useGameStore.getState().restartRun('results')
     },
     runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), squads: squadTally() }),
+    jellies: () => ({ charges: e2eJellies.charges, pops: e2eJellies.pops, charged: Object.fromEntries(e2eJellies.charge) }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()
       return sceneReady && api.shaderWarmup?.levelId === currentLevel
@@ -1328,7 +1344,10 @@ export function installE2EApi() {
       if (first?.visible && probeCamera && onScreenNDC(first.t, probeCamera, _aim)) {
         fireAtNDC(_aim.x, _aim.y, probeCamera)
       }
-      for (const { t } of victims) processHit(t)
+      // A kill: a target that takes more than one hit (a charging jellyfish, #1374) is hit until it is gone.
+      for (const { t } of victims) {
+        for (let hits = 0; hits < KILL_NEAREST_MAX_HITS && getCollisionTargets().includes(t); hits++) processHit(t)
+      }
       return victims.length
     },
     hitGoldenTarget: () => {
@@ -1468,6 +1487,12 @@ export function installE2EApi() {
     rideFastest: null,
     rideBeats: () => e2eRide.beats,
     sight: readSight,
+    mirrors: () => ({ ...e2eMirrors }),
+    shootReflection: () => {
+      const reflection = getCollisionTargets().find((t) => t.kind === 'decoy' && isMounted(t))
+      if (reflection) processHit(reflection)
+      return reflection !== undefined
+    },
     graphics: () => {
       const { quality, reducedMotion } = useSettingsStore.getState()
       return { quality, profile: qualityProfile(quality), adaptiveSteps: getAdaptiveSteps(), reducedMotion }
