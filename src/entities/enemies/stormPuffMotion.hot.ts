@@ -13,7 +13,7 @@ export const DRIFT = { x: 70, z: 30, y: 6, rateX: 0.35, rateZ: 0.23, rateY: 0.9 
 export const FLASH = { period: 2.6, window: 0.5, rest: 0.45, flickers: 2, swell: 0.08 } as const
 
 /**
- * A shot that misses by more than `clear` (its hit radius, `RADII` in EnemySpawner, with a margin for the bullet) and less than `near` sends it
+ * A shot that misses by more than `clear` (its hit radius, `ENEMY_RADII` in enemyRadii.ts, with a margin for the bullet) and less than `near` sends it
  * `distance` sideways, away from the shot's line, over `s` s; it shies again no sooner than `cooldown` s after.
  * Only a miss: a shot on its way to hit it never moves it out of the bullet's path.
  */
