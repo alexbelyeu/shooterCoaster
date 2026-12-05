@@ -305,6 +305,9 @@ export const TITAN_BREAK_DEATH_STYLE: DeathStyle = {
   lifetime: 2.6, scale: 6, lift: 0, flash: 10, flashColor: '#ffb060', sound: 'crunch',
 }
 
+/** A lava bomb shot in the air (#1377): the Titan's break burst with a bright flash, so the airburst reads over its kills. */
+export const LAVA_BOMB_AIRBURST_DEATH_STYLE: DeathStyle = { ...TITAN_BREAK_DEATH_STYLE, lifetime: 2, scale: 5, flash: 12, flashColor: '#ffc070' }
+
 /** Lava heaving where the Titan climbs out: sparks and a few clots, no flash. */
 export const LAVA_BURST_DEATH_STYLE: DeathStyle = {
   layers: [

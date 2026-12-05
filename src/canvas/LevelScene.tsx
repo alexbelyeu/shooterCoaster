@@ -215,6 +215,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             sluice={!bossOnly && !night && !!config.sluice}
             whale={environment.whale}
             rogueWave={environment.rogueWave}
+            lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
