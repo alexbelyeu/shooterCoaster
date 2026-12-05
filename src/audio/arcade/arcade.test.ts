@@ -150,7 +150,7 @@ describe('recipes', () => {
 
   it('guns stay dry and short, so they are silent within 150 ms', () => {
     const fire = RECIPES.find((r) => r.id === 'fire')!
-    const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false, jelly: false }
+    const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false }
     expect(ARCADE_SOUNDS.fire.send).toBe(0)
     expect(fire.lengthS(spec, 0)).toBeLessThanOrEqual(0.16)
   })
@@ -172,8 +172,10 @@ describe('recipes', () => {
 
 describe('world colours (#1445)', () => {
   const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
-  const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, jelly: false })
-  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (r.when && !r.when(spec(biome)) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
+  const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false })
+  // A level's own cues (the jellyfish's, only in the ocean) are not a world's colour: the bake's length is compared without them.
+  const LEVEL_CUES = ['jellyCharge', 'jellyPop']
+  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (LEVEL_CUES.includes(r.id) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
     for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
