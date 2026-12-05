@@ -243,6 +243,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           hardRoute={hardRoute}
           darkSections={track.darkSections}
           perch={def.perch}
+          roost={def.roost}
         />
         <ShootingController />
         <GameTimer />

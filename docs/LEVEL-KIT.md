@@ -160,7 +160,8 @@ Vocabulary:
   `formation-column`, `scuttles-trackside`, `walks-dark-floor`, `bobs-on-water`, `swims-surface`, `leaps-from-water`,
   `waddles-trackside`, `hops-trackside`, `walks-trackside`, `rolls-trackside`, `scurries-trackside`, `rears-trackside`,
   `perches` (over a raised top), `swarms-wall`, `answers-kill` (comes down to another enemy's kill, a lure: level 2's
-  crows round a shot scorpion, #1366).
+  crows round a shot scorpion, #1366), `startles-roost` (hangs asleep in a roost that a shot nearby wakes into a swarm at
+  the car; a sleeper shot alone pays a bonus: level 10's bats under the drift's timber, #1610).
 - **Boss mechanic**: `keeps-pace` (stays ahead of the moving rider), `relocates` (moves to a new spot in view during the
   fight), `weave` (sweeps across the view and dips), `towed-targets`, `open-on-strike` (a part takes hits only while it
   strikes), `sink-and-resurface`, `slam` (a limb slams down near the rider), `throws-projectiles` (shootable ones),
@@ -202,7 +203,7 @@ Vocabulary:
 | `level7` Neon Metropolis | lift-hill, first-drop, head-chopper, airtime-hill, helix | drifts-figure-eight, formation-v, formation-ring, walks-trackside | keeps-pace, searchlight-sweep | squad-leader | none | `cityTrack.ts` storyboard; `LevelRegistry.ts` level7 (`spotter` drone waves: `entities/spawning/surveillance.ts`), `hoverDroneMotion.ts`, `billboardBotMotion.ts`; Helicopter: `helicopterMotion.hot.ts` (`anchorAt`, `beamSpot`, `HUB_LUNGE`) |
 | `level8` Jungle Ruins | lift-hill, first-drop, dark-ride, head-chopper, airtime-hill, jump-gap, helix | flaps-and-dives, flees-if-ignored, formation-v, formation-ring, formation-spiral, rears-trackside, swarms-wall | slam, throws-projectiles | shut-the-falls | none | `jungleTrack.ts` storyboard; `LevelRegistry.ts` level8, `Toucan.tsx`, `Snapjaw.tsx`; Temple Guardian: `guardianMotion.hot.ts` (`GUARDIAN_SLAM`, `GUARDIAN_RUBBLE_FLIGHT`); Shut the falls: `jungle/sluice.ts`, `SluiceShrine.tsx` |
 | `level9` Sky Harbour | lift-hill, first-drop, whiteout, near-miss, jump-gap, airtime-hill, corkscrew, helix | drifts-figure-eight, dodges, formation-v, formation-ring, formation-line, formation-spiral | keeps-pace, dives-at-rider, throws-projectiles | shoot-to-trigger | none | `skyTrack.ts` storyboard; `LevelRegistry.ts` level9 (`environment.moorings`: `sky/Moorings.tsx`), `KiteRaider.tsx`, `StormPuff.tsx`; Storm Roc: `stormRocMotion.hot.ts` (`rocAnchor`, `ROC_DIVE`, `ROC_THROW`) |
-| `level10` Haunted Mine | lift-hill, first-drop, serpentine, near-miss, helix | flutters, formation-v, formation-ring, formation-spiral | keeps-pace, weave, towed-targets | none | none | `mineTrack.ts`; `LevelRegistry.ts` level10 (the Golden Blimp holds the boss slot until the Mine Wyrm, #1171), `Bat.tsx` |
+| `level10` Haunted Mine | lift-hill, first-drop, serpentine, near-miss, helix | flutters, formation-v, formation-ring, formation-spiral, startles-roost | keeps-pace, weave, towed-targets | none | none | `mineTrack.ts`; `LevelRegistry.ts` level10 (the Golden Blimp holds the boss slot until the Mine Wyrm, #1171; `roost` bats under the drift's sets, `batRoost.ts`), `Bat.tsx` |
 
 | Planned | Boss mechanic | Special mechanic | Mid-run event | Brief and build issues |
 |---|---|---|---|---|

@@ -92,6 +92,8 @@ function withWavesAt(paced: PacedLevel, seconds: number[], wave: PacedWave): Pac
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
 const TUNNEL_BALLOONS_AT = 14
+/** Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. */
+const ROOSTS_AT = [11, 15]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -533,7 +535,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats and ghost lanterns in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    maxScore: 174 * 15 + 6 * 20 + 5 * 65 + 400, // 174 bats and 6 ghost lanterns (2730) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3455
+    // 182 bats (12 of them roosting, each shot asleep for QUIET) and 6 ghost lanterns (2970) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3695
+    maxScore: 182 * 15 + 12 * 10 + 6 * 20 + 5 * 65 + 400,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
@@ -542,16 +545,18 @@ const LEVELS: LevelConfig[] = [
     // Wyrm (#1337).
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
-    // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
-    ...withWavesAt(paceLevel({
+    // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058). Two roosts (#1610) hang
+    // under the drift's sets ahead as the car runs it (11 and 15 s): shot near, each wakes into a swarm at the car.
+    ...withWavesAt(withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 1 },
         { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        // Six, not eight, in the drift's two flocks (#1610): its roosts are the rest.
+        { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 3, weight: 2 },
+        { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1 },
@@ -568,7 +573,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12 },
       ],
       boss: 'goldenBlimp',
-    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1 }),
+    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1 }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false, hasWater: false },
   },
