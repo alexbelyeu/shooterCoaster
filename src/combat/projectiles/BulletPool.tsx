@@ -2,13 +2,13 @@ import { useRef, useMemo, useCallback, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
-import { countsForAccuracy, getCollisionTargets, processFlaggedHits, statueCount } from '@/combat/CollisionManager'
+import { countsForAccuracy, getCollisionTargets, processFlaggedHits, statueCount, type CollisionTarget } from '@/combat/CollisionManager'
 import { MAX_PIERCE } from '@/combat/weapons/weaponTypes'
 import { muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
-import { BULLET_SPEED_PER_SEC, hasHit, iceMet, nearestIceOnSegment, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet } from './bulletMotion.hot'
+import { BULLET_SPEED_PER_SEC, collideSegment, noCountedHit, resetPierce, stepBullet } from './bulletMotion.hot'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
 const POOL_SIZE = 350
@@ -22,6 +22,13 @@ const _toBullet = new THREE.Vector3()
 interface BulletPoolProps {
   bulletSize?: number
   bulletColor?: string
+}
+
+/** Flags a hit for `processFlaggedHits`: pure math in the loop, side effects after it. */
+function flagHit(target: CollisionTarget, bullet: Bullet): void {
+  target.hitThisFrame = true
+  target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
+  target.hitInFrenzy = bullet.firedInFrenzy
 }
 
 export default function BulletPool({
@@ -173,41 +180,11 @@ export default function BulletPool({
     const targets = getCollisionTargets()
     if (targets.length > 0 && count > 0) {
       // Phase 1: pure math — flag hits, no side effects
+      const iceStands = statueCount() > 0
       for (let b = count - 1; b >= 0; b--) {
         const bullet = liveBulletBuffer.current[b]
         if (!bullet.alive) continue
-        const a = bullet.prev
-        const p = bullet.position
-        // Flash Freeze (#1381): the nearest ice statue this step crosses takes the shot, piercing or not; nothing behind it is
-        // hit. A statue another bullet hit this frame still stands in the way: it shatters once, but stops both. A test's
-        // `bulletsHitOnly` bullet passes through ice, which isn't the target it names.
-        const iceIndex = statueCount() > 0 && testHitOnly === null ? nearestIceOnSegment(a.x, a.y, a.z, p.x, p.y, p.z, targets, bullet.hitScale, 2) : -1
-        const ice = iceIndex >= 0 ? targets[iceIndex] : null
-        const iceAt = ice ? iceMet.at : 2
-        for (let t = 0; t < targets.length; t++) {
-          const target = targets[t]
-          if (target.kind === 'statue' || target.hitThisFrame || hasHit(bullet, target)) continue
-          if (testHitOnly !== null && !target.id.startsWith(testHitOnly)) continue
-          const pos = target.getPosition()
-          const rSq = target.radiusSq * bullet.hitScale * bullet.hitScale
-          const at = segmentHitAt(a.x, a.y, a.z, p.x, p.y, p.z, pos.x, pos.y, pos.z, rSq)
-          if (at >= 0 && at <= iceAt) {
-            target.hitThisFrame = true
-            target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
-            target.hitInFrenzy = bullet.firedInFrenzy
-            if (recordHit(bullet, target)) {
-              bullet.alive = false
-              bullet.position.set(0, -9999, 0)
-              break
-            }
-          }
-        }
-        if (ice !== null && bullet.alive) {
-          if (!ice.hitThisFrame) {
-            ice.hitThisFrame = true
-            ice.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
-            ice.hitInFrenzy = bullet.firedInFrenzy
-          }
+        if (collideSegment(bullet, targets, testHitOnly, flagHit, iceStands)) {
           bullet.alive = false
           bullet.position.set(0, -9999, 0)
         }
