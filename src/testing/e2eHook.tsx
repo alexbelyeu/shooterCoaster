@@ -38,6 +38,8 @@ import { tourStages } from '@/levels/grandTour'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { callIndexAt } from '@/levels/barkerCall'
+import { bendAt, readsTheWind } from '@/combat/crosswind'
+import { windNow } from '@/combat/crosswind.hot'
 import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { eventBus } from '@/core/EventBus'
@@ -716,6 +718,10 @@ export interface E2ESight extends SightCounts {
   goldenTarget: SightVerdict | null
   /** The Barker's Call paying now (#1367): its colour and how many of the shootable balloons are that colour; null when none is. */
   barker: { colour: string; called: number } | null
+  /** The gust blowing now (#1398, `crosswind.ts`): the wind's signed strength across the view (+ right), 0 between gusts. */
+  wind: number
+  /** The player's "Read the Wind!" hits so far this page (`autoFire` with a rate leads into a gust). */
+  windReads: number
   /** Charge the Jelly (#1374): how many of the shootable jellyfish are charged now. */
   chargedJellies: number
   /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
@@ -1020,7 +1026,7 @@ function squadTally() {
   return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, chargedJellies: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -1058,6 +1064,8 @@ function readSight(): E2ESight {
     boss: bossSight(targets, cam, occluders),
     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
     barker: barkerSight(counts.ids),
+    wind: windNow(),
+    windReads,
     chargedJellies: counts.ids.filter((id) => e2eJellies.charge.has(id)).length,
     freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
   }
@@ -1169,6 +1177,8 @@ const KILL_NEAREST_MAX_HITS = FULL_CHARGE
 /** A long frame's hits are capped: a player doesn't land a burst after a stall. */
 const PLAYER_MAX_HITS_A_FRAME = 4
 
+let windReads = 0
+
 function playerFireTick(camera: THREE.Camera, rate: number) {
   const now = gameTime()
   const due = Math.min(PLAYER_MAX_HITS_A_FRAME, Math.floor((now - lastPlayerHit) * rate))
@@ -1185,11 +1195,19 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   if (!victims.length) return
   // The shot's look only: a real bullet, throttled on wall-clock time, would land extra hits
   // that depend on the runner's speed. processHit is the one path that hits here.
-  if (onScreenNDC(victims[0].t, camera, _aim)) showShotAtNDC(_aim.x, _aim.y, victims.length)
+  // In a gust (#1398) the player leads into the wind (aims upwind of the target by its bend, so the tracer bows onto it),
+  // and a target far enough for the bend to pass outside it is a read.
+  const wind = windNow()
+  if (onScreenNDC(victims[0].t, camera, _aim)) {
+    const d = Math.sqrt(victims[0].d)
+    const perspective = camera as THREE.PerspectiveCamera
+    if (wind !== 0 && d > 0) _aim.x -= (Math.sign(wind) * bendAt(d, wind)) / d / (Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2)) * perspective.aspect)
+    showShotAtNDC(_aim.x, _aim.y, victims.length, wind)
+  }
   const live = getCollisionTargets()
   // A hit can kill more than its target (a lava bomb's airburst, #1377): every enemy gone after the hits is a kill.
   const enemies = live.filter(isEnemyTarget)
-  for (const { t } of victims) {
+  for (const { t, d } of victims) {
     // Flash Freeze (#1381): the bullets' own rule, along the eye→victim line: ice met before the victim takes the shot.
     // A shattered statue unregisters at once, so the next victim's line is tested against what still stands.
     const p = t.getPosition()
@@ -1199,7 +1217,9 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
       processHit(live[blocked])
       continue
     }
-    processHit(t)
+    const read = readsTheWind(wind, bendAt(Math.sqrt(d), wind), Math.sqrt(t.radiusSq))
+    if (read) windReads++
+    processHit(t, true, useGameStore.getState().frenzy !== 'off', read)
   }
   // A kill unregisters its target at once (`EnemyBase.kill`).
   for (const t of enemies) if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
