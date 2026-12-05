@@ -85,7 +85,7 @@ import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
-import { ICE_BLOCK_ID } from '@/levels/environments/biomes/arctic/mammoth'
+import { ICE_BLOCK_ID } from '@/levels/environments/biomes/arctic/mammothId'
 import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,

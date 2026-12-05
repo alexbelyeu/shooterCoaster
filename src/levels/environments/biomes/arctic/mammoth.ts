@@ -10,8 +10,7 @@
  * ride (`arcticTrack.ts`).
  */
 
-/** The block's collision target's id. */
-export const ICE_BLOCK_ID = 'mammoth-ice'
+export { ICE_BLOCK_ID } from './mammothId'
 
 /** The helix's axis, and the car's phase round it (degrees, `atan2(z, x)` from the axis): a turn every ~9.4 s from 29 s. */
 export const HELIX = { x: 1754, z: -936 } as const
