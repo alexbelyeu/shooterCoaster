@@ -45,7 +45,7 @@ other level has a target that kills other targets.
 - **Uncork the volcano** (#1379, shoot to trigger, 16–18 s): at the drop tower's pause, a crust dome with three glowing
   seams plugs the cone's wall. Shoot the seams and it blows: the eruption bursts up the cone past the falling car and
   lights it. Left alone it blows late at the floor. The rider starts the volcano, and everything after follows from it.
-- **Drakes catch the bombs** (#1387, the surprise, 24–36 s): a drake snatches a bomb at the top of its arc and carries it
+- **Drakes catch the bombs** (#1387, built: `lavaBombs.caught` in `LavaBombs.tsx`, `DRAKE_CATCH` in `lavaBomb.ts`; the surprise, 24–36 s): a drake snatches a bomb at the top of its arc and carries it
   over the track. Shoot the drake and the bomb falls on the golems below; shoot the bomb and both go; leave it and it is
   flung at the car. An enemy picks up the world's weapon and the rider chooses where it lands.
 
@@ -96,6 +96,6 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 2. #1379 Uncork the volcano, shoot to start the eruption (it moves today's Eruption wave to the plug and lights the fall).
 3. #1386 The Overflow, the mid-run twist (after #1379, which starts it).
 4. #1389 The Titan's surge, the boss's ride-changing phase, and the run ending on the fight (after #1386, whose lake he rides).
-5. #1387 Drakes catch the bombs (after #1377).
+5. #1387 Drakes catch the bombs (built).
 
 1 and 2 are independent of each other.

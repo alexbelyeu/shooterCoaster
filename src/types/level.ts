@@ -322,9 +322,10 @@ export interface LevelConfig {
   /**
    * Lava bombs (#1377, level 5, `biomes/volcanic/LavaBombs.tsx`): the crater throws one at each of these level seconds (whole
    * seconds, the stored timer's), to land beside the rails ahead of the rider; shot in the air it airbursts (`scoring.ts`
-   * `AIRBURST`). A volcanic level only.
+   * `AIRBURST`). A volcanic level only. `caught` (#1387): those of `at` a drake swoops on at its hang and carries, to fling at
+   * the car unless shot (`lavaBomb.ts` `DRAKE_CATCH`).
    */
-  lavaBombs?: { at: readonly number[] }
+  lavaBombs?: { at: readonly number[]; caught?: readonly number[] }
   /**
    * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
    * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
