@@ -173,7 +173,9 @@ describe('recipes', () => {
 describe('world colours (#1445)', () => {
   const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
   const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false })
-  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (r.when && !r.when(spec(biome)) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
+  // A level's own cue (the ocean's jelly sounds) is gated to its biome on purpose: only the shared bake must match.
+  const biomeGated = (r: (typeof RECIPES)[number]) => !!r.when && new Set(BIOME_TYPES.map((b) => r.when!(spec(b)))).size > 1
+  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (biomeGated(r) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
     for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
