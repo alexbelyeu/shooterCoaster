@@ -10,6 +10,7 @@ import { RAT_BODY_GEO, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RA
 import { newRatPose, RAT_CYCLE, ratPose } from './ratMotion.hot'
 import type { SlipAway } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
+import { useBelayHunt } from './useBelayHunt'
 
 const RAT_SCALE = 9
 /** World units the body lifts at the top of a stride. */
@@ -26,8 +27,9 @@ const [SIT, FLY, RUN] = [0, 1, 2]
 
 /**
  * A cartoon New York rat (#515): scurries over the ground in quick dashes (`ratMotion.hot.ts`), nose twitching, tail swishing,
- * and dives under the mats if not shot in time (`MAT_DIVE`). One with a crash `pad` (#1394, `spawning/padFlight.hot.ts`) sits there
- * until its pad is opened, flies off it tumbling, worth `FLIPPED` more while in the air, and runs from where it lands.
+ * and dives under the mats if not shot in time (`MAT_DIVE`). One that lands near a climber runs at them first (`useBelayHunt`, #1391).
+ * One with a crash `pad` (#1394, `spawning/padFlight.hot.ts`) sits there until its pad is opened, flies off it tumbling, worth
+ * `FLIPPED` more while in the air, and runs from where it lands.
  */
 export default function Rat(props: EnemyProps) {
   // A random start in the dash cycle, so a wave's rats don't dart in step.
@@ -40,6 +42,7 @@ export default function Rat(props: EnemyProps) {
   const snout = useRef<THREE.Group>(null)
   const tail = useRef<THREE.Group>(null)
   const dive = useSlipAway(MAT_DIVE)
+  const belay = useBelayHunt(props.id, null)
   const { pad } = props
   /** Its crash pad's flight: the stage, when its pad opened, and where its run starts once landed (it runs from its spawn without a pad). */
   const flip = useRef({ stage: pad ? SIT : RUN, at: 0, from: new THREE.Vector3() }).current
@@ -64,8 +67,10 @@ export default function Rat(props: EnemyProps) {
         const from = pad ? flip.from : spawnPos
         mesh.position.x = from.x + pose.x
         mesh.position.z = from.z + pose.z
+        // Hunting a climber (#1391), it runs at them instead of diving.
+        const hunting = belay.step(mesh.position, time, true) === 'hunting'
         mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 1
-        const under = dive(mesh.position, time)
+        const under = hunting ? 0 : dive(mesh.position, time)
         if (under < 0) return 'escaped'
         mesh.position.y -= under
       } else if (flip.stage === SIT) {
@@ -83,12 +88,12 @@ export default function Rat(props: EnemyProps) {
       if (snout.current) snout.current.rotation.x = pose.nose * NOSE_TWITCH
       if (tail.current) tail.current.rotation.y = pose.tail * TAIL_SWISH
     },
-    [base, phase, heightFn, pose, dive, flip, pad],
+    [base, phase, heightFn, pose, dive, flip, pad, belay],
   )
   const killBonus = useCallback(() => (flip.stage === FLY ? FLIPPED_BONUS : null), [flip])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus}>
+    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} onHit={belay.shot}>
       <group ref={heading} rotation={[0, base, 0]}>
         <group ref={body} scale={RAT_SCALE}>
           <mesh geometry={RAT_BODY_GEO} material={RAT_MAT} />

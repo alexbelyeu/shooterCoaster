@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -121,11 +121,16 @@ async function run(browser, url) {
         tiny: sight.tiny,
         live: st.liveEnemies,
         kills: st.kills,
+        saved: st.climbersSaved,
+        whippers: st.whippers,
+        bystanders: st.onScreenBystanders,
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
+        wind: sight.wind,
+        windReads: sight.windReads,
         charged: sight.chargedJellies,
         freeze: sight.freeze,
         striker: null,
@@ -159,9 +164,10 @@ async function run(browser, url) {
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
         const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
+        const windText = row.wind ? ` · gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%` : ''
         const jellyText = row.charged ? ` · ${row.charged} jelly charged` : ''
         label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${jellyText}`
+          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}`
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
@@ -240,6 +246,16 @@ try {
   } else console.log('  boss: never reached its fight')
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  // Belay duty (#1391): the climbers saved from a pest and the whippers, with the level time of each.
+  const belay = { saved: [], whippers: [] }
+  for (let i = 1; i < r.samples.length; i++) {
+    const [a, b] = [r.samples[i - 1], r.samples[i]]
+    for (const k of ['saved', 'whippers']) if (b[k] > a[k] && b.t !== null) belay[k].push(b.t.toFixed(1))
+  }
+  if (r.samples.at(-1).saved + r.samples.at(-1).whippers > 0) {
+    const when = (ts) => (ts.length ? ` (${ts.join(', ')} s)` : '')
+    console.log(`  belay duty: ${belay.saved.length} saved${when(belay.saved)}, ${belay.whippers.length} whippers${when(belay.whippers)}`)
+  }
   // Level 5's lava bombs (#1377): the kills of each bomb the player burst.
   if (r.result.airbursts?.length) console.log(`  airbursts: ${r.result.airbursts.length}, kills ${r.result.airbursts.join(', ')}`)
   // The hidden golden target (#1304): how long the rider has to spot and hit it.
@@ -258,6 +274,12 @@ try {
   if (calls.length) {
     console.log(`  barker's call: a called balloon shootable in ${calls.filter((c) => c.withCalled > 0).length} of ${calls.length} calls; ` +
       calls.map((c) => `${c.colour} ${c.from.toFixed(0)} s ${Math.round((100 * c.withCalled) / c.steps)}%`).join(', '))
+  }
+  // Crosswind (#1398): how long the gusts blew, with something to shoot, and the player's reads.
+  const gusty = r.samples.filter((s) => s.wind)
+  if (gusty.length) {
+    console.log(`  crosswind: gusts ${((gusty.length * STEP_MS) / 1000).toFixed(1)} s, shootable in ${Math.round((100 * gusty.filter((s) => s.targets > 0).length) / gusty.length)}%, ` +
+      `${r.samples.at(-1)?.windReads ?? 0} "Read the Wind!" hits`)
   }
   // Charge the Jelly (#1374): how often the player charged a jelly, how many it popped at full charge.
   const { charges, pops } = r.result.jellies

@@ -38,8 +38,10 @@ generic: pests land where you look and wait to be shot, and nothing in the hall 
 
 ## Signature moments
 
-**(a) Special mechanic: belay duty** (#1391). The pests go *for* the climbers. A lanternfly landing on Alaska or a rat on the
-mats picks the nearest climber and crawls towards them, and the climber's green chevron blinks amber. Shoot it in time
+**(a) Special mechanic: belay duty** (#1391, built: `combat/belay.ts`, `belayBoard.ts`, `useBelayHunt`). The pests go *for* the climbers. A lanternfly landing on Alaska or a rat on the
+mats picks the nearest climber in reach the rider can see (700 units; a wave of floor pests puts its climbers on the
+wall nearest them, `placeWallClimbers` `near`) and crawls towards them in 2.5–4 s, and the climber's green chevron blinks
+amber. Shoot it in time
 and they are saved ("Saved!", a bonus). If it reaches them, they peel off onto their rope (a whipper: a drop, a swing, a
 hang), which costs the combo but no points. The shots that matter are right next to a figure you must not hit, so the
 rider picks instead of sweeping. No other level puts a friend at stake.
@@ -96,7 +98,7 @@ Checked against `docs/RIDE-KIT.md`, the levels' configs and the three briefs on 
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
 `pacing`, `bossFramedShare` and `challenge` gates and the `scene` ceilings.
 
-1. #1391 Belay duty, the special mechanic.
+1. #1391 Belay duty, the special mechanic (built).
 2. #1393 The catch, shoot the quickdraw to save a falling climber (after #1391).
 3. #1394 The crash pads, shoot a buckle to flip the pack over the pit (built).
 4. #1392 The fire alarm, the mid-run twist. **Built**: `gym/fireAlarm.hot.ts` (the timeline on level time: the alarm at the drop track's stop, 28.5 s, pinned to the ride's plan by `fireAlarm.test.ts`), `gym/FireAlarm.tsx` (the smoke's sheets under the trusses, the house lights to 60 %, amber beacons at 0.8 pulses a second, the exit signs, the sprinklers' rain over the pit and the north hall, "Everybody Out!"), the climbers lowering off and leaving (`Climber`, no longer bystanders). Still to come (#1475): the bell and the rain's hiss, the lanternflies crawling in the rain, the Flame doused to steam, splashes on the mats.
