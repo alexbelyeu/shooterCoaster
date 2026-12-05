@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLIMP_HATCH, BLIMP_WEAVE, hatchShut, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { BLIMP_HATCH, BLIMP_WEAVE, hatchShut, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
 
 describe('the Golden Blimp fights back (#1059)', () => {
   it('weaves from where it arrives, within its half-widths', () => {
@@ -16,5 +16,24 @@ describe('the Golden Blimp fights back (#1059)', () => {
     expect(hatchShut(BLIMP_HATCH.openS - 0.01)).toBe(false)
     expect(hatchShut(BLIMP_HATCH.openS + 0.01)).toBe(true)
     expect(hatchShut(BLIMP_HATCH.period + 0.01)).toBe(false)
+  })
+})
+
+describe('the Golden Blimp carries the car over the tow (#1426)', () => {
+  const tow = { from: 0.87, to: 0.94 }
+
+  it('tells "Hold on!" short of the tow, carries the car over it and lets go at its end', () => {
+    expect(towStage(0.8, tow.from, tow.to, 0.02)).toBe('before')
+    expect(towStage(0.86, tow.from, tow.to, 0.02)).toBe('holdOn')
+    expect(towStage(0.87, tow.from, tow.to, 0.02)).toBe('carried')
+    expect(towStage(0.93, tow.from, tow.to, 0.02)).toBe('carried')
+    expect(towStage(0.94, tow.from, tow.to, 0.02)).toBe('after')
+  })
+
+  it('waits for the tow only when it arrives near it, so a blimp summoned from the station can still be beaten', () => {
+    expect(waitsForTow(0.79, tow.from, tow.to, 0.16)).toBe(true)
+    expect(waitsForTow(0.9, tow.from, tow.to, 0.16)).toBe(true)
+    expect(waitsForTow(0.02, tow.from, tow.to, 0.16)).toBe(false)
+    expect(waitsForTow(0.95, tow.from, tow.to, 0.16)).toBe(false)
   })
 })

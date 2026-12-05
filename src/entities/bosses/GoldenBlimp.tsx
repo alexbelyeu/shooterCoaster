@@ -3,16 +3,18 @@ import * as THREE from 'three'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
 import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { eventBus } from '@/core/EventBus'
+import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
 import { BLIMP_LAYOUT, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
 import {
-  BLIMP_BALLOON_MAT, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO, BLIMP_GONDOLA_MAT,
-  BLIMP_GLINT_GEO, BLIMP_GLINT_MAT, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
+  BLIMP_BALLOON_MAT, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
+  BLIMP_GONDOLA_MAT, BLIMP_GLINT_GEO, BLIMP_GRAPPLE_GEO, BLIMP_GLINT_MAT, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
 import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
-import { hatchShut, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { hatchShut, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
 
 /** Rides with the coaster: a fixed boss would be behind the rider within seconds. */
 const AHEAD = 760
@@ -37,30 +39,86 @@ const GLINT_EVERY = 4.5
 const GLINT_SECONDS = 1.4
 const GLINT_WIDTH = 20
 const GLINT_OPACITY = 0.7
-const { hullX, hullRx } = BLIMP_LAYOUT
+/**
+ * The tow (#1426): it flies `ahead` of the car and `above` it, broadside with its hull centred in the rider's view, its
+ * gas cells and gondola framed from below (its balloons while any are left: `BALLOONS_X` centred); it keeps its place in
+ * the view as the car's nose dips to set it down; it grapples the car as the rails end, its line dropping in `grappleSeconds`.
+ * "Hold on!" comes `holdOn` units of track before the tow; it waits for the tow only when it arrives within `reach`.
+ * Beaten on the cable, it sags `sag` units and holds the car to the tow's end before it falls.
+ */
+const TOW = { ahead: 520, above: 150, holdOn: 90, reach: 900, grappleSeconds: 0.6, blendTau: 0.7, sag: 30, sagPitch: 0.2 } as const
+const { hullX, hullRx, gondolaY } = BLIMP_LAYOUT
+/**
+ * Shown only once it has the car (`waitsForTow`): phase 1 can't be beaten before the tow. The gondola is not in it: its
+ * hatch decides its retraction, and two calls a frame disagreeing would commit a React render on every frame.
+ */
+const TOW_POINTS = GOLDEN_BLIMP.weakPoints.filter((w) => w.phase === 1 && w.id !== 'gondola').map((w) => w.id)
+const UP = new THREE.Vector3(0, 1, 0)
 
 const _fwd = new THREE.Vector3()
 const _anchor = new THREE.Vector3()
+const _towAnchor = new THREE.Vector3()
 const _camPos = new THREE.Vector3()
+const _look = new THREE.Vector3()
+/** Local x the tow centres in the view while balloons are left, between them and the hull. */
+const BALLOONS_X = -150
+const _gondola = new THREE.Vector3()
+const _line = new THREE.Vector3()
 
 function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
   if (w.id === 'gondola') {
     return <mesh geometry={BLIMP_GONDOLA_GEO} material={exposed ? BLIMP_GONDOLA_EXPOSED_MAT : BLIMP_GONDOLA_MAT} />
   }
+  if (w.phase === 1) return <mesh geometry={BLIMP_CELL_GEO} material={exposed ? BLIMP_GONDOLA_EXPOSED_MAT : BLIMP_GONDOLA_MAT} />
   return <mesh geometry={BALLOON_GEO} material={BLIMP_BALLOON_MAT} scale={BLIMP_LAYOUT.balloonScale} />
 }
 
-const towLine = <mesh geometry={BLIMP_CABLE_GEO} material={BLIMP_CABLE_MAT} />
+/** Cables are thin: a shot past one still reaches what is behind it (`lineOfSight.ts`). */
+const SEE_THROUGH = { seeThrough: true }
+const towLine = <mesh geometry={BLIMP_CABLE_GEO} material={BLIMP_CABLE_MAT} userData={SEE_THROUGH} />
 
-/** Theme Park finale: pop its five towed balloons as it weaves, then three hits on the gondola through its hatch's windows. */
+/**
+ * Theme Park finale: pop its five towed balloons as it weaves; then, on a track with a tow, it grapples the car and carries
+ * it, its two gas cells and the gondola (through its hatch's windows) shown from below until it sags on the cable.
+ */
 export default function GoldenBlimp(props: BossProps) {
+  const { tow, track } = props
   const heightFn = useContext(TerrainContext)
-  const motion = useRef({ placed: false, heading: { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }, fallSpeed: 0, exposedAt: -1 }).current
+  const motion = useRef({
+    placed: false,
+    heading: { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 },
+    fallSpeed: 0,
+    exposedAt: -1,
+    /** Whether it waits for the tow (`waitsForTow`), and whether the car has reached it. */
+    waits: false,
+    towed: false,
+    heldOn: false,
+    /** 0 hovering as before the tow, 1 on its anchor; the grapple's share of its line, dropping. */
+    blend: 0,
+    /** Local x it centres in the rider's view on the tow. */
+    centre: BALLOONS_X,
+    grapple: 0,
+    /** Seconds after its defeat it started to fall; -1 while it still holds the car. */
+    fallFrom: -1,
+  }).current
   const prop = useRef<THREE.Mesh>(null)
   const glint = useRef<THREE.Mesh>(null)
+  const grapple = useRef<THREE.Mesh>(null)
 
   const move = useCallback(
     ({ root, parts, camera, state, retract, dt, age, sinceDefeat }: BossFrame) => {
+      const t = rideProgress()
+      if (tow && !motion.placed) motion.waits = waitsForTow(t, tow.from, tow.to, TOW.reach / track.length)
+      const stage = tow && motion.waits ? towStage(t, tow.from, tow.to, TOW.holdOn / track.length) : 'before'
+      if (stage === 'carried') motion.towed = true
+      if (stage !== 'before' && !motion.heldOn && sinceDefeat < 0) {
+        motion.heldOn = true
+        eventBus.emit('wave:incoming', 'Hold on!')
+      }
+      const carrying = stage === 'holdOn' || stage === 'carried'
+      if (sinceDefeat >= 0 && motion.fallFrom < 0 && stage !== 'carried') motion.fallFrom = sinceDefeat
+      const sinceFall = motion.fallFrom < 0 ? -1 : sinceDefeat - motion.fallFrom
+
       flatForward(camera, _fwd)
       leadHeading(motion.heading, _fwd.x, _fwd.z, dt, !motion.placed, HEADING)
       const h = motion.heading
@@ -70,12 +128,26 @@ export default function GoldenBlimp(props: BossProps) {
       camera.getWorldPosition(_camPos)
       _anchor.set(_camPos.x + h.x * AHEAD + rx * side, 0, _camPos.z + h.z * AHEAD + rz * side)
       _anchor.y = Math.max(_camPos.y + ABOVE, heightFn(_anchor.x, _anchor.z) + MIN_CLEARANCE) + weaveUp(age)
+      if (!motion.placed && stage === 'carried') {
+        motion.blend = 1
+        motion.grapple = 1
+      }
+      motion.blend += ((carrying ? 1 : 0) - motion.blend) * (1 - Math.exp(-dt / TOW.blendTau))
+      if (motion.blend > 0.001) {
+        motion.centre += ((currentPhase(state) === 0 ? BALLOONS_X : hullX) - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
+        const c = motion.centre
+        camera.getWorldDirection(_look)
+        const pitchDrop = (TOW.ahead * _look.y) / Math.max(0.2, Math.hypot(_look.x, _look.z))
+        _towAnchor.set(_camPos.x + h.x * TOW.ahead - rx * c, _camPos.y + TOW.above + pitchDrop, _camPos.z + h.z * TOW.ahead - rz * c)
+        if (sinceDefeat >= 0) _towAnchor.y -= TOW.sag * Math.min(1, sinceDefeat)
+        _anchor.lerp(_towAnchor, motion.blend)
+      }
 
-      const k = 1 - Math.exp(-dt / FOLLOW_TAU)
+      const k = 1 - Math.exp(-dt / (carrying ? TOW.blendTau : FOLLOW_TAU))
       if (!motion.placed) {
         root.position.copy(_anchor)
         motion.placed = true
-      } else if (sinceDefeat < 0) {
+      } else if (sinceFall < 0) {
         root.position.x = _anchor.x
         root.position.z = _anchor.z
         root.position.y += (_anchor.y - root.position.y) * k
@@ -88,14 +160,29 @@ export default function GoldenBlimp(props: BossProps) {
 
       root.rotation.y = Math.atan2(-rz, rx)
       root.rotation.x = Math.sin(age * 0.5) * 0.03
-      root.rotation.z = sinceDefeat < 0 ? Math.sin(age * 0.7) * 0.03 : -Math.min(FALL_PITCH, sinceDefeat * 0.25)
+      const sag = sinceDefeat < 0 ? 0 : TOW.sagPitch * Math.min(1, sinceDefeat)
+      root.rotation.z = sinceDefeat < 0 ? Math.sin(age * 0.7) * 0.03 : -Math.min(FALL_PITCH, sag + Math.max(0, sinceFall) * 0.25)
+
+      motion.grapple = stage === 'carried' ? Math.min(1, motion.grapple + dt / TOW.grappleSeconds) : 0
+      if (grapple.current) {
+        grapple.current.visible = motion.grapple > 0
+        if (motion.grapple > 0) {
+          root.updateMatrixWorld()
+          root.localToWorld(_gondola.set(hullX, gondolaY - 25, 0))
+          _line.set(_camPos.x, _camPos.y + (tow ? tow.cable : 0), _camPos.z).sub(_gondola)
+          const length = _line.length()
+          grapple.current.position.copy(_gondola)
+          grapple.current.quaternion.setFromUnitVectors(UP, _line.divideScalar(length))
+          grapple.current.scale.set(1, length * motion.grapple, 1)
+        }
+      }
 
       for (let i = 0; i < GOLDEN_BLIMP.weakPoints.length; i++) {
         const w = GOLDEN_BLIMP.weakPoints[i]
         const part = parts.get(w.id)
         if (part && w.phase === 0) part.position.y = w.offset[1] + Math.sin(age * 1.7 + i * 1.3) * 6
       }
-      if (prop.current) prop.current.rotation.x += PROP_SPIN * dt * (sinceDefeat < 0 ? 1 : Math.max(0, 1 - sinceDefeat / EXIT_SECONDS))
+      if (prop.current) prop.current.rotation.x += PROP_SPIN * dt * (sinceFall < 0 ? (sinceDefeat < 0 ? 1 : 0.4) : Math.max(0, 1 - sinceFall / EXIT_SECONDS))
       if (glint.current) {
         const s = (age % GLINT_EVERY) / GLINT_SECONDS
         const x = hullX + hullRx * (1 - 2 * s)
@@ -105,13 +192,16 @@ export default function GoldenBlimp(props: BossProps) {
         glint.current.scale.set(GLINT_WIDTH, r, r)
         BLIMP_GLINT_MAT.opacity = GLINT_OPACITY * Math.sin(Math.PI * Math.min(1, s))
       }
-      // Its balloons gone, the gondola's hatch opens and shuts on its beat until the blimp falls.
-      if (sinceDefeat < 0 && motion.exposedAt < 0 && currentPhase(state) === 1) motion.exposedAt = age
-      retract('gondola', sinceDefeat < 0 && motion.exposedAt >= 0 && hatchShut(age - motion.exposedAt))
+      // Its balloons gone and the car on its cable, the gondola's hatch opens and shuts on its beat until the blimp falls.
+      const waiting = motion.waits && !motion.towed && sinceDefeat < 0
+      for (let i = 0; i < TOW_POINTS.length; i++) retract(TOW_POINTS[i], waiting)
+      if (sinceDefeat < 0 && !waiting && motion.exposedAt < 0 && currentPhase(state) === 1) motion.exposedAt = age
+      retract('gondola', waiting || (sinceDefeat < 0 && motion.exposedAt >= 0 && hatchShut(age - motion.exposedAt)))
       if (isExposed(state, 'gondola')) BLIMP_GONDOLA_EXPOSED_MAT.emissiveIntensity = 1 + 0.6 * Math.sin(age * 7)
     },
-    [heightFn, motion],
+    [heightFn, motion, tow, track],
   )
+  const exitSeconds = useCallback(() => (motion.fallFrom < 0 ? Infinity : motion.fallFrom + EXIT_SECONDS), [motion])
 
   const body = (
     <>
@@ -129,8 +219,10 @@ export default function GoldenBlimp(props: BossProps) {
       body={body}
       rigging={towLine}
       renderWeakPoint={renderWeakPoint}
-      exitSeconds={EXIT_SECONDS}
+      exitSeconds={exitSeconds}
       defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
-    />
+    >
+      <mesh ref={grapple} geometry={BLIMP_GRAPPLE_GEO} material={BLIMP_CABLE_MAT} visible={false} userData={SEE_THROUGH} />
+    </BossBase>
   )
 }
