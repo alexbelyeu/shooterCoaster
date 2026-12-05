@@ -221,6 +221,7 @@ export interface EnemyWave {
   /** Level-timer seconds, whole: the stored timer the spawner reads only changes once a second. */
   spawnDelay?: number
   waveLabel?: string
+  /** Level 5's Eruption (#1379): arrives once the volcano's plug blows (`UNCORKED.event`, not before its second), flying out of the hole. */
   isEruption?: boolean
   /** A weather pulse that blows in with the wave (#798): the spawner emits `weather:start`, the look and its rise / hold / fade
    *  are `WEATHER_LOOKS` (`levels/environments/shared/weatherPulse.ts`). A level's waves use one kind. */
