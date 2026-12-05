@@ -16,14 +16,14 @@ describe('score variety', () => {
   const found = twins(pairs(prints))
 
   it('no new twins', () => {
-    const known = new Set(baseline.twins)
+    const known = new Set<string>(baseline.twins)
     const fresh = found.filter((p) => !known.has(pairKey(p.a, p.b))).map(describePair)
     expect(fresh, 'these scores are twins: give each its own world (docs/audio/SOUND-BIBLE.md), never add them to the baseline').toEqual([])
   })
 
   it('the baseline lists only pairs that are still twins (remove a pair once it is distinct)', () => {
     const now = new Set(found.map((p) => pairKey(p.a, p.b)))
-    expect(baseline.twins.filter((key) => !now.has(key))).toEqual([])
+    expect((baseline.twins as string[]).filter((key) => !now.has(key))).toEqual([])
     expect(baseline.twins).toEqual([...baseline.twins].sort())
   })
 })
