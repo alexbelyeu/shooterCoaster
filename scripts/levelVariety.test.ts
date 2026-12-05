@@ -5,11 +5,13 @@ import {
   BASELINE,
   DOC,
   collisions,
+  compareOwnToBaseline,
   compareToBaseline,
   parseVariety,
   plannedCollisions,
   shrinkBaseline,
   unknownTerms,
+  withoutOwnBehaviour,
   // @ts-expect-error plain .mjs tooling module, no types
 } from './levelVariety.mjs'
 
@@ -33,6 +35,7 @@ function withCell(md: string, level: string, column: number, value: string, plan
     .join('\n')
 }
 
+const ENEMIES = 2
 const BOSS = 3
 const PLANNED_BOSS = 1
 const PLANNED_SPECIAL = 2
@@ -86,5 +89,32 @@ describe('levelVariety: docs/LEVEL-KIT.md "Variety table"', () => {
   it('never counts `none` as shared, and flags a term outside the vocabulary', () => {
     expect(collisions(variety.rows)['Mid-run event']).toBeUndefined()
     expect(unknownTerms(parseVariety(withCell(doc, 'level1', BOSS, 'blimp-thing')))).toEqual(['level1 Boss mechanic: `blimp-thing`'])
+  })
+
+  it('gives every level an enemy behaviour no other level has, bar the baseline, which only shrinks (#1607)', () => {
+    // A failure here: give the level a behaviour of its own, or, once it has one, `node scripts/levelVariety.mjs --update`.
+    expect(compareOwnToBaseline(withoutOwnBehaviour(variety.rows), baseline)).toEqual({ added: [], stale: [] })
+  })
+
+  it('counts a term unique to one level as its own, never a formation or `none`', () => {
+    const row = (level: string, enemies: string[]) => ({ level, 'Enemy behaviours': enemies })
+    const fixture = [
+      row('level1', ['floats', 'formation-v']), // passes: floats is its alone
+      row('level2', ['soars', 'formation-ring']), // fails: soars is level3's too
+      row('level3', ['soars', 'formation-spiral']), // fails, and its formation-spiral, unique, doesn't count
+      row('level4', ['none']),
+    ]
+    const noOwn = withoutOwnBehaviour(fixture)
+    expect(noOwn).toEqual(['level2', 'level3', 'level4'])
+    const listed = { 'Enemy behaviours: no own': ['level2', 'level4'] }
+    expect(compareOwnToBaseline(noOwn, listed)).toEqual({ added: ['Enemy behaviours: no own: level3'], stale: [] })
+    expect(compareOwnToBaseline(['level2'], listed).stale).toEqual(['Enemy behaviours: no own: level4 (now owns one)'])
+    // --update drops a level that now owns one and never adds a level the baseline doesn't list.
+    expect(shrinkBaseline({}, listed, ['level2', 'level3'])).toEqual({ 'Enemy behaviours: no own': ['level2'] })
+  })
+
+  it('fails a level that loses its only own behaviour to another level', () => {
+    const copied = parseVariety(withCell(doc, 'level9', ENEMIES, 'dodges, flutters, formation-v'))
+    expect(compareOwnToBaseline(withoutOwnBehaviour(copied.rows), baseline).added).toEqual(['Enemy behaviours: no own: level10'])
   })
 })
