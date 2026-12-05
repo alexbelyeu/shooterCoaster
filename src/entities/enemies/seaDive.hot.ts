@@ -25,6 +25,15 @@ export function diveProgress(seen: number, stay: number): number {
   return seen < 0 ? 0 : Math.max(0, (seen - stay) / SEA_DIVE.diveS)
 }
 
+/**
+ * Its height while diving: `surfaceY` (where it would bob) sunk by `sunk` dives' depth, but never above `y`, where it is now.
+ * A creature still rising, or hit and rising again mid-dive (#1374's charged jellies), holds there until the dive's line
+ * passes under it, then sinks with it: it never jumps up to start a dive.
+ */
+export function divingY(y: number, surfaceY: number, sunk: number): number {
+  return Math.min(y, surfaceY - sunk * SEA_DIVE.depth)
+}
+
 /** When the boss falls at game second `time`, the `seenAt` that starts the dive then: unchanged for one already diving. */
 export function fleeSeenAt(seenAt: number, time: number, stay: number): number {
   return Math.min(seenAt < 0 ? time : seenAt, time - stay)
