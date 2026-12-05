@@ -4,6 +4,7 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { SINKHOLE } from '@/entities/bosses/scorpionSinkhole'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
 /** Seconds after the boss's arrival the step may ride to: the face-off her level's track keeps her in view for (gymTrack.test.ts). */
@@ -52,4 +53,10 @@ describe('the boss step rides to its boss (#769)', () => {
       }
     })
   }
+
+  it("level2: lastRideTo reaches the Giant Scorpion's dive, before the run ends", () => {
+    const check = BOSS_CHECKS.find((c) => c.level === 'level2')!
+    expect(check.lastRideTo).toBeGreaterThanOrEqual(SINKHOLE.diveFromT)
+    expect(secondsAt(lapFractions('level2'), check.lastRideTo!)).toBeLessThanOrEqual(RUN_SECONDS)
+  })
 })
