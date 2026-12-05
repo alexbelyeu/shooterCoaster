@@ -134,20 +134,38 @@ export function pickSpot(out: Spot, input: SpotInput): boolean {
     const z = camera.z + nz * dist
     if (spotTaken(taken, x, z, range.spacing)) continue
     if (!clear(input, x, z, footprint)) continue
-    for (const turn of head ? HEAD_TURNS : SLAM_TURNS) {
-      const c = Math.cos(turn)
-      const s = Math.sin(turn)
-      const outX = nx * c - nz * s
-      const outZ = nx * s + nz * c
-      if (!head && !slamClear(input, x, z, outX, outZ)) continue
-      out.x = x
-      out.z = z
-      out.outX = outX
-      out.outZ = outZ
-      return true
-    }
+    if (faceClear(out, input, x, z, nx, nz, head ? HEAD_TURNS : SLAM_TURNS, !head)) return true
   }
   return false
+}
+
+/** Sets `out` at (x, z) facing `(nx, nz)` turned by the first of `turns` whose slam lands clear (any, with `slams` off). */
+function faceClear(out: Spot, input: SpotInput, x: number, z: number, nx: number, nz: number, turns: readonly number[], slams: boolean): boolean {
+  for (const turn of turns) {
+    const c = Math.cos(turn)
+    const s = Math.sin(turn)
+    const outX = nx * c - nz * s
+    const outZ = nx * s + nz * c
+    if (slams && !slamClear(input, x, z, outX, outZ)) continue
+    out.x = x
+    out.z = z
+    out.outX = outX
+    out.outZ = outZ
+    return true
+  }
+  return false
+}
+
+const EYE_TURNS = [0, 0.9, -0.9, 1.8, -1.8, Math.PI]
+
+/**
+ * Surfacing at a given spot (the Maelstrom's eye, #1378), wherever the rider is: clear of the track, the shallows and the
+ * stacks as `pickSpot`'s are, facing away from the rider or turned so the slam lands clear; false if it can't.
+ */
+export function spotAt(out: Spot, input: SpotInput, x: number, z: number): boolean {
+  if (!clear(input, x, z, KRAKEN_TENTACLE.baseRadius)) return false
+  const h = Math.hypot(x - input.camera.x, z - input.camera.z) || 1
+  return faceClear(out, input, x, z, (x - input.camera.x) / h, (z - input.camera.z) / h, EYE_TURNS, true)
 }
 
 function slamClear(input: SpotInput, x: number, z: number, outX: number, outZ: number): boolean {

@@ -211,7 +211,7 @@ Vocabulary:
 |---|---|---|---|---|
 | `level1` Theme Park | none | none | runaway-ride | `level1.md`: the Runaway Wheel #1372 (the Barker's Call shipped, #1367; the tow shipped, #1370) |
 | `level2` Desert | sinkhole | hidden-trace | none | `level2.md`: sinkhole #1365, sand wakes #1361 (the haboob shipped, #1363) |
-| `level3` Ocean | none | none | maelstrom | `level3.md`: the Maelstrom #1378 (Charge the Jelly shipped, #1374; Dragged Under shipped, #1376) |
+| `level3` Ocean | none | grows-when-hit | maelstrom | `level3.md`: Charge the Jelly #1374; shipped: the Maelstrom (#1378: a whirlpool opening left of the second lift from 31 s, the bloom's last jellyfish spiralling into it and swallowed if not shot, the Kraken's first tentacle rising out of its eye) and Dragged Under (#1376) |
 | `level4` Antarctica | boards-the-train | none | ice-breakup | `level4.md`: the Yeti boards the train #1385, the shelf breaks #1384 (Flash Freeze shipped, #1381) |
 | `level5` Inferno | chases-the-car | area-kill | overflow | `level5.md`: the Titan's surge #1389, the Overflow #1386 (lava bombs shipped, #1377) |
 | `level6` Climbing Gym | stops-the-car | protect-the-people | none | `level6.md`: the stone gaze #1395, belay duty #1391 (the fire alarm shipped, #1392) |
