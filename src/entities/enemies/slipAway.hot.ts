@@ -11,6 +11,8 @@ export interface SlipAway {
   linger: number
   goS: number
   distance: number
+  /** Goes at once when the boss falls, seen or not (#1365: level 2's run ends on the scorpion's kill, not on crows flying back). */
+  scatters?: boolean
 }
 
 /** Level 4's snowmen sink into the snow, past the tallest (the brute, ~1.8x the snowman model). */
@@ -21,7 +23,7 @@ export const SAND_BURROW: SlipAway = { near: 1300, seenCos: 0.7, linger: 3.5, go
 
 /** Level 2's crows climb out of the top of the frame, seen from further than the others (#1059: a V that stays far off,
  *  edge-on, is a bunch in one aim-assist circle through the boss fight). */
-export const CROW_FLEE: SlipAway = { near: 2600, seenCos: 0.7, linger: 2.5, goS: 1.2, distance: 900 }
+export const CROW_FLEE: SlipAway = { near: 2600, seenCos: 0.7, linger: 2.5, goS: 1.2, distance: 900, scatters: true }
 
 /** Level 8's toucans climb out of the top of the frame. */
 export const TOUCAN_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 3, goS: 1.2, distance: 900 }
@@ -49,6 +51,13 @@ export function slipOffset(s: SlipAway, seen: number): number {
   const u = (seen - s.linger) / s.goS
   if (u <= 0) return 0
   return s.distance * Math.min(1, u * u)
+}
+
+/** When it counts as first seen (-1: not yet) once the boss has fallen (`bossDown`): a `scatters` one starts going at `time`. */
+export function scatterSeenAt(s: SlipAway, seenAt: number, time: number, bossDown: boolean): number {
+  if (!bossDown || !s.scatters) return seenAt
+  const t = time - s.linger
+  return seenAt < 0 || seenAt > t ? t : seenAt
 }
 
 export function slipped(s: SlipAway, seen: number): boolean {

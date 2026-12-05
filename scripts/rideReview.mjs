@@ -290,13 +290,14 @@ try {
   if (bridge) {
     console.log(`  rope bridge: ${bridge.cutAt === null ? `not cut (${bridge.cuts} of 2 ropes)` : `cut at ${bridge.cutAt.toFixed(1)} s`}, ${bridge.fell} fell, ${bridge.escaped} got away`)
   }
-  // Ring the Bell (#1368): when the striker's pad and the shells were in view.
-  const seen = (key) => {
-    const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)
+  // A set piece's sample field (`striker`, `sluice`) with `key` set: how long and from when to when.
+  const seen = (field, key) => {
+    const at = r.samples.filter((s) => s[field]?.[key] && s.t !== null).map((s) => s.t)
     return at.length ? `${((at.length * STEP_MS) / 1000).toFixed(1)} s, ${at[0].toFixed(1)}-${at.at(-1).toFixed(1)} s` : 'never'
   }
+  // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   if (r.samples.some((s) => s.striker)) {
-    console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)
+    console.log(`  ring the bell: pad up and on screen ${seen('striker', 'pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('striker', 'shells')}`)
   }
   // The Mammoth in the Glacier (#1383): the block in view, when it burst, the snowmen it flung.
   const mammothRows = r.samples.filter((s) => s.mammoth && s.t !== null)
@@ -319,11 +320,7 @@ try {
   // Shut the falls (#1416): when the glyph and the shrine's live masks were in view, and when the gate shut.
   if (r.samples.some((s) => s.sluice)) {
     const shut = r.samples.find((s) => s.sluice?.shut && s.t !== null)
-    const at = (key) => {
-      const ts = r.samples.filter((s) => s.sluice?.[key] && s.t !== null).map((s) => s.t)
-      return ts.length ? `${((ts.length * STEP_MS) / 1000).toFixed(1)} s, ${ts[0].toFixed(1)}-${ts.at(-1).toFixed(1)} s` : 'never'
-    }
-    console.log(`  shut the falls: glyph up and on screen ${at('glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${at('masks')}`)
+    console.log(`  shut the falls: glyph up and on screen ${seen('sluice', 'glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${seen('sluice', 'masks')}`)
   }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)
