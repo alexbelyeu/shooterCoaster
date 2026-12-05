@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { gameTime } from '@/core/gameClock'
-import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { hitReadsWind, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { READ_THE_WIND } from '@/levels/scoring'
 import type { EnemyType } from '@/types/level'
 import { registerE2EEnemy, unregisterE2EEnemy } from '@/testing/e2eState'
 import { PHOTO_SUBJECT } from '@/canvas/ridePhotoPose.hot'
@@ -183,8 +184,11 @@ export default function EnemyBase({
     if (meshRef.current) markDown(meshRef.current)
     const bonus = killBonus?.()
     onHit?.()
-    pop.label = bonus?.label
-    startKillPop(pop, meshRef.current, (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0))
+    // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
+    const read = hitReadsWind()
+    pop.label = read ? READ_THE_WIND.label : bonus?.label
+    const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0)
+    startKillPop(pop, meshRef.current, points)
   }, [id, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
