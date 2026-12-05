@@ -1,6 +1,8 @@
 import type { Vector3 } from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow, type FlatDir } from './bossCycle.hot'
+import type { ArcTable } from '@/track/arcLength'
+import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
+import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow, type FlatDir, type LeadTiming } from './bossCycle.hot'
 import { fallDrop, frameAnchor } from './bossAim.hot'
 
 /**
@@ -19,20 +21,26 @@ export const HELI = {
   ahead: 560,
   above: 100,
   minClearance: 60,
-  /** The camera's pitch it follows, as a slope (rise over run), is held within this either way. */
+  /**
+   * The camera's pitch it follows, as a slope (rise over run), is held within this looking down. Looking up it follows
+   * all the way, `ahead` measured along the look so it stays as far off: level 7's climb (#1407) looks ~70° up.
+   */
   maxLookSlope: 0.4,
   /**
    * It weaves across the street ahead, `side` either way, one sweep every `2π / weaveRate` s: within the street canyon,
    * since any further over the blocks puts the towers between it and the rider (#871).
    */
   side: 24,
-  weaveRate: 0.35,
-  followTau: 1,
   /**
-   * It turns with the rider's heading over this many seconds, not the bosses' `HEADING_TAU`: the fight starts coming
-   * out of the helix's turn, and a slower turn leaves it over the blocks beside the avenue, behind their towers (#966).
+   * Looking up, out of the canyon, or with the rail ahead climbing (`railRise`), it leans over to the left, to
+   * `climbLean` at a slope of `maxLookSlope`: on level 7's climb (#1407) the rail runs up the middle of the view, and
+   * straight ahead it hid behind it, from the face-off's end to the climb's top. Any further over and the rooftop
+   * circuit's support towers stand in the line.
    */
-  headingTau: 0.5,
+  climbLean: -120,
+  weaveRate: 0.35,
+  /** It eases to its anchor over this; `HELI_HEADING` leads the turn by about as much, so through a turn it holds in view. */
+  followTau: 0.25,
   /** It drops in from `dropIn` above its anchor over `dropSeconds` (the tell's beam comes from up there). */
   dropIn: 260,
   dropSeconds: 1.6,
@@ -42,6 +50,13 @@ export const HELI = {
   mainRotor: 22,
   tailRotor: 40,
 } as const
+
+/**
+ * Its heading: the rider's, eased over `headingTau` and turned on by the measured turn rate × `lead` (`leadHeading`, the
+ * Golden Blimp's rule). It once only followed, over 0.5 s, and with `followTau` (1 s then) it trailed ~50° round level
+ * 7's rooftop circuit (#1407), off the side of the frame; the lead covers both lags.
+ */
+export const HELI_HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.3, lead: 0.55 }
 
 /** The searchlight's spot on the street, from the camera along the rider's heading: ahead, swept across it. */
 export const BEAM = {
@@ -155,10 +170,26 @@ export function beamSpot(out: BeamSpot, t: number, tell = 1): BeamSpot {
 
 /**
  * Where it hovers `age` s into its fight: ahead of the camera on the rider's heading `h`, weaving across the street.
- * `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look; the framing is `frameAnchor`'s.
+ * `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look, and `rise` the rail's ahead
+ * (`railRise`); the framing is `frameAnchor`'s.
  */
-export function anchorAt(out: Vector3, cam: Vector3, h: FlatDir, age: number, ground: HeightFunction, slope = 0): Vector3 {
-  return frameAnchor(out, cam, h, HELI.ahead, HELI.side * Math.sin(age * HELI.weaveRate), HELI, ground, slope)
+export function anchorAt(out: Vector3, cam: Vector3, h: FlatDir, age: number, ground: HeightFunction, slope = 0, rise = 0): Vector3 {
+  const up = Math.max(slope, 0)
+  const ahead = HELI.ahead / Math.hypot(1, up)
+  const lean = clamp01(Math.max(up, rise) / HELI.maxLookSlope)
+  const side = HELI.climbLean * lean + HELI.side * Math.sin(age * HELI.weaveRate)
+  frameAnchor(out, cam, h, ahead, side, HELI, ground, Math.min(slope, 0)).y += up * ahead
+  return out
+}
+
+/**
+ * How steeply the rail climbs under where it hovers: the track's rise from track parameter `t` to `HELI.ahead` further
+ * along, over that distance, 0 where it doesn't climb (`anchorAt`'s `rise`).
+ */
+export function railRise(table: ArcTable, t: number): number {
+  const at = indexAtT(table, t)
+  const ahead = indexAtT(table, tAtDistance(table, distanceAtT(table, t) + HELI.ahead))
+  return Math.max(0, (table.y[ahead] - table.y[at]) / HELI.ahead)
 }
 
 /** The searchlight's spot on the street for `spot`, on the rider's heading `h` from the camera. */
