@@ -47,7 +47,7 @@ import { planWake, type SandWake } from './sandWake'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
-import { ROOST, createRoost, placeRoost, type Roost, type RoostSpec } from '../enemies/batRoost'
+import type { Roost, RoostSpec } from '../enemies/batRoost'
 import { lastShot } from '@/combat/hitFeedback'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
@@ -324,8 +324,8 @@ export default function EnemySpawner({
       }
       if (members[0]?.roostSlot !== undefined) {
         if (!roost) throw new Error("a roost wave needs the biome's roost")
-        const placed = placeRoost(roost, roost.sets(table), table, riderIndex, members.length)
-        return members.map((e, i) => [e.id, { position: toVector3(placed[e.roostSlot!] ?? placed[i]), scale: ROOST.scale }])
+        const placed = roost.place(table, riderIndex, members.length)
+        return members.map((e, i) => [e.id, { position: toVector3(placed[e.roostSlot!] ?? placed[i]), scale: roost.scale }])
       }
       if (members[0]?.floorSlot) {
         const placed = placeOnDarkFloor(table, riderIndex, darkSections, members.map((e) => e.floorSlot!))
@@ -478,10 +478,10 @@ export default function EnemySpawner({
   const roosts = useMemo(() => {
     const byWave = new Map<number, Roost>()
     waves.forEach((w, i) => {
-      if (w.roost) byWave.set(i, createRoost(w.count, lastShot.serial))
+      if (w.roost && roost) byWave.set(i, roost.create(w.count, lastShot.serial))
     })
     return byWave
-  }, [waves, runSeed, generation])
+  }, [waves, roost, runSeed, generation])
 
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.
   useEffect(() => {

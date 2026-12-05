@@ -1,5 +1,5 @@
 import type { ArcTable } from '@/track/arcLength'
-import type { RoostSpec } from '@/entities/enemies/batRoost'
+import { roostSpec, type RoostSpec } from '@/entities/enemies/batRoost'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import { CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
@@ -112,11 +112,11 @@ function driftSets(t: ArcTable): number[] {
 }
 
 /** Level 10's bat roosts (#1610) hang under the caps of the drift's sets on the floor (not the shaft's), by its posts. */
-export const DRIFT_ROOST: RoostSpec = {
+export const DRIFT_ROOST: RoostSpec = roostSpec({
   sets: (t) => driftSets(t).filter((i) => t.y[i] < FLOOR_Y + 60),
   under: SET.cap - SET.thick / 2,
   side: SET.half - 9,
-}
+})
 
 /** Is arc sample `i` on the lift up the trestle (the climb north to the headframe)? */
 function onLift(t: ArcTable, i: number): boolean {

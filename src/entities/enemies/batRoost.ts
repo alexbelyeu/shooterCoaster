@@ -32,12 +32,34 @@ export const ROOST = {
 } as const
 
 /** Where a roost hangs: the drift's timber sets (`BiomeDefinition.roost`). */
-export interface RoostSpec {
+export interface RoostPlan {
   /** The arc samples of the sets a roost may hang from, along the track. */
   sets: (table: ArcTable) => readonly number[]
   /** The cap's underside over the rails, and how far either side of the centreline a bat hangs from it. */
   under: number
   side: number
+}
+
+/**
+ * A roost plan with its behaviour: the spawner (shared by every level) only calls these, so the roost's code ships
+ * in the world chunk that builds the spec (`roostSpec`), not in the shared JS.
+ */
+export interface RoostSpec extends RoostPlan {
+  /** The bats' size (`ROOST.scale`). */
+  scale: number
+  create: (count: number, serial: number) => Roost
+  /** Each bat's spot for a wave of `count` (`placeRoost`). */
+  place: (table: ArcTable, riderIndex: number, count: number) => Vec3[]
+}
+
+/** `plan` with the roost's behaviour attached. */
+export function roostSpec(plan: RoostPlan): RoostSpec {
+  return {
+    ...plan,
+    scale: ROOST.scale,
+    create: createRoost,
+    place: (table, riderIndex, count) => placeRoost(plan, plan.sets(table), table, riderIndex, count),
+  }
 }
 
 export interface RoostBat {
@@ -91,7 +113,7 @@ export function asleep(bat: RoostBat, time: number): boolean {
  * Each bat's spot, one to a cap from the first set `ROOST.ahead` past the rider (the last sets if the roost runs out of
  * them): under the cap either side of the rails, its origin `feet` below it at the roost's size, hanging straight down.
  */
-export function placeRoost(spec: RoostSpec, sets: readonly number[], table: ArcTable, riderIndex: number, count: number): Vec3[] {
+export function placeRoost(spec: RoostPlan, sets: readonly number[], table: ArcTable, riderIndex: number, count: number): Vec3[] {
   const from = table.s[riderIndex] + ROOST.ahead
   let first = sets.findIndex((i) => table.s[i] >= from)
   const caps = count
