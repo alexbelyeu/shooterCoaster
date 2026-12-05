@@ -15,7 +15,7 @@ import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT } from '@/effects/fireworks
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { RESULTS_CUTS, resultsCut, type ResultsCut } from '@/audio/scores/resultsCut'
 import { runStars } from '@/levels/scoring'
-import type { EnemyKilledEvent } from '@/combat/hitFeedback'
+import { SCORE_BONUS_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import type { BossDefeatedEvent, BossHitEvent, BossSpawnEvent } from '@/entities/bosses/BossBase'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import { BYSTANDER_HIT_EVENT, type BystanderHitEvent } from '@/combat/bystanders'
@@ -89,6 +89,7 @@ const COMBAT_MIX: CombatMixTargets = {
 const SFX_EVENTS: [string, (e: unknown) => void][] = [
   ['enemy:hit', onHit],
   ['enemy:killed', onKilled],
+  [SCORE_BONUS_EVENT, onKilled],
   ['wave:incoming', onWaveIncoming],
   ['barker:call', onBarkerCall],
   ['combo:broken', onComboBreak],

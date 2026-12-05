@@ -29,6 +29,13 @@ export interface EnemyKilledEvent {
   label?: string
 }
 
+/**
+ * A score that is no kill (`emitBonus` in `entities/enemies/killPop.ts`: a creeper cut at its knot, #1415), with an
+ * `EnemyKilledEvent` payload: its popup (`LevelScene`'s projector) and its style's sound (`LevelAudio`), but no combo,
+ * kill count, hitmarker, haptics or camera kick.
+ */
+export const SCORE_BONUS_EVENT = 'score:bonus'
+
 /** Muzzle flash lifetime. */
 export const MUZZLE_FLASH_MS = 60
 /** Enemy white flash + 1.2x pop between the hit and the explosion. */

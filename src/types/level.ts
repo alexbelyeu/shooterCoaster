@@ -315,6 +315,8 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /** Overgrowth (#1415, `biomes/jungle/overgrowth.ts`): creepers grow across the rails, a cut one a bonus outside `maxScore`; level 8 only. */
+  overgrowth?: boolean
   /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
   /**

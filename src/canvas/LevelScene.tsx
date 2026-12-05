@@ -31,7 +31,7 @@ import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechani
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
-import type { EnemyKilledEvent } from '@/combat/hitFeedback'
+import { SCORE_BONUS_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
@@ -48,7 +48,7 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed', bystander-hit and statue-shattered 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bonus (`SCORE_BONUS_EVENT`), bystander-hit and statue-shattered 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -77,10 +77,12 @@ function KillProjector() {
     }
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
+    eventBus.on(SCORE_BONUS_EVENT, onKilled)
     eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
+      eventBus.off(SCORE_BONUS_EVENT, onKilled)
       eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
     }
   }, [camera, size, vec])
@@ -211,6 +213,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             weather={levelWeather(enemies)?.kind}
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
+            overgrowth={!bossOnly && config.overgrowth}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             whale={environment.whale}

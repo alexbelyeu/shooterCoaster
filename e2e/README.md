@@ -234,7 +234,9 @@ targets on screen `min` / `max`, `track`, `waveTell`, `bossTell`, `bunch`: the m
 wall-clock deadline (#535): a step still held after the frame deadline (`--seconds` × 4 s; the first step the level's 60 s
 load on top) fails with `never settled: step N held … frames` (React committing on every held frame) or `the level registered no
 waves` (`nextWave()` still null), and the ride step stops at that same deadline with the same no-waves line instead of
-holding for it. A level over
+holding for it. Overgrowth (#1415): a level whose `levels()` entry has `overgrowth` fails a run that cut none of the
+creepers it grew, and any other level fails one that grew a creeper (`overgrowth()`: grown, cut, snagged and the seconds of
+ride the snags cost, reset with the run; `npm run review` prints the same line). A level over
 its `budgets.json` `pacing` ceilings (`longestGapSeconds`, `noTargetShare`) fails with the gap named (`longest gap 9.0 s at
 7.0 s (track 0.03) over budget 3 s`); only the Director lowers or raises them. A level whose entry names `knownOver: "#<open issue>"` only
 prints a WARN line until that issue lands; with `knownOverOnly: "boss"` only its boss floor warns and its gap and share still fail (`pacingGate`). A level whose entry has `bossFramedShare` also fails when its boss, from its arrival
