@@ -173,7 +173,9 @@ describe('recipes', () => {
 describe('world colours (#1445)', () => {
   const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
   const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false })
-  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (r.when && !r.when(spec(biome)) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
+  // The sea's own sounds (the whale's song #1380, the jellyfish #1374) add to its bake on purpose: the colours leave the shared set's length alone.
+  const SEA_ONLY = ['whaleSong', 'jellyCharge', 'jellyPop']
+  const bakeS = (biome: BiomeType) => RECIPES.filter((r) => !SEA_ONLY.includes(r.id)).reduce((s, r) => s + (r.when && !r.when(spec(biome)) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
     for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
