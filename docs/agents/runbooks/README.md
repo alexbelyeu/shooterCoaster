@@ -32,8 +32,11 @@ If a GitHub event started this run, its details arrive with this message. Use on
 Rules that apply to every runbook:
 
 - `CLAUDE.md` is already in your context (don't Read it again; mind its "Context budget").
-  Read `docs/agents/PROTOCOL.md` and `docs/agents/STEERING.md` first. The
-  Builders and QA dispatchers are the exception: they read only what their runbook lists,
+  Read `docs/agents/STEERING.md` first, and of `docs/agents/PROTOCOL.md` only the sections
+  your role file names (`sed -n '/^## Labels/,/^## Issue contract/p' docs/agents/PROTOCOL.md`
+  and the like); the Director, Maintainer, Reporter and Marketer read it whole. Every turn
+  re-reads everything you have read (4 Dec: 70% of the studio's tokens), so read the least that
+  answers your question. The Builders and QA dispatchers read only what their runbook lists,
   since their subagents read the role files themselves.
 - Use `gh api` (REST) for GitHub; GraphQL is blocked. Headless Chromium:
   `export SC_CHROME="$(scripts/ensure-browser.sh)"`.

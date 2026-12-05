@@ -15,110 +15,27 @@ prints PAUSED, stop and reply with that line. Then read your runbook in
 definition in `.claude/agents/`; the Builders and QA dispatchers read less) before doing
 anything else.
 
-## Commands
+## Where things are (read on demand, never whole)
 
-```bash
-npm ci                    # install
-npm run dev               # dev server (vite)
-npm test                  # vitest unit tests for pure modules (~1s; `npm run test:watch` to iterate)
-npm run lint              # ESLint + the repo's `sc/*` rules (scripts/eslint/) + `scripts/uiTells.mjs` (fails when the UI's banned tells, docs/art/PERSONALITY.md "Never", go above `scripts/uiTells.baseline.json`)
-npm run build             # `npm run typecheck` (`tsc -b . scripts/new-world`: the game and the new-world templates, the one place that list is written) + production build -> dist/
-npm run build:portal      # the web-portal build (itch.io / Newgrounds / CrazyGames): relative paths, no analytics, share card or results Share button (#254: its link would take the portal's players off it; `__PORTAL_BUILD__`) -> dist-portal/ + dist-portal.zip (checked by scripts/portal/rules.mjs, which also fails a `go/share` link left in it; needs the zip CLI)
-npm run check:bundle      # bundle-size budgets (budgets.json): each world's chunk (`world-<biome>-*.js`, `worldChunkGzipKB`), the shared JS (every other chunk a player can download, `sharedJsGzipKB`; the split is pure `scripts/bundleBudgets.mjs`, #1509), total as a backstop (what a player can download: the `?e2e=1`-only `e2eHook-*.js` chunk (and any chunk only it imports, #1316) and the `?theme=`-only `theme-*.js` score options are listed but not counted, and fail if index.html loads them, #1114, #1229), largest chunk, and the startup JS (what index.html loads, `startupJsGzipKB`)
-npm run smoke             # headless playtest, the full run (the nightly's depth): title + every step on every level + the phone run (needs a build); `-- --shard <name>` runs one CI shard, the PR depth (e2e/shards.mjs)
-npm run smoke:portal      # smoke the portal build served under /nested/path/ (the title and level1's ride, shot and results, ~5 min; CI `portal` job, only on PRs touching the portal's inputs (`vite.config.ts`, `index.html`, `public/`, `scripts/portal/`, `package*.json`, `ci.yml`) and nightly on main, which then keeps the zip as the 30-day artifact `dist-portal`; needs build:portal)
-npm run prod-check -- --url https://scoaster.com   # deploy health check (#352; run after every production deploy by prod-smoke.yml): every built file served with its headers, /go + 404 routes, title, level1 to a kill, a phone run, the service worker offline; needs a build (its file list), no --url serves dist/ the way vercel.json says; `--checks assets,routes,offline` is CI's `offline (service worker)` job, on PRs touching the worker's inputs (#1004)
-npm run lighthouse        # Lighthouse on dist/ (vite preview), mobile + desktop: fails below SEO 100, Accessibility / Best Practices 95; Performance printed only (needs a build + SC_CHROME; e2e-results/lighthouse.json; docs/marketing/SEO.md)
-npm run verify            # test + lint + build + bundle budget + lighthouse + the full smoke; agents don't run it before pushing (builder.md step 7: test + lint + build + check:bundle + a narrow smoke) (CI's gate on every PR is its PR depth: parallel jobs, `unit + build`, `lighthouse`, one `smoke (<shard>)` each and a `pacing (<level>)` per level the PR can change (#761), then the required `verify` gate; a first `changes` job plans the run with `scripts/ciPlan.cjs`: a docs-only PR (`isDocsOnly`) skips the smoke and Lighthouse, and `unit + build` unless it touched `scripts/`, and still gets a green `verify`; e2e/README.md)
-bash scripts/quiet.sh <cmd>    # run any noisy command with its output in a log file: prints status (+ failures and tail on error)
-npm run og                # re-render the share card public/social/og-1200x630.jpg (a level-1 frame under the title logo) and the title posters public/poster/*.webp (needs a build) + the icons from public/favicon.svg (favicon.ico, apple-touch-icon, manifest icons/; `-- --icons` for just those, no build; `-- --poster` for just the posters, `-- --card` for just the share card)
-npm run clip              # render the level-1 gameplay clip (MP4 + stills) to docs/marketing/media/ in virtual time, the GIF to e2e-results/clip/ (needs a build + ffmpeg, ~15 min; `-- --level <id>` for another level; the vertical cut: `-- --size 720x1280 --ride-only --seconds 16.4`; the title alone: `-- --title --seconds 9` (`--attract` for attract mode); the level's intro tour before its ride: `-- --tour --from 0`; a quick review clip of one stretch, no menus: `-- --level level6 --from 0.13 --seconds 6 --direct --quality low`; re-render policy in docs/marketing/media/README.md)
-npm run new-world -- <levelId> --name "<Name>" --biome <biome> [--interior] [--score-from <levelId>] [--dry-run]   # scaffold a new world (#460): biome files and registry entries from the templates in scripts/new-world/ (real TS, typechecked and linted; the plan is pure in scripts/newWorldPlan.mjs), its music score copied from `--score-from` (default level1), the level (a starter roster), every registration and gate (scene / pacing budgets as placeholders the first local smoke fills), then prints what is left by hand (docs/LEVEL-KIT.md); refuses an existing id
-npm run review -- --level <id>   # ride review (#925): the level's whole run in virtual time, played as the pacing gate plays it (`PLAYER_HITS_PER_SECOND` hits a second on what the rider can shoot), with what is shootable every step → e2e-results/review/<id>/sheet.jpg (a labelled frame every 2 s, red when nothing is shootable) + review.json (timeline, gaps, the boss's framing, flicker); needs a build, ~3 min; every PR that changes a ride, its waves, a boss or a level's effects runs it (docs/RIDE-KIT.md "What the rider must see"); `--no-fire` shoots nothing
-npm run turntable         # enemy turntable (#380): every enemy + boss up close under studio light -> e2e-results/turntable/ sheet.png, <id>-angles.png (front / side / back / 3/4), <id>-motion.png (4 frames over a cycle), results.json; builds dist-turntable/ (`-- --skip-build`, `--only crow,kraken`, `--biome ocean`); the page is turntable.html (`npm run dev` serves it: `?enemy=<id>`, `&animate=1`, `?yaw=`, `?biome=`), never in the game's build; CI's `turntable` workflow uploads it, with `rides.png` from `--rides` in `rides/`, on PRs touching src/entities/**, src/track/** or the dev pages, and goes red when either fails; `-- --rides` renders the ride elements strip instead (#698: `rides.png`, the demo circuit's loop, zero-g roll, corkscrew… from the seat and a shot hit upside down, then the special mechanics' circuit (#699): station launch, jump gap, drop track, backwards and a shot hit facing back; the page is rides.html, `src/dev/rides/`)
-npm run audio:render -- --music <title|level1..5> | --sfx-sheet [--level id] | --mix <level> [--boss] [--theme <name>] | --ride <level> | --launch <level> | --resume <level> [--unpaused]   # offline render of the game's sound → docs/audio/renders/<name>.{mp3,json,png} (needs a build + ffmpeg, ~20 s); (--music also takes `results-win` / `results-lose`, the results screen's two cuts, and a theme option `<slot>.<name>`; `--seam` starts 10 s before the loop seam; `--layers 0..3|ramp` plays the score's intensity layers); a --mix also renders its music alone to measure each kill against (and its seams on); `--boss` adds the boss's arrival and defeat, the score's boss section and sting, 30 s; `--theme <name>` plays a theme option in its slot's place (`?theme=`); `--ride` is the ride's own sounds (GO's launch whoosh, a chain lift, the drop's wind and rail rumble to top speed); `--launch` is level select's launch blip with the level's bank and room landing under it, checked for a click at the swap; `--resume` is a paused run's resume Ready / GO with the pause gate opening at GO (`--unpaused`: the same without the pause, which it should match)
-npm run audio:render -- --score <file.scrim|vendored:1..6> [--engine port|original]          # one score alone through the port or the original Scrimshaw page (parity renders); --chain game plays a score file through the game's music chain
-npm run audio:check -- <file.wav|mp3> [--kind music|mix|sfx] [--seam s] [--click s] [--music stem.wav] [--strict]  # loudness, true peak, clipping, bands, seams, clicks at a cut, gun tail, kill over music vs the sound bible's targets
-npm run audio:variety     # score variety matrix (#1434): every level score, the title and the theme options fingerprinted (src/audio/scrim/variety.ts), the distance table and the closest pairs with what they share (`-- --top N`); the gate is src/audio/scores/variety.test.ts against its baseline
-.venv-bpy/bin/python tools/art/crow.py   # rebuild the Blender crow spike's GLB (#1040, not adopted; setup in its docstring): only `npm run dev` and `SC_BLENDER_CROW=1` builds include it, with `?blenderCrow=1`
-```
+- **Commands, unit tests, the headless browser and the smoke:** `docs/COMMANDS.md`
+  (`grep -n "npm run <name>" docs/COMMANDS.md`). Everyday ones: `npm ci`, `npm test`, `npm run lint`,
+  `npm run build` (typecheck + build), `npm run check:bundle`, `node e2e/smoke.mjs --shard <name>`,
+  `npm run review -- --level <id>`. Before pushing, builders run `bash scripts/ship-check.sh` (test, lint, build, bundle under one 270 s cap; one line).
+- **Stack, deploy, service worker, leaderboard, telemetry, analytics, SEO head:** `docs/PLATFORM.md`.
+- **Smoke steps, flags and the `?e2e=1` test hook:** `e2e/README.md`.
+- **Merging main into a branch:** `bash scripts/merge-main.sh` (some busy docs merge by keeping both sides locally).
 
-Unit tests live next to the code as `src/**/*.test.ts` (and `scripts/**/*.test.ts` / `e2e/**/*.test.ts` for agent tooling and the smoke) and run in plain Node
-(`vitest.config.ts`): no DOM, no WebGL. Vitest caches transformed modules in `node_modules/.vitest-cache`; a module that calls `import.meta.glob` stays out of it (`scripts/vitestGlobCache.ts`, #1558), so a file added under a glob counts on the next run. A test may call `expect()` at most 50 000 times (`scripts/vitestAssertionBudget.ts`: assert once after a sampling loop, not inside it). Test pure logic (track curves, terrain
-noise, scoring/stars in `src/levels/scoring.ts`, store actions, level configs);
-keep pure helpers free of React/three imports so they stay testable. Adding a
-level? `src/levels/LevelRegistry.test.ts` checks its `maxScore`, star thresholds
-and `nextLevel` chain, and the curve/terrain tests sample its track automatically;
-the smoke fails it until it has a `scene` entry in `budgets.json` (perf gate below).
-
-Headless browser in Claude cloud sessions: the Playwright CDN is blocked, so run
-`export SC_CHROME="$(scripts/ensure-browser.sh)"` once per session before `npm run smoke` (`--match-ci` for a Chromium whose
-`pacing` / review figures match CI's exactly; the image's newer Chrome reads them differently, #1107).
-The smoke test writes PNG screenshots + `results.json` (frames, draw calls, triangles,
-avg frame ms, kills, score, combat stats, on-screen enemies, errors) to `e2e-results/`:
-`title.png` (and `title-attract.png`, attract mode), then per level `<id>.png` (the ride), `<id>-enemy.png`, `<id>-combat.png`,
-`<id>-shot.png`, `<id>-results.png`, plus step shots (`level1-boss.png`, `level2-wave.png`, …)
-and `mobile-*.png` with `--mobile`. Each level prints one summary line; a level fails on
-blank or stalled rendering, unreadable enemies, missing kills or effects, page errors, or
-the **perf gate** (`budgets.json` `scene` ceilings; only the Director raises them).
-The smoke has two depths (#372). On a PR, CI runs the rendering and integration checks as parallel shards
-(`e2e/shards.mjs`: the UI steps, the ride and combat on every level, level1's frozen shot, results screen, quality
-and speed, the phone run's touch play), each under a `smokeSeconds` budget in `budgets.json` (over it is a warning; on CI the shard
-fails only past 1.5x it: `level3 shard took 11.0 min, budget 7.0, fails past 10.5`; a level shard's budget is scaled up, at most 2x, on a runner whose ride rendered
-slower than a normal one's, `budgets.json` `smokeRideMsPerFrame`, `e2e/shardTime.mjs`). The deep checks (full boss fights, waves, the weather pulses, the Night Rides (levels 1–6, 8 and 9), FRENZY end, initials entry,
-share, daily, Boss Rush, Grand Tour, pause, countdown, pickups, scrim, the phone menus, and `pacing`: every level's whole run played as a player (#925), failing a level whose
-time with nothing it can shoot is over its `budgets.json` `pacing` ceilings, or whose run is too easy for that player (#1058: base score share, enemies bunched in one aim-assist circle, boss time to kill) against `budgets.json` `challenge`, `e2e-results/pacing.json`; game logic among them has unit tests next to its
-pure module) run in the full smoke, nightly on production (`prod-smoke.yml`, as six parallel parts, `--nightly-part <main|rides|rides-late|deep|pacing|pacing-late>` (`rides`: levels 5–7, #1046; `rides-late`: levels 8 on; `pacing-late`: levels 6 on, #1203), plus `slow`, level1 and level3's ride + results under cpu 4x (#539); a red one opens `agent:prod-broken`).
-Every level's ride and `pacing` line ends with `programs after warm-up: +N` (shaders `ShaderWarmup` missed, with the moment
-each appeared, #536; the nightly's `slow` and `pacing` parts, or `--gate-programs`, fail a level with one, PR shards only report it), and `--cpu-throttle 4` runs the ride under CDP CPU throttling, adding the longest
-frame and the frames over 100 ms per level (`e2e-results/throttle.json`; the nightly's `slow` part fails a level whose longest frame is over its `budgets.json` `throttle` ceiling, #848); `--level-chunk-delay <ms>` serves the lazy level chunk that late (every step waits for `levelReady()`, #464). A red `smoke (<shard>)` check names the shard: reproduce it with
-`node e2e/smoke.mjs --shard <name>`, a nightly failure with its step (`--steps` / `--levels` pick any subset); its screenshots are the run's
-`e2e-results-<shard>` artifact. A new level needs a shard and a budget (`e2e/shards.test.ts` fails until then).
-`drawCalls`/`triangles` vary with the camera: compare levels with the `scene` totals the
-smoke prints. **The full list of what each step checks, its flags and the test hook
-(`?e2e=1` → `window.__SC_TEST__`, the API the smoke and `npm run clip` drive) is in
-`e2e/README.md`**: read it before changing `e2e/`, `src/testing/e2eHook.tsx` or anything a
-smoke step checks, or when a failure needs more than its summary line.
-
-## Stack
-
-React 19 + @react-three/fiber 9 + drei + postprocessing, three 0.172,
-Web Audio (procedural music and SFX, no audio library), zustand (state),
-framer-motion (UI), Vite 6, TypeScript strict. Fonts (Ultra, Big Shoulders; Lobster for the logo) are self-hosted from `public/fonts/` (OFL, Ultra Apache 2.0); the game makes no
-third-party request at runtime. `vite build --mode portal` (`build:portal`) is the same game with `base: './'` for web portals. Deployed on Vercel at **https://scoaster.com** (www.scoaster.com redirects there; https://shooter-coaster.vercel.app also still serves it).
-A merge to `main` is **not** live at once: `deploy.yml` (`scripts/deploy.cjs`) ships main's head, started by the control center's autopilot
-once a day after 05:00 UTC and at once while the deploy check's `agent:prod-broken` issue is open (a green `main` only; a red nightly or
-red `main` waits), or by Alex (Deploy now). Vercel builds no
-push itself (`git.deploymentEnabled` in `vercel.json`: Standard build minutes are billed) — verification happens in CI. `vercel.json` rewrites only
-the `/go/<campaign>` landing paths to the game; any other unknown path gets `public/404.html` with a real 404,
-and it sets the security headers, a year's `immutable` cache on Vite's hashed `/assets/*` (so nothing unhashed goes in
-`public/assets/`) and `no-cache` on `/sw.js`; `scripts/vercelRoutes.mjs` models the routing and headers, which `scripts/site.test.ts` checks (with the share card, manifest and icons) and `e2e/prod-check.mjs` holds the live site to. `index.html` carries
-the SEO head (meta, share card, `site.webmanifest`, `["VideoGame", "WebApplication"]` JSON-LD; the checklist and its sources are `docs/marketing/SEO.md`) and a visually hidden `#about` section
-(outside `#root`, so it survives React's mount) that crawlers and screen readers read (the portal build drops the share-card tags, the manifest and the JSON-LD, keeps `#about`);
-`src/app/indexHtml.test.ts` checks the JSON-LD, the one `h1`, that it names every level and that the poster's logo is `TitleLogo`'s still markup. Before any JS, `index.html` paints the **poster** (#376): `#poster`, the title scene's still (`public/poster/title-{landscape,portrait}.webp`, from `npm run og`) under the title's logo (inline SVG) and a PLAY placeholder, its fonts and still preloaded; it sits over the canvas and under the UI, the title screen lays its logo exactly over the poster's (`src/app/poster.ts` `handPosterToUi`), and `GameCanvas` fades it out once the canvas has drawn two frames and the level chunk has arrived (at most 2.5 s more; its evaluation is one long task, kept under the poster, #597) (`dismissPoster`). The title step of the smoke checks it with JS off (`poster.png`) and shoots the cold load until the live scene shows: no blank frame. **Installable, offline** (#999): the build writes `dist/sw.js` (`src/sw/sw.ts` bundled by the `serviceWorker()` plugin in `vite.config.ts`, under a first line listing every file it precaches, `scripts/swPrecache.mjs`): every hashed bundle, the page, poster, fonts, icons and manifest, cache-first; the page network-first, so an online load always runs the deployed build; never `/api/*`. `main.tsx` registers it (a dynamic import on `load`, folded into the entry chunk by `experimentalMinChunkSize`) only where `serviceWorkerEnabled` says: scoaster.com's own build, or `?sw=1` (prod-check's `offline` check); never dev, `vite preview`, CI, `?e2e=1` alone or the portal build (`scripts/portal/rules.mjs` fails a zip with one). The browser's install offer (`beforeinstallprompt`, `src/app/installPrompt.ts`) shows as Install in the title's Settings. Scores and the Daily Run are saved in the browser; the one
-backend is the **online leaderboard** (#365): `api/leaderboard.ts`, a Vercel Function, keeps the campaign's top 10 per level in Alex's own Supabase project
-(`SUPABASE_URL` + `SUPABASE_SECRET_KEY`, Production env vars he sets; setup, restore and the table in `docs/LEADERBOARD.md`). Only scoaster.com's own build calls it
-(never dev, `vite preview`, CI, the portal build or `?e2e=1`); without the env vars, a paused project or any error it answers 503 and the game keeps the local board.
-**Player telemetry** (#373, `docs/TELEMETRY.md`): `src/telemetry/` sends one `sendBeacon` per page load to `api/telemetry.ts` (same Supabase project, table
-`telemetry_reports`) when the tab is first hidden: deduped errors, WebGL context losses, per-level median / p95 frame ms with quality and dpr, device class;
-no ids. It shares the Web Analytics gate below. `GET /api/telemetry` is the last 24 h aggregated, which the status page and the watchdog read (`scripts/playerTelemetry.cjs`).
-Vercel Web Analytics (`@vercel/analytics`: page views, plus the `level_start` /
-`level_complete` / `level_quit` custom events mapped from game-store phase changes in
-`src/app/analyticsEvents.ts`, `level_abandon` on `pagehide` mid-run (`createRunEvents`, #1208), plus `share` (with its `method`) from the results screen's Share button via the `results:shared` bus event, listed in `docs/marketing/README.md`) is mounted in `src/main.tsx`
-only on Vercel builds (`__BUILT_ON_VERCEL__`, set in `vite.config.ts` from `VERCEL=1`)
-and never with `?e2e=1` (`src/app/analyticsGate.ts`), so dev, `vite preview`, CI and the
-smoke tests send nothing. `?internal=1` marks a browser internal (localStorage flag, stripped
-from the URL; `?internal=0` clears it, any other value is ignored; the title's Settings has the same flag as an "Internal device" toggle, from the next load): it sends nothing either, via the same gate and a
-`beforeSend` that drops every page view and event while the flag is set. `applyInternalParam` decides once per page
-load and the title's "Internal device, not tracked" marker reads that decision (`isInternalThisLoad`), so it shows even when
-storage can't be written. Campaign links use landing paths `/go/<campaign>` (the catch-all rewrite serves the game there;
-never redirect them, the page view's path is the attribution).
+React 19 + @react-three/fiber 9 + drei, three 0.172, Web Audio (procedural, no library), zustand,
+Vite 6, TypeScript strict. Unit tests (`src/**/*.test.ts`) run in plain Node: no DOM, no WebGL; keep
+pure helpers free of React/three imports. Deployed on Vercel at https://scoaster.com; a merge to
+`main` ships with the next daily deploy, not at once.
 
 ## Code map
 
 **`docs/CODEMAP.md`** has one row per area: what lives where, which pure module holds each
 rule, which test pins it. Grep it for the paths you touch (`grep -n "src/combat" docs/CODEMAP.md`)
-and read those rows before changing code there; don't read it whole. Areas: `src/app/App.tsx`, `src/canvas/`, `src/levels/LevelRegistry.ts`, `src/levels/scoring.ts`, `src/levels/daily.ts`, `src/levels/environments/`, `src/track/`, `src/entities/enemies/`, `src/entities/bosses/`, `src/utils/rng.ts`, `src/input/`, `src/combat/`, `src/effects/`, `src/audio/`, `src/perf/`, `src/telemetry/`, `src/store/`, `src/ui/`, `api/`, `supabase/migrations/`, `src/dev/turntable/`, `tools/art/`, `src/testing/`, `e2e/`, `scripts/`, `.claude/agents/`, `.claude/commands/`, `.claude/scripts/`, `docs/`.
+and read those rows before changing code there; don't read it whole. Facts not folded in yet are in
+`docs/agents/codemap-inbox/`: grep both. Feature PRs add a file there, never edit CODEMAP.md (its README). Areas: `src/app/App.tsx`, `src/canvas/`, `src/levels/LevelRegistry.ts`, `src/levels/scoring.ts`, `src/levels/daily.ts`, `src/levels/environments/`, `src/track/`, `src/entities/enemies/`, `src/entities/bosses/`, `src/utils/rng.ts`, `src/input/`, `src/combat/`, `src/effects/`, `src/audio/`, `src/perf/`, `src/telemetry/`, `src/store/`, `src/ui/`, `api/`, `supabase/migrations/`, `src/dev/turntable/`, `tools/art/`, `src/testing/`, `e2e/`, `scripts/`, `.claude/agents/`, `.claude/commands/`, `.claude/scripts/`, `docs/`.
 
 ## Skills in this repo
 
@@ -166,7 +83,9 @@ subagents, weighted tokens / turns / peak context per agent).
 7. Large rewrites (engine, renderer, state, physics) land behind a feature flag or in parallel modules until they reach parity — never a big-bang swap.
 8. Dispose three.js geometries/materials/textures and disconnect Web Audio nodes you create; no allocations in per-frame hot paths. See `docs/HEAP-BOTTLENECKS.md`.
    Lint enforces it: `sc/no-hot-path-alloc` (`scripts/eslint/no-hot-path-alloc.mjs`) fails an allocation inside a `useFrame` callback or any function of a `*.hot.ts` module (the per-frame helpers they call); a cold line is allow-listed with `// eslint-disable-next-line sc/no-hot-path-alloc -- <why>`.
-9. Keep this file and `docs/CODEMAP.md` accurate. If you change commands, structure or rules, update them in the same PR.
+9. Keep this file, `docs/COMMANDS.md`, `docs/PLATFORM.md` and the code map accurate. If you change commands, structure,
+   the platform or rules, update them in the same PR (the code map through a new file in `docs/agents/codemap-inbox/`;
+   only the Maintainer edits `docs/CODEMAP.md`).
 10. Never create, fire, update or delete scheduled tasks or reminders, and never call the studio
    control center (`control.scoaster.com`, repo `alexbelyeu/studio-control`, Alex's console that starts runs): no safety-net check-ins, no `send_later`, `create_trigger`, `fire_trigger`, `update_trigger` or `delete_trigger`, even if a default habit suggests re-checking a PR later. Follow-up on every PR is already automatic: QA (on label) reviews it, Fix (on label) fixes what QA sends back, and the Maintainer sweeps anything stuck each night. End your session when your runbook's work is done. Only Alex, or his own interactive Claude session, manages scheduled tasks.
 

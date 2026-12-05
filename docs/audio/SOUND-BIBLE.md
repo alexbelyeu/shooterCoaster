@@ -296,7 +296,7 @@ These are measured on offline renders, at default settings, with nothing else pl
 ## How we check sound, since no agent can hear
 
 1. **Render offline** with `npm run audio:render` (music, an SFX sheet or a scripted
-   combat mix; see CLAUDE.md "Commands"). `npm run audio:check` measures any file.
+   combat mix; see docs/COMMANDS.md). `npm run audio:check` measures any file.
 2. **Measure** loudness (integrated, short-term max, LRA), true peak, clipping, the
    loop-seam level jump, and band energy (sub / low / mid / high). Compare against the
    targets above and against the previous render; `BASELINE.md` has the starting point.
