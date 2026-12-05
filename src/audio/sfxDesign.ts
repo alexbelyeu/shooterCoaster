@@ -93,13 +93,10 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level7: { tonic: 67, minor: true }, // G minor
   level8: { tonic: 66, minor: true }, // F sharp minor
   level9: { tonic: 59, minor: true }, // B minor, B3: at a higher tonic its kills sat too far over the music (#1177, #1229)
-  level10: { tonic: 60, minor: true }, // level5's score, copied until Haunted Mine's theme round
+  level10: { tonic: 61, minor: true }, // C sharp minor
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
-  // Theme options waiting on Alex's pick (`?theme=`, scores/themes/) get a row each: `'<slot>.<name>': key`
-  'level10.ghosttrain': { tonic: 61, minor: true }, // C sharp minor
-  'level10.canary': { tonic: 57, minor: true }, // A minor
-  'level10.shaft': { tonic: 62, minor: true }, // D minor
+  // A theme option (`?theme=`, scores/themes/) gets a row too: `'<slot>.<name>': key`
 }
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
@@ -147,6 +144,8 @@ export type ArcadeSoundId =
   | 'bellClang'
   | 'whaleSong'
   | 'barkerBell'
+  | 'jellyCharge'
+  | 'jellyPop'
   | 'countReady'
   | 'countGo'
 
@@ -213,6 +212,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // Free the Whale (#1380): wet and distant, the sea's room.
   whaleSong: { prio: PRIO.event, db: -9, send: 0.5 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
+  jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
 }
