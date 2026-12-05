@@ -147,6 +147,8 @@ export type ArcadeSoundId =
   | 'jellyPop'
   | 'countReady'
   | 'countGo'
+  | 'ambience'
+  | 'ambience.detail'
 
 export interface ArcadeSound {
   /** Voice priority: a full pool steals the lowest priority (then the oldest); never a higher one. */
@@ -213,6 +215,10 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
+  // The world's ambience (#1446): the bed on two voices of its own, the details at the bottom of the pool with the
+  // chain clank. Each biome trims both (`AMBIENCE`).
+  ambience: { prio: PRIO.ambient, db: -27, send: 0.15 },
+  'ambience.detail': { prio: PRIO.ambient, db: -20, send: 0.3 },
 }
 
 /** Voices playing at once; the e2e `audioBurst(64, 32)` must never take more. */
