@@ -1,5 +1,4 @@
 import type { EnemyWave } from '@/types/level'
-import type { KillBonus } from './killPop'
 
 /**
  * Level 1's balloon animals (#1608, splits-on-kill): popped, one lets go of `loose` small balloons of its colour that
@@ -20,11 +19,4 @@ export const BALLOON_SPLIT = {
 /** The loose balloons a level's waves can let go: `loose` for every balloon animal. */
 export function looseBalloonCount(waves: readonly Pick<EnemyWave, 'type' | 'count'>[]): number {
   return waves.reduce((n, w) => n + (w.type === 'balloonAnimal' ? w.count * BALLOON_SPLIT.loose : 0), 0)
-}
-
-const BUNCH: KillBonus = { points: BALLOON_SPLIT.bunch, label: BALLOON_SPLIT.label }
-
-/** The bonus for a bunch's `caught`th loose balloon shot: the bunch's, once all of it is caught. */
-export function bunchBonus(caught: number): KillBonus | null {
-  return caught === BALLOON_SPLIT.loose ? BUNCH : null
 }

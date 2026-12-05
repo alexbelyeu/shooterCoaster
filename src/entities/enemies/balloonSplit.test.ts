@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { BALLOON_SPLIT, bunchBonus, looseBalloonCount } from './balloonSplit'
+import { BALLOON_SPLIT, looseBalloonCount } from './balloonSplit'
+import { bunchBonus } from './balloonBunch'
 import { LOOSE_FLIGHT, looseEscaped, loosePosition } from './balloonSplit.hot'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { computeMaxScore, SCORE_VALUES } from '@/levels/scoring'

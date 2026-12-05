@@ -5,7 +5,7 @@
  */
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
-import { BALLOON_SPLIT, looseBalloonCount } from '@/entities/enemies/balloonSplit'
+import { BALLOON_SPLIT } from '@/entities/enemies/balloonSplit'
 
 /** Points awarded per kill, before the combo multiplier (`combat/comboTiers.ts`). */
 export const SCORE_VALUES: Record<EnemyType, number> = {
@@ -113,7 +113,7 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
 
 /** A wave's balloon animals' loose balloons, every bunch caught (#1608, `balloonSplit.ts`). */
 const splitScore = (w: Pick<EnemyWave, 'type' | 'count'>) =>
-  looseBalloonCount([w]) * SCORE_VALUES.balloon + (w.type === 'balloonAnimal' ? w.count * BALLOON_SPLIT.bunch : 0)
+  w.type === 'balloonAnimal' ? w.count * (BALLOON_SPLIT.loose * SCORE_VALUES.balloon + BALLOON_SPLIT.bunch) : 0
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
