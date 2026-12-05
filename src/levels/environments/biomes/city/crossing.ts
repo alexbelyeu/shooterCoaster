@@ -2,27 +2,30 @@ import type { PerchSpec } from '@/entities/spawning/perch'
 import { STREET_GRID } from './config'
 
 /**
- * Don't Walk (#1405), level 7's shoot-to-trigger set piece, pure: a crosswalk over the avenue the first drop runs out down
- * (z = -360, east of its corner with x = 600, where the rails turn south), which the car dives straight at. "Street March!"
- * files across it on WALK while the avenue's cars wait at the red; shoot the signal on the corner and it shows the hand:
- * the cars pull away through the crossing and knock flat the bots still on the road, and the bots on a kerb wait for the
- * light. The avenue runs along x, so the crosswalk runs along z.
+ * Don't Walk (#1405), level 7's shoot-to-trigger set piece, pure: a crosswalk over the launch avenue (z = 600) at the
+ * cross street that opens just past the station launch's corner (x = 120, the rails turn north at x = -120), dead ahead of the
+ * car as it launches east. "Street March!" files across it on WALK while the avenue's cars wait at the red; shoot the signal
+ * on the corner and it shows the hand: the cars pull away through the crossing and knock flat the bots still on the road,
+ * and the bots on a kerb wait for the light. The avenue runs along x, so the crosswalk runs along z. It stands in the cross
+ * street's mouth, so its kerbs are clear of the towers; nothing crosses the rails (the lanes there start 44 off them).
  */
 
 /** The crosswalk's centre; its stripes span the road `ROAD_HALF` either side along z, `WALK_HALF` wide along x. */
-export const CROSSING = { x: 644, z: -360, y: 0 } as const
+export const CROSSING = { x: 96, z: 600, y: 0 } as const
 export const ROAD_HALF = STREET_GRID.street / 2
 export const WALK_HALF = 8
 /** How far a bot walks either way of the centre: across the road and onto both kerbs. */
 export const MARCH_REACH = ROAD_HALF + 22
 /** The signal's pole, on the north-west kerb, nearer the rider than the crossing; its head faces the rider (-x). */
-export const SIGNAL = { x: 632, z: -322, height: 64, hitRadius: 24 } as const
+export const SIGNAL = { x: 84, z: 562, height: 64, hitRadius: 24 } as const
 /**
- * The signal can be shot only from within this of its head: from the foot of the first drop, where the car pulls out
- * looking down the avenue at the crossing. From the crest (~620 away) the crossing is a speck behind the towers, and a
- * flip there played out unseen while the car dived (#1500).
+ * The signal can be shot only from within this of its head and only from the launch avenue (`signalInReach`): the car
+ * launches straight down the avenue at the crossing. Anywhere else (the lift, the drop) the crossing is behind towers
+ * or the rider's shoulder, and a flip there played out unseen (#1500).
  */
-export const SIGNAL_REACH = 420
+export const SIGNAL_REACH = 800
+/** The rider is on the launch avenue (its centre line z = 600) while its z is over this: the corner north starts at x = -240. */
+const ON_AVENUE_Z = 580
 /** Seconds the hand shows: the bots on a kerb wait that long, then go on (and drop through the street, `STREET_DROP`). */
 export const HAND_SECONDS = 6
 /** Cars held at the red, per lane: the first stops `STOP` short of the crossing's centre, the rest `CAR_GAP` behind. */
@@ -101,6 +104,8 @@ export function releaseTravel(dt: number, speed: number): number {
 
 /** Whether the rider at (x, y, z) is near enough the signal's head to shoot it (`SIGNAL_REACH`). */
 export function signalInReach(x: number, y: number, z: number, groundY: number): boolean {
+  // Only on the avenue: past the launch straight's end the car turns north up the lift, the crossing behind its shoulder.
+  if (z < ON_AVENUE_Z) return false
   const dx = x - SIGNAL.x
   const dy = y - groundY - SIGNAL.height
   const dz = z - SIGNAL.z

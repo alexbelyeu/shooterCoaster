@@ -132,6 +132,7 @@ async function run(browser, url) {
         moorings: null,
         sluice: null,
         squads: t.runTally().squads,
+        crossing: t.crossing(),
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
         bossTell: boss.stage === 'incoming',
       }

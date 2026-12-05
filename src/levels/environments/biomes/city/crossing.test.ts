@@ -103,17 +103,23 @@ describe("Don't Walk (#1405)", () => {
     expect(knocks(CROSSING.x + 30, lane, CROSSING.x + 30, CROSSING.z)).toBe(false)
   })
 
-  it('can be shot only once the car is down the first drop, looking along the avenue at it', () => {
+  it('can be shot from the launch straight, looking down the avenue at it, and from nowhere else', () => {
     const curve = createTrackCurve(shippedLevel('level7').track)
-    const near = (u: number) => {
-      const p = curve.getPointAt(u)
-      return signalInReach(p.x, p.y, p.z, 0)
+    let first: { x: number; z: number } | null = null
+    const elsewhere: string[] = []
+    for (let i = 0; i <= 400; i++) {
+      const p = curve.getPointAt(i / 400)
+      const reach = signalInReach(p.x, p.y, p.z, 0)
+      if (reach && !first) first = { x: p.x, z: p.z }
+      // After the corner the rider climbs away north: the crossing is behind the shoulder
+      if (reach && p.z < 580) elsewhere.push(`${p.x.toFixed(0)},${p.z.toFixed(0)}`)
     }
-    // The crest and the top of the drop: the crossing hides behind the towers below
-    expect(near(0.24)).toBe(false)
-    expect(near(0.26)).toBe(false)
-    // The drop's pull-out and the run down the avenue to the corner
-    expect(near(0.29)).toBe(true)
-    expect(near(0.31)).toBe(true)
+    // In reach from the straight (x from -520 or so, the station's end of it a speck 900 away), on the station's avenue
+    expect(first!.z).toBeGreaterThan(590)
+    expect(first!.x).toBeGreaterThan(-700)
+    expect(first!.x).toBeLessThan(-240)
+    expect(elsewhere).toEqual([])
+    const start = curve.getPointAt(0)
+    expect(signalInReach(start.x, start.y, start.z, 0)).toBe(false)
   })
 })
