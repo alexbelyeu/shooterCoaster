@@ -173,7 +173,6 @@ describe('recipes', () => {
 describe('world colours (#1445)', () => {
   const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
   const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false })
-  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (r.when && !r.when(spec(biome)) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
     for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
@@ -188,8 +187,13 @@ describe('world colours (#1445)', () => {
     }
   })
 
-  it('leaves the bake the same length in every world', () => {
-    for (const biome of BIOME_TYPES) expect(bakeS(biome)).toBeCloseTo(bakeS('themePark'), 6)
+  it('leaves the bake the same length in every world, past the sounds a world has of its own', () => {
+    // A recipe on in some worlds only is that world's own sound (Charge the Jelly's on the ocean, #1454); re-voicing
+    // (#1445) must leave every shared recipe the same length everywhere.
+    const own = new Set(RECIPES.filter((r) => r.when && new Set(BIOME_TYPES.map((b) => r.when!(spec(b)))).size > 1).map((r) => r.id))
+    const sharedS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (own.has(r.id) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
+    for (const biome of BIOME_TYPES) expect(sharedS(biome)).toBeCloseTo(sharedS('themePark'), 6)
+    expect(own).toContain('jellyCharge')
   })
 })
 
