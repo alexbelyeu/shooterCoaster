@@ -37,6 +37,8 @@ interface BiomeEnvironmentProps {
   whale?: WhaleBreachSpec
   /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
   haboobAt?: number
+  /** The level's ice shelf breaks at its airtime crest (`environment.shelfBreak`). */
+  shelfBreak?: boolean
   seaArch?: SeaArchSpec
   lavaBombs?: LevelConfig['lavaBombs']
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`), on the day ride only (Theme Park's Features). */
@@ -69,6 +71,7 @@ export default function BiomeEnvironment({
   whale,
   lavaBombs,
   haboobAt,
+  shelfBreak,
   seaArch,
   highStriker,
   moorings,
@@ -145,7 +148,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} shelfBreak={shelfBreak} lavaBombs={lavaBombs} seaArch={seaArch} highStriker={highStriker} moorings={moorings} sluice={sluice} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
