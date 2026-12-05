@@ -127,10 +127,27 @@ const JELLY_CORE_APPLY = /* glsl */ `{
   totalEmissiveRadiance += diffuse * 1.5 * core;
 }`
 
-export const JELLY_MATS = JELLY_COLORS.map((c) => withEmissivePatch(withRim(
-  new THREE.MeshPhongMaterial({ color: c, vertexColors: true, transparent: true, opacity: 0.5, flatShading: true, side: THREE.DoubleSide, forceSinglePass: true }),
-  { color: c, intensity: 0.8, power: 2 },
-), 'jelly-core', {}, '', JELLY_CORE_APPLY))
+/** Charge the Jelly (#1374): each charge glows the whole jelly a step brighter cyan-white and makes it less see-through. */
+const JELLY_CHARGE_GLOW = '#bff8ff'
+const JELLY_CHARGE_LOOK = [
+  { glow: 0, opacity: 0.5 },
+  { glow: 0.45, opacity: 0.65 },
+  { glow: 1, opacity: 0.8 },
+] as const
+
+function jellyMat(c: string, glow: number, opacity: number) {
+  return withEmissivePatch(withRim(
+    new THREE.MeshPhongMaterial({
+      color: c, emissive: JELLY_CHARGE_GLOW, emissiveIntensity: glow, vertexColors: true, transparent: true, opacity,
+      flatShading: true, side: THREE.DoubleSide, forceSinglePass: true,
+    }),
+    { color: c, intensity: 0.8, power: 2 },
+  ), 'jelly-core', {}, '', JELLY_CORE_APPLY)
+}
+
+/** A jelly's material by its charge (0 at rest, 1 and 2 charged), then its colour: made at load, one program for all. */
+export const JELLY_CHARGE_MATS = JELLY_CHARGE_LOOK.map(({ glow, opacity }) => JELLY_COLORS.map((c) => jellyMat(c, glow, opacity)))
+export const JELLY_MATS = JELLY_CHARGE_MATS[0]
 export const JELLY_COLOR_COUNT = JELLY_COLORS.length
 
 // ── Flying Fish: one painted body, two wing-fins ─────────────────
@@ -234,4 +251,4 @@ export const FFISH_WING_MAT = withRim(new THREE.MeshPhongMaterial({
 }), FFISH_RIM)
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, JELLY_MATS, FFISH_MAT, FFISH_WING_MAT]
+export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, ...JELLY_CHARGE_MATS, FFISH_MAT, FFISH_WING_MAT]
