@@ -226,7 +226,7 @@ try {
   const flicker = flickerSpikes(r.probes)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossTail: tail, challenge, flicker,
+    pacing, boss, bossTail: tail, challenge, flicker, airbursts: r.result.airbursts ?? [],
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -252,6 +252,8 @@ try {
     const when = (ts) => (ts.length ? ` (${ts.join(', ')} s)` : '')
     console.log(`  belay duty: ${belay.saved.length} saved${when(belay.saved)}, ${belay.whippers.length} whippers${when(belay.whippers)}`)
   }
+  // Level 5's lava bombs (#1377): the kills of each bomb the player burst.
+  if (r.result.airbursts?.length) console.log(`  airbursts: ${r.result.airbursts.length}, kills ${r.result.airbursts.join(', ')}`)
   // The hidden golden target (#1304): how long the rider has to spot and hit it.
   const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
   console.log(golden.length
