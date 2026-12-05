@@ -40,7 +40,7 @@ import {
   ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
 import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves } from './waveSchedule'
-import type { HardRoute } from '@/track/mechanics'
+import type { HardRoute, TowMechanic } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { planWake, type SandWake } from './sandWake'
@@ -74,6 +74,8 @@ interface EnemySpawnerProps {
   clearGround?: SpotClearer
   /** The track's hard route (#720), where a hard-route wave arrives; null without a junction. */
   hardRoute?: HardRoute | null
+  /** The track's tow, for its boss to carry the car (#1426). */
+  tow?: TowMechanic
   /** The track's dark sections: a `darkFloor` wave stands on one's floor. */
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
@@ -259,6 +261,7 @@ export default function EnemySpawner({
   clearAir,
   clearGround,
   hardRoute,
+  tow,
   darkSections = NO_DARK_SECTIONS,
   perch,
 }: EnemySpawnerProps) {
@@ -720,6 +723,7 @@ export default function EnemySpawner({
           track={trackTable}
           groundFn={groundFn}
           rideAt={bossRideAt}
+          tow={tow}
         />
       )}
     </>

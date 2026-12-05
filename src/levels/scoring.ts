@@ -75,6 +75,17 @@ export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix:
 export const SLUICE_GLYPH_ID = 'sluice-glyph'
 
 /**
+ * A lava bomb's airburst (#1377, level 5, `LevelConfig.lavaBombs`): its blast's kills score as kills, and each past the first
+ * adds `perExtraKill` (at most `maxExtraKills`) at the combo of the moment, on the bonus side: outside `maxScore`'s base.
+ */
+export const AIRBURST = { perExtraKill: 10, maxExtraKills: 5 } as const
+
+/** The airburst's bonus, before the combo multiplier, for `kills` enemies in its blast. */
+export function airburstBonus(kills: number): number {
+  return Math.min(Math.max(0, kills - 1), AIRBURST.maxExtraKills) * AIRBURST.perExtraKill
+}
+
+/**
  * A sand wake shot under the sand (#1361, `entities/spawning/sandWake.ts`): its kill plus this, with its popup's label.
  * `maxScore` counts it for every wake, though a slot with no clear way in (`planWake` null, under 15% of them on level 2)
  * walks on the surface instead: a little slack in the star thresholds, never a score past `maxScore`.
