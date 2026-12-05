@@ -7,16 +7,20 @@ import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { barkerCallBonus } from './barkerCall'
+import { belayMaxBonus } from '@/combat/belay'
 import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374) and Slip the Moorings' cargo (#1399). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), Slip the Moorings' cargo (#1399) and every climber saved (#1391). */
 const expectedMaxScore = (l: LevelConfig) =>
-  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
-  (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) + mooringsMaxScore(l)
+  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
+  (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
+  (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) +
+  mooringsMaxScore(l) +
+  belayMaxBonus(l.enemies)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -57,7 +61,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5388, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5388, Yeti 3880, Magma Titan 3806, Medusa 3670, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -65,7 +69,7 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 5388],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3806],
-      ['level6', 'medusa', 3345],
+      ['level6', 'medusa', 3670],
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3545],
       ['level9', 'stormRoc', 3110],
