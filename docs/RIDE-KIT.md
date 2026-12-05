@@ -145,8 +145,10 @@ frame for the last 16 s); the Tree stays as scenery.
   (38 s) and the Titan's whole fight ridden backwards facing him (40–57 s).
 - **Neon Metropolis (7):** built (#871, `city/cityTrack.ts`, its storyboard and seconds at the top): a station launch down
   an avenue, a lift up a street beside the lift tower, a 66° first drop between two towers, the head-chopper under the
-  elevated train line (20.5 s), an airtime crest (26 s), a climbing helix round the hero tower to 40 s and a slow run
-  south through the west side's streets for the fight. The ride runs down the streets' centre lines, towers on both sides.
+  elevated train line (20.5 s), an airtime crest (26 s), a climbing helix round the hero tower to 40 s, a slow run
+  south down the west avenue for the fight's start, then the finale (#1407): a 70° chain lift up the climb tower's face
+  (46 s) out of the canyon and a banked rooftop circuit just over the roofs (51–60 s), home down the avenue. The ride runs
+  down the streets' centre lines, towers on both sides.
 - **Jungle Ruins (8):** first storyboard (#1009, `jungle/jungleTrack.ts`, its storyboard and seconds at the top): a station
   launch, a lift straight at the temple, a 69° first drop with the temple dead ahead and the waterfall right of it, a left
   turn and a descent in a deep cut round to the temple's west face, the dark ride through its bottom tier (~21.7–26 s,

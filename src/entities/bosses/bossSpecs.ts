@@ -18,6 +18,11 @@ export const BLIMP_LAYOUT = {
     [-465, -110],
     [-600, -140],
   ] as const,
+  /** [x, y] of each gas cell bulging under the hull (#1426), either side of the gondola. */
+  cells: [
+    [140, -60],
+    [360, -60],
+  ] as const,
 } as const
 
 /**
@@ -39,9 +44,20 @@ const blimpBalloons: WeakPointSpec[] = BLIMP_LAYOUT.balloons.map(([x, y], i) => 
   id: `balloon-${i}`,
   radius: 62,
   offset: [x, y, 0],
-  hp: 5,
+  hp: 3,
   score: GOLDEN_BALLOON_SCORE,
   phase: 0,
+}))
+
+/** Phase 1 with the gondola: shown only once the blimp has the car on its cable, over the tow (`GoldenBlimp.tsx`). */
+const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
+  id: `cell-${i}`,
+  radius: 45,
+  offset: [x, y, 0],
+  hp: 7,
+  // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
+  score: 0,
+  phase: 1,
 }))
 
 export const GOLDEN_BLIMP: BossSpec = {
@@ -50,6 +66,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   reward: 400,
   weakPoints: [
     ...blimpBalloons,
+    ...blimpCells,
     { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1 },
   ],
 }

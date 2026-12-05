@@ -29,11 +29,12 @@ describe('the boss step rides to its boss (#769)', () => {
 
   for (const check of riding) {
     const at = shippedLevel(check.level).boss!.at
+    const faceOff = check.faceOffS ?? FACE_OFF_SECONDS
 
-    it(`${check.level}: rideTo is in the boss's first ${FACE_OFF_SECONDS} s`, () => {
+    it(`${check.level}: rideTo is in the boss's first ${faceOff} s`, () => {
       const t = secondsAt(lapFractions(check.level), check.rideTo!)
       expect(t, `rideTo ${check.rideTo} is ridden at ${t} s; the boss arrives at ${at} s`).toBeGreaterThanOrEqual(at)
-      expect(t, `rideTo ${check.rideTo} is ridden at ${t} s; the boss arrives at ${at} s`).toBeLessThanOrEqual(at + FACE_OFF_SECONDS)
+      expect(t, `rideTo ${check.rideTo} is ridden at ${t} s; the boss arrives at ${at} s`).toBeLessThanOrEqual(at + faceOff)
     })
 
     it(`${check.level}: summonAt is past rideTo, in the boss's first ${FACE_OFF_SECONDS} s`, () => {
