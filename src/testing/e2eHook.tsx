@@ -102,6 +102,7 @@ import {
   e2ePickups,
   e2eRide,
   e2eStriker,
+  e2eBridge,
   e2eMoorings,
   e2eSluice,
   e2eSwitch,
@@ -458,6 +459,9 @@ export interface SCTestApi {
   // ── Combo-streak fireworks (issue #182) ──
   /** The level's firework pool (theme park only): mounted?, launches / bursts since mount, live now, the newest burst on screen. */
   fireworks: () => E2EFireworks
+  // ── Cut the rope bridge (issue #1417) ──
+  /** Level 8's rope bridge: null unless mounted; ropes cut (two let it go), the level second it let go, riders cut loose and away. */
+  bridge: () => E2EBridge | null
   // ── Ring the Bell (issue #1368) ──
   /** Level 1's High Striker: null unless mounted (the day ride); the puck, the bell, its shells, and what is on screen now. */
   striker: () => E2EStriker | null
@@ -545,6 +549,13 @@ export interface E2EFireworks {
   burstsLive: number
   /** Newest burst's centre in CSS px, onScreen = inside the canvas and in front of the camera. */
   lastBurst: { x: number; y: number; onScreen: boolean } | null
+}
+
+export interface E2EBridge {
+  cuts: number
+  cutAt: number | null
+  fell: number
+  escaped: number
 }
 
 export interface E2EStriker {
@@ -1035,8 +1046,7 @@ function readSight(): E2ESight {
     // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
-  // A prop the shot sets off (the sun mirror, #1362) is something a player shoots, so it counts as shootable too.
-  const targets = getCollisionTargets().filter((t) => isLive(t) || t.kind === 'prop').map(sightTarget)
+  const targets = getCollisionTargets().filter((t) => isLive(t) || isSetPieceTarget(t)).map(sightTarget)
   const golden = getCollisionTargets().find(isBonus)
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
@@ -1110,6 +1120,15 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
 /** Weapon pickups, a junction's switch, bystanders and the hidden golden target are targets too, but no enemy. */
 function isLive(t: CollisionTarget) {
   return isEnemyTarget(t) && isMounted(t)
+}
+
+/**
+ * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks (bonus
+ * targets, #1527). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
+ * (the pacing step killed 96 of 163, not 105, and read bunching p90 3), nor the hidden golden target.
+ */
+function isSetPieceTarget(t: CollisionTarget) {
+  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix)
 }
 
 /** The hidden golden target (#1304), while it is out. */
@@ -1515,6 +1534,10 @@ export function installE2EApi() {
     bossStep: null,
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
+    bridge: () => {
+      const { mounted, cuts, cutAt, fell, escaped } = e2eBridge
+      return mounted ? { cuts, cutAt, fell, escaped } : null
+    },
     striker: readStriker,
     moorings: () => (e2eMoorings.mounted ? { ...e2eMoorings } : null),
     slipMoorings: () => {
