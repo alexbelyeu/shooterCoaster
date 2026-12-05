@@ -34,8 +34,8 @@ describe('wind', () => {
 })
 
 describe('firework cues', () => {
-  it('only the theme park has them', () => {
-    expect(FIREWORK_BIOMES).toEqual(['themePark'])
+  it("only the theme park and the volcano's lava bombs have them", () => {
+    expect(FIREWORK_BIOMES).toEqual(['themePark', 'volcanic'])
   })
 
   it('stretches the whistle with slow-mo, within bounds', () => {
