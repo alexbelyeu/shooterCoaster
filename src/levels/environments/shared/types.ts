@@ -9,6 +9,7 @@ import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
+import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { PerchSpec } from '@/entities/spawning/perch'
 import type { HeroShot } from '@/track/introCamera.hot'
@@ -180,6 +181,8 @@ export interface BiomeDefinition {
   perch?: PerchSpec
   /** The rope bridge a `bridge` wave stands on (`spawning/bridgeSpec.ts`): the jungle's, #1417. */
   bridge?: BridgeSpec
+  /** The Rogue Wave a `surf` wave rides (`spawning/surfSpec.ts`): the ocean's, #1375. */
+  surf?: SurfSpec
   /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */
   squad?: (rng: () => number) => Squad
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */

@@ -250,6 +250,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           darkSections={track.darkSections}
           perch={def.perch}
           bridge={def.bridge}
+          surf={def.surf}
           squad={def.squad}
         />
         <ShootingController />

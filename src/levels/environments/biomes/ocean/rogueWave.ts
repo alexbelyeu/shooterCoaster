@@ -5,7 +5,8 @@ import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
 import type { RogueWaveSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
-import { MARK_STEP, ROGUE_WAVE, crestBow, crestTaper, type RogueWaveSite, type WaveShape } from './rogueWave.hot'
+import type { SurfSpec } from '@/entities/spawning/surfSpec'
+import { MARK_STEP, ROGUE_WAVE, createWaveShape, crestBow, crestTaper, rogueWaveNow, shapeWave, surfPoint, waveSeconds, type RogueWaveSite, type WaveShape } from './rogueWave.hot'
 import { rideHeading } from './whaleBreach'
 
 export function rogueWaveSite(table: ArcTable, speeds: RideSpeeds, spec: RogueWaveSpec): RogueWaveSite {
@@ -52,4 +53,14 @@ export function surfSlots(count: number, rng: Rng): number[] {
     for (let d = 1; d < SURF_DRAWS; d++) rng()
     return (i - (count - 1) / 2) * SURF_SPACING + jitter * 40
   })
+}
+
+/** The ocean's surf for the spawner (`BiomeDefinition.surf`): a `surf` wave's marks, and where each stands in the wave's face as it spawns. */
+export const OCEAN_SURF: SurfSpec = {
+  slots: surfSlots,
+  pointAt: (slot, ridden, out) => {
+    const site = rogueWaveNow.site
+    if (!site) throw new Error("a surf wave needs the level's Rogue Wave")
+    return surfPoint(site, shapeWave(site, waveSeconds(site, ridden), createWaveShape()), slot, out)
+  },
 }

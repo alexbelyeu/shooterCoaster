@@ -47,9 +47,8 @@ import { planWake, type SandWake } from './sandWake'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
-import { surfSlots } from '@/levels/environments/biomes/ocean/rogueWave'
-import { createWaveShape, rogueWaveNow, shapeWave, surfPoint, waveSeconds } from '@/levels/environments/biomes/ocean/rogueWave.hot'
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
+import type { SurfSpec } from './surfSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
@@ -85,6 +84,8 @@ interface EnemySpawnerProps {
   perch?: PerchSpec
   /** The rope bridge a `bridge` wave stands on (`BiomeDefinition.bridge`). */
   bridge?: BridgeSpec
+  /** The Rogue Wave a `surf` wave rides (`BiomeDefinition.surf`). */
+  surf?: SurfSpec
   /** Deals a `spotter` wave's squad from its seeded rng (`BiomeDefinition.squad`: the city's, #1404), so its rules ship in that world's chunk. */
   squad?: (rng: () => number) => Squad
 }
@@ -157,6 +158,7 @@ function generateEnemies(
   table: ArcTable,
   walls: readonly WallSurface[],
   bridge?: BridgeSpec,
+  surf?: SurfSpec,
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
   let id = 0
@@ -191,7 +193,8 @@ function generateEnemies(
       continue
     }
     if (wave.surf) {
-      for (const surfSlot of surfSlots(wave.count, rng)) {
+      if (!surf) throw new Error("a surf wave needs the biome's Rogue Wave")
+      for (const surfSlot of surf.slots(wave.count, rng)) {
         enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, surfSlot, ...base })
       }
       continue
@@ -292,6 +295,7 @@ export default function EnemySpawner({
   darkSections = NO_DARK_SECTIONS,
   perch,
   bridge,
+  surf,
   squad: dealSquad,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
@@ -302,7 +306,7 @@ export default function EnemySpawner({
   const { enemies, goldenBalloons } = useMemo(() => {
     const rng = createRng(runSeed)
     return {
-      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge),
+      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge, surf),
       goldenBalloons: generateGoldenBalloons(goldenBalloonCount, heightFn, rng, trackTable),
     }
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
@@ -345,10 +349,7 @@ export default function EnemySpawner({
       }
       if (members[0]?.surfSlot !== undefined) {
         // In the Rogue Wave's face where it is now: the sharks ride it from here (`Shark`).
-        const site = rogueWaveNow.site
-        if (!site) throw new Error("a surf wave needs the level's Rogue Wave")
-        const shape = shapeWave(site, waveSeconds(site, table.s[riderIndex]), createWaveShape())
-        return members.map((e) => [e.id, { position: toVector3(surfPoint(site, shape, e.surfSlot!, { x: 0, y: 0, z: 0 })), surf: e.surfSlot }])
+        return members.map((e) => [e.id, { position: toVector3(surf!.pointAt(e.surfSlot!, table.s[riderIndex], { x: 0, y: 0, z: 0 })), surf: e.surfSlot }])
       }
       if (members[0]?.perchSlot) {
         if (!perch) throw new Error("a perch wave needs the biome's perch")
@@ -401,7 +402,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, bridge, trackScale],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, bridge, surf, trackScale],
   )
 
   const placeWave = useCallback(
