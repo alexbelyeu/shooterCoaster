@@ -159,8 +159,9 @@ const LEVELS: LevelConfig[] = [
       // out of the Pyramid (14 and 17 s: a V takes ~2 s to fly into view, so the first is there as the car leaves the east
       // face, #1130), More Crows over the airtime crest (22 s);
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
-      // at 32 s, across the flats' slalom: its fight ends before the final lift (~46 s) turns the view away from it
-      // (#1059: at 40 s, a 12 s fight spent its last phase behind the dunes), with a small V of crows every 3 s of it.
+      // at 32 s: its claws and tail across the flats' slalom, then it dives and its stinger is fought from the sinkhole
+      // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), the run ending a few seconds after the kill; a
+      // small V of crows every 3 s of it.
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
@@ -451,7 +452,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 187 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 11 temple spiders, 2805, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3545
+    maxScore: 193 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 17 temple spiders, 2895, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3635
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
@@ -464,7 +465,9 @@ const LEVELS: LevelConfig[] = [
     // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
     // through the dark passage (#1238, 21–24 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
-    // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), over the jump (28 s), on the helix
+    // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), a pack of six temple spiders crossing the
+    // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
+    // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
     // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
     ...withWavesAt(withWavesAt(withWavesAt(paceLevel({
@@ -481,7 +484,8 @@ const LEVELS: LevelConfig[] = [
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
         { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'v', formationOrigin: { ahead: 500, side: 0, up: 40 }, formationSpread: 3.5, weight: 1 },
-        { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 2 },
+        { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 1 },
+        { type: 'templeSpider', count: 6, bridge: true, weight: 1 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'toucan', count: 14, formation: 'ring', formationSpread: 6, weight: 2 },
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
