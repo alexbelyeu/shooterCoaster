@@ -9,6 +9,7 @@ import { CONE_HOLE, VOLCANO_SITE, coneCrossings } from '../../volcanoGeometry'
 import { createLavaMaterial } from '../../LavaShader'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createLavaRiverGeometries } from './lavaRivers'
+import LavaBombs from './LavaBombs'
 
 const ERUPTION_TRAUMA = 0.8
 const ERUPTION_TRAUMA_MS = 3000
@@ -21,7 +22,7 @@ const NIGHT_RIVER_GAIN = 0.4
 const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
 
 /** Volcano, lava rivers and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's boost). */
-export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere, fog }: BiomeFeaturesProps) {
+export default function VolcanicFeatures({ heightFn, groundFn, track, speeds, lavaBombs, atmosphere, fog }: BiomeFeaturesProps) {
   const fogPulseRef = useRef({ active: false, startTime: 0, far: ERUPTION_FOG_FAR })
   const riverPulseRef = useRef({ active: false, startTime: 0 })
   const runId = useGameStore((s) => s.runId)
@@ -104,6 +105,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
   return (
     <>
       <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} />
+      {lavaBombs && <LavaBombs spec={lavaBombs} track={track} speeds={speeds} groundFn={groundFn} baseY={volcanoY} />}
       {lavaRiverGeos.map((geo, i) => (
         <mesh
           key={`lava-river-${i}`}
