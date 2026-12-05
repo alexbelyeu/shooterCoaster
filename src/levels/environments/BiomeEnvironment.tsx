@@ -23,6 +23,7 @@ import Weather from './shared/Weather'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
 import { AERIAL_OFF, resolveAerialFog, setAerialFog } from './shared/aerialFog'
 import { addTerrainGlow, createNoiseTerrain, createTerrainMaterial } from './shared/terrainMesh'
+import type { PartingTimes } from './shared/partingTimes'
 
 interface BiomeEnvironmentProps {
   biome: BiomeType
@@ -45,6 +46,8 @@ interface BiomeEnvironmentProps {
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
+  cloudParting?: PartingTimes
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -73,6 +76,7 @@ export default function BiomeEnvironment({
   highStriker,
   moorings,
   sluice,
+  cloudParting,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -145,7 +149,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} cloudParting={cloudParting} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

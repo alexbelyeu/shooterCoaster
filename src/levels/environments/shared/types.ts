@@ -3,6 +3,7 @@ import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
+import type { PartingTimes } from './partingTimes'
 import type { DarkSectionSpec, LevelConfig, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
@@ -76,6 +77,8 @@ export interface BiomeFeaturesProps {
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** When the level's clouds part (`environment.cloudParting`), when it asks for it (Sky's Features). */
+  cloudParting?: PartingTimes
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig

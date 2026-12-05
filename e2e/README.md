@@ -122,6 +122,10 @@ them to `results.json` (`initTimings` on the `countdown` entry); no thresholds, 
 banked of ten sampled track points (plus, on a v2 ride, the hook's `rideFastest`: 1.5 s before its top speed) where the scan saw wind streaks (held opacity > 0.05, else the point with the most; picked by the streaks measured, not by speed, #913; the scan is in `results.json`): the wind streaks must show and the rail rumble shake there, the camera must bank ≥ 1° at the most banked of the scan's points and the held re-ride (each point's bank is the most over its hold, since a jump resets the rig and its bank eases in; a slow runner's scan can under-read them all, #1479), and GO's launch must have shoved the view (`cameraWeight.feelMax.launch` > 0.3, #697; the step waits for the shove to pass its peak before its first jump, which resets the rig) (`speed.png`). From the shove on it holds the level timer (the scan outlasts the 60 s run on a slow runner) and fails if the run left `playing`. On a level with a
 tunnel (#332, the hook's `tunnel.spans`), it then freezes game time, rides to the first one's approach
 (`<id>-tunnel-entry.png`, not blank) and 75% of the way through it (`<id>-tunnel.png`): the car must be inside (`tunnel.index`),
+at least 35% of the frame dark and some of it near white (its lights).
+On level 9 the ride step also shoots the clouds parted (#1400, the hook's `cloudHole`): with game time held it jumps the car
+just past the corkscrew, where the hole is full (`<id>-hole.png`, not blank, `cloudHole.radius` > 0, its draw calls in `results.json`
+`cloudHole`), then back to the ride step's moment, where the hole must be shut again.
 at least 35% of the frame dark and some of it near white (its lights). In a mirror tunnel (#1369, the hook's `mirrors().panels`) it then
 lets the level timer run to 14.5 s (the tube's balloons hang from 14 s), rides back to the same point, waits for a reflection,
 shoots one with `shootReflection()` and wants exactly one panel shattered (`mirrors().shattered`) and the score unchanged

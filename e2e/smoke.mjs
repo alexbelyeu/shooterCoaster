@@ -2416,6 +2416,35 @@ async function speedScan(page, levelId) {
   return { id: 'speed', problems, speed: { level: levelId, fraction: best.fraction, scan: samples, ...w }, tunnel: tunnel.result }
 }
 
+/** Past the full hole (track fraction) that `<id>-hole.png` is shot from: the corkscrew, over the drop. */
+const HOLE_SHOT_PAST_FULL = 0.02
+
+/**
+ * Level 9's clouds part (#1400, the hook's `cloudHole`): with game time held by the ride step, jump the car past the moment the hole is
+ * full, shoot `<id>-hole.png` (the world below through it; not blank) and check the hole is open, then put the car back
+ * where the ride step left it, the hole shut again.
+ */
+async function cloudHoleShot(page, levelId) {
+  const hole = await page.evaluate(() => window.__SC_TEST__.cloudHole && { ...window.__SC_TEST__.cloudHole })
+  if (!hole) return { problems: [], result: null }
+  const back = await page.evaluate(() => window.__SC_TEST__.rideProgress)
+  const jump = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+  }
+  // Game time is already held by the ride step (its stop at the shot's moment); `rideTo` still moves the car
+  await jump(hole.full + HOLE_SHOT_PAST_FULL)
+  const open = await page.evaluate(() => ({ radius: window.__SC_TEST__.cloudHole.radius, drawCalls: window.__SC_TEST__.drawCalls }))
+  const img = await imageStats(page, await page.screenshot({ path: path.join(OUT, `${levelId}-hole.png`), timeout: SHOT_TIMEOUT }))
+  await jump(back)
+  const shut = await page.evaluate(() => window.__SC_TEST__.cloudHole.radius)
+  const problems = []
+  if (!(open.radius > 0)) problems.push(`the clouds never parted past the corkscrew (hole radius ${open.radius})`)
+  if (looksBlank(img)) problems.push('the frame over the hole looks blank')
+  if (shut !== 0) problems.push(`the hole stayed open (radius ${shut}) with the car back before the jump`)
+  return { problems, result: { tear: hole.tear, full: hole.full, radius: Math.round(open.radius), drawCalls: open.drawCalls } }
+}
+
 /** How far through a tunnel `<id>-tunnel.png` is shot: past the middle, with the exit ahead. */
 const TUNNEL_SHOT_AT = 0.75
 /** `<id>-tunnel-entry.png` looks at its entry portal from this far back (× the tunnel's length). */
@@ -5562,10 +5591,12 @@ async function run() {
     const png = await page.screenshot({ path: path.join(OUT, `${id}.png`), timeout: SHOT_TIMEOUT })
     const img = await imageStats(page, png)
     const enemyShot = { ...(await captureEnemyCloseup(page, id, png)), levelTime: stats.levelTime }
+    const hole = await cloudHoleShot(page, id)
     const { frames } = ride
     const frameSeconds = ride.ms / 1000
-    const problems = [...tour.problems]
+    const problems = [...tour.problems, ...hole.problems]
     stats.tour = tour.shots
+    if (hole.result) stats.cloudHole = hole.result
     const spawnDigest = await nextSpawnDigest(page, null)
     if (!spawnDigest) problems.push('spawnDigest() never reported the spawns')
 
