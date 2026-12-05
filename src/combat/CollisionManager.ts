@@ -16,8 +16,9 @@ export interface CollisionTarget {
    * the e2e player counts it as shootable.
    * A statue (a kill frozen in ice on a Flash Freeze level, #1381) takes the shot from anything behind it and shatters: no
    * `enemy:hit`, no kill, never an aim assist pull.
+   * A decoy (a balloon's reflection in the Hall of Mirrors, #1369) is a miss like a bystander, with no penalty: its mirror shatters.
    */
-  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue'
+  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue' | 'decoy'
   hitThisFrame: boolean
   /** The hitting bullet's first target that counts (`countsForAccuracy`): only that hit counts for accuracy. */
   firstHitThisFrame: boolean
@@ -62,10 +63,13 @@ function removeTarget(id: string): void {
   targetList.splice(i, 1)
 }
 
-export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>): void {
+/** Returns the registered target (a copy of `target`), for a caller that changes its radius as it goes. */
+export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>): CollisionTarget {
   removeTarget(target.id)
-  targetList.push({ ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false })
+  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false }
+  targetList.push(registered)
   if (target.kind === 'statue') statues++
+  return registered
 }
 
 export function unregisterCollisionTarget(id: string): void {
@@ -86,9 +90,9 @@ export function isEnemyTarget(target: Pick<CollisionTarget, 'kind'>): boolean {
   return target.kind === undefined
 }
 
-/** A bystander hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */
+/** A bystander or decoy hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */
 export function countsForAccuracy(target: CollisionTarget): boolean {
-  return target.kind !== 'bystander'
+  return target.kind !== 'bystander' && target.kind !== 'decoy'
 }
 
 /**
@@ -104,7 +108,7 @@ export function processHit(
   windRead = false,
 ): void {
   hitInfo.windRead = windRead
-  if (target.kind === 'bystander') {
+  if (target.kind === 'bystander' || target.kind === 'decoy') {
     target.onHit(hitInfo)
     return
   }
