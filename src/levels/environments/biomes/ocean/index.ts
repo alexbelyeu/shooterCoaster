@@ -3,6 +3,7 @@ import { PARTICLE_PRESETS } from '../../shared/particlePresets'
 import { COLOR_RAMP, SUNKEN_CITY_POSITION, TREES } from './config'
 import Decorations from './Decorations'
 import Features from './Features'
+import OceanWater from '../../shared/OceanWater'
 import { oceanLayout, seaObstacles } from './seaPlacement'
 
 export const ocean: BiomeDefinition = {
@@ -10,6 +11,7 @@ export const ocean: BiomeDefinition = {
   trees: TREES,
   Decorations,
   Features,
+  Water: OceanWater,
   particles: PARTICLE_PRESETS.oceanPlankton,
   // The sea stacks and breaching rocks: a shark's circle keeps out of them (`swimOrbit.ts`).
   keepOff: (groundFn, track) => seaObstacles(oceanLayout(groundFn, track)),
