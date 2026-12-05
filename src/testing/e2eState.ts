@@ -201,6 +201,16 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
+export const e2eBridge = {
+  mounted: false,
+  /** Ropes cut (two let it go), the level second it let go or null, and its riders cut loose and gone off the near end. */
+  cuts: 0,
+  cutAt: null as number | null,
+  fell: 0,
+  escaped: 0,
+}
+
 /** Written by level 9's moorings (`biomes/sky/Moorings.tsx`, #1399) when the e2e flag is on; read through `moorings()`. */
 export const e2eMoorings = {
   mounted: false,
