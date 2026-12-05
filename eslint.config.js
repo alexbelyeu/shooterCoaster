@@ -66,6 +66,11 @@ export default tseslint.config(
     rules: { 'sc/no-hot-path-alloc': 'error' },
   },
   {
+    // Web Audio's connect() returns its destination: passed as an argument, it bypasses the node it was called on (#1516).
+    files: SRC,
+    rules: { 'sc/no-connect-as-arg': 'error' },
+  },
+  {
     // The one writer of the store's timeScale / frenzy stage, and the store that declares them.
     files: SRC,
     ignores: ['src/**/*.test.ts', 'src/combat/slowMo.hot.ts', 'src/store/useGameStore.ts'],
