@@ -135,7 +135,10 @@ another level already has.
 every cell's terms from the vocabulary below (`none` when a level has nothing in that column), and no boss mechanic,
 special mechanic or mid-run event shared by two levels unless `scripts/levelVariety.baseline.json` lists it. The
 baseline is today's collisions and only shrinks: when a PR removes one, the test fails until
-`node scripts/levelVariety.mjs --update` drops it (it never adds one). A new idea gets a new term here, in the same
+`node scripts/levelVariety.mjs --update` drops it (it never adds one). Every level also owns an enemy behaviour no
+other level has (#1607): its Enemy behaviours cell has a term no other row has, `formation-*` terms being shared by design
+and never counting, unless the baseline's `"Enemy behaviours: no own"` lists it (today level 7), which shrinks the same
+way. A new idea gets a new term here, in the same
 PR; a term means one idea, so equal ideas compare equal: never coin a synonym to dodge a collision.
 
 The second table, **Planned**, is what each level's brief (`docs/levels/<id>.md`) adds in the checked columns and its
