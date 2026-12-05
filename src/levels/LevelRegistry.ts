@@ -52,11 +52,11 @@ function jellyfishLine(count: number, formationSpread = 3, side: 1 | -1 = 1, wei
 
 /**
  * Level 3's sharks (#1059, #1186): a line of a few across the view round the glass tunnel, alternate lines on either side
- * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle. Spread 6, not 4.5 (#1380): with the
+ * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle. Spread 10, not 4.5 (#1380): with the
  * rider's shots on Free the Whale's floats at 14–16 s, the lines left alive in the tunnel bunched four in one aim circle.
  */
 const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
-function shoal(count: number, side: 1 | -1 = 1, formationSpread = 6, weight = 1.5, waveLabel?: string): PacedWave {
+function shoal(count: number, side: 1 | -1 = 1, formationSpread = 10, weight = 1.5, waveLabel?: string): PacedWave {
   const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
@@ -217,12 +217,12 @@ const LEVELS: LevelConfig[] = [
         // spread 8: what the rider leaves charging stays on screen, and more put four in one aim circle (`challenge` bunching).
         // The waves end by ~32 s and the last jelly line is out at ~26 s, so the sea is clear for the Kraken at 38 s: a jelly
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
-        jellyfishLine(5, 5, 1, 2, 'Into the Deep!'), jellyfishLine(5, 5, -1), jellyfishLine(5, 5), jellyfishLine(5, 5, -1),
-        jellyfishLine(5, 5), jellyfishLine(5, 5, -1, 1),
-        shoal(4, 1, 6, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), flyingFish(8, 1, 'Flying Fish!'),
-        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 6, 1), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
-        jellyfishLine(4, 8), shoal(3, 1, 6, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
-        flyingFish(8, 5), shoal(4, 1, 6, 14.5),
+        jellyfishLine(5, 7, 1, 2, 'Into the Deep!'), jellyfishLine(5, 7, -1), jellyfishLine(5, 7), jellyfishLine(5, 7, -1),
+        jellyfishLine(5, 7), jellyfishLine(5, 7, -1, 1),
+        shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), flyingFish(8, 1, 'Flying Fish!'),
+        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 10, 1), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
+        jellyfishLine(4, 8), shoal(3, 1, 10, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
+        flyingFish(8, 5), shoal(4, 1, 10, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
