@@ -56,8 +56,8 @@ export function windUpdateDue(speed: number, now: number, last: WindRamp): boole
   return true
 }
 
-/** Biomes whose sounds have the combo-streak fireworks (#182). */
-export const FIREWORK_BIOMES: readonly BiomeType[] = ['themePark']
+/** Biomes whose banks bake the firework whistle and pop: the theme park's combo-streak fireworks (#182), the volcano's lava bombs (#1377). */
+export const FIREWORK_BIOMES: readonly BiomeType[] = ['themePark', 'volcanic']
 
 /** Firework whistle (#182): noise through a rising narrow band-pass, as long as the rocket's flight. */
 export const FIREWORK_SFX = {
