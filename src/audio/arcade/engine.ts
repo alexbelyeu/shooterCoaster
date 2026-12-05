@@ -187,20 +187,24 @@ function createWind(ctx: BaseAudioContext, out: AudioNode) {
   windSrc.start()
   windRamp.speed = 0
   windRamp.at = -Infinity
+  onRails = true
   return { windSrc, windBand, windAmp, rumbleBand, rumbleAmp }
 }
 
 const windRamp: WindRamp = { speed: 0, at: -Infinity }
+let onRails = true
 
-function setWind(speed: number) {
+function setWind(speed: number, rails = true) {
   if (!graph) return
   try {
     const t = clock()
-    if (!windUpdateDue(speed, t, windRamp)) return
+    const railsChanged = rails !== onRails
+    onRails = rails
+    if (!windUpdateDue(speed, t, windRamp) && !railsChanged) return
     graph.windBand.frequency.setTargetAtTime(windHz(speed), t, WIND.smoothS)
     graph.windAmp.gain.setTargetAtTime(windGain(speed), t, WIND.smoothS)
     graph.rumbleBand.frequency.setTargetAtTime(rumbleHz(speed), t, WIND.smoothS)
-    graph.rumbleAmp.gain.setTargetAtTime(rumbleGain(speed), t, WIND.smoothS)
+    graph.rumbleAmp.gain.setTargetAtTime(rails ? rumbleGain(speed) : 0, t, WIND.smoothS)
   } catch (e) {
     dropSound('wind', e)
   }
