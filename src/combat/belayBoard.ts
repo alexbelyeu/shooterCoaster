@@ -55,6 +55,9 @@ export interface Hunt {
 const climbers: BelayClimber[] = []
 const hunts = new Map<string, Hunt>()
 
+/** Test hook (`__SC_TEST__.belayHunting`, the smoke's ride): false and no pest claims a climber, so one stays on its wall to be checked. */
+export const belayHunting = { on: true }
+
 export function registerClimber(id: string, wall: unknown): BelayClimber {
   const c: BelayClimber = { id, x: 0, y: -10000, z: 0, wall, free: false, inView: false, hunted: false, saved: false, whippedAt: -1, savedAt: -1, danger: false }
   climbers.push(c)
@@ -69,6 +72,7 @@ export function unregisterClimber(c: BelayClimber): void {
 
 /** Its hunt, if `pest` claims a free climber in reach of `at` (`wall`: the wall it is on, null on the floor). */
 export function claimClimber(pest: string, at: Point, wall: unknown, time: number): Hunt | null {
+  if (!belayHunting.on) return null
   const i = pickClimber(at, wall, climbers)
   if (i < 0) return null
   const c = climbers[i]

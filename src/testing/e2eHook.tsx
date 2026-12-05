@@ -83,6 +83,7 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
+import { belayHunting } from '@/combat/belayBoard'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
 import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
@@ -324,6 +325,8 @@ export interface SCTestApi {
   /** Hit the nearest live bystander (on-screen ones first) through processHit, the bullet pool's own path (#518).
    *  Returns its id and the full `BYSTANDER_PENALTY` (what a hit takes off a score that can pay it), or null when none is live. */
   shootBystander: () => { id: string; penalty: number } | null
+  /** Belay duty (#1391): false stops pests going for climbers, so the smoke's ride finds a climber still on its wall at the bystander check; true (the default) otherwise. */
+  belayHunting: boolean
   /** Hit the world's hidden golden target (#1304) through processHit, as a bullet would; false when it isn't out. It is no
    *  enemy to the hook: `killNearest`, `autoFire`, `sight()`'s counts and the run tally leave it alone (`sight().goldenTarget`). */
   hitGoldenTarget: () => boolean
@@ -1324,6 +1327,12 @@ export function installE2EApi() {
     timerStepMax: null,
     stopAtLevelTime: null,
     holdLevelTime: false,
+    get belayHunting() {
+      return belayHunting.on
+    },
+    set belayHunting(on: boolean) {
+      belayHunting.on = on
+    },
     rideRate: null,
     titleTime: null,
     titleAttractIdleMs: null,
