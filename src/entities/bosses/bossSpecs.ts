@@ -18,6 +18,11 @@ export const BLIMP_LAYOUT = {
     [-465, -110],
     [-600, -140],
   ] as const,
+  /** [x, y] of each gas cell bulging under the hull (#1426), either side of the gondola. */
+  cells: [
+    [140, -60],
+    [360, -60],
+  ] as const,
 } as const
 
 /**
@@ -39,9 +44,20 @@ const blimpBalloons: WeakPointSpec[] = BLIMP_LAYOUT.balloons.map(([x, y], i) => 
   id: `balloon-${i}`,
   radius: 62,
   offset: [x, y, 0],
-  hp: 5,
+  hp: 3,
   score: GOLDEN_BALLOON_SCORE,
   phase: 0,
+}))
+
+/** Phase 1 with the gondola: shown only once the blimp has the car on its cable, over the tow (`GoldenBlimp.tsx`). */
+const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
+  id: `cell-${i}`,
+  radius: 45,
+  offset: [x, y, 0],
+  hp: 7,
+  // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
+  score: 0,
+  phase: 1,
 }))
 
 export const GOLDEN_BLIMP: BossSpec = {
@@ -50,6 +66,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   reward: 400,
   weakPoints: [
     ...blimpBalloons,
+    ...blimpCells,
     { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1 },
   ],
 }
@@ -85,8 +102,8 @@ const scorpionTail: WeakPointSpec[] = Array.from({ length: SCORPION_TAIL.segment
   phase: 0,
 }))
 
-/** Claws 3 and the stinger 6, each open only in its moment of the strike (`scorpionShut`): ~12 s on level 2 (#1059), from the flats' slalom until just before the final lift turns the view away. */
-const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 3, score: 60, phase: 0 })
+/** Claws 5 and the stinger 9 (#1365), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger the final lift beside the sinkhole. */
+const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
 
 export const GIANT_SCORPION: BossSpec = {
   name: 'The Giant Scorpion',
@@ -97,7 +114,7 @@ export const GIANT_SCORPION: BossSpec = {
     scorpionClaw('claw-l'),
     scorpionClaw('claw-r'),
     ...scorpionTail,
-    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 6, score: 0, phase: 1 },
+    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 },
   ],
 }
 
