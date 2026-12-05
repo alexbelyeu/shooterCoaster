@@ -1,4 +1,4 @@
-/** Free the Whale's per-frame pose (#1380), called every frame by `WhaleRescue.tsx`; the site and floats are `whaleRescue.ts`. */
+/** Free the Whale's per-frame pose (#1380), called every frame by `NettedWhale.tsx`; the site and floats are `whaleRescue.ts`. */
 import { smoothstep } from '@/utils/ease'
 import { RESCUE, type RescueSite } from './whaleRescue'
 

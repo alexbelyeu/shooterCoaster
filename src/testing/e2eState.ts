@@ -183,7 +183,7 @@ export const e2eFireworks = {
   last: new THREE.Vector3(),
 }
 
-/** Written by level 3's Free the Whale (`biomes/ocean/WhaleRescue.tsx`, #1380) when the e2e flag is on; read through `whaleRescue()`. */
+/** Written by level 3's Free the Whale (`biomes/ocean/NettedWhale.tsx`, #1380) when the e2e flag is on; read through `whaleRescue()`. */
 export const e2eWhale = { mounted: false, shot: 0, floats: 0, freed: false }
 
 /** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
@@ -199,6 +199,16 @@ export const e2eStriker = {
   burst: 0,
   live: 0,
   fizzled: 0,
+}
+
+/** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
+export const e2eBridge = {
+  mounted: false,
+  /** Ropes cut (two let it go), the level second it let go or null, and its riders cut loose and gone off the near end. */
+  cuts: 0,
+  cutAt: null as number | null,
+  fell: 0,
+  escaped: 0,
 }
 
 /** Written by level 9's moorings (`biomes/sky/Moorings.tsx`, #1399) when the e2e flag is on; read through `moorings()`. */
