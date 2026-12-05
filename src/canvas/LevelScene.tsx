@@ -216,6 +216,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             highStriker={!bossOnly && !night && highStriker}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
+            ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
             whale={environment.whale}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
@@ -248,6 +249,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           tow={tow}
           darkSections={track.darkSections}
           perch={def.perch}
+          bridge={def.bridge}
+          squad={def.squad}
         />
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />

@@ -2,6 +2,9 @@ import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, paintedPolygon, pose } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Prop, Shaft, VineGate } from './jungleLayout'
+import { CLIFF } from './config'
+import { ROPE_BRIDGE, postFoot } from './ropeBridge'
+import { GATE, SHRINE, SHRINE_FRAME } from './sluice'
 
 // Jungle Ruins' undergrowth, giants, vines and carved stone (#1193): vertex-coloured, flat-shaded, a few dozen
 // triangles each so a thousand of them stay one cheap draw.
@@ -10,6 +13,8 @@ export const STONE = '#8a8468'
 export const STONE_DARK = '#5f5d4a'
 export const MOSS = '#3f6a24'
 const SHADOW = '#2a2a20'
+/** The rope bridge's planks and posts (#1417). */
+export const BRIDGE_WOOD = '#7a5432'
 const VINE = '#3a4a1e'
 const LEAF = '#3c8a2a'
 
@@ -208,4 +213,54 @@ export function raysGeometry(
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
   return g
+}
+
+/** Level 8's rope bridge (#1417): its four carved posts, two on each rim, feet sunk into the ground. Static, so they join the temple's stone mesh. */
+export function bridgePostsGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = []
+  const post = ROPE_BRIDGE.postHeight
+  for (const side of [-1, 1]) {
+    const near = postFoot(side, { x: 0, y: 0, z: 0 })
+    for (const [x, y, z] of [[near.x, near.y, near.z], [near.x, ROPE_BRIDGE.far.y, ROPE_BRIDGE.far.z + 10]]) {
+      parts.push(painted(new THREE.CylinderGeometry(3.2, 4.2, post + 24, 7), BRIDGE_WOOD, [x, y + (post - 24) / 2, z]))
+      // A carved cap: the jungle's temple stone, a squat knob over the rope.
+      parts.push(painted(new THREE.CylinderGeometry(5.5, 4, 6, 7), STONE, [x, y + post + 3, z]))
+    }
+  }
+  return mergePainted(parts)
+}
+
+/** A world matrix in a frame at `origin`, turned `yaw` about +y (its +z out from the cliff, +x across). */
+function frame(origin: THREE.Vector3, yaw: number): THREE.Matrix4 {
+  return pose([origin.x, origin.y, origin.z], [0, yaw, 0])
+}
+
+/** Level 8's sluice gate (#1416): where its slab stands, on the cliff's lip. */
+export function sluiceGateFoot(): THREE.Vector3 {
+  return new THREE.Vector3(CLIFF.x + Math.sin(GATE.bearing) * GATE.radius, GATE.foot, CLIFF.z + Math.cos(GATE.bearing) * GATE.radius)
+}
+
+/**
+ * The sluice gate's posts, sill and lintel on the cliff's top, and the shrine's ledge, pillars and lintel at its foot (#1416), in world
+ * space. Static, so they join the temple's stone mesh; `SluiceShrine` draws the parts that move or glow.
+ */
+export function sluiceStoneGeometry(): THREE.BufferGeometry {
+  const gate = frame(sluiceGateFoot(), GATE.bearing)
+  const shrine = frame(new THREE.Vector3(SHRINE_FRAME.x, SHRINE_FRAME.y, SHRINE_FRAME.z), SHRINE.bearing)
+  const at = (m: THREE.Matrix4, geo: THREE.BufferGeometry, color: string, p: [number, number, number]) => paintedAt(geo, color, m.clone().multiply(pose(p)))
+  const { width, postHeight } = GATE
+  const { halfWidth, height } = SHRINE
+  return mergePainted([
+    at(gate, new THREE.BoxGeometry(width + 44, 10, 34), STONE_DARK, [0, 5, 0]),
+    at(gate, new THREE.BoxGeometry(18, postHeight, 24), STONE, [-(width / 2 + 9), postHeight / 2, 0]),
+    at(gate, new THREE.BoxGeometry(18, postHeight, 24), STONE, [width / 2 + 9, postHeight / 2, 0]),
+    at(gate, new THREE.BoxGeometry(width + 56, 16, 30), STONE, [0, postHeight + 8, 0]),
+    at(gate, new THREE.BoxGeometry(44, 14, 22), STONE_DARK, [0, postHeight + 23, 0]),
+    at(gate, new THREE.BoxGeometry(width + 60, 3, 32), MOSS, [0, postHeight + 17.5, 0]),
+    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 30, 8, 26), STONE_DARK, [0, 4, 9]),
+    at(shrine, new THREE.BoxGeometry(14, height, 12), STONE, [-(halfWidth + 7), height / 2, 6]),
+    at(shrine, new THREE.BoxGeometry(14, height, 12), STONE, [halfWidth + 7, height / 2, 6]),
+    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 40, 14, 18), STONE, [0, height + 7, 6]),
+    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 16, 4, 2), '#b8892a', [0, height + 2, 15]),
+  ])
 }
