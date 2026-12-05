@@ -26,7 +26,7 @@ import { GOLDEN_BALLOON, SCORE_VALUES, wakeCount } from '@/levels/scoring'
 import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
-import { createSquad, type Squad } from '@/entities/spawning/surveillance'
+import type { Squad } from '@/entities/spawning/surveillance'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { ENEMY_RADII } from './enemyRadii'
@@ -47,7 +47,7 @@ import { planWake, type SandWake } from './sandWake'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
-import { bridgeSlots, deckPoint, restPose, type BridgeSlot } from '@/levels/environments/biomes/jungle/ropeBridge'
+import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
@@ -81,6 +81,10 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** The rope bridge a `bridge` wave stands on (`BiomeDefinition.bridge`). */
+  bridge?: BridgeSpec
+  /** Deals a `spotter` wave's squad from its seeded rng (`BiomeDefinition.squad`: the city's, #1404), so its rules ship in that world's chunk. */
+  squad?: (rng: () => number) => Squad
 }
 
 interface SpawnedEnemy {
@@ -147,6 +151,7 @@ function generateEnemies(
   rng: Rng,
   table: ArcTable,
   walls: readonly WallSurface[],
+  bridge?: BridgeSpec,
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
   let id = 0
@@ -187,7 +192,8 @@ function generateEnemies(
       continue
     }
     if (wave.bridge) {
-      for (const bridgeSlot of bridgeSlots(wave.count, rng)) {
+      if (!bridge) throw new Error("a bridge wave needs the biome's bridge")
+      for (const bridgeSlot of bridge.slots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, bridgeSlot, ...base })
       }
       continue
@@ -274,6 +280,8 @@ export default function EnemySpawner({
   tow,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  bridge,
+  squad: dealSquad,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -283,7 +291,7 @@ export default function EnemySpawner({
   const { enemies, goldenBalloons } = useMemo(() => {
     const rng = createRng(runSeed)
     return {
-      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls),
+      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge),
       goldenBalloons: generateGoldenBalloons(goldenBalloonCount, heightFn, rng, trackTable),
     }
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
@@ -330,7 +338,7 @@ export default function EnemySpawner({
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
       }
       if (members[0]?.bridgeSlot) {
-        return members.map((e) => [e.id, { position: toVector3(deckPoint(restPose(), e.bridgeSlot!.u, e.bridgeSlot!.v, 0, { x: 0, y: 0, z: 0 })), bridge: e.bridgeSlot }])
+        return members.map((e) => [e.id, { position: toVector3(bridge!.restPoint(e.bridgeSlot!, { x: 0, y: 0, z: 0 })), bridge: e.bridgeSlot }])
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
@@ -375,7 +383,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, trackScale],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, bridge, trackScale],
   )
 
   const placeWave = useCallback(
@@ -465,10 +473,13 @@ export default function EnemySpawner({
   const squads = useMemo(() => {
     const byWave = new Map<number, Squad>()
     waves.forEach((w, i) => {
-      if (w.spotter) byWave.set(i, createSquad(createRng(runSeed ^ hashString(`squad:${i}`))))
+      if (w.spotter) {
+        if (!dealSquad) throw new Error("a spotter wave needs the biome's squad")
+        byWave.set(i, dealSquad(createRng(runSeed ^ hashString(`squad:${i}`))))
+      }
     })
     return byWave
-  }, [waves, runSeed, generation])
+  }, [waves, runSeed, generation, dealSquad])
   useEffect(() => recordE2ESquads(squads), [squads])
 
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.

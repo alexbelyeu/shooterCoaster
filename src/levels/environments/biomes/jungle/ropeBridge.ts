@@ -1,3 +1,4 @@
+import type { BridgeSlot, BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
 
@@ -100,11 +101,7 @@ export function deckSlope(pose: BridgePose, u: number): number {
   return Math.atan2(CHORD * Math.sin(a) - 4 * (1 - 2 * u) * ROPE_BRIDGE.sag * pose.sag, CHORD * Math.cos(a))
 }
 
-/** Where a bridge wave's member stands, seeded at load: `u` along the deck, `v` across it. */
-export interface BridgeSlot {
-  u: number
-  v: number
-}
+export type { BridgeSlot }
 
 /** Spread along the deck's far 70%, alternating sides, so a cut never drops one aim-assist circle's worth (`challenge`'s bunching). */
 export function bridgeSlots(count: number, rng: Rng): BridgeSlot[] {
@@ -137,4 +134,10 @@ export const CUT_WINDOW = 0.05
 /** Whether the ropes can be cut at track fraction `progress`: the `CUT_WINDOW` before `closeT`, the jump's booster, so the bridge falls in view. */
 export function ropesOpen(progress: number, closeT: number): boolean {
   return progress >= closeT - CUT_WINDOW && progress < closeT
+}
+
+/** The jungle's bridge for the spawner (`BiomeDefinition.bridge`): its riders' slots and where each stands on the deck at rest. */
+export const JUNGLE_BRIDGE: BridgeSpec = {
+  slots: bridgeSlots,
+  restPoint: (slot, out) => deckPoint(restPose(), slot.u, slot.v, 0, out),
 }
