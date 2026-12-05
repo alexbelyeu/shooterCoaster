@@ -11,6 +11,7 @@ import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
 import type { ArcTable } from '@/track/arcLength'
+import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import {
   applyHit, createBossState, destroyScore, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
@@ -46,9 +47,11 @@ export interface BossProps {
   track: ArcTable
   /** Terrain as drawn. */
   groundFn: HeightFunction
+  /** The track's tow (#1426): the Golden Blimp carries the car over it. */
+  tow?: TowMechanic
 }
 
-interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn'> {
+interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn' | 'tow'> {
   spec: BossSpec
   move: (frame: BossFrame) => void
   /** Its tell, each frame while `incoming` (game seconds, gated like `move`); its bus event is `spec.tell.event`, which BossSpawner emits. */
@@ -57,7 +60,8 @@ interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn'> {
   body: ReactNode
   rigging?: ReactNode
   renderWeakPoint: (weakPoint: WeakPointSpec, exposed: boolean) => ReactNode
-  exitSeconds: number
+  /** Seconds from its defeat to its exit; a function is read each frame (the Golden Blimp holds the car to the tow's end). */
+  exitSeconds: number | (() => number)
   /** Each destroyed weak point's burst. */
   deathStyle?: DeathStyle
   /** Burst at each of `BOSS_DEFEAT_BURST_OFFSETS` around the body on its defeat (the fair's confetti shower). */
@@ -120,6 +124,8 @@ export default function BossBase({
   const parts = useRef(new Map<string, THREE.Group>()).current
   const fx = useRef<PartFx[]>(spec.weakPoints.map(() => ({ flashMs: 0, pop: createKillPop() }))).current
   const registered = useRef(new Set<string>()).current
+  /** The weak points `retract` changed during this frame's `move` (e2e only). */
+  const flipped = useRef(new Set<string>()).current
   const clock = useRef({ age: 0, defeatedAt: -1, told: false, placed: false, announced: false })
   const frame = useRef({} as BossFrame).current
   // Two clocks: the fight's starts on the arrival frame (that frame moves 0), whatever the tell already ran.
@@ -202,6 +208,11 @@ export default function BossBase({
     const before = stateRef.current
     const after = setRetracted(before, wpId, retracted)
     if (after === before) return
+    // Two calls a frame that disagree commit a render on every frame (#1502); the smoke fails on this error.
+    if (isE2E) {
+      if (flipped.has(wpId)) console.error(`boss ${spec.name}: ${wpId} retracted and shown again in one frame`)
+      flipped.add(wpId)
+    }
     stateRef.current = after
     syncRef.current(after)
     // A flash in flight would restore the old (exposed) material over the new one.
@@ -295,6 +306,7 @@ export default function BossBase({
     frame.sinceDefeat = sinceDefeat
     frame.retract = retract
     frame.resize = resize
+    flipped.clear()
     move(frame)
     // Announced once placed, so the arrival is heard from where the boss is.
     if (!c.announced) {
@@ -304,7 +316,7 @@ export default function BossBase({
       eventBus.emit('boss:spawn', event)
     }
     c.age += dt
-    if (sinceDefeat >= exitSeconds) onDone()
+    if (sinceDefeat >= (typeof exitSeconds === 'number' ? exitSeconds : exitSeconds())) onDone()
   })
 
   const state = stateRef.current

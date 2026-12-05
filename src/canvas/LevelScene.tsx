@@ -27,7 +27,7 @@ import BulletPool from '@/combat/projectiles/BulletPool'
 import Pickups from '@/combat/pickups/Pickups'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
-import { hardRouteFor, hardRouteOf, withBackwards } from '@/track/mechanics'
+import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
@@ -213,7 +213,9 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             highStriker={!bossOnly && !night && highStriker}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
+            ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
             whale={environment.whale}
+            lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
@@ -241,8 +243,11 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           clearAir={clearAir}
           clearGround={clearGround}
           hardRoute={hardRoute}
+          tow={towOf(track.mechanics)}
           darkSections={track.darkSections}
           perch={def.perch}
+          bridge={def.bridge}
+          squad={def.squad}
         />
         <ShootingController />
         <GameTimer />

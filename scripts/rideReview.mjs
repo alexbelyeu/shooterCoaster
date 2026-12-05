@@ -129,6 +129,7 @@ async function run(browser, url) {
         charged: sight.chargedJellies,
         freeze: sight.freeze,
         striker: null,
+        bridge: t.bridge(),
         moorings: null,
         sluice: null,
         squads: t.runTally().squads,
@@ -223,7 +224,7 @@ try {
   const flicker = flickerSpikes(r.probes)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossTail: tail, challenge, flicker,
+    pacing, boss, bossTail: tail, challenge, flicker, airbursts: r.result.airbursts ?? [],
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -239,6 +240,8 @@ try {
   } else console.log('  boss: never reached its fight')
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  // Level 5's lava bombs (#1377): the kills of each bomb the player burst.
+  if (r.result.airbursts?.length) console.log(`  airbursts: ${r.result.airbursts.length}, kills ${r.result.airbursts.join(', ')}`)
   // The hidden golden target (#1304): how long the rider has to spot and hit it.
   const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
   console.log(golden.length
@@ -268,6 +271,11 @@ try {
   // Spotted! (#1404): how level 7's spotter squads ended.
   const squads = r.result?.squads
   if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)
+  // Cut the rope bridge (#1417): level 8's, when it let go and how its pack ended.
+  const bridge = r.samples.findLast((s) => s.bridge)?.bridge
+  if (bridge) {
+    console.log(`  rope bridge: ${bridge.cutAt === null ? `not cut (${bridge.cuts} of 2 ropes)` : `cut at ${bridge.cutAt.toFixed(1)} s`}, ${bridge.fell} fell, ${bridge.escaped} got away`)
+  }
   // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   const seen = (key) => {
     const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)
