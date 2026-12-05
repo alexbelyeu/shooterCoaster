@@ -34,7 +34,7 @@ import {
 import { introStartedAt, setCameraOffSeat } from '@/core/introShot'
 import { buildIntroTour } from './introTour'
 import { createSeatPose, seatPose } from './seatPose.hot'
-import { routeCurve, routeSpeedScale } from './mechanics.hot'
+import { offRails, routeCurve, routeSpeedScale } from './mechanics.hot'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { RideMechanic } from '@/types/level'
 
@@ -445,7 +445,7 @@ export default function CoasterCamera({
     setCameraOffSeat(touring && io.lastOffset > 0)
 
     // On the share of top speed, so the crawl (the gym never leaves it) still has wind and rumble.
-    sfx().wind(rideTopShare(ride.current, speeds))
+    sfx().wind(rideTopShare(ride.current, speeds), !offRails(mechanics, dist, table.length))
     sfx().chain(r.lift > 0.5 && phase === 'playing' ? (store.timeScale ?? 1) : 0)
   })
 
