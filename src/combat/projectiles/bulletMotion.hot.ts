@@ -35,33 +35,8 @@ export function stepBullet(pos: Vec3Like, dir: Vec3Like, speedPerSec: number, dt
 }
 
 /**
- * Where along the segment a→b (0..1, its point nearest centre c) it passes within sqrt(radiusSq) of c, or -1 when it
- * misses: a lower value is met first, which is how an ice statue (#1381) takes the shot before the enemy behind it.
- */
-export function segmentHitAt(
-  ax: number, ay: number, az: number,
-  bx: number, by: number, bz: number,
-  cx: number, cy: number, cz: number,
-  radiusSq: number,
-): number {
-  const abx = bx - ax
-  const aby = by - ay
-  const abz = bz - az
-  const acx = cx - ax
-  const acy = cy - ay
-  const acz = cz - az
-  const lenSq = abx * abx + aby * aby + abz * abz
-  let t = lenSq > 0 ? (acx * abx + acy * aby + acz * abz) / lenSq : 0
-  if (t < 0) t = 0
-  else if (t > 1) t = 1
-  const dx = acx - abx * t
-  const dy = acy - aby * t
-  const dz = acz - abz * t
-  return dx * dx + dy * dy + dz * dz < radiusSq ? t : -1
-}
-
-/**
- * The squared distance from centre c to the segment a→b (scalar arguments, so the per-frame loop never allocates).
+ * The squared distance from centre c to the segment a→b; where along it (0..1) the nearest point lies goes to
+ * `nearestAt`. Scalar arguments so the per-frame collision loop never allocates.
  */
 export function segmentDistanceSq(
   ax: number, ay: number, az: number,
@@ -81,7 +56,23 @@ export function segmentDistanceSq(
   const dx = acx - abx * t
   const dy = acy - aby * t
   const dz = acz - abz * t
+  nearestAt = t
   return dx * dx + dy * dy + dz * dz
+}
+
+let nearestAt = 0
+
+/**
+ * Where along the segment a→b (0..1, its point nearest centre c) it passes within sqrt(radiusSq) of c, or -1 when it
+ * misses: a lower value is met first, which is how an ice statue (#1381) takes the shot before the enemy behind it.
+ */
+export function segmentHitAt(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  cx: number, cy: number, cz: number,
+  radiusSq: number,
+): number {
+  return segmentDistanceSq(ax, ay, az, bx, by, bz, cx, cy, cz) < radiusSq ? nearestAt : -1
 }
 
 /** A hit sphere that may be ice in a shot's way: any collision target is one. */

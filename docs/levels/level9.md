@@ -40,7 +40,7 @@ From the sheet and `review.json` (59 s ridden, 7% with nothing shootable, longes
 ## Signature moments
 
 **(a) Special mechanic: crosswind.** Three times a run a gust crosses the ride, seen coming: cloud streamers race across
-the sky, the windsocks on the lighthouse and the mast snap round, a windsock tick on the crosshair swings to it. While it
+the sky, the windsocks and pennants on the lighthouse, the mast and the pier snap round, a windsock tick on the crosshair swings to it. While it
 blows every shot bends downwind, more the farther the target: you lead into the wind, and a kill carried onto its target
 by the gust pays "Read the Wind!" (on touch, aim assist snaps a tap onto the lead, so only a tap that itself led
 upwind of the target pays it, #1473). Kites surge with it. Alex's idea, kept: no other level changes where a shot goes (#1398).
@@ -103,7 +103,7 @@ merged) and the open briefs for levels 3 (#1388) and 6 (#1397):
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
 `pacing`, `bossFramedShare` and `challenge` gates.
 
-1. #1398 Crosswind, the special mechanic: **built** (`combat/crosswind.ts`; the cloud streamers, the harbour's windsocks and the kites' lean follow in #1468).
+1. #1398 Crosswind, the special mechanic: **built** (`combat/crosswind.ts`). Its world tells (#1468): **built**: cloud streamers race across the view downwind for each gust, the windsocks and pennants on the lighthouse, the mast head and the pier stream downwind with it (limp between gusts), and kite raiders drift and lean downwind (`biomes/sky/WindTells.tsx`, `KiteRaider.tsx`).
 2. #1399 Slip the moorings, shoot the airship free (set piece). Shipped.
 3. #1400 The clouds part, the mid-run twist.
 4. #1401 Thunderheads, puffs that merge (after #1398).

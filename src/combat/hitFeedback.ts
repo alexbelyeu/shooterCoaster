@@ -29,6 +29,18 @@ export interface EnemyKilledEvent {
   label?: string
 }
 
+/**
+ * A set piece's bonus scored (level 5's "Uncorked!", #1379): a big popup at `position` with its label, no kill. `score` is
+ * its base points, as `addScore` takes them, and `multiplier` the combo's then.
+ */
+export const BONUS_SCORED_EVENT = 'score:bonus'
+export interface BonusScoredEvent {
+  position: { x: number; y: number; z: number }
+  score: number
+  multiplier: number
+  label: string
+}
+
 /** Muzzle flash lifetime. */
 export const MUZZLE_FLASH_MS = 60
 /** Enemy white flash + 1.2x pop between the hit and the explosion. */
