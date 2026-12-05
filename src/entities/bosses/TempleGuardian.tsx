@@ -23,7 +23,8 @@ import {
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, heartOnBrow, heartRadius, jawAngle, leanTarget, nextStance, riseOffset,
+  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, heartOnBrow, HEART_AT,
+  heartRadius, jawAngle, leanTarget, nextStance, riseOffset,
   slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, type GuardianStance,
 } from './guardianMotion.hot'
 import { guardianThroat } from './guardianThroat'
@@ -172,7 +173,7 @@ export default function TempleGuardian(props: BossProps) {
         retract(wp, shut || buried || unborn)
       }
       // Hit as drawn: small in its throat, the old brow glyph's size on its brow.
-      resize(HEART, heartRadius(stance, down))
+      resize(HEART_AT, heartRadius(stance, down))
       const heart = parts.get(HEART)
       if (heart && heartOnBrow(stance, down)) {
         heart.position.set(B.brow[0], B.brow[1], B.brow[2])

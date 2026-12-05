@@ -7,7 +7,7 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { TEMPLE_GUARDIAN } from './bossSpecs'
-import { GUARDIAN_RISE, GUARDIAN_SLAM, crumbleSink, guardianShut, heartRadius, riseOffset, slamImpactBetween, slamRaise } from './guardianMotion.hot'
+import { GUARDIAN_RISE, GUARDIAN_SLAM, crumbleSink, guardianShut, HEART_AT, heartRadius, riseOffset, slamImpactBetween, slamRaise } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
   it('tears out of the ground, its glyphs shut until its chest is clear and through every slam', () => {
@@ -70,5 +70,6 @@ describe("the Temple Guardian's heart (#1419)", () => {
     const spec = TEMPLE_GUARDIAN.weakPoints.find((w) => w.id === 'heart')!
     for (const [stance, down] of [['lowered', true], ['dive', true], ['rear', true]] as const) expect(heartRadius(stance, down)).toBe(spec.radius)
     expect(spec.radius).toBeLessThan(75)
+    expect(TEMPLE_GUARDIAN.weakPoints[HEART_AT]).toBe(spec)
   })
 })

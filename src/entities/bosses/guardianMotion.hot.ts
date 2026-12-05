@@ -160,16 +160,20 @@ export const GUARDIAN_DIVE = {
   jawOpen: 0.3,
 } as const
 
+
+/** True while its heart sits on its brow: reared, or rearing with its head no longer down across the rails. */
+export function heartOnBrow(stance: GuardianStance, down: boolean): boolean {
+  return stance === 'reared' || (stance === 'rear' && !down)
+}
+
 /**
  * Its heart's hit radius, as drawn: small in the back of its throat, and the old brow glyph's size on its brow once it has
  * reared up (a miss, a late eye break, a track with no throat: Boss Rush and the Grand Tour fight it reared from the start).
  */
 export const GUARDIAN_HEART_RADIUS = { throat: 30, brow: 75 } as const
 
-/** True while its heart sits on its brow: reared, or rearing with its head no longer down across the rails. */
-export function heartOnBrow(stance: GuardianStance, down: boolean): boolean {
-  return stance === 'reared' || (stance === 'rear' && !down)
-}
+/** The heart's place in the spec's weak points (`BossFrame.resize` takes an index; `guardianMotion.test.ts` holds it). */
+export const HEART_AT = 4
 
 /** Its heart's hit radius this frame (`GUARDIAN_HEART_RADIUS`). */
 export function heartRadius(stance: GuardianStance, down: boolean): number {

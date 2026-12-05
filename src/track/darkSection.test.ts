@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { darkSectionAt, darkSectionDepth } from './darkSection.hot'
+import { DARK_GATE, darkSectionAt, darkSectionDepth } from './darkSection.hot'
+import type { DarkSectionSpec } from '@/types/level'
 
 const cave = { from: 0.3, to: 0.4, ramp: 0.02, flashReach: 100 }
 
@@ -36,11 +37,17 @@ describe('darkSectionDepth', () => {
 
 describe('a gated dark section (#1419)', () => {
   const throat = { ...cave, gated: true }
+  const depthAt = (t: number, gate: number, sections: readonly DarkSectionSpec[] = [throat]) => {
+    DARK_GATE.value = gate
+    const depth = darkSectionDepth(sections, t)
+    DARK_GATE.value = 0
+    return depth
+  }
   it('is as dark as its gate, and an ungated one ignores the gate', () => {
-    expect(darkSectionDepth([throat], 0.35, 0)).toBe(0)
-    expect(darkSectionDepth([throat], 0.35, 0.5)).toBe(0.5)
-    expect(darkSectionDepth([throat], 0.35, 1)).toBe(1)
-    expect(darkSectionDepth([throat], 0.31, 1)).toBeCloseTo(0.5, 6)
-    expect(darkSectionDepth([cave], 0.35, 0)).toBe(1)
+    expect(depthAt(0.35, 0)).toBe(0)
+    expect(depthAt(0.35, 0.5)).toBe(0.5)
+    expect(depthAt(0.35, 1)).toBe(1)
+    expect(depthAt(0.31, 1)).toBeCloseTo(0.5, 6)
+    expect(depthAt(0.35, 0, [cave])).toBe(1)
   })
 })

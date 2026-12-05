@@ -33,8 +33,8 @@ export interface BossFrame {
   sinceDefeat: number
   /** Hide a weak point for now or show it again (`BossState.retracted`); its target follows at once. */
   retract: (weakPoint: string, retracted: boolean) => void
-  /** Set a weak point's hit radius for now, as drawn (the Temple Guardian's heart, small in its throat, large on its brow). */
-  resize: (weakPoint: string, radius: number) => void
+  /** Set a weak point's hit radius for now, as drawn (its index in the spec; the Temple Guardian's heart, small in its throat, large on its brow). */
+  resize: (weakPoint: number, radius: number) => void
 }
 
 export interface BossProps {
@@ -190,19 +190,16 @@ export default function BossBase({
     })
   }
 
-  const resize = useCallback((wpId: string, radius: number) => {
-    // Called every frame: a loop, no closure.
-    let i = spec.weakPoints.length - 1
-    while (i >= 0 && spec.weakPoints[i].id !== wpId) i--
-    if (i < 0 || radii[i] === radius) return
+  // A registered target is registered again at its new size; one not open yet takes it when it opens.
+  const resize = (i: number, radius: number) => {
+    if (radii[i] === radius) return
     radii[i] = radius
-    const key = targetId(wpId)
-    // Registered again at its new size; unregistered, it takes it when it next opens.
+    const key = targetId(spec.weakPoints[i].id)
     if (registered.delete(key)) {
       unregisterCollisionTarget(key)
       syncRef.current(stateRef.current)
     }
-  }, [spec, radii, targetId])
+  }
 
   const retract = useCallback((wpId: string, retracted: boolean) => {
     const before = stateRef.current

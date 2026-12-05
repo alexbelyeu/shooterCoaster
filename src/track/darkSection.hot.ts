@@ -5,10 +5,10 @@ import { smoothstep } from '@/utils/ease'
  * Dark sections (#752): how dark the ride is at track parameter `t`, 0 in the light to 1 once a section's `ramp` past its
  * start, easing back to 0 at its end (smoothstep). Read each frame by `DarkSections`, which dims the level's light and fog by it.
  */
-export function darkSectionDepth(sections: readonly DarkSectionSpec[] | undefined, t: number, gate = DARK_GATE.value): number {
+export function darkSectionDepth(sections: readonly DarkSectionSpec[] | undefined, t: number): number {
   const s = darkSectionAt(sections, t)
   if (!s) return 0
-  return smoothstep(Math.min(t - s.from, s.to - t) / Math.max(s.ramp, 1e-6)) * (s.gated ? gate : 1)
+  return smoothstep(Math.min(t - s.from, s.to - t) / Math.max(s.ramp, 1e-6)) * (s.gated ? DARK_GATE.value : 1)
 }
 
 /** The dark section the ride is in at track parameter `t`, if any. */
