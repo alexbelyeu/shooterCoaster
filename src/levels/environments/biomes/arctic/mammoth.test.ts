@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { biomeHeightFunction } from '@/levels/environments/biomeRegistry'
@@ -14,6 +15,7 @@ import {
   BLOCK_CENTRE_Y,
   BLOCK_SIZE,
   CRACK_HITS,
+  ICE_BLOCK_ID,
   ICE_WINDOW,
   RUN,
   crack,
@@ -155,5 +157,12 @@ describe('the Mammoth on level 4’s ride', () => {
     // stampede flings is the review's `mammoth: … flung N` (4 at seed 1337), not this one.
     expect(flung.length).toBeGreaterThanOrEqual(2)
     expect(flung.length).toBeLessThanOrEqual(wave.count / 2)
+  })
+})
+
+describe('the e2e hook', () => {
+  it('spells out the ice block id the module exports', () => {
+    const hook = readFileSync('src/testing/e2eHook.tsx', 'utf8')
+    expect(hook).toContain(`const ICE_BLOCK_ID = '${ICE_BLOCK_ID}'`)
   })
 })

@@ -10,7 +10,8 @@
  * ride (`arcticTrack.ts`).
  */
 
-export { ICE_BLOCK_ID } from './mammothId'
+/** The ice block's collision target id; the e2e hook spells it out (its test pins that), so the hook doesn't pull this module into a shared chunk (the shared JS budget). */
+export const ICE_BLOCK_ID = 'mammoth-ice'
 
 /** The helix's axis, and the car's phase round it (degrees, `atan2(z, x)` from the axis): a turn every ~9.4 s from 29 s. */
 export const HELIX = { x: 1754, z: -936 } as const

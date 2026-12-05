@@ -85,7 +85,6 @@ import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
-import { ICE_BLOCK_ID } from '@/levels/environments/biomes/arctic/mammothId'
 import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,
@@ -101,7 +100,6 @@ import {
   e2eParticles,
   e2ePickups,
   e2eRide,
-  e2eMammoth,
   e2eStriker,
   e2eBridge,
   e2eMoorings,
@@ -117,8 +115,12 @@ import {
   spawnDigest,
   waveProbe,
   type E2EBossStage,
+  type E2EMammothState,
   type WaveProbe,
 } from './e2eState'
+
+/** `ICE_BLOCK_ID` of `biomes/arctic/mammoth.ts`, spelled out: importing it would pull that module into a shared chunk (`mammoth.test.ts` pins them equal). */
+const ICE_BLOCK_ID = 'mammoth-ice'
 
 /**
  * `?e2e=1&gpuSync=1` (#608): each frame first waits for the GPU to finish the one before. Headless Chromium's old
@@ -580,7 +582,6 @@ export interface E2EStriker {
 
 export interface E2EMammoth {
   hits: number
-  needed: number
   freedAt: number | null
   running: boolean
   flung: number
@@ -897,20 +898,21 @@ function readStriker(): E2EStriker | null {
 }
 
 function readMammoth(): E2EMammoth | null {
-  const m = e2eMammoth
-  if (!m.mounted) return null
+  const m = (window as unknown as { __scMammoth?: E2EMammothState }).__scMammoth
+  if (!m) return null
   const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
   const blockOnScreen = !!block && !!probeCamera && onScreenNDC(block, probeCamera, _aim)
   let onScreen = false
   if (probeCamera) {
     probeCamera.getWorldDirection(_fwd)
-    if (_v.copy(m.at).sub(probeCamera.position).dot(_fwd) > 0) {
-      _aim.copy(m.at).project(probeCamera)
+    _aim.fromArray(m.at)
+    if (_v.copy(_aim).sub(probeCamera.position).dot(_fwd) > 0) {
+      _aim.project(probeCamera)
       onScreen = _aim.z < 1 && Math.abs(_aim.x) <= 1 && Math.abs(_aim.y) <= 1
     }
   }
-  const { hits, needed, freedAt, running, flung } = m
-  return { hits, needed, freedAt, running, flung, blockOnScreen, onScreen }
+  const { hits, freedAt, running, flung } = m
+  return { hits, freedAt, running, flung, blockOnScreen, onScreen }
 }
 
 function readSluice(): E2ESluice | null {

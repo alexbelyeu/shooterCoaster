@@ -7,7 +7,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { SNOW_BURST_DEATH_STYLE } from '@/effects/deathStyles'
-import { e2eMammoth, isE2E } from '@/testing/e2eState'
+import { isE2E, type E2EMammothState } from '@/testing/e2eState'
 import { createRng } from '@/utils/rng'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { mergePainted, painted, paintedAt } from '../../shared/paintedParts'
@@ -15,7 +15,6 @@ import {
   BLOCK,
   BLOCK_CENTRE_Y,
   BLOCK_SIZE,
-  CRACK_HITS,
   FROZEN_HEADING,
   ICE_BLOCK_ID,
   crack,
@@ -27,6 +26,15 @@ import {
   resetMammoth,
   type MammothPose,
 } from './mammoth'
+
+declare global {
+  interface Window {
+    __scMammoth?: E2EMammothState
+  }
+}
+
+/** What the e2e hook's `mammoth()` reads (`window.__scMammoth`, set while mounted under `?e2e=1`). */
+const e2eMammoth: E2EMammothState = { hits: 0, freedAt: null, running: false, flung: 0, at: [0, 0, 0] }
 
 const FUR = ['#6b4426', '#7a4f2c', '#5b3820']
 const FUR_SHADE = ['#3f2714', '#4a2e18', '#35200f']
@@ -223,10 +231,10 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
   )
 
   useEffect(() => {
-    if (isE2E) Object.assign(e2eMammoth, { mounted: true, needed: CRACK_HITS })
+    if (isE2E) window.__scMammoth = e2eMammoth
     return () => {
       unregisterCollisionTarget(ICE_BLOCK_ID)
-      if (isE2E) e2eMammoth.mounted = false
+      if (isE2E) delete window.__scMammoth
     }
   }, [target])
 
@@ -293,7 +301,9 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       e2eMammoth.hits = state.hits
       e2eMammoth.freedAt = state.freedAt
       e2eMammoth.running = p.running
-      e2eMammoth.at.set(p.x, root.position.y + MAMMOTH_MID_Y, p.z)
+      e2eMammoth.at[0] = p.x
+      e2eMammoth.at[1] = root.position.y + MAMMOTH_MID_Y
+      e2eMammoth.at[2] = p.z
     }
   })
 
