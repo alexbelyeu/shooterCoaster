@@ -22,7 +22,7 @@ export type AudioRenderRequest =
      * `seam`: start `SEAM_LEAD_S` before the first loop seam instead of at the top.
      */
   | { kind: 'music'; track: string; layers?: number | 'ramp'; seconds?: number; seam?: boolean }
-  /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the kill sounds, which the main sheet leaves out. */
+  /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the main sheet leaves out. */
   | { kind: 'sfxSheet'; level?: string; kills?: boolean }
   /**
    * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against. `boss`: the boss arrives at
@@ -162,11 +162,18 @@ interface SheetEntry {
 const COMBO_SOUND: KillSound = 'pop'
 
 /**
- * Every kill: the combo tiers, then each other kill sound in `KILL_SOUNDS` once, so a new one is in the sheet without
- * an edit here. Its own sheet (`kills`) keeps both under the 30 s render cap as kill sounds are added (#525).
+ * The world's combat set (#1445): its guns and hit tick, the combo tiers, then each other kill sound in `KILL_SOUNDS`
+ * once, so a new one is in the sheet without an edit here. Its own sheet (`kills`) keeps both under the 30 s render cap
+ * as kill sounds are added (#525).
  */
 function killSheet(): SheetEntry[] {
   return [
+    { name: 'fire (single shot)', slotS: 0.35, play: () => sfx.fire(false) },
+    { name: 'autofire burst (6 shots, 100 ms apart)', slotS: 0.8, play: () => sfx.fire(true), repeat: 6 },
+    { name: 'rapid pickup burst (8 shots, 100 ms apart)', slotS: 0.9, play: () => sfx.fire(true, 'rapid'), repeat: 8 },
+    { name: 'fire (spread pickup)', slotS: 0.35, play: () => sfx.fire(false, 'spread') },
+    { name: 'fire (piercing pickup)', slotS: 0.4, play: () => sfx.fire(false, 'piercing') },
+    { name: 'hit tick', slotS: 0.3, play: () => sfx.hit(0, null) },
     { name: 'kill 1x', slotS: 0.5, play: () => sfx.kill(COMBO_TIERS[0].minCount, COMBO_SOUND, null) },
     { name: 'kill 2x (+ thump)', slotS: 0.7, play: () => sfx.kill(COMBO_TIERS[1].minCount, COMBO_SOUND, null) },
     { name: 'kill 3x (+ ring)', slotS: 0.8, play: () => sfx.kill(COMBO_TIERS[2].minCount, COMBO_SOUND, null) },

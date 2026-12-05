@@ -51,8 +51,11 @@ export interface SfxEngine {
   starChime(index: number): void
   ui(sound: UiSound): void
   countdown(go: boolean): void
-  /** The ride wind and rail rumble from the coaster's share of its top speed (0–1; 0 stops them), every frame; silent without a level's sounds. */
-  wind(speed: number): void
+  /**
+   * The ride wind and rail rumble from the coaster's share of its top speed (0–1; 0 stops them), every frame; silent
+   * without a level's sounds. `rails` false (the car off them: a jump's flight, a tow, #1426) silences the rumble alone.
+   */
+  wind(speed: number, rails?: boolean): void
   /** The lift's chain clanking, every frame: 0 off, else the clanks' rate (the game's time scale). */
   chain(rate: number): void
   /** The car leaves the station: the launch whoosh. */

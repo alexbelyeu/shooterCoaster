@@ -190,7 +190,7 @@ export interface SCTestApi {
   /** This run's enemies (#1058): how many came into play and how many the model player (`autoFire(true, rate)`) killed,
    *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
   /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
-  runTally: () => { spawned: number; killed: number; basePoints: number; squads: { all: number; spotted: number; fled: number; blind: number } }
+  runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; squads: { all: number; spotted: number; fled: number; blind: number } }
   /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
   jellies: () => { charges: number; pops: number; charged: Record<string, number> }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
@@ -1088,11 +1088,13 @@ function bossSight(targets: readonly SightTarget[], cam: THREE.Camera, occluders
 }
 
 /**
- * The most shootable enemies (boss weak points apart) inside one aim-assist circle (#1058): `TOUCH_ASSIST_RADIUS_PX` of a
+ * The most shootable enemies (boss weak points and props apart) inside one aim-assist circle (#1058): `TOUCH_ASSIST_RADIUS_PX` of a
  * `REFERENCE_VIEWPORT_H` tall view, like `MIN_ENEMY_PX`, so the review's 960×540 and the smoke's 1280×720 measure alike.
  */
 function bunching(targets: readonly SightTarget[], shootable: readonly string[], cam: THREE.Camera): number {
-  const ids = new Set(shootable.filter((id) => !isBossId(id)))
+  // It measures enemies: a prop the shot sets off (a lava bomb among embers, #1377) is shootable but no second enemy.
+  const props = new Set(getCollisionTargets().filter((t) => t.kind === 'prop').map((t) => t.id))
+  const ids = new Set(shootable.filter((id) => !isBossId(id) && !props.has(id)))
   const half = REFERENCE_VIEWPORT_H / 2
   const aspect = probeSize.width / probeSize.height
   const points = targets
@@ -1168,6 +1170,8 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   // that depend on the runner's speed. processHit is the one path that hits here.
   if (onScreenNDC(victims[0].t, camera, _aim)) showShotAtNDC(_aim.x, _aim.y, victims.length)
   const live = getCollisionTargets()
+  // A hit can kill more than its target (a lava bomb's airburst, #1377): every enemy gone after the hits is a kill.
+  const enemies = live.filter(isEnemyTarget)
   for (const { t } of victims) {
     // Flash Freeze (#1381): the bullets' own rule, along the eye→victim line: ice met before the victim takes the shot.
     // A shattered statue unregisters at once, so the next victim's line is tested against what still stands.
@@ -1179,9 +1183,9 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
       continue
     }
     processHit(t)
-    // A kill unregisters its target at once (`EnemyBase.kill`).
-    if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
   }
+  // A kill unregisters its target at once (`EnemyBase.kill`).
+  for (const t of enemies) if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
 }
 
 function autoFireTick(camera: THREE.Camera) {
@@ -1261,7 +1265,7 @@ export function installE2EApi() {
       resetRunTally()
       useGameStore.getState().restartRun('results')
     },
-    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), squads: squadTally() }),
+    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], squads: squadTally() }),
     jellies: () => ({ charges: e2eJellies.charges, pops: e2eJellies.pops, charged: Object.fromEntries(e2eJellies.charge) }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()

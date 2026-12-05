@@ -4,7 +4,10 @@ import {
   type ArcadeSoundId, type VoiceState,
 } from '../sfxDesign'
 import { RECIPES } from './recipes'
+import { SFX_COLOUR, type SfxColour } from '../sfxColour'
 import { foldLoop, normalise, trimTail } from './bake'
+import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from '../scrim/synth'
+import { BIOME_TYPES, type BiomeType } from '@/types/level'
 
 const voice = (prio: number, startedAt: number, endsAt: number): VoiceState => ({ prio, startedAt, endsAt })
 
@@ -164,6 +167,30 @@ describe('recipes', () => {
     expect(ARCADE_SOUNDS.hit.prio).toBeGreaterThan(ARCADE_SOUNDS.fire.prio)
     expect(ARCADE_SOUNDS.waveTell.prio).toBeGreaterThan(ARCADE_SOUNDS['kill.payout'].prio)
     expect(ARCADE_SOUNDS['kill.pop'].db).toBeGreaterThanOrEqual(ARCADE_SOUNDS.fire.db + 6)
+  })
+})
+
+describe('world colours (#1445)', () => {
+  const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
+  const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, duneSlip: false })
+  // Which recipes are baked is gated on the spec with a fixed biome: a world's own sounds (the ocean's jelly) are not its colour, whose lengths this measures.
+  const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (r.when && !r.when(spec('themePark')) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
+
+  it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
+    for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
+      expect(new Set(colours.map(pick)).size).toBe(BIOME_TYPES.length)
+    }
+  })
+
+  it('plays only the score engine instruments and drums', () => {
+    for (const c of colours) {
+      expect(MELODIC_INSTRUMENTS).toContain(c.tier.inst)
+      for (const drum of c.thump) expect(DRUM_INSTRUMENTS).toContain(drum)
+    }
+  })
+
+  it('leaves the bake the same length in every world', () => {
+    for (const biome of BIOME_TYPES) expect(bakeS(biome)).toBeCloseTo(bakeS('themePark'), 6)
   })
 })
 
