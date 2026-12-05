@@ -79,6 +79,18 @@ export const SLUICE_GLYPH_ID = 'sluice-glyph'
  */
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
+/**
+ * A snowman a brute threw at the car, shot in flight (#1609, `entities/enemies/bruteThrow.hot.ts`): its kill plus this,
+ * with its popup's label. A bonus outside `maxScore` (a brute may find no snowman to throw); each brute throws once, so a
+ * level has at most one per brute (`thrownAllies`, the server's limits).
+ */
+export const SNOWBALLED = { score: 20, label: "Snowball'd!" } as const
+
+/** The most allies a level's brutes can throw: one each. */
+export function thrownAllies(waves: readonly Pick<EnemyWave, 'type' | 'count'>[]): number {
+  return waves.reduce((n, w) => n + (w.type === 'snowmanBrute' ? w.count : 0), 0)
+}
+
 /** How many of a wave's members travel under the sand (`EnemyWave.wakes`). */
 export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)
