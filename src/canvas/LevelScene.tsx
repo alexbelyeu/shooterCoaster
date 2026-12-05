@@ -31,6 +31,7 @@ import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechani
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
+import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belay'
 import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
@@ -48,7 +49,7 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed', bystander-hit, statue-shattered and set-piece bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered and set-piece bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -71,6 +72,11 @@ function KillProjector() {
       const d = data as BystanderHitEvent
       emitAt(d.position, { multiplier: 1, score: -d.penalty, label: bystanderWarning(d.type) })
     }
+    const onSaved = (data: unknown) => {
+      const d = data as BelayEvent
+      emitAt(d.position, { multiplier: useGameStore.getState().combo.multiplier, score: d.points, label: SAVED_WORD })
+    }
+    const onWhipper = (data: unknown) => emitAt((data as BelayEvent).position, { multiplier: 1, score: 0, label: WHIPPER_WORD })
     const onShattered = (data: unknown) => {
       const d = data as StatueShatteredEvent
       emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
@@ -78,11 +84,15 @@ function KillProjector() {
     const onBonus = (data: unknown) => emitAt((data as BonusScoredEvent).position, { ...(data as BonusScoredEvent), big: true })
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
+    eventBus.on(BELAY_SAVED_EVENT, onSaved)
+    eventBus.on(BELAY_WHIPPER_EVENT, onWhipper)
     eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
     eventBus.on(BONUS_SCORED_EVENT, onBonus)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
+      eventBus.off(BELAY_SAVED_EVENT, onSaved)
+      eventBus.off(BELAY_WHIPPER_EVENT, onWhipper)
       eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
       eventBus.off(BONUS_SCORED_EVENT, onBonus)
     }
