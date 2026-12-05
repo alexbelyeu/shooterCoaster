@@ -5,6 +5,7 @@ import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import type { TrackCurve } from './curves/TrackCurve'
 import type { ArcTable } from './arcLength'
 import { getTunnelDims, type TunnelDims } from './setPieces'
+import MirrorMaze from './MirrorMaze'
 import { buildTunnelGeometry, tunnelColours, tunnelShadowCasters, type TunnelColours } from './tunnelGeometry'
 
 /** Vertex-coloured, plus the per-vertex `aEmissive` the tunnel's lights glow with; `glass`: see-through. Caller disposes. */
@@ -29,7 +30,7 @@ function createTunnelMaterial(glass: boolean): THREE.MeshStandardMaterial {
 /** A glass tube's walls: the sea and what swims in it show through (#865). */
 const GLASS_OPACITY = 0.3
 
-/** Every tunnel on the track table (#332): one draw call for the solid ones, one for the glass ones, and their contact shadows. */
+/** Every tunnel on the track table (#332): one draw call for the solid ones, one for the glass ones, and their contact shadows; a mirror tunnel's maze (#1369). */
 export default function TrackTunnels({
   curve,
   table,
@@ -53,6 +54,7 @@ export default function TrackTunnels({
     <>
       {spans.some((s) => !s.glass) && <TunnelMesh curve={curve} table={table} dims={dims} colours={colours} glass={false} />}
       {spans.some((s) => s.glass) && <TunnelMesh curve={curve} table={table} dims={dims} colours={colours} glass />}
+      {spans.some((s) => s.mirror) && <MirrorMaze table={table} dims={dims} trackScale={trackScale} />}
     </>
   )
 }
