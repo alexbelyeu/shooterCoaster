@@ -108,6 +108,8 @@ function hexToRgb(hex: number): [number, number, number] {
 
 /** The level's world chunk (#862), for the loading screen to fetch as soon as this chunk is in; a failed one is forgotten by `SceneManager`'s boundary. */
 export { forgetWorldFailures, loadWorld }
+/** The crosshair's windsock tick (#1398) rides in the level core, which carries the wind, so the title's startup JS has none of it. */
+export { default as WindsockTick } from '@/combat/WindsockTick'
 
 /**
  * A level's whole scene, in its own lazy chunk (#376) so the title's startup JS carries no level code; it suspends
@@ -223,6 +225,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             highStriker={!bossOnly && !night && highStriker}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
+            ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
             whale={environment.whale}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
@@ -255,6 +258,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           tow={towOf(track.mechanics)}
           darkSections={track.darkSections}
           perch={def.perch}
+          bridge={def.bridge}
+          squad={def.squad}
         />
         <ShootingController />
         <GameTimer />
