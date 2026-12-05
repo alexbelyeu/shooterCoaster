@@ -11,7 +11,7 @@ export interface CollisionTarget {
    * A weapon pickup (#185) or a junction's switch (#702) is shot like an enemy but is none: no `enemy:hit`. A bystander
    * (#518) is no target at all: no `enemy:hit`, and its bullet counts as a miss for accuracy. A bonus (the hidden golden
    * target, #1304) is hit like an enemy (`enemy:hit`, a burst) but is none to count, draw on the radar or play to. A prop
-   * (level 2's sun mirror, #1362; level 5's lava bombs, #1377; level 8's sluice glyph and shrine masks, #1416; level 9's mooring shackles and cargo crates, #1399) is a set piece's own target: no `enemy:hit`, yet
+   * (level 2's sun mirror, #1362; level 5's lava bombs, #1377; level 9's mooring shackles and cargo crates, #1399) is a set piece's own target: no `enemy:hit`, yet
    * the e2e player counts it as shootable.
    * A statue (a kill frozen in ice on a Flash Freeze level, #1381) takes the shot from anything behind it and shatters: no
    * `enemy:hit`, no kill, never an aim assist pull.
@@ -23,6 +23,8 @@ export interface CollisionTarget {
   firstHitThisFrame: boolean
   /** Whether the bullet that hit it this frame was fired in FRENZY (its shot was counted as one). */
   hitInFrenzy: boolean
+  /** Whether the bullet that hit it this frame was carried onto it by a gust (#1398, `crosswind.ts` `readsTheWind`). */
+  windReadThisFrame: boolean
 }
 
 /**
@@ -42,6 +44,12 @@ export interface EnemyHitEvent {
  */
 const targetList: CollisionTarget[] = []
 const hitEvent: EnemyHitEvent = { id: '', position: new THREE.Vector3() }
+let readingWind = false
+
+/** Inside a target's hit handler: whether the gust carried this hit's shot onto it ("Read the Wind!", #1398). */
+export function hitReadsWind(): boolean {
+  return readingWind
+}
 
 /** Registered `kind: 'statue'` targets (#1381): the bullets' ice pass runs only while one stands. */
 let statues = 0
@@ -54,9 +62,9 @@ function removeTarget(id: string): void {
 }
 
 /** Returns the registered target (a copy of `target`), for a caller that changes its radius as it goes. */
-export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>): CollisionTarget {
+export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>): CollisionTarget {
   removeTarget(target.id)
-  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false }
+  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false }
   targetList.push(registered)
   if (target.kind === 'statue') statues++
   return registered
@@ -88,12 +96,14 @@ export function countsForAccuracy(target: CollisionTarget): boolean {
 /**
  * Resolve one hit on a target: count it for accuracy, emit `enemy:hit`, then run its own
  * hit handler. The bullet pool's collision pass and the e2e hook both take this path. `inFrenzy` is whether
- * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now.
+ * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now. `windRead`:
+ * a gust carried the shot onto it (#1398), which the target's handler reads through `hitReadsWind`.
  */
 export function processHit(
   target: CollisionTarget,
   countHit = true,
   inFrenzy = useGameStore.getState().frenzy !== 'off',
+  windRead = false,
 ): void {
   if (target.kind === 'bystander' || target.kind === 'decoy') {
     target.onHit()
@@ -107,7 +117,9 @@ export function processHit(
   hitEvent.id = target.id
   hitEvent.position.copy(target.getPosition())
   eventBus.emit('enemy:hit', hitEvent)
+  readingWind = windRead
   target.onHit()
+  readingWind = false
 }
 
 /**
@@ -121,7 +133,7 @@ export function processFlaggedHits(): void {
     const target = targetList[t]
     if (target === undefined || !target.hitThisFrame) continue
     target.hitThisFrame = false
-    processHit(target, target.firstHitThisFrame, target.hitInFrenzy)
+    processHit(target, target.firstHitThisFrame, target.hitInFrenzy, target.windReadThisFrame)
   }
 }
 
