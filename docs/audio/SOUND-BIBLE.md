@@ -268,7 +268,10 @@ These are measured on offline renders, at default settings, with nothing else pl
 - The arcade engine (`src/audio/arcade/`, the only SFX engine since #416) bakes every one-shot from the score
   engine's own instruments when a level starts, so SFX and music share one palette and key. Each
   world gets its own kill family, cues and ambience bed from its world brief (#1445, #1446, #1447),
-  so a level 4 kill and a level 5 kill don't sound like the same sound in a different key.
+  so a level 4 kill and a level 5 kill don't sound like the same sound in a different key. Since #1445 each world
+  has its own gun (transient and body; the pickup guns take its transient), hit tick, kill accent over every kill family
+  (the family says what the enemy was, the accent where it died) and combo-tier instrument and drums: `SFX_COLOUR` in
+  `src/audio/sfxColour.ts`, unique per world (`arcade.test.ts`).
   Positional: kills and hits pan with the enemy's place on screen and dull with distance (their louder channel keeps
   its level wherever they pan, so a kill at the crosshair is not 3 dB down: `panGain`); so do the
   boss's arrival, hits and defeat. A far sound is wetter (`SPATIAL.farWet`). Each biome has its own
