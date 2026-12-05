@@ -165,7 +165,7 @@ export const MAGMA_TITAN: BossSpec = {
 /** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */
 const medusaSnakes: WeakPointSpec[] = SNAKE_SLOTS.map((s, i) =>
   s.phase === 2
-    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 12, score: 0, phase: 2 }
+    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 14, score: 0, phase: 2 }
     : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
 )
 

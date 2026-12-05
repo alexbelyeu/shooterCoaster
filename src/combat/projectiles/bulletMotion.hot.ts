@@ -169,6 +169,7 @@ export interface SegmentBullet<T> extends PierceState<T> {
  * Flash Freeze (#1381), when `iceStands`: the nearest ice statue the segment crosses takes the shot, piercing or not;
  * nothing behind it is hit. A statue another bullet hit this frame still stands in the way: it shatters once, but stops
  * both. A test's `only` bullet passes through ice, which isn't the target it names.
+ * A bystander (#1391) the segment crosses is hit only if nothing else is: a shot at a pest beside a climber hits the pest.
  * Returns true when the bullet is spent.
  */
 export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<T>>(
@@ -183,6 +184,7 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
   const scaleSq = bullet.hitScale * bullet.hitScale
   const iceIndex = iceStands && only === null ? nearestIceOnSegment(a.x, a.y, a.z, b.x, b.y, b.z, targets, bullet.hitScale, 2) : -1
   const iceAt = iceIndex >= 0 ? iceMet.at : 2
+  let spared = -1
   for (let pass = 0; pass < 2; pass++) {
     const decoys = pass === 1
     for (let t = 0; t < targets.length; t++) {
@@ -193,9 +195,17 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
       const c = target.getPosition()
       const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq)
       if (at < 0 || at > iceAt) continue
+      if (target.kind === 'bystander') {
+        spared = t
+        continue
+      }
       onHit(target, bullet)
       if (recordHit(bullet, target)) return true
     }
+  }
+  if (spared >= 0 && !targets[spared].hitThisFrame) {
+    onHit(targets[spared], bullet)
+    if (recordHit(bullet, targets[spared])) return true
   }
   if (iceIndex < 0) return false
   const ice = targets[iceIndex]
