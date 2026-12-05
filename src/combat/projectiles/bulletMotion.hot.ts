@@ -34,15 +34,17 @@ export function stepBullet(pos: Vec3Like, dir: Vec3Like, speedPerSec: number, dt
   return pos
 }
 
+/** Where along the segment `segmentDistanceSq` last measured lies its point nearest the centre (0..1). */
+let nearestT = 0
+
 /**
- * Where along the segment a→b (0..1, its point nearest centre c) it passes within sqrt(radiusSq) of c, or -1 when it
- * misses: a lower value is met first, which is how an ice statue (#1381) takes the shot before the enemy behind it.
+ * The squared distance from centre c to the segment a→b.
+ * Scalar arguments so the per-frame collision loop never allocates.
  */
-export function segmentHitAt(
+export function segmentDistanceSq(
   ax: number, ay: number, az: number,
   bx: number, by: number, bz: number,
   cx: number, cy: number, cz: number,
-  radiusSq: number,
 ): number {
   const abx = bx - ax
   const aby = by - ay
@@ -54,10 +56,24 @@ export function segmentHitAt(
   let t = lenSq > 0 ? (acx * abx + acy * aby + acz * abz) / lenSq : 0
   if (t < 0) t = 0
   else if (t > 1) t = 1
+  nearestT = t
   const dx = acx - abx * t
   const dy = acy - aby * t
   const dz = acz - abz * t
-  return dx * dx + dy * dy + dz * dz < radiusSq ? t : -1
+  return dx * dx + dy * dy + dz * dz
+}
+
+/**
+ * Where along the segment a→b (0..1, its point nearest centre c) it passes within sqrt(radiusSq) of c, or -1 when it
+ * misses: a lower value is met first, which is how an ice statue (#1381) takes the shot before the enemy behind it.
+ */
+export function segmentHitAt(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  cx: number, cy: number, cz: number,
+  radiusSq: number,
+): number {
+  return segmentDistanceSq(ax, ay, az, bx, by, bz, cx, cy, cz) < radiusSq ? nearestT : -1
 }
 
 /** A hit sphere that may be ice in a shot's way: any collision target is one. */

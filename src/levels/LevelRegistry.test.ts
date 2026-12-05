@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { BLIND, SCORE_VALUES, UNEARTHED, computeMaxScore, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, SCORE_VALUES, UNEARTHED, computeMaxScore, mooringsMaxScore, crosswindBonus, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -16,7 +16,7 @@ const levels = getAllLevels()
 /** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374) and Slip the Moorings' cargo (#1399). */
 const expectedMaxScore = (l: LevelConfig) =>
   computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
-  (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) + mooringsMaxScore(l)
+  (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) + mooringsMaxScore(l) + crosswindBonus(l.crosswind)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -51,13 +51,13 @@ describe('LevelRegistry', () => {
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
-    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call and Charge the Jelly",
+    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call, Charge the Jelly and the crosswind",
     (_id, level) => {
       expect(level.maxScore).toBe(expectedMaxScore(level))
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5388, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5388, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945, Sky Harbour 3350', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -68,7 +68,7 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 3345],
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3545],
-      ['level9', 'stormRoc', 3110],
+      ['level9', 'stormRoc', 3350],
       ['level10', 'goldenBlimp', 3455],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
