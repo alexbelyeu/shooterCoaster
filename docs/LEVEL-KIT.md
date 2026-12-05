@@ -216,7 +216,7 @@ Vocabulary:
 | `level5` Inferno | chases-the-car | area-kill | overflow | `level5.md`: the Titan's surge #1389, the Overflow #1386 (lava bombs shipped, #1377) |
 | `level6` Climbing Gym | stops-the-car | protect-the-people | none | `level6.md`: the stone gaze #1395, belay duty #1391 (the fire alarm shipped, #1392) |
 | `level7` Neon Metropolis | climbs-out | none | blackout | `level7.md`: the Helicopter climbs out #1408, Grid Down #1406 (Spotted! shipped, #1404) |
-| `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Swallowed #1419, Overgrowth #1415, the Bloom #1418 |
+| `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Overgrowth #1415, the Bloom #1418 (Swallowed shipped, #1419) |
 | `level9` Sky Harbour | breaks-the-rails | crosswind | floor-opens | `level9.md`: the Roc drops islands #1402, crosswind #1398, the clouds part #1400 |
 | `level10` Haunted Mine | hunts-by-sound, coils-round-the-track | echo | ghost-shift | `level10.md`: the Wyrm's coil #1414, Echo #1410, the Ghost Shift #1411 |
 

@@ -33,6 +33,8 @@ export interface BossFrame {
   sinceDefeat: number
   /** Hide a weak point for now or show it again (`BossState.retracted`); its target follows at once. */
   retract: (weakPoint: string, retracted: boolean) => void
+  /** Set a weak point's hit radius for now, as drawn (its index in the spec; the Temple Guardian's heart, small in its throat, large on its brow). */
+  resize: (weakPoint: number, radius: number) => void
 }
 
 export interface BossProps {
@@ -130,6 +132,7 @@ export default function BossBase({
   const [gameStep] = useState(gameClockStep)
   const [tellStep] = useState(gameClockStep)
   const positions = useMemo(() => spec.weakPoints.map(() => new THREE.Vector3()), [spec])
+  const radii = useMemo(() => spec.weakPoints.map((w) => w.radius), [spec])
 
   const targetId = useCallback((wp: string) => `boss:${id}:${wp}`, [id])
 
@@ -177,7 +180,7 @@ export default function BossBase({
         registerCollisionTarget({
           id: key,
           getPosition: () => parts.get(w.id)?.getWorldPosition(position) ?? position.set(0, -9999, 0),
-          radiusSq: w.radius * w.radius,
+          radiusSq: radii[i] * radii[i],
           onHit: () => hit(w.id),
         })
       } else if (!want && registered.has(key)) {
@@ -185,6 +188,17 @@ export default function BossBase({
         unregisterCollisionTarget(key)
       }
     })
+  }
+
+  // A registered target is registered again at its new size; one not open yet takes it when it opens.
+  const resize = (i: number, radius: number) => {
+    if (radii[i] === radius) return
+    radii[i] = radius
+    const key = targetId(spec.weakPoints[i].id)
+    if (registered.delete(key)) {
+      unregisterCollisionTarget(key)
+      syncRef.current(stateRef.current)
+    }
   }
 
   const retract = useCallback((wpId: string, retracted: boolean) => {
@@ -288,6 +302,7 @@ export default function BossBase({
     frame.age = c.age
     frame.sinceDefeat = sinceDefeat
     frame.retract = retract
+    frame.resize = resize
     flipped.clear()
     move(frame)
     // Announced once placed, so the arrival is heard from where the boss is.

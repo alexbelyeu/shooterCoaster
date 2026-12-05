@@ -134,3 +134,88 @@ export function crumbleTilt(sinceDefeat: number): number {
   if (sinceDefeat < 0) return 0
   return GUARDIAN_DEFEAT.tilt * smooth(clamp01(sinceDefeat / GUARDIAN_DEFEAT.sinkS))
 }
+
+/**
+ * Swallowed (#1419): once its eyes break it sinks where it stands and tears up head
+ * first across the rails (`guardianThroat.ts`), its jaw dropped and its throat open, its heart open in the back of it.
+ * Unbroken when the car is about to reach it, it sinks away and rears up at its site for the last of the fight.
+ */
+export type GuardianStance = 'stand' | 'dive' | 'lowered' | 'rear' | 'reared'
+
+export const GUARDIAN_DIVE = {
+  sinkS: 0.6,
+  riseS: 0.9,
+  /** Its crown is ~400 over the rails while its head is down: deep enough to bury it whole. */
+  depth: 850,
+  shudder: 10,
+  /**
+   * Its eyes broken with the car nearer its heart than this (arc), too late to lie down in front of it (the dive done short
+   * of its lips at the finale's 51 a second), it fights on standing, its heart on its brow.
+   */
+  lateAhead: 300,
+  /** Unbroken with the car this far short of its heart, it sinks away and rears up at its site (a miss). */
+  rearAhead: 30,
+  /** Its jaw while its head is down: dropped and swung open, clear under the throat's floor. */
+  jawDrop: 60,
+  jawOpen: 0.3,
+} as const
+
+
+/** True while its heart sits on its brow: reared, or rearing with its head no longer down across the rails. */
+export function heartOnBrow(stance: GuardianStance, down: boolean): boolean {
+  return stance === 'reared' || (stance === 'rear' && !down)
+}
+
+/**
+ * Its heart's hit radius, as drawn: small in the back of its throat, and the old brow glyph's size on its brow once it has
+ * reared up (a miss, a late eye break, a track with no throat: Boss Rush and the Grand Tour fight it reared from the start).
+ */
+export const GUARDIAN_HEART_RADIUS = { throat: 30, brow: 75 } as const
+
+/** The heart's place in the spec's weak points (`BossFrame.resize` takes an index; `guardianMotion.test.ts` holds it). */
+export const HEART_AT = 4
+
+/** Its heart's hit radius this frame (`GUARDIAN_HEART_RADIUS`). */
+export function heartRadius(stance: GuardianStance, down: boolean): number {
+  return heartOnBrow(stance, down) ? GUARDIAN_HEART_RADIUS.brow : GUARDIAN_HEART_RADIUS.throat
+}
+
+/** Its stance after this frame: `since` s in `stance`, the fight's `phase`, the car at arc `rideS` against its throat's. */
+export function nextStance(stance: GuardianStance, since: number, phase: number, rideS: number, mouthS: number, heartS: number): GuardianStance {
+  const { sinkS, riseS, lateAhead, rearAhead } = GUARDIAN_DIVE
+  const done = since >= sinkS + riseS
+  switch (stance) {
+    case 'stand':
+      if (phase >= 2 && rideS >= heartS - lateAhead) return 'reared'
+      return phase >= 2 && rideS < heartS - lateAhead ? 'dive' : 'stand'
+    case 'dive':
+      return done ? 'lowered' : 'dive'
+    case 'lowered':
+      return rideS >= heartS - rearAhead ? 'rear' : 'lowered'
+    case 'rear':
+      return done ? 'reared' : 'rear'
+    default:
+      return stance
+  }
+}
+
+/** Whether a dive or a rear has sunk out of sight and comes up in its new place. */
+export function stanceSwapped(stance: GuardianStance, since: number): boolean {
+  if (stance === 'dive' || stance === 'rear') return since >= GUARDIAN_DIVE.sinkS
+  return stance === 'lowered' || stance === 'reared'
+}
+
+/** Its height through a dive or a rear: sinking where it was, then tearing up, juddering, where it goes. */
+export function stanceOffset(stance: GuardianStance, since: number): number {
+  if (stance !== 'dive' && stance !== 'rear') return 0
+  const { sinkS, riseS, depth, shudder } = GUARDIAN_DIVE
+  if (since < sinkS) return -depth * smooth(since / sinkS)
+  const t = clamp01((since - sinkS) / riseS)
+  return -depth * (1 - smooth(t)) + (t < 1 ? Math.sin(since * 47) * shudder * (1 - t) : 0)
+}
+
+/** Where it breaks with its head down: round the car in its throat and out through its crown. */
+export const GUARDIAN_THROAT_BREAK_POINTS: readonly (readonly [number, number, number])[] = [
+  [0, 430, 120],
+  [0, 760, 40],
+]

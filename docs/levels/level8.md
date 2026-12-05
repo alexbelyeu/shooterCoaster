@@ -119,6 +119,8 @@ after, holds the `pacing`, `bossFramedShare` and `challenge` gates and `scene.le
 2. #1416 Shut the falls, the shrine behind the waterfall (shoot to trigger). **Built** (`jungle/sluice.ts`, `SluiceShrine.tsx`).
 3. #1417 Cut the rope bridge (shoot to trigger). **Built** (`jungle/ropeBridge.ts`, `RopeBridge.tsx`).
 4. #1418 The Bloom, the mid-run twist (with the temple's answer).
-5. #1419 Swallowed, the Guardian's ride-changing phase, and the run ending on the kill.
+5. #1419 Swallowed, the Guardian's ride-changing phase, and the run ending on the kill. **Built** (`guardianThroat.ts`,
+   `guardianMotion.hot.ts` stances; Boss Rush and the Grand Tour ride level 8's own track, so it plays there too; on a track
+   with no finale straight it fights standing to the end).
 
 They are independent of each other; once #1415 and #1418 have both landed, the Bloom may grow creepers across the helix.
