@@ -47,6 +47,7 @@ import { planWake, type SandWake } from './sandWake'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import { bridgeSlots, type BridgeSlot, type BridgeSpec } from './bridge'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 
@@ -80,6 +81,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** The deck a `bridge` wave crosses (`BiomeDefinition.bridge`). */
+  bridge?: BridgeSpec
 }
 
 interface SpawnedEnemy {
@@ -96,6 +99,8 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `bridge` wave's member: its spot on level 8's rope bridge (#1417). */
+  bridgeSlot?: BridgeSlot
   /** A `tunnel` wave's member: its spot in the tube, placed when the wave activates. */
   tubeSlot?: TubeSlot
   scoreValue: number
@@ -121,6 +126,7 @@ interface Placed {
   /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube. */
   scale?: number
   wake?: SandWake
+  bridge?: BridgeSlot
 }
 
 const NO_WALLS: readonly WallSurface[] = []
@@ -179,6 +185,12 @@ function generateEnemies(
     if (wave.perch) {
       for (const perchSlot of perchSlots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, perchSlot, ...base })
+      }
+      continue
+    }
+    if (wave.bridge) {
+      for (const bridgeSlot of bridgeSlots(wave.count, rng)) {
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, bridgeSlot, ...base })
       }
       continue
     }
@@ -264,6 +276,7 @@ export default function EnemySpawner({
   tow,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  bridge,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -279,7 +292,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   // The ground a scorpion's kill draws crows down onto (#1366): clear of every route's rails and the landmarks.
   useEffect(() => {
@@ -318,6 +331,10 @@ export default function EnemySpawner({
         if (!perch) throw new Error("a perch wave needs the biome's perch")
         const placed = placeOnPerch(perch, table, members.map((e) => e.perchSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
+      }
+      if (members[0]?.bridgeSlot) {
+        if (!bridge) throw new Error("a bridge wave needs the biome's bridge")
+        return members.map((e) => [e.id, { position: toVector3(bridge.restPoint(e.bridgeSlot!, { x: 0, y: 0, z: 0 })), bridge: e.bridgeSlot }])
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
@@ -362,7 +379,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, trackScale],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, bridge, trackScale],
   )
 
   const placeWave = useCallback(
@@ -661,6 +678,7 @@ export default function EnemySpawner({
             floor={placed.floor}
             scale={placed.scale}
             wake={placed.wake}
+            bridge={placed.bridge}
             squad={squads.get(enemy.waveIndex)}
             spotter={enemy.spotter}
             onEscape={enemy.bystander ? undefined : onEscape}

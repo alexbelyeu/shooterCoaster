@@ -9,6 +9,7 @@ import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { PerchSpec } from '@/entities/spawning/perch'
+import type { BridgeSpec } from '@/entities/spawning/bridge'
 import type { HeroShot } from '@/track/introCamera.hot'
 
 /** One stop of a terrain colour ramp. */
@@ -76,6 +77,8 @@ export interface BiomeFeaturesProps {
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */
+  ropeBridge?: number
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig
@@ -172,6 +175,8 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** The deck a `bridge` wave crosses (`spawning/bridge.ts`): level 8's rope bridge. */
+  bridge?: BridgeSpec
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot
 }
