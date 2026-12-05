@@ -9,6 +9,7 @@ import { stageDue } from './bossModel'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { useWorld } from '@/levels/environments/worlds'
 import type { ArcTable } from '@/track/arcLength'
+import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { RUN_SECONDS } from '@/levels/pacing'
 
@@ -20,6 +21,7 @@ interface BossSpawnerProps {
   groundFn: HeightFunction
   /** The track parameters its tell and arrival come at, for a boss that `arriveOnRide`. */
   rideAt?: { tell: number; arrive: number }
+  tow?: TowMechanic
 }
 
 /**
@@ -27,7 +29,7 @@ interface BossSpawnerProps {
  * progress for a boss that `arriveOnRide` (`stageDue`). The boss's
  * component comes from the level's world chunk (#862).
  */
-export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawnerProps) {
+export default function BossSpawner({ boss, track, groundFn, rideAt, tow }: BossSpawnerProps) {
   const Boss = useWorld().bosses[boss.type]
   const spec = BOSS_SPECS[boss.type]
   const [stage, setStage] = useState<Stage>('waiting')
@@ -92,5 +94,6 @@ export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawn
       onDone={onDone}
       track={track}
       groundFn={groundFn}
+      tow={tow}
     />
 }

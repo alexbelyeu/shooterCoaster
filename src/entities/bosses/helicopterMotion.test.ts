@@ -4,9 +4,10 @@ import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoint
 import { HELICOPTER } from './bossSpecs'
 import {
   BEAM, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, TAIL_LOST_WOBBLE, anchorAt, beamSpot, dropInHeight, fallSpin, heliPose,
-  hubShut, lungePitch, spotAt, type BeamSpot, type HeliPose,
+  hubShut, lungePitch, railRise, spotAt, type BeamSpot, type HeliPose,
 } from './helicopterMotion.hot'
 import { fallDrop as fallDropUnder, lookSlope } from './bossAim.hot'
+import type { ArcTable } from '@/track/arcLength'
 
 const fallDrop = (t: number) => fallDropUnder(t, HELI_FALL.gravity)
 
@@ -123,7 +124,8 @@ describe('the Helicopter motion', () => {
     const ground = (x: number, z: number) => 60 + 0.2 * x + 0.1 * z
     let minAhead = Infinity
     let maxAhead = -Infinity
-    let maxSide = 0
+    let minSide = Infinity
+    let maxSide = -Infinity
     let minAbove = Infinity
     let minClear = Infinity
     for (const a of [0, 0.7, 2, Math.PI, 4.5]) {
@@ -134,7 +136,8 @@ describe('the Helicopter motion', () => {
         const dz = out.z - cam.z
         minAhead = Math.min(minAhead, dx * h.x + dz * h.z)
         maxAhead = Math.max(maxAhead, dx * h.x + dz * h.z)
-        maxSide = Math.max(maxSide, Math.abs(dz * h.x - dx * h.z))
+        minSide = Math.min(minSide, dz * h.x - dx * h.z)
+        maxSide = Math.max(maxSide, dz * h.x - dx * h.z)
         minAbove = Math.min(minAbove, out.y - (cam.y + HELI.above))
         minClear = Math.min(minClear, out.y - (ground(out.x, out.z) + HELI.minClearance))
       }
@@ -143,6 +146,7 @@ describe('the Helicopter motion', () => {
     expect(maxAhead).toBeCloseTo(HELI.ahead, 6)
     expect(maxSide).toBeLessThanOrEqual(HELI.side + 1e-9)
     expect(maxSide).toBeGreaterThan(HELI.side * 0.95)
+    expect(minSide).toBeGreaterThanOrEqual(-HELI.side - 1e-9)
     expect(minAbove).toBeGreaterThanOrEqual(0)
     expect(minClear).toBeGreaterThanOrEqual(0)
     // Over high ground it climbs to keep its clearance.
@@ -159,6 +163,42 @@ describe('the Helicopter motion', () => {
     // A steep look is held to `maxLookSlope`, and the street floor still holds.
     expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, -5).y).toBe(Math.max(300 - HELI.maxLookSlope * HELI.ahead + HELI.above, HELI.minClearance))
     expect(anchorAt(out, new THREE.Vector3(0, 30, 0), { x: 0, z: -1 }, 0, () => 0, -0.4).y).toBe(HELI.minClearance)
+  })
+
+  it('rises with a look up a climb, `ahead` along the look, `above` the point it looks at (#1407)', () => {
+    const out = new THREE.Vector3()
+    const cam = new THREE.Vector3(0, 100, 0)
+    const steep = Math.tan(70 * (Math.PI / 180))
+    anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, steep)
+    const run = -out.z
+    expect(Math.hypot(run, steep * run)).toBeCloseTo(HELI.ahead, 6)
+    expect(out.y).toBeCloseTo(cam.y + steep * run + HELI.above, 6)
+    // Leaned over to its left, off the climb's rail up the middle of the view.
+    expect(out.x).toBeLessThanOrEqual(HELI.climbLean + HELI.side)
+    // Looking straight up it is `ahead` over the camera, no further.
+    expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 1e9).y).toBeCloseTo(cam.y + HELI.ahead + HELI.above, 3)
+  })
+
+  it('leans off a climb\'s rail before the look comes up, from the rail\'s rise ahead (#1407)', () => {
+    // 2000 units north on the level, then 1000 up the climb's face; a sample a unit apart.
+    const n = 3000
+    const table = {
+      count: n + 1, length: n,
+      t: Float64Array.from({ length: n + 1 }, (_, i) => i / n),
+      s: Float64Array.from({ length: n + 1 }, (_, i) => i),
+      x: new Float64Array(n + 1),
+      y: Float64Array.from({ length: n + 1 }, (_, i) => Math.max(0, i - 2000)),
+      z: Float64Array.from({ length: n + 1 }, (_, i) => -Math.min(i, 2000)),
+    } as ArcTable
+    expect(railRise(table, 1000 / n)).toBe(0)
+    expect(railRise(table, (2000 - HELI.ahead / 2) / n)).toBeCloseTo(0.5, 6)
+    expect(railRise(table, 2000 / n)).toBeCloseTo(1, 6)
+    const out = new THREE.Vector3()
+    const cam = new THREE.Vector3(0, 100, 0)
+    expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 0, 0).x).toBe(0)
+    expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 0, HELI.maxLookSlope).x).toBeCloseTo(HELI.climbLean, 6)
+    // The rise only leans it: it stays `above` a level look, `ahead` on the heading.
+    expect([out.y, out.z]).toEqual([cam.y + HELI.above, -HELI.ahead])
   })
 
   it('lands the searchlight\'s spot on the street, `ahead` along the heading and `side` to its right', () => {
