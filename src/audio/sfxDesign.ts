@@ -86,7 +86,7 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   title: { tonic: 69, minor: true }, // A minor
   level1: { tonic: 65, minor: false }, // F major
   level2: { tonic: 65, minor: true }, // F minor
-  level3: { tonic: 67, minor: false }, // G major
+  level3: { tonic: 57, minor: true }, // A minor (dorian), A3: below C4 to keep its SFX and kills next to C's (#1438)
   level4: { tonic: 62, minor: true }, // D minor
   level5: { tonic: 60, minor: true }, // C minor
   level6: { tonic: 64, minor: true }, // E minor
