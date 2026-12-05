@@ -93,7 +93,7 @@ function withWavesAt(paced: PacedLevel, seconds: number[], wave: PacedWave): Pac
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
 const TUNNEL_BALLOONS_AT = 14
 /** Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. */
-const ROOSTS_AT = [11, 15]
+const ROOSTS_AT = [9, 19]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -549,7 +549,7 @@ const LEVELS: LevelConfig[] = [
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
     // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058). Two roosts (#1610) hang
-    // under the drift's sets ahead as the car runs it (11 and 15 s): shot near, each wakes into a swarm at the car.
+    // under the drift's sets ahead as the car runs it (9 and 19 s; at 11 and 15 s their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
     ...withWavesAt(withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
