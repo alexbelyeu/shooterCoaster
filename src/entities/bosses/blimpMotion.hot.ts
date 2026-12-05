@@ -26,3 +26,24 @@ export function weaveUp(age: number): number {
 export function hatchShut(sinceExposed: number): boolean {
   return !inWindow(BLIMP_HATCH, sinceExposed)
 }
+
+/**
+ * Where the car is on the track's tow (#1426), from the ride's arc share `t`: before its "Hold on!" (`holdOn` of the lap
+ * short of the tow), on the grapple's approach, carried, or set back on the rails.
+ */
+export type TowStage = 'before' | 'holdOn' | 'carried' | 'after'
+
+export function towStage(t: number, from: number, to: number, holdOn: number): TowStage {
+  if (t >= to) return 'after'
+  if (t >= from) return 'carried'
+  return t >= from - holdOn ? 'holdOn' : 'before'
+}
+
+/**
+ * Whether a blimp that arrives with the ride at `t` waits for the tow to show its second phase: only when it arrives within
+ * `reach` of the lap short of it (level 1's finale). Summoned anywhere else (a Boss Rush stage from the station) it fights
+ * as it did before the tow, so it can always be beaten.
+ */
+export function waitsForTow(t: number, from: number, to: number, reach: number): boolean {
+  return t >= from - reach && t < to
+}
