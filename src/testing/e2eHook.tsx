@@ -1043,9 +1043,7 @@ function readSight(): E2ESight {
     // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
-  // A prop the shot sets off (the sun mirror, #1362) and level 9's falling cargo crates (bonus targets, #1526) are
-  // things a player shoots, so they count as shootable too.
-  const targets = getCollisionTargets().filter((t) => isLive(t) || t.kind === 'prop' || t.id.startsWith(CRATE_ID_PREFIX)).map(sightTarget)
+  const targets = getCollisionTargets().filter((t) => isLive(t) || isSetPieceTarget(t)).map(sightTarget)
   const golden = getCollisionTargets().find(isBonus)
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
@@ -1119,6 +1117,15 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
 /** Weapon pickups, a junction's switch, bystanders and the hidden golden target are targets too, but no enemy. */
 function isLive(t: CollisionTarget) {
   return isEnemyTarget(t) && isMounted(t)
+}
+
+/**
+ * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks and level 9's cargo crates (bonus
+ * targets, #1527). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
+ * (the pacing step killed 96 of 163, not 105, and read bunching p90 3), nor the hidden golden target.
+ */
+function isSetPieceTarget(t: CollisionTarget) {
+  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX)
 }
 
 /** The hidden golden target (#1304), while it is out. */
