@@ -7,9 +7,9 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { CREEPER_CUT_DEATH_STYLE, CREEPER_SNAG_DEATH_STYLE } from '@/effects/deathStyles'
+import { CREEPER_CUT_DEATH_STYLE, CREEPER_SNAG_DEATH_STYLE } from './creeperStyles'
 import { emitBonus } from '@/entities/enemies/killPop'
-import { CREEPER_CUT } from '@/levels/scoring'
+import { CREEPER_CUT, OVERGROWTH_EVENT } from '@/levels/scoring'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
@@ -20,7 +20,6 @@ import { RIDE_EYE } from './config'
 import {
   CREEPER_SECONDS,
   OVERGROWTH,
-  OVERGROWTH_EVENT,
   SNAG_DRAG,
   creeperCrossing,
   creeperGap,

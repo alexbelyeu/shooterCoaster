@@ -91,7 +91,13 @@ export function airburstBonus(kills: number): number {
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
 /** A creeper cut at its knot (#1415, level 8's Overgrowth): no kill, these points and its popup's label. */
-export const CREEPER_CUT = { score: 25, label: 'Cut!' } as const
+export const CREEPER_CUT = { score: 25, label: 'Cut!', count: 5 } as const
+
+/** Bus event with `'grow'`, `'cut'` or `'snag'`, counted by the e2e hook (here so that hook doesn't pull the jungle's `overgrowth.ts` into shared JS). */
+export const OVERGROWTH_EVENT = 'overgrowth'
+
+/** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut. Lives here so the shared score bound doesn't pull the jungle's `overgrowth.ts` in (`CREEPER_SECONDS.length` is `count`, pinned by its test). */
+export const OVERGROWTH_BONUS = CREEPER_CUT.count * CREEPER_CUT.score
 
 /** How many of a wave's members travel under the sand (`EnemyWave.wakes`). */
 export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {

@@ -3,7 +3,6 @@ import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
 import type { RideDrag } from '@/track/rideDrag.hot'
-import { CREEPER_CUT } from '@/levels/scoring'
 
 /**
  * Overgrowth (#1415): the seconds of ride the car reaches each creeper's knot, three in the cut to the temple (before the
@@ -33,11 +32,6 @@ export const OVERGROWTH = {
 /** A snag's cost: the car's speed cut by 70% and easing back over 1.4 s (~0.33 s of ride lost), 1.5 s at most a run. */
 export const SNAG_DRAG: RideDrag = { seconds: 1.4, depth: 0.7, cap: 1.5 }
 
-/** Bus event with `'grow'`, `'cut'` or `'snag'`, counted by the e2e hook. */
-export const OVERGROWTH_EVENT = 'overgrowth'
-
-/** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut. */
-export const OVERGROWTH_BONUS = CREEPER_SECONDS.length * CREEPER_CUT.score
 
 export interface Creeper {
   /** The track t where it starts to grow (`lead` seconds of ride ahead of the knot) and the knot's own. */

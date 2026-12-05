@@ -9,6 +9,7 @@ import { dragLost, draggedFrames, resetRideDrag, rideDragLost, snagLost, snagRid
 import { shippedLevel } from '@/levels/shippedLevels'
 import { curtainCrossings } from './curtain'
 import { segmentHitAt } from '@/combat/projectiles/bulletMotion.hot'
+import { CREEPER_CUT } from '@/levels/scoring'
 import { CREEPER_SECONDS, OVERGROWTH, SNAG_DRAG, creeperCrossing, creeperGap, creeperGrowth, knotScale, knotTakesHits, placeCreepers } from './overgrowth'
 
 const level = shippedLevel('level8')
@@ -116,5 +117,11 @@ describe('a snag drags the car (#1415)', () => {
     expect(draggedFrames(1)).toBe(1)
     resetRideDrag()
     expect(rideDragLost()).toBe(0)
+  })
+})
+
+describe('creeper count', () => {
+  it('matches the score bound\'s count (scoring.ts keeps it so shared code needn\'t import this module)', () => {
+    expect(CREEPER_SECONDS.length).toBe(CREEPER_CUT.count)
   })
 })
