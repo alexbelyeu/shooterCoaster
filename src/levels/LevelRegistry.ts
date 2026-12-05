@@ -352,7 +352,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Ride the walls of the climbing gym',
     order: 6,
     biome: 'gym',
-    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12) * 18 + 8 * 50 + 500, // 2445 (the V8’s rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3345
+    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12) * 18 + 8 * 15 + 8 * 50 + 500, // 2445 (the V8’s rats included) + eight rats flipped off the crash pads + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3465
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -368,7 +368,9 @@ const LEVELS: LevelConfig[] = [
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
     // (#957), nine more from 24 s in three groups between the swarm's (#1187: the climb had a second and a half with
     // nothing to shoot), and the pack, 30 of them so more are in sight on the way down into the pit, from 25 s, as the last
-    // lanternflies are shot (#1033).
+    // lanternflies are shot (#1033), 14 of them, then 16 more at 33 s as the car turns up out of the pit, eight sitting on
+    // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`) and eight ahead on the climb out and the helix,
+    // where the run had its one gap (36.8 s).
     // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
     // until the car reaches it, ~20 s), they line the branch ahead (ridden 20.2–22.5 s), and only that run meets them.
     // A skill again (#1059): the dust and the rats come a few at a time (the perch's 27 in three, the mats' 14 in two),
@@ -386,7 +388,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2 },
         { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2 },
         { type: 'lanternfly', count: 9, weight: 1, formationSpread: 2 },
-        { type: 'rat', count: 30, waveLabel: 'The Pack!', weight: 20, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'rat', count: 14, waveLabel: 'The Pack!', weight: 8, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],
       boss: 'medusa',
       branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },

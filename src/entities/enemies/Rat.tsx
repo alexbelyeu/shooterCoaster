@@ -1,8 +1,11 @@
 import { useCallback, useContext, useRef } from 'react'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
+import type { KillBonus } from './killPop'
 import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
+import { flipAt } from '../spawning/padFlight.hot'
+import { FLIPPED } from '@/levels/scoring'
 import { RAT_BODY_GEO, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
 import { newRatPose, RAT_CYCLE, ratPose } from './ratMotion.hot'
 import type { SlipAway } from './slipAway.hot'
@@ -15,10 +18,16 @@ const NOSE_TWITCH = 0.14
 const TAIL_SWISH = 0.45
 /** Level 6's rats dive under the mats 4 s after the rider first sees them (#1059), deeper than the rat stands. */
 export const MAT_DIVE: SlipAway = { near: 1300, seenCos: 0.7, linger: 4.5, goS: 0.5, distance: 40 }
+/** Radians a second a flipped rat turns head over heels in the air. */
+const TUMBLE = 7
+const FLIPPED_BONUS: KillBonus = { points: FLIPPED.score, label: FLIPPED.label }
+/** A crash pad rat's stages: sat on its pad, in the air, running. */
+const [SIT, FLY, RUN] = [0, 1, 2]
 
 /**
  * A cartoon New York rat (#515): scurries over the ground in quick dashes (`ratMotion.hot.ts`), nose twitching, tail swishing,
- * and dives under the mats if not shot in time (`MAT_DIVE`).
+ * and dives under the mats if not shot in time (`MAT_DIVE`). One with a crash `pad` (#1394, `spawning/padFlight.hot.ts`) sits there
+ * until its pad is opened, flies off it tumbling, worth `FLIPPED` more while in the air, and runs from where it lands.
  */
 export default function Rat(props: EnemyProps) {
   // A random start in the dash cycle, so a wave's rats don't dart in step.
@@ -31,27 +40,55 @@ export default function Rat(props: EnemyProps) {
   const snout = useRef<THREE.Group>(null)
   const tail = useRef<THREE.Group>(null)
   const dive = useSlipAway(MAT_DIVE)
+  const { pad } = props
+  /** Its crash pad's flight: the stage, when its pad opened, and where its run starts once landed (it runs from its spawn without a pad). */
+  const flip = useRef({ stage: pad ? SIT : RUN, at: 0, from: new THREE.Vector3() }).current
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
       startedAt.current ??= time
+      if (pad && flip.stage === SIT && pad.opened()) {
+        flip.stage = FLY
+        flip.at = time
+      }
+      if (pad && flip.stage === FLY && flipAt(pad.flight, time - flip.at, mesh.position)) {
+        // It runs on from where it landed: its dash cycle picks up at `phase`, so take that pose's offset off.
+        flip.stage = RUN
+        startedAt.current = time
+        ratPose(base, phase, pose)
+        flip.from.set(mesh.position.x - pose.x, 0, mesh.position.z - pose.z)
+      }
       ratPose(base, time - startedAt.current + phase, pose)
-      mesh.position.x = spawnPos.x + pose.x
-      mesh.position.z = spawnPos.z + pose.z
-      mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 1
-      const under = dive(mesh.position, time)
-      if (under < 0) return 'escaped'
-      mesh.position.y -= under
-      if (heading.current) heading.current.rotation.y = pose.heading
-      if (body.current) body.current.position.y = pose.hop * HOP
+      const run = flip.stage === RUN
+      if (run) {
+        const from = pad ? flip.from : spawnPos
+        mesh.position.x = from.x + pose.x
+        mesh.position.z = from.z + pose.z
+        mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 1
+        const under = dive(mesh.position, time)
+        if (under < 0) return 'escaped'
+        mesh.position.y -= under
+      } else if (flip.stage === SIT) {
+        // Sat on a pad no one opens, it slips away as the pit's other rats do (`MAT_DIVE`), not waiting out the boss.
+        mesh.position.copy(spawnPos)
+        const under = dive(mesh.position, time)
+        if (under < 0) return 'escaped'
+        mesh.position.y -= under
+      }
+      if (heading.current) heading.current.rotation.y = run ? pose.heading : base
+      if (body.current) {
+        body.current.position.y = run ? pose.hop * HOP : 0
+        body.current.rotation.x = flip.stage === FLY ? (time - flip.at) * TUMBLE : 0
+      }
       if (snout.current) snout.current.rotation.x = pose.nose * NOSE_TWITCH
       if (tail.current) tail.current.rotation.y = pose.tail * TAIL_SWISH
     },
-    [base, phase, heightFn, pose, dive],
+    [base, phase, heightFn, pose, dive, flip, pad],
   )
+  const killBonus = useCallback(() => (flip.stage === FLY ? FLIPPED_BONUS : null), [flip])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition}>
+    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus}>
       <group ref={heading} rotation={[0, base, 0]}>
         <group ref={body} scale={RAT_SCALE}>
           <mesh geometry={RAT_BODY_GEO} material={RAT_MAT} />
