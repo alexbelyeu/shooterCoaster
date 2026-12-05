@@ -7,10 +7,12 @@ import { HIGHWAY, highwayPylons } from './highwayLayout'
 import { createNeonMaterial, createTowerGeometry, neonGeometry, towerMatrix, useNeonClock } from './cityNeon'
 import { createTowerMaterial } from './cityShaders'
 import { LANDMARK_SITE } from './config'
+import BigScreen from './BigScreen'
 
 /**
  * The hero tower the ride winds round (#323, #871): a stepped skyscraper with lit windows, neon crowns and a lit needle;
- * and the elevated highway the ride passes under (#921, #871), neon down both edges.
+ * the Big Screen on its east face, showing the rider live from a drone's camera (#1409); and the elevated highway the
+ * ride passes under (#921, #871), neon down both edges.
  */
 export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
   const hero = useMemo(layoutHeroTower, [])
@@ -45,8 +47,9 @@ export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
 
   return (
     <>
-      <StaticInstances matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
-      <mesh geometry={neon} material={neonMaterial} position-y={ground} />
+      <StaticInstances name="hero-tower" matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
+      <mesh name="hero-neon" geometry={neon} material={neonMaterial} position-y={ground} />
+      <BigScreen track={track} ground={ground} />
       <mesh geometry={highway.structure} material={highwayMaterial} />
       <mesh geometry={highway.neon} material={neonMaterial} />
     </>
