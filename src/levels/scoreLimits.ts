@@ -7,6 +7,7 @@ import { BELL_SHELL, BLIND, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALU
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 import { FLASH_FREEZE } from '@/combat/flashFreeze'
+import { FULL_CHARGE, jellyWorth } from './jellyCharge'
 
 export interface ScoreLimits {
   /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, the falls' shrine masks, a boss's projectiles and Flash Freeze's shatters included (`maxScore` leaves them out). */
@@ -35,8 +36,11 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
   // Echo (#1410): only a bat from a wave in the dark can pay it (`Bat.tsx`), which `maxScore` already counts in full.
   const echoed = (w: { echo?: boolean }) => (w.echo ? ECHO_KILL.score : 0)
+  // Charge the Jelly (#1374): a jelly pops at its full charge's worth (`maxScore` holds every one popped so).
+  const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
+    level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE) : SCORE_VALUES[w.type] * called(w)
   const killPoints = [
-    ...level.enemies.map((w) => SCORE_VALUES[w.type] * called(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w)),
+    ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w)),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
