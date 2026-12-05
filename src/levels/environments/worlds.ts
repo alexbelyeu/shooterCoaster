@@ -3,6 +3,7 @@ import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import type { EnemyProps } from '@/entities/enemies/EnemyBase'
 import type { BossProps } from '@/entities/bosses/BossBase'
+import type { TowCarrierProps } from '@/entities/bosses/TowCarrier'
 import type { Warmable } from '@/entities/enemies/warmable'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
@@ -19,6 +20,8 @@ export interface World {
   biome: BiomeDefinition
   enemies: Partial<Record<EnemyType, ComponentType<EnemyProps>>>
   bosses: Partial<Record<BossType, ComponentType<BossProps>>>
+  /** What carries the car over a track's tow when no boss fights over it (#1501: a Grand Tour stage). */
+  towCarrier?: ComponentType<TowCarrierProps>
   /**
    * What `ShaderWarmup` compiles for its enemies and boss besides the core's (`SharedEnemyAssets`): each asset module's
    * `*_WARMUP` (`warmable.ts`, #1188). Only a world's chunk imports those modules, so they load with it.
