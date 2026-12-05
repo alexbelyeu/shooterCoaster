@@ -102,6 +102,7 @@ import {
   e2eRide,
   e2eStriker,
   e2eWhale,
+  e2eBridge,
   e2eMoorings,
   e2eSluice,
   e2eSwitch,
@@ -458,6 +459,9 @@ export interface SCTestApi {
   // ── Combo-streak fireworks (issue #182) ──
   /** The level's firework pool (theme park only): mounted?, launches / bursts since mount, live now, the newest burst on screen. */
   fireworks: () => E2EFireworks
+  // ── Cut the rope bridge (issue #1417) ──
+  /** Level 8's rope bridge: null unless mounted; ropes cut (two let it go), the level second it let go, riders cut loose and away. */
+  bridge: () => E2EBridge | null
   // ── Ring the Bell (issue #1368) ──
   /** Level 1's High Striker: null unless mounted (the day ride); the puck, the bell, its shells, and what is on screen now. */
   striker: () => E2EStriker | null
@@ -551,6 +555,13 @@ export interface E2EFireworks {
   burstsLive: number
   /** Newest burst's centre in CSS px, onScreen = inside the canvas and in front of the camera. */
   lastBurst: { x: number; y: number; onScreen: boolean } | null
+}
+
+export interface E2EBridge {
+  cuts: number
+  cutAt: number | null
+  fell: number
+  escaped: number
 }
 
 export interface E2EStriker {
@@ -1521,6 +1532,10 @@ export function installE2EApi() {
     bossStep: null,
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
+    bridge: () => {
+      const { mounted, cuts, cutAt, fell, escaped } = e2eBridge
+      return mounted ? { cuts, cutAt, fell, escaped } : null
+    },
     striker: readStriker,
     whaleRescue: () => (e2eWhale.mounted ? { ...e2eWhale } : null),
     freeWhale: () => useGameStore.getState().freeWhale(),
