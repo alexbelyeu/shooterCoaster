@@ -17,6 +17,8 @@ export interface BakeSpec {
   fireworks: boolean
   /** The level has the Barker's Call (`LevelConfig.barkerCall`). */
   barker: boolean
+  /** The level has Charge the Jelly (`LevelConfig.jellyCharge`). */
+  jelly: boolean
 }
 
 export interface Recipe {
@@ -617,12 +619,12 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t + 0.14, 0.35, keyNote(b.key, 4, 2), 0.8)
   } },
   // Charge the Jelly (#1374): a jellyfish charged, a glassy rising chime, the fifth then the octave over the tonic.
-  { id: 'jellyCharge', variants: 2, lengthS: fixed(0.45), when: (b) => b.biome === 'ocean', render(S, out, t, b, v) {
+  { id: 'jellyCharge', variants: 2, lengthS: fixed(0.45), when: (b) => b.jelly, render(S, out, t, b, v) {
     playInstrument(S, out, 'glock', t, 0.12, keyNote(b.key, v ? 7 : 4, 2), 0.7)
     playInstrument(S, out, 'glock', t + 0.05, 0.18, keyNote(b.key, v ? 9 : 7, 2), 0.55)
   } },
   // Its pop at full charge: the chime's run to the top, over a soft electric fizz.
-  { id: 'jellyPop', lengthS: fixed(0.8), when: (b) => b.biome === 'ocean', render(S, out, t, b) {
+  { id: 'jellyPop', lengthS: fixed(0.8), when: (b) => b.jelly, render(S, out, t, b) {
     run(S, out, 'glock', t, 0.04, 0.1, b, [7, 9, 11, 14], 2, 0.7)
     playInstrument(S, out, 'bell', t + 0.14, 0.3, keyNote(b.key, 14, 2), 0.6)
     noise(S, out, t, { type: 'bandpass', f: 5000, q: 0.8, a: 0.001, tau: 0.12, peak: 0.35 })
