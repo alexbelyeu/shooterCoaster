@@ -30,9 +30,13 @@ export const SPIRE_HEIGHT = 820
  */
 export const HERO_SHOT = { x: LANDMARK_SITE.x, z: LANDMARK_SITE.z, focus: SPIRE_HEIGHT * 0.45, orbitRadius: 700, orbitHeight: 540 } as const
 
-/** The towers the ride is built round (#871): the lift's tower and the two either side of the first drop. */
+/**
+ * The towers the ride is built round (#871): the lift's tower, the two either side of the first drop and the climb's
+ * (#1407), west of the avenue, whose face the finale's chain lift climbs to the rooftop circuit just over its roof.
+ */
 export const RIDE_TOWERS = [
   { x: -240, z: -240, w: 170, d: 170, h: 380 },
   { x: 240, z: -480, w: 170, d: 170, h: 430 },
   { x: 240, z: -240, w: 170, d: 170, h: 400 },
+  { x: -1200, z: -240, w: 170, d: 170, h: 360 },
 ] as const
