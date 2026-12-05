@@ -32,10 +32,9 @@ const v = await import(pathToFileURL(bundle).href)
 fs.rmSync(tmp, { recursive: true, force: true })
 
 const dir = path.join(root, 'src/audio/scores')
-const files = [
-  ...fs.readdirSync(dir).filter((f) => f.endsWith('.scrim')).map((f) => path.join(dir, f)),
-  ...fs.readdirSync(path.join(dir, 'themes')).filter((f) => f.endsWith('.scrim')).map((f) => path.join(dir, 'themes', f)),
-]
+const scrims = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.scrim')).map((f) => path.join(d, f)) : [])
+// themes/ holds only a listening round's options, and git drops it when it is empty
+const files = [...scrims(dir), ...scrims(path.join(dir, 'themes'))]
 const texts = Object.fromEntries(files.map((f) => [path.basename(f, '.scrim'), fs.readFileSync(f, 'utf8')]))
 const prints = Object.fromEntries(v.varietyIds(Object.keys(texts)).map((id) => [id, v.fingerprint(v.compile(texts[id]))]))
 if (args.includes('--json')) console.log(JSON.stringify(prints, (k, x) => (k === 'grid' ? undefined : x), 1))
