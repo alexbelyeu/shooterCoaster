@@ -616,6 +616,24 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
     playInstrument(S, out, 'bell', t + 0.14, 0.35, keyNote(b.key, 4, 2), 0.8)
   } },
+  // Ocean's Rogue Wave (#1375): a roar of surf swelling and brightening for the 5.5 s it takes to reach the crest the car
+  // tops, then the lip's crash. The ocean only.
+  { id: 'rogueWave', lengthS: fixed(7.5), when: (b) => b.biome === 'ocean', render(S, out, t) {
+    const crest = t + 5.5
+    const lp = F(S, 'lowpass', 220, 0.7)
+    lp.frequency.setValueAtTime(220, t)
+    lp.frequency.exponentialRampToValueAtTime(1800, crest)
+    lp.frequency.exponentialRampToValueAtTime(500, crest + 1.8)
+    const g = G(S)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.25, t + 2.5)
+    g.gain.linearRampToValueAtTime(0.9, crest)
+    g.gain.exponentialRampToValueAtTime(0.001, crest + 1.9)
+    noiseSrc(S, t, crest + 2).connect(lp).connect(g).connect(out)
+    partial(S, out, t + 1.5, 48, { type: 'triangle', a: 3.8, tau: 0.6, peak: 0.5 })
+    noise(S, out, crest, { type: 'bandpass', f: 1400, q: 0.6, a: 0.01, tau: 0.45, peak: 0.8 })
+    hitDrum(S, out, 'kick', crest, 0.6)
+  } },
   // Charge the Jelly (#1374): a jellyfish charged, a glassy rising chime, the fifth then the octave over the tonic.
   { id: 'jellyCharge', variants: 2, lengthS: fixed(0.45), when: (b) => b.biome === 'ocean', render(S, out, t, b, v) {
     playInstrument(S, out, 'glock', t, 0.12, keyNote(b.key, v ? 7 : 4, 2), 0.7)

@@ -252,6 +252,8 @@ export interface EnemyWave {
    * roll across it), from just above it to its `rise` (`spawning/perch.ts`): a ground walker, no formation.
    */
   perch?: boolean
+  /** Sharks riding the level's Rogue Wave (#1375, `environment.rogueWave`): spread along its crest, in its face until it passes under the car. */
+  surf?: boolean
   /**
    * The wave hangs inside the tube of the tunnel the rider is in or comes to next (#1369: level 1's balloons in the Hall of
    * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
@@ -279,6 +281,12 @@ export interface WhaleBreachSpec {
   lead: number
   /** Turned off that heading (radians, toward the ride's left). */
   aim: number
+}
+
+/** Ocean's Rogue Wave (#1375): one swell that rolls at the ride and passes under its crest; its shape is `ROGUE_WAVE` in `biomes/ocean/rogueWave.hot.ts`. */
+export interface RogueWaveSpec {
+  /** Level seconds at the ride's own pace when the car tops the crest the wave passes under (it runs on ride distance, like the whale). */
+  crestSeconds: number
 }
 
 /** A rock arch standing across the rails, the ride threading it (#865: level 3's corkscrew through a sea stack). */
@@ -344,6 +352,8 @@ export interface LevelConfig {
     treeCount?: number
     /** Opt-in: an ocean level's whale breach; none when unset. */
     whale?: WhaleBreachSpec
+    /** Opt-in: an ocean level's Rogue Wave; none when unset. */
+    rogueWave?: RogueWaveSpec
     /**
      * Opt-in: a desert level's haboob (#1363, `biomes/desert/haboob.hot.ts`), the dust wall in front of its sandstorm wave
      * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.

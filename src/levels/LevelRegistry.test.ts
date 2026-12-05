@@ -40,6 +40,15 @@ describe('LevelRegistry', () => {
     expect(previousLevel('y', [{ id: 'x', nextLevel: 'y' }, { id: 'y', nextLevel: null }])).toBe('x')
   })
 
+  it('a surf wave is sharks on a level with a Rogue Wave (EnemySpawner throws on one without)', () => {
+    for (const l of levels) {
+      for (const w of l.enemies.filter((e) => e.surf)) {
+        expect(w.type, l.id).toBe('shark')
+        expect(l.environment.rogueWave, l.id).toBeDefined()
+      }
+    }
+  })
+
   it('combat overrides are hex colours and positive sizes', () => {
     for (const { combat } of levels) {
       if (combat?.bulletColor !== undefined) expect(combat.bulletColor).toMatch(/^#[0-9a-f]{6}$/i)
@@ -57,12 +66,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5388, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
       ['level2', 'giantScorpion', 3625],
-      ['level3', 'kraken', 5388],
+      ['level3', 'kraken', 5413],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3806],
       ['level6', 'medusa', 3345],

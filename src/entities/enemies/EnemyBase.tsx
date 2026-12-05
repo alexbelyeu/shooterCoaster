@@ -37,6 +37,8 @@ export interface EnemyProps {
   wall?: WallSlot
   /** A swimmer's circle through `spawnPosition`, placed clear of the world (`spawning/swimOrbit.ts`). */
   orbit?: SwimOrbit
+  /** A shark surfing the Rogue Wave (#1375): its mark along the crest (`rogueWave.hot.ts` `surfPoint`). */
+  surf?: number
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
   /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
