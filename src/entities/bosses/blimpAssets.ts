@@ -202,6 +202,15 @@ export const BLIMP_CABLE_GEO = (() => {
 
 export const BLIMP_CABLE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true })
 
+/** The grapple (#1426): a unit length up +y from the gondola, stretched down to the car each frame; thin at the car's end, near the eye. */
+export const BLIMP_GRAPPLE_GEO = painted(new THREE.CylinderGeometry(0.35, 2.2, 1, 5), '#4a3a20', [0, 0.5, 0])
+
+/** A gas cell bulging under the hull (#1426): crimson fabric under a gold girth band. Lit like the gondola. */
+export const BLIMP_CELL_GEO = mergePainted([
+  painted(new THREE.SphereGeometry(1, 14, 10).scale(50, 30, 34), CRIMSON),
+  painted(new THREE.CylinderGeometry(35, 35, 6, 14), GOLD, [0, 0, 0], [0, 0, Math.PI / 2]),
+])
+
 /** For ShaderWarmup (`warmable.ts`). */
 export const BLIMP_WARMUP: readonly Warmable[] = [
   BLIMP_HULL_MAT,

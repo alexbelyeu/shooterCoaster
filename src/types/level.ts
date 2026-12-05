@@ -168,6 +168,11 @@ export interface TunnelSpec {
   length: number
   /** A glass tube (level 3's, under the sea, #865): see-through between its ribs, no dark ride inside. */
   glass?: boolean
+  /**
+   * The fair's mirror maze (level 1's Hall of Mirrors, #1369): framed mirror panels down both walls, the tube's balloons
+   * showing in them as reflections a shot shatters (`track/mirrorMaze.ts`, `MirrorMaze.tsx`).
+   */
+  mirror?: boolean
 }
 
 /**
@@ -248,6 +253,11 @@ export interface EnemyWave {
    */
   perch?: boolean
   /**
+   * The wave hangs inside the tube of the tunnel the rider is in or comes to next (#1369: level 1's balloons in the Hall of
+   * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
+   */
+  tunnel?: boolean
+  /**
    * How many of a trackside ground wave's members travel under the sand first (#1361, level 2's sand wakes,
    * `spawning/sandWake.ts`): a furrow ploughing to the member's slot, shot at its head for `UNEARTHED`'s bonus, surfacing
    * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.
@@ -305,6 +315,14 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
+  jellyCharge?: boolean
+  /**
+   * Lava bombs (#1377, level 5, `biomes/volcanic/LavaBombs.tsx`): the crater throws one at each of these level seconds (whole
+   * seconds, the stored timer's), to land beside the rails ahead of the rider; shot in the air it airbursts (`scoring.ts`
+   * `AIRBURST`). A volcanic level only.
+   */
+  lavaBombs?: { at: readonly number[] }
   /**
    * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
    * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
