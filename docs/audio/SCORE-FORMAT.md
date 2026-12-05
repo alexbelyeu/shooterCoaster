@@ -220,7 +220,24 @@ Voice options for a channel effect, each built only when written:
 | `crush=2..12` | Lo-fi: a staircase of that many bits and a 4.5 kHz low-pass. It doesn't reduce the sample rate (no AudioWorklet), so there is no aliasing |
 
 Inserts run in order: the instrument's own (`distguitar`'s amp, `twang`'s tank, `epiano`'s autopan), then `crush`,
-`trem`, `spring`; each stops and disconnects with the session. Not there yet: a wind-down / tape stop (#1513's follow-up).
+`trem`, `spring`; each stops and disconnects with the session.
+
+Endings that slow to a stop (#1532), written on the `sting` line (or the `play` line: a section played once, never on a
+looped `loop` or `boss` line), after its patterns: `sting S tapestop=3`.
+
+| Option | What it does |
+|---|---|
+| `tapestop=<beats>` | **Tape stop** (level 7's sting): over the line's last `<beats>` beats the reels brake evenly to a halt. The notes' spacing stretches and their pitch falls with the speed, each note bending down through its length; drum hits fade with it. Half of the window's music is played: what the stopped tape never reaches is not |
+| `windown=<beats>` | **Wind-down** (level 10's sting): a music box's spring running out. The speed eases off to half (an octave down), slowly at first, and five sixths of the window is played. Only the melodic voices wind down: drums (a heartbeat, a drip) keep their time |
+
+Beats are the last section's (`beats 7` `steps 2` counts eighths). The section keeps its length, so the sting still ends on
+its bar line and the loop comes back on time; a note under the slowing tape is played at its speed (`ScoreEvent.w`, the pitch
+ratio at its start and end, which the synth follows like a fall). Instruments that bend falls bend with the tape; the
+struck ones (`musicbox`, `marimba`…) step down note by note. Write the last notes you want heard into the window's first
+half (a tape stop) or five sixths (a wind-down). A note that starts before the window and is held into it keeps its
+full pitch while the rest slows: start a held pad inside the window if it should bend too. Demos: `palette/world/tapestop.scrim`, `windown.scrim`, rendered with
+`npm run audio:render -- --score docs/audio/palette/world/<name>.scrim --chain game --sting --seconds 18 --name <name> --out docs/audio/renders/palette`
+(`--sting` asks for the sting near the end, as a boss's defeat does).
 
 ## House rules for game scores
 
@@ -250,4 +267,5 @@ These are not enforced by the compiler; `src/audio/scores/scores.test.ts` checks
 - `npm run audio:render -- --score <file.scrim | vendored:1..6> [--engine port|original]
   [--voicing jukebox|game]`: one score alone through the port, or through the original
   page for comparison. Add `--chain game` to play a score file through the game's music
-  chain instead, measured like a level's score (`--seam` works here too).
+  chain instead, measured like a level's score (`--seam` works here too, and `--sting` asks for its sting near the end,
+  then the loop again).
