@@ -9,6 +9,7 @@ import { cameraOffSeat } from '@/core/introShot'
 import { getPointerState } from '@/input/pointerInput'
 import MuzzleFlash, { type MuzzleAnchor } from './MuzzleFlash'
 import { isFeedbackHeld, lastShot, muzzleTip } from './hitFeedback'
+import { bendAt } from './crosswind'
 import {
   FLASH_SIZE, TIP, TRACER_WIDTH, buildTracerGeometry, buildWeaponGeometry, createTracerMaterial,
   createWeaponMaterial,
@@ -71,6 +72,7 @@ export default function WeaponViewModel() {
     tracerPending: false,
     tracerX: 0,
     tracerY: 0,
+    tracerWind: 0,
     aimHoldMs: 0,
     initialized: false,
   })
@@ -96,6 +98,7 @@ export default function WeaponViewModel() {
       s.tracerPending = true
       s.tracerX = lastShot.x
       s.tracerY = lastShot.y
+      s.tracerWind = lastShot.wind
       s.tracerWidth = weapon.tracerWidth
       tracerMaterial.uniforms.uColor.value.setRGB(...weapon.tracerColor)
     }
@@ -188,6 +191,9 @@ export default function WeaponViewModel() {
       s.tracerPending = false
       s.tracerMs = TRACER_MS
       aimPoint(cam, s.tracerX, s.tracerY, TRACER_RANGE, _v)
+      // A gust (#1398): the streak ends where the drift lands it, across the view (camera x) downwind of the aim.
+      const drift = Math.sign(s.tracerWind) * bendAt(TRACER_RANGE, s.tracerWind)
+      _v.x += drift
       _dir.copy(_v).sub(anchor.tip)
       const len = _dir.length()
       _dir.divideScalar(len)
@@ -199,7 +205,10 @@ export default function WeaponViewModel() {
       _m.makeBasis(_dir, _side, _normal)
       tracer.quaternion.setFromRotationMatrix(_m)
       tracer.position.copy(anchor.tip)
-      tracer.scale.set(len, TRACER_WIDTH * s.tracerWidth * scale, 1)
+      const width = TRACER_WIDTH * s.tracerWidth * scale
+      tracer.scale.set(len, width, 1)
+      // It leaves along the aim and bows onto the landing: the aim point's offset off the chord, in the quad's y units.
+      tracerMaterial.uniforms.uBend.value = (-drift * _side.x) / width
       tracerMaterial.uniforms.uDepthRatio.value = Math.min(0.99, -anchor.tip.z / TRACER_RANGE)
     }
     if (s.tracerMs > 0) {
