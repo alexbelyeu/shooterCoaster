@@ -49,6 +49,11 @@ export function scoreAfterPenalty(score: number, penalty: number): number {
 export const GOLDEN_BALLOON = { score: SCORE_VALUES.balloon * 5 } as const
 /** Every world's hidden golden target (#1304, `LevelRide.goldenTarget`): out until the boss's tell, outside the waves and `maxScore`. */
 export const GOLDEN_TARGET = { score: 100 } as const
+/**
+ * Level 5's "Uncorked!" (#1379): the rider's shot blows the volcano's plug (`plug.ts`), base points before the combo, in its
+ * `maxScore`. `event` is the blow-out's either way (`volcano:uncorked`, `{ byRider, at }`), which the Eruption wave waits on.
+ */
+export const UNCORKED = { score: 120, label: 'Uncorked!', event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
 /** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */

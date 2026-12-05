@@ -221,7 +221,8 @@ export interface EnemyWave {
   /** Level-timer seconds, whole: the stored timer the spawner reads only changes once a second. */
   spawnDelay?: number
   waveLabel?: string
-  isEruption?: boolean
+  /** A bus event the wave waits for (not before its second), its members flying in from its `WaveRelease.at` (level 5's Eruption: `UNCORKED.event`). */
+  releasedBy?: string
   /** A weather pulse that blows in with the wave (#798): the spawner emits `weather:start`, the look and its rise / hold / fade
    *  are `WEATHER_LOOKS` (`levels/environments/shared/weatherPulse.ts`). A level's waves use one kind. */
   weather?: WeatherKind
@@ -373,6 +374,8 @@ export interface LevelRide {
    * (`biomes/themePark/ringTheBell.ts`, placed on level 1's ride). Its shells are a bonus outside `maxScore`.
    */
   highStriker?: true
+  /** Level 5's plug (#1379, `biomes/volcanic/plug.ts`), whose blow-out releases the `UNCORKED.event` wave; needs a track down `INFERNO_TOWER`'s drop. */
+  volcanoPlug?: true
 }
 
 /**

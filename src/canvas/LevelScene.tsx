@@ -31,7 +31,7 @@ import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechani
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
-import type { EnemyKilledEvent } from '@/combat/hitFeedback'
+import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
@@ -48,7 +48,7 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed', bystander-hit and statue-shattered 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bystander-hit, statue-shattered and set-piece bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -75,13 +75,19 @@ function KillProjector() {
       const d = data as StatueShatteredEvent
       emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
     }
+    const onBonus = (data: unknown) => {
+      const d = data as BonusScoredEvent
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, label: d.label, big: true })
+    }
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
     eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
+    eventBus.on(BONUS_SCORED_EVENT, onBonus)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
       eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
+      eventBus.off(BONUS_SCORED_EVENT, onBonus)
     }
   }, [camera, size, vec])
 
@@ -115,7 +121,7 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget, highStriker } = ride
+  const { track, walls, seaArch, goldenTarget, highStriker, volcanoPlug } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
@@ -211,6 +217,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             weather={levelWeather(enemies)?.kind}
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
+            volcanoPlug={volcanoPlug}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}

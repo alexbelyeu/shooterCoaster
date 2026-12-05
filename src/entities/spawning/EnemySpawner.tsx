@@ -36,6 +36,7 @@ import {
   type FormationMotion, type FormationSlot, type SpotClearer, type KeepOff, type PlacementBounds, type RideAhead, type TracksideSlot,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
+import type { WaveRelease } from './waveRelease'
 import {
   ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
@@ -436,6 +437,10 @@ export default function EnemySpawner({
   const waveProgress = useRef(newWaveProgress(waves.length))
   /** Level time of the last wave tick, for the e2e probe. */
   const lastWaveTick = useRef<number | null>(null)
+  /** The `releasedBy` events heard this run, and where each came from. */
+  const released = useRef(new Map<string, Vec3>())
+  /** Those events, `|`-joined: a stable effect dependency. */
+  const releaseEvents = useMemo(() => [...new Set(waves.flatMap((w) => (w.releasedBy ? [w.releasedBy] : [])))].join('|'), [waves])
   const goneEnemies = useRef(new Set<string>())
   const escapedEnemies = useRef(new Set<string>())
   /** Golden balloons popped or floated off: outside the kill tally, but one still up is something left to shoot. */
@@ -491,6 +496,7 @@ export default function EnemySpawner({
     firstWaveAnnounced.current = false
     waveProgress.current = newWaveProgress(waves.length)
     lastWaveTick.current = null
+    released.current.clear()
     goneEnemies.current.clear()
     escapedEnemies.current.clear()
     goneGolden.current.clear()
@@ -532,7 +538,9 @@ export default function EnemySpawner({
 
   /**
    * Places wave `i` ahead of the rider (once per run), mounts and announces it. A hard-route wave (#720) comes only on that
-   * route, as soon as the switch is shot from its second on; false while the switch is still open, so it is asked again.
+   * route, as soon as the switch is shot from its second on; false while the switch is still open, so it is asked again. A wave
+   * `releasedBy` an event waits the same way until it is heard, and its members fly in from where it says (level 5's
+   * Eruption from the plug's hole, #1379).
    */
   const activateWave = useCallback(
     (i: number): boolean => {
@@ -540,6 +548,9 @@ export default function EnemySpawner({
         const t = rideProgress()
         return t - Math.floor(t) >= hardRoute!.signT
       }
+      const releasedBy = waves[i].releasedBy
+      const from = releasedBy ? released.current.get(releasedBy) : undefined
+      if (releasedBy && !from) return false
       const p = getThree().camera.position
       const camera = { x: p.x, y: p.y, z: p.z }
       const riderIndex = indexAtT(trackTable, rideProgress())
@@ -547,12 +558,13 @@ export default function EnemySpawner({
         const first = enemies.find((e) => e.waveIndex === i)
         if (!first || prev.has(first.id)) return prev
         const next = new Map(prev)
-        for (const [id, placed] of placeWave(i, riderIndex, camera)) next.set(id, placed)
+        for (const [id, placed] of placeWave(i, riderIndex, camera)) {
+          next.set(id, from && placed.entry ? { ...placed, entry: { ...placed.entry, from } } : placed)
+        }
         return next
       })
       setActiveWaveIndex((a) => Math.max(a, i))
       if (waves[i].waveLabel) setWaveAnnouncement(waves[i].waveLabel!)
-      if (waves[i].isEruption) eventBus.emit('eruption:start')
       if (waves[i].weather) eventBus.emit('weather:start', waves[i].weather)
       if (waves[i].route) {
         joinedEnemies.current += waves[i].count
@@ -562,6 +574,19 @@ export default function EnemySpawner({
     },
     [getThree, trackTable, hardRoute, enemies, placeWave, waves, publishCounts],
   )
+
+  useEffect(() => {
+    if (!releaseEvents) return
+    const offs = releaseEvents.split('|').map((event) => {
+      const onRelease = (e: unknown) => {
+        const { at } = e as WaveRelease
+        released.current.set(event, { x: at.x, y: at.y, z: at.z })
+      }
+      eventBus.on(event, onRelease)
+      return () => eventBus.off(event, onRelease)
+    })
+    return () => offs.forEach((off) => off())
+  }, [releaseEvents])
 
   // An enemy out of another (#1339's ghosts): joins the count, mounted where it came out.
   useEffect(() => {
