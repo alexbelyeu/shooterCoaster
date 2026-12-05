@@ -11,6 +11,7 @@ import { createLavaMaterial } from '../../LavaShader'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createLavaRiverGeometries } from './lavaRivers'
 import VolcanoPlug from './VolcanoPlug'
+import LavaBombs from './LavaBombs'
 
 const ERUPTION_TRAUMA = 0.8
 const ERUPTION_TRAUMA_MS = 3000
@@ -26,7 +27,7 @@ const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
  * Volcano, its plug (level 5's uncorking, #1379: its blow-out starts the eruption), lava rivers and the eruption (camera
  * rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's boost).
  */
-export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere, fog }: BiomeFeaturesProps) {
+export default function VolcanicFeatures({ heightFn, groundFn, track, speeds, lavaBombs, atmosphere, fog }: BiomeFeaturesProps) {
   const fogPulseRef = useRef({ active: false, startTime: 0, far: ERUPTION_FOG_FAR })
   const riverPulseRef = useRef({ active: false, startTime: 0 })
   const runId = useGameStore((s) => s.runId)
@@ -112,6 +113,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
     <>
       <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} flood={flood} />
       <VolcanoPlug baseY={volcanoY} track={track} flood={flood} />
+      {lavaBombs && <LavaBombs spec={lavaBombs} track={track} speeds={speeds} groundFn={groundFn} baseY={volcanoY} />}
       {lavaRiverGeos.map((geo, i) => (
         <mesh
           key={`lava-river-${i}`}

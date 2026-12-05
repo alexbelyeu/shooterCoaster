@@ -36,7 +36,7 @@ The flicker lines (bottom rows from 0.7 s) come from the lava's pulse; the Overf
 
 ## Signature moments
 
-**(a) Special mechanic: lava bombs** (#1377). The crater lobs glowing bombs on high arcs over the track. Shoot one in
+**(a) Special mechanic: lava bombs** (#1377, built: `biomes/volcanic/LavaBombs.tsx`, `LevelConfig.lavaBombs`). The crater lobs glowing bombs on high arcs over the track. Shoot one in
 the air and it airbursts, killing every enemy in its blast ("Airburst ×N!"); unshot, it lands beside the rails with a
 thump. The densest level in the game stops being a sweep: the rider waits for a bomb to cross a spiral, then fires. No
 other level has a target that kills other targets.
@@ -96,7 +96,7 @@ levels 1 and 2:
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
 `pacing`, `bossFramedShare` and `challenge` gates, and updates level 5's variety row.
 
-1. #1377 Lava bombs, the special mechanic.
+1. #1377 Lava bombs, the special mechanic (built).
 2. #1379 Uncork the volcano, shoot to start the eruption (it moves today's Eruption wave to the plug and lights the fall).
 3. #1386 The Overflow, the mid-run twist (after #1379, which starts it).
 4. #1389 The Titan's surge, the boss's ride-changing phase, and the run ending on the fight (after #1386, whose lake he rides).
