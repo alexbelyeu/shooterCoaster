@@ -31,7 +31,7 @@ import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { ENEMY_RADII } from './enemyRadii'
 import {
-  clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
+  clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, firstLanding, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
   trackPoint, tracksideSlots,
   type FormationMotion, type FormationSlot, type SpotClearer, type KeepOff, type PlacementBounds, type RideAhead, type TracksideSlot,
 } from './spawnPlacement'
@@ -396,13 +396,25 @@ export default function EnemySpawner({
       const inWave = enemies.filter((e) => e.waveIndex === waveIdx)
       const members = inWave.filter((e) => !e.bystander)
       const bystanders = inWave.filter((e) => e.bystander)
-      const onWalls = bystanders.length === 0 ? [] : placeWallClimbers({
-        table, riderIndex, type: wave.bystanders!.type, walls, slots: bystanders.map((e) => e.swarm!), ride,
+      const placedMembers = placeMembers(table, wave, ride, members, riderIndex, camera)
+      if (bystanders.length === 0) return placedMembers
+      // Floor pests: the climbers go on the wall beside them, for belay duty (#1391).
+      let near: Vec3 | undefined
+      if (ENEMY_PLACEMENT[wave.type].surface === 'ground' && placedMembers.length) {
+        near = { x: 0, y: 0, z: 0 }
+        for (const [, p] of placedMembers) {
+          near.x += p.position.x / placedMembers.length
+          near.z += p.position.z / placedMembers.length
+        }
+      }
+      const onWalls = placeWallClimbers({
+        table, riderIndex, type: wave.bystanders!.type, walls, slots: bystanders.map((e) => e.swarm!), ride, near,
+        beside: firstLanding(placedMembers.flatMap(([, p]) => (p.wall ? [p.wall] : []))),
       })
       const placedBystanders = onWalls.map((wall, i): [string, Placed] => [
         bystanders[i].id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, WALL_STANDOFF, { x: 0, y: 0, z: 0 })), wall },
       ])
-      return [...placeMembers(table, wave, ride, members, riderIndex, camera), ...placedBystanders]
+      return [...placedMembers, ...placedBystanders]
     },
     [waves, enemies, rideAhead, placeMembers, trackTable, hardRoute, walls],
   )
@@ -758,3 +770,4 @@ export default function EnemySpawner({
     </>
   )
 }
+
