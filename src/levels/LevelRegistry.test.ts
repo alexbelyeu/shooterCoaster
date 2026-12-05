@@ -7,16 +7,21 @@ import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { barkerCallBonus } from './barkerCall'
+import { belayMaxBonus } from '@/combat/belay'
 import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), Slip the Moorings' cargo (#1399) and level 5's Uncorked! (#1379). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), level 5's Uncorked! (#1379) and every climber saved (#1391). */
 const expectedMaxScore = (l: LevelConfig) =>
-  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
-  (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) + crosswindBonus(l.crosswind) + mooringsMaxScore(l) +
+  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
+  (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
+  (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) +
+  crosswindBonus(l.crosswind) +
+  mooringsMaxScore(l) +
+  belayMaxBonus(l.enemies) +
   // Level 5's Eruption comes out of the plug the rider uncorks (#1379).
   (l.enemies.some((w) => w.isEruption) ? UNCORKED.score : 0)
 
@@ -68,7 +73,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3880, Magma Titan 3926, Medusa 3345, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3880, Magma Titan 3926, Medusa 3670, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -76,7 +81,7 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 5413],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3926],
-      ['level6', 'medusa', 3345],
+      ['level6', 'medusa', 3670],
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3350],
