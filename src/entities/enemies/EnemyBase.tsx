@@ -53,6 +53,8 @@ export interface EnemyProps {
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** Drawn, hit and burst at this size (default 1): level 1's balloons in the Hall of Mirrors' tube (#1369). */
+  scale?: number
   /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
   colour?: number
 }
@@ -82,6 +84,8 @@ interface EnemyBaseProps extends EnemyProps {
   after?: number
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
+  /** Called on each hit before the kill: true when it takes the hit and lives on (a jellyfish charging, #1374). */
+  absorbHit?: () => boolean
 }
 
 /**
@@ -114,11 +118,15 @@ export default function EnemyBase({
   updatePosition,
   onHit,
   killBonus,
-  deathStyle = DEATH_STYLES[type],
+  deathStyle: style = DEATH_STYLES[type],
   after = 0,
+  scale = 1,
   pointsAtHit,
+  absorbHit,
   colour,
 }: EnemyBaseProps) {
+  const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
+  const hitRadius = radius * scale
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
   const aliveRef = useRef(true)
@@ -163,7 +171,7 @@ export default function EnemyBase({
   }, [endStatue])
 
   const kill = useCallback(() => {
-    if (!aliveRef.current) return
+    if (!aliveRef.current || absorbHit?.()) return
     aliveRef.current = false
     unregisterCollisionTarget(id)
     if (meshRef.current) markDown(meshRef.current)
@@ -171,7 +179,7 @@ export default function EnemyBase({
     onHit?.()
     pop.label = bonus?.label
     startKillPop(pop, meshRef.current, (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0))
-  }, [id, scoreValue, pointsAtHit, onHit, killBonus, pop])
+  }, [id, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
@@ -180,9 +188,9 @@ export default function EnemyBase({
       finishKillPop(pop, group, group.position.clone(), frostStyle, { label: pop.label })
       onKill(id)
       freezeInto(group)
-      statue.current = createStatue(group.position, radius, ENEMY_PLACEMENT[type].surface === 'air' ? 'drop' : 'sink')
+      statue.current = createStatue(group.position, hitRadius, ENEMY_PLACEMENT[type].surface === 'air' ? 'drop' : 'sink')
       frozeAtY.current = group.position.y
-      registerCollisionTarget({ id: iceId, getPosition: () => group.position, radiusSq: radius * radius, onHit: shatterStatue, kind: 'statue' })
+      registerCollisionTarget({ id: iceId, getPosition: () => group.position, radiusSq: hitRadius * hitRadius, onHit: shatterStatue, kind: 'statue' })
       setFrozen(true)
       return
     }
@@ -191,7 +199,7 @@ export default function EnemyBase({
       onKill(id)
     }
     setAlive(false)
-  }, [id, deathStyle, onKill, pop, freezes, frostStyle, radius, type, iceId, shatterStatue])
+  }, [id, deathStyle, onKill, pop, freezes, frostStyle, hitRadius, type, iceId, shatterStatue])
 
   /** A statue's game seconds: it drops or sinks, and goes once fallen (a dropped one breaks on the snow, no bonus). */
   const tickStatue = useCallback((s: Statue, group: THREE.Object3D, dt: number) => {
@@ -229,12 +237,12 @@ export default function EnemyBase({
     registerCollisionTarget({
       id,
       getPosition,
-      radiusSq: radius * radius,
+      radiusSq: hitRadius * hitRadius,
       onHit: bystander ? spare : kill,
       ...(bystander ? { kind: 'bystander' as const } : bonus ? { kind: 'bonus' as const } : {}),
     })
     return () => unregisterCollisionTarget(id)
-  }, [id, radius, kill, spare, bystander, bonus, entered, waiting])
+  }, [id, hitRadius, kill, spare, bystander, bonus, entered, waiting])
 
   // Unregister when dead
   useEffect(() => {
@@ -247,9 +255,9 @@ export default function EnemyBase({
   useEffect(() => {
     // A statue is no enemy (#1381): the readability probes and the e2e counts leave it.
     if (!alive || frozen || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, colour)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, scale, colour)
     return () => unregisterE2EEnemy(id)
-  }, [alive, frozen, waiting, id, type, bonus, colour])
+  }, [alive, frozen, waiting, id, type, bonus, scale, colour])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()
@@ -291,7 +299,7 @@ export default function EnemyBase({
 
   return (
     <group ref={meshRef} name={PHOTO_SUBJECT} position={startPosition} visible={!waiting}>
-      {children}
+      {scale === 1 ? children : <group scale={scale}>{children}</group>}
     </group>
   )
 }

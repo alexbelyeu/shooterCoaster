@@ -15,49 +15,49 @@
       "name": "level7 score"
     },
     {
-      "t": 3.307894736842105,
+      "t": 5.6045454545454545,
       "name": "loop starts"
     }
   ],
   "seams": [],
   "bar": {
-    "startS": 3.307894736842105,
-    "barS": 1.5789473684210527
+    "startS": 5.6045454545454545,
+    "barS": 2.727272727272727
   },
   "metrics": {
     "seconds": 30,
-    "integrated": -17.3,
-    "shortTermMax": -16.9,
-    "lra": 0.4,
-    "truePeak": -9.4,
+    "integrated": -17.7,
+    "shortTermMax": -17.1,
+    "lra": 1.4,
+    "truePeak": -9.7,
     "clipped": 0,
     "silence": 0.5,
-    "correlation": 0.989,
-    "below30Db": -31,
+    "correlation": 0.974,
+    "below30Db": -34.4,
     "bands": {
       "sub": {
-        "pct": 28.5,
-        "db": -5.5
+        "pct": 11.4,
+        "db": -9.4
       },
       "low": {
-        "pct": 34.5,
-        "db": -4.6
+        "pct": 39.1,
+        "db": -4.1
       },
       "mid": {
-        "pct": 33.3,
-        "db": -4.8
+        "pct": 45.8,
+        "db": -3.4
       },
       "presence": {
-        "pct": 2.5,
-        "db": -15.9
+        "pct": 3.5,
+        "db": -14.6
       },
       "air": {
-        "pct": 1.1,
-        "db": -19.7
+        "pct": 0.1,
+        "db": -28.4
       },
       "below30": {
-        "pct": 0.1,
-        "db": -31
+        "pct": 0,
+        "db": -34.4
       }
     },
     "seamJumps": [],
@@ -66,7 +66,7 @@
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -17.3,
+      "value": -17.7,
       "unit": "LUFS",
       "min": -18,
       "max": -16,
@@ -74,13 +74,13 @@
     },
     {
       "label": "Short-term max",
-      "value": -16.9,
+      "value": -17.1,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -9.4,
+      "value": -9.7,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -94,21 +94,21 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -31,
+      "value": -34.4,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.989,
+      "value": 0.974,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
       "label": "Loudness range",
-      "value": 0.4,
+      "value": 1.4,
       "unit": "LU",
       "status": "info"
     },
