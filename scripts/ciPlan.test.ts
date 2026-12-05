@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import plan from './ciPlan.cjs'
 
-const { ciPlan, BIOME_LEVEL } = plan
+const { ciPlan, BIOME_LEVEL, ALL_SHARDS, pacingGroups, parallelism } = plan
 const pr = (...files: string[]) => ciPlan({ event: 'pull_request', files })
+const levelsOf = (p: { pacing: string[] }) => p.pacing.flatMap((g) => g.split(','))
 
 describe('ciPlan', () => {
   it('a docs-only PR skips the game jobs and portal', () => {
@@ -56,10 +57,13 @@ describe('ciPlan', () => {
 
   it('ci.yml gates every job but the decider and the verify gate on the plan', () => {
     const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
-    for (const [job, output] of [['unit', 'unit'], ['lighthouse', 'game'], ['smoke', 'game'], ['portal', 'portal'], ['offline', 'offline']]) {
+    for (const [job, output] of [['unit', 'unit'], ['lighthouse', 'game'], ['portal', 'portal'], ['offline', 'offline']]) {
       const block = ci.split(/\n {2}(?=[a-z]+:\n)/).find((b) => b.startsWith(`${job}:`))!
       expect(block, job).toContain(`needs.changes.outputs.${output} == 'true'`)
     }
+    const smoke = ci.split(/\n {2}(?=[a-z]+:\n)/).find((b) => b.startsWith('smoke:'))!
+    expect(smoke).toContain("needs.changes.outputs.smoke != '[]'")
+    expect(smoke).toContain('fromJSON(needs.changes.outputs.smoke')
   })
 
   it('ci.yml closes a red-main issue only from a green run on main\'s current head, and reports to the same issues it closes (#1141)', () => {
@@ -75,19 +79,45 @@ describe('ciPlan', () => {
     }
   })
 
+  it('runs a level-local PR on `ui` and its levels\' shards, anything shared on every shard', () => {
+    expect(pr('src/levels/environments/biomes/gym/Features.tsx', 'docs/levels/level6.md', 'budgets.json').smoke).toEqual(['ui', 'level6'])
+    expect(pr('src/levels/environments/biomes/themePark/x.ts', 'src/levels/environments/biomes/mine/y.ts').smoke).toEqual(['ui', 'level1', 'level10'])
+    expect(pr('src/levels/environments/biomes/gym/a.ts', 'src/ui/HUD.tsx').smoke).toEqual(ALL_SHARDS)
+    expect(pr('src/levels/LevelRegistry.ts').smoke).toEqual(ALL_SHARDS)
+    expect(pr('src/ui/HUD.test.ts').smoke).toEqual(ALL_SHARDS)
+    expect(pr('docs/x.md').smoke).toEqual([])
+    expect(ciPlan({ event: 'push' }).smoke).toEqual(ALL_SHARDS)
+  })
+
+  it('caps one PR at 4 smoke + 2 pacing jobs at once by day, none at night (New York)', () => {
+    expect(parallelism(18)).toEqual({ smoke: 4, pacing: 2 }) // 13:00 New York
+    expect(parallelism(5)).toEqual({ smoke: 14, pacing: 3 }) // 00:00
+    expect(parallelism(10)).toEqual({ smoke: 14, pacing: 3 }) // 05:00
+    expect(parallelism(11)).toEqual({ smoke: 4, pacing: 2 }) // 06:00
+    expect(parallelism(4)).toEqual({ smoke: 14, pacing: 3 }) // 23:00
+  })
+
+  it('plays every pacing level in at most three jobs', () => {
+    const all = Object.values(BIOME_LEVEL)
+    expect(pacingGroups(all)).toEqual(['level1,level2,level3,level4', 'level5,level6,level7,level8', 'level9,level10'])
+    expect(pacingGroups(['level6'])).toEqual(['level6'])
+    expect(pacingGroups(['level2', 'level3'])).toEqual(['level2', 'level3'])
+    expect(pacingGroups([])).toEqual([])
+  })
+
   it('runs pacing for the levels a PR touches: its biome folder, or every level for shared ride / spawn / enemy code', () => {
-    expect(pr('src/levels/environments/biomes/gym/gymTrack.ts', 'src/levels/environments/biomes/gym/gymTrack.test.ts').pacing).toEqual(['level6'])
-    expect(pr('src/levels/environments/biomes/desert/Desert.tsx', 'src/levels/environments/biomes/ocean/x.ts').pacing).toEqual(['level2', 'level3'])
-    expect(pr('src/track/rideV2.ts').pacing).toHaveLength(10)
-    expect(pr('src/levels/LevelRegistry.ts').pacing).toHaveLength(10)
-    expect(pr('src/testing/e2eHook.tsx').pacing).toHaveLength(10)
+    expect(levelsOf(pr('src/levels/environments/biomes/gym/gymTrack.ts', 'src/levels/environments/biomes/gym/gymTrack.test.ts'))).toEqual(['level6'])
+    expect(levelsOf(pr('src/levels/environments/biomes/desert/Desert.tsx', 'src/levels/environments/biomes/ocean/x.ts'))).toEqual(['level2', 'level3'])
+    expect(levelsOf(pr('src/track/rideV2.ts'))).toHaveLength(10)
+    expect(levelsOf(pr('src/levels/LevelRegistry.ts'))).toHaveLength(10)
+    expect(levelsOf(pr('src/testing/e2eHook.tsx'))).toHaveLength(10)
     for (const f of ['src/entities/enemies/FlapBird.tsx', 'src/entities/enemies/ratMotion.hot.ts', 'src/entities/bosses/Kraken.tsx', 'src/entities/spawning/x.ts']) {
-      expect(pr(f).pacing, f).toEqual(Object.values(BIOME_LEVEL))
+      expect(levelsOf(pr(f)), f).toEqual(Object.values(BIOME_LEVEL))
     }
-    expect(pr('src/entities/enemies/ratMotion.test.ts').pacing).toEqual([])
-    expect(pr('src/track/rideV2.test.ts', 'src/ui/HUD.tsx').pacing).toEqual([])
-    expect(pr('docs/x.md').pacing).toEqual([])
-    expect(ciPlan({ event: 'push' }).pacing).toEqual([])
+    expect(levelsOf(pr('src/entities/enemies/ratMotion.test.ts'))).toEqual([])
+    expect(levelsOf(pr('src/track/rideV2.test.ts', 'src/ui/HUD.tsx'))).toEqual([])
+    expect(levelsOf(pr('docs/x.md'))).toEqual([])
+    expect(levelsOf(ciPlan({ event: 'push' }))).toEqual([])
   })
 
   it('runs pacing for a level whose budgets.json pacing or challenge entry changed (#1090)', () => {
@@ -95,7 +125,7 @@ describe('ciPlan', () => {
     const edit = (fn: (b: typeof head) => void) => {
       const base = structuredClone(head)
       fn(base)
-      return ciPlan({ event: 'pull_request', files: ['budgets.json'], budgets: { base, head } }).pacing
+      return ciPlan({ event: 'pull_request', files: ['budgets.json'], budgets: { base, head } }).pacing.flatMap((g: string) => g.split(','))
     }
     expect(edit(() => {})).toEqual([])
     expect(edit((b) => { b.pacing._comment = 'older' })).toEqual([])
@@ -109,7 +139,7 @@ describe('ciPlan', () => {
     both.base.pacing.level5.noTargetShare += 0.05
     expect(ciPlan({ event: 'pull_request', files: ['src/levels/environments/biomes/desert/x.ts', 'budgets.json'], budgets: both }).pacing).toEqual(['level2', 'level5'])
     // A budgets.json change it could not read runs every level; a PR not touching it ignores budgets.
-    expect(pr('budgets.json').pacing).toEqual(Object.values(BIOME_LEVEL))
+    expect(levelsOf(pr('budgets.json'))).toEqual(Object.values(BIOME_LEVEL))
     expect(ciPlan({ event: 'pull_request', files: ['src/ui/HUD.tsx'], budgets: both }).pacing).toEqual([])
   })
 
