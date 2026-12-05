@@ -508,7 +508,7 @@ const LEVELS: LevelConfig[] = [
     // at 32 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
     // Two Vs of kite raiders in the Roc's fight (#1498): the finale's slow straight and its jumps outlast the Roc's
     // carries, and the rider had nothing to shoot while it flew off with a rock.
-    ...withFight(paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'stormPuff', count: 14, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 4 },
