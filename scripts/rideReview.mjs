@@ -126,6 +126,8 @@ async function run(browser, url) {
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
+        wind: sight.wind,
+        windReads: sight.windReads,
         charged: sight.chargedJellies,
         freeze: sight.freeze,
         striker: null,
@@ -159,9 +161,10 @@ async function run(browser, url) {
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
         const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
+        const windText = row.wind ? ` · gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%` : ''
         const jellyText = row.charged ? ` · ${row.charged} jelly charged` : ''
         label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${jellyText}`
+          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}`
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
@@ -259,6 +262,12 @@ try {
     console.log(`  barker's call: a called balloon shootable in ${calls.filter((c) => c.withCalled > 0).length} of ${calls.length} calls; ` +
       calls.map((c) => `${c.colour} ${c.from.toFixed(0)} s ${Math.round((100 * c.withCalled) / c.steps)}%`).join(', '))
   }
+  // Crosswind (#1398): how long the gusts blew, with something to shoot, and the player's reads.
+  const gusty = r.samples.filter((s) => s.wind)
+  if (gusty.length) {
+    console.log(`  crosswind: gusts ${((gusty.length * STEP_MS) / 1000).toFixed(1)} s, shootable in ${Math.round((100 * gusty.filter((s) => s.targets > 0).length) / gusty.length)}%, ` +
+      `${r.samples.at(-1)?.windReads ?? 0} "Read the Wind!" hits`)
+  }
   // Charge the Jelly (#1374): how often the player charged a jelly, how many it popped at full charge.
   const { charges, pops } = r.result.jellies
   if (charges || pops) {
@@ -276,13 +285,14 @@ try {
   if (bridge) {
     console.log(`  rope bridge: ${bridge.cutAt === null ? `not cut (${bridge.cuts} of 2 ropes)` : `cut at ${bridge.cutAt.toFixed(1)} s`}, ${bridge.fell} fell, ${bridge.escaped} got away`)
   }
-  // Ring the Bell (#1368): when the striker's pad and the shells were in view.
-  const seen = (key) => {
-    const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)
+  // A set piece's sample field (`striker`, `sluice`) with `key` set: how long and from when to when.
+  const seen = (field, key) => {
+    const at = r.samples.filter((s) => s[field]?.[key] && s.t !== null).map((s) => s.t)
     return at.length ? `${((at.length * STEP_MS) / 1000).toFixed(1)} s, ${at[0].toFixed(1)}-${at.at(-1).toFixed(1)} s` : 'never'
   }
+  // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   if (r.samples.some((s) => s.striker)) {
-    console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)
+    console.log(`  ring the bell: pad up and on screen ${seen('striker', 'pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('striker', 'shells')}`)
   }
   // Slip the Moorings (#1399): when the ship was released, how long its crates fell and how many were shot.
   const moored = r.samples.filter((s) => s.moorings && s.t !== null)
@@ -295,11 +305,7 @@ try {
   // Shut the falls (#1416): when the glyph and the shrine's live masks were in view, and when the gate shut.
   if (r.samples.some((s) => s.sluice)) {
     const shut = r.samples.find((s) => s.sluice?.shut && s.t !== null)
-    const at = (key) => {
-      const ts = r.samples.filter((s) => s.sluice?.[key] && s.t !== null).map((s) => s.t)
-      return ts.length ? `${((ts.length * STEP_MS) / 1000).toFixed(1)} s, ${ts[0].toFixed(1)}-${ts.at(-1).toFixed(1)} s` : 'never'
-    }
-    console.log(`  shut the falls: glyph up and on screen ${at('glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${at('masks')}`)
+    console.log(`  shut the falls: glyph up and on screen ${seen('sluice', 'glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${seen('sluice', 'masks')}`)
   }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)

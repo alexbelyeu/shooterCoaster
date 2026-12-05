@@ -160,8 +160,9 @@ const LEVELS: LevelConfig[] = [
       // out of the Pyramid (14 and 17 s: a V takes ~2 s to fly into view, so the first is there as the car leaves the east
       // face, #1130), More Crows over the airtime crest (22 s);
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
-      // at 32 s, across the flats' slalom: its fight ends before the final lift (~46 s) turns the view away from it
-      // (#1059: at 40 s, a 12 s fight spent its last phase behind the dunes), with a small V of crows every 3 s of it.
+      // at 32 s: its claws and tail across the flats' slalom, then it dives and its stinger is fought from the sinkhole
+      // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), the run ending a few seconds after the kill; a
+      // small V of crows every 3 s of it.
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
@@ -505,7 +506,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400, // 2370 + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 3110
+    // 2370 + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's two wing gems and reward
+    // (bossSpecs.ts) = 3110, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3350
+    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -531,6 +534,13 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'stormRoc',
     }),
+    // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
+    // the whiteout (16–17 s) or the Storm Roc's fight.
+    crosswind: [
+      { start: 5, end: 10, dir: 1, strength: 0.8 },
+      { start: 18, end: 22, dir: -1, strength: 1 },
+      { start: 26, end: 29, dir: 1, strength: 1 },
+    ],
     starThresholds: [0.25, 0.55, 0.85],
     // Slip the Moorings (#1399): the airship at the mast, shot free over the helix.
     environment: { hasTrees: false, moorings: true },

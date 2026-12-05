@@ -14,6 +14,7 @@ vSandPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 
 const fragmentHead = /* glsl */ `
 varying vec3 vSandPos;
+uniform vec3 uSinkhole;
 
 float sandHash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -69,12 +70,22 @@ const fragmentBody = /* glsl */ `
 }
 `
 
+/** The Giant Scorpion's sinkhole (#1365) cuts the ground away inside xz radius z (0: none); its funnel mesh fills the hole. */
+const holeBody = /* glsl */ `
+if (distance(vSandPos.xz, uSinkhole.xy) < uSinkhole.z) discard;
+`
+
+/** Where the sinkhole's hole is: x, z and radius (`GiantScorpion.tsx` sets it while the funnel shows). */
+export const SINKHOLE_HOLE = { value: new THREE.Vector3() }
+
 const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
-export function patchSandShader(shader: { vertexShader: string; fragmentShader: string }): void {
+export function patchSandShader(shader: { vertexShader: string; fragmentShader: string; uniforms?: Record<string, THREE.IUniform> }): void {
+  if (shader.uniforms) shader.uniforms.uSinkhole = SINKHOLE_HOLE
   shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
   shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
   shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
+  shader.fragmentShader = inject(shader.fragmentShader, '#include <clipping_planes_fragment>', holeBody)
   shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', fragmentBody)
 }
 
