@@ -167,11 +167,11 @@ Drums read their lane's velocity: `o` (0.42), `x` (0.8) and `X` (1.05) can be di
 
 | Instrument | Kind | Range | What it is | Defaults and `bright` |
 |---|---|---|---|---|
-| `twang` | melodic | B1–E5 | Baritone guitar (level 2): a Karplus-Strong pluck, brighter-picked than `guitar`, a 1.3 kHz twang peak, through an amp tremolo (5.2 Hz, ±30 %) and the voice's own **spring tank** (a channel insert: four dispersive all-passes in a 37 ms feedback loop, damped at 3.6 kHz). Calibrated against `guitar` | reverb 0.1 (the tank is its room). `bright` scales the pick and the low-pass |
+| `twang` | melodic | B1–E5 | Baritone guitar (level 2): a Karplus-Strong pluck, brighter-picked than `guitar`, a 1.3 kHz twang peak, through an amp tremolo (5.2 Hz, ±30 %) and the voice's own **spring tank** (both channel inserts, the tremolo running free across notes like an amp's; the tank: four dispersive all-passes in a 37 ms feedback loop, damped at 3.6 kHz). Calibrated against `guitar` | reverb 0.1 (the tank is its room). `bright` scales the pick and the low-pass |
 | `whistle` | melodic | C5–C7 | A whistled lead (level 2): a sine scooping up 6 % into each note in 60 ms (not after a `~` slide), breath noise banded on its pitch, a slow wide vibrato (4.6 Hz, ±22 cents, after 0.25 s). Calibrated against `flute` | reverb 0.35, attack 40 ms. `bright` scales the breath |
 | `melodica` | melodic | F3–E6 | Melodica (level 3): a 30 % pulse, a nasal +7 dB formant at 1.2 kHz, a breathy attack and a 1.5 % scoop into the note; a slight late vibrato. Calibrated against `accordion` | reverb 0.25, attack 25 ms. `bright` scales the 4.2 kHz low-pass |
 | `glass` | melodic | C4–C7 | Glass harmonica (level 4): sine partials at 1, 2.01 and 3.02 swelling in over 80 ms, a twin 1.3 Hz above the fundamental beating against it, a long 0.5 s release. Hold its notes. Calibrated against `celesta` | reverb 0.5, attack 80 ms, release 0.5 s |
-| `castanet` | drum | — | Castanets (level 2): wooden clicks (4 kHz band-passed noise and a 2.1 kHz knock) 4–9 ms apart: `o` two, `x` three, `X` a four-click roll over ~60 ms. Calibrated against `clave` | reverb 0.2 |
+| `castanet` | drum | — | Castanets (level 2): wooden clicks (4 kHz band-passed noise and a 2.1 kHz knock, high-passed at 500 Hz so the onsets carry no sub) 4–9 ms apart: `o` two, `x` three, `X` a four-click roll over ~60 ms. Calibrated against `clave` | reverb 0.2 |
 | `brush` | drum | — | Brushes on a snare (level 4, level 7's fills): `x` a swish (noise at 2–8 kHz, a 60 ms attack), `X` a brushed tap with a little body, `o` a stir sweeping up and back over ~350 ms. Calibrated against `shaker` | reverb 0.2 |
 | `sleighbells` | drum | — | Sleigh bells (level 4, level 9's chorus): five inharmonic squares (2.6–5.5 kHz) and noise, high-passed at 4 kHz, shaken as four tiny hits over 56 ms and ringing ~0.3 s. Calibrated against `tamb` | reverb 0.3 |
 | `anvil` | drum | — | Anvil (level 5, level 10): partials at 1, 2.76, 5.4 and 8.9 × 1.1 kHz (the lowest rings ~0.8 s), a hard hammer transient; `X` rings brighter. Calibrated against `cowbell` | reverb 0.3 |
@@ -201,11 +201,11 @@ Marks a melodic note takes after its name, before or after its dashes (`D5/---`,
 |---|---|
 | `'` | **Mute**: the note cut to 110 ms, half as bright, over a low thud. On `distguitar` a palm mute (low-passed before the drive), on `guitar` and `twang` a dead chop (the string damped at once) |
 | `/` | **Scoop**: the note starts three semitones under and rises in 80 ms |
-| `\` | **Fall**: from 40 % of the note, the pitch drops toward an octave below by its end (a trumpet fall; a whammy dip on `twang`) |
+| `\` | **Fall**: from 40 % of the note, the pitch drops toward an octave below by its end (a trumpet fall; a whammy dip on `twang`). On a short note it waits for the pitch to settle (60 ms, an instrument's attack bend, or a scoop or slide's glide), and starts by 80 % of the note at the latest |
 | `>` | **Echo throw**: the voice's echo send opens fully for the note (a dub engineer's throw); the voice gets an echo even without `echo=` |
 
-Plucked instruments take falls and scoops on `twang` only; `guitar` takes the mute and the fall, and never a `~` glide, as
-in the original. Instruments that build their own oscillators follow falls and scoops. Drums take none of the marks: write
+Plucked instruments take falls and scoops on `twang` and `guitar`; `guitar` never takes a `~` glide, as in the original
+(a slide into a muted, falling or plain `guitar` note plays without it). Instruments that build their own oscillators follow falls and scoops. Drums take none of the marks: write
 a thrown drum hit in a voice of its own with `echo=`.
 
 Voice options for a channel effect, each built only when written:
@@ -213,14 +213,31 @@ Voice options for a channel effect, each built only when written:
 | Option | What it does |
 |---|---|
 | `echo=0..1` | A tempo-synced echo send, post the inserts below and before the voice's level (so layers fade it too); its loop is band-limited (300 Hz – 2.8 kHz), like a tape echo |
-| `delay=` | The echo's time in steps (default 3: a dotted eighth at `steps 4`) |
+| `delay=` | The echo's time in steps (default 3: a dotted eighth at `steps 4`), of the section playing: a pattern, boss loop or sting at another `tempo=` or `steps=` re-times the echo at its first note on that voice (the delay glides there in ~30 ms, like a tape motor) |
 | `fb=0..0.85` | The echo's feedback (default 0.45) |
 | `trem=<Hz>` | Amplitude tremolo; `tremdepth=0..1` (default 0.4) |
 | `spring=0..1` | A spring tank (`twang`'s, #1435) on the voice: its wet level |
 | `crush=2..12` | Lo-fi: a staircase of that many bits and a 4.5 kHz low-pass. It doesn't reduce the sample rate (no AudioWorklet), so there is no aliasing |
 
-Inserts run in order: the instrument's own (`distguitar`'s amp, `twang`'s tank, `epiano`'s autopan), then `crush`,
-`trem`, `spring`; each stops and disconnects with the session. Not there yet: a wind-down / tape stop (#1513's follow-up).
+Inserts run in order: the instrument's own (`distguitar`'s amp, `twang`'s tremolo and tank, `epiano`'s autopan), then `crush`,
+`trem`, `spring`; each stops and disconnects with the session.
+
+Endings that slow to a stop (#1532), written on the `sting` line (or the `play` line: a section played once, never on a
+looped `loop` or `boss` line), after its patterns: `sting S tapestop=3`.
+
+| Option | What it does |
+|---|---|
+| `tapestop=<beats>` | **Tape stop** (level 7's sting): over the line's last `<beats>` beats the reels brake evenly to a halt. The notes' spacing stretches and their pitch falls with the speed, each note bending down through its length; drum hits fade with it. Half of the window's music is played: what the stopped tape never reaches is not |
+| `windown=<beats>` | **Wind-down** (level 10's sting): a music box's spring running out. The speed eases off to half (an octave down), slowly at first, and five sixths of the window is played. Only the melodic voices wind down: drums (a heartbeat, a drip) keep their time |
+
+Beats are the last section's (`beats 7` `steps 2` counts eighths). The section keeps its length, so the sting still ends on
+its bar line and the loop comes back on time; a note under the slowing tape is played at its speed (`ScoreEvent.w`, the pitch
+ratio at its start and end, which the synth follows like a fall). Instruments that bend falls bend with the tape; the
+struck ones (`musicbox`, `marimba`…) step down note by note. Write the last notes you want heard into the window's first
+half (a tape stop) or five sixths (a wind-down). A note that starts before the window and is held into it keeps its
+full pitch while the rest slows: start a held pad inside the window if it should bend too. Demos: `palette/world/tapestop.scrim`, `windown.scrim`, rendered with
+`npm run audio:render -- --score docs/audio/palette/world/<name>.scrim --chain game --sting --seconds 18 --name <name> --out docs/audio/renders/palette`
+(`--sting` asks for the sting near the end, as a boss's defeat does).
 
 ## House rules for game scores
 
@@ -250,4 +267,5 @@ These are not enforced by the compiler; `src/audio/scores/scores.test.ts` checks
 - `npm run audio:render -- --score <file.scrim | vendored:1..6> [--engine port|original]
   [--voicing jukebox|game]`: one score alone through the port, or through the original
   page for comparison. Add `--chain game` to play a score file through the game's music
-  chain instead, measured like a level's score (`--seam` works here too).
+  chain instead, measured like a level's score (`--seam` works here too, and `--sting` asks for its sting near the end,
+  then the loop again).

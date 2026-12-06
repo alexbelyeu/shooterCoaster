@@ -386,8 +386,8 @@ function crystals(t: ArcTable): Crystal[] {
   return out
 }
 
-/** Ore carts on short side rails beside the floor-level straights, off the track: two carts on each spur. */
-function sideRails(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
+/** Ore carts on short spurs beside the floor-level straights, off the track: two carts on each spur. */
+function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
   const index = buildTrackIndex(t)
   const carts: Cart[] = []
   const SPUR = { length: 320, offset: 90, gauge: 7 } as const
@@ -451,7 +451,7 @@ export function mineLayout(t: ArcTable): MineLayout {
   }
   headframe(beams, lanterns)
   headframeChains(beams, pulleys, air.drips)
-  const carts = sideRails(t, beams, lanterns)
+  const carts = cartSpurs(t, beams, lanterns)
   spilledOre(rng, carts, beams)
   const facing = geodeFacing(t)
   const all = crystals(t)
