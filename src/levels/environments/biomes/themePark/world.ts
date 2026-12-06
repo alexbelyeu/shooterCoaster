@@ -1,3 +1,4 @@
+import { PARK_ENEMY_WARMUP } from '@/entities/enemies/parkEnemyAssets'
 import type { World } from '@/levels/environments/worlds'
 import { themePark } from '.'
 import Balloon from '@/entities/enemies/Balloon'
@@ -11,6 +12,6 @@ export const world: World = {
   biome: themePark,
   enemies: { balloon: Balloon, balloonAnimal: BalloonAnimal },
   bosses: { goldenBlimp: GoldenBlimp },
-  warmup: BLIMP_WARMUP,
+  warmup: [...PARK_ENEMY_WARMUP, ...BLIMP_WARMUP],
   MirrorMaze,
 }

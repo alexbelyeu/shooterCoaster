@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { placedParts } from '@/levels/environments/shared/paintedParts'
+import type { Warmable } from './warmable'
 
 // Theme Park's own enemy geometry (#1608), in its world's chunk. It is drawn in the core's balloon materials
 // (`SharedEnemyAssets.ts` `BALLOON_BODY_MATS`, rimmed and warmed there).
@@ -23,3 +24,5 @@ export const BALLOON_ANIMAL_GEO = placedParts([
   ]),
   [sausage(8, 18), [-50, 22, 0], [0, 0, 0.55]],
 ]).center()
+
+export const PARK_ENEMY_WARMUP: readonly Warmable[] = []
