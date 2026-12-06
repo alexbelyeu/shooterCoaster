@@ -130,7 +130,7 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget, highStriker } = ride
+  const { track, walls, seaArch, goldenTarget, highStriker, volcanoPlug } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
@@ -159,6 +159,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     }
   }, [track])
 
+  // Level 8's rope bridge (#1417) stands only where a wave rides it, never in Boss Rush; its cut closes at the jump's booster.
+  const bridgeCloses = useMemo(() => {
+    if (bossOnly || !enemies.some((w) => w.bridge)) return undefined
+    const jump = track.mechanics?.find((m) => m.kind === 'jumpGap')
+    if (!jump) throw new Error(`${levelId}: a bridge wave needs the track's jump, whose booster closes the cut`)
+    return jump.boostFrom
+  }, [bossOnly, enemies, track, levelId])
+
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
@@ -183,6 +191,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
   const clearGround = useMemo(() => def.clearGround?.(groundFn, trackTable), [def, groundFn, trackTable])
   const speeds = useMemo(() => rideModel(track, trackTable), [track, trackTable])
+  const spill = useMemo(() => def.spill?.(groundFn, trackTable, speeds), [def, groundFn, trackTable, speeds])
   const photoAt = useMemo(() => photoDistance(trackTable, track.photo, speeds, RUN_SECONDS), [trackTable, track.photo, speeds])
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
@@ -232,8 +241,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             mammoth={!bossOnly && !night && config.mammoth}
-            ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
+            ropeBridge={bridgeCloses}
+            volcanoPlug={volcanoPlug}
             whale={environment.whale}
+            rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             hasWater={environment.hasWater}
@@ -265,8 +276,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           tow={towOf(track.mechanics)}
           darkSections={track.darkSections}
           perch={def.perch}
+          spill={spill}
           breakOut={breakOut}
           bridge={def.bridge}
+          surf={def.surf}
           squad={def.squad}
         />
         <ShootingController />

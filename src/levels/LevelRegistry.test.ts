@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
+import { shippedLevel } from './shippedLevels'
 import { BLIND, ECHO_KILL, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
@@ -28,8 +29,8 @@ const expectedMaxScore = (l: LevelConfig) =>
   crosswindBonus(l.crosswind) +
   mooringsMaxScore(l) +
   belayMaxBonus(l.enemies) +
-  // Level 5's Eruption comes out of the plug the rider uncorks (#1379).
-  (l.enemies.some((w) => w.isEruption) ? UNCORKED.score : 0)
+  // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
+  (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -51,6 +52,15 @@ describe('LevelRegistry', () => {
     expect(levels.filter((l) => previousLevel(l.id) === null).map((l) => l.id)).toEqual(['level1'])
     expect(previousLevel('nope')).toBeNull()
     expect(previousLevel('y', [{ id: 'x', nextLevel: 'y' }, { id: 'y', nextLevel: null }])).toBe('x')
+  })
+
+  it('a surf wave is sharks on a level with a Rogue Wave (EnemySpawner throws on one without)', () => {
+    for (const l of levels) {
+      for (const w of l.enemies.filter((e) => e.surf)) {
+        expect(w.type, l.id).toBe('shark')
+        expect(l.environment.rogueWave, l.id).toBeDefined()
+      }
+    }
   })
 
   it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
@@ -77,12 +87,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5388, Yeti 3880, Magma Titan 3926, Medusa 3670, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3880, Magma Titan 3926, Medusa 3670, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
       ['level2', 'giantScorpion', 3625],
-      ['level3', 'kraken', 5388],
+      ['level3', 'kraken', 5413],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 3926],
       ['level6', 'medusa', 3670],
@@ -123,10 +133,11 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('one eruption wave in the Inferno, before the Magma Titan, whose tell is the final eruption', () => {
+  it("one eruption wave in the Inferno, released by its ride's plug, before the Magma Titan, whose tell is the final eruption", () => {
     const level5 = getLevelConfig('level5')!
-    const eruptions = level5.enemies.filter((w) => w.isEruption)
+    const eruptions = level5.enemies.filter((w) => w.releasedBy === UNCORKED.event)
     expect(eruptions).toHaveLength(1)
+    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!shippedLevel(l.id).volcanoPlug)
     expect(eruptions[0].spawnDelay!).toBeLessThan(pacingTimes().bossAt)
     expect(level5.boss?.type).toBe('magmaTitan')
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)

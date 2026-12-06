@@ -31,6 +31,11 @@
 // it from the cache) with their likely cause, and the heaviest tool results. It exists
 // because cache writes were half of all spend in Oct 2026 and the totals alone can't say why.
 //
+// The ledger rolls over (#1684): GitHub refuses comments past 2500, so --post closes an open
+// ledger at 2400 comments (or on that refusal) and opens the next, which names the one it
+// continues. The readers (--summary, studio-status.cjs, studio-health.cjs) read every ledger
+// issue open during their window (studio-status.cjs ledgerIssues).
+//
 // Never fails the session: any error prints a warning and exits 0.
 
 const fs = require('node:fs')
@@ -48,7 +53,9 @@ const LEDGER_BODY = [
   'reads (API pricing ratios, not the plan\'s exact accounting). The status page and the',
   'weekly report sum these comments.',
   '',
-  'Agents only append comments. Not work: builders never claim it; nobody edits or closes it.',
+  'Agents only append comments. Not work: builders never claim it; nobody edits or closes it by hand.',
+  'GitHub caps an issue at 2500 comments: run-usage.cjs closes this one at 2400 and opens the next,',
+  'and the readers read the closed ones too for the window they ask about.',
 ].join('\n')
 
 const weighted = (t) =>
@@ -305,6 +312,29 @@ function normalizeRef(ref) {
   return /^(\s*(pr|issue)?\s*#?\d+\s*,?)+$/i.test(s) ? s.match(/\d+/g).map((n) => `#${n}`).join(',') : s
 }
 
+/**
+ * GitHub refuses comments on an issue past 2500 (#1684). A ledger is closed at 2400, leaving
+ * room for runs that picked it before another closed it.
+ */
+const LEDGER_ROLLOVER_AT = 2400
+
+/**
+ * Pure: where the next ledger line goes, from the open `token-ledger` issues (REST objects with
+ * `number` and `comments`). Every open one at LEDGER_ROLLOVER_AT comments or more is closed;
+ * the line goes to the oldest open one under it, or `post: null` when a new one must be opened.
+ */
+function ledgerPostPlan(open, rolloverAt = LEDGER_ROLLOVER_AT) {
+  const sorted = [...open].sort((a, b) => a.number - b.number)
+  const close = sorted.filter((i) => (i.comments || 0) >= rolloverAt).map((i) => i.number)
+  const room = sorted.find((i) => (i.comments || 0) < rolloverAt)
+  return { post: room ? room.number : null, close }
+}
+
+/** Pure: whether a failed post is GitHub's comment cap ("Commenting is disabled on issues with more than 2500 comments"). */
+function isLedgerFullError(e) {
+  return /commenting is disabled on issues with more than \d+ comments/i.test(String((e && e.message) || e))
+}
+
 // ---------- transcripts on disk ----------
 
 function findSession(env = process.env) {
@@ -343,19 +373,50 @@ function repoSlug() {
 function gh(method, route, body) {
   const args = ['api', '-X', method, route]
   if (body) args.push('--input', '-')
-  const out = execFileSync('gh', args, { encoding: 'utf8', input: body ? JSON.stringify(body) : undefined, maxBuffer: 16e6 })
+  let out
+  try {
+    out = execFileSync('gh', args, { encoding: 'utf8', input: body ? JSON.stringify(body) : undefined, maxBuffer: 16e6, stdio: 'pipe' })
+  } catch (e) {
+    // gh prints the API's reason on stderr (and the error body on stdout): keep it on the error.
+    e.message = [e.message, e.stderr, e.stdout].filter(Boolean).join('\n')
+    throw e
+  }
   return out.trim() ? JSON.parse(out) : null
 }
 
-function ledgerIssue(repo) {
-  const open = gh('GET', `repos/${repo}/issues?labels=${LEDGER_LABEL}&state=open&per_page=10`)
-  if (open.length) return open.sort((a, b) => a.number - b.number)[0].number
+function openLedger(repo, previous) {
   try {
     gh('POST', `repos/${repo}/labels`, { name: LEDGER_LABEL, color: 'c5def5', description: 'Token use per agent run (agents only append comments; not work)' })
   } catch {
     // label already exists
   }
-  return gh('POST', `repos/${repo}/issues`, { title: LEDGER_TITLE, body: LEDGER_BODY, labels: [LEDGER_LABEL] }).number
+  const body = previous ? `${LEDGER_BODY}\n\nContinues #${previous}.` : LEDGER_BODY
+  return gh('POST', `repos/${repo}/issues`, { title: LEDGER_TITLE, body, labels: [LEDGER_LABEL] }).number
+}
+
+function closeLedger(repo, n) {
+  gh('PATCH', `repos/${repo}/issues/${n}`, { state: 'closed', state_reason: 'completed' })
+  console.log(`Closed full ledger ${repo}#${n}`)
+}
+
+/**
+ * Appends `body` to the ledger, rolling it over when it is full (#1684): a ledger at
+ * LEDGER_ROLLOVER_AT comments, or one GitHub refuses at its cap, is closed and the next opened.
+ */
+function postToLedger(repo, body) {
+  const open = gh('GET', `repos/${repo}/issues?labels=${LEDGER_LABEL}&state=open&per_page=10`)
+  const plan = ledgerPostPlan(open)
+  for (const n of plan.close) closeLedger(repo, n)
+  let n = plan.post ?? openLedger(repo, plan.close.at(-1))
+  try {
+    gh('POST', `repos/${repo}/issues/${n}/comments`, { body })
+  } catch (e) {
+    if (!isLedgerFullError(e)) throw e
+    closeLedger(repo, n)
+    n = openLedger(repo, n)
+    gh('POST', `repos/${repo}/issues/${n}/comments`, { body })
+  }
+  return n
 }
 
 // ---------- CLI ----------
@@ -380,7 +441,7 @@ async function printSummary(args) {
   if (Number.isNaN(since) || Number.isNaN(until)) throw new Error('--summary needs --since <ISO> (and optionally --until <ISO>)')
   const status = require('./studio-status.cjs')
   const ledger = await status.collectLedger(status.ghReadApi(repoSlug()), since, until)
-  console.log(JSON.stringify(ledger || { number: null, total: 0, runs: 0, roles: [], refs: [] }, null, 2))
+  console.log(JSON.stringify(ledger || { number: null, numbers: [], total: 0, runs: 0, roles: [], refs: [] }, null, 2))
 }
 
 function main() {
@@ -415,13 +476,12 @@ function main() {
   console.log(args.json ? JSON.stringify(entry, null, 2) : comment.split('\n')[0])
   if (args.post) {
     const repo = repoSlug()
-    const n = ledgerIssue(repo)
-    gh('POST', `repos/${repo}/issues/${n}/comments`, { body: comment })
+    const n = postToLedger(repo, comment)
     console.log(`Posted to ${repo}#${n}`)
   }
 }
 
-module.exports = { summarize, diagnose, selfCheck, weighted, ledgerComment, normalizeRef, fmtTokens }
+module.exports = { summarize, diagnose, selfCheck, weighted, ledgerComment, normalizeRef, fmtTokens, ledgerPostPlan, isLedgerFullError, LEDGER_ROLLOVER_AT }
 
 if (require.main === module) {
   Promise.resolve()

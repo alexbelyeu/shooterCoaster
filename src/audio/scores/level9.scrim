@@ -1,124 +1,144 @@
-title    Lighthouse Gale
+title    The Cloud Harbour Set
 composer Claude (ShooterCoaster)
-about    Sky Harbour (level9), Alex's pick (#1230): a windswept chase, B minor at 148. An oboe carries the hook in long, soaring phrases over sixteenth-note driving strings, a synth bass, a galloping low tom and a shaker, with a high choir far behind and a wind gust every eight bars. The A section turns Bm-G-D-A, the B section climbs G-D-A-Bm with the oboe an octave up. The last eight bars lift a tone, to C sharp minor. Layers: oboe, strings, bass, toms, shaker and choir from the start, then kick, snare and hats at 2x, a horn doubling the oboe an octave down at 3x, open hats, tambourine and a crash at FRENZY. The Storm Roc's boss section turns B Phrygian (C natural) under thunder, timpani and orchestra hits; the sting is B major.
-tempo    148
-beats    4
-steps    4
-reverb   0.3
+about    Sky Harbour (level9), rescored from the world sound table (#1444, #1430): a harbour pub band playing a set of two jigs in 6/8 at 126 dotted quarters. A fiddle carries the tunes over an accordion's oom-pah and an upright bass. The first jig is in A dorian, A A B B in 8-bar parts; the second, a new tune, comes in a step up, in B dorian, then the set goes back to the first. Layers: fiddle, accordion and bass from the start; the bodhran and foot stomps on the deck at 2x; a second fiddle in harmony and the crew's gang chorus ("ho", "HEY") on the B parts at 3x; banjo rolls and hand claps at FRENZY. The Storm Roc's boss section is the gale: thunder, the fiddle sawing a storm reel in A minor over a tremolo double stop, the accordion's bellows shaking, and the crew shouting the chorus back. The sting is three strokes of a ship's bell and the crew's cheer on an A major chord.
+tempo    126
+beats    2
+steps    3
+reverb   0.18
 
-# untagged voices are the base layer, the oboe hook among them (layers only add); the intro plays every layer
-voice oboe    oboe     vol=0.6 rev=0.25
-voice str     strings  vol=0.3 pan=0.3 gate=0.5
-voice bass    synbass  vol=0.52 gate=0.8
-voice tom     tomlo    vol=0.36 pan=-0.2
-voice shk     shaker   vol=0.18 pan=-0.45
-voice choir   choir    vol=0.14 pan=-0.2 center=B4
-voice gust    riser    vol=0.16 pan=0.3
-voice timp    timpani  vol=0.4
-voice thunder thunder  vol=0.4
-voice stab    orchhit  vol=0.3 pan=0.1
-voice kick    kick     vol=0.72 layer=drums
-voice snare   snare    vol=0.45 pan=0.1 layer=drums
-voice hat     hat      vol=0.2 pan=0.4 layer=drums
-voice horn    horn     vol=0.36 pan=-0.25 oct=-1 layer=lead
-voice ohat    ohat     vol=0.15 pan=0.4 layer=frenzy
-voice tamb    tamb     vol=0.18 pan=-0.4 layer=frenzy
-voice crash   crash    vol=0.26 pan=0.2 layer=frenzy
+# untagged voices are the base layer, the fiddle tune among them (layers only add); the intro plays every layer
+voice fid     fiddle    vol=0.72 rev=0.15
+voice squeeze accordion vol=0.3 pan=0.3 center=E4 gate=0.55
+voice bass    upright   vol=0.68 gate=0.7
+voice saw     fiddle    vol=0.36 pan=-0.3 trem=9 tremdepth=0.8
+voice bellows accordion vol=0.26 pan=0.3 center=A3 trem=5 tremdepth=0.5
+voice crewv   voices    vol=0.34 pan=-0.15
+voice crew1   shout     vol=0.42 pan=-0.35
+voice crew2   shout     vol=0.42 pan=0.35
+voice thunder thunder   vol=0.35
+voice bell    bell      vol=0.5 rev=0.35
+voice bod     bodhran   vol=0.55 pan=-0.15 layer=drums
+voice stomp   stomp     vol=0.6 pan=0.1 layer=drums
+voice fid2    fiddle    vol=0.38 pan=-0.35 layer=lead
+voice gang    voices    vol=0.32 pan=0.2 layer=lead
+voice sh1     shout     vol=0.42 pan=-0.45 layer=lead
+voice sh2     shout     vol=0.42 pan=0.45 layer=lead
+voice banjo   banjo     vol=0.32 pan=0.45 layer=frenzy
+voice clap    clap      vol=0.3 pan=-0.4 layer=frenzy
 
 pattern intro
-oboe  | F#4--- B4--- D5--- F#5--- | E5------- C#5------- |
-str   | B3 B3 F#4 B3 D4 B3 F#4 B3 B3 B3 F#4 B3 D4 B3 F#4 B3 | E3 E3 A3 E3 C#4 E3 A3 E3 E3 E3 A3 E3 C#4 E3 A3 E3 |
-bass  | B1--- . B1 B1- B1--- B2- F#2- | A1--- . A1 A1- A1--- A2- E2- |
-timp  | B1--- . B1 B1- B1--- . B1 B1- | F#2--- . F#2 F#2- F#2--- . . . . |
-gust  | _ | B4--------------- |
-snare | .... .... .... .... | .... x.x. x.x. xxXx |
+fid     | A4-- B4 C5 D5 | E5-- D5 B4 G4 |
+squeeze | [Am]!----- | .- [Em] .- [Em] |
+bass    | A2-- A2-- | E2-- B2-- |
+bod     | X.. X.. | Xxx XxX |
+stomp   | X.. X.. | X.. X.. |
+fid2    | E4----- | B3----- |
+sh1     | X.. ... | _ |
+sh2     | X.. ... | _ |
+banjo   | E4 A4 C5 E4 A4 C5 | E4 G4 B4 E4 G4 B4 |
+clap    | X.. X.. | X.. X.. |
 
+# The first jig, A dorian. A: the tune on the low strings, Am G Am Em | Am G Em Am
 pattern A
-oboe  | B4--- F#4- B4- D5----- C#5- | D5--- B4- G4- B4----- A4- | F#4--- A4- D5- F#5----- E5- | E5------- D5--- C#5--- |
-str   | B3 B3 F#4 B3 D4 B3 F#4 B3 B3 B3 F#4 B3 D4 B3 F#4 B3 | G3 G3 D4 G3 B3 G3 D4 G3 G3 G3 D4 G3 B3 G3 D4 G3 | F#3 F#3 D4 F#3 A3 F#3 D4 F#3 F#3 F#3 D4 F#3 A3 F#3 D4 F#3 | E3 E3 A3 E3 C#4 E3 A3 E3 E3 E3 A3 E3 C#4 E3 A3 E3 |
-bass  | B1--- . B1 B1- B1--- B2- F#2- | G1--- . G1 G1- G1--- G2- D2- | D2--- . D2 D2- D2--- D3- A2- | A1--- . A1 A1- A1--- A2- E2- |
-tom   | X..x ..x. X..x ..x. | % | % | X..x ..x. X.x. XxXx |
-shk   | xoxo xoxo xoxo xoxo | % | % | % |
-choir | [Bm]--------------- | [G]--------------- | [D]--------------- | [A]--------------- |
-kick  | X... ..X. X... .... | % | % | X... ..X. X.X. .... |
-snare | .... X... .... X... | % | % | .... X... ..X. XXXX |
-hat   | x.x. x.x. x.x. x.x. | % | % | % |
-horn  | B4--- F#4- B4- D5----- C#5- | D5--- B4- G4- B4----- A4- | F#4--- A4- D5- F#5----- E5- | E5------- D5--- C#5--- |
-ohat  | ..x. ..x. ..x. ..x. | % | % | % |
-tamb  | x.xx x.xx x.xx x.xx | % | % | % |
-crash | X... .... .... .... | _ | _ | _ |
+fid     | A4- B4 C5 B4 A4 | G4- A4 B4 A4 G4 | E4 A4 A4 C5 B4 A4 | B4- G4 E4- G4 | A4- B4 C5 D5 E5 | D5- B4 G4 B4 D5 | E5 A5 G5 E5 D5 B4 | C5 B4 G4 A4-- |
+squeeze | .- [Am] .- [Am] | .- [G] .- [G] | .- [Am] .- [Am] | .- [Em] .- [Em] | .- [Am] .- [Am] | .- [G] .- [G] | .- [Em] .- [Em] | .- [Am] .- [Am] |
+bass    | A2-- E2-- | G2-- D2-- | A2-- E2-- | E2-- B2-- | A2-- E2-- | G2-- D2-- | E2-- B2-- | A2-- E2-- |
+bod     | Xox xox | % | % | Xox xxx | Xox xox | % | % | Xox XxX |
+stomp   | X.. x.. | % | % | % | % | % | % | % |
+fid2    | E4----- | D4----- | E4----- | B3----- | E4----- | D4----- | B3----- | E4----- |
+banjo   | E4 A4 C5 E4 A4 C5 | D4 G4 B4 D4 G4 B4 | E4 A4 C5 E4 A4 C5 | E4 G4 B4 E4 G4 B4 | E4 A4 C5 E4 A4 C5 | D4 G4 B4 D4 G4 B4 | E4 G4 B4 E4 G4 B4 | E4 A4 C5 E4 A4 C5 |
+clap    | x.. X.. | % | % | % | % | % | % | % |
 
 pattern A2 from A
-oboe  | B4--- F#4- B4- D5----- C#5- | D5--- B4- G4- B4----- A4- | G4--- B4- E5- G5----- F#5- | F#5------- E5--- C#5--- |
-str   | B3 B3 F#4 B3 D4 B3 F#4 B3 B3 B3 F#4 B3 D4 B3 F#4 B3 | G3 G3 D4 G3 B3 G3 D4 G3 G3 G3 D4 G3 B3 G3 D4 G3 | G3 G3 E4 G3 B3 G3 E4 G3 G3 G3 E4 G3 B3 G3 E4 G3 | F#3 F#3 C#4 F#3 A#3 F#3 C#4 F#3 F#3 F#3 C#4 F#3 A#3 F#3 C#4 F#3 |
-bass  | B1--- . B1 B1- B1--- B2- F#2- | G1--- . G1 G1- G1--- G2- D2- | E2--- . E2 E2- E2--- E3- B1- | F#2--- . F#2 F#2- F#2--- F#3- C#2- |
-choir | [Bm]--------------- | [G]--------------- | [Em]--------------- | [F#]--------------- |
-gust  | _ | _ | _ | B4--------------- |
-horn  | B4--- F#4- B4- D5----- C#5- | D5--- B4- G4- B4----- A4- | G4--- B4- E5- G5----- F#5- | F#5------- E5--- C#5--- |
-crash | _ | _ | _ | _ |
+fid     | A4- B4 C5 B4 A4 | G4- A4 B4 A4 G4 | E4 A4 A4 C5 B4 A4 | B4- G4 E4- G4 | A4- B4 C5 D5 E5 | D5- B4 G4 B4 D5 | E5 A5 G5 E5 D5 B4 | C5 B4 G4 A4 B4 D5 |
 
+# B, the chorus: up the neck, Am G Am D | Am G Em Am; the crew sings and shouts it
 pattern B from A
-oboe  | B5--- A5- G5- D5----- G5- | F#5------- E5--- D5--- | C#5--- E5- A5- C#6----- B5- | B5----------- .--- |
-str   | G3 G3 D4 G3 B3 G3 D4 G3 G3 G3 D4 G3 B3 G3 D4 G3 | F#3 F#3 D4 F#3 A3 F#3 D4 F#3 F#3 F#3 D4 F#3 A3 F#3 D4 F#3 | E3 E3 A3 E3 C#4 E3 A3 E3 E3 E3 A3 E3 C#4 E3 A3 E3 | B3 B3 F#4 B3 D4 B3 F#4 B3 B3 B3 F#4 B3 D4 B3 F#4 B3 |
-bass  | G1--- . G1 G1- G1--- G2- D2- | D2--- . D2 D2- D2--- D3- A2- | A1--- . A1 A1- A1--- A2- E2- | B1--- . B1 B1- B1--- B2- F#2- |
-choir | [G]--------------- | [D]--------------- | [A]--------------- | [Bm]--------------- |
-horn  | B5--- A5- G5- D5----- G5- | F#5------- E5--- D5--- | C#5--- E5- A5- C#6----- B5- | B5----------- .--- |
-crash | X... .... .... .... | _ | _ | _ |
+fid     | E5- A5 A5 G5 E5 | G5- D5 B4 D5 G5 | E5 A5 A5 B5 A5 G5 | F#5- D5 A4 D5 F#5 | E5- A5 A5 G5 E5 | G5 F#5 G5 B5 A5 G5 | E5 G5 E5 D5 B4 G4 | A4 B4 G4 A4-- |
+squeeze | .- [Am] .- [Am] | .- [G] .- [G] | .- [Am] .- [Am] | .- [D] .- [D] | .- [Am] .- [Am] | .- [G] .- [G] | .- [Em] .- [Em] | .- [Am] .- [Am] |
+bass    | A2-- E2-- | G2-- D2-- | A2-- E2-- | D2-- A2-- | A2-- E2-- | G2-- D2-- | E2-- B2-- | A2-- E2-- |
+fid2    | A4-- C5-- | G4-- B4-- | A4-- C5-- | F#4-- A4-- | A4-- C5-- | B4-- D5-- | G4-- E4-- | C4-- E4-- |
+gang    | A4----- | G4----- | A4----- | F#4----- | A4----- | G4----- | E4----- | A4----- |
+sh1     | _ | o.. ... | _ | ... X.. | _ | o.. ... | _ | ... X.. |
+sh2     | _ | o.. ... | _ | ... X.. | _ | o.. ... | _ | ... X.. |
+banjo   | E4 A4 C5 E4 A4 C5 | D4 G4 B4 D4 G4 B4 | E4 A4 C5 E4 A4 C5 | D4 F#4 A4 D4 F#4 A4 | E4 A4 C5 E4 A4 C5 | D4 G4 B4 D4 G4 B4 | E4 G4 B4 E4 G4 B4 | E4 A4 C5 E4 A4 C5 |
 
 pattern B2 from B
-oboe  | B5--- A5- G5- D5----- G5- | F#5------- E5--- D5--- | B4--- E5- G5- B5----- A5- | A#5------- . C#5 E5 F#5 . F#4 A#4 C#5 |
-str   | G3 G3 D4 G3 B3 G3 D4 G3 G3 G3 D4 G3 B3 G3 D4 G3 | F#3 F#3 D4 F#3 A3 F#3 D4 F#3 F#3 F#3 D4 F#3 A3 F#3 D4 F#3 | G3 G3 E4 G3 B3 G3 E4 G3 G3 G3 E4 G3 B3 G3 E4 G3 | F#3 F#3 E4 F#3 A#3 F#3 E4 F#3 F#3 F#3 E4 F#3 A#3 F#3 E4 F#3 |
-bass  | G1--- . G1 G1- G1--- G2- D2- | D2--- . D2 D2- D2--- D3- A2- | E2--- . E2 E2- E2--- E3- B1- | F#2--- . F#2 F#2- F#2--- F#3- C#2- |
-choir | [G]--------------- | [D]--------------- | [Em]--------------- | [F#7]--------------- |
-gust  | _ | _ | _ | B4--------------- |
-horn  | B5--- A5- G5- D5----- G5- | F#5------- E5--- D5--- | B4--- E5- G5- B5----- A5- | A#5------- . C#5 E5 F#5 . F#4 A#4 C#5 |
-crash | _ | _ | _ | _ |
+fid     | E5- A5 A5 G5 E5 | G5- D5 B4 D5 G5 | E5 A5 A5 B5 A5 G5 | F#5- D5 A4 D5 F#5 | E5- A5 A5 G5 E5 | G5 F#5 G5 B5 A5 G5 | E5 G5 E5 D5 B4 G4 | A4-- E4 F#4 A4 |
+
+# The second jig, written in A dorian and played a step up (C+2: B dorian). C rolls through the chords, Am G Am D | Am G Em Am
+pattern C from A
+fid     | A4 C5 E5 A5 E5 C5 | B4 D5 G5 B5 G5 D5 | A4 C5 E5 A5- G5 | F#5 E5 D5 A4 D5 F#5 | E5 C5 A4 E5 C5 A4 | D5 B4 G4 D5 B4 G4 | E5 F#5 G5 E5 D5 B4 | A4-- A4 G4 E4 |
+squeeze | .- [Am] .- [Am] | .- [G] .- [G] | .- [Am] .- [Am] | .- [D] .- [D] | .- [Am] .- [Am] | .- [G] .- [G] | .- [Em] .- [Em] | .- [Am] .- [Am] |
+bass    | A2-- E2-- | G2-- D2-- | A2-- E2-- | D2-- A2-- | A2-- E2-- | G2-- D2-- | E2-- B2-- | A2-- E2-- |
+fid2    | E4----- | D4----- | E4----- | D4----- | E4----- | D4----- | B3----- | E4----- |
+banjo   | E4 A4 C5 E4 A4 C5 | D4 G4 B4 D4 G4 B4 | E4 A4 C5 E4 A4 C5 | D4 F#4 A4 D4 F#4 A4 | E4 A4 C5 E4 A4 C5 | D4 G4 B4 D4 G4 B4 | E4 G4 B4 E4 G4 B4 | E4 A4 C5 E4 A4 C5 |
+
+pattern C2 from C
+fid     | A4 C5 E5 A5 E5 C5 | B4 D5 G5 B5 G5 D5 | A4 C5 E5 A5- G5 | F#5 E5 D5 A4 D5 F#5 | E5 C5 A4 E5 C5 A4 | D5 B4 G4 D5 B4 G4 | E5 F#5 G5 E5 D5 B4 | A4-- A4 B4 D5 |
+
+# D, its chorus on the D chord, D Am D G | D Am G Am
+pattern D from C
+fid     | F#5- A5 F#5 E5 D5 | E5- A5 E5 C5 A4 | F#5- A5 F#5 E5 D5 | G5- B5 G5 D5 B4 | A5 F#5 D5 A5 F#5 D5 | E5 C5 A4 E5 G5 A5 | B5- G5 A5- E5 | A5-- E5 F#5 G5 |
+squeeze | .- [D] .- [D] | .- [Am] .- [Am] | .- [D] .- [D] | .- [G] .- [G] | .- [D] .- [D] | .- [Am] .- [Am] | .- [G] .- [G] | .- [Am] .- [Am] |
+bass    | D2-- A2-- | A2-- E2-- | D2-- A2-- | G2-- D2-- | D2-- A2-- | A2-- E2-- | G2-- D2-- | A2-- E2-- |
+fid2    | A4-- D5-- | C5-- A4-- | A4-- D5-- | B4-- G4-- | F#4-- A4-- | A4-- C5-- | D5-- B4-- | C5-- A4-- |
+gang    | F#4----- | E4----- | F#4----- | G4----- | F#4----- | E4----- | D4----- | E4----- |
+sh1     | _ | o.. ... | _ | ... X.. | _ | o.. ... | _ | ... X.. |
+sh2     | _ | o.. ... | _ | ... X.. | _ | o.. ... | _ | ... X.. |
+banjo   | D4 F#4 A4 D4 F#4 A4 | E4 A4 C5 E4 A4 C5 | D4 F#4 A4 D4 F#4 A4 | D4 G4 B4 D4 G4 B4 | D4 F#4 A4 D4 F#4 A4 | E4 A4 C5 E4 A4 C5 | D4 G4 B4 D4 G4 B4 | E4 A4 C5 E4 A4 C5 |
+
+pattern D2 from D
+fid     | F#5- A5 F#5 E5 D5 | E5- A5 E5 C5 A4 | F#5- A5 F#5 E5 D5 | G5- B5 G5 D5 B4 | A5 F#5 D5 A5 F#5 D5 | E5 C5 A4 E5 G5 A5 | B5- G5 A5- E5 | A5 E5 C5 A4-- |
 
 play intro
-loop A A2 B B2 A A2 A+2 A2+2
+loop A A2 B B2 C+2 C2+2 D+2 D2+2
 
-# Boss section: the Storm Roc rises out of the cloud sea. The oboe hook turns B Phrygian (C natural) over Bm / C,
-# thunder, timpani and orchestra hits on the downbeats; in Y the oboe climbs over the storm.
+# Boss section: the gale. Thunder rolls, the fiddle saws a storm reel in A minor (Am Am F G | Am Am F E, then
+# Dm Am F E | Dm Am E E) over a second fiddle's tremolo double stops and the accordion's shaking bellows, and the
+# crew shouts the chorus back at the Storm Roc in the answering bars.
 pattern X
-oboe  | B4--- F#4- B4- D5----- C5- | E5--- C5- G4- C5----- B4- | F#5--- D5- B4- F#5----- G5- | F#5------- E5--- A#4--- |
-str   | B3 B3 F#4 B3 D4 B3 F#4 B3 B3 B3 F#4 B3 D4 B3 F#4 B3 | C4 C4 G4 C4 E4 C4 G4 C4 C4 C4 G4 C4 E4 C4 G4 C4 | B3 B3 F#4 B3 D4 B3 F#4 B3 B3 B3 F#4 B3 D4 B3 F#4 B3 | F#3 F#3 E4 F#3 A#3 F#3 E4 F#3 F#3 F#3 E4 F#3 A#3 F#3 E4 F#3 |
-bass  | B1- B1- B1- B1- B1- B1- B2- B1- | C2- C2- C2- C2- C2- C2- C3- C2- | B1- B1- B1- B1- B1- B1- B2- B1- | F#2- F#2- F#2- F#2- F#2- F#2- C#2- C#2- |
-tom   | X..x ..x. X..x ..x. | % | % | X.x. X.x. XxXx XXXX |
-shk   | xoxo xoxo xoxo xoxo | % | % | % |
-choir | [Bm]--------------- | [C]--------------- | [Bm]--------------- | [F#7]--------------- |
-timp  | B1--- . B1 B1- B1--- F#2- F#2- | C2--- . C2 C2- C2--- G2- G2- | B1--- . B1 B1- B1--- F#2- F#2- | F#2--- F#2- F#2 F#2 F#2 F#2 F#2 F#2 F#2 F#2 F#2 F#2 |
-thunder| X... .... .... .... | _ | _ | _ |
-stab  | [Bm]!--- .----------- | [C]!--- .----------- | [Bm]!--- .----------- | [F#7]!--- .------- [F#7]!--- |
-kick  | X..X ..X. X..X ..X. | % | % | X..X ..X. X.X. XXXX |
-snare | .... X... .... X... | % | % | .... X... X.X. XXXX |
-hat   | x.x. x.x. x.x. x.x. | % | % | % |
-horn  | B4--- F#4- B4- D5----- C5- | E5--- C5- G4- C5----- B4- | F#5--- D5- B4- F#5----- G5- | F#5------- E5--- A#4--- |
-ohat  | ..x. ..x. ..x. ..x. | % | % | % |
-tamb  | x.xx x.xx x.xx x.xx | % | % | % |
-crash | X... .... .... .... | _ | _ | _ |
+fid     | A4 E5 A5 E5 A4 E5 | C5 E5 A5 G5 E5 C5 | C5 F5 A5 F5 C5 F5 | B4 D5 G5 D5 B4 G4 | A4 E5 A5 E5 A4 E5 | A5 G5 E5 C5 B4 A4 | F5- E5 F5 A5 F5 | G#5- E5 B4 G#4 B4 |
+saw     | A3+E4----- | A3+E4----- | A3+F4----- | B3+G4----- | A3+E4----- | A3+E4----- | A3+F4----- | B3+G#4----- |
+bellows | [Am]----- | = | [F]----- | [G]----- | [Am]----- | = | [F]----- | [E]----- |
+bass    | A2-- A2-- | A2-- E2-- | F2-- F2-- | G2-- G2-- | A2-- A2-- | A2-- E2-- | F2-- F2-- | E2-- E2-- |
+thunder | X.. ... | _ | _ | _ | x.. ... | _ | _ | _ |
+crewv   | _ | _ | A4-- G4-- | E4----- | _ | _ | A4-- C5-- | B4----- |
+crew1   | _ | _ | X.. x.. | ... X.. | _ | _ | X.. x.. | ... X.. |
+crew2   | _ | _ | X.. o.. | ... X.. | _ | _ | X.. o.. | ... X.. |
+bod     | XxX xxx | % | % | XxX XXX | XxX xxx | % | % | XxX XXX |
+stomp   | X.. X.. | % | % | % | % | % | % | % |
+fid2    | C5----- | E5----- | C5----- | D5----- | C5----- | E5----- | A4----- | B4----- |
+sh1     | _ | _ | X.. ... | ... X.. | _ | _ | X.. ... | ... X.. |
+sh2     | _ | _ | X.. ... | ... X.. | _ | _ | X.. ... | ... X.. |
+banjo   | E4 A4 C5 E4 A4 C5 | % | F4 A4 C5 F4 A4 C5 | D4 G4 B4 D4 G4 B4 | E4 A4 C5 E4 A4 C5 | % | F4 A4 C5 F4 A4 C5 | E4 G#4 B4 E4 G#4 B4 |
+clap    | X.. X.. | % | % | % | % | % | % | % |
 
 pattern Y from X
-oboe  | D5--- F#5- B5- D6----- C6- | C6--- G5- E5- G5----- C6- | B5--- F#5- D5- B5----- C6- | A#5------- C#6--- F#5--- |
-horn  | D5--- F#5- B5- D6----- C6- | C6--- G5- E5- G5----- C6- | B5--- F#5- D5- B5----- C6- | A#5------- C#6--- F#5--- |
-thunder| _ | _ | X... .... .... .... | _ |
-crash | _ | _ | _ | _ |
+fid     | D5 F5 A5 F5 D5 F5 | E5 A5 C6 A5 E5 C5 | F5 A5 C6 A5 F5 C5 | E5 G#5 B5 G#5 E5 B4 | D6- C6 A5 F5 D5 | C6- B5 A5 E5 C5 | B5 G#5 E5 B5 G#5 E5 | E5-- E5 D5 B4 |
+saw     | A3+D4----- | A3+E4----- | A3+F4----- | B3+G#4----- | A3+D4----- | A3+E4----- | B3+G#4----- | B3+G#4----- |
+bellows | [Dm]----- | [Am]----- | [F]----- | [E]----- | [Dm]----- | [Am]----- | [E]----- | = |
+bass    | D2-- D2-- | A2-- E2-- | F2-- F2-- | E2-- E2-- | D2-- D2-- | A2-- E2-- | E2-- E2-- | E2-- B2-- |
+crewv   | _ | _ | A4-- C5-- | B4----- | _ | _ | G#4-- B4-- | E4----- |
+fid2    | A4----- | C5----- | A4----- | G#4----- | A4----- | C5----- | B4----- | G#4----- |
+banjo   | D4 F4 A4 D4 F4 A4 | E4 A4 C5 E4 A4 C5 | F4 A4 C5 F4 A4 C5 | E4 G#4 B4 E4 G#4 B4 | D4 F4 A4 D4 F4 A4 | E4 A4 C5 E4 A4 C5 | E4 G#4 B4 E4 G#4 B4 | % |
+thunder | x.. ... | _ | _ | _ | X.. ... | _ | _ | _ |
 
+# Sting: three strokes of the ship's bell, then the crew's cheer on one A major chord.
 pattern S
-oboe  | B4 D#5 F#5 B5------------ | B5--------------- |
-str   | B3 B3 F#4 B3 D#4 B3 F#4 B3 B3 B3 F#4 B3 D#4 B3 F#4 B3 | B3+D#4+F#4--------------- |
-bass  | B1--- . B1 B1- F#2--- . F#2 F#2- | B1--------------- |
-tom   | X..x ..x. X..x ..x. | X.x. X.x. XXXX X... |
-shk   | xoxo xoxo xoxo xoxo | % |
-choir | [B]--------------- | [B]--------------- |
-timp  | B1--- . B1 B1- F#2--- . F#2 F#2- | B1 B1 B1 B1 B1!----------- |
-stab  | [B]!--- .--- [E]!--- [F#]!--- | [B]!--------------- |
-kick  | X... X... X... X... | X... ..X. X... .... |
-snare | .... X... .... X... | .... X... XXXX .... |
-hat   | x.x. x.x. x.x. x.x. | % |
-horn  | B4 D#5 F#5 B5------------ | B5--------------- |
-ohat  | ..x. ..x. ..x. ..x. | % |
-tamb  | x.xx x.xx x.xx x.xx | % |
-crash | X... .... .... .... | X... .... .... .... |
+bell    | A5- A5--- | A5----- |
+fid     | E5 C#5 E5 A5-- | A5----- |
+squeeze | [A]!-- [E]-- | [A]!----- |
+bass    | A2-- E2-- | A2----- |
+crewv   | _ | C#4+E4+A4----- |
+crew1   | _ | X.. x.. |
+crew2   | _ | X.. X.. |
+sh1     | _ | X.. ... |
+sh2     | _ | X.. x.. |
+bod     | X.. X.. | X.. ... |
+stomp   | X.. X.. | X.. ... |
+gang    | _ | E4+A4----- |
+clap    | x.. X.. | X.. ... |
 
 boss  X Y
 sting S

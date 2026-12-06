@@ -123,7 +123,7 @@ export function drawnSlots(slots: readonly SlotState[]): number {
   return 1
 }
 
-const layer = (l: Partial<DeathLayer> & Pick<DeathLayer, 'shape' | 'count' | 'colors' | 'speed'>): DeathLayer => ({
+export const layer = (l: Partial<DeathLayer> & Pick<DeathLayer, 'shape' | 'count' | 'colors' | 'speed'>): DeathLayer => ({
   glow: 1, up: 0, drag: 2.5, gravity: 0, size: 2, spin: 0, hold: 0, ...l,
 })
 
@@ -159,6 +159,15 @@ export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
 /** Ocean's breaching whale crashing back (#793), ~3.7 km off: the Kraken's splash, a plume ~300 units high. */
 export const WHALE_SPLASH_DEATH_STYLE: DeathStyle = { ...KRAKEN_SPLASH_DEATH_STYLE, scale: 10 }
 
+/** The freed whale ramming the Kraken under the sea (#1486): a cloud of bubbles bursting out of the blow and rising. */
+export const WHALE_RAM_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'mote', count: 60, colors: ['#ffffff', '#d8fbff', '#8ff0ff'], glow: 1.6, speed: [20, 70], up: 20, drag: 1.8, gravity: -40, size: 4, hold: 0.4 }),
+    layer({ shape: 'drop', count: 16, colors: ['#eafcff', '#9ff4ff'], glow: 1.2, speed: [40, 90], drag: 2.2, gravity: -20, size: 3, hold: 0.2 }),
+  ],
+  lifetime: 2.2, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'splash',
+}
+
 /** The Giant Scorpion's broken claws and tail segments: plum-black chitin and amber joint shards in a puff of sand. */
 export const SCORPION_SHARD_DEATH_STYLE: DeathStyle = {
   layers: [
@@ -176,6 +185,24 @@ export const SAND_BURST_DEATH_STYLE: DeathStyle = {
     layer({ shape: 'chunk', count: 8, colors: ['#c9a46a', '#a98058'], speed: [25, 70], up: 80, drag: 0.5, gravity: 170, size: 5, spin: 5, hold: 0.7 }),
   ],
   lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+}
+
+/** Level 1's runaway wheel (#1372) through a stall or into the carousel: lawn dust and splinters of painted board. */
+export const PARK_DUST_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'mote', count: 36, colors: ['#c8b48a', '#b39d72', '#d9c9a3'], glow: 0.9, speed: [15, 60], up: 40, drag: 1.8, gravity: 15, size: 8, hold: 0.45 }),
+    layer({ shape: 'chunk', count: 10, colors: ['#ff4444', '#ffaa00', '#f5e6c8', '#8b5a2b'], speed: [30, 80], up: 90, drag: 0.5, gravity: 170, size: 5, spin: 8, hold: 0.7 }),
+  ],
+  lifetime: 1.9, scale: 4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+}
+
+/** The runaway wheel's axle giving: a puff of steam off the hub and a few sparks. */
+export const AXLE_STEAM_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'mote', count: 30, colors: ['#f2f2f2', '#dcdcdc', '#c8c8c8'], glow: 1.1, speed: [10, 50], up: 25, drag: 2, gravity: -14, size: 10, hold: 0.5 }),
+    layer({ shape: 'spark', count: 10, colors: ['#ffd27a', '#ffb347'], glow: 3, speed: [60, 140], drag: 3, size: 1.6 }),
+  ],
+  lifetime: 1.6, scale: 3, lift: 0, flash: 1.5, flashColor: '#ffe0a0', sound: 'snap',
 }
 
 const BALLOON_CONFETTI = ['#ff3b6b', '#ffd23f', '#3bc9ff', '#7dff6a', '#c86bff']

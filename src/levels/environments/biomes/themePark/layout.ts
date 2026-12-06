@@ -302,7 +302,8 @@ function marquee(out: number[], p: Placement, width: number, bottom: number, hei
   }
 }
 
-function bulbsAlong(wires: Wire[], stalls: Stall[], arch: Arch | null): number[] {
+/** Every marquee and festoon bulb: the sign stalls' marquees, the arch's and the light wires'. */
+export function bulbsAlong(wires: Wire[], stalls: Stall[], arch: Arch | null): number[] {
   const out: number[] = []
   for (const st of stalls) {
     if (st.variant !== SIGN_VARIANT) continue
