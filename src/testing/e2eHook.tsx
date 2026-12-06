@@ -39,6 +39,7 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { callIndexAt } from '@/levels/barkerCall'
 import { bendAt, readsTheWind } from '@/combat/crosswind'
+import { projectLead } from '@/combat/AimSystem'
 import { windNow } from '@/combat/crosswind.hot'
 import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
@@ -1252,9 +1253,7 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   // and a target far enough for the bend to pass outside it is a read.
   const wind = windNow()
   if (onScreenNDC(victims[0].t, camera, _aim)) {
-    const d = Math.sqrt(victims[0].d)
-    const perspective = camera as THREE.PerspectiveCamera
-    if (wind !== 0 && d > 0) _aim.x -= (Math.sign(wind) * bendAt(d, wind)) / d / (Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2)) * perspective.aspect)
+    projectLead(victims[0].t.getPosition(), camera, wind, _aim)
     showShotAtNDC(_aim.x, _aim.y, victims.length, wind)
   }
   const live = getCollisionTargets()
