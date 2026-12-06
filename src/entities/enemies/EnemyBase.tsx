@@ -43,6 +43,8 @@ export interface EnemyProps {
   surf?: number
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
+  /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */
+  after?: number
   /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
   wake?: SandWake
   /** Hunts with its wave's squad (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`); `spotter`: it carries the searchlight. */
@@ -83,8 +85,6 @@ interface EnemyBaseProps extends EnemyProps {
   killBonus?: () => KillBonus | null
   /** Its burst instead of its type's (a golden balloon pops in gold). */
   deathStyle?: DeathStyle
-  /** Game seconds after it mounts that it appears (a swarm's later group, #928): hidden, no target and still until then. */
-  after?: number
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
   /** Called on each hit before the kill: true when it takes the hit and lives on (a jellyfish charging, #1374). */
