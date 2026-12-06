@@ -109,6 +109,7 @@ import {
   e2eBridge,
   e2eWhale,
   e2eMoorings,
+  e2eCatch,
   e2eSluice,
   e2eSwitch,
   enemyRegistry,
@@ -481,6 +482,8 @@ export interface SCTestApi {
   ringBell: () => boolean
   /** Level 9's Slip the Moorings (#1399): lines cut, release time, crates falling and shot; null off level 9. */
   moorings: () => typeof e2eMoorings | null
+  /** Level 6's catch (#1393): when the climber fell and was caught (level seconds) and its stage; null off level 6. */
+  theCatch: () => typeof e2eCatch | null
   /** Shoot every mooring shackle up now through processHit (no accuracy counted); true when the ship was released. */
   slipMoorings: () => boolean
   /** Level 8's sluice gate and shrine (#1416): null unless mounted (the day ride); the gate's hits, the sheet, the masks, and what is on screen now. */
@@ -1623,6 +1626,7 @@ export function installE2EApi() {
     whaleRescue: () => (e2eWhale.mounted ? { shot: e2eWhale.shot, floats: e2eWhale.floats, freed: e2eWhale.freed, rammed: e2eWhale.rammed, ramHeld: e2eWhale.ramHeld } : null),
     freeWhale: () => useGameStore.getState().freeWhale(),
     moorings: () => (e2eMoorings.mounted ? { ...e2eMoorings } : null),
+    theCatch: () => (e2eCatch.mounted ? { ...e2eCatch } : null),
     slipMoorings: () => {
       for (const t of getCollisionTargets().filter((c) => c.id.startsWith(SHACKLE_ID_PREFIX))) processHit(t, false)
       return e2eMoorings.releasedAt !== null
