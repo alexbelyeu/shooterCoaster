@@ -48,8 +48,8 @@ import { planWake, type SandWake } from './sandWake'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
-import { placeOnSlip, slipSlots, type SlipSite, type SlipSlot } from '@/levels/environments/biomes/desert/duneSlip'
-import { SLIP_PACK } from '@/levels/environments/biomes/desert/duneSlip.hot'
+import type { SlipSite, SlipSlot } from '@/levels/environments/biomes/desert/duneSlip'
+import type { SlipSpec } from './slipSpec'
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
@@ -87,6 +87,8 @@ interface EnemySpawnerProps {
   perch?: PerchSpec
   /** The dune a `slip` wave crosses the foot of (#1364, level 2's dune slip), placed by the scene from the wave's start. */
   duneSlip?: SlipSite
+  /** The desert's slip rules (`BiomeDefinition.slip`). */
+  slip?: SlipSpec
   /** The slots a `breakOut` wave leaps from (`BiomeDefinition.breakOut`). */
   breakOut?: readonly BreakOutSlot[]
   /** The rope bridge a `bridge` wave stands on (`BiomeDefinition.bridge`). */
@@ -167,6 +169,7 @@ function generateEnemies(
   table: ArcTable,
   walls: readonly WallSurface[],
   bridge?: BridgeSpec,
+  slipSpec?: SlipSpec,
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
   let id = 0
@@ -201,7 +204,7 @@ function generateEnemies(
       continue
     }
     if (wave.slip) {
-      for (const slipSlot of slipSlots(wave.count, rng)) {
+      for (const slipSlot of slipSpec!.slots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, slipSlot, ...base })
       }
       continue
@@ -306,6 +309,7 @@ export default function EnemySpawner({
   darkSections = NO_DARK_SECTIONS,
   perch,
   duneSlip,
+  slip,
   breakOut = NO_BREAK_OUT,
   bridge,
   squad: dealSquad,
@@ -318,10 +322,10 @@ export default function EnemySpawner({
   const { enemies, goldenBalloons } = useMemo(() => {
     const rng = createRng(runSeed)
     return {
-      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge),
+      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge, slip),
       goldenBalloons: generateGoldenBalloons(goldenBalloonCount, heightFn, rng, trackTable),
     }
-  }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
+  }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls, slip])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
     recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.slipSlot && { x: e.slipSlot.a, y: 0, z: e.slipSlot.b }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
@@ -365,10 +369,10 @@ export default function EnemySpawner({
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
       }
       if (members[0]?.slipSlot) {
-        if (!duneSlip) throw new Error('a slip wave needs the dune slip')
-        const placed = placeOnSlip(duneSlip, members.map((e) => e.slipSlot!), groundFn)
-        SLIP_PACK.clear()
-        for (const e of members) SLIP_PACK.add(e.id)
+        if (!duneSlip || !slip) throw new Error('a slip wave needs the dune slip')
+        const placed = slip.place(duneSlip, members.map((e) => e.slipSlot!), groundFn)
+        slip.pack.clear()
+        for (const e of members) slip.pack.add(e.id)
         return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
       }
       if (members[0]?.breakOut) {
@@ -424,7 +428,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, duneSlip, breakOut, bridge, trackScale],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, duneSlip, slip, breakOut, bridge, trackScale],
   )
 
   const placeWave = useCallback(

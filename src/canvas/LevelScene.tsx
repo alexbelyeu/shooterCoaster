@@ -272,6 +272,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           duneSlip={duneSlip}
           breakOut={breakOut}
           bridge={def.bridge}
+          slip={def.slip}
           squad={def.squad}
         />
         <ShootingController />
