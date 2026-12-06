@@ -142,11 +142,24 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
 }
 
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed and each drone
- * shot blind, plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * A scorpion buried by level 2's dune slip (#1364, `biomes/desert/duneSlip.ts`): its kill plus this, with its popup's label.
+ * `maxScore` counts it for every member of a `slip` wave: the way to three stars is to shoot the crack, not the pack.
+ */
+export const BURIED = { score: 20, label: 'Buried Alive!' } as const
+/** The dune slip's crack, the `prop` target that sets the slide off (the e2e hook's `slipDune` hits it). */
+export const DUNE_SLIP_CRACK_ID = 'dune-slip-crack'
+
+/** How many of a wave's members the dune slip can bury: all of a `slip` wave (`EnemyWave.slip`). */
+export function buriedCount(wave: Pick<EnemyWave, 'count' | 'slip'>): number {
+  return wave.slip ? wave.count : 0
+}
+
+/**
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
+ * shot blind and each scorpion buried, plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score, boss ? bossMaxScore(boss) : 0)
+  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + buriedCount(w) * BURIED.score, boss ? bossMaxScore(boss) : 0)
 }
 
 /**

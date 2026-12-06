@@ -187,7 +187,8 @@ Vocabulary:
   people the rider defends), `squad-leader` (kill a squad's leader and the squad goes blind), `track-snags` (targets on
   the track that slow the car when missed), `crosswind` (the world bends every shot), `echo` (every shot shows what is
   in the dark), `sand-wakes` (scorpions plough in under the sand; shoot the head of the wake before it surfaces,
-  #1361).
+  #1361), `dune-slip` (shoot the crack under a dune's cornice and a sheet of sand pours down its face and buries the pack
+  at its foot, #1364).
 - **Mid-run event**: `sandstorm`, `blizzard` (weather pulses, #798), `whale-breach`, `rogue-wave` (one swell rolls at
   the ride with sharks surfing its face and passes under the car's crest, #1375), `eruption`, `runaway-ride` (a ride
   tears loose and crosses the world), `haboob` (weather that blows in once and leaves the rest of the run in its light),

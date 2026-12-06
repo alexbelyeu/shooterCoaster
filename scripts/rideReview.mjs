@@ -175,6 +175,8 @@ async function run(browser, url) {
         if (fire && sluice.shutAt === null && sight.ids.includes('sluice-glyph')) t.shutFalls()
         row.sluice = { glyph: sluice.glyphOnScreen, masks: sluice.masksOnScreen, shut: sluice.shutAt !== null, dry: sluice.dryFront }
       }
+      // The dune slip (#1364): a firing review shoots the crack once it is shootable, so the sheet shows the slide.
+      if (sight.ids.includes('dune-slip-crack')) row.slip = { crack: true, shot: fire && t.slipDune() }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
@@ -279,6 +281,12 @@ try {
   console.log(golden.length
     ? `  golden target: shootable ${((golden.length * STEP_MS) / 1000).toFixed(1)} s, ${golden[0].t.toFixed(1)}-${golden.at(-1).t.toFixed(1)} s`
     : `  golden target: never shootable${r.samples.some((s) => s.golden) ? '' : ' (not out)'}`)
+  // The dune slip (#1364): how long its crack was shootable, and when the review shot it.
+  const crack = r.samples.filter((s) => s.slip && s.t !== null)
+  if (crack.length) {
+    const shot = crack.find((s) => s.slip.shot)
+    console.log(`  dune slip: crack shootable from ${crack[0].t.toFixed(1)} s${shot ? `, shot at ${shot.t.toFixed(1)} s` : ', not shot'}`)
+  }
   // The Barker's Call (#1367): each call's window, and whether a balloon of its colour was ever shootable in it.
   const calls = []
   for (const s of r.samples) {

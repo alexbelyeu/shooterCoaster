@@ -187,6 +187,8 @@ export const SAND_BURST_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
+/** Level 2's dune slip (#1364): the sand burst blown up big, the dust its front throws up as it pours down the dune. */
+export const DUNE_SLIP_DUST_DEATH_STYLE: DeathStyle = { ...SAND_BURST_DEATH_STYLE, lifetime: 2.6, scale: 11 }
 /** Level 1's runaway wheel (#1372) through a stall or into the carousel: lawn dust and splinters of painted board. */
 export const PARK_DUST_DEATH_STYLE: DeathStyle = {
   layers: [

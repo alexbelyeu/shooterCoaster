@@ -87,7 +87,7 @@ import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
 import { belayHunting } from '@/combat/belayBoard'
-import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
+import { BYSTANDER_PENALTY, DUNE_SLIP_CRACK_ID, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
 import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
@@ -485,6 +485,8 @@ export interface SCTestApi {
   sluice: () => E2ESluice | null
   /** Hit the sluice gate's glyph through processHit (no accuracy counted) until it shuts; false when it isn't up (outside its window, or shut). */
   shutFalls: () => boolean
+  /** Hit level 2's dune slip crack through processHit (no accuracy counted), setting the slide off; false when it isn't up (outside its window, or hit). */
+  slipDune: () => boolean
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
   shootShell: () => boolean
   // ── Free the Whale (issue #1380) ──
@@ -1648,6 +1650,11 @@ export function installE2EApi() {
         processHit(glyph, false)
       }
       return false
+    },
+    slipDune: () => {
+      const crack = getCollisionTargets().find((t) => t.id === DUNE_SLIP_CRACK_ID)
+      if (crack) processHit(crack, false)
+      return !!crack
     },
     shootShell: () => {
       const shell = getCollisionTargets().find((t) => t.id.startsWith(SHELL_ID_PREFIX))

@@ -40,13 +40,13 @@ export interface EnemyPlacementRule {
 
 /**
  * Whether a wave's `wakes` can come in under the sand: only a type that draws a wake (`wakes`), placed trackside as a
- * scatter (not a dark floor, perch or formation, which the spawner places first). `maxScore` counts every wake's bonus, so
+ * scatter (not a dark floor, perch, dune slip or formation, which the spawner places first). `maxScore` counts every wake's bonus, so
  * a level that asks for one elsewhere fails `LevelRegistry.test.ts`.
  */
 export function wakesAllowed(wave: EnemyWave): boolean {
   if (!wave.wakes) return true
   const rule = ENEMY_PLACEMENT[wave.type]
-  return !!rule.wakes && rule.scatter === 'trackside' && !wave.darkFloor && !wave.perch && (!wave.formation || wave.formation === 'scatter')
+  return !!rule.wakes && rule.scatter === 'trackside' && !wave.darkFloor && !wave.perch && !wave.slip && (!wave.formation || wave.formation === 'scatter')
 }
 
 /** The radius of the loop a scorpion scuttles round, through its spawn (`Scorpion.tsx`): it wanders up to twice this away. */
