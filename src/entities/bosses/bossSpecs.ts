@@ -102,8 +102,8 @@ const scorpionTail: WeakPointSpec[] = Array.from({ length: SCORPION_TAIL.segment
   phase: 0,
 }))
 
-/** Claws 3 and the stinger 6, each open only in its moment of the strike (`scorpionShut`): ~12 s on level 2 (#1059), from the flats' slalom until just before the final lift turns the view away. */
-const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 3, score: 60, phase: 0 })
+/** Claws 5 and the stinger 9 (#1365), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger the final lift beside the sinkhole. */
+const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
 
 export const GIANT_SCORPION: BossSpec = {
   name: 'The Giant Scorpion',
@@ -114,7 +114,7 @@ export const GIANT_SCORPION: BossSpec = {
     scorpionClaw('claw-l'),
     scorpionClaw('claw-r'),
     ...scorpionTail,
-    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 6, score: 0, phase: 1 },
+    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 },
   ],
 }
 
@@ -165,7 +165,7 @@ export const MAGMA_TITAN: BossSpec = {
 /** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */
 const medusaSnakes: WeakPointSpec[] = SNAKE_SLOTS.map((s, i) =>
   s.phase === 2
-    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 12, score: 0, phase: 2 }
+    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 14, score: 0, phase: 2 }
     : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
 )
 
