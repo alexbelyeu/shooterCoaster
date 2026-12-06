@@ -213,7 +213,6 @@ export function buildTrackGeometry(
   geometry.setAttribute('color', new THREE.BufferAttribute(colors.subarray(0, v * 3), 3))
   geometry.setAttribute('aThick', new THREE.BufferAttribute(thick.subarray(0, v * 4), 4))
   geometry.setIndex(indices)
-  geometry.computeBoundingSphere()
   return geometry
 }
 
@@ -232,12 +231,10 @@ export function buildTrackSpanGeometry(
   to: number,
 ): THREE.BufferGeometry {
   const whole = buildTrackGeometry(curve, table, dims, segments, color1, color2, [[-Infinity, from], [to, Infinity]])
-  const index = whole.getIndex()!.array
   const remap = new Map<number, number>()
-  const indices = Array.from(index, (i) => {
-    let j = remap.get(i)
-    if (j === undefined) remap.set(i, (j = remap.size))
-    return j
+  const indices = Array.from(whole.getIndex()!.array, (i) => {
+    if (!remap.has(i)) remap.set(i, remap.size)
+    return remap.get(i)!
   })
   const geometry = new THREE.BufferGeometry()
   for (const name of ['position', 'normal', 'color', 'aThick']) {

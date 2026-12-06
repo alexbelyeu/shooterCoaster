@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '@/store/useGameStore'
-import { breakableSpansOnShow, mendBreakableSpans, setBreakableSpans } from './trackBreaks.hot'
+import { breakableSpansOnShow, setBreakableSpans } from './trackBreaks.hot'
 
 /** A breakable span's triangles in the track's merged index: `count` indices from `start`. */
 export interface SpanIndexRange {
@@ -15,33 +15,31 @@ export interface SpanIndexRange {
  * collapsed once a rock breaks the span (`trackBreaks.hot.ts`) and put back when every span is whole again each run.
  */
 export function useBreakableRails(geometry: THREE.BufferGeometry, spans: readonly { from: number; to: number }[], ranges: readonly SpanIndexRange[]) {
+  // Listed whole again each run (`runId`).
+  const runId = useGameStore((s) => s.runId)
   useLayoutEffect(() => {
     setBreakableSpans(spans)
     return () => setBreakableSpans([])
-  }, [spans])
-  const runId = useGameStore((s) => s.runId)
-  useLayoutEffect(() => mendBreakableSpans(), [runId])
+  }, [spans, runId])
 
-  // The index as built, and which spans the index on show has collapsed.
-  const whole = useRef<{ geometry: THREE.BufferGeometry; index: ArrayLike<number>; shown: boolean[] } | null>(null)
+  // The index as built.
+  const whole = useRef<{ geometry: THREE.BufferGeometry; index: ArrayLike<number> } | null>(null)
   useFrame(() => {
     if (!ranges.length) return
     const index = geometry.getIndex()
     if (!index) return
-    if (whole.current?.geometry !== geometry) {
-      // eslint-disable-next-line sc/no-hot-path-alloc -- once per track geometry, not per frame
-      whole.current = { geometry, index: (index.array as Uint32Array).slice(), shown: ranges.map(() => true) }
-    }
+    const array = index.array as Uint32Array
+    // eslint-disable-next-line sc/no-hot-path-alloc -- once per track geometry, not per frame
+    if (whole.current?.geometry !== geometry) whole.current = { geometry, index: array.slice() }
     const live = breakableSpansOnShow()
-    const state = whole.current
+    const state = whole.current!
     let changed = false
     for (let i = 0; i < ranges.length; i++) {
       const show = !live[i]?.broken
-      if (show === state.shown[i]) continue
       const { start, count } = ranges[i]
-      const array = index.array as Uint32Array
+      // A collapsed span's first index is 0; a whole one's is a vertex of the span's own, past the main track's.
+      if (show === (array[start] !== 0)) continue
       for (let k = start; k < start + count; k++) array[k] = show ? state.index[k] : 0
-      state.shown[i] = show
       changed = true
     }
     if (changed) index.needsUpdate = true

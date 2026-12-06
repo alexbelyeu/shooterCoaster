@@ -19,11 +19,6 @@ export function setBreakableSpans(list: readonly { from: number; to: number }[])
   for (const s of list) spans.push({ from: s.from, to: s.to, broken: false })
 }
 
-/** Every span whole again: a new run. */
-export function mendBreakableSpans(): void {
-  for (const s of spans) s.broken = false
-}
-
 export function breakableSpansOnShow(): readonly BreakableSpan[] {
   return spans
 }
