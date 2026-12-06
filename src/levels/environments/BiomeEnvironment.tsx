@@ -16,7 +16,6 @@ import { setRimLift } from '@/entities/enemies/enemyRim'
 import { TerrainContext } from './TerrainContext'
 import { useWorld } from './worlds'
 import Atmosphere from './shared/Atmosphere'
-import OceanWater from './shared/OceanWater'
 import TreeField from './shared/TreeField'
 import ParticleField from './shared/ParticleField'
 import Weather from './shared/Weather'
@@ -130,7 +129,7 @@ export default function BiomeEnvironment({
     return () => groundMat.dispose()
   }, [groundMat])
 
-  const { Decorations, Features, particles } = def
+  const { Decorations, Features, Water, particles } = def
 
   return (
     <>
@@ -139,8 +138,8 @@ export default function BiomeEnvironment({
       {/* Terrain mesh */}
       <mesh geometry={groundGeo} material={groundMat} />
 
-      {/* Water (ocean level) */}
-      {hasWater && <OceanWater atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
+      {/* Water (the world's sea, on a `hasWater` level) */}
+      {hasWater && Water && <Water atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
 
       {/* Trees */}
       {hasTrees && treeCount > 0 && def.trees && (
