@@ -182,9 +182,10 @@ async function run(browser, url) {
         const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
         const windText = row.wind ? ` · gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%` : ''
         const gridText = row.grid ? ` · city ${Math.round(row.grid.litShare * 100)}% lit` : ''
+        const ramText = row.whale?.ramHeld ? ' · WHALE RAM, eye held open' : ''
         const jellyText = row.charged ? ` · ${row.charged} jelly charged` : ''
         label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}${gridText}`
+          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}${ramText}${gridText}`
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
@@ -324,7 +325,9 @@ try {
   const whale = r.samples.filter((s) => s.whale)
   if (whale.length) {
     const freed = whale.find((s) => s.whale.freed && s.t !== null)
-    console.log(`  free the whale: ${whale.at(-1).whale.shot} of ${whale.at(-1).whale.floats} floats shot; ${freed ? `freed at ${freed.t.toFixed(1)} s` : 'never freed'}`)
+    const rammed = whale.find((s) => s.whale.rammed && s.t !== null)
+    const ram = freed ? `; ${rammed ? `rammed the Kraken by ${rammed.t.toFixed(1)} s` : 'no ram'}` : ''
+    console.log(`  free the whale: ${whale.at(-1).whale.shot} of ${whale.at(-1).whale.floats} floats shot; ${freed ? `freed at ${freed.t.toFixed(1)} s` : 'never freed'}${ram}`)
   }
   // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   if (r.samples.some((s) => s.striker)) {
