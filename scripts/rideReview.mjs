@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -41,6 +41,9 @@ const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
 /** The flicker probe's downscale: a ~1/12 screenshot is enough to see a region light up. */
 const PROBE_SCALE = 1 / 12
+
+/** Hits a second a firing review puts on level 4's ice block while it is on screen (#1383): half the blaster's 16 shots a second, a rider holding the trigger on it. */
+const MAMMOTH_HITS_PER_SECOND = 8
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -105,7 +108,7 @@ async function run(browser, url) {
   let nextSheet = 0
   for (let step = 0; ; step++) {
     await frame(STEP_MS)
-    const s = await hook((fire) => {
+    const s = await hook(([fire, crackPerStep]) => {
       const t = window.__SC_TEST__
       const st = t.stats()
       const w = t.nextWave()
@@ -134,6 +137,7 @@ async function run(browser, url) {
         charged: sight.chargedJellies,
         freeze: sight.freeze,
         striker: null,
+        mammoth: null,
         bridge: t.bridge(),
         moorings: null,
         sluice: null,
@@ -149,6 +153,16 @@ async function run(browser, url) {
       }
       // Overgrowth (#1415): the run's creepers so far.
       row.overgrowth = t.overgrowth()
+      // The Mammoth in the Glacier (#1383): a firing review holds the trigger on the block while it is on screen
+      // (`crackPerStep`), so the sheet shows the cracks spread, the burst, then the stampede.
+      const mammoth = t.mammoth()
+      if (mammoth) {
+        if (fire && mammoth.freedAt === null && mammoth.blockOnScreen) {
+          window.__reviewCracks = (window.__reviewCracks ?? 0) + crackPerStep
+          window.__reviewCracks -= t.crackMammoth(Math.floor(window.__reviewCracks))
+        }
+        row.mammoth = { block: mammoth.blockOnScreen, seen: mammoth.onScreen, hits: mammoth.hits, freedAt: mammoth.freedAt, running: mammoth.running, flung: mammoth.flung }
+      }
       // Slip the Moorings (#1399): a firing review shoots the shackles as soon as they are up, so the sheet shows the cargo fall.
       const moorings = t.moorings()
       if (moorings) {
@@ -173,7 +187,7 @@ async function run(browser, url) {
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
-    }, FIRE)
+    }, [FIRE, (MAMMOTH_HITS_PER_SECOND * STEP_MS) / 1000])
     if (s.phase !== 'playing' || s.t == null) {
       if (samples.length) break
       continue
@@ -312,6 +326,16 @@ try {
   // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('striker', 'pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('striker', 'shells')}`)
+  }
+  // The Mammoth in the Glacier (#1383): the block in view, when it burst, the snowmen it flung.
+  const mammothRows = r.samples.filter((s) => s.mammoth && s.t !== null)
+  if (mammothRows.length) {
+    const block = mammothRows.filter((s) => s.mammoth.block).map((s) => s.t)
+    const last = mammothRows.at(-1).mammoth
+    const loose = mammothRows.filter((s) => s.mammoth.running && s.mammoth.seen).map((s) => s.t)
+    console.log(`  mammoth: block on screen ${block.length ? `${block[0].toFixed(1)}-${block.at(-1).toFixed(1)} s` : 'never'}; ` +
+      `${last.freedAt === null ? `still frozen (${last.hits} hits)` : `burst free at ${last.freedAt.toFixed(1)} s, flung ${last.flung}`}; ` +
+      `on screen running ${((loose.length * STEP_MS) / 1000).toFixed(1)} s${loose.length ? `, ${loose[0].toFixed(1)}-${loose.at(-1).toFixed(1)} s` : ''}`)
   }
   // Slip the Moorings (#1399): when the ship was released, how long its crates fell and how many were shot.
   const moored = r.samples.filter((s) => s.moorings && s.t !== null)
