@@ -16,7 +16,6 @@ import { setRimLift } from '@/entities/enemies/enemyRim'
 import { TerrainContext } from './TerrainContext'
 import { useWorld } from './worlds'
 import Atmosphere from './shared/Atmosphere'
-import OceanWater from './shared/OceanWater'
 import TreeField from './shared/TreeField'
 import ParticleField from './shared/ParticleField'
 import Weather from './shared/Weather'
@@ -48,6 +47,10 @@ interface BiomeEnvironmentProps {
   sluice?: boolean
   /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
   cloudParting?: PartingTimes
+  /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`), on the day ride only (Antarctica's Features). */
+  mammoth?: boolean
+  /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features). */
+  ropeBridge?: boolean
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -77,6 +80,8 @@ export default function BiomeEnvironment({
   moorings,
   sluice,
   cloudParting,
+  mammoth,
+  ropeBridge,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -128,7 +133,7 @@ export default function BiomeEnvironment({
     return () => groundMat.dispose()
   }, [groundMat])
 
-  const { Decorations, Features, particles } = def
+  const { Decorations, Features, Water, particles } = def
 
   return (
     <>
@@ -137,8 +142,8 @@ export default function BiomeEnvironment({
       {/* Terrain mesh */}
       <mesh geometry={groundGeo} material={groundMat} />
 
-      {/* Water (ocean level) */}
-      {hasWater && <OceanWater atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
+      {/* Water (the world's sea, on a `hasWater` level) */}
+      {hasWater && Water && <Water atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
 
       {/* Trees */}
       {hasTrees && treeCount > 0 && def.trees && (
@@ -149,7 +154,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} cloudParting={cloudParting} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} cloudParting={cloudParting} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

@@ -183,6 +183,12 @@ export const e2eFireworks = {
   last: new THREE.Vector3(),
 }
 
+/**
+ * Level 4's Mammoth (`biomes/arctic/Mammoth.tsx`, #1383) writes this to `window.__scMammoth` on mount when the e2e flag is on, and `mammoth()`
+ * reads it: a window property rather than a module value, so the shared chunk (the shared JS budget) carries none of it.
+ */
+export interface E2EMammothState { hits: number; freedAt: number | null; running: boolean; flung: number; at: number[] }
+
 /** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
 export const e2eStriker = {
   mounted: false,
@@ -196,6 +202,16 @@ export const e2eStriker = {
   burst: 0,
   live: 0,
   fizzled: 0,
+}
+
+/** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
+export const e2eBridge = {
+  mounted: false,
+  /** Ropes cut (two let it go), the level second it let go or null, and its riders cut loose and gone off the near end. */
+  cuts: 0,
+  cutAt: null as number | null,
+  fell: 0,
+  escaped: 0,
 }
 
 /** Written by level 9's moorings (`biomes/sky/Moorings.tsx`, #1399) when the e2e flag is on; read through `moorings()`. */

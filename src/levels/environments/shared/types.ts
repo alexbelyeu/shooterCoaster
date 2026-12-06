@@ -9,7 +9,10 @@ import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
+import type { Squad } from '@/entities/spawning/surveillance'
 import type { PerchSpec } from '@/entities/spawning/perch'
+import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import type { HeroShot } from '@/track/introCamera.hot'
 
 /** One stop of a terrain colour ramp. */
@@ -79,6 +82,10 @@ export interface BiomeFeaturesProps {
   sluice?: boolean
   /** When the level's clouds part (`environment.cloudParting`), when it asks for it (Sky's Features). */
   cloudParting?: PartingTimes
+  /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`): the frozen mammoth and its stampede, on the day ride only (Antarctica's Features). */
+  mammoth?: boolean
+  /** Level 8's rope bridge (#1417, a wave with `bridge` riders), not in Boss Rush (Jungle Ruins' Features). */
+  ropeBridge?: boolean
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig
@@ -125,6 +132,13 @@ export interface ParticleBoost {
 /** A boost's rise / hold / fade alone: what `boostStrength` and `stepBoost` read (the weather pulse's too, `weatherPulse.ts`). */
 export type BoostEnvelope = Pick<ParticleBoost, 'riseS' | 'holdS' | 'fadeS'>
 
+/** What `BiomeEnvironment` hands a biome's `Water`. */
+export interface BiomeWaterProps {
+  atmosphere: AtmosphereConfig
+  groundFn: HeightFunction
+  terrainSize: number
+}
+
 /** Ambient particles wrapping in a box around the camera (`shared/ParticleField.tsx`, presets in `shared/particlePresets.ts`). */
 export interface ParticleFieldPreset {
   count: number
@@ -156,6 +170,11 @@ export interface BiomeDefinition {
   Decorations?: ComponentType<BiomeDecorationsProps>
   /** Landmarks, terrain-conforming features and biome events. */
   Features?: ComponentType<BiomeFeaturesProps>
+  /**
+   * The sea a level with `environment.hasWater` draws (Ocean's `OceanWater`): the world's own, so the biomes without
+   * one never download it (#1670).
+   */
+  Water?: ComponentType<BiomeWaterProps>
   /** Ambient air particles around the camera (one draw call). */
   particles?: ParticleFieldPreset
   /** An authored floor in place of the noise terrain (an interior: the gym's hall and its pit; its terrain config is `authoredFloor`); no track suppression. Read through `groundOf` (`worlds.ts`). */
@@ -175,6 +194,12 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** The slots a `breakOut` wave leaps from (`spawning/breakOut.ts`): level 4's snowmen frozen in the ice cave's walls (#1382). */
+  breakOut?: (groundFn: HeightFunction, track: ArcTable, darkSections: readonly DarkSectionSpec[]) => readonly BreakOutSlot[]
+  /** The rope bridge a `bridge` wave stands on (`spawning/bridgeSpec.ts`): the jungle's, #1417. */
+  bridge?: BridgeSpec
+  /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */
+  squad?: (rng: () => number) => Squad
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot
 }
