@@ -4,6 +4,7 @@ import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/sh
 import { withRim } from '@/entities/enemies/enemyRim'
 import { createRng } from '@/utils/rng'
 import { MEDUSA_BUST } from './medusaMotion'
+import { MEDUSA_JEWEL } from './bossBodies'
 import type { Warmable } from '@/entities/enemies/warmable'
 
 // ── The Medusa of the Starr (Climbing Gym) ──
@@ -259,6 +260,21 @@ function almondEye(side: number): THREE.BufferGeometry[] {
   ]
 }
 
+/** Her stare (#1395): a glow over each iris, lit while her gaze turns the hall to stone (Medusa.tsx), in one draw. */
+export const MEDUSA_GAZE_GEO = (() => {
+  const [ex, , ez] = EYE.radii
+  const eyes = [-1, 1].map((side) => {
+    const placed = pose([side * 27, 48, onFace(side * 27, 48)[2] - 3.5], [0, side * 0.3, side * 0.1])
+    return new THREE.SphereGeometry(1, 14, 10).applyMatrix4(pose([ex * 0.3, 0, ez * 0.9 + 1.5], [0, 0.3, 0], [8.5, 8.5, 3]).premultiply(placed))
+  })
+  const g = mergeGeometries(eyes)
+  for (const e of eyes) e.dispose()
+  return g
+})()
+export const MEDUSA_GAZE_MAT = new THREE.MeshBasicMaterial({
+  color: '#b9ffe4', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+})
+
 /** A brow from her nose's bridge outwards, tapering to its tail. */
 function brow(side: number, raise: number, tilt: number): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(28, 4.5, 5, 6, 1, 1)
@@ -354,13 +370,11 @@ export const MEDUSA_HAIR_MAT = withRim(
   { color: '#ffd9b0', intensity: 0.5, power: 2.2 },
 )
 
-/** A jewel each side of the bridge of her nose, in one draw; their glint is animated (Medusa.tsx). */
-export const MEDUSA_JEWEL_GEO = (() => {
-  const jewels = [-1, 1].map((side) => new THREE.OctahedronGeometry(4.2, 0).translate(...onFace(side * 11.5, 51, 3.5)))
-  const g = mergeGeometries(jewels)
-  for (const j of jewels) j.dispose()
-  return g
-})()
+/** The point on her face a jewel sits on, `side` of the bridge of her nose (`MEDUSA_JEWEL.at` holds it for her weak points). */
+export const jewelOnFace = (side: number) => onFace(side * MEDUSA_JEWEL.at[0], MEDUSA_JEWEL.at[1], 3.5)
+
+/** One jewel beside the bridge of her nose, drawn at each of her jewel weak points (#1395); their glint is animated (Medusa.tsx). */
+export const MEDUSA_JEWEL_GEO = new THREE.OctahedronGeometry(MEDUSA_JEWEL.size, 0)
 export const MEDUSA_JEWEL_MAT = new THREE.MeshStandardMaterial({
   color: '#7ff6ff', emissive: '#3fe8ff', emissiveIntensity: 1.6, roughness: 0.15, metalness: 0.3, flatShading: true,
 })
@@ -467,6 +481,7 @@ export const MEDUSA_WARMUP: readonly Warmable[] = [
   MEDUSA_SKIN_MAT,
   MEDUSA_HAIR_MAT,
   MEDUSA_JEWEL_MAT,
+  MEDUSA_GAZE_MAT,
   MEDUSA_SNAKE_MAT,
   MEDUSA_SNAKE_HEAD_MAT,
   MEDUSA_STAR_GLOW_MAT,

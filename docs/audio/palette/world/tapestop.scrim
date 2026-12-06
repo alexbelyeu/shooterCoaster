@@ -1,0 +1,40 @@
+title    Format: tape stop
+composer Claude (ShooterCoaster)
+about    tapestop= on the sting line (#1532): a dusty trip-hop loop, then level 7's sting, a scratch and a muted-trumpet fall, and the whole band braking to a halt over its last bar.
+tempo    88
+beats    4
+steps    4
+swing    0.3
+reverb   0.15
+
+voice keys    epiano      vol=0.62 pan=-0.15 crush=7
+voice bass    fmbass      vol=0.68 gate=0.8
+voice tpt     mutetrumpet vol=0.9 pan=0.2 echo=0.1 delay=3 fb=0.5
+voice crackle vinyl       vol=0.4
+voice kick    kick        vol=0.8 crush=6
+voice snare   snare       vol=0.62 crush=6
+voice hat     hat         vol=0.25 pan=0.3
+voice scr     scratch     vol=0.6
+
+pattern A
+keys    | [Dm9]------- .--- [Dm9]--- | [G9]----------- .--- |
+bass    | D2--- .- D2- .--- A1- C2- | G1--- .- G1- .--- D2- F2- |
+tpt     | .------- A4- C5- D5/--- | F5-- E5- D5- C5>-------- |
+crackle | D4--------------- | = |
+kick    | x... ..x. .... x.x. | x... ..x. ..x. .... |
+snare   | .... x... .... x... | .... x... .... x..x |
+hat     | x.x. x.x. x.x. x.x. | % |
+
+pattern S
+scr     | X.x. o.X. .... .... | _ |
+tpt     | .... .... F5\------- | A4- C5- D5- F5- .... .... |
+keys    | [Dm9]--------------- | [Dm9]------- .--- [G9]--- |
+bass    | D2--------------- | D2--- .- D2- .--- G1- A1- |
+crackle | D4--------------- | = |
+kick    | X... .... .... .... | x... ..x. .... x.x. |
+hat     | _ | x.x. x.x. x.x. x.x. |
+snare   | _ | .... x... .... x... |
+
+loop  A
+boss  A
+sting S tapestop=3

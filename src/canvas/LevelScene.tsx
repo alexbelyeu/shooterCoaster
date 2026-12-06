@@ -159,6 +159,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     }
   }, [track])
 
+  // Level 8's rope bridge (#1417) stands only where a wave rides it, never in Boss Rush; its cut closes at the jump's booster.
+  const bridgeCloses = useMemo(() => {
+    if (bossOnly || !enemies.some((w) => w.bridge)) return undefined
+    const jump = track.mechanics?.find((m) => m.kind === 'jumpGap')
+    if (!jump) throw new Error(`${levelId}: a bridge wave needs the track's jump, whose booster closes the cut`)
+    return jump.boostFrom
+  }, [bossOnly, enemies, track, levelId])
+
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
@@ -232,7 +240,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             mammoth={!bossOnly && !night && config.mammoth}
-            ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
+            ropeBridge={bridgeCloses}
             whale={environment.whale}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
