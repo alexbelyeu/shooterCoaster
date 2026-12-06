@@ -62,6 +62,11 @@ function shoal(count: number, side: 1 | -1 = 1, formationSpread = 10, weight = 1
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
+/** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest once it has risen out of the sea (~21 s, after the earlier shoals have dived: spawned as it starts to rise, at 19 s, they stood near the horizon in one aim circle with those), riding it at the car. Weight 1, a shoal's; the bloom's two lines before it weigh 2.5 and 0.5, so its second line keeps the second it had behind the shoal this replaced. */
+function surfers(count: number, waveLabel: string): PacedWave {
+  return { type: 'shark', count, waveLabel, surf: true, weight: 1 }
+}
+
 /**
  * Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. Spread 8, not
  * 6 (#1466): at 6 the bloom's two late lines put four in one aim circle for four seconds (28–32 s), over level3's
@@ -213,8 +218,8 @@ const LEVELS: LevelConfig[] = [
     order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3600 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5388
-    maxScore: 50 * 18 * 4 + 32 * 25 + 24 * 12 + 5 * 60 + 400,
+    // reward (bossSpecs.ts) = 5413
+    maxScore: 50 * 18 * 4 + 33 * 25 + 24 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -233,7 +238,7 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(5, 7, 1, 2, 'Into the Deep!'), jellyfishLine(5, 7, -1), jellyfishLine(5, 7), jellyfishLine(5, 7, -1),
         jellyfishLine(5, 7), jellyfishLine(5, 7, -1, 1),
         shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), flyingFish(8, 1, 'Flying Fish!'),
-        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), shoal(3, -1, 10, 1), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
+        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
         jellyfishLine(4, 8), shoal(3, 1, 10, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
         flyingFish(8, 5), shoal(4, 1, 10, 14.5),
       ],
@@ -248,6 +253,8 @@ const LEVELS: LevelConfig[] = [
        * then netted beside the glass tunnel, its floats a bonus to shoot (Free the Whale, #1380).
        */
       whale: { startSeconds: 11, lead: 4000, aim: 0.2, rescue: true },
+      /** Out of the glass tunnel and up the camelbacks, it rolls at the ride and passes under the car at their crest (~24.5 s). */
+      rogueWave: { crestSeconds: 24.5 },
     },
   },
   {
