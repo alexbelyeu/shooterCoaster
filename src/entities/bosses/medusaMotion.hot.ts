@@ -6,7 +6,7 @@
 
 import { smooth } from './bossCycle.hot'
 import {
-  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE,
+  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE,
   type RootPose, type V3,
 } from './medusaMotion'
 import { SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
@@ -243,4 +243,30 @@ export function handBasis(
   x[0] = yy * zz - yz * zy
   x[1] = yz * zx - yx * zz
   x[2] = yx * zy - yy * zx
+}
+
+/** 0..1: her eyes open, `since` seconds after her jewels light (her stare's phase), shut again `sinceBreak` after both are shot. */
+export function gazeEyes(since: number, sinceBreak: number): number {
+  if (since < 0) return 0
+  return smooth(since / MEDUSA_GAZE.openS) * (1 - smooth(sinceBreak / MEDUSA_GAZE.openS))
+}
+
+/** How far out from the hub the stone reaches, `since` seconds into her stare (0 before it). */
+export function gazeReach(since: number): number {
+  if (since < 0) return 0
+  const t = Math.min(1, (since - MEDUSA_GAZE.openS) / MEDUSA_GAZE.spreadS)
+  // Out of her eyes in a rush, slowing as it nears the far side.
+  return t <= 0 ? 0 : MEDUSA_GAZE.reach * (1 - (1 - t) ** 2)
+}
+
+/** How far out from the hub the stone has cracked off, `sinceBreak` seconds after both jewels are shot (0 before). */
+export function gazeBreak(sinceBreak: number): number {
+  if (sinceBreak < 0) return 0
+  return MEDUSA_GAZE.reach * smooth(sinceBreak / MEDUSA_GAZE.breakS)
+}
+
+/** 0..1: the grey at the screen's edges, the rider `distance` from the hub, the stone out to `reach` and cracked off to `broken`: it fades as the crack nears. */
+export function gazeEdge(reach: number, broken: number, distance: number): number {
+  const held = Math.min(1, Math.max(0, (reach - distance) / MEDUSA_GAZE.edgeRamp))
+  return held * Math.min(1, Math.max(0, (distance - broken) / (MEDUSA_GAZE.edgeRamp / 3)))
 }

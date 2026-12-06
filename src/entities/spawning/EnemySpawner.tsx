@@ -48,7 +48,9 @@ import { planWake, type SandWake } from './sandWake'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type SpillSlot, type SpillSource } from './spill'
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
+import type { SurfSpec } from './surfSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
 import { BREAK_OUT_SECONDS, placeBreakOut, type BreakOutSlot } from './breakOut'
@@ -83,10 +85,14 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** Where a `spill` wave flies out from (`BiomeDefinition.spill`). */
+  spill?: SpillSource
   /** The slots a `breakOut` wave leaps from (`BiomeDefinition.breakOut`). */
   breakOut?: readonly BreakOutSlot[]
   /** The rope bridge a `bridge` wave stands on (`BiomeDefinition.bridge`). */
   bridge?: BridgeSpec
+  /** The Rogue Wave a `surf` wave rides (`BiomeDefinition.surf`). */
+  surf?: SurfSpec
   /** Deals a `spotter` wave's squad from its seeded rng (`BiomeDefinition.squad`: the city's, #1404), so its rules ship in that world's chunk. */
   squad?: (rng: () => number) => Squad
 }
@@ -105,6 +111,10 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `surf` wave's shark: its mark along the Rogue Wave's crest. */
+  surfSlot?: number
+  /** A `spill` wave's member: flung from the landmark's rim when the wave activates. */
+  spillSlot?: SpillSlot
   /** A `breakOut` wave's member: its slot is the next one the rider comes to when the wave activates. */
   breakOut?: true
   /** A `bridge` wave's member: its spot on level 8's rope bridge (#1417). */
@@ -131,6 +141,7 @@ interface Placed {
   wall?: WallSlot
   orbit?: SwimOrbit
   floor?: EnemyFloor
+  surf?: number
   /** Seconds after it mounts that it appears (a break-out wave's member waits for the rider). */
   after?: number
   /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube. */
@@ -161,9 +172,11 @@ function generateEnemies(
   table: ArcTable,
   walls: readonly WallSurface[],
   bridge?: BridgeSpec,
+  surf?: SurfSpec,
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
   let id = 0
+  let spills = 0
   // Numbered in wave order, and coloured by number: a wave's balloons run round the colour wheel (`balloonColour`).
   const next = () => ({ id: `enemy-${id}`, colour: balloonColour(id++) })
 
@@ -194,6 +207,13 @@ function generateEnemies(
       }
       continue
     }
+    if (wave.surf) {
+      if (!surf) throw new Error("a surf wave needs the biome's Rogue Wave")
+      for (const surfSlot of surf.slots(wave.count, rng)) {
+        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, surfSlot, ...base })
+      }
+      continue
+    }
     if (wave.breakOut) {
       for (let i = 0; i < wave.count; i++) enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, breakOut: true, ...base })
       continue
@@ -201,6 +221,12 @@ function generateEnemies(
     if (wave.perch) {
       for (const perchSlot of perchSlots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, perchSlot, ...base })
+      }
+      continue
+    }
+    if (wave.spill) {
+      for (const spillSlot of spillSlots(wave.count, spills++, rng)) {
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, spillSlot, ...base })
       }
       continue
     }
@@ -293,8 +319,10 @@ export default function EnemySpawner({
   tow,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  spill,
   breakOut = NO_BREAK_OUT,
   bridge,
+  surf,
   squad: dealSquad,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
@@ -305,13 +333,13 @@ export default function EnemySpawner({
   const { enemies, goldenBalloons } = useMemo(() => {
     const rng = createRng(runSeed)
     return {
-      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge),
+      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge, surf),
       goldenBalloons: generateGoldenBalloons(goldenBalloonCount, heightFn, rng, trackTable),
     }
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.spillSlot && { x: e.spillSlot.angle, y: e.spillSlot.out, z: 0 }) ?? (e.surfSlot !== undefined ? { x: e.surfSlot, y: 0, z: 0 } : undefined) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   // The ground a scorpion's kill draws crows down onto (#1366): clear of every route's rails and the landmarks.
   useEffect(() => {
@@ -346,10 +374,19 @@ export default function EnemySpawner({
         const placed = placeOnDarkFloor(table, riderIndex, darkSections, members.map((e) => e.floorSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
       }
+      if (members[0]?.surfSlot !== undefined) {
+        // In the Rogue Wave's face where it is now: the sharks ride it from here (`Shark`).
+        return members.map((e) => [e.id, { position: toVector3(surf!.pointAt(e.surfSlot!, table.s[riderIndex], { x: 0, y: 0, z: 0 })), surf: e.surfSlot }])
+      }
       if (members[0]?.perchSlot) {
         if (!perch) throw new Error("a perch wave needs the biome's perch")
         const placed = placeOnPerch(perch, table, members.map((e) => e.perchSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
+      }
+      if (members[0]?.spillSlot) {
+        if (!spill) throw new Error("a spill wave needs the biome's spill")
+        const placed = placeSpill(spill(table.s[riderIndex], {} as SpillRing), members.map((e) => e.spillSlot!), camera)
+        return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), entry: { from: placed[i].from, spin: 0, seconds: SPILL_ENTRY_SECONDS } }])
       }
       if (members[0]?.breakOut) {
         if (members.length > breakOut.length) throw new Error(`a breakOut wave of ${members.length} needs as many of the biome's slots, not ${breakOut.length}`)
@@ -404,7 +441,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, breakOut, bridge, trackScale],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, breakOut, bridge, trackScale, spill, surf],
   )
 
   const placeWave = useCallback(
@@ -731,6 +768,7 @@ export default function EnemySpawner({
             wall={placed.wall}
             orbit={placed.orbit}
             floor={placed.floor}
+            surf={placed.surf}
             after={placed.after}
             scale={placed.scale}
             wake={placed.wake}
