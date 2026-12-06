@@ -1,4 +1,5 @@
 import type { ArcTable } from '@/track/arcLength'
+import { roostSpec, type RoostSpec } from '@/entities/enemies/batRoost'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import { CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
@@ -97,6 +98,26 @@ function inDrift(t: ArcTable, i: number): boolean {
   return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z + 60
 }
 
+/** The arc samples of the timber sets down the shaft and along the drift, `SET.every` apart. */
+function driftSets(t: ArcTable): number[] {
+  const at: number[] = []
+  let next = 0
+  for (let i = 0; i < t.count; i++) {
+    if (inDrift(t, i) && t.s[i] >= next) {
+      at.push(i)
+      next = t.s[i] + SET.every
+    }
+  }
+  return at
+}
+
+/** Level 10's bat roosts (#1610) hang under the caps of the drift's sets on the floor (not the shaft's), by its posts. */
+export const DRIFT_ROOST: RoostSpec = roostSpec({
+  sets: (t) => driftSets(t).filter((i) => t.y[i] < FLOOR_Y + 60),
+  under: SET.cap - SET.thick / 2,
+  side: SET.half - 9,
+})
+
 /** Is arc sample `i` on the lift up the trestle (the climb north to the headframe)? */
 function onLift(t: ArcTable, i: number): boolean {
   return Math.abs(t.x[i] - HEADFRAME.x) < 30 && t.z[i] >= HEADFRAME.z + 60 && t.y[i] > FLOOR_Y + 40
@@ -165,31 +186,48 @@ function setAir(p: V3, up: V3, right: V3, rng: () => number, air: Air) {
   }
 }
 
+/** The side rail's centre line (#1339): a point every `step` units of the track from arc distance `from`, and the flat right at each. */
+export interface SideRail {
+  from: number
+  step: number
+  line: V3[]
+  side: V3[]
+}
+
 /**
- * The side rail beside the drift (#1339): from `SIDE_RAIL.start` units past the drift's first sample on the floor, a pair
- * of iron rails `SIDE_RAIL.offset` to the car's right at the track's height, on sleepers, a post to the floor at every
- * fourth. Returns its centre line.
+ * The side rail beside the drift (#1339): from `SIDE_RAIL.start` units past the drift's first sample on the floor,
+ * `SIDE_RAIL.offset` to the car's right at the track's height, `SIDE_RAIL.length` long. Its line is what the rails are
+ * laid on (`sideRailBeams`) and what the skeleton miners' carts roll along (`SkeletonMiner.tsx`).
  */
-function sideRail(t: ArcTable, beams: Beam[]): V3[] {
+export function sideRailLine(t: ArcTable): SideRail {
   let first = 0
   while (first < t.count && !(inDrift(t, first) && t.y[first] < FLOOR_Y + 30)) first++
   const from = t.s[Math.min(first, t.count - 1)] + SIDE_RAIL.start
   const line: V3[] = []
-  const rails: [V3, V3][] = []
+  const side: V3[] = []
   for (let s = from; s <= from + SIDE_RAIL.length; s += RAIL_STEP) {
     const i = sampleAt(t, s)
     const { right } = frameAt(t, i)
     const flat = Math.hypot(right[0], right[2]) || 1
-    const side: V3 = [right[0] / flat, 0, right[2] / flat]
-    const c = add([t.x[i], t.y[i], t.z[i]], side, SIDE_RAIL.offset)
-    const k = line.length
-    line.push(c)
-    rails.push([add(c, side, SIDE_RAIL.gauge), add(c, side, -SIDE_RAIL.gauge)])
-    beams.push({ a: add(add(c, side, 11), [0, -1.5, 0]), b: add(add(c, side, -11), [0, -1.5, 0]), thick: 2.4 })
-    if (k % 4 === 0) beams.push({ a: [c[0], hallFloor(c[0], c[2]), c[2]], b: [c[0], c[1] - 2.5, c[2]], thick: 4 })
-    if (k > 0) for (const g of [0, 1]) beams.push({ a: rails[k - 1][g], b: rails[k][g], thick: 1.6, iron: true })
+    const r: V3 = [right[0] / flat, 0, right[2] / flat]
+    side.push(r)
+    line.push(add([t.x[i], t.y[i], t.z[i]], r, SIDE_RAIL.offset))
   }
-  return line
+  return { from, step: RAIL_STEP, line, side }
+}
+
+/** The side rail's iron: a pair of rails `SIDE_RAIL.gauge` either side of its line, on sleepers, a post to the floor at every fourth. */
+function sideRailBeams({ line, side }: SideRail, beams: Beam[]) {
+  for (let k = 0; k < line.length; k++) {
+    const c = line[k]
+    beams.push({ a: add(add(c, side[k], 11), [0, -1.5, 0]), b: add(add(c, side[k], -11), [0, -1.5, 0]), thick: 2.4 })
+    if (k % 4 === 0) beams.push({ a: [c[0], hallFloor(c[0], c[2]), c[2]], b: [c[0], c[1] - 2.5, c[2]], thick: 4 })
+    if (k > 0) {
+      for (const g of [1, -1]) {
+        beams.push({ a: add(line[k - 1], side[k - 1], g * SIDE_RAIL.gauge), b: add(c, side[k], g * SIDE_RAIL.gauge), thick: 1.6, iron: true })
+      }
+    }
+  }
 }
 
 /** A trestle bent under the lift at sample `i`: two splayed legs from the floor to the track, braced. */
@@ -411,8 +449,8 @@ export function mineLayout(t: ArcTable): MineLayout {
   const air: Air = { webs: [], drips: [] }
   const pulleys: V3[] = []
   const rng = createRng(1340_1)
-  let sets = 0
   let bents = 0
+  let sets = 0
   let nextSet = 0
   let nextBent = 0
   for (let i = 0; i < t.count && t.s[i] < LAMP_ROOM.length; i += 1) {
@@ -421,12 +459,8 @@ export function mineLayout(t: ArcTable): MineLayout {
       nextSet = t.s[i] + LAMP_ROOM.every
     }
   }
-  nextSet = 0
+  for (const i of driftSets(t)) timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60, false, rng, air)
   for (let i = 0; i < t.count; i++) {
-    if (inDrift(t, i) && t.s[i] >= nextSet) {
-      timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60, false, rng, air)
-      nextSet = t.s[i] + SET.every
-    }
     if (onLift(t, i) && t.s[i] >= nextBent) {
       trestleBent(t, i, beams, lanterns, bents++ % 2 === 1)
       nextBent = t.s[i] + BENT.every
@@ -436,8 +470,10 @@ export function mineLayout(t: ArcTable): MineLayout {
   headframeChains(beams, pulleys, air.drips)
   const carts = cartSpurs(t, beams, lanterns)
   spilledOre(rng, carts, beams)
+  const rail = sideRailLine(t)
+  sideRailBeams(rail, beams)
   const facing = geodeFacing(t)
   const all = crystals(t)
   const singing = geodeCrystals(rng, facing, all)
-  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: sideRail(t, beams), ...air, pulleys }
+  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys }
 }

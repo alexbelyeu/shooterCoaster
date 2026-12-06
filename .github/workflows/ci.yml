@@ -40,6 +40,9 @@ jobs:
       portal: ${{ steps.plan.outputs.portal }}
       offline: ${{ steps.plan.outputs.offline }}
       pacing: ${{ steps.plan.outputs.pacing }}
+      smoke: ${{ steps.plan.outputs.smoke }}
+      smokeParallel: ${{ steps.plan.outputs.smokeParallel }}
+      pacingParallel: ${{ steps.plan.outputs.pacingParallel }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,6 +80,10 @@ jobs:
             const plan = ciPlan({ event: context.eventName, files, merged: context.payload.inputs?.merged || '', budgets })
             core.info(`${files?.length ?? 'unknown'} changed files → ${JSON.stringify(plan)}`)
             for (const [job, run] of Object.entries(plan)) core.setOutput(job, Array.isArray(run) ? JSON.stringify(run) : String(run))
+            const { parallelism } = require(`${process.env.GITHUB_WORKSPACE}/scripts/ciPlan.cjs`)
+            const par = parallelism(new Date().getUTCHours())
+            core.setOutput('smokeParallel', String(par.smoke))
+            core.setOutput('pacingParallel', String(par.pacing))
 
   unit:
     name: unit + build
@@ -145,10 +152,12 @@ jobs:
 
   # Each shard builds the commit itself (~30 s), quicker than waiting on a shared build job; its
   # smokeSeconds watchdog (3.45x the budget, e2e/shardTime.mjs) stops it inside timeout-minutes.
+  # The shards the PR needs (scripts/ciPlan.cjs `smokeShards`): a level-local PR runs `ui` and its levels' shards, anything
+  # shared every shard (ALL_SHARDS, held to e2e/shards.mjs by e2e/shards.test.ts), as do main and the nightly.
   smoke:
     name: smoke (${{ matrix.shard }})
     needs: changes
-    if: ${{ needs.changes.outputs.game == 'true' }}
+    if: ${{ needs.changes.outputs.smoke != '' && needs.changes.outputs.smoke != '[]' }}
     permissions:
       contents: read
     # Pinned: Playwright's system dependencies failed to install on ubuntu-latest on 2 Nov 2026 (likely its move to Ubuntu 26).
@@ -156,9 +165,10 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      # One PR's jobs at once (ciPlan.cjs `parallelism`): the account's job slots are shared with other repos by day.
+      max-parallel: ${{ fromJSON(needs.changes.outputs.smokeParallel || '4') }}
       matrix:
-        # Exactly the keys of SHARDS in e2e/shards.mjs (e2e/shards.test.ts checks this line).
-        shard: [ui, menus, level1, level1-steps, level2, level3, level4, level5, level6, level7, level8, level9, level10, mobile]
+        shard: ${{ fromJSON(needs.changes.outputs.smoke || '["none"]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -195,9 +205,10 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45 # up to four levels' whole runs in turn
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.changes.outputs.pacingParallel || '2') }}
       matrix:
         level: ${{ fromJSON(needs.changes.outputs.pacing || '["none"]') }}
     steps:
@@ -215,6 +226,7 @@ jobs:
       - name: Install Chromium
         run: bash scripts/install-chromium.sh
 
+      # A group of levels (ciPlan.cjs `pacingGroups`, at most PACING_JOBS jobs), each played in turn.
       - name: Pacing ${{ matrix.level }}
         run: node e2e/smoke.mjs --levels ${{ matrix.level }} --steps pacing
 
@@ -284,7 +296,8 @@ jobs:
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           bad=$(echo "$NEEDS" | jq -r '
             (.changes.outputs // {}) as $plan
-            | {unit: $plan.unit, lighthouse: $plan.game, smoke: $plan.game, offline: $plan.offline,
+            | {unit: $plan.unit, lighthouse: $plan.game, offline: $plan.offline,
+               smoke: (if (($plan.smoke // "[]") == "[]" or ($plan.smoke // "") == "") then "false" else "true" end),
                pacing: (if (($plan.pacing // "[]") == "[]" or ($plan.pacing // "") == "") then "false" else "true" end)} as $planned
             | [to_entries[] | select(.value.result != "success" and (.value.result != "skipped" or $planned[.key] != "false"))
                | "\(.key) \(.value.result)"] | join(", ")')

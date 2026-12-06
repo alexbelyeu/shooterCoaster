@@ -232,6 +232,12 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
     flatRadius: 600,
     transitionWidth: 900,
     meshSize: 10000,
+    // The ice shelf (biomes/arctic/shelfBreak.ts, #1384): a flat floor in the helix's basin and down the Yeti's valley,
+    // which breaks into floes and black water at the airtime crest.
+    ravines: [
+      { ax: 1750, az: -930, bx: 1950, bz: -640, y: 25, halfWidth: 200, wall: 160 },
+      { ax: 1950, az: -640, bx: 1940, bz: 620, y: 25, halfWidth: 170, wall: 180 },
+    ],
   },
   volcanic: {
     frequency: 0.0006,
