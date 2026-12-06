@@ -39,7 +39,8 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const allies = thrownAllies(level.enemies)
   // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
   const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
-  // Crosswind (#1398): bound it as though every enemy were a "Read the Wind!" kill (`maxScore` holds `crosswindBonus`).
+  // Crosswind (#1398): bound it as though every enemy, and every moorings crate and raider, were a "Read the Wind!" kill
+  // (`maxScore` holds `crosswindBonus`).
   const read = level.crosswind ? READ_THE_WIND.bonus : 0
   // Charge the Jelly (#1374): a jelly pops at its full charge's worth (`maxScore` holds every one popped so).
   const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
@@ -59,11 +60,11 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const calledAll = level.barkerCall
     ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
     : 0
-  const readAll = level.enemies.reduce((n, w) => n + w.count * read, 0) - crosswindBonus(level.crosswind)
-  // Every lava bomb airbursting with its capped bonus (#1377); its kills are the waves' own.
-  const airbursts = (level.lavaBombs?.at.length ?? 0) * airburstBonus(AIRBURST.maxExtraKills + 1)
+  const readAll = level.enemies.reduce((n, w) => n + w.count * read, moorings * read) - crosswindBonus(level.crosswind)
   // Flash Freeze (#1381): every kill's statue shot to pieces (a shatter is no kill).
   const shattered = level.combat?.freeze ? level.enemies.reduce((n, w) => n + w.count, 0) * FLASH_FREEZE.shatterBonus : 0
+  // Every lava bomb airbursting with its capped bonus (#1377); its kills are the waves' own.
+  const airbursts = (level.lavaBombs?.at.length ?? 0) * airburstBonus(AIRBURST.maxExtraKills + 1)
   const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (floats > 0 ? floats * WHALE_FLOAT.score + WHALE_FREED.score : 0) + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + readAll + shattered + airbursts + allies * SNOWBALLED.score
     + (level.overgrowth ? OVERGROWTH_BONUS : 0)
   return {
