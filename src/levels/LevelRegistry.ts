@@ -250,6 +250,8 @@ const LEVELS: LevelConfig[] = [
     maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3880
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
+    // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the brutes.
+    mammoth: true,
     // The ride kit's (#866, `arcticTrack.ts`).
     ...withLastWave(paceLevel({
       waves: [
@@ -282,7 +284,9 @@ const LEVELS: LevelConfig[] = [
         skuas(),
         skuas(),
         { ...skuas(undefined, 12), formationSpread: 2, weight: 0.5 },
-        { ...snowmen('snowmanBrute', 'Brutes!', 12), weight: 10.5 },
+        // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
+        // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
+        { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 220, side: 80, up: 0 }, formationSpread: 0.7, weight: 10.5 },
       ],
       boss: 'yeti',
     }),

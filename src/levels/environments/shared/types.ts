@@ -83,6 +83,8 @@ export interface BiomeFeaturesProps {
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`): the frozen mammoth and its stampede, on the day ride only (Antarctica's Features). */
+  mammoth?: boolean
   /** Level 8's rope bridge (#1417, a wave with `bridge` riders), not in Boss Rush (Jungle Ruins' Features). */
   ropeBridge?: boolean
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
