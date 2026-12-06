@@ -210,6 +210,13 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/**
+ * Written by level 7's Grid Down (`biomes/city/GridDown.tsx`, #1406) when the e2e flag is on; read through `grid()`: the
+ * share of the city's blocks lit, how far the run's light has gone dark (`DUSK`), the arc's flash, and whether the
+ * boss has fallen and the power is coming back.
+ */
+export const e2eGrid = { mounted: false, litShare: 1, dusk: 0, flash: 0, relit: false }
+
 /** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
 export const e2eBridge = {
   mounted: false,

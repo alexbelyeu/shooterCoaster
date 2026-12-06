@@ -27,6 +27,7 @@ import {
   sizeAt,
   type SlotState,
   type DeathStyle,
+  unscaledDeathStyle,
 } from './deathStyles'
 
 const GLOW_GEO = new THREE.BoxGeometry(1, 1, 1)
@@ -163,7 +164,8 @@ function zero(set: ParticleSet, s: number): void {
   for (let n = 0; n < set.perSlot; n++) set.mesh.setMatrixAt(base + n, ZERO_MATRIX)
 }
 
-function styleName(style: DeathStyle): string {
+function styleName(scaled: DeathStyle): string {
+  const style = unscaledDeathStyle(scaled)
   for (const [type, s] of Object.entries(DEATH_STYLES)) if (s === style) return type
   if (style === GOLDEN_BALLOON_DEATH_STYLE) return 'goldenBalloon'
   if (style === GOLDEN_TARGET_DEATH_STYLE) return 'goldenTarget'

@@ -46,7 +46,7 @@ import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
 import type { EnemyWave, RideBeat } from '@/types/level'
-import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
+import { levelWeather, WEATHER_LOOKS, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import type { GamePhase, LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { getCollisionTargets, isEnemyTarget, processHit, type CollisionTarget } from '@/combat/CollisionManager'
 import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
@@ -98,6 +98,7 @@ import {
   e2eDeaths,
   e2eFreeze,
   e2eFireworks,
+  e2eGrid,
   e2eJellies,
   e2eLevelSelect,
   e2eLevelTime,
@@ -144,16 +145,17 @@ function waitForGpu(gl: THREE.WebGLRenderer) {
   gl.setRenderTarget(target)
 }
 
-/** A level's weather pulse as `levels()` lists it: its kind, the level time its wave arrives and how long it lasts. */
+/** A level's weather pulse as `levels()` lists it: its kind, the level time its wave arrives, how long it lasts and the seconds from its wave to its height. */
 export interface E2ELevelWeather {
   kind: string
   at: number
   seconds: number
+  peak: number
 }
 
 function e2eWeather(waves: readonly EnemyWave[]): E2ELevelWeather | null {
   const weather = levelWeather(waves)
-  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.kind) }
+  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.kind), peak: WEATHER_LOOKS[weather.kind].pulse.riseS }
 }
 
 export interface RideFeel {
@@ -510,6 +512,8 @@ export interface SCTestApi {
   // ── Ambient particles (issue #37) ──
   /** The biome particle field: mounted?, always-on and boost-only points, boost strength 0..1 now. */
   particles: () => typeof e2eParticles
+  /** Level 7's Grid Down (#1406): null unless mounted; the share of the city lit, the run's light's darkness, the arc's flash, relit after the boss. */
+  grid: () => Omit<typeof e2eGrid, 'mounted'> | null
   // ── Weapon pickups (issue #185) ──
   /** The run's gun: the active weapon id, the pickup's id (null with none) and its remaining fraction 1 → 0. */
   weaponState: () => { active: string; pickup: string | null; remaining: number }
@@ -1660,6 +1664,11 @@ export function installE2EApi() {
     },
     deaths: readDeaths,
     particles: () => ({ ...e2eParticles }),
+    grid: () => {
+      if (!e2eGrid.mounted) return null
+      const { litShare, dusk, flash, relit } = e2eGrid
+      return { litShare, dusk, flash, relit }
+    },
     weaponState: () => {
       const { weapon } = useGameStore.getState()
       const now = gameTime()
