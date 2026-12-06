@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
+import { shippedLevel } from './shippedLevels'
 import { BLIND, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
@@ -22,8 +23,8 @@ const expectedMaxScore = (l: LevelConfig) =>
   crosswindBonus(l.crosswind) +
   mooringsMaxScore(l) +
   belayMaxBonus(l.enemies) +
-  // Level 5's Eruption comes out of the plug the rider uncorks (#1379).
-  (l.enemies.some((w) => w.isEruption) ? UNCORKED.score : 0)
+  // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
+  (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -127,10 +128,11 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('one eruption wave in the Inferno, before the Magma Titan, whose tell is the final eruption', () => {
+  it("one eruption wave in the Inferno, released by its ride's plug, before the Magma Titan, whose tell is the final eruption", () => {
     const level5 = getLevelConfig('level5')!
-    const eruptions = level5.enemies.filter((w) => w.isEruption)
+    const eruptions = level5.enemies.filter((w) => w.releasedBy === UNCORKED.event)
     expect(eruptions).toHaveLength(1)
+    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!shippedLevel(l.id).volcanoPlug)
     expect(eruptions[0].spawnDelay!).toBeLessThan(pacingTimes().bossAt)
     expect(level5.boss?.type).toBe('magmaTitan')
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)
