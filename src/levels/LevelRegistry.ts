@@ -1,5 +1,6 @@
 import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
+import { UNCORKED } from './scoring'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
@@ -164,8 +165,9 @@ const LEVELS: LevelConfig[] = [
       // out of the Pyramid (14 and 17 s: a V takes ~2 s to fly into view, so the first is there as the car leaves the east
       // face, #1130), More Crows over the airtime crest (22 s);
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
-      // at 32 s, across the flats' slalom: its fight ends before the final lift (~46 s) turns the view away from it
-      // (#1059: at 40 s, a 12 s fight spent its last phase behind the dunes), with a small V of crows every 3 s of it.
+      // at 32 s: its claws and tail across the flats' slalom, then it dives and its stinger is fought from the sinkhole
+      // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), the run ending a few seconds after the kill; a
+      // small V of crows every 3 s of it.
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
@@ -298,7 +300,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Descend into the volcanic depths',
     order: 5,
     biome: 'volcanic',
-    maxScore: 104 * 12 + 21 * 18 + 24 * 35 + 11 * 60 + 3 * 60 + 500, // 3126 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3806
+    // 3126 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3806, + "Uncorked!" (the volcano's plug, #1379) = 3926
+    maxScore: 104 * 12 + 21 * 18 + 24 * 35 + 11 * 60 + 3 * 60 + UNCORKED.score + 500,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -359,7 +362,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Ride the walls of the climbing gym',
     order: 6,
     biome: 'gym',
-    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12) * 18 + 8 * 50 + 500, // 2445 (the V8’s rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3345
+    // 2445 (the V8’s rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3345, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3670
+    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12) * 18 + 8 * 50 + 500 + 13 * 25,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -381,6 +385,9 @@ const LEVELS: LevelConfig[] = [
     // A skill again (#1059): the dust and the rats come a few at a time (the perch's 27 in three, the mats' 14 in two),
     // spread twice to three times as wide, as do the lanternflies' groups, and they leave if not shot in time (`DUST_DRAUGHT`,
     // `MAT_DIVE`), so a missed one is a lost score.
+    // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
+    // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
+    // Alaska beside the climbing car (24 s) and the pack.
     ...paceLevel({
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
@@ -392,7 +399,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
         { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2 },
         { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2 },
-        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 2 },
+        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 30, waveLabel: 'The Pack!', weight: 20, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       ],
       boss: 'medusa',
@@ -459,7 +466,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 187 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 11 temple spiders, 2805, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3545
+    maxScore: 193 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 17 temple spiders, 2895, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3635
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
@@ -472,7 +479,9 @@ const LEVELS: LevelConfig[] = [
     // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
     // through the dark passage (#1238, 21–24 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
-    // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), over the jump (28 s), on the helix
+    // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), a pack of six temple spiders crossing the
+    // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
+    // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
     // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
     ...withWavesAt(withWavesAt(withWavesAt(paceLevel({
@@ -489,7 +498,8 @@ const LEVELS: LevelConfig[] = [
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
         { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'v', formationOrigin: { ahead: 500, side: 0, up: 40 }, formationSpread: 3.5, weight: 1 },
-        { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 2 },
+        { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 1 },
+        { type: 'templeSpider', count: 6, bridge: true, weight: 1 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'toucan', count: 14, formation: 'ring', formationSpread: 6, weight: 2 },
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
@@ -508,7 +518,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400, // 2370 + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's two wing gems and reward (bossSpecs.ts) = 3110
+    // 2370 + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's two wing gems and reward
+    // (bossSpecs.ts) = 3110, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3350
+    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -534,6 +546,13 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'stormRoc',
     }),
+    // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
+    // the whiteout (16–17 s) or the Storm Roc's fight.
+    crosswind: [
+      { start: 5, end: 10, dir: 1, strength: 0.8 },
+      { start: 18, end: 22, dir: -1, strength: 1 },
+      { start: 26, end: 29, dir: 1, strength: 1 },
+    ],
     starThresholds: [0.25, 0.55, 0.85],
     // Slip the Moorings (#1399): the airship at the mast, shot free over the helix.
     environment: { hasTrees: false, moorings: true },
