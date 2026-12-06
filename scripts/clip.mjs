@@ -182,7 +182,7 @@ async function render(browser, url) {
   })
 
   const rideStart = captured
-  const before = await hook(() => ({ ...window.__SC_TEST__.combat }))
+  const before = await hook(() => ({ ...window.__SC_TEST__.combat, bonuses: { ...window.__SC_TEST__.combat.bonuses } }))
   await hook(() => window.__SC_TEST__.autoFire(true))
   let lastKills = before.kills
   let lastKillFrame = 0
@@ -211,7 +211,7 @@ async function render(browser, url) {
   const after = await hook(() => {
     const t = window.__SC_TEST__
     t.autoFire(false)
-    return { combat: { ...t.combat }, stats: t.stats(), errors: t.errors, digest: t.spawnDigest() }
+    return { combat: { ...t.combat, bonuses: { ...t.combat.bonuses } }, stats: t.stats(), errors: t.errors, digest: t.spawnDigest() }
   })
   return {
     frames: captured,
@@ -219,6 +219,7 @@ async function render(browser, url) {
     renderSeconds: Math.round((Date.now() - started) / 1000),
     kills: after.combat.kills - before.kills,
     shots: after.combat.fired - before.fired,
+    bonuses: Object.fromEntries(Object.entries(after.combat.bonuses).map(([k, n]) => [k, n - (before.bonuses?.[k] ?? 0)])),
     assistedKills: assisted,
     weaponOffFrames: weaponOff,
     score: after.stats.score,
@@ -295,7 +296,8 @@ if (ENCODE_ONLY) {
     else console.log(
       `clip: ${run.frames} frames (ride from frame ${run.rideStart + 1}) in ${run.renderSeconds} s; ` +
         `ride kills ${run.kills} (${run.assistedKills} via killNearest), shots ${run.shots}, score ${run.score}, ` +
-        `seed ${run.runSeed}, spawns ${run.spawnDigest}`,
+        `seed ${run.runSeed}, spawns ${run.spawnDigest}` +
+        (Object.keys(run.bonuses).length ? `, bonuses ${Object.entries(run.bonuses).map(([k, n]) => `${k} ${n}`).join(', ')}` : ''),
     )
     if (run.errors.length) throw new Error(`clip: page errors:\n${run.errors.join('\n')}`)
     if (run.weaponOffFrames) throw new Error(`clip: the weapon's muzzle left the frame on ${run.weaponOffFrames} frames`)

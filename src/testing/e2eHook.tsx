@@ -244,8 +244,8 @@ export interface SCTestApi {
    * and the top of the stack that made it, so a check that finds the page in another run can say what started it.
    */
   runLog: { ms: number; frame: number; phase: GamePhase; level: string | null; from: string }[]
-  /** Counts of 'weapon:fire' / 'enemy:hit' / 'enemy:killed' since load. */
-  combat: { fired: number; hits: number; kills: number }
+  /** Counts of 'weapon:fire' / 'enemy:hit' / 'enemy:killed' since load, and of each labelled kill bonus's popup (`Echo!`, #1410). */
+  combat: { fired: number; hits: number; kills: number; bonuses: Record<string, number> }
   /** Camera translation off the track pose this frame, and the max seen.
    *  Feedback is rotation-only (issue #65), so this must stay exactly 0. */
   cameraTranslation: { current: number; max: number }
@@ -1396,7 +1396,7 @@ export function installE2EApi() {
     enemies: enemiesOnScreen,
     errors: [],
     runLog: [],
-    combat: { fired: 0, hits: 0, kills: 0 },
+    combat: { fired: 0, hits: 0, kills: 0, bonuses: {} },
     cameraTranslation: { current: 0, max: 0 },
     cameraTrauma: { current: 0, max: 0 },
     cameraWeight: {
@@ -1681,6 +1681,10 @@ export function installE2EApi() {
   }
   eventBus.on('weapon:fire', () => { api.combat.fired += 1 })
   eventBus.on('enemy:hit', () => { api.combat.hits += 1 })
+  eventBus.on('score-popup:screen', (e: unknown) => {
+    const { label } = e as { label?: string }
+    if (label) api.combat.bonuses[label] = (api.combat.bonuses[label] ?? 0) + 1
+  })
   eventBus.on('enemy:killed', (e: unknown) => {
     api.combat.kills += 1
     const { score, multiplier } = e as EnemyKilledEvent
