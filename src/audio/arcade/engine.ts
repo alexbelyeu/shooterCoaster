@@ -482,6 +482,7 @@ export const arcadeSfx: SfxEngine = {
   whaleSong: (at) => void play('whaleSong', 0, 0, 1, 0, at),
   whaleRam: (at) => void play('whaleRam', 0, 0, 1, 0, at),
   barkerCall: () => void play('barkerBell'),
+  echoPing: () => void play('echoPing'),
   iceBreak: (at) => void play('iceBreak', 0, 0, 1, 0, at),
   rogueWave: () => void play('rogueWave'),
   overflowRumble: () => void play('overflowRumble'),

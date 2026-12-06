@@ -16,6 +16,7 @@ import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
 import BiomeEnvironment from '@/levels/environments/BiomeEnvironment'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
+import { TrackTableContext } from '@/track/TrackTableContext'
 import { forgetWorldFailures, groundOf, levelRide, loadedWorld, loadWorld, WorldContext, type World } from '@/levels/environments/worlds'
 import ContactShadows from '@/levels/environments/shared/ContactShadows'
 import {
@@ -210,6 +211,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   return (
     <WorldContext.Provider value={world}>
       <TerrainContext.Provider value={heightFn}>
+        <TrackTableContext.Provider value={trackTable}>
         <CoasterCamera
           curve={curve}
           table={trackTable}
@@ -243,6 +245,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             weather={levelWeather(enemies)?.kind}
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
+            echo={!bossOnly && enemies.some((w) => w.echo)}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             mammoth={!bossOnly && !night && config.mammoth}
@@ -300,6 +303,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <RidePhoto table={trackTable} at={photoAt} />
         <KillCam />
         <ShaderWarmup levelId={levelId} />
+        </TrackTableContext.Provider>
       </TerrainContext.Provider>
     </WorldContext.Provider>
   )
