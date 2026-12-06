@@ -97,6 +97,7 @@ export default function NettedWhale({ track }: { track: ArcTable }) {
           if (isE2E) Object.assign(e2eWhale, { shot, freed })
           if (!freed) return
           state.freedAge = 0
+          useGameStore.getState().freeWhale()
           _p.set(site.x, site.y, site.z)
           sfx().whaleSong(placeSound(_p))
           eventBus.emit('wave:announce', FREED_LABEL)
@@ -107,7 +108,7 @@ export default function NettedWhale({ track }: { track: ArcTable }) {
       mesh.instanceMatrix.needsUpdate = true
       mesh.computeBoundingSphere()
     }
-    if (isE2E) Object.assign(e2eWhale, { mounted: true, shot: 0, floats: FLOAT_COUNT, freed: false })
+    if (isE2E) Object.assign(e2eWhale, { mounted: true, shot: 0, floats: FLOAT_COUNT, freed: false, rammed: false, ramHeld: false })
     return () => {
       for (let i = 0; i < FLOAT_COUNT; i++) unregisterCollisionTarget(floatId(i))
       if (isE2E) e2eWhale.mounted = false

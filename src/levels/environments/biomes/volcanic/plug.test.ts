@@ -5,7 +5,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { coneRadius, VOLCANO_SITE } from '../../volcanoGeometry'
 import { INFERNO_TRACK, VOLCANO_BASE_Y } from './infernoTrack'
-import { INFERNO_TOWER, PLUG, PLUG_AXIS, SEAM_COUNT, dropFloorT, plugBlow, plugCentre, seamPoints } from './plug'
+import { INFERNO_TOWER, PLUG, PLUG_AXIS, SEAM_COUNT, coneEntryT, dropFloorT, plugBlow, plugCentre, seamPoints, seamsOpen } from './plug'
 
 const track = shippedLevel('level5').track
 const table = buildArcTable(createTrackCurve(track))
@@ -58,5 +58,26 @@ describe("level 5's plug (#1379)", () => {
     expect(plugBlow(SEAM_COUNT, floorT - 0.001, floorT)).toBe('rider')
     expect(plugBlow(0, floorT, floorT)).toBe('timer')
     expect(plugBlow(SEAM_COUNT, floorT, floorT)).toBe('rider')
+  })
+
+  it("opens its seams only inside the cone (#1464): from the hole at the lift's top, before the tower stop, to the drop's floor", () => {
+    const entryT = coneEntryT(table, VOLCANO_BASE_Y)
+    const floorT = dropFloorT(table, VOLCANO_BASE_Y)
+    const drop = INFERNO_TRACK.mechanics!.find((m) => m.kind === 'dropTrack')!
+    expect(entryT).toBeGreaterThan(0.2)
+    expect(entryT).toBeLessThan(drop.from)
+    expect(seamsOpen(0, entryT, floorT)).toBe(false)
+    expect(seamsOpen(entryT - 0.001, entryT, floorT)).toBe(false)
+    expect(seamsOpen(entryT, entryT, floorT)).toBe(true)
+    expect(seamsOpen(drop.from, entryT, floorT)).toBe(true)
+    expect(seamsOpen(floorT, entryT, floorT)).toBe(false)
+    const i = table.t.findIndex((t) => t >= entryT + 0.002)
+    const up = table.y[i] - VOLCANO_BASE_Y
+    expect(Math.hypot(table.x[i] - VOLCANO_SITE.x, table.z[i] - VOLCANO_SITE.z)).toBeLessThan(coneRadius(up))
+  })
+
+  it('throws on a track that never rides into the cone', () => {
+    const flat = { t: Float64Array.of(0, 1), x: Float64Array.of(0, 1), y: Float64Array.of(0, 0), z: Float64Array.of(0, 0), count: 2 }
+    expect(() => coneEntryT(flat, VOLCANO_BASE_Y)).toThrow()
   })
 })
