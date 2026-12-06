@@ -137,3 +137,21 @@ export const MEDUSA_ARM = {
 
 /** Her hands' back before they plant and once they let go (root-local): towards the rider, the fingers hanging. */
 export const MEDUSA_REST_BACK: V3 = norm(0, 0.4, 1)
+
+/**
+ * Her stare (#1395), in seconds from when her jewels light and world units out from the hub: her eyes open, then the
+ * stone spreads out from her through the hall, over the rails ahead and the car, until both jewels are shot; then it
+ * cracks off, out from her the same way. Grey creeps in from the screen's edges once it holds the rider.
+ */
+export const MEDUSA_GAZE = {
+  label: "Don't Look!",
+  /** Her eyes opening before the stone sets off. */
+  openS: 0.7,
+  /** Seconds for the stone to reach `reach`, the far side of the hall (the car is about halfway). */
+  spreadS: 4,
+  reach: 60 * GYM_SCALE,
+  /** Seconds for the stone to crack off out to `reach` once both jewels are shot. */
+  breakS: 1.6,
+  /** How far past the rider the stone is before the screen's edges are all the grey they get. */
+  edgeRamp: 6 * GYM_SCALE,
+} as const
