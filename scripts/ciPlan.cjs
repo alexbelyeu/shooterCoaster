@@ -3,7 +3,7 @@
 
 const { isDocsOnly } = require('./studioHealthRules.cjs')
 
-/** What the portal build depends on beyond the game itself (CLAUDE.md `build:portal`). */
+/** What the portal build depends on beyond the game itself (docs/COMMANDS.md `build:portal`). */
 const PORTAL_INPUT = /^(vite\.config\.ts|index\.html|public\/|scripts\/portal\/|package(-lock)?\.json|\.github\/workflows\/ci\.yml)/
 
 /** What the service worker depends on (#1004): its source and precache list, the build that bundles it, the headers it is served with, its registration, the check and the job. */
