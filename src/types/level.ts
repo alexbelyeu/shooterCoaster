@@ -384,6 +384,11 @@ export interface LevelConfig {
      */
     haboob?: boolean
     /**
+     * Opt-in: a city level's Grid Down (#1406, `biomes/city/grid.ts`), the blackout that rolls across the city from the
+     * airtime crest and comes back on when the boss falls. None when unset.
+     */
+    gridDown?: boolean
+    /**
      * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
      * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
      */
