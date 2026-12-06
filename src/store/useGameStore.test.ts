@@ -790,6 +790,15 @@ describe('medal stats (#879)', () => {
     expect(store().goldenTarget).toBe(false)
   })
 
+  it('remembers the whale freed for the Kraken to read, and a new run nets it again (#1486)', () => {
+    store().startRun('level3')
+    expect(store().whaleFreed).toBe(false)
+    store().freeWhale()
+    expect(store().whaleFreed).toBe(true)
+    store().startRun('level3')
+    expect(store().whaleFreed).toBe(false)
+  })
+
   it("times the boss from its arrival to its defeat in game seconds, once", () => {
     const hud = { name: 'Boss', hp: [1], maxHp: [1], defeated: false }
     advanceGameTime(40)
