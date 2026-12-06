@@ -157,7 +157,8 @@ When level2 is in the run, the same `boss` step summons the Giant Scorpion: afte
 stinger on the bare stub (`level2-boss-stinger.png`) before it collapses into the sand (`level2-boss-down.png`).
 When level3 is in the run, the same `boss` step summons the Kraken: after 3 s of game time ≥ 3 sucker pads must be on screen
 above the water (`level3-boss.png`, only pads exposed), and after the pads go the head must surface with only its eye exposed
-(`level3-boss-head.png`) before the eye is shot and it sinks in a splash (`level3-boss-down.png`).
+(`level3-boss-head.png`); then the step frees the whale (`freeWhale()`), rides under the sea and steps the boss until
+the whale's ram holds the eye open (`whaleRescue().ramHeld`, #1486, `level3-boss-ram.png`), before the eye is shot and it sinks in a splash (`level3-boss-down.png`).
 When level4 is in the run, the same `boss` step summons the Yeti: after 4 s of game time (it climbs its ridge, roars and
 throws) both fists must be on screen and ≥ 1 snowball in flight inside the frame, not on its edge (`level4-boss.png`, only the fists
 exposed; `boss().projectiles`, each within 0.9 NDC). The Yeti picks its ridge off the rider's place, so the step summons it with the
@@ -220,7 +221,7 @@ played as a player (#925): `autoFire(true, PLAYER_HITS_PER_SECOND)` lands 3 hits
 `sight()` counts shootable, on the game clock (each through `processHit`, the only path that hits; the shot's look is `showShotAtNDC`, no colliding bullet; on a Flash Freeze level a standing statue on the eye→victim line takes the hit instead and shatters, by the bullets' own rule, `bulletMotion.hot.ts` `nearestIceOnSegment`, counted as `sight().freeze.blocked`), fired once
 each step has settled, just after its sample (`autoFire(true, rate, true)` + `playerFire()`, #1273: the sample reads what the rider faced, the next one what the hits left; fired on
 the frame after the step, the hits saw a target whose registration that step had started on one run and not on another, and level 6's Medusa fight stalled on CI 1 run in ~20), so a stretch a player clears goes empty as it would for them (unfired, the
-leftovers of earlier waves filled the gym's empty stretches). In a crosswind gust (#1398, level 9) the player leads into the wind: it aims the shot's look upwind of its target by `bendAt` at the target's distance, so the tracer bows onto it, and counts a "Read the Wind!" hit (`readsTheWind`) when that bend carries the shot outside the target's radius (`sight().windReads`). Every step the page records level time (unrounded), `sight()` (#925, `src/testing/lineOfSight.ts`:
+leftovers of earlier waves filled the gym's empty stretches). In a crosswind gust (#1398, level 9) the player leads into the wind: it aims the shot's look at the target's lead (`AimSystem` `projectLead`, as touch aim assist snaps to it), so the tracer bows onto it, and counts a "Read the Wind!" hit (`readsTheWind`) when that bend carries the shot outside the target's radius (`sight().windReads`). Every step the page records level time (unrounded), `sight()` (#925, `src/testing/lineOfSight.ts`:
 the live enemies and exposed boss weak points the rider can shoot, inside the view, at least `MIN_ENEMY_PX` and with a clear
 line from the camera to its origin or to the middle of what draws it (a ground enemy's origin is its feet, #937); those hidden behind the world and the specks too small to read are counted apart, `hidden` / `specks`; on a Flash Freeze level (#1381, level 4) a standing ice statue (`e2eFreeze.standing`) is counted neither as a target nor as cover: the enemy behind one is a shot away, the shot that shatters it), 
 `rideProgress`, the boss's stage and whether it is framed, and whether a wave tell (the 1 s before a wave) or the boss tell is
@@ -245,7 +246,7 @@ appends it to the line (`score 186% of max (base 72%), killed 92% (120 of 130), 
 `pacing.json` as each level's `challenge`: `scoreShare` (final score over `maxScore`, the stars' ratio: the combo multiplier takes it past 1) and `baseScoreShare` (the kills' points before the multiplier, `runTally().basePoints`), `killShare` (`__SC_TEST__.runTally()`: enemies
 killed over enemies that came into play, golden balloons, bystanders and weak points apart; its `squads`,
 `{ all, spotted, fled, blind }`, counts level 7's spotter squads (#1404) and which called the car, climbed out after or went blind), `bunchingP90` (per level second the most
-shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px view; the seconds' 90th percentile) with `longestBunch`
+shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px view, props such as Free the Whale's floats left out, #1380; the seconds' 90th percentile) with `longestBunch`
 (the longest stretch with 4 or more), and `bossSeconds` (arrival to defeat; null when not beaten). `budgets.json` `challenge` holds the
 limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier takes it to 1.7–4.3 times `maxScore`, so the ceiling is on the base share; `bunchingP90Max`, `bossSecondsMin`) under each level's own entry; a level over them fails, unless its
 entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, so it never excuses a `pacing` ceiling) (`challengeGate`).

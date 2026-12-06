@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import { createContext, useContext, type ComponentType } from 'react'
 import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
@@ -31,6 +32,11 @@ export interface World {
    * Park's alone, so the other worlds never download it (#1670).
    */
   MirrorMaze?: ComponentType<{ table: ArcTable; dims: TunnelDims; trackScale: number }>
+  /**
+   * A patch for the track's rail material (`TrackMesh`): the gym's stone shader under the Medusa's stare (#1395), so
+   * only that world compiles it and which rails a level gets never depends on what loaded earlier.
+   */
+  railShader?: <T extends THREE.Material>(material: T) => T
   /** Its levels' rides by level id (`levelRide` has them once this chunk is in). */
   rides?: Readonly<Record<string, LevelRide>>
 }
