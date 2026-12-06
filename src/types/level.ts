@@ -394,6 +394,7 @@ export interface LevelConfig {
      * cracks into floes and black water for the rest of the run. None when unset.
      */
     shelfBreak?: boolean
+    /**
      * Opt-in: a city level's Grid Down (#1406, `biomes/city/grid.ts`), the blackout that rolls across the city from the
      * airtime crest and comes back on when the boss falls. None when unset.
      */
