@@ -27,7 +27,6 @@ const SPARK_LEAD = 0.002
 /** A level-second jump past this (a run started part way) fires none of the one-shot cues it skipped. */
 const MAX_STEP_S = 1
 
-/** The wheels skimming the lava in a valley: a spray of sparks off the rails. */
 const WHEEL_SPARKS: DeathStyle = {
   layers: [
     layer({ shape: 'spark', count: 26, colors: ['#ffffff', '#ffe28a', '#ffa030'], glow: 4, speed: [40, 120], up: 70, drag: 1.4, gravity: 200, size: 0.8 }),
@@ -42,16 +41,11 @@ const _q = new THREE.Quaternion()
 const _s = new THREE.Vector3()
 const _at = new THREE.Vector3()
 
-/**
- * Level 5's Overflow (#1386, `overflow.ts`): after the plug blows, lava pours over the crater's rim and rises over the
- * plain on level time, setting the trees it reaches alight; the car's wheels throw sparks in the valleys it skims, and a
- * rumble rolls under the music as it starts to rise. One sheet, one flows mesh and one instanced flame set.
- */
+/** Level 5's Overflow (#1386, `overflow.ts`): one sheet, one flows mesh and one instanced flame set. */
 export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, octaves }: {
   groundFn: HeightFunction
   track: ArcTable
   trees: readonly PlacedTree[]
-  /** The volcano's base height. */
   baseY: number
   /** The volcano's own flows' material (the flanks' streaks). */
   flowMaterial: THREE.Material
@@ -79,7 +73,6 @@ export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, 
     assets.flameMat.dispose()
   }, [assets])
 
-  // The trees the lake ever reaches, each with the level second it catches.
   const burning = useMemo(
     () =>
       trees

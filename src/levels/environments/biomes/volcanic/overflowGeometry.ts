@@ -12,11 +12,7 @@ const CELL_SAMPLES = 3
 /** One crust cell across per this many units, the rivers' scale (their channels are ~120 wide). */
 const SHEET_UV = 120
 
-/**
- * One flat sheet at y 0 over the terrain (`size` square round the origin; the Overflow raises it to its level), with only
- * the cells somewhere under the full lake's level: the plain's low ground, never the hills. `aGround` is the drawn ground
- * under each vertex, which the lava shader's `sheet` crusts and fades toward.
- */
+/** A flat sheet at y 0 with only the cells the full lake ever covers; `aGround` is the drawn ground the shader fades toward. */
 export function createOverflowSheet(groundFn: HeightFunction, size: number): THREE.BufferGeometry {
   const cells = Math.round(size / SHEET_CELL)
   const cell = size / cells
@@ -72,11 +68,7 @@ const FLOW_WIDTH = 90
 const FLOW_LIFT = 16
 export const FLOW_ROWS = 48
 
-/**
- * The flows down the flanks in the volcano's frame (base centre at the origin), from the rim to its foot, for the lava
- * shader's `streak` (`uv.y` counts up from the bottom, so it runs downhill). The index runs top row first across every
- * flow, so a draw range of `rows × flowIndexPerRow` pours them all down together.
- */
+/** The flows down the flanks in the volcano's frame; the index runs top row first, so a draw range of `rows × flowIndexPerRow` pours them all down together. */
 export function createOverflowFlows(): THREE.BufferGeometry {
   const top = VOLCANO.height - VOLCANO.rimTube * 0.5
   const cols = FLOW_ANGLES.length
@@ -115,5 +107,4 @@ export function createOverflowFlows(): THREE.BufferGeometry {
   return geo
 }
 
-/** Index entries per row of every flow, for the draw range that pours them. */
 export const flowIndexPerRow = FLOW_ANGLES.length * 6

@@ -2,24 +2,15 @@ import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
 
 /**
- * Level 5's Overflow (#1386, brief `docs/levels/level5.md` (c)): once the plug has blown (#1379, 16-21 s) the volcano
- * overflows, and the lava's level climbs over the plain from the river beds, round the camelbacks and up to the rails,
- * where the car skims just over it. Pure and allocation-free per call: every function takes `t`, the level second now.
- *
- * On level time, not on `volcano:uncorked`'s: the plug blows by the drop's floor (~20.5 s) whoever blows it, before the
- * rise starts (`overflow.test.ts` pins it), so the enemies' footing (`overflowFloor`, the biome's `standOn`), the review
- * and a run started part way all agree on the lava's height.
+ * Level 5's Overflow (#1386): the lava rising over the plain after the plug blows. On level time, not on
+ * `volcano:uncorked`'s, so the enemies' footing, the review and a run started part way agree on its height.
  */
 export const OVERFLOW = {
   /** The rise's level seconds: dry ground at `from`, the lake full at `to`, when the Magma Titan rises out of it. */
   from: 22,
   to: 40,
-  /** The level before the rise: under the plain's flat floor (0), so nothing shows. */
   low: -4,
-  /**
-   * The full lake's level: a car's height under the plain's rails (y 38-40), over the trench the terrain keeps under them (25), so the
-   * whole low run skims it.
-   */
+  /** A car's height under the plain's rails (y 38-40), over the trench the terrain keeps under them (25). */
   high: 29,
   /** How far an enemy's feet stand into it: wading, not standing on the crust or under it. */
   wade: 3,
@@ -59,17 +50,13 @@ export function treeCatches(y: number, spread: number): number {
 const VALLEY = { rise: 15, reach: 250 } as const
 
 export interface SkimValley {
-  /** Track share. */
   t: number
   x: number
   y: number
   z: number
 }
 
-/**
- * The valleys the car skims the full lake in (`OVERFLOW.sparkReach`, over ground the lava covers): where its wheels throw
- * sparks. `ground` is the terrain as drawn.
- */
+/** The valleys the car skims the full lake in, where its wheels throw sparks; `ground` is the terrain as drawn. */
 export function skimValleys(table: Pick<ArcTable, 't' | 'x' | 'y' | 'z' | 'count' | 'length'>, ground: HeightFunction): SkimValley[] {
   const step = table.length / (table.count - 1)
   const span = Math.max(1, Math.round(VALLEY.reach / step))
