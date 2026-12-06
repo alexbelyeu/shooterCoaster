@@ -52,7 +52,8 @@ Rules that apply to every runbook:
   `node scripts/run-usage.cjs --role <role> --ref <PR/issue numbers worked on, e.g. "#12,#14", or none> --post`:
   it sums this session's tokens, its subagents included, and appends one comment to the
   `token-ledger` issue (the status page and the weekly report, through
-  `run-usage.cjs --summary`, read it). Run it once, from the
+  `run-usage.cjs --summary`, read it; at 2400 comments it closes that issue and opens the
+  next, since GitHub refuses comments past 2500, and the readers read the closed ones too, #1684). Run it once, from the
   session that runs the runbook, never from a subagent. Skip it when the run stopped at
   the pause check or had nothing to do, except a Builders run with nothing to do: it posts
   with `--ref none` (`builders.md` step 2), since the control center's train starts Builders
