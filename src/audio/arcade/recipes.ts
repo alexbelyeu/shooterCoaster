@@ -611,6 +611,12 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t, 0.6, keyNote(b.key, 0, 2), 1)
     playInstrument(S, out, 'glock', t + 0.08, 0.3, keyNote(b.key, 4, 2), 0.6)
   } },
+  // Free the Whale (#1380): the freed whale's song, a low moan rising and a higher call falling away. The sea only.
+  { id: 'whaleSong', lengthS: fixed(3.4), when: (b) => b.biome === 'ocean', render(S, out, t) {
+    partial(S, out, t, 190, { a: 0.35, tau: 0.8, peak: 0.6, bend: 0.65, bendTau: 0.45 })
+    partial(S, out, t, 380, { a: 0.35, tau: 0.6, peak: 0.12, bend: 0.65, bendTau: 0.45 })
+    partial(S, out, t + 1.2, 330, { a: 0.25, tau: 0.9, peak: 0.4, bend: 1.35, bendTau: 0.6 })
+  } },
   // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
   { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
