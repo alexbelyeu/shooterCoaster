@@ -311,6 +311,12 @@ describe('findings', () => {
     expect(findings(snap({ openPrs: [approved('agent/8-x')] }))[0]).toMatchObject({ key: 'stuck-approved:8', owner: 'agents' })
   })
 
+  it('an approved PR held by the conflict hand-back slots is left alone for 12 h', () => {
+    const held = (hours: number) => ({ number: 8, title: 'a', head: 'agent/8-x', labels: ['agent:qa-approved', 'agent:merge-waiting'], created_at: iso(30 * H), updated_at: iso(H), labelledAt: { 'agent:qa-approved': iso(hours * H) } })
+    expect(findings(snap({ openPrs: [held(5)] })).filter((x: { key: string }) => x.key.startsWith('stuck-approved'))).toEqual([])
+    expect(findings(snap({ openPrs: [held(13)] }))[0]).toMatchObject({ key: 'stuck-approved:8' })
+  })
+
   it('a production alert open over 12 h is escalated in place, not filed again', () => {
     const s = snap({
       openIssues: [

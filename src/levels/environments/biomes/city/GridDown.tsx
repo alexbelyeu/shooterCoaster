@@ -1,0 +1,118 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { eventBus } from '@/core/EventBus'
+import { gameTime } from '@/core/gameClock'
+import { useGameStore } from '@/store/useGameStore'
+import { e2eGrid, isE2E } from '@/testing/e2eState'
+import type { BossDefeatedEvent } from '@/entities/bosses/BossBase'
+import type { ArcTable } from '@/track/arcLength'
+import { DUSK } from '../../shared/dusk'
+import { trackExtent } from '../../shared/trackScatter'
+import { CITY_REACH } from './cityLayout'
+import { arcFlash, duskAt, GRID_DOWN, litShare, stepGrid } from './grid'
+import { LIVE_GRID, resetGrid, writeGridUniforms } from './gridLights'
+
+/** The arc's quad (units across) at the substation, ~1500 from the crest: the flash and its sparks. */
+const ARC_SIZE = 520
+/** How far past white the arc burns at its peak, for the bloom. */
+const ARC_GAIN = 6
+
+const arcVertex = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv * 2.0 - 1.0;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`
+
+// A blue-white core and a burst of spark streaks round it, all scaled by the strike's envelope
+const arcFragment = /* glsl */ `
+uniform float uFlash;
+varying vec2 vUv;
+void main() {
+  float r = length(vUv);
+  float a = atan(vUv.y, vUv.x);
+  float core = exp(-r * r * 40.0) + 0.35 * exp(-r * r * 6.0);
+  float rays = pow(abs(cos(a * 5.0 + 0.7)) * abs(cos(a * 3.0 - 1.3)), 24.0) * smoothstep(1.0, 0.1, r) * step(0.08, r);
+  float glow = (core + rays * 0.8) * uFlash * ${ARC_GAIN.toFixed(1)};
+  gl_FragColor = vec4(vec3(0.72, 0.84, 1.0) * glow, 1.0);
+}
+`
+
+/**
+ * Grid Down (#1406, pure in `grid.ts`): steps the blackout's fronts on level time (`gameTime() + runStartAt`, so a
+ * restart starts lit and a Boss Rush stage starts dark) into `LIVE_GRID` and the city materials' uniforms, darkens the
+ * run's light by the car's block (`DUSK`, the city's `AtmosphereConfig.dusk`), strikes the substation's arc, calls it,
+ * and brings the power back from where the boss falls. Puts the city back on when it unmounts.
+ */
+export default function GridDown({ track }: { track: ArcTable }) {
+  const reach = useMemo(() => trackExtent(track) * CITY_REACH, [track])
+  const fell = useRef<{ at: number; x: number; z: number } | null>(null)
+  const lastT = useRef<number | null>(null)
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uFlash: { value: 0 } },
+        vertexShader: arcVertex,
+        fragmentShader: arcFragment,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const geometry = useMemo(() => new THREE.PlaneGeometry(ARC_SIZE, ARC_SIZE), [])
+  const arc = useRef<THREE.Mesh>(null)
+
+  useEffect(() => {
+    const onDefeated = (e: unknown) => {
+      const { position } = e as BossDefeatedEvent
+      fell.current = { at: gameTime() + useGameStore.getState().runStartAt, x: position.x, z: position.z }
+    }
+    eventBus.on('boss:defeated', onDefeated)
+    return () => eventBus.off('boss:defeated', onDefeated)
+  }, [])
+  useEffect(
+    () => () => {
+      material.dispose()
+      geometry.dispose()
+      resetGrid()
+      DUSK.value = 0
+      if (isE2E) e2eGrid.mounted = false
+    },
+    [material, geometry],
+  )
+
+  useFrame(({ camera }) => {
+    const t = gameTime() + useGameStore.getState().runStartAt
+    // A restart: the boss hasn't fallen in this run
+    if (fell.current && t < fell.current.at) fell.current = null
+    const f = fell.current
+    stepGrid(LIVE_GRID, t, f ? f.at : null, f?.x, f?.z)
+    writeGridUniforms()
+    DUSK.value = duskAt(LIVE_GRID, camera.position.x, camera.position.z)
+
+    const flash = arcFlash(t)
+    material.uniforms.uFlash.value = flash
+    if (arc.current) {
+      arc.current.visible = flash > 0
+      arc.current.quaternion.copy(camera.quaternion)
+    }
+    // The showman calls it as the arc strikes (not on a Boss Rush stage that starts past it)
+    if (lastT.current !== null && lastT.current < GRID_DOWN.at && t >= GRID_DOWN.at) eventBus.emit('wave:announce', GRID_DOWN.label)
+    lastT.current = t
+    if (isE2E) {
+      e2eGrid.mounted = true
+      e2eGrid.litShare = litShare(LIVE_GRID, reach)
+      e2eGrid.dusk = DUSK.value
+      e2eGrid.flash = flash
+      e2eGrid.relit = f !== null
+    }
+  })
+
+  const { x, y, z } = GRID_DOWN.substation
+  return <mesh ref={arc} geometry={geometry} material={material} position={[x, y, z]} visible={false} frustumCulled={false} renderOrder={12} />
+}
