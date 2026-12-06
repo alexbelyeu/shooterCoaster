@@ -47,8 +47,8 @@ interface BiomeEnvironmentProps {
   sluice?: boolean
   /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`), on the day ride only (Antarctica's Features). */
   mammoth?: boolean
-  /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features). */
-  ropeBridge?: boolean
+  /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features): the track fraction its cut closes at. */
+  ropeBridge?: number
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number

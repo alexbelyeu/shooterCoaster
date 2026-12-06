@@ -255,6 +255,11 @@ export interface EnemyWave {
    */
   perch?: boolean
   /**
+   * The wave spills from the biome's moving landmark (`BiomeDefinition.spill`, #1372: prize balloons flung from level 1's
+   * runaway Ferris wheel), from wherever it is when the wave arrives (`spawning/spill.ts`): no formation.
+   */
+  spill?: boolean
+  /**
    * The wave breaks out of the biome's slots (`BiomeDefinition.breakOut`, #1382: level 4's snowmen frozen in the ice cave's
    * walls), each member leaping to the floor ahead as the rider comes to its slot (`spawning/breakOut.ts`): a ground walker,
    * no formation.
