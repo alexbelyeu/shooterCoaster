@@ -10,12 +10,13 @@
  *   npm run audio:render -- --resume level1 [--unpaused]   (a paused run's resume Ready / GO, the pause gate opening at GO; --unpaused: the same with no pause, the reference)
  *   npm run audio:render -- --launch level2   (level select's launch blip as that level's bank and room land under it: the click check at the swap)
  *   npm run audio:render -- --score <file.scrim | vendored:1..6> [--engine port|original] [--voicing jukebox|game] [--seconds 20]
- *   npm run audio:render -- --score <file.scrim> --chain game [--seconds 20] [--seam]
+ *   npm run audio:render -- --score <file.scrim> --chain game [--seconds 20] [--seam | --sting]
  *
  * Music plays through the score engine, SFX through the arcade engine. --score renders one score alone: through
  * the port (default) or the original Scrimshaw page (docs/audio/reference/scrimshaw-jukebox.html), both seeded alike;
  * with --chain game it plays through the game's music chain instead, measured like a level's score. --seam
- * starts 10 s before the first loop seam instead of at the top, so the render crosses it (name suffix -seam).
+ * starts 10 s before the first loop seam instead of at the top, so the render crosses it (name suffix -seam); --sting
+ * asks for the score's sting near the end, as a boss's defeat does, then the loop again (name suffix -sting).
  * Options: --name <file name> (default music-<track> / sfx-sheet-<level>[-kills] / mix-<level> / score-<engine>-<score>)
  *   --out docs/audio/renders  --seed 1  --url <running preview>
  * Writes <out>/<name>.{mp3,json,png}; the float WAV it measured stays in e2e-results/audio/ (a --mix also renders
@@ -100,12 +101,14 @@ if (flag('music')) {
   original = engine === 'original'
   const chain = flag('chain')
   if (chain && (chain !== 'game' || original)) throw new Error('--chain takes only "game", and not with --engine original')
-  if (seam && chain !== 'game') throw new Error('--seam needs --chain game')
-  request = { kind: 'score', text, seconds: num('seconds') ?? 20, voicing: flag('voicing'), chain, seam }
+  const sting = argv.includes('--sting')
+  if ((seam || sting) && chain !== 'game') throw new Error('--seam and --sting need --chain game')
+  if (seam && sting) throw new Error('--seam or --sting, not both')
+  request = { kind: 'score', text, seconds: num('seconds') ?? 20, voicing: flag('voicing'), chain, seam, sting }
   kind = 'music'
-  defaultName = `score-${chain === 'game' ? 'game' : original ? 'original' : 'port'}-${label}${seam ? '-seam' : ''}`
+  defaultName = `score-${chain === 'game' ? 'game' : original ? 'original' : 'port'}-${label}${seam ? '-seam' : sting ? '-sting' : ''}`
 } else {
-  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills] | --mix <level> [--boss] [--theme <name>] | --ride <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--name n] [--out dir] [--seed n]')
+  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills] | --mix <level> [--boss] [--theme <name>] | --ride <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--chain game [--seam | --sting]] [--name n] [--out dir] [--seed n]')
   process.exit(2)
 }
 const NAME = flag('name') ?? defaultName
