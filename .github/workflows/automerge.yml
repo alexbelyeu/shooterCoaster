@@ -10,7 +10,7 @@ name: Auto-merge approved PRs
 # When it runs: on PR label / reopen / ready events, after every completed CI run
 # whatever its conclusion (the gate reads the head's `verify` check alone, so a red
 # job outside `verify`, e.g. `portal`, never holds back a green PR, #390), and as a
-# best-effort sweep of every open approved PR (cron every 10 minutes, but GitHub
+# best-effort sweep of every open approved PR (cron every 30 minutes, but GitHub
 # throttles it to every few hours on this repo; plus on demand from the Actions tab,
 # optionally as a dry run). The CI-completion event is the real trigger.
 # GITHUB_TOKEN writes don't trigger workflows, so it can't loop.
@@ -34,7 +34,7 @@ on:
     workflows: [CI]
     types: [completed]
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -53,6 +53,7 @@ jobs:
   revoke-on-push:
     if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       # Keeps the approval when QA already approved the pushed head (a late job, #1329).
       - uses: actions/checkout@v4
