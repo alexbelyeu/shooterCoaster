@@ -114,7 +114,7 @@ biome or score that already exists is refused, so a second run changes nothing. 
    `scores/index.ts`, with that score's key in `SCORE_KEYS`. **(by hand)** A new row in the sound bible's
    world sound table (a genre, groove and lead no other world has, #1430), then a score from it that
    replaces the copy and its `SCORE_KEYS` row, with before / after renders on a `Listen:` issue.
-6. Gates. **(script)** A shard in `e2e/shards.mjs` and the `ci.yml` smoke matrix; `budgets.json`
+6. Gates. **(script)** A shard in `e2e/shards.mjs` and `ALL_SHARDS` in `scripts/ciPlan.cjs` (the smoke matrix); `budgets.json`
    `smokeSeconds.<id>` and `smokeRideMsPerFrame.<id>` (the previous level's), `scene.<id>` and `pacing.<id>` as `placeholder`s that
    two clean local smokes of the level fill from the higher of what they measured (CI fails on a placeholder); `#about` in `index.html` (a line naming the world and its enemies, the world count in the
    copy and meta descriptions; `indexHtml.test.ts`). **(by hand)** Rewrite the `#about` line once the
