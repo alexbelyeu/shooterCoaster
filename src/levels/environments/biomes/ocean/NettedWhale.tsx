@@ -34,7 +34,7 @@ const _p = new THREE.Vector3()
  */
 type FloatTarget = Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>
 
-export default function WhaleRescue({ track }: { track: ArcTable }) {
+export default function NettedWhale({ track }: { track: ArcTable }) {
   const site = useMemo(() => rescueSite(track), [track])
   const runId = useGameStore((s) => s.runId)
   const assets = useMemo(() => {

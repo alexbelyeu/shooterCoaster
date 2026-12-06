@@ -184,7 +184,7 @@ export const e2eFireworks = {
 }
 
 /**
- * Written by level 3's Free the Whale (`biomes/ocean/WhaleRescue.tsx`, #1380) and the Kraken's ram (`Kraken.tsx`, #1486:
+ * Written by level 3's Free the Whale (`biomes/ocean/NettedWhale.tsx`, #1380) and the Kraken's ram (`Kraken.tsx`, #1486:
  * `rammed` once it lands, `ramHeld` while it holds the eye open) when the e2e flag is on; read through `whaleRescue()`.
  */
 export const e2eWhale = { mounted: false, shot: 0, floats: 0, freed: false, rammed: false, ramHeld: false }
