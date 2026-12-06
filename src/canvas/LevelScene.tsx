@@ -16,6 +16,7 @@ import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
 import BiomeEnvironment from '@/levels/environments/BiomeEnvironment'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
+import { TrackTableContext } from '@/track/TrackTableContext'
 import { forgetWorldFailures, groundOf, levelRide, loadedWorld, loadWorld, WorldContext, type World } from '@/levels/environments/worlds'
 import ContactShadows from '@/levels/environments/shared/ContactShadows'
 import {
@@ -186,6 +187,15 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     [heightFn, biome, def],
   )
 
+  // Antarctica's floes (#1384): the enemies and the boss rise with them once the shelf breaks; the terrain, the track and the props keep the ground.
+  const standOn = useMemo(
+    () => (environment.shelfBreak && def.standOn ? def.standOn(heightFn) : heightFn),
+    [environment.shelfBreak, def, heightFn],
+  )
+  const bossGround = useMemo(
+    () => (environment.shelfBreak && def.standOn ? def.standOn(groundFn) : groundFn),
+    [environment.shelfBreak, def, groundFn],
+  )
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
@@ -204,6 +214,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   return (
     <WorldContext.Provider value={world}>
       <TerrainContext.Provider value={heightFn}>
+        <TrackTableContext.Provider value={trackTable}>
         <CoasterCamera
           curve={curve}
           table={trackTable}
@@ -246,6 +257,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
+            shelfBreak={environment.shelfBreak}
             gridDown={environment.gridDown}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
@@ -258,37 +270,41 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         {/* Before EnemySpawner: its mount effect announces the first wave, and the
             stinger listener must already be subscribed. */}
         <LevelAudio />
-        <EnemySpawner
-          waves={bossOnly ? NO_WAVES : enemies}
-          goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
-          goldenTarget={bossOnly || night ? undefined : goldenTarget}
-          trackTable={trackTable}
-          groundFn={groundFn}
-          boss={stageBoss}
-          rideSpeeds={speeds}
-          trackScale={trackDims.trackScale}
-          walls={walls}
-          bounds={def.bounds}
-          keepOff={keepOff}
-          clearAir={clearAir}
-          clearGround={clearGround}
-          hardRoute={hardRoute}
-          tow={towOf(track.mechanics)}
-          darkSections={track.darkSections}
-          perch={def.perch}
-          roost={def.roost}
-          spill={spill}
-          breakOut={breakOut}
-          bridge={def.bridge}
-          surf={def.surf}
-          squad={def.squad}
-        />
+        <TerrainContext.Provider value={standOn}>
+          <EnemySpawner
+            waves={bossOnly ? NO_WAVES : enemies}
+            goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
+            goldenTarget={bossOnly || night ? undefined : goldenTarget}
+            trackTable={trackTable}
+            groundFn={groundFn}
+            bossGround={bossGround}
+            boss={stageBoss}
+            rideSpeeds={speeds}
+            trackScale={trackDims.trackScale}
+            walls={walls}
+            bounds={def.bounds}
+            keepOff={keepOff}
+            clearAir={clearAir}
+            clearGround={clearGround}
+            hardRoute={hardRoute}
+            tow={towOf(track.mechanics)}
+            darkSections={track.darkSections}
+            perch={def.perch}
+            roost={def.roost}
+            spill={spill}
+            breakOut={breakOut}
+            bridge={def.bridge}
+            surf={def.surf}
+            squad={def.squad}
+          />
+        </TerrainContext.Provider>
         <ShootingController />
         <GameTimer />
         <KillProjector />
         <RidePhoto table={trackTable} at={photoAt} />
         <KillCam />
         <ShaderWarmup levelId={levelId} />
+        </TrackTableContext.Provider>
       </TerrainContext.Provider>
     </WorldContext.Provider>
   )
