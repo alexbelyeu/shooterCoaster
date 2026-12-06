@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
-import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, SCORE_BONUS_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, NO_KILL_SCORE_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from './hitFlash'
@@ -100,7 +100,7 @@ export function emitKill(position: THREE.Vector3, points: number, style: DeathSt
   getExplosionPool()?.explode(position, style)
 }
 
-/** Points that are no kill (`SCORE_BONUS_EVENT`): added at the combo's multiplier without counting for it, popped with `bonus.label`, `style`'s burst and sound. */
+/** Points that are no kill (`NO_KILL_SCORE_EVENT`): added at the combo's multiplier without counting for it, popped with `bonus.label`, `style`'s burst and sound. */
 export function emitBonus(position: THREE.Vector3, bonus: KillBonus, style: DeathStyle): void {
   const store = useGameStore.getState()
   store.addScore(bonus.points)
@@ -113,6 +113,6 @@ export function emitBonus(position: THREE.Vector3, bonus: KillBonus, style: Deat
     sound: style.sound,
     label: bonus.label,
   }
-  eventBus.emit(SCORE_BONUS_EVENT, event)
+  eventBus.emit(NO_KILL_SCORE_EVENT, event)
   getExplosionPool()?.explode(position, style)
 }

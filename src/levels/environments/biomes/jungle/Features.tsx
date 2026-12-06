@@ -16,10 +16,11 @@ import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
 import JungleNight from './JungleNight'
 import Creepers from './Creepers'
+import RopeBridge from './RopeBridge'
 import { createSluice, dryFront } from './sluice'
 import SluiceShrine from './SluiceShrine'
 import { createMistMaterial, mistGeometry } from './jungleShaders'
-import { raysGeometry } from './jungleProps'
+import { bridgePostsGeometry, raysGeometry, sluiceStoneGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
 import TemplePassage from './TemplePassage'
 
@@ -89,7 +90,7 @@ function curtainGeometry(): THREE.BufferGeometry {
  * stone warm under the temple's torches, and the fireflies (`JungleNight`). By day, the sluice gate on the falls' lip and the
  * shrine behind them (#1416, `SluiceShrine`): shut, the curtain runs dry.
  */
-export default function JungleFeatures({ groundFn, track, speeds, atmosphere, overgrowth, sluice: withSluice }: BiomeFeaturesProps) {
+export default function JungleFeatures({ groundFn, track, speeds, atmosphere, overgrowth, sluice: withSluice, ropeBridge }: BiomeFeaturesProps) {
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
   const stone = useMemo(() => {
@@ -97,8 +98,8 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, ov
       .rotateY(TEMPLE.yaw)
       .translate(TEMPLE.x, TEMPLE.ground, TEMPLE.z)
     const cliff = cliffGeometry().translate(CLIFF.x, FALLS.ground, CLIFF.z)
-    return mergePainted([temple, cliff])
-  }, [])
+    return mergePainted([temple, cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(ropeBridge ? [bridgePostsGeometry()] : [])])
+  }, [withSluice, ropeBridge])
   const stoneMat = useMemo(
     () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow }),
     [glow],
@@ -160,6 +161,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, ov
       {sluice && <SluiceShrine sluice={sluice} />}
       <TemplePassage />
       {overgrowth && <Creepers track={track} speeds={speeds} groundFn={groundFn} />}
+      {ropeBridge && <RopeBridge />}
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
   )

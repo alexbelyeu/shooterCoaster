@@ -55,7 +55,7 @@ grows can grow over its own track.
   the car arrives, and behind it is a hidden shrine in the cliff, gold-lit, carved masks on its wall to shoot. Missed, the
   car punches through the water as today. It fills the run's emptiest stretch, and it is the only set piece in the game
   that switches a landmark off.
-- **Cut the rope bridge** (#1417, shoot to trigger): a sagging rope bridge spans the ravine beside the jump, a pack of
+- **Cut the rope bridge** (#1417, shoot to trigger; built: `jungle/RopeBridge.tsx`, pure `ropeBridge.ts`, `EnemyWave.bridge` on the 27 s pack): a sagging rope bridge spans the ravine beside the jump, a pack of
   temple spiders crossing it. Shoot both anchor ropes and it swings down into the gorge with them, a beat before the car
   leaps the gap. The jump every jump level has becomes the jungle's.
 - **The temple answers** (the surprise, inside #1418): leaving the passage, the rider sees every glyph on the temple flare
@@ -117,7 +117,7 @@ after, holds the `pacing`, `bossFramedShare` and `challenge` gates and `scene.le
 
 1. #1415 Overgrowth, the special mechanic. **Built** (`LevelConfig.overgrowth`; pure rules in `jungle/overgrowth.ts`, the creepers in `jungle/Creepers.tsx`, the snag's drag in `src/track/rideDrag.hot.ts`).
 2. #1416 Shut the falls, the shrine behind the waterfall (shoot to trigger). **Built** (`jungle/sluice.ts`, `SluiceShrine.tsx`).
-3. #1417 Cut the rope bridge (shoot to trigger).
+3. #1417 Cut the rope bridge (shoot to trigger). **Built** (`jungle/ropeBridge.ts`, `RopeBridge.tsx`).
 4. #1418 The Bloom, the mid-run twist (with the temple's answer).
 5. #1419 Swallowed, the Guardian's ride-changing phase, and the run ending on the kill.
 

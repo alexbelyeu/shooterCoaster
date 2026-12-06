@@ -31,7 +31,8 @@ import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechani
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
-import { SCORE_BONUS_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belay'
+import { BONUS_SCORED_EVENT, NO_KILL_SCORE_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
@@ -48,7 +49,7 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed', bonus (`SCORE_BONUS_EVENT`), bystander-hit and statue-shattered 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered, no-kill score (`NO_KILL_SCORE_EVENT`) and set-piece bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -71,19 +72,31 @@ function KillProjector() {
       const d = data as BystanderHitEvent
       emitAt(d.position, { multiplier: 1, score: -d.penalty, label: bystanderWarning(d.type) })
     }
+    const onSaved = (data: unknown) => {
+      const d = data as BelayEvent
+      emitAt(d.position, { multiplier: useGameStore.getState().combo.multiplier, score: d.points, label: SAVED_WORD })
+    }
+    const onWhipper = (data: unknown) => emitAt((data as BelayEvent).position, { multiplier: 1, score: 0, label: WHIPPER_WORD })
     const onShattered = (data: unknown) => {
       const d = data as StatueShatteredEvent
       emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
     }
+    const onBonus = (data: unknown) => emitAt((data as BonusScoredEvent).position, { ...(data as BonusScoredEvent), big: true })
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
-    eventBus.on(SCORE_BONUS_EVENT, onKilled)
+    eventBus.on(NO_KILL_SCORE_EVENT, onKilled)
+    eventBus.on(BELAY_SAVED_EVENT, onSaved)
+    eventBus.on(BELAY_WHIPPER_EVENT, onWhipper)
     eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
+    eventBus.on(BONUS_SCORED_EVENT, onBonus)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
-      eventBus.off(SCORE_BONUS_EVENT, onKilled)
+      eventBus.off(NO_KILL_SCORE_EVENT, onKilled)
+      eventBus.off(BELAY_SAVED_EVENT, onSaved)
+      eventBus.off(BELAY_WHIPPER_EVENT, onWhipper)
       eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
+      eventBus.off(BONUS_SCORED_EVENT, onBonus)
     }
   }, [camera, size, vec])
 
@@ -100,6 +113,8 @@ function hexToRgb(hex: number): [number, number, number] {
 
 /** The level's world chunk (#862), for the loading screen to fetch as soon as this chunk is in; a failed one is forgotten by `SceneManager`'s boundary. */
 export { forgetWorldFailures, loadWorld }
+/** The crosshair's windsock tick (#1398) rides in the level core, which carries the wind, so the title's startup JS has none of it. */
+export { default as WindsockTick } from '@/combat/WindsockTick'
 
 /**
  * A level's whole scene, in its own lazy chunk (#376) so the title's startup JS carries no level code; it suspends
@@ -165,6 +180,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   )
 
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
+  const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
   const clearGround = useMemo(() => def.clearGround?.(groundFn, trackTable), [def, groundFn, trackTable])
   const speeds = useMemo(() => rideModel(track, trackTable), [track, trackTable])
@@ -216,6 +232,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             overgrowth={!bossOnly && config.overgrowth}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
+            ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
             whale={environment.whale}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
@@ -248,6 +265,9 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           tow={towOf(track.mechanics)}
           darkSections={track.darkSections}
           perch={def.perch}
+          breakOut={breakOut}
+          bridge={def.bridge}
+          squad={def.squad}
         />
         <ShootingController />
         <GameTimer />

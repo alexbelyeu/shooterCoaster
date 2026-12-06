@@ -24,17 +24,17 @@ export const LEVEL_LIMITS: Readonly<Record<string, ScoreLimits>> = {
     "maxKillPoints": 2300
   },
   "level4": {
-    "maxScore": 25500,
+    "maxScore": 26700,
     "maxKills": 180,
     "maxKillPoints": 2300
   },
   "level5": {
-    "maxScore": 21530,
+    "maxScore": 22130,
     "maxKills": 165,
     "maxKillPoints": 2800
   },
   "level6": {
-    "maxScore": 17225,
+    "maxScore": 18850,
     "maxKills": 170,
     "maxKillPoints": 2750
   },
@@ -44,12 +44,12 @@ export const LEVEL_LIMITS: Readonly<Record<string, ScoreLimits>> = {
     "maxKillPoints": 2300
   },
   "level8": {
-    "maxScore": 21500,
-    "maxKills": 216,
+    "maxScore": 21950,
+    "maxKills": 222,
     "maxKillPoints": 2800
   },
   "level9": {
-    "maxScore": 17450,
+    "maxScore": 25350,
     "maxKills": 188,
     "maxKillPoints": 2300
   },

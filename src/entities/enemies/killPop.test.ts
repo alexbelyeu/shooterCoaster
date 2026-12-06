@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
-import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, SCORE_BONUS_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, NO_KILL_SCORE_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { setExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_PART_DEATH_STYLE, DEATH_STYLES } from '@/effects/deathStyles'
 import { createKillPop, emitBonus, finishKillPop, startKillPop, tickKillPop } from './killPop'
@@ -82,10 +82,10 @@ describe('a bonus that is no kill (#1415)', () => {
     startKillPop(createKillPop(), null, 100) // a multiplier over 1
     const before = useGameStore.getState()
     const bonus = vi.fn()
-    eventBus.on(SCORE_BONUS_EVENT, bonus)
+    eventBus.on(NO_KILL_SCORE_EVENT, bonus)
     const at = new THREE.Vector3(1, 2, 3)
     emitBonus(at, { points: 25, label: 'Cut!' }, DEATH_STYLES.crow)
-    eventBus.off(SCORE_BONUS_EVENT, bonus)
+    eventBus.off(NO_KILL_SCORE_EVENT, bonus)
     const after = useGameStore.getState()
     const { multiplier, count } = before.combo
     expect(after.kills).toBe(before.kills)
