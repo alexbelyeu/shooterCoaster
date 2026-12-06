@@ -48,7 +48,8 @@ other level has a target that kills other targets.
   Built (#1379): the plug sits on the cone's wall across from the tower's stop (`volcanic/plug.ts`, `VolcanoPlug.tsx`).
   The third seam blows it with "+120 · Uncorked!" (`UNCORKED`, in `maxScore`), `volcano:uncorked` `{ byRider }` and
   `eruption:start`; the cone floods orange from the hole and the Eruption wave pours out of it. Unshot, it blows smaller
-  at the drop's floor with no bonus.
+  at the drop's floor with no bonus. The seams are targets only once the car is through the hole in the flank (#1464,
+  `seamsOpen`), so a shot up the lift can't reach them through the rock; the plug is the ride's (`LevelRide.volcanoPlug`).
 - **Drakes catch the bombs** (#1387, built: `lavaBombs.caught` in `LavaBombs.tsx`, `DRAKE_CATCH` in `lavaBomb.ts`; the surprise, 24–36 s): a drake snatches a bomb at the top of its arc and carries it
   over the track. Shoot the drake and the bomb falls on the golems below; shoot the bomb and both go; leave it and it is
   flung at the car. An enemy picks up the world's weapon and the rider chooses where it lands.
