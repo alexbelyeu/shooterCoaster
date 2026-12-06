@@ -17,7 +17,7 @@ import type { SandWake } from '@/entities/spawning/sandWake'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { Roost } from './batRoost'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
-import { DEATH_STYLES, FREEZE_DEATH_LAYERS, type DeathStyle } from '@/effects/deathStyles'
+import { DEATH_STYLES, FREEZE_DEATH_LAYERS, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 import { createStatue, shatter, standing, statueDrop, type Statue } from '@/combat/flashFreeze'
@@ -135,7 +135,7 @@ export default function EnemyBase({
   noStatue,
   colour,
 }: EnemyBaseProps) {
-  const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
+  const deathStyle = useMemo(() => scaleDeathStyle(style, scale), [style, scale])
   const hitRadius = radius * scale
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
