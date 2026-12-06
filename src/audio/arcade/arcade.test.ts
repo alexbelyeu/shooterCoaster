@@ -150,7 +150,7 @@ describe('recipes', () => {
 
   it('guns stay dry and short, so they are silent within 150 ms', () => {
     const fire = RECIPES.find((r) => r.id === 'fire')!
-    const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false }
+    const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false, shelfBreak: false }
     expect(ARCADE_SOUNDS.fire.send).toBe(0)
     expect(fire.lengthS(spec, 0)).toBeLessThanOrEqual(0.16)
   })
@@ -172,10 +172,10 @@ describe('recipes', () => {
 
 describe('world colours (#1445)', () => {
   const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
-  const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false })
-  // A cue only one world plays (Ocean's jellyfish, whale song and Rogue Wave) is that world's own, not its colour: leave it out.
+  const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, shelfBreak: false })
+  // A cue only one world plays (Ocean's jellyfish, whale song and Rogue Wave; the shelf break's ice #1384) is that world's own, not its colour: leave it out.
   const worldCue = (r: (typeof RECIPES)[number]) => !!r.when && new Set(BIOME_TYPES.map((b) => r.when!(spec(b)))).size > 1
-  const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam']
+  const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam', 'iceBreak']
   const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (LEVEL_CUES.includes(r.id) || worldCue(r) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {

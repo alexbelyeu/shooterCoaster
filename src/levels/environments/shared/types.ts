@@ -73,6 +73,8 @@ export interface BiomeFeaturesProps {
   rogueWave?: RogueWaveSpec
   /** The level second the rider goes into its haboob (`environment.haboob`, its sandstorm wave's start), when it has one (Desert's Features). */
   haboobAt?: number
+  /** The level's ice shelf breaks into floes at its airtime crest (`environment.shelfBreak`, #1384: Antarctica's Features). */
+  shelfBreak?: boolean
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
   /** The level's lava bombs (`LevelConfig.lavaBombs`, #1377), when it throws them (Volcanic's Features). */
@@ -191,6 +193,11 @@ export interface BiomeDefinition {
   bounds?: PlacementBounds
   /** Landmarks and big props a ground enemy stood away from the track keeps out of (`spawnPlacement.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */
   keepOff?: (groundFn: HeightFunction, track: ArcTable) => readonly KeepOff[]
+  /**
+   * What the enemies stand on over `ground` when the level opts in to the biome's twist (`LevelScene`: Antarctica's floes
+   * once its shelf breaks, `environment.shelfBreak`, #1384), on level time; the terrain, the track and the props keep `ground`.
+   */
+  standOn?: (ground: HeightFunction) => HeightFunction
   /** Moves an air enemy's placed spot out of the world's buildings (the city's towers, #323): scatter and formation alike, a formation's to where its approach sees it best (#871). */
   clearAir?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** Moves a ground enemy's trackside spot onto open ground (the city's pavements, #963): `spawnPlacement.ts` `placeTracksideWave`. */

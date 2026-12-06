@@ -3,6 +3,9 @@ import { PARTICLE_PRESETS } from '../../shared/particlePresets'
 import { COLOR_RAMP, FORTRESS_SITE, TREES } from './config'
 import Decorations from './Decorations'
 import Features from './Features'
+import { gameTime } from '@/core/gameClock'
+import { useGameStore } from '@/store/useGameStore'
+import { shelfFloor } from './shelfBreak.hot'
 import { arcticBreakOut } from './iceCaveThaw'
 
 export const arctic: BiomeDefinition = {
@@ -13,6 +16,8 @@ export const arctic: BiomeDefinition = {
   particles: PARTICLE_PRESETS.arcticSnow,
   // The Ice Fortress: its side towers stand 55 out, 10 wide at the base.
   keepOff: () => [{ x: FORTRESS_SITE.x, z: FORTRESS_SITE.z, r: 80 }],
+  // On the floes once the shelf breaks (#1384), on level time.
+  standOn: (ground) => (x, z) => shelfFloor(ground(x, z), x, z, gameTime() + useGameStore.getState().runStartAt),
   // The Thaw's snowmen, frozen in the ice cave's walls (#1382).
   breakOut: arcticBreakOut,
   hero: { x: FORTRESS_SITE.x, z: FORTRESS_SITE.z, focus: 50, orbitRadius: 600, orbitHeight: 240 },

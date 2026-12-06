@@ -384,6 +384,11 @@ export interface LevelConfig {
      */
     haboob?: boolean
     /**
+     * Opt-in: an arctic level's shelf break (#1384, `biomes/arctic/shelfBreak.ts`): at the airtime crest the ice shelf
+     * cracks into floes and black water for the rest of the run. None when unset.
+     */
+    shelfBreak?: boolean
+    /**
      * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
      * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
      */
