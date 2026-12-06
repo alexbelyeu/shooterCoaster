@@ -142,6 +142,7 @@ export type ArcadeSoundId =
   | 'trackSwitch'
   | 'strikerThunk'
   | 'bellClang'
+  | 'whaleSong'
   | 'barkerBell'
   | 'cloudTear'
   | 'jellyCharge'
@@ -209,6 +210,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // Ring the Bell (#1368): under a hit, since one lands with every thunk; the clang is the moment.
   strikerThunk: { prio: PRIO.hit, db: -14, send: 0.15 },
   bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
+  // Free the Whale (#1380): wet and distant, the sea's room.
+  whaleSong: { prio: PRIO.event, db: -9, send: 0.5 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
   // The clouds part (#1400): a world event under the guns, wide in the room.
   cloudTear: { prio: PRIO.cue, db: -10, send: 0.4 },

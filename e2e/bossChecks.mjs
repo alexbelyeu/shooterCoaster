@@ -28,7 +28,7 @@ export const BOSS_CHECKS = [
   { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },
   { level: 'level5', minWidthFrac: 0.15, weakPoints: 4, firstPhase: ['vent-', 'heart'], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 3, settleS: 3, midSettleS: 0 },
-  { level: 'level6', minWidthFrac: 0.15, weakPoints: 9, firstPhase: 'snake-', midPhases: 1, lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.69, passShots: [0.71, 0.73] },
+  { level: 'level6', minWidthFrac: 0.15, weakPoints: 11, firstPhase: 'snake-', midPhases: 2, lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.69, passShots: [0.71, 0.73] },
   { level: 'level7', minWidthFrac: 0.15, weakPoints: 3, firstPhase: ['searchlight', 'tail-rotor'], lastPhase: ['hub'], midShot: 'boss-hub', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.67 },
   { level: 'level8', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'chest-', midPhases: 1, lastPhase: ['brow'], midShot: 'boss-brow', minOnScreen: 2, settleS: 2, midSettleS: 1, minProjectiles: 1, rideTo: 0.82 },
   { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.83 },
