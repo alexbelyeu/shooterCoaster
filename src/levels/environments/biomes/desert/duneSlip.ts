@@ -97,7 +97,13 @@ export interface SlipSlot {
 }
 
 export function slipSlots(count: number, rng: Rng): SlipSlot[] {
-  return Array.from({ length: count }, (_, i) => ({ a: rng.range(0.15, 0.6), b: ((i + rng.range(0.25, 0.75)) / count) * 1.6 - 0.8 }))
+  return Array.from({ length: count }, (_, i) => {
+    const slot = { a: rng.range(0.15, 0.6), b: ((i + rng.range(0.25, 0.75)) / count) * 1.6 - 0.8 }
+    // A trackside pack draws three a member (`tracksideSlots`): draw the third too, so the level's later waves are laid out
+    // as before the slip (the pacing gate's seeded ride moves with every draw, and the boss's tail was left behind crows).
+    rng()
+    return slot
+  })
 }
 
 /** Each slot's spot on the run-out, on the ground (the scorpion stands its own height over it). */
