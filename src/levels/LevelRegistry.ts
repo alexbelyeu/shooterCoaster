@@ -580,19 +580,20 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level10',
     name: 'Haunted Mine',
-    description: 'Bats and ghost lanterns in a lantern-lit mine',
+    description: 'Bats, ghost lanterns and skeleton miners in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    maxScore: 174 * 15 + 6 * 20 + 5 * 65 + 400, // 174 bats and 6 ghost lanterns (2730) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3455
+    maxScore: 174 * 15 + 3 * 25 + 9 * 20 + 5 * 65 + 400, // 174 bats, 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2865) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3590
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
-    // round the spire (38 s). Bats in swarms out of the dark, then the boss slot, held by the Golden Blimp until the Mine
+    // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the boss slot, held by the Golden Blimp until the Mine
     // Wyrm (#1337).
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
-    // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058).
+    // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058). The miners and the ghosts
+    // they free leave more alive in the drift and over the lake, so those flocks fly wider (`challenge` bunching, #1339).
     ...withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
@@ -600,17 +601,20 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 1 },
         { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 3, weight: 2 },
+        // The skeleton miners (#1339) wait on the side rail beside the drift and race the car along it (9.8-15 s on the
+        // ride): a second ahead of it, so the rider sees their carts parked as the car comes down to them.
+        { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 1 },
+        { type: 'bat', count: 8, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, weight: 1 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2 },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1 },
         { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3 },
         // The ghost lanterns' first entrance (#1338), as the drift opens into the cavern.
-        { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 4, weight: 3 },
+        { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 5, weight: 3 },
         { type: 'bat', count: 10, waveLabel: 'Over the Lake!', formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 4, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 1 },
         // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
         // circle crowd an aim-assist circle and keep crossing it into the Blimp's fight.
