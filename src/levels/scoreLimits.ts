@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { AIRBURST, BELL_SHELL, BLIND, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, thrownAllies, wakeCount } from './scoring'
+import { AIRBURST, BELL_SHELL, BLIND, FLIPPED, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, padCount, thrownAllies, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
@@ -45,7 +45,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
     level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE) : SCORE_VALUES[w.type] * called(w)
   const killPoints = [
-    ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + read),
+    ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (padCount(w) > 0 ? FLIPPED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + read),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),

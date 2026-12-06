@@ -8,6 +8,7 @@ import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import type { Squad } from '@/entities/spawning/surveillance'
@@ -197,6 +198,8 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** The crash pad seats a wave's `pads` members sit on, and their flights off them (#1394, `spawning/padFlight.hot.ts`): the gym's. */
+  pads?: readonly CrashPad[]
   /** Where a `spill` wave flies out from at a ride distance (`spawning/spill.ts`): the Theme Park's runaway wheel (#1372). */
   spill?: (groundFn: HeightFunction, track: ArcTable, speeds: RideSpeeds) => SpillSource
   /** The slots a `breakOut` wave leaps from (`spawning/breakOut.ts`): level 4's snowmen frozen in the ice cave's walls (#1382). */

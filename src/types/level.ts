@@ -279,6 +279,11 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
+   * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `BiomeDefinition.pads`): shoot a
+   * pad's buckle and its rats fly, worth `FLIPPED` more each while in the air; `maxScore` counts each one's bonus.
+   */
+  pads?: number
+  /**
    * The wave hunts as one squad with a spotter (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`): its first member
    * carries a searchlight; once its beam finds the car the squad flees, and shot first it leaves the squad blind, each
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
