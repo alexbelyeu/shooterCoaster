@@ -1,4 +1,5 @@
 import type { PickupWeaponId } from '@/combat/weapons/weaponTypes'
+import type { Gust } from '@/combat/crosswind'
 
 /** Every biome id, the one list (#509): anything per biome is a `Record<BiomeType, …>`, so a missing one fails `tsc -b`. */
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky', 'mine'] as const
@@ -221,6 +222,7 @@ export interface EnemyWave {
   /** Level-timer seconds, whole: the stored timer the spawner reads only changes once a second. */
   spawnDelay?: number
   waveLabel?: string
+  /** Level 5's Eruption (#1379): arrives once the volcano's plug blows (`UNCORKED.event`, not before its second), flying out of the hole. */
   isEruption?: boolean
   /** A weather pulse that blows in with the wave (#798): the spawner emits `weather:start`, the look and its rise / hold / fade
    *  are `WEATHER_LOOKS` (`levels/environments/shared/weatherPulse.ts`). A level's waves use one kind. */
@@ -253,6 +255,12 @@ export interface EnemyWave {
    */
   perch?: boolean
   /**
+   * The wave breaks out of the biome's slots (`BiomeDefinition.breakOut`, #1382: level 4's snowmen frozen in the ice cave's
+   * walls), each member leaping to the floor ahead as the rider comes to its slot (`spawning/breakOut.ts`): a ground walker,
+   * no formation.
+   */
+  breakOut?: boolean
+  /**
    * The wave hangs inside the tube of the tunnel the rider is in or comes to next (#1369: level 1's balloons in the Hall of
    * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
    */
@@ -274,6 +282,8 @@ export interface EnemyWave {
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
    */
   spotter?: boolean
+  /** The wave crosses level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): cut, its riders fall as kills; uncut, they get away. Temple spiders only. */
+  bridge?: boolean
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */
@@ -320,6 +330,8 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /** Crosswind (#1398, `combat/crosswind.ts`): the gusts that bend every shot, on the level timer; the bonus share in `maxScore`. */
+  crosswind?: readonly Gust[]
   /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
   /**
