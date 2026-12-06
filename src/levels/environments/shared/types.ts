@@ -3,13 +3,14 @@ import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import type { DarkSectionSpec, LevelConfig, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { DarkSectionSpec, LevelConfig, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
+import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { PerchSpec } from '@/entities/spawning/perch'
 import type { SpillSource } from '@/entities/spawning/spill'
@@ -69,6 +70,8 @@ export interface BiomeFeaturesProps {
   speeds: RideSpeeds
   /** The level's whale breach (`environment.whale`), when it asks for one (Ocean's Features). */
   whale?: WhaleBreachSpec
+  /** The level's Rogue Wave (`environment.rogueWave`), when it asks for one (Ocean's Features). */
+  rogueWave?: RogueWaveSpec
   /** The level second the rider goes into its haboob (`environment.haboob`, its sandstorm wave's start), when it has one (Desert's Features). */
   haboobAt?: number
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
@@ -201,6 +204,8 @@ export interface BiomeDefinition {
   breakOut?: (groundFn: HeightFunction, track: ArcTable, darkSections: readonly DarkSectionSpec[]) => readonly BreakOutSlot[]
   /** The rope bridge a `bridge` wave stands on (`spawning/bridgeSpec.ts`): the jungle's, #1417. */
   bridge?: BridgeSpec
+  /** The Rogue Wave a `surf` wave rides (`spawning/surfSpec.ts`): the ocean's, #1375. */
+  surf?: SurfSpec
   /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */
   squad?: (rng: () => number) => Squad
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
