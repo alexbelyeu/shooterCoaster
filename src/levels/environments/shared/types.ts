@@ -88,6 +88,8 @@ export interface BiomeFeaturesProps {
   mammoth?: boolean
   /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */
   ropeBridge?: number
+  /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
+  volcanoPlug?: boolean
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig

@@ -352,7 +352,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 19, formation: 'spiral', formationSpread: 3, weight: 4 },
         { type: 'emberWisp', count: 16, formation: 'spiral', formationSpread: 2, formationOrigin: NEAR_EMBERS, weight: 4 },
         { type: 'emberWisp', count: 8, formation: 'column', weight: 2 },
-        { type: 'emberWisp', count: 23, waveLabel: 'Eruption!', isEruption: true, formation: 'spiral', formationSpread: 3.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
+        { type: 'emberWisp', count: 23, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 3.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 4, weight: 4 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
