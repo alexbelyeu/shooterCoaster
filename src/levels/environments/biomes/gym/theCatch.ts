@@ -1,26 +1,19 @@
-/**
- * The catch (#1393, level 6's shoot-to-trigger): at the top of the wall ride a climber on Alaska peels off ("Falling!"),
- * and a bright quickdraw on their bolt line, the top one the rider looks up the wall at, is the only way to catch them. Shot within `CATCH.windowS`, the rope
- * bites: they swing out over the car upside down, give a thumbs-up and score `THE_CATCH` (`scoring.ts`, "Caught!"). Missed, the
- * auto-belay lowers them slowly to the mats: no penalty, no bonus. Nobody ever hits the floor. Placed from the ride's plan
- * (where the car is at `CATCH.at`) and the wall in front of it, so it is the same every run. The per-frame pose is in
- * `theCatch.hot.ts`; `TheCatch` draws it. No React or three.js imports.
- */
+/** Level 6's catch (#1393): where the falling climber and the quickdraw are, and the window to shoot it; the pose is in `theCatch.hot.ts`. */
 import type { ArcTable } from '@/track/arcLength'
 import type { RidePlan } from '@/track/rideV2'
 import { planDistance } from '@/track/rideV2.hot'
 import type { WallSurface } from '@/types/level'
 
 export const CATCH = {
-  /** The level second the climber peels off: the car on its climb up Alaska, looking up the wall to them at its top. */
-  at: 23.9,
-  /** The car this many seconds past `at` on its plan and the catch never opens (a run that starts past it). */
+  /** The ride plan's second the climber peels off (the level timer reads ~1.5 s more): the car on its climb up Alaska, the climber at its top ahead of it. */
+  at: 23.5,
+  /** A run that starts this many plan seconds past `at` never opens the catch. */
   lateS: 1,
   /** Seconds from peeling off to the auto-belay taking them: the quickdraw can be shot until then. */
   windowS: 1.5,
-  /** The climber this far across the wall from the car's line, and this far above the car's place at `at` (at most up to its top). */
+  /** Across the wall from the car's line, and above the car's place at `at` (capped at the top, so they stay ahead of the car longest). */
   across: 45,
-  above: 400,
+  above: 600,
   /** The quickdraw this far under the climber's start (negative: over them, the top bolt the rider looks up the wall at). */
   drawBelow: -40,
   /** Off the wall's face: the climber (`WALL_STANDOFF`) and the quickdraw on its bolt. */
@@ -28,7 +21,7 @@ export const CATCH = {
   drawStandoff: 5,
   /** The rope from the climber up to the auto-belay's anchor over them, at the wall's top. */
   anchorAbove: 50,
-  /** The quickdraw's look and its hit radius: small, so it is a shot to make, a little more than it looks for the shot. */
+  /** Small, so it is a shot to make; the hit radius a little more than it looks. */
   drawRadius: 5,
   drawHitRadius: 12,
 } as const
@@ -43,10 +36,9 @@ export interface Point3 {
 }
 
 export interface CatchSite {
-  /** The climber's start (their harness) and the quickdraw's bolt, world units. */
   climber: Point3
   quickdraw: Point3
-  /** The wall's axes there: `up` its up, `normal` out of its face (toward the car), `right` across it. */
+  /** `normal` points out of the wall's face toward the car. */
   up: Point3
   normal: Point3
   right: Point3
@@ -59,7 +51,6 @@ export interface CatchSite {
 
 const dot = (a: Point3, b: Point3) => a.x * b.x + a.y * b.y + a.z * b.z
 
-/** The wall's face direction, `right × up`. */
 function normalOf(w: WallSurface): Point3 {
   const { right: r, up: u } = w
   return { x: r.y * u.z - r.z * u.y, y: r.z * u.x - r.x * u.z, z: r.x * u.y - r.y * u.x }
@@ -68,10 +59,7 @@ function normalOf(w: WallSurface): Point3 {
 /** How far off a wall's face the car may be for that wall to be the one beside it. */
 const NEAR_WALL = 300
 
-/**
- * The catch beside the car at `CATCH.at`: on the climbable wall whose face the car is nearest in front of. Null with no
- * plan (a ride without one) or no such wall.
- */
+/** On the climbable wall whose face the car is nearest in front of at `CATCH.at`; null without a plan or such a wall. */
 export function catchSite(table: ArcTable, plan: RidePlan | undefined, walls: readonly WallSurface[]): CatchSite | null {
   if (!plan) return null
   const openS = planDistance(plan, CATCH.at)

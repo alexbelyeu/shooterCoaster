@@ -482,7 +482,7 @@ export interface SCTestApi {
   ringBell: () => boolean
   /** Level 9's Slip the Moorings (#1399): lines cut, release time, crates falling and shot; null off level 9. */
   moorings: () => typeof e2eMoorings | null
-  /** Level 6's catch (#1393): when the climber fell and was caught (level seconds) and its stage; null off level 6. */
+  /** Level 6's catch (#1393): when the climber fell and was caught (the level timer's seconds, as `sight().levelTime`) and its stage; null off level 6. */
   theCatch: () => typeof e2eCatch | null
   /** Shoot every mooring shackle up now through processHit (no accuracy counted); true when the ship was released. */
   slipMoorings: () => boolean

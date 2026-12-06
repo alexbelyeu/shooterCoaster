@@ -5,7 +5,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { hitBystander } from '@/combat/bystanderHit'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { BONUS_SCORED_EVENT, type BonusScoredEvent } from '@/combat/hitFeedback'
-import { gameTime } from '@/core/gameClock'
+import { gameTime, levelSeconds } from '@/core/gameClock'
 import { eventBus } from '@/core/EventBus'
 import {
   CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_HIP, CLIMBER_LEGS_GEO, CLIMBER_MAT, CLIMBER_ROPE_MAT, CLIMBER_SHOULDER,
@@ -39,11 +39,7 @@ const _a = new THREE.Vector3()
 const _b = new THREE.Vector3()
 const _y = new THREE.Vector3(0, 1, 0)
 
-/**
- * The catch (#1393, `theCatch.ts`): a climber at the top of Alaska peels off as the car climbs it, and the quickdraw under
- * them (`kind: 'prop'`) catches them if shot in the window. The climber is a bystander all along: a hit costs as any
- * climber's. Mounted with the gym's features; nothing without a ride plan and a wall beside the car (the dev pages).
- */
+/** The catch (#1393): the climber is a bystander all along, so a hit costs as any climber's; renders nothing without a ride plan (the dev pages). */
 export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: RideSpeeds }) {
   const site = useMemo(() => catchSite(track, speeds.plan, GYM_LEVEL_WALLS), [track, speeds])
   const runId = useGameStore((s) => s.runId)
@@ -126,7 +122,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
     const at = placeSound(state.draw)
     sfx().ropeBite(at)
     sfx().cheer(at)
-    if (isE2E) Object.assign(e2eCatch, { caughtAt: levelTime, stage: 'caught' })
+    if (isE2E) Object.assign(e2eCatch, { caughtAt: levelSeconds(), stage: 'caught' })
   }
 
   const quickdrawTarget = useMemo(
@@ -148,7 +144,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
         registerCollisionTarget(quickdrawTarget)
         eventBus.emit(BONUS_SCORED_EVENT, shout)
         if (isE2E) {
-          e2eCatch.fellAt = t
+          e2eCatch.fellAt = levelSeconds()
           e2eCatch.stage = 'falling'
         }
       }
@@ -172,7 +168,6 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
       unregisterCollisionTarget(CLIMBER_ID)
     }
     if (flip.current) flip.current.rotation.x = pose.flip
-    // Arms: reaching up the wall in turn, flung up as they fall, a thumbs-up on the rope.
     const falling = sinceFall >= 0
     const reach = 0.5 + 0.5 * Math.sin(t * REACH_RATE)
     const left = pose.thumbs ? ARMS.flung : falling ? ARMS.flung : reach > 0.5 ? ARMS.reach : ARMS.low
@@ -180,7 +175,6 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
     if (leftArm.current) leftArm.current.rotation.set(left[0], 0, left[1])
     if (rightArm.current) rightArm.current.rotation.set(right[0], 0, -right[1])
 
-    // The rope from the anchor over them (or the quickdraw once caught) to their harness.
     if (rope.current) {
       rope.current.visible = pose.visible
       _a.set(c.x - up.x * pose.ropeFrom, c.y - up.y * pose.ropeFrom, c.z - up.z * pose.ropeFrom)

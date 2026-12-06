@@ -19,7 +19,6 @@ describe('the catch (#1393)', () => {
     const jump = GYM_LEVEL_TRACK.mechanics!.find((m) => m.kind === 'jumpGap')!
     expect(site.openS).toBeLessThan(jump.from * table.length)
     expect(planTimeAt(plan, site.openS)).toBeCloseTo(CATCH.at, 1)
-    // The quickdraw over the climber on their bolt line, both on the face toward the car.
     expect(site.quickdraw.y).toBeGreaterThan(site.climber.y)
     expect(site.normal.z).toBeLessThan(0)
   })
@@ -54,7 +53,6 @@ describe('the catch (#1393)', () => {
     expect(hung.ropeFrom).toBe(CATCH.drawBelow)
     expect(hung.drop).toBeGreaterThan(CATCH.drawBelow)
     expect(hung.drop).toBeLessThan(fallDrop(0.8) + HANG.bounce + 1)
-    // Settled on the rope, well short of where the fall would have taken them by now.
     expect(hung.drop).toBeLessThan(fallDrop(2.3))
     expect(pose(0.8 + HANG.hangS + 2, 0.8).flip).toBeCloseTo(0, 5)
   })
@@ -69,10 +67,8 @@ describe('the catch (#1393)', () => {
       last = d
       expect(pose(t).flip).toBe(0)
     }
-    // Never faster than a slow lower (a free fall from the top would be over 400 units a second by the mats).
     expect(fastest).toBeLessThan(100)
     expect(t).toBeGreaterThan(5)
-    // Gone once their feet are on the mats.
     expect(last).toBeLessThanOrEqual(site.floorDrop)
   })
 })
