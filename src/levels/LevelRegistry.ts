@@ -132,8 +132,12 @@ const LEVELS: LevelConfig[] = [
         { type: 'balloon', count: 16, formation: 'v', formationSpread: 4, weight: 5 },
         { type: 'balloon', count: 13, formation: 'v', formationSpread: 4, weight: 4 },
         { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 12 },
+        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 2 },
+        // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
+        // flung from wherever it has got to at 33 s. A second spill wave before it slowed the pacing player's boss kill to 19.5 s
+        // (the tow phase left the blimp unframed 55 s on, level1's pacing gate): a plain V stands in its place.
+        { type: 'balloon', count: 8, weight: 1 },
+        { type: 'balloon', count: 8, spill: true, weight: 12 },
       ],
       boss: 'goldenBlimp',
     }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
@@ -249,6 +253,8 @@ const LEVELS: LevelConfig[] = [
     maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3880
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
+    // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the brutes.
+    mammoth: true,
     // The ride kit's (#866, `arcticTrack.ts`).
     ...withLastWave(paceLevel({
       waves: [
@@ -281,7 +287,9 @@ const LEVELS: LevelConfig[] = [
         skuas(),
         skuas(),
         { ...skuas(undefined, 12), formationSpread: 2, weight: 0.5 },
-        { ...snowmen('snowmanBrute', 'Brutes!', 12), weight: 10.5 },
+        // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
+        // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
+        { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 220, side: 80, up: 0 }, formationSpread: 0.7, weight: 10.5 },
       ],
       boss: 'yeti',
     }),
