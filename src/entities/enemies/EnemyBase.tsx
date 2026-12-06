@@ -41,6 +41,8 @@ export interface EnemyProps {
   orbit?: SwimOrbit
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
+  /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */
+  after?: number
   /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
   wake?: SandWake
   /** Hunts with its wave's squad (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`); `spotter`: it carries the searchlight. */
@@ -81,12 +83,12 @@ interface EnemyBaseProps extends EnemyProps {
   killBonus?: () => KillBonus | null
   /** Its burst instead of its type's (a golden balloon pops in gold). */
   deathStyle?: DeathStyle
-  /** Game seconds after it mounts that it appears (a swarm's later group, #928): hidden, no target and still until then. */
-  after?: number
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
   /** Called on each hit before the kill: true when it takes the hit and lives on (a jellyfish charging, #1374). */
   absorbHit?: () => boolean
+  /** Asked as it is shot on a Flash Freeze level: true when its kill leaves no statue (a snowman a brute has picked up, #1609). */
+  noStatue?: () => boolean
 }
 
 /**
@@ -126,6 +128,7 @@ export default function EnemyBase({
   scale = 1,
   pointsAtHit,
   absorbHit,
+  noStatue,
   colour,
 }: EnemyBaseProps) {
   const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
@@ -152,6 +155,7 @@ export default function EnemyBase({
   const [frozen, setFrozen] = useState(false)
   const statue = useRef<Statue | null>(null)
   const frozeAtY = useRef(0)
+  const statueless = useRef(false)
   const heightFn = useContext(TerrainContext)
   const iceId = `${id}:ice`
   const frostStyle = useMemo((): DeathStyle => ({ ...deathStyle, layers: FREEZE_DEATH_LAYERS, flash: 0 }), [deathStyle])
@@ -179,18 +183,19 @@ export default function EnemyBase({
     unregisterCollisionTarget(id)
     if (meshRef.current) markDown(meshRef.current)
     const bonus = killBonus?.()
+    statueless.current = noStatue?.() ?? false
     onHit?.()
     // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
     const read = hitReadsWind()
     pop.label = read ? READ_THE_WIND.label : bonus?.label
     const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0)
     startKillPop(pop, meshRef.current, points)
-  }, [id, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, pop])
+  }, [id, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
     const group = meshRef.current
-    if (group && freezes) {
+    if (group && freezes && !statueless.current) {
       finishKillPop(pop, group, group.position.clone(), frostStyle, { label: pop.label })
       onKill(id)
       freezeInto(group)

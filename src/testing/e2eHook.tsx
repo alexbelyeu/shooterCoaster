@@ -118,8 +118,12 @@ import {
   spawnDigest,
   waveProbe,
   type E2EBossStage,
+  type E2EMammothState,
   type WaveProbe,
 } from './e2eState'
+
+/** `ICE_BLOCK_ID` of `biomes/arctic/mammoth.ts`, spelled out: importing it would pull that module into a shared chunk (`mammoth.test.ts` pins them equal). */
+const ICE_BLOCK_ID = 'mammoth-ice'
 
 /**
  * `?e2e=1&gpuSync=1` (#608): each frame first waits for the GPU to finish the one before. Headless Chromium's old
@@ -481,6 +485,11 @@ export interface SCTestApi {
   shutFalls: () => boolean
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
   shootShell: () => boolean
+  // ── The Mammoth in the Glacier (issue #1383) ──
+  /** Level 4's mammoth: null unless mounted; its block's hits, when it burst free, whether it is running, snowmen flung, the block on screen now. */
+  mammoth: () => E2EMammoth | null
+  /** Hit the block through processHit (no accuracy counted) up to `hits` times, stopping when it bursts; the hits landed (0 when it isn't up: outside its window, or burst). */
+  crackMammoth: (hits: number) => number
   // ── Death effects (issue #29) ──
   /** Death effects since mount, live now, the newest one's style (enemy type, 'bossPart' or 'custom') and origin on screen. */
   deaths: () => E2EDeaths
@@ -574,6 +583,16 @@ export interface E2EStriker {
   /** Whether the pad is a target now and in the view; shells in flight in the view. */
   padOnScreen: boolean
   shellsOnScreen: number
+}
+
+export interface E2EMammoth {
+  hits: number
+  freedAt: number | null
+  running: boolean
+  flung: number
+  blockOnScreen: boolean
+  /** Whether the mammoth's body is in the view now (the frustum; terrain may still hide it). */
+  onScreen: boolean
 }
 
 export interface E2ESluice {
@@ -888,6 +907,24 @@ function readStriker(): E2EStriker | null {
   }
   const { notches, ringAt, rungAt, launched, shot, burst, live, fizzled } = s
   return { notches, ringAt, rungAt, launched, shot, burst, live, fizzled, padOnScreen, shellsOnScreen }
+}
+
+function readMammoth(): E2EMammoth | null {
+  const m = (window as unknown as { __scMammoth?: E2EMammothState }).__scMammoth
+  if (!m) return null
+  const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
+  const blockOnScreen = !!block && !!probeCamera && onScreenNDC(block, probeCamera, _aim)
+  let onScreen = false
+  if (probeCamera) {
+    probeCamera.getWorldDirection(_fwd)
+    _aim.fromArray(m.at)
+    if (_v.copy(_aim).sub(probeCamera.position).dot(_fwd) > 0) {
+      _aim.project(probeCamera)
+      onScreen = _aim.z < 1 && Math.abs(_aim.x) <= 1 && Math.abs(_aim.y) <= 1
+    }
+  }
+  const { hits, freedAt, running, flung } = m
+  return { hits, freedAt, running, flung, blockOnScreen, onScreen }
 }
 
 function readSluice(): E2ESluice | null {
@@ -1582,6 +1619,15 @@ export function installE2EApi() {
         processHit(pad, false)
       }
       return false
+    },
+    mammoth: readMammoth,
+    crackMammoth: (hits) => {
+      for (let i = 0; i < hits; i++) {
+        const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
+        if (!block) return i // the bursting hit takes the block down
+        processHit(block, false)
+      }
+      return hits
     },
     sluice: readSluice,
     shutFalls: () => {
