@@ -7,14 +7,17 @@ export const SNOWBALL_SPLAT_EVENT = 'snowball:splat'
 export const SEA_SPRAY_EVENT = 'sea:spray'
 /** Emitted by the Storm Roc: 0 for the lightning of its dive's tell and its defeat (both edges), the side as above for a ball lightning going past. */
 export const STORM_FLASH_EVENT = 'storm:flash'
+/** Emitted by a snowman a brute threw (#1609) with the side as above as it splats past the camera unshot. */
+export const FROST_SMEAR_EVENT = 'frost:smear'
 
-type Kind = 'snow' | 'sea' | 'storm'
-const SHOW_MS: Record<Kind, number> = { snow: 450, sea: 700, storm: 400 }
+type Kind = 'snow' | 'sea' | 'storm' | 'frost'
+const SHOW_MS: Record<Kind, number> = { snow: 450, sea: 700, storm: 400, frost: 1000 }
 const SIDE_CLASS = { [-1]: 'is-left', 0: 'is-both', 1: 'is-right' } as const
 
 /**
  * The bosses' shared screen-edge flash (snow, sea, storm): the next boss that throws something at the camera adds its `Kind`
- * here. A short flash on the screen edge something hit: white for a snowball flying past, a sea-foam spray for a Kraken slam, cyan-white lightning for the Storm Roc.
+ * here. A short flash on the screen edge something hit: white for a snowball flying past, a sea-foam spray for a Kraken slam, cyan-white lightning for the Storm Roc, a frost
+ * smear sliding off the glass for a thrown snowman.
  */
 export default function SnowSplat() {
   const [splat, setSplat] = useState<{ n: number; kind: Kind; side: -1 | 0 | 1 } | null>(null)
@@ -25,13 +28,16 @@ export default function SnowSplat() {
     const onSnow = on('snow')
     const onSea = on('sea')
     const onStorm = on('storm')
+    const onFrost = on('frost')
     eventBus.on(SNOWBALL_SPLAT_EVENT, onSnow)
     eventBus.on(SEA_SPRAY_EVENT, onSea)
     eventBus.on(STORM_FLASH_EVENT, onStorm)
+    eventBus.on(FROST_SMEAR_EVENT, onFrost)
     return () => {
       eventBus.off(SNOWBALL_SPLAT_EVENT, onSnow)
       eventBus.off(SEA_SPRAY_EVENT, onSea)
       eventBus.off(STORM_FLASH_EVENT, onStorm)
+      eventBus.off(FROST_SMEAR_EVENT, onFrost)
     }
   }, [])
 
