@@ -251,7 +251,7 @@ appends it to the line (`score 186% of max (base 72%), killed 92% (120 of 130), 
 `pacing.json` as each level's `challenge`: `scoreShare` (final score over `maxScore`, the stars' ratio: the combo multiplier takes it past 1) and `baseScoreShare` (the kills' points before the multiplier, `runTally().basePoints`), `killShare` (`__SC_TEST__.runTally()`: enemies
 killed over enemies that came into play, golden balloons, bystanders and weak points apart; its `squads`,
 `{ all, spotted, fled, blind }`, counts level 7's spotter squads (#1404) and which called the car, climbed out after or went blind), `bunchingP90` (per level second the most
-shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px view; the seconds' 90th percentile) with `longestBunch`
+shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px view, props such as Free the Whale's floats left out, #1380; the seconds' 90th percentile) with `longestBunch`
 (the longest stretch with 4 or more), and `bossSeconds` (arrival to defeat; null when not beaten). `budgets.json` `challenge` holds the
 limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier takes it to 1.7–4.3 times `maxScore`, so the ceiling is on the base share; `bunchingP90Max`, `bossSecondsMin`) under each level's own entry; a level over them fails, unless its
 entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, so it never excuses a `pacing` ceiling) (`challengeGate`).
