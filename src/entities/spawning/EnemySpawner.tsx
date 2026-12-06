@@ -48,6 +48,8 @@ import { planWake, type SandWake } from './sandWake'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import type { Roost, RoostSpec } from '../enemies/batRoost'
+import { lastShot } from '@/combat/hitFeedback'
 import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type SpillSlot, type SpillSource } from './spill'
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import type { SurfSpec } from './surfSpec'
@@ -85,6 +87,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** The timber sets a `roost` wave hangs under (`BiomeDefinition.roost`). */
+  roost?: RoostSpec
   /** Where a `spill` wave flies out from (`BiomeDefinition.spill`). */
   spill?: SpillSource
   /** The slots a `breakOut` wave leaps from (`BiomeDefinition.breakOut`). */
@@ -121,6 +125,8 @@ interface SpawnedEnemy {
   bridgeSlot?: BridgeSlot
   /** A `tunnel` wave's member: its spot in the tube, placed when the wave activates. */
   tubeSlot?: TubeSlot
+  /** A `roost` wave's member: its place in the roost (one to a set), hung when the wave activates. */
+  roostSlot?: number
   scoreValue: number
   radius: number
   waveIndex: number
@@ -199,6 +205,11 @@ function generateEnemies(
       for (const tubeSlot of tubeSlots(wave.count, rng)) {
         enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, tubeSlot, ...base })
       }
+      continue
+    }
+    if (wave.roost) {
+      if (wave.type !== 'bat' || (wave.formation && wave.formation !== 'scatter')) throw new Error('a roost hangs bats, no formation')
+      for (let roostSlot = 0; roostSlot < wave.count; roostSlot++) enemies.push({ ...next(), position: null, slot: null, trackside: null, roostSlot, ...base })
       continue
     }
     if (wave.darkFloor) {
@@ -319,6 +330,7 @@ export default function EnemySpawner({
   tow,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  roost,
   spill,
   breakOut = NO_BREAK_OUT,
   bridge,
@@ -339,7 +351,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.spillSlot && { x: e.spillSlot.angle, y: e.spillSlot.out, z: 0 }) ?? (e.surfSlot !== undefined ? { x: e.surfSlot, y: 0, z: 0 } : undefined) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.spillSlot && { x: e.spillSlot.angle, y: e.spillSlot.out, z: 0 }) ?? (e.surfSlot !== undefined ? { x: e.surfSlot, y: 0, z: 0 } : undefined) ?? (e.roostSlot !== undefined ? { x: e.roostSlot, y: 0, z: 0 } : undefined) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   // The ground a scorpion's kill draws crows down onto (#1366): clear of every route's rails and the landmarks.
   useEffect(() => {
@@ -369,6 +381,11 @@ export default function EnemySpawner({
       if (members[0]?.tubeSlot) {
         const placed = placeInTube(table, riderIndex, trackScale, members.map((e) => e.tubeSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i]), motion: { kind: 'hang' }, scale: TUBE_BALLOON_SCALE * trackScale }])
+      }
+      if (members[0]?.roostSlot !== undefined) {
+        if (!roost) throw new Error("a roost wave needs the biome's roost")
+        const placed = roost.place(table, riderIndex, members.length)
+        return members.map((e, i) => [e.id, { position: toVector3(placed[e.roostSlot!] ?? placed[i]), scale: roost.scale }])
       }
       if (members[0]?.floorSlot) {
         const placed = placeOnDarkFloor(table, riderIndex, darkSections, members.map((e) => e.floorSlot!))
@@ -441,7 +458,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, breakOut, bridge, trackScale, spill, surf],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, roost, breakOut, bridge, trackScale, spill, surf],
   )
 
   const placeWave = useCallback(
@@ -555,6 +572,14 @@ export default function EnemySpawner({
     return byWave
   }, [waves, runSeed, generation, dealSquad])
   useEffect(() => recordE2ESquads(squads), [squads])
+  // Each roost wave's roost (#1610), fresh for every run as its bats remount; shots already fired never wake it.
+  const roosts = useMemo(() => {
+    const byWave = new Map<number, Roost>()
+    waves.forEach((w, i) => {
+      if (w.roost && roost) byWave.set(i, roost.create(w.count, lastShot.serial))
+    })
+    return byWave
+  }, [waves, roost, runSeed, generation])
 
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.
   useEffect(() => {
@@ -784,6 +809,8 @@ export default function EnemySpawner({
             bridge={placed.bridge}
             squad={squads.get(enemy.waveIndex)}
             spotter={enemy.spotter}
+            roost={roosts.get(enemy.waveIndex)}
+            roostIndex={enemy.roostSlot}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
             colour={enemy.colour}

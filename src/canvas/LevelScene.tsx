@@ -249,6 +249,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
+            gridDown={environment.gridDown}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}
@@ -278,6 +279,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           tow={towOf(track.mechanics)}
           darkSections={track.darkSections}
           perch={def.perch}
+          roost={def.roost}
           spill={spill}
           breakOut={breakOut}
           bridge={def.bridge}

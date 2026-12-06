@@ -150,11 +150,22 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
 }
 
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed and each drone
- * shot blind, plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * A roosting bat shot asleep, its roost not woken (#1610, `entities/enemies/batRoost.ts`): its kill plus this, with its
+ * popup's label. `maxScore` counts it for every bat of a `roost` wave: picking a roost off one sleeper at a time is the way to three stars.
+ */
+export const QUIET = { score: 10, label: 'Quiet!' } as const
+
+/** How many of a wave's members can be shot asleep: every bat of a `roost` wave. */
+export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
+  return wave.roost ? wave.count : 0
+}
+
+/**
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
+ * shot blind and each roosting bat shot asleep, plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score, boss ? bossMaxScore(boss) : 0)
+  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + quietCount(w) * QUIET.score, boss ? bossMaxScore(boss) : 0)
 }
 
 /**
