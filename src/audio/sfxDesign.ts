@@ -145,6 +145,7 @@ export type ArcadeSoundId =
   | 'whaleSong'
   | 'whaleRam'
   | 'barkerBell'
+  | 'rogueWave'
   | 'jellyCharge'
   | 'jellyPop'
   | 'countReady'
@@ -214,6 +215,7 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   whaleSong: { prio: PRIO.event, db: -9, send: 0.5 },
   whaleRam: { prio: PRIO.event, db: -8, send: 0.4 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  rogueWave: { prio: PRIO.cue, db: -10, send: 0.3 },
   jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
   jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
