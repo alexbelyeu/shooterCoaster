@@ -2,7 +2,7 @@ import { useMemo, useRef, useEffect, useContext, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { atmosphereFor } from './nightPreset'
-import type { BiomeType, DarkSectionSpec, LevelConfig, MaelstromSpec, SeaArchSpec, WeatherKind, WhaleBreachSpec } from '@/types/level'
+import type { BiomeType, DarkSectionSpec, LevelConfig, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WeatherKind, WhaleBreachSpec } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import {
@@ -35,6 +35,7 @@ interface BiomeEnvironmentProps {
   weather?: WeatherKind
   whale?: WhaleBreachSpec
   maelstrom?: MaelstromSpec
+  rogueWave?: RogueWaveSpec
   /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
   haboobAt?: number
   seaArch?: SeaArchSpec
@@ -72,6 +73,7 @@ export default function BiomeEnvironment({
   weather,
   whale,
   maelstrom,
+  rogueWave,
   lavaBombs,
   haboobAt,
   seaArch,
@@ -152,7 +154,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
