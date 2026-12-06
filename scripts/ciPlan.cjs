@@ -59,7 +59,8 @@ function pacing(files, budgets) {
  * `scripts/` or `docs/LEVEL-KIT.md` (its variety table, `levelVariety.test.ts`) still runs `unit`). `portal`: on a PR touching its inputs, nightly, or a hand-started run. `offline`: prod-check's
  * `assets`, `routes` and `offline` checks on the local build (the only PR job that registers the service worker), when the same holds for its inputs.
  * Pushes to main and the post-merge runs (`merged` set) run the game jobs, not portal or offline. `budgets`: budgets.json at
- * the PR's base and head (`budgetPacingLevels`), read by ci.yml only when the PR changes it.
+ * the PR's base and head (`budgetPacingLevels`), read by ci.yml only when the PR changes it. `files` null: the PR's file list
+ * couldn't be read (a GitHub API 500 failed the job on #1474), so a PR runs every job rather than failing or guessing.
  */
 function ciPlan({ event, files = [], merged = '', budgets }) {
   if (event !== 'pull_request') {
@@ -67,6 +68,7 @@ function ciPlan({ event, files = [], merged = '', budgets }) {
     const nightlyOrByHand = event === 'schedule' || (event === 'workflow_dispatch' && !merged)
     return { game: true, unit: true, portal: nightlyOrByHand, offline: nightlyOrByHand, pacing: [] }
   }
+  if (files === null) return { game: true, unit: true, portal: true, offline: true, pacing: Object.values(BIOME_LEVEL) }
   const game = !isDocsOnly(files)
   return {
     game,
