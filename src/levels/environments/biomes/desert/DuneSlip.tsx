@@ -10,7 +10,8 @@ import { DUNE_SLIP_CRACK_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { DUNE_SLIP, RUN, duneRise, slideHalfWidth, slipToWorld, type SlipSite } from './duneSlip'
-import { SLIP_BURIAL, slideBuries, slideFront, slipOpen } from './duneSlip.hot'
+import { slideBuries, slideFront, slipOpen } from './duneSlip.hot'
+import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
 
 /** The dune's sand (the terrain's golden dunes), the fresh slide's, paler, and the crack's shadow. */
 const DUNE_SAND = 0xd4b36a

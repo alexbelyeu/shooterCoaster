@@ -14,7 +14,7 @@ import { poseWake } from './scorpionWake.hot'
 import { CARRION_GROUND, answerKill } from './carrion.hot'
 import { gameTime } from '@/core/gameClock'
 import { BURIED, UNEARTHED } from '@/levels/scoring'
-import { SLIP_BURIAL } from '@/levels/environments/biomes/desert/duneSlip.hot'
+import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
 import {
   SCORPION_GEO, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
   SCORPION_SHELL_MAT, SCORPION_TAIL_MAT,

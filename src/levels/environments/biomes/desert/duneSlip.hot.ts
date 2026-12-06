@@ -1,5 +1,5 @@
 import type { SlipSpec } from '@/entities/spawning/slipSpec'
-import { DUNE_SLIP, RUN, placeOnSlip, slideHalfWidth, slipSlots, type SlipSite } from './duneSlip'
+import { DUNE_SLIP, RUN, placeOnSlip, slideHalfWidth, slipSite, slipSlots, type SlipSite } from './duneSlip'
 
 /** The slide's front `age` game seconds after the hit, as `u` down the dune's frame: -1 until the cornice breaks away, then crest (0) to fan end (`RUN`), slowing as it runs out. */
 export function slideFront(age: number): number {
@@ -31,12 +31,9 @@ export function slipOpen(levelTime: number, site: SlipSite): boolean {
 export const SLIP_PACK = new Set<string>()
 
 /** The desert's dune slip as the spawner sees it (`BiomeDefinition.slip`). */
-export const DESERT_SLIP: SlipSpec = { slots: slipSlots, place: placeOnSlip, pack: SLIP_PACK }
+export const DESERT_SLIP: SlipSpec = { slots: slipSlots, site: slipSite, place: placeOnSlip, pack: SLIP_PACK }
 
 /** Whether the slide, its front at `front`, buries target `id` at (x, y, z) over ground `groundY`: a slip pack member under the sand. */
 export function slideBuries(site: SlipSite, front: number, id: string, x: number, y: number, z: number, groundY: number): boolean {
   return SLIP_PACK.has(id) && buries(site, front, x, y, z, groundY)
 }
-
-/** Set while the slide buries a target (`DuneSlip.tsx` around its `processHit`): the scorpion's kill asks it for `BURIED`'s bonus. */
-export const SLIP_BURIAL = { on: false }

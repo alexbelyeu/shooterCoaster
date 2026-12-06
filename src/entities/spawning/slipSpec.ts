@@ -1,5 +1,7 @@
 import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
+import type { ArcTable } from '@/track/arcLength'
+import type { RideSpeeds } from '@/track/ridePhysics'
 import type { SlipSite, SlipSlot } from '@/levels/environments/biomes/desert/duneSlip'
 
 /**
@@ -11,6 +13,11 @@ export interface SlipSpec {
   slots: (count: number, rng: Rng) => SlipSlot[]
   /** Each slot's spot on the dune's run-out, on the ground. */
   place: (site: SlipSite, slots: readonly SlipSlot[], groundFn: (x: number, z: number) => number) => Vec3[]
+  /** The dune placed from the rider at the wave's start (`at`, level seconds), its face turned to the rider. */
+  site: (table: ArcTable, speeds: RideSpeeds, at: number, groundFn: (x: number, z: number) => number) => SlipSite
   /** The ids of the pack the slide can bury, refilled each time the wave activates. */
   pack: Set<string>
 }
+
+/** Set while the slide buries a target (`DuneSlip.tsx` around its `processHit`): the scorpion's kill asks it for `BURIED`'s bonus. */
+export const SLIP_BURIAL = { on: false }

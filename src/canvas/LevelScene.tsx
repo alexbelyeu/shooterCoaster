@@ -44,7 +44,6 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { photoDistance } from '@/track/photoMarker'
 import LevelAudio from './LevelAudio'
 import { levelWeather } from '@/levels/environments/shared/weatherPulse'
-import { slipSite } from '@/levels/environments/biomes/desert/duneSlip'
 import { useGameStore } from '@/store/useGameStore'
 import type { EnemyWave } from '@/types/level'
 
@@ -207,8 +206,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   // Level 2's dune slip (#1364): the dune its `slip` wave crosses the foot of, placed from the rider at the wave's start.
   const duneSlip = useMemo(() => {
     const at = bossOnly ? undefined : enemies.find((w) => w.slip)?.spawnDelay
-    return at === undefined ? undefined : slipSite(trackTable, speeds, at, groundFn)
-  }, [bossOnly, enemies, trackTable, speeds, groundFn])
+    return at === undefined ? undefined : def.slip?.site(trackTable, speeds, at, groundFn)
+  }, [bossOnly, enemies, def, trackTable, speeds, groundFn])
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
     const hard = track.mechanics && hardRouteOf(curve, track.mechanics)
