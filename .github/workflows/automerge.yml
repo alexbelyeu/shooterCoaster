@@ -10,14 +10,15 @@ name: Auto-merge approved PRs
 # When it runs: on PR label / reopen / ready events, after every completed CI run
 # whatever its conclusion (the gate reads the head's `verify` check alone, so a red
 # job outside `verify`, e.g. `portal`, never holds back a green PR, #390), and as a
-# best-effort sweep of every open approved PR (cron every 10 minutes, but GitHub
+# best-effort sweep of every open approved PR (cron every 30 minutes, but GitHub
 # throttles it to every few hours on this repo; plus on demand from the Actions tab,
 # optionally as a dry run). The CI-completion event is the real trigger.
 # GITHUB_TOKEN writes don't trigger workflows, so it can't loop.
 #
 # An approved PR that conflicts with main is handed back to Fix: the label becomes
-# `agent:changes-requested` with a conflict-only change request, which starts the
-# Fix (on label) task.
+# `agent:changes-requested` (+ `agent:conflict`) with a conflict-only change request, which starts the
+# Fix (on label) task. At most two at a time (HANDBACK_SLOTS): the rest wait approved (`agent:merge-waiting`) and the
+# next run with a free slot hands back the oldest first (automerge.cjs).
 #
 # Safety:
 # - Only same-repo PRs from `agent/*` branches (and Alex's Claude sessions' `claude/*`, 2 Dec) into `main`, not drafts.
@@ -33,7 +34,7 @@ on:
     workflows: [CI]
     types: [completed]
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -52,6 +53,7 @@ jobs:
   revoke-on-push:
     if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       # Keeps the approval when QA already approved the pushed head (a late job, #1329).
       - uses: actions/checkout@v4
@@ -65,8 +67,11 @@ jobs:
             await revoke({ github, context, core })
 
   merge:
+    # A label event only matters when the label is the approval: every other label (needs-qa, P2, type:…) queued a
+    # merge job too, and on 4 Dec 58 of 129 queued runs were this workflow, waiting behind the CI it gates.
     if: >
-      (github.event_name == 'pull_request' && github.event.action != 'synchronize') ||
+      (github.event_name == 'pull_request' && github.event.action != 'synchronize' &&
+        (github.event.action != 'labeled' || github.event.label.name == 'agent:qa-approved')) ||
       github.event_name == 'workflow_run' ||
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     # No concurrency group (#1568): GitHub keeps one pending job per group and a newer one
