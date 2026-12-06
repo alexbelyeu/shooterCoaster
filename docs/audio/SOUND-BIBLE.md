@@ -72,7 +72,7 @@ and the layers.
 | level6 Climbing Gym (**built**, #1441: "Rep Count", E dorian at 118) | 80s workout synth-funk: aerobics-video funk, gated drums, slap bass, synth brass (Alex's own New York gym, #513: grimy and funny) | ~118, straight sixteenths with a funk pocket | 4/4 drum machine: claps on 2 and 4, cowbell, synth toms, the slap bass's sixteenth ghost notes | slap bass (FM) | **The final set:** a cowbell count-off and the instructor's "one more!" (vocoder shout), the groove climbing a tone every 8 bars like a workout ladder, synth-tom fills on every turnaround | The only funk and the only bass lead. Level 5's grid is metal and guitar; level 7 is slower, swung and acoustic |
 | level7 Neon Metropolis (**built**, #1442: "Rain on the Rhodes", G minor) | Noir trip-hop: a smoky jazz club sampled onto a dusty breakbeat, a city at night in the rain (#1053) | ~88, lazy swung sixteenths, behind the beat | 4/4 dusty breakbeat (a crushed kit), upright bass walking slowly, Rhodes chords, vinyl crackle | muted trumpet (harmon mute) | **Double-time breakbeat:** the helicopter's rotor chops the bass while the break doubles to drum & bass speed over the same slow harmony; a scratch and a tape stop cut it back | The only jazz harmony, swung sixteenths and acoustic upright bass. Level 6 is bright and straight; level 8 has no kit and no chords. Never the title's signature (no supersaw, gated snare or four-on-the-floor) |
 | level8 Jungle Ruins (**built**, #1443: "Temple Drums", F sharp minor) | A 12/8 drum ensemble: West African and Afro-Cuban percussion traditions, log drums, marimba, a chant | ~112 dotted quarters, rolling triplets | 12/8 (`beats 4` `steps 3`): a bell timeline in base, log drums, tumba and congas, a talking drum calling; **no kit** | marimba (with log drums) | **Call and response:** the talking drum calls the guardian, the whole ensemble answers in unison hits and shouts, the calls get shorter and the answers louder until every drum plays the stone guardian's steps together | The only percussion ensemble with no kit and the only chant. Level 7 is a sampled breakbeat with chords; level 9 is in six-eight with strings and squeezebox |
-| level9 Sky Harbour | A sea-shanty jig: a harbour pub band, Irish and Breton dance tunes, a capstan shanty's gang chorus | ~126 dotted quarters, a skipping jig | 6/8 (`beats 2` `steps 3`): bodhrán, foot stomps on a wooden deck, accordion oom-pah, a gang of voices on the choruses | fiddle | **The gale:** thunder in base, the fiddle sawing double stops in tremolo, the accordion's bellows droning, and the crew shouting the chorus back at the Storm Roc | The only folk dance and the only fiddle lead. Level 8's triplets are an ensemble of drums; level 10 has no tune for whole bars |
+| level9 Sky Harbour (**built**, #1444: "The Cloud Harbour Set", A dorian then B dorian; the bass is an upright under the accordion's chords, so the oom-pah is two voices) | A sea-shanty jig: a harbour pub band, Irish and Breton dance tunes, a capstan shanty's gang chorus | ~126 dotted quarters, a skipping jig | 6/8 (`beats 2` `steps 3`): bodhrán, foot stomps on a wooden deck, accordion oom-pah, a gang of voices on the choruses | fiddle | **The gale:** thunder in base, the fiddle sawing double stops in tremolo, the accordion's bellows droning, and the crew shouting the chorus back at the Storm Roc | The only folk dance and the only fiddle lead. Level 8's triplets are an ensemble of drums; level 10 has no tune for whole bars |
 | level10 Haunted Mine (**built**, #1243: "Lullaby for the Last Shift", C♯ minor) | Sparse horror: dark-ambient drones, a cursed music box, found sound (drips, creaking timber, a mine cart far off) | ~120 eighths, sparse and rubato-feeling; a heartbeat is the only steady pulse | 7/8 (`beats 7` `steps 2`, tempo counting eighths), a 4 + 3 limp: the heartbeat's lub-dub lands unevenly, rail clanks and chains the only percussion | music box | **The band arrives late:** the heartbeat doubles, the drones crack into a pounding low-tom and anvil rail rhythm, ghost choir wails, and the music box detunes as the Wyrm bursts out | The only 7/8, the only world that uses silence as an instrument, and the only one whose groove is a heartbeat. Level 9 before it is a crowded dance |
 
 ### World briefs
@@ -167,7 +167,9 @@ genre.
   sail snap for kills; wide-open sky, almost dry; wind, creaking timber, gulls far below. Layers:
   base is the fiddle tune, accordion oom-pah and bass; drums the bodhrán and stomps; lead the gang
   chorus and a second fiddle in harmony; frenzy banjo rolls and claps. Keep the key low enough that
-  kills bake above it (#1177, #1229).
+  kills bake above it (#1177, #1229). Built (#1444) as written: the first jig in A dorian (tonic A3 in `SCORE_KEYS`), the
+  second a new tune a step up in B dorian; the gang chorus sings and shouts on the B parts only. The gale's storm reel
+  turns A minor (Am F G E, Dm Am F E) with the fiddle's sawing on a second, tremolo fiddle voice.
 - **level10 Haunted Mine** — A runaway mine train through a haunted mine (#1171, #1178):
   lantern-lit shafts, timber trestles, a crystal cavern, an underground lake; bats, ghost lanterns,
   skeleton miners, the Mine Wyrm. Form: a through-composed build-and-drop over 64 bars that never
@@ -195,8 +197,8 @@ has (a hand-drum ensemble, brushes, rail clanks).
 ## What the table needs that the synth lacks
 
 The spec for the instruments issues. #1435 built levels 2–6's, #1513 levels 7–10's and the articulations (**built** below:
-`SCORE-FORMAT.md` "World palette" and "Articulations and channel effects", demos in `renders/palette/`); the wind-down and
-tape stop are #1532. Today's
+`SCORE-FORMAT.md` "World palette" and "Articulations and channel effects", demos in `renders/palette/`), #1532 the wind-down and
+tape stop. Today's
 instruments are listed in `SCORE-FORMAT.md` ("Instruments", "Arcade palette", "World palette") and live
 in `src/audio/scrim/synth.ts`. Each new one gets what
 the arcade palette got: pure Web Audio, every node disconnected when its note ends, a range in
@@ -231,7 +233,7 @@ Articulations and score-format features:
   a short, dark note with a thud on the attack; a per-note mark or a voice option.
 - **Falls and scoops on one note** (**built**, #1513: `\` and `/`) (a trumpet fall, a whammy dip on the twang, a fiddle sliding into
   a note): `~` only slides between two written notes today.
-- **A wind-down** (level10's sting, the music box slowing and falling in pitch) and a **tape stop**
+- **A wind-down** (**built**, #1532: `windown=` on the sting line) (level10's sting, the music box slowing and falling in pitch) and a **tape stop** (**built**, #1532: `tapestop=`)
   (level7's sting): a pitch-and-speed fall over the sting's last notes, per voice or per section.
 - **Echo throws** (**built**, #1513: `echo=` `delay=` `fb=` and the `>` mark) (level3's whole form, level7's trumpet): a tempo-synced delay send per voice (time
   in steps, feedback, a filter in the loop) and a per-note mark that throws just that note into it.

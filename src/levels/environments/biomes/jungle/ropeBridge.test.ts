@@ -5,6 +5,7 @@ import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import { RAVINE } from './config'
 import { bridgeSlots, CUT_WINDOW, crossedTo, deckPoint, HANG, letGo, restPose, ROPE_BRIDGE, ropesOpen, swingBridge, SWING } from './ropeBridge'
+import { BRIDGE, board, leave, ropesArmed, type Rider } from './ropeBridge.hot'
 
 const track = shippedLevel('level8').track
 const curve = createTrackCurve(track)
@@ -96,5 +97,47 @@ describe("level 8's rope bridge (#1417)", () => {
     expect(ropesOpen(closeT - 0.01, closeT)).toBe(true)
     expect(ropesOpen(closeT, closeT)).toBe(false)
     expect(ropesOpen(closeT - CUT_WINDOW - 0.01, closeT)).toBe(false)
+  })
+})
+
+describe("the rope bridge's riders (#1538)", () => {
+  const closeT = (jump as { boostFrom?: number }).boostFrom ?? jump.from
+  const inWindow = closeT - CUT_WINDOW / 2
+  const pack = (n: number): Rider[] => Array.from({ length: n }, () => ({ deck: 'waiting' }))
+
+  it('arms the ropes only while a rider is on the deck: none before the pack boards, none once every rider is shot', () => {
+    Object.assign(BRIDGE, { aboard: 0, cuts: 0, cutAt: -1, closedAt: -1 })
+    const riders = pack(6)
+    expect(ropesArmed(inWindow, closeT)).toBe(false)
+    for (const r of riders) board(r)
+    expect(BRIDGE.aboard).toBe(6)
+    expect(ropesArmed(inWindow, closeT)).toBe(true)
+    // Each shot one leaves as it is hit, and again (a no-op) as it unmounts.
+    for (const r of riders) {
+      leave(r)
+      leave(r)
+    }
+    expect(BRIDGE.aboard).toBe(0)
+    expect(ropesArmed(inWindow, closeT)).toBe(false)
+  })
+
+  it('counts each rider once: boarding every frame, gone for good once off, a cleanup before boarding ignored', () => {
+    Object.assign(BRIDGE, { aboard: 0, cuts: 0, cutAt: -1, closedAt: -1 })
+    const [a, b, c] = pack(3)
+    board(a)
+    board(a)
+    board(b)
+    leave(b)
+    board(b)
+    leave(c)
+    expect(BRIDGE.aboard).toBe(1)
+    board(c)
+    leave(c)
+    expect(BRIDGE.aboard).toBe(1)
+    expect(ropesArmed(inWindow, closeT)).toBe(true)
+    BRIDGE.cutAt = 12
+    expect(ropesArmed(inWindow, closeT)).toBe(false)
+    leave(a)
+    expect(BRIDGE.aboard).toBe(0)
   })
 })
