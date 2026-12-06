@@ -148,8 +148,14 @@ export const SNAKE_SLOTS: readonly SnakeSlot[] = [
   slot([-112, 15, 0], [-0.95, 0.05, 0.35], 1, 2.2, 1.4),
   slot([30, 158, 0], [0.3, 0.9, 0.3], 1, 2.2, 0.85),
   slot([-30, 158, 0], [-0.3, 0.9, 0.3], 1, 2.2, 1.95),
-  slot([0, 172, -5], [0, -0.26, 0.97], 2, 2.6, 0.6, 130, 25),
+  slot([0, 172, -5], [0, -0.26, 0.97], 3, 2.6, 0.6, 130, 25),
 ]
+
+/**
+ * The jewel each side of the bridge of her nose (root-local, x by side), on her face (`medusaAssets.ts` places them there,
+ * `medusaMotion.test.ts` holds the two together): her stare's weak points (#1395), between the snakes and the crown snake.
+ */
+export const MEDUSA_JEWEL = { at: [11.5, 51, 70] as V3, size: 4.2 } as const
 
 // ── The Temple Guardian: `guardianMotion.hot.ts` ──
 

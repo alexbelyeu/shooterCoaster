@@ -1,13 +1,14 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { bossMaxScore, maxHp } from './bossModel'
+import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, maxHp } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, type RootPose,
+  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, type RootPose,
 } from './medusaMotion'
-import { SNAKE_SLOTS } from './bossBodies'
+import { MEDUSA_JEWEL, SNAKE_SLOTS } from './bossBodies'
+import { jewelOnFace } from './medusaAssets'
 import {
-  armPlant, bodyPlacement, defeatSink, handBasis, hubToRoot, laughShake, laySnake, riseAmount, snakeLength, snakeShut, solveArm,
+  armPlant, bodyPlacement, defeatSink, gazeBreak, gazeEdge, gazeEyes, gazeReach, handBasis, hubToRoot, laughShake, laySnake, riseAmount, snakeLength, snakeShut, solveArm,
   strikeLandsBetween, strikePose,
 } from './medusaMotion.hot'
 
@@ -18,15 +19,81 @@ const head = () => [pts[N * 3], pts[N * 3 + 1], pts[N * 3 + 2]]
 const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 describe('Medusa spec', () => {
-  it('four snakes, four more, then the crown snake; 900 points; a 28 hp fight', () => {
-    expect(MEDUSA.weakPoints.map((w) => w.phase)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2])
-    expect(MEDUSA.weakPoints[MEDUSA.weakPoints.length - 1].id).toBe('crown')
-    expect(MEDUSA.weakPoints.length).toBe(SNAKE_SLOTS.length)
+  it('four snakes, four more, the jewels of her stare, then the crown snake; 900 points; a 32 hp fight', () => {
+    expect(MEDUSA.weakPoints.map((w) => w.phase)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 3, 2, 2])
+    // Medusa.tsx lays the snakes by index: they come first, in their slots' order.
+    SNAKE_SLOTS.forEach((s, i) => expect(MEDUSA.weakPoints[i].phase).toBe(s.phase))
+    expect(MEDUSA.weakPoints[SNAKE_SLOTS.length - 1].id).toBe('crown')
+    expect(MEDUSA.weakPoints.slice(SNAKE_SLOTS.length).map((w) => w.id)).toEqual(['jewel-l', 'jewel-r'])
     expect(bossMaxScore(MEDUSA)).toBe(900)
-    // The pacing step's 3 hits a second plus her rise and each phase uncoiling: 12 s or more, inside the 20 s fight (#1059).
+    // The pacing step's 3 hits a second plus her rise and each phase uncoiling: 12 s or more, inside the 20 s fight (#1059, #1395).
     const seconds = maxHp(MEDUSA) / 3 + MEDUSA_RISE.riseS + 2 * SNAKE.emergeS
     expect(seconds).toBeGreaterThan(12)
     expect(seconds).toBeLessThan(15)
+  })
+
+  it('her stare comes after the eight snakes and before the crown snake: only the jewels are open in it', () => {
+    let state = createBossState(MEDUSA)
+    const shootPhase = () => {
+      const phase = currentPhase(state)
+      for (const w of exposedWeakPoints(state)) for (let k = 0; k < w.hp; k++) state = applyHit(state, w.id)
+      return phase
+    }
+    expect([shootPhase(), shootPhase()]).toEqual([0, 1])
+    expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['jewel-l', 'jewel-r'])
+    expect(shootPhase()).toBe(2)
+    expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['crown'])
+  })
+
+  it('each jewel weak point sits on the jewel drawn on her face', () => {
+    for (const side of [1, -1]) {
+      const w = MEDUSA.weakPoints.find((p) => p.id === (side > 0 ? 'jewel-l' : 'jewel-r'))
+      expect(dist(w!.offset, jewelOnFace(side))).toBeLessThan(0.5)
+    }
+    expect(MEDUSA_JEWEL.at[0]).toBeGreaterThan(MEDUSA_JEWEL.size)
+  })
+})
+
+describe('her stare (#1395)', () => {
+  const { openS, spreadS, breakS, reach } = MEDUSA_GAZE
+
+  it('opens her eyes, then sends the stone out from her: none before, the far side of the hall once spread', () => {
+    expect(gazeEyes(-1, -1)).toBe(0)
+    expect(gazeEyes(openS, -1)).toBe(1)
+    expect(gazeReach(-1)).toBe(0)
+    expect(gazeReach(openS)).toBe(0)
+    expect(gazeReach(openS + spreadS)).toBe(reach)
+    expect(gazeReach(openS + spreadS * 3)).toBe(reach)
+  })
+
+  it('spreads without ever drawing back, fastest out of her eyes', () => {
+    let last = 0
+    let lastStep = Infinity
+    for (let t = openS + 0.1; t <= openS + spreadS; t += 0.1) {
+      const r = gazeReach(t)
+      expect(r).toBeGreaterThan(last)
+      expect(r - last).toBeLessThanOrEqual(lastStep + 1e-6)
+      lastStep = r - last
+      last = r
+    }
+  })
+
+  it('reaches the car on the finale, 15 to 30 m out, in under 3 s of her stare', () => {
+    expect(gazeReach(3)).toBeGreaterThan(30 * (reach / 60))
+  })
+
+  it('cracks off out from her once both jewels are shot, and her eyes shut', () => {
+    expect(gazeBreak(-1)).toBe(0)
+    expect(gazeBreak(breakS)).toBe(reach)
+    expect(gazeEyes(openS + 2, openS)).toBe(0)
+  })
+
+  it('greys the edges of the screen only while the stone holds the rider, fading as the crack nears', () => {
+    const d = reach / 3
+    expect(gazeEdge(d - 1, 0, d)).toBe(0)
+    expect(gazeEdge(reach, 0, d)).toBe(1)
+    expect(gazeEdge(reach, d, d)).toBe(0)
+    expect(gazeEdge(reach, d * 0.99, d)).toBeGreaterThan(0)
   })
 })
 
