@@ -9,6 +9,7 @@ import { freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPl
 import { hashString } from '@/utils/rng'
 import { eventBus } from '@/core/EventBus'
 import type { EnemyHitEvent } from '@/combat/CollisionManager'
+import { useBelayHunt } from './useBelayHunt'
 
 // Reads on the gym's walls from the ride, on a phone (#665); HOP's distances and SWARM_SPACING scale with it.
 const LANTERNFLY_SCALE = 7
@@ -16,7 +17,8 @@ const LANTERNFLY_SCALE = 7
 /**
  * A spotted lanternfly (#516) in one draw call (#632): lands on its wall, sits, crawls, and hops and glides about it
  * (`hopGlideMotion.ts`), flashing its red hindwings, which open in its material's vertex shader. One shot beside it
- * startles it into its next hop at once (#928), so a group is tracked across the wall, not cleared in one burst.
+ * startles it into its next hop at once (#928), so a group is tracked across the wall, not cleared in one burst. One that
+ * lands near a climber crawls at them (`useBelayHunt`, #1391).
  */
 export default function Lanternfly(props: EnemyProps) {
   const { id, spawnPosition } = props
@@ -35,6 +37,7 @@ export default function Lanternfly(props: EnemyProps) {
     return new THREE.Quaternion().setFromRotationMatrix(basis)
   }, [slot, normal])
   const pose = useRef(newHopPose()).current
+  const belay = useBelayHunt(id, slot.wall)
   const clock = useRef(0)
   const startled = useRef(false)
   const heading = useRef<THREE.Group>(null)
@@ -63,19 +66,21 @@ export default function Lanternfly(props: EnemyProps) {
   }, [id, pose, slot, normal])
 
   const updatePosition = useCallback(
-    (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, _time: number, moved: number) => {
+    (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, moved: number) => {
       clock.current = hopClock(clock.current, moved, startled.current && pose.phase === 'sit')
       hopPose(route, clock.current, pose)
       if (pose.phase !== 'sit') startled.current = false
       wallPoint(slot.wall, pose.u, pose.v, pose.off, mesh.position, normal)
+      // Landed beside a climber, it crawls at them (#1391) instead of hopping about.
+      belay.step(mesh.position, time, pose.phase === 'sit')
       if (heading.current) heading.current.rotation.z = pose.heading
       wings.value = pose.wings
     },
-    [route, pose, slot, normal, wings],
+    [route, pose, slot, normal, wings, belay],
   )
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} after={slot.after}>
+    <EnemyBase {...props} updatePosition={updatePosition} after={slot.after} onHit={belay.shot}>
       <group quaternion={onWall}>
         <group ref={heading} scale={LANTERNFLY_SCALE}>
           <mesh ref={tagFlash} geometry={LANTERNFLY_GEO} material={material} />
