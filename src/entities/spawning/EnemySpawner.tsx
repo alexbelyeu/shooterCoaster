@@ -387,6 +387,7 @@ export default function EnemySpawner({
         slip.pack.clear()
         for (const e of members) slip.pack.add(e.id)
         return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
+      }
       if (members[0]?.spillSlot) {
         if (!spill) throw new Error("a spill wave needs the biome's spill")
         const placed = placeSpill(spill(table.s[riderIndex], {} as SpillRing), members.map((e) => e.spillSlot!), camera)
