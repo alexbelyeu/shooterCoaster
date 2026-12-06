@@ -17,8 +17,9 @@ import { RESULTS_CUTS, resultsCut, type ResultsCut } from '@/audio/scores/result
 import { runStars } from '@/levels/scoring'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import type { BossDefeatedEvent, BossHitEvent, BossSpawnEvent } from '@/entities/bosses/BossBase'
-import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
+import { FROST_SMEAR_EVENT, SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import { BYSTANDER_HIT_EVENT, type BystanderHitEvent } from '@/combat/bystanders'
+import { BELAY_SAVED_EVENT } from '@/combat/belay'
 
 /**
  * The results score's cut for the run that just ended: a campaign or daily run's from its stars, as the results screen
@@ -67,6 +68,7 @@ const onBystanderHit = (e: unknown) => {
   const { x, y, z } = (e as BystanderHitEvent).position
   sfx().penalty(placeSound(_at.set(x, y, z)))
 }
+const onClimberSaved = () => sfx().pickup()
 const onFrenzy = () => sfx().frenzy()
 const onBossHit = (e: unknown) => {
   const { hpFraction, position } = e as BossHitEvent
@@ -93,14 +95,16 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   ['barker:call', onBarkerCall],
   ['combo:broken', onComboBreak],
   [BYSTANDER_HIT_EVENT, onBystanderHit],
+  [BELAY_SAVED_EVENT, onClimberSaved],
   ['combo:frenzy', onFrenzy],
   ['boss:hit', onBossHit],
   [SNOWBALL_SPLAT_EVENT, onSnowSplat],
+  [FROST_SMEAR_EVENT, onSnowSplat],
   [FIREWORK_LAUNCH_EVENT, onFireworkLaunch],
   [FIREWORK_BURST_EVENT, onFireworkBurst],
 ]
 
-/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / wave / barker's call / combo / boss / firework sounds, slow-mo and pause duck, music intensity. */
+/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework sounds, slow-mo and pause duck, music intensity. */
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const camera = useThree((s) => s.camera)
