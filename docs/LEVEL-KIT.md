@@ -164,8 +164,8 @@ Vocabulary:
   `waddles-trackside`, `hops-trackside`, `walks-trackside`, `rolls-trackside`, `scurries-trackside`, `rears-trackside`,
   `perches` (over a raised top), `swarms-wall`, `answers-kill` (comes down to another enemy's kill, a lure: level 2's
   crows round a shot scorpion, #1366), `throws-allies` (picks up a nearby ally and hurls it at the car, a shootable in
-  flight: level 4's brutes throw snowmen, #1609).
-  `splits-on-kill` ((popped, it lets go of smaller targets that scatter: level 1's
+  flight: level 4's brutes throw snowmen, #1609),
+  `splits-on-kill` (popped, it lets go of smaller targets that scatter: level 1's
   balloon animals, three loose balloons each, #1608).
 - **Boss mechanic**: `keeps-pace` (stays ahead of the moving rider), `relocates` (moves to a new spot in view during the
   fight), `weave` (sweeps across the view and dips), `towed-targets`, `open-on-strike` (a part takes hits only while it
