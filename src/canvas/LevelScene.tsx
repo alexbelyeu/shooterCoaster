@@ -243,6 +243,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             ropeBridge={bridgeCloses}
             volcanoPlug={volcanoPlug}
             whale={environment.whale}
+            maelstrom={environment.maelstrom}
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}

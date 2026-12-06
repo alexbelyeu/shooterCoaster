@@ -251,6 +251,11 @@ const LEVELS: LevelConfig[] = [
        * then netted beside the glass tunnel, its floats a bonus to shoot (Free the Whale, #1380).
        */
       whale: { startSeconds: 11, lead: 4000, aim: 0.2, rescue: true },
+      /**
+       * The Maelstrom (#1378): it opens as the car rolls through the sea arch, out in the lagoon to the left of the second
+       * lift, in front of the rider from the lift to the fight run, and the Kraken's first tentacle rises out of its eye.
+       */
+      maelstrom: { x: 170, z: -30, openSeconds: 31, fullSeconds: 38 },
       /** Out of the glass tunnel and up the camelbacks, it rolls at the ride and passes under the car at their crest (~24.5 s). */
       rogueWave: { crestSeconds: 24.5 },
     },

@@ -37,6 +37,7 @@ uniform vec3 uDeepColor;
 uniform vec3 uFoamColor;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
+uniform vec3 uHole;
 varying vec3 vWaterPos;
 ${valueNoiseGlsl}
 
@@ -53,6 +54,7 @@ vec2 noiseSlope(vec2 q) {
 // Body colour by the depth of the seabed under this point: turquoise shallows, deep blue far out.
 const fragmentColour = /* glsl */ `
 vec2 waterXZ = vWaterPos.xz;
+if (distance(waterXZ, uHole.xy) < uHole.z) discard;
 float waterDist = length(cameraPosition - vWaterPos);
 vec2 seabedCell = (waterXZ + uSeabedGrid.x) / uSeabedGrid.y;
 float onSeabed = step(0.0, min(seabedCell.x, seabedCell.y)) * step(max(seabedCell.x, seabedCell.y), uSeabedGrid.z - 1.0);
@@ -108,6 +110,9 @@ const fragmentFog = /* glsl */ `
 #endif
 `
 
+/** A hole cut in the sea (x, z, radius; 0 none): where a biome's own water surface takes over (Ocean's Maelstrom, #1378). */
+export const WATER_HOLE = { value: new THREE.Vector3() }
+
 const after = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
 function createWaterMaterial(atmosphere: AtmosphereConfig, seabed: THREE.Texture, terrainSize: number) {
@@ -130,6 +135,7 @@ function createWaterMaterial(atmosphere: AtmosphereConfig, seabed: THREE.Texture
       uFoamColor: { value: new THREE.Color(WATER_COLOURS.foam) },
       uSunDir: { value: new THREE.Vector3(...atmosphere.sunDirection).normalize() },
       uSunColor: { value: new THREE.Color(atmosphere.sunLightColor) },
+      uHole: WATER_HOLE,
     })
     shader.vertexShader = after(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = after(shader.vertexShader, '#include <begin_vertex>', vertexDisplace)
