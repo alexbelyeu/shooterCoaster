@@ -13,7 +13,7 @@ export interface BossSpec {
   name: string
   /**
    * Shown as a `wave:incoming` this long before the boss arrives. `event` (with `eventArg`) goes on the bus with it, the
-   * way a wave's `isEruption` sends `eruption:start`: the world's part of the tell (BossSpawner emits it).
+   * way level 5's plug sends `eruption:start` when it blows: the world's part of the tell (BossSpawner emits it).
    */
   tell: { seconds: number; label: string; event?: string; eventArg?: number }
   reward: number
