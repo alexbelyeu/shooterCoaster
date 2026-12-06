@@ -35,14 +35,13 @@ export function stepBullet(pos: Vec3Like, dir: Vec3Like, speedPerSec: number, dt
 }
 
 /**
- * Where along the segment a→b (0..1, its point nearest centre c) it passes within sqrt(radiusSq) of c, or -1 when it
- * misses: a lower value is met first, which is how an ice statue (#1381) takes the shot before the enemy behind it.
+ * The squared distance from centre c to the segment a→b; where along it (0..1) the nearest point lies goes to
+ * `nearestAt`. Scalar arguments so the per-frame collision loop never allocates.
  */
-export function segmentHitAt(
+export function segmentDistanceSq(
   ax: number, ay: number, az: number,
   bx: number, by: number, bz: number,
   cx: number, cy: number, cz: number,
-  radiusSq: number,
 ): number {
   const abx = bx - ax
   const aby = by - ay
@@ -57,7 +56,23 @@ export function segmentHitAt(
   const dx = acx - abx * t
   const dy = acy - aby * t
   const dz = acz - abz * t
-  return dx * dx + dy * dy + dz * dz < radiusSq ? t : -1
+  nearestAt = t
+  return dx * dx + dy * dy + dz * dz
+}
+
+let nearestAt = 0
+
+/**
+ * Where along the segment a→b (0..1, its point nearest centre c) it passes within sqrt(radiusSq) of c, or -1 when it
+ * misses: a lower value is met first, which is how an ice statue (#1381) takes the shot before the enemy behind it.
+ */
+export function segmentHitAt(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  cx: number, cy: number, cz: number,
+  radiusSq: number,
+): number {
+  return segmentDistanceSq(ax, ay, az, bx, by, bz, cx, cy, cz) < radiusSq ? nearestAt : -1
 }
 
 /** A hit sphere that may be ice in a shot's way: any collision target is one. */
@@ -128,4 +143,72 @@ export function resetPierce<T>(p: PierceState<T>, pierce: number): void {
   p.pierce = Math.min(pierce, p.hitTargets.length)
   for (let i = 0; i < p.hitCount; i++) p.hitTargets[i] = null
   p.hitCount = 0
+}
+
+/** What the collision pass reads of a target (`CollisionTarget` has more). */
+export interface SegmentTarget {
+  readonly id: string
+  readonly kind?: string
+  readonly radiusSq: number
+  readonly hitThisFrame: boolean
+  getPosition(): Vec3Like
+}
+
+/** What the collision pass reads of a bullet: the segment it swept this frame and its pierce state. */
+export interface SegmentBullet<T> extends PierceState<T> {
+  readonly prev: Vec3Like
+  readonly position: Vec3Like
+  readonly hitScale: number
+}
+
+/**
+ * One bullet's hits this frame, in two passes: every target but a decoy, then the decoys (#1369). A decoy (a balloon's
+ * reflection) only takes a bullet that no real target on the same segment spent, whatever order the targets registered
+ * in: the mirrors register at mount, before the balloons they reflect. `onHit` runs before the hit is recorded (so it
+ * can read the bullet's earlier hits) and must set `hitThisFrame`. `only` (the e2e hook) skips ids without that prefix.
+ * Flash Freeze (#1381), when `iceStands`: the nearest ice statue the segment crosses takes the shot, piercing or not;
+ * nothing behind it is hit. A statue another bullet hit this frame still stands in the way: it shatters once, but stops
+ * both. A test's `only` bullet passes through ice, which isn't the target it names.
+ * A bystander (#1391) the segment crosses is hit only if nothing else is: a shot at a pest beside a climber hits the pest.
+ * Returns true when the bullet is spent.
+ */
+export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<T>>(
+  bullet: B,
+  targets: readonly T[],
+  only: string | null,
+  onHit: (target: T, bullet: B) => void,
+  iceStands = false,
+): boolean {
+  const a = bullet.prev
+  const b = bullet.position
+  const scaleSq = bullet.hitScale * bullet.hitScale
+  const iceIndex = iceStands && only === null ? nearestIceOnSegment(a.x, a.y, a.z, b.x, b.y, b.z, targets, bullet.hitScale, 2) : -1
+  const iceAt = iceIndex >= 0 ? iceMet.at : 2
+  let spared = -1
+  for (let pass = 0; pass < 2; pass++) {
+    const decoys = pass === 1
+    for (let t = 0; t < targets.length; t++) {
+      const target = targets[t]
+      if (target.kind === 'statue' || (target.kind === 'decoy') !== decoys) continue
+      if (target.hitThisFrame || hasHit(bullet, target)) continue
+      if (only !== null && !target.id.startsWith(only)) continue
+      const c = target.getPosition()
+      const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq)
+      if (at < 0 || at > iceAt) continue
+      if (target.kind === 'bystander') {
+        spared = t
+        continue
+      }
+      onHit(target, bullet)
+      if (recordHit(bullet, target)) return true
+    }
+  }
+  if (spared >= 0 && !targets[spared].hitThisFrame) {
+    onHit(targets[spared], bullet)
+    if (recordHit(bullet, targets[spared])) return true
+  }
+  if (iceIndex < 0) return false
+  const ice = targets[iceIndex]
+  if (!ice.hitThisFrame) onHit(ice, bullet)
+  return true
 }

@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import { createContext, useContext, type ComponentType } from 'react'
 import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
@@ -7,6 +8,8 @@ import type { Warmable } from '@/entities/enemies/warmable'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
+import type { ArcTable } from '@/track/arcLength'
+import type { TunnelDims } from '@/track/setPieces'
 
 /**
  * One world's own code (#862): its biome (decorations, features, terrain), the enemies and boss its levels spawn, and its
@@ -24,6 +27,16 @@ export interface World {
    * `*_WARMUP` (`warmable.ts`, #1188). Only a world's chunk imports those modules, so they load with it.
    */
   warmup: readonly Warmable[]
+  /**
+   * The Hall of Mirrors' maze a `mirror` tunnel draws (#1369, `track/MirrorMaze.tsx`; `TrackTunnels` mounts it): Theme
+   * Park's alone, so the other worlds never download it (#1670).
+   */
+  MirrorMaze?: ComponentType<{ table: ArcTable; dims: TunnelDims; trackScale: number }>
+  /**
+   * A patch for the track's rail material (`TrackMesh`): the gym's stone shader under the Medusa's stare (#1395), so
+   * only that world compiles it and which rails a level gets never depends on what loaded earlier.
+   */
+  railShader?: <T extends THREE.Material>(material: T) => T
   /** Its levels' rides by level id (`levelRide` has them once this chunk is in). */
   rides?: Readonly<Record<string, LevelRide>>
 }

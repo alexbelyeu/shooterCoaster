@@ -352,6 +352,8 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
       s.stopAtLevelTime = null
       return false
     })
+    // Nobody shoots in the ride, so pests would whip every climber off its wall before the bystander check (belay duty, #1391).
+    s.belayHunting = false
     if (!started) s.startLevel(lid, seed, variant)
     s.setTimeScale(1)
   }, [id, SEED, RIDE_STEP, RIDE_RATE, seconds, minFrames, started, variant])
@@ -618,7 +620,10 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
         t.primeCombo(t.longestComboMedal - 1)
         noMedalKill = t.killNearest(1) === 0
         // #1304: the world's hidden golden target is out, and hitting it wins its Hidden Gold (the board shows and saves it below).
-        golden = { out: t.sight().goldenTarget !== null, hit: t.hitGoldenTarget(), won: t.medalsWon().includes('hiddenGold') }
+        // A stray bullet of the shot steps (the pad's RT stream flies on past its balloon) may have won it already: then it is gone.
+        golden = t.medalsWon().includes('hiddenGold')
+          ? { earlier: true, won: true }
+          : { out: t.sight().goldenTarget !== null, hit: t.hitGoldenTarget(), won: t.medalsWon().includes('hiddenGold') }
       }
       const score = Math.round(t.stats().score)
       const seeded = seed && score > 0
@@ -637,7 +642,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   // With the level timer held this can't happen; if it does, say so instead of failing the board checks on it.
   if (seeding.phase !== 'playing') problems.push(`level left play (${seeding.phase}) before the results checks, with the level timer held`)
   if (seeding.noMedalKill) problems.push('no enemy left to win the combo medal (killNearest found none)')
-  if (seeding.golden && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
+  if (seeding.golden && !seeding.golden.earlier && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
     problems.push(`hidden golden target ${JSON.stringify(seeding.golden)}, expected out, hit and its Hidden Gold won`)
   const seededRank = seeding.rank
   // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays.
@@ -2440,6 +2445,7 @@ async function tunnelShot(page, levelId) {
   await freezeAt(at)
   const state = await page.evaluate(() => ({ ...window.__SC_TEST__.tunnel, fovKick: window.__SC_TEST__.cameraWeight.fovKick, streaks: window.__SC_TEST__.cameraWeight.streaks }))
   const png = await page.screenshot({ path: path.join(OUT, `${levelId}-tunnel.png`), timeout: SHOT_TIMEOUT })
+  const mirror = await mirrorShatter(page, levelId, () => freezeAt(at))
   await page.evaluate(() => { window.__SC_TEST__.setTimeScale(1) })
   const light = await page.evaluate(async (b64) => {
     const img = new Image()
@@ -2468,7 +2474,40 @@ async function tunnelShot(page, levelId) {
   if (looksBlank(entry)) problems.push('tunnel entry shot looks blank')
   if (light.dark < 0.35) problems.push(`tunnel shot: only ${(light.dark * 100).toFixed(0)}% of the frame is dark (the tube should close round the rider)`)
   if (light.bright < 0.003) problems.push(`tunnel shot: its lights barely show (${(light.bright * 100).toFixed(2)}% near white)`)
-  return { problems, result: { at, ...state, ...light, image: img } }
+  problems.push(...mirror.problems)
+  return { problems, result: { at, ...state, ...light, image: img, mirror: mirror.result } }
+}
+
+/**
+ * The Hall of Mirrors (#1369, `TunnelSpec.mirror`): inside the tunnel, shoot one reflection (`shootReflection()`). Its panel
+ * must shatter (`mirrors().shattered` 1) and the score must not move: a reflection is a decoy, not an enemy.
+ * `<id>-mirror-shattered.png` shows the dark panel. Only on a level whose tunnel has mirrors (`mirrors().panels`).
+ */
+async function mirrorShatter(page, levelId, rideBack) {
+  const before = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
+  if (!before.panels) return { problems: [], result: null }
+  // The speed step holds the level timer early in the run, before the tube's balloons hang (level 1's `TUNNEL_BALLOONS_AT`,
+  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was.
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(4) })
+  await page
+    .waitForFunction(() => window.__SC_TEST__.sight().levelTime >= 14.5, null, { timeout: 30000, polling: 100 })
+    .catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.setTimeScale(0); window.__SC_TEST__.holdLevelTime = true })
+  await rideBack()
+  const shown = await page
+    .waitForFunction(() => window.__SC_TEST__.mirrors().reflections > 0, null, { timeout: 10000, polling: 100 })
+    .then(() => true, () => false)
+  if (!shown) return { problems: ['mirror maze: no reflection showed in the tunnel'], result: before }
+  Object.assign(before, await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score })))
+  const hit = await page.evaluate(() => window.__SC_TEST__.shootReflection())
+  await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+  const after = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
+  await page.screenshot({ path: path.join(OUT, `${levelId}-mirror-shattered.png`), timeout: SHOT_TIMEOUT })
+  const problems = []
+  if (!hit) problems.push('mirror maze: shootReflection() found no reflection to hit')
+  else if (after.shattered !== before.shattered + 1) problems.push(`mirror maze: a shot reflection shattered ${after.shattered - before.shattered} panels, want 1`)
+  if (after.score !== before.score) problems.push(`mirror maze: a shot reflection scored ${after.score - before.score}, want 0`)
+  return { problems, result: { before, after } }
 }
 
 /** The wave the spawn-choreography check watches arrive: level2's first crow wave, a V (#30). */
@@ -2742,6 +2781,13 @@ async function pacingCheck(page, id) {
   const hard = challengeGate(pacing.challenge, challenge)
   if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)
   problems.push(...hard.fail)
+  // Cut the rope bridge (#1417): the model player shoots level 8's two ropes while its pack is aboard and sends riders down.
+  const bridge = await page.evaluate(() => window.__SC_TEST__.bridge())
+  if (bridge) {
+    pacing.bridge = bridge
+    if (bridge.cutAt === null) problems.push(`the rope bridge was never cut (${bridge.cuts} of 2 ropes)`)
+    else if (!bridge.fell) problems.push(`the rope bridge was cut at ${bridge.cutAt.toFixed(1)} s with no rider on it`)
+  }
   // A run that fails with its boss standing prints the fight step by step (#1273): CI's log names the stall's cause.
   if (problems.length && pacing.boss && pacing.boss.beatenAt == null) for (const line of bossTrace(samples)) console.log(`     ${line}`)
   return { id: 'pacing', level: id, problems, placeholder, samples: samples.length, heldFrames: stepper.heldFrames, pacing, timeline: pacingTimeline(samples), shaders }
@@ -2778,6 +2824,7 @@ async function stepBoss(page, seconds, ready) {
       const b = s.boss()
       return b.exposed.filter((e) => e.onScreen).length >= need.exposed
         && b.projectiles.filter((p) => p.onScreen && Math.abs(p.ndcX) <= inner && Math.abs(p.ndcY) <= inner).length >= need.projectiles
+        && (!need.ramHeld || s.whaleRescue()?.ramHeld === true)
     }
     const stop = (result) => {
       s.bossStep = null
@@ -2822,7 +2869,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, passShots = [], killCam = false } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], killCam = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -2925,6 +2972,8 @@ async function bossCheck(page, check) {
     }
   }
   const midway = await boss()
+  // A last phase fought somewhere of its own (the scorpion's sinkhole beside the final lift, #1365): ride there first.
+  if (lastRideTo !== null) await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastRideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const surfaced = await stepBoss(page, midSettleS, { exposed: 1 })
   await page.screenshot({ path: path.join(OUT, `${level}-${midShot}.png`), timeout: SHOT_TIMEOUT })
@@ -2933,6 +2982,17 @@ async function bossCheck(page, check) {
     await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     await page.screenshot({ path: path.join(OUT, `${level}-boss-pass-${Math.round(t * 100)}.png`), timeout: SHOT_TIMEOUT })
+  }
+  // Free the Whale's ram (#1486): freed, and under the sea with the head over the rider, until it holds the eye open.
+  let ramHeldAfter = null
+  if (ram !== null) {
+    await page.evaluate((f) => {
+      window.__SC_TEST__.freeWhale()
+      window.__SC_TEST__.rideTo = f
+    }, ram)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    ramHeldAfter = await stepBoss(page, 1, { ramHeld: true })
+    await page.screenshot({ path: path.join(OUT, `${level}-boss-ram.png`), timeout: SHOT_TIMEOUT })
   }
   const lastHits = await page.evaluate((n) => window.__SC_TEST__.bossHit(n), midway.exposed.reduce((sum, e) => sum + e.hp, 0))
   const finalHits = await boss()
@@ -2957,7 +3017,7 @@ async function bossCheck(page, check) {
 
   const result = {
     level, spawned, settled, surfaced, onScreenAtStart: before.exposed.filter((e) => e.onScreen).length, tell, bar, drawCalls, widthFrac: before.box?.widthFrac ?? 0, exposedAtStart: before.exposed.map((e) => e.id),
-    bulletHit, phaseOneHits, exposedMidway: midway.exposed.map((e) => e.id), lastHits, hpMidway: midway.hpFraction,
+    ramHeldAfter, bulletHit, phaseOneHits, exposedMidway: midway.exposed.map((e) => e.id), lastHits, hpMidway: midway.hpFraction,
     stage: after.stage, kills: end.kills - startStats.kills, score: end.score - startStats.score, popup, skipped: false, projectiles,
   }
   const hits = [...before.exposed, ...midway.exposed].reduce((sum, e) => sum + e.hp, midHits)
@@ -2975,6 +3035,7 @@ async function bossCheck(page, check) {
   if (settled === null || result.onScreenAtStart < minOnScreen)
     problems.push(`${result.onScreenAtStart} first-phase weak points on screen after ${settled ?? settleS + BOSS_STEP_EXTRA_S} s (want ≥ ${minOnScreen})`)
   if (surfaced === null) problems.push(`the last phase [${lastPhase}] never came on screen within ${midSettleS} s`)
+  if (ram !== null && ramHeldAfter === null) problems.push(`the freed whale never rammed the Kraken within ${1 + BOSS_STEP_EXTRA_S} s under the sea (${level}-boss-ram.png)`)
   if (!(result.fightSeconds <= BOSS_FIGHT_SECONDS))
     problems.push(`the fight takes ${result.fightSeconds.toFixed(1)} s at ${BOSS_HITS_PER_SECOND} hits a second (${hits} hp, on screen after ${settled} + ${surfaced} s): over its ${BOSS_FIGHT_SECONDS} s window`)
   const firstPrefixes = [firstPhase].flat()

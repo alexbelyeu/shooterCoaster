@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { compile, DRUMS, MELODIC, noteToMidi } from './score'
 import { INSTRUMENT_RANGES, lintRanges } from './lint'
-import { ARCADE_INSTRUMENTS, createCore, createSynth, DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS, WORLD_INSTRUMENTS } from './synth'
+import { ARCADE_INSTRUMENTS, createCore, createSynth, DRUM_INSTRUMENTS, fallStart, MELODIC_INSTRUMENTS, WORLD_INSTRUMENTS } from './synth'
 import FORMAT from '../../../docs/audio/SCORE-FORMAT.md?raw'
 
 const PALETTE: Record<string, string> = import.meta.glob('../../../docs/audio/palette/*.scrim', { query: '?raw', import: 'default', eager: true })
 const WORLD_DEMOS: Record<string, string> = import.meta.glob('../../../docs/audio/palette/world/*.scrim', { query: '?raw', import: 'default', eager: true })
+/** World demos of a score-format feature rather than an instrument. */
+const FORMAT_DEMOS = new Set(['tapestop', 'windown'])
 const paletteScore = (name: string) => PALETTE[`../../../docs/audio/palette/${name}.scrim`]
 
 const midi = (name: string) => {
@@ -66,6 +68,8 @@ describe('palette scores', () => {
       const song = compile(text)
       expect(song.errors, name).toEqual([])
       expect(lintRanges(song), name).toEqual([])
+      // the score-format demos (#1532) play their feature in its level's band, whatever palette that takes
+      if (FORMAT_DEMOS.has(name)) continue
       for (const v of song.voices) {
         expect(WORLD_INSTRUMENTS, name).toContain(v.inst)
         named.add(v.inst)
@@ -81,12 +85,14 @@ describe('palette scores', () => {
   })
 })
 
+/** An AudioParam that records what is scheduled on it: [method, value, time]. */
 class FakeParam {
   value = 0
-  setValueAtTime() { return this }
-  linearRampToValueAtTime() { return this }
-  exponentialRampToValueAtTime() { return this }
-  setTargetAtTime() { return this }
+  events: [string, number, number][] = []
+  setValueAtTime(v: number, t: number) { this.events.push(['set', v, t]); return this }
+  linearRampToValueAtTime(v: number, t: number) { this.events.push(['linear', v, t]); return this }
+  exponentialRampToValueAtTime(v: number, t: number) { this.events.push(['exp', v, t]); return this }
+  setTargetAtTime(v: number, t: number) { this.events.push(['target', v, t]); return this }
   cancelScheduledValues() { return this }
 }
 const PARAMS = ['gain', 'frequency', 'Q', 'detune', 'pan', 'playbackRate', 'threshold', 'knee', 'ratio', 'attack', 'release'] as const
@@ -117,7 +123,7 @@ function fakeContext() {
     createWaveShaper: () => node(new FakeNode()),
     createConvolver: () => node(new FakeNode()),
     createDynamicsCompressor: () => node(new FakeNode()),
-    createDelay: () => node(Object.assign(new FakeNode(), { delayTime: new FakeParam() })),
+    createDelay: (max = 1) => node(Object.assign(new FakeNode(), { delayTime: new FakeParam(), max })),
     createOscillator: () => node(new FakeSource()),
     createBufferSource: () => node(new FakeSource()),
     createPeriodicWave: () => ({}),
@@ -184,5 +190,95 @@ describe('arcade and world instruments free their nodes', () => {
     synth.dispose()
     expect(lfos[0].stopped).not.toBeNull()
     expect(effects.filter((n) => !n.disconnected)).toEqual([])
+  })
+})
+
+const params = (n: FakeNode | undefined) => n as unknown as Record<'frequency' | 'playbackRate' | 'delayTime', FakeParam>
+
+describe('articulations and echo time on the synth (#1535)', () => {
+  /** Plays every event of the song's loop into one session; returns the nodes each note made. */
+  function playAll(text: string) {
+    const song = compile(text)
+    expect(song.errors).toEqual([])
+    const { ctx, made } = fakeContext()
+    const synth = createSynth(createCore(ctx), ctx.destination)
+    const session = synth.session(song)
+    return song.loop.events.map((ev) => {
+      const before = made.length
+      session.play(ev, 1 + ev.t, song.loop.sections[ev.s])
+      return { ev, nodes: made.slice(before) }
+    })
+  }
+  /** What the note's string (its buffer source) had scheduled on its playback rate. */
+  const rate = (nodes: FakeNode[]) => nodes.filter((n) => n instanceof FakeSource).flatMap((n) => params(n).playbackRate.events)
+
+  it('a scoop reaches `guitar`, and a `~` slide never does, into a muted, falling or plain note', () => {
+    const [plain, scoop, slideMute, slideFall, slide] = playAll('beats 5\nsteps 1\nvoice g guitar\npattern A\ng | C3 E3/ ~G3\' ~A3\\ ~C4 |\nloop A')
+    expect(rate(plain.nodes)).toEqual([])
+    const s = rate(scoop.nodes)
+    expect(s.map((e) => e[0])).toEqual(['set', 'exp'])
+    expect(s[0][2]).toBeCloseTo(1 + scoop.ev.t, 9)
+    expect(s[0][1] / s[1][1]).toBeCloseTo(Math.pow(2, -3 / 12), 6)
+    // a mute damps the string and leaves its pitch; a fall starts at the note's own pitch, after its onset
+    expect(rate(slideMute.nodes)).toEqual([])
+    const f = rate(slideFall.nodes)
+    expect(f.map((e) => e[0])).toEqual(['set', 'exp'])
+    expect(f[0][2]).toBeGreaterThan(1 + slideFall.ev.t)
+    expect(rate(slide.nodes)).toEqual([])
+  })
+
+  it('a fall starts 40 % in, never inside the 60 ms attack bend or a glide, and before the note ends', () => {
+    expect(fallStart(1, 0)).toBeCloseTo(0.4, 9)
+    expect(fallStart(0.1, 0)).toBeCloseTo(0.06, 9)
+    expect(fallStart(0.2, 0.08)).toBeCloseTo(0.08, 9)
+    expect(fallStart(0.05, 0)).toBeCloseTo(0.04, 9)
+  })
+
+  it.each(['whistle', 'melodica', 'talkingdrum'])('%s: a fall on a short note leaves its attack bend whole', (inst) => {
+    // a sixteenth at 150 bpm is 100 ms: 40 % in would be 40 ms, inside the bend
+    const [{ ev, nodes }] = playAll(`tempo 150\nbeats 1\nsteps 4\nvoice x ${inst}\npattern A\nx | C5\\ . . . |\nloop A`)
+    const t = 1 + ev.t
+    const osc = nodes.find((n) => n instanceof FakeSource && params(n).frequency.events.some((e) => e[0] === 'set' && e[2] > t))
+    const sets = params(osc).frequency.events.filter((e) => e[0] === 'set' && e[2] > t)
+    expect(sets.length).toBe(1)
+    expect(sets[0][2] - t).toBeGreaterThanOrEqual(0.06 - 1e-9)
+    expect(sets[0][2] - t).toBeLessThan(ev.d)
+  })
+
+  it('an echo re-times to each section\'s tempo, its delay line long enough for the slowest', () => {
+    const song = compile('tempo 120\nbeats 2\nsteps 4\nvoice m melodica echo=0.3 delay=3\npattern A\nm | C4--- D4--- |\npattern B tempo=80\nm | E4--- F4--- |\nloop A\nboss B\nsting A')
+    expect(song.errors).toEqual([])
+    const { ctx, made } = fakeContext()
+    const synth = createSynth(createCore(ctx), ctx.destination)
+    const session = synth.session(song)
+    const line = made.find((n) => 'max' in n) as unknown as { max: number; delayTime: FakeParam }
+    expect(line.delayTime.value).toBeCloseTo(3 * 60 / 120 / 4, 9)
+    expect(line.max).toBeGreaterThanOrEqual(3 * 60 / 80 / 4)
+    session.play(song.loop.events[0], 1, song.loop.sections[0])
+    expect(line.delayTime.events).toEqual([])
+    session.play(song.boss.events[0], 2, song.boss.sections[0])
+    session.play(song.boss.events[1], 2.5, song.boss.sections[0])
+    expect(line.delayTime.events).toEqual([['target', 3 * 60 / 80 / 4, 2]])
+    session.play(song.loop.events[0], 3, song.loop.sections[0])
+    expect(line.delayTime.events[1]).toEqual(['target', 3 * 60 / 120 / 4, 3])
+    synth.dispose()
+  })
+
+  it('twang\'s tremolo is one channel insert (3 nodes, its LFO running for the session), not 3 nodes a note', () => {
+    const song = compile('beats 2\nsteps 1\nvoice g twang\npattern A\ng | E2 G2 |\nloop A')
+    const { ctx, made } = fakeContext()
+    const synth = createSynth(createCore(ctx), ctx.destination)
+    const base = synth.nodeCount()
+    const before = made.length
+    const session = synth.session(song)
+    const lfos = made.slice(before).filter((n): n is FakeSource => n instanceof FakeSource)
+    expect(lfos.length).toBe(1)
+    // the bus, send bus, the channel's 4, the tremolo's 3 and the spring tank's 12
+    expect(synth.nodeCount() - base).toBe(2 + 4 + 3 + 12)
+    const atNote = made.length
+    session.play(song.loop.events[0], 1)
+    expect(made.slice(atNote).filter((n) => n instanceof FakeSource && params(n).frequency.events.length)).toEqual([])
+    synth.dispose()
+    expect(lfos[0].stopped).not.toBeNull()
   })
 })

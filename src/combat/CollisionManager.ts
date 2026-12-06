@@ -6,22 +6,32 @@ export interface CollisionTarget {
   id: string
   getPosition: () => THREE.Vector3
   radiusSq: number
-  onHit: () => void
+  /** Its hit handler; `hit` is one object reused for every hit, so read it here and don't keep it. */
+  onHit: (hit: HitInfo) => void
   /**
    * A weapon pickup (#185) or a junction's switch (#702) is shot like an enemy but is none: no `enemy:hit`. A bystander
    * (#518) is no target at all: no `enemy:hit`, and its bullet counts as a miss for accuracy. A bonus (the hidden golden
    * target, #1304) is hit like an enemy (`enemy:hit`, a burst) but is none to count, draw on the radar or play to. A prop
-   * (level 2's sun mirror, #1362; level 8's sluice glyph and shrine masks, #1416; level 9's mooring shackles and cargo crates, #1399) is a set piece's own target: no `enemy:hit`, yet
+   * (level 2's sun mirror, #1362; level 5's lava bombs, #1377; level 9's mooring shackles and cargo crates, #1399) is a set piece's own target: no `enemy:hit`, yet
    * the e2e player counts it as shootable.
    * A statue (a kill frozen in ice on a Flash Freeze level, #1381) takes the shot from anything behind it and shatters: no
    * `enemy:hit`, no kill, never an aim assist pull.
+   * A decoy (a balloon's reflection in the Hall of Mirrors, #1369) is a miss like a bystander, with no penalty: its mirror shatters.
    */
-  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue'
+  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue' | 'decoy'
   hitThisFrame: boolean
   /** The hitting bullet's first target that counts (`countsForAccuracy`): only that hit counts for accuracy. */
   firstHitThisFrame: boolean
   /** Whether the bullet that hit it this frame was fired in FRENZY (its shot was counted as one). */
   hitInFrenzy: boolean
+  /** Whether the bullet that hit it this frame was carried onto it by a gust (#1398, `crosswind.ts` `readsTheWind`). */
+  windReadThisFrame: boolean
+}
+
+/** What a target's hit handler learns about the shot that hit it. */
+export interface HitInfo {
+  /** The gust carried the shot onto it ("Read the Wind!", #1398, `crosswind.ts` `readsTheWind`). */
+  windRead: boolean
 }
 
 /**
@@ -41,6 +51,7 @@ export interface EnemyHitEvent {
  */
 const targetList: CollisionTarget[] = []
 const hitEvent: EnemyHitEvent = { id: '', position: new THREE.Vector3() }
+const hitInfo: HitInfo = { windRead: false }
 
 /** Registered `kind: 'statue'` targets (#1381): the bullets' ice pass runs only while one stands. */
 let statues = 0
@@ -52,10 +63,13 @@ function removeTarget(id: string): void {
   targetList.splice(i, 1)
 }
 
-export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>): void {
+/** Returns the registered target (a copy of `target`), for a caller that changes its radius as it goes. */
+export function registerCollisionTarget(target: Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>): CollisionTarget {
   removeTarget(target.id)
-  targetList.push({ ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false })
+  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false }
+  targetList.push(registered)
   if (target.kind === 'statue') statues++
+  return registered
 }
 
 export function unregisterCollisionTarget(id: string): void {
@@ -76,34 +90,37 @@ export function isEnemyTarget(target: Pick<CollisionTarget, 'kind'>): boolean {
   return target.kind === undefined
 }
 
-/** A bystander hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */
+/** A bystander or decoy hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */
 export function countsForAccuracy(target: CollisionTarget): boolean {
-  return target.kind !== 'bystander'
+  return target.kind !== 'bystander' && target.kind !== 'decoy'
 }
 
 /**
  * Resolve one hit on a target: count it for accuracy, emit `enemy:hit`, then run its own
  * hit handler. The bullet pool's collision pass and the e2e hook both take this path. `inFrenzy` is whether
- * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now.
+ * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now. `windRead`:
+ * a gust carried the shot onto it (#1398), passed to the target's handler as `HitInfo.windRead`.
  */
 export function processHit(
   target: CollisionTarget,
   countHit = true,
   inFrenzy = useGameStore.getState().frenzy !== 'off',
+  windRead = false,
 ): void {
-  if (target.kind === 'bystander') {
-    target.onHit()
+  hitInfo.windRead = windRead
+  if (target.kind === 'bystander' || target.kind === 'decoy') {
+    target.onHit(hitInfo)
     return
   }
   if (countHit) useGameStore.getState().registerHit(inFrenzy)
   if (target.kind === 'pickup' || target.kind === 'switch' || target.kind === 'prop' || target.kind === 'statue') {
-    target.onHit()
+    target.onHit(hitInfo)
     return
   }
   hitEvent.id = target.id
   hitEvent.position.copy(target.getPosition())
   eventBus.emit('enemy:hit', hitEvent)
-  target.onHit()
+  target.onHit(hitInfo)
 }
 
 /**
@@ -117,7 +134,7 @@ export function processFlaggedHits(): void {
     const target = targetList[t]
     if (target === undefined || !target.hitThisFrame) continue
     target.hitThisFrame = false
-    processHit(target, target.firstHitThisFrame, target.hitInFrenzy)
+    processHit(target, target.firstHitThisFrame, target.hitInFrenzy, target.windReadThisFrame)
   }
 }
 

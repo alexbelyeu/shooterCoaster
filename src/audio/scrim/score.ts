@@ -4,12 +4,13 @@
  * Ported from Scrimshaw Jukebox (docs/audio/reference/scrimshaw-jukebox.html, the `ScrimScore`
  * script), simonw/tools commit 5fc8e8b, Apache-2.0 (docs/audio/reference/LICENSE-scrimshaw-apache-2.0.txt).
  * Modified for ShooterCoaster: TypeScript types; the arcade palette's instrument names; the `layer=` voice option
- * (`layers.ts`); the behaviour, including every error message, is otherwise unchanged and pinned by `score.test.ts`
+ * (`layers.ts`); the boss and sting lines; a `tapestop=` / `windown=` ending (`windDown.ts`); the behaviour, including every error message, is otherwise unchanged and pinned by `score.test.ts`
  * against the original.
  * Format: docs/audio/SCORE-FORMAT.md.
  */
 
 import { LAYERS, isLayer, type Layer } from './layers'
+import { applyStop, type StopKind, type StopSpec } from './windDown'
 
 export const MELODIC = ['steeldrum', 'marimba', 'vibes', 'celesta', 'glock', 'xylophone', 'musicbox', 'bell',
   'organ', 'pipe', 'strings', 'pad', 'choir', 'voices', 'brass', 'trumpet', 'horn', 'tuba',
@@ -179,6 +180,8 @@ interface ParsedSong {
   loop: PatternRef[]
   boss: PatternRef[]
   sting: PatternRef[]
+  /** ShooterCoaster: the `tapestop=` / `windown=` ending of the once-played lines (#1532). */
+  stops: { play?: StopSpec; sting?: StopSpec }
 }
 
 /* ------------------------------------------------------------------ parse */
@@ -187,7 +190,7 @@ function parse(text: string): { song: ParsedSong; errors: ScoreError[] } {
   const err = (ln: number, msg: string) => errors.push({ line: ln, msg })
   const song: ParsedSong = {
     title: 'Untitled', composer: '', about: '', tempo: 120, beats: 4, steps: 4, swing: 0,
-    reverb: 0.3, voices: [], voiceMap: {}, patterns: {}, patternOrder: [], play: [], loop: [], boss: [], sting: [],
+    reverb: 0.3, voices: [], voiceMap: {}, patterns: {}, patternOrder: [], play: [], loop: [], boss: [], sting: [], stops: {},
   }
   let cur: RawPattern | null = null
   const lines = String(text).split(/\r?\n/)
@@ -313,6 +316,12 @@ function parse(text: string): { song: ParsedSong; errors: ScoreError[] } {
         cur = null
         const list = song[kw]
         for (const w of words.slice(1)) {
+          const stop = /^(tapestop|windown)=(.+)$/i.exec(w)
+          if (stop) {
+            if (kw === 'play' || kw === 'sting') song.stops[kw] = { kind: stop[1].toLowerCase() as StopKind, beats: num(stop[2], 0.25, 64, 2) }
+            else err(ln, `"${stop[1]}" only works on the play and sting lines: a looped section can't stop.`)
+            continue
+          }
           const m = /^([A-Za-z_]\w*?)([+-]\d+)?(?:\*(\d+))?$/.exec(w)
           if (!m) { err(ln, `Can't read "${w}". Write a pattern name, optionally with +N/-N to transpose and *N to repeat.`); continue }
           list.push({ name: m[1], trans: m[2] ? parseInt(m[2], 10) : 0, times: m[3] ? Math.min(64, parseInt(m[3], 10)) : 1, ln })
@@ -450,6 +459,8 @@ export interface ScoreEvent {
   g?: number
   /** ShooterCoaster: the note's `ARTICULATION` bits. */
   a?: number
+  /** ShooterCoaster: in a `tapestop=` / `windown=` ending, the playback speed (its pitch ratio) at the note's start and end. */
+  w?: [number, number]
 }
 
 export interface Section {
@@ -628,10 +639,12 @@ export function compile(text: string): CompiledSong {
   if (!playRefs.length && !loopRefs.length) {
     loopRefs = song.patternOrder.map((n) => ({ name: n, trans: 0, times: 1, ln: song.patterns[n].ln }))
   }
-  const intro = timeline(playRefs)
+  const isDrum = (vi: number) => voices[vi].drum
+  const stopped = (tl: Timeline, spec?: StopSpec) => (spec ? applyStop(tl, spec, isDrum) : tl)
+  const intro = stopped(timeline(playRefs), song.stops.play)
   const loop = timeline(loopRefs)
   const boss = timeline(song.boss)
-  const sting = timeline(song.sting)
+  const sting = stopped(timeline(song.sting), song.stops.sting)
   if (!intro.dur && !loop.dur && !errors.length) errors.push({ line: 1, msg: 'Nothing to play yet. Add a pattern and a loop line.' })
 
   errors.sort((a, b) => a.line - b.line)

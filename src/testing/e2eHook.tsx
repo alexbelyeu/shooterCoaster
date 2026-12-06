@@ -38,6 +38,10 @@ import { tourStages } from '@/levels/grandTour'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { callIndexAt } from '@/levels/barkerCall'
+import { bendAt, readsTheWind } from '@/combat/crosswind'
+import { projectLead } from '@/combat/AimSystem'
+import { windNow } from '@/combat/crosswind.hot'
+import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
@@ -82,6 +86,7 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
+import { belayHunting } from '@/combat/belayBoard'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
 import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
@@ -93,26 +98,34 @@ import {
   e2eDeaths,
   e2eFreeze,
   e2eFireworks,
+  e2eJellies,
   e2eLevelSelect,
   e2eLevelTime,
   e2eParticles,
   e2ePickups,
   e2eRide,
   e2eStriker,
+  e2eBridge,
+  e2eWhale,
   e2eMoorings,
   e2eSluice,
   e2eSwitch,
   enemyRegistry,
   isBossId,
   isE2E,
+  e2eMirrors,
   resetRunTally,
   runTally,
   e2eSquads,
   spawnDigest,
   waveProbe,
   type E2EBossStage,
+  type E2EMammothState,
   type WaveProbe,
 } from './e2eState'
+
+/** `ICE_BLOCK_ID` of `biomes/arctic/mammoth.ts`, spelled out: importing it would pull that module into a shared chunk (`mammoth.test.ts` pins them equal). */
+const ICE_BLOCK_ID = 'mammoth-ice'
 
 /**
  * `?e2e=1&gpuSync=1` (#608): each frame first waits for the GPU to finish the one before. Headless Chromium's old
@@ -187,7 +200,9 @@ export interface SCTestApi {
   /** This run's enemies (#1058): how many came into play and how many the model player (`autoFire(true, rate)`) killed,
    *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
   /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
-  runTally: () => { spawned: number; killed: number; basePoints: number; squads: { all: number; spotted: number; fled: number; blind: number } }
+  runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; squads: { all: number; spotted: number; fled: number; blind: number } }
+  /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
+  jellies: () => { charges: number; pops: number; charged: Record<string, number> }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
   spawnDigest: () => string | null
   /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */
@@ -319,6 +334,8 @@ export interface SCTestApi {
   /** Hit the nearest live bystander (on-screen ones first) through processHit, the bullet pool's own path (#518).
    *  Returns its id and the full `BYSTANDER_PENALTY` (what a hit takes off a score that can pay it), or null when none is live. */
   shootBystander: () => { id: string; penalty: number } | null
+  /** Belay duty (#1391): false stops pests going for climbers, so the smoke's ride finds a climber still on its wall at the bystander check; true (the default) otherwise. */
+  belayHunting: boolean
   /** Hit the world's hidden golden target (#1304) through processHit, as a bullet would; false when it isn't out. It is no
    *  enemy to the hook: `killNearest`, `autoFire`, `sight()`'s counts and the run tally leave it alone (`sight().goldenTarget`). */
   hitGoldenTarget: () => boolean
@@ -436,6 +453,10 @@ export interface SCTestApi {
    * the boss is in its fight and one of its weak points is shootable. Walks and raycasts the scene: sample it, not per frame.
    */
   sight: () => E2ESight
+  /** The Hall of Mirrors (#1369): its panels, the shattered ones and the balloons' reflections drawn this frame; all 0 on a level without one. */
+  mirrors: () => { panels: number; shattered: number; reflections: number }
+  /** Shoots the first reflection drawn (through processHit, as a bullet would): whether there was one. Its panel shatters. */
+  shootReflection: () => boolean
   /** n hits on the boss's exposed weak points (nearest first), each through processHit. Returns how many landed. */
   bossHit: (n: number) => number
   /** One hit on each of the boss's live projectiles (the Yeti's snowballs), through processHit. Returns how many landed. */
@@ -448,6 +469,9 @@ export interface SCTestApi {
   // ── Combo-streak fireworks (issue #182) ──
   /** The level's firework pool (theme park only): mounted?, launches / bursts since mount, live now, the newest burst on screen. */
   fireworks: () => E2EFireworks
+  // ── Cut the rope bridge (issue #1417) ──
+  /** Level 8's rope bridge: null unless mounted; ropes cut (two let it go), the level second it let go, riders cut loose and away. */
+  bridge: () => E2EBridge | null
   // ── Ring the Bell (issue #1368) ──
   /** Level 1's High Striker: null unless mounted (the day ride); the puck, the bell, its shells, and what is on screen now. */
   striker: () => E2EStriker | null
@@ -463,6 +487,20 @@ export interface SCTestApi {
   shutFalls: () => boolean
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
   shootShell: () => boolean
+  // ── Free the Whale (issue #1380) ──
+  /**
+   * Level 3's netted whale: null unless mounted; its floats shot and whether that freed it (the floats are props `sight()`
+   * counts), and its ram on the Kraken under the sea (#1486): `rammed` once it lands, `ramHeld` while the eye is held open.
+   */
+  whaleRescue: () => { shot: number; floats: number; freed: boolean; rammed: boolean; ramHeld: boolean } | null
+  /** Frees the whale for this run as its fourth float would (the store's `whaleFreed`), so the Kraken's ram comes. */
+  freeWhale: () => void
+
+  // ── The Mammoth in the Glacier (issue #1383) ──
+  /** Level 4's mammoth: null unless mounted; its block's hits, when it burst free, whether it is running, snowmen flung, the block on screen now. */
+  mammoth: () => E2EMammoth | null
+  /** Hit the block through processHit (no accuracy counted) up to `hits` times, stopping when it bursts; the hits landed (0 when it isn't up: outside its window, or burst). */
+  crackMammoth: (hits: number) => number
   // ── Death effects (issue #29) ──
   /** Death effects since mount, live now, the newest one's style (enemy type, 'bossPart' or 'custom') and origin on screen. */
   deaths: () => E2EDeaths
@@ -535,6 +573,13 @@ export interface E2EFireworks {
   lastBurst: { x: number; y: number; onScreen: boolean } | null
 }
 
+export interface E2EBridge {
+  cuts: number
+  cutAt: number | null
+  fell: number
+  escaped: number
+}
+
 export interface E2EStriker {
   /** The puck's height in notches now, and the notches that ring the bell; the level time it rang, or null. */
   notches: number
@@ -549,6 +594,16 @@ export interface E2EStriker {
   /** Whether the pad is a target now and in the view; shells in flight in the view. */
   padOnScreen: boolean
   shellsOnScreen: number
+}
+
+export interface E2EMammoth {
+  hits: number
+  freedAt: number | null
+  running: boolean
+  flung: number
+  blockOnScreen: boolean
+  /** Whether the mammoth's body is in the view now (the frustum; terrain may still hide it). */
+  onScreen: boolean
 }
 
 export interface E2ESluice {
@@ -643,6 +698,9 @@ export interface SCTestStats {
   /** How many bystanders the current level's roster brings (0: none to check). */
   levelBystanders: number
   bystandersHit: number
+  /** Belay duty (#1391): climbers saved from a pest this run, and whippers (a pest reached its climber). */
+  climbersSaved: number
+  whippers: number
   shotsFired: number
   hits: number
   bestCombo: number
@@ -696,6 +754,12 @@ export interface E2ESight extends SightCounts {
   goldenTarget: SightVerdict | null
   /** The Barker's Call paying now (#1367): its colour and how many of the shootable balloons are that colour; null when none is. */
   barker: { colour: string; called: number } | null
+  /** The gust blowing now (#1398, `crosswind.ts`): the wind's signed strength across the view (+ right), 0 between gusts. */
+  wind: number
+  /** The player's "Read the Wind!" hits so far this page (`autoFire` with a rate leads into a gust). */
+  windReads: number
+  /** Charge the Jelly (#1374): how many of the shootable jellyfish are charged now. */
+  chargedJellies: number
   /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
   freeze: { statues: number; shatters: number; blocked: number }
 }
@@ -856,6 +920,24 @@ function readStriker(): E2EStriker | null {
   return { notches, ringAt, rungAt, launched, shot, burst, live, fizzled, padOnScreen, shellsOnScreen }
 }
 
+function readMammoth(): E2EMammoth | null {
+  const m = (window as unknown as { __scMammoth?: E2EMammothState }).__scMammoth
+  if (!m) return null
+  const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
+  const blockOnScreen = !!block && !!probeCamera && onScreenNDC(block, probeCamera, _aim)
+  let onScreen = false
+  if (probeCamera) {
+    probeCamera.getWorldDirection(_fwd)
+    _aim.fromArray(m.at)
+    if (_v.copy(_aim).sub(probeCamera.position).dot(_fwd) > 0) {
+      _aim.project(probeCamera)
+      onScreen = _aim.z < 1 && Math.abs(_aim.x) <= 1 && Math.abs(_aim.y) <= 1
+    }
+  }
+  const { hits, freedAt, running, flung } = m
+  return { hits, freedAt, running, flung, blockOnScreen, onScreen }
+}
+
 function readSluice(): E2ESluice | null {
   const s = e2eSluice
   if (!s.mounted) return null
@@ -998,7 +1080,7 @@ function squadTally() {
   return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, freeze: { statues: 0, shatters: 0, blocked: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -1021,8 +1103,7 @@ function readSight(): E2ESight {
     // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
     for (const part of e2eBoss.handle.parts.values()) skip.add(part)
   }
-  // A prop the shot sets off (the sun mirror, #1362) is something a player shoots, so it counts as shootable too.
-  const targets = getCollisionTargets().filter((t) => isLive(t) || t.kind === 'prop').map(sightTarget)
+  const targets = getCollisionTargets().filter((t) => isLive(t) || isSetPieceTarget(t)).map(sightTarget)
   const golden = getCollisionTargets().find(isBonus)
   const occluders = collectOccluders(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
@@ -1037,6 +1118,9 @@ function readSight(): E2ESight {
     boss: bossSight(targets, cam, occluders),
     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
     barker: barkerSight(counts.ids),
+    wind: windNow(),
+    windReads,
+    chargedJellies: counts.ids.filter((id) => e2eJellies.charge.has(id)).length,
     freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
   }
 }
@@ -1049,7 +1133,8 @@ function sightTarget(t: CollisionTarget): SightTarget {
   return {
     id: t.id,
     position: t.getPosition().clone(),
-    size: type && type !== 'bonus' ? (ENEMY_SILHOUETTE[type] ?? 2 * radius) : 2 * radius,
+    // A drawn-small enemy (`EnemyProps.scale`, #1369) at its own size; `radius` is already its hit radius.
+    size: type && type !== 'bonus' && ENEMY_SILHOUETTE[type] !== undefined ? ENEMY_SILHOUETTE[type] * enemy.scale : 2 * radius,
     radius,
     ...(body ? { body } : {}),
   }
@@ -1073,11 +1158,13 @@ function bossSight(targets: readonly SightTarget[], cam: THREE.Camera, occluders
 }
 
 /**
- * The most shootable enemies (boss weak points apart) inside one aim-assist circle (#1058): `TOUCH_ASSIST_RADIUS_PX` of a
+ * The most shootable enemies (boss weak points and props apart) inside one aim-assist circle (#1058): `TOUCH_ASSIST_RADIUS_PX` of a
  * `REFERENCE_VIEWPORT_H` tall view, like `MIN_ENEMY_PX`, so the review's 960×540 and the smoke's 1280×720 measure alike.
  */
 function bunching(targets: readonly SightTarget[], shootable: readonly string[], cam: THREE.Camera): number {
-  const ids = new Set(shootable.filter((id) => !isBossId(id)))
+  // It measures enemies: a prop the shot sets off (the sun mirror, a lava bomb, Free the Whale's floats, #1377, #1380) is shootable but no second enemy.
+  const props = new Set(getCollisionTargets().filter((t) => t.kind === 'prop').map((t) => t.id))
+  const ids = new Set(shootable.filter((id) => !isBossId(id) && !props.has(id)))
   const half = REFERENCE_VIEWPORT_H / 2
   const aspect = probeSize.width / probeSize.height
   const points = targets
@@ -1092,6 +1179,15 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
 /** Weapon pickups, a junction's switch, bystanders and the hidden golden target are targets too, but no enemy. */
 function isLive(t: CollisionTarget) {
   return isEnemyTarget(t) && isMounted(t)
+}
+
+/**
+ * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks (bonus
+ * targets, #1527). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
+ * (the pacing step killed 96 of 163, not 105, and read bunching p90 3), nor the hidden golden target.
+ */
+function isSetPieceTarget(t: CollisionTarget) {
+  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix)
 }
 
 /** The hidden golden target (#1304), while it is out. */
@@ -1130,8 +1226,12 @@ let playerRate: number | null = null
 /** The settled stepper fires (`playerFire`), not the frame. */
 let playerOnSettle = false
 let lastPlayerHit = 0
+/** `killNearest`'s most hits on one victim: a jellyfish at full charge pops on its third (#1374). */
+const KILL_NEAREST_MAX_HITS = FULL_CHARGE
 /** A long frame's hits are capped: a player doesn't land a burst after a stall. */
 const PLAYER_MAX_HITS_A_FRAME = 4
+
+let windReads = 0
 
 function playerFireTick(camera: THREE.Camera, rate: number) {
   const now = gameTime()
@@ -1149,9 +1249,17 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   if (!victims.length) return
   // The shot's look only: a real bullet, throttled on wall-clock time, would land extra hits
   // that depend on the runner's speed. processHit is the one path that hits here.
-  if (onScreenNDC(victims[0].t, camera, _aim)) showShotAtNDC(_aim.x, _aim.y, victims.length)
+  // In a gust (#1398) the player leads into the wind (aims upwind of the target by its bend, so the tracer bows onto it),
+  // and a target far enough for the bend to pass outside it is a read.
+  const wind = windNow()
+  if (onScreenNDC(victims[0].t, camera, _aim)) {
+    projectLead(victims[0].t.getPosition(), camera, wind, _aim)
+    showShotAtNDC(_aim.x, _aim.y, victims.length, wind)
+  }
   const live = getCollisionTargets()
-  for (const { t } of victims) {
+  // A hit can kill more than its target (a lava bomb's airburst, #1377): every enemy gone after the hits is a kill.
+  const enemies = live.filter(isEnemyTarget)
+  for (const { t, d } of victims) {
     // Flash Freeze (#1381): the bullets' own rule, along the eye→victim line: ice met before the victim takes the shot.
     // A shattered statue unregisters at once, so the next victim's line is tested against what still stands.
     const p = t.getPosition()
@@ -1161,10 +1269,12 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
       processHit(live[blocked])
       continue
     }
-    processHit(t)
-    // A kill unregisters its target at once (`EnemyBase.kill`).
-    if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
+    const read = readsTheWind(wind, bendAt(Math.sqrt(d), wind), Math.sqrt(t.radiusSq))
+    if (read) windReads++
+    processHit(t, true, useGameStore.getState().frenzy !== 'off', read)
   }
+  // A kill unregisters its target at once (`EnemyBase.kill`).
+  for (const t of enemies) if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
 }
 
 function autoFireTick(camera: THREE.Camera) {
@@ -1244,7 +1354,8 @@ export function installE2EApi() {
       resetRunTally()
       useGameStore.getState().restartRun('results')
     },
-    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), squads: squadTally() }),
+    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], squads: squadTally() }),
+    jellies: () => ({ charges: e2eJellies.charges, pops: e2eJellies.pops, charged: Object.fromEntries(e2eJellies.charge) }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()
       return sceneReady && api.shaderWarmup?.levelId === currentLevel
@@ -1301,6 +1412,12 @@ export function installE2EApi() {
     timerStepMax: null,
     stopAtLevelTime: null,
     holdLevelTime: false,
+    get belayHunting() {
+      return belayHunting.on
+    },
+    set belayHunting(on: boolean) {
+      belayHunting.on = on
+    },
     rideRate: null,
     titleTime: null,
     titleAttractIdleMs: null,
@@ -1326,7 +1443,10 @@ export function installE2EApi() {
       if (first?.visible && probeCamera && onScreenNDC(first.t, probeCamera, _aim)) {
         fireAtNDC(_aim.x, _aim.y, probeCamera)
       }
-      for (const { t } of victims) processHit(t)
+      // A kill: a target that takes more than one hit (a charging jellyfish, #1374) is hit until it is gone.
+      for (const { t } of victims) {
+        for (let hits = 0; hits < KILL_NEAREST_MAX_HITS && getCollisionTargets().includes(t); hits++) processHit(t)
+      }
       return victims.length
     },
     hitGoldenTarget: () => {
@@ -1372,6 +1492,8 @@ export function installE2EApi() {
         onScreenBystanders,
         levelBystanders: bystanderCount((s.currentLevel ? getLevelConfig(s.currentLevel)?.enemies : undefined) ?? []),
         bystandersHit: s.bystandersHit.length,
+        climbersSaved: s.climbersSaved,
+        whippers: s.whippers,
         shotsFired: s.shotsFired,
         hits: s.hits,
         bestCombo: s.bestCombo,
@@ -1466,6 +1588,12 @@ export function installE2EApi() {
     rideFastest: null,
     rideBeats: () => e2eRide.beats,
     sight: readSight,
+    mirrors: () => ({ ...e2eMirrors }),
+    shootReflection: () => {
+      const reflection = getCollisionTargets().find((t) => t.kind === 'decoy' && isMounted(t))
+      if (reflection) processHit(reflection)
+      return reflection !== undefined
+    },
     graphics: () => {
       const { quality, reducedMotion } = useSettingsStore.getState()
       return { quality, profile: qualityProfile(quality), adaptiveSteps: getAdaptiveSteps(), reducedMotion }
@@ -1483,7 +1611,13 @@ export function installE2EApi() {
     bossStep: null,
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
     fireworks: readFireworks,
+    bridge: () => {
+      const { mounted, cuts, cutAt, fell, escaped } = e2eBridge
+      return mounted ? { cuts, cutAt, fell, escaped } : null
+    },
     striker: readStriker,
+    whaleRescue: () => (e2eWhale.mounted ? { shot: e2eWhale.shot, floats: e2eWhale.floats, freed: e2eWhale.freed, rammed: e2eWhale.rammed, ramHeld: e2eWhale.ramHeld } : null),
+    freeWhale: () => useGameStore.getState().freeWhale(),
     moorings: () => (e2eMoorings.mounted ? { ...e2eMoorings } : null),
     slipMoorings: () => {
       for (const t of getCollisionTargets().filter((c) => c.id.startsWith(SHACKLE_ID_PREFIX))) processHit(t, false)
@@ -1496,6 +1630,15 @@ export function installE2EApi() {
         processHit(pad, false)
       }
       return false
+    },
+    mammoth: readMammoth,
+    crackMammoth: (hits) => {
+      for (let i = 0; i < hits; i++) {
+        const block = getCollisionTargets().find((t) => t.id === ICE_BLOCK_ID)
+        if (!block) return i // the bursting hit takes the block down
+        processHit(block, false)
+      }
+      return hits
     },
     sluice: readSluice,
     shutFalls: () => {

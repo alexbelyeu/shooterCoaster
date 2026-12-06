@@ -1,7 +1,7 @@
 import { SCORE_VALUES } from '@/levels/scoring'
 import type { BossType } from '@/types/level'
 import type { BossSpec, WeakPointSpec } from './bossModel'
-import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
+import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_JEWEL, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
 
 /** Local frame: +x = nose; the root sits near the middle of hull + tow chain. */
 export const BLIMP_LAYOUT = {
@@ -17,6 +17,11 @@ export const BLIMP_LAYOUT = {
     [-330, -80],
     [-465, -110],
     [-600, -140],
+  ] as const,
+  /** [x, y] of each gas cell bulging under the hull (#1426), either side of the gondola. */
+  cells: [
+    [140, -60],
+    [360, -60],
   ] as const,
 } as const
 
@@ -39,9 +44,20 @@ const blimpBalloons: WeakPointSpec[] = BLIMP_LAYOUT.balloons.map(([x, y], i) => 
   id: `balloon-${i}`,
   radius: 62,
   offset: [x, y, 0],
-  hp: 5,
+  hp: 3,
   score: GOLDEN_BALLOON_SCORE,
   phase: 0,
+}))
+
+/** Phase 1 with the gondola: shown only once the blimp has the car on its cable, over the tow (`GoldenBlimp.tsx`). */
+const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
+  id: `cell-${i}`,
+  radius: 45,
+  offset: [x, y, 0],
+  hp: 7,
+  // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
+  score: 0,
+  phase: 1,
 }))
 
 export const GOLDEN_BLIMP: BossSpec = {
@@ -50,6 +66,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   reward: 400,
   weakPoints: [
     ...blimpBalloons,
+    ...blimpCells,
     { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1 },
   ],
 }
@@ -85,8 +102,8 @@ const scorpionTail: WeakPointSpec[] = Array.from({ length: SCORPION_TAIL.segment
   phase: 0,
 }))
 
-/** Claws 3 and the stinger 6, each open only in its moment of the strike (`scorpionShut`): ~12 s on level 2 (#1059), from the flats' slalom until just before the final lift turns the view away. */
-const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 3, score: 60, phase: 0 })
+/** Claws 5 and the stinger 9 (#1365), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger the final lift beside the sinkhole. */
+const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
 
 export const GIANT_SCORPION: BossSpec = {
   name: 'The Giant Scorpion',
@@ -97,7 +114,7 @@ export const GIANT_SCORPION: BossSpec = {
     scorpionClaw('claw-l'),
     scorpionClaw('claw-r'),
     ...scorpionTail,
-    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 6, score: 0, phase: 1 },
+    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 },
   ],
 }
 
@@ -147,20 +164,32 @@ export const MAGMA_TITAN: BossSpec = {
 
 /** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */
 const medusaSnakes: WeakPointSpec[] = SNAKE_SLOTS.map((s, i) =>
-  s.phase === 2
-    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 12, score: 0, phase: 2 }
+  s.phase === 3
+    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
     : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
 )
 
+/** The jewels beside her nose (#1395): lit while her stare turns the hall to stone; both shot break it. */
+const medusaJewels: WeakPointSpec[] = [1, -1].map((side) => ({
+  id: `jewel-${side > 0 ? 'l' : 'r'}`,
+  radius: 11 * MEDUSA_SIZE,
+  offset: [side * MEDUSA_JEWEL.at[0], MEDUSA_JEWEL.at[1], MEDUSA_JEWEL.at[2]],
+  hp: 5,
+  score: 0,
+  phase: 2,
+}))
+
 /**
- * Four snakes, four more, then the crown snake: shoot every snake in her hair, each only as it strikes (`snakeShut`, #1059).
- * Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`.
+ * Four snakes, four more, the stone gaze, then the crown snake: shoot every snake in her hair, each only as it strikes
+ * (`snakeShut`, #1059); after the first eight her jewels light and her stare turns the hall to stone until both are shot
+ * (#1395); then the crown snake. The snakes come first, in `SNAKE_SLOTS`' order (Medusa.tsx lays them by index), the
+ * jewels after. Hp for a fight the smoke's boss step clears inside its 20 s at 2 hits a second (#452).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
   tell: { seconds: 2.5, label: 'The Starr Awakens!' },
   reward: 500,
-  weakPoints: medusaSnakes,
+  weakPoints: [...medusaSnakes, ...medusaJewels],
 }
 
 /** Local frame: +z = nose, +y up; the root is the cabin's centre. */
