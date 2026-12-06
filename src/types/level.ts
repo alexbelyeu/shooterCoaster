@@ -273,6 +273,12 @@ export interface EnemyWave {
    */
   tunnel?: boolean
   /**
+   * The wave hangs asleep under the caps of the biome's timber sets ahead of the rider (#1610: level 10's bat roosts,
+   * `BiomeDefinition.roost`, `entities/enemies/batRoost.ts`): a shot nearby wakes it into a swarm at the car, a sleeper
+   * shot alone pays `QUIET`. Bats only, no formation.
+   */
+  roost?: boolean
+  /**
    * How many of a trackside ground wave's members travel under the sand first (#1361, level 2's sand wakes,
    * `spawning/sandWake.ts`): a furrow ploughing to the member's slot, shot at its head for `UNEARTHED`'s bonus, surfacing
    * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.

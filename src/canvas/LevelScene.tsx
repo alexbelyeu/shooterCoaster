@@ -276,6 +276,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           tow={towOf(track.mechanics)}
           darkSections={track.darkSections}
           perch={def.perch}
+          roost={def.roost}
           spill={spill}
           breakOut={breakOut}
           bridge={def.bridge}
