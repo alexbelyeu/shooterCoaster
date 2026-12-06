@@ -248,6 +248,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             ropeBridge={bridgeCloses}
             whale={environment.whale}
             cloudParting={cloudParting}
+            rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             hasWater={environment.hasWater}
@@ -282,6 +283,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           spill={spill}
           breakOut={breakOut}
           bridge={def.bridge}
+          surf={def.surf}
           squad={def.squad}
         />
         <ShootingController />
