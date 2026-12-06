@@ -46,7 +46,7 @@ import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
 import type { EnemyWave, RideBeat } from '@/types/level'
-import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
+import { levelWeather, WEATHER_LOOKS, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import type { GamePhase, LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { getCollisionTargets, isEnemyTarget, processHit, type CollisionTarget } from '@/combat/CollisionManager'
 import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
@@ -146,16 +146,17 @@ function waitForGpu(gl: THREE.WebGLRenderer) {
   gl.setRenderTarget(target)
 }
 
-/** A level's weather pulse as `levels()` lists it: its kind, the level time its wave arrives and how long it lasts. */
+/** A level's weather pulse as `levels()` lists it: its kind, the level time its wave arrives, how long it lasts and the seconds from its wave to its height. */
 export interface E2ELevelWeather {
   kind: string
   at: number
   seconds: number
+  peak: number
 }
 
 function e2eWeather(waves: readonly EnemyWave[]): E2ELevelWeather | null {
   const weather = levelWeather(waves)
-  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.kind) }
+  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.kind), peak: WEATHER_LOOKS[weather.kind].pulse.riseS }
 }
 
 export interface RideFeel {
