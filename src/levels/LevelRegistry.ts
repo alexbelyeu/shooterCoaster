@@ -134,8 +134,12 @@ const LEVELS: LevelConfig[] = [
         { type: 'balloon', count: 16, formation: 'v', formationSpread: 4, weight: 5 },
         { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 4 },
         { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 12 },
+        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 2 },
+        // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
+        // flung from wherever it has got to at 33 s. A second spill wave before it slowed the pacing player's boss kill to 19.5 s
+        // (the tow phase left the blimp unframed 55 s on, level1's pacing gate): a plain V stands in its place.
+        { type: 'balloon', count: 8, weight: 1 },
+        { type: 'balloon', count: 8, spill: true, weight: 12 },
       ],
       boss: 'goldenBlimp',
     }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
