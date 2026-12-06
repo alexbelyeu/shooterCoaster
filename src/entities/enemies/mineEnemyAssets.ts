@@ -3,9 +3,14 @@ import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/envi
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import type { Warmable } from './warmable'
-import { BAT_FANG, BAT_FUR, BAT_RED, BAT_WING, GHOST_FACE, GHOST_GLOW, GHOST_IRON, GHOST_TAIL } from './enemyPalette'
+import { cartGeometry } from '@/levels/environments/biomes/mine/mineGeometry'
+import {
+  BAT_FANG, BAT_FUR, BAT_RED, BAT_WING, GHOST_FACE, GHOST_GLOW, GHOST_IRON, GHOST_TAIL,
+  MINER_BONE, MINER_HAFT, MINER_HELMET, MINER_IRON, MINER_LAMP, MINER_SOCKET,
+} from './enemyPalette'
 
-// The Haunted Mine's enemies (briefs in docs/art/ENEMIES.md): the bat (#1184) and the ghost lantern (#1338). +z faces the rider, +y is up.
+// The Haunted Mine's enemies (briefs in docs/art/ENEMIES.md): the bat (#1184), the ghost lantern (#1338) and the skeleton
+// miner (#1339). +z faces the rider, +y is up.
 // The mine world's `warmup` lists them (`MINE_ENEMY_WARMUP`), so ShaderWarmup compiles every material here.
 
 /** Live bats one fleet draws at once; any past it draw themselves. */
@@ -203,4 +208,105 @@ export const GHOST_FLAME_MAT = new THREE.MeshBasicMaterial({ color: GHOST_GLOW, 
 export const GHOST_FLEET = new EnemyFleet(GHOST_GEO, GHOST_MAT, GHOST_FLEET_SIZE)
 export const GHOST_FLAME_FLEET = new EnemyFleet(GHOST_FLAME_GEO, GHOST_FLAME_MAT, GHOST_FLEET_SIZE)
 
-export const MINE_ENEMY_WARMUP: readonly Warmable[] = [BAT_MAT, BAT_FLEET, GHOST_MAT, GHOST_FLEET, GHOST_FLAME_MAT, GHOST_FLAME_FLEET]
+// The skeleton miner (#1339), in world units (no scale): its origin is the cart's foot on the rail, +z the way the rider
+// sees it. Four parts, each its own fleet, so the cart, the skull and the pick arm move apart: the cart along its rail,
+// the skeleton turned to the rider, the skull and the arm (pivoting at the neck and the right shoulder) posed by the race.
+
+/** Live skeleton miners one fleet draws at once. */
+const MINER_FLEET_SIZE = 12
+/** Where the neck and the right shoulder sit over the rail: the skull's and the pick arm's pivots. */
+export const MINER_NECK: [number, number, number] = [0, 27.5, 0]
+export const MINER_SHOULDER: [number, number, number] = [5.6, 25.6, 0]
+
+const _up = new THREE.Vector3(0, 1, 0)
+const _dir = new THREE.Vector3()
+const _q = new THREE.Quaternion()
+
+/** A bone (or a haft) from `a` to `b`, `r` thick, knobbed at the far end. */
+function limb(a: [number, number, number], b: [number, number, number], r: number, color: string): THREE.BufferGeometry[] {
+  _dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+  const length = _dir.length()
+  _q.setFromUnitVectors(_up, _dir.normalize())
+  const mid = new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+  const m = new THREE.Matrix4().compose(mid, _q, new THREE.Vector3(1, 1, 1))
+  return [
+    paintedAt(new THREE.CylinderGeometry(r, r, length, 6), color, m),
+    painted(new THREE.SphereGeometry(r * 1.5, 6, 4), color, b),
+  ]
+}
+
+/** The ore cart it rides, empty (`cartGeometry`, the slice's carts on their side rails). */
+export const MINER_CART_GEO = sunShaded(cartGeometry(false))
+
+/**
+ * The skeleton (brief: docs/art/ENEMIES.md): a toy skeleton sat in the cart, bone white, its pelvis in the tub, a spine
+ * and four ribs, its shoulders, its left arm on the cart's rim; the skull and the pick arm are their own parts.
+ */
+export const MINER_BODY_GEO = sunShaded(mergePainted([
+  painted(new THREE.BoxGeometry(8, 3, 5), MINER_BONE, [0, 15, 0]),
+  painted(new THREE.CylinderGeometry(0.9, 0.9, 11, 6), MINER_BONE, [0, 20.5, -1]),
+  ...[0, 1, 2, 3].map((k) => painted(new THREE.TorusGeometry(4.4 - k * 0.45, 0.6, 4, 12), MINER_BONE, [0, 18.6 + k * 2, 0.2], [Math.PI / 2, 0, 0])),
+  painted(new THREE.BoxGeometry(1.2, 7, 1), MINER_BONE, [0, 21.6, 4]),
+  painted(new THREE.BoxGeometry(12, 1.6, 1.8), MINER_BONE, [0, MINER_SHOULDER[1], -0.5]),
+  ...limb([-5.6, 25.6, 0], [-7.4, 19, 2.5], 0.8, MINER_BONE),
+  ...limb([-7.4, 19, 2.5], [-7.2, 16.6, 8.5], 0.7, MINER_BONE),
+]))
+
+/**
+ * Its skull under a miner's helmet, from the neck: round, two dark sockets and a nose, a grinning jaw; the battered
+ * helmet's dome and brim; and the headlamp on its front, the warm yellow that reads against the dark rock (lit by the
+ * material whatever the cave's light, #1410's dark zone included).
+ */
+export const MINER_HEAD_GEO = sunShaded(mergePainted([
+  painted(new THREE.CylinderGeometry(0.8, 0.8, 2, 6), MINER_BONE, [0, 0.5, 0]),
+  painted(new THREE.SphereGeometry(3.6, 10, 8), MINER_BONE, [0, 4, 0.3]),
+  painted(new THREE.BoxGeometry(4.6, 1.6, 3.4), MINER_BONE, [0, 1.6, 1.5]),
+  ...[1, -1].map((s) => paintedAt(new THREE.SphereGeometry(1.05, 6, 4), MINER_SOCKET, pose([1.35 * s, 4.1, 3.35], [0, 0, 0], [1, 1.2, 0.5]))),
+  painted(new THREE.ConeGeometry(0.55, 1.1, 3), MINER_SOCKET, [0, 2.8, 3.75], [Math.PI, 0, 0]),
+  ...[-1.2, 0, 1.2].map((x) => painted(new THREE.BoxGeometry(0.25, 0.9, 0.3), MINER_SOCKET, [x, 1.6, 3.2])),
+  painted(new THREE.SphereGeometry(4.2, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), MINER_HELMET, [0, 5.4, 0.2]),
+  painted(new THREE.CylinderGeometry(5.4, 5.4, 0.5, 14), MINER_HELMET, [0, 5.4, 0.4]),
+  painted(new THREE.CylinderGeometry(1.5, 1.7, 1.4, 10), MINER_IRON, [0, 7.4, 3.7], [Math.PI / 2, 0, 0]),
+  painted(new THREE.CircleGeometry(1.3, 10), MINER_LAMP, [0, 7.4, 4.45]),
+]))
+
+/**
+ * The right arm and its pick, hanging from the shoulder: upper arm down, forearm forward, the timber haft upright in
+ * the fist and the iron head across its top. The race turns it about x (`minerRace.hot.ts` `pickSwing`): raised back over
+ * the shoulder (the tell) and swung at the car.
+ */
+export const MINER_ARM_GEO = sunShaded(mergePainted([
+  ...limb([0, 0, 0], [1, -6, 0.5], 0.8, MINER_BONE),
+  ...limb([1, -6, 0.5], [1.2, -5.4, 6], 0.7, MINER_BONE),
+  painted(new THREE.CylinderGeometry(0.55, 0.55, 15, 6), MINER_HAFT, [1.2, -1.4, 6]),
+  painted(new THREE.BoxGeometry(1.4, 1.6, 12), MINER_IRON, [1.2, 6, 5.5], [0.2, 0, 0]),
+  painted(new THREE.ConeGeometry(0.8, 3, 4), MINER_IRON, [1.2, 6.4, 12.6], [Math.PI / 2 - 0.3, 0, 0]),
+  painted(new THREE.ConeGeometry(0.8, 2.4, 4), MINER_IRON, [1.2, 5.2, -1.4], [-Math.PI / 2 - 0.3, 0, 0]),
+]))
+
+// The headlamp is a saturated warm yellow (red and green well over blue): it drops its lit diffuse and burns at 2x,
+// unlit, for the bloom, so the lamp reads the same in the lanterns' light or the dark zone's black.
+const MINER_LAMP_APPLY = /* glsl */ `{
+  float lamp = smoothstep(0.35, 0.5, min(vColor.r, vColor.g) - vColor.b);
+  diffuseColor.rgb *= 1.0 - lamp;
+  totalEmissiveRadiance += vColor.rgb * lamp * 2.0;
+}`
+
+/** Bone and rust under a warm lamp-yellow rim, the headlamp burning. */
+export const MINER_MAT = withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.75,
+  metalness: 0.1,
+  flatShading: true,
+}), { color: MINER_LAMP, intensity: 0.7, power: 2.4 }), 'miner-lamp', {}, '', MINER_LAMP_APPLY)
+
+/** Every live miner's cart, skeleton, skull and pick arm: four draw calls in all. */
+export const MINER_CART_FLEET = new EnemyFleet(MINER_CART_GEO, MINER_MAT, MINER_FLEET_SIZE)
+export const MINER_BODY_FLEET = new EnemyFleet(MINER_BODY_GEO, MINER_MAT, MINER_FLEET_SIZE)
+export const MINER_HEAD_FLEET = new EnemyFleet(MINER_HEAD_GEO, MINER_MAT, MINER_FLEET_SIZE)
+export const MINER_ARM_FLEET = new EnemyFleet(MINER_ARM_GEO, MINER_MAT, MINER_FLEET_SIZE)
+
+export const MINE_ENEMY_WARMUP: readonly Warmable[] = [
+  BAT_MAT, BAT_FLEET, GHOST_MAT, GHOST_FLEET, GHOST_FLAME_MAT, GHOST_FLAME_FLEET,
+  MINER_MAT, MINER_CART_FLEET, MINER_BODY_FLEET, MINER_HEAD_FLEET, MINER_ARM_FLEET,
+]
