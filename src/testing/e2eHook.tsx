@@ -203,7 +203,7 @@ export interface SCTestApi {
   /** This run's enemies (#1058): how many came into play and how many the model player (`autoFire(true, rate)`) killed,
    *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
   /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
-  runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; squads: { all: number; spotted: number; fled: number; blind: number } }
+  runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; drakeCatches: string[]; squads: { all: number; spotted: number; fled: number; blind: number } }
   /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
   jellies: () => { charges: number; pops: number; charged: Record<string, number> }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
@@ -245,8 +245,8 @@ export interface SCTestApi {
    * and the top of the stack that made it, so a check that finds the page in another run can say what started it.
    */
   runLog: { ms: number; frame: number; phase: GamePhase; level: string | null; from: string }[]
-  /** Counts of 'weapon:fire' / 'enemy:hit' / 'enemy:killed' since load. */
-  combat: { fired: number; hits: number; kills: number }
+  /** Counts of 'weapon:fire' / 'enemy:hit' / 'enemy:killed' since load, and of each labelled kill bonus's popup (`Echo!`, #1410). */
+  combat: { fired: number; hits: number; kills: number; bonuses: Record<string, number> }
   /** Camera translation off the track pose this frame, and the max seen.
    *  Feedback is rotation-only (issue #65), so this must stay exactly 0. */
   cameraTranslation: { current: number; max: number }
@@ -1361,7 +1361,7 @@ export function installE2EApi() {
       resetRunTally()
       useGameStore.getState().restartRun('results')
     },
-    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], squads: squadTally() }),
+    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], squads: squadTally() }),
     jellies: () => ({ charges: e2eJellies.charges, pops: e2eJellies.pops, charged: Object.fromEntries(e2eJellies.charge) }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()
@@ -1399,7 +1399,7 @@ export function installE2EApi() {
     enemies: enemiesOnScreen,
     errors: [],
     runLog: [],
-    combat: { fired: 0, hits: 0, kills: 0 },
+    combat: { fired: 0, hits: 0, kills: 0, bonuses: {} },
     cameraTranslation: { current: 0, max: 0 },
     cameraTrauma: { current: 0, max: 0 },
     cameraWeight: {
@@ -1685,6 +1685,10 @@ export function installE2EApi() {
   }
   eventBus.on('weapon:fire', () => { api.combat.fired += 1 })
   eventBus.on('enemy:hit', () => { api.combat.hits += 1 })
+  eventBus.on('score-popup:screen', (e: unknown) => {
+    const { label } = e as { label?: string }
+    if (label) api.combat.bonuses[label] = (api.combat.bonuses[label] ?? 0) + 1
+  })
   eventBus.on('enemy:killed', (e: unknown) => {
     api.combat.kills += 1
     const { score, multiplier } = e as EnemyKilledEvent

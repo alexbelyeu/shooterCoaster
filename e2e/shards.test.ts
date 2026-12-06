@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import ciPlanModule from '../scripts/ciPlan.cjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { getAllLevels } from '@/levels/LevelRegistry'
@@ -51,11 +52,8 @@ describe('smoke shards (#353, #372)', () => {
     for (const v of Object.values(ms)) expect(v).toBeGreaterThan(0)
   })
 
-  it('are the matrix of the smoke job in ci.yml', () => {
-    const ci = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8')
-    const line = ci.match(/^\s+shard: \[(.*)\]$/m)
-    expect(line).not.toBeNull()
-    expect(line![1].split(',').map((s) => s.trim()).sort()).toEqual([...shardNames].sort())
+  it('are the shards ci.yml can run (scripts/ciPlan.cjs ALL_SHARDS, its smoke matrix)', () => {
+    expect([...ciPlanModule.ALL_SHARDS].sort()).toEqual([...shardNames].sort())
   })
 
   it('the nightly production smoke is the full run, in the parts of its matrix (#570)', () => {

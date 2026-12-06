@@ -147,6 +147,7 @@ export type ArcadeSoundId =
   | 'ropeBite'
   | 'cheer'
   | 'barkerBell'
+  | 'echoPing'
   | 'iceBreak'
   | 'rogueWave'
   | 'jellyCharge'
@@ -221,6 +222,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   ropeBite: { prio: PRIO.event, db: -9, send: 0.15 },
   cheer: { prio: PRIO.cue, db: -12, send: 0.45 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  // Echo (#1410): under a hit, as it comes with a shot; the wet send is the dark answering.
+  echoPing: { prio: PRIO.hit, db: -17, send: 0.45 },
   iceBreak: { prio: PRIO.event, db: -8, send: 0.35 },
   rogueWave: { prio: PRIO.cue, db: -10, send: 0.3 },
   jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
