@@ -5,11 +5,13 @@ import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import type { DarkSectionSpec, LevelConfig, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
+import type { SlipSite } from '../biomes/desert/duneSlip'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { Squad } from '@/entities/spawning/surveillance'
+import type { SlipRules } from './slipRules'
 import type { PerchSpec } from '@/entities/spawning/perch'
 import type { SpillSource } from '@/entities/spawning/spill'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
@@ -70,6 +72,8 @@ export interface BiomeFeaturesProps {
   whale?: WhaleBreachSpec
   /** The level second the rider goes into its haboob (`environment.haboob`, its sandstorm wave's start), when it has one (Desert's Features). */
   haboobAt?: number
+  /** Where the level's dune slip stands (#1364, its `slip` wave's dune), when it has one (Desert's Features). */
+  duneSlip?: SlipSite
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
   /** The level's lava bombs (`LevelConfig.lavaBombs`, #1377), when it throws them (Volcanic's Features). */
@@ -200,6 +204,8 @@ export interface BiomeDefinition {
   bridge?: BridgeSpec
   /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */
   squad?: (rng: () => number) => Squad
+  /** The rules a `slip` wave follows (`desert/duneSlip.ts`): level 2's dune slip, #1364. */
+  slip?: SlipRules
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot
 }
