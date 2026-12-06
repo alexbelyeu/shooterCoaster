@@ -188,7 +188,7 @@ Builders run `.claude/commands/deslop.md` over their files before shipping.
 QA reviews in this order: (1) revert / `agent:prod-broken` fixes, (2) P1, (3) the rest
 oldest first.
 
-**Updating a pushed branch:** always `git merge origin/main` and push normally. Never
+**Updating a pushed branch:** always `bash scripts/merge-main.sh` (a `git merge origin/main` that merges the busiest doc files by keeping both sides) and push normally. Never
 rebase a branch that is already on GitHub — that needs a force-push, which hard rule 2
 forbids.
 
