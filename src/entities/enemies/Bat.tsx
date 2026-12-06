@@ -1,7 +1,13 @@
 import { useCallback, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
+import type { KillBonus } from './killPop'
+import { ROOST, asleep } from './batRoost'
+import { judgeShot, roostPose, type RoostPose } from './batRoost.hot'
+import { lastShot } from '@/combat/hitFeedback'
+import { gameTime } from '@/core/gameClock'
+import { QUIET } from '@/levels/scoring'
 import { useEnemyRandom } from './enemyRandom'
 import { BAT_FLEET, BAT_GEO, BAT_MAT, BAT_TIME } from './mineEnemyAssets'
 import { useFleetSeat } from './useFleetSeat'
@@ -10,10 +16,20 @@ import { useFleetSeat } from './useFleetSeat'
 const FLUTTER = { x: 34, y: 14, z: 22, jink: 6 } as const
 /** Radians of loop per game second. */
 const FLUTTER_RATE = 1.3
+/** The model's size; drawn mirrored (a negative x), the wing shader folds the wings (`mineEnemyAssets.ts`). */
+const MODEL_SCALE = 8
+/** A roosting bat's shot is aimed at it inside its hit radius with this margin (a touch shot's wider hit). */
+const AIMED_MARGIN = 1.25
+
+const QUIET_BONUS: KillBonus = { points: QUIET.score, label: QUIET.label }
+const _shot = new THREE.Vector3()
+const _pose: RoostPose = { x: 0, y: 0, z: 0, fold: 1, flip: 1 }
 
 /**
  * A bat (brief: docs/art/ENEMIES.md, #1184): a plum cave bat with glowing red eyes and wing bones, fluttering a loose,
  * jinking loop round where it was placed, its face to the rider, its wings beating on the game clock (`BAT_TIME`).
+ * One of a `roost` (#1610, `batRoost.ts`) hangs folded and upside down under a timber set's cap until a shot near the
+ * roost wakes it: it drops, unfolds and swarms at the car. Shot while still asleep, it pays `QUIET`.
  */
 export default function Bat(props: EnemyProps) {
   const { phase, hand } = useEnemyRandom(props.id, (rng) => ({
@@ -22,19 +38,46 @@ export default function Bat(props: EnemyProps) {
   }))
   const modelRef = useRef<THREE.Group>(null)
   const camera = useThree((s) => s.camera)
+  const { roost, roostIndex, radius } = props
+  const bat = roost && roostIndex !== undefined ? roost.bats[roostIndex] : undefined
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
       BAT_TIME.value = time
+      const model = modelRef.current
+      if (roost && bat) {
+        if (lastShot.serial !== roost.serial) {
+          _shot.set(lastShot.x, lastShot.y, 0.5).unproject(camera).sub(camera.position).normalize()
+          const { x, y, z } = camera.position
+          judgeShot(roost, lastShot.serial, time, radius * ROOST.scale * AIMED_MARGIN, x, y, z, _shot.x, _shot.y, _shot.z)
+        }
+        roostPose(_pose, bat, time, spawnPos.x, spawnPos.y, spawnPos.z, camera.matrixWorld.elements)
+        mesh.position.set(_pose.x, _pose.y, _pose.z)
+        bat.x = _pose.x
+        bat.y = _pose.y
+        bat.z = _pose.z
+        if (model) {
+          model.rotation.z = Math.PI * _pose.flip
+          // Folded it is drawn mirrored (the shader tucks its wings); opening, its wings spread from half width.
+          model.scale.x = _pose.fold >= 0.5 ? -MODEL_SCALE : MODEL_SCALE * (1 - _pose.fold)
+        }
+        return
+      }
       const f = time * FLUTTER_RATE + phase
       mesh.position.x = spawnPos.x + Math.sin(f) * FLUTTER.x * hand
       mesh.position.z = spawnPos.z + Math.cos(f) * FLUTTER.z
       mesh.position.y = spawnPos.y + Math.sin(2 * f) * FLUTTER.y + Math.sin(7.3 * f) * FLUTTER.jink
-      const model = modelRef.current
       if (model) model.rotation.z = -Math.cos(f) * 0.4 * hand
     },
-    [phase, hand],
+    [phase, hand, roost, bat, camera, radius],
   )
+  const killBonus = useCallback(() => {
+    if (!bat) return null
+    const time = gameTime()
+    const quiet = asleep(bat, time)
+    bat.diedAt = time
+    return quiet ? QUIET_BONUS : null
+  }, [bat])
 
   useFrame(() => {
     const model = modelRef.current
@@ -44,8 +87,8 @@ export default function Bat(props: EnemyProps) {
   const meshRef = useFleetSeat(BAT_FLEET)
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition}>
-      <group ref={modelRef} scale={[8, 8, 8]}>
+    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus}>
+      <group ref={modelRef} scale={MODEL_SCALE}>
         <mesh ref={meshRef} geometry={BAT_GEO} material={BAT_MAT} />
       </group>
     </EnemyBase>

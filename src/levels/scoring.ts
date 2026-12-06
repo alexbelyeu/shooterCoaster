@@ -35,7 +35,21 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   kiteRaider: 15,
   bat: 15,
   ghostLantern: 20,
+  skeletonMiner: 25,
   stormPuff: 15,
+}
+
+/**
+ * What a kill frees (#1339): a skeleton miner's headlamp flame lifts out of it as a ghost lantern (`joinEnemy.ts`
+ * `riseGhostLantern`), one more enemy for every miner shot, so `maxScore`, the leaderboard's limits and the kill counts
+ * count it as the level's own.
+ */
+export const FREES: Partial<Record<EnemyType, EnemyType>> = { skeletonMiner: 'ghostLantern' }
+
+/** The enemy each of a wave's kills frees and how many: none, or one per member. */
+export function freedBy(wave: Pick<EnemyWave, 'count' | 'type'>): { type: EnemyType; count: number } | null {
+  const type = FREES[wave.type]
+  return type ? { type, count: wave.count } : null
 }
 
 /** What shooting a bystander costs (#518): about one level-6 enemy. */
@@ -142,11 +156,26 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
 }
 
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed and each drone
- * shot blind, plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * A roosting bat shot asleep, its roost not woken (#1610, `entities/enemies/batRoost.ts`): its kill plus this, with its
+ * popup's label. `maxScore` counts it for every bat of a `roost` wave: picking a roost off one sleeper at a time is the way to three stars.
+ */
+export const QUIET = { score: 10, label: 'Quiet!' } as const
+
+/** How many of a wave's members can be shot asleep: every bat of a `roost` wave. */
+export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
+  return wave.roost ? wave.count : 0
+}
+
+/**
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
+ * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score, boss ? bossMaxScore(boss) : 0)
+  return waves.reduce((sum, w) => {
+    const freed = freedBy(w)
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + quietCount(w) * QUIET.score
+      + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
+  }, boss ? bossMaxScore(boss) : 0)
 }
 
 /**
