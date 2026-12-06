@@ -135,6 +135,12 @@ interface GameState {
   bystandersHit: readonly string[]
   /** Takes `penalty` off the score (floored at 0) once per bystander: the points actually taken, null when `id` was already hit. */
   hitBystander: (id: string, penalty: number) => number | null
+  /** Belay duty (#1391): climbers saved from a pest this run, and the whippers (a pest reached its climber). */
+  climbersSaved: number
+  whippers: number
+  /** Scores a save's `points` at the combo's multiplier, like a kill, and counts it. */
+  saveClimber: (points: number) => void
+  addWhipper: () => void
 
   // Combo (tiers and windows: combat/comboTiers.ts; expiry: combat/comboRuntime.hot.ts)
   combo: ComboState
@@ -254,6 +260,8 @@ const FRESH_RUN = {
   bossArrivedAt: null,
   bossSeconds: null,
   bystandersHit: [] as readonly string[],
+  climbersSaved: 0,
+  whippers: 0,
   bestCombo: 0,
   combo: NO_COMBO,
   timeScale: 1,
@@ -420,6 +428,11 @@ export const useGameStore = create<GameState>()(
         set({ score, bystandersHit: [...s.bystandersHit, id] })
         return s.score - score
       },
+      saveClimber: (points) => {
+        get().addScore(points)
+        set((s) => ({ climbersSaved: s.climbersSaved + 1 }))
+      },
+      addWhipper: () => set((s) => ({ whippers: s.whippers + 1 })),
 
       registerKill: () =>
         set((s) => {
