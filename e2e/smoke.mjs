@@ -2768,6 +2768,14 @@ async function pacingCheck(page, id) {
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
+  // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
+  const creepers = await page.evaluate((lid) => ({
+    grows: window.__SC_TEST__.levels().find((l) => l.id === lid)?.overgrowth ?? false,
+    ...window.__SC_TEST__.overgrowth(),
+  }), id)
+  pacing.overgrowth = creepers
+  if (creepers.grows && creepers.cut === 0) problems.push(`overgrowth: ${creepers.grown} creepers grown, none cut`)
+  if (!creepers.grows && creepers.grown > 0) problems.push(`overgrowth: ${creepers.grown} creepers grown on a level without it`)
   if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
   const budget = BUDGETS.pacing?.[id]
   // A placeholder is filled by the caller once the page's errors are counted too (`fillPlaceholderBudget`).

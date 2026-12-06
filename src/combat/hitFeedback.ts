@@ -30,6 +30,13 @@ export interface EnemyKilledEvent {
 }
 
 /**
+ * A score that is no kill (`emitBonus` in `entities/enemies/killPop.ts`: a creeper cut at its knot, #1415), with an
+ * `EnemyKilledEvent` payload: its popup (`LevelScene`'s projector) and its style's sound (`LevelAudio`), but no combo,
+ * kill count, hitmarker, haptics or camera kick. Not `BONUS_SCORED_EVENT`, a set piece's big popup with no sound.
+ */
+export const NO_KILL_SCORE_EVENT = 'score:noKill'
+
+/**
  * A set piece's bonus scored (level 5's "Uncorked!", #1379): a big popup at `position` with its label, no kill. `score` is
  * its base points, as `addScore` takes them, and `multiplier` the combo's then.
  */

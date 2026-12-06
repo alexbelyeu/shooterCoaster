@@ -76,6 +76,8 @@ import { photoPose } from '@/canvas/ridePhotoPose.hot'
 import { killCamStats } from '@/canvas/killCam'
 import { activeWeapon, pickupRemaining } from '@/combat/weapons/weaponTypes'
 import { rideProgress } from '@/track/rideProgress.hot'
+import { rideDragLost } from '@/track/rideDrag.hot'
+import { OVERGROWTH_EVENT } from '@/levels/scoring'
 import { WAVE_TELL_SECONDS } from '@/entities/spawning/waveSchedule'
 import { RIG_MAX_PITCH_DEG, RIG_MAX_ROLL_DEG } from '@/track/cameraRig.hot'
 import { STREAK_SPEED_THRESHOLD } from '@/track/windStreaks'
@@ -113,6 +115,7 @@ import {
   enemyRegistry,
   isBossId,
   isE2E,
+  overgrowthTally,
   e2eMirrors,
   resetRunTally,
   runTally,
@@ -188,7 +191,7 @@ export interface SCTestApi {
   drawCalls: number
   triangles: number
   /** Every level in play order, its `nextLevel` and whether the unlock rule opens it now. */
-  levels: () => { id: string; name: string; maxScore: number; nextLevel: string | null; unlocked: boolean; weather: E2ELevelWeather | null }[]
+  levels: () => { id: string; name: string; maxScore: number; nextLevel: string | null; unlocked: boolean; weather: E2ELevelWeather | null; overgrowth: boolean }[]
   /** Start a level; `seed` pins the run seed (enemy spawns), else `?seed=` or a fresh one; `variant` a Night Ride (#829). */
   startLevel: (id: string, seed?: number, variant?: RideVariant) => void
   /** Start the Grand Tour on stage `stage` (0-based) with `score` carried in, as a stage's end moves it on (#1299). */
@@ -518,6 +521,9 @@ export interface SCTestApi {
    * is set to, still open?, where it is on screen, and which way the camera rides now (`shared` outside the junction).
    */
   trackSwitch: () => E2ESwitch | null
+  // ── Overgrowth (issue #1415) ──
+  /** This run's creepers (level 8): grown, cut at the knot, snagged (the car tore through), and the seconds of ride the snags cost. Reset with `runTally`. */
+  overgrowth: () => { grown: number; cut: number; snagged: number; lostSeconds: number }
 }
 
 export interface E2ESwitch {
@@ -1338,7 +1344,7 @@ export function installE2EApi() {
       const { isLevelUnlocked } = useGameStore.getState()
       return getAllLevels().map((l) => ({
         id: l.id, name: l.name, maxScore: l.maxScore, nextLevel: l.nextLevel, unlocked: isLevelUnlocked(l.id),
-        weather: e2eWeather(l.enemies),
+        weather: e2eWeather(l.enemies), overgrowth: !!l.overgrowth,
       }))
     },
     startLevel: (id: string, seed?: number, variant?: RideVariant) => {
@@ -1663,6 +1669,7 @@ export function installE2EApi() {
     },
     pickups: readPickups,
     trackSwitch: readSwitch,
+    overgrowth: () => ({ ...overgrowthTally, lostSeconds: rideDragLost() }),
   }
   eventBus.on('boss:spawn', () => { api.bossEvents.spawn += 1 })
   eventBus.on('boss:hit', () => { api.bossEvents.hit += 1 })
@@ -1670,6 +1677,11 @@ export function installE2EApi() {
   for (const event of new Set(Object.values(BOSS_SPECS).map((s) => s.tell.event))) {
     if (event !== undefined) eventBus.on(event, () => { api.bossEvents.tell[event] = (api.bossEvents.tell[event] ?? 0) + 1 })
   }
+  eventBus.on(OVERGROWTH_EVENT, (kind: unknown) => {
+    if (kind === 'grow') overgrowthTally.grown += 1
+    else if (kind === 'cut') overgrowthTally.cut += 1
+    else if (kind === 'snag') overgrowthTally.snagged += 1
+  })
   eventBus.on('weapon:fire', () => { api.combat.fired += 1 })
   eventBus.on('enemy:hit', () => { api.combat.hits += 1 })
   eventBus.on('enemy:killed', (e: unknown) => {

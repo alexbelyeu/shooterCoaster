@@ -123,6 +123,7 @@ export function drawnSlots(slots: readonly SlotState[]): number {
   return 1
 }
 
+/** A burst layer with the defaults filled in (the world chunks' own styles build theirs with it). */
 export const layer = (l: Partial<DeathLayer> & Pick<DeathLayer, 'shape' | 'count' | 'colors' | 'speed'>): DeathLayer => ({
   glow: 1, up: 0, drag: 2.5, gravity: 0, size: 2, spin: 0, hold: 0, ...l,
 })
