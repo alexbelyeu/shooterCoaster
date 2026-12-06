@@ -16,6 +16,7 @@ import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
 import BiomeEnvironment from '@/levels/environments/BiomeEnvironment'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
+import { TrackTableContext } from '@/track/TrackTableContext'
 import { forgetWorldFailures, groundOf, levelRide, loadedWorld, loadWorld, WorldContext, type World } from '@/levels/environments/worlds'
 import ContactShadows from '@/levels/environments/shared/ContactShadows'
 import {
@@ -186,10 +187,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     [heightFn, biome, def],
   )
 
-  // Antarctica's floes (#1384): the enemies stand on them once the shelf breaks; the terrain, the track and the props keep the ground.
+  // Antarctica's floes (#1384): the enemies and the boss rise with them once the shelf breaks; the terrain, the track and the props keep the ground.
   const standOn = useMemo(
     () => (environment.shelfBreak && def.standOn ? def.standOn(heightFn) : heightFn),
     [environment.shelfBreak, def, heightFn],
+  )
+  const bossGround = useMemo(
+    () => (environment.shelfBreak && def.standOn ? def.standOn(groundFn) : groundFn),
+    [environment.shelfBreak, def, groundFn],
   )
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
@@ -209,6 +214,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   return (
     <WorldContext.Provider value={world}>
       <TerrainContext.Provider value={heightFn}>
+        <TrackTableContext.Provider value={trackTable}>
         <CoasterCamera
           curve={curve}
           table={trackTable}
@@ -252,6 +258,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             shelfBreak={environment.shelfBreak}
+            gridDown={environment.gridDown}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}
@@ -270,6 +277,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             goldenTarget={bossOnly || night ? undefined : goldenTarget}
             trackTable={trackTable}
             groundFn={groundFn}
+            bossGround={bossGround}
             boss={stageBoss}
             rideSpeeds={speeds}
             trackScale={trackDims.trackScale}
@@ -282,6 +290,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             tow={towOf(track.mechanics)}
             darkSections={track.darkSections}
             perch={def.perch}
+            roost={def.roost}
             spill={spill}
             breakOut={breakOut}
             bridge={def.bridge}
@@ -295,6 +304,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <RidePhoto table={trackTable} at={photoAt} />
         <KillCam />
         <ShaderWarmup levelId={levelId} />
+        </TrackTableContext.Provider>
       </TerrainContext.Provider>
     </WorldContext.Provider>
   )

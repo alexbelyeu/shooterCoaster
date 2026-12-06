@@ -12,6 +12,7 @@ import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { PerchSpec } from '@/entities/spawning/perch'
+import type { RoostSpec } from '@/entities/enemies/batRoost'
 import type { SpillSource } from '@/entities/spawning/spill'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import type { HeroShot } from '@/track/introCamera.hot'
@@ -75,6 +76,8 @@ export interface BiomeFeaturesProps {
   haboobAt?: number
   /** The level's ice shelf breaks into floes at its airtime crest (`environment.shelfBreak`, #1384: Antarctica's Features). */
   shelfBreak?: boolean
+  /** The level's Grid Down (#1406, `environment.gridDown`), when it has one (City's Features). */
+  gridDown?: boolean
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
   /** The level's lava bombs (`LevelConfig.lavaBombs`, #1377), when it throws them (Volcanic's Features). */
@@ -194,8 +197,9 @@ export interface BiomeDefinition {
   /** Landmarks and big props a ground enemy stood away from the track keeps out of (`spawnPlacement.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */
   keepOff?: (groundFn: HeightFunction, track: ArcTable) => readonly KeepOff[]
   /**
-   * What the enemies stand on over `ground` when the level opts in to the biome's twist (`LevelScene`: Antarctica's floes
-   * once its shelf breaks, `environment.shelfBreak`, #1384), on level time; the terrain, the track and the props keep `ground`.
+   * What the enemies and the boss stand on over `ground` when the level opts in to the biome's twist (`LevelScene`:
+   * Antarctica's sea among the floes once its shelf breaks, `environment.shelfBreak`, #1384), on level time; the terrain, the
+   * track and the props keep `ground`.
    */
   standOn?: (ground: HeightFunction) => HeightFunction
   /** Moves an air enemy's placed spot out of the world's buildings (the city's towers, #323): scatter and formation alike, a formation's to where its approach sees it best (#871). */
@@ -204,6 +208,8 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** The timber sets a `roost` wave hangs under (`entities/enemies/batRoost.ts`): the mine's drift. */
+  roost?: RoostSpec
   /** Where a `spill` wave flies out from at a ride distance (`spawning/spill.ts`): the Theme Park's runaway wheel (#1372). */
   spill?: (groundFn: HeightFunction, track: ArcTable, speeds: RideSpeeds) => SpillSource
   /** The slots a `breakOut` wave leaps from (`spawning/breakOut.ts`): level 4's snowmen frozen in the ice cave's walls (#1382). */

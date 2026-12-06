@@ -25,6 +25,10 @@ export const SHELF = {
   waterY: FLOOR_Y + 4,
   /** A floe's height (half under the sea's surface) and the spacing of their grid. */
   floeThickness: 3,
+  /** Before the sea reaches it a floe sits this far under where it floats (its top 2 over the snow, clear of it for depth), and floats up as it comes in. */
+  floeRise: 3.5,
+  /** How deep under the sea's surface what stands on the broken shelf stands (`STAND_Y`). */
+  wade: 1,
   cell: 38,
   /** Floes keep this far (horizontally) from the track, clear of its trestles. */
   trackClear: 30,

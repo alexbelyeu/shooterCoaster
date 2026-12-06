@@ -3,13 +3,13 @@ import IceFortress from '../../IceFortress'
 import Aurora from './Aurora'
 import { FORTRESS_SITE } from './config'
 import IceCave from './IceCave'
-import Mammoth from './Mammoth'
 import ShelfBreak from './ShelfBreak'
+import Mammoth from './Mammoth'
 
 /** How much brighter the aurora burns per unit of the atmosphere's `lampGlow` (the polar night, #994). */
 const NIGHT_AURORA = 0.08
 
-/** The aurora, the ice cave, the Ice Fortress, and the shelf breaking under the airtime crest when the level asks for it (#1384). */
+/** The aurora, the ice cave, the Ice Fortress, the shelf breaking under the airtime crest (#1384) and the mammoth when the level asks for them. */
 export default function ArcticFeatures({ heightFn, groundFn, track, darkSections, atmosphere, shelfBreak, mammoth }: BiomeFeaturesProps) {
   return (
     <>

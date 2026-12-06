@@ -16,7 +16,7 @@ export const arctic: BiomeDefinition = {
   particles: PARTICLE_PRESETS.arcticSnow,
   // The Ice Fortress: its side towers stand 55 out, 10 wide at the base.
   keepOff: () => [{ x: FORTRESS_SITE.x, z: FORTRESS_SITE.z, r: 80 }],
-  // On the floes once the shelf breaks (#1384), on level time.
+  // In the sea among the floes once the shelf breaks (#1384, #1566), on level time.
   standOn: (ground) => (x, z) => shelfFloor(ground(x, z), x, z, gameTime() + useGameStore.getState().runStartAt),
   // The Thaw's snowmen, frozen in the ice cave's walls (#1382).
   breakOut: arcticBreakOut,
