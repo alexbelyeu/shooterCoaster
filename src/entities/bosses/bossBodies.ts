@@ -166,8 +166,10 @@ export const GUARDIAN_BODY = {
   armLength: 280,
   /** The head's centre, on its neck. */
   head: [0, 520, 40] as const,
-  /** Weak points: the two glyphs on its chest, its eyes, the glyph on its brow. */
+  /** Weak points: the two glyphs on its chest, its eyes; its brow, where its heart goes when it rears up (#1419). */
   chestGlyph: [150, 262, 186] as const,
   eye: [95, 515, 186] as const,
   brow: [0, 620, 230] as const,
+  /** Its heart (#1419), set in the back wall of its throat (`GUARDIAN_THROAT`), facing the car riding in. */
+  heart: [0, 430, 42] as const,
 } as const

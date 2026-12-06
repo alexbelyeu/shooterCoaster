@@ -193,6 +193,8 @@ export interface DarkSectionSpec {
   /** A floor it is ridden over (level 2's passage through the Pyramid, #937), `below` the rails and `halfWidth` either side of
    *  them: a `darkFloor` wave's walkers stand on it (`spawning/darkFloor.ts`). */
   floor?: { below: number; halfWidth: number }
+  /** Dark only as far as `DARK_GATE` says, set by what darkens it (level 8's Guardian's throat, #1419, only while its head is there). */
+  gated?: boolean
 }
 
 export type DarkLook = 'blacklight' | 'ice' | 'cloud'

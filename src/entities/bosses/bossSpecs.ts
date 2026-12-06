@@ -250,19 +250,20 @@ const guardianGlyph = (id: string, at: readonly [number, number, number], side: 
 export const GUARDIAN_RUBBLE = { score: 20, max: 16, radius: 70 } as const
 
 /**
- * The chest glyphs, then the eyes, then the brow, each shut while it slams (`guardianShut`, #1059). Hp for a fight of 12 s
- * or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
+ * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
+ * is down across the rails (#1419; 3 hp each before it, so a player's eyes break in time for the throat). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
  */
 export const TEMPLE_GUARDIAN: BossSpec = {
   name: 'The Temple Guardian',
   tell: { seconds: 2.5, label: 'The Temple Wakes!' },
   reward: 500,
   weakPoints: [
-    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 4, 0),
-    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 4, 0),
-    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 4, 1),
-    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 4, 1),
-    guardianGlyph('brow', GUARDIAN_BODY.brow, 1, 75, 10, 2, 0),
+    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 3, 0),
+    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 3, 0),
+    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 3, 1),
+    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 3, 1),
+    // Radius 30 is `GUARDIAN_HEART_RADIUS.throat` (guardianMotion.test.ts holds them equal).
+    guardianGlyph('heart', GUARDIAN_BODY.heart, 1, 30, 10, 2, 0),
   ],
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
 }
