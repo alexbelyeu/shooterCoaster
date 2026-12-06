@@ -39,6 +39,7 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { callIndexAt } from '@/levels/barkerCall'
 import { bendAt, readsTheWind } from '@/combat/crosswind'
+import { projectLead } from '@/combat/AimSystem'
 import { windNow } from '@/combat/crosswind.hot'
 import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
@@ -97,6 +98,7 @@ import {
   e2eDeaths,
   e2eFreeze,
   e2eFireworks,
+  e2eGrid,
   e2eJellies,
   e2eLevelSelect,
   e2eLevelTime,
@@ -506,6 +508,8 @@ export interface SCTestApi {
   // ── Ambient particles (issue #37) ──
   /** The biome particle field: mounted?, always-on and boost-only points, boost strength 0..1 now. */
   particles: () => typeof e2eParticles
+  /** Level 7's Grid Down (#1406): null unless mounted; the share of the city lit, the run's light's darkness, the arc's flash, relit after the boss. */
+  grid: () => Omit<typeof e2eGrid, 'mounted'> | null
   // ── Weapon pickups (issue #185) ──
   /** The run's gun: the active weapon id, the pickup's id (null with none) and its remaining fraction 1 → 0. */
   weaponState: () => { active: string; pickup: string | null; remaining: number }
@@ -1252,9 +1256,7 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   // and a target far enough for the bend to pass outside it is a read.
   const wind = windNow()
   if (onScreenNDC(victims[0].t, camera, _aim)) {
-    const d = Math.sqrt(victims[0].d)
-    const perspective = camera as THREE.PerspectiveCamera
-    if (wind !== 0 && d > 0) _aim.x -= (Math.sign(wind) * bendAt(d, wind)) / d / (Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2)) * perspective.aspect)
+    projectLead(victims[0].t.getPosition(), camera, wind, _aim)
     showShotAtNDC(_aim.x, _aim.y, victims.length, wind)
   }
   const live = getCollisionTargets()
@@ -1657,6 +1659,11 @@ export function installE2EApi() {
     },
     deaths: readDeaths,
     particles: () => ({ ...e2eParticles }),
+    grid: () => {
+      if (!e2eGrid.mounted) return null
+      const { litShare, dusk, flash, relit } = e2eGrid
+      return { litShare, dusk, flash, relit }
+    },
     weaponState: () => {
       const { weapon } = useGameStore.getState()
       const now = gameTime()

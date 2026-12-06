@@ -273,6 +273,12 @@ export interface EnemyWave {
    */
   tunnel?: boolean
   /**
+   * The wave hangs asleep under the caps of the biome's timber sets ahead of the rider (#1610: level 10's bat roosts,
+   * `BiomeDefinition.roost`, `entities/enemies/batRoost.ts`): a shot nearby wakes it into a swarm at the car, a sleeper
+   * shot alone pays `QUIET`. Bats only, no formation.
+   */
+  roost?: boolean
+  /**
    * How many of a trackside ground wave's members travel under the sand first (#1361, level 2's sand wakes,
    * `spawning/sandWake.ts`): a furrow ploughing to the member's slot, shot at its head for `UNEARTHED`'s bonus, surfacing
    * there as a walker if missed. A member with no clear path walks from the start; `maxScore` counts each wake's bonus.
@@ -384,6 +390,11 @@ export interface LevelConfig {
      * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
      */
     haboob?: boolean
+    /**
+     * Opt-in: a city level's Grid Down (#1406, `biomes/city/grid.ts`), the blackout that rolls across the city from the
+     * airtime crest and comes back on when the boss falls. None when unset.
+     */
+    gridDown?: boolean
     /**
      * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
      * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).

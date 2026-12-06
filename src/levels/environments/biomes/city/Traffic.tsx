@@ -4,10 +4,14 @@ import * as THREE from 'three'
 import { particleShare } from '@/canvas/graphicsQuality'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { createCarGeometry, createCarMaterial } from './carModel'
-import { writeTraffic } from './traffic.hot'
+import { driveTraffic, writeTraffic } from './traffic.hot'
 import type { Traffic as TrafficLayout } from './trafficPaths'
+import { liveLitAt } from './gridLights'
 
-/** The city's traffic (#324): every car in one instanced draw call, thinned by the quality's `particleScale`; scenery, never raycast. */
+/**
+ * The city's traffic (#324): every car in one instanced draw call, thinned by the quality's `particleScale`; scenery,
+ * never raycast. The cars stop where Grid Down's blackout is (#1406, `liveLitAt`).
+ */
 export default function Traffic({ traffic }: { traffic: TrafficLayout }) {
   const { particleScale } = useQualityProfile()
   const geometry = useMemo(createCarGeometry, [])
@@ -19,6 +23,8 @@ export default function Traffic({ traffic }: { traffic: TrafficLayout }) {
     m.raycast = () => {}
     return m
   }, [geometry, material, traffic])
+  /** Seconds each car has driven. */
+  const driven = useMemo(() => new Float32Array(traffic.count), [traffic])
 
   useEffect(() => {
     mesh.count = Math.round(traffic.count * particleShare(isCoarsePointer, particleScale))
@@ -33,8 +39,9 @@ export default function Traffic({ traffic }: { traffic: TrafficLayout }) {
     [geometry, material],
   )
 
-  useFrame(({ clock }) => {
-    writeTraffic(traffic, mesh.count, clock.elapsedTime, mesh.instanceMatrix.array as Float32Array)
+  useFrame((_, delta) => {
+    driveTraffic(traffic, mesh.count, delta, driven, liveLitAt)
+    writeTraffic(traffic, mesh.count, driven, mesh.instanceMatrix.array as Float32Array)
     mesh.instanceMatrix.needsUpdate = true
   })
 

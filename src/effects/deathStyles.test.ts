@@ -224,3 +224,13 @@ describe('drawnSlots', () => {
     expect(drawnSlots(Array.from({ length: DEATH_SLOTS }, () => slot(true)))).toBe(DEATH_SLOTS)
   })
 })
+
+describe('scaleDeathStyle', () => {
+  it('keeps a scaled copy traceable to its type style', async () => {
+    const { scaleDeathStyle, unscaledDeathStyle, DEATH_STYLES } = await import('./deathStyles')
+    const base = DEATH_STYLES.crow
+    const big = scaleDeathStyle(base, 1.5)
+    expect(scaleDeathStyle(base, 1)).toBe(base)
+    expect([big.scale, unscaledDeathStyle(big) === base]).toEqual([base.scale * 1.5, true])
+  })
+})

@@ -1,8 +1,7 @@
 /**
  * Crosswind (#1398, level 9's special mechanic): gusts that cross the ride and bend every shot downwind (pure, unit-tested;
  * no three.js / React imports). A level lists its gusts (`LevelConfig.crosswind`); while one blows, a bullet drifts across
- * the view by `bendAt` of the distance it has flown, so the farther the target the more the player leads into the wind.
- * Thunderheads (#1401) read the same schedule through `gustAt`.
+ * the view by `driftAt` of the distance it has flown, so the farther the target the more the player leads into the wind.
  */
 
 /** One gust on the level timer's seconds: it rises, holds and falls inside [start, end]. */
@@ -64,6 +63,20 @@ export function bendAt(distance: number, wind: number): number {
  */
 export function readsTheWind(wind: number, straightMiss: number, radius: number): boolean {
   return wind !== 0 && straightMiss >= radius
+}
+
+/** `bendAt` signed by the wind's direction: the drift across the view, + right (`gustAt`'s sign). */
+export function driftAt(distance: number, wind: number): number {
+  return Math.sign(wind) * bendAt(distance, wind)
+}
+
+/**
+ * An assisted shot's read (#1473): aim assist snaps a tap onto the target's lead, so the kill reads the wind only when the
+ * tap itself led, landing upwind of the target's edge. `upwindPx`: how far upwind of the target's centre the tap was
+ * (negative downwind); `radiusPx`: the target's radius on screen.
+ */
+export function tapLedTheWind(upwindPx: number, radiusPx: number): boolean {
+  return upwindPx >= radiusPx
 }
 
 function smooth(x: number): number {

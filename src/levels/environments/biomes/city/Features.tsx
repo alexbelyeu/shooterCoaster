@@ -7,15 +7,19 @@ import { HIGHWAY, highwayPylons } from './highwayLayout'
 import { createNeonMaterial, createTowerGeometry, neonGeometry, towerMatrix, useNeonClock } from './cityNeon'
 import { createTowerMaterial } from './cityShaders'
 import { LANDMARK_SITE } from './config'
+import GridDown from './GridDown'
 
 /**
  * The hero tower the ride winds round (#323, #871): a stepped skyscraper with lit windows, neon crowns and a lit needle;
- * and the elevated highway the ride passes under (#921, #871), neon down both edges.
+ * the elevated highway the ride passes under (#921, #871), neon down both edges; and Grid Down when the level has it
+ * (#1406), the hero tower on its generator through it.
  */
-export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
+export default function CityFeatures({ groundFn, track, gridDown }: BiomeFeaturesProps) {
   const hero = useMemo(layoutHeroTower, [])
   const towerGeometry = useMemo(createTowerGeometry, [])
-  const towerMaterial = useMemo(createTowerMaterial, [])
+  // The hero tower is on its generator through Grid Down (#1406); the highway's neon is on the mains
+  const towerMaterial = useMemo(() => createTowerMaterial({ generator: true }), [])
+  const heroNeonMaterial = useMemo(() => createNeonMaterial({ generator: true }), [])
   const neonMaterial = useMemo(createNeonMaterial, [])
   const neon = useMemo(() => neonGeometry(hero.neon), [hero])
   const ground = groundFn(LANDMARK_SITE.x, LANDMARK_SITE.z)
@@ -29,11 +33,12 @@ export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
     () => () => {
       towerGeometry.dispose()
       towerMaterial.dispose()
+      heroNeonMaterial.dispose()
       neonMaterial.dispose()
       neon.dispose()
       highwayMaterial.dispose()
     },
-    [towerGeometry, towerMaterial, neonMaterial, neon, highwayMaterial],
+    [towerGeometry, towerMaterial, heroNeonMaterial, neonMaterial, neon, highwayMaterial],
   )
   useEffect(
     () => () => {
@@ -46,9 +51,10 @@ export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
   return (
     <>
       <StaticInstances matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
-      <mesh geometry={neon} material={neonMaterial} position-y={ground} />
+      <mesh geometry={neon} material={heroNeonMaterial} position-y={ground} />
       <mesh geometry={highway.structure} material={highwayMaterial} />
       <mesh geometry={highway.neon} material={neonMaterial} />
+      {gridDown && <GridDown track={track} />}
     </>
   )
 }
