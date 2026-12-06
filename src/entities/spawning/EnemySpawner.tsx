@@ -50,6 +50,7 @@ import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } fro
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import type { SlipSite, SlipSlot } from '@/levels/environments/biomes/desert/duneSlip'
 import type { SlipSpec } from './slipSpec'
+import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type SpillSlot, type SpillSource } from './spill'
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
@@ -89,6 +90,8 @@ interface EnemySpawnerProps {
   duneSlip?: SlipSite
   /** The desert's slip rules (`BiomeDefinition.slip`). */
   slip?: SlipSpec
+  /** Where a `spill` wave flies out from (`BiomeDefinition.spill`). */
+  spill?: SpillSource
   /** The slots a `breakOut` wave leaps from (`BiomeDefinition.breakOut`). */
   breakOut?: readonly BreakOutSlot[]
   /** The rope bridge a `bridge` wave stands on (`BiomeDefinition.bridge`). */
@@ -113,6 +116,8 @@ interface SpawnedEnemy {
   perchSlot?: PerchSlot
   /** A `slip` wave's member: its spot on the dune's run-out, placed when the wave activates. */
   slipSlot?: SlipSlot
+  /** A `spill` wave's member: flung from the landmark's rim when the wave activates. */
+  spillSlot?: SpillSlot
   /** A `breakOut` wave's member: its slot is the next one the rider comes to when the wave activates. */
   breakOut?: true
   /** A `bridge` wave's member: its spot on level 8's rope bridge (#1417). */
@@ -173,6 +178,7 @@ function generateEnemies(
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
   let id = 0
+  let spills = 0
   // Numbered in wave order, and coloured by number: a wave's balloons run round the colour wheel (`balloonColour`).
   const next = () => ({ id: `enemy-${id}`, colour: balloonColour(id++) })
 
@@ -216,6 +222,12 @@ function generateEnemies(
     if (wave.perch) {
       for (const perchSlot of perchSlots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, perchSlot, ...base })
+      }
+      continue
+    }
+    if (wave.spill) {
+      for (const spillSlot of spillSlots(wave.count, spills++, rng)) {
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, spillSlot, ...base })
       }
       continue
     }
@@ -310,6 +322,7 @@ export default function EnemySpawner({
   perch,
   duneSlip,
   slip,
+  spill,
   breakOut = NO_BREAK_OUT,
   bridge,
   squad: dealSquad,
@@ -328,7 +341,7 @@ export default function EnemySpawner({
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls, slip])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.slipSlot && { x: e.slipSlot.a, y: 0, z: e.slipSlot.b }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.slipSlot && { x: e.slipSlot.a, y: 0, z: e.slipSlot.b }) ?? (e.spillSlot && { x: e.spillSlot.angle, y: e.spillSlot.out, z: 0 }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   // The ground a scorpion's kill draws crows down onto (#1366): clear of every route's rails and the landmarks.
   useEffect(() => {
@@ -374,6 +387,10 @@ export default function EnemySpawner({
         slip.pack.clear()
         for (const e of members) slip.pack.add(e.id)
         return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
+      if (members[0]?.spillSlot) {
+        if (!spill) throw new Error("a spill wave needs the biome's spill")
+        const placed = placeSpill(spill(table.s[riderIndex], {} as SpillRing), members.map((e) => e.spillSlot!), camera)
+        return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), entry: { from: placed[i].from, spin: 0, seconds: SPILL_ENTRY_SECONDS } }])
       }
       if (members[0]?.breakOut) {
         if (members.length > breakOut.length) throw new Error(`a breakOut wave of ${members.length} needs as many of the biome's slots, not ${breakOut.length}`)
@@ -428,7 +445,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, duneSlip, slip, breakOut, bridge, trackScale],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, duneSlip, slip, breakOut, bridge, trackScale, spill],
   )
 
   const placeWave = useCallback(
