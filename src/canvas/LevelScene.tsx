@@ -134,7 +134,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
-  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416) are the day ride's.
+  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368), the Mammoth in the Glacier (#1383)
+  // and Shut the falls (#1416) are the day ride's.
   const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
@@ -229,6 +230,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             highStriker={!bossOnly && !night && highStriker}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
+            mammoth={!bossOnly && !night && config.mammoth}
             ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
             whale={environment.whale}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
