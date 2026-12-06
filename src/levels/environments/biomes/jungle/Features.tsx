@@ -11,6 +11,8 @@ import { mergePainted } from '@/levels/environments/shared/paintedParts'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { LAMP_WARM } from '@/levels/environments/shared/lampGlow'
 import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
+import Bloom from './Bloom'
+import { bloomSpan } from './bloom'
 import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
@@ -87,9 +89,10 @@ function curtainGeometry(): THREE.BufferGeometry {
  * and its splash, its pool and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and
  * the god rays slanting into the clearings (#1193). At night (#1296) no god rays, the curtain and the mist darkened, the
  * stone warm under the temple's torches, and the fireflies (`JungleNight`). By day, the sluice gate on the falls' lip and the
- * shrine behind them (#1416, `SluiceShrine`): shut, the curtain runs dry.
+ * shrine behind them (#1416, `SluiceShrine`): shut, the curtain runs dry. The Bloom (#1418): the temple's glyphs flare as
+ * the car leaves its passage and the jungle grows in over the rest of the ride (`Bloom`).
  */
-export default function JungleFeatures({ groundFn, track, atmosphere, sluice: withSluice, ropeBridge }: BiomeFeaturesProps) {
+export default function JungleFeatures({ groundFn, track, speeds, atmosphere, sluice: withSluice, ropeBridge }: BiomeFeaturesProps) {
   const withBridge = ropeBridge !== undefined
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
@@ -133,6 +136,8 @@ export default function JungleFeatures({ groundFn, track, atmosphere, sluice: wi
     [],
   )
 
+  const span = useMemo(() => bloomSpan(track, speeds), [track, speeds])
+
   useContactShadows(useMemo(() => [roundCaster(TEMPLE.x, TEMPLE.z, TEMPLE.base * 1.3, 0.5)], []))
 
   useFrame(({ clock, camera }) => {
@@ -159,7 +164,8 @@ export default function JungleFeatures({ groundFn, track, atmosphere, sluice: wi
       {!night && <mesh geometry={rays} material={rayMat} renderOrder={3} />}
       <CurtainSplash track={track} sluice={sluice} />
       {sluice && <SluiceShrine sluice={sluice} />}
-      <TemplePassage />
+      <TemplePassage track={track} span={span} />
+      <Bloom track={track} groundFn={groundFn} span={span} atmosphere={atmosphere} night={night} />
       {ropeBridge !== undefined && <RopeBridge closeT={ropeBridge} />}
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
