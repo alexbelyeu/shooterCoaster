@@ -183,6 +183,15 @@ export const e2eFireworks = {
   last: new THREE.Vector3(),
 }
 
+/** Written by level 3's Free the Whale (`biomes/ocean/NettedWhale.tsx`, #1380) when the e2e flag is on; read through `whaleRescue()`. */
+export const e2eWhale = { mounted: false, shot: 0, floats: 0, freed: false }
+
+/**
+ * Level 4's Mammoth (`biomes/arctic/Mammoth.tsx`, #1383) writes this to `window.__scMammoth` on mount when the e2e flag is on, and `mammoth()`
+ * reads it: a window property rather than a module value, so the shared chunk (the shared JS budget) carries none of it.
+ */
+export interface E2EMammothState { hits: number; freedAt: number | null; running: boolean; flung: number; at: number[] }
+
 /** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
 export const e2eStriker = {
   mounted: false,

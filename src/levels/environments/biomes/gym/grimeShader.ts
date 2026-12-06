@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { DARKNESS } from '@/track/darkSection.hot'
+import { withPetrify } from '@/effects/petrifyShader'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { FLAME, HALL, PIT } from './blockout'
 import { GYM_SCALE } from './scale'
@@ -271,6 +272,8 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
     shader.uniforms.uHouseLights = HOUSE_LIGHTS
   }
   material.customProgramCacheKey = () => key
+  // The Medusa's stare turns every patched surface of the hall to stone (#1395).
+  withPetrify(material)
 }
 
 /** The hall's painted solid: grime, drips, chalk, roof shade, the strip lights' pools and the firelight, its sky reflection from its irradiance. */

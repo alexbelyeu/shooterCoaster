@@ -134,7 +134,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
-  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416) are the day ride's.
+  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368), the Mammoth in the Glacier (#1383)
+  // and Shut the falls (#1416) are the day ride's.
   const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
@@ -157,6 +158,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
       e2eRide.beats = []
     }
   }, [track])
+
+  // Level 8's rope bridge (#1417) stands only where a wave rides it, never in Boss Rush; its cut closes at the jump's booster.
+  const bridgeCloses = useMemo(() => {
+    if (bossOnly || !enemies.some((w) => w.bridge)) return undefined
+    const jump = track.mechanics?.find((m) => m.kind === 'jumpGap')
+    if (!jump) throw new Error(`${levelId}: a bridge wave needs the track's jump, whose booster closes the cut`)
+    return jump.boostFrom
+  }, [bossOnly, enemies, track, levelId])
 
   const curve = useMemo(() => createTrackCurve(track), [track])
 
@@ -182,6 +191,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
   const clearGround = useMemo(() => def.clearGround?.(groundFn, trackTable), [def, groundFn, trackTable])
   const speeds = useMemo(() => rideModel(track, trackTable), [track, trackTable])
+  const spill = useMemo(() => def.spill?.(groundFn, trackTable, speeds), [def, groundFn, trackTable, speeds])
   const photoAt = useMemo(() => photoDistance(trackTable, track.photo, speeds, RUN_SECONDS), [trackTable, track.photo, speeds])
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
@@ -229,7 +239,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             highStriker={!bossOnly && !night && highStriker}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
-            ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
+            mammoth={!bossOnly && !night && config.mammoth}
+            ropeBridge={bridgeCloses}
             whale={environment.whale}
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
@@ -263,6 +274,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           tow={towOf(track.mechanics)}
           darkSections={track.darkSections}
           perch={def.perch}
+          spill={spill}
           breakOut={breakOut}
           bridge={def.bridge}
           surf={def.surf}

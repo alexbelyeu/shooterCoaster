@@ -257,6 +257,11 @@ export interface EnemyWave {
   /** Sharks riding the level's Rogue Wave (#1375, `environment.rogueWave`): spread along its crest, in its face until it passes under the car. */
   surf?: boolean
   /**
+   * The wave spills from the biome's moving landmark (`BiomeDefinition.spill`, #1372: prize balloons flung from level 1's
+   * runaway Ferris wheel), from wherever it is when the wave arrives (`spawning/spill.ts`): no formation.
+   */
+  spill?: boolean
+  /**
    * The wave breaks out of the biome's slots (`BiomeDefinition.breakOut`, #1382: level 4's snowmen frozen in the ice cave's
    * walls), each member leaping to the floor ahead as the rider comes to its slot (`spawning/breakOut.ts`): a ground walker,
    * no formation.
@@ -291,6 +296,8 @@ export interface WhaleBreachSpec {
   lead: number
   /** Turned off that heading (radians, toward the ride's left). */
   aim: number
+  /** Free the Whale (#1380): it also hangs in a ghost net beside the glass tunnel, its floats shot to free it (`whaleRescue.ts`). */
+  rescue?: true
 }
 
 /** Ocean's Rogue Wave (#1375): one swell that rolls at the ride and passes under its crest; its shape is `ROGUE_WAVE` in `biomes/ocean/rogueWave.hot.ts`. */
@@ -349,6 +356,11 @@ export interface LevelConfig {
    * `scoreLimits` (built from the registry alone) counts them.
    */
   sluice?: true
+  /**
+   * The Mammoth in the Glacier (#1383, `biomes/arctic/mammoth.ts`): the mammoth frozen in the helix's floor, shot free
+   * on the approach, leads the car through the brutes; on the day ride; level 4 only.
+   */
+  mammoth?: true
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */
