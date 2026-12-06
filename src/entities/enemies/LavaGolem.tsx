@@ -17,6 +17,8 @@ import {
 const STRIDE_RATE = 2.2
 const LEG_SWING = 0.4
 const ARM_SWING = 0.45
+/** It wades up out of the lava or the crust it spawns in (#1386): from `depth` under its footing to it over `seconds`, easing out. */
+const EMERGE = { depth: 14, seconds: 1 } as const
 
 const [HIP_X, HIP_Y, HIP_Z] = LAVA_GOLEM_HIP
 const [SHOULDER_X, SHOULDER_Y, SHOULDER_Z] = LAVA_GOLEM_SHOULDER
@@ -30,7 +32,7 @@ const tagFlare = (o: THREE.Object3D) => {
  * A hulking cracked-rock brute on legs (brief: docs/art/ENEMIES.md), turned to the rider: a slow, heavy two-step
  * walk, dropping onto each foot and leaning over it, arms swinging against the legs, its lava seams pulsing.
  * Five draw calls (body, two legs, two arms), one material and program. One left too long once seen sinks back into the
- * lava crust (`LAVA_SINK`, #1059).
+ * lava crust (`LAVA_SINK`, #1059); it wades up out of it when it appears (`EMERGE`).
  */
 export default function LavaGolem(props: EnemyProps) {
   const { theta, moveSpeed, stepOffset } = useEnemyRandom(props.id, (rng) => {
@@ -47,6 +49,7 @@ export default function LavaGolem(props: EnemyProps) {
   const camera = useThree((s) => s.camera)
   const heightFn = useContext(TerrainContext)
   const sink = useSlipAway(LAVA_SINK)
+  const bornAt = useRef(-1)
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
@@ -55,7 +58,9 @@ export default function LavaGolem(props: EnemyProps) {
       mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 2
       const under = sink(mesh.position, time)
       if (under < 0) return 'escaped'
-      mesh.position.y -= under
+      if (bornAt.current < 0) bornAt.current = time
+      const rising = 1 - Math.min((time - bornAt.current) / EMERGE.seconds, 1)
+      mesh.position.y -= under + EMERGE.depth * rising * rising
 
       LAVA_GOLEM_GLOW.value = 1.8 + 0.7 * Math.sin(time * 2.6)
 
