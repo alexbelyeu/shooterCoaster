@@ -2868,12 +2868,13 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
   const playing = async () => (await page.evaluate(() => window.__SC_TEST__.phase())) === 'playing'
   if (!(await startLevelReady(page, level))) return { id: 'boss', problems: [NOT_LOADED(level)] }
+  if (holdLevelTime) await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
   await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
   const startStats = await getStats(page)
   // Counted before the ride jumps on: a ride-keyed tell (level4's Yeti) is due on the way to `summonAt`, so it runs there.
@@ -2988,7 +2989,8 @@ async function bossCheck(page, check) {
   const finalHits = await boss()
   // Let the last pop finish (slowly, so the confetti stays near) with its popup held, and the level timer with it: a boss
   // whose kill ends the run (`endsRun`, #1498) would have the results up 2 s of level time after it.
-  const heldBefore = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
+  // A check that held the timer from the start (`holdLevelTime`) lets it run again after, as the others do.
+  const heldBefore = !holdLevelTime && await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
   await page.evaluate(() => {
     window.__SC_TEST__.holdLevelTime = true
     window.__SC_TEST__.holdFeedback = true
