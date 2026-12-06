@@ -7,15 +7,18 @@ import { getThemeParkLayout } from './layout'
 import { RIDES } from './parkSpec'
 import EntranceArch from './EntranceArch'
 import Teacups from './Teacups'
+import RunawayWheel from './RunawayWheel'
+import { RUNAWAY_WHEEL, runawayRoll } from './runawayWheel'
 import HighStriker from './HighStriker'
 import Fireworks from '@/effects/Fireworks'
 import type { Vec3 } from '@/utils/vec3'
 
 const RIDE = { ferrisWheel: FerrisWheel, carousel: Carousel, swingRide: SwingRide, teacups: Teacups }
 
-/** Rides, the entrance arch, the combo-streak fireworks (launched from the Ferris wheels and the arch) and level 1's High Striker (#1368) */
-export default function ThemeParkFeatures({ heightFn, groundFn, track, atmosphere, highStriker }: BiomeFeaturesProps) {
-  const { arch } = useMemo(() => getThemeParkLayout(track, heightFn, groundFn), [track, heightFn, groundFn])
+/** Rides (the big Ferris wheel the one that runs away mid-run, #1372), the entrance arch, the combo-streak fireworks (launched from the Ferris wheels' stands and the arch) and level 1's High Striker (#1368) */
+export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, atmosphere, highStriker }: BiomeFeaturesProps) {
+  const { arch, stalls } = useMemo(() => getThemeParkLayout(track, heightFn, groundFn), [track, heightFn, groundFn])
+  const roll = useMemo(() => runawayRoll(track, speeds, stalls), [track, speeds, stalls])
   const launchPads = useMemo(() => {
     const pads: Vec3[] = RIDES.filter((r) => r.kind === 'ferrisWheel').map((r) => ({ x: r.x, y: groundFn(r.x, r.z), z: r.z }))
     if (arch) pads.push({ x: arch.x, y: arch.groundY, z: arch.z })
@@ -23,7 +26,7 @@ export default function ThemeParkFeatures({ heightFn, groundFn, track, atmospher
   }, [arch, groundFn])
   return (
     <>
-      {RIDES.map((r) => {
+      {RIDES.filter((r) => r !== RUNAWAY_WHEEL).map((r) => {
         const Ride = RIDE[r.kind]
         return (
           <Ride
@@ -34,6 +37,7 @@ export default function ThemeParkFeatures({ heightFn, groundFn, track, atmospher
           />
         )
       })}
+      <RunawayWheel track={track} roll={roll} stalls={stalls} groundFn={groundFn} lampGlow={atmosphere.lampGlow} />
       {arch && <EntranceArch arch={arch} />}
       {highStriker && <HighStriker groundFn={groundFn} />}
       <Fireworks pads={launchPads} />

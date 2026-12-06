@@ -89,10 +89,16 @@ export const POINT_KIND = { glow: 0, mirroredGlow: 1, drip: 2 } as const
 
 /** A drip hangs from its source this share of its cycle, then falls. */
 const DRIP_HANG = 0.6
+/**
+ * A lantern's glow fades out between these distances from the eye (#1465): passed at arm's length (the lamp room's sets,
+ * a lantern each side over the car), the sprite would fill the upper screen for a step and go, a strobe at each set.
+ */
+const GLOW_NEAR = { gone: 35, full: 100 } as const
 
 /**
  * The cave's points, one additive draw: the lanterns' glow, its mirror in the lake, and the drips (`aDrip`: fall, cycle
- * seconds, phase), each its own colour (`color`) and size (`aSize` times `size`), the drips on `uTime`'s clock.
+ * seconds, phase), each its own colour (`color`) and size (`aSize` times `size`), the drips on `uTime`'s clock, the glow
+ * faded near the eye (`GLOW_NEAR`).
  */
 export function minePointsMaterial(map: THREE.Texture, size: number, uTime: { value: number }): THREE.PointsMaterial {
   const material = new THREE.PointsMaterial({
@@ -126,7 +132,8 @@ if (aKind > 1.5) {
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <fog_vertex>',
-      `if (aKind > 0.5 && aKind < 1.5) {
+      `if (aKind < 0.5) vShow = smoothstep(${GLOW_NEAR.gone.toFixed(1)}, ${GLOW_NEAR.full.toFixed(1)}, length(mvPosition.xyz));
+if (aKind > 0.5 && aKind < 1.5) {
   vec4 lake = lakeMirror((modelMatrix * vec4(transformed, 1.0)).xyz);
   vShow = lake.w;
   if (lake.w <= 0.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
