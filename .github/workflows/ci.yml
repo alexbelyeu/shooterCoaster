@@ -55,10 +55,17 @@ jobs:
             const { ciPlan } = require(`${process.env.GITHUB_WORKSPACE}/scripts/ciPlan.cjs`)
             const pr = context.payload.pull_request
             // A renamed file counts at both paths: moving code into docs/ still changes the game.
-            const files = pr
-              ? (await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number: pr.number, per_page: 100 }))
+            // A failed read (GitHub answered 500 on #1474) plans every job (`files` null) instead of failing the run.
+            const listFiles = async () => {
+              try {
+                return (await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number: pr.number, per_page: 100 }))
                   .flatMap((f) => [f.filename, f.previous_filename].filter(Boolean))
-              : []
+              } catch (e) {
+                core.warning(`the PR's changed files: ${e.message}; running every job`)
+                return null
+              }
+            }
+            const files = pr ? await listFiles() : []
             // budgets.json at base and head (#1090): a changed `pacing` / `challenge` entry runs that level's pacing job. A failed read runs every level.
             const budgetsAt = async (ref) => {
               try {
@@ -69,9 +76,9 @@ jobs:
                 return null
               }
             }
-            const budgets = files.includes('budgets.json') ? { base: await budgetsAt(pr.base.sha), head: await budgetsAt(pr.head.sha) } : undefined
+            const budgets = files?.includes('budgets.json') ? { base: await budgetsAt(pr.base.sha), head: await budgetsAt(pr.head.sha) } : undefined
             const plan = ciPlan({ event: context.eventName, files, merged: context.payload.inputs?.merged || '', budgets })
-            core.info(`${files.length} changed files → ${JSON.stringify(plan)}`)
+            core.info(`${files?.length ?? 'unknown'} changed files → ${JSON.stringify(plan)}`)
             for (const [job, run] of Object.entries(plan)) core.setOutput(job, Array.isArray(run) ? JSON.stringify(run) : String(run))
             const { parallelism } = require(`${process.env.GITHUB_WORKSPACE}/scripts/ciPlan.cjs`)
             const par = parallelism(new Date().getUTCHours())

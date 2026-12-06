@@ -48,11 +48,16 @@ Built (#1367): five balloon colours round the wheel in every wave, a call every 
 - **The Hall of Mirrors** (#1369, 15.5–17 s): the tunnel becomes the fair's mirror maze. Balloons hang in it with
   their reflections in the panels; shoot the real one, and a shot reflection shatters its mirror. It fills the run's
   one gap, and it is the only level where you tell a target from its double.
+  Built: eight balloons hang in the tube from 14 s (`TUNNEL_BALLOONS_AT`, `mirrorMaze.ts` `placeInTube`); in the
+  review (seed 1337) one to three are shootable every step through the tunnel, with their reflections in the panels.
 
 **(c) Mid-run twist: the Runaway Wheel** (#1372, 30–40 s). The Golden Blimp's first pass, high and far, snags the big
 wheel with its anchor line; the wheel tears off its stand and rolls west across the park, tipping stalls and
 spilling prize balloons, and comes to rest against the carousel, where the fight then happens over the wreck. The
 park you finish in is not the park you started in, and the boss is foreshadowed ten seconds early.
+Shipped (#1372) with the axle giving on its own at 30 s (a snap and a puff of steam) in place of the blimp's anchor
+line, and the wheel rolling south through the midway's east row to the carousel at (360, 320); its balloons are a `spill`
+wave flung toward the rider from the second lift. Sheet after it: `level1-sheet-wheel.jpg`.
 
 **(d) The boss: the Golden Blimp's tow** (#1370, 40–58 s). Phase 1 as today, its golden balloons cut. Then "Hold on!":
 its grapple drops onto the train and lifts the car off the rails. The rider hangs under it, swinging slowly over the

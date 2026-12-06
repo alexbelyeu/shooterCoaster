@@ -22,7 +22,7 @@ export type AudioRenderRequest =
      * `seam`: start `SEAM_LEAD_S` before the first loop seam instead of at the top.
      */
   | { kind: 'music'; track: string; layers?: number | 'ramp'; seconds?: number; seam?: boolean }
-  /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the kill sounds, which the main sheet leaves out. */
+  /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the main sheet leaves out. */
   | { kind: 'sfxSheet'; level?: string; kills?: boolean }
   /**
    * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against. `boss`: the boss arrives at
@@ -32,9 +32,10 @@ export type AudioRenderRequest =
   | { kind: 'mix'; level: string; seconds?: number; stem?: 'music'; boss?: boolean }
   /**
    * Score text through the ported engine alone (`synth.renderOffline`, no game chain): parity with the original page.
-   * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`.
+   * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
+   * sting is asked for near the end, as a boss's defeat asks for it, and the loop comes back after it (`withSting`).
    */
-  | { kind: 'score'; text: string; seconds?: number; voicing?: Voicing; chain?: 'game'; seam?: boolean }
+  | { kind: 'score'; text: string; seconds?: number; voicing?: Voicing; chain?: 'game'; seam?: boolean; sting?: boolean }
   /** The ride's own sounds (#697): GO's launch whoosh, a crawl, a chain lift, then the drop's wind and rumble up to top speed. */
   | { kind: 'ride'; level: string }
   /** Level select's launch blip for `level`, its bank and room landing under the blip's ring (#246), then the countdown and a kill. */
@@ -159,11 +160,18 @@ interface SheetEntry {
 const COMBO_SOUND: KillSound = 'pop'
 
 /**
- * Every kill: the combo tiers, then each other kill sound in `KILL_SOUNDS` once, so a new one is in the sheet without
- * an edit here. Its own sheet (`kills`) keeps both under the 30 s render cap as kill sounds are added (#525).
+ * The world's combat set (#1445): its guns and hit tick, the combo tiers, then each other kill sound in `KILL_SOUNDS`
+ * once, so a new one is in the sheet without an edit here. Its own sheet (`kills`) keeps both under the 30 s render cap
+ * as kill sounds are added (#525).
  */
 function killSheet(): SheetEntry[] {
   return [
+    { name: 'fire (single shot)', slotS: 0.35, play: () => sfx.fire(false) },
+    { name: 'autofire burst (6 shots, 100 ms apart)', slotS: 0.8, play: () => sfx.fire(true), repeat: 6 },
+    { name: 'rapid pickup burst (8 shots, 100 ms apart)', slotS: 0.9, play: () => sfx.fire(true, 'rapid'), repeat: 8 },
+    { name: 'fire (spread pickup)', slotS: 0.35, play: () => sfx.fire(false, 'spread') },
+    { name: 'fire (piercing pickup)', slotS: 0.4, play: () => sfx.fire(false, 'piercing') },
+    { name: 'hit tick', slotS: 0.3, play: () => sfx.hit(0, null) },
     { name: 'kill 1x', slotS: 0.5, play: () => sfx.kill(COMBO_TIERS[0].minCount, COMBO_SOUND, null) },
     { name: 'kill 2x (+ thump)', slotS: 0.7, play: () => sfx.kill(COMBO_TIERS[1].minCount, COMBO_SOUND, null) },
     { name: 'kill 3x (+ ring)', slotS: 0.8, play: () => sfx.kill(COMBO_TIERS[2].minCount, COMBO_SOUND, null) },
@@ -488,6 +496,31 @@ async function renderScore(req: Extract<AudioRenderRequest, { kind: 'score' }>, 
   }
 }
 
+/** Render seconds left after a `--sting` render's sting: the loop coming back after it. */
+const STING_TAIL_S = 2.5
+
+/** `plan` asking for the sting a bar, its length and `STING_TAIL_S` before the render ends: it lands on the next bar line. */
+function withSting(p: ScrimPlayer, id: string, song: CompiledSong, plan: Plan): Plan {
+  if (!song.sting.dur || !song.boss.dur) throw new Error('--sting needs a score with a boss and a sting line')
+  const barS = barSection(song)!.barDur
+  const askS = Math.max(p.SCORE_START_DELAY_S + 0.5, plan.seconds - STING_TAIL_S - song.sting.dur - barS)
+  const seams: number[] = []
+  return {
+    ...plan,
+    events: [...plan.events, { t: askS, name: 'sting asked: it plays from the next bar line, then the loop' }],
+    seams,
+    script: (scope) => {
+      plan.script(scope)
+      scope.at(askS, () => {
+        p.playSection(id, 'sting')
+        const { tracks } = p.scrimState()
+        const landsAt = tracks[tracks.length - 1]?.switchAt
+        if (landsAt != null) seams.push(landsAt, landsAt + song.sting.dur)
+      })
+    },
+  }
+}
+
 /** The player plays the text like a game score for the length of one render. */
 async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score' }>, seed: number): Promise<AudioRenderResult> {
   const song = compileOrThrow(req.text)
@@ -496,7 +529,8 @@ async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score
   const id = 'render'
   scrim.registerSong(id, song)
   try {
-    const plan = musicPlan(scrim, id, req.seconds ?? 20, req.seam)
+    const loopPlan = musicPlan(scrim, id, req.seconds ?? 20, req.seam)
+    const plan = req.sting ? withSting(scrim, id, song, loopPlan) : loopPlan
     const buffer = await renderOffline({ seconds: plan.seconds, seed }, plan.script, stopAll)
     return { sampleRate: buffer.sampleRate, seconds: plan.seconds, pcm: toBase64(buffer), events: plan.events, seams: plan.seams, bar: plan.bar }
   } finally {

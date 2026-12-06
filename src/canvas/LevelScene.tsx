@@ -27,11 +27,12 @@ import BulletPool from '@/combat/projectiles/BulletPool'
 import Pickups from '@/combat/pickups/Pickups'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
-import { hardRouteFor, hardRouteOf, withBackwards } from '@/track/mechanics'
+import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
-import type { EnemyKilledEvent } from '@/combat/hitFeedback'
+import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belay'
+import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
@@ -48,7 +49,7 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed', bystander-hit and statue-shattered 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered and set-piece bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -71,17 +72,29 @@ function KillProjector() {
       const d = data as BystanderHitEvent
       emitAt(d.position, { multiplier: 1, score: -d.penalty, label: bystanderWarning(d.type) })
     }
+    const onSaved = (data: unknown) => {
+      const d = data as BelayEvent
+      emitAt(d.position, { multiplier: useGameStore.getState().combo.multiplier, score: d.points, label: SAVED_WORD })
+    }
+    const onWhipper = (data: unknown) => emitAt((data as BelayEvent).position, { multiplier: 1, score: 0, label: WHIPPER_WORD })
     const onShattered = (data: unknown) => {
       const d = data as StatueShatteredEvent
       emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
     }
+    const onBonus = (data: unknown) => emitAt((data as BonusScoredEvent).position, { ...(data as BonusScoredEvent), big: true })
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
+    eventBus.on(BELAY_SAVED_EVENT, onSaved)
+    eventBus.on(BELAY_WHIPPER_EVENT, onWhipper)
     eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
+    eventBus.on(BONUS_SCORED_EVENT, onBonus)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
+      eventBus.off(BELAY_SAVED_EVENT, onSaved)
+      eventBus.off(BELAY_WHIPPER_EVENT, onWhipper)
       eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
+      eventBus.off(BONUS_SCORED_EVENT, onBonus)
     }
   }, [camera, size, vec])
 
@@ -98,6 +111,8 @@ function hexToRgb(hex: number): [number, number, number] {
 
 /** The level's world chunk (#862), for the loading screen to fetch as soon as this chunk is in; a failed one is forgotten by `SceneManager`'s boundary. */
 export { forgetWorldFailures, loadWorld }
+/** The crosshair's windsock tick (#1398) rides in the level core, which carries the wind, so the title's startup JS has none of it. */
+export { default as WindsockTick } from '@/combat/WindsockTick'
 
 /**
  * A level's whole scene, in its own lazy chunk (#376) so the title's startup JS carries no level code; it suspends
@@ -115,11 +130,12 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget, highStriker } = ride
+  const { track, walls, seaArch, goldenTarget, highStriker, volcanoPlug } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
-  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416) are the day ride's.
+  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368), the Mammoth in the Glacier (#1383)
+  // and Shut the falls (#1416) are the day ride's.
   const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
@@ -143,6 +159,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     }
   }, [track])
 
+  // Level 8's rope bridge (#1417) stands only where a wave rides it, never in Boss Rush; its cut closes at the jump's booster.
+  const bridgeCloses = useMemo(() => {
+    if (bossOnly || !enemies.some((w) => w.bridge)) return undefined
+    const jump = track.mechanics?.find((m) => m.kind === 'jumpGap')
+    if (!jump) throw new Error(`${levelId}: a bridge wave needs the track's jump, whose booster closes the cut`)
+    return jump.boostFrom
+  }, [bossOnly, enemies, track, levelId])
+
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
@@ -163,9 +187,11 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   )
 
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
+  const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
   const clearGround = useMemo(() => def.clearGround?.(groundFn, trackTable), [def, groundFn, trackTable])
   const speeds = useMemo(() => rideModel(track, trackTable), [track, trackTable])
+  const spill = useMemo(() => def.spill?.(groundFn, trackTable, speeds), [def, groundFn, trackTable, speeds])
   const photoAt = useMemo(() => photoDistance(trackTable, track.photo, speeds, RUN_SECONDS), [trackTable, track.photo, speeds])
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
@@ -213,7 +239,12 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             highStriker={!bossOnly && !night && highStriker}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
+            mammoth={!bossOnly && !night && config.mammoth}
+            ropeBridge={bridgeCloses}
+            volcanoPlug={volcanoPlug}
             whale={environment.whale}
+            rogueWave={environment.rogueWave}
+            lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
@@ -241,8 +272,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           clearAir={clearAir}
           clearGround={clearGround}
           hardRoute={hardRoute}
+          tow={towOf(track.mechanics)}
           darkSections={track.darkSections}
           perch={def.perch}
+          spill={spill}
+          breakOut={breakOut}
+          bridge={def.bridge}
+          surf={def.surf}
+          squad={def.squad}
         />
         <ShootingController />
         <GameTimer />

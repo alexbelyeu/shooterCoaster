@@ -34,7 +34,7 @@ import {
 import { introStartedAt, setCameraOffSeat } from '@/core/introShot'
 import { buildIntroTour } from './introTour'
 import { createSeatPose, seatPose } from './seatPose.hot'
-import { routeCurve, routeSpeedScale } from './mechanics.hot'
+import { offRails, routeCurve, routeSpeedScale } from './mechanics.hot'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { RideMechanic } from '@/types/level'
 
@@ -124,6 +124,11 @@ export default function CoasterCamera({
   }, [table])
 
   const heroGround = useMemo(() => hero.ground ?? groundFn(hero.x, hero.z), [hero, groundFn])
+  // The results orbit circles where the landmark stands by the run's end (`HeroShot.results`).
+  const orbit = useMemo(() => {
+    const shot = hero.results ? { ...hero, ...hero.results, ground: undefined } : hero
+    return { shot, ground: hero.results ? groundFn(shot.x, shot.z) : heroGround }
+  }, [hero, heroGround, groundFn])
   const intro = useRef({
     anchor: new THREE.Vector3(),
     pos: new THREE.Vector3(),
@@ -227,9 +232,9 @@ export default function CoasterCamera({
       if (reducedMotion) return
       if (io.orbitSeconds < 0) {
         io.orbitSeconds = 0
-        io.orbitYaw = Math.atan2(cam.position.z - hero.z, cam.position.x - hero.x)
+        io.orbitYaw = Math.atan2(cam.position.z - orbit.shot.z, cam.position.x - orbit.shot.x)
       } else io.orbitSeconds += delta
-      orbitPose(hero, heroGround, io.orbitSeconds, io.orbitYaw, groundFn, bounds, io.pos, _lookAt.current)
+      orbitPose(orbit.shot, orbit.ground, io.orbitSeconds, io.orbitYaw, groundFn, bounds, io.pos, _lookAt.current)
       cam.position.copy(io.pos)
       cam.up.copy(WORLD_UP)
       cam.lookAt(_lookAt.current)
@@ -445,7 +450,7 @@ export default function CoasterCamera({
     setCameraOffSeat(touring && io.lastOffset > 0)
 
     // On the share of top speed, so the crawl (the gym never leaves it) still has wind and rumble.
-    sfx().wind(rideTopShare(ride.current, speeds))
+    sfx().wind(rideTopShare(ride.current, speeds), !offRails(mechanics, dist, table.length))
     sfx().chain(r.lift > 0.5 && phase === 'playing' ? (store.timeScale ?? 1) : 0)
   })
 

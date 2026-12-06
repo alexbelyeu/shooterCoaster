@@ -1,20 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
-import { BLIND, SCORE_VALUES, UNEARTHED, computeMaxScore, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { shippedLevel } from './shippedLevels'
+import { BLIND, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { barkerCallBonus } from './barkerCall'
+import { belayMaxBonus } from '@/combat/belay'
+import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367) and Slip the Moorings' cargo (#1399). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), level 5's Uncorked! (#1379) and every climber saved (#1391). */
 const expectedMaxScore = (l: LevelConfig) =>
-  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) + (l.barkerCall ? barkerCallBonus(l.enemies) : 0) + mooringsMaxScore(l)
+  computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
+  (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
+  (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) +
+  crosswindBonus(l.crosswind) +
+  mooringsMaxScore(l) +
+  belayMaxBonus(l.enemies) +
+  // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
+  (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -38,6 +48,22 @@ describe('LevelRegistry', () => {
     expect(previousLevel('y', [{ id: 'x', nextLevel: 'y' }, { id: 'y', nextLevel: null }])).toBe('x')
   })
 
+  it('a surf wave is sharks on a level with a Rogue Wave (EnemySpawner throws on one without)', () => {
+    for (const l of levels) {
+      for (const w of l.enemies.filter((e) => e.surf)) {
+        expect(w.type, l.id).toBe('shark')
+        expect(l.environment.rogueWave, l.id).toBeDefined()
+      }
+    }
+  })
+
+  it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
+    const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
+    expect(optedIn((l) => !!l.ride?.highStriker)).toEqual(['level1:themePark'])
+    expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
+    expect(optedIn((l) => !!l.mammoth)).toEqual(['level4:arctic'])
+  })
+
   it('combat overrides are hex colours and positive sizes', () => {
     for (const { combat } of levels) {
       if (combat?.bulletColor !== undefined) expect(combat.bulletColor).toMatch(/^#[0-9a-f]{6}$/i)
@@ -49,24 +75,24 @@ describe('LevelRegistry', () => {
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
-    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss and the Barker's Call",
+    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call, Charge the Jelly, the crosswind and Uncorked!",
     (_id, level) => {
       expect(level.maxScore).toBe(expectedMaxScore(level))
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 3530, Yeti 3880, Magma Titan 3806, Medusa 3345, Helicopter 3025, Temple Guardian 3545, Storm Roc 1945', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3880, Magma Titan 3926, Medusa 3670, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
       ['level2', 'giantScorpion', 3625],
-      ['level3', 'kraken', 3530],
+      ['level3', 'kraken', 5413],
       ['level4', 'yeti', 3880],
-      ['level5', 'magmaTitan', 3806],
-      ['level6', 'medusa', 3345],
+      ['level5', 'magmaTitan', 3926],
+      ['level6', 'medusa', 3670],
       ['level7', 'helicopter', 3025],
-      ['level8', 'templeGuardian', 3545],
-      ['level9', 'stormRoc', 3110],
+      ['level8', 'templeGuardian', 3635],
+      ['level9', 'stormRoc', 3350],
       ['level10', 'goldenBlimp', 3455],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
@@ -84,7 +110,7 @@ describe('LevelRegistry', () => {
     (_id, level) => {
       expect(RUN_SECONDS).toBe(60)
       // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) by the boss.
-      const delays = level.enemies.filter((w) => !w.route && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
+      const delays = level.enemies.filter((w) => !w.route && !w.tunnel && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
       expect([...delays].sort((a, b) => a - b)).toEqual(delays)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
@@ -96,15 +122,16 @@ describe('LevelRegistry', () => {
       // Up to 28 s where the boss comes sooner (level2, #1059: the Giant Scorpion before the final lift turns the view away).
       expect(RUN_SECONDS - finaleAt).toBeLessThanOrEqual(28)
       if (level.boss) expect(level.boss.at - BOSS_SPECS[level.boss.type].tell.seconds).toBeGreaterThan(Math.max(...waves))
-      // A fight wave (`withFight`) at a whole second of the fight, before the run ends.
+      // A fight wave (`withWavesAt`) at a whole second of the fight, before the run ends.
       for (const fight of level.enemies.filter((w) => inFight(level, w))) expect(Number.isInteger(fight.spawnDelay) && fight.spawnDelay! < RUN_SECONDS).toBe(true)
     },
   )
 
-  it('one eruption wave in the Inferno, before the Magma Titan, whose tell is the final eruption', () => {
+  it("one eruption wave in the Inferno, released by its ride's plug, before the Magma Titan, whose tell is the final eruption", () => {
     const level5 = getLevelConfig('level5')!
-    const eruptions = level5.enemies.filter((w) => w.isEruption)
+    const eruptions = level5.enemies.filter((w) => w.releasedBy === UNCORKED.event)
     expect(eruptions).toHaveLength(1)
+    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!shippedLevel(l.id).volcanoPlug)
     expect(eruptions[0].spawnDelay!).toBeLessThan(pacingTimes().bossAt)
     expect(level5.boss?.type).toBe('magmaTitan')
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)
@@ -195,6 +222,14 @@ describe('computeMaxScore', () => {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
     expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(49)
+  })
+
+  it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {
+    for (const level of levels) {
+      const on = level.enemies.filter((w) => w.bridge)
+      expect(on.map((w) => w.type), level.id).toEqual(level.id === 'level8' ? ['templeSpider'] : [])
+    }
+    expect(computeMaxScore([{ type: 'templeSpider', count: 6, bridge: true }])).toBe(6 * SCORE_VALUES.templeSpider)
   })
 
   it('asks for sand wakes only from a trackside wave of a type that draws one, so maxScore counts no bonus nobody can earn', () => {
@@ -322,7 +357,7 @@ describe('nextStar', () => {
   })
 })
 
-/** A wave that arrives during the boss's fight (`withFight` in LevelRegistry.ts, #1059). */
+/** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059). */
 function inFight(level: LevelConfig, wave: EnemyWave): boolean {
   return !!level.boss && (wave.spawnDelay ?? 0) > level.boss.at
 }

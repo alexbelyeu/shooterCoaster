@@ -27,22 +27,26 @@ export const isE2E =
 export type E2EBossStage = 'none' | 'waiting' | 'incoming' | 'active' | 'defeated' | 'done'
 
 
-/** Live enemy objects, registered by EnemyBase only when the e2e flag is on. `bonus` is the hidden golden target (#1304), no enemy; `colour` a wave balloon's (#1367). */
-export const enemyRegistry = new Map<string, { type: E2EEnemyType; object: THREE.Object3D; colour?: number }>()
+/**
+ * Live enemy objects, registered by EnemyBase only when the e2e flag is on. `bonus` is the hidden golden target (#1304),
+ * no enemy; `scale` the enemy drawn at that share of its type's size (`EnemyProps.scale`); `colour` a wave balloon's (#1367).
+ */
+export const enemyRegistry = new Map<string, { type: E2EEnemyType; object: THREE.Object3D; scale: number; colour?: number }>()
 export type E2EEnemyType = EnemyType | 'goldenBalloon' | 'bonus'
-export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.Object3D, colour?: number) {
+export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.Object3D, scale = 1, colour?: number) {
   if (!isE2E) return
-  enemyRegistry.set(id, { type, object, colour })
+  enemyRegistry.set(id, { type, object, scale, colour })
   if (countsInTally(id)) runTally.spawned.add(id)
 }
 
 /**
  * The run's enemies (#1058 `killShare`): each that came into play, and each the model player (`autoFire`'s player mode)
  * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
- * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. Reset by
+ * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. `airbursts`:
+ * the kills of each lava bomb shot in the air (#1377). Reset by
  * `startLevel` and `restartLevel`.
  */
-export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0 }
+export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, airbursts: [] as number[] }
 export const countsInTally = (id: string) => {
   const type = enemyRegistry.get(id)?.type
   return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
@@ -52,10 +56,27 @@ export function resetRunTally() {
   runTally.killed.clear()
   runTally.escaped.clear()
   runTally.basePoints = 0
+  runTally.airbursts.length = 0
+  e2eJellies.charge.clear()
+  e2eJellies.charges = 0
+  e2eJellies.pops = 0
   e2eFreeze.statues = 0
   e2eFreeze.shatters = 0
   e2eFreeze.blocked = 0
   e2eFreeze.standing.clear()
+}
+
+/** Charge the Jelly (#1374), written by `Jellyfish.tsx` when the e2e flag is on: each live jelly's charge, and this run's charging hits and full-charge pops. */
+export const e2eJellies = { charge: new Map<string, number>(), charges: 0, pops: 0 }
+export function recordE2EJellyCharge(id: string, charge: number, popped: boolean) {
+  if (!isE2E) return
+  if (popped) {
+    e2eJellies.pops++
+    e2eJellies.charge.delete(id)
+  } else {
+    e2eJellies.charges++
+    e2eJellies.charge.set(id, charge)
+  }
 }
 
 /** This run's drone squads with a spotter (#1404, Spotted!), by wave index: set by EnemySpawner as it builds them, read by `runTally()`. */
@@ -71,7 +92,9 @@ export function recordE2EEscape(id: string) {
   if (isE2E) runTally.escaped.add(id)
 }
 export function unregisterE2EEnemy(id: string) {
-  if (isE2E) enemyRegistry.delete(id)
+  if (!isE2E) return
+  enemyRegistry.delete(id)
+  e2eJellies.charge.delete(id)
 }
 
 /** Hash of the current run's spawn positions (all waves + golden balloons), set by EnemySpawner. */
@@ -160,6 +183,18 @@ export const e2eFireworks = {
   last: new THREE.Vector3(),
 }
 
+/**
+ * Written by level 3's Free the Whale (`biomes/ocean/NettedWhale.tsx`, #1380) and the Kraken's ram (`Kraken.tsx`, #1486:
+ * `rammed` once it lands, `ramHeld` while it holds the eye open) when the e2e flag is on; read through `whaleRescue()`.
+ */
+export const e2eWhale = { mounted: false, shot: 0, floats: 0, freed: false, rammed: false, ramHeld: false }
+
+/**
+ * Level 4's Mammoth (`biomes/arctic/Mammoth.tsx`, #1383) writes this to `window.__scMammoth` on mount when the e2e flag is on, and `mammoth()`
+ * reads it: a window property rather than a module value, so the shared chunk (the shared JS budget) carries none of it.
+ */
+export interface E2EMammothState { hits: number; freedAt: number | null; running: boolean; flung: number; at: number[] }
+
 /** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
 export const e2eStriker = {
   mounted: false,
@@ -173,6 +208,16 @@ export const e2eStriker = {
   burst: 0,
   live: 0,
   fizzled: 0,
+}
+
+/** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
+export const e2eBridge = {
+  mounted: false,
+  /** Ropes cut (two let it go), the level second it let go or null, and its riders cut loose and gone off the near end. */
+  cuts: 0,
+  cutAt: null as number | null,
+  fell: 0,
+  escaped: 0,
 }
 
 /** Written by level 9's moorings (`biomes/sky/Moorings.tsx`, #1399) when the e2e flag is on; read through `moorings()`. */
@@ -204,6 +249,9 @@ export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 
 
 /** Written by `canvas/LevelScene.tsx` when the e2e flag is on: the running level's v2 ride beats (its ride is in its world's chunk, #960); read through `rideBeats()`. */
 export const e2eRide: { beats: readonly RideBeat[] } = { beats: [] }
+
+/** Written by `track/MirrorMaze.tsx` when the e2e flag is on (#1369): its panels, how many are shattered, the reflections drawn this frame. */
+export const e2eMirrors = { panels: 0, shattered: 0, reflections: 0 }
 
 /** Set by the hook's `setExtraWorlds` (#1191): stand-in worlds the level select adds past the last (`withPreviewWorlds`), read as it opens. */
 export const e2eLevelSelect = { extraWorlds: 0 }

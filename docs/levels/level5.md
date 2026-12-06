@@ -36,7 +36,7 @@ The flicker lines (bottom rows from 0.7 s) come from the lava's pulse; the Overf
 
 ## Signature moments
 
-**(a) Special mechanic: lava bombs** (#1377). The crater lobs glowing bombs on high arcs over the track. Shoot one in
+**(a) Special mechanic: lava bombs** (#1377, built: `biomes/volcanic/LavaBombs.tsx`, `LevelConfig.lavaBombs`). The crater lobs glowing bombs on high arcs over the track. Shoot one in
 the air and it airbursts, killing every enemy in its blast ("Airburst ×N!"); unshot, it lands beside the rails with a
 thump. The densest level in the game stops being a sweep: the rider waits for a bomb to cross a spiral, then fires. No
 other level has a target that kills other targets.
@@ -45,6 +45,11 @@ other level has a target that kills other targets.
 - **Uncork the volcano** (#1379, shoot to trigger, 16–18 s): at the drop tower's pause, a crust dome with three glowing
   seams plugs the cone's wall. Shoot the seams and it blows: the eruption bursts up the cone past the falling car and
   lights it. Left alone it blows late at the floor. The rider starts the volcano, and everything after follows from it.
+  Built (#1379): the plug sits on the cone's wall across from the tower's stop (`volcanic/plug.ts`, `VolcanoPlug.tsx`).
+  The third seam blows it with "+120 · Uncorked!" (`UNCORKED`, in `maxScore`), `volcano:uncorked` `{ byRider }` and
+  `eruption:start`; the cone floods orange from the hole and the Eruption wave pours out of it. Unshot, it blows smaller
+  at the drop's floor with no bonus. The seams are targets only once the car is through the hole in the flank (#1464,
+  `seamsOpen`), so a shot up the lift can't reach them through the rock; the plug is the ride's (`LevelRide.volcanoPlug`).
 - **Drakes catch the bombs** (#1387, the surprise, 24–36 s): a drake snatches a bomb at the top of its arc and carries it
   over the track. Shoot the drake and the bomb falls on the golems below; shoot the bomb and both go; leave it and it is
   flung at the car. An enemy picks up the world's weapon and the rider chooses where it lands.
@@ -92,7 +97,7 @@ levels 1 and 2:
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
 `pacing`, `bossFramedShare` and `challenge` gates, and updates level 5's variety row.
 
-1. #1377 Lava bombs, the special mechanic.
+1. #1377 Lava bombs, the special mechanic (built).
 2. #1379 Uncork the volcano, shoot to start the eruption (it moves today's Eruption wave to the plug and lights the fall).
 3. #1386 The Overflow, the mid-run twist (after #1379, which starts it).
 4. #1389 The Titan's surge, the boss's ride-changing phase, and the run ending on the fight (after #1386, whose lake he rides).

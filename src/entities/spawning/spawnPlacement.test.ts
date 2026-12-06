@@ -22,7 +22,7 @@ import { MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
 import {
   AIR_CLEARANCE, ENTRY_SECONDS_MAX, FORMATIONS, RIDE_PACE_SLACK, facingBack, NEAR_FIELD, clampToBounds, clearOfKeepOff, entryPoint, formationFrame, formationSlots, groupStep,
   indexAhead, insideBounds, marchHeading, marchMoving, outsideNearField, placeFormationWave, placeTracksideWave, slotOffset, trackPoint,
-  inRiderFrame, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge, riderFrame, trackTangent, trackView, tracksideAhead, tracksideBand, tracksideSlots,
+  BESIDE_DROP, firstLanding, inRiderFrame, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge, riderFrame, trackTangent, trackView, tracksideAhead, tracksideBand, tracksideSlots,
   type ChoreographedFormation, type RideAhead,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
@@ -708,6 +708,42 @@ describe('placeWallSwarm (#516)', () => {
     expect(new Set(placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls, slots, ride: STILL }).map((p) => p.wall.id))).toEqual(new Set(['ahead']))
   })
 
+  it('stands the climbers of a wave of floor pests on the wall nearest them (#1391), not the one the rider sees most', () => {
+    const walls = [wallAt('behind', -400), wallAt('ahead', 400)]
+    const near = wallPoint(walls[0], 120, 0, 0, { x: 0, y: 0, z: 0 })
+    const placed = placeWallClimbers({ table, riderIndex: 0, type: 'climber', walls, slots: bystanderSlots(3, createRng(9)), ride: STILL, near })
+    expect(new Set(placed.map((p) => p.wall.id))).toEqual(new Set(['behind']))
+  })
+
+  it('stands the climbers of a wave of wall pests on the wall their first group lands on, just below it (#1391)', () => {
+    const walls = [wallAt('behind', -400), wallAt('ahead', 400)]
+    const landed = [
+      { wall: walls[0], u: 100, v: 40, seed: 1 },
+      { wall: walls[0], u: 140, v: 60, seed: 2 },
+      { wall: walls[1], u: 60, v: 20, seed: 3 },
+      { wall: walls[1], u: 60, v: 20, seed: 4, after: 2 },
+      { wall: walls[1], u: 60, v: 20, seed: 5, after: 2 },
+    ]
+    const beside = firstLanding(landed)!
+    expect([beside.wall.id, beside.u, beside.v]).toEqual(['behind', 120, 50])
+    expect(firstLanding([])).toBeUndefined()
+    const placed = placeWallClimbers({ table, riderIndex: 0, type: 'climber', walls, slots: bystanderSlots(3, createRng(9)), ride: STILL, beside })
+    for (const p of placed) {
+      expect(p.wall.id).toBe('behind')
+      expect(p.v >= 50 - BESIDE_DROP * 200 && p.v <= 50 - BESIDE_DROP * 200 + WALL_START_SPREAD * 200).toBe(true)
+    }
+    // Never on a perch: the wall the rider sees, where the rider sees it, not at its foot (level 6's roof, 24 s).
+    const perch = { ...walls[0], perch: true }
+    const off = placeWallClimbers({ table, riderIndex: 0, type: 'climber', walls: [perch, walls[1]], slots: bystanderSlots(3, createRng(9)), ride: STILL, beside: { ...beside, wall: perch } })
+    const spot = placeWallSwarm({ table, riderIndex: 0, type: 'climber', walls: [walls[1]], slots: [{ du: 0, dv: 0, seed: 0 }], ride: STILL })[0]
+    expect(spot.v).toBeGreaterThan(BESIDE_DROP * 200)
+    for (const p of off) {
+      expect(p.wall.id).toBe('ahead')
+      expect(inRiderFrame(view, wallPoint(p.wall, p.u, p.v, 0, { x: 0, y: 0, z: 0 }), maxReadableDistance('climber'))).toBe(true)
+      expect(p.v).toBeGreaterThan(WALL_START_SPREAD * 200)
+    }
+  })
+
   it('stands bystander climbers (#518) in a row at the foot of the wall in front of the rider', () => {
     const walls = [wallAt('behind', -400), wallAt('ahead', 400)]
     const climbers = bystanderSlots(4, createRng(9))
@@ -923,5 +959,28 @@ describe('level7 hover drones keep out of the towers (#323)', () => {
     expect(raw).toBeGreaterThan(0)
     expect(blocked).toBe(0)
     expect(near).toBe(0) // the move onto a street keeps it out of the rider's face
+  })
+})
+
+describe('rideAheadOfWaves and tunnel waves (#1369)', () => {
+  const level = shippedLevels().find((l) => l.id === 'level1')!
+  const table = buildArcTable(createTrackCurve(level.track))
+  const speeds = rideModel(level.track, table)
+  const { trackScale } = getTrackDimensions(level.track)
+  const rides = rideAheadOfWaves(table, speeds, level.enemies, level.boss?.at, trackScale)
+  const spread = level.enemies.filter((w) => !w.tunnel)
+  const withoutTunnel = rideAheadOfWaves(table, speeds, spread, level.boss?.at, trackScale)
+
+  it('level 1 has a tunnel wave, and it takes no window', () => {
+    const tunnel = level.enemies.findIndex((w) => w.tunnel)
+    expect(tunnel).toBeGreaterThanOrEqual(0)
+    expect(rides[tunnel].seconds).toBe(0)
+  })
+
+  it('leaves every other wave the window it has without the tunnel wave (the 13 s wave spreads over 13 to 15 s)', () => {
+    const seconds = (rs: typeof rides, waves: readonly EnemyWave[]) => waves.map((w) => rs[waves.indexOf(w)].seconds)
+    expect(seconds(rides, level.enemies).filter((_, i) => !level.enemies[i].tunnel)).toEqual(seconds(withoutTunnel, spread))
+    const at13 = spread.findIndex((w) => w.spawnDelay === 13)
+    expect(withoutTunnel[at13].seconds).toBe(2)
   })
 })

@@ -51,8 +51,11 @@ export interface SfxEngine {
   starChime(index: number): void
   ui(sound: UiSound): void
   countdown(go: boolean): void
-  /** The ride wind and rail rumble from the coaster's share of its top speed (0–1; 0 stops them), every frame; silent without a level's sounds. */
-  wind(speed: number): void
+  /**
+   * The ride wind and rail rumble from the coaster's share of its top speed (0–1; 0 stops them), every frame; silent
+   * without a level's sounds. `rails` false (the car off them: a jump's flight, a tow, #1426) silences the rumble alone.
+   */
+  wind(speed: number, rails?: boolean): void
   /** The lift's chain clanking, every frame: 0 off, else the clanks' rate (the game's time scale). */
   chain(rate: number): void
   /** The car leaves the station: the launch whoosh. */
@@ -63,8 +66,18 @@ export interface SfxEngine {
   striker(puck: number, at: Placement | null): void
   /** The High Striker's bell rung. */
   bell(at: Placement | null): void
+  /** Free the Whale (#1380): the freed whale's song. */
+  whaleSong(at: Placement | null): void
+  /** The freed whale rams the Kraken (#1486). */
+  whaleRam(at: Placement | null): void
   /** The barker calls a new colour (#1367): his hand bell. */
   barkerCall(): void
+  /** Ocean's Rogue Wave stands up (#1375): its roar, rising to the crest the car tops, and the lip's crash. */
+  rogueWave(): void
+  /** A jellyfish charged (#1374): its chime, a step higher at its second charge. */
+  jellyCharge(charge: number): void
+  /** A jellyfish popped at full charge (#1374). */
+  jellyPop(): void
   /** Long-lived nodes, the wind's and rumble's included: must not grow while playing. */
   nodeCount(): number
   /** e2e: kills since load that reached the audio engine (not throttled, not refused a voice). */
@@ -91,7 +104,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, barkerCall: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

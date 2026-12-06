@@ -26,6 +26,12 @@ describe('ciPlan', () => {
     }
   })
 
+  it('a PR whose changed files could not be read runs every job, and ci.yml plans it that way instead of failing', () => {
+    expect(ciPlan({ event: 'pull_request', files: null })).toEqual({ game: true, unit: true, portal: true, offline: true, pacing: Object.values(BIOME_LEVEL) })
+    const step = readFileSync('.github/workflows/ci.yml', 'utf8').split(/\n {6}- id: plan\n/)[1]
+    expect(step).toMatch(/listFiles[\s\S]*catch \(e\) \{[\s\S]*?return null[\s\S]*const files = pr \? await listFiles\(\)/)
+  })
+
   it('runs the offline check only on a PR touching the service worker\'s inputs', () => {
     for (const f of ['src/sw/sw.ts', 'scripts/swPrecache.mjs', 'vite.config.ts', 'vercel.json', 'src/app/serviceWorker.ts', 'e2e/prod-check.mjs', '.github/workflows/ci.yml']) {
       expect(pr(f).offline, f).toBe(true)

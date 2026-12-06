@@ -67,11 +67,20 @@ describe('aim assist', () => {
 describe('aim assist and bystanders (#518)', () => {
   it('never pulls toward a bystander, even the nearest', () => {
     expect(assistWeight('bystander')).toBe(0)
+    // A reflection in the Hall of Mirrors (#1369): never snapped to.
+    expect(assistWeight('decoy')).toBe(0)
     expect(assistWeight('pickup')).toBe(PICKUP_ASSIST_WEIGHT)
     expect(assistWeight(undefined)).toBe(1)
     const weights = [assistWeight('bystander'), assistWeight(undefined)]
     expect(pickAssistTarget(100, 100, [100, 130], [100, 100], 2, 44, weights)).toBe(1)
     expect(pickAssistTarget(100, 100, [100], [100], 1, 44, [0])).toBe(-1)
+  })
+
+  it('picks the pest touching a climber (belay duty, #1391), whichever is nearer the pointer or first in the list', () => {
+    // The climber under the pointer, the pest a few pixels off it, both well inside the circle.
+    const weights = [assistWeight('bystander'), assistWeight(undefined)]
+    expect(pickAssistTarget(200, 200, [200, 206], [200, 203], 2, 44, weights)).toBe(1)
+    expect(pickAssistTarget(206, 203, [206, 200], [203, 200], 2, 44, [assistWeight(undefined), assistWeight('bystander')])).toBe(0)
   })
 })
 

@@ -2,13 +2,14 @@ import { useRef, useMemo, useCallback, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
-import { countsForAccuracy, getCollisionTargets, processFlaggedHits, statueCount } from '@/combat/CollisionManager'
+import { countsForAccuracy, getCollisionTargets, processFlaggedHits, statueCount, type CollisionTarget } from '@/combat/CollisionManager'
 import { MAX_PIERCE } from '@/combat/weapons/weaponTypes'
 import { muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
-import { BULLET_SPEED_PER_SEC, hasHit, iceMet, nearestIceOnSegment, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet } from './bulletMotion.hot'
+import { BULLET_SPEED_PER_SEC, collideSegment, noCountedHit, resetPierce, segmentDistanceSq, stepBullet } from './bulletMotion.hot'
+import { driftAt, readsTheWind } from '@/combat/crosswind'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
 const POOL_SIZE = 350
@@ -19,9 +20,33 @@ const _muzzle = new THREE.Vector3()
 const _drawn = new THREE.Vector3()
 const _toBullet = new THREE.Vector3()
 
+/** How near the line the bullet was aimed along, without the gust's drift, passes `centre` this frame (#1398). */
+function straightMiss(bullet: Bullet, centre: THREE.Vector3): number {
+  const back = driftAt(bullet.travelledPrev, bullet.wind)
+  const front = driftAt(bullet.travelled, bullet.wind)
+  const w = bullet.windDir
+  const a = bullet.prev
+  const b = bullet.position
+  return Math.sqrt(segmentDistanceSq(
+    a.x - w.x * back, a.y - w.y * back, a.z - w.z * back,
+    b.x - w.x * front, b.y - w.y * front, b.z - w.z * front,
+    centre.x, centre.y, centre.z,
+  ))
+}
+
 interface BulletPoolProps {
   bulletSize?: number
   bulletColor?: string
+}
+
+/** Flags a hit for `processFlaggedHits`: pure math in the loop, side effects after it. */
+function flagHit(target: CollisionTarget, bullet: Bullet): void {
+  target.hitThisFrame = true
+  target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
+  target.hitInFrenzy = bullet.firedInFrenzy
+  if (target.kind !== 'statue') {
+    target.windReadThisFrame = bullet.windReadable && readsTheWind(bullet.wind, straightMiss(bullet, target.getPosition()), bullet.hitScale * Math.sqrt(target.radiusSq))
+  }
 }
 
 export default function BulletPool({
@@ -45,6 +70,10 @@ export default function BulletPool({
         muzzlePending: false,
         travelled: 0,
         firedInFrenzy: false,
+        windDir: new THREE.Vector3(),
+        wind: 0,
+        windReadable: true,
+        travelledPrev: 0,
         pierce: 1,
         hitCount: 0,
         hitTargets: new Array(MAX_PIERCE).fill(null),
@@ -61,7 +90,7 @@ export default function BulletPool({
   const scaleVec = useRef(new THREE.Vector3()).current
 
   const fire = useCallback(
-    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale = 1, pierce = 1): boolean => {
+    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale = 1, pierce = 1, windDir?: THREE.Vector3, wind = 0, windReadable = true): boolean => {
       // Scan from last known free index, wrapping around once
       let bullet: Bullet | null = null
       for (let i = 0; i < POOL_SIZE; i++) {
@@ -84,6 +113,10 @@ export default function BulletPool({
       bullet.muzzlePending = true
       bullet.travelled = 0
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
+      bullet.wind = windDir ? wind : 0
+      if (windDir) bullet.windDir.copy(windDir)
+      bullet.windReadable = windReadable
+      bullet.travelledPrev = 0
       resetPierce(bullet, pierce)
       return true
     },
@@ -138,7 +171,11 @@ export default function BulletPool({
       // Time-based (not per-frame) travel; the hit test below sweeps prev → position.
       bullet.prev.copy(bullet.position)
       stepBullet(bullet.position, bullet.direction, bullet.speed, testStep ?? delta)
-      bullet.travelled += bullet.prev.distanceTo(bullet.position)
+      const step = bullet.prev.distanceTo(bullet.position)
+      bullet.travelledPrev = bullet.travelled
+      bullet.travelled += step
+      // A gust drifts it across the view by the bend's growth this step (#1398).
+      if (bullet.wind !== 0) bullet.position.addScaledVector(bullet.windDir, driftAt(bullet.travelled, bullet.wind) - driftAt(bullet.travelledPrev, bullet.wind))
 
       _drawn.copy(bullet.muzzleOffset).multiplyScalar(muzzleOffsetWeight(bullet.travelled)).add(bullet.position)
       const depth = _toBullet.subVectors(_drawn, camera.position).dot(_forward)
@@ -173,41 +210,11 @@ export default function BulletPool({
     const targets = getCollisionTargets()
     if (targets.length > 0 && count > 0) {
       // Phase 1: pure math — flag hits, no side effects
+      const iceStands = statueCount() > 0
       for (let b = count - 1; b >= 0; b--) {
         const bullet = liveBulletBuffer.current[b]
         if (!bullet.alive) continue
-        const a = bullet.prev
-        const p = bullet.position
-        // Flash Freeze (#1381): the nearest ice statue this step crosses takes the shot, piercing or not; nothing behind it is
-        // hit. A statue another bullet hit this frame still stands in the way: it shatters once, but stops both. A test's
-        // `bulletsHitOnly` bullet passes through ice, which isn't the target it names.
-        const iceIndex = statueCount() > 0 && testHitOnly === null ? nearestIceOnSegment(a.x, a.y, a.z, p.x, p.y, p.z, targets, bullet.hitScale, 2) : -1
-        const ice = iceIndex >= 0 ? targets[iceIndex] : null
-        const iceAt = ice ? iceMet.at : 2
-        for (let t = 0; t < targets.length; t++) {
-          const target = targets[t]
-          if (target.kind === 'statue' || target.hitThisFrame || hasHit(bullet, target)) continue
-          if (testHitOnly !== null && !target.id.startsWith(testHitOnly)) continue
-          const pos = target.getPosition()
-          const rSq = target.radiusSq * bullet.hitScale * bullet.hitScale
-          const at = segmentHitAt(a.x, a.y, a.z, p.x, p.y, p.z, pos.x, pos.y, pos.z, rSq)
-          if (at >= 0 && at <= iceAt) {
-            target.hitThisFrame = true
-            target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
-            target.hitInFrenzy = bullet.firedInFrenzy
-            if (recordHit(bullet, target)) {
-              bullet.alive = false
-              bullet.position.set(0, -9999, 0)
-              break
-            }
-          }
-        }
-        if (ice !== null && bullet.alive) {
-          if (!ice.hitThisFrame) {
-            ice.hitThisFrame = true
-            ice.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
-            ice.hitInFrenzy = bullet.firedInFrenzy
-          }
+        if (collideSegment(bullet, targets, testHitOnly, flagHit, iceStands)) {
           bullet.alive = false
           bullet.position.set(0, -9999, 0)
         }

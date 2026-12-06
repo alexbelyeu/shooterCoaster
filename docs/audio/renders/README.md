@@ -13,20 +13,22 @@ Use a file's raw link to play it in the browser. The Sound designer writes these
 `music-*` is the score engine playing its scores through
 the game's music chain (`--music <id>`; `-seam` renders start 10 s before the first loop seam, `--seam`). The
 title ("Neon Marquee") and level1 ("Midway Rush") are Alex's picks (#301), level2 is "Sundown Standoff", its rescore from the
-world sound table (#1437: `music-level2-ramp` climbs its layers, `level2-before` is the "Dune Rider" it replaced), levels 3–5 ("Lagoon Run",
-"Aurora", "Hellgate") his picks from #391 level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 ("Stone Idol") his pick from #1198 and level9 ("Lighthouse Gale") his pick from #1230: `music-level2…9` are their first 30 s with every layer,
+world sound table (#1437: `music-level2-ramp` climbs its layers, `level2-before` is the "Dune Rider" it replaced), levels 3 and 5 ("Lagoon Run",
+"Hellgate") his picks from #391 (level4 was "Aurora" until #1439 rescored it as "Ice Rink Waltz") level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 was "Stone Idol" (#1198) until #1443 rescored it as "Temple Drums" from the world sound table (`level8-before` is Stone Idol's first 30 s, `music-level8-ramp` the new score climbing through its layers, `--layers ramp`), and level9 is "The Cloud Harbour Set", its rescore from the world sound table (#1444: a 6/8 jig set; `music-level9-before` is the score it replaced, #1230's "Lighthouse Gale", and `music-level9-ramp` climbs its layers, `--layers ramp`): `music-level2…9` are their first 30 s with every layer,
 `-seam` crosses the loop seam with every layer (`--seam --layers 3`) and `-base` is 20 s of the base layer alone
 (`--layers 0 --seconds 20`), where the hook already plays. level1's has intensity layers, so it
 is rendered per layer: `music-level1` climbs through every layer and loses the combo
 (`--layers ramp`, 30 s), and `music-level1-base` / `-full` / `-frenzy` hold intensity 0 / 2 / 3
-(`--layers <n>`, 20 s). `parity-original-*` / `parity-port-*`
+(`--layers <n>`, 20 s). level4 is the #1439 rescore, "Ice Rink Waltz" (#1430's first world rebuilt from the sound
+table): `music-level4` is its ramp like level1's, `-seam` and `-base` as above, `mix-level4-boss` the Yeti's danse
+macabre and sting, and `level4-before` the first 30 s of the "Aurora" it replaced (#391's pick). `parity-original-*` / `parity-port-*`
 render the same vendored score through the original Scrimshaw page and through the port
 (`--score vendored:5 [--engine original]`). `palette-*` is the arcade instrument palette:
 each new instrument alone (`palette-melodic`, `palette-drums`) and an 8-bar groove using only
 it (`palette-groove`), scores in `../palette/`, rendered with `--score <file> --chain game`.
 `sfx-sheet-*` / `mix-*` are the arcade SFX
 (`--sfx-sheet`, `--mix <level>`): every sound alone, then 20 s of combat over the
-level score; the kills have their own sheet, `sfx-sheet-level1-kills` (`--sfx-sheet --kills`: the combo tiers, then every
+level score; the kills have their own sheet, `sfx-sheet-level1-kills` (`--sfx-sheet --kills`: the world's guns and hit tick, the combo tiers, then every
 other sound in `KILL_SOUNDS`, so a new kill sound is in it without an edit, #525), one mix per level (`mix-level6-boss` … `mix-level9-boss`: the Medusa's, the helicopter's, the temple guardian's or the Storm Roc's arrival, boss section and sting, `--mix <level> --boss`); compare them with `baseline-sfx-sheet-*` / `baseline-mix-*`.
 `ride-level1` / `ride-level6` are the ride's own sounds (#697, `--ride <level>`): the countdown, GO's launch whoosh, a crawl,
 a chain lift clanking, then the drop's wind and rail rumble up to top speed and easing off. `mix-level1` was re-rendered with them.
@@ -35,6 +37,9 @@ game's own Web Audio graph; the `-base` / `-seam` / `-full` / `-frenzy` variants
 and the re-renders match their old numbers to within 0.1 LU.
 `music-results-win` / `music-results-lose` (and their `-seam` renders) are the results screen's two cuts (#792): the win cut after a
 2 or 3 star run, the lose cut after 0 or 1.
+`level5-before` is level5's old score ("Hellgate", #391) as main played it, kept to compare with its rescore, "Slag Engine"
+(#1440, industrial metal at 128): `music-level5` (every layer), `-seam`, `-base`, `music-level5-ramp` (`--layers ramp`) and
+`mix-level5` / `mix-level5-boss` are the new score.
 
 Listening rounds ended with #1430: a world's rescore ships as its default, judged keep / redo in #1436, with its old score kept as
 `<level>-before` (`--music <level> --name <level>-before`) and `<level>-before-mix-boss` beside the new renders. Level 10's
