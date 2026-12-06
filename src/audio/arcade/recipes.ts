@@ -17,6 +17,8 @@ export interface BakeSpec {
   fireworks: boolean
   /** The level has the Barker's Call (`LevelConfig.barkerCall`). */
   barker: boolean
+  /** The level's ice shelf breaks (`LevelConfig.environment.shelfBreak`, #1384). */
+  shelfBreak: boolean
 }
 
 export interface Recipe {
@@ -644,6 +646,13 @@ export const RECIPES: readonly Recipe[] = [
     noiseSrc(S, t, t + 3.6).connect(roar)
     partial(S, out, t, 34, { a: 0.2, tau: 0.9, peak: 0.7, bend: 2.2, bendTau: 0.7 })
     noise(S, out, t, { type: 'lowpass', f: 110, q: 0.7, a: 0.35, tau: 0.8, peak: 0.9 })
+  } },
+  // The shelf breaks (#1384): a deep boom, the ice splitting in a run of sharp cracks, and a long groan falling under it.
+  { id: 'iceBreak', lengthS: fixed(2.6), when: (b) => b.shelfBreak, render(S, out, t) {
+    hitDrum(S, out, 'kick', t, 1)
+    noise(S, out, t, { type: 'lowpass', f: 240, q: 0.6, a: 0.01, tau: 0.6, peak: 1 })
+    for (let i = 0; i < 6; i++) noise(S, out, t + 0.02 + i * 0.07 + (i % 2) * 0.025, { type: 'highpass', f: 2400 + i * 260, q: 0.7, a: 0.0004, tau: 0.02, peak: 0.7 * (1 - i * 0.1) })
+    partial(S, out, t + 0.15, 62, { type: 'triangle', a: 0.12, tau: 0.9, peak: 0.55, bend: 1.5, bendTau: 0.6 })
   } },
   // Ocean's Rogue Wave (#1375): a roar of surf swelling and brightening for the 5.5 s it takes to reach the crest the car
   // tops, then the lip's crash. The ocean only.

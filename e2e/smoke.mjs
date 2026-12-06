@@ -2677,8 +2677,16 @@ async function waveCheck(page) {
 
 /** The levels with a weather pulse (#798, `EnemyWave.weather`); the step reads each one's wave time and length from `levels()`. */
 const WEATHER_LEVELS = STEP_LEVELS.weather
-/** Seconds after the weather's wave arrives to shoot it: past its ramp in (1.5 s), well before it clears. */
-const WEATHER_SHOT_AT = 3
+/**
+ * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`: the sandstorm's 1.5 s), well before it
+ * clears. The blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before its height (a ride
+ * stopped at 25.3–26.7 s of level time stalled there), as it is still building (`WEATHER_BUILDING_AT`: its wave's storm
+ * starts about a second after the wave's level time).
+ */
+const weatherShotAt = (weather) => Math.max(3, weather.peak - 0.3)
+/** The strength a weather that builds longer than the shot's 3 s must have reached when shot. */
+const WEATHER_BUILDING_AT = 0.75
+const weatherWant = (weather) => (weather.peak > 3 ? WEATHER_BUILDING_AT : 0.9)
 const WEATHER_MIN_ON_SCREEN = 3
 
 /** The weather pulse (#798), frozen at its height for `<id>-weather.png` with its wave on screen, then played until the fog is the biome's own again. */
@@ -2686,14 +2694,14 @@ async function weatherCheck(page, id) {
   const problems = []
   const weather = await page.evaluate((l) => window.__SC_TEST__.levels().find((x) => x.id === l)?.weather ?? null, id)
   if (!weather) return { id: 'weather', level: id, problems: [`${id} has no weather in levels()`] }
-  const ride = await rideToLevelTime(page, id, weather.at + WEATHER_SHOT_AT, MIN_FRAMES)
+  const ride = await rideToLevelTime(page, id, weather.at + weatherShotAt(weather), MIN_FRAMES)
   if (ride.levelTime == null) return { id: 'weather', level: id, problems: [NOT_LOADED(id)] }
   if (ride.stuck) problems.push(ride.stuck)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const held = await page.evaluate(() => ({ ...window.__SC_TEST__.weather }))
   const onScreen = await page.evaluate(() => window.__SC_TEST__.enemies().length)
   await page.screenshot({ path: path.join(OUT, `${id}-weather.png`), timeout: SHOT_TIMEOUT })
-  if (!(held.envelope >= 0.9)) problems.push(`the ${weather.kind} is at ${held.envelope?.toFixed(2)} ${WEATHER_SHOT_AT} s after its wave (want ≥ 0.9)`)
+  if (!(held.envelope >= weatherWant(weather))) problems.push(`the ${weather.kind} is at ${held.envelope?.toFixed(2)} ${weatherShotAt(weather)} s after its wave (want ≥ ${weatherWant(weather)})`)
   if (!(held.streaks > 0)) problems.push(`the ${weather.kind} drew no streaks`)
   if (!(held.fogFar < held.baseFogFar)) problems.push(`the fog did not close in (far ${held.fogFar}, the biome's ${held.baseFogFar})`)
   if (onScreen < WEATHER_MIN_ON_SCREEN) problems.push(`only ${onScreen} enemies on screen in the ${weather.kind} (want ≥ ${WEATHER_MIN_ON_SCREEN})`)

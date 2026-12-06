@@ -46,7 +46,7 @@ import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
 import type { EnemyWave, RideBeat } from '@/types/level'
-import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
+import { levelWeather, WEATHER_LOOKS, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import type { GamePhase, LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { getCollisionTargets, isEnemyTarget, processHit, type CollisionTarget } from '@/combat/CollisionManager'
 import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
@@ -145,16 +145,17 @@ function waitForGpu(gl: THREE.WebGLRenderer) {
   gl.setRenderTarget(target)
 }
 
-/** A level's weather pulse as `levels()` lists it: its kind, the level time its wave arrives and how long it lasts. */
+/** A level's weather pulse as `levels()` lists it: its kind, the level time its wave arrives, how long it lasts and the seconds from its wave to its height. */
 export interface E2ELevelWeather {
   kind: string
   at: number
   seconds: number
+  peak: number
 }
 
 function e2eWeather(waves: readonly EnemyWave[]): E2ELevelWeather | null {
   const weather = levelWeather(waves)
-  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.kind) }
+  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.kind), peak: WEATHER_LOOKS[weather.kind].pulse.riseS }
 }
 
 export interface RideFeel {
@@ -201,7 +202,7 @@ export interface SCTestApi {
   /** This run's enemies (#1058): how many came into play and how many the model player (`autoFire(true, rate)`) killed,
    *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
   /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
-  runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; squads: { all: number; spotted: number; fled: number; blind: number } }
+  runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; drakeCatches: string[]; squads: { all: number; spotted: number; fled: number; blind: number } }
   /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
   jellies: () => { charges: number; pops: number; charged: Record<string, number> }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
@@ -1360,7 +1361,7 @@ export function installE2EApi() {
       resetRunTally()
       useGameStore.getState().restartRun('results')
     },
-    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], squads: squadTally() }),
+    runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], squads: squadTally() }),
     jellies: () => ({ charges: e2eJellies.charges, pops: e2eJellies.pops, charged: Object.fromEntries(e2eJellies.charge) }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()

@@ -134,8 +134,8 @@ When level2 is in the run, a `wave` step rides it to the crow wave: its `wave:in
 label, looked for among every banner card: an earlier wave's can still be exiting) must come before the wave, on time by the level timer (`waveTellSeconds` ahead; the timer steps a fixed 0.25 s a frame
 around it, `timerStep`, so a slow frame can't land both together), the run is paused and resumed in between (the level timer is held on the tick the tell fires, so the pause lands in the gap on any runner, and the step fails if the wave came before the pause; no tell or wave may fire twice), then the V flies in and is frozen for `level2-wave.png` (≥ 5 crows on screen, none within 40 units).
 When level2 or level4 is in the run, a `weather` step rides it to its weather pulse (#798, `EnemyWave.weather`: the
-sandstorm with level2's first crows, the blizzard with level4's snowmen; when and how long from `levels()`'s `weather`),
-3 s after its wave arrives, and freezes for `<id>-weather.png`: the pulse at full strength (`weather.envelope` ≥ 0.9),
+sandstorm with level2's first crows, the blizzard with level4's snowmen; when, how long and its `peak` from `levels()`'s `weather`),
+3 s after its wave arrives, or just before its height when it builds longer (level4's blizzard, to the airtime crest, #1384), and freezes for `<id>-weather.png`: the pulse at full strength (`weather.envelope` ≥ 0.9; ≥ 0.75 for a storm still building),
 streaks drawn, the fog closed in from the biome's own, at least 3 enemies on screen; then plays on until it clears,
 when the fog must be the biome's own again. Its line reports the shader programs compiled past the warm-up (+0: the
 streaks' material is in the scene from the start, at 0 instances).
@@ -378,7 +378,10 @@ Only what a PR can break runs (#371). The first job, `changes`, plans the run fr
 `scripts/ciPlan.cjs` (its rules, unit-tested in `ciPlan.test.ts`): a docs-only PR (the watchdog's `isDocsOnly` in
 `scripts/studioHealthRules.cjs`: `docs/` but `docs/audio/`, `.claude/agents|commands/`, any `*.md`) skips `lighthouse` and
 every `smoke (<shard>)`, and `unit + build` too unless it touched `scripts/`; `verify` still runs and passes in a minute or two.
-Any other PR runs the full gate. `portal` (the portal build smoked under `/nested/path/`) runs only on a PR touching
+A PR whose game changes all sit in levels' biome folders (`src/levels/environments/biomes/<biome>/`, beside docs, tests
+and `budgets.json`) runs `smoke (ui)` and those levels' shards (`smokeShards`, 4 Dec: a game PR started ~27 jobs whose 3–6
+minutes of work waited ~2.5 h for a runner); anything shared runs every shard, as do main and the nightly. Pacing plays its
+levels in at most three jobs (`pacingGroups`), each level in turn. Any other PR runs the full gate. `portal` (the portal build smoked under `/nested/path/`) runs only on a PR touching
 `vite.config.ts`, `index.html`, `public/`, `scripts/portal/`, `package*.json` or `ci.yml`, on a hand-started run, and in the
 nightly run on `main` (`schedule`, the full gate plus `portal`, its own concurrency group). Merges to `main` run the full gate
 without `portal`. `offline (service worker)` (#1004) is the one PR job that registers the service worker (the smoke loads `?e2e=1`,
