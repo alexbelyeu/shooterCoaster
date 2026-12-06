@@ -1,114 +1,154 @@
-title    Hellgate
+title    Slag Engine
 composer Claude (ShooterCoaster)
-about    Inferno (level5), Alex's pick (#391): an orchestral boss rush in C minor at 150. Strings saw a sixteenth-note ostinato, brass and horns carry the hook in octaves, and timpani, orchestra hits and a gong punch the downbeats over a bigkick. The last eight bars lift a minor third, to E-flat minor. Layers: the brass hook, string ostinato and FM bass from the start, then kick, snare, timpani and hits at 2x, horns doubling the hook an octave down at 3x, a full choir and straight hats at FRENZY.
-tempo    150
+about    Inferno (level5), its own record (#1440, steering #1430): industrial metal in C minor at 128, straight and hard-quantised sixteenths. A drop-C distorted guitar chugs the riff palm-muted on the open string with power-chord stabs, the FM bass locked to its rhythm (gaps in the low end, not a wall), a low choir under it. The form is a metal song: riff / chorus / breakdown. The chorus swaps the chug for ringing chords under a choir chorale; the breakdown strips to the open string, kick and anvils in half-time. Layers: base is the guitar, bass and choir; drums the machine kit; lead the anvils on the backbeat and a second choir doubling the chorus line; FRENZY a guitar harmony a fifth up and the double kick in the fills. Boss: doom half-time, the guitar ringing its lowest string, the choir holding long chords, one anvil strike a bar. Sting: a feedback squeal over a snare roll, a last anvil ring and a hard stop.
+tempo    128
 beats    4
 steps    4
-reverb   0.32
+reverb   0.14
 
-# untagged voices are the base layer, the hook among them (layers only add); the intro plays every layer
-voice str    strings   vol=0.32 pan=0.3 gate=0.7
-voice bass   fmbass    vol=0.64 gate=0.6
-voice chug   distguitar vol=0.3 pan=-0.2 gate=0.5
-voice kick   bigkick   vol=0.62 layer=drums
-voice snare  snare     vol=0.6  pan=0.05 layer=drums
-voice timp   timpani   vol=0.55 pan=-0.1 layer=drums
-voice hit    orchhit   vol=0.42 layer=drums
-voice gong   gong      vol=0.3  pan=-0.3 layer=drums
-voice crash  crash     vol=0.3  pan=-0.2 layer=drums
-voice brass  brass     vol=0.8  pan=-0.1
-voice horn   horn      vol=0.5  pan=0.25 oct=-1 layer=lead
-voice choir  voices    vol=0.32 pan=-0.3 center=C4 layer=frenzy
-voice hat    hat909    vol=0.28 pan=0.4 layer=frenzy
+# untagged voices are the base layer, the riff among them (layers only add); the intro plays every layer
+voice gtr    distguitar vol=1 bright=2
+voice bass   fmbass     vol=0.44 gate=0.6
+voice pad    choir      vol=0.5  pan=-0.25
+voice toll   anvil      vol=0.42 pan=0.15
+voice kick   kick       vol=0.5  layer=drums
+voice snare  snare      vol=0.62 pan=0.05 layer=drums
+voice hat    hat        vol=0.26 pan=0.35 layer=drums
+voice crash  crash      vol=0.28 pan=-0.3 layer=drums
+voice anv    anvil      vol=0.4  pan=0.3 layer=lead
+voice cline  voices     vol=0.28 pan=0.2 layer=lead
+voice harm   distguitar vol=0.26 pan=0.5 layer=frenzy
+voice dkick  kick       vol=0.4  layer=frenzy
 
+# The furnace starts: the open string rings under a machine stomp, then the chug winds up into the riff.
 pattern intro
-str   | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | D4 D4 B4 D4 G4 D4 B4 D4 D4 D4 B4 D4 G4 D4 B4 D4 |
-hit   | [Cm]!--------------- | [G]!--- [G]!--- [G]!------- |
-timp  | C2--- .--- C2--- .--- | G2--- G2--- G2- G2- G2 G2 G2 G2 |
-gong  | x... .... .... .... | .... .... .... .... |
+gtr   | C2+G2--------------- | C2' C2' C2' C2' C2' C2' C2' C2' C2' C2' C2' C2' Db2+Ab2--- |
+bass  | C2--------------- | C2 C2 C2 C2 C2 C2 C2 C2 C2 C2 C2 C2 Db2--- |
+pad   | G3+C4--------------- | G3+C4----------- Ab3+Db4--- |
+toll  | X... X... X... X... | X... X... X... .... |
+kick  | X... X... X... X... | x... x... x... .... |
+snare | _ | .... .... xxxx XXXX |
+crash | X... .... .... .... | _ |
+harm  | G2+C3--------------- | _ |
+dkick | _ | .... .... .... xxxx |
 
-pattern A
-brass | G4--- C5--- Eb5--- D5- C5- | Eb5------- C5--- Ab4--- | D5--- F5--- Bb5--- Ab5- G5- | G5------- F5- Eb5- D5- B4- |
-horn  | G4--- C5--- Eb5--- D5- C5- | Eb5------- C5--- Ab4--- | D5--- F5--- Bb5--- Ab5- G5- | G5------- F5- Eb5- D5- B4- |
-str   | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 | D4 D4 Bb4 D4 F4 D4 Bb4 D4 D4 D4 Bb4 D4 F4 D4 Bb4 D4 | D4 D4 B4 D4 G4 D4 B4 D4 D4 D4 B4 D4 G4 D4 B4 D4 |
-bass  | C2- C2- C3- C2- C2- C2- C3- C2- | Ab2- Ab2- Ab3- Ab2- Ab2- Ab2- Ab3- Ab2- | Bb2- Bb2- Bb3- Bb2- Bb2- Bb2- Bb3- Bb2- | G2- G2- G3- G2- G2- G2- G3- G2- |
-kick  | x... ..x. x... ..x. | % | % | x... ..x. x.x. xxxx |
-snare | .... x... .... x... | % | % | .... x... ..x. x.xx |
-timp  | C2--- .--- .--- .--- | Ab2--- .--- .--- .--- | Bb2--- .--- .--- .--- | G2--- .--- G2- G2- G2 G2 G2 G2 |
-hit   | [Cm]!--- .----------- | _ | _ | _ |
-crash | X... .... .... .... | _ | _ | _ |
-gong  | x... .... .... .... | _ | _ | _ |
-choir | [Cm]--------------- | [Ab]--------------- | [Bb]--------------- | [G]--------------- |
+# The riff: palm-muted chugs on the open string, power-chord stabs on the off-beats, the kick locked to the chug.
+pattern R
+gtr   | C2' C2' . C2' C2' . C2' C2' Eb2+Bb2--- Db2+Ab2- C2' C2' | C2' C2' . C2' C2' . C2' C2' F2+C3--- Gb2+Db3--- |
+gtr   | C2' C2' . C2' C2' . C2' C2' Eb2+Bb2--- Db2+Ab2- C2' C2' | C2' C2' C2' C2' Eb2+Bb2-- C2' Db2+Ab2-- C2' G2+D3--- |
+bass  | C2 C2 . C2 C2 . C2 C2 Eb2--- Db2- C2 C2 | C2 C2 . C2 C2 . C2 C2 F2--- Gb2--- |
+bass  | C2 C2 . C2 C2 . C2 C2 Eb2--- Db2- C2 C2 | C2 C2 C2 C2 Eb2-- C2 Db2-- C2 G2--- |
+pad   | G3+C4--------------- | % | % | G3+C4------- G3+B3+D4------- |
+kick  | X..x ..x. x... x... | % | % | X..x X..x ..x. x... |
+snare | .... X... .... X... | % | % | .... X... .... X.xx |
 hat   | x.x. x.x. x.x. x.x. | % | % | % |
-
-pattern A2 from A
-brass | G4--- C5--- Eb5--- D5- C5- | Eb5------- C5--- Ab4--- | D5--- F5--- Bb5--- Ab5- G5- | G5------- Ab5--- B5--- |
-horn  | G4--- C5--- Eb5--- D5- C5- | Eb5------- C5--- Ab4--- | D5--- F5--- Bb5--- Ab5- G5- | G5------- Ab5--- B5--- |
-hit   | _ | _ | _ | [G]!--- [G]!--- [G]!------- |
-gong  | _ | _ | _ | _ |
-crash | _ | _ | _ | _ |
-
-pattern B from A
-brass | Ab5------- G5--- F5--- | Eb5------- D5--- C5--- | C5--- Eb5--- Ab5--- G5- F5- | G5------- F5--- D5--- |
-horn  | Ab5------- G5--- F5--- | Eb5------- D5--- C5--- | C5--- Eb5--- Ab5--- G5- F5- | G5------- F5--- D5--- |
-str   | C4 C4 Ab4 C4 F4 C4 Ab4 C4 C4 C4 Ab4 C4 F4 C4 Ab4 C4 | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 | D4 D4 B4 D4 F4 D4 B4 D4 D4 D4 B4 D4 F4 D4 B4 D4 |
-bass  | F2- F2- F3- F2- F2- F2- F3- F2- | C2- C2- C3- C2- C2- C2- C3- C2- | Ab2- Ab2- Ab3- Ab2- Ab2- Ab2- Ab3- Ab2- | G2- G2- G3- G2- G2- G2- G3- G2- |
-timp  | F2--- .--- .--- .--- | C2--- .--- .--- .--- | Ab2--- .--- .--- .--- | G2--- .--- G2- G2- G2 G2 G2 G2 |
-hit   | [Fm]!--- .----------- | _ | _ | _ |
-choir | [Fm]--------------- | [Cm]--------------- | [Ab]--------------- | [G7]--------------- |
 crash | X... .... .... .... | _ | _ | _ |
+anv   | .... x... .... X... | % | % | % |
+harm  | G2' G2' . G2' G2' . G2' G2' Bb2+F3--- Ab2+Eb3- G2' G2' | G2' G2' . G2' G2' . G2' G2' G3+C4--- Ab3+Db4--- |
+harm  | G2' G2' . G2' G2' . G2' G2' Bb2+F3--- Ab2+Eb3- G2' G2' | G2' G2' G2' G2' Bb2+F3-- G2' Ab2+Eb3-- G2' B2+D3--- |
+dkick | _ | _ | _ | .... .... .... xxxx |
 
-pattern B2 from B
-brass | Ab5------- G5--- F5--- | Eb5------- D5--- C5--- | C5--- Eb5--- Ab5--- G5- F5- | B4- D5- F5- Ab5- B5------- |
-horn  | Ab5------- G5--- F5--- | Eb5------- D5--- C5--- | C5--- Eb5--- Ab5--- G5- F5- | B4- D5- F5- Ab5- B5------- |
-snare | .... x... .... x... | % | % | ..x. x.x. xxxx XXXX |
+# The riff's answer, ending on a chromatic chord walk into the chorus.
+pattern R2 from R
+gtr   | C2' C2' . C2' C2' . C2' C2' Eb2+Bb2--- Db2+Ab2- C2' C2' | C2' C2' . C2' C2' . C2' C2' Ab2+Eb3--- G2+D3--- |
+gtr   | C2' C2' . C2' C2' . C2' C2' Eb2+Bb2--- Db2+Ab2- C2' C2' | Ab2+Eb3--- G2+D3--- Gb2+Db3--- G2+D3--- |
+bass  | C2 C2 . C2 C2 . C2 C2 Eb2--- Db2- C2 C2 | C2 C2 . C2 C2 . C2 C2 Ab2--- G2--- |
+bass  | C2 C2 . C2 C2 . C2 C2 Eb2--- Db2- C2 C2 | Ab2--- G2--- Gb2--- G2--- |
+pad   | G3+C4--------------- | % | % | Ab3+C4+Eb4--- G3+B3+D4--- Gb3+Bb3+Db4--- G3+B3+D4--- |
+kick  | X..x ..x. x... x... | % | % | X... X... X... X.xx |
+snare | .... X... .... X... | % | % | .... X... ..x. XxXX |
+harm  | G2' G2' . G2' G2' . G2' G2' Bb2+F3--- Ab2+Eb3- G2' G2' | G2' G2' . G2' G2' . G2' G2' Eb3--- D3--- |
+harm  | G2' G2' . G2' G2' . G2' G2' Bb2+F3--- Ab2+Eb3- G2' G2' | Eb3--- D3--- Db3--- D3--- |
+dkick | _ | _ | _ | .... .... xxxx xxxx |
+
+# The chorus: ringing chords and root chugs under a choir chorale (Cm Ab Eb Bb). The choir's top line is the tune;
+# the lead layer's choir doubles it, FRENZY's guitar plays it an octave down.
+pattern C
+gtr   | C2+G2--- C2' . C2' C2' C2+G2--- C2' . C2' C2' | Ab2+Eb3--- Ab2' . Ab2' Ab2' Ab2+Eb3--- Ab2' . Ab2' Ab2' |
+gtr   | Eb2+Bb2--- Eb2' . Eb2' Eb2' Eb2+Bb2--- Eb2' . Eb2' Eb2' | Bb2+F3--- Bb2' . Bb2' Bb2' Bb2+F3--- Bb2' Bb2' Bb2' Bb2' |
+bass  | C2--- C2 . C2 C2 C2--- C2 . C2 C2 | Ab2--- Ab2 . Ab2 Ab2 Ab2--- Ab2 . Ab2 Ab2 |
+bass  | Eb2--- Eb2 . Eb2 Eb2 Eb2--- Eb2 . Eb2 Eb2 | Bb2--- Bb2 . Bb2 Bb2 Bb2--- Bb2 Bb2 Bb2 Bb2 |
+pad   | C4+Eb4+G4------- C4+F4+Ab4--- C4+Eb4+G4--- | C4+Eb4+Ab4------- Eb4+Ab4+C5------- |
+pad   | Eb4+G4+Bb4------- Bb3+Eb4+G4------- | Bb3+D4+F4--------------- |
+cline | G4------- Ab4--- G4--- | Ab4------- C5------- | Bb4------- G4------- | F4--------------- |
+kick  | X.x. ..x. X.x. ..x. | % | % | X.x. ..x. X.x. x.x. |
+snare | .... X... .... X... | % | % | .... X... .... X.XX |
+hat   | x.X. x.X. x.X. x.X. | % | % | % |
+crash | X... .... .... .... | _ | X... .... .... .... | _ |
+anv   | .... X... ..x. X... | % | % | % |
+harm  | G3------- Ab3--- G3--- | Ab3------- C4------- | Bb3------- G3------- | F3--------------- |
+dkick | _ | _ | _ | _ |
+
+# The chorus again, turning through Fm to the dominant and back into the riff.
+pattern C2 from C
+gtr   | C2+G2--- C2' . C2' C2' C2+G2--- C2' . C2' C2' | Ab2+Eb3--- Ab2' . Ab2' Ab2' Ab2+Eb3--- Ab2' . Ab2' Ab2' |
+gtr   | F2+C3--- F2' . F2' F2' F2+C3--- F2' . F2' F2' | G2+D3--- G2' . G2' G2' G2+D3--- G2+D3- G2+D3- |
+bass  | C2--- C2 . C2 C2 C2--- C2 . C2 C2 | Ab2--- Ab2 . Ab2 Ab2 Ab2--- Ab2 . Ab2 Ab2 |
+bass  | F2--- F2 . F2 F2 F2--- F2 . F2 F2 | G2--- G2 . G2 G2 G2--- G2- G2- |
+pad   | C4+Eb4+G4------- Eb4+G4+Bb4--- Eb4+G4+C5--- | Eb4+Ab4+C5------- D4+F4+Bb4--- C4+Eb4+Ab4--- |
+pad   | C4+F4+Ab4------- C4+Eb4+G4--- C4+D4+F4--- | B3+D4+G4--------------- |
+cline | G4------- Bb4--- C5--- | C5------- Bb4--- Ab4--- | Ab4------- G4--- F4--- | G4--------------- |
+kick  | X.x. ..x. X.x. ..x. | % | % | X.x. ..x. X... X.X. |
+snare | .... X... .... X... | % | % | .... X... ..X. X.XX |
+harm  | G3------- Bb3--- C4--- | C4------- Bb3--- Ab3--- | Ab3------- G3--- F3--- | G3--------------- |
+dkick | _ | _ | _ | .... .... xxxx xxxx |
+
+# The breakdown: the open string rings with gaps, kick and bass in unison with it, the snare in half-time on 3.
+pattern D
+gtr   | C2-- . C2' . C2-- . C2' C2' Gb2--- | % | % | C2-- . C2' . Db2-- . C2' C2' G2--- |
+bass  | C2-- . C2 . C2-- . C2 C2 Gb2--- | % | % | C2-- . C2 . Db2-- . C2 C2 G2--- |
+pad   | G3+C4--------------- | % | % | Ab3+C4------- G3+B3+D4------- |
+kick  | X... x.x. ..xx x... | % | % | % |
+snare | .... .... X... .... | % | % | % |
+crash | X... .... .... .... | _ | _ | _ |
+anv   | ..x. X... ..x. X... | % | % | % |
+harm  | C3-- . C3' . C3-- . C3' C3' Gb3--- | % | % | C3-- . C3' . Db3-- . C3' C3' G3--- |
+dkick | _ | _ | _ | .... .... .... xxxx |
+
+# The breakdown climbs back: the backbeat returns in its second half, a snare roll and the double kick into the riff.
+pattern D2 from D
+snare | .... .... X... .... | % | .... X... .... X... | X.X. X.X. XXXX XXXX |
+hat   | _ | _ | x.x. x.x. x.x. x.x. | % |
+dkick | _ | _ | _ | xxxx xxxx xxxx xxxx |
 
 play intro
-loop A A2 B B2 A A2 A+3 A2+3
+loop R R2 R R2 C C2 D D2 R R2 C C2
 
-# Boss section (#598): the Magma Titan, and the Medusa while level6 plays this score. C Phrygian: the brass hook over
-# D-flat, a distorted-guitar chug with the bass on its rhythm (gaps in the low end, as the brief asks), orchestra hits
-# and timpani; the sting is a C major chord and the loop comes back.
+# Boss section (#598): the Magma Titan, and the Medusa while level6 plays this score. Doom half-time: the tempo stays,
+# the feel halves. The guitar rings its lowest string, the choir holds long chords, one anvil strike a bar.
 pattern X
-brass | C5--- Db5--- C5--- G4--- | Eb5------- Db5--- C5--- | Ab4--- C5--- Eb5--- G5--- | G5------- F5- Eb5- D5- B4- |
-horn  | C5--- Db5--- C5--- G4--- | Eb5------- Db5--- C5--- | Ab4--- C5--- Eb5--- G5--- | G5------- F5- Eb5- D5- B4- |
-str   | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | Db4 Db4 Ab4 Db4 F4 Db4 Ab4 Db4 Db4 Db4 Ab4 Db4 F4 Db4 Ab4 Db4 | C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 C4 C4 Ab4 C4 Eb4 C4 Ab4 C4 | D4 D4 B4 D4 G4 D4 B4 D4 D4 D4 B4 D4 G4 D4 B4 D4 |
-bass  | C2- C2- .- C2 C2 C2- C2- .- C2 C2 | Db2- Db2- .- Db2 Db2 Db2- Db2- .- Db2 Db2 | Ab2- Ab2- .- Ab2 Ab2 Ab2- Ab2- .- Ab2 Ab2 | G2- G2- .- G2 G2 G2- G2- .- G2 G2 |
-chug  | C3+G3- C3+G3- .- C3+G3 C3+G3 C3+G3- C3+G3- .- C3+G3 C3+G3 | Db3+Ab3- Db3+Ab3- .- Db3+Ab3 Db3+Ab3 Db3+Ab3- Db3+Ab3- .- Db3+Ab3 Db3+Ab3 | Ab2+Eb3- Ab2+Eb3- .- Ab2+Eb3 Ab2+Eb3 Ab2+Eb3- Ab2+Eb3- .- Ab2+Eb3 Ab2+Eb3 | G2+D3- G2+D3- .- G2+D3 G2+D3 G2+D3- G2+D3- .- G2+D3 G2+D3 |
-kick  | x... ..x. x... ..x. | % | % | x... ..x. x.x. xxxx |
-snare | .... x... .... x... | % | % | .... x... ..x. x.xx |
-timp  | C2--- .--- C2--- .--- | Db2--- .--- Db2--- .--- | Ab2--- .--- Ab2--- .--- | G2--- .--- G2- G2- G2 G2 G2 G2 |
-hit   | [Cm]!--- .------- [Cm]!--- | [Db]!--- .----------- | [Ab]!--- .----------- | [G]!--- [G]!--- [G]!------- |
-gong  | x... .... .... .... | _ | _ | _ |
+gtr   | C2+G2--------------- | C2--------------- | Db2+Ab2------- C2------- | Eb2+Bb2------- G2+D3------- |
+bass  | C2--------------- | % | Db2------- C2------- | Eb2------- G2------- |
+pad   | C3+G3+C4+Eb4--------------- | % | Db3+Ab3+Db4+F4------- C3+G3+C4+Eb4------- | Eb3+Bb3+Eb4+G4------- D3+G3+B3+D4------- |
+cline | Eb4--------------- | Eb4--------------- | F4------- Eb4------- | G4------- D4------- |
+toll  | X............... | x............... | X............... | x............... |
+kick  | X... .... .... ..x. | % | % | X... .... X... x.x. |
+snare | .... .... X... .... | % | % | .... .... X... X.XX |
+hat   | x... x... x... x... | % | % | % |
 crash | X... .... .... .... | _ | _ | _ |
-choir | [Cm]--------------- | [Db]--------------- | [Ab]--------------- | [G]--------------- |
-hat   | x.x. x.x. x.x. x.x. | % | % | % |
+harm  | G2+C3--------------- | G2--------------- | Ab2+Db3------- G2------- | Bb2+Eb3------- D3+G3------- |
+dkick | _ | _ | _ | .... .... .... xxxx |
 
 pattern Y from X
-brass | C6------- Bb5--- Ab5--- | Db6------- C6--- Bb5--- | Ab5--- G5--- F5--- Eb5--- | D5--- F5--- Ab5--- B5--- |
-horn  | C6------- Bb5--- Ab5--- | Db6------- C6--- Bb5--- | Ab5--- G5--- F5--- Eb5--- | D5--- F5--- Ab5--- B5--- |
-str   | C4 C4 G4 C4 Eb4 C4 G4 C4 C4 C4 G4 C4 Eb4 C4 G4 C4 | Db4 Db4 Ab4 Db4 F4 Db4 Ab4 Db4 Db4 Db4 Ab4 Db4 F4 Db4 Ab4 Db4 | C4 C4 Ab4 C4 F4 C4 Ab4 C4 C4 C4 Ab4 C4 F4 C4 Ab4 C4 | D4 D4 B4 D4 F4 D4 B4 D4 D4 D4 B4 D4 F4 D4 B4 D4 |
-bass  | C2- C2- .- C2 C2 C2- C2- .- C2 C2 | Db2- Db2- .- Db2 Db2 Db2- Db2- .- Db2 Db2 | F2- F2- .- F2 F2 F2- F2- .- F2 F2 | G2- G2- .- G2 G2 G2- G2- .- G2 G2 |
-chug  | C3+G3- C3+G3- .- C3+G3 C3+G3 C3+G3- C3+G3- .- C3+G3 C3+G3 | Db3+Ab3- Db3+Ab3- .- Db3+Ab3 Db3+Ab3 Db3+Ab3- Db3+Ab3- .- Db3+Ab3 Db3+Ab3 | F2+C3- F2+C3- .- F2+C3 F2+C3 F2+C3- F2+C3- .- F2+C3 F2+C3 | G2+D3- G2+D3- .- G2+D3 G2+D3 G2+D3- G2+D3- .- G2+D3 G2+D3 |
-timp  | C2--- .--- C2--- .--- | Db2--- .--- Db2--- .--- | F2--- .--- F2--- .--- | G2--- .--- G2- G2- G2 G2 G2 G2 |
-hit   | [Cm]!--- .------- [Cm]!--- | [Db]!--- .----------- | [Fm]!--- .----------- | [G7]!--- [G7]!--- [G7]!------- |
-gong  | _ | _ | _ | _ |
-crash | _ | _ | _ | _ |
-choir | [Cm]--------------- | [Db]--------------- | [Fm]--------------- | [G7]--------------- |
+gtr   | Ab2+Eb3--------------- | F2+C3--------------- | Db2+Ab2--------------- | G2+D3------- G2+D3--- G2+D3--- |
+bass  | Ab2--------------- | F2--------------- | Db2--------------- | G2------- G2--- G2--- |
+pad   | C4+Eb4+Ab4--------------- | C4+F4+Ab4--------------- | Db4+F4+Ab4------- Db4+F4+Bb4------- | B3+D4+G4--------------- |
+cline | Ab4--------------- | Ab4--------------- | Ab4------- Bb4------- | G4--------------- |
+harm  | Eb3--------------- | C3--------------- | Ab2--------------- | D3--------------- |
 
+# The sting: a power chord, a feedback squeal climbing over a snare roll, one last hit, an anvil ring and a hard stop;
+# the machine restarts on the last beat (a chug pickup into the riff, so the loop doesn't slam in out of silence).
 pattern S
-brass | G4--- C5--- E5--- G5--- | C6--------------- |
-horn  | G4--- C5--- E5--- G5--- | C6--------------- |
-str   | C4 C4 G4 C4 E4 C4 G4 C4 C4 C4 G4 C4 E4 C4 G4 C4 | C4--------------- |
-bass  | C2--- C2--- C2--- C2--- | C2--------------- |
-chug  | C3+G3--- C3+G3--- C3+G3--- C3+G3--- | C3+G3--------------- |
-hit   | [C]!--- .--- [C]!--- [F]!--- | [C]!--------------- |
-timp  | C2--- C2--- C2- C2- C2 C2 C2 C2 | C2--------------- |
-kick  | x... x... x... x... | x............... |
-snare | .... .... xxxx XXXX | x............... |
-gong  | _ | x............... |
-crash | X............... | X............... |
-choir | [C]--------------- | [C]--------------- |
+gtr   | C2+G2------- G4--- ~C5--- | C2+G2- .--------- C2'?? C2'? C2' C2' |
+bass  | C2------- .------- | C2 .---------- C2?? C2? C2 C2 |
+pad   | C3+G3+C4+Eb4--------------- | _ |
+cline | Eb4--------------- | _ |
+toll  | X... .... .... .... | X............... |
+kick  | X... .... .... .... | X... .... .... o.ox |
+snare | X... .... XXXX XXXX | X............... |
+crash | X... .... .... .... | _ |
+harm  | G2+C3------- .------- | _ |
+dkick | .... .... xxxx xxxx | _ |
 
 boss  X Y
 sting S
