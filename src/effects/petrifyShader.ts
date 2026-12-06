@@ -1,6 +1,6 @@
-/** The Medusa's stone as shader text (#1395): patched into the gym's materials and, through `setTrackPetrify`, the rails. */
+/** The Medusa's stone as shader text (#1395): patched into the gym's materials and, through `World.railShader`, the rails. */
 import * as THREE from 'three'
-import { PETRIFY, PETRIFY_BREAK, setTrackPetrify } from './petrify'
+import { PETRIFY, PETRIFY_BREAK } from './petrify'
 
 /** World units over which a stone front fades in, and the pale line of dust along it. */
 const FRONT = 70
@@ -64,5 +64,3 @@ export function withPetrify<T extends THREE.Material>(material: T): T {
   material.customProgramCacheKey = () => `${prevKey.call(material)}|sc-petrify`
   return material
 }
-
-setTrackPetrify(withPetrify)

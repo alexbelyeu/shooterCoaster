@@ -11,7 +11,7 @@ import {
   getTrackDimensions,
 } from './trackDimensions'
 import { trackViewportHeight, withMinThickness, withTrackHaze } from './minThickness'
-import { trackPetrify } from '@/effects/petrify'
+import { useWorld, type World } from '@/levels/environments/worlds'
 import { buildArcTable, type ArcTable } from './arcLength'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { buildTrackGeometry } from './trackGeometry'
@@ -53,7 +53,7 @@ const DEFAULT_DIMS = getTrackDimensions({ scalar: 20 })
 const FOOTING_LIFT = 0.5
 
 /** Vertex-coloured steel, hazed and thinned with distance; `glow` adds the squared (≈ linear: dark rails stay dark) sRGB vertex colours as emissive. Caller disposes. */
-function createTrackMaterial(glow: number): THREE.MeshStandardMaterial {
+function createTrackMaterial(glow: number, railShader?: World['railShader']): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.3 })
   if (glow > 0) {
     material.onBeforeCompile = (shader) => {
@@ -64,8 +64,9 @@ function createTrackMaterial(glow: number): THREE.MeshStandardMaterial {
     }
     material.customProgramCacheKey = () => 'track-glow'
   }
-  // The rails turn to stone with the hall under the Medusa's stare (#1395); nothing elsewhere sets it.
-  return trackPetrify(withTrackHaze(withMinThickness(material, RAIL_PIXEL_FLOOR)))
+  // The rails turn to stone with the hall under the Medusa's stare (#1395): only the gym's world sets a `railShader`.
+  const hazed = withTrackHaze(withMinThickness(material, RAIL_PIXEL_FLOOR))
+  return railShader ? railShader(hazed) : hazed
 }
 
 const _m = new THREE.Matrix4()
@@ -186,7 +187,8 @@ export default function TrackMesh({
     return merged
   }, [curve, table, dims, segments, color1, color2, gaps, mechanics])
 
-  const material = useMemo(() => createTrackMaterial(glow), [glow])
+  const { railShader } = useWorld()
+  const material = useMemo(() => createTrackMaterial(glow, railShader), [glow, railShader])
   const heightFn = useContext(TerrainContext)
   const tunnelGround = groundFn ?? heightFn
 

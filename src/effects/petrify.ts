@@ -18,18 +18,3 @@ export function clearPetrify(): void {
   PETRIFY_BREAK.value = 0
   PETRIFY_EDGE.value = 0
 }
-
-/**
- * The shader patch the track's rails get under the stare. The shader text lives in `petrifyShader.ts` (the gym's world
- * chunk, which sets this on load) so the other worlds don't download it; unset, the rails stay as they are.
- */
-let trackPatch: (<T extends THREE.Material>(material: T) => T) | null = null
-
-export function setTrackPetrify(patch: typeof trackPatch): void {
-  trackPatch = patch
-}
-
-/** Patches `material` for the stone when a world has registered the shader; otherwise returns it untouched. */
-export function trackPetrify<T extends THREE.Material>(material: T): T {
-  return trackPatch ? trackPatch(material) : material
-}
