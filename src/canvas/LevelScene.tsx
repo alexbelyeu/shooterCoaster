@@ -162,6 +162,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     }
   }, [track])
 
+  // Level 8's rope bridge (#1417) stands only where a wave rides it, never in Boss Rush; its cut closes at the jump's booster.
+  const bridgeCloses = useMemo(() => {
+    if (bossOnly || !enemies.some((w) => w.bridge)) return undefined
+    const jump = track.mechanics?.find((m) => m.kind === 'jumpGap')
+    if (!jump) throw new Error(`${levelId}: a bridge wave needs the track's jump, whose booster closes the cut`)
+    return jump.boostFrom
+  }, [bossOnly, enemies, track, levelId])
+
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
@@ -186,6 +194,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
   const clearGround = useMemo(() => def.clearGround?.(groundFn, trackTable), [def, groundFn, trackTable])
   const speeds = useMemo(() => rideModel(track, trackTable), [track, trackTable])
+  const spill = useMemo(() => def.spill?.(groundFn, trackTable, speeds), [def, groundFn, trackTable, speeds])
   const photoAt = useMemo(() => photoDistance(trackTable, track.photo, speeds, RUN_SECONDS), [trackTable, track.photo, speeds])
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
@@ -234,7 +243,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             mammoth={!bossOnly && !night && config.mammoth}
-            ropeBridge={!bossOnly && enemies.some((w) => w.bridge)}
+            ropeBridge={bridgeCloses}
             whale={environment.whale}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
@@ -267,6 +276,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           tow={tow}
           darkSections={track.darkSections}
           perch={def.perch}
+          spill={spill}
           breakOut={breakOut}
           bridge={def.bridge}
           squad={def.squad}
