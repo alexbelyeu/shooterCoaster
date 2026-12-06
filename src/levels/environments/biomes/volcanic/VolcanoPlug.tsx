@@ -12,7 +12,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { ArcTable } from '@/track/arcLength'
 import type { VolcanoFlood } from '../../Volcano'
-import { PLUG, PLUG_AXIS, SEAM_COUNT, UNCORKED_LABEL, dropFloorT, plugBlow, plugCentre, seamPoints, type Uncorked } from './plug'
+import { PLUG, PLUG_AXIS, SEAM_COUNT, UNCORKED_LABEL, coneEntryT, dropFloorT, plugBlow, plugCentre, seamPoints, seamsOpen, type Uncorked } from './plug'
 
 const seamId = (i: number) => `volcano-seam-${i}`
 
@@ -40,11 +40,13 @@ interface PlugState {
   byRider: boolean
   /** The ride's share last frame, -1 before the first: it blows on its own only when the car is seen reaching the floor. */
   lastT: number
+  /** Whether the seams are collision targets yet (`seamsOpen`). */
+  open: boolean
 }
 
 /**
  * Level 5's plug (#1379, `plug.ts`): a crust dome on the cone's wall across from the drop tower, three glowing seams the
- * rider shoots (`prop` targets). The third blows it ("Uncorked!", `UNCORKED`); left, it blows on its own as the car reaches
+ * rider shoots (`prop` targets once the car is inside the cone). The third blows it ("Uncorked!", `UNCORKED`); left, it blows on its own as the car reaches
  * the drop's floor. Either way the blow-out sends `UNCORKED.event` (the Eruption wave pours out of the hole) and
  * `eruption:start`, and floods the cone with light (`flood`). A run that starts past the floor (a Boss Rush stage) finds it
  * blown, with no eruption. Reset each run (`runId`).
@@ -54,11 +56,13 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
   const dome = useRef<THREE.Group>(null)
   const vent = useRef<THREE.Mesh>(null)
   const slits = useRef<(THREE.Mesh | null)[]>([])
-  const state = useRef<PlugState>({ cracked: [], hits: 0, age: -1, byRider: false, lastT: -1 })
+  const state = useRef<PlugState>({ cracked: [], hits: 0, age: -1, byRider: false, lastT: -1, open: false })
   const blowRef = useRef<(byRider: boolean) => void>(() => {})
+  const openRef = useRef<() => void>(() => {})
   /** The event's payload for a run that starts past the floor: no rider, the hole where the eruption comes from. */
   const foundBlown = useRef<Uncorked>({ byRider: false, at: { x: 0, y: 0, z: 0 } })
   const floorT = useMemo(() => dropFloorT(track, baseY), [track, baseY])
+  const entryT = useMemo(() => coneEntryT(track, baseY), [track, baseY])
 
   const frame = useMemo(() => {
     const c = plugCentre(baseY)
@@ -107,6 +111,7 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
     s.age = -1
     s.byRider = false
     s.lastT = -1
+    s.open = false
     flood.uFlood.value = 0
     flood.uFloodAt.value.copy(frame.mouth)
     foundBlown.current = { byRider: false, at: { x: frame.mouth.x, y: frame.mouth.y, z: frame.mouth.z } }
@@ -128,7 +133,7 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
       eventBus.emit('eruption:start', ERUPTION_FOG_FAR)
     }
     blowRef.current = blow
-    frame.seams.forEach((p, i) => {
+    openRef.current = () => frame.seams.forEach((p, i) => {
       registerCollisionTarget({
         id: seamId(i),
         kind: 'prop',
@@ -156,6 +161,10 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
     const t = rideProgress()
     const { phase, timeScale } = useGameStore.getState()
     if (s.age < 0 && phase === 'playing') {
+      if (!s.open && seamsOpen(t, entryT, floorT)) {
+        s.open = true
+        openRef.current()
+      }
       // Reached the floor still corked: it blows on its own; a run that starts past it finds it already blown.
       if (plugBlow(s.hits, t, floorT) === 'timer') {
         if (s.lastT >= 0 && s.lastT < floorT) blowRef.current(false)

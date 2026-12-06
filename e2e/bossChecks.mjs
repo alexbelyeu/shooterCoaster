@@ -20,12 +20,13 @@
  * (the scorpion's stinger in its sinkhole beside the final lift, #1365; `midSettleS` then covers its dive and the funnel opening).
  * `killCam`: the step then ends the run and checks the results' kill-cam card (#1309). `faceOffS`: how far past the boss's
  * arrival `rideTo` may be, when not the usual 4 s (the Golden Blimp's second phase shows only over the tow, 46–56 s, #1426:
- * level1-boss.png is the car hanging under it).
+ * level1-boss.png is the car hanging under it). `ram`: level 3's freed whale (#1486): after `midShot` the step frees it, rides to
+ * this fraction (under the sea, the head over the rider) and steps the boss until the ram holds the eye open, `<level>-boss-ram.png`.
  */
 export const BOSS_CHECKS = [
   { level: 'level1', minWidthFrac: 0.15, weakPoints: 8, firstPhase: 'balloon-', lastPhase: ['cell-0', 'cell-1', 'gondola'], midShot: 'boss-gondola', minOnScreen: 1, settleS: 0, midSettleS: 0, rideTo: 0.89, faceOffS: 10, killCam: true },
   { level: 'level2', minWidthFrac: 0.15, weakPoints: 7, firstPhase: ['claw-', 'tail-'], lastPhase: ['stinger'], midShot: 'boss-stinger', minOnScreen: 4, settleS: 2, midSettleS: 4, lastRideTo: 0.886 },
-  { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56 },
+  { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },
   { level: 'level5', minWidthFrac: 0.15, weakPoints: 4, firstPhase: ['vent-', 'heart'], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 3, settleS: 3, midSettleS: 0 },
   { level: 'level6', minWidthFrac: 0.15, weakPoints: 11, firstPhase: 'snake-', midPhases: 2, lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.69, passShots: [0.71, 0.73] },

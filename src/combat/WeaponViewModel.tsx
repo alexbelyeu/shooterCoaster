@@ -9,7 +9,7 @@ import { cameraOffSeat } from '@/core/introShot'
 import { getPointerState } from '@/input/pointerInput'
 import MuzzleFlash, { type MuzzleAnchor } from './MuzzleFlash'
 import { isFeedbackHeld, lastShot, muzzleTip } from './hitFeedback'
-import { bendAt } from './crosswind'
+import { driftAt } from './crosswind'
 import {
   FLASH_SIZE, TIP, TRACER_WIDTH, buildTracerGeometry, buildWeaponGeometry, createTracerMaterial,
   createWeaponMaterial,
@@ -192,7 +192,7 @@ export default function WeaponViewModel() {
       s.tracerMs = TRACER_MS
       aimPoint(cam, s.tracerX, s.tracerY, TRACER_RANGE, _v)
       // A gust (#1398): the streak ends where the drift lands it, across the view (camera x) downwind of the aim.
-      const drift = Math.sign(s.tracerWind) * bendAt(TRACER_RANGE, s.tracerWind)
+      const drift = driftAt(TRACER_RANGE, s.tracerWind)
       _v.x += drift
       _dir.copy(_v).sub(anchor.tip)
       const len = _dir.length()
