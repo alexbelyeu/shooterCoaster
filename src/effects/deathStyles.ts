@@ -47,6 +47,21 @@ export interface DeathStyle {
  * Concurrent explosions; unlit particles and chunks per explosion. The Magma Titan's defeat, the busiest moment,
  * takes 9 (its crown, 4 confetti, 4 break bursts): 10 leaves one for a kill alongside (`deathStyles.test.ts`).
  */
+const scaledFrom = new WeakMap<DeathStyle, DeathStyle>()
+
+/** A scaled enemy's copy of its type's style (EnemyBase `scale`): remembers the original, so the e2e hook still names it by type. */
+export function scaleDeathStyle(style: DeathStyle, scale: number): DeathStyle {
+  if (scale === 1) return style
+  const copy = { ...style, scale: style.scale * scale }
+  scaledFrom.set(copy, style)
+  return copy
+}
+
+/** The style a `scaleDeathStyle` copy came from, or the style itself. */
+export function unscaledDeathStyle(style: DeathStyle): DeathStyle {
+  return scaledFrom.get(style) ?? style
+}
+
 export const DEATH_SLOTS = 10
 export const GLOW_PER_SLOT = 48
 export const CHUNKS_PER_SLOT = 12
@@ -664,6 +679,17 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
       layer({ shape: 'chunk', count: 7, colors: ['#2a2e2c', '#3c4440', '#9fe8c0'], speed: [25, 70], up: 20, drag: 0.6, gravity: 160, size: 4.5, spin: 8, hold: 0.6 }),
     ],
     lifetime: 1.8, scale: 1, lift: 0, flash: 4, flashColor: '#7dffb0', sound: 'hiss',
+  },
+  // A skeleton miner shot (#1339): its bones scatter, rib and skull chunks tumbling down, rock dust off the cart, a
+  // spark or two off the headlamp (its flame lifts out as a ghost lantern, `SkeletonMiner.tsx`).
+  skeletonMiner: {
+    layers: [
+      layer({ shape: 'chunk', count: 8, colors: ['#e8e0cc', '#d8ccb0', '#f4eee0'], speed: [40, 110], up: 45, drag: 0.5, gravity: 170, size: 4.5, spin: 10, hold: 0.8 }),
+      layer({ shape: 'chunk', count: 4, colors: ['#4a3a2c', '#2a2624'], speed: [30, 80], up: 35, drag: 0.6, gravity: 170, size: 5, spin: 7, hold: 0.6 }),
+      layer({ shape: 'mote', count: 12, colors: ['#8a7a6a', '#5a4a40'], glow: 0, speed: [15, 45], up: 10, drag: 2.5, gravity: -10, size: 7, hold: 0.5 }),
+      layer({ shape: 'spark', count: 8, colors: ['#ffd84a', '#fff0b0'], glow: 2.4, speed: [50, 120], drag: 3, size: 1.8, hold: 0.1 }),
+    ],
+    lifetime: 1.8, scale: 1, lift: 0, flash: 3, flashColor: '#ffd84a', sound: 'crunch',
   },
 }
 

@@ -37,7 +37,21 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   kiteRaider: 15,
   bat: 15,
   ghostLantern: 20,
+  skeletonMiner: 25,
   stormPuff: 15,
+}
+
+/**
+ * What a kill frees (#1339): a skeleton miner's headlamp flame lifts out of it as a ghost lantern (`joinEnemy.ts`
+ * `riseGhostLantern`), one more enemy for every miner shot, so `maxScore`, the leaderboard's limits and the kill counts
+ * count it as the level's own.
+ */
+export const FREES: Partial<Record<EnemyType, EnemyType>> = { skeletonMiner: 'ghostLantern' }
+
+/** The enemy each of a wave's kills frees and how many: none, or one per member. */
+export function freedBy(wave: Pick<EnemyWave, 'count' | 'type'>): { type: EnemyType; count: number } | null {
+  const type = FREES[wave.type]
+  return type ? { type, count: wave.count } : null
 }
 
 /** What shooting a bystander costs (#518): about one level-6 enemy. */
@@ -129,6 +143,14 @@ export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)
 }
 
+/** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
+export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
+
+/** How many of a wave's members come in the dark, an "Echo!" each (`EnemyWave.echo`). */
+export function echoCount(wave: Pick<EnemyWave, 'count' | 'echo'>): number {
+  return wave.echo ? wave.count : 0
+}
+
 /**
  * A drone shot once its squad's spotter is down (#1404, Spotted!, `entities/spawning/surveillance.ts`): its kill plus this, with its
  * popup's label. `maxScore` counts it for every drone of a `spotter` wave but the spotter; a squad whose spotter called
@@ -148,12 +170,26 @@ const splitScore = (w: Pick<EnemyWave, 'type' | 'count'>) =>
   w.type === 'balloonAnimal' ? w.count * (BALLOON_SPLIT.loose * SCORE_VALUES.balloon + BALLOON_SPLIT.bunch) : 0
 
 /**
+ * A roosting bat shot asleep, its roost not woken (#1610, `entities/enemies/batRoost.ts`): its kill plus this, with its
+ * popup's label. `maxScore` counts it for every bat of a `roost` wave: picking a roost off one sleeper at a time is the way to three stars.
+ */
+export const QUIET = { score: 10, label: 'Quiet!' } as const
+
+/** How many of a wave's members can be shot asleep: every bat of a `roost` wave. */
+export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
+  return wave.roost ? wave.count : 0
+}
+
+/**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
- * shot blind and each balloon animal's loose balloons, plus the boss's weak points and reward: the no-combo,
- * kill-everything score.
+ * shot blind and each roosting bat shot asleep, each bat in the dark shown by an echo, each balloon animal's loose balloons, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
-  return waves.reduce((sum, w) => sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + splitScore(w), boss ? bossMaxScore(boss) : 0)
+  return waves.reduce((sum, w) => {
+    const freed = freedBy(w)
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w)
+      + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
+  }, boss ? bossMaxScore(boss) : 0)
 }
 
 /**

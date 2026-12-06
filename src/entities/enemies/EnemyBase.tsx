@@ -15,8 +15,9 @@ import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
 import type { Squad } from '@/entities/spawning/surveillance'
+import type { Roost } from './batRoost'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
-import { DEATH_STYLES, FREEZE_DEATH_LAYERS, type DeathStyle } from '@/effects/deathStyles'
+import { DEATH_STYLES, FREEZE_DEATH_LAYERS, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 import { createStatue, shatter, standing, statueDrop, type Statue } from '@/combat/flashFreeze'
@@ -50,12 +51,17 @@ export interface EnemyProps {
   /** Hunts with its wave's squad (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`); `spotter`: it carries the searchlight. */
   squad?: Squad
   spotter?: boolean
+  /** Hangs asleep in its wave's roost (#1610, level 10's bats, `batRoost.ts`); `roostIndex`: its bat there. */
+  roost?: Roost
+  roostIndex?: number
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** From a wave in the dark (#1410, `EnemyWave.echo`): hidden there till an echo shows it, and an Echo! on a kill while it does (`Bat.tsx`). */
+  echo?: boolean
   /** Stands on level 8's rope bridge at this spot (#1417, `biomes/jungle/ropeBridge.ts`) and falls with it when it is cut. */
   bridge?: BridgeSlot
   /** Drawn, hit and burst at this size (default 1): level 1's balloons in the Hall of Mirrors' tube (#1369). */
@@ -139,7 +145,7 @@ export default function EnemyBase({
   noStatue,
   colour,
 }: EnemyBaseProps) {
-  const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
+  const deathStyle = useMemo(() => scaleDeathStyle(style, scale), [style, scale])
   const hitRadius = radius * scale
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)

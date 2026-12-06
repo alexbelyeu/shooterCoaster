@@ -53,12 +53,13 @@ describe('level weather', () => {
     expect(withWeather.map(([id, l]) => [id, levelWeather(l.enemies)!.kind])).toEqual([['level2', 'sandstorm'], ['level4', 'blizzard']])
   })
 
-  it.each(withWeather)('%s: one kind, 4-8 s, cleared before the boss', (_, level) => {
+  // The blizzard builds for 7 s and holds to the shelf's break (#1384)
+  it.each(withWeather)('%s: one kind, 4-11 s, cleared before the boss', (_, level) => {
     const { kind, wave } = levelWeather(level.enemies)!
     expect(new Set(level.enemies.flatMap((w) => (w.weather ? [w.weather] : []))).size).toBe(1)
     const seconds = weatherSeconds(kind)
     expect(seconds).toBeGreaterThanOrEqual(4)
-    expect(seconds).toBeLessThanOrEqual(8)
+    expect(seconds).toBeLessThanOrEqual(11)
     expect(wave.spawnDelay! + seconds).toBeLessThan(level.boss?.at ?? 60)
   })
 })

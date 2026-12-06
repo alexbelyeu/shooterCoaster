@@ -8,6 +8,7 @@ import Toucan from './Toucan'
 import KiteRaider from './KiteRaider'
 import Bat from './Bat'
 import GhostLantern from './GhostLantern'
+import SkeletonMiner from './SkeletonMiner'
 import StormPuff from './StormPuff'
 import Snapjaw from './Snapjaw'
 import TempleSpider from './TempleSpider'
@@ -59,5 +60,6 @@ export const ENEMY_COMPONENTS: Record<EnemyType, ComponentType<EnemyProps>> = {
   kiteRaider: KiteRaider,
   bat: Bat,
   ghostLantern: GhostLantern,
+  skeletonMiner: SkeletonMiner,
   stormPuff: StormPuff,
 }
