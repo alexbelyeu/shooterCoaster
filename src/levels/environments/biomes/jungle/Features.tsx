@@ -93,6 +93,7 @@ function curtainGeometry(): THREE.BufferGeometry {
  * the car leaves its passage and the jungle grows in over the rest of the ride (`Bloom`).
  */
 export default function JungleFeatures({ groundFn, track, speeds, atmosphere, sluice: withSluice, ropeBridge }: BiomeFeaturesProps) {
+  const withBridge = ropeBridge !== undefined
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
   const stone = useMemo(() => {
@@ -100,8 +101,8 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, sl
       .rotateY(TEMPLE.yaw)
       .translate(TEMPLE.x, TEMPLE.ground, TEMPLE.z)
     const cliff = cliffGeometry().translate(CLIFF.x, FALLS.ground, CLIFF.z)
-    return mergePainted([temple, cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(ropeBridge ? [bridgePostsGeometry()] : [])])
-  }, [withSluice, ropeBridge])
+    return mergePainted([temple, cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(withBridge ? [bridgePostsGeometry()] : [])])
+  }, [withSluice, withBridge])
   const stoneMat = useMemo(
     () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow }),
     [glow],
@@ -165,7 +166,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, sl
       {sluice && <SluiceShrine sluice={sluice} />}
       <TemplePassage track={track} span={span} />
       <Bloom track={track} groundFn={groundFn} span={span} atmosphere={atmosphere} night={night} />
-      {ropeBridge && <RopeBridge />}
+      {ropeBridge !== undefined && <RopeBridge closeT={ropeBridge} />}
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
   )

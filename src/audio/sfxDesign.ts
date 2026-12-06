@@ -92,7 +92,7 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level6: { tonic: 64, minor: true }, // E minor
   level7: { tonic: 67, minor: true }, // G minor
   level8: { tonic: 66, minor: true }, // F sharp minor
-  level9: { tonic: 59, minor: true }, // B minor, B3: at a higher tonic its kills sat too far over the music (#1177, #1229)
+  level9: { tonic: 57, minor: true }, // A dorian (the second jig plays a step up), A3: kept low so its kills bake above the music (#1177, #1229)
   level10: { tonic: 61, minor: true }, // C sharp minor
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
