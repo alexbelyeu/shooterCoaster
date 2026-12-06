@@ -786,6 +786,7 @@ export default function EnemySpawner({
             spotter={enemy.spotter}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
+            echo={waves[enemy.waveIndex].echo}
             colour={enemy.colour}
           />
         )
