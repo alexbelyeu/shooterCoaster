@@ -479,6 +479,7 @@ export const arcadeSfx: SfxEngine = {
   bell: (at) => void play('bellClang', 0, 0, 1, 0, at),
   whaleSong: (at) => void play('whaleSong', 0, 0, 1, 0, at),
   barkerCall: () => void play('barkerBell'),
+  rogueWave: () => void play('rogueWave'),
   jellyCharge: (charge: number) => void play('jellyCharge', 0, charge > 1 ? 1 : 0),
   jellyPop: () => void play('jellyPop'),
   nodeCount: () => graphNodes,
