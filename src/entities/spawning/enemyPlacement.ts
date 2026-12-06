@@ -86,6 +86,8 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
   kiteRaider: { surface: 'air', scatter: band(200, 1800, 300, 280) },
   bat: { surface: 'air', scatter: band(100, 1500, 90, 220) },
   ghostLantern: { surface: 'air', scatter: band(150, 1400, 80, 200) },
+  // Beside the track; its cart then rolls on level 10's side rail (`SkeletonMiner.tsx`), wherever this puts it
+  skeletonMiner: { surface: 'ground', scatter: 'trackside' },
   // Drifting between the islands at the ride's height, a little lower than the kites
   stormPuff: { surface: 'air', scatter: band(200, 1800, 260, 220) },
 }

@@ -8,6 +8,7 @@ import { CRAWL, crawlRoute } from '@/entities/enemies/templeSpiderMotion'
 import { HOP, hopRoute } from '@/entities/enemies/hopGlideMotion'
 import { FLASH } from '@/entities/enemies/stormPuffMotion.hot'
 import { LUNGE } from '@/entities/enemies/ghostLanternMotion.hot'
+import { PICK } from '@/entities/enemies/minerRace.hot'
 import { freeWallSlot } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
 import { ROC_BEAT } from '@/entities/bosses/stormRocMotion.hot'
@@ -99,6 +100,8 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   stormPuff: { front: 0, holdHeading: 'model', motion: at(FLASH.period), animated: true },
   // Turns to the rider; the strip is one lunge cycle (ghostLanternMotion.hot.ts LUNGE), its flame flickering and flaring.
   ghostLantern: { front: 0, holdHeading: 'model', motion: at(LUNGE.period), animated: true },
+  // Turns to the rider, its cart side-on; off a ride the strip is one raise and swing of its pick (minerRace.hot.ts PICK).
+  skeletonMiner: { front: 0, holdHeading: 'model', motion: at(PICK.cycle), animated: true },
 }
 
 /** Every boss. A `Record`, so a missing one fails `tsc -b`. */
