@@ -162,6 +162,13 @@ describe('collideSegment', () => {
     expect(hits(bullet(2), [target('mirror:0', -100, 'decoy'), target('enemy', -300)])).toEqual({ order: ['enemy', 'mirror:0'], spent: true })
   })
 
+  it('hits a bystander only when nothing else is on the segment (#1391)', () => {
+    expect(hits(bullet(), [target('climber', -100, 'bystander'), target('pest', -300)])).toEqual({ order: ['pest'], spent: true })
+    expect(hits(bullet(), [target('climber', -100, 'bystander')])).toEqual({ order: ['climber'], spent: true })
+    // A piercing bullet that spent nothing on the pest's turn still takes the bystander after it.
+    expect(hits(bullet(2), [target('climber', -100, 'bystander'), target('pest', -300)])).toEqual({ order: ['pest', 'climber'], spent: true })
+  })
+
   it('skips targets already hit, and ids outside the e2e prefix', () => {
     const b = bullet(3)
     const enemy = target('enemy', -300)

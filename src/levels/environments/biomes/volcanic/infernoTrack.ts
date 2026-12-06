@@ -30,6 +30,7 @@ import { STOP_APPROACH } from '@/track/mechanics'
 import { getTunnelDims } from '@/track/setPieces'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
 import { VOLCANO_SITE, coneRadius } from '../../volcanoGeometry'
+import { INFERNO_TOWER } from './plug'
 
 /** Level 5's structure scale. */
 const SCALAR = 40
@@ -50,10 +51,8 @@ export const VOLCANO_BASE_Y = 76
 const STATION = { x: -500, y: 40, z: VOLCANO_SITE.z } as const
 /** The lava tube: from the station's mouth, round the car waiting for GO, to `length` units past the station. */
 const TUBE = { length: 420 } as const
-/** The lift: from `fromX` up to the hole in the flank, `holeUp` over the volcano's base. */
-const LIFT = { fromX: 150, holeUp: 450 } as const
-/** The drop tower: `r` from the volcano's axis, falling to `floorUp` over its base. */
-const TOWER = { r: 780, floorUp: 50 } as const
+/** The lift: from `fromX` up to the hole in the flank, level with the drop tower's top (`INFERNO_TOWER`, which the plug faces). */
+const LIFT = { fromX: 150, holeUp: INFERNO_TOWER.topUp } as const
 /** How far past the flank the level run out of the volcano goes before it starts down. */
 const EXIT_PAST = 3 * EYE
 /** Round south-west at the volcano's floor, and out. */
@@ -110,18 +109,17 @@ export function buildInfernoRide(): InfernoRide {
   const y = () => b.position.y
   const turn = (angle: number, radius: number, rise = 0, bank = 30 * DEG) => bankedTurn(b, { angle, radius, rise, bank, ease: 3 * EYE })
   const holeX = VOLCANO_SITE.x - coneRadius(LIFT.holeUp)
-  const towerX = VOLCANO_SITE.x - TOWER.r
 
   mechanics.push(station(b, { speed: SPEED.launch }))
   b.mark('straight', () => b.straight(TUBE.length))
   const tubeTo = b.points.length - 1
   b.mark('straight', () => straightTo(b, 'x', LIFT.fromX))
   zone('lift', SPEED.lift, () => b.mark('liftHill', () => straightTo(b, 'x', holeX, { rise: VOLCANO_BASE_Y + LIFT.holeUp - y(), ease: 10 * EYE })))
-  b.mark('straight', () => straightTo(b, 'x', towerX))
-  mechanics.push(dropTrack(b, { height: LIFT.holeUp - TOWER.floorUp, radius: 2 * EYE }))
+  b.mark('straight', () => straightTo(b, 'x', INFERNO_TOWER.x))
+  mechanics.push(dropTrack(b, { height: LIFT.holeUp - INFERNO_TOWER.floorUp, radius: 2 * EYE }))
   zone('brake', SPEED.fall, () => turn(FLOOR_TURN.angle, FLOOR_TURN.radius))
   // South-west, out through the flank, down onto the plain and over the camelbacks to the turn west onto `CAMEL.z`.
-  b.mark('headChopper', () => b.straight(runOutOfCone(b, TOWER.floorUp, EXIT_PAST)))
+  b.mark('headChopper', () => b.straight(runOutOfCone(b, INFERNO_TOWER.floorUp, EXIT_PAST)))
   zone('launch', SPEED.camel, () => b.mark('straight', () => climbingStraight(b, CAMEL.descent, { rise: CAMEL.y - y(), ease: 6 * EYE })))
   b.mark('straight', () => b.straight((CAMEL.z - SW_TURN * (1 - Math.SQRT1_2) - b.position.z) * Math.SQRT2))
   turn(-45 * DEG, SW_TURN)
