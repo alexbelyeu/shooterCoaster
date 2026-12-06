@@ -8,7 +8,8 @@
  * - **5–13 s, the lift hill**: round north and up a chain beside the lift tower's face, drones alongside.
  * - **15 s, the first drop**: round east at the top and down (66°) between the two drop towers into the street below.
  * - **20.5 s, the head-chopper**: north under the elevated highway's deck (`highwayLayout.ts`), the near miss.
- * - **26 s, the airtime crest** west along the north side, the hero tower ahead.
+ * - **26 s, the airtime crest** west along the north side, the hero tower ahead: Grid Down (#1406, `grid.ts`), a substation
+ *   down the street ahead arcs and the city's power fails in a front that rolls past the car; the enemies are the lights left.
  * - **31–40 s, the helix**: a climbing turn and a quarter round the hero tower; it comes out as the helicopter arrives (40 s).
  * - **40–46 s, the face-off**: a slow run south down the west avenue, so the helicopter hovering over the street ahead
  *   stays in the canyon's view (a corner puts it behind the towers).
