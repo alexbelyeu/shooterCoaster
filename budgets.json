@@ -22,11 +22,11 @@
     "touchP95": 33.4
   },
   "smokeSeconds": {
-    "_comment": "Wall time of each CI smoke shard (e2e/shards.mjs), checked by the smoke on CI (#353): 1.5x the slowest CI run on #411 (2026-11-07, the PR depth of #372: four runs, ui and menus one; runs swung up to ~60%), rounded up to 30 s, ui and menus to 120 s; mobile 1.3x. Over budget is a warning; a shard fails only past 1.5x it (scaled up for a slow runner, e2e/shardTime.mjs, #487). level6 and level7 (#1148): the median of each shard's last ten CI runs on main (29 Nov), rounded up to 30 s.",
+    "_comment": "Wall time of each CI smoke shard (e2e/shards.mjs), checked by the smoke on CI (#353): 1.5x the slowest CI run on #411 (2026-11-07, the PR depth of #372: four runs, ui and menus one; runs swung up to ~60%), rounded up to 30 s, ui and menus to 120 s; mobile 1.3x. Over budget is a warning; a shard fails only past 1.5x it (scaled up for a slow runner, e2e/shardTime.mjs, #487). level6 and level7 (#1148): the median of each shard's last ten CI runs on main (29 Nov), rounded up to 30 s. level1-steps 300 (6 Dec, Alex): it had grown past 210 with level 1 and failed green PRs on time alone.",
     "ui": 120,
     "menus": 120,
     "level1": 240,
-    "level1-steps": 210,
+    "level1-steps": 300,
     "level2": 210,
     "level3": 180,
     "level4": 180,
