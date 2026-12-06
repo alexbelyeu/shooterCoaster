@@ -294,6 +294,8 @@ export interface WhaleBreachSpec {
   lead: number
   /** Turned off that heading (radians, toward the ride's left). */
   aim: number
+  /** Free the Whale (#1380): it also hangs in a ghost net beside the glass tunnel, its floats shot to free it (`whaleRescue.ts`). */
+  rescue?: true
 }
 
 /**

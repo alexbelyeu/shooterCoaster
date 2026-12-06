@@ -46,7 +46,9 @@ let something slip past. No other level's targets change worth under the rider's
 **(b) Set pieces**
 - **Free the Whale** (#1380, shot to trigger, 13–18 s): in the glass tunnel, the whale from the first drop hangs in a
   ghost net beside the glass, its floats glowing. Shoot the four floats and the net falls away; the whale sings and
-  swims up to the light. It fills the tunnel's empty frame, and it pays off later: see (d).
+  swims up to the light. It fills the tunnel's empty frame, and it pays off later: see (d). Built (#1380,
+  `ocean/whaleRescue.ts`); the ram waits on Dragged Under (#1376). The floats are live only inside the tunnel, and the tunnel's
+  shark lines are spread 6, not 4.5: while the rider shoots the floats, the lines left alive otherwise bunched four in one aim circle.
 - **The Rogue Wave** (#1375, 19–26 s): out of the tunnel, one huge swell rises across the lagoon and rolls at the ride,
   its face lit through with sharks swimming inside it; the camelbacks' crest carries the car over its lip in spray.
   The only world whose ground stands up.
