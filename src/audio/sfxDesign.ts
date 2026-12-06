@@ -143,6 +143,7 @@ export type ArcadeSoundId =
   | 'strikerThunk'
   | 'bellClang'
   | 'whaleSong'
+  | 'whaleRam'
   | 'barkerBell'
   | 'iceBreak'
   | 'rogueWave'
@@ -213,6 +214,7 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
   // Free the Whale (#1380): wet and distant, the sea's room.
   whaleSong: { prio: PRIO.event, db: -9, send: 0.5 },
+  whaleRam: { prio: PRIO.event, db: -8, send: 0.4 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
   iceBreak: { prio: PRIO.event, db: -8, send: 0.35 },
   rogueWave: { prio: PRIO.cue, db: -10, send: 0.3 },
