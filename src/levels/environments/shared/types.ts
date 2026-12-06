@@ -82,8 +82,8 @@ export interface BiomeFeaturesProps {
   sluice?: boolean
   /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`): the frozen mammoth and its stampede, on the day ride only (Antarctica's Features). */
   mammoth?: boolean
-  /** Level 8's rope bridge (#1417, a wave with `bridge` riders), not in Boss Rush (Jungle Ruins' Features). */
-  ropeBridge?: boolean
+  /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */
+  ropeBridge?: number
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig

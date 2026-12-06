@@ -1,0 +1,151 @@
+{
+  "name": "tapestop",
+  "kind": "music",
+  "request": {
+    "kind": "score",
+    "seconds": 18,
+    "chain": "game",
+    "seam": false,
+    "sting": true,
+    "score": "docs/audio/palette/world/tapestop.scrim",
+    "engine": "port"
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "render score"
+    },
+    {
+      "t": 0.15,
+      "name": "loop starts"
+    },
+    {
+      "t": 7.31818181818182,
+      "name": "sting asked: it plays from the next bar line, then the loop"
+    }
+  ],
+  "seams": [
+    8.331818181818182,
+    13.786363636363635
+  ],
+  "bar": {
+    "startS": 0.15,
+    "barS": 2.727272727272727
+  },
+  "metrics": {
+    "seconds": 18,
+    "integrated": -18.2,
+    "shortTermMax": -17,
+    "lra": 3.1,
+    "truePeak": -9.9,
+    "clipped": 0,
+    "silence": 0.9,
+    "correlation": 0.966,
+    "below30Db": -33.1,
+    "bands": {
+      "sub": {
+        "pct": 20.7,
+        "db": -6.8
+      },
+      "low": {
+        "pct": 34.6,
+        "db": -4.6
+      },
+      "mid": {
+        "pct": 41,
+        "db": -3.9
+      },
+      "presence": {
+        "pct": 3.5,
+        "db": -14.5
+      },
+      "air": {
+        "pct": 0.1,
+        "db": -28.8
+      },
+      "below30": {
+        "pct": 0,
+        "db": -33.1
+      }
+    },
+    "seamJumps": [
+      {
+        "at": 8.332,
+        "db": 1.6,
+        "vsBars": 0.8
+      },
+      {
+        "at": 13.786,
+        "db": 19.85,
+        "vsBars": 17.22
+      }
+    ],
+    "seamJumpMax": 17.22
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -18.2,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "fail"
+    },
+    {
+      "label": "Short-term max",
+      "value": -17,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -9.9,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -33.1,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.966,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loop-seam jump vs bar lines",
+      "value": 17.22,
+      "unit": "dB",
+      "max": 1,
+      "status": "fail"
+    },
+    {
+      "label": "Loudness range",
+      "value": 3.1,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.9,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}
