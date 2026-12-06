@@ -81,10 +81,10 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3880, Magma Titan 3926, Medusa 3670, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3625, Kraken 5413, Yeti 3880, Magma Titan 3926, Medusa 3670, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 3221],
+      ['level1', 'goldenBlimp', 3749],
       ['level2', 'giantScorpion', 3625],
       ['level3', 'kraken', 5413],
       ['level4', 'yeti', 3880],
@@ -95,7 +95,8 @@ describe('LevelRegistry', () => {
       ['level9', 'stormRoc', 3350],
       ['level10', 'goldenBlimp', 3455],
     ])
-    expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
+    // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
+    expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
     expect(levels.filter((l) => l.environment.moorings).map((l) => l.id)).toEqual(['level9'])
   })

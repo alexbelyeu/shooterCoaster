@@ -5,7 +5,7 @@ import type { Gust } from '@/combat/crosswind'
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky', 'mine'] as const
 export type BiomeType = (typeof BIOME_TYPES)[number]
 export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc'
-export type EnemyType = 'balloon' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern'
+export type EnemyType = 'balloon' | 'balloonAnimal' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern'
 
 /**
  * A wall (#453), climbable unless it is a `perch`: from `origin`, its bottom-left corner, along unit `right` and `up`; it

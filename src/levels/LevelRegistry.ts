@@ -112,9 +112,10 @@ const LEVELS: LevelConfig[] = [
     description: 'Fun at the fair',
     order: 1,
     biome: 'themePark',
-    // 2080 + the Barker's Call's 416 (a fifth of the balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden
-    // balloons and reward (bossSpecs.ts) = 3221
-    maxScore: 160 * 13 + (160 * 13) / 5 + 5 * 65 + 400,
+    // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
+    // Barker's Call's 429 (a fifth of the 165 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
+    // and reward (bossSpecs.ts) = 3749
+    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400,
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -134,9 +135,10 @@ const LEVELS: LevelConfig[] = [
         // and the last waves split so a few Vs are in view at a time, not the whole finale.
         // Eight of them hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
         { type: 'balloon', count: 18, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
-        { type: 'balloon', count: 12, formation: 'v', formationSpread: 3.5, weight: 3 },
+        // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
+        { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
         { type: 'balloon', count: 16, formation: 'v', formationSpread: 4, weight: 5 },
-        { type: 'balloon', count: 13, formation: 'v', formationSpread: 4, weight: 4 },
+        { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 4 },
         { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationSpread: 3.5, weight: 3 },
         { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 2 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful

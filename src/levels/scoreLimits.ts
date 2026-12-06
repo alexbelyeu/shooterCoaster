@@ -9,6 +9,7 @@ import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 import { FLASH_FREEZE } from '@/combat/flashFreeze'
 import { FULL_CHARGE, jellyWorth } from './jellyCharge'
+import { BALLOON_SPLIT, looseBalloonCount } from '@/entities/enemies/balloonSplit'
 
 export interface ScoreLimits {
   /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Free the Whale's floats, the falls' shrine masks, every crosswind read, a boss's projectiles, Flash Freeze's shatters, lava bombs' airbursts and the brutes' thrown snowmen included (`maxScore` leaves them out). */
@@ -45,8 +46,12 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   // Charge the Jelly (#1374): a jelly pops at its full charge's worth (`maxScore` holds every one popped so).
   const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
     level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE) : SCORE_VALUES[w.type] * called(w)
+  // A balloon animal's loose balloons (#1608): each a balloon of its colour (so called with it), the last of a bunch with the BUNCH bonus.
+  const loose = looseBalloonCount(level.enemies)
+  const looseWorth = SCORE_VALUES.balloon * called({ type: 'balloon' })
   const killPoints = [
     ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + read),
+    ...(loose > 0 ? [looseWorth + BALLOON_SPLIT.bunch + read] : []),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
@@ -58,7 +63,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(allies > 0 ? [SCORE_VALUES.snowman + SNOWBALLED.score] : []),
   ]
   const calledAll = level.barkerCall
-    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
+    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), loose * (looseWorth - SCORE_VALUES.balloon)) - barkerCallBonus(level.enemies)
     : 0
   const readAll = level.enemies.reduce((n, w) => n + w.count * read, moorings * read) - crosswindBonus(level.crosswind)
   // Flash Freeze (#1381): every kill's statue shot to pieces (a shatter is no kill).
@@ -68,7 +73,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (floats > 0 ? floats * WHALE_FLOAT.score + WHALE_FREED.score : 0) + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + readAll + shattered + airbursts + allies * SNOWBALLED.score
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count, golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count, loose + golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }
