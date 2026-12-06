@@ -96,7 +96,7 @@ Checked against `docs/RIDE-KIT.md`, the levels' configs on main and the two brie
 ## Build issues, in build order
 
 1. #1381 Flash Freeze (special mechanic)
-2. #1382 The Thaw (set piece; the ice cave)
+2. #1382 The Thaw (set piece; the ice cave) — built: `iceCaveThaw.ts`, `IceCave.tsx`, the cave's `breakOut` wave
 3. #1383 The Mammoth in the Glacier (shoot-to-trigger set piece)
 4. #1384 The shelf breaks (mid-run twist)
 5. #1385 The Yeti Boards (boss phase that changes the ride, was the Deep Freeze, #1360; waits on #1384, whose floes it bounds across and
