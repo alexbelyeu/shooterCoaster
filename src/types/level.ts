@@ -255,6 +255,12 @@ export interface EnemyWave {
    */
   perch?: boolean
   /**
+   * The wave breaks out of the biome's slots (`BiomeDefinition.breakOut`, #1382: level 4's snowmen frozen in the ice cave's
+   * walls), each member leaping to the floor ahead as the rider comes to its slot (`spawning/breakOut.ts`): a ground walker,
+   * no formation.
+   */
+  breakOut?: boolean
+  /**
    * The wave hangs inside the tube of the tunnel the rider is in or comes to next (#1369: level 1's balloons in the Hall of
    * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
    */
@@ -347,6 +353,11 @@ export interface LevelConfig {
    * `scoreLimits` (built from the registry alone) counts them.
    */
   sluice?: true
+  /**
+   * The Mammoth in the Glacier (#1383, `biomes/arctic/mammoth.ts`): the mammoth frozen in the helix's floor, shot free
+   * on the approach, leads the car through the brutes; on the day ride; level 4 only.
+   */
+  mammoth?: true
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */
