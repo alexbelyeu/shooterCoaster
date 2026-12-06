@@ -32,7 +32,7 @@ const _p = new THREE.Vector3()
  * The floats are targets only while the car is in the glass tunnel (`floatsOpen`): registered as it enters, dropped as it
  * leaves. Reset each run (`runId`).
  */
-type FloatTarget = Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy'>
+type FloatTarget = Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>
 
 export default function WhaleRescue({ track }: { track: ArcTable }) {
   const site = useMemo(() => rescueSite(track), [track])
