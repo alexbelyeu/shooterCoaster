@@ -20,11 +20,16 @@ export interface Bullet extends PierceState<CollisionTarget> {
   travelled: number
   /** Fired while FRENZY was on: its hit counts toward the FRENZY medals by when it was fired, not when it lands (#904). */
   firedInFrenzy: boolean
+  /** Crosswind (#1398): the unit drift direction across the view at the shot, and the gust's strength then (0: a straight shot). */
+  windDir: THREE.Vector3
+  wind: number
+  /** `travelled` before this frame's step: the drift is `bendAt` of the two. */
+  travelledPrev: number
 }
 
 export interface BulletPoolHandle {
   /** Returns true if a bullet left the barrel (false when the pool is full); `fireAtNDC` paces the trigger. */
-  fire: (origin: THREE.Vector3, direction: THREE.Vector3, hitScale?: number, pierce?: number) => boolean
+  fire: (origin: THREE.Vector3, direction: THREE.Vector3, hitScale?: number, pierce?: number, windDir?: THREE.Vector3, wind?: number) => boolean
   getLiveBullets: () => Bullet[]
   getLiveBulletCount: () => number
 }
