@@ -184,6 +184,12 @@ export const e2eFireworks = {
 }
 
 /**
+ * Written by level 3's Free the Whale (`biomes/ocean/NettedWhale.tsx`, #1380) and the Kraken's ram (`Kraken.tsx`, #1486:
+ * `rammed` once it lands, `ramHeld` while it holds the eye open) when the e2e flag is on; read through `whaleRescue()`.
+ */
+export const e2eWhale = { mounted: false, shot: 0, floats: 0, freed: false, rammed: false, ramHeld: false }
+
+/**
  * Level 4's Mammoth (`biomes/arctic/Mammoth.tsx`, #1383) writes this to `window.__scMammoth` on mount when the e2e flag is on, and `mammoth()`
  * reads it: a window property rather than a module value, so the shared chunk (the shared JS budget) carries none of it.
  */
