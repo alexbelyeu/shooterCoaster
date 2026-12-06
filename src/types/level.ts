@@ -291,6 +291,11 @@ export interface EnemyWave {
    */
   slip?: boolean
   /**
+   * The wave comes in the dark (#1410, level 10's Echo, `combat/echo.ts`): `maxScore` counts an "Echo!" (`ECHO_KILL`) on
+   * each member, shot while a ping shows it. Any bat a ping shows pays it; this marks the ones the ride brings to the dark.
+   */
+  echo?: boolean
+  /**
    * The wave hunts as one squad with a spotter (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`): its first member
    * carries a searchlight; once its beam finds the car the squad flees, and shot first it leaves the squad blind, each
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
