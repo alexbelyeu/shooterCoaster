@@ -37,6 +37,8 @@ interface BiomeEnvironmentProps {
   rogueWave?: RogueWaveSpec
   /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
   haboobAt?: number
+  /** The level's ice shelf breaks at its airtime crest (`environment.shelfBreak`). */
+  shelfBreak?: boolean
   /** The level's Grid Down (`environment.gridDown`, City's Features). */
   gridDown?: boolean
   seaArch?: SeaArchSpec
@@ -80,6 +82,7 @@ export default function BiomeEnvironment({
   rogueWave,
   lavaBombs,
   haboobAt,
+  shelfBreak,
   gridDown,
   seaArch,
   highStriker,
@@ -161,7 +164,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} echo={echo} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} shelfBreak={shelfBreak} echo={echo} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
