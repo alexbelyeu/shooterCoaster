@@ -1,4 +1,5 @@
-import type { BridgeSpec } from '@/entities/spawning/bridge'
+import type { BridgeSlot, BridgeSpec } from '@/entities/spawning/bridgeSpec'
+import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
 
 /**
@@ -100,6 +101,16 @@ export function deckSlope(pose: BridgePose, u: number): number {
   return Math.atan2(CHORD * Math.sin(a) - 4 * (1 - 2 * u) * ROPE_BRIDGE.sag * pose.sag, CHORD * Math.cos(a))
 }
 
+export type { BridgeSlot }
+
+/** Spread along the deck's far 70%, alternating sides, so a cut never drops one aim-assist circle's worth (`challenge`'s bunching). */
+export function bridgeSlots(count: number, rng: Rng): BridgeSlot[] {
+  return Array.from({ length: count }, (_, i) => ({
+    u: 0.3 + (0.65 * (i + rng.range(0.2, 0.8))) / count,
+    v: (i % 2 ? 1 : -1) * rng.range(0.15, 0.45),
+  }))
+}
+
 /**
  * Crossing speeds in deck lengths a second (`hurry` once the cut has closed), the fall's length before a rider is a kill,
  * and `boardS`: the pack boards after its wave arrives, out of the curtain's spray, so the cut drops them, not single picks.
@@ -117,15 +128,16 @@ export function crossedTo(u: number, seconds: number, hurried: number): number {
   return u - RIDERS.crawl * steady - RIDERS.hurry * Math.min(seconds, hurried)
 }
 
-/** The deck as the jungle's `bridge` spec: where a `bridge` wave's riders stand at rest. */
-export const ROPE_BRIDGE_DECK: BridgeSpec = {
-  restPoint: (slot, out) => deckPoint(restPose(), slot.u, slot.v, 0, out),
-}
-
 /** How long before the booster the cut opens, in track fraction (~2 s of the run down the valley, the bridge in plain view). */
 export const CUT_WINDOW = 0.05
 
 /** Whether the ropes can be cut at track fraction `progress`: the `CUT_WINDOW` before `closeT`, the jump's booster, so the bridge falls in view. */
 export function ropesOpen(progress: number, closeT: number): boolean {
   return progress >= closeT - CUT_WINDOW && progress < closeT
+}
+
+/** The jungle's bridge for the spawner (`BiomeDefinition.bridge`): its riders' slots and where each stands on the deck at rest. */
+export const JUNGLE_BRIDGE: BridgeSpec = {
+  slots: bridgeSlots,
+  restPoint: (slot, out) => deckPoint(restPose(), slot.u, slot.v, 0, out),
 }

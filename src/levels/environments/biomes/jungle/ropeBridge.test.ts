@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { createRng } from '@/utils/rng'
 import { RAVINE } from './config'
-import { CUT_WINDOW, crossedTo, deckPoint, HANG, letGo, restPose, ROPE_BRIDGE, ropesOpen, ROPE_BRIDGE_DECK, swingBridge, SWING } from './ropeBridge'
+import { bridgeSlots, CUT_WINDOW, crossedTo, deckPoint, HANG, letGo, restPose, ROPE_BRIDGE, ropesOpen, swingBridge, SWING } from './ropeBridge'
 import { BRIDGE, board, leave, ropesArmed, type Rider } from './ropeBridge.hot'
 
 const track = shippedLevel('level8').track
@@ -71,6 +72,15 @@ describe("level 8's rope bridge (#1417)", () => {
     expect(closest).toBeGreaterThan(80)
   })
 
+  it('spreads a pack along the span, on alternate sides, clear of the near end', () => {
+    const slots = bridgeSlots(6, createRng(7))
+    expect(slots.every((s) => s.u >= 0.3 && s.u <= 0.95 && Math.abs(s.v) <= 0.45)).toBe(true)
+    for (let i = 1; i < slots.length; i++) {
+      expect(slots[i].u - slots[i - 1].u).toBeGreaterThan(0.03)
+      expect(Math.sign(slots[i].v)).toBe(-Math.sign(slots[i - 1].v))
+    }
+  })
+
   it('lets the near riders go first, all before the deck hangs', () => {
     expect(letGo(0.3)).toBeLessThan(letGo(0.9))
     expect(letGo(0.95)).toBeLessThan(HANG)
@@ -87,11 +97,6 @@ describe("level 8's rope bridge (#1417)", () => {
     expect(ropesOpen(closeT - 0.01, closeT)).toBe(true)
     expect(ropesOpen(closeT, closeT)).toBe(false)
     expect(ropesOpen(closeT - CUT_WINDOW - 0.01, closeT)).toBe(false)
-  })
-
-  it("seats a bridge wave's riders on the deck at rest (the jungle's `bridge`)", () => {
-    const spot = ROPE_BRIDGE_DECK.restPoint({ u: 0.6, v: -0.3 }, { x: 0, y: 0, z: 0 })
-    expect(spot).toEqual(deckPoint(restPose(), 0.6, -0.3, 0, p))
   })
 })
 

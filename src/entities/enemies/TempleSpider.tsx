@@ -13,7 +13,7 @@ import { BRIDGE, board, leave, type Rider } from '@/levels/environments/biomes/j
 import {
   CUT_LOOSE, RIDERS, ROPE_BRIDGE, crossedTo, deckPoint, deckSlope, letGo, restPose, swingBridge,
 } from '@/levels/environments/biomes/jungle/ropeBridge'
-import type { BridgeSlot } from '@/entities/spawning/bridge'
+import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
 
 /** Its feet on the face: the model's reach behind its origin, scaled to its standoff (~100 across its legs). */
 const TEMPLE_SPIDER_SCALE = CRAWL.standoff / TEMPLE_SPIDER_FEET
