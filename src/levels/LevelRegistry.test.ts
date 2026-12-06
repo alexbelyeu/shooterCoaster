@@ -53,6 +53,13 @@ describe('LevelRegistry', () => {
     expect(previousLevel('y', [{ id: 'x', nextLevel: 'y' }, { id: 'y', nextLevel: null }])).toBe('x')
   })
 
+  it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
+    const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
+    expect(optedIn((l) => !!l.ride?.highStriker)).toEqual(['level1:themePark'])
+    expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
+    expect(optedIn((l) => !!l.mammoth)).toEqual(['level4:arctic'])
+  })
+
   it('combat overrides are hex colours and positive sizes', () => {
     for (const { combat } of levels) {
       if (combat?.bulletColor !== undefined) expect(combat.bulletColor).toMatch(/^#[0-9a-f]{6}$/i)
