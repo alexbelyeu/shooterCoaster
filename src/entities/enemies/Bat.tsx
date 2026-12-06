@@ -11,11 +11,17 @@ import { QUIET } from '@/levels/scoring'
 import { useEnemyRandom } from './enemyRandom'
 import { BAT_FLEET, BAT_GEO, BAT_MAT, BAT_TIME } from './mineEnemyAssets'
 import { useFleetSeat } from './useFleetSeat'
+import { createEchoMark, echoBonus } from '@/combat/echo'
+import { ECHO_PINGS, flinchPhase, revealLevel, sweepEcho } from '@/combat/echo.hot'
 
 /** The bat's flutter round its spot: a loose loop with a jinking bob, in world units. */
 const FLUTTER = { x: 34, y: 14, z: 22, jink: 6 } as const
 /** Radians of loop per game second. */
 const FLUTTER_RATE = 1.3
+/** A pinged bat's flinch (#1410): how far it lurches aside and drops, and how far it tumbles (radians), at its height. */
+const FLINCH = { aside: 34, drop: 26, roll: 1.4 } as const
+/** The fleet's `instanceEcho` for a bat from no wave in the dark (`EnemyProps.echo`): never hidden there, never outlined. */
+const NOT_ECHO = -1
 /** The model's size; drawn mirrored (a negative x), the wing shader folds the wings (`mineEnemyAssets.ts`). */
 const MODEL_SCALE = 8
 /** A roosting bat's shot is aimed at it inside its hit radius with this margin (a touch shot's wider hit). */
@@ -29,7 +35,9 @@ const _pose: RoostPose = { x: 0, y: 0, z: 0, fold: 1, flip: 1 }
  * A bat (brief: docs/art/ENEMIES.md, #1184): a plum cave bat with glowing red eyes and wing bones, fluttering a loose,
  * jinking loop round where it was placed, its face to the rider, its wings beating on the game clock (`BAT_TIME`).
  * One of a `roost` (#1610, `batRoost.ts`) hangs folded and upside down under a timber set's cap until a shot near the
- * roost wakes it: it drops, unfolds and swarms at the car. Shot while still asleep, it pays `QUIET`.
+ * roost wakes it: it drops, unfolds and swarms at the car. Shot while still asleep, it pays `QUIET`. A bat of an `echo`
+ * wave (#1410, `combat/echo.ts`) is outlined in cyan by a ring (its fleet's `instanceEcho`) and its sonar is jammed: it
+ * lurches out of its loop, and a kill while it is outlined pays "Echo!".
  */
 export default function Bat(props: EnemyProps) {
   const { phase, hand } = useEnemyRandom(props.id, (rng) => ({
@@ -38,6 +46,9 @@ export default function Bat(props: EnemyProps) {
   }))
   const modelRef = useRef<THREE.Group>(null)
   const camera = useThree((s) => s.camera)
+  const echo = !!props.echo
+  const mark = useRef(createEchoMark()).current
+  const meshRef = useFleetSeat(BAT_FLEET)
   const { roost, roostIndex, radius } = props
   const bat = roost && roostIndex !== undefined ? roost.bats[roostIndex] : undefined
 
@@ -64,27 +75,32 @@ export default function Bat(props: EnemyProps) {
         return
       }
       const f = time * FLUTTER_RATE + phase
-      mesh.position.x = spawnPos.x + Math.sin(f) * FLUTTER.x * hand
+      if (echo) sweepEcho(ECHO_PINGS, mark, mesh.position.x, mesh.position.y, mesh.position.z, time)
+      const lurch = Math.sin(Math.PI * flinchPhase(mark, time))
+      mesh.position.x = spawnPos.x + Math.sin(f) * FLUTTER.x * hand + lurch * FLINCH.aside * hand
       mesh.position.z = spawnPos.z + Math.cos(f) * FLUTTER.z
-      mesh.position.y = spawnPos.y + Math.sin(2 * f) * FLUTTER.y + Math.sin(7.3 * f) * FLUTTER.jink
-      if (model) model.rotation.z = -Math.cos(f) * 0.4 * hand
+      mesh.position.y = spawnPos.y + Math.sin(2 * f) * FLUTTER.y + Math.sin(7.3 * f) * FLUTTER.jink - lurch * FLINCH.drop
+      if (model) model.rotation.z = -Math.cos(f) * 0.4 * hand + lurch * FLINCH.roll * hand
+      if (meshRef.current) meshRef.current.userData.echo = echo ? revealLevel(mark, time) : NOT_ECHO
     },
-    [phase, hand, roost, bat, camera, radius],
+    [phase, hand, roost, bat, camera, radius, mark, meshRef, echo],
   )
   const killBonus = useCallback(() => {
-    if (!bat) return null
     const time = gameTime()
-    const quiet = asleep(bat, time)
-    bat.diedAt = time
-    return quiet ? QUIET_BONUS : null
-  }, [bat])
+    if (bat) {
+      const quiet = asleep(bat, time)
+      bat.diedAt = time
+      return quiet ? QUIET_BONUS : null
+    }
+    const bonus = echo ? echoBonus(mark, time) : null
+    return bonus && { points: bonus.score, label: bonus.label }
+  }, [bat, mark, echo])
 
   useFrame(() => {
     const model = modelRef.current
     if (!model?.parent) return
     model.rotation.y = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
   })
-  const meshRef = useFleetSeat(BAT_FLEET)
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus}>

@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { AIRBURST, BELL_SHELL, BLIND, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, OVERGROWTH_BONUS, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, freedBy, thrownAllies, wakeCount } from './scoring'
+import { AIRBURST, BELL_SHELL, BLIND, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, OVERGROWTH_BONUS, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, freedBy, thrownAllies, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
@@ -39,6 +39,8 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const allies = thrownAllies(level.enemies)
   // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
   const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
+  // Echo (#1410): only a bat from a wave in the dark can pay it (`Bat.tsx`), which `maxScore` already counts in full.
+  const echoed = (w: { echo?: boolean }) => (w.echo ? ECHO_KILL.score : 0)
   // Crosswind (#1398): bound it as though every enemy, and every moorings crate and raider, were a "Read the Wind!" kill
   // (`maxScore` holds `crosswindBonus`).
   const read = level.crosswind ? READ_THE_WIND.bonus : 0
@@ -46,7 +48,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
     level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE) : SCORE_VALUES[w.type] * called(w)
   const killPoints = [
-    ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + read),
+    ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
     ...level.enemies.flatMap((w) => {
       const freed = freedBy(w)
       return freed ? [SCORE_VALUES[freed.type]] : []

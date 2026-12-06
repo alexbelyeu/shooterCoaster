@@ -86,6 +86,8 @@ export interface BiomeFeaturesProps {
   highStriker?: boolean
   /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`): creepers across the rails (Jungle's Features). */
   overgrowth?: boolean
+  /** Level 10's Echo (#1410): the level has a wave in the dark (`EnemyWave.echo`), so its shots there ping (Mine's Features). */
+  echo?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`): the airship's shackles and cargo, not in Boss Rush (Sky's Features). */
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */

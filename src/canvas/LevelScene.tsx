@@ -251,6 +251,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
             overgrowth={!bossOnly && config.overgrowth}
+            echo={!bossOnly && enemies.some((w) => w.echo)}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             mammoth={!bossOnly && !night && config.mammoth}

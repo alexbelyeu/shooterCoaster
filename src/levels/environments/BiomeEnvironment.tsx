@@ -47,6 +47,8 @@ interface BiomeEnvironmentProps {
   highStriker?: boolean
   /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`), out of Boss Rush (Jungle's Features). */
   overgrowth?: boolean
+  /** Level 10's Echo (#1410, `EnemyWave.echo`): a level with a wave in the dark pings on every shot there (Mine's Features). */
+  echo?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`), not in Boss Rush (Sky's Features). */
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
@@ -87,6 +89,7 @@ export default function BiomeEnvironment({
   seaArch,
   highStriker,
   overgrowth,
+  echo,
   moorings,
   sluice,
   mammoth,
@@ -164,7 +167,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} shelfBreak={shelfBreak} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} volcanoPlug={volcanoPlug} overgrowth={overgrowth} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} shelfBreak={shelfBreak} echo={echo} overgrowth={overgrowth} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

@@ -149,6 +149,14 @@ export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)
 }
 
+/** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
+export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
+
+/** How many of a wave's members come in the dark, an "Echo!" each (`EnemyWave.echo`). */
+export function echoCount(wave: Pick<EnemyWave, 'count' | 'echo'>): number {
+  return wave.echo ? wave.count : 0
+}
+
 /**
  * A drone shot once its squad's spotter is down (#1404, Spotted!, `entities/spawning/surveillance.ts`): its kill plus this, with its
  * popup's label. `maxScore` counts it for every drone of a `spotter` wave but the spotter; a squad whose spotter called
@@ -176,12 +184,12 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
- * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind and each roosting bat shot asleep, each bat in the dark shown by an echo, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
     const freed = freedBy(w)
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + quietCount(w) * QUIET.score
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
       + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
   }, boss ? bossMaxScore(boss) : 0)
 }
