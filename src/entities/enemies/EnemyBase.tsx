@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { gameTime } from '@/core/gameClock'
-import { hitReadsWind, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { registerCollisionTarget, unregisterCollisionTarget, type HitInfo } from '@/combat/CollisionManager'
 import { READ_THE_WIND } from '@/levels/scoring'
 import type { EnemyType } from '@/types/level'
 import { registerE2EEnemy, unregisterE2EEnemy } from '@/testing/e2eState'
@@ -15,8 +15,9 @@ import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
 import type { Squad } from '@/entities/spawning/surveillance'
+import type { Roost } from './batRoost'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
-import { DEATH_STYLES, FREEZE_DEATH_LAYERS, type DeathStyle } from '@/effects/deathStyles'
+import { DEATH_STYLES, FREEZE_DEATH_LAYERS, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 import { createStatue, shatter, standing, statueDrop, type Statue } from '@/combat/flashFreeze'
@@ -50,6 +51,9 @@ export interface EnemyProps {
   /** Hunts with its wave's squad (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`); `spotter`: it carries the searchlight. */
   squad?: Squad
   spotter?: boolean
+  /** Hangs asleep in its wave's roost (#1610, level 10's bats, `batRoost.ts`); `roostIndex`: its bat there. */
+  roost?: Roost
+  roostIndex?: number
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
@@ -133,7 +137,7 @@ export default function EnemyBase({
   noStatue,
   colour,
 }: EnemyBaseProps) {
-  const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
+  const deathStyle = useMemo(() => scaleDeathStyle(style, scale), [style, scale])
   const hitRadius = radius * scale
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
@@ -179,7 +183,7 @@ export default function EnemyBase({
     endStatue()
   }, [endStatue])
 
-  const kill = useCallback(() => {
+  const kill = useCallback((hit?: HitInfo) => {
     if (!aliveRef.current || absorbHit?.()) return
     aliveRef.current = false
     unregisterCollisionTarget(id)
@@ -188,7 +192,7 @@ export default function EnemyBase({
     statueless.current = noStatue?.() ?? false
     onHit?.()
     // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
-    const read = hitReadsWind()
+    const read = hit?.windRead === true
     pop.label = read ? READ_THE_WIND.label : bonus?.label
     const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0)
     startKillPop(pop, meshRef.current, points)
