@@ -591,7 +591,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats, ghost lanterns and skeleton miners in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    maxScore: 178 * 15 + 12 * 10 + 3 * 25 + 9 * 20 + 5 * 65 + 400, // 178 bats (12 of them roosting, each shot asleep for QUIET), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 3770
+    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 4270
+    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 5 * 65 + 400,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
@@ -614,12 +615,12 @@ const LEVELS: LevelConfig[] = [
         // ride): a second ahead of it, so the rider sees their carts parked as the car comes down to them.
         { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 1 },
         // Six, not eight, in the drift's two flocks (#1610): its roosts are the rest.
-        { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, weight: 1 },
-        { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2 },
-        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1 },
-        { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3 },
+        { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, weight: 1, echo: true },
+        { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 2, echo: true },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1, echo: true },
+        { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3, echo: true },
         // The ghost lanterns' first entrance (#1338), as the drift opens into the cavern.
         { type: 'ghostLantern', count: 6, waveLabel: 'Ghost Lanterns!', formation: 'ring', formationSpread: 5, weight: 3 },
         { type: 'bat', count: 8, waveLabel: 'Over the Lake!', formation: 'ring', formationSpread: 3.5, weight: 2 },

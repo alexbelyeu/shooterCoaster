@@ -6,7 +6,7 @@ Fix (on label) task within minutes, so you only pick those up if they've waited.
 
 Read only what picking and claiming needs: this runbook, the runbooks README rules,
 `builder_parallelism` in STEERING.md, PROTOCOL.md "Labels", "Issue contract" and
-"Claiming work", and each candidate's Scope. The builders read PROTOCOL.md,
+"Claiming work", and each candidate's Scope. The builders read the PROTOCOL.md sections builder.md names,
 `.claude/agents/builder.md` and the skills themselves.
 
 0. **Daily budget.** Read `builder_runs_per_day` from STEERING.md (default 6). Count the
