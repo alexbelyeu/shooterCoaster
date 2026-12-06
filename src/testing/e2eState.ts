@@ -43,10 +43,10 @@ export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.O
  * The run's enemies (#1058 `killShare`): each that came into play, and each the model player (`autoFire`'s player mode)
  * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
  * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. `airbursts`:
- * the kills of each lava bomb shot in the air (#1377). Reset by
+ * the kills of each lava bomb shot in the air (#1377). `drakeCatches`: each drake's catch of a bomb and how it ended (#1387). Reset by
  * `startLevel` and `restartLevel`.
  */
-export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, airbursts: [] as number[] }
+export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, airbursts: [] as number[], drakeCatches: [] as string[] }
 export const countsInTally = (id: string) => {
   const type = enemyRegistry.get(id)?.type
   return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
@@ -62,6 +62,7 @@ export function resetRunTally() {
   runTally.escaped.clear()
   runTally.basePoints = 0
   runTally.airbursts.length = 0
+  runTally.drakeCatches.length = 0
   e2eJellies.charge.clear()
   e2eJellies.charges = 0
   e2eJellies.pops = 0
