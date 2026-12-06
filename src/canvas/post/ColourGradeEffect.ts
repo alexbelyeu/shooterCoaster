@@ -1,8 +1,9 @@
 import { Effect } from 'postprocessing'
 import { Uniform, Vector3 } from 'three'
 import { hueOf, LUMA, whiteBalanceGains, type GradeConfig } from './colourGrade'
+import { PETRIFY_EDGE } from '@/effects/petrify'
 
-/** Colour grade + vignette, merged into the composer's EffectPass before ToneMapping so it grades linear HDR colour at no extra pass. */
+/** Colour grade + vignette (and the Medusa's stone creeping in from the edges, #1395), merged into the composer's EffectPass before ToneMapping so it grades linear HDR colour at no extra pass. */
 const fragmentShader = /* glsl */ `
 uniform float exposure;
 uniform vec3 whiteBalance;
@@ -13,6 +14,7 @@ uniform float contrast;
 uniform float saturation;
 uniform float vibrance;
 uniform float vignette;
+uniform float stoneEdge;
 
 const vec3 GRADE_LUMA = vec3(${LUMA.join()});
 const float MID_GREY = 0.18;
@@ -38,6 +40,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   float d = length((uv - 0.5) * frame) / length(0.5 * frame);
   c *= 1.0 - vignette * smoothstep(0.2, 1.0, d);
 
+  // Stone grey closing in from the edges: 0 none, 1 most of the frame but its middle
+  float stone = stoneEdge * smoothstep(1.0 - 0.75 * stoneEdge, 1.05 - 0.45 * stoneEdge, d);
+  c = mix(c, vec3(dot(c, GRADE_LUMA)) * vec3(1.0, 0.98, 0.93), stone);
+
   outputColor = vec4(c, inputColor.a);
 }
 `
@@ -53,6 +59,7 @@ function createUniforms() {
     saturation: new Uniform(1),
     vibrance: new Uniform(0),
     vignette: new Uniform(0),
+    stoneEdge: PETRIFY_EDGE,
   }
 }
 
