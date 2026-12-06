@@ -12,9 +12,10 @@ import { SCORES, scoreIdFor } from '../scores'
 import {
   ARCADE_SOUNDS, AUTO_FIRE_DB, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
   CHAIN, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
-  rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
+  rumbleGain, rumbleHz, spatial, windGain, windHz, windUpdateDue,
   type ArcadeSoundId, type BiomeReverb, type VoiceState, type WindRamp,
 } from '../sfxDesign'
+import { AMBIENCE, AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceDetail, type AmbienceState } from '../ambience'
 import type { Placement, SfxEngine, UiSound, VoiceStats } from '../sfx'
 import { bakeBank, type Bank } from './bake'
 import type { BakeSpec } from './recipes'
@@ -45,6 +46,8 @@ interface Graph {
   uiRoom: Room
   /** The FRENZY lift's own voice: a loop, never stolen. */
   lift: Voice
+  /** The world's ambience bed (#1446): one loop on two voices, half a loop apart and panned apart; never stolen. */
+  bed: [Voice, Voice]
   /** The ride wind: looped noise → band-pass → gain, silent until `wind` opens it. */
   windSrc: AudioBufferSourceNode
   windBand: BiquadFilterNode
@@ -101,7 +104,7 @@ const VOICE_NODES = 4
 const ROOM_NODES = 3
 const BUS_NODES = 2 + 2 * ROOM_NODES
 const WIND_NODES = 5
-const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + VOICE_NODES * (g.voices.length + g.uiVoices.length + 1)
+const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + VOICE_NODES * (g.voices.length + g.uiVoices.length + g.bed.length + 1)
 
 interface Room {
   verb: ConvolverNode
@@ -142,7 +145,8 @@ function ensureGraph(): Graph {
   for (let i = 0; i < UI_VOICES; i++) uiVoices.push(createVoice(ctx, uiOut, uiRoom.verb))
   graph = {
     ctx, channel: arcadeChannel, biome, out, uiOut, room: gameRoom, voices, uiVoices, uiRoom,
-    lift: createVoice(ctx, out, gameRoom.verb), ...createWind(ctx, out),
+    lift: createVoice(ctx, out, gameRoom.verb), bed: [createVoice(ctx, out, gameRoom.verb), createVoice(ctx, out, gameRoom.verb)],
+    ...createWind(ctx, out),
   }
   graphNodes += nodesOf(graph)
   return graph
@@ -223,17 +227,100 @@ function setChain(rate: number) {
   }
 }
 
+const bed: AmbienceState = { on: false, hushed: false, frenzy: false, bossUntil: -Infinity }
+/** The bed's gain last aimed at; -1 while it isn't playing. */
+let bedAimed = -1
+const detail: AmbienceDetail = { at: Infinity, variant: 0, rate: 1, x: 0, z: 0 }
+const detailPlace: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
+let detailRng = createRng(1)
+/** The details are placed around the rider at a typical screen's half-width (`spatial`'s tan of half the horizontal fov). */
+const DETAIL_TAN_HALF_H = 1
+
+/** False until the level's bank has its bed: `ambience` asks again next frame. */
+function startBed(g: Graph): boolean {
+  const buffer = bank?.get('ambience')?.[0]
+  if (!buffer) return false
+  const t = clock()
+  const spec = AMBIENCE[g.biome]
+  for (let i = 0; i < g.bed.length; i++) {
+    const v = g.bed[i]
+    const src = g.ctx.createBufferSource()
+    src.buffer = buffer
+    src.loop = true
+    src.connect(v.gain)
+    v.gain.gain.setValueAtTime(0, t)
+    v.pan.pan.setValueAtTime(i ? spec.width : -spec.width, t)
+    v.lp.frequency.setValueAtTime(20000, t)
+    v.send.gain.setValueAtTime(ARCADE_SOUNDS.ambience.send, t)
+    src.start(t, (i * buffer.duration) / 2)
+    v.src = src
+    v.endsAt = Infinity
+  }
+  bedAimed = 0
+  detailRng = createRng(hashString(`ambience:${g.biome}`))
+  nextAmbienceDetail(spec, t, detailRng, detail)
+  return true
+}
+
+function stopBed(g: Graph) {
+  const t = clock()
+  for (const v of g.bed) {
+    if (!v.src) continue
+    v.gain.gain.cancelScheduledValues(t)
+    v.gain.gain.setTargetAtTime(0, t, AMBIENCE_DUCK.fadeS / 3)
+    v.src.stop(t + AMBIENCE_DUCK.fadeS * 3)
+    v.src = null
+    v.endsAt = 0
+  }
+  bedAimed = -1
+}
+
+/** Every frame of a level (`LevelAudio`): starts the bed once the bank has it, aims its level and places the next detail. */
+function setAmbience(on: boolean) {
+  bed.on = on
+  const g = graph
+  if (!g || (!on && bedAimed < 0)) return
+  try {
+    if (!on) {
+      stopBed(g)
+      return
+    }
+    if (bedAimed < 0 && !startBed(g)) return
+    const t = clock()
+    const spec = AMBIENCE[g.biome]
+    const gain = ambienceGain(spec, bed, t)
+    if (Math.abs(gain - bedAimed) > 1e-4) {
+      for (let i = 0; i < g.bed.length; i++) g.bed[i].gain.gain.setTargetAtTime(gain, t, AMBIENCE_DUCK.fadeS / 3)
+      bedAimed = gain
+    }
+    if (t < detail.at) return
+    // A ducked or hushed bed skips its details rather than queue them.
+    if (!bed.hushed && !bed.frenzy && t >= bed.bossUntil) {
+      play('ambience.detail', 0, detail.variant, detail.rate, spec.detailDb, spatial(detail.x, detail.z, DETAIL_TAN_HALF_H, detailPlace))
+    }
+    nextAmbienceDetail(spec, t, detailRng, detail)
+  } catch (e) {
+    dropSound('ambience', e)
+  }
+}
+
+function duckBedForBoss() {
+  if (isAudioReady()) bed.bossUntil = clock() + AMBIENCE_DUCK.bossHoldS
+}
+
 /** Fades out what still rings (a launch blip under a biome swap) instead of cutting it, then disconnects; another or a finished context's graph goes at once. */
 function disposeGraph() {
   const g = graph
   if (!g) return
   graph = null
   liftOn = false
+  bed.frenzy = false
+  bedAimed = -1
   lastClank = -Infinity
   const fade = g.ctx === audioContext() && g.ctx.state !== 'closed'
   const t = fade ? clock() : 0
   const end = t + 2 * STEAL_FADE_S
-  const voices = [...g.voices, ...g.uiVoices, g.lift]
+  const voices = [...g.voices, ...g.uiVoices, g.lift, ...g.bed]
   for (const v of voices) {
     release(v.src)
     try {
@@ -271,6 +358,7 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     boss: !!config?.boss,
     fireworks: FIREWORK_BIOMES.includes(levelBiome),
     barker: !!config?.barkerCall,
+    ambience: !!config,
   }
 }
 
@@ -394,6 +482,7 @@ function setLift(on: boolean) {
   if (on === liftOn) return
   if (on && !bank?.get('frenzyLift')) return
   liftOn = on
+  bed.frenzy = on
   try {
     if (on) {
       // Starts on a beat, at that beat's place in the one-bar loop, so it stays on the score's bar.
@@ -457,9 +546,15 @@ export const arcadeSfx: SfxEngine = {
   frenzy: () => playOnBeat('frenzy'),
   frenzyLift: setLift,
   waveIncoming: () => playOnBeat('waveTell'),
-  bossArrival: (at) => playOnBeat('bossArrival', at),
+  bossArrival: (at) => {
+    duckBedForBoss()
+    playOnBeat('bossArrival', at)
+  },
   bossHit: (hpFraction, at) => void play('bossHit', 0, 0, bossHitRate(hpFraction), 0, at),
-  bossDefeat: (at) => void play('bossDefeat', 0, 0, 1, 0, at),
+  bossDefeat: (at) => {
+    duckBedForBoss()
+    play('bossDefeat', 0, 0, 1, 0, at)
+  },
   fireworkWhistle(flightS, timeScale) {
     const s = fireworkWhistleS(flightS, timeScale)
     let v = 0
@@ -473,6 +568,10 @@ export const arcadeSfx: SfxEngine = {
   countdown: (go) => void play(go ? 'countGo' : 'countReady'),
   wind: setWind,
   chain: setChain,
+  ambience: setAmbience,
+  ambienceHush: (on) => {
+    bed.hushed = on
+  },
   rideLaunch: () => void play('rideLaunch'),
   trackSwitch: () => void play('trackSwitch'),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
@@ -488,6 +587,9 @@ export const arcadeSfx: SfxEngine = {
   voices: () => stats,
   dispose(level) {
     setLift(false)
+    setAmbience(false)
+    bed.hushed = false
+    bed.bossUntil = -Infinity
     // A menu may already have asked for its own sounds: leave those alone, but silence the ride wind.
     if (level !== undefined && !wanted?.startsWith(`${scoreIdOf(level)}:`)) {
       setWind(0)

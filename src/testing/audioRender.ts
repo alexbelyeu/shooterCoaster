@@ -2,6 +2,7 @@
 import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
 import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
+import { AMBIENCE_LOOP_S } from '@/audio/ambience'
 import { FIREWORK_BIOMES, KILL_SOUNDS, spatial, type KillSound } from '@/audio/sfxDesign'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
@@ -38,6 +39,8 @@ export type AudioRenderRequest =
   | { kind: 'score'; text: string; seconds?: number; voicing?: Voicing; chain?: 'game'; seam?: boolean; sting?: boolean }
   /** The ride's own sounds (#697): GO's launch whoosh, a crawl, a chain lift, then the drop's wind and rumble up to top speed. */
   | { kind: 'ride'; level: string }
+  /** The world's ambience bed and its details alone (#1446), as a run plays them: ducked by a boss cue, then gone with the results. */
+  | { kind: 'ambience'; level: string; seconds?: number }
   /** Level select's launch blip for `level`, its bank and room landing under the blip's ring (#246), then the countdown and a kill. */
   | { kind: 'launch'; level: string }
   /**
@@ -304,8 +307,14 @@ function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): 
       let frenzyAt = Infinity
       const mix: CombatMixTargets = { duck: (on) => setMusicDucked(on), frenzyLift: (on) => s.frenzyLift(on), intensity: (n) => p.setIntensity(n) }
       scrimScript(p, level, seconds)(scope)
-      // LevelAudio's frames: the combo and the slow-mo drive the music by the game's own rule.
-      for (let t = FRAME_S; t < seconds; t += FRAME_S) at(t, () => applyCombatMix(mix, kills, frenzyTimeScale(t - frenzyAt), true))
+      // LevelAudio's frames: the combo and the slow-mo drive the music by the game's own rule, and the world's ambience plays
+      // under it (in the music stem too: the kills are measured against the music and the bed, #1446).
+      for (let t = FRAME_S; t < seconds; t += FRAME_S) {
+        at(t, () => {
+          applyCombatMix(mix, kills, frenzyTimeScale(t - frenzyAt), true)
+          sfx.ambience(true)
+        })
+      }
       void s.prepare(level, biome)
       for (let t = 0.2; t < seconds; t += 0.5) {
         // A share of top speed, around a level's median (CoasterCamera).
@@ -391,6 +400,33 @@ function ridePlan(level: string): Plan {
   }
 }
 
+/** The ambience render's results come in this long before its end: the bed fades out. */
+const AMBIENCE_OFF_BEFORE_END_S = 3
+
+/** The bed and its details as `LevelAudio` plays them every frame, the bed's loop seam every `AMBIENCE_LOOP_S`. */
+function ambiencePlan(level: string, seconds = 30): Plan {
+  const s = sfx
+  const offS = seconds - AMBIENCE_OFF_BEFORE_END_S
+  // The two voices play the loop half a loop apart: one of them wraps every half loop.
+  const seams: number[] = []
+  for (let t = AMBIENCE_LOOP_S / 2; t < offS; t += AMBIENCE_LOOP_S / 2) seams.push(t)
+  return {
+    seconds,
+    events: [
+      { t: 0, name: `${level} ambience bed + details` },
+      { t: offS, name: 'results: the bed fades out' },
+    ],
+    // A noise bed swells and its details land anywhere: its seams are checked for a click, not a level jump.
+    seams: [],
+    clicks: seams,
+    bar: null,
+    script: ({ at }) => {
+      void s.prepare(level, biomeOf(level))
+      for (let t = 0; t < seconds; t += FRAME_S) at(t, () => s.ambience(t < offS))
+    },
+  }
+}
+
 const LAUNCH = { blipS: 0.3, landS: 0.42, readyS: 1.0, goS: 1.6, killS: 2.4, seconds: 3.4 }
 
 /** Run after `prepare(null, …)` (the menus' bank) and `prebake(level)`, whose install `land` is. */
@@ -453,6 +489,7 @@ const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, 
   sfxSheet: (r) => sfxSheetPlan(r.level, r.kills),
   mix: (r) => mixPlan(r.level, r.seconds, r.stem === 'music', r.boss),
   ride: (r) => ridePlan(r.level),
+  ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),
 }
 
