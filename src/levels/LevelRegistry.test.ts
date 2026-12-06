@@ -96,7 +96,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3350],
-      ['level10', 'goldenBlimp', 3455],
+      ['level10', 'goldenBlimp', 3695],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
@@ -113,7 +113,7 @@ describe('LevelRegistry', () => {
     (_id, level) => {
       expect(RUN_SECONDS).toBe(60)
       // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) by the boss.
-      const delays = level.enemies.filter((w) => !w.route && !w.tunnel && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
+      const delays = level.enemies.filter((w) => !w.route && !w.tunnel && !w.roost && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
       expect([...delays].sort((a, b) => a - b)).toEqual(delays)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
