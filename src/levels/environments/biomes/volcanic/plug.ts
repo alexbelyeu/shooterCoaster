@@ -114,3 +114,6 @@ export function plugBlow(seamsHit: number, t: number, floorT: number): 'rider' |
 export interface Uncorked extends WaveRelease {
   byRider: boolean
 }
+
+/** The blow-out's popup (`BonusScoredEvent.label`): here, in the volcano's chunk, not in `scoring.ts`' shared `UNCORKED`. */
+export const UNCORKED_LABEL = 'Uncorked!'

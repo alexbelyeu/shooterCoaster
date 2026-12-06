@@ -24,7 +24,7 @@ const NIGHT_RIVER_GAIN = 0.4
 const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
 
 /**
- * Volcano, its plug on a ride that has one (level 5's uncorking, #1379, `LevelRide.volcanoPlug`: its blow-out starts the eruption), lava bombs, lava rivers and the eruption (camera
+ * Volcano, its plug on a ride that has one (level 5's uncorking, #1379, `LevelRide.volcanoPlug`: its blow-out starts the eruption), lava rivers and the eruption (camera
  * rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's boost).
  */
 export default function VolcanicFeatures({ heightFn, groundFn, track, speeds, lavaBombs, atmosphere, fog, volcanoPlug }: BiomeFeaturesProps) {

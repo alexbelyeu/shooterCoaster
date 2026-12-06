@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { compile } from '@/audio/scrim/score'
 import { describePair, fingerprint, pairKey, pairs, twins } from '@/audio/scrim/variety'
 import { SCORES, THEME_OPTIONS, loadThemes } from './index'
-import baseline from './variety.baseline.json'
+import baselineJson from './variety.baseline.json'
 import { varietyIds } from './varietyIds'
+
+const baseline: { twins: string[] } = baselineJson
 
 await loadThemes(THEME_OPTIONS)
 

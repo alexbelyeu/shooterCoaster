@@ -16,7 +16,6 @@ import { setRimLift } from '@/entities/enemies/enemyRim'
 import { TerrainContext } from './TerrainContext'
 import { useWorld } from './worlds'
 import Atmosphere from './shared/Atmosphere'
-import OceanWater from './shared/OceanWater'
 import TreeField from './shared/TreeField'
 import ParticleField from './shared/ParticleField'
 import Weather from './shared/Weather'
@@ -41,14 +40,16 @@ interface BiomeEnvironmentProps {
   lavaBombs?: LevelConfig['lavaBombs']
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`), on the day ride only (Theme Park's Features). */
   highStriker?: boolean
-  /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
-  volcanoPlug?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`), not in Boss Rush (Sky's Features). */
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`), on the day ride only (Antarctica's Features). */
+  mammoth?: boolean
   /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features). */
   ropeBridge?: boolean
+  /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
+  volcanoPlug?: boolean
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -75,10 +76,11 @@ export default function BiomeEnvironment({
   haboobAt,
   seaArch,
   highStriker,
-  volcanoPlug,
   moorings,
   sluice,
+  mammoth,
   ropeBridge,
+  volcanoPlug,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -130,7 +132,7 @@ export default function BiomeEnvironment({
     return () => groundMat.dispose()
   }, [groundMat])
 
-  const { Decorations, Features, particles } = def
+  const { Decorations, Features, Water, particles } = def
 
   return (
     <>
@@ -139,8 +141,8 @@ export default function BiomeEnvironment({
       {/* Terrain mesh */}
       <mesh geometry={groundGeo} material={groundMat} />
 
-      {/* Water (ocean level) */}
-      {hasWater && <OceanWater atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
+      {/* Water (the world's sea, on a `hasWater` level) */}
+      {hasWater && Water && <Water atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
 
       {/* Trees */}
       {hasTrees && treeCount > 0 && def.trees && (
@@ -151,7 +153,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} moorings={moorings} sluice={sluice} volcanoPlug={volcanoPlug} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
