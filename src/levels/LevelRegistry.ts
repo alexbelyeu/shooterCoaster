@@ -96,6 +96,11 @@ function withWavesAt(paced: PacedLevel, seconds: number[], wave: PacedWave): Pac
   return paced
 }
 
+/** `wave` with the paced roster's last one, at its second (after the paced waves, so they keep their seeded slots). */
+function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
+  return withWavesAt(paced, [paced.enemies[paced.enemies.length - 1].spawnDelay!], wave)
+}
+
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
 const TUNNEL_BALLOONS_AT = 14
 
@@ -248,11 +253,11 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs are bonus kills) = 3880
+    maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3880
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The ride kit's (#866, `arcticTrack.ts`).
-    ...paceLevel({
+    ...withLastWave(paceLevel({
       waves: [
         // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
         // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen in the ice cave, skuas out of it,
@@ -276,8 +281,9 @@ const LEVELS: LevelConfig[] = [
         { ...skuas(undefined, 6), formationOrigin: { ahead: 300, side: 100, up: 120 }, formationSpread: 1 },
         { ...skuas(), weight: 1.5 },
         skuas(),
-        snowmen('snowman'),
-        snowmen('snowman'),
+        // Five each: eight of the snowmen come with the brutes instead, for them to throw (#1609).
+        snowmen('snowman', undefined, 5),
+        snowmen('snowman', undefined, 5),
         skuas(),
         skuas(),
         { ...skuas(undefined, 12), formationSpread: 2, weight: 0.5 },
@@ -285,6 +291,8 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'yeti',
     }),
+    // Throws allies (#1609): snowmen among the brutes, for them to hurl at the car (`bruteThrow.hot.ts`).
+    { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }),
     starThresholds: [0.2, 0.5, 0.8],
     // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
     combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
