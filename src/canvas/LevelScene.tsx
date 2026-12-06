@@ -140,6 +140,9 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
   const stageBoss = tourStage && !tourStage.boss ? undefined : boss
+  const tow = towOf(track.mechanics)
+  // With no boss to carry the car over the tow, the world's carrier does (#1501).
+  const TowCarrier = tow && !stageBoss ? world.towCarrier : undefined
   // The next Boss Rush or Grand Tour stage's world chunk loads while this stage plays (#1204), so `endRun` moves on with no stall.
   useEffect(() => {
     const next =
@@ -272,7 +275,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           clearAir={clearAir}
           clearGround={clearGround}
           hardRoute={hardRoute}
-          tow={towOf(track.mechanics)}
+          tow={tow}
           darkSections={track.darkSections}
           perch={def.perch}
           spill={spill}
@@ -281,6 +284,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           surf={def.surf}
           squad={def.squad}
         />
+        {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />
         <GameTimer />
         <KillProjector />

@@ -85,13 +85,18 @@ export function runReach(table: ArcTable, speeds: RideSpeeds, runSeconds = RUN_S
   return { table, points, facing, profile: rideProfile(table, speeds, runSeconds) }
 }
 
+/** How far off the track's pitch the view ever looks, up or down (`outOfReach`): a phone's widest half-view, 50°, and some lead. */
+const VIEW_TILT = (60 * Math.PI) / 180
+
 /**
  * Whether an enemy at `p` is out of the rider's reach for the rest of the run once the boss is beaten (#983): from no
  * point of the track the rest of the run rides (from the rider's track parameter `t` at `levelTime` to the run's end,
  * wrapping round the loop) is it within `range` (its kind's shootable distance, `maxReadableDistance`), in view and in
  * sight. In view: less than ~78° off the track's heading (cosine 0.2; the view looks along the track, never back, but
  * leads it into a turn), back along it where the seat rides backwards (#1124: level 5 rides out its boss fight facing
- * back, and an enemy ahead of the rails is behind the rider), either way where the seat turns round. In sight: no `ground` over the line from the eye
+ * back, and an enemy ahead of the rails is behind the rider), either way where the seat turns round; and no more than
+ * `VIEW_TILT` above or below the track's own pitch there (#1501: level 1's unseen balloons rise on the wind, straight over
+ * the tow's last seconds, and the widest view, a phone's 100° held upright, reaches 50° up). In sight: no `ground` over the line from the eye
  * (`eyeLift` over the rails) to the enemy's top (`top` over `p`). The rider's own spot is the first point. The walk
  * ends at the run's real end (#1133): the point the profile reaches at `runSeconds`, from GO at the track's start, so it
  * goes round past the seam only on a run that laps. Within that, the ride left is the profile's with a quarter more, as
@@ -118,7 +123,9 @@ export function outOfReach(
     const d = Math.hypot(p.x - x, p.y - y, p.z - z)
     const along = (p.x - x) * points[i + 3] + (p.y - y) * points[i + 4] + (p.z - z) * points[i + 5]
     const ahead = facing[s] === 0 ? Math.abs(along) : facing[s] * along
-    if (d <= range && ahead >= 0.2 * d && sightClear(ground, x, y, z, p.x, p.y + top, p.z)) return false
+    if (d > range || ahead < 0.2 * d) continue
+    const tilt = d === 0 ? 0 : Math.asin((p.y - y) / d) - (facing[s] === 0 ? 0 : Math.asin(facing[s] * points[i + 4]))
+    if (Math.abs(tilt) <= VIEW_TILT && sightClear(ground, x, y, z, p.x, p.y + top, p.z)) return false
   }
   return true
 }
