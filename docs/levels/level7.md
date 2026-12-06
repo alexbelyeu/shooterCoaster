@@ -49,7 +49,7 @@ This is what makes the city's drones fight unlike level 9's flyers: a squad in t
 sees, where Sky Harbour's formations fly through open sky.
 
 **(b) Set pieces**
-- **Don't Walk** (#1405, shoot to trigger, on a street stretch at 12–20 s): "Street March!" crosses a crosswalk the car rides
+- **Don't Walk** (#1405, CUT, see the build order below; kept as the design it was: shoot to trigger, on a street stretch at 12–20 s): "Street March!" crosses a crosswalk the car rides
   straight at, on a lit WALK figure, the cross street's cars waiting at the red. Shoot the signal and it flips to the
   DON'T WALK hand: the cars pull away and bowl over the bots on the crossing ("Jaywalkers ×N!"), and the rest wait at
   the kerb for the light instead of escaping. The rider throws the city's own traffic at a pack by changing one light.
@@ -110,7 +110,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 `bossFramedShare` and `challenge` gates and the `scene.level7` ceilings, and updates level 7's variety row.
 
 1. #1404 Spotted!, the special mechanic (built).
-2. #1405 Don't Walk, shoot the crosswalk signal (moves "Street March!" onto the crossing).
+2. #1405 Don't Walk, shoot the crosswalk signal: **cut** (Director, #1512's fallback). Three placements (the first drop's foot, the street after its corner, the launch avenue) never showed the hand and a car in frame: the avenue's towers, the highway deck and the launch's distance hide a crossing from the rider. "Street March!" stays as on `main`.
 3. #1406 Grid Down, the mid-run twist (relights everything on the kill until #1408 makes it hit by hit).
 4. #1407 The Rooftops, the ride's new finale: the climb and the rooftop circuit (the track only). Built: the climb at 46 s, the circuit 51–60 s (`cityTrack.ts`); the Helicopter leans off the climb's rail (`helicopterMotion.hot.ts` `railRise`).
 5. #1408 The Helicopter climbs out, the boss's ride-changing phase (after #1407 and #1406).

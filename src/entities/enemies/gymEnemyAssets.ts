@@ -85,6 +85,12 @@ export const CLIMBER_MARKER_GEO = (() => {
 
 /** Unlit and bright, so it reads (and blooms a little) at a few pixels against any wall. */
 export const CLIMBER_MARKER_MAT = new THREE.MeshBasicMaterial({ color: '#5dffa8', side: THREE.DoubleSide })
+/** Belay duty (#1391): the chevron blinks to this while a pest closes in on its climber. */
+export const CLIMBER_MARKER_DANGER_MAT = new THREE.MeshBasicMaterial({ color: '#ffb02e', side: THREE.DoubleSide })
+
+/** A whipper's rope (#1391): one unit long up from its origin, scaled to the fall; the marker's unlit material kind, a rope's red. */
+export const CLIMBER_ROPE_GEO = new THREE.CylinderGeometry(0.09, 0.09, 1, 5, 1, true).translate(0, 0.5, 0)
+export const CLIMBER_ROPE_MAT = new THREE.MeshBasicMaterial({ color: '#e8503a', side: THREE.DoubleSide })
 
 // ── New York rat (#515), built to docs/art/ENEMIES.md ──
 // Faces +z; one material, three moving parts: the body, the snout (nose twitch) about RAT_SNOUT_PIVOT, the tail
@@ -504,6 +510,8 @@ export const LANTERNFLY_FLASH_MAT = createLanternflyFlashMaterial({ value: 0 })
 export const GYM_ENEMY_WARMUP: readonly Warmable[] = [
   CLIMBER_MAT,
   CLIMBER_MARKER_MAT,
+  CLIMBER_MARKER_DANGER_MAT,
+  CLIMBER_ROPE_MAT,
   RAT_MAT,
   DUST_BUNNY_MAT,
   ...DUST_BUNNY_SPECIMENS,
