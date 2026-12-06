@@ -57,10 +57,13 @@ const VALLEY = { toZ: 600, turn: 300, y: 60 } as const
 /** Home: down the west side and round east into the station. */
 const HOME = { x: -1100, turn: 250 } as const
 
+/** The airtime crest's second: the shelf breaks under it (`shelfBreak.ts`, #1384). */
+export const CREST_SECOND = 27
+
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
   { kind: 'liftHill', second: 3 },
-  { kind: 'airtimeHill', second: 27, at: 'middle' },
+  { kind: 'airtimeHill', second: CREST_SECOND, at: 'middle' },
   { kind: 'helix', second: 40, at: 'end' },
 ]
 

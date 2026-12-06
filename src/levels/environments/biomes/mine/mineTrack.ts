@@ -7,7 +7,7 @@
  *   room), GO launches it west and round north onto the chain.
  * - **5 s, the lift** up the trestle, under the headframe's wheel.
  * - **8 s, the shaft**: over the crest and 70° down the shaft between the headframe's legs, into the dark.
- * - **~11–20 s, the drift**: runaway swerves north through a narrow drift, its timber sets close round the car, with a
+ * - **~11–20 s, the drift**: runaway swerves north through a narrow drift, riding dark (`darkSections`, Echo, #1410), its timber sets close round the car, with a
  *   side rail beside the track for ~6 s (`config.ts` `SIDE_RAIL`, the skeleton miners' race, #1339).
  * - **21 s, the cavern**: the drift opens east into the unlit cavern (the Ghost Shift's moment, #1411), and the car crosses
  *   it low over the lake on a trestle, south-east, in under 15 s.
@@ -84,6 +84,8 @@ export interface MineRide {
   mechanics: RideMechanic[]
   zones: { kind: SpeedZone['kind']; from: number; to: number; speed: number; accel?: number }[]
   moments: Record<MineMoment, number>
+  /** The drift's points, from the shaft's foot to where it opens into the cavern: the run's first dark (#1410). */
+  drift: { from: number; to: number }
 }
 
 export function buildMineRide(): MineRide {
@@ -121,6 +123,7 @@ export function buildMineRide(): MineRide {
     b.straight(fall / Math.sin(DROP.grade))
     b.pitch(DROP.grade, DROP.bottom)
   })
+  const driftFrom = here()
   zone('brake', SPEED.run, () => {
     b.mark('straight', () => b.straight(DRIFT.lead))
     moment('drift')
@@ -155,7 +158,7 @@ export function buildMineRide(): MineRide {
   zone('brake', SPEED.brake, () => b.mark('straight', () => straightTo(b, 'z', STATION.z - CORNER, { rise: STATION.y - y(), ease: 8 * EYE })))
   corner(RIGHT)
   b.mark('straight', () => straightTo(b, 'x', STATION.x + SPACING))
-  return { points: b.points, markers: b.markers, mechanics, zones, moments }
+  return { points: b.points, markers: b.markers, mechanics, zones, moments, drift: { from: driftFrom, to: moments.cavern } }
 }
 
 /** The ride's v2 spec, mechanics and the storyboard's beats placed on the built track. */
@@ -167,6 +170,10 @@ export function buildMineTrack(): SplineTrackParams {
   const zones: SpeedZone[] = ride.zones.map((z) => ({ ...z, from: share(z.from), to: share(z.to) }))
   const beats: RideBeat[] = BEATS.map((m) => ({ at: share(ride.moments[m]), second: STORYBOARD[m] }))
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
+  // The drift rides dark (#1410, Echo: a shot pings and shows the bats), the light going over its first and last eighths.
+  const from = share(ride.drift.from)
+  const to = share(ride.drift.to)
+  const darkSections = [{ from, to, ramp: (to - from) / 8, flashReach: 300 }]
   return {
     curve: 'spline',
     controlPoints: points,
@@ -174,6 +181,7 @@ export function buildMineTrack(): SplineTrackParams {
     ride: 'v2',
     rideV2,
     mechanics: placeMechanics(curve, ride.mechanics),
+    darkSections,
     // Weathered timber ties, rust-red rails
     color1: 0x8a6a48,
     color2: 0xb8432a,

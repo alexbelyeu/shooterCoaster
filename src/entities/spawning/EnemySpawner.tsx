@@ -65,6 +65,8 @@ interface EnemySpawnerProps {
   trackTable: ArcTable
   /** Terrain as drawn, not `heightFn`. */
   groundFn: HeightFunction
+  /** What the boss stands on: `groundFn`, or the level's `standOn` over it (Antarctica's broken shelf, #1566). */
+  bossGround?: HeightFunction
   /** The level's finale. */
   boss?: LevelConfig['boss']
   /** The ride's speeds and structure scale: waves are placed where the rider will be looking (`RideAhead`). */
@@ -318,6 +320,7 @@ export default function EnemySpawner({
   goldenTarget,
   trackTable,
   groundFn,
+  bossGround = groundFn,
   boss,
   rideSpeeds,
   trackScale,
@@ -813,6 +816,7 @@ export default function EnemySpawner({
             roostIndex={enemy.roostSlot}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
+            echo={waves[enemy.waveIndex].echo}
             colour={enemy.colour}
           />
         )
@@ -857,7 +861,7 @@ export default function EnemySpawner({
           key={`boss-${generation}-${runSeed}`}
           boss={boss}
           track={trackTable}
-          groundFn={groundFn}
+          groundFn={bossGround}
           rideAt={bossRideAt}
           tow={tow}
         />

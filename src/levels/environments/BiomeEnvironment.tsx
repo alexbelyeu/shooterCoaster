@@ -37,12 +37,16 @@ interface BiomeEnvironmentProps {
   rogueWave?: RogueWaveSpec
   /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
   haboobAt?: number
+  /** The level's ice shelf breaks at its airtime crest (`environment.shelfBreak`). */
+  shelfBreak?: boolean
   /** The level's Grid Down (`environment.gridDown`, City's Features). */
   gridDown?: boolean
   seaArch?: SeaArchSpec
   lavaBombs?: LevelConfig['lavaBombs']
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`), on the day ride only (Theme Park's Features). */
   highStriker?: boolean
+  /** Level 10's Echo (#1410, `EnemyWave.echo`): a level with a wave in the dark pings on every shot there (Mine's Features). */
+  echo?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`), not in Boss Rush (Sky's Features). */
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
@@ -78,9 +82,11 @@ export default function BiomeEnvironment({
   rogueWave,
   lavaBombs,
   haboobAt,
+  shelfBreak,
   gridDown,
   seaArch,
   highStriker,
+  echo,
   moorings,
   sluice,
   mammoth,
@@ -158,7 +164,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} shelfBreak={shelfBreak} echo={echo} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
