@@ -28,7 +28,8 @@ pressed Run now), reply "No PR event — nothing to do" and stop.
    `.claude/agents/sound-designer.md` too and work as the Sound designer.
    When you fix a class of bug, add the lint rule (`scripts/eslint/`) or test that would have caught it, in the same PR.
 5. Finish with the PR labelled `agent:needs-qa` (that label starts a QA review
-   automatically). If you can't, comment on the PR what's blocking and leave it
+   automatically), and remove `agent:conflict` if it's on (it marks a conflict hand-back,
+   which holds one of auto-merge's two hand-back slots until it's gone). If you can't, comment on the PR what's blocking and leave it
    labelled `agent:changes-requested` for the next scheduled builder run.
 6. `node scripts/run-usage.cjs --role fix-on-label --ref "#<n>" --post`, then reply with
    one line: PR number and outcome.

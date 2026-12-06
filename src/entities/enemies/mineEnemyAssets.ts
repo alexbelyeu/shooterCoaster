@@ -79,15 +79,28 @@ export const BAT_TIME = { value: 0 }
 /** Wing beats a second, in radians, and how far each wing swings up and down about its shoulder. */
 const FLAP = { rate: 15, arm: 0.75, hand: 0.55 } as const
 
+/** A roosting bat's folded wing (#1610): turned down about the shoulder (radians), drawn in to these shares across and along, and wrapped forward. */
+const FOLD = { turn: 1.25, narrow: 0.3, length: 0.55, wrap: 0.35 } as const
+
 // Each bat flaps on its own phase, from where it is (its instance's place in the fleet, or its own mesh's): the arm
-// about the shoulder, the hand lagging about the wrist so the wing whips.
+// about the shoulder, the hand lagging about the wrist so the wing whips. One drawn mirrored (`Bat.tsx`: a roosting bat,
+// the model symmetric, so only the sign shows) holds its wings folded down its body instead, still.
 const BAT_WING_VERTEX = /* glsl */ `
 #ifdef USE_INSTANCING
   vec3 batOrigin = instanceMatrix[3].xyz;
+  bool batFolded = determinant(mat3(instanceMatrix)) < 0.0;
 #else
   vec3 batOrigin = modelMatrix[3].xyz;
+  bool batFolded = determinant(mat3(modelMatrix)) < 0.0;
 #endif
-if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
+if (batFolded && abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
+  float side = sign(transformed.x);
+  vec2 shoulder = vec2(side * ${SHOULDER.x.toFixed(1)}, ${SHOULDER.y.toFixed(1)});
+  float a = -side * ${FOLD.turn.toFixed(2)};
+  vec2 d = mat2(cos(a), sin(a), -sin(a), cos(a)) * (transformed.xy - shoulder);
+  transformed.z += abs(d.x) * ${FOLD.wrap.toFixed(2)};
+  transformed.xy = shoulder + vec2(d.x * ${FOLD.narrow.toFixed(2)}, d.y * ${FOLD.length.toFixed(2)});
+} else if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
   float side = sign(transformed.x);
   float beat = uBatTime * ${FLAP.rate.toFixed(1)} + dot(batOrigin, vec3(0.031, 0.017, 0.023));
   vec2 q = transformed.xy;

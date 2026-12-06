@@ -99,7 +99,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3350],
-      ['level10', 'goldenBlimp', 3995],
+      ['level10', 'goldenBlimp', 4195],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
@@ -116,7 +116,7 @@ describe('LevelRegistry', () => {
     (_id, level) => {
       expect(RUN_SECONDS).toBe(60)
       // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) by the boss.
-      const delays = level.enemies.filter((w) => !w.route && !w.tunnel && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
+      const delays = level.enemies.filter((w) => !w.route && !w.tunnel && !w.roost && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
       expect([...delays].sort((a, b) => a - b)).toEqual(delays)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
@@ -218,7 +218,7 @@ describe('computeMaxScore', () => {
   it('counts an Echo! (#1410) on each bat of a wave in the dark, and only bats come in it', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
-    expect(dark).toEqual([...Array(5).fill('level10 bat 8'), 'level10 bat 14'])
+    expect(dark).toEqual(['level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 14'])
   })
 
   it('flags exactly the bat waves that have flown in inside a dark section, so maxScore counts every Echo! the ride can pay', () => {
@@ -226,7 +226,7 @@ describe('computeMaxScore', () => {
       const table = buildArcTable(createTrackCurve(level.track))
       const plan = rideModel(level.track, table).plan!
       const dark = level.track.darkSections ?? []
-      for (const wave of level.enemies.filter((w) => w.type === 'bat' && !w.route)) {
+      for (const wave of level.enemies.filter((w) => w.type === 'bat' && !w.route && !w.roost)) {
         const t = tAtLoopDistance(table, planDistance(plan, (wave.spawnDelay ?? 0) + ENTRY_SECONDS_MAX))
         const inDark = dark.some((d) => t >= d.from && t <= d.to)
         expect(!!wave.echo, `${level.id} ${wave.waveLabel ?? ''} bat wave at ${wave.spawnDelay} s (track ${t.toFixed(3)})`).toBe(inDark)

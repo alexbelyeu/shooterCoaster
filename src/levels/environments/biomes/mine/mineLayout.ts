@@ -1,4 +1,5 @@
 import type { ArcTable } from '@/track/arcLength'
+import { roostSpec, type RoostSpec } from '@/entities/enemies/batRoost'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import { CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
@@ -96,6 +97,26 @@ const RAIL_STEP = 30
 function inDrift(t: ArcTable, i: number): boolean {
   return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z + 60
 }
+
+/** The arc samples of the timber sets down the shaft and along the drift, `SET.every` apart. */
+function driftSets(t: ArcTable): number[] {
+  const at: number[] = []
+  let next = 0
+  for (let i = 0; i < t.count; i++) {
+    if (inDrift(t, i) && t.s[i] >= next) {
+      at.push(i)
+      next = t.s[i] + SET.every
+    }
+  }
+  return at
+}
+
+/** Level 10's bat roosts (#1610) hang under the caps of the drift's sets on the floor (not the shaft's), by its posts. */
+export const DRIFT_ROOST: RoostSpec = roostSpec({
+  sets: (t) => driftSets(t).filter((i) => t.y[i] < FLOOR_Y + 60),
+  under: SET.cap - SET.thick / 2,
+  side: SET.half - 9,
+})
 
 /** Is arc sample `i` on the lift up the trestle (the climb north to the headframe)? */
 function onLift(t: ArcTable, i: number): boolean {
@@ -412,6 +433,7 @@ export function mineLayout(t: ArcTable): MineLayout {
   const pulleys: V3[] = []
   const rng = createRng(1340_1)
   let bents = 0
+  let sets = 0
   let nextSet = 0
   let nextBent = 0
   for (let i = 0; i < t.count && t.s[i] < LAMP_ROOM.length; i += 1) {
@@ -420,13 +442,8 @@ export function mineLayout(t: ArcTable): MineLayout {
       nextSet = t.s[i] + LAMP_ROOM.every
     }
   }
-  nextSet = 0
+  for (const i of driftSets(t)) timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60, false, rng, air)
   for (let i = 0; i < t.count; i++) {
-    if (inDrift(t, i) && t.s[i] >= nextSet) {
-      // The shaft's sets are lit; the drift's are dark (#1410, Echo).
-      timberSet(t, i, beams, lanterns, t.y[i] > FLOOR_Y + 60, false, rng, air)
-      nextSet = t.s[i] + SET.every
-    }
     if (onLift(t, i) && t.s[i] >= nextBent) {
       trestleBent(t, i, beams, lanterns, bents++ % 2 === 1)
       nextBent = t.s[i] + BENT.every
