@@ -6,6 +6,8 @@ import FORMAT from '../../../docs/audio/SCORE-FORMAT.md?raw'
 
 const PALETTE: Record<string, string> = import.meta.glob('../../../docs/audio/palette/*.scrim', { query: '?raw', import: 'default', eager: true })
 const WORLD_DEMOS: Record<string, string> = import.meta.glob('../../../docs/audio/palette/world/*.scrim', { query: '?raw', import: 'default', eager: true })
+/** World demos of a score-format feature rather than an instrument. */
+const FORMAT_DEMOS = new Set(['tapestop', 'windown'])
 const paletteScore = (name: string) => PALETTE[`../../../docs/audio/palette/${name}.scrim`]
 
 const midi = (name: string) => {
@@ -66,6 +68,8 @@ describe('palette scores', () => {
       const song = compile(text)
       expect(song.errors, name).toEqual([])
       expect(lintRanges(song), name).toEqual([])
+      // the score-format demos (#1532) play their feature in its level's band, whatever palette that takes
+      if (FORMAT_DEMOS.has(name)) continue
       for (const v of song.voices) {
         expect(WORLD_INSTRUMENTS, name).toContain(v.inst)
         named.add(v.inst)
