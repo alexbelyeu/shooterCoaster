@@ -47,6 +47,21 @@ export interface DeathStyle {
  * Concurrent explosions; unlit particles and chunks per explosion. The Magma Titan's defeat, the busiest moment,
  * takes 9 (its crown, 4 confetti, 4 break bursts): 10 leaves one for a kill alongside (`deathStyles.test.ts`).
  */
+const scaledFrom = new WeakMap<DeathStyle, DeathStyle>()
+
+/** A scaled enemy's copy of its type's style (EnemyBase `scale`): remembers the original, so the e2e hook still names it by type. */
+export function scaleDeathStyle(style: DeathStyle, scale: number): DeathStyle {
+  if (scale === 1) return style
+  const copy = { ...style, scale: style.scale * scale }
+  scaledFrom.set(copy, style)
+  return copy
+}
+
+/** The style a `scaleDeathStyle` copy came from, or the style itself. */
+export function unscaledDeathStyle(style: DeathStyle): DeathStyle {
+  return scaledFrom.get(style) ?? style
+}
+
 export const DEATH_SLOTS = 10
 export const GLOW_PER_SLOT = 48
 export const CHUNKS_PER_SLOT = 12
