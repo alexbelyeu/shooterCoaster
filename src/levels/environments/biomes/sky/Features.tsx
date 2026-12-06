@@ -2,14 +2,21 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
+import { eventBus } from '@/core/EventBus'
+import { sfx } from '@/audio/sfx'
+import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
+import { rideProgress } from '@/track/rideProgress.hot'
 import { DARKNESS } from '@/track/darkSection.hot'
+import { useGameStore } from '@/store/useGameStore'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
-import { CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
+import { CLOUD_HOLE, CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
+import { holeRadius, tearsNow } from './cloudParting'
 import FallSpray from './FallSpray'
+import GroundBelow from './GroundBelow'
 import WindTells from './WindTells'
 import { createFlagSwing, withFlagSwing } from './flagSwing'
 import { CLOUD, LIGHTHOUSE } from './config'
@@ -29,16 +36,22 @@ const FALL_LOOK = {
 } as const
 /** The lighthouse lamp's halo at night (world units across), its slow pulse as the lens turns. */
 const BEACON = { size: 260, pulse: 0.9 } as const
+/** The camera's jolt as the cloud sea tears open (#1400), and how long it shakes. */
+const TEAR_TRAUMA = 0.6
+const TEAR_TRAUMA_MS = 1800
 
 /**
  * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
  * airship at the mast (one, and its lines, shackles and cargo crates on the level with Slip the Moorings: `Moorings`), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
  * spray on the lens (one, only there: `FallSpray`) and the crosswind's streamers (one, only in a gust: `WindTells`, #1468;
- * the harbour's windsocks swing in its own draw, `flagSwing.ts`); and the cloud sea's drift (`CLOUD_TIME`). At night (#1296) the cloud sea, the falls and the veil
- * take the moon's colours and the lighthouse burns with a halo (one more draw).
+ * the harbour's windsocks swing in its own draw, `flagSwing.ts`); and the cloud sea's drift (`CLOUD_TIME`). At night (#1296) the cloud
+ * sea, the falls and the veil take the moon's colours and the lighthouse burns with a halo (one more draw). From the
+ * jump's landing on a level that asks for it (`environment.cloudParting`, its times in `cloudParting`) the clouds part
+ * (#1400, `cloudParting.ts`): the hole's radius follows the ride (`CLOUD_HOLE`), the
+ * world below shows through it (`GroundBelow`, one more draw, only then), and the tear roars and shakes the camera.
  */
-export default function SkyFeatures({ track, atmosphere, moorings = false }: BiomeFeaturesProps) {
+export default function SkyFeatures({ track, atmosphere, moorings = false, cloudParting: parting }: BiomeFeaturesProps) {
   const night = (atmosphere.lampGlow ?? 0) > 0
   const layout = useMemo(() => skyLayout(track), [track])
   const swing = useMemo(createFlagSwing, [])
@@ -83,9 +96,33 @@ export default function SkyFeatures({ track, atmosphere, moorings = false }: Bio
   )), [layout])
 
   const veilRef = useRef<THREE.Mesh>(null)
+  const groundRef = useRef<THREE.Mesh>(null)
+  const lastRadius = useRef(0)
+  useEffect(() => {
+    if (!parting) return
+    const testApi = window.__SC_TEST__
+    if (testApi) testApi.cloudHole = { radius: 0, tear: parting.tear, full: parting.full }
+    return () => {
+      CLOUD_HOLE.value = 0
+      const api = window.__SC_TEST__
+      if (api) api.cloudHole = null
+    }
+  }, [parting])
   useFrame(({ camera }) => {
     const t = gameTime()
     CLOUD_TIME.value = t
+    if (parting) {
+      const radius = holeRadius(parting, rideProgress())
+      CLOUD_HOLE.value = radius
+      if (groundRef.current) groundRef.current.visible = radius > 0
+      if (tearsNow(lastRadius.current, radius, useGameStore.getState().phase === 'playing')) {
+        eventBus.emit(CAMERA_TRAUMA_EVENT, TEAR_TRAUMA, TEAR_TRAUMA_MS)
+        sfx().cloudTear()
+      }
+      lastRadius.current = radius
+      const report = window.__SC_TEST__?.cloudHole
+      if (report) report.radius = radius
+    }
     if (beacon) beacon.material.opacity = 0.75 + 0.25 * Math.sin(t * BEACON.pulse)
     assets.fallMat.uniforms.uTime.value = t
     const veil = veilRef.current
@@ -107,6 +144,7 @@ export default function SkyFeatures({ track, atmosphere, moorings = false }: Bio
       <Moorings active={moorings} airship={assets.airship} material={assets.propMat} />
       <mesh ref={veilRef} geometry={assets.veil} material={assets.veilMat} visible={false} frustumCulled={false} renderOrder={10} />
       <FallSpray fall={layout.falls[0]} />
+      {parting && <GroundBelow ref={groundRef} night={night} />}
       <WindTells swing={swing} />
     </>
   )

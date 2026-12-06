@@ -27,9 +27,9 @@ export const ROC = {
   bank: 0.35,
   followTau: 0.3,
   headingTau: 0.25,
-  /** It rises out of the cloud sea: from `riseDepth` under its anchor over `riseSeconds`, wings held high. */
-  riseDepth: 520,
-  riseSeconds: 0.7,
+  /** It rises up through the hole in the cloud sea (#1400): from `riseDepth` under its anchor over `riseSeconds`, wings held high. */
+  riseDepth: 1000,
+  riseSeconds: 1.2,
 } as const
 
 /**

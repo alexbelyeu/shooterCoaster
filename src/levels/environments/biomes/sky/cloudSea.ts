@@ -2,19 +2,27 @@ import * as THREE from 'three'
 import { ATMOSPHERES, type AtmosphereConfig } from '@/levels/environments/atmosphere'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { CLOUD, CLOUD_Y } from './config'
+import { EDGE, EDGE_FRAY, PARTING } from './cloudParting'
 
 // The cloud sea (#1172): Sky Harbour's floor, the terrain mesh drawn as billows of cloud far under the ride. Domain-warped
 // fbm with a rotation per octave (the level-design skill's shader rules), lit from the low sun by the slope of the
 // billows towards it (the moon's, from the same quarter, on a Night Ride), drifting slowly; the scene fog (its colour the sky's peach horizon) takes the far sea, so the
-// mesh's edge never shows.
+// mesh's edge never shows. From the jump's landing the clouds part (#1400): the shader cuts a hole by `CLOUD_HOLE`, its
+// edge `cloudParting.ts` `holeEdge`, a uniform from the first frame (radius 0), so the tear compiles nothing mid-run.
 
 /** Game seconds, written by `Features.tsx` each frame: the billows drift with it. */
 export const CLOUD_TIME = { value: 0 }
+
+/** The hole torn in it (#1400): its mean radius, written by `Features.tsx` each frame from the ride (`cloudParting.ts`), 0 while it is whole. */
+export const CLOUD_HOLE = { value: 0 }
 
 /** The sea under the moon (#1296): silver-blue where a billow rises towards it, deep blue in its shade. */
 export const NIGHT_CLOUD = { lit: 0x7c8cbc, shade: 0x1e2648 } as const
 
 const sun = new THREE.Vector2(ATMOSPHERES.sky.sunDirection[0], ATMOSPHERES.sky.sunDirection[2]).normalize()
+/** The torn band past the hole's edge, as a share of its radius. */
+const RIM = 0.1
+const edgeTerms = EDGE.map(([f, share, phase]) => ` + ${share.toFixed(3)} * cos(${f.toFixed(1)} * a + ${phase.toFixed(2)})`).join('')
 
 const vertexHead = /* glsl */ `
 varying vec3 vCloudPos;
@@ -28,6 +36,7 @@ vCloudPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 
 const fragmentHead = /* glsl */ `
 uniform float uCloudTime;
+uniform float uHoleRadius;
 uniform vec3 uCloudLit;
 uniform vec3 uCloudShade;
 varying vec3 vCloudPos;
@@ -52,10 +61,38 @@ float billows(vec2 xz) {
   vec2 w = vec2(cloudFbm(q * 0.6), cloudFbm(q * 0.6 + vec2(5.2, 1.3)));
   return cloudFbm(q + 1.8 * w);
 }
+
+// The torn edge's radius in direction dir from the hole's centre: \`cloudParting.ts\` \`holeEdge\`, frayed finer by noise
+float holeEdge(vec2 dir) {
+  float a = atan(dir.y, dir.x);
+  float k = 1.0${edgeTerms};
+  return uHoleRadius * (k + ${EDGE_FRAY.toFixed(3)} * (2.0 * vnoise(dir * 60.0) - 1.0));
+}
+`
+
+// Inside the hole nothing is drawn; past its edge a band (`RIM` of the radius) is torn into wisps streaming outward,
+// fewer towards the edge, lit gold where the hole's far wall faces the sun and lavender where it faces away.
+const holeBody = /* glsl */ `
+float rimLight = 0.0;
+float rimShade = 0.0;
+if (uHoleRadius > 0.0) {
+  vec2 off = vCloudPos.xz - vec2(${PARTING.x.toFixed(1)}, ${PARTING.z.toFixed(1)});
+  float d = length(off);
+  vec2 dir = off / max(d, 1.0);
+  float edge = holeEdge(dir);
+  if (d < edge) discard;
+  float k = 1.0 - clamp((d - edge) / (uHoleRadius * ${RIM.toFixed(2)}), 0.0, 1.0);
+  float wisp = 0.6 * vnoise(dir * 24.0 + vec2(0.0, (d - uCloudTime * 30.0) * 0.004)) + 0.4 * vnoise(dir * 70.0 + vec2((d - uCloudTime * 45.0) * 0.01, 0.0));
+  if (wisp < k * k * 0.95) discard;
+  float facing = dot(-dir, vec2(${sun.x.toFixed(4)}, ${sun.y.toFixed(4)}));
+  rimLight = k * clamp(0.4 + facing, 0.0, 1.0);
+  rimShade = k * clamp(-facing, 0.0, 1.0) * 0.5;
+}
 `
 
 const fragmentBody = /* glsl */ `
 {
+  ${holeBody}
   float h = billows(vCloudPos.xz);
   // The billow's slope towards the sun: lit where it rises towards it, in shade behind each crest
   float towards = billows(vCloudPos.xz + vec2(${sun.x.toFixed(4)}, ${sun.y.toFixed(4)}) * 70.0);
@@ -65,6 +102,8 @@ const fragmentBody = /* glsl */ `
   float near = 1.0 - smoothstep(0.004, 0.02, fwidth(vCloudPos.x) * 0.0016);
   float light = mix(0.7, 0.35 + 0.45 * puff + 0.35 * lit, near);
   diffuseColor.rgb = mix(uCloudShade, uCloudLit, clamp(light, 0.0, 1.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uCloudLit * 1.15, rimLight * 0.7);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uCloudShade, rimShade);
 }
 `
 
@@ -81,6 +120,7 @@ export function createCloudSeaMaterial(atmosphere: AtmosphereConfig): THREE.Mesh
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCloudTime = CLOUD_TIME
+    shader.uniforms.uHoleRadius = CLOUD_HOLE
     shader.uniforms.uCloudLit = lit
     shader.uniforms.uCloudShade = shade
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)

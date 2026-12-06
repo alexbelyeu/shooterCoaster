@@ -22,6 +22,7 @@ import Weather from './shared/Weather'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
 import { AERIAL_OFF, resolveAerialFog, setAerialFog } from './shared/aerialFog'
 import { addTerrainGlow, createNoiseTerrain, createTerrainMaterial } from './shared/terrainMesh'
+import type { PartingTimes } from './shared/partingTimes'
 
 interface BiomeEnvironmentProps {
   biome: BiomeType
@@ -45,6 +46,8 @@ interface BiomeEnvironmentProps {
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
+  cloudParting?: PartingTimes
   /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`), on the day ride only (Antarctica's Features). */
   mammoth?: boolean
   /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features): the track fraction its cut closes at. */
@@ -80,6 +83,7 @@ export default function BiomeEnvironment({
   highStriker,
   moorings,
   sluice,
+  cloudParting,
   mammoth,
   ropeBridge,
   volcanoPlug,
@@ -155,7 +159,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} seaArch={seaArch} lavaBombs={lavaBombs} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} cloudParting={cloudParting} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

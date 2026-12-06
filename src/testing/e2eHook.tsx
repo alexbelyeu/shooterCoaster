@@ -270,6 +270,9 @@ export interface SCTestApi {
   /** The level's weather pulse (#798), set by `Weather` each frame: its strength (0–1), streaks drawn and the fog now
    *  against the biome's own. null on a level without weather. */
   weather: { kind: string; envelope: number; streaks: number; fogNear: number; fogFar: number; baseFogNear: number; baseFogFar: number } | null
+  /** Level 9's clouds part (#1400), set by the sky's `Features` each frame: the hole's mean radius (0 while the cloud sea is
+   *  whole) and the track fractions it tears at and is full by (`cloudParting.ts`). null on any other level. */
+  cloudHole: { radius: number; tear: number; full: number } | null
   /** First-person weapon view-model on screen (CSS px, origin top-left):
    *  bounding box of its projected bounds and the muzzle tip. null before the
    *  first level frame. */
@@ -1405,6 +1408,7 @@ export function installE2EApi() {
     tunnel: { spans: [], index: -1, depth: 0 },
     darkSection: { spans: [], depth: 0, flash: 0 },
     weather: null,
+    cloudHole: null,
     weapon: null,
     holdFeedback: false,
     bulletStep: null,

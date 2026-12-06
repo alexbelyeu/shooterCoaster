@@ -574,8 +574,9 @@ const LEVELS: LevelConfig[] = [
       { start: 26, end: 29, dir: 1, strength: 1 },
     ],
     starThresholds: [0.25, 0.55, 0.85],
-    // Slip the Moorings (#1399): the airship at the mast, shot free over the helix.
-    environment: { hasTrees: false, moorings: true },
+    // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
+    // jump gap (#1400): the rest of the ride hangs over the world below.
+    environment: { hasTrees: false, moorings: true, cloudParting: true },
   },
   {
     id: 'level10',
