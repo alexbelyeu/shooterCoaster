@@ -352,6 +352,8 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
       s.stopAtLevelTime = null
       return false
     })
+    // Nobody shoots in the ride, so pests would whip every climber off its wall before the bystander check (belay duty, #1391).
+    s.belayHunting = false
     if (!started) s.startLevel(lid, seed, variant)
     s.setTimeScale(1)
   }, [id, SEED, RIDE_STEP, RIDE_RATE, seconds, minFrames, started, variant])
@@ -2822,6 +2824,7 @@ async function stepBoss(page, seconds, ready) {
       const b = s.boss()
       return b.exposed.filter((e) => e.onScreen).length >= need.exposed
         && b.projectiles.filter((p) => p.onScreen && Math.abs(p.ndcX) <= inner && Math.abs(p.ndcY) <= inner).length >= need.projectiles
+        && (!need.ramHeld || s.whaleRescue()?.ramHeld === true)
     }
     const stop = (result) => {
       s.bossStep = null
@@ -2866,7 +2869,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, passShots = [], lastShot = null, killCam = false } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], lastShot = null, killCam = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -2969,6 +2972,8 @@ async function bossCheck(page, check) {
     }
   }
   let midway = await boss()
+  // A last phase fought somewhere of its own (the scorpion's sinkhole beside the final lift, #1365): ride there first.
+  if (lastRideTo !== null) await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastRideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const surfaced = await stepBoss(page, midSettleS, { exposed: 1 })
   // A last phase shut until it has surfaced (the Guardian's heart, open once its head is down across the rails, #1419).
@@ -2988,6 +2993,17 @@ async function bossCheck(page, check) {
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     inside = await boss()
     await page.screenshot({ path: path.join(OUT, `${level}-${lastShot.name}.png`), timeout: SHOT_TIMEOUT })
+  }
+  // Free the Whale's ram (#1486): freed, and under the sea with the head over the rider, until it holds the eye open.
+  let ramHeldAfter = null
+  if (ram !== null) {
+    await page.evaluate((f) => {
+      window.__SC_TEST__.freeWhale()
+      window.__SC_TEST__.rideTo = f
+    }, ram)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    ramHeldAfter = await stepBoss(page, 1, { ramHeld: true })
+    await page.screenshot({ path: path.join(OUT, `${level}-boss-ram.png`), timeout: SHOT_TIMEOUT })
   }
   const lastHits = await page.evaluate((n) => window.__SC_TEST__.bossHit(n), midway.exposed.reduce((sum, e) => sum + e.hp, 0))
   const finalHits = await boss()
@@ -3012,7 +3028,7 @@ async function bossCheck(page, check) {
 
   const result = {
     level, spawned, settled, surfaced, onScreenAtStart: before.exposed.filter((e) => e.onScreen).length, tell, bar, drawCalls, widthFrac: before.box?.widthFrac ?? 0, exposedAtStart: before.exposed.map((e) => e.id),
-    bulletHit, phaseOneHits, exposedMidway: midway.exposed.map((e) => e.id), lastHits, hpMidway: midway.hpFraction,
+    ramHeldAfter, bulletHit, phaseOneHits, exposedMidway: midway.exposed.map((e) => e.id), lastHits, hpMidway: midway.hpFraction,
     stage: after.stage, kills: end.kills - startStats.kills, score: end.score - startStats.score, popup, skipped: false, projectiles,
   }
   const hits = [...before.exposed, ...midway.exposed].reduce((sum, e) => sum + e.hp, midHits)
@@ -3032,6 +3048,7 @@ async function bossCheck(page, check) {
   if (surfaced === null) problems.push(`the last phase [${lastPhase}] never came on screen within ${midSettleS} s`)
   if (inside && !inside.exposed.some((e) => e.onScreen && lastPhase.includes(e.id)))
     problems.push(`from inside at track ${lastShot.at} the last phase [${lastPhase}] is not on screen ([${inside.exposed.map((e) => `${e.id}${e.onScreen ? '' : ' off'}`)}])`)
+  if (ram !== null && ramHeldAfter === null) problems.push(`the freed whale never rammed the Kraken within ${1 + BOSS_STEP_EXTRA_S} s under the sea (${level}-boss-ram.png)`)
   if (!(result.fightSeconds <= BOSS_FIGHT_SECONDS))
     problems.push(`the fight takes ${result.fightSeconds.toFixed(1)} s at ${BOSS_HITS_PER_SECOND} hits a second (${hits} hp, on screen after ${settled} + ${surfaced} s): over its ${BOSS_FIGHT_SECONDS} s window`)
   const firstPrefixes = [firstPhase].flat()

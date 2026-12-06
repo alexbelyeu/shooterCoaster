@@ -6,6 +6,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { GUARDIAN_DIVE } from '@/entities/bosses/guardianMotion.hot'
 import { guardianThroat } from '@/entities/bosses/guardianThroat'
+import { SINKHOLE } from '@/entities/bosses/scorpionSinkhole'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
 /** Seconds after the boss's arrival the step may ride to: the face-off her level's track keeps her in view for (gymTrack.test.ts). */
@@ -62,5 +63,11 @@ describe('the boss step rides to its boss (#769)', () => {
     const s = check.lastShot!.at * table.length
     expect(s).toBeGreaterThan(throat.mouthS)
     expect(s).toBeLessThan(throat.heartS - GUARDIAN_DIVE.rearAhead)
+  })
+
+  it("level2: lastRideTo reaches the Giant Scorpion's dive, before the run ends", () => {
+    const check = BOSS_CHECKS.find((c) => c.level === 'level2')!
+    expect(check.lastRideTo).toBeGreaterThanOrEqual(SINKHOLE.diveFromT)
+    expect(secondsAt(lapFractions('level2'), check.lastRideTo!)).toBeLessThanOrEqual(RUN_SECONDS)
   })
 })
