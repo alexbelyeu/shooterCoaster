@@ -38,8 +38,8 @@ export default function CityDecorations({ groundFn, track }: BiomeDecorationsPro
 
   return (
     <>
-      <StaticInstances matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
-      <mesh geometry={neon} material={neonMaterial} />
+      <StaticInstances name="city-towers" matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
+      <mesh name="city-neon" geometry={neon} material={neonMaterial} />
       <Traffic traffic={traffic} />
     </>
   )

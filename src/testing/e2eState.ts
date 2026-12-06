@@ -210,6 +210,19 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/** Written by level 7's Big Screen (`biomes/city/BigScreen.tsx`, #1409) when the e2e flag is on; read through `bigScreen()`. */
+export const e2eBigScreen = {
+  mounted: false,
+  /** The drone whose camera is on air, or null; what the screen shows; whether it may be in the rider's view. */
+  droneId: null as string | null,
+  mode: 'card' as 'live' | 'static' | 'card',
+  inView: false,
+  /** Feed pictures drawn this run; cuts from one drone (or to static), and those because the feed's drone was shot. */
+  renders: 0,
+  cuts: 0,
+  kills: 0,
+}
+
 /** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
 export const e2eBridge = {
   mounted: false,

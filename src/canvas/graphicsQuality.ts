@@ -20,12 +20,14 @@ export interface QualityProfile {
   fbmOctaves: number
   /** The air over the Flame wavers (#627; never on touch screens either). */
   heatShimmer: boolean
+  /** Level 7's Big Screen draws its drone's live picture (#1409); without, it shows a still card. */
+  liveScreen: boolean
 }
 
 export const QUALITY_PROFILES: Record<Exclude<GraphicsQuality, 'auto'>, QualityProfile> = {
-  high: { maxDpr: 2, multisampling: { fine: 8, coarse: 4 }, bloom: true, particleScale: 1, contactShadows: true, fbmOctaves: 4, heatShimmer: true },
-  medium: { maxDpr: 1.5, multisampling: { fine: 4, coarse: 2 }, bloom: true, particleScale: 0.75, contactShadows: true, fbmOctaves: 4, heatShimmer: true },
-  low: { maxDpr: 1, multisampling: { fine: 0, coarse: 0 }, bloom: false, particleScale: 0.5, contactShadows: false, fbmOctaves: 3, heatShimmer: false },
+  high: { maxDpr: 2, multisampling: { fine: 8, coarse: 4 }, bloom: true, particleScale: 1, contactShadows: true, fbmOctaves: 4, heatShimmer: true, liveScreen: true },
+  medium: { maxDpr: 1.5, multisampling: { fine: 4, coarse: 2 }, bloom: true, particleScale: 0.75, contactShadows: true, fbmOctaves: 4, heatShimmer: true, liveScreen: true },
+  low: { maxDpr: 1, multisampling: { fine: 0, coarse: 0 }, bloom: false, particleScale: 0.5, contactShadows: false, fbmOctaves: 3, heatShimmer: false, liveScreen: false },
 }
 
 export function qualityProfile(quality: GraphicsQuality): QualityProfile {
