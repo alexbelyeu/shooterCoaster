@@ -538,9 +538,10 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    // 2370 + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's two wing gems and reward
-    // (bossSpecs.ts) = 3110, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3350
-    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240,
+    // 158 paced and 10 in the fight (2520) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's
+    // two wing gems and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills
+    // over its 12 s of gusts) = 3500
+    maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -549,7 +550,9 @@ const LEVELS: LevelConfig[] = [
     // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
     // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
     // at 32 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
-    ...paceLevel({
+    // Two Vs of kite raiders in the Roc's fight (#1498): the finale's slow straight and its jumps outlast the Roc's
+    // carries, and the rider had nothing to shoot while it flew off with a rock.
+    ...withWavesAt(paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'stormPuff', count: 14, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 4 },
@@ -565,7 +568,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13 },
       ],
       boss: 'stormRoc',
-    }),
+    }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, weight: 1 }),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
     // the whiteout (16–17 s) or the Storm Roc's fight.
     crosswind: [

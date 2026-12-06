@@ -54,10 +54,11 @@ export default function GameTimer() {
   }, [runId])
 
   useEffect(() => {
-    const onCleared = () => {
+    // A boss whose defeat ends the run sends its own hold (`BOSS_KILL_HOLD_SECONDS`, #1498).
+    const onCleared = (hold?: unknown) => {
       if (clearedAt.current !== null) return
       clearedAt.current = elapsed.current
-      endsAt.current = bossWinEndsAt(elapsed.current)
+      endsAt.current = bossWinEndsAt(elapsed.current, RUN_SECONDS, typeof hold === 'number' ? hold : undefined)
     }
     eventBus.on('run:cleared', onCleared)
     return () => eventBus.off('run:cleared', onCleared)
