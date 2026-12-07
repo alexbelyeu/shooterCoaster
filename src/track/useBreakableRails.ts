@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import type * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '@/store/useGameStore'
@@ -23,23 +23,19 @@ export function useBreakableRails(geometry: THREE.BufferGeometry, spans: readonl
   }, [spans, runId])
 
   // The index as built.
-  const whole = useRef<{ geometry: THREE.BufferGeometry; index: ArrayLike<number> } | null>(null)
+  const whole = useMemo(() => geometry.getIndex()!.array.slice(), [geometry])
   useFrame(() => {
     if (!ranges.length) return
-    const index = geometry.getIndex()
-    if (!index) return
-    const array = index.array as Uint32Array
-    // eslint-disable-next-line sc/no-hot-path-alloc -- once per track geometry, not per frame
-    if (whole.current?.geometry !== geometry) whole.current = { geometry, index: array.slice() }
+    const index = geometry.getIndex()!
+    const array = index.array
     const live = breakableSpansOnShow()
-    const state = whole.current!
     let changed = false
     for (let i = 0; i < ranges.length; i++) {
       const show = !live[i]?.broken
       const { start, count } = ranges[i]
       // A collapsed span's first index is 0; a whole one's is a vertex of the span's own, past the main track's.
       if (show === (array[start] !== 0)) continue
-      for (let k = start; k < start + count; k++) array[k] = show ? state.index[k] : 0
+      for (let k = start; k < start + count; k++) array[k] = show ? whole[k] : 0
       changed = true
     }
     if (changed) index.needsUpdate = true

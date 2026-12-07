@@ -232,17 +232,13 @@ export function buildTrackSpanGeometry(
 ): THREE.BufferGeometry {
   const whole = buildTrackGeometry(curve, table, dims, segments, color1, color2, [[-Infinity, from], [to, Infinity]])
   const remap = new Map<number, number>()
-  const indices = Array.from(whole.getIndex()!.array, (i) => {
-    if (!remap.has(i)) remap.set(i, remap.size)
-    return remap.get(i)!
-  })
+  const indices = Array.from(whole.getIndex()!.array, (i) => remap.get(i) ?? (remap.set(i, remap.size), remap.size - 1))
   const geometry = new THREE.BufferGeometry()
   for (const name of ['position', 'normal', 'color', 'aThick']) {
-    const src = whole.getAttribute(name) as THREE.BufferAttribute
-    const size = src.itemSize
-    const out = new Float32Array(remap.size * size)
-    for (const [i, j] of remap) for (let c = 0; c < size; c++) out[j * size + c] = src.array[i * size + c]
-    geometry.setAttribute(name, new THREE.BufferAttribute(out, size))
+    const { array, itemSize: n } = whole.getAttribute(name) as THREE.BufferAttribute
+    const out = new Float32Array(remap.size * n)
+    remap.forEach((j, i) => out.set(array.subarray(i * n, i * n + n), j * n))
+    geometry.setAttribute(name, new THREE.BufferAttribute(out, n))
   }
   whole.dispose()
   geometry.setIndex(indices)
