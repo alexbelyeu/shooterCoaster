@@ -2877,12 +2877,13 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], lastShot = null, killCam = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
   const playing = async () => (await page.evaluate(() => window.__SC_TEST__.phase())) === 'playing'
   if (!(await startLevelReady(page, level))) return { id: 'boss', problems: [NOT_LOADED(level)] }
+  if (holdLevelTime) await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
   await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
   const startStats = await getStats(page)
   // Counted before the ride jumps on: a ride-keyed tell (level4's Yeti) is due on the way to `summonAt`, so it runs there.
@@ -2988,6 +2989,8 @@ async function bossCheck(page, check) {
   if (midway.exposed.length === 0) midway = await boss()
   await page.screenshot({ path: path.join(OUT, `${level}-${midShot}.png`), timeout: SHOT_TIMEOUT })
   // Ducked back for her last phase: the ride's last stretch past her, for a look that it stays clear of her bust.
+  // A rock that landed there (#1498): its pass shot shows the broken span with the car over it.
+  for (const t of breakAt) if (!(await page.evaluate((f) => window.__SC_TEST__.breakTrackAt(f), t))) problems.push(`no breakable span at ${t} to break`)
   for (const t of passShots) {
     await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
@@ -3015,8 +3018,12 @@ async function bossCheck(page, check) {
   }
   const lastHits = await page.evaluate((n) => window.__SC_TEST__.bossHit(n), midway.exposed.reduce((sum, e) => sum + e.hp, 0))
   const finalHits = await boss()
-  // Let the last pop finish (slowly, so the confetti stays near) with its popup held.
+  // Let the last pop finish (slowly, so the confetti stays near) with its popup held, and the level timer with it: a boss
+  // whose kill ends the run (`endsRun`, #1498) would have the results up 2 s of level time after it.
+  // A check that held the timer from the start (`holdLevelTime`) lets it run again after, as the others do.
+  const heldBefore = !holdLevelTime && await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
   await page.evaluate(() => {
+    window.__SC_TEST__.holdLevelTime = true
     window.__SC_TEST__.holdFeedback = true
     window.__SC_TEST__.setTimeScale(0.25)
   })
@@ -3029,10 +3036,11 @@ async function bossCheck(page, check) {
   const end = await getStats(page)
   const after = await boss()
   const stillPlaying = await playing()
-  await page.evaluate(() => {
+  await page.evaluate((held) => {
     window.__SC_TEST__.holdFeedback = false
+    window.__SC_TEST__.holdLevelTime = held
     window.__SC_TEST__.setTimeScale(1)
-  })
+  }, heldBefore)
 
   const result = {
     level, spawned, settled, surfaced, onScreenAtStart: before.exposed.filter((e) => e.onScreen).length, tell, bar, drawCalls, widthFrac: before.box?.widthFrac ?? 0, exposedAtStart: before.exposed.map((e) => e.id),

@@ -18,6 +18,10 @@
  * the Medusa from 0.69 to 0.59 of the lap and the step rode on to 0.7, past her; #926 moved her finale to 0.68–0.75), `summonAt` past `rideTo` and `passShots` after it.
  * `lastShot`: `{ at, name }`, the track fraction ridden to after `midShot` for the last phase's hits, shot as `<level>-<name>.png`
  * with the last phase on screen (the Guardian's heart from inside its throat, #1419), so the kill and its burst come there.
+ * `breakAt`: track fractions whose breakable span (#1498) the step breaks before its pass shots, as a rock landing there does.
+ * `holdLevelTime`: the level timer is held from the run's start, for a fight whose level-timed events would otherwise
+ * be on: level 9's crosswind (#1398) gusts at 5–10 s, so the step's real bullet, fired ~7 s in, was blown off the wing gem,
+ * where the real fight comes after the last gust.
  * `lastRideTo`: the track fraction ridden to once the first phases are cleared, for a last phase fought somewhere of its own
  * (the scorpion's stinger in its sinkhole beside the final lift, #1365; `midSettleS` then covers its dive and the funnel opening).
  * `killCam`: the step then ends the run and checks the results' kill-cam card (#1309). `faceOffS`: how far past the boss's
@@ -34,5 +38,6 @@ export const BOSS_CHECKS = [
   { level: 'level6', minWidthFrac: 0.15, weakPoints: 11, firstPhase: 'snake-', midPhases: 2, lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.69, passShots: [0.71, 0.73] },
   { level: 'level7', minWidthFrac: 0.15, weakPoints: 3, firstPhase: ['searchlight', 'tail-rotor'], lastPhase: ['hub'], midShot: 'boss-hub', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.67 },
   { level: 'level8', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'chest-', midPhases: 1, lastPhase: ['heart'], midShot: 'boss-lowered', minOnScreen: 2, settleS: 2, midSettleS: 1, minProjectiles: 1, rideTo: 0.82, lastShot: { at: 0.898, name: 'boss-inside' } },
-  { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.83 },
+  { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.8,
+    breakAt: [0.843], passShots: [0.843], holdLevelTime: true },
 ]

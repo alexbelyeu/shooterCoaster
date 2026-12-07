@@ -76,6 +76,7 @@ import { photoPose } from '@/canvas/ridePhotoPose.hot'
 import { killCamStats } from '@/canvas/killCam'
 import { activeWeapon, pickupRemaining } from '@/combat/weapons/weaponTypes'
 import { rideProgress } from '@/track/rideProgress.hot'
+import { breakSpanAt } from '@/track/trackBreaks.hot'
 import { WAVE_TELL_SECONDS } from '@/entities/spawning/waveSchedule'
 import { RIG_MAX_PITCH_DEG, RIG_MAX_ROLL_DEG } from '@/track/cameraRig.hot'
 import { STREAK_SPEED_THRESHOLD } from '@/track/windStreaks'
@@ -464,6 +465,8 @@ export interface SCTestApi {
   shootReflection: () => boolean
   /** n hits on the boss's exposed weak points (nearest first), each through processHit. Returns how many landed. */
   bossHit: (n: number) => number
+  /** Breaks the track's breakable span (#1498) under lap fraction `t`, as a rock landing there does. Whether one broke. */
+  breakTrackAt: (t: number) => boolean
   /** One hit on each of the boss's live projectiles (the Yeti's snowballs), through processHit. Returns how many landed. */
   projectileHit: () => number
   /** Seconds the boss moves per frame instead of the frame's game time, also with game time frozen (the level timer
@@ -1618,6 +1621,7 @@ export function installE2EApi() {
     boss: readBoss,
     view: readView,
     bossHit,
+    breakTrackAt: breakSpanAt,
     projectileHit,
     bossStep: null,
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
