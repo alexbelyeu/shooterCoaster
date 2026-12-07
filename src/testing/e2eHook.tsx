@@ -205,9 +205,9 @@ export interface SCTestApi {
   /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
   runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; drakeCatches: string[]; squads: { all: number; spotted: number; fled: number; blind: number } }
   /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
+  jellies: () => { charges: number; pops: number; charged: Record<string, number> }
   /** Each lava golem fed by fire imps this run (#1611), its feeds by id. */
   golemFeeds: () => Record<string, number>
-  jellies: () => { charges: number; pops: number; charged: Record<string, number> }
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
   spawnDigest: () => string | null
   /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */

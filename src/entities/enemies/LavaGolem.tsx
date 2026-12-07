@@ -12,7 +12,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { GOLEM_FEED_DEATH_STYLE } from '@/effects/deathStyles'
 import { recordE2EGolemFeed } from '@/testing/e2eState'
 import {
-  absorbFeedHit, createFeedingGolem, golemGlow, golemScale, golemWorth, joinGolems, leaveGolems, postGolem,
+  absorbFeedHit, createFeedingGolem, golemDied, golemGlow, golemScale, golemWorth, joinGolems, leaveGolems, postGolem,
 } from './golemFeed.hot'
 import {
   LAVA_GOLEM_BODY_GEO, LAVA_GOLEM_FED_GLOW, LAVA_GOLEM_FED_MATS, LAVA_GOLEM_FLARE_MAT, LAVA_GOLEM_GLOW, LAVA_GOLEM_HIP, LAVA_GOLEM_LEFT_ARM_GEO,
@@ -46,6 +46,9 @@ export default function LavaGolem(props: EnemyProps) {
     return { theta: leashedTurnRate(speed, turn), moveSpeed: speed, stepOffset: rng() * Math.PI * 2 }
   })
   const modelRef = useRef<THREE.Group>(null)
+  // EnemyBase's positioned group (`updatePosition`'s mesh): a fed golem's model sits in a scale wrapper at the origin, so
+  // the model's own parent is no place to read where the golem is.
+  const placeRef = useRef<THREE.Object3D | null>(null)
   const rigRef = useRef<THREE.Group>(null)
   const leftLegRef = useRef<THREE.Mesh>(null)
   const rightLegRef = useRef<THREE.Mesh>(null)
@@ -64,8 +67,7 @@ export default function LavaGolem(props: EnemyProps) {
       setFeeds(n)
       setHeat(n - golem.spent)
       recordE2EGolemFeed(id, n)
-      const at = modelRef.current?.parent
-      if (at) getExplosionPool()?.explode(at.position, GOLEM_FEED_DEATH_STYLE)
+      if (placeRef.current) getExplosionPool()?.explode(placeRef.current.position, GOLEM_FEED_DEATH_STYLE)
     }
     joinGolems(golem)
     return () => {
@@ -77,14 +79,18 @@ export default function LavaGolem(props: EnemyProps) {
   const absorbHit = useCallback(() => {
     if (!absorbFeedHit(golem)) return false
     setHeat(golem.feeds - golem.spent)
-    const at = modelRef.current?.parent
-    if (at) getExplosionPool()?.explode(at.position, GOLEM_FEED_DEATH_STYLE)
+    if (placeRef.current) getExplosionPool()?.explode(placeRef.current.position, GOLEM_FEED_DEATH_STYLE)
     return true
   }, [golem])
-  const pointsAtHit = useCallback(() => golemWorth(scoreValue, golem.feeds), [golem, scoreValue])
+  const pointsAtHit = useCallback(() => {
+    const points = golemWorth(scoreValue, golem.feeds)
+    golemDied(golem)
+    return points
+  }, [golem, scoreValue])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
+      placeRef.current = mesh
       const dt = delta * 60
       orbitStep(mesh.position, time, dt, moveSpeed, theta)
       mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 2
@@ -118,8 +124,9 @@ export default function LavaGolem(props: EnemyProps) {
 
   useFrame(() => {
     const model = modelRef.current
-    if (!model?.parent) return
-    model.rotation.y = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
+    const at = placeRef.current
+    if (!model || !at) return
+    model.rotation.y = Math.atan2(camera.position.x - at.position.x, camera.position.z - at.position.z)
   })
 
   const mat = heat > 0 ? LAVA_GOLEM_FED_MATS[heat - 1] : LAVA_GOLEM_MAT

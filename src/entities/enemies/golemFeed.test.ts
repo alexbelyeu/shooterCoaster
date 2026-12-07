@@ -4,7 +4,7 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { scoreLimits } from '@/levels/scoreLimits'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import {
-  GOLEM_FEED, absorbFeedHit, createFeedingGolem, feedStep, golemGlow, golemScale, golemWorth, hungryGolem, postGolem, swallow,
+  GOLEM_FEED, absorbFeedHit, createFeedingGolem, feedStep, golemDied, golemGlow, golemScale, golemWorth, hungryGolem, postGolem, swallow,
   type FeedingGolem,
 } from './golemFeed.hot'
 
@@ -65,5 +65,14 @@ describe('imps feed the golem (#1611)', () => {
     expect(GOLEM_FEED.worth).toBe(SCORE_VALUES.fireImp)
     // The leaderboard's one-kill bound covers a full golem (without the boss, whose last weak point is bigger still).
     expect(scoreLimits({ ...level5, boss: undefined }).maxKillPoints).toBeGreaterThanOrEqual(golemWorth(SCORE_VALUES.lavaGolem, GOLEM_FEED.maxFeeds) * COMBO_TIERS[TOP_TIER].multiplier)
+  })
+
+  it('stops being hungry the moment its kill goes through, so a late imp is not swallowed and lost', () => {
+    const g = golemAt(0, 0, 10, 1)
+    expect(swallow(g, 10.1)).toBe(true)
+    golemDied(g)
+    expect(hungryGolem(0, 0, 10.2, [g])).toBeNull()
+    expect(swallow(g, 10.2)).toBe(false)
+    expect(g.feeds).toBe(2)
   })
 })

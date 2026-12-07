@@ -105,6 +105,11 @@ export function feedStep(pos: { x: number; z: number }, g: FeedingGolem, dt: num
   return d - step <= GOLEM_FEED.swallow
 }
 
+/** The killing shot went through: the golem stops being hungry at once, so an imp arriving in the next instants keeps hunting and is scored. */
+export function golemDied(g: FeedingGolem): void {
+  g.postedAt = -1
+}
+
 /** The imp dives in: true and one more feed if the golem still has room at `time`, else false (it keeps hunting). */
 export function swallow(g: FeedingGolem, time: number): boolean {
   if (!hungry(g, time)) return false
