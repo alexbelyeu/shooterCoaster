@@ -31,7 +31,19 @@ export function slipOpen(levelTime: number, site: SlipSite): boolean {
 export const SLIP_PACK = new Set<string>()
 
 /** The desert's dune slip as the spawner sees it (`BiomeDefinition.slip`). */
-export const DESERT_SLIP: SlipSpec = { slots: slipSlots, site: slipSite, place: placeOnSlip, pack: SLIP_PACK }
+export const DESERT_SLIP: SlipSpec = {
+  slots: slipSlots,
+  site: (table, speeds, waves, groundFn) => {
+    // eslint-disable-next-line sc/no-hot-path-alloc -- once per level load, not per frame
+    const at = waves.find((w) => w.slip)?.spawnDelay
+    return at === undefined ? undefined : slipSite(table, speeds, at, groundFn)
+  },
+  activate: (site, ids, slots, groundFn) => {
+    SLIP_PACK.clear()
+    for (const id of ids) SLIP_PACK.add(id)
+    return placeOnSlip(site, slots, groundFn)
+  },
+}
 
 /** Whether the slide, its front at `front`, buries target `id` at (x, y, z) over ground `groundY`: a slip pack member under the sand. */
 export function slideBuries(site: SlipSite, front: number, id: string, x: number, y: number, z: number, groundY: number): boolean {

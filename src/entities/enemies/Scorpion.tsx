@@ -13,7 +13,7 @@ import { surfaced, unearths, wakeDistance, wakePoint, wakeScale, wakeSetsOff } f
 import { poseWake } from './scorpionWake.hot'
 import { CARRION_GROUND, answerKill } from './carrion.hot'
 import { gameTime } from '@/core/gameClock'
-import { BURIED, UNEARTHED } from '@/levels/scoring'
+import { UNEARTHED } from '@/levels/scoring'
 import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
 import {
   SCORPION_GEO, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
@@ -41,7 +41,6 @@ const SURFACE_DEPTH = 22
 const UNEARTHED_LIFT = 16
 
 const UNEARTHED_BONUS: KillBonus = { points: UNEARTHED.score, label: UNEARTHED.label }
-const BURIED_BONUS: KillBonus = { points: BURIED.score, label: BURIED.label }
 
 export default function Scorpion(props: EnemyProps) {
   const { floor, wake } = props
@@ -138,7 +137,7 @@ export default function Scorpion(props: EnemyProps) {
   )
 
   // Shot under the sand: thrown up out of it for the kill pop, and the bonus. Buried by the dune slip (#1364): gone under it, and its bonus.
-  const killBonus = useCallback(() => (underSand.current ? UNEARTHED_BONUS : SLIP_BURIAL.on ? BURIED_BONUS : null), [])
+  const killBonus = useCallback(() => (underSand.current ? UNEARTHED_BONUS : SLIP_BURIAL.bonus), [])
   const onHit = useCallback(() => {
     const p = at.current?.position
     const ground = CARRION_GROUND.current
@@ -146,7 +145,7 @@ export default function Scorpion(props: EnemyProps) {
     // Its furrow goes with the burst: never flashed white (an instanced white is a program the warm-up never drew).
     if (furrowRef.current) furrowRef.current.visible = false
     const body = bodyRef.current
-    if (SLIP_BURIAL.on && body) body.visible = false
+    if (SLIP_BURIAL.bonus && body) body.visible = false
     if (!underSand.current || !body) return
     body.visible = true
     body.position.y = UNEARTHED_LIFT

@@ -201,10 +201,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const spill = useMemo(() => def.spill?.(groundFn, trackTable, speeds), [def, groundFn, trackTable, speeds])
   const photoAt = useMemo(() => photoDistance(trackTable, track.photo, speeds, RUN_SECONDS), [trackTable, track.photo, speeds])
   // Level 2's dune slip (#1364): the dune its `slip` wave crosses the foot of, placed from the rider at the wave's start.
-  const duneSlip = useMemo(() => {
-    const at = bossOnly ? undefined : enemies.find((w) => w.slip)?.spawnDelay
-    return at === undefined ? undefined : def.slip?.site(trackTable, speeds, at, groundFn)
-  }, [bossOnly, enemies, def, trackTable, speeds, groundFn])
+  const duneSlip = useMemo(
+    () => (bossOnly ? undefined : def.slip?.site(trackTable, speeds, enemies, groundFn)),
+    [bossOnly, enemies, def, trackTable, speeds, groundFn],
+  )
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
     const hard = track.mechanics && hardRouteOf(curve, track.mechanics)

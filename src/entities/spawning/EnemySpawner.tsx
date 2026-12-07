@@ -421,10 +421,7 @@ export default function EnemySpawner({
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
       }
       if (members[0]?.slipSlot) {
-        if (!duneSlip || !slip) throw new Error('a slip wave needs the dune slip')
-        const placed = slip.place(duneSlip, members.map((e) => e.slipSlot!), groundFn)
-        slip.pack.clear()
-        for (const e of members) slip.pack.add(e.id)
+        const placed = slip!.activate(duneSlip!, members.map((e) => e.id), members.map((e) => e.slipSlot!), groundFn)
         return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
       }
       if (members[0]?.spillSlot) {

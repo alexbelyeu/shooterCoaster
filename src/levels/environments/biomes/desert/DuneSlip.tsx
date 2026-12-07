@@ -4,9 +4,10 @@ import * as THREE from 'three'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { sfx } from '@/audio/sfx'
 import { gameTime } from '@/core/gameClock'
-import { DUNE_SLIP_DUST_DEATH_STYLE } from '@/effects/deathStyles'
+import { SAND_BURST_DEATH_STYLE } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { DUNE_SLIP_CRACK_ID } from '@/levels/scoring'
+import type { KillBonus } from '@/entities/enemies/killPop'
+import { BURIED, DUNE_SLIP_CRACK_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { DUNE_SLIP, RUN, duneRise, slideHalfWidth, slipToWorld, type SlipSite } from './duneSlip'
@@ -27,6 +28,9 @@ const SKIRT = 4
 const SHEET = { lift: 3, toeDepth: 24, faceDepth: 4, bulge: 26, bulgeLength: 45 } as const
 /** Game seconds between dust bursts along the running front. */
 const DUST_EVERY = 0.22
+const BURIED_BONUS: KillBonus = { points: BURIED.score, label: 'Buried Alive!' }
+/** The sand burst blown up big: the dust the slide's front throws up as it pours down the dune. */
+const DUST_STYLE = { ...SAND_BURST_DEATH_STYLE, lifetime: 2.6, scale: 11 }
 
 /** The world height of the dune's surface at (u, v) in its frame: the ground plus its rise. */
 function surfaceY(site: SlipSite, groundFn: HeightFunction, u: number, v: number): number {
@@ -250,11 +254,11 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
       if (target === undefined || !isEnemyTarget(target)) continue
       const p = target.getPosition()
       if (!slideBuries(site, front, target.id, p.x, p.y, p.z, groundFn(p.x, p.z))) continue
-      SLIP_BURIAL.on = true
+      SLIP_BURIAL.bonus = BURIED_BONUS
       try {
         processHit(target, false)
       } finally {
-        SLIP_BURIAL.on = false
+        SLIP_BURIAL.bonus = null
       }
     }
 
@@ -265,7 +269,7 @@ export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn:
       const v = (s.dustSide - 1) * 0.6 * slideHalfWidth(front)
       const row = Math.min(SHEET_GRID.u, Math.round((front / RUN) * SHEET_GRID.u))
       dust.set(site.x + site.fx * front - site.fz * v, base[row * cols + mid] + SHEET.bulge, site.z + site.fz * front + site.fx * v)
-      getExplosionPool()?.explode(dust, DUNE_SLIP_DUST_DEATH_STYLE)
+      getExplosionPool()?.explode(dust, DUST_STYLE)
     }
     if (front >= RUN) {
       s.settled = true

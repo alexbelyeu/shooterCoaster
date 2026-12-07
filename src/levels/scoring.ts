@@ -164,10 +164,10 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
 }
 
 /**
- * A scorpion buried by level 2's dune slip (#1364, `biomes/desert/duneSlip.ts`): its kill plus this, with its popup's label.
+ * A scorpion buried by level 2's dune slip (#1364, `biomes/desert/duneSlip.ts`, which holds its popup's label): its kill plus this.
  * `maxScore` counts it for every member of a `slip` wave: the way to three stars is to shoot the crack, not the pack.
  */
-export const BURIED = { score: 20, label: 'Buried Alive!' } as const
+export const BURIED = { score: 20 } as const
 /** The dune slip's crack, the `prop` target that sets the slide off (the e2e hook's `slipDune` hits it). */
 export const DUNE_SLIP_CRACK_ID = 'dune-slip-crack'
 
