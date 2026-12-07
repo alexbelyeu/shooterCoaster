@@ -403,6 +403,11 @@ export interface LevelConfig {
      */
     shelfBreak?: boolean
     /**
+     * Opt-in: a volcanic level's Overflow (#1386, `biomes/volcanic/overflow.ts`): after its plug blows, the lava rises over
+     * the plain round the rails, the trees catch and the enemies stand in it. Not in Boss Rush. None when unset.
+     */
+    overflow?: boolean
+    /**
      * Opt-in: a city level's Grid Down (#1406, `biomes/city/grid.ts`), the blackout that rolls across the city from the
      * airtime crest and comes back on when the boss falls. None when unset.
      */
