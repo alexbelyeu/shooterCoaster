@@ -1,3 +1,4 @@
+import { getCollisionTargets } from '@/combat/CollisionManager'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -23,7 +24,7 @@ import {
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, heartOnBrow, HEART_AT,
+  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, heartOnBrow,
   heartRadius, jawAngle, leanTarget, nextStance, riseOffset,
   slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, type GuardianStance,
 } from './guardianMotion.hot'
@@ -88,6 +89,7 @@ export default function TempleGuardian(props: BossProps) {
   const armRefs = useRef<(THREE.Group | null)[]>([null, null])
   const fistRefs = useRef<(THREE.Group | null)[]>([null, null])
   const jawRef = useRef<THREE.Group>(null)
+  const heartKey = `boss:${id}:heart`
   const mouthRef = useRef<THREE.Mesh>(null)
   const throatRef = useRef<THREE.Mesh>(null)
   const rubble = useBossProjectiles(id, RUBBLE)
@@ -138,7 +140,7 @@ export default function TempleGuardian(props: BossProps) {
   )
 
   const move = useCallback(
-    ({ root, parts, state, dt, age, sinceDefeat, retract, resize }: BossFrame) => {
+    ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
       const fighting = sinceDefeat < 0
       camera.getWorldPosition(_cam)
       const { x, z } = GUARDIAN_SITE
@@ -172,8 +174,9 @@ export default function TempleGuardian(props: BossProps) {
         const unborn = wp === HEART && stance === 'stand'
         retract(wp, shut || buried || unborn)
       }
-      // Hit as drawn: small in its throat, the old brow glyph's size on its brow.
-      resize(HEART_AT, heartRadius(stance, down))
+      // Hit as drawn: small in its throat, the old brow glyph's size on its brow (a target registered at the spec's throat size).
+      const radius = heartRadius(stance, down)
+      for (const target of getCollisionTargets()) if (target.id === heartKey) target.radiusSq = radius * radius
       const heart = parts.get(HEART)
       if (heart && heartOnBrow(stance, down)) {
         heart.position.set(B.brow[0], B.brow[1], B.brow[2])
@@ -254,7 +257,7 @@ export default function TempleGuardian(props: BossProps) {
         for (const f of GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
     },
-    [camera, groundFn, sim, rubble, throat, track],
+    [camera, groundFn, heartKey, sim, rubble, throat, track],
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {

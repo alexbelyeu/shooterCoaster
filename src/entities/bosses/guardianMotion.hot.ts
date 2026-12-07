@@ -172,7 +172,7 @@ export function heartOnBrow(stance: GuardianStance, down: boolean): boolean {
  */
 export const GUARDIAN_HEART_RADIUS = { throat: 30, brow: 75 } as const
 
-/** The heart's place in the spec's weak points (`BossFrame.resize` takes an index; `guardianMotion.test.ts` holds it). */
+/** The heart's place in the spec's weak points (`guardianMotion.test.ts` holds it). */
 export const HEART_AT = 4
 
 /** Its heart's hit radius this frame (`GUARDIAN_HEART_RADIUS`). */
