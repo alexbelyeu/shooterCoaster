@@ -412,13 +412,16 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Back-to-back deploys: the job's concurrency group cancels the older run, which reports nothing.
 - **Nightly full smoke** (06:00 UTC): every step on every level, so it is also where the deep checks the PR shards leave
   out run (#372, "Two depths" above). One run outgrew its 60 min cap once level 6 joined every deep step (#570), so it runs
-  as six parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|rides|rides-late|deep|pacing|pacing-late> --url <site> --seconds 10`
-  (`e2e/shards.mjs` `NIGHTLY_PARTS`: `main` the UI, first-level and phone steps and levels 1–4's ride / tour / shot / results / share,
-  `rides` the same five steps on levels 5–7 and `rides-late` on every later level (#1046: with 8 levels and Boss Rush one `main` reached level 6 45 min in and stopped at the cap; with 10, `rides` alone did, 3 Dec),
-  `deep` wave / weather / boss / pickup / switch / dark / audio, `pacing` levels 1–5's whole runs and `pacing-late` every later level's
-  (#1203: with 8 levels one `pacing` took 42 min, with 10 on a slow runner it stopped at the cap on level 7); `shards.test.ts` holds the parts to the full run and to the workflow's matrix).
-  A seventh, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
-  (the part sets it), writing `throttle.json`. `slow` and both `pacing` parts set `gatePrograms`: a shader compiled after the warm-up fails the level.
+  as eight parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|modes|rides|rides-late|deep|pacing|pacing-mid|pacing-late> --url <site> --seconds 10`
+  (`e2e/shards.mjs` `NIGHTLY_PARTS`: `main` the title / landing / level select / settings, first-level and phone steps and level 1's ride / tour / shot / results / share,
+  `modes` the daily, Boss Rush and Grand Tour and the same five steps on levels 2–4, `rides` on levels 5–7 and `rides-late` on every later level,
+  `deep` wave / weather / boss / pickup / switch / dark / audio, `pacing` levels 1–4's whole runs, `pacing-mid` levels 5–7's and `pacing-late` every later level's.
+  The same build's part takes 1.2–1.9× longer on one night's runner than on another's, so each is sized to keep a third of its cap free on the slow one
+  (#1046, #1203, #1693: `main` with levels 1–4 took 36 min one night and stopped at the cap the next; `pacing-late` with levels 6–10 took 3532 s);
+  `shards.test.ts` holds the parts to the full run, to the workflow's matrix and to 4 whole runs and 4 rides each).
+  Each step prints a `step <id> ok|failed <s>s (<s>s in)` line as it ends, so a part stopped at its cap still logs where its time went.
+  A ninth, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
+  (the part sets it), writing `throttle.json`. `slow` and the three `pacing` parts set `gatePrograms`: a shader compiled after the warm-up fails the level.
   The parts check out **the commit production serves** (the `prod-ref` job, `scripts/deployedRef.cjs`: the newest `Production`
   deployment whose newest status is `success`; main's head if none is found), not main's head: production deploys once a day,
   so main's newer checks would otherwise run against an older build and fail on what it never had (#1074). A fix to a check

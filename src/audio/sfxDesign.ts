@@ -148,6 +148,7 @@ export type ArcadeSoundId =
   | 'echoPing'
   | 'iceBreak'
   | 'rogueWave'
+  | 'overflowRumble'
   | 'jellyCharge'
   | 'jellyPop'
   | 'countReady'
@@ -221,6 +222,7 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   echoPing: { prio: PRIO.hit, db: -17, send: 0.45 },
   iceBreak: { prio: PRIO.event, db: -8, send: 0.35 },
   rogueWave: { prio: PRIO.cue, db: -10, send: 0.3 },
+  overflowRumble: { prio: PRIO.cue, db: -9, send: 0.25 },
   jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
   jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
