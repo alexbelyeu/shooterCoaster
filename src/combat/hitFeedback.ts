@@ -30,7 +30,7 @@ export interface EnemyKilledEvent {
 }
 
 /**
- * A score that is no kill (`emitBonus` in `entities/enemies/killPop.ts`: a creeper cut at its knot, #1415), with an
+ * A score that is no kill (`emitBonus` in the jungle's `creeperBonus.ts`: a creeper cut at its knot, #1415), with an
  * `EnemyKilledEvent` payload: its popup (`LevelScene`'s projector) and its style's sound (`LevelAudio`), but no combo,
  * kill count, hitmarker, haptics or camera kick. Not `BONUS_SCORED_EVENT`, a set piece's big popup with no sound.
  */

@@ -5,7 +5,8 @@ import { eventBus } from '@/core/EventBus'
 import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, NO_KILL_SCORE_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { setExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_PART_DEATH_STYLE, DEATH_STYLES } from '@/effects/deathStyles'
-import { createKillPop, emitBonus, finishKillPop, startKillPop, tickKillPop } from './killPop'
+import { emitBonus } from '@/levels/environments/biomes/jungle/creeperBonus'
+import { createKillPop, finishKillPop, startKillPop, tickKillPop } from './killPop'
 
 const initial = useGameStore.getState()
 const killed = vi.fn()

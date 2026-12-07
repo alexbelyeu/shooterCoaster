@@ -1,3 +1,3 @@
 - `src/levels/environments/`: Level 8's Overgrowth lives in `biomes/jungle/Creepers.tsx` (+ `overgrowth.ts`), passed through `Features` as `overgrowth`.
 - `src/track/`: `rideDrag.hot.ts` holds the creeper drag on the ride (`draggedFrames`), capped per run.
-- `src/entities/enemies/`: `emitBonus` / `NO_KILL_SCORE_EVENT` score a bonus that isn't an enemy kill (the creeper cut).
+- `src/entities/enemies/`: `NO_KILL_SCORE_EVENT` (`emitBonus` lives in the jungle's `creeperBonus.ts`) scores a bonus that isn't an enemy kill (the creeper cut).
