@@ -16,7 +16,7 @@ import Overflow from './Overflow'
 
 const ERUPTION_TRAUMA = 0.8
 const ERUPTION_TRAUMA_MS = 3000
-/** How far the fog closes in on an eruption (`eruption:start` may pass its own: the Magma Titan's keeps it in view). */
+/** How far the fog closes in on an eruption (`eruption:start` may pass its own). */
 const ERUPTION_FOG_FAR = 200
 const RIVER_INTENSITY = 1.7
 /** How much hotter the rivers burn per unit of the atmosphere's `lampGlow`: on the Night Ride the lava does the lighting (#994). */
