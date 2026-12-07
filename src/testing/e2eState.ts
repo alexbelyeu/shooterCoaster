@@ -89,6 +89,9 @@ export function recordE2EGolemFeed(id: string, feeds: number) {
   if (isE2E) e2eGolemFeeds.set(id, feeds)
 }
 
+/** Test hook (`__SC_TEST__.belayHunting`, the smoke's ride): false and no pest claims a climber (`combat/belayBoard.ts`), so one stays on its wall to be checked. */
+export const belayHunting = { on: true }
+
 /** This run's drone squads with a spotter (#1404, Spotted!), by wave index: set by EnemySpawner as it builds them, read by `runTally()`. */
 export const e2eSquads = new Map<number, Squad>()
 export function recordE2ESquads(squads: ReadonlyMap<number, Squad>) {

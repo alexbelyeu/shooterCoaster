@@ -87,10 +87,9 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import type { EnemyKilledEvent } from '@/combat/hitFeedback'
 import { LONG_FRAME_MS } from '@/telemetry/telemetryReport'
 import { bystanderCount } from '@/combat/bystanders'
-import { belayHunting } from '@/combat/belayBoard'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
-import { CRATE_ID_PREFIX, SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
+import { CRATE_ID_PREFIX, SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipIds'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -103,6 +102,7 @@ import {
   e2eGrid,
   e2eJellies,
   e2eGolemFeeds,
+  belayHunting,
   e2eLevelSelect,
   e2eLevelTime,
   e2eParticles,
