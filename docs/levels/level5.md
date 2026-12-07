@@ -58,11 +58,20 @@ other level has a target that kills other targets.
 and out of the exit hole, and its level rises over the plain: rocks go under, trees catch, the golems wade out of it,
 and on the camelbacks' valleys the car skims just over it with sparks off the wheels. The plain at 30 s is not the one
 seen from the lift, and the Titan rises out of a lake the rider watched fill.
+Built (#1386): `volcanic/overflow.ts` (the level on level time, 22-40 s, to 29: a car under the rails), `Overflow.tsx` (one
+sheet on the lava shader's `sheet`, three flows over the rim, flames on the trees it reaches, wheel sparks in the
+camelbacks' valleys, `overflowRumble`); the enemies and the Titan wade it (`standOn`), golems rise out of it.
 
 **(d) The boss: the Titan's surge** (#1389, 40–57 s). Phase 1 as today. Then he dives into the lake and rides a wall of
 lava after the backwards car, his crown on its crest; a booster fires and the car races him, facing back. Crown hits
 knock the wave back; let it close and it breaks over the car (heat flash, combo lost). His death crusts the wave black a
 car's length from the rails, and the run ends there, not 10 s later.
+Built (#1389) without the booster (the car keeps today's backwards speed; filed as a follow-up): `titanSurge.hot.ts` (the
+front's gap, closing at `SURGE.closeSpeed`, `pushBack` per hit, the catch at the car, the crest, the crust), the dive and
+the ride in `MagmaTitan.tsx` (one lava mesh from the lava shader's `streak`, `titanSurgeMesh.ts`, reshaped on game time),
+"He's Coming!" as he dives, once the vents and heart are out or at `SURGE.latestS` (9 s into the fight); the crown's hp
+holds the fight to ~15 s; `MAGMA_TITAN.endsRun`, so the run ends on his fall. The tell is "The Lake Heaves!" (no second
+eruption). A caught surge is an airburst of lava in the rider's face, trauma and the combo lost (`breakCombo`), never the run.
 
 ## Variety row
 
@@ -100,7 +109,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 1. #1377 Lava bombs, the special mechanic (built).
 2. #1379 Uncork the volcano, shoot to start the eruption (it moves today's Eruption wave to the plug and lights the fall).
 3. #1386 The Overflow, the mid-run twist (after #1379, which starts it).
-4. #1389 The Titan's surge, the boss's ride-changing phase, and the run ending on the fight (after #1386, whose lake he rides).
+4. #1389 The Titan's surge, the boss's ride-changing phase, and the run ending on the fight (built, without its booster).
 5. #1387 Drakes catch the bombs (built).
 
 1 and 2 are independent of each other.

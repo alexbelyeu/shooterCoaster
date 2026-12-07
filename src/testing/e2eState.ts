@@ -10,6 +10,7 @@ import type { EnemyType, RideBeat } from '@/types/level'
 import type { LivePickup } from '@/combat/pickups/Pickups'
 import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
+import type { E2EBigScreen } from './e2eHook'
 import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
 import { hashString } from '@/utils/rng'
@@ -59,6 +60,7 @@ export function resetRunTally() {
   runTally.airbursts.length = 0
   runTally.drakeCatches.length = 0
   e2eJellies.charge.clear()
+  e2eGolemFeeds.clear()
   e2eJellies.charges = 0
   e2eJellies.pops = 0
   e2eFreeze.statues = 0
@@ -78,6 +80,13 @@ export function recordE2EJellyCharge(id: string, charge: number, popped: boolean
     e2eJellies.charges++
     e2eJellies.charge.set(id, charge)
   }
+}
+
+/** This run's lava golems fed by fire imps (#1611): each golem's feeds, by id. */
+export const e2eGolemFeeds = new Map<string, number>()
+
+export function recordE2EGolemFeed(id: string, feeds: number) {
+  if (isE2E) e2eGolemFeeds.set(id, feeds)
 }
 
 /** This run's drone squads with a spotter (#1404, Spotted!), by wave index: set by EnemySpawner as it builds them, read by `runTally()`. */
@@ -211,12 +220,15 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
+/** Level 7's Big Screen (`biomes/city/BigScreen.tsx`, #1409) sets this while mounted under the e2e flag; `bigScreen()` calls it. A probe, not fields, to keep the shared chunk small. */
+export const e2eBigScreen: { read: (() => E2EBigScreen) | null } = { read: null }
+
 /**
  * Written by level 7's Grid Down (`biomes/city/GridDown.tsx`, #1406) when the e2e flag is on; read through `grid()`: the
  * share of the city's blocks lit, how far the run's light has gone dark (`DUSK`), the arc's flash, and whether the
  * boss has fallen and the power is coming back.
  */
-export const e2eGrid = { mounted: false, litShare: 1, dusk: 0, flash: 0, relit: false }
+export const e2eGrid = { mounted: false, litShare: 1, dusk: 0, flash: 0, relit: false, districts: 0 }
 
 /** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
 export const e2eBridge = {
