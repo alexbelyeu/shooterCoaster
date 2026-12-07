@@ -92,7 +92,6 @@ import { bystanderCount } from '@/combat/bystanders'
 import { belayHunting } from '@/combat/belayBoard'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
-import { CRATE_ID_PREFIX, SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -130,6 +129,10 @@ import {
   type E2EMammothState,
   type WaveProbe,
 } from './e2eState'
+
+/** `CRATE_ID_PREFIX` and `SHACKLE_ID_PREFIX` of `biomes/sky/airshipRelease.ts`, spelled out like `ICE_BLOCK_ID` below: importing them made that module a shared chunk (`airshipRelease.test.ts` pins them equal). */
+const CRATE_ID_PREFIX = 'cargo-crate-'
+const SHACKLE_ID_PREFIX = 'mooring-shackle-'
 
 /** `ICE_BLOCK_ID` of `biomes/arctic/mammoth.ts`, spelled out: importing it would pull that module into a shared chunk (`mammoth.test.ts` pins them equal). */
 const ICE_BLOCK_ID = 'mammoth-ice'
