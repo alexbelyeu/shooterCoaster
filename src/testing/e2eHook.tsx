@@ -99,6 +99,7 @@ import {
   e2eBoss,
   e2eBullets,
   e2eDeaths,
+  e2eBigScreen,
   e2eFreeze,
   e2eFireworks,
   e2eGrid,
@@ -498,6 +499,11 @@ export interface SCTestApi {
   shutFalls: () => boolean
   /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
   shootShell: () => boolean
+  // ── The Big Screen (issue #1409) ──
+  /** Level 7's Big Screen: null unless mounted; the drone on air, what the screen shows, feed pictures drawn and cuts. */
+  bigScreen: () => E2EBigScreen | null
+  /** Hit the drone on air through processHit, as a bullet would; false when no drone carries the feed. */
+  shootFeedDrone: () => boolean
   // ── Free the Whale (issue #1380) ──
   /**
    * Level 3's netted whale: null unless mounted; its floats shot and whether that freed it (the floats are props `sight()`
@@ -587,6 +593,15 @@ export interface E2EFireworks {
   burstsLive: number
   /** Newest burst's centre in CSS px, onScreen = inside the canvas and in front of the camera. */
   lastBurst: { x: number; y: number; onScreen: boolean } | null
+}
+
+export interface E2EBigScreen {
+  droneId: string | null
+  mode: 'live' | 'static' | 'card'
+  inView: boolean
+  renders: number
+  cuts: number
+  kills: number
 }
 
 export interface E2EBridge {
@@ -1674,6 +1689,14 @@ export function installE2EApi() {
       const shell = getCollisionTargets().find((t) => t.id.startsWith(SHELL_ID_PREFIX))
       if (shell) processHit(shell)
       return !!shell
+    },
+    bigScreen: () => {
+      return e2eBigScreen.read?.() ?? null
+    },
+    shootFeedDrone: () => {
+      const drone = getCollisionTargets().find((t) => t.id === e2eBigScreen.read?.().droneId)
+      if (drone) processHit(drone)
+      return !!drone
     },
     deaths: readDeaths,
     particles: () => ({ ...e2eParticles }),

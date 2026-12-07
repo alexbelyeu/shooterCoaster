@@ -53,7 +53,7 @@ sees, where Sky Harbour's formations fly through open sky.
   straight at, on a lit WALK figure, the cross street's cars waiting at the red. Shoot the signal and it flips to the
   DON'T WALK hand: the cars pull away and bowl over the bots on the crossing ("Jaywalkers ×N!"), and the rest wait at
   the kerb for the light instead of escaping. The rider throws the city's own traffic at a pack by changing one light.
-- **The Big Screen** (#1409, the surprise, 31–40 s): the hero tower's giant screen shows the rider live, the car on the
+- **The Big Screen** (#1409, the surprise; built: on a frame off the hero tower's north face, turned to the street the ride runs west along from 22 to 30 s; from the helix no panel on the tower can be framed, every one is at least ~57° off the heading): the hero tower's giant screen shows the rider live, the car on the
   rails from a real drone's camera, "LIVE · NEON 7 NEWS" and the score under it. Shoot that drone and the screen cuts to
   static, then picks up the next drone's feed. In the blackout it is the one big light still on.
 
@@ -114,6 +114,6 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 3. #1406 Grid Down, the mid-run twist (relights everything on the kill until #1408 makes it hit by hit). Built.
 4. #1407 The Rooftops, the ride's new finale: the climb and the rooftop circuit (the track only). Built: the climb at 46 s, the circuit 51–60 s (`cityTrack.ts`); the Helicopter leans off the climb's rail (`helicopterMotion.hot.ts` `railRise`).
 5. #1408 The Helicopter climbs out, the boss's ride-changing phase. Built: `helicopterMotion.hot.ts` `climbFloor` (out of the canyon ahead of the car), `turnCircle` / `orbitAt` (round the circuit), `fallOut` (the crash ahead); each hub hit relights a district (`grid.ts` `relightDistrict`), the kill the rest, "Lights On!"; hub 30 hp (the boss smoke step's 20 s window at 2 hits a second), the fight ~14 s in the review.
-6. #1409 The Big Screen, the surprise.
+6. #1409 The Big Screen, the surprise (built).
 
 1, 2, 3, 4 and 6 are independent of each other; the beams (1) and the screen (6) read best after the blackout (3).

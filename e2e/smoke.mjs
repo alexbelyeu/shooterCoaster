@@ -729,18 +729,38 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   }
 }
 
-/**
- * Track fraction short of the photo marker the ride is put at: it must then ride past it (#701). Several frames short
- * even at CI's ~800 ms frames (a frame there rides up to ~0.02).
- */
+/** Track fraction short of the photo marker the ride is put at: it must then ride past it (#701). */
 const PHOTO_APPROACH = 0.03
 /** Frames the ride is held frozen after the jump, so the jumped-to place has drawn before it moves on. */
 const PHOTO_SETTLE_FRAMES = 5
+/**
+ * Most ride seconds a frame rides past the marker, whatever the runner's frame time (#1725): on the frame time a ~1.5 s
+ * CI frame rode ~0.04 of the track, near the 0.05 step `passedPhoto` reads as a jump, never a pass.
+ */
+const PHOTO_RIDE_STEP = 0.2
+/** Frames ridden after the jump before the photo counts as missed: ~4× what `PHOTO_APPROACH` takes at the step. */
+const PHOTO_RIDE_FRAMES = 30
+/** No frame drawn in this long is a stalled page, not a slow runner: the photo step stops waiting. */
+const PHOTO_STALL_MS = 60000
 /**
  * Most ms writing the photo's moment may take on the marker's frame (#701: the camera, the level time and the enemy
  * parts in view, written in place). The ride renders nothing for the photo; it is developed behind the results.
  */
 const PHOTO_POSE_MAX_MS = 8
+
+/** Polls `read` (in the page: `{ done, frames }`) until done or `frames` more frames are drawn; the last read, with `drawn`. */
+async function waitPhotoFrames(page, read, frames) {
+  let last = await page.evaluate(read)
+  const f0 = last.frames
+  let drawnAt = Date.now()
+  while (!last.done && last.frames - f0 < frames && Date.now() - drawnAt <= PHOTO_STALL_MS) {
+    await page.waitForTimeout(100)
+    const now = await page.evaluate(read)
+    if (now.frames !== last.frames) drawnAt = Date.now()
+    last = now
+  }
+  return { ...last, drawn: last.frames - f0 }
+}
 
 /**
  * The on-ride photo's moment (#701): unless the ride already passed the level's marker, put it just short and let it
@@ -748,8 +768,7 @@ const PHOTO_POSE_MAX_MS = 8
  * screen's (`ridePhotoDeveloped`).
  */
 async function ridePhotoProblems(page, id) {
-  // The jump is made with the ride frozen: on a slow runner one frame rides further than the approach, and a jump and
-  // a pass on the same frame read as one jump, never a pass. Frozen, `RidePhoto` sees the car short of the marker first.
+  // Jumped frozen, so `RidePhoto` sees the car short of the marker before it passes: one frame doing both reads as a jump.
   const start = await page.evaluate((approach) => {
     const s = window.__SC_TEST__
     if (s.ridePhoto.at == null) return null
@@ -759,32 +778,43 @@ async function ridePhotoProblems(page, id) {
       s.setTimeScale(0)
       s.rideTo = Math.max(0, s.ridePhoto.at - approach)
     }
-    return { taken, frames: s.frames }
+    return { taken, rideRate: s.rideRate, timerStepMax: s.timerStepMax }
   }, PHOTO_APPROACH)
   if (!start) return { problems: ['on-ride photo: no marker (RidePhoto not mounted)'], result: null }
   let jumpedTo = null
+  let ride = null
   if (!start.taken) {
-    await page.waitForFunction((f) => window.__SC_TEST__.frames >= f, start.frames + PHOTO_SETTLE_FRAMES, { timeout: 30000, polling: 50 }).catch(() => {})
-    jumpedTo = await page.evaluate(() => {
+    await waitPhotoFrames(page, () => ({ done: false, frames: window.__SC_TEST__.frames }), PHOTO_SETTLE_FRAMES)
+    jumpedTo = await page.evaluate((step) => {
       const s = window.__SC_TEST__
+      s.rideRate = 1
+      s.timerStepMax = step
       s.setTimeScale(1)
       return s.rideProgress
-    })
+    }, PHOTO_RIDE_STEP)
+    ride = await waitPhotoFrames(
+      page,
+      () => ({ done: window.__SC_TEST__.ridePhoto.taken, frames: window.__SC_TEST__.frames }),
+      PHOTO_RIDE_FRAMES,
+    )
+    await page.evaluate(({ rideRate, timerStepMax }) => {
+      window.__SC_TEST__.rideRate = rideRate
+      window.__SC_TEST__.timerStepMax = timerStepMax
+    }, start)
   }
-  const flash = start.taken
+  const flashed = start.taken
     ? null
-    : page.waitForFunction(() => window.__SC_TEST__.ridePhoto.flashed, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)
-  const taken = await page
-    .waitForFunction(() => window.__SC_TEST__.ridePhoto.taken, null, { timeout: 60000, polling: 100 })
-    .then(() => true, () => false)
+    : (await waitPhotoFrames(page, () => ({ done: window.__SC_TEST__.ridePhoto.flashed, frames: window.__SC_TEST__.frames }), PHOTO_SETTLE_FRAMES)).done
   const result = await page.evaluate(() => ({ ...window.__SC_TEST__.ridePhoto, avgFrameMs: window.__SC_TEST__.avgFrameMs }))
   const problems = []
-  if (!taken) problems.push(`on-ride photo not taken (marker at track ${result.at?.toFixed(4)}, ride at ${(await page.evaluate(() => window.__SC_TEST__.rideProgress)).toFixed(4)}; jumped to ${jumpedTo?.toFixed(4)})`)
-  else {
-    if (flash && !(await flash)) problems.push('on-ride photo: no flash on screen')
+  if (!result.taken) {
+    const now = await page.evaluate(() => window.__SC_TEST__.rideProgress)
+    problems.push(`on-ride photo not taken (marker at track ${result.at?.toFixed(4)}, ride at ${now.toFixed(4)}; jumped to ${jumpedTo?.toFixed(4)}, ${ride?.drawn} frames ridden)`)
+  } else {
+    if (flashed === false) problems.push('on-ride photo: no flash on screen')
     if (result.poseMs > PHOTO_POSE_MAX_MS) problems.push(`on-ride photo: writing its moment took ${result.poseMs.toFixed(1)} ms, over ${PHOTO_POSE_MAX_MS} (${result.parts} enemy parts)`)
   }
-  return { problems, result: { ...result, flash: flash ? await flash : null, id } }
+  return { problems, result: { ...result, flash: flashed, id } }
 }
 
 /** Where `<id>-falls*.png` look from: the car behind the curtain's chord, the shrine's back wall ahead (#1416). */
