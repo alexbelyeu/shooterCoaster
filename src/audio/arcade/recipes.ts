@@ -19,6 +19,8 @@ export interface BakeSpec {
   barker: boolean
   /** The level's ice shelf breaks (`LevelConfig.environment.shelfBreak`, #1384). */
   shelfBreak: boolean
+  /** The level's lava overflows (`LevelConfig.environment.overflow`, #1386). */
+  overflow: boolean
 }
 
 export interface Recipe {
@@ -676,6 +678,21 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t + 1.5, 48, { type: 'triangle', a: 3.8, tau: 0.6, peak: 0.5 })
     noise(S, out, crest, { type: 'bandpass', f: 1400, q: 0.6, a: 0.01, tau: 0.45, peak: 0.8 })
     hitDrum(S, out, 'kick', crest, 0.6)
+  } },
+  // The Overflow (#1386): the lava starting to rise over the plain, a deep rumble under the music, swelling for 4 s, rolling
+  // with a slow pulse and dying away as the lake slows. Only a level that overflows.
+  { id: 'overflowRumble', lengthS: fixed(11), when: (b) => b.overflow, render(S, out, t) {
+    const lp = F(S, 'lowpass', 110, 0.9)
+    lp.frequency.setValueAtTime(70, t)
+    lp.frequency.exponentialRampToValueAtTime(160, t + 4)
+    lp.frequency.exponentialRampToValueAtTime(80, t + 10.5)
+    const g = G(S)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.8, t + 4)
+    for (let i = 1; i <= 6; i++) g.gain.linearRampToValueAtTime(i % 2 ? 0.55 : 0.75, t + 4 + i)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 10.8)
+    noiseSrc(S, t, t + 11).connect(lp).connect(g).connect(out)
+    partial(S, out, t, 41, { type: 'sine', a: 3, tau: 3, peak: 0.45 })
   } },
   // Charge the Jelly (#1374): a jellyfish charged, a glassy rising chime, the fifth then the octave over the tonic.
   { id: 'jellyCharge', variants: 2, lengthS: fixed(0.45), when: (b) => b.biome === 'ocean', render(S, out, t, b, v) {

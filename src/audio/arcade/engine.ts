@@ -272,6 +272,7 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     fireworks: FIREWORK_BIOMES.includes(levelBiome),
     barker: !!config?.barkerCall,
     shelfBreak: !!config?.environment?.shelfBreak,
+    overflow: !!config?.environment?.overflow,
   }
 }
 
@@ -485,6 +486,7 @@ export const arcadeSfx: SfxEngine = {
   echoPing: () => void play('echoPing'),
   iceBreak: (at) => void play('iceBreak', 0, 0, 1, 0, at),
   rogueWave: () => void play('rogueWave'),
+  overflowRumble: () => void play('overflowRumble'),
   jellyCharge: (charge: number) => void play('jellyCharge', 0, charge > 1 ? 1 : 0),
   jellyPop: () => void play('jellyPop'),
   nodeCount: () => graphNodes,

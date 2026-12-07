@@ -192,15 +192,12 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     [heightFn, biome, def],
   )
 
-  // Antarctica's floes (#1384): the enemies and the boss rise with them once the shelf breaks; the terrain, the track and the props keep the ground.
-  const standOn = useMemo(
-    () => (environment.shelfBreak && def.standOn ? def.standOn(heightFn) : heightFn),
-    [environment.shelfBreak, def, heightFn],
-  )
-  const bossGround = useMemo(
-    () => (environment.shelfBreak && def.standOn ? def.standOn(groundFn) : groundFn),
-    [environment.shelfBreak, def, groundFn],
-  )
+  // Antarctica's floes (#1384) and the Inferno's Overflow (#1386): the enemies and the boss rise with the floes or the lava
+  // once the twist comes; the terrain, the track and the props keep the ground.
+  const overflow = !bossOnly && environment.overflow
+  const twist = environment.shelfBreak || overflow
+  const standOn = useMemo(() => (twist && def.standOn ? def.standOn(heightFn) : heightFn), [twist, def, heightFn])
+  const bossGround = useMemo(() => (twist && def.standOn ? def.standOn(groundFn) : groundFn), [twist, def, groundFn])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
@@ -259,6 +256,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             mammoth={!bossOnly && !night && config.mammoth}
             ropeBridge={bridgeCloses}
             volcanoPlug={volcanoPlug}
+            overflow={overflow}
             whale={environment.whale}
             cloudParting={cloudParting}
             rogueWave={environment.rogueWave}

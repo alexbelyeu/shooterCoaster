@@ -1,7 +1,8 @@
 /**
  * Grid Down (#1406), level 7's mid-run twist, pure: at the airtime crest a rooftop substation far down the street ahead
  * arcs and the city's power fails in a front that rolls out from it block by block, across the city and past the car.
- * The power comes back when the Helicopter falls, in a second front out from its crash (`relight`).
+ * The rider wins it back from the Helicopter (#1408): each hit on its hub relights a district under it (`relightDistrict`),
+ * and its fall brings the rest back in a second front out from where it falls (`RELIGHT`).
  *
  * A point's lit amount is its block's: the block's centre's distance from the front's centre, plus a lag of its own
  * (`jitter`), against the front's radius; the block fades out over `fade` seconds as the front passes, never a blink.
@@ -27,8 +28,15 @@ export const GRID_DOWN = {
   label: 'Grid Down!',
 } as const
 
-/** The power coming back from the Helicopter's crash: faster than it went, a beat after the boss falls. */
-export const RELIGHT = { lead: 0.5, speed: 1200 } as const
+/** The power coming back from the Helicopter's crash: faster than it went, a beat after the boss falls, called as it goes. */
+export const RELIGHT = { lead: 0.5, speed: 1200, label: 'Lights On!' } as const
+
+/**
+ * A district one hub hit relights (#1408): the blocks within `radius` of the street under the Helicopter, coming on out
+ * from there over `grow` s, the edge soft over `edge`. `max` is the most the state holds, at least the hub's hp
+ * (`grid.test.ts`); a hit past it lights nothing new.
+ */
+export const DISTRICT = { radius: 560, grow: 0.6, edge: 160, max: 40 } as const
 
 /** How dark the sky and lights go (`DUSK`) trails the car's block by this many seconds' fade either way. */
 const DUSK_FADE = 1.6
@@ -43,14 +51,50 @@ export interface Front {
   radius: number
 }
 
-/** The grid now: the failure's front and the relight's (radius `NONE` until the boss falls). */
+/** A relit district: a front that stops at `DISTRICT.radius`, started at level second `at`. */
+export interface District extends Front {
+  at: number
+}
+
+/**
+ * The grid now: the failure's front, the relight's (radius `NONE` until the boss falls) and the districts the hub hits
+ * relit, the first `relit` of `districts` (all `DISTRICT.max` held from the start, so a hit allocates nothing).
+ */
 export interface GridState {
   down: Front
   up: Front
+  districts: District[]
+  relit: number
 }
 
 export function createGridState(): GridState {
-  return { down: { x: GRID_DOWN.substation.x, z: GRID_DOWN.substation.z, radius: NONE }, up: { x: 0, z: 0, radius: NONE } }
+  return {
+    down: { x: GRID_DOWN.substation.x, z: GRID_DOWN.substation.z, radius: NONE },
+    up: { x: 0, z: 0, radius: NONE },
+    districts: Array.from({ length: DISTRICT.max }, () => ({ x: 0, z: 0, radius: NONE, at: 0 })),
+    relit: 0,
+  }
+}
+
+/** A hub hit at level second `t` with the Helicopter over (x, z): the next district comes on round there. */
+export function relightDistrict(state: GridState, t: number, x: number, z: number): void {
+  if (state.relit >= DISTRICT.max) return
+  const d = state.districts[state.relit++]
+  d.x = x
+  d.z = z
+  d.at = t
+  d.radius = NONE
+}
+
+/** No district relit: a new run. */
+export function clearDistricts(state: GridState): void {
+  for (const d of state.districts) d.radius = NONE
+  state.relit = 0
+}
+
+/** A district's radius at level second `t`: growing out to `DISTRICT.radius` from its hit. */
+export function districtRadius(at: number, t: number): number {
+  return t < at ? NONE : DISTRICT.radius * Math.min(1, (t - at) / DISTRICT.grow)
 }
 
 /** The failure's radius at level second `t`: `NONE` before the arc, 0 as the front leaves the substation, then growing. */
@@ -85,10 +129,11 @@ function passed(front: Front, x: number, z: number, width: number): number {
   return clamp01((front.radius - d) / width)
 }
 
-/** The lit amount at (x, z): 1 powered, 0 out; the relight wins over the failure. */
+/** The lit amount at (x, z): 1 powered, 0 out; the relight and the districts win over the failure. */
 export function litAt(state: GridState, x: number, z: number): number {
   const out = passed(state.down, x, z, fadeWidth(GRID_DOWN.speed))
-  const back = passed(state.up, x, z, fadeWidth(RELIGHT.speed))
+  let back = passed(state.up, x, z, fadeWidth(RELIGHT.speed))
+  for (let i = 0; i < state.relit; i++) back = Math.max(back, passed(state.districts[i], x, z, DISTRICT.edge))
   return Math.max(1 - out, back)
 }
 
@@ -105,6 +150,7 @@ export function stepGrid(state: GridState, t: number, fellAt: number | null, x =
   state.up.radius = upRadius(fellAt, t)
   state.up.x = x
   state.up.z = z
+  for (let i = 0; i < state.relit; i++) state.districts[i].radius = districtRadius(state.districts[i].at, t)
   return state
 }
 
