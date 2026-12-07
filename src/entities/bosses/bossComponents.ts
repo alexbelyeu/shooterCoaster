@@ -6,6 +6,7 @@ import GoldenBlimp from './GoldenBlimp'
 import Helicopter from './Helicopter'
 import Kraken from './Kraken'
 import MagmaTitan from './MagmaTitan'
+import MineWyrm from './MineWyrm'
 import Medusa from './Medusa'
 import StormRoc from './StormRoc'
 import TempleGuardian from './TempleGuardian'
@@ -22,4 +23,5 @@ export const BOSS_COMPONENTS: Record<BossType, ComponentType<BossProps>> = {
   helicopter: Helicopter,
   stormRoc: StormRoc,
   templeGuardian: TempleGuardian,
+  mineWyrm: MineWyrm,
 }

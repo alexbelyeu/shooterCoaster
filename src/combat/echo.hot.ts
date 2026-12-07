@@ -4,6 +4,12 @@ import { ECHO, createEchoPings, ringRadius, type EchoMark, type EchoPings } from
 export const ECHO_PINGS = createEchoPings()
 
 /**
+ * Something listening for the rider's shots outside the dark (#1337): while `live`, every shot pings, lit or not, and one
+ * that hits nothing lands `reach` down its line, on the cavern's far rock. The Mine Wyrm holds it while it fights.
+ */
+export const ECHO_LISTENER = { live: false, reach: 1100 }
+
+/**
  * Each frame for a bat at (x, y, z): a live ring that has reached it outlines it for `revealSeconds` and starts its
  * flinch, once per ping (a ring still sweeping past it on later frames does nothing more). True when one did this frame.
  */

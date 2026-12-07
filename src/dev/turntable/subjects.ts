@@ -4,6 +4,7 @@ import { WADDLE_RATE } from '@/entities/enemies/billboardBotMotion'
 import { RAT_CYCLE } from '@/entities/enemies/ratMotion.hot'
 import { DUST_BUNNY_BOUNCE } from '@/entities/enemies/dustBunnyMotion.hot'
 import { SNAPJAW } from '@/entities/enemies/snapjawMotion.hot'
+import { WYRM_HUNT } from '@/entities/bosses/wyrmMotion.hot'
 import { CRAWL, crawlRoute } from '@/entities/enemies/templeSpiderMotion'
 import { HOP, hopRoute } from '@/entities/enemies/hopGlideMotion'
 import { FLASH } from '@/entities/enemies/stormPuffMotion.hot'
@@ -124,6 +125,8 @@ const BOSS_SUBJECTS: Record<BossType, Spec> = {
   stormRoc: { front: 0, holdHeading: 'root', motion: at(ROC_BEAT.period - ROC_BEAT.openS, ROC_BEAT.openS), animated: true },
   // Risen, glyphs open; the strip is its first slam (3.6 s): fists raised, smashed down, the glyphs opening again.
   templeGuardian: { front: 0, holdHeading: 'root', motion: at(1.4, 3.4), animated: true },
+  // Risen, crystals open, its body arcing in from the side; the strip is its first hunt: rearing, striking, biting, back.
+  mineWyrm: { front: 0, holdHeading: 'root', motion: at(WYRM_HUNT.first + WYRM_HUNT.idleS, WYRM_HUNT.tellS + WYRM_HUNT.lungeS + WYRM_HUNT.holdS + WYRM_HUNT.backS), animated: true },
 }
 
 const subjectsOf = <K extends SubjectId>(kind: Subject['kind'], specs: Record<K, Spec>): Subject[] =>
