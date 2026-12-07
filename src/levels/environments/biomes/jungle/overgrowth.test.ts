@@ -5,12 +5,12 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { getTrackDimensions } from '@/track/trackDimensions'
-import { dragLost, draggedFrames, resetRideDrag, rideDragLost, snagLost, snagRide, snagSpeed } from '@/track/rideDrag.hot'
+import { dragLost, draggedFrames, resetRideDrag, rideDragLost, snagLost, snagRide } from './snags.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { curtainCrossings } from './curtain'
 import { segmentHitAt } from '@/combat/projectiles/bulletMotion.hot'
-import { CREEPER_CUT } from '@/levels/scoring'
-import { CREEPER_SECONDS, OVERGROWTH, SNAG_DRAG, creeperCrossing, creeperGap, creeperGrowth, knotScale, knotTakesHits, placeCreepers } from './overgrowth'
+import { OVERGROWTH_BONUS } from '@/levels/scoring'
+import { CREEPER_CUT, CREEPER_SECONDS, OVERGROWTH, SNAG_DRAG, creeperCrossing, creeperGap, creeperGrowth, knotScale, knotTakesHits, placeCreepers } from './overgrowth'
 
 const level = shippedLevel('level8')
 const track = level.track
@@ -85,11 +85,7 @@ describe("level 8's Overgrowth (#1415)", () => {
 })
 
 describe('a snag drags the car (#1415)', () => {
-  it("cuts the plan's speed by `depth` at once and eases back to it over `seconds`", () => {
-    expect(snagSpeed(0, SNAG_DRAG)).toBeCloseTo(1 - SNAG_DRAG.depth)
-    expect(snagSpeed(SNAG_DRAG.seconds / 2, SNAG_DRAG)).toBeCloseTo(1 - SNAG_DRAG.depth / 4)
-    expect(snagSpeed(SNAG_DRAG.seconds, SNAG_DRAG)).toBe(1)
-    expect(snagSpeed(5, SNAG_DRAG)).toBe(1)
+  it("a snag costs ride time over `seconds`", () => {
     expect(snagLost(SNAG_DRAG.seconds, SNAG_DRAG)).toBeCloseTo((SNAG_DRAG.depth * SNAG_DRAG.seconds) / 3)
     expect(snagLost(10, SNAG_DRAG)).toBeCloseTo(0.327, 3)
   })
@@ -123,5 +119,6 @@ describe('a snag drags the car (#1415)', () => {
 describe('creeper count', () => {
   it('matches the score bound\'s count (scoring.ts keeps it so shared code needn\'t import this module)', () => {
     expect(CREEPER_SECONDS.length).toBe(CREEPER_CUT.count)
+    expect(OVERGROWTH_BONUS).toBe(CREEPER_CUT.count * CREEPER_CUT.score)
   })
 })

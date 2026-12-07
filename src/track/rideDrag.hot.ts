@@ -1,62 +1,18 @@
 /**
- * A drag on the ride (#1415): the ride follows its solved time-to-progress, so a snag holds back the ride's own clock
- * (`draggedFrames`, in `CoasterCamera`) rather than its speed. Reset with the ride at each run's start.
+ * The ride's drag slot (#1415). `CoasterCamera` asks it each step how many frames of ride to take: a world that snags
+ * the car (level 8's creepers, `jungle/snags.hot.ts`) installs its own while it is mounted. Nothing installed, the ride
+ * is untouched. A slot rather than an import keeps the snag maths in the jungle's chunk, out of shared JS.
  */
-export interface RideDrag {
-  seconds: number
-  depth: number
-  cap: number
+export interface RideDragSource {
+  frames(frames: number): number
+  lost(): number
 }
 
-/** Snags a run keeps: more than any level grows (`overgrowth.ts`); a later one past it is dropped. */
-const MAX_SNAGS = 8
+let source: RideDragSource | null = null
 
-/** Seconds since each snag, on the ride's step. */
-const since = new Float64Array(MAX_SNAGS)
-let count = 0
-let lost = 0
-let drag: RideDrag = { seconds: 1, depth: 0, cap: 0 }
-
-/** The share of the plan's speed `s` seconds after a snag: `1 - depth` at once, back to 1 at `seconds`. */
-export function snagSpeed(s: number, d: RideDrag): number {
-  const left = 1 - Math.min(Math.max(s / d.seconds, 0), 1)
-  return 1 - d.depth * left * left
+export function installRideDrag(s: RideDragSource | null): void {
+  source = s
 }
 
-/** Seconds of ride one snag has cost `s` seconds after it: the integral of `1 - snagSpeed`. */
-export function snagLost(s: number, d: RideDrag): number {
-  const left = 1 - Math.min(Math.max(s / d.seconds, 0), 1)
-  return (d.depth * d.seconds * (1 - left * left * left)) / 3
-}
-
-/** Seconds of ride the snags have cost, each `ages[i]` seconds old: their sum, never past the run's `cap`. */
-export function dragLost(ages: ArrayLike<number>, n: number, d: RideDrag): number {
-  let sum = 0
-  for (let i = 0; i < n; i++) sum += snagLost(ages[i], d)
-  return Math.min(sum, d.cap)
-}
-
-export function snagRide(d: RideDrag): void {
-  drag = d
-  if (count < MAX_SNAGS) since[count++] = 0
-}
-
-/** `frames` of ride (at 60 a second) less what the snags cost over them; the snags age by the frames asked for. */
-export function draggedFrames(frames: number): number {
-  if (count === 0 || lost >= drag.cap) return frames
-  for (let i = 0; i < count; i++) since[i] += frames / 60
-  const now = dragLost(since, count, drag)
-  const step = now - lost
-  lost = now
-  return Math.max(0, frames - 60 * step)
-}
-
-/** Seconds of ride this run has lost to snags so far. */
-export function rideDragLost(): number {
-  return lost
-}
-
-export function resetRideDrag(): void {
-  count = 0
-  lost = 0
-}
+export const draggedFrames = (frames: number): number => (source ? source.frames(frames) : frames)
+export const rideDragLost = (): number => source?.lost() ?? 0

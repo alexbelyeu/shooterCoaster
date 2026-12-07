@@ -2,7 +2,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
-import type { RideDrag } from '@/track/rideDrag.hot'
+import type { RideDrag } from './snags.hot'
 
 /**
  * Overgrowth (#1415): the seconds of ride the car reaches each creeper's knot, three in the cut to the temple (before the
@@ -120,3 +120,6 @@ export function creeperPoint(c: Creeper, u: number, reach: number, groundL: numb
   out.y = base + (c.y - mid) * Math.sin(Math.PI * u)
   return out
 }
+
+/** A creeper cut at its knot (#1415, level 8's Overgrowth): no kill, these points and its popup's label. */
+export const CREEPER_CUT = { score: 25, label: 'Cut!', count: 5 } as const

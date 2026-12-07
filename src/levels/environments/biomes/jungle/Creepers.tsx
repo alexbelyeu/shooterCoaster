@@ -9,12 +9,13 @@ import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { CREEPER_CUT_DEATH_STYLE, CREEPER_SNAG_DEATH_STYLE } from './creeperStyles'
 import { emitBonus } from './creeperBonus'
-import { CREEPER_CUT, OVERGROWTH_EVENT } from '@/levels/scoring'
+import { OVERGROWTH_EVENT } from '@/levels/scoring'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import { snagRide } from '@/track/rideDrag.hot'
+import { installRideDrag } from '@/track/rideDrag.hot'
+import { resetRideDrag, snagDrag, snagRide } from './snags.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { RIDE_EYE } from './config'
 import {
@@ -29,6 +30,7 @@ import {
   knotTakesHits,
   placeCreepers,
   type Creeper,
+  CREEPER_CUT,
 } from './overgrowth'
 
 const SEGMENTS = 28
@@ -142,6 +144,14 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
     }
   }, [creepers, count, groundFn])
 
+  useEffect(() => {
+    installRideDrag(snagDrag)
+    return () => {
+      installRideDrag(null)
+      resetRideDrag()
+    }
+  }, [])
+
   useEffect(
     () => () => {
       assets.segment.dispose()
@@ -181,6 +191,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
     state.phase.fill(WAITING)
     state.hittable.fill(0)
     state.was = 0
+    resetRideDrag()
     return () => {
       for (const target of knotTargets) unregisterCollisionTarget(target.id)
     }
