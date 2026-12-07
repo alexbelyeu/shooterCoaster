@@ -105,6 +105,8 @@ export type TrackParams = TrigTrackParams | SplineTrackParams
  * - station: the car stands at `from` (0) for the countdown; GO launches it over fins toward `speed` by `to`.
  * - dropTrack: the car stops at `from` for `seconds`, then its piece of track free-falls with it to the track below at `to`.
  * - jumpGap: no rails from `from` to `to`, a ballistic flight built for `speed`, which a booster from `boostFrom` sets.
+ *   A `breakable` one (#1498) has rails over the gap, a hump the car rides over, until something breaks them
+ *   (`trackBreaks.hot.ts`: level 9's Storm Roc drops a rock on it); its path is the same either way.
  * - backwards: turntables at `from` and `to` (a stop of `seconds`, then a launch to `speed`); the car faces back between.
  * - junction (#702): a harder way round from the fork at `from` to the merge at `to` through `points` (world units, in ride
  *   order), on a spline track. A switch sign before the fork sets the run's route: shoot it to take this way. One per
@@ -115,7 +117,7 @@ export type TrackParams = TrigTrackParams | SplineTrackParams
 export type RideMechanic =
   | { kind: 'station'; from: number; to: number; speed: number }
   | { kind: 'dropTrack'; from: number; to: number; seconds: number }
-  | { kind: 'jumpGap'; from: number; to: number; speed: number; boostFrom: number }
+  | { kind: 'jumpGap'; from: number; to: number; speed: number; boostFrom: number; breakable?: boolean }
   | { kind: 'backwards'; from: number; to: number; seconds: number; speed: number }
   | { kind: 'junction'; from: number; to: number; points: readonly { x: number; y: number; z: number }[] }
   | { kind: 'tow'; from: number; to: number; speed: number; cable: number }

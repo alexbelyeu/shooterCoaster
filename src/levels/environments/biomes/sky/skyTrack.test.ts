@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
-import { rideModel } from '@/track/ridePhysics'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { PROFILE_RATE } from '@/track/ridePhysics.hot'
+import { ROC_CARRY } from '@/entities/bosses/stormRocMotion.hot'
 import { BEAT_TOLERANCE_SECONDS } from '@/track/rideV2'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildSkyRide } from './skyTrack'
@@ -104,6 +106,20 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
     expect(near(to, JUMP_ISLES[1])).toBe(true)
     const mid = at((jump.from + jump.to) / 2)
     expect(JUMP_ISLES.some((isle) => onTurf(isle, table.x[mid], table.z[mid]))).toBe(false)
+  })
+
+  it("breaks the finale's straight twice (#1498): a hump each, its rails breakable, ridden at 51.5 s and 56.4 s", () => {
+    const spans = track.mechanics!.filter((m) => m.kind === 'jumpGap' && m.breakable)
+    expect(spans).toHaveLength(2)
+    const profile = rideProfile(table, rideModel(track, table), 62)
+    const reached = (t: number) => profile.findIndex((d) => d >= t * table.length) / PROFILE_RATE
+    expect(reached(spans[0].from)).toBeCloseTo(51.5, 0)
+    expect(reached(spans[1].from)).toBeCloseTo(56.4, 0)
+    for (const m of spans) {
+      // Wider than the Roc's rock, so it breaks the span, and flown in under a second.
+      expect((m.to - m.from) * table.length).toBeGreaterThan(2 * ROC_CARRY.rockRadius - 80)
+      expect(reached(m.to) - reached(m.from)).toBeLessThan(1)
+    }
   })
 
   it('floats every island off the rails and apart, above the cloud sea', () => {
