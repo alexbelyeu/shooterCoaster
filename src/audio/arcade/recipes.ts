@@ -5,6 +5,7 @@ import {
 } from '../sfxDesign'
 import { SFX_COLOUR, type GunVoice, type HitVoice, type KillAccent } from '../sfxColour'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
+import { CUE_SETS, chord, run, type CueSet } from './cues'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
 
@@ -31,15 +32,6 @@ export interface Recipe {
   variants?: number
   loopS?: (b: BakeSpec) => number
   when?: (b: BakeSpec) => boolean
-}
-
-function chord(S: SynthCore, out: AudioNode, inst: string, t: number, d: number, b: BakeSpec, degrees: readonly number[], octave: number, vel: number) {
-  const v = vel / Math.sqrt(degrees.length)
-  for (const deg of degrees) playInstrument(S, out, inst, t, d, keyNote(b.key, deg, octave), v)
-}
-
-function run(S: SynthCore, out: AudioNode, inst: string, t: number, stepS: number, d: number, b: BakeSpec, degrees: readonly number[], octave: number, vel: number) {
-  degrees.forEach((deg, i) => playInstrument(S, out, inst, t + i * stepS, d, keyNote(b.key, deg, octave), vel * (0.8 + 0.2 * (i / degrees.length))))
 }
 
 function zap(S: SynthCore, out: AudioNode, t: number, type: OscillatorType, fromHz: number, toHz: number, sweepS: number, tau: number, peak: number) {
@@ -69,6 +61,7 @@ function sweep(S: SynthCore, out: AudioNode, t: number, s: number, fromHz: numbe
 }
 
 const fixed = (s: number) => () => s
+const cues = (b: BakeSpec): CueSet => CUE_SETS[SFX_COLOUR[b.biome].cue]
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
 type Strike = (S: SynthCore, out: AudioNode, t: number) => void
 
@@ -427,10 +420,9 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t, 5200, { a: 0.0005, tau: 0.03, peak: 0.25, bend: 0.5, bendTau: 0.05 })
     partial(S, out, t, 70, { a: 0.001, tau: 0.03, peak: 0.6, bend: 2.5, bendTau: 0.012 })
   } },
-  // Pickup shot: a glock run up the key and a bell on the octave.
+  // Pickup shot: the world's run up the key (`cues.ts`).
   { id: 'pickup', lengthS: fixed(1.2), render(S, out, t, b) {
-    run(S, out, 'glock', t, 0.05, 0.08, b, [0, 2, 4, 7], 1, 1)
-    playInstrument(S, out, 'bell', t + 0.2, 0.3, keyNote(b.key, 7, 1), 0.8)
+    cues(b).pickup(S, out, t, b)
   } },
   // The world's hit tick.
   { id: 'hit', lengthS: fixed(0.08), render(S, out, t, b) {
@@ -476,33 +468,15 @@ export const RECIPES: readonly Recipe[] = [
     zap(S, out, t + 0.2, 'square', 175, 150, 0.26, 0.13, 0.75)
     zap(S, out, t + 0.2, 'sawtooth', 87, 75, 0.26, 0.13, 0.45)
   } },
-  // FRENZY: two brass stabs on the beat (tonic, then the octave), crash, kick and timpani, a glock run between.
+  // The world's cues (#1447, `cues.ts`): FRENZY's two beats and its looping one-bar lift, the wave tell's two beats, all on the beat.
   { id: 'frenzy', lengthS: (b) => b.beatS * 2 + 1.2, render(S, out, t, b) {
-    hitDrum(S, out, 'crash', t, 1)
-    hitDrum(S, out, 'kick', t, 1)
-    playInstrument(S, out, 'timpani', t, 0.4, keyNote(b.key, 0, -2), 1)
-    chord(S, out, 'brass', t, b.beatS * 0.45, b, [0, 2, 4, 7], 0, 1.3)
-    run(S, out, 'glock', t + b.beatS * 0.25, b.beatS / 8, 0.06, b, [0, 2, 4, 7], 1, 0.7)
-    chord(S, out, 'brass', t + b.beatS, b.beatS * 0.9, b, [0, 2, 4, 7], 1, 1.3)
-    hitDrum(S, out, 'kick', t + b.beatS, 0.9)
-    hitDrum(S, out, 'crash', t + b.beatS, 0.6)
+    cues(b).frenzy(S, out, t, b)
   } },
-  // FRENZY lift: one bar on the score's grid, looped while the 5× tier holds: sixteenth hats and an arpeggio.
   { id: 'frenzyLift', lengthS: (b) => b.beatS * b.beats + 0.6, loopS: (b) => b.beatS * b.beats, render(S, out, t, b) {
-    const step = b.beatS / 4
-    const arp = [0, 2, 4, 7, 9, 7, 4, 2]
-    for (let i = 0; i < b.beats * 4; i++) {
-      hitDrum(S, out, 'hat', t + i * step, i % 2 ? 0.45 : 0.85)
-      if (i % 2 === 0) playInstrument(S, out, 'chip', t + i * step, step * 0.9, keyNote(b.key, arp[(i / 2) % arp.length], 1), 0.55)
-    }
+    cues(b).lift(S, out, t, b)
   } },
-  // Wave incoming: V (major, so harmonic minor too) then I on brass, a tom under each, on the beat.
   { id: 'waveTell', lengthS: (b) => b.beatS * 2 + 0.9, render(S, out, t, b) {
-    for (const n of [7, 11, 14]) playInstrument(S, out, 'brass', t, b.beatS * 0.4, b.key.tonic - 12 + n, 1.2 / Math.sqrt(3))
-    hitDrum(S, out, 'tommid', t, 0.9)
-    chord(S, out, 'brass', t + b.beatS, b.beatS * 0.9, b, [0, 2, 4, 7], 0, 1.3)
-    hitDrum(S, out, 'tomlo', t + b.beatS, 1)
-    hitDrum(S, out, 'crash', t + b.beatS, 0.45)
+    cues(b).tell(S, out, t, b)
   } },
   // The Golden Blimp's balloon: the pop, then coins up the key and a bell on the octave.
   { id: 'goldenBalloon', lengthS: fixed(1.4), when: (b) => b.boss, render(S, out, t, b) {
@@ -510,35 +484,15 @@ export const RECIPES: readonly Recipe[] = [
     run(S, out, 'glock', t + 0.04, 0.045, 0.08, b, [0, 2, 4, 7, 9], 1, 1)
     playInstrument(S, out, 'bell', t + 0.27, 0.3, keyNote(b.key, 7, 1), 0.8)
   } },
-  // Boss arrives: minor i → bVI → V on low brass and timpani, a gong under the last.
+  // The boss in the world's band: its arrival, a hit, its defeat.
   { id: 'bossArrival', lengthS: fixed(3.2), when: (b) => b.boss, render(S, out, t, b) {
-    const root = b.key.tonic - 12
-    const chords = [[0, 3, 7], [-4, 0, 3], [-5, -1, 2]]
-    chords.forEach((c, i) => {
-      const at = t + i * 0.32
-      const last = i === chords.length - 1
-      for (const n of c) playInstrument(S, out, 'brass', at, last ? 0.9 : 0.26, root + n, 0.75)
-      playInstrument(S, out, 'timpani', at, 0.3, root - 12 + c[0], 1)
-    })
-    hitDrum(S, out, 'gong', t + 0.64, 0.9)
+    cues(b).arrival(S, out, t, b)
   } },
-  // Boss hit: a low tom and a metal clank.
-  { id: 'bossHit', lengthS: fixed(0.4), when: (b) => b.boss, render(S, out, t) {
-    hitDrum(S, out, 'tomlo', t, 1)
-    partial(S, out, t, 520, { type: 'square', a: 0.001, tau: 0.03, peak: 0.25 })
-    partial(S, out, t, 1230, { a: 0.001, tau: 0.02, peak: 0.25 })
-    noise(S, out, t, { type: 'bandpass', f: 2600, q: 2, a: 0.0005, tau: 0.01, peak: 0.4 })
+  { id: 'bossHit', lengthS: fixed(0.4), when: (b) => b.boss, render(S, out, t, b) {
+    cues(b).hit(S, out, t, b)
   } },
-  // Boss down: a low boom, crash and gong, then a major chord on brass with a glock run.
   { id: 'bossDefeat', lengthS: fixed(3.2), when: (b) => b.boss, render(S, out, t, b) {
-    hitDrum(S, out, 'kick', t, 1)
-    hitDrum(S, out, 'crash', t, 1)
-    hitDrum(S, out, 'gong', t, 0.7)
-    noise(S, out, t, { type: 'lowpass', f: 700, q: 0.5, a: 0.005, tau: 0.25, peak: 1 })
-    const major = { tonic: b.key.tonic, minor: false }
-    const at = t + 0.18
-    for (const n of [0, 4, 7, 12]) playInstrument(S, out, 'brass', at, 1, major.tonic + n, 0.6)
-    run(S, out, 'glock', at, 0.05, 0.1, { ...b, key: major }, [0, 2, 4, 7, 9, 11, 14], 1, 0.7)
+    cues(b).defeat(S, out, t, b)
   } },
   // Firework rocket: a whistle rising through a narrow band; baked at three lengths.
   { id: 'fireworkWhistle', variants: WHISTLE_LENGTHS_S.length, lengthS: (_b, v) => WHISTLE_LENGTHS_S[v] + 0.15, when: (b) => b.fireworks,
@@ -558,10 +512,9 @@ export const RECIPES: readonly Recipe[] = [
     noise(S, out, t + 0.07, { type: 'bandpass', f: 2200, q: 1.2, a: 0.0005, tau: 0.012, peak: 0.85 })
     sweep(S, out, t + 0.02, 0.35, 7000, 4500, 6, 0.12)
   } },
-  // Results stars: bell + glock on the third, fifth and octave.
+  // Results stars on the third, fifth and octave, in the world's voice.
   ...[2, 4, 7].map((deg, i): Recipe => ({ id: `star${i + 1}` as ArcadeSoundId, lengthS: fixed(1.6), render(S, out, t, b) {
-    playInstrument(S, out, 'bell', t, 0.4, keyNote(b.key, deg, 1), 0.9)
-    playInstrument(S, out, 'glock', t, 0.2, keyNote(b.key, deg, 2), 0.6)
+    cues(b).star(S, out, t, b, deg, i)
   } })),
   // Menus: a chip blip, a two-note back, a rising launch over a whoosh, and the title's PLAY whoosh alone.
   { id: 'uiSelect', lengthS: fixed(0.12), render(S, out, t, b) {

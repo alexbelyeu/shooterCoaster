@@ -297,7 +297,14 @@ These are measured on offline renders, at default settings, with nothing else pl
   so a level 4 kill and a level 5 kill don't sound like the same sound in a different key. Since #1445 each world
   has its own gun (transient and body; the pickup guns take its transient), hit tick, kill accent over every kill family
   (the family says what the enemy was, the accent where it died) and combo-tier instrument and drums: `SFX_COLOUR` in
-  `src/audio/sfxColour.ts`, unique per world (`arcade.test.ts`).
+  `src/audio/sfxColour.ts`, unique per world (`arcade.test.ts`). Since #1447 each world also has its own cue set
+  (`SFX_COLOUR[biome].cue` → `src/audio/arcade/cues.ts`): the wave tell, the FRENZY sting and its one-bar lift, the boss's
+  arrival / hit / defeat, the pickup and the results stars, voiced from its score's instruments in its row's treatment (the
+  standoff's tolling bell and whistle, the dub-out's echo throws, the waltz's hemiola, the forge's doom chord, the aerobics
+  count-off, the noir scratch, the ensemble's call and response, the gale, the music box winding down). Every world's cue
+  keeps the same bake length, so the bake's time-slicing is unchanged; `cues.test.ts` holds each set to the score
+  instruments, its bake length and a voicing no other world shares. `npm run audio:render -- --sfx-sheet --cues --level <id>`
+  renders one world's set.
   Positional: kills and hits pan with the enemy's place on screen and dull with distance (their louder channel keeps
   its level wherever they pan, so a kill at the crosshair is not 3 dB down: `panGain`); so do the
   boss's arrival, hits and defeat. A far sound is wetter (`SPATIAL.farWet`). Each biome has its own

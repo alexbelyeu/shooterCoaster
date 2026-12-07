@@ -22,8 +22,11 @@ export type AudioRenderRequest =
      * `seam`: start `SEAM_LEAD_S` before the first loop seam instead of at the top.
      */
   | { kind: 'music'; track: string; layers?: number | 'ramp'; seconds?: number; seam?: boolean }
-  /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the main sheet leaves out. */
-  | { kind: 'sfxSheet'; level?: string; kills?: boolean }
+  /**
+   * Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the
+   * main sheet leaves out; `cues`: the world's cue set (#1447) alone, each with room to ring out.
+   */
+  | { kind: 'sfxSheet'; level?: string; kills?: boolean; cues?: boolean }
   /**
    * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against. `boss`: the boss arrives at
    * `BOSS_MIX.arriveS` and falls `BOSS_MIX.defeatBeforeEndS` before the end, as `LevelAudio` plays them (#598); the
@@ -184,11 +187,28 @@ function killSheet(): SheetEntry[] {
   ]
 }
 
-function sfxSheetPlan(level = 'level1', kills = false): Plan {
+/** The moments that punctuate a run, in the world's own voice (#1447): wave tell, FRENZY and its lift, the boss, pickup, stars. */
+function cueSheet(): SheetEntry[] {
+  return [
+    { name: 'wave tell', slotS: 2.2, play: () => sfx.waveIncoming() },
+    { name: 'FRENZY sting', slotS: 2.4, play: () => sfx.frenzy() },
+    { name: 'FRENZY lift (held 3.6 s)', slotS: 4.2, play: () => sfx.frenzyLift(true), holdS: 3.6, stop: () => sfx.frenzyLift(false) },
+    { name: 'boss arrival', slotS: 3.2, play: () => sfx.bossArrival(null) },
+    { name: 'boss hit (full hp)', slotS: 0.5, play: () => sfx.bossHit(1, null) },
+    { name: 'boss hit (low hp)', slotS: 0.5, play: () => sfx.bossHit(0.2, null) },
+    { name: 'boss defeat', slotS: 3.3, play: () => sfx.bossDefeat(null) },
+    { name: 'pickup chime', slotS: 1.2, play: () => sfx.pickup() },
+    { name: 'star chime 1', slotS: 0.8, play: () => sfx.starChime(0) },
+    { name: 'star chime 2', slotS: 0.8, play: () => sfx.starChime(1) },
+    { name: 'star chime 3', slotS: 1.7, play: () => sfx.starChime(2) },
+  ]
+}
+
+function sfxSheetPlan(level = 'level1', kills = false, cues = false): Plan {
   const biome = biomeOf(level)
   const s = sfx
   // Each sound alone in its own slot.
-  const sheet: SheetEntry[] = kills ? killSheet() : [
+  const sheet: SheetEntry[] = kills ? killSheet() : cues ? cueSheet() : [
     { name: 'fire (single shot)', slotS: 0.35, play: () => s.fire(false) },
     { name: 'fire (auto, held trigger)', slotS: 0.35, play: () => s.fire(true) },
     { name: 'autofire burst (6 shots, 100 ms apart)', slotS: 0.8, play: () => s.fire(true), repeat: 6 },
@@ -450,7 +470,7 @@ type GamePlanRequest = Exclude<AudioRenderRequest, { kind: 'score' | 'launch' }>
 
 const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, { kind: K }>) => Plan } = {
   music: (r) => musicPlan(scrim, r.track, r.seconds, r.seam, r.layers),
-  sfxSheet: (r) => sfxSheetPlan(r.level, r.kills),
+  sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.cues),
   mix: (r) => mixPlan(r.level, r.seconds, r.stem === 'music', r.boss),
   ride: (r) => ridePlan(r.level),
   resume: (r) => resumePlan(r.level, r.unpaused),
