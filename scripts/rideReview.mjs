@@ -135,6 +135,7 @@ async function run(browser, url) {
         wind: sight.wind,
         windReads: sight.windReads,
         charged: sight.chargedJellies,
+        fed: sight.fedGolems,
         freeze: sight.freeze,
         striker: null,
         mammoth: null,
@@ -217,7 +218,7 @@ async function run(browser, url) {
   // The run's end (#1058): its final score and enemies for the challenge measures.
   const result = await hook((id) => {
     const t = window.__SC_TEST__
-    return { score: t.stats().score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally(), jellies: t.jellies() }
+    return { score: t.stats().score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally(), jellies: t.jellies(), golemFeeds: t.golemFeeds() }
   }, LEVEL)
   return { samples, probes, sheet, end, result, errors: [...errors, ...pageErrors], renderSeconds: Math.round((Date.now() - started) / 1000) }
 }
@@ -250,7 +251,7 @@ try {
   const flicker = flickerSpikes(r.probes)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossTail: tail, challenge, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [],
+    pacing, boss, bossTail: tail, challenge, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -279,6 +280,8 @@ try {
   // Level 5's lava bombs (#1377): the kills of each bomb the player burst.
   if (r.result.airbursts?.length) console.log(`  airbursts: ${r.result.airbursts.length}, kills ${r.result.airbursts.join(', ')}`)
   if (r.result.drakeCatches?.length) console.log(`  drakes' bombs: ${r.result.drakeCatches.join(', ')}`)
+  const fed = Object.values(r.result.golemFeeds ?? {})
+  if (fed.length) console.log(`  golems fed: ${fed.length}, ${fed.reduce((a, b) => a + b, 0)} imps swallowed (feeds ${fed.join(', ')})`)
   // The hidden golden target (#1304): how long the rider has to spot and hit it.
   const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
   console.log(golden.length
