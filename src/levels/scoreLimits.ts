@@ -9,6 +9,7 @@ import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 import { FLASH_FREEZE } from '@/combat/flashFreeze'
 import { FULL_CHARGE, jellyWorth } from './jellyCharge'
+import { GOLEM_FEED, golemWorth } from '@/entities/enemies/golemFeed.hot'
 
 export interface ScoreLimits {
   /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Free the Whale's floats, the falls' shrine masks, every crosswind read, Overgrowth's creepers, a boss's projectiles, Flash Freeze's shatters, lava bombs' airbursts and the brutes' thrown snowmen included (`maxScore` leaves them out). */
@@ -45,8 +46,12 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   // (`maxScore` holds `crosswindBonus`).
   const read = level.crosswind ? READ_THE_WIND.bonus : 0
   // Charge the Jelly (#1374): a jelly pops at its full charge's worth (`maxScore` holds every one popped so).
+  // Imps feed the golem (#1611): a golem on a level with imps can die full, its imps' worth in its one kill.
+  const imps = level.enemies.some((w) => w.type === 'fireImp')
   const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
-    level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE) : SCORE_VALUES[w.type] * called(w)
+    level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE)
+      : imps && w.type === 'lavaGolem' ? golemWorth(SCORE_VALUES[w.type], GOLEM_FEED.maxFeeds)
+      : SCORE_VALUES[w.type] * called(w)
   const killPoints = [
     ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
     ...level.enemies.flatMap((w) => {

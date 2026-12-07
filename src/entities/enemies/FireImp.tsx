@@ -12,6 +12,7 @@ import { FIRE_IMP_LIFT, FIRE_IMP_SCALE, HOP_HEIGHT, HOP_RATE, fireImpHop, hopSca
 import { leashedHeading } from './wanderLeash.hot'
 import { LAVA_SINK } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
+import { feedStep, hungryGolem, swallow } from './golemFeed.hot'
 
 /** The arms' swing about the shoulders (radians, - = forward and up): at the top of a hop, and thrown up when hit. */
 const ARMS_HOP = -1.2
@@ -20,7 +21,8 @@ const ARMS_FLINCH = -2.7
 /**
  * A stocky, grinning gremlin (brief: docs/art/ENEMIES.md) turned to the rider, darting about in hops: it stretches
  * as it leaves the ground and squashes as it lands, its arms pumping and its tail whipping. Shot, it throws its arms up.
- * One left too long once seen sinks back into the lava crust (`LAVA_SINK`, #1059).
+ * One left too long once seen sinks back into the lava crust (`LAVA_SINK`, #1059). With a hungry lava golem near, it
+ * hops straight to it instead, facing its way, and dives into its cracks (#1611, `golemFeed.hot.ts`): gone unshot.
  */
 export default function FireImp(props: EnemyProps) {
   const { moveSpeed, dirChangeInterval, heading, hopOffset, rng } = useEnemyRandom(props.id, (rng) => ({
@@ -36,20 +38,28 @@ export default function FireImp(props: EnemyProps) {
   const camera = useThree((s) => s.camera)
   const heightFn = useContext(TerrainContext)
   const sink = useSlipAway(LAVA_SINK)
+  /** Hopping to a golem: the way it faces then (`atan2(dx, dz)`), else null and it faces the rider. */
+  const feedFacing = useRef<number | null>(null)
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number, delta: number) => {
       const dt = delta * 60
+      const golem = hungryGolem(mesh.position.x, mesh.position.z, time)
+      if (golem) {
+        feedFacing.current = Math.atan2(golem.x - mesh.position.x, golem.z - mesh.position.z)
+        if (feedStep(mesh.position, golem, delta) && swallow(golem, time)) return 'escaped'
+      } else {
+        feedFacing.current = null
+        // Sudden direction changes
+        if (time - lastDirChange.current > dirChangeInterval) {
+          dirRef.current += (rng() - 0.5) * Math.PI
+          lastDirChange.current = time
+        }
+        dirRef.current = leashedHeading(mesh.position, spawnPos, dirRef.current)
 
-      // Sudden direction changes
-      if (time - lastDirChange.current > dirChangeInterval) {
-        dirRef.current += (rng() - 0.5) * Math.PI
-        lastDirChange.current = time
+        mesh.position.x += Math.cos(dirRef.current) * moveSpeed * dt
+        mesh.position.z += Math.sin(dirRef.current) * moveSpeed * dt
       }
-      dirRef.current = leashedHeading(mesh.position, spawnPos, dirRef.current)
-
-      mesh.position.x += Math.cos(dirRef.current) * moveSpeed * dt
-      mesh.position.z += Math.sin(dirRef.current) * moveSpeed * dt
       // The group (the hit sphere's centre) sits mid-body; the model's feet are FIRE_IMP_LIFT below it.
       mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 2 + FIRE_IMP_LIFT
       const under = sink(mesh.position, time)
@@ -82,7 +92,8 @@ export default function FireImp(props: EnemyProps) {
   useFrame(() => {
     const model = modelRef.current
     if (!model?.parent) return
-    model.rotation.y = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
+    model.rotation.y = feedFacing.current
+      ?? Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
   })
 
   return (

@@ -3,11 +3,17 @@ import { describe, expect, it } from 'vitest'
 import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoints } from './bossModel'
 import { HELICOPTER } from './bossSpecs'
 import {
-  BEAM, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, TAIL_LOST_WOBBLE, anchorAt, beamSpot, dropInHeight, fallSpin, heliPose,
-  hubShut, lungePitch, railRise, spotAt, type BeamSpot, type HeliPose,
+  BEAM, CLIMB_OUT, FACE_DOWN, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, ROOF_ORBIT, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
+  climbFloor, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, railRise, spotAt,
+  turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
 import { fallDrop as fallDropUnder, lookSlope } from './bossAim.hot'
-import type { ArcTable } from '@/track/arcLength'
+import { buildArcTable, type ArcTable } from '@/track/arcLength'
+import { indexAtT, tAtDistance } from '@/track/arcLength.hot'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { PROFILE_RATE } from '@/track/ridePhysics.hot'
+import { shippedLevel } from '@/levels/shippedLevels'
 
 const fallDrop = (t: number) => fallDropUnder(t, HELI_FALL.gravity)
 
@@ -15,13 +21,13 @@ const pose = (): HeliPose => ({ dy: 0, pitch: 0, roll: 0, yaw: 0, drop: 0 })
 const times = (from: number, to: number, step = 0.05) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
 
 describe('the Helicopter spec', () => {
-  it('the searchlight and the tail rotor first (3 hp, 60 each), then the hub (26 hp); 400 for bringing it down', () => {
+  it('the searchlight and the tail rotor first (3 hp, 60 each), then the hub (30 hp); 400 for bringing it down', () => {
     let state = createBossState(HELICOPTER)
     expect(exposedWeakPoints(state).map((w) => w.id).sort()).toEqual(['searchlight', 'tail-rotor'])
     for (const id of ['searchlight', 'searchlight', 'searchlight', 'tail-rotor', 'tail-rotor', 'tail-rotor']) state = applyHit(state, id)
     expect(currentPhase(state)).toBe(1)
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['hub'])
-    expect(HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp).toBe(26)
+    expect(HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp).toBe(30)
     expect(bossMaxScore(HELICOPTER)).toBe(60 + 60 + 400)
   })
 })
@@ -207,3 +213,112 @@ describe('the Helicopter motion', () => {
     expect([spot.x, spot.y, spot.z]).toEqual([60, 8, -280])
   })
 })
+
+describe('the Helicopter climbs out (#1408)', () => {
+  // Level 7's ride: the face-off to 46 s, the climb to 51, the rooftop circuit to 60 (`cityTrack.ts` BEATS)
+  const level = shippedLevel('level7')
+  const curve = createTrackCurve(level.track)
+  const table = buildArcTable(curve)
+  const profile = rideProfile(table, rideModel(level.track, table), 62)
+  const tAt = (sec: number) => tAtDistance(table, profile[Math.round(sec * PROFILE_RATE)])
+  const railY = (sec: number) => table.y[indexAtT(table, tAt(sec))]
+  const EYE = 10
+  const camAt = (out: THREE.Vector3, sec: number) => {
+    const i = indexAtT(table, tAt(sec))
+    return out.set(table.x[i], table.y[i] + EYE, table.z[i])
+  }
+  const tangent = (sec: number) => {
+    const f = curve.getTangentAt(tAt(sec))
+    const l = Math.hypot(f.x, f.z)
+    return { x: f.x / l, z: f.z / l }
+  }
+  const bearing = (sec: number, dx: number, dz: number) => {
+    const f = tangent(sec)
+    return Math.abs(Math.atan2(dx * f.z - dz * f.x, dx * f.x + dz * f.z))
+  }
+  const turn: TurnCircle = { x: 0, z: 0, radius: 0, tx: 0, tz: 0 }
+  const cam = new THREE.Vector3()
+  const at = new THREE.Vector3()
+
+  it('is the boss of a ride with a climb out of the canyon onto the roofs', () => {
+    expect(level.boss?.type).toBe('helicopter')
+    expect(railY(51) - railY(45)).toBeGreaterThan(250)
+  })
+
+  it("rises out of the canyon ahead of the car's climb and is over the top a second or more before the car", () => {
+    const top = railY(51)
+    // In the canyon through the face-off: no higher than the climb's foot puts it
+    expect(climbFloor(table, tAt(43))).toBeLessThan(railY(43) + CLIMB_OUT.above + 40)
+    const secs = Array.from({ length: 120 }, (_, i) => 42 + i * 0.1)
+    const heliUp = secs.find((s) => climbFloor(table, tAt(s)) >= top + CLIMB_OUT.above - 10)!
+    const carUp = secs.find((s) => railY(s) >= top - 10)!
+    expect(heliUp).toBeDefined()
+    expect(carUp).toBeDefined()
+    expect(carUp - heliUp, 'seconds it is over the top before the car').toBeGreaterThanOrEqual(1)
+    // It starts up only as the climb comes (46 s), not from the face-off's start (40 s)
+    const heliOff = secs.find((s) => climbFloor(table, tAt(s)) >= railY(s) + CLIMB_OUT.above + 30)!
+    expect(heliOff).toBeGreaterThan(43)
+  })
+
+  it('circles the rooftop circuit with the car, round its middle at one distance, ahead in its view and above its eye', () => {
+    const centre = { x: 0, z: 0 }
+    const radii: number[] = []
+    const secs = Array.from({ length: 70 }, (_, i) => 52 + i * 0.1)
+    for (const s of secs) {
+      turnCircle(turn, table, tAt(s))
+      expect(orbitWeight(turn.radius), `orbiting fully at ${s.toFixed(1)} s`).toBe(1)
+      centre.x += turn.x / secs.length
+      centre.z += turn.z / secs.length
+    }
+    for (const s of secs) {
+      turnCircle(turn, table, tAt(s))
+      expect(Math.hypot(turn.x - centre.x, turn.z - centre.z), 'one turn centre round the circuit').toBeLessThan(40)
+      orbitAt(at, camAt(cam, s), turn)
+      radii.push(Math.hypot(at.x - centre.x, at.z - centre.z))
+      expect(bearing(s, at.x - cam.x, at.z - cam.z), `its bearing off the rider's heading at ${s.toFixed(1)} s`).toBeLessThan(0.3)
+      expect(Math.hypot(at.x - cam.x, at.z - cam.z)).toBeCloseTo(ROOF_ORBIT.ahead, 0)
+      expect(at.y - cam.y).toBe(ROOF_ORBIT.above)
+    }
+    expect(Math.max(...radii) - Math.min(...radii), 'one orbit round the middle').toBeLessThan(60)
+    // Outside the circuit's own rails, clear of the car's way round
+    expect(Math.min(...radii)).toBeGreaterThan(turn.radius + 100)
+  })
+
+  it("doesn't orbit down the face-off's straight or up the climb", () => {
+    for (let s = 41; s <= 50; s += 0.5) expect(orbitWeight(turnCircle(turn, table, tAt(s)).radius), `at ${s} s`).toBe(0)
+  })
+
+  it('tips its rotor to a rider below, up to its limit, and not for one level with it', () => {
+    expect(faceDown(0, 400)).toBe(0)
+    expect(faceDown(-100, 400)).toBe(0)
+    expect(faceDown(400, 400)).toBeCloseTo(Math.PI / 4)
+    expect(faceDown(1000, 10)).toBe(FACE_DOWN.max)
+  })
+
+  it('falls on out ahead into the street in front of the rider, in the look, not under the car', () => {
+    const defeat = 55
+    orbitAt(at, camAt(cam, defeat), turnCircle(turn, table, tAt(defeat)))
+    const from = at.y
+    let landed = -1
+    for (let k = 0; k <= 100; k++) {
+      const s = k * 0.05
+      camAt(cam, defeat + s)
+      orbitAt(at, cam, turnCircle(turn, table, tAt(defeat + s)))
+      const h = tangent(defeat + s)
+      at.x += h.x * fallOut(s)
+      at.z += h.z * fallOut(s)
+      at.y = from - fallDrop(s)
+      if (at.y <= 30) {
+        landed = s
+        break
+      }
+    }
+    expect(landed, 'seconds to the crash').toBeGreaterThan(0)
+    expect(landed).toBeLessThan(HELI_FALL.exitSeconds)
+    const run = Math.hypot(at.x - cam.x, at.z - cam.z)
+    expect(run).toBeGreaterThan(500)
+    expect(Math.atan2(cam.y - at.y, run), 'below the look, inside the frame (half of 80°)').toBeLessThan(0.6)
+    expect(bearing(defeat + landed, at.x - cam.x, at.z - cam.z)).toBeLessThan(0.4)
+  })
+})
+
