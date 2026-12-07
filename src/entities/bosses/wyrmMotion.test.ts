@@ -46,7 +46,7 @@ describe('mine wyrm motion', () => {
     expect(tells).toBe(3)
   })
 
-  it('hears the newest echo off something other than itself, within its hearing, else none (the car)', () => {
+  it('hears the newest echo not off its own body, within its hearing and this run, else none (the car)', () => {
     const pings = createEchoPings()
     const head = { x: 0, y: 300, z: -900 }
     const out = { x: 0, y: 0, z: 0 }
@@ -55,17 +55,14 @@ describe('mine wyrm motion', () => {
     emitPing(pings, -400, 250, -800, 2)
     expect(pickLungeTarget(pings.list, 2.5, [head], out)).toBe(true)
     expect(out).toEqual({ x: -400, y: 250, z: -800 })
-    // A shot on its own crystals is not an echo it hears: the older far one is.
     emitPing(pings, head.x + 50, head.y, head.z, 2.5)
     expect(pickLungeTarget(pings.list, 2.6, [head], out)).toBe(true)
     expect(out.x).toBe(-400)
-    // Gone quiet for its hearing: it goes for the car.
     expect(pickLungeTarget(pings.list, 2.5 + WYRM_HEAR.seconds + 0.1, [head], out)).toBe(false)
-    // A previous run's echo (sent after now, the clock restarted on a Retry) is not heard.
     expect(pickLungeTarget(pings.list, 0.5, [head], out)).toBe(false)
   })
 
-  it("keeps its strike in the rider's frame: an echo behind or wide is pulled in front, the car a bite short", () => {
+  it("keeps its strike in the rider's frame: an echo behind or wide is pulled in front, the car a bite short, one in frame unchanged", () => {
     const behind = clampToFrame({ x: 100, y: 200, z: 800 }, cam, north)
     expect(-behind.z).toBe(WYRM_FRAME.minAhead)
     const wide = clampToFrame({ x: 2000, y: 1500, z: -1000 }, cam, north)
@@ -75,7 +72,6 @@ describe('mine wyrm motion', () => {
     expect(-far.z).toBe(WYRM_FRAME.maxAhead)
     const car = clampToFrame({ ...cam }, cam, north)
     expect(car).toEqual({ x: 0, y: 200, z: -WYRM_FRAME.minAhead })
-    // In frame already: unchanged.
     expect(clampToFrame({ x: -300, y: 260, z: -900 }, cam, north)).toEqual({ x: -300, y: 260, z: -900 })
   })
 

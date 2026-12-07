@@ -4,11 +4,7 @@ import type { FrameRule } from './bossAim.hot'
 import { clamp01, smooth, type FlatDir, type LeadTiming } from './bossCycle.hot'
 import type { Point3 } from './bossProjectile.hot'
 
-/**
- * The Mine Wyrm (level 10, #1337): blind, it hunts by sound. Its head holds `ahead` of the rider on their heading, swaying
- * `sway` across it, framed by `frameAnchor` (`above`, `minClearance`, `maxLookSlope`); its body arcs back down into the
- * rock `tailAhead` further on and `tailSide` across, under the floor by `tailUnder`.
- */
+/** The Mine Wyrm (#1337), blind: its head holds `ahead` of the rider, framed by `frameAnchor`, its body arcing back into the rock. */
 export const WYRM = {
   ahead: 900,
   sway: 170,
@@ -19,10 +15,8 @@ export const WYRM = {
   tailAhead: 450,
   tailSide: 650,
   tailUnder: 260,
-  /** Body segments behind the head, each one `segment` long at rest. */
   segments: 13,
   segment: 150,
-  /** How fast it eases to its anchor, seconds. */
   followTau: 0.18,
 } as const satisfies FrameRule & Record<string, number>
 
@@ -32,11 +26,7 @@ export const WYRM_HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0
 /** It bursts out of the rock over `riseS`, from `depth` under where it holds. */
 export const WYRM_RISE = { riseS: 1.6, depth: 800 } as const
 
-/**
- * One hunt, `period` s from `first`: it waits surfaced (`idleS`), hears and rears, its ear crystals flaring and its head
- * turning to the sound (`tellS`), strikes (`lungeS`), holds its bite (`holdS`, the roof shaking rocks loose), draws back
- * (`backS`), then dives into the rock and surfaces again (`diveS`, its back crystals sunk and shut).
- */
+/** One hunt's stages in seconds: wait, rear and turn to the sound, strike, hold the bite, draw back, dive with its crystals shut. */
 export const WYRM_HUNT = { first: 0.8, idleS: 1.2, tellS: 0.9, lungeS: 0.45, holdS: 0.4, backS: 0.75, diveS: 1.0, sink: 520, rear: 160 } as const
 const STAGES = [WYRM_HUNT.idleS, WYRM_HUNT.tellS, WYRM_HUNT.lungeS, WYRM_HUNT.holdS, WYRM_HUNT.backS, WYRM_HUNT.diveS] as const
 export const HUNT_PERIOD = STAGES.reduce((a, b) => a + b, 0)
@@ -88,17 +78,16 @@ export function diveSink(h: HuntState): number {
   return h.stage === Stage.Dive ? Math.sin(Math.PI * h.k) ** 0.6 : 0
 }
 
-/** Its back crystals are sunk and shut through its dives (#1059). */
 export function crystalsShut(h: HuntState): boolean {
   return h.stage === Stage.Dive
 }
 
-/** Whether a strike's bite landed between two frames' hunts: the roof shakes rocks loose. */
+/** The roof shakes rocks loose on the frame a bite lands. */
 export function biteBetween(prev: HuntState, now: HuntState): boolean {
   return now.stage === Stage.Hold && (prev.stage !== Stage.Hold || prev.cycle !== now.cycle)
 }
 
-/** Whether a new tell began between two frames: where it latches what it heard. */
+/** It latches what it heard on the frame a tell begins. */
 export function tellBegan(prev: HuntState, now: HuntState): boolean {
   return now.stage === Stage.Tell && (prev.stage !== Stage.Tell || prev.cycle !== now.cycle)
 }
@@ -112,10 +101,7 @@ export function earFlare(h: HuntState, sinceHeard: number): number {
   return Math.max(tell, heard)
 }
 
-/**
- * What it hears (`seconds`): an echo sent no more than this long ago, and not one off its own body (`selfRadius` of its
- * head or a back crystal): it can't hear itself, so a rider shooting only at it brings it to the car.
- */
+/** It can't hear echoes off its own head or crystals (`selfRadius`), so a rider shooting only at it brings it to the car. */
 export const WYRM_HEAR = { seconds: 3, selfRadius: 300 } as const
 
 function offItself(p: Point3, self: readonly Point3[]): boolean {
@@ -128,10 +114,7 @@ function offItself(p: Point3, self: readonly Point3[]): boolean {
   return false
 }
 
-/**
- * The newest echo it hears at game time `now` into `out`, true; false when it hears none, and it goes for the car. A ping
- * sent after `now` is a previous run's (the clock restarts on a Retry).
- */
+/** The newest echo it hears at `now` into `out`; false sends it at the car. A ping after `now` is a previous run's (Retry restarts the clock). */
 export function pickLungeTarget(pings: readonly EchoPing[], now: number, self: readonly Point3[], out: Point3): boolean {
   let best: EchoPing | null = null
   for (const p of pings) {
@@ -145,11 +128,7 @@ export function pickLungeTarget(pings: readonly EchoPing[], now: number, self: r
   return true
 }
 
-/**
- * Its strike's reach in the rider's frame (#1337, `bossFramedShare`): `ahead` of the camera on heading `h` from `minAhead`
- * to `maxAhead`, across it no more than `sideShare` of that, from `below` to `above` the camera's height. The car itself
- * clamps to `minAhead` in front of it, so a strike at the car stops a bite short of the windscreen.
- */
+/** Clamps a strike into the rider's frame (`bossFramedShare`); the car clamps to `minAhead`, so it bites short of the windscreen. */
 export const WYRM_FRAME = { minAhead: 330, maxAhead: 1300, sideShare: 0.55, below: 120, above: 420 } as const
 
 export function clampToFrame(out: Point3, cam: Point3, h: FlatDir): Point3 {
@@ -164,7 +143,6 @@ export function clampToFrame(out: Point3, cam: Point3, h: FlatDir): Point3 {
   return out
 }
 
-/** The head's sway across the rider's heading `age` s in. */
 export function swayAt(age: number): number {
   return WYRM.sway * Math.sin(age * WYRM.swayRate * Math.PI * 2 * 0.25)
 }
@@ -199,10 +177,7 @@ export function heartDive(sinceHeart: number): number {
   return sinceHeart < 0 || sinceHeart >= WYRM_HEART.diveS ? 0 : Math.sin(Math.PI * (sinceHeart / WYRM_HEART.diveS)) ** 0.6
 }
 
-/**
- * A point on its body's curve, `t` from its tail in the rock (0) to its head (1): a cubic from the tail `a`, up through
- * `b` and `c` behind the head, to the head `d`. Into `out`; its tangent (unnormalised) into `tan`.
- */
+/** Its body's cubic from the tail in the rock (`t` 0) to the head (1), into `out`, with the unnormalised tangent into `tan`. */
 export function bodyPoint(out: Point3, tan: Point3, a: Point3, b: Point3, c: Point3, d: Point3, t: number): void {
   const u = 1 - t
   const w0 = u * u * u
@@ -229,5 +204,4 @@ export function segmentGirth(i: number): number {
   return 1 - 0.45 * (i / (WYRM.segments - 1))
 }
 
-/** The segments its four weak-point crystals ride on, behind the head. */
 export const CRYSTAL_SEGMENTS = [2, 4, 6, 8] as const

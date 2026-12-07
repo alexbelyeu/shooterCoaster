@@ -86,13 +86,7 @@ function refreshInstances(mesh: THREE.InstancedMesh | null) {
   mesh.boundingSphere = null
 }
 
-/**
- * Haunted Mine finale, first phase (#1337): a blind rock worm bursts out of the cavern floor as the helix starts and arcs
- * over the track in the rider's frame. It hunts by sound: each hunt it rears, its ear crystals flare and turn to the
- * newest echo it heard (`ECHO_LISTENER` pings every shot while it fights) and strikes there, clamped to the frame; with
- * none for 3 s it strikes at the car. Its four back crystals shut each time it dives. Once they are broken it dives,
- * resurfaces jaws open on its crystal heart and the roof rains rocks until it falls. Every bite shakes rocks loose.
- */
+/** Haunted Mine finale, first phase (#1337): a blind rock worm that strikes at the newest echo; the rules are in `wyrmMotion.hot.ts`. */
 export default function MineWyrm(props: BossProps) {
   const { id, groundFn, active } = props
   const camera = useThree((s) => s.camera)
@@ -190,7 +184,6 @@ export default function MineWyrm(props: BossProps) {
       for (let i = 0; i < CRYSTALS; i++) retract(`crystal-${i}`, shut)
       retract('heart', fighting && (shut || diving > 0))
 
-      // What it hears: the newest echo off something other than itself.
       const now = gameTime()
       if (ECHO_PINGS.serial !== sim.heardSerial) {
         sim.heardSerial = ECHO_PINGS.serial
@@ -283,7 +276,6 @@ export default function MineWyrm(props: BossProps) {
           throwRock(-1)
         }
         if (hunt.stage === Stage.Dive && sim.prev.stage !== Stage.Dive) burst(_p.copy(root.position))
-        // Its last stand: the roof rains a rock every `volleyEvery` s.
         if (sinceHeart >= WYRM_HEART.diveS && age >= sim.nextVolley) {
           sim.nextVolley = age + WYRM_HEART.volleyEvery
           throwRock(sim.throws % 2 === 0 ? 1 : -1)

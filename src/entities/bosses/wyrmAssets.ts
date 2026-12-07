@@ -4,11 +4,7 @@ import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
 import { WYRM } from './wyrmMotion.hot'
 
-// ── The Mine Wyrm (Haunted Mine, #1337) ──
-// A toy-scale rock worm: segmented dark basalt plates with a warm lantern-orange rim, a blunt eyeless head with a ring of
-// stone teeth and a ridge of pale "ear" crystals that flare when it hears, and cyan / violet crystals along its back
-// (the cavern's palette, unlit so they bloom). Every segment is one instance along its body, so the Coil (#1414) can lay
-// them on a spiral.
+// The Mine Wyrm (#1337): each body segment is one instance, so the Coil (#1414) can lay them on a spiral.
 
 const BASALT = ['#2a2630', '#332d3a', '#24202a', '#3a3340'] as const
 const BELLY = '#4a3a34'
@@ -102,7 +98,6 @@ export const WYRM_HEART_GEO = mergePainted([
   shard(CYAN, [0, 0, 0], [Math.PI / 2, 0, Math.PI / 4], 40),
 ])
 
-/** A rock shaken off the roof. */
 export const WYRM_ROCK_GEO = mergePainted([basalt(new THREE.DodecahedronGeometry(48, 0), pose([0, 0, 0], [0.4, 0.2, 0], [1, 0.8, 1.15]))])
 
 /** Basalt under the lantern-orange rim the lanterns light from below. */
@@ -123,5 +118,4 @@ export function flareEars(k: number): void {
   WYRM_EAR_MAT.color.setRGB(v, v, v + 0.05)
 }
 
-/** For ShaderWarmup (`warmable.ts`). */
 export const WYRM_WARMUP: readonly Warmable[] = [WYRM_STONE_MAT, WYRM_CRYSTAL_MAT, WYRM_EAR_MAT]
