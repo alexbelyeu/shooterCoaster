@@ -1673,8 +1673,8 @@ export function installE2EApi() {
     particles: () => ({ ...e2eParticles }),
     grid: () => {
       if (!e2eGrid.mounted) return null
-      const { litShare, dusk, flash, relit } = e2eGrid
-      return { litShare, dusk, flash, relit }
+      const { litShare, dusk, flash, relit, districts } = e2eGrid
+      return { litShare, dusk, flash, relit, districts }
     },
     weaponState: () => {
       const { weapon } = useGameStore.getState()
