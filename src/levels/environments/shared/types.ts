@@ -7,6 +7,7 @@ import type { DarkSectionSpec, LevelConfig, RogueWaveSpec, SeaArchSpec, WhaleBre
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
+import type { PlacedTree } from './treePlacement'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
@@ -84,6 +85,8 @@ export interface BiomeFeaturesProps {
   lavaBombs?: LevelConfig['lavaBombs']
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`): the High Striker and its battery, on the day ride only (Theme Park's Features). */
   highStriker?: boolean
+  /** Level 10's Echo (#1410): the level has a wave in the dark (`EnemyWave.echo`), so its shots there ping (Mine's Features). */
+  echo?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`): the airship's shackles and cargo, not in Boss Rush (Sky's Features). */
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
@@ -94,6 +97,10 @@ export interface BiomeFeaturesProps {
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
+  /** Level 5's Overflow (#1386, `environment.overflow`): the lava rises over the plain after the plug blows (Volcanic's Features). */
+  overflow?: boolean
+  /** The level's placed trees (`placeTrees`), for a twist that reaches them (the Overflow sets them alight). */
+  trees: readonly PlacedTree[]
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig
@@ -198,7 +205,8 @@ export interface BiomeDefinition {
   keepOff?: (groundFn: HeightFunction, track: ArcTable) => readonly KeepOff[]
   /**
    * What the enemies and the boss stand on over `ground` when the level opts in to the biome's twist (`LevelScene`:
-   * Antarctica's sea among the floes once its shelf breaks, `environment.shelfBreak`, #1384), on level time; the terrain, the
+   * Antarctica's sea among the floes once its shelf breaks, `environment.shelfBreak`, #1384; the Inferno's lava once it
+   * overflows, `environment.overflow`, #1386), on level time; the terrain, the
    * track and the props keep `ground`.
    */
   standOn?: (ground: HeightFunction) => HeightFunction

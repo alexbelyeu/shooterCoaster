@@ -8,7 +8,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { type RideSpeeds } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { FOLLOWS_RIDER, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
+import { BOSS_KILL_HOLD_SECONDS, FOLLOWS_RIDER, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { ENEMY_SILHOUETTE, maxReadableDistance } from '../enemies/enemyReadability'
 import { useGameStore } from '@/store/useGameStore'
@@ -741,10 +741,17 @@ export default function EnemySpawner({
   })
 
   useEffect(() => {
-    const onDefeated = () => { bossBeaten.current = true }
+    // A boss whose defeat ends the run (#1498) clears it at the kill, whatever is still up.
+    const endsRun = boss ? BOSS_SPECS[boss.type].endsRun : false
+    const onDefeated = () => {
+      bossBeaten.current = true
+      if (!endsRun || cleared.current) return
+      cleared.current = true
+      eventBus.emit('run:cleared', BOSS_KILL_HOLD_SECONDS)
+    }
     eventBus.on('boss:defeated', onDefeated)
     return () => eventBus.off('boss:defeated', onDefeated)
-  }, [])
+  }, [boss])
 
   useEffect(() => {
     const gone = goneEnemies.current
@@ -816,6 +823,7 @@ export default function EnemySpawner({
             roostIndex={enemy.roostSlot}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
+            echo={waves[enemy.waveIndex].echo}
             colour={enemy.colour}
           />
         )

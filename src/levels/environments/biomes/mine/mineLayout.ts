@@ -449,8 +449,8 @@ export function mineLayout(t: ArcTable): MineLayout {
   const air: Air = { webs: [], drips: [] }
   const pulleys: V3[] = []
   const rng = createRng(1340_1)
-  let sets = 0
   let bents = 0
+  let sets = 0
   let nextSet = 0
   let nextBent = 0
   for (let i = 0; i < t.count && t.s[i] < LAMP_ROOM.length; i += 1) {
