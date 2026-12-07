@@ -82,6 +82,8 @@ export interface SfxEngine {
   iceBreak(at: Placement | null): void
   /** Ocean's Rogue Wave stands up (#1375): its roar, rising to the crest the car tops, and the lip's crash. */
   rogueWave(): void
+  /** Inferno's Overflow (#1386): a deep rumble swelling under the music as the lava starts to rise over the plain. */
+  overflowRumble(): void
   /** A jellyfish charged (#1374): its chime, a step higher at its second charge. */
   jellyCharge(charge: number): void
   /** A jellyfish popped at full charge (#1374). */
@@ -112,7 +114,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, whaleSong: silent, whaleRam: silent, ropeBite: silent, cheer: silent, barkerCall: silent, echoPing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, whaleSong: silent, whaleRam: silent, ropeBite: silent, cheer: silent, barkerCall: silent, echoPing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,
