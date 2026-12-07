@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
-import { arcFlash, createGridState, downRadius, duskAt, GRID_DOWN, litAt, litShare, RELIGHT, stepGrid, upRadius } from './grid'
+import { HELICOPTER } from '@/entities/bosses/bossSpecs'
+import {
+  arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, litAt, litShare, RELIGHT, relightDistrict, stepGrid,
+  upRadius,
+} from './grid'
 
 const { substation } = GRID_DOWN
 /** The crest at 26 s (`cityTrack.ts`), riding west along z = -840. */
@@ -82,5 +86,31 @@ describe('Grid Down (#1406)', () => {
     expect(arcFlash(GRID_DOWN.at + 0.95)).toBe(0)
     const samples = Array.from({ length: 60 }, (_, i) => arcFlash(GRID_DOWN.at + 0.05 + i / 60))
     expect(samples.every((v, i) => i === 0 || v <= samples[i - 1])).toBe(true)
+  })
+
+  it('relights a district round the Helicopter at each hit on its hub, growing out from it, the city lighting up hit by hit (#1408)', () => {
+    expect(DISTRICT.max).toBeGreaterThanOrEqual(HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp)
+    const state = createGridState()
+    const dark = (t: number) => stepGrid(state, t, null)
+    dark(50)
+    expect(litAt(state, 720, 0)).toBe(0)
+    relightDistrict(state, 50, 720, 0)
+    expect(litAt(dark(50), 720, 0)).toBe(0)
+    expect(litAt(dark(50 + DISTRICT.grow), 720, 0)).toBe(1)
+    // The district only: a block well past its radius stays out
+    expect(litAt(state, 720 + DISTRICT.radius + 2 * 240, 0)).toBe(0)
+    let share = litShare(state, REACH)
+    for (let i = 1; i < 12; i++) {
+      relightDistrict(state, 50 + i * 0.3, 600 * Math.cos(i * 0.5), 600 * Math.sin(i * 0.5))
+      const now = litShare(dark(60), REACH)
+      expect(now).toBeGreaterThan(share)
+      share = now
+    }
+    // A ring of twelve round the middle lights a good part of the blocks near it, never the whole city
+    expect(litShare(state, 1200)).toBeGreaterThan(0.2)
+    expect(share).toBeLessThan(0.4)
+    // A restart: none relit
+    clearDistricts(state)
+    expect(litShare(dark(60), REACH)).toBe(0)
   })
 })

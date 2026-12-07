@@ -5,9 +5,16 @@ export const lavaVertexShader = /* glsl */ `
   uniform float uTime;
   varying vec2 vUv;
   varying vec3 vWorldPosition;
+  #ifdef LAVA_SHEET
+  attribute float aGround;
+  varying float vGround;
+  #endif
 
   void main() {
     vUv = uv;
+    #ifdef LAVA_SHEET
+    vGround = aGround;
+    #endif
     vec3 pos = position;
 
     vec4 worldPos = modelMatrix * vec4(pos, 1.0);
@@ -23,6 +30,10 @@ export const lavaFragmentShader = /* glsl */ `
 
   varying vec2 vUv;
   varying vec3 vWorldPosition;
+  #ifdef LAVA_SHEET
+  uniform float uLevel;
+  varying float vGround;
+  #endif
 
   ${gradientNoiseGlsl}
 
@@ -81,6 +92,12 @@ export const lavaFragmentShader = /* glsl */ `
     heat = clamp(heat + core * (0.3 + turb * 0.2), 0.0, 1.0) * (1.0 - bank * 0.85);
     #endif
 
+    #ifdef LAVA_SHEET
+    // A sheet: crusting dark toward its shore, where it is shallow over the ground (aGround, the ground under each vertex)
+    float depth = uLevel - vGround;
+    heat *= 1.0 - (1.0 - smoothstep(0.0, 10.0, depth)) * 0.85;
+    #endif
+
     // --- Color ramp: smooth continuous blend ---
     vec3 crustColor = vec3(0.08, 0.03, 0.01);  // near-black cooled rock
     vec3 deepRed    = vec3(0.5, 0.04, 0.0);     // deep red glow
@@ -98,12 +115,18 @@ export const lavaFragmentShader = /* glsl */ `
     float crustDetail = fbm(warpedUV * 3.0 + vec2(17.0, 23.0)) * 0.3 + 0.85;
     color *= mix(crustDetail, 1.0, heat); // only darken cool areas
 
-    // --- Subtle pulse ---
+    // --- Subtle pulse (not on a sheet: across the frame's bottom rows it reads as flicker) ---
+    #ifdef LAVA_SHEET
+    color *= uIntensity;
+    #else
     float pulse = 0.95 + sin(uTime * 1.2 + turb * 4.0) * 0.05;
     color *= pulse * uIntensity;
+    #endif
 
     // --- Edge fade (soften at UV edges for river strips; a channel's dark banks only feather) ---
-    #ifdef LAVA_CHANNEL
+    #if defined(LAVA_SHEET)
+    float edgeFade = smoothstep(0.0, 3.0, depth);
+    #elif defined(LAVA_CHANNEL)
     float edgeFade = smoothstep(0.0, 0.06, uv.x) * smoothstep(1.0, 0.94, uv.x);
     #else
     float edgeFade = smoothstep(0.0, 0.15, uv.x) * smoothstep(1.0, 0.85, uv.x);
@@ -115,20 +138,28 @@ export const lavaFragmentShader = /* glsl */ `
 
 /**
  * Lava material: geometry `uv.x` 0..1 across a strip, `uv.y` the distance along it in strip widths (round crust cells); flows towards lower `uv.y`.
- * `channel`: a river lying in the ground, bright down its middle and crusted dark at its banks (the volcano's streaks are not).
+ * `kind`: a `streak` (the volcano's flows); a `channel`, a river lying in the ground, bright down its middle and crusted
+ * dark at its banks; a `sheet`, a lake at the `uLevel` uniform's height (the Overflow, #1386), its geometry's `aGround`
+ * the ground under each vertex, crusting and fading out toward the shore, with no pulse.
  * `octaves`: `FBM_OCTAVES`, from `useFbmOctaves()`.
  */
-export function createLavaMaterial(flowSpeed: number, intensity: number, channel: boolean, octaves: number): THREE.ShaderMaterial {
+export function createLavaMaterial(flowSpeed: number, intensity: number, kind: 'streak' | 'channel' | 'sheet', octaves: number): THREE.ShaderMaterial {
+  const lying = kind !== 'streak'
   return new THREE.ShaderMaterial({
-    defines: channel ? { LAVA_CHANNEL: '', FBM_OCTAVES: octaves } : { FBM_OCTAVES: octaves },
-    // A channel is draped 1.5 units over the ground: keep it in front of the terrain it lies on
-    polygonOffset: channel,
-    polygonOffsetFactor: channel ? -2 : 0,
-    polygonOffsetUnits: channel ? -4 : 0,
+    defines: {
+      FBM_OCTAVES: octaves,
+      ...(kind === 'channel' && { LAVA_CHANNEL: '' }),
+      ...(kind === 'sheet' && { LAVA_SHEET: '' }),
+    },
+    // A channel is draped 1.5 units over the ground, a sheet's shore meets it: keep them in front of the terrain they lie on
+    polygonOffset: lying,
+    polygonOffsetFactor: lying ? -2 : 0,
+    polygonOffsetUnits: lying ? -4 : 0,
     uniforms: {
       uTime: { value: 0 },
       uFlowSpeed: { value: flowSpeed },
       uIntensity: { value: intensity },
+      ...(kind === 'sheet' && { uLevel: { value: 0 } }),
     },
     vertexShader: lavaVertexShader,
     fragmentShader: lavaFragmentShader,

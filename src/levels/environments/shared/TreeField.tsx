@@ -1,75 +1,17 @@
 import { useMemo, useRef, useCallback, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { getTerrainSlope, type HeightFunction } from '@/utils/terrainNoise'
-import { createRng } from '@/utils/rng'
 import { hslToRgb } from './scatter'
 import type { BiomeTreeConfig, TreeTypeConfig } from './types'
-import type { ArcTable } from '@/track/arcLength'
-import { buildTrackIndex } from './trackClearance'
+import type { PlacedTree } from './treePlacement'
 import { bakeCrownShade, CANOPY_PART, treeWindTime, TRUNK_PART, withTreeWind } from './treeWind'
 
-/** XZ gap from the track to a trunk, past the widest canopy: a ride running low through the trees (level 4's) stays clear. */
-const TREE_TRACK_CLEAR = 40
-
-/** Trees placed on terrain with slope rejection and biome variety, swaying in the wind; `seed` fixes the layout. */
-export default function TreeField({
-  count,
-  config,
-  heightFn,
-  track,
-  seed,
-}: {
-  count: number
-  config: BiomeTreeConfig
-  heightFn: HeightFunction
-  track: ArcTable
-  seed: number
-}) {
+/** A level's trees (`placeTrees`), swaying in the wind. */
+export default function TreeField({ trees, config }: { trees: readonly PlacedTree[]; config: BiomeTreeConfig }) {
   const treeTypes = config.types
-  const actualCount = config.maxCount === undefined ? count : Math.min(config.maxCount, count)
-
-  const trees = useMemo(() => {
-    if (actualCount === 0 || treeTypes.length === 0) return []
-    const rng = createRng(seed)
-    const trackIndex = buildTrackIndex(track)
-    const arr: { x: number; y: number; z: number; height: number; color: string; typeIdx: number }[] = []
-    const minR = config.minRadius
-    const maxR = config.maxRadius
-    const maxSlopeAngle = config.maxSlope
-
-    let attempts = 0
-    while (arr.length < actualCount && attempts < actualCount * 5) {
-      attempts++
-      const r = minR + rng() * (maxR - minR)
-      const theta = rng() * Math.PI * 2
-      const x = Math.cos(theta) * r
-      const z = Math.sin(theta) * r
-      if (trackIndex.near(x, z, TREE_TRACK_CLEAR)) continue
-
-      const slope = getTerrainSlope(heightFn, x, z)
-      if (slope > maxSlopeAngle) continue
-
-      const y = heightFn(x, z)
-
-      const typeIdx = Math.floor(rng() * treeTypes.length)
-      const tType = treeTypes[typeIdx]
-      const height = rng.range(tType.heightRange[0], tType.heightRange[1])
-
-      arr.push({
-        x,
-        y,
-        z,
-        height,
-        color: tType.canopyColors(rng),
-        typeIdx,
-      })
-    }
-    return arr
-  }, [actualCount, config, heightFn, track, treeTypes, seed])
 
   const groupedTrees = useMemo(() => {
-    const groups: Map<number, typeof trees> = new Map()
+    const groups: Map<number, PlacedTree[]> = new Map()
     for (const tree of trees) {
       if (!groups.has(tree.typeIdx)) groups.set(tree.typeIdx, [])
       groups.get(tree.typeIdx)!.push(tree)
