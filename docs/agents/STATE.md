@@ -105,7 +105,10 @@ Bundle: **total 665 KB gz (budget 668), largest chunk 168 (260), startup 360 (bu
 4. **The on-ride photo** failed CI's frame gate twice (#710, #887); re-scoped to render after the run (#701).
 5. **Telemetry dead** (above): no real-player frame data for the phone criterion.
 6. Level 4 sits exactly on its 10% share: any change adding an empty half second fails it (#1146).
-7. Production nightly was red 26–28 Nov (smoke harness causes, each fixed); green 29 Nov.
+7. Production nightly red since 3 Dec (#1203): level4's boss step runs 21 s of its 20 s window since #1294
+   moved the Yeti's first roar (#1692; a roar timing that passes it fails level4's pacing share, item 6), and
+   the nightly `main` part hit its 60 min cap on 5 Dec with `pacing-late` 70 s under it (#1693). The deploy
+   check is green; the 6 Dec nightly was cancelled mid-run.
 
 ## Tech debt / architecture notes
 
