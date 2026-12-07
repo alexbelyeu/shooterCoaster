@@ -379,6 +379,8 @@ const LEVELS: LevelConfig[] = [
     environment: {
       hasTrees: true,
       treeCount: 60,
+      // The Overflow (#1386): the lava rises over the plain from 22 s to 40 s, round the rails, after the plug blows.
+      overflow: true,
     },
   },
   {
@@ -546,9 +548,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    // 2520 (158 paced and 10 in the Roc's fight) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's
-    // two wing gems and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills over
-    // its 12 s of gusts) = 3500
+    // 158 paced and 10 in the fight (2520) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's
+    // two wing gems and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills
+    // over its 12 s of gusts) = 3500
     maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',

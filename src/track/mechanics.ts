@@ -116,7 +116,7 @@ export function towOf(mechanics: readonly RideMechanic[] | undefined): TowMechan
 
 /**
  * Arc-distance spans with no rails, ties or towers: a jump's flight or a tow, a drop's shaft plus its piece at both ends. A
- * breakable jump's span (#1498) is one too: its rails are drawn on their own (`breakableSpans`, `useBreakableRails.ts`).
+ * breakable jump's span (#1498) is one too: its rails are drawn on their own (`breakableSpans`, `BreakableRails.tsx`).
  */
 export function trackGaps(mechanics: readonly RideMechanic[] | undefined, length: number, pieceLength: number): [number, number][] {
   const gaps: [number, number][] = []

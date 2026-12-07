@@ -215,33 +215,3 @@ export function buildTrackGeometry(
   geometry.setIndex(indices)
   return geometry
 }
-
-/**
- * The rails over one arc-distance span (`from`..`to`) alone, as `buildTrackGeometry` draws them there: a breakable jump's
- * rails (#1498), their own mesh so they can be hidden. Only the vertices the span uses are kept.
- */
-export function buildTrackSpanGeometry(
-  curve: TrackCurve,
-  table: ArcTable,
-  dims: TrackDimensions,
-  segments: number,
-  color1: RGB,
-  color2: RGB,
-  from: number,
-  to: number,
-): THREE.BufferGeometry {
-  const whole = buildTrackGeometry(curve, table, dims, segments, color1, color2, [[-Infinity, from], [to, Infinity]])
-  const remap = new Map<number, number>()
-  const indices = Array.from(whole.getIndex()!.array, (i) => remap.get(i) ?? (remap.set(i, remap.size), remap.size - 1))
-  const geometry = new THREE.BufferGeometry()
-  for (const name of ['position', 'normal', 'color', 'aThick']) {
-    const { array, itemSize: n } = whole.getAttribute(name) as THREE.BufferAttribute
-    const out = new Float32Array(remap.size * n)
-    remap.forEach((j, i) => out.set(array.subarray(i * n, i * n + n), j * n))
-    geometry.setAttribute(name, new THREE.BufferAttribute(out, n))
-  }
-  whole.dispose()
-  geometry.setIndex(indices)
-  geometry.computeBoundingSphere()
-  return geometry
-}
