@@ -17,6 +17,7 @@ import { TerrainContext } from './TerrainContext'
 import { useWorld } from './worlds'
 import Atmosphere from './shared/Atmosphere'
 import TreeField from './shared/TreeField'
+import { placeTrees } from './shared/treePlacement'
 import ParticleField from './shared/ParticleField'
 import Weather from './shared/Weather'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
@@ -58,6 +59,8 @@ interface BiomeEnvironmentProps {
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
+  /** Level 5's Overflow (#1386, `environment.overflow`, Volcanic's Features), not in Boss Rush. */
+  overflow?: boolean
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -94,6 +97,7 @@ export default function BiomeEnvironment({
   mammoth,
   ropeBridge,
   volcanoPlug,
+  overflow,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -102,6 +106,10 @@ export default function BiomeEnvironment({
   const def = useWorld().biome
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
+  const trees = useMemo(
+    () => (hasTrees && def.trees ? placeTrees(treeCount, def.trees, heightFn, track, hashString(`trees:${biome}`)) : []),
+    [hasTrees, def.trees, treeCount, heightFn, track, biome],
+  )
   const [fogMods] = useState(createFogModifiers)
   const [fogRange] = useState(() => ({ near: 0, far: 0 }))
   const runId = useGameStore((s) => s.runId)
@@ -158,15 +166,13 @@ export default function BiomeEnvironment({
       {hasWater && Water && <Water atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
 
       {/* Trees */}
-      {hasTrees && treeCount > 0 && def.trees && (
-        <TreeField count={treeCount} config={def.trees} heightFn={heightFn} track={track} seed={hashString(`trees:${biome}`)} />
-      )}
+      {trees.length > 0 && def.trees && <TreeField trees={trees} config={def.trees} />}
 
       {/* Biome-specific InstancedMesh decorations */}
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} shelfBreak={shelfBreak} echo={echo} highStriker={highStriker} volcanoPlug={volcanoPlug} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} shelfBreak={shelfBreak} echo={echo} highStriker={highStriker} volcanoPlug={volcanoPlug} overflow={overflow} trees={trees} moorings={moorings} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

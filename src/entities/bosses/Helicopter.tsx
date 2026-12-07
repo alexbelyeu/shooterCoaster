@@ -15,8 +15,8 @@ import {
 import { flatForward, lookSlope } from './bossAim.hot'
 import { leadHeading, smooth } from './bossCycle.hot'
 import {
-  HELI, HELI_FALL, HELI_HEADING, anchorAt, railRise, beamSpot, dropInHeight, heliPose, hubShut, lungePitch, spotAt,
-  type BeamSpot, type HeliPose,
+  HELI, HELI_FALL, HELI_HEADING, anchorAt, beamSpot, climbFloor, dropInHeight, faceDown, fallOut, heliPose, hubShut,
+  lungePitch, orbitAt, orbitWeight, railRise, spotAt, turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
 
 /** The beam's opacity once it has swept in; it fades in over the tell. */
@@ -30,6 +30,8 @@ const _anchor = new THREE.Vector3()
 const _lamp = new THREE.Vector3()
 const _spot = new THREE.Vector3()
 const _at = new THREE.Vector3()
+const _orbit = new THREE.Vector3()
+const _turn: TurnCircle = { x: 0, z: 0, radius: Infinity, tx: 0, tz: -1 }
 const _pose: HeliPose = { dy: 0, pitch: 0, roll: 0, yaw: 0, drop: 0 }
 const _beam: BeamSpot = { ahead: 0, side: 0 }
 
@@ -109,7 +111,18 @@ export default function Helicopter(props: BossProps) {
       leadHeading(motion.heading, _fwd.x, _fwd.z, dt, !motion.placed, HELI_HEADING)
       const h = motion.heading
       camera.getWorldPosition(_cam)
-      anchorAt(_anchor, _cam, h, age, groundFn, slope, railRise(track, rideProgress()))
+      const t = rideProgress()
+      anchorAt(_anchor, _cam, h, age, groundFn, slope, railRise(track, t))
+      // Out of the canyon ahead of the car's climb, then round the rooftop circuit with it once the hub is the target (#1408)
+      _anchor.y = Math.max(_anchor.y, climbFloor(track, t))
+      if (motion.exposedAt >= 0) {
+        const w = orbitWeight(turnCircle(_turn, track, t).radius)
+        if (w > 0) _anchor.lerp(orbitAt(_orbit, _cam, _turn), w)
+      }
+      if (!fighting) {
+        _anchor.x += h.x * fallOut(sinceDefeat)
+        _anchor.z += h.z * fallOut(sinceDefeat)
+      }
       _anchor.y += _pose.dy + dropInHeight(age)
 
       const k = 1 - Math.exp(-dt / HELI.followTau)
@@ -131,7 +144,9 @@ export default function Helicopter(props: BossProps) {
           getExplosionPool()?.explode(root.position, HELI_CRASH_DEATH_STYLE)
         }
       }
-      // Nose (+z) back at the rider.
+      // Nose (+z) back at the rider, and with its hub the target tipped down to a rider below so the hub on its rotor shows
+      // from the climb's foot (#1408).
+      if (lunging) _pose.pitch += faceDown(root.position.y - _cam.y, Math.hypot(_cam.x - root.position.x, _cam.z - root.position.z))
       root.rotation.set(_pose.pitch, Math.atan2(-h.x, -h.z) + _pose.yaw, _pose.roll)
 
       const spin = fighting ? 1 : Math.max(0, 1 - sinceDefeat / HELI_FALL.exitSeconds)
