@@ -100,6 +100,7 @@ import {
   e2eFireworks,
   e2eGrid,
   e2eJellies,
+  e2eGolemFeeds,
   e2eLevelSelect,
   e2eLevelTime,
   e2eParticles,
@@ -205,6 +206,8 @@ export interface SCTestApi {
   runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; drakeCatches: string[]; squads: { all: number; spotted: number; fled: number; blind: number } }
   /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
   jellies: () => { charges: number; pops: number; charged: Record<string, number> }
+  /** Each lava golem fed by fire imps this run (#1611), its feeds by id. */
+  golemFeeds: () => Record<string, number>
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
   spawnDigest: () => string | null
   /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */
@@ -764,6 +767,8 @@ export interface E2ESight extends SightCounts {
   windReads: number
   /** Charge the Jelly (#1374): how many of the shootable jellyfish are charged now. */
   chargedJellies: number
+  /** Lava golems on screen that fire imps have fed (#1611). */
+  fedGolems: number
   /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
   freeze: { statues: number; shatters: number; blocked: number }
 }
@@ -1084,7 +1089,7 @@ function squadTally() {
   return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -1125,6 +1130,7 @@ function readSight(): E2ESight {
     wind: windNow(),
     windReads,
     chargedJellies: counts.ids.filter((id) => e2eJellies.charge.has(id)).length,
+    fedGolems: counts.ids.filter((id) => e2eGolemFeeds.has(id)).length,
     freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
   }
 }
@@ -1359,6 +1365,7 @@ export function installE2EApi() {
       useGameStore.getState().restartRun('results')
     },
     runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], squads: squadTally() }),
+    golemFeeds: () => Object.fromEntries(e2eGolemFeeds),
     jellies: () => ({ charges: e2eJellies.charges, pops: e2eJellies.pops, charged: Object.fromEntries(e2eJellies.charge) }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()
@@ -1662,8 +1669,8 @@ export function installE2EApi() {
     particles: () => ({ ...e2eParticles }),
     grid: () => {
       if (!e2eGrid.mounted) return null
-      const { litShare, dusk, flash, relit } = e2eGrid
-      return { litShare, dusk, flash, relit }
+      const { litShare, dusk, flash, relit, districts } = e2eGrid
+      return { litShare, dusk, flash, relit, districts }
     },
     weaponState: () => {
       const { weapon } = useGameStore.getState()
