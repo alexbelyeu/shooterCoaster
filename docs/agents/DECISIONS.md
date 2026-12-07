@@ -4206,7 +4206,7 @@ in as a surprise. A sent drake shot on its swoop frees the bomb to fly on alone,
 - **One bat to a set, either side in turn.** Two to a cap put four in one aim-assist circle seen down the drift.
 - **The drift's two flocks lose two bats each** so the roosts keep level 10 under 4 enemies a second before the finale.
 
-## 2026-12-05 — The Medusa's stare is timed by the smoke's 20 s window, not the run's last 2 s (Builder, #1395, #1628)
+## 2026-12-05: the Medusa's stare is timed by the smoke's 20 s window, not the run's last 2 s (#1395)
 
 #1395 asked for her kill in the run's last ~2 s for the model player (3 hits a second). The smoke's boss step (#452)
 asks a 2-hits-a-second player to clear every boss inside its 20 s window. Her fight's waits (rise, uncoiling, the snakes
