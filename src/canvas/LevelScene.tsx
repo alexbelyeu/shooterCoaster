@@ -44,7 +44,6 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { photoDistance } from '@/track/photoMarker'
 import LevelAudio from './LevelAudio'
 import { levelWeather } from '@/levels/environments/shared/weatherPulse'
-import { partingTimes } from '@/levels/environments/shared/partingTimes'
 import { useGameStore } from '@/store/useGameStore'
 import type { EnemyWave } from '@/types/level'
 
@@ -180,10 +179,6 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
       ),
     [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, trackDims],
   )
-  const cloudParting = useMemo(
-    () => (environment.cloudParting ? partingTimes(track, trackTable) : undefined),
-    [environment.cloudParting, track, trackTable],
-  )
   const pointAt = useMemo(() => (t: number) => curve.getPointAt(t), [curve])
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])
   const heightFn = useMemo(() => groundOf(biome, def, trackSamples), [biome, def, trackSamples])
@@ -258,7 +253,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             volcanoPlug={volcanoPlug}
             overflow={overflow}
             whale={environment.whale}
-            cloudParting={cloudParting}
+            cloudParting={environment.cloudParting ? track : undefined}
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}

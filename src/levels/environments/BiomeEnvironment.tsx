@@ -1,3 +1,4 @@
+import type { TrackParams } from '@/types/level'
 import { useMemo, useRef, useEffect, useContext, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -23,7 +24,6 @@ import Weather from './shared/Weather'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
 import { AERIAL_OFF, resolveAerialFog, setAerialFog } from './shared/aerialFog'
 import { addTerrainGlow, createNoiseTerrain, createTerrainMaterial } from './shared/terrainMesh'
-import type { PartingTimes } from './shared/partingTimes'
 
 interface BiomeEnvironmentProps {
   biome: BiomeType
@@ -54,7 +54,7 @@ interface BiomeEnvironmentProps {
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
   /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
-  cloudParting?: PartingTimes
+  cloudParting?: TrackParams
   /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`), on the day ride only (Antarctica's Features). */
   mammoth?: boolean
   /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features): the track fraction its cut closes at. */

@@ -14,6 +14,7 @@ import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { CLOUD_HOLE, CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
+import { partingTimes } from '../../shared/partingTimes'
 import { holeRadius, tearsNow } from './cloudParting'
 import FallSpray from './FallSpray'
 import GroundBelow from './GroundBelow'
@@ -51,7 +52,8 @@ const TEAR_TRAUMA_MS = 1800
  * (#1400, `cloudParting.ts`): the hole's radius follows the ride (`CLOUD_HOLE`), the
  * world below shows through it (`GroundBelow`, one more draw, only then), and the tear roars and shakes the camera.
  */
-export default function SkyFeatures({ track, atmosphere, moorings = false, cloudParting: parting }: BiomeFeaturesProps) {
+export default function SkyFeatures({ track, atmosphere, moorings = false, cloudParting }: BiomeFeaturesProps) {
+  const parting = useMemo(() => (cloudParting ? partingTimes(cloudParting, track) : undefined), [cloudParting, track])
   const night = (atmosphere.lampGlow ?? 0) > 0
   const layout = useMemo(() => skyLayout(track), [track])
   const swing = useMemo(createFlagSwing, [])
