@@ -25,8 +25,8 @@ const polar = (phaseDeg: number, r: number, out: { x: number; z: number }) => {
 }
 
 /** The block, on the helix's east floor: ahead of the approach (`approachSight` in the test) from 23 s, clear of the rails. */
-const BLOCK_PHASE = 15
-const BLOCK_R = 100
+const BLOCK_PHASE = 0
+const BLOCK_R = 110
 export const BLOCK = { x: HELIX.x + BLOCK_R * Math.cos(BLOCK_PHASE * DEG), z: HELIX.z + BLOCK_R * Math.sin(BLOCK_PHASE * DEG) } as const
 /** The block's measures (half its width and its height, from the ground), and its hit radius about `BLOCK_CENTRE_Y` up. */
 export const BLOCK_SIZE = { halfWidth: 44, height: 64, hitRadius: 46 } as const

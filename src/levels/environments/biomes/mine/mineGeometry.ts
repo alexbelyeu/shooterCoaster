@@ -55,14 +55,17 @@ export function lanternGeometry(): THREE.BufferGeometry {
   ])
 }
 
-/** An ore cart: a tapered iron tub on four wheels, rusty, a heap of ore in it, ~22 long; +z along its rails. */
-export function cartGeometry(): THREE.BufferGeometry {
+/**
+ * An ore cart: a tapered iron tub on four wheels, rusty, a heap of ore in it (or, `ore` false, empty for a skeleton
+ * miner to sit in, #1339), ~22 long; +z along its rails.
+ */
+export function cartGeometry(ore = true): THREE.BufferGeometry {
   const tub = new THREE.BoxGeometry(14, 10, 22)
   const p = tub.attributes.position
   for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setXYZ(i, p.getX(i) * 0.75, p.getY(i), p.getZ(i) * 0.85)
   return mergePainted([
     painted(tub, HALL_COLORS.cart, [0, 11, 0]),
-    painted(new THREE.DodecahedronGeometry(6.5, 0), 0x2a2228, [0, 15, 0]),
+    ...(ore ? [painted(new THREE.DodecahedronGeometry(6.5, 0), 0x2a2228, [0, 15, 0])] : []),
     painted(new THREE.BoxGeometry(15, 1.2, 23), 0x8a3a22, [0, 16, 0]),
     ...[-7, 7].flatMap((z) => [-6, 6].map((x) => painted(new THREE.CylinderGeometry(3, 3, 1.6, 10), 0x2a2624, [x, 3.5, z], [0, 0, Math.PI / 2]))),
   ])
