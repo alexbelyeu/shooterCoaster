@@ -13,8 +13,9 @@ no ground is the one where the ground can be taken away, from under the rider an
 
 ## Today's run, honestly
 
-From the sheet and `review.json` (59 s ridden, 7% with nothing shootable, longest gap 0.7 s, boss down in 12.6 s, killed
-109 of 158; the `challenge` gate's figures are near their limits: base score 77% of 80%, bunching p90 2 of 2):
+From the sheet and `review.json` (#1498, 0.5 s steps: 60 s ridden, 6% with nothing shootable, longest gap 1.5 s on the lift,
+boss down in 18.0 s, killed 122 of 168 (two Vs of five kite raiders fly in the Roc's fight at 44 and 51 s, to fill its carries
+over the slow finale); the `challenge` gate's figures are near their limits: base score 78% of 80%, bunching p90 2 of 2):
 
 - **0–8 s, the station and the lift.** Kite raiders and storm puffs ahead while the chain climbs past the lighthouse:
   well paced (5–10 targets), but it is level 1's lift with kites for balloons and level 2's with crows. At 8 s the
@@ -66,8 +67,9 @@ skyline. Its chest gem opens only while its talons are full. The kill drops the 
 later (#1402).
 Built in part (#1402's first slice): the carries (a rock torn up from below, its chest gem open only while the rock is in its talons, the
 rock dropped onto the rails ahead, shootable as it falls, smashing onto the track with debris and a camera shake if not).
-Still to come: the broken span and the car jumping it, the grabbed islands gone from the skyline, and the run ending on
-the kill (follow-up issue).
+Then #1498: the finale's straight has two breakable spans (51.5 s and 56.4 s, short jumps whose rails show until a rock
+breaks them; the car flies the same hump either way), each rock aims at the first whole span far enough ahead, and the
+Roc's defeat ends the run 2 s after the kill. Still to come: the grabbed islands gone from the skyline (#1531).
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under
