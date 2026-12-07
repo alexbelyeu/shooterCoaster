@@ -740,6 +740,10 @@ const PHOTO_SETTLE_FRAMES = 5
 const PHOTO_RIDE_STEP = 0.2
 /** Frames ridden after the jump before the photo counts as missed: ~4× what `PHOTO_APPROACH` takes at the step. */
 const PHOTO_RIDE_FRAMES = 30
+/** Frames ridden first to measure the track share a frame rides, which sizes how many the marker needs. */
+const PHOTO_RIDE_PROBE_FRAMES = 3
+/** The frames the marker needs at the measured share, times this, before the photo counts as missed. */
+const PHOTO_RIDE_MARGIN = 2
 /** No frame drawn in this long is a stalled page, not a slow runner: the photo step stops waiting. */
 const PHOTO_STALL_MS = 60000
 /**
@@ -792,11 +796,13 @@ async function ridePhotoProblems(page, id) {
       s.setTimeScale(1)
       return s.rideProgress
     }, PHOTO_RIDE_STEP)
-    ride = await waitPhotoFrames(
-      page,
-      () => ({ done: window.__SC_TEST__.ridePhoto.taken, frames: window.__SC_TEST__.frames }),
-      PHOTO_RIDE_FRAMES,
-    )
+    const readRide = () => ({ done: window.__SC_TEST__.ridePhoto.taken, frames: window.__SC_TEST__.frames, progress: window.__SC_TEST__.rideProgress })
+    const probe = await waitPhotoFrames(page, readRide, PHOTO_RIDE_PROBE_FRAMES)
+    // A long level rides a smaller track share per frame at the same step, so the frames the marker needs come from what the probe rode.
+    const perFrame = probe.drawn > 0 ? (probe.progress - jumpedTo) / probe.drawn : 0
+    const need = perFrame > 0 ? Math.ceil((PHOTO_APPROACH / perFrame) * PHOTO_RIDE_MARGIN) : PHOTO_RIDE_FRAMES
+    const more = probe.done ? { ...probe, drawn: 0 } : await waitPhotoFrames(page, readRide, Math.max(PHOTO_RIDE_FRAMES, need))
+    ride = { ...more, drawn: probe.drawn + more.drawn }
     await page.evaluate(({ rideRate, timerStepMax }) => {
       window.__SC_TEST__.rideRate = rideRate
       window.__SC_TEST__.timerStepMax = timerStepMax
