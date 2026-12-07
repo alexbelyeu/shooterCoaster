@@ -76,6 +76,7 @@ import { photoPose } from '@/canvas/ridePhotoPose.hot'
 import { killCamStats } from '@/canvas/killCam'
 import { activeWeapon, pickupRemaining } from '@/combat/weapons/weaponTypes'
 import { rideProgress } from '@/track/rideProgress.hot'
+import { breakSpanAt } from '@/track/trackBreaks.hot'
 import { WAVE_TELL_SECONDS } from '@/entities/spawning/waveSchedule'
 import { RIG_MAX_PITCH_DEG, RIG_MAX_ROLL_DEG } from '@/track/cameraRig.hot'
 import { STREAK_SPEED_THRESHOLD } from '@/track/windStreaks'
@@ -89,7 +90,7 @@ import { bystanderCount } from '@/combat/bystanders'
 import { belayHunting } from '@/combat/belayBoard'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
-import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
+import { CRATE_ID_PREFIX, SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -100,6 +101,7 @@ import {
   e2eFireworks,
   e2eGrid,
   e2eJellies,
+  e2eGolemFeeds,
   e2eLevelSelect,
   e2eLevelTime,
   e2eParticles,
@@ -205,6 +207,8 @@ export interface SCTestApi {
   runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; drakeCatches: string[]; squads: { all: number; spotted: number; fled: number; blind: number } }
   /** Charge the Jelly (#1374): this run's charging hits and full-charge pops, and each live charged jelly's charge (1 or 2) by id. Reset with `runTally`. */
   jellies: () => { charges: number; pops: number; charged: Record<string, number> }
+  /** Each lava golem fed by fire imps this run (#1611), its feeds by id. */
+  golemFeeds: () => Record<string, number>
   /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
   spawnDigest: () => string | null
   /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */
@@ -461,6 +465,8 @@ export interface SCTestApi {
   shootReflection: () => boolean
   /** n hits on the boss's exposed weak points (nearest first), each through processHit. Returns how many landed. */
   bossHit: (n: number) => number
+  /** Breaks the track's breakable span (#1498) under lap fraction `t`, as a rock landing there does. Whether one broke. */
+  breakTrackAt: (t: number) => boolean
   /** One hit on each of the boss's live projectiles (the Yeti's snowballs), through processHit. Returns how many landed. */
   projectileHit: () => number
   /** Seconds the boss moves per frame instead of the frame's game time, also with game time frozen (the level timer
@@ -764,6 +770,8 @@ export interface E2ESight extends SightCounts {
   windReads: number
   /** Charge the Jelly (#1374): how many of the shootable jellyfish are charged now. */
   chargedJellies: number
+  /** Lava golems on screen that fire imps have fed (#1611). */
+  fedGolems: number
   /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
   freeze: { statues: number; shatters: number; blocked: number }
 }
@@ -1084,7 +1092,7 @@ function squadTally() {
   return { all: states.length, spotted: count('spotted', 'fled'), fled: count('fled'), blind: count('blind') }
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -1125,6 +1133,7 @@ function readSight(): E2ESight {
     wind: windNow(),
     windReads,
     chargedJellies: counts.ids.filter((id) => e2eJellies.charge.has(id)).length,
+    fedGolems: counts.ids.filter((id) => e2eGolemFeeds.has(id)).length,
     freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
   }
 }
@@ -1186,12 +1195,12 @@ function isLive(t: CollisionTarget) {
 }
 
 /**
- * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks (bonus
+ * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks and level 9's cargo crates (bonus
  * targets, #1527). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
  * (the pacing step killed 96 of 163, not 105, and read bunching p90 3), nor the hidden golden target.
  */
 function isSetPieceTarget(t: CollisionTarget) {
-  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix)
+  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX)
 }
 
 /** The hidden golden target (#1304), while it is out. */
@@ -1359,6 +1368,7 @@ export function installE2EApi() {
       useGameStore.getState().restartRun('results')
     },
     runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], squads: squadTally() }),
+    golemFeeds: () => Object.fromEntries(e2eGolemFeeds),
     jellies: () => ({ charges: e2eJellies.charges, pops: e2eJellies.pops, charged: Object.fromEntries(e2eJellies.charge) }),
     levelReady: () => {
       const { sceneReady, currentLevel } = useGameStore.getState()
@@ -1611,6 +1621,7 @@ export function installE2EApi() {
     boss: readBoss,
     view: readView,
     bossHit,
+    breakTrackAt: breakSpanAt,
     projectileHit,
     bossStep: null,
     bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
@@ -1662,8 +1673,8 @@ export function installE2EApi() {
     particles: () => ({ ...e2eParticles }),
     grid: () => {
       if (!e2eGrid.mounted) return null
-      const { litShare, dusk, flash, relit } = e2eGrid
-      return { litShare, dusk, flash, relit }
+      const { litShare, dusk, flash, relit, districts } = e2eGrid
+      return { litShare, dusk, flash, relit, districts }
     },
     weaponState: () => {
       const { weapon } = useGameStore.getState()

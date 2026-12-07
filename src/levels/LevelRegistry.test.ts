@@ -98,7 +98,7 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 3670],
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3635],
-      ['level9', 'stormRoc', 3350],
+      ['level9', 'stormRoc', 3500],
       ['level10', 'goldenBlimp', 4270],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
