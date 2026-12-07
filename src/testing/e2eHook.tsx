@@ -89,7 +89,7 @@ import { bystanderCount } from '@/combat/bystanders'
 import { belayHunting } from '@/combat/belayBoard'
 import { BYSTANDER_PENALTY, GOLDEN_TARGET_ID, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
-import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
+import { CRATE_ID_PREFIX, SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
 import {
   BOSS_PROJECTILE_PREFIX,
   countsInTally,
@@ -1195,12 +1195,12 @@ function isLive(t: CollisionTarget) {
 }
 
 /**
- * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks (bonus
+ * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks and level 9's cargo crates (bonus
  * targets, #1527). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
  * (the pacing step killed 96 of 163, not 105, and read bunching p90 3), nor the hidden golden target.
  */
 function isSetPieceTarget(t: CollisionTarget) {
-  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix)
+  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX)
 }
 
 /** The hidden golden target (#1304), while it is out. */
