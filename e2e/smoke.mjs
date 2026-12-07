@@ -5501,6 +5501,8 @@ async function run() {
     const r = await runStep(fn, { id, level, browser })
     failed ||= !r.ok
     results.push(r)
+    // As each step ends: a run stopped at its cap prints no summary, and this is what its log keeps (#1693).
+    console.log(`step ${r.id}${level && level !== r.id ? ` ${level}` : ''} ${r.ok ? 'ok' : 'failed'} ${r.seconds.toFixed(0)}s (${((Date.now() - runStarted) / 1000).toFixed(0)}s in)`)
     return r
   }
   // `finish(r)`: after the page's errors are counted, before the step passes or fails.
