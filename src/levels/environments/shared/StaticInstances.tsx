@@ -14,13 +14,11 @@ export default function StaticInstances({
   geometry,
   material,
   renderOrder = 0,
-  name,
 }: Instances & {
   colors?: readonly THREE.Color[]
   geometry: THREE.BufferGeometry
   material: THREE.Material
   renderOrder?: number
-  name?: string
 }) {
   const list = useMemo(
     () => matrices ?? placements?.map((p) => yawScaleMatrix(p, p.yaw, p.scale)) ?? [],
@@ -40,5 +38,5 @@ export default function StaticInstances({
     [list, colors],
   )
   if (list.length === 0) return null
-  return <instancedMesh ref={setRef} args={[geometry, material, list.length]} renderOrder={renderOrder} name={name} />
+  return <instancedMesh ref={setRef} args={[geometry, material, list.length]} renderOrder={renderOrder} />
 }

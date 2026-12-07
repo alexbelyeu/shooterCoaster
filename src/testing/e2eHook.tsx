@@ -1685,12 +1685,10 @@ export function installE2EApi() {
       return !!shell
     },
     bigScreen: () => {
-      if (!e2eBigScreen.mounted) return null
-      const { droneId, mode, inView, renders, cuts, kills } = e2eBigScreen
-      return { droneId, mode, inView, renders, cuts, kills }
+      return e2eBigScreen.read?.() ?? null
     },
     shootFeedDrone: () => {
-      const drone = getCollisionTargets().find((t) => t.id === e2eBigScreen.droneId)
+      const drone = getCollisionTargets().find((t) => t.id === e2eBigScreen.read?.().droneId)
       if (drone) processHit(drone)
       return !!drone
     },

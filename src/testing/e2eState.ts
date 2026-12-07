@@ -10,6 +10,7 @@ import type { EnemyType, RideBeat } from '@/types/level'
 import type { LivePickup } from '@/combat/pickups/Pickups'
 import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
+import type { E2EBigScreen } from './e2eHook'
 import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
 import { hashString } from '@/utils/rng'
@@ -219,18 +220,8 @@ export const e2eStriker = {
   fizzled: 0,
 }
 
-/** Written by level 7's Big Screen (`biomes/city/BigScreen.tsx`, #1409) when the e2e flag is on; read through `bigScreen()`. */
-export const e2eBigScreen = {
-  mounted: false,
-  /** The drone whose camera is on air, or null; what the screen shows; whether it may be in the rider's view. */
-  droneId: null as string | null,
-  mode: 'card' as 'live' | 'static' | 'card',
-  inView: false,
-  /** Feed pictures drawn this run; cuts from one drone (or to static), and those because the feed's drone was shot. */
-  renders: 0,
-  cuts: 0,
-  kills: 0,
-}
+/** Level 7's Big Screen (`biomes/city/BigScreen.tsx`, #1409) sets this while mounted under the e2e flag; `bigScreen()` calls it. A probe, not fields, to keep the shared chunk small. */
+export const e2eBigScreen: { read: (() => E2EBigScreen) | null } = { read: null }
 
 /**
  * Written by level 7's Grid Down (`biomes/city/GridDown.tsx`, #1406) when the e2e flag is on; read through `grid()`: the

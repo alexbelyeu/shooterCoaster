@@ -35,8 +35,14 @@ const STRIP_SHARE = CARD.strip / (CARD.face + CARD.strip)
 const MODE: Record<ReturnType<typeof feedMode>, number> = { live: 0, static: 1, card: 2 }
 const FONT = { display: '"Ultra", serif', body: '"Big Shoulders", sans-serif' } as const
 
+function enableFeedLayer(o: THREE.Object3D): void {
+  o.layers.enable(FEED_LAYER)
+}
+
+/** A named mesh, or a named group (the towers' instanced mesh sits in one) with everything under it, and each light. */
 function onFeedLayer(o: THREE.Object3D): void {
-  if ((o as THREE.Light).isLight || FEED_MESHES.has(o.name)) o.layers.enable(FEED_LAYER)
+  if ((o as THREE.Light).isLight) o.layers.enable(FEED_LAYER)
+  else if (FEED_MESHES.has(o.name)) o.traverse(enableFeedLayer)
 }
 
 /** The coaster car the rider sits in, as the drone sees it: built facing +z on the rails' centre line. */
@@ -130,7 +136,7 @@ void main() {
  * Level 7's Big Screen (#1409): a screen off the hero tower's north face showing the rider live, the car on the rails
  * from a hover drone's camera, under a lower third with the rider's score. The feed is a small render target drawn by
  * a second camera (`FEED_LAYER`: the track, ground, towers and the car only, no postprocessing) at `FEED_FPS`, only
- * while the screen may be in the rider's view and the quality's `liveScreen` allows; otherwise the still card shows.
+ * while the screen may be in the rider's view and the quality tier allows (not low); otherwise the still card shows.
  * Shoot the feed's drone and the screen cuts to static, then picks up the next one (`bigScreen.hot.ts`). Scenery,
  * never a target.
  */
@@ -138,7 +144,8 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
-  const { liveScreen } = useQualityProfile()
+  // The low tier (the only one without bloom) shows the still card: a second render per frame is not for it.
+  const liveScreen = useQualityProfile().bloom
 
   const [parts] = useState(() => {
     const like = composerSceneTarget()
@@ -184,6 +191,8 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       shotId: null as string | null,
       lastDraw: -Infinity,
       inView: false,
+      mode: 'card' as ReturnType<typeof feedMode>,
+      renders: 0,
     }),
     [ground],
   )
@@ -235,10 +244,14 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       if (id === run.feed.droneId) run.shotId = id
     }
     eventBus.on('enemy:hit', onHit)
-    if (isE2E) e2eBigScreen.mounted = true
+    if (isE2E) {
+      e2eBigScreen.read = () => ({
+        droneId: run.feed.droneId, mode: run.mode, inView: run.inView, renders: run.renders, cuts: run.feed.cuts, kills: run.feed.kills,
+      })
+    }
     return () => {
       eventBus.off('enemy:hit', onHit)
-      if (isE2E) e2eBigScreen.mounted = false
+      e2eBigScreen.read = null
     }
   }, [run])
 
@@ -249,7 +262,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       run.runId = runId
       resetFeed(feed)
       run.shotId = null
-      if (isE2E) e2eBigScreen.renders = 0
+      run.renders = 0
     }
     parts.uniforms.time.value = state.clock.elapsedTime
     // Paused, or before and after the run: the screen holds what it shows
@@ -288,6 +301,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     view.aspect = cam.aspect
     const inView = screenInView(view, centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height)
     const mode = feedMode(feed, now, liveScreen && inView && on >= 0)
+    run.mode = mode
     parts.uniforms.mode.value = MODE[mode]
 
     if (inView && !run.inView) {
@@ -320,14 +334,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       gl.render(scene, camera)
       gl.setRenderTarget(prev)
       gl.autoClear = autoClear
-      if (isE2E) e2eBigScreen.renders += 1
-    }
-    if (isE2E) {
-      e2eBigScreen.droneId = feed.droneId
-      e2eBigScreen.mode = mode
-      e2eBigScreen.inView = inView
-      e2eBigScreen.cuts = feed.cuts
-      e2eBigScreen.kills = feed.kills
+      run.renders += 1
     }
   })
 

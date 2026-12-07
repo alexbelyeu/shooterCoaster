@@ -52,7 +52,9 @@ export default function CityFeatures({ groundFn, track, gridDown }: BiomeFeature
 
   return (
     <>
-      <StaticInstances name="hero-tower" matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
+      <group name="hero-tower">
+        <StaticInstances matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
+      </group>
       <mesh name="hero-neon" geometry={neon} material={heroNeonMaterial} position-y={ground} />
       <BigScreen track={track} ground={ground} />
       <mesh geometry={highway.structure} material={highwayMaterial} />
