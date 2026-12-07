@@ -7,6 +7,7 @@ import type { DarkSectionSpec, LevelConfig, RogueWaveSpec, SeaArchSpec, WhaleBre
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
+import type { PlacedTree } from './treePlacement'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
@@ -96,6 +97,10 @@ export interface BiomeFeaturesProps {
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
+  /** Level 5's Overflow (#1386, `environment.overflow`): the lava rises over the plain after the plug blows (Volcanic's Features). */
+  overflow?: boolean
+  /** The level's placed trees (`placeTrees`), for a twist that reaches them (the Overflow sets them alight). */
+  trees: readonly PlacedTree[]
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig
@@ -200,7 +205,8 @@ export interface BiomeDefinition {
   keepOff?: (groundFn: HeightFunction, track: ArcTable) => readonly KeepOff[]
   /**
    * What the enemies and the boss stand on over `ground` when the level opts in to the biome's twist (`LevelScene`:
-   * Antarctica's sea among the floes once its shelf breaks, `environment.shelfBreak`, #1384), on level time; the terrain, the
+   * Antarctica's sea among the floes once its shelf breaks, `environment.shelfBreak`, #1384; the Inferno's lava once it
+   * overflows, `environment.overflow`, #1386), on level time; the terrain, the
    * track and the props keep `ground`.
    */
   standOn?: (ground: HeightFunction) => HeightFunction
