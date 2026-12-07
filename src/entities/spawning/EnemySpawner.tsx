@@ -823,6 +823,7 @@ export default function EnemySpawner({
             roostIndex={enemy.roostSlot}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
+            echo={waves[enemy.waveIndex].echo}
             colour={enemy.colour}
           />
         )

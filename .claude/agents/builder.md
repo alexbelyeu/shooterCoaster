@@ -10,7 +10,7 @@ claimed it. Nobody will review your code except an independent QA agent, so hold
 yourself to a senior game-engineer bar.
 
 Read first (CLAUDE.md is already loaded): the issue (and all comments), the `docs/CODEMAP.md` rows for
-every area the issue touches (`grep -n "<path>" docs/CODEMAP.md`), the parts of
+every area the issue touches (`grep -rn "<path>" docs/CODEMAP.md docs/agents/codemap-inbox/`), the parts of
 `docs/agents/PROTOCOL.md` a builder uses (`sed -n '/^## Pull requests/,/^## Merging/p;/^## No known flakes/,$p' docs/agents/PROTOCOL.md`:
 PRs, flakes, broken main, environment, commits; the claiming and merging rules are the dispatcher's and QA's),
 and the relevant skills in `.claude/skills/` (always `shooter-coaster-level-design`
@@ -71,8 +71,9 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
    pushed branch — then address
    every QA comment).
    If QA's only request is "merge conflict only" (or the auto-merge workflow handed the
-   approved PR back with `Auto-merge failed: this branch conflicts with main`), merge `origin/main`, resolve keeping
-   both sides' behaviour, run `bash scripts/quiet.sh npm test && bash scripts/quiet.sh npm run lint && bash scripts/quiet.sh npm run build`, push, reply, swap the labels
+   approved PR back with `Auto-merge failed: this branch conflicts with main`), run `bash scripts/merge-main.sh`
+   (doc files merge by keeping both sides), resolve any code file it lists keeping
+   both sides' behaviour, run `bash scripts/ship-check.sh`, push, reply in two or three lines, swap the labels
    and finish. CI runs `verify` (the PR depth) and QA does a light re-review, so skip steps
    2–7 unless a conflict touched `src/` or `e2e/` (then do steps 3 and 7).
 2. Plan briefly, then implement. Stay inside the issue's scope; note follow-ups instead
@@ -108,15 +109,17 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
    on the PR holds the branch's set). Judge the look against the enemy's brief in `docs/art/ENEMIES.md`.
 4. Compare (with `jq`, not by reading the file) `results.json` draw calls / triangles against `main` for levels you
    touched; explain any big increase in the PR.
-5. Update CLAUDE.md, `docs/CODEMAP.md` and docs if structure or behaviour changed; record non-obvious
+5. Update CLAUDE.md and docs if structure or behaviour changed; code-map changes go in a new file in
+   `docs/agents/codemap-inbox/` (its README), never in `docs/CODEMAP.md` itself; record non-obvious
    design choices as a new file in `docs/agents/decisions/inbox/` (never edit
    `DECISIONS.md` itself); add assets to `docs/ASSETS.md`.
 
 6. **Deslop.** Follow `.claude/commands/deslop.md` over every file the branch touches
    (whole files, not just your lines). Re-run `bash scripts/quiet.sh npm test && bash scripts/quiet.sh npm run lint && bash scripts/quiet.sh npm run build` after cutting.
 
-7. **Pre-push checks, not the full verify.** `bash scripts/quiet.sh npm test && bash scripts/quiet.sh npm run lint && bash scripts/quiet.sh npm run build && bash scripts/quiet.sh npm run check:bundle`,
-   plus the narrow smoke from step 3 for what you touched. Don't run `npm run verify`, the
+7. **Pre-push checks, not the full verify.** `bash scripts/merge-main.sh` so the PR starts level with main, then
+   `bash scripts/ship-check.sh` (test, lint, build, bundle budget under one 270 s cap; one line when green), then
+   the narrow smoke and ride review from step 3 for what you touched, each its own command under `timeout 270`. Don't run `npm run verify`, the
    full smoke or Lighthouse locally: CI runs them on the PR in parallel shards (~5 min), and
    that `verify` is the gate QA reads; the deep checks run in the nightly full smoke. Push, open the PR, label it and finish; don't wait for CI.
    If it goes red, QA sends the PR back with the failing shard and Fix reproduces just that one.
