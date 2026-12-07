@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
+import { indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { clamp01, inWindow, smooth, windowCycle, type ExposureWindow, type FlatDir } from './bossCycle.hot'
 import { fallDrop, frameAnchor } from './bossAim.hot'
@@ -157,7 +158,7 @@ export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, d
  */
 export const ROC_CARRY = {
   lead: 0.4, grabS: 1, holdS: 3.5, period: 6, dip: 60, climb: 200, rise: 420,
-  talon: [0, -60, 0], rockRadius: 90, gravity: 260, reach: 1600,
+  talon: [0, -60, 0], rockRadius: 90, gravity: 260, reach: 1600, spanLead: 150,
 } as const
 
 export interface CarryState {
@@ -244,6 +245,22 @@ export function landingIndex(table: ArcTable, from: number, x: number, z: number
     }
   }
   return best
+}
+
+/**
+ * Where a rock aimed at the track's breakable spans lands (#1498): the middle of the first whole span (in ride order) that
+ * starts at least `ROC_CARRY.spanLead` ahead of sample `from` and ends within `ROC_CARRY.reach` of it, so it breaks before
+ * the car gets there; -1 when there is none (it falls on the rails nearest it, `landingIndex`).
+ */
+export function spanLandingIndex(table: ArcTable, from: number, spans: readonly { from: number; to: number; broken: boolean }[]): number {
+  const here = table.s[from]
+  for (const span of spans) {
+    if (span.broken) continue
+    const start = span.from * table.length - here
+    const end = span.to * table.length - here
+    if (start >= ROC_CARRY.spanLead && end <= ROC_CARRY.reach) return indexAtT(table, tAtDistance(table, ((span.from + span.to) / 2) * table.length))
+  }
+  return -1
 }
 
 /** A ball lightning's place `s` of its flight from `from` to `to` (1 at `to`, past it after): straight, wobbling as it goes. */

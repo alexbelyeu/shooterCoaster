@@ -15,6 +15,8 @@ import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 
 /** Game seconds from the clear to the results: the boss's defeat sting and fireworks. */
 export const BOSS_WIN_HOLD_SECONDS = 3
+/** Game seconds from the kill to the results for a boss whose defeat ends the run (`BossSpec.endsRun`, #1498): its fall. */
+export const BOSS_KILL_HOLD_SECONDS = 2
 
 /**
  * Whether the run has nothing left once its boss is beaten: no enemy left to kill (`enemies`, the spawner's remaining
@@ -25,9 +27,12 @@ export function nothingLeft(bossBeaten: boolean, enemies: number, golden: number
   return bossBeaten && enemies <= 0 && golden <= 0 && waveDue === null
 }
 
-/** Level time a run cleared at `clearedAt` ends at, or null when the timer would end it first (cleared in its last seconds). */
-export function bossWinEndsAt(clearedAt: number, runSeconds = RUN_SECONDS): number | null {
-  const at = clearedAt + BOSS_WIN_HOLD_SECONDS
+/**
+ * Level time a run cleared at `clearedAt` ends at, `hold` later, or null when the timer would end it first (cleared in its
+ * last seconds).
+ */
+export function bossWinEndsAt(clearedAt: number, runSeconds = RUN_SECONDS, hold = BOSS_WIN_HOLD_SECONDS): number | null {
+  const at = clearedAt + hold
   return at < runSeconds ? at : null
 }
 

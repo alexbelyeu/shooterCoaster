@@ -201,7 +201,10 @@ export const HELI_LAYOUT = {
   rotorY: 70,
 } as const
 
-/** The searchlight and the tail rotor first, then the main rotor's hub brings it down. */
+/**
+ * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
+ * and round the rooftop circuit (#1408): its hp keeps it up into the circuit at the pacing step's hit rate.
+ */
 export const HELICOPTER: BossSpec = {
   name: 'The Helicopter',
   tell: { seconds: 2.5, label: 'Searchlight Incoming!' },
@@ -209,7 +212,7 @@ export const HELICOPTER: BossSpec = {
   weakPoints: [
     { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 3, score: 60, phase: 0 },
     { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
-    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 26, score: 0, phase: 1 },
+    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 30, score: 0, phase: 1 },
   ],
 }
 
@@ -240,6 +243,7 @@ export const STORM_ROC: BossSpec = {
     { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 16, score: 0, phase: 1 },
   ],
   projectiles: { score: ROC_BOLT.score, max: ROC_BOLT.max },
+  endsRun: true,
 }
 
 const guardianGlyph = (id: string, at: readonly [number, number, number], side: 1 | -1, radius: number, hp: number, phase: number, score = 60): WeakPointSpec => ({

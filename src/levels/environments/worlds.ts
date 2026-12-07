@@ -11,6 +11,7 @@ import { createHeightFunction, type HeightFunction, type TrackSample } from '@/u
 import type { BiomeDefinition } from './shared/types'
 import type { ArcTable } from '@/track/arcLength'
 import type { TunnelDims } from '@/track/setPieces'
+import type { SpanIndexRange, buildTrackSpanGeometry } from '@/track/BreakableRails'
 
 /**
  * One world's own code (#862): its biome (decorations, features, terrain), the enemies and boss its levels spawn, and its
@@ -35,6 +36,14 @@ export interface World {
    * Park's alone, so the other worlds never download it (#1670).
    */
   MirrorMaze?: ComponentType<{ table: ArcTable; dims: TunnelDims; trackScale: number }>
+  /**
+   * A breakable span's rails (#1498, `track/BreakableRails.tsx`; `TrackMesh` builds them with `build` and mounts `Mount`,
+   * which hides them once the span breaks): Sky Harbour's alone, so the other worlds never download it.
+   */
+  breakableRails?: {
+    build: typeof buildTrackSpanGeometry
+    Mount: ComponentType<{ geometry: THREE.BufferGeometry; spans: readonly { from: number; to: number }[]; ranges: readonly SpanIndexRange[] }>
+  }
   /**
    * A patch for the track's rail material (`TrackMesh`): the gym's stone shader under the Medusa's stare (#1395), so
    * only that world compiles it and which rails a level gets never depends on what loaded earlier.
