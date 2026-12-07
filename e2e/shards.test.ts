@@ -85,31 +85,40 @@ describe('the throttled nightly pass (#539)', () => {
     expect(slow.gateLongFrames).toBe(true)
     expect(stepLevelPairs(slow as Plan, levels).map(key).sort()).toEqual(['results@level1', 'results@level3', 'ride@level1', 'ride@level3'])
     expect(planRun({ nightlyPart: 'pacing' }).gatePrograms).toBe(true)
+    expect(planRun({ nightlyPart: 'pacing-mid' }).gatePrograms).toBe(true)
     expect(planRun({ nightlyPart: 'pacing-late' }).gatePrograms).toBe(true)
     expect(planRun({ nightlyPart: 'main' })).toMatchObject({ cpuThrottle: 1, gatePrograms: false, gateLongFrames: false })
     expect(planRun({ nightlyPart: 'pacing' }).gateLongFrames).toBe(false)
   })
 
-  it('splits the rides between `main`, `rides` and `rides-late`, a level added later going to `rides-late` (#1046, 3 Dec)', () => {
+  it('splits the rides between `main`, `modes`, `rides` and `rides-late`, a level added later going to `rides-late` (#1046, #1693)', () => {
     const withNew = [...levels, 'level99']
     const ridden = (p: string) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).filter(([s]) => s === 'ride').map(([, l]) => l)
-    expect(ridden('main')).toEqual(['level1', 'level2', 'level3', 'level4'])
+    expect(ridden('main')).toEqual(['level1'])
+    expect(ridden('modes')).toEqual(['level2', 'level3', 'level4'])
     expect(ridden('rides')).toEqual(['level5', 'level6', 'level7'])
-    expect([...ridden('main'), ...ridden('rides'), ...ridden('rides-late')]).toEqual(withNew)
+    expect([...ridden('main'), ...ridden('modes'), ...ridden('rides'), ...ridden('rides-late')]).toEqual(withNew)
+    const steps = (p: string) => [...planRun({ nightlyPart: p }).steps]
+    expect(steps('modes')).toEqual(expect.arrayContaining(['daily', 'bossRush', 'grandTour']))
+    expect(steps('main')).toEqual(expect.arrayContaining(['title', 'mobile', 'mobileMenus', 'frenzy', 'pause']))
   })
 
-  it('splits the pacing runs between `pacing` and `pacing-late`, a level added later going to `pacing-late` (#1203)', () => {
+  it('splits the pacing runs between `pacing`, `pacing-mid` and `pacing-late`, a level added later going to `pacing-late` (#1203, #1693)', () => {
     const withNew = [...levels, 'level99']
     const paced = (p: string) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).filter(([s]) => s === 'pacing').map(([, l]) => l)
-    expect(paced('pacing')).toEqual(['level1', 'level2', 'level3', 'level4', 'level5'])
-    expect([...paced('pacing'), ...paced('pacing-late')]).toEqual(withNew)
+    expect(paced('pacing')).toEqual(['level1', 'level2', 'level3', 'level4'])
+    expect(paced('pacing-mid')).toEqual(['level5', 'level6', 'level7'])
+    expect([...paced('pacing'), ...paced('pacing-mid'), ...paced('pacing-late')]).toEqual(withNew)
   })
 
-  it('keeps every nightly pacing part to 6 whole runs, so a new world splits it before it reaches the 60 min cap (#1203)', () => {
-    // ~5 min a level on a normal runner, twice that on a slow one: 8 in one part took 42 min, 10 stopped at the cap.
+  it('keeps every nightly part to 4 whole runs and 4 rides, so a new world splits it before it nears the 60 min cap (#1203, #1693)', () => {
+    // A later level's whole run took up to 895 s and its ride + tour / shot / results / share up to 756 s on a slow
+    // runner (5 Dec, 4 Dec): `pacing-late` with 5 runs took 3532 s, `main` with 4 rides and the UI steps hit the cap.
     for (const p of Object.keys(NIGHTLY_PARTS)) {
-      const paced = (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, levels) as Pair[]).filter(([s]) => s === 'pacing')
-      expect(paced.length, `nightly part ${p}: split its levels into another part (e2e/shards.mjs NIGHTLY_PARTS)`).toBeLessThanOrEqual(6)
+      const pairs = stepLevelPairs(planRun({ nightlyPart: p }) as Plan, levels) as Pair[]
+      const split = `nightly part ${p}: split its levels into another part (e2e/shards.mjs NIGHTLY_PARTS)`
+      expect(pairs.filter(([s]) => s === 'pacing').length, split).toBeLessThanOrEqual(4)
+      expect(pairs.filter(([s]) => s === 'ride').length, split).toBeLessThanOrEqual(4)
     }
   })
 
