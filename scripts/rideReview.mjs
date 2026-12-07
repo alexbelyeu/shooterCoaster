@@ -135,6 +135,7 @@ async function run(browser, url) {
         wind: sight.wind,
         windReads: sight.windReads,
         charged: sight.chargedJellies,
+        fed: sight.fedGolems,
         freeze: sight.freeze,
         striker: null,
         mammoth: null,
@@ -215,7 +216,7 @@ async function run(browser, url) {
   // The run's end (#1058): its final score and enemies for the challenge measures.
   const result = await hook((id) => {
     const t = window.__SC_TEST__
-    return { score: t.stats().score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally(), jellies: t.jellies() }
+    return { score: t.stats().score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally(), jellies: t.jellies(), golemFeeds: t.golemFeeds() }
   }, LEVEL)
   return { samples, probes, sheet, end, result, errors: [...errors, ...pageErrors], renderSeconds: Math.round((Date.now() - started) / 1000) }
 }
@@ -248,7 +249,7 @@ try {
   const flicker = flickerSpikes(r.probes)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossTail: tail, challenge, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [],
+    pacing, boss, bossTail: tail, challenge, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -277,6 +278,8 @@ try {
   // Level 5's lava bombs (#1377): the kills of each bomb the player burst.
   if (r.result.airbursts?.length) console.log(`  airbursts: ${r.result.airbursts.length}, kills ${r.result.airbursts.join(', ')}`)
   if (r.result.drakeCatches?.length) console.log(`  drakes' bombs: ${r.result.drakeCatches.join(', ')}`)
+  const fed = Object.values(r.result.golemFeeds ?? {})
+  if (fed.length) console.log(`  golems fed: ${fed.length}, ${fed.reduce((a, b) => a + b, 0)} imps swallowed (feeds ${fed.join(', ')})`)
   // The hidden golden target (#1304): how long the rider has to spot and hit it.
   const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
   console.log(golden.length
@@ -363,6 +366,13 @@ try {
     const at = (sec) => grid.reduce((best, s) => (Math.abs(s.t - sec) < Math.abs(best.t - sec) ? s : best))
     const marks = [24, 26, 27, 28, 29, 30, 40].map((sec) => `${sec} s ${Math.round(at(sec).grid.litShare * 100)}%`).join(', ')
     console.log(`  grid down: city lit ${marks}; at the end ${Math.round(grid.at(-1).grid.litShare * 100)}%${grid.some((s) => s.grid.relit) ? ' (relit after the boss)' : ''}`)
+    // The Helicopter's hub hits (#1408): each relights a district, so the lit share climbs hit by hit before the kill.
+    const lit = grid.filter((s) => s.grid.districts > 0 && !s.grid.relit)
+    if (lit.length) {
+      const steps = lit.filter((s, i) => i === 0 || s.grid.districts !== lit[i - 1].grid.districts)
+      const shown = steps.filter((_, i) => i % Math.ceil(steps.length / 8) === 0 || i === steps.length - 1)
+      console.log(`  relit by hub hits: ${shown.map((s) => `${s.t.toFixed(1)} s ${s.grid.districts} → ${Math.round(s.grid.litShare * 100)}%`).join(', ')}; at the kill ${lit.at(-1).grid.districts} districts, ${Math.round(lit.at(-1).grid.litShare * 100)}%`)
+    }
   }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)
