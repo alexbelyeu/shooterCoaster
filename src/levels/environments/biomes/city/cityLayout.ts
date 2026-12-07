@@ -1,6 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex, type TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng, type Rng } from '@/utils/rng'
+import { BIG_SCREEN } from './bigScreen.hot'
 import { LANDMARK_SITE, RIDE_TOWERS, SPIRE_HEIGHT, STREET_GRID } from './config'
 import { HIGHWAY, highwayObstacles, nearHighway } from './highwayLayout'
 
@@ -229,7 +230,24 @@ export function layoutHeroTower(): { tiers: Tower[]; neon: NeonSign[] } {
     }
   }
   neon.push({ x: LANDMARK_SITE.x, y: base + NEEDLE.h / 2, z: LANDMARK_SITE.z, w: NEEDLE.w, h: NEEDLE.h, d: NEEDLE.w, yaw: 0, color: 'amber' })
+  screenFrame(neon)
   return { tiers, neon }
+}
+
+/** The neon round the Big Screen (#1409), standing proud of it front and back. */
+export const SCREEN_FRAME = { bar: 4, depth: 6 } as const
+
+function screenFrame(out: NeonSign[]): void {
+  const { bar, depth } = SCREEN_FRAME
+  const { y, width, height, yaw } = BIG_SCREEN
+  const x = LANDMARK_SITE.x + BIG_SCREEN.x
+  const z = LANDMARK_SITE.z + BIG_SCREEN.z
+  for (const side of [-1, 1]) {
+    out.push({ x, y: y + side * (height + bar) / 2, z, w: width + 2 * bar, h: bar, d: depth, yaw, color: 'cyan' })
+    // Along the screen's width, its local x turned by the yaw
+    const along = side * (width + bar) / 2
+    out.push({ x: x + Math.cos(yaw) * along, y, z: z - Math.sin(yaw) * along, w: bar, h: height, d: depth, yaw, color: 'cyan' })
+  }
 }
 
 /** Every tower standing on the blocks: the blocks', the skyline and the hero tower's tiers (the traffic drives between them). */
