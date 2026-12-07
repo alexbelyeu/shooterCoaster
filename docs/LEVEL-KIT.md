@@ -220,7 +220,7 @@ Vocabulary:
 | `level4` Antarctica | boards-the-train | none | ice-breakup | `level4.md`: the Yeti boards the train #1385, the shelf breaks #1384 (Flash Freeze shipped, #1381) |
 | `level5` Inferno | chases-the-car | area-kill | overflow | `level5.md`: the Titan's surge #1389, the Overflow #1386 (lava bombs shipped, #1377; the drakes' catch shipped, #1387) |
 | `level6` Climbing Gym | stops-the-car | none | none | `level6.md`: the gaze's crawl and stone pests #1627 (belay duty shipped, #1391; the fire alarm shipped, #1392; the stone gaze, #1395) |
-| `level7` Neon Metropolis | climbs-out | none | blackout | `level7.md`: the Helicopter climbs out #1408 (Spotted! shipped, #1404; Grid Down shipped, #1406) |
+| `level7` Neon Metropolis | climbs-out | none | blackout | `level7.md`: all shipped (Spotted!, #1404; Grid Down, #1406; the Helicopter climbs out, #1408) |
 | `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Swallowed #1419, Overgrowth #1415, the Bloom #1418 |
 | `level9` Sky Harbour | breaks-the-rails | none | floor-opens | `level9.md`: the Roc drops islands #1402, the clouds part #1400 (crosswind shipped, #1398) |
 | `level10` Haunted Mine | hunts-by-sound, coils-round-the-track | echo | ghost-shift | `level10.md`: the Wyrm's coil #1414, Echo #1410, the Ghost Shift #1411 |

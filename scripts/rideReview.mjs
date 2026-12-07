@@ -363,6 +363,13 @@ try {
     const at = (sec) => grid.reduce((best, s) => (Math.abs(s.t - sec) < Math.abs(best.t - sec) ? s : best))
     const marks = [24, 26, 27, 28, 29, 30, 40].map((sec) => `${sec} s ${Math.round(at(sec).grid.litShare * 100)}%`).join(', ')
     console.log(`  grid down: city lit ${marks}; at the end ${Math.round(grid.at(-1).grid.litShare * 100)}%${grid.some((s) => s.grid.relit) ? ' (relit after the boss)' : ''}`)
+    // The Helicopter's hub hits (#1408): each relights a district, so the lit share climbs hit by hit before the kill.
+    const lit = grid.filter((s) => s.grid.districts > 0 && !s.grid.relit)
+    if (lit.length) {
+      const steps = lit.filter((s, i) => i === 0 || s.grid.districts !== lit[i - 1].grid.districts)
+      const shown = steps.filter((_, i) => i % Math.ceil(steps.length / 8) === 0 || i === steps.length - 1)
+      console.log(`  relit by hub hits: ${shown.map((s) => `${s.t.toFixed(1)} s ${s.grid.districts} → ${Math.round(s.grid.litShare * 100)}%`).join(', ')}; at the kill ${lit.at(-1).grid.districts} districts, ${Math.round(lit.at(-1).grid.litShare * 100)}%`)
+    }
   }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)
