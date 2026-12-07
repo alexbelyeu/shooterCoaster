@@ -54,7 +54,8 @@ export function jumpGap(
     gravity = RIDE_V2_DEFAULTS.gravity,
     booster = 8 * b.eyeHeight,
     ramp = 3 * b.eyeHeight,
-  }: { speed: number; angle?: number; gravity?: number; booster?: number; ramp?: number },
+    breakable = false,
+  }: { speed: number; angle?: number; gravity?: number; booster?: number; ramp?: number; breakable?: boolean },
 ): RideMechanic {
   b.mark('jumpBooster', () => {
     b.straight(booster)
@@ -64,7 +65,7 @@ export function jumpGap(
   b.mark('jumpGap', () => b.pitch(-2 * angle, (u) => flightRadius(speed, angle, gravity, angle * (1 - 2 * u))))
   const flight = span(b, 'jumpGap')
   b.mark('straight', () => b.pitch(angle, ramp))
-  return { kind: 'jumpGap', ...flight, speed, boostFrom }
+  return { kind: 'jumpGap', ...flight, speed, boostFrom, ...(breakable ? { breakable } : {}) }
 }
 
 /** `build`'s track ridden backwards between two turntables, which want straight track either side. */

@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { sfx } from '@/audio/sfx'
+import { gameTime } from '@/core/gameClock'
+import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { layer, type DeathStyle } from '@/effects/deathStyles'
+import { useGameStore } from '@/store/useGameStore'
+import type { ArcTable } from '@/track/arcLength'
+import { rideProgress } from '@/track/rideProgress.hot'
+import { getTerrainMeshSize, type HeightFunction } from '@/utils/terrainNoise'
+import { hashString } from '@/utils/rng'
+import { VOLCANO_SITE } from '../../volcanoGeometry'
+import { createLavaMaterial } from '../../LavaShader'
+import type { PlacedTree } from '../../shared/treePlacement'
+import { OVERFLOW, overflowLevel, skimValleys, treeCatches } from './overflow'
+import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
+
+/** The flows pour from the rim to the foot over these level seconds, ahead of the lake's rise. */
+const FLOWS = { from: OVERFLOW.from - 3, seconds: 5 } as const
+/** The lake under the rivers' glow (1.7): it fills the plain's view, so it burns lower. */
+const SHEET_INTENSITY = 1.3
+/** A burning tree's flame: grows over `growS`, its height a share of the tree's, flickering by `flicker`. */
+const FLAME = { growS: 1.2, height: 0.75, width: 0.3, flicker: 0.12, color: new THREE.Color(1, 0.42, 0.08).multiplyScalar(2.4) } as const
+/** The sparks fly as the car is this far (track share) short of a valley's floor, so the rider sees them under the nose. */
+const SPARK_LEAD = 0.002
+/** A level-second jump past this (a run started part way) fires none of the one-shot cues it skipped. */
+const MAX_STEP_S = 1
+
+const WHEEL_SPARKS: DeathStyle = {
+  layers: [
+    layer({ shape: 'spark', count: 26, colors: ['#ffffff', '#ffe28a', '#ffa030'], glow: 4, speed: [40, 120], up: 70, drag: 1.4, gravity: 200, size: 0.8 }),
+    layer({ shape: 'mote', count: 8, colors: ['#ff7a20', '#ff4a10'], glow: 2.2, speed: [10, 35], up: 30, drag: 2, gravity: -10, size: 2.5 }),
+  ],
+  lifetime: 1, scale: 1, lift: 2, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+}
+
+const _m = new THREE.Matrix4()
+const _p = new THREE.Vector3()
+const _q = new THREE.Quaternion()
+const _s = new THREE.Vector3()
+const _at = new THREE.Vector3()
+
+/** Level 5's Overflow (#1386, `overflow.ts`): one sheet, one flows mesh and one instanced flame set. */
+export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, octaves }: {
+  groundFn: HeightFunction
+  track: ArcTable
+  trees: readonly PlacedTree[]
+  baseY: number
+  /** The volcano's own flows' material (the flanks' streaks). */
+  flowMaterial: THREE.Material
+  octaves: number
+}) {
+  const runId = useGameStore((s) => s.runId)
+  const sheet = useRef<THREE.Mesh>(null)
+  const flames = useRef<THREE.InstancedMesh>(null)
+  const assets = useMemo(() => {
+    const flameGeo = new THREE.ConeGeometry(1, 1, 5, 1, true)
+    flameGeo.translate(0, 0.5, 0)
+    return {
+      sheetGeo: createOverflowSheet(groundFn, getTerrainMeshSize('volcanic')),
+      sheetMat: createLavaMaterial(0.05, SHEET_INTENSITY, 'sheet', octaves),
+      flowGeo: createOverflowFlows(),
+      flameGeo,
+      flameMat: new THREE.MeshBasicMaterial({ color: FLAME.color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    }
+  }, [groundFn, octaves])
+  useEffect(() => () => {
+    assets.sheetGeo.dispose()
+    assets.sheetMat.dispose()
+    assets.flowGeo.dispose()
+    assets.flameGeo.dispose()
+    assets.flameMat.dispose()
+  }, [assets])
+
+  const burning = useMemo(
+    () =>
+      trees
+        .map((tree) => ({ tree, at: treeCatches(tree.y, (hashString(`${tree.x},${tree.z}`) % 1000) / 1000) }))
+        .filter((b) => b.at < Infinity),
+    [trees],
+  )
+  const valleys = useMemo(
+    () => skimValleys(track, groundFn).map((v) => ({ ...v, ground: groundFn(v.x, v.z) })),
+    [track, groundFn],
+  )
+  const state = useRef({ lastT: -1, sparked: [] as boolean[] })
+
+  useEffect(() => {
+    state.current.lastT = -1
+    state.current.sparked = valleys.map(() => false)
+  }, [runId, valleys])
+
+  useFrame(({ clock }) => {
+    const t = gameTime() + useGameStore.getState().runStartAt
+    const level = overflowLevel(t)
+    const { sheetMat, flowGeo } = assets
+    sheetMat.uniforms.uTime.value = clock.elapsedTime
+    sheetMat.uniforms.uLevel.value = level
+    if (sheet.current) sheet.current.position.y = level
+
+    const poured = Math.min(Math.max((t - FLOWS.from) / FLOWS.seconds, 0), 1)
+    flowGeo.setDrawRange(0, Math.round(poured * FLOW_ROWS) * flowIndexPerRow)
+
+    const mesh = flames.current
+    if (mesh) {
+      for (let i = 0; i < burning.length; i++) {
+        const { tree, at } = burning[i]
+        const grown = Math.min(Math.max((t - at) / FLAME.growS, 0), 1)
+        const size = tree.height * grown * (1 + FLAME.flicker * Math.sin(clock.elapsedTime * 9 + i * 1.7))
+        _p.set(tree.x, Math.max(tree.y, level), tree.z)
+        _s.set(size * FLAME.width, size * FLAME.height, size * FLAME.width)
+        mesh.setMatrixAt(i, _m.compose(_p, _q, _s))
+      }
+      mesh.instanceMatrix.needsUpdate = true
+    }
+
+    const s = state.current
+    const { phase } = useGameStore.getState()
+    const stepped = s.lastT >= 0 && t - s.lastT <= MAX_STEP_S && phase === 'playing'
+    if (stepped && s.lastT < OVERFLOW.from && t >= OVERFLOW.from) sfx().overflowRumble()
+    s.lastT = t
+    if (!stepped) return
+    const ride = rideProgress()
+    for (let i = 0; i < valleys.length; i++) {
+      const v = valleys[i]
+      if (s.sparked[i] || ride < v.t - SPARK_LEAD || ride > v.t + SPARK_LEAD) continue
+      s.sparked[i] = true
+      if (level > v.ground + 1 && v.y - level < OVERFLOW.sparkReach) getExplosionPool()?.explode(_at.set(v.x, v.y, v.z), WHEEL_SPARKS)
+    }
+  })
+
+  return (
+    <>
+      <mesh ref={sheet} geometry={assets.sheetGeo} material={assets.sheetMat} position-y={OVERFLOW.low} />
+      <mesh geometry={assets.flowGeo} material={flowMaterial} position={[VOLCANO_SITE.x, baseY, VOLCANO_SITE.z]} />
+      {burning.length > 0 && <instancedMesh ref={flames} args={[assets.flameGeo, assets.flameMat, burning.length]} frustumCulled={false} />}
+    </>
+  )
+}
