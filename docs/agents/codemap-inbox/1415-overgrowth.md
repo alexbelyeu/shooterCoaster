@@ -1,3 +1,4 @@
 - `src/levels/environments/`: Level 8's Overgrowth lives in `biomes/jungle/Creepers.tsx` (+ `overgrowth.ts`), passed through `Features` as `overgrowth`.
 - `src/track/`: `rideDrag.hot.ts` is the ride's drag slot (`draggedFrames`); the creeper drag itself (capped per run) is `jungle/snags.hot.ts`, installed while Creepers is mounted.
 - `src/entities/enemies/`: `NO_KILL_SCORE_EVENT` (`emitBonus` lives in the jungle's `creeperBonus.ts`) scores a bonus that isn't an enemy kill (the creeper cut).
+- `src/testing/`: `e2eHook.tsx` spells out `CRATE_ID_PREFIX` / `SHACKLE_ID_PREFIX` (like `ICE_BLOCK_ID`) so `sky/airshipRelease.ts` stays in the sky world chunk, not shared JS; `airshipRelease.test.ts` pins them equal.
