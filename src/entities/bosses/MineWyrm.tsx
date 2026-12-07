@@ -258,7 +258,7 @@ export default function MineWyrm(props: BossProps) {
       sim.self[0].copy(root.position)
       const heart = parts.get('heart')
       if (heart && head) {
-        heart.position.copy(_face).multiplyScalar(SEGMENT_RADIUS * 1.2)
+        heart.position.copy(_face).multiplyScalar(SEGMENT_RADIUS * 1.9)
         heart.position.y -= SEGMENT_RADIUS * 0.15
         heart.quaternion.copy(head.quaternion)
       }

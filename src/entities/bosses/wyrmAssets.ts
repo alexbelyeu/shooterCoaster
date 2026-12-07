@@ -92,7 +92,7 @@ export const WYRM_CRYSTAL_OPEN_GEO = (color: string) => mergePainted([
 export const WYRM_CYAN_OPEN_GEO = WYRM_CRYSTAL_OPEN_GEO(CYAN)
 export const WYRM_VIOLET_OPEN_GEO = WYRM_CRYSTAL_OPEN_GEO(VIOLET)
 export const WYRM_CRYSTAL_SHUT_GEO = mergePainted([basalt(new THREE.DodecahedronGeometry(52, 0), pose([0, 6, 0], [0, 0.4, 0], [1.1, 0.45, 1.2]))])
-/** The crystal heart in its throat, behind the teeth, once its back crystals are broken. */
+/** The crystal heart, held in the open mouth just inside the teeth ring, once its back crystals are broken. */
 export const WYRM_HEART_GEO = mergePainted([
   shard(VIOLET, [0, 0, 0], [Math.PI / 2, 0, 0], 52),
   shard(CYAN, [0, 0, 0], [Math.PI / 2, 0, Math.PI / 4], 40),
