@@ -141,7 +141,12 @@ once per head in a PR comment starting `Auto-merge skipped:` or `Auto-merge fail
 An approved PR that **conflicts** with `main` is handed back instead: the workflow swaps
 `agent:qa-approved` → `agent:changes-requested` with a conflict-only change request
 ("merge conflict only; full review passed"), Fix (on label) merges `origin/main` and
-QA does the light re-review. These hand-backs don't count towards the 3 sends back.
+QA does the light re-review. These hand-backs don't count towards the 3 sends back. At most two are
+handed back at once (labelled `agent:conflict` too, which Fix removes when it swaps to `agent:needs-qa`); other
+conflicting approved PRs wait approved with `agent:merge-waiting`, and the next auto-merge run with a free slot (after
+any CI run, or the control center's sweep every 12 minutes) hands back the oldest first. Branches stop re-merging main
+all at once and breaking each other (4 Dec: 94 bounces in a day). A conflicting approved branch Fix doesn't take
+(`claude/*`) is never handed back: it waits for its owner.
 Pushing new commits to an approved PR removes the label automatically, unless the newest `QA: approved` comment's `Reviewed head` already is the PR's head (a late job, #1329).
 
 QA applies `agent:qa-approved` only when **all** hold:
@@ -188,7 +193,7 @@ Builders run `.claude/commands/deslop.md` over their files before shipping.
 QA reviews in this order: (1) revert / `agent:prod-broken` fixes, (2) P1, (3) the rest
 oldest first.
 
-**Updating a pushed branch:** always `git merge origin/main` and push normally. Never
+**Updating a pushed branch:** always `bash scripts/merge-main.sh` (a `git merge origin/main` that merges the busiest doc files by keeping both sides) and push normally. Never
 rebase a branch that is already on GitHub — that needs a force-push, which hard rule 2
 forbids.
 

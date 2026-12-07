@@ -123,7 +123,7 @@ describe("level 10's ride from the brief and its cave (#1341)", () => {
 
   it('keeps every timber, crystal, cart, web, pulley and drip off the rails, the sets clear round the car, the coil clear for the Wyrm', () => {
     expect(layout.beams.length).toBeGreaterThan(100)
-    expect(layout.lanterns.length).toBeGreaterThan(20)
+    expect(layout.lanterns.length).toBeGreaterThan(15) // the drift's sets are dark (#1410)
     expect(layout.crystals.length).toBeGreaterThan(150)
     expect(layout.carts.length).toBeGreaterThanOrEqual(4)
     expect(layout.webs.length).toBeGreaterThan(10)
