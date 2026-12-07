@@ -53,11 +53,11 @@ sees, where Sky Harbour's formations fly through open sky.
   straight at, on a lit WALK figure, the cross street's cars waiting at the red. Shoot the signal and it flips to the
   DON'T WALK hand: the cars pull away and bowl over the bots on the crossing ("Jaywalkers ×N!"), and the rest wait at
   the kerb for the light instead of escaping. The rider throws the city's own traffic at a pack by changing one light.
-- **The Big Screen** (#1409, the surprise, 31–40 s): the hero tower's giant screen shows the rider live, the car on the
+- **The Big Screen** (#1409, the surprise; built: on a frame off the hero tower's north face, turned to the street the ride runs west along from 22 to 30 s; from the helix no panel on the tower can be framed, every one is at least ~57° off the heading): the hero tower's giant screen shows the rider live, the car on the
   rails from a real drone's camera, "LIVE · NEON 7 NEWS" and the score under it. Shoot that drone and the screen cuts to
   static, then picks up the next drone's feed. In the blackout it is the one big light still on.
 
-**(c) Mid-run twist: Grid Down** (#1406, 26 s on; **built**: `biomes/city/grid.ts`, `GridDown.tsx`, relighting everything from the crash on the kill until #1408). At the airtime crest a substation far ahead arcs blue-white and the power
+**(c) Mid-run twist: Grid Down** (#1406, 26 s on; **built**: `biomes/city/grid.ts`, `GridDown.tsx`, each hub hit relighting a district and the kill the rest since #1408). At the airtime crest a substation far ahead arcs blue-white and the power
 fails in a front that rolls block by block across the city and past the car: windows, signs, lamps and traffic lights go
 out, the cars stop in strings of red brake lights. Only the hero tower (on its generator) and the enemies stay lit: the
 drones' cyan eyes, the bots' magenta faces, the spotters' beams. From 26 s on the brightest things on screen are what the
@@ -113,7 +113,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 2. #1405 Don't Walk, shoot the crosswalk signal: **cut** (Director, #1512's fallback). Three placements (the first drop's foot, the street after its corner, the launch avenue) never showed the hand and a car in frame: the avenue's towers, the highway deck and the launch's distance hide a crossing from the rider. "Street March!" stays as on `main`.
 3. #1406 Grid Down, the mid-run twist (relights everything on the kill until #1408 makes it hit by hit). Built.
 4. #1407 The Rooftops, the ride's new finale: the climb and the rooftop circuit (the track only). Built: the climb at 46 s, the circuit 51–60 s (`cityTrack.ts`); the Helicopter leans off the climb's rail (`helicopterMotion.hot.ts` `railRise`).
-5. #1408 The Helicopter climbs out, the boss's ride-changing phase (after #1407 and #1406).
-6. #1409 The Big Screen, the surprise.
+5. #1408 The Helicopter climbs out, the boss's ride-changing phase. Built: `helicopterMotion.hot.ts` `climbFloor` (out of the canyon ahead of the car), `turnCircle` / `orbitAt` (round the circuit), `fallOut` (the crash ahead); each hub hit relights a district (`grid.ts` `relightDistrict`), the kill the rest, "Lights On!"; hub 30 hp (the boss smoke step's 20 s window at 2 hits a second), the fight ~14 s in the review.
+6. #1409 The Big Screen, the surprise (built).
 
 1, 2, 3, 4 and 6 are independent of each other; the beams (1) and the screen (6) read best after the blackout (3).
