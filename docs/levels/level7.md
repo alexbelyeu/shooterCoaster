@@ -113,7 +113,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 2. #1405 Don't Walk, shoot the crosswalk signal: **cut** (Director, #1512's fallback). Three placements (the first drop's foot, the street after its corner, the launch avenue) never showed the hand and a car in frame: the avenue's towers, the highway deck and the launch's distance hide a crossing from the rider. "Street March!" stays as on `main`.
 3. #1406 Grid Down, the mid-run twist (relights everything on the kill until #1408 makes it hit by hit). Built.
 4. #1407 The Rooftops, the ride's new finale: the climb and the rooftop circuit (the track only). Built: the climb at 46 s, the circuit 51–60 s (`cityTrack.ts`); the Helicopter leans off the climb's rail (`helicopterMotion.hot.ts` `railRise`).
-5. #1408 The Helicopter climbs out, the boss's ride-changing phase. Built: `helicopterMotion.hot.ts` `climbFloor` (out of the canyon ahead of the car), `turnCircle` / `orbitAt` (round the circuit), `fallOut` (the crash ahead); each hub hit relights a district (`grid.ts` `relightDistrict`), the kill the rest, "Lights On!"; hub 38 hp, the fight ~17 s, the run ending ~3 s after the kill.
+5. #1408 The Helicopter climbs out, the boss's ride-changing phase. Built: `helicopterMotion.hot.ts` `climbFloor` (out of the canyon ahead of the car), `turnCircle` / `orbitAt` (round the circuit), `fallOut` (the crash ahead); each hub hit relights a district (`grid.ts` `relightDistrict`), the kill the rest, "Lights On!"; hub 30 hp (the boss smoke step's 20 s window at 2 hits a second), the fight ~14 s in the review.
 6. #1409 The Big Screen, the surprise.
 
 1, 2, 3, 4 and 6 are independent of each other; the beams (1) and the screen (6) read best after the blackout (3).
