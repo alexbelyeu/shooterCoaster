@@ -16,12 +16,8 @@ import type { KillBonus } from './killPop'
 import {
   AMMO_STAGE, ammoPose, createAmmo, endThrow, inFlight, joinAmmo, leaveAmmo, postAmmo, takeSplat, type CameraFrame,
 } from './bruteThrow.hot'
-import {
-  SNOWMAN_BODY_GEO, SNOWMAN_MAT,
-  SNOWMAN_COAL_GEO, SNOWMAN_COAL_MAT,
-  SNOWMAN_NOSE_GEO, SNOWMAN_NOSE_MAT,
-  SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO, SNOWMAN_ARM_MAT,
-} from './arcticEnemyAssets'
+import { SNOWMAN_GEO, SNOWMAN_LEFT_ARM_GEO, SNOWMAN_MAT, SNOWMAN_RIGHT_ARM_GEO, SNOWMAN_SHOULDER } from './arcticEnemyAssets'
+import { snowWobble } from './snowFamily'
 
 const SNOWBALLED_BONUS: KillBonus = { points: SNOWBALLED.score, label: SNOWBALLED.label }
 /** Turns a second as it tumbles through the air. */
@@ -32,6 +28,7 @@ const _pose = new THREE.Vector3()
  * A snowman wanders by the track and sinks back into the snow soon after the rider sees it. A brute can pick it up and
  * throw it at the car (#1609, `bruteThrow.hot.ts`): it hops to the brute, is held overhead and tumbles at the camera. Shot
  * in flight it is `SNOWBALLED`; unshot it splats on that edge of the view (`FROST_SMEAR_EVENT`) and breaks the combo.
+ * Walking, it waves at the car with its right arm.
  */
 export default function Snowman(props: EnemyProps) {
   const { theta, moveSpeed } = useEnemyRandom(props.id, (rng) => {
@@ -41,8 +38,8 @@ export default function Snowman(props: EnemyProps) {
   })
   const modelRef = useRef<THREE.Group>(null)
   const bodyRef = useRef<THREE.Group>(null)
-  const leftArmRef = useRef<THREE.Group>(null)
-  const rightArmRef = useRef<THREE.Group>(null)
+  const leftArmRef = useRef<THREE.Mesh>(null)
+  const rightArmRef = useRef<THREE.Mesh>(null)
   const camera = useThree((s) => s.camera)
   const heightFn = useContext(TerrainContext)
   const sink = useSlipAway(SNOW_SINK)
@@ -79,15 +76,18 @@ export default function Snowman(props: EnemyProps) {
       postAmmo(ammo, mesh.position.x, mesh.position.y, mesh.position.z, sunk > 0, time)
 
       if (bodyRef.current) bodyRef.current.rotation.z = Math.sin(time * 3) * 0.06
-      if (leftArmRef.current) leftArmRef.current.rotation.x = Math.sin(time * 3) * 0.15
-      if (rightArmRef.current) rightArmRef.current.rotation.x = -Math.sin(time * 3) * 0.15
+      if (leftArmRef.current) leftArmRef.current.rotation.z = 0.3 - Math.sin(time * 3) * 0.12
+      if (rightArmRef.current) rightArmRef.current.rotation.z = 0.8 + Math.sin(time * 9) * 0.35
     },
     [theta, moveSpeed, heightFn, sink, ammo, cam, camera],
   )
   const killBonus = useCallback(() => (inFlight(ammo) ? SNOWBALLED_BONUS : null), [ammo])
   // Picked up, it never stands as a statue in the air; shot, its brute's throw is over.
   const noStatue = useCallback(() => ammo.stage !== AMMO_STAGE.free, [ammo])
-  const onHit = useCallback(() => endThrow(ammo), [ammo])
+  const onHit = useCallback(() => {
+    endThrow(ammo)
+    snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current)
+  }, [ammo])
 
   useFrame(() => {
     const parent = modelRef.current?.parent
@@ -102,17 +102,9 @@ export default function Snowman(props: EnemyProps) {
     <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} noStatue={noStatue} onHit={onHit}>
       <group ref={modelRef} scale={[1.3, 1.3, 1.3]}>
         <group ref={bodyRef}>
-          <mesh geometry={SNOWMAN_BODY_GEO} material={SNOWMAN_MAT} />
-          <mesh geometry={SNOWMAN_COAL_GEO} material={SNOWMAN_COAL_MAT} />
-          <mesh geometry={SNOWMAN_NOSE_GEO} material={SNOWMAN_NOSE_MAT} />
-        </group>
-
-        {/* Stick arms with twig branches */}
-        <group ref={leftArmRef} position={[-18, 26, 0]} rotation={[0, 0, -0.6]}>
-          <mesh geometry={SNOWMAN_LEFT_ARM_GEO} material={SNOWMAN_ARM_MAT} />
-        </group>
-        <group ref={rightArmRef} position={[18, 26, 0]} rotation={[0, 0, 0.6]}>
-          <mesh geometry={SNOWMAN_RIGHT_ARM_GEO} material={SNOWMAN_ARM_MAT} />
+          <mesh geometry={SNOWMAN_GEO} material={SNOWMAN_MAT} />
+          <mesh ref={leftArmRef} position={[-SNOWMAN_SHOULDER[0], SNOWMAN_SHOULDER[1], 0]} geometry={SNOWMAN_LEFT_ARM_GEO} material={SNOWMAN_MAT} />
+          <mesh ref={rightArmRef} position={SNOWMAN_SHOULDER} rotation={[0, 0, 0.8]} geometry={SNOWMAN_RIGHT_ARM_GEO} material={SNOWMAN_MAT} />
         </group>
       </group>
     </EnemyBase>

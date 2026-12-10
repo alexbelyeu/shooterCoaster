@@ -31,7 +31,7 @@ export function lobAt(out: Point3, from: Point3, to: Point3, s: number, arc: num
 }
 
 /** Where a lob aims: `aim.side` to the camera's right (`side` +1) or left (−1) and `aim.drop` below it, into `out`. */
-export function aimPoint(out: Point3, camera: Point3, right: Point3, up: Point3, side: number, aim: { side: number; drop: number }): Point3 {
+export function aimPoint<P extends Point3>(out: P, camera: Point3, right: Point3, up: Point3, side: number, aim: { side: number; drop: number }): P {
   out.x = camera.x + right.x * side * aim.side - up.x * aim.drop
   out.y = camera.y + right.y * side * aim.side - up.y * aim.drop
   out.z = camera.z + right.z * side * aim.side - up.z * aim.drop

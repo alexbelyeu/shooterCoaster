@@ -5,7 +5,10 @@ import {
   CROW_EYES_GEO, BIRD_FEATHER_MAT, CROW_FLINCH_MAT, CROW_FLINCH_POSE, CROW_GEO, createBirdFeatherMaterial, birdWingPose, patchBirdWingVertex,
 } from './birdEnemyAssets'
 import { FFISH_GEO, FFISH_MAT } from './oceanEnemyAssets'
-import { SNOWMAN_BODY_GEO, SNOWMAN_COAL_GEO, SNOWMAN_FACE_GEO, SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO } from './arcticEnemyAssets'
+import {
+  SNOWMAN_BODY_GEO, SNOWMAN_BRUTE_GEO, SNOWMAN_GEO, SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO, SNOWMAN_SCOUT_GEO,
+} from './arcticEnemyAssets'
+import { SCORPION_GEO, SCORPION_TAIL_GEO } from './desertEnemyAssets'
 import {
   CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_LEGS_GEO, DUST_BUNNY_GEO, DUST_BUNNY_MAT, dustBunnyRoll, LANTERNFLY_FLASH_MAT,
   LANTERNFLY_FOLDED, LANTERNFLY_FOREWING_PIVOT, LANTERNFLY_GEO, LANTERNFLY_HINDWING_PIVOT, LANTERNFLY_MAT, LANTERNFLY_OPEN, RAT_BODY_GEO,
@@ -70,9 +73,13 @@ describe('merged enemy parts', () => {
     expect(left.max.x).toBeCloseTo(-right.min.x)
   })
 
-  it('keeps every part: triangles add up', () => {
-    const tris = (g: THREE.BufferGeometry) => g.index!.count / 3
-    expect(tris(SNOWMAN_COAL_GEO)).toBe(tris(SNOWMAN_FACE_GEO) + 3 * tris(new THREE.SphereGeometry(1, 6, 6)))
+  it("keeps the scorpion and the snow family under their briefs' triangle caps (docs/art/ENEMIES.md)", () => {
+    const tris = (...gs: THREE.BufferGeometry[]) => gs.reduce((n, g) => n + (g.index ?? g.attributes.position).count / 3, 0)
+    const arms = [SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO]
+    expect(tris(SCORPION_GEO, SCORPION_TAIL_GEO)).toBeLessThanOrEqual(700)
+    expect(tris(SNOWMAN_SCOUT_GEO, ...arms)).toBeLessThanOrEqual(500)
+    expect(tris(SNOWMAN_GEO, ...arms)).toBeLessThanOrEqual(600)
+    expect(tris(SNOWMAN_BRUTE_GEO, ...arms)).toBeLessThanOrEqual(900)
   })
 
   it('places the balloon knot under its stretched body, as the meshes had them', () => {
