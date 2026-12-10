@@ -297,6 +297,12 @@ export interface EnemyWave {
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
    */
   spotter?: boolean
+  /**
+   * Thunderheads (#1401, level 9): the wave's storm puffs drift together in threes, faster on a gust, and three that touch
+   * merge into a thunderhead that throws bolts past the car (`entities/enemies/puffMerge.ts`); `maxScore` counts each wave's
+   * thunderheads shot (`thunderheadBonus`). Storm puffs only.
+   */
+  merge?: boolean
   /** The wave crosses level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): cut, its riders fall as kills; uncut, they get away. Temple spiders only. */
   bridge?: boolean
 }

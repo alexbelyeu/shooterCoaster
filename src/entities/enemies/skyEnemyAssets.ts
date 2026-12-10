@@ -5,7 +5,7 @@ import { withRim } from './enemyRim'
 import type { Warmable } from './warmable'
 import {
   KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR,
-  PUFF_BELLY, PUFF_BODY, PUFF_BOLT, PUFF_BROW, PUFF_EYE, PUFF_PUPIL,
+  PUFF_BELLY, PUFF_BODY, PUFF_BOLT, PUFF_BROW, PUFF_EYE, PUFF_PUPIL, THUNDER_BELLY, THUNDER_BODY, THUNDER_TOP,
 } from './enemyPalette'
 
 // Sky Harbour's enemies (briefs in docs/art/ENEMIES.md): the kite raider (#1172) and the storm puff (#1173). +z faces the rider, +y is up.
@@ -121,8 +121,69 @@ function bolt(): THREE.BufferGeometry {
 export const PUFF_BOLT_GEO = bolt()
 export const PUFF_BOLT_MAT = new THREE.MeshBasicMaterial({ color: PUFF_BOLT, side: THREE.DoubleSide })
 
+/**
+ * The thunderhead (#1401, three storm puffs merged; brief in docs/art/ENEMIES.md): a tall cauliflower tower of billows,
+ * [radius, x, y, z], wide at the base and climbing to a crown, about three puffs wide at its scale (`STORM.scale`).
+ */
+const TOWER: [number, number, number, number][] = [
+  [2.6, -4, -3, 0], [2.8, 0, -3.2, 0.6], [2.6, 4, -3, 0], [2.4, -2, -3, -2], [2.4, 2.2, -3, -2],
+  [3, -2.4, 0.4, 0], [3.3, 0, 0.6, 0.6], [3, 2.6, 0.4, 0], [2.6, 0, 0.6, -2.2],
+  [2.7, -1.4, 3.8, 0], [2.8, 1.6, 4, 0.2], [2.4, 0, 4.2, -1.8],
+  [2.6, 0, 6.8, 0], [1.9, -1.8, 6.4, 0.4], [1.9, 1.9, 6.5, -0.2],
+]
+/** Below this it is its belly; above this its top, lit by the sun the puffs never climb into. */
+const TOWER_BELLY_Y = -3.4
+const TOWER_TOP_Y = 5.2
+
+/** Its scowl, bigger and angrier than a puff's, on the middle billow's front. */
+const TOWER_FACE = [
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.7, 8, 6), PUFF_EYE, [1.15 * s, 1.1, 3.55])),
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.32, 6, 4), PUFF_PUPIL, [0.95 * s, 1, 4.2])),
+  ...[1, -1].map((s) => painted(new THREE.BoxGeometry(1.8, 0.42, 0.5), PUFF_BROW, [1.15 * s, 2.05, 3.55], [0, 0, 0.5 * s])),
+  painted(new THREE.TorusGeometry(0.85, 0.18, 4, 10, Math.PI), PUFF_BROW, [0, -0.35, 3.75]),
+]
+
+export const THUNDER_GEO = sunShaded(mergePainted([
+  ...TOWER.map(([r, x, y, z]) => paintedAt(
+    new THREE.IcosahedronGeometry(r, 1),
+    (_x, py) => (py + y < TOWER_BELLY_Y ? THUNDER_BELLY : py + y > TOWER_TOP_Y ? THUNDER_TOP : THUNDER_BODY),
+    pose([x, y, z]),
+  )),
+  ...TOWER_FACE,
+]))
+
+/** Where the lightning flickers inside it: bolts half out of its flanks and belly, [x, y, z, roll]. */
+export const THUNDER_INNER_BOLTS: readonly [number, number, number, number][] = [[-3.4, -1, 1.6, -0.5], [3.2, 0.2, 1.4, 0.6], [0.6, -4.2, 1.8, 0.1]]
+
+/**
+ * A thunderhead's bolt at the car (`puffMerge.ts` `BOLT`): a jagged crossed ribbon one unit long down +z, its kinks in
+ * world units across it, so it is stretched to its length (scale.z) and keeps its width.
+ */
+function longBolt(): THREE.BufferGeometry {
+  const kinks: [number, number][] = [[0, 0], [14, -6], [-10, 4], [12, 10], [-14, -4], [8, -10], [-6, 8], [10, 2], [0, 0]]
+  const w = 2.2
+  const pos: number[] = []
+  const index: number[] = []
+  kinks.forEach(([x, y], i) => {
+    const z = i / (kinks.length - 1)
+    pos.push(x - w, y, z, x + w, y, z, x, y - w, z, x, y + w, z)
+    if (i === 0) return
+    const a = (i - 1) * 4
+    const b = i * 4
+    index.push(a, a + 1, b + 1, a, b + 1, b, a + 2, a + 3, b + 3, a + 2, b + 3, b + 2)
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(index)
+  return g
+}
+export const THUNDER_BOLT_GEO = longBolt()
+
 /** Every live storm puff's cloud in one draw call, and every bolt in another. */
 export const PUFF_FLEET = new EnemyFleet(PUFF_GEO, PUFF_MAT, FLEET_SIZE)
 export const PUFF_BOLT_FLEET = new EnemyFleet(PUFF_BOLT_GEO, PUFF_BOLT_MAT, FLEET_SIZE)
 
-export const SKY_ENEMY_WARMUP: readonly Warmable[] = [KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET]
+/** Every thunderhead's tower in one draw call (its lightning rides the puffs' bolt fleet). */
+export const THUNDER_FLEET = new EnemyFleet(THUNDER_GEO, PUFF_MAT, 8)
+
+export const SKY_ENEMY_WARMUP: readonly Warmable[] = [KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET, THUNDER_FLEET]

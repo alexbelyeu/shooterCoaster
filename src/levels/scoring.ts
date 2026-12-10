@@ -88,6 +88,24 @@ export function crosswindBonus(gusts: readonly Gust[] | undefined): number {
 }
 
 /**
+ * A thunderhead shot down (#1401, `entities/enemies/puffMerge.ts`): three storm puffs of a `merge` wave that drifted
+ * together, worth more than the three it ate: the puff's points plus `bonus`, with its popup's label, after `hits` hits.
+ * A wave forms at most `perWave` of them; `maxScore` counts every one shot (`thunderheadBonus`).
+ */
+export const THUNDERHEAD = { bonus: 55, label: 'Thunderhead!', hits: 4, perWave: 2 } as const
+
+/** How many thunderheads a wave can form: up to `THUNDERHEAD.perWave` threes of a `merge` wave's puffs. */
+export function thunderheadCount(wave: Pick<EnemyWave, 'count' | 'merge' | 'type'>): number {
+  return wave.merge && wave.type === 'stormPuff' ? Math.min(THUNDERHEAD.perWave, Math.floor(wave.count / 3)) : 0
+}
+
+/** What thunderheads add to `maxScore` over the puffs they ate: each pays its bonus but is one kill for three. */
+export function thunderheadBonus(waves: readonly Pick<EnemyWave, 'count' | 'merge' | 'type'>[]): number {
+  const gain = THUNDERHEAD.bonus - 2 * SCORE_VALUES.stormPuff
+  return waves.reduce((n, w) => n + thunderheadCount(w) * gain, 0)
+}
+
+/**
  * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
  * worth `crateScore`) and the kite raiders who bail out of its gondola, all counted in `maxScore` (`mooringsMaxScore`).
  */

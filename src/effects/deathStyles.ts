@@ -171,6 +171,16 @@ export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
   lifetime: 2.2, scale: 2, lift: 0, flash: 9, flashColor: '#bff8ff', sound: 'hiss',
 }
 
+/** A thunderhead shot down (#1401, `StormPuff.tsx`): it rains out, a curtain of rain falling from dark wisps, its last sparks crackling. */
+export const THUNDERHEAD_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'drop', count: 44, colors: ['#dfe8ff', '#a9b8e8', '#7f8cc4'], glow: 1.3, speed: [5, 30], drag: 0.4, gravity: 160, size: 3.2, hold: 0.7 }),
+    layer({ shape: 'mote', count: 14, colors: ['#3a3466', '#4c4680', '#6a63a0'], glow: 1, speed: [10, 45], up: 6, drag: 2, gravity: -3, size: 9, hold: 0.5 }),
+    layer({ shape: 'spark', count: 12, colors: ['#ffd23a', '#fff4b0'], glow: 3, speed: [70, 150], drag: 3.5, size: 1.8 }),
+  ],
+  lifetime: 2.4, scale: 2.2, lift: 0, flash: 8, flashColor: '#ffe27a', sound: 'zap',
+}
+
 /** Ocean's breaching whale crashing back (#793), ~3.7 km off: the Kraken's splash, a plume ~300 units high. */
 export const WHALE_SPLASH_DEATH_STYLE: DeathStyle = { ...KRAKEN_SPLASH_DEATH_STYLE, scale: 10 }
 

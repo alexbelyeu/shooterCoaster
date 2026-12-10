@@ -16,6 +16,7 @@ import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { Roost } from './batRoost'
+import type { Flock } from './puffMerge'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
 import { DEATH_STYLES, FREEZE_DEATH_LAYERS, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
@@ -54,6 +55,8 @@ export interface EnemyProps {
   /** Hangs asleep in its wave's roost (#1610, level 10's bats, `batRoost.ts`); `roostIndex`: its bat there. */
   roost?: Roost
   roostIndex?: number
+  /** Drifts together with its wave's storm puffs into thunderheads (#1401, `EnemyWave.merge`, `puffMerge.ts`). */
+  flock?: Flock
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */

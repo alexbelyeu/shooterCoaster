@@ -550,8 +550,9 @@ const LEVELS: LevelConfig[] = [
     biome: 'sky',
     // 158 paced and 10 in the fight (2520) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's
     // two wing gems and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills
-    // over its 12 s of gusts) = 3500
-    maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240,
+    // over its 12 s of gusts) = 3500, + six thunderheads (#1401, two in each `merge` wave, `thunderheadBonus`: 25 each over
+    // the three puffs it ate) = 3650
+    maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -565,17 +566,17 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
-        { type: 'stormPuff', count: 14, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 4 },
+        { type: 'stormPuff', count: 14, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 4, merge: true },
         { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 3 },
         { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 3 },
         { type: 'kiteRaider', count: 30, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
-        { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3 },
+        { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
         { type: 'kiteRaider', count: 22, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
         { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13 },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13, merge: true },
       ],
       boss: 'stormRoc',
     }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, weight: 1 }),
