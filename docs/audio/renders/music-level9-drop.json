@@ -31,37 +31,37 @@
   "metrics": {
     "seconds": 30,
     "integrated": -17.4,
-    "shortTermMax": -17,
+    "shortTermMax": -17.1,
     "lra": 0.5,
-    "truePeak": -9.4,
+    "truePeak": -9.1,
     "clipped": 0,
     "silence": 0.5,
-    "correlation": 0.966,
-    "below30Db": -31.6,
+    "correlation": 0.967,
+    "below30Db": -31.7,
     "bands": {
       "sub": {
-        "pct": 23.4,
-        "db": -6.3
+        "pct": 23.9,
+        "db": -6.2
       },
       "low": {
-        "pct": 35.4,
-        "db": -4.5
+        "pct": 36.1,
+        "db": -4.4
       },
       "mid": {
-        "pct": 37.8,
-        "db": -4.2
+        "pct": 36.7,
+        "db": -4.4
       },
       "presence": {
-        "pct": 2.2,
-        "db": -16.5
+        "pct": 2.3,
+        "db": -16.4
       },
       "air": {
         "pct": 1.1,
-        "db": -19.5
+        "db": -19.6
       },
       "below30": {
         "pct": 0.1,
-        "db": -31.6
+        "db": -31.7
       }
     },
     "seamJumps": [],
@@ -78,13 +78,13 @@
     },
     {
       "label": "Short-term max",
-      "value": -17,
+      "value": -17.1,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -9.4,
+      "value": -9.1,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -98,14 +98,14 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -31.6,
+      "value": -31.7,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.966,
+      "value": 0.967,
       "unit": "",
       "min": 0,
       "status": "pass"
