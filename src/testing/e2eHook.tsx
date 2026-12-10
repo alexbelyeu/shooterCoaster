@@ -100,6 +100,7 @@ import {
   e2eFreeze,
   e2eFireworks,
   e2eGrid,
+  belayHunting,
   e2eJellies,
   e2eGolemFeeds,
   belayHunting,
