@@ -61,13 +61,14 @@ export default function Snowman(props: EnemyProps) {
         cam.right.setFromMatrixColumn(camera.matrixWorld, 0)
         cam.up.setFromMatrixColumn(camera.matrixWorld, 1)
         const stage = ammoPose(ammo, time, cam, heightFn(mesh.position.x, mesh.position.z) + 26, _pose)
-        if (stage === AMMO_STAGE.spent) return 'escaped'
-        mesh.position.copy(_pose)
-        sink(mesh.position, time, true)
+        // Before the spent return: a long frame that carries it past the camera and out still splats.
         if (takeSplat(ammo)) {
           breakCombo()
           eventBus.emit(FROST_SMEAR_EVENT, ammo.side)
         }
+        if (stage === AMMO_STAGE.spent) return 'escaped'
+        mesh.position.copy(_pose)
+        sink(mesh.position, time, true)
         if (modelRef.current) modelRef.current.rotation.x = stage === AMMO_STAGE.flight ? modelRef.current.rotation.x + TUMBLE * delta : 0
         return
       }
