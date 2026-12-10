@@ -32,7 +32,7 @@ import { useEffect } from 'react'
 import { dailyKey, dailyLevel, dailySeed, type DailyStreak } from '@/levels/daily'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { medalRun, useGameStore } from '@/store/useGameStore'
+import { medalRun, targetsHit, useGameStore } from '@/store/useGameStore'
 import type { RideVariant, RunMode } from '@/types/game'
 import { tourStages } from '@/levels/grandTour'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
@@ -712,6 +712,9 @@ export interface SceneStats {
 export interface SCTestStats {
   score: number
   kills: number
+  /** The results' and HUD's "N of M hit": `targetsHit` of `totalEnemies` (#1745). */
+  targetsHit: number
+  totalEnemies: number
   combo: number
   timeRemaining: number
   phase: string
@@ -1513,6 +1516,8 @@ export function installE2EApi() {
       return {
         score: Math.round(s.score),
         kills: s.kills,
+        targetsHit: targetsHit(s),
+        totalEnemies: s.totalEnemies,
         combo: s.combo.count,
         timeRemaining: s.timeRemaining,
         phase: s.phase,
