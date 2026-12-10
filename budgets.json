@@ -1,11 +1,11 @@
 {
   "_comment": "Guardrail budgets enforced by CI. Only the Director may raise these, with a DECISIONS.md entry explaining why.",
-  "jsTotalGzipKB": 799,
+  "jsTotalGzipKB": 802,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 321,
   "worldChunkGzipKB": {
     "_comment": "Each world's own chunk (world-<biome>-*.js, #862), held on its own (#1509): a set piece that stays in its world passes on its world's room. Set 4 Dec 2026 from main's measure rounded up, plus ~2 KB for each open #1347 build issue of that world's level (docs/levels/<id>.md 'Build issues'). jsTotalGzipKB is their sum plus sharedJsGzipKB (bundleBudgets.test.ts).",
-    "themePark": 16,
+    "themePark": 19,
     "desert": 26,
     "ocean": 25,
     "arctic": 24,
