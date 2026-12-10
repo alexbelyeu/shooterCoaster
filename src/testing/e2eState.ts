@@ -74,6 +74,12 @@ export function resetRunTally() {
   e2eFreeze.standing.clear()
 }
 
+/**
+ * Test hook (`__SC_TEST__.belayHunting`, the smoke's ride): false and no pest claims a climber (`combat/belayBoard.ts`), so one
+ * stays on its wall to be checked. Here, not in the board, so the board stays in the gym's world chunk (#1682).
+ */
+export const belayHunting = { on: true }
+
 /** Charge the Jelly (#1374), written by `Jellyfish.tsx` when the e2e flag is on: each live jelly's charge, and this run's charging hits and full-charge pops. */
 export const e2eJellies = { charge: new Map<string, number>(), charges: 0, pops: 0 }
 export function recordE2EJellyCharge(id: string, charge: number, popped: boolean) {

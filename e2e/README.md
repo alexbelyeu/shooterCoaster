@@ -385,7 +385,7 @@ every `smoke (<shard>)`, and `unit + build` too unless it touched `scripts/`; `v
 A PR whose game changes all sit in levels' biome folders (`src/levels/environments/biomes/<biome>/`, beside docs, tests
 and `budgets.json`) runs `smoke (ui)` and those levels' shards (`smokeShards`, 4 Dec: a game PR started ~27 jobs whose 3–6
 minutes of work waited ~2.5 h for a runner); anything shared runs every shard, as do main and the nightly. Pacing plays its
-levels in at most three jobs (`pacingGroups`), each level in turn. Any other PR runs the full gate. `portal` (the portal build smoked under `/nested/path/`) runs only on a PR touching
+levels in jobs of at most ~15 fast-runner minutes (`pacingGroups`, from each level's measured time: #1739), each level in turn. Any other PR runs the full gate. `portal` (the portal build smoked under `/nested/path/`) runs only on a PR touching
 `vite.config.ts`, `index.html`, `public/`, `scripts/portal/`, `package*.json` or `ci.yml`, on a hand-started run, and in the
 nightly run on `main` (`schedule`, the full gate plus `portal`, its own concurrency group). Merges to `main` run the full gate
 without `portal`. `offline (service worker)` (#1004) is the one PR job that registers the service worker (the smoke loads `?e2e=1`,
