@@ -51,7 +51,7 @@ rider picks instead of sweeping. No other level puts a friend at stake.
   trusses, the climber beside it shouts "Falling!" and peels off. Shoot the lit quickdraw between them and the car within
   ~1.5 s and the rope bites: they swing out in front of the car, upside down like the rider, thumbs up ("Caught!"). Miss and the
   auto-belay lowers them slowly. No climber ever hits the floor.
-- **The crash pads** (#1394, shot to trigger, ~33–38 s): the pack's rats sit on the folded crash pads on the pit floor. Shoot a pad's
+- **The crash pads** (#1394, built: `crashPads.ts`, `CrashPads.tsx`, the "Crash Pads!" wave's `pads`; shot to trigger, ~33–41 s): the pack's rats sit on the folded crash pads on the pit floor. Shoot a pad's
   buckle and it springs open flat, flipping its rats high over the pit to tumble across the helix's view ("Flipped!").
   It fills the run's one gap, with a thing only a gym has.
 
@@ -100,7 +100,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 
 1. #1391 Belay duty, the special mechanic (built).
 2. #1393 The catch, shoot the quickdraw to save a falling climber. **Built**: `gym/theCatch.ts` (the site on Alaska's top from the ride's plan, the 1.5 s window), `gym/theCatch.hot.ts` (the fall, the caught swing upside down with a thumbs-up, the auto-belay's lower at 90 u/s), `gym/TheCatch.tsx` (the climber, a bystander; the gold quickdraw, a `prop` target while the window is open; "Falling!" / "Caught!"), `THE_CATCH` +100 in `maxScore`, the `ropeBite` and `cheer` sounds. The climber peels off as the car climbs Alaska (~25 s on the level timer) and is at the wall's top ahead of it. The review player shoots the nearest target first, so it catches them late in the window (26.3 s), as the car passes them; a rider who shoots the quickdraw at once sees the swing ahead of the car.
-3. #1394 The crash pads, shoot a buckle to flip the pack over the pit.
+3. #1394 The crash pads, shoot a buckle to flip the pack over the pit (built).
 4. #1392 The fire alarm, the mid-run twist. **Built**: `gym/fireAlarm.hot.ts` (the timeline on level time: the alarm at the drop track's stop, 28.5 s, pinned to the ride's plan by `fireAlarm.test.ts`), `gym/FireAlarm.tsx` (the smoke's sheets under the trusses, the house lights to 60 %, amber beacons at 0.8 pulses a second, the exit signs, the sprinklers' rain over the pit and the north hall, "Everybody Out!"), the climbers lowering off and leaving (`Climber`, no longer bystanders). Still to come (#1475): the bell and the rain's hiss, the lanternflies crawling in the rain, the Flame doused to steam, splashes on the mats.
 5. #1395 The Medusa's stone gaze, the boss's ride-changing phase, and the run ending on her kill (after #1392).
 

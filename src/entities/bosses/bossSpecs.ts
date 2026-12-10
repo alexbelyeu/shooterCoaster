@@ -145,21 +145,23 @@ const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
 
 /**
  * The vents and the heart first, then the crown: the heart open only on the beat and the vents shut while it is (`titanShut`,
- * #1059). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`: the vents outlast the first beat, so
- * something is open from the first beat on, and the heart goes in one window; a fight much past 14 s runs into the
- * turntable, where the Titan is out of view.
+ * #1059); the vents outlast the first beat, so something is open from the first beat on, and the heart goes in one window.
+ * Then the surge (#1389, `titanSurge.hot.ts`): it rides a wall of lava after the backwards car with the crown always open,
+ * and the run ends on its fall. The crown's hp holds the fight to about 15 s at the pacing step's
+ * `PLAYER_HITS_PER_SECOND`, so it falls at ~55 s, before the backwards stretch ends.
  */
 export const MAGMA_TITAN: BossSpec = {
   name: 'The Magma Titan',
-  // The volcano's last eruption: its fog closes in only to 3500 (an eruption wave's goes to 200), so the Titan stays in view.
-  tell: { seconds: 3, label: 'Final Eruption!', event: 'eruption:start', eventArg: 3500 },
+  // The volcano is already erupting (#1379): the tell is the lake heaving where it climbs out (`MagmaTitan.tsx`).
+  tell: { seconds: 3, label: 'The Lake Heaves!' },
   reward: 500,
   weakPoints: [
     titanVent('vent-l', 1),
     titanVent('vent-r', -1),
     { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 4, score: 60, phase: 0 },
-    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 13, score: 0, phase: 1 },
+    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 20, score: 0, phase: 1 },
   ],
+  endsRun: true,
 }
 
 /** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */

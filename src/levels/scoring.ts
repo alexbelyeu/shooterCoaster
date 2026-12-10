@@ -143,6 +143,14 @@ export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)
 }
 
+/** A rat shot in the air off a crash pad (#1394, level 6, `biomes/gym/crashPads.ts`): its kill plus this. */
+export const FLIPPED = { score: 15, label: 'Flipped!' } as const
+
+/** How many of a wave's members sit on the crash pads (`EnemyWave.pads`). */
+export function padCount(wave: Pick<EnemyWave, 'count' | 'pads'>): number {
+  return Math.min(wave.count, wave.pads ?? 0)
+}
+
 /** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
 export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
 
@@ -177,13 +185,13 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 }
 
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
- * shot blind and each roosting bat shot asleep, each bat in the dark shown by an echo, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
+ * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
     const freed = freedBy(w)
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
       + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
   }, boss ? bossMaxScore(boss) : 0)
 }
