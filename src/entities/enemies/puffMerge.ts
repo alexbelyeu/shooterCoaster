@@ -3,12 +3,29 @@
  * a gust, and three that touch merge into a thunderhead that throws bolts past the car. Pure, in world units and game
  * seconds; the per-frame calls (`stepFlock`, `pulledTo`, `stormRise`, `boltsBy`, `boltPass`) allocate nothing.
  */
-import { THUNDERHEAD } from '@/levels/scoring'
+import type { EnemyWave } from '@/types/level'
+import { SCORE_VALUES } from '@/levels/scoring'
+import type { Flock, P3, Role, Three } from './puffFlock'
 
-export interface P3 {
-  x: number
-  y: number
-  z: number
+export { createFlock, type Flock, type P3, type Role, type Three } from './puffFlock'
+
+
+/**
+ * A thunderhead shot down (#1401, `entities/enemies/puffMerge.ts`): three storm puffs of a `merge` wave that drifted
+ * together, worth more than the three it ate: the puff's points (`SCORE_VALUES.stormPuff`) plus `bonus`, with its popup's label, after `hits` hits.
+ * A wave forms at most `perWave` of them; `maxScore` counts every one shot (`thunderheadBonus`).
+ */
+export const THUNDERHEAD = { bonus: 55, label: 'Thunderhead!', hits: 4, perWave: 2 } as const
+
+/** How many thunderheads a wave can form: up to `THUNDERHEAD.perWave` threes of a `merge` wave's puffs. */
+export function thunderheadCount(wave: Pick<EnemyWave, 'count' | 'merge' | 'type'>): number {
+  return wave.merge && wave.type === 'stormPuff' ? Math.min(THUNDERHEAD.perWave, Math.floor(wave.count / 3)) : 0
+}
+
+/** What thunderheads add to `maxScore` over the puffs they ate: each pays its bonus but is one kill for three. */
+export function thunderheadBonus(waves: readonly Pick<EnemyWave, 'count' | 'merge' | 'type'>[]): number {
+  const gain = THUNDERHEAD.bonus - 2 * SCORE_VALUES.stormPuff
+  return waves.reduce((n, w) => n + thunderheadCount(w) * gain, 0)
 }
 
 /**
@@ -30,35 +47,6 @@ export const STORM = { swellS: 0.8, scale: 2.2, radius: 2, lifeS: 9, goS: 1.6, r
  * it. Each one flashes the screen and jolts the camera (`trauma`: amount, ms).
  */
 export const BOLT = { first: 1.2, period: 2.8, showS: 0.3, side: 85, drop: 25, overshoot: 260, trauma: [0.3, 260] } as const
-
-export interface Three {
-  /** Member indices; the first is the host, the one that becomes the thunderhead. */
-  members: [number, number, number]
-  centre: P3
-  /** 0..1 of the drift together; 1 is touching. */
-  pull: number
-  /** A member was shot (or got away) before they touched: the rest drift on alone. */
-  broken: boolean
-  /** Game second they touched, -1 before. */
-  mergedAt: number
-}
-
-export interface Flock {
-  ids: string[]
-  spawns: P3[]
-  /** Each member's three, -1 for none. */
-  threeOf: number[]
-  threes: Three[]
-  firstAt: number
-  formed: boolean
-  lastT: number
-}
-
-export type Role = 'free' | 'pulling' | 'host' | 'eaten'
-
-export function createFlock(): Flock {
-  return { ids: [], spawns: [], threeOf: [], threes: [], firstAt: -1, formed: false, lastT: 0 }
-}
 
 /** Adds a puff that has arrived at its slot (once; again returns its index). */
 export function joinFlock(flock: Flock, id: string, at: P3, t: number): number {

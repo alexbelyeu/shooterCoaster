@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { THUNDERHEAD, thunderheadBonus, thunderheadCount, SCORE_VALUES } from '@/levels/scoring'
-import { BOLT, PULL, STORM, boltPass, boltSide, boltsBy, createFlock, joinFlock, loseMember, pulledTo, roleOf, stepFlock, stormRise, type Flock, type P3 } from './puffMerge'
+import { getAllLevels } from '@/levels/LevelRegistry'
+import { SCORE_VALUES } from '@/levels/scoring'
+import { BOLT, PULL, THUNDERHEAD, thunderheadBonus, thunderheadCount, STORM, boltPass, boltSide, boltsBy, createFlock, joinFlock, loseMember, pulledTo, roleOf, stepFlock, stormRise, type Flock, type P3 } from './puffMerge'
 
 /** A line of puffs 150 apart, all arrived at second 0, the threes chosen. */
 function line(n: number): Flock {
@@ -99,6 +100,12 @@ describe('puffMerge', () => {
         expect(Math.sign(near.x - cam.x)).toBe(side)
       }
     }
+  })
+
+  it('merges storm puffs only', () => {
+    const merging = getAllLevels().flatMap((l) => l.enemies.filter((w) => w.merge))
+    expect(merging.length).toBeGreaterThan(0)
+    for (const w of merging) expect(w.type).toBe('stormPuff')
   })
 
   it('pays more than the three puffs it ate, and maxScore counts each wave\'s best case', () => {

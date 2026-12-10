@@ -27,7 +27,7 @@ import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
 import type { Squad } from '@/entities/spawning/surveillance'
-import { createFlock, type Flock } from '@/entities/enemies/puffMerge'
+import { createFlock } from '@/entities/enemies/puffFlock'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { ENEMY_RADII } from './enemyRadii'
@@ -210,7 +210,6 @@ function generateEnemies(
       }
       continue
     }
-    if (wave.merge && wave.type !== 'stormPuff') throw new Error('a merge wave is storm puffs')
     if (wave.roost) {
       if (wave.type !== 'bat' || (wave.formation && wave.formation !== 'scatter')) throw new Error('a roost hangs bats, no formation')
       for (let roostSlot = 0; roostSlot < wave.count; roostSlot++) enemies.push({ ...next(), position: null, slot: null, trackside: null, roostSlot, ...base })
@@ -587,13 +586,7 @@ export default function EnemySpawner({
   }, [waves, roost, runSeed, generation])
 
   // Each merge wave's flock (#1401, thunderheads), fresh for every run as its puffs remount.
-  const flocks = useMemo(() => {
-    const byWave = new Map<number, Flock>()
-    waves.forEach((w, i) => {
-      if (w.merge) byWave.set(i, createFlock())
-    })
-    return byWave
-  }, [waves, runSeed, generation])
+  const flocks = useMemo(() => waves.map((w) => (w.merge ? createFlock() : undefined)), [waves, runSeed, generation])
 
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.
   useEffect(() => {
@@ -832,7 +825,7 @@ export default function EnemySpawner({
             spotter={enemy.spotter}
             roost={roosts.get(enemy.waveIndex)}
             roostIndex={enemy.roostSlot}
-            flock={flocks.get(enemy.waveIndex)}
+            flock={flocks[enemy.waveIndex]}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
             echo={waves[enemy.waveIndex].echo}

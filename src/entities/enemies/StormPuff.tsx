@@ -7,14 +7,12 @@ import { windNow } from '@/combat/crosswind.hot'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
-import { THUNDERHEAD_DEATH_STYLE } from '@/effects/deathStyles'
-import { THUNDERHEAD } from '@/levels/scoring'
 import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
-import { BOLT, STORM, boltPass, boltSide, boltsBy, joinFlock, loseMember, pulledTo, roleOf, stepFlock, stormRise, swellAt, threeOf } from './puffMerge'
+import { BOLT, STORM, THUNDERHEAD, boltPass, boltSide, boltsBy, joinFlock, loseMember, pulledTo, roleOf, stepFlock, stormRise, swellAt, threeOf } from './puffMerge'
 import {
-  PUFF_BOLT_FLEET, PUFF_BOLT_GEO, PUFF_BOLT_MAT, PUFF_FLEET, PUFF_GEO, PUFF_MAT, THUNDER_BOLT_GEO, THUNDER_FLEET, THUNDER_GEO, THUNDER_INNER_BOLTS,
+  PUFF_BOLT_FLEET, PUFF_BOLT_GEO, PUFF_BOLT_MAT, PUFF_FLEET, PUFF_GEO, PUFF_MAT, THUNDER_BOLT_GEO, THUNDERHEAD_DEATH_STYLE, THUNDER_FLEET, THUNDER_GEO, THUNDER_INNER_BOLTS,
 } from './skyEnemyAssets'
 import { PUFF_FLEE } from './slipAway.hot'
 import { DODGE, DRIFT, FLASH, boltScale, dodgeEase, flashAt, nearMiss } from './stormPuffMotion.hot'
