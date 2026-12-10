@@ -27,10 +27,12 @@ describe('the Storm Roc spec', () => {
     expect(bossMaxScore(STORM_ROC)).toBe(60 + 60 + 400)
   })
 
-  it('its wing gems sit at its wing joints, mirrored, and its chest gem on its chest', () => {
+  it('its storm lanterns hang on its wing sails, mirrored, on the line its sails shudder about, and its core in its middle', () => {
     const [r, l, chest] = STORM_ROC.weakPoints
     expect(l.offset[0]).toBe(-r.offset[0])
-    expect(Math.abs(r.offset[0] - ROC_LAYOUT.shoulder[0])).toBeLessThan(20)
+    expect(r.offset[0]).toBeGreaterThan(ROC_LAYOUT.shoulder[0] + 100)
+    expect(r.offset[0]).toBeLessThan(ROC_LAYOUT.shoulder[0] + ROC_LAYOUT.wingTip[0] - 100)
+    expect(r.offset[1]).toBe(ROC_LAYOUT.shoulder[1])
     expect(chest.offset[0]).toBe(0)
     expect(chest.offset[2]).toBeGreaterThan(r.offset[2])
   })
@@ -100,7 +102,8 @@ describe('the Storm Roc motion', () => {
     }
     expect(rocPose(p, 0, dive(), -1).flap).toBeGreaterThan(0.6)
     const bottom = ROC_DIVE.first + ROC_DIVE.tellS + ROC_DIVE.diveS
-    expect(rocPose(p, bottom, diveAt(d, bottom), -1).fold).toBeGreaterThan(0.6)
+    expect(rocPose(p, bottom, diveAt(d, bottom), -1).fold).toBe(0)
+    expect(rocPose(p, 30, dive(), ROC_FALL.foldS).fold).toBeCloseTo(ROC_FALL.fold)
   })
 
   it('tumbles back through the cloud sea before it leaves', () => {

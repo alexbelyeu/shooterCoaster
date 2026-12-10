@@ -9,7 +9,7 @@ import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 
 /**
- * Sky Harbour's chunk (#862): its biome, its kite raiders and storm puffs, its boss (the Storm Roc, #1174) and
+ * Sky Harbour's chunk (#862): its biome, its kite raiders and storm puffs, its boss (the Kite Fortress, #1755) and
  * level 9's ride (#1172).
  */
 export const world: World = {

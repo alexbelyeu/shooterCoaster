@@ -30,7 +30,7 @@ over the slow finale); the `challenge` gate's figures are near their limits: bas
   islands that all wear the same green turf and brown underside.
 - **30–38 s, the corkscrew at the mast and the helix.** The moored airship is pure scenery; the helix is the thinnest
   stretch of the run (2–4 targets a frame).
-- **40–52 s, the Storm Roc.** It rises out of the cloud sea ("Thunder Below!", 0 shootable at 40 s) and is framed well
+- **40–52 s, the Storm Roc** (the Kite Fortress since #1755, below). It rises out of the cloud sea ("Thunder Below!", 0 shootable at 40 s) and is framed well
   (shootable 11.1 of 13 s), but it is every boss's dance: circle ahead, dive after a tell, throw ball lightning. The ride
   and the world are the same after it as before.
 - **53–59 s, after the boss.** The run rolls on 6.3 s past the kill with nothing to shoot (54–58 s red), against RIDE-KIT's
@@ -60,10 +60,10 @@ corkscrew the islands hang over nothing, the world two kilometres below (fields,
 hole. The rider was inside that floor ten seconds earlier (the whiteout). Corkscrew, helix and fight are ridden over the
 drop, and the Storm Roc rises up out of the hole instead of out of the clouds (#1400).
 
-**(d) The boss: it breaks the rails.** A roc drops boulders on ships. With both wing gems broken, the Storm Roc tears a
+**(d) The boss: it breaks the rails.** With both storm lanterns broken, the Kite Fortress (#1755; the Storm Roc before) tears a
 small island out of the harbour, carries it over the track ahead and lets it fall: shoot it apart before it lands, or it
 smashes a span of rails and the car jumps the break. Twice on the finale, and each island it takes is gone from the
-skyline. Its chest gem opens only while its talons are full. The kill drops the last rock and the run ends on it, not 6 s
+skyline. Its storm core opens only while its crane claws are full. The kill drops the last rock and the run ends on it, not 6 s
 later (#1402).
 Built in part (#1402's first slice): the carries (a rock torn up from below, its chest gem open only while the rock is in its talons, the
 rock dropped onto the rails ahead, shootable as it falls, smashing onto the track with debris and a camera shake if not).
@@ -111,3 +111,4 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 4. #1401 Thunderheads, puffs that merge (after #1398).
 5. #1402 The Storm Roc drops islands on the track, and the run ends on the kill (the boss's ride-changing phase).
 6. #1344 Sky mantas, changed to rise out of the hole (after #1400).
+7. #1755 The Kite Fortress replaces the Storm Roc (Alex's playtest: a boss bird among the birds felt off): the raiders' box-kite mothership, storm lanterns then storm core, its crane claws carrying the rocks. Same id, timeline and carries. Shipped.

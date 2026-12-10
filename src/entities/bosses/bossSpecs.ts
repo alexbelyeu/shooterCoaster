@@ -218,25 +218,31 @@ export const HELICOPTER: BossSpec = {
   ],
 }
 
-/** Local frame: +z = beak, +y up; the root is the middle of its body, the wings hinged at its shoulders. */
+/**
+ * The Kite Fortress's layout (#1755; it keeps the Storm Roc's `ROC_` names). Local frame: +z faces the rider, +y up; the
+ * root is the middle of its central cell, a wing sail hinged at each side of it.
+ */
 export const ROC_LAYOUT = {
-  /** The right wing's hinge; the left mirrors it. */
-  shoulder: [64, 24, 4],
-  /** The right wing's tip (its longest primary's end), in the wing's own frame from the hinge. */
-  wingTip: [480, 0, -35],
-  wingGem: [70, 30, 34],
-  chestGem: [0, -14, 96],
+  /** The right wing sail's hinge; the left mirrors it. */
+  shoulder: [130, 0, 0],
+  /** The top of the right wing's outer cell, in the wing's own frame from the hinge: where its arcs strike from. */
+  wingTip: [500, 130, 0],
+  /** A storm lantern, hung in front of the gap between its wing sail's two tiers. */
+  wingGem: [350, 0, 34],
+  /** The storm core, caged in the open middle of its central cell. */
+  chestGem: [0, 0, 40],
 } as const
 
 /** Ball lightning: a 20-point kill each; ~8 fit in its fight, the cap is what the server allows. */
 export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const
 
 /**
- * Sky Harbour's finale (#1174): the two wing-joint gems, then the chest gem, each shut while its wings beat (`gemsShut`,
- * #1059). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`.
+ * Sky Harbour's finale (#1174, the Kite Fortress since #1755): the two storm lanterns on its wing sails, then its storm
+ * core, each shut while its sails shudder (`gemsShut`, #1059). Hp for a fight of 12 s or more at the pacing step's
+ * `PLAYER_HITS_PER_SECOND`.
  */
 export const STORM_ROC: BossSpec = {
-  name: 'The Storm Roc',
+  name: 'The Kite Fortress',
   tell: { seconds: 2.5, label: 'Thunder Below!' },
   reward: 400,
   weakPoints: [

@@ -2,9 +2,9 @@
 
 /**
  * The finales the boss check summons: Theme Park's Golden Blimp (#181), Desert's Giant Scorpion (#318),
- * Ocean's Kraken (#183), Antarctica's Yeti (#319), Inferno's Magma Titan (#320), the Climbing Gym's Medusa (#521), Neon Metropolis's Helicopter (#325), Jungle Ruins's Temple Guardian (#1180) and Sky Harbour's Storm Roc (#1174). `minOnScreen` first-phase weak points
+ * Ocean's Kraken (#183), Antarctica's Yeti (#319), Inferno's Magma Titan (#320), the Climbing Gym's Medusa (#521), Neon Metropolis's Helicopter (#325), Jungle Ruins's Temple Guardian (#1180) and Sky Harbour's Kite Fortress (#1755). `minOnScreen` first-phase weak points
  * must be on screen after the boss alone has moved `settleS` s (the scorpion bursts out of the sand, the Kraken's tentacles
- * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Storm Roc has risen out of the clouds and opened its gems); `midSettleS` lets the last phase surface before `midShot`.
+ * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Kite Fortress has risen out of the clouds and lit its lanterns); `midSettleS` lets the last phase surface before `midShot`.
  * `firstPhase`: the id prefix(es) of the first phase. `minProjectiles`: thrown things (the Yeti's snowballs) on screen
  * in <level>-boss.png, each then shot through processHit as a normal kill that leaves the boss's hp alone. `midPhases`: phases
  * between the first and the last, each cleared after `midSettleS`. `rideTo`: the track fraction to ride to first, for a boss
@@ -18,7 +18,7 @@
  * the Medusa from 0.69 to 0.59 of the lap and the step rode on to 0.7, past her; #926 moved her finale to 0.68–0.75), `summonAt` past `rideTo` and `passShots` after it.
  * `breakAt`: track fractions whose breakable span (#1498) the step breaks before its pass shots, as a rock landing there does.
  * `holdLevelTime`: the level timer is held from the run's start, for a fight whose level-timed events would otherwise
- * be on: level 9's crosswind (#1398) gusts at 5–10 s, so the step's real bullet, fired ~7 s in, was blown off the wing gem,
+ * be on: level 9's crosswind (#1398) gusts at 5–10 s, so the step's real bullet, fired ~7 s in, was blown off the storm lantern,
  * where the real fight comes after the last gust.
  * `lastRideTo`: the track fraction ridden to once the first phases are cleared, for a last phase fought somewhere of its own
  * (the scorpion's stinger in its sinkhole beside the final lift, #1365; `midSettleS` then covers its dive and the funnel opening).

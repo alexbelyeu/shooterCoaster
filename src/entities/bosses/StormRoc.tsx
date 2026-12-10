@@ -18,7 +18,7 @@ import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
 import { ROC_BOLT, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_EYES_GEO, ROC_GEM_MAT,
+  ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_TAIL_GLOW_GEO, ROC_GEM_MAT,
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
 } from './stormRocAssets'
 import { flatForward, lookSlope } from './bossAim.hot'
@@ -27,6 +27,11 @@ import {
   ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut, landingIndex, passedCamera, spanLandingIndex,
   rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
+
+/** Its sails' shudder: each wing's pitch per unit of `RocPose.flap`. */
+const SAIL_SHUDDER = 0.14
+/** Ball lightning leaves its core this far in front of it. */
+const BOLT_FROM = new THREE.Vector3(0, ROC_LAYOUT.chestGem[1], ROC_LAYOUT.chestGem[2] + 110)
 
 /** Camera trauma as a ball lightning goes past or its dive's lightning strikes, at the bottom of a dive and at its thunderclap: [amount, seconds]. */
 const BOLT_TRAUMA = [0.25, 0.3] as const
@@ -107,11 +112,13 @@ function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
 }
 
 /**
- * Sky Harbour's finale (#1174): a thunderbird rises out of the cloud sea ahead and circles in the rider's frame, beating its
- * wings and gliding, diving at the car after a lightning flash, throwing ball lightning from its beak. Shoot its wing-joint
- * gems, open only in its glides. Then it carries rocks (#1402): it tears one off the islands below, hovers over the track
- * ahead with it, its chest gem open only while its talons are full, and drops it on the rails: shoot it apart as it falls
- * or it smashes onto the track ahead. Struck down, it drops the rock it holds and tumbles back through the clouds.
+ * Sky Harbour's finale, the Kite Fortress (#1755, in the Storm Roc's place, #1174): the kite raiders' mothership rises out
+ * of the cloud sea ahead on its anchor chains and rides the storm in the rider's frame, its sails shuddering in the gusts,
+ * diving at the car after a lightning flash, throwing ball lightning from its storm core. Shoot the storm lanterns on its
+ * wing sails, lit only while its sails hold steady. Then its crane claws carry rocks (#1402): it tears one off the islands
+ * below, hangs over the track ahead with it, its core open only while the claws are full, and drops it on the rails: shoot
+ * it apart as it falls or it smashes onto the track ahead. Struck down, it lets go, its wing sails fold and it falls into
+ * the clouds.
  */
 export default function StormRoc(props: BossProps) {
   const { id, active, groundFn, track } = props
@@ -132,11 +139,11 @@ export default function StormRoc(props: BossProps) {
       fallFrom: 0,
       under: false,
       thundered: false,
-      /** Its age when both wing gems were broken, -1 before. */
+      /** Its age when both storm lanterns were broken, -1 before. */
       wingsAt: -1,
       rock: {
         id: `${BOSS_PROJECTILE_PREFIX}${id}:rock`,
-        /** In its talons (grabbed or held). */
+        /** In its claws (grabbed or held). */
         held: false,
         falling: false,
         /** Its fall so far, 0 → 1, over `fallS` s. */
@@ -232,7 +239,7 @@ export default function StormRoc(props: BossProps) {
         // On a breakable span the rails there are gone: the car jumps the break (#1498).
         breakSpanAt(track.t[r.toIndex])
       } else {
-        // It pays nothing: the Roc's points are its gems, and shooting the rock saves the rails.
+        // It pays nothing: its points are its lanterns and core, and shooting the rock saves the rails.
         pool?.explode(r.mid, GUARDIAN_BREAK_DEATH_STYLE)
       }
     },
@@ -278,11 +285,11 @@ export default function StormRoc(props: BossProps) {
       const fighting = sinceDefeat < 0
       if (fighting && sim.wingsAt < 0 && currentPhase(state) > 0) sim.wingsAt = age
       const wings = sim.wingsAt < 0
-      // Its dives and ball lightning are its wings' phase; then it carries rocks.
+      // Its dives and ball lightning are its lanterns' phase; then it carries rocks.
       diveAt(_dive, fighting && wings ? age : -1)
       carryAt(_carry, fighting && !wings ? age - sim.wingsAt : -1)
       rocPose(_pose, age, _dive, sinceDefeat)
-      // It fights back (#1059): its gems shut while its wings beat, then its chest gem but while a rock is in its talons.
+      // It fights back (#1059): its lanterns shut while its sails shudder, then its core but while a rock is in its claws.
       const shut = fighting && (wings ? gemsShut(age) : !chestOpen(_carry))
       for (const w of STORM_ROC.weakPoints) retract(w.id, shut)
 
@@ -315,10 +322,11 @@ export default function StormRoc(props: BossProps) {
           getExplosionPool()?.explode(_at.set(root.position.x, groundFn(root.position.x, root.position.z), root.position.z), ROC_CLOUD_DEATH_STYLE)
         }
       }
-      // Beak (+z) at the rider.
+      // Its face (+z) at the rider. Its sails shudder about their middle spar, where the lanterns hang, so a lantern stays
+      // on its sail; they fold back only once it is struck down.
       root.rotation.set(_pose.pitch, Math.atan2(-h.x, -h.z) + _pose.yaw, _pose.roll)
-      wingR.current?.rotation.set(0, _pose.fold, _pose.flap)
-      wingL.current?.rotation.set(0, -_pose.fold, -_pose.flap)
+      wingR.current?.rotation.set(SAIL_SHUDDER * _pose.flap, _pose.fold, 0)
+      wingL.current?.rotation.set(SAIL_SHUDDER * _pose.flap, -_pose.fold, 0)
       ROC_GEM_MAT.emissiveIntensity = 1.4 + 0.6 * Math.sin(age * 8)
       root.updateMatrixWorld(true)
 
@@ -336,7 +344,7 @@ export default function StormRoc(props: BossProps) {
       if (fighting && (_carry.stage === 'grab' || _carry.stage === 'hold')) {
         r.held = true
         root.localToWorld(r.pos.copy(TALON))
-        // Torn off an island below, it comes up into its talons.
+        // Torn off an island below, it comes up into its claws.
         if (_carry.stage === 'grab') r.pos.y -= ROC_CARRY.rise * (1 - smooth(_carry.k))
       } else if (r.held) {
         // Its carry's drop, or its defeat: it lets go.
@@ -369,12 +377,12 @@ export default function StormRoc(props: BossProps) {
         }
       }
 
-      // Ball lightning from the beak in its glides, aimed beside where the camera is now so each one passes the rider.
+      // Ball lightning from its core while its sails hold steady, aimed beside where the camera is now so each one passes the rider.
       // Capped at `ROC_BOLT.max`, the bolt kills the server's score limits allow (`api/_lib/levelLimits.ts`), as the Yeti caps its snowballs.
       if (fighting && wings && !shut && _dive.k === 0 && !_dive.tell && age >= sim.nextThrow && sim.throws < ROC_BOLT.max) {
         sim.nextThrow = age + ROC_THROW.every
         sim.throws += 1
-        throwBolt(root.localToWorld(_a.set(0, 40, 230)))
+        throwBolt(root.localToWorld(_a.copy(BOLT_FROM)))
       }
       _right.setFromMatrixColumn(camera.matrixWorld, 0)
       _up.setFromMatrixColumn(camera.matrixWorld, 1)
@@ -396,7 +404,7 @@ export default function StormRoc(props: BossProps) {
   const body = (
     <>
       <mesh geometry={ROC_BODY_GEO} material={ROC_MAT} />
-      <mesh geometry={ROC_EYES_GEO} material={ROC_GLOW_MAT} />
+      <mesh geometry={ROC_TAIL_GLOW_GEO} material={ROC_GLOW_MAT} />
       <group ref={wingR} position={[...ROC_LAYOUT.shoulder]}>
         <mesh geometry={ROC_WING_GEO} material={ROC_MAT} />
       </group>

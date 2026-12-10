@@ -116,7 +116,7 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
     expect(reached(spans[0].from)).toBeCloseTo(51.5, 0)
     expect(reached(spans[1].from)).toBeCloseTo(56.4, 0)
     for (const m of spans) {
-      // Wider than the Roc's rock, so it breaks the span, and flown in under a second.
+      // Wider than the Fortress's rock, so it breaks the span, and flown in under a second.
       expect((m.to - m.from) * table.length).toBeGreaterThan(2 * ROC_CARRY.rockRadius - 80)
       expect(reached(m.to) - reached(m.from)).toBeLessThan(1)
     }

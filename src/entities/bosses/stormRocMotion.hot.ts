@@ -6,8 +6,9 @@ import { clamp01, inWindow, smooth, windowCycle, type ExposureWindow, type FlatD
 import { fallDrop, frameAnchor } from './bossAim.hot'
 
 /**
- * The Storm Roc's motion (Sky Harbour's finale, #1174), pure and on game time so a test can sample it.
- * Local frame: +z is the beak, +y up. Distances are world units, angles radians.
+ * The Kite Fortress's motion (Sky Harbour's finale, #1755; the Storm Roc's before it, #1174, whose `ROC_` names it keeps),
+ * pure and on game time so a test can sample it. Local frame: +z faces the rider, +y up. Distances are world units, angles
+ * radians. Its sails' "beat" is a shudder, its "glide" a steady pull.
  */
 export const ROC = {
   /**
@@ -34,25 +35,25 @@ export const ROC = {
 } as const
 
 /**
- * Its wings beat for the first `period - openS` s of every `period`, and its gems are shut while they do (#1059): open in
- * the glides between. The cycle starts with a glide, so its gems are open as it rises out of the clouds.
+ * Its sails shudder in a gust for `period - openS` s of every `period`, and its lanterns are shut while they do (#1059):
+ * lit while its sails hold steady between. The cycle starts steady, so its lanterns are lit as it rises out of the clouds.
  */
 export const ROC_BEAT: ExposureWindow = { first: 0, period: 3.6, openS: 3.25, rampS: 0.25 }
-/** Wing strokes in one beat, and how far each sweeps the wing up and down. */
+/** Shudders in one gust, and how hard each one shakes a sail (`RocPose.flap`). */
 export const BEAT_STROKES = 2
 export const BEAT_SWING = 0.75
 
 /**
- * Its dive at the car, every `period` s from `first`: the tell (a lightning flash and arcs crackling between its wingtips)
+ * Its dive at the car, every `period` s from `first`: the tell (a lightning flash and arcs crackling between its outer cells)
  * for `tellS`, the dive in to `near` ahead and `drop` lower over `diveS`, then the climb back over `climbS`.
  */
 export const ROC_DIVE = { first: 5.5, period: 8, tellS: 0.9, diveS: 1.1, climbS: 1.7, near: 300, drop: 110 } as const
 
-/** Its ball lightning, from the beak in the glides, passing the camera `side` to one side (alternating) and `drop` below. */
+/** Its ball lightning, from its core while its sails hold steady, passing the camera `side` to one side (alternating) and `drop` below. */
 export const ROC_THROW = { every: 2.4, flightS: 2.2, side: 90, drop: 20, wobble: 26, overshoot: 0.12, pool: 6 } as const
 
-/** Its defeat: struck by its own thunder, it tumbles back through the cloud sea. */
-export const ROC_FALL = { gravity: 240, tumble: 1.6, pitch: 1.1, exitSeconds: 3.5, under: 90 } as const
+/** Its defeat: struck by its own thunder, its wing sails fold shut (`fold` radians over `foldS`) and it tumbles into the cloud sea. */
+export const ROC_FALL = { gravity: 240, tumble: 1.6, pitch: 1.1, exitSeconds: 3.5, under: 300, fold: 1.3, foldS: 0.9 } as const
 
 export interface RocPose {
   /** Added to its anchor's height (the bob, the rise, the dive's drop). */
@@ -60,9 +61,9 @@ export interface RocPose {
   pitch: number
   roll: number
   yaw: number
-  /** Each wing's lift about its hinge, positive tip up. */
+  /** Each wing sail's shudder: its pitch about its middle spar, in units of the component's `SAIL_SHUDDER`. */
   flap: number
-  /** Each wing's sweep back, 0 spread. */
+  /** Each wing sail's fold back about its hinge, radians: 0 while it fights, folding shut as it falls. */
   fold: number
   /** How far it has fallen since its defeat. */
   drop: number
@@ -73,7 +74,7 @@ export function gemsShut(age: number): boolean {
   return !inWindow(ROC_BEAT, age)
 }
 
-/** Each wing's lift `age` s into its fight: `BEAT_STROKES` strokes while it beats, a slow flex while it glides. */
+/** Each wing sail's shudder `age` s into its fight: `BEAT_STROKES` shakes in a gust, a slow sway while it holds steady. */
 export function wingFlap(age: number): number {
   const u = windowCycle(ROC_BEAT, age)
   const beatS = ROC_BEAT.period - ROC_BEAT.openS
@@ -117,7 +118,8 @@ export function riseHeight(age: number): number {
 
 /**
  * Its pose `age` s into its fight, given its dive: a bob in its glide, banked into its circle, pitched down into the dive
- * and up out of it, wings held high in the rise and swept back in the dive; `sinceDefeat` ≥ 0 its tumble and fall.
+ * and up out of it, its sails straining in the rise and still in the dive; `sinceDefeat` ≥ 0 its tumble and fall, its wing
+ * sails folding shut.
  */
 export function rocPose(out: RocPose, age: number, dive: DiveState, sinceDefeat: number): RocPose {
   const rising = 1 - smooth(clamp01(age / ROC.riseSeconds))
@@ -126,13 +128,13 @@ export function rocPose(out: RocPose, age: number, dive: DiveState, sinceDefeat:
   out.roll = -ROC.bank * Math.cos(age * ROC.circleRate)
   out.yaw = 0.3 * Math.cos(age * ROC.circleRate)
   out.flap = wingFlap(age) * (1 - dive.k) + 0.6 * rising
-  out.fold = 0.7 * dive.k
+  out.fold = 0
   out.drop = 0
   if (sinceDefeat >= 0) {
     out.pitch += ROC_FALL.pitch * clamp01(sinceDefeat / 0.8)
     out.roll += ROC_FALL.tumble * sinceDefeat
     out.flap = 0.9 * Math.sin(sinceDefeat * 9) * Math.max(0, 1 - sinceDefeat / 1.5)
-    out.fold = 0.4
+    out.fold = ROC_FALL.fold * smooth(clamp01(sinceDefeat / ROC_FALL.foldS))
     out.drop = fallDrop(sinceDefeat, ROC_FALL.gravity)
   }
   return out
@@ -150,15 +152,15 @@ export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, d
 }
 
 /**
- * Its carries (#1402): once both wing gems are broken it stops diving and throwing, and every `period` s from `lead` after
- * the wings fall it swoops low and tears a rock off the islands below (`grabS`, the rock rising `rise` into its talons from
- * under it), then hovers over the track ahead with it, climbing `climb` (`holdS`, its chest gem open only now), and drops
+ * Its carries (#1402): once both storm lanterns are broken it stops diving and throwing, and every `period` s from `lead` after
+ * the wings fall it swoops low and tears a rock off the islands below (`grabS`, the rock rising `rise` into its claws from
+ * under it), then hovers over the track ahead with it, climbing `climb` (`holdS`, its core open only now), and drops
  * it onto the rails: shootable as it falls (`gravity`), it smashes the track if it lands. `talon` is where the rock's turf
- * hangs in its local frame, the rock `rockRadius` across; it lands on the track no further than `reach` along it ahead.
+ * hangs in its claws, in its local frame, the rock `rockRadius` across; it lands on the track no further than `reach` along it ahead.
  */
 export const ROC_CARRY = {
   lead: 0.4, grabS: 1, holdS: 3.5, period: 6, dip: 60, climb: 200, rise: 420,
-  talon: [0, -60, 0], rockRadius: 90, gravity: 260, reach: 1600, spanLead: 150,
+  talon: [0, -262, 0], rockRadius: 90, gravity: 260, reach: 1600, spanLead: 150,
 } as const
 
 export interface CarryState {
@@ -170,7 +172,7 @@ export interface CarryState {
   n: number
 }
 
-/** Its carry `sinceWings` s after both wing gems broke (negative before). */
+/** Its carry `sinceWings` s after both storm lanterns broke (negative before). */
 export function carryAt(out: CarryState, sinceWings: number): CarryState {
   const { lead, grabS, holdS, period } = ROC_CARRY
   const u = sinceWings - lead
@@ -193,7 +195,7 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
   return out
 }
 
-/** Its chest gem is open while the rock is in its talons (grabbed or held), shut once it lets go: then the falling rock is the target. */
+/** Its core is open while the rock is in its claws (grabbed or held), shut once it lets go: then the falling rock is the target. */
 export function chestOpen(c: CarryState): boolean {
   return c.stage === 'grab' || c.stage === 'hold'
 }

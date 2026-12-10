@@ -29,7 +29,7 @@ export interface BossSpec {
   arriveOnRide?: boolean
   /**
    * Its defeat ends the run (#1498): `run:cleared` goes out at the kill whatever is still up, and the results follow
-   * `BOSS_KILL_HOLD_SECONDS` later (`bossWin.ts`). Level 9's Storm Roc: the run ends on its fall.
+   * `BOSS_KILL_HOLD_SECONDS` later (`bossWin.ts`). Level 9's Kite Fortress: the run ends on its fall.
    */
   endsRun?: boolean
 }
