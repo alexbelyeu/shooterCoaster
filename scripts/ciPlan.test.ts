@@ -4,7 +4,8 @@ import plan from './ciPlan.cjs'
 
 const { ciPlan, BIOME_LEVEL, ALL_SHARDS, pacingGroups, parallelism } = plan
 const pr = (...files: string[]) => ciPlan({ event: 'pull_request', files })
-const levelsOf = (p: { pacing: string[] }) => p.pacing.flatMap((g) => g.split(','))
+/** A plan's pacing levels, in registry order (the jobs group them by time, not order). */
+const levelsOf = (p: { pacing: string[] }) => Object.values(BIOME_LEVEL).filter((id) => p.pacing.some((g) => g.split(',').includes(id)))
 
 describe('ciPlan', () => {
   it('a docs-only PR skips the game jobs and portal', () => {
@@ -97,18 +98,21 @@ describe('ciPlan', () => {
 
   it('caps one PR at 4 smoke + 2 pacing jobs at once by day, none at night (New York)', () => {
     expect(parallelism(18)).toEqual({ smoke: 4, pacing: 2 }) // 13:00 New York
-    expect(parallelism(5)).toEqual({ smoke: 14, pacing: 3 }) // 00:00
-    expect(parallelism(10)).toEqual({ smoke: 14, pacing: 3 }) // 05:00
+    expect(parallelism(5)).toEqual({ smoke: 14, pacing: 5 }) // 00:00
+    expect(parallelism(10)).toEqual({ smoke: 14, pacing: 5 }) // 05:00
     expect(parallelism(11)).toEqual({ smoke: 4, pacing: 2 }) // 06:00
-    expect(parallelism(4)).toEqual({ smoke: 14, pacing: 3 }) // 23:00
+    expect(parallelism(4)).toEqual({ smoke: 14, pacing: 5 }) // 23:00
   })
 
-  it('plays every pacing level in at most three jobs', () => {
+  it('splits the pacing levels into jobs that each fit the 45-minute cap on a slow runner (#1739)', () => {
     const all = Object.values(BIOME_LEVEL)
-    expect(pacingGroups(all)).toEqual(['level1,level2,level3,level4', 'level5,level6,level7,level8', 'level9,level10'])
+    expect(pacingGroups(all)).toEqual(['level1,level6', 'level2,level3', 'level4,level9', 'level5,level7', 'level8,level10'])
+    expect(pacingGroups(['level5', 'level6', 'level7', 'level8'])).toEqual(['level5,level8', 'level6', 'level7'])
     expect(pacingGroups(['level6'])).toEqual(['level6'])
     expect(pacingGroups(['level2', 'level3'])).toEqual(['level2', 'level3'])
+    expect(pacingGroups(['level6', 'level11'])).toEqual(['level6', 'level11'])
     expect(pacingGroups([])).toEqual([])
+    expect(levelsOf({ pacing: pacingGroups(all) })).toEqual(all)
   })
 
   it('runs pacing for the levels a PR touches: its biome folder, or every level for shared ride / spawn / enemy code', () => {
@@ -131,7 +135,7 @@ describe('ciPlan', () => {
     const edit = (fn: (b: typeof head) => void) => {
       const base = structuredClone(head)
       fn(base)
-      return ciPlan({ event: 'pull_request', files: ['budgets.json'], budgets: { base, head } }).pacing.flatMap((g: string) => g.split(','))
+      return levelsOf(ciPlan({ event: 'pull_request', files: ['budgets.json'], budgets: { base, head } }))
     }
     expect(edit(() => {})).toEqual([])
     expect(edit((b) => { b.pacing._comment = 'older' })).toEqual([])

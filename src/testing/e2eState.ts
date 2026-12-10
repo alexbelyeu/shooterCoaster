@@ -10,6 +10,7 @@ import type { EnemyType, RideBeat } from '@/types/level'
 import type { LivePickup } from '@/combat/pickups/Pickups'
 import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
+import type { E2EBigScreen } from './e2eHook'
 import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
 import { hashString } from '@/utils/rng'
@@ -67,6 +68,12 @@ export function resetRunTally() {
   e2eFreeze.blocked = 0
   e2eFreeze.standing.clear()
 }
+
+/**
+ * Test hook (`__SC_TEST__.belayHunting`, the smoke's ride): false and no pest claims a climber (`combat/belayBoard.ts`), so one
+ * stays on its wall to be checked. Here, not in the board, so the board stays in the gym's world chunk (#1682).
+ */
+export const belayHunting = { on: true }
 
 /** Charge the Jelly (#1374), written by `Jellyfish.tsx` when the e2e flag is on: each live jelly's charge, and this run's charging hits and full-charge pops. */
 export const e2eJellies = { charge: new Map<string, number>(), charges: 0, pops: 0 }
@@ -218,6 +225,9 @@ export const e2eStriker = {
   live: 0,
   fizzled: 0,
 }
+
+/** Level 7's Big Screen (`biomes/city/BigScreen.tsx`, #1409) sets this while mounted under the e2e flag; `bigScreen()` calls it. A probe, not fields, to keep the shared chunk small. */
+export const e2eBigScreen: { read: (() => E2EBigScreen) | null } = { read: null }
 
 /**
  * Written by level 7's Grid Down (`biomes/city/GridDown.tsx`, #1406) when the e2e flag is on; read through `grid()`: the
