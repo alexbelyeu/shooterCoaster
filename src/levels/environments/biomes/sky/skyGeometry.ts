@@ -157,11 +157,12 @@ export function lampGeometry(): THREE.BufferGeometry {
 
 /**
  * The moored airship about its nose (the origin, at the mast head), its tail down the wind along -z: a cream envelope
- * in red bands, four fins, a wooden gondola slung under it and two propeller pods.
+ * in red bands, four fins, a wooden gondola slung under it and two propeller pods. `low`: fewer facets, for the ones at
+ * anchor round the far islands (`skyDressingGeometry.ts`).
  */
-export function airshipGeometry(): THREE.BufferGeometry {
+export function airshipGeometry(low = false): THREE.BufferGeometry {
   const { length: l, radius: r } = AIRSHIP
-  const env = new THREE.SphereGeometry(1, 20, 12).scale(r, r, l / 2).translate(0, 0, -l / 2)
+  const env = new THREE.SphereGeometry(1, low ? 10 : 20, low ? 6 : 12).scale(r, r, l / 2).translate(0, 0, -l / 2)
   const stripe = (_x: number, y: number, zz: number) => (Math.abs(y) < r * 0.18 && zz < -l * 0.15 && zz > -l * 0.85 ? '#c8352e' : '#f2e6cf')
   const fin = (rot: number) => {
     const g = new THREE.BoxGeometry(2, r * 0.9, l * 0.16).translate(0, r * 0.75, 0)
@@ -173,7 +174,7 @@ export function airshipGeometry(): THREE.BufferGeometry {
     painted(new THREE.BoxGeometry(r * 0.5, r * 0.32, l * 0.26), '#6b4a2e', [0, -r * 1.2, -l * 0.45]),
     painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * 0.38]),
     painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * 0.52]),
-    ...[1, -1].map((s) => painted(new THREE.CapsuleGeometry(r * 0.16, r * 0.4, 2, 8).rotateX(Math.PI / 2), '#3b3640', [s * r * 0.95, -r * 0.55, -l * 0.62])),
+    ...[1, -1].map((s) => painted(new THREE.CapsuleGeometry(r * 0.16, r * 0.4, low ? 1 : 2, low ? 5 : 8).rotateX(Math.PI / 2), '#3b3640', [s * r * 0.95, -r * 0.55, -l * 0.62])),
   ]))
 }
 
