@@ -21,7 +21,7 @@ const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 
 /**
  * Level 7's near drone rings, spread into each wave with its count and weight: nearer than a ring's default 700, since
- * further off a ring of six fits in one aim-assist circle (#1059). Seven to a ring and spread wider than the street (#1185): the
+ * further off a ring of six fits in one aim-assist circle (#1059). Nine to a ring (#1753, seven in #1185), spread wider than the street: the
  * hoop's sides stand in the towers, and the drones the street shows stand far apart. A narrower hoop, or ten to a ring, lines
  * the rings up down the middle of the street, one behind the next, four to seven in one circle at a time.
  */
@@ -450,9 +450,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    // 141 drones (15 of them the Helicopter's escorts) and 29 bots, 2695, + 63 drones shot blind (the V's, the lift rings' and
-    // the drop rings' but their spotters, #1404), 630, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3845
-    maxScore: 141 * 15 + 29 * 20 + 63 * 10 + 60 + 60 + 400,
+    // 136 drones (15 of them the Helicopter's escorts) and 26 bots, 2560, + 58 drones shot blind (the V's, the lift rings' and
+    // the drop rings' but their spotters, #1404), 580, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3660
+    maxScore: 136 * 15 + 26 * 20 + 58 * 10 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -471,15 +471,15 @@ const LEVELS: LevelConfig[] = [
     // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
     // and shot first it leaves the squad blind (`entities/spawning/surveillance.ts`); the street rings keep `DRONE_FLEE`'s timer.
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them:
-    // rings of nine and longer bot lines once Alex found it easier than the others (#1734, #1753), and escorts in the fight.
+    // rings of nine and a longer Street March once Alex found it easier than the others (#1734, #1753), and escorts in the fight.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
     ...withWavesAt(paceLevel({
       waves: [
-        { type: 'billboardBot', count: 15, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4 },
+        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
-        { type: 'hoverDrone', count: 9, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
-        { type: 'hoverDrone', count: 9, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
-        { type: 'hoverDrone', count: 8, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 2, formationSpread: 4 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
