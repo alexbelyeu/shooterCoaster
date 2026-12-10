@@ -7,19 +7,19 @@ steps    2
 reverb   0.4
 
 # Base is the whole song (layers only add): the box's hook, the bass gallop, the pipe organ and the rail clack.
-voice box     musicbox    vol=1.3  rev=0.4 bright=1.3
-voice bass    synbass     vol=0.5
+voice box     musicbox    vol=1.15  rev=0.4 bright=1.3
+voice bass    synbass     vol=0.45
 voice organ   pipe        vol=0.18 pan=-0.2 rev=0.5 center=G#3
 voice tick    block       vol=0.18 pan=0.35
 voice drone   drone       vol=0.8  bright=1.4
 voice drip    drip        vol=0.5  pan=0.45
 # Boss only, in base so the Wyrm arrives whatever the combo: the organ takes the hook two octaves down, timpani, a gong
-voice toccata pipe        vol=0.26 trans=-24 rev=0.5
-voice pound   timpani     vol=0.38
-voice gong    gong        vol=0.22 pan=-0.15
+voice toccata pipe        vol=0.22 trans=-24 rev=0.5
+voice pound   timpani     vol=0.3 
+voice gong    gong        vol=0.18 pan=-0.15
 # drums: the cart's kit (low tom on the group heads, a timber crack, rail anvil, chains); lead: ghost choir and the
 # shaft's signal bell; frenzy: string tremolo, harpsichord arpeggios and the heart racing
-voice tom     tomlo       vol=0.5  layer=drums
+voice tom     tomlo       vol=0.45 layer=drums
 voice crack   rim         vol=0.28 pan=-0.25 layer=drums
 voice clank   anvil       vol=0.18 pan=0.25 layer=drums
 voice chain   tamb        vol=0.22 pan=-0.4 layer=drums
@@ -27,7 +27,7 @@ voice ghost   choir       vol=0.38 pan=-0.2 layer=lead
 voice signal  bell        vol=0.22 pan=0.4 layer=lead
 voice trem    strings     vol=0.2  pan=0.3 trem=9 tremdepth=0.8 layer=frenzy
 voice harpsi  harpsichord vol=0.2  pan=-0.3 layer=frenzy
-voice race    heartbeat   vol=0.6  layer=frenzy
+voice race    heartbeat   vol=0.5  layer=frenzy
 
 # The cart starts: the gallop and the clack, the bell rings twice for the cage to drop.
 pattern intro
@@ -184,8 +184,13 @@ ghost   | E5/------------- | C#5\------------- | B#4/------------- | D#5\-------
 trem    | A4+C#5------------- | = | G#4+B#4------------- | = |
 harpsi  | A3 C#4 E4 C#4 A3 C#4 E4 C#4 A3 C#4 E4 A4 E4 C#4 | % | G#3 B#3 D#4 B#3 G#3 B#3 D#4 B#3 G#3 B#3 D#4 G#4 D#4 B#3 | % |
 
-# Sting: the gong, and the music box winds down through the hook's head, slowing and falling; then one drip.
+# Sting: the gong, and the music box and the gallop wind down through the hook's head, slowing and falling; the clack
+# and the tom keep time into the hook's return, and one drip.
 pattern S
+bass    | C#2- C#2 C#3 C#2- C#2 C#3 C#2- C#2 C#3 B2 G#2 | G#2- G#2 G#3 G#2- G#2 G#3 G#2- G#2 G#3 B#2 D#3 |
+organ   | _ | [G#]------------- |
+tick    | Xo.. xo.. xo..o. | Xo.. xo.. xoxoxo |
+tom     | _ | X... x... x..xxx |
 box     | G#5- G#5- C#6- B5- G#5--- E5- | D#5- E5- D#5- B#4- C#5----- |
 toccata | C#5+G#5+C#6------------- | _ |
 pound   | C#2------------- | _ |
