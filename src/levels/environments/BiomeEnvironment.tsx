@@ -162,7 +162,7 @@ export default function BiomeEnvironment({
       <Atmosphere atmosphere={atmosphere} fogRef={fogRef} darkSections={darkSections && { sections: darkSections, fog: fogMods }} />
 
       {/* Terrain mesh */}
-      <mesh geometry={groundGeo} material={groundMat} />
+      <mesh name="terrain" geometry={groundGeo} material={groundMat} />
 
       {/* Water (the world's sea, on a `hasWater` level) */}
       {hasWater && Water && <Water atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
