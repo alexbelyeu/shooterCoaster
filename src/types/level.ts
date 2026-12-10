@@ -287,6 +287,11 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
+   * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `BiomeDefinition.pads`): shoot a
+   * pad's buckle and its rats fly, worth `FLIPPED` more each while in the air; `maxScore` counts each one's bonus.
+   */
+  pads?: number
+  /**
    * The wave comes in the dark (#1410, level 10's Echo, `combat/echo.ts`): `maxScore` counts an "Echo!" (`ECHO_KILL`) on
    * each member, shot while a ping shows it. Any bat a ping shows pays it; this marks the ones the ride brings to the dark.
    */

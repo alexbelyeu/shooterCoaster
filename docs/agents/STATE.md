@@ -1,51 +1,44 @@
 # State of the game
 
-_Rewritten by the Director on 2026-11-30 (seventh Director run, `main` @ 06dcf2e). The
+_Rewritten by the Director on 2026-12-07 (eighth Director run, `main` @ 4a6d97d3). The
 Director rewrites this weekly; the Maintainer edits it when fixing things._
 
 ## Summary
 
-Week 6 (23–29 Nov) merged ~185 commits and finished most of what M4 can do before its last two worlds.
-**Every ride 1–8 is a ride-kit storyboard**: the Theme Park (#883), the Desert with a dark ride into the
-Pyramid and a jump gap between mesas (#892), the Ocean's glass tunnel (#893), Antarctica's ice cave and
-glacier helix (#896), the Inferno's lava tube, drop inside the cone and a backwards fight (#898), Neon
-Metropolis (#966) and the Jungle's first (#1013). **Level 7, Neon Metropolis, is content-complete**: the
-night city (#881), traffic and animated signs (#964), billboard bots (#982), the elevated highway (#986),
-the Helicopter (#967) and Alex's pick Neon Noir (#1151). **Level 8, Jungle Ruins, is a playable slice**
-(#959) with toucans and a placeholder Blimp. Alex said on 25 Nov that every level felt too easy (#1058,
-#1059): the pacing run now measures challenge (score share, bunching, boss time) and every level was
-retuned so enemies spread, escape when unshot and bosses fight back; levels 1, 2, 4, 5 and 6 meet the
-limits, 3 and 7 are still excused. The pacing gate sees only what the rider can shoot (#925) and levels
-1–5 meet its 3 s / 10% / boss 60% targets (#937). Also shipped: medals (#904), Boss Rush (#1012), the
-PWA with offline play (#1003), remappable keys and pad (#1002), phone haptics (#996), Night Rides for
-levels 2–6 (#931, #997), the Daily ghost (#1043), worlds in their own chunks (#889) and **startup JS from
-436 to ~360 KB gz** (#884, #979, #1028, #1115). Production deploys once a day now (#1015, #1047); the
-nightly was red 26–28 Nov and green on 29 Nov.
+Week 7 (30 Nov – 6 Dec) merged ~110 commits, fewer than week 6's ~185. Alex's #1347 ("x100 more fun within the
+existing 10 levels") turned the week into set pieces: at least two in every world, plus an enemy behaviour of its own
+per level (#1607). Alex's "Music is shit" (#1430) rescored every world as a different record (#1437–#1444, #1243,
+#1442) through a producer's brief (#1433) and a variety gate (#1434). The cost was collisions: 18 open PRs, 13 of them
+back with Fix, mostly conflicts between PRs on the same level (21 hand-backs on the night of 6 Dec). Alex's answers:
+one open PR per level (decision 2026-12-07), a cap on conflict hand-backs, and leaner CI. Builders have been braked for
+weekly usage since 7 Dec 04:03 UTC (#1740); Alex expects the brake to lift on Thursday.
 
-Alex's verdicts that held M3 came in: the Neo re-run (#561, 25 Nov) shows **no frame over 50 ms in play or
-the countdown**, and his 28 Nov gym note (the Tree to the end wall, #1119) is done. M3 is closed. M4
-("ten worlds, every ride a thrill", due 8 Jan) needs level 8 finished and levels 9 and 10 built:
-**Sky Harbour** (#1170) and the **Haunted Mine** (#1171), filed today.
+**Alex played all ten levels on 7 Dec** (#1728–#1736). Music is good on levels 1–8 and scores are fine on 1, 2 and 6.
+The defects: the Golden Blimp and the gym's rats sink into the ground; level 1's lawn looks like Minecraft; level 4
+scores 17k against ~5k elsewhere; level 7 shows "91 of 88 hit"; the Kraken is fought unseen underwater; you can shoot
+the Medusa's face in her finale; level 9 feels half built (bare green islands, a bird for a boss); level 10 is boring
+(its Blimp placeholder boss, Echo's strobing rings, its score). Each note is now a build issue (#1737, #1738,
+#1745–#1758). The production nightly has been red since 3 Dec (#1203).
 
 ## What exists
 
 ### Levels (`src/levels/LevelRegistry.ts`, `shippedLevels.ts`)
 
-Every level: 60 s, waves on `levels/pacing.ts`, boss at ~40 s whose defeat ends the run (#961, #983),
-a 10 s intro tour before Ready, a ride-kit v2 spline, three medals.
+Every level: 60 s, waves on `levels/pacing.ts`, boss at ~40 s whose defeat ends the run, a 10 s intro tour, a ride-kit
+v2 spline, three medals, a #1347 set piece or more, an enemy behaviour of its own (#1607), its own score.
 
-| Level | Biome | Finale | Pacing (budget) / challenge | Director's read |
-|---|---|---|---|---|
-| 1 Theme Park | themePark | Golden Blimp (to brief, #872) | 3 s / 10% / 60%; meets | The first 10 s show a wide flat green plain in the foreground and the balloons in one clump ahead: the first impression is emptier than the title world (#1192) |
-| 2 Desert | desert | Giant Scorpion (to brief) | targets; meets | Dark ride into the Pyramid, jump gap, the twists back (#1092) |
-| 3 Ocean | ocean | Kraken | targets; **challenge excused** (#1186) | Glass tunnel, whale, sea arch corkscrew |
-| 4 Antarctica | arctic | Yeti, now arriving on the ride with skuas (#1146) | targets (exactly 10%); meets | Ice cave, aurora crest, glacier helix |
-| 5 Inferno | volcanic | Magma Titan | targets; meets | Lava tube, drop inside the cone, the fight ridden backwards |
-| 6 Climbing Gym | gym (interior) | Medusa, IK arms pinned to the wall (#1128) | 3 s / **15%** / 70%; meets | Alex's notes all done; GPU passes this week (#1155, #1164); share to 10% (#1187) |
-| 7 Neon Metropolis | city (night) | Helicopter | **4.5 s / 45%** / 60%; **challenge excused** | Content-complete; the emptiest run in the game (#1185) |
-| 8 Jungle Ruins | jungle | Temple Guardian (#1180) | **5 s / 50%**, no boss floor | Slice: toucans only, ride without its set-pieces (#1179–#1183) |
-| 9 Sky Harbour | sky | placeholder Golden Blimp | **5 s / 30%** / 80%; **challenge excused** (#1176) | Slice: kite raiders over floating islands, ride without its storyboard (#1173–#1177) |
-| 10 Haunted Mine | mine (interior) | placeholder Golden Blimp | not set: **challenge** over (base 81%), waits on the Director (#1269) | Slice (#1184, PR #1268): bats in a lantern-lit cave hall, crystal cavern, underground lake, first ride; Mine Wyrm and the rest of the cast to come (#1171) |
+| Level | Finale | Week 7's set pieces on `main` | Alex, 7 Dec → issues |
+|---|---|---|---|
+| 1 Theme Park | Golden Blimp, now towing the car | Runaway Wheel (#1372), the tow | Blimp in the ground, Minecraft lawn → #1737 (waits on #1501), #1738 |
+| 2 Desert | Giant Scorpion in its sinkhole (#1365) | carrion crows (#1366), sand wakes | Scorpion hard to hit far off on curves → #1749 (P2) |
+| 3 Ocean | Kraken, Dragged Under (#1376) | Free the Whale (#1380), Rogue Wave (#1375), the whale rams (#1486) | Fought unseen underwater; water → #1747, #1748 (wait on the Maelstrom #1378) |
+| 4 Antarctica | Yeti | the Thaw, the Mammoth, Flash Freeze, brute throws, shallows | **17k score**, the snowball confusing → #1746 (waits on #1692) |
+| 5 Inferno | Magma Titan (the surge in QA, #1744) | the plug, the Overflow, drakes and bombs, imps feed the golem | Weak points unclear → #1750 (P2) |
+| 6 Climbing Gym | Medusa with the stone gaze (#1395) | belay duty (#1391), the fire alarm (#1392) | Rats clip, chalk unclear, Medusa's jaw, face shootable → #1751, #1752 |
+| 7 Neon Metropolis | Helicopter climbing out (#1408) | Spotted!, Grid Down, the Big Screen, the Rooftops | "91 of 88 hit", too easy → #1745, #1753 |
+| 8 Jungle Ruins | Temple Guardian | Shut the falls, the rope bridge (rules) | No note; four set-piece PRs sent back (#1519, #1542, #1549) |
+| 9 Sky Harbour | Storm Roc breaks the rails (#1498) | Slip the Moorings, crosswind tells | Half built, a bird for a boss, music → #1754, #1755, #1757 |
+| 10 Haunted Mine | placeholder Golden Blimp; the Mine Wyrm in draft (PR #1718) | its ride, geode and lake, Echo, bat roosts, skeleton miners | Boring, strobing rings, music → #1756, #1758; Ghost Shift #1411 |
 
 Modes: campaign, Night Ride (levels 1–6 at 3★), Daily Run (levels 1–3, World board and ghost), Boss Rush
 (eight bosses, 3★ everywhere). Level select is a 5 × 2 wall of boards already full at ten (#1191).
@@ -74,6 +67,9 @@ Modes: campaign, Night Ride (levels 1–6 at 3★), Daily Run (levels 1–3, Wor
 
 ## Numbers
 
+_Not re-measured on 7 Dec: the sandbox smoke could not reach a level inside its 270 s cap, and the builders are
+braked for usage. The figures below are from 30 Nov; Alex's playtest of every level stood in for this week's look._
+
 `npm run verify` on `main` @ 06dcf2e, 2026-11-30 (this sandbox, SwiftShader; frame ms relative only):
 **2703 unit tests in 233 files, lint, build, bundle and Lighthouse green** (SEO / A11y / BP 100,
 Performance 43 mobile / 59 desktop, report only). The full smoke ran the title, UI, Daily, Boss Rush and
@@ -96,19 +92,15 @@ Bundle: **total 665 KB gz (budget 668), largest chunk 168 (260), startup 360 (bu
 
 ## Known bugs and visual problems (ranked)
 
-1. **Levels 7 and 8 under the bar**: 45% / 50% of their runs with nothing to shoot (#1185, #1183); level 7's
-   10 s shot has no enemy in view; level 8 reads as bare green hills, not a jungle (#1193), has no boss of
-   its own (#1180) and one enemy type (#1179).
-2. **Level 1's first 10 seconds** look emptier than the title (#1192).
-3. **Bundle**: total JS 665 of 668 KB gz with two worlds to come (700 is the ceiling): #1188 moves each
-   world's cast out of `LevelScene`, #1189 takes 12 KB back.
-4. **The on-ride photo** failed CI's frame gate twice (#710, #887); re-scoped to render after the run (#701).
-5. **Telemetry dead** (above): no real-player frame data for the phone criterion.
-6. Level 4 sits exactly on its 10% share: any change adding an empty half second fails it (#1146).
-7. Production nightly red since 3 Dec (#1203): level4's boss step runs 21 s of its 20 s window since #1294
-   moved the Yeti's first roar (#1692; a roar timing that passes it fails level4's pacing share, item 6), and
-   the nightly `main` part hit its 60 min cap on 5 Dec with `pacing-late` 70 s under it (#1693). The deploy
-   check is green; the 6 Dec nightly was cancelled mid-run.
+1. **Production nightly red since 3 Dec** (#1203): level 4's boss step over its window (#1692), the pacing job's
+   45 min timeout (#1739), the gamepad check flaky on slow runners (#1543).
+2. **Alex's 7 Dec notes** (table above): ground clipping (#1737, #1751), scoring (#1745, #1746), the Kraken unseen
+   (#1747), the Medusa's face shootable (#1752), level 9 unfinished (#1754, #1755), level 10's rings (#1756).
+3. **PR pile-up**: 13 PRs back with Fix, several on the same level; the mechanic registry split (#1726), the e2e hook
+   split (#1621) and per-mechanic score limits (#1622) remove the shared lines they collide on.
+4. **Bundle**: shared JS at its 530 KB gz budget; #1742 (in QA) frees 3.4 KB, the Mine Wyrm moves the Blimp out
+   (themePark chunk raised to 19 for it); the ambience beds (#1523) wait for that room.
+5. **Telemetry dead** until Alex runs `supabase/migrations/0002`/`0003`: no real-player frame data for the phone criterion.
 
 ## Tech debt / architecture notes
 
@@ -121,8 +113,10 @@ Bundle: **total 665 KB gz (budget 668), largest chunk 168 (260), startup 360 (bu
 
 ## Half-done / placeholders
 
-- Level 8: placeholder boss, one enemy, ride without its waterfall / temple / ravine, level 3's score.
-- Levels 9 and 10: designed only.
-- Listen issues for Alex this week: level 8's themes (#1182), level 9's (#1177), level 10's (#1178) as
-  the Sound designer opens them.
-- The ride kit's on-ride photo (#701) and its layout follow-up (#973).
+- Level 10's boss: the Golden Blimp until the Mine Wyrm (PR #1718, draft) lands; the Singing Geode (#1413) and the Coil
+  (#1414) wait on it.
+- Level 9: the dressing (#1754) and a boss of its own (#1755); the clouds parting (PR #1556) and crosswind (PR #1469)
+  are back with Fix.
+- Level 8: Overgrowth, the Bloom and Swallowed (PRs #1519, #1542, #1549) are back with Fix; share 13% of 10% (#1504).
+- Sound revamp (#1432): every world has its own score; the ambience beds (PR #1523) and each world's own cues (#1447)
+  are still to land, and levels 9 and 10 are being rescored again (#1757, #1758).
