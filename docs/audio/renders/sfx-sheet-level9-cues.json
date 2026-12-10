@@ -1,0 +1,222 @@
+{
+  "name": "sfx-sheet-level9-cues",
+  "kind": "sfx",
+  "request": {
+    "kind": "sfxSheet",
+    "level": "level9",
+    "kills": false,
+    "cues": true
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.3,
+      "name": "wave tell"
+    },
+    {
+      "t": 2.5,
+      "name": "FRENZY sting"
+    },
+    {
+      "t": 4.9,
+      "name": "FRENZY lift (held 3.6 s)"
+    },
+    {
+      "t": 9.1,
+      "name": "boss arrival"
+    },
+    {
+      "t": 12.3,
+      "name": "boss hit (full hp)"
+    },
+    {
+      "t": 12.8,
+      "name": "boss hit (low hp)"
+    },
+    {
+      "t": 13.3,
+      "name": "boss defeat"
+    },
+    {
+      "t": 16.6,
+      "name": "pickup chime"
+    },
+    {
+      "t": 17.8,
+      "name": "star chime 1"
+    },
+    {
+      "t": 18.6,
+      "name": "star chime 2"
+    },
+    {
+      "t": 19.4,
+      "name": "star chime 3"
+    }
+  ],
+  "seams": [],
+  "bar": null,
+  "metrics": {
+    "seconds": 21.1,
+    "integrated": -24.1,
+    "shortTermMax": -21.9,
+    "lra": 18.1,
+    "truePeak": -8,
+    "clipped": 0,
+    "silence": 1.4,
+    "correlation": 0.992,
+    "below30Db": -34.9,
+    "bands": {
+      "sub": {
+        "pct": 0.5,
+        "db": -23.1
+      },
+      "low": {
+        "pct": 21.7,
+        "db": -6.6
+      },
+      "mid": {
+        "pct": 65.3,
+        "db": -1.8
+      },
+      "presence": {
+        "pct": 11.8,
+        "db": -9.3
+      },
+      "air": {
+        "pct": 0.7,
+        "db": -21.8
+      },
+      "below30": {
+        "pct": 0,
+        "db": -34.9
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null,
+    "sounds": [
+      {
+        "t": 0.3,
+        "name": "wave tell",
+        "peakDb": -9.9,
+        "tailMs": 1654
+      },
+      {
+        "t": 2.5,
+        "name": "FRENZY sting",
+        "peakDb": -8.4,
+        "tailMs": 1559
+      },
+      {
+        "t": 4.9,
+        "name": "FRENZY lift (held 3.6 s)",
+        "peakDb": -22.1,
+        "tailMs": 3904
+      },
+      {
+        "t": 9.1,
+        "name": "boss arrival",
+        "peakDb": -11.2,
+        "tailMs": 3187
+      },
+      {
+        "t": 12.3,
+        "name": "boss hit (full hp)",
+        "peakDb": -12.9,
+        "tailMs": 451
+      },
+      {
+        "t": 12.8,
+        "name": "boss hit (low hp)",
+        "peakDb": -12.9,
+        "tailMs": 411
+      },
+      {
+        "t": 13.3,
+        "name": "boss defeat",
+        "peakDb": -11.9,
+        "tailMs": 3272
+      },
+      {
+        "t": 16.6,
+        "name": "pickup chime",
+        "peakDb": -10.8,
+        "tailMs": 1198
+      },
+      {
+        "t": 17.8,
+        "name": "star chime 1",
+        "peakDb": -13.9,
+        "tailMs": 797
+      },
+      {
+        "t": 18.6,
+        "name": "star chime 2",
+        "peakDb": -12.5,
+        "tailMs": 797
+      },
+      {
+        "t": 19.4,
+        "name": "star chime 3",
+        "peakDb": -11.4,
+        "tailMs": 1644
+      }
+    ]
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -24.1,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "Short-term max",
+      "value": -21.9,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -8,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -34.9,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.992,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 18.1,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 1.4,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

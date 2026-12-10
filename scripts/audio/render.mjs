@@ -4,7 +4,8 @@
  *
  *   npm run build && npm run audio:render -- --music <title|level1..5|results-win|results-lose|<slot>.<theme>> [--seconds 30] [--seam]
  *     [--layers 0..3|ramp]  (the score's intensity layers, 0–3 held, or `ramp` up through them and down again)
- *   npm run audio:render -- --sfx-sheet [--level level1] [--kills]   (--kills: the world's guns, hit, combo tiers and every kill sound, its own sheet)
+ *   npm run audio:render -- --sfx-sheet [--level level1] [--kills | --cues]   (--kills: the world's guns, hit, combo tiers and every kill sound, its own sheet;
+ *     --cues: the world's wave tell, FRENZY sting and lift, boss arrival / hits / defeat, pickup and stars)
  *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--theme <name>]   (--theme: a theme option in its slot's place, `?theme=`)
  *   npm run audio:render -- --ride level1   (the ride's sounds: GO's launch whoosh, a chain lift, the drop's wind and rumble to top speed)
  *   npm run audio:render -- --resume level1 [--unpaused]   (a paused run's resume Ready / GO, the pause gate opening at GO; --unpaused: the same with no pause, the reference)
@@ -17,7 +18,7 @@
  * with --chain game it plays through the game's music chain instead, measured like a level's score. --seam
  * starts 10 s before the first loop seam instead of at the top, so the render crosses it (name suffix -seam); --sting
  * asks for the score's sting near the end, as a boss's defeat does, then the loop again (name suffix -sting).
- * Options: --name <file name> (default music-<track> / sfx-sheet-<level>[-kills] / mix-<level> / score-<engine>-<score>)
+ * Options: --name <file name> (default music-<track> / sfx-sheet-<level>[-kills|-cues] / mix-<level> / score-<engine>-<score>)
  *   --out docs/audio/renders  --seed 1  --url <running preview>
  * Writes <out>/<name>.{mp3,json,png}; the float WAV it measured stays in e2e-results/audio/ (a --mix also renders
  * <name>-music.wav, the same mix without SFX, to measure each kill against the music around it).
@@ -73,9 +74,10 @@ if (flag('music')) {
   defaultName = `music-${flag('music')}${seam ? '-seam' : ''}`
 } else if (argv.includes('--sfx-sheet')) {
   const kills = argv.includes('--kills')
-  request = { kind: 'sfxSheet', level: flag('level'), kills }
+  const cues = argv.includes('--cues')
+  request = { kind: 'sfxSheet', level: flag('level'), kills, cues }
   kind = 'sfx'
-  defaultName = `sfx-sheet-${flag('level') ?? 'level1'}${kills ? '-kills' : ''}`
+  defaultName = `sfx-sheet-${flag('level') ?? 'level1'}${kills ? '-kills' : cues ? '-cues' : ''}`
 } else if (flag('mix')) {
   // --boss: the boss arrives and falls mid-render, switching the score to its boss section and the sting (#598).
   const boss = argv.includes('--boss')
@@ -108,7 +110,7 @@ if (flag('music')) {
   kind = 'music'
   defaultName = `score-${chain === 'game' ? 'game' : original ? 'original' : 'port'}-${label}${seam ? '-seam' : sting ? '-sting' : ''}`
 } else {
-  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills] | --mix <level> [--boss] [--theme <name>] | --ride <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--chain game [--seam | --sting]] [--name n] [--out dir] [--seed n]')
+  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills | --cues] | --mix <level> [--boss] [--theme <name>] | --ride <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--chain game [--seam | --sting]] [--name n] [--out dir] [--seed n]')
   process.exit(2)
 }
 const NAME = flag('name') ?? defaultName
