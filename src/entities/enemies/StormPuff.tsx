@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { lastShot } from '@/combat/hitFeedback'
-import { getCollisionTargets } from '@/combat/CollisionManager'
 import { windNow } from '@/combat/crosswind.hot'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { eventBus } from '@/core/EventBus'
@@ -10,7 +9,8 @@ import { gameTime } from '@/core/gameClock'
 import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
-import { BOLT, STORM, THUNDERHEAD, boltPass, boltSide, boltsBy, joinFlock, loseMember, pulledTo, roleOf, stepFlock, stormRise, swellAt, threeOf } from './puffMerge'
+import { BOLT, STORM, THUNDERHEAD, boltSide, joinFlock, loseMember, roleOf, swellAt, threeOf } from './puffMerge'
+import { boltPass, boltsBy, pulledTo, stepFlock, stormRise } from './puffMerge.hot'
 import {
   PUFF_BOLT_FLEET, PUFF_BOLT_GEO, PUFF_BOLT_MAT, PUFF_FLEET, PUFF_GEO, PUFF_MAT, THUNDER_BOLT_GEO, THUNDERHEAD_DEATH_STYLE, THUNDER_FLEET, THUNDER_GEO, THUNDER_INNER_BOLTS,
 } from './skyEnemyAssets'
@@ -57,6 +57,7 @@ export default function StormPuff(props: EnemyProps) {
   // Its place in its wave's flock (-1 until it arrives), and the thunderhead it may become.
   const member = useRef(-1)
   const [storm, setStorm] = useState(false)
+  const stormed = useRef(false)
   const thunder = useRef({ hits: 0, shudderAt: -Infinity, bolts: 0, boltAt: -Infinity, end: new THREE.Vector3() })
 
   const updatePosition = useCallback(
@@ -74,12 +75,14 @@ export default function StormPuff(props: EnemyProps) {
           pulledTo(flock, m, time, _anchor)
           pull = three.pull
           hold = true
-          if (role === 'eaten' && swellAt(three, time) >= 1) return 'escaped'
+          if (role === 'eaten') {
+            // Swallowed: no longer a target while it shrinks into the swelling cloud
+            return swellAt(three, time) >= 1 ? 'escaped' : 'doomed'
+          }
           if (role === 'host') {
-            if (!storm) {
+            if (!stormed.current) {
+              stormed.current = true
               setStorm(true)
-              const target = getCollisionTargets().find((t) => t.id === id)
-              if (target) target.radiusSq *= STORM.radius * STORM.radius
             }
             const rise = stormRise(time - three.mergedAt - STORM.swellS)
             if (rise < 0) return 'escaped'
@@ -119,7 +122,7 @@ export default function StormPuff(props: EnemyProps) {
         _anchor.z + (Math.sin(t * DRIFT.rateZ) * DRIFT.z + _off.z) * loose,
       )
     },
-    [id, flock, storm, phase, hand, flee, camera],
+    [id, flock, phase, hand, flee, camera],
   )
 
   // A thunderhead takes `THUNDERHEAD.hits` hits, shuddering at each that doesn't bring it down.
@@ -197,6 +200,7 @@ export default function StormPuff(props: EnemyProps) {
       onHit={onHit}
       absorbHit={absorbHit}
       killBonus={killBonus}
+      radiusScale={storm ? STORM.radius : 1}
       {...(storm ? { deathStyle: THUNDERHEAD_DEATH_STYLE } : {})}
     >
       <group ref={modelRef} scale={[SCALE, SCALE, SCALE]}>

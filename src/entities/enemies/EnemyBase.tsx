@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect, useContext, useMemo } from 'react'
+import { hitRadiusOf } from './hitRadius'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
@@ -72,6 +73,8 @@ export interface EnemyProps {
   bridge?: BridgeSlot
   /** Drawn, hit and burst at this size (default 1): level 1's balloons in the Hall of Mirrors' tube (#1369). */
   scale?: number
+  /** The hit sphere's widening on top of `scale`, which draws too (a thunderhead is hit 2x wider than the puff, #1401). */
+  radiusScale?: number
   /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
   colour?: number
 }
@@ -140,13 +143,14 @@ export default function EnemyBase({
   deathStyle: style = DEATH_STYLES[type],
   after = 0,
   scale = 1,
+  radiusScale = 1,
   pointsAtHit,
   absorbHit,
   noStatue,
   colour,
 }: EnemyBaseProps) {
   const deathStyle = useMemo(() => scaleDeathStyle(style, scale), [style, scale])
-  const hitRadius = radius * scale
+  const hitRadius = hitRadiusOf(radius, scale, radiusScale)
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
   const aliveRef = useRef(true)

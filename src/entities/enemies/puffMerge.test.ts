@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { SCORE_VALUES } from '@/levels/scoring'
-import { BOLT, PULL, THUNDERHEAD, thunderheadBonus, thunderheadCount, STORM, boltPass, boltSide, boltsBy, createFlock, joinFlock, loseMember, pulledTo, roleOf, stepFlock, stormRise, type Flock, type P3 } from './puffMerge'
+import { BOLT, PULL, THUNDERHEAD, thunderheadBonus, thunderheadCount, STORM, boltSide, createFlock, joinFlock, loseMember, roleOf, type Flock, type P3 } from './puffMerge'
+import { boltPass, boltsBy, pulledTo, stepFlock, stormRise } from './puffMerge.hot'
 
 /** A line of puffs 150 apart, all arrived at second 0, the threes chosen. */
 function line(n: number): Flock {
