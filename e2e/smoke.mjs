@@ -738,12 +738,14 @@ const PHOTO_SETTLE_FRAMES = 5
  * CI frame rode ~0.04 of the track, near the 0.05 step `passedPhoto` reads as a jump, never a pass.
  */
 const PHOTO_RIDE_STEP = 0.2
-/** Frames ridden after the jump before the photo counts as missed: ~4× what `PHOTO_APPROACH` takes at the step. */
-const PHOTO_RIDE_FRAMES = 30
-/** Frames ridden first to measure the track share a frame rides, which sizes how many the marker needs. */
-const PHOTO_RIDE_PROBE_FRAMES = 3
-/** The frames the marker needs at the measured share, times this, before the photo counts as missed. */
-const PHOTO_RIDE_MARGIN = 2
+/**
+ * The ride after the jump stops waiting once the car is this far past the marker (the photo was missed) or after
+ * PHOTO_RIDE_FRAMES frames. A frame count alone failed level 9 (7 Dec, #1760): its ride is slow at the marker, and 30
+ * frames at the 0.2 s step covered 0.026 of the 0.03 approach.
+ */
+const PHOTO_PAST_MARKER = 0.01
+/** Most frames ridden after the jump: enough for the slowest ride to cover the approach at the step, several times. */
+const PHOTO_RIDE_FRAMES = 150
 /** No frame drawn in this long is a stalled page, not a slow runner: the photo step stops waiting. */
 const PHOTO_STALL_MS = 60000
 /**
@@ -796,13 +798,11 @@ async function ridePhotoProblems(page, id) {
       s.setTimeScale(1)
       return s.rideProgress
     }, PHOTO_RIDE_STEP)
-    const readRide = () => ({ done: window.__SC_TEST__.ridePhoto.taken, frames: window.__SC_TEST__.frames, progress: window.__SC_TEST__.rideProgress })
-    const probe = await waitPhotoFrames(page, readRide, PHOTO_RIDE_PROBE_FRAMES)
-    // A long level rides a smaller track share per frame at the same step, so the frames the marker needs come from what the probe rode.
-    const perFrame = probe.drawn > 0 ? (probe.progress - jumpedTo) / probe.drawn : 0
-    const need = perFrame > 0 ? Math.ceil((PHOTO_APPROACH / perFrame) * PHOTO_RIDE_MARGIN) : PHOTO_RIDE_FRAMES
-    const more = probe.done ? { ...probe, drawn: 0 } : await waitPhotoFrames(page, readRide, Math.max(PHOTO_RIDE_FRAMES, need))
-    ride = { ...more, drawn: probe.drawn + more.drawn }
+    ride = await waitPhotoFrames(
+      page,
+      new Function(`const s = window.__SC_TEST__; return { done: s.ridePhoto.taken || s.rideProgress > s.ridePhoto.at + ${PHOTO_PAST_MARKER}, frames: s.frames }`),
+      PHOTO_RIDE_FRAMES,
+    )
     await page.evaluate(({ rideRate, timerStepMax }) => {
       window.__SC_TEST__.rideRate = rideRate
       window.__SC_TEST__.timerStepMax = timerStepMax
