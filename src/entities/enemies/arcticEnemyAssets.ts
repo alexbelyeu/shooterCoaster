@@ -25,7 +25,6 @@ interface SnowFamily {
   buttons: number
   grin: number
   hat: 'beanie' | 'bowler' | 'topHat'
-  brows?: boolean
   scarfTails: number
 }
 
@@ -40,24 +39,16 @@ function hat(kind: SnowFamily['hat'], [r, y]: Ball): THREE.BufferGeometry[] {
     const top = y + 0.48 * r
     return [
       paintedAt(new THREE.SphereGeometry(1.04 * r, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), SNOW_BEANIE, pose([0, top, 0], [-0.15, 0, 0], [1, 1.05, 1])),
-      paintedAt(new THREE.CylinderGeometry(1.07 * r, 1.07 * r, 0.32 * r, 8, 1, true), SNOW_BEANIE, pose([0, top, 0], [-0.15, 0, 0])),
       paintedAt(new THREE.IcosahedronGeometry(0.32 * r, 0), SNOW_WHITE, pose([0, top + 1.1 * r, -0.16 * r])),
     ]
   }
-  if (kind === 'bowler') {
-    const brim = y + 0.7 * r
-    const tilt: Vec3 = [-0.08, 0, 0.14]
-    return [
-      paintedAt(new THREE.SphereGeometry(0.74 * r, 8, 2, 0, Math.PI * 2, 0, Math.PI / 2), SNOW_HAT, pose([0, brim, 0], tilt, [1, 0.95, 1])),
-      paintedAt(new THREE.CylinderGeometry(1.02 * r, 1.02 * r, 0.08 * r, 8), SNOW_HAT, pose([0, brim, 0], tilt)),
-      paintedAt(new THREE.CylinderGeometry(0.76 * r, 0.76 * r, 0.18 * r, 8, 1, true), SNOW_SCARF, pose([0, brim + 0.12 * r, 0], tilt)),
-    ]
-  }
-  const brim = y + 0.78 * r
+  // A low bowler or a tall top hat: crown, brim and band.
+  const tall = kind === 'topHat' ? 1.15 : 0.6
+  const brim = y + 0.75 * r
   return [
     paintedAt(new THREE.CylinderGeometry(0.92 * r, 0.92 * r, 0.12 * r, 8), SNOW_HAT, pose([0, brim, 0])),
-    paintedAt(new THREE.CylinderGeometry(0.6 * r, 0.64 * r, 1.15 * r, 8), SNOW_HAT, pose([0, brim + 0.6 * r, 0])),
-    paintedAt(new THREE.CylinderGeometry(0.66 * r, 0.66 * r, 0.22 * r, 8, 1, true), SNOW_HAT_BAND, pose([0, brim + 0.2 * r, 0])),
+    paintedAt(new THREE.CylinderGeometry(0.6 * r, 0.64 * r, tall * r, 8), SNOW_HAT, pose([0, brim + 0.5 * tall * r, 0])),
+    paintedAt(new THREE.CylinderGeometry(0.66 * r, 0.66 * r, 0.2 * r, 8, 1, true), kind === 'topHat' ? SNOW_HAT_BAND : SNOW_SCARF, pose([0, brim + 0.18 * r, 0])),
   ]
 }
 
@@ -78,16 +69,12 @@ function snowFamily(f: SnowFamily): THREE.BufferGeometry {
     }),
     paintedAt(new THREE.ConeGeometry(0.13 * hr, 0.7 * hr, 5), SNOW_CARROT, pose(onFront(head, 0, -0.02 * hr, 0.3 * hr), [Math.PI / 2, 0, 0])),
     ...Array.from({ length: f.buttons }, (_, i) => coal(0.11 * mid[0], onFront(mid, 0, (0.3 - 0.32 * i) * mid[0], 0))),
-    paintedAt(new THREE.TorusGeometry(neck + 0.3 * tube, tube, 3 + (f.scarfTails > 1 ? 1 : 0), f.hat === 'beanie' ? 8 : 9), SNOW_SCARF, pose([0, neckY, 0], [Math.PI / 2, 0, 0])),
+    paintedAt(new THREE.TorusGeometry(neck + 0.3 * tube, tube, 3, 9), SNOW_SCARF, pose([0, neckY, 0], [Math.PI / 2, 0, 0])),
     ...Array.from({ length: f.scarfTails }, (_, i) =>
       paintedAt(new THREE.BoxGeometry(0.5 * hr, 1.3 * hr - 0.35 * hr * i, 0.16 * hr), SNOW_SCARF,
         pose([0.38 * neck + 0.42 * hr * i, neckY - 0.7 * hr + 0.15 * hr * i, 0.88 * neck], [0.35, 0.25, 0.12 + 0.25 * i]))),
     ...hat(f.hat, head),
   ]
-  if (f.brows) {
-    parts.push(...[-1, 1].map((s) => paintedAt(new THREE.BoxGeometry(0.42 * hr, 0.1 * hr, 0.12 * hr), SNOW_COAL,
-      pose(onFront(head, s * 0.36 * hr, 0.42 * hr, 0.02 * hr), [0, 0, s * 0.35]))))
-  }
   const g = mergePainted(parts)
   g.scale(f.girth, 1, f.girth)
   return darkUnder(sunShaded(g), -20, 10, 0.72)
@@ -102,9 +89,9 @@ export const SNOWMAN_GEO = snowFamily({ balls: SNOWMAN_BALLS, girth: 1, buttons:
 export const SNOWMAN_SCOUT_GEO = snowFamily({
   balls: [[20, 0, 8, 6], [13.5, 25, 8, 5], [10.5, 42, 8, 5]], girth: 0.8, buttons: 2, grin: 3, hat: 'beanie', scarfTails: 1,
 })
-/** A boulder with arms: a broad base, a small head down in its shoulders, a top hat and a scowl. */
+/** A boulder with arms: a broad base, a small head down in its shoulders and a top hat. */
 export const SNOWMAN_BRUTE_GEO = snowFamily({
-  balls: [[20, 0, 12, 8], [15.5, 24, 10, 7], [8.5, 39, 9, 6]], girth: 1.15, buttons: 4, grin: 5, hat: 'topHat', brows: true, scarfTails: 2,
+  balls: [[20, 0, 12, 8], [15.5, 24, 10, 7], [8.5, 39, 9, 6]], girth: 1.15, buttons: 4, grin: 5, hat: 'topHat', scarfTails: 2,
 })
 
 /** Each member's shoulders, where `SNOWMAN_*_ARM_GEO`'s origin goes, in the body's frame (before the group's scale). */
@@ -118,8 +105,6 @@ const snowmanArm = (side: -1 | 1) => sunShaded(mergePainted([
   ...([[0.55, 0.3], [-0.5, 0.2], [0.05, -0.45]] as const).map(([up, back]) =>
     paintedAt(new THREE.CylinderGeometry(0.1, 0.3, 5, 3, 1, true), SNOW_TWIG,
       pose([side * (15 + 2.3 * Math.cos(up)), 2.3 * Math.sin(up), back * 2], [back, 0, -side * (Math.PI / 2 - up)]))),
-  // A side shoot off the elbow.
-  paintedAt(new THREE.CylinderGeometry(0.08, 0.22, 3.5, 3, 1, true), SNOW_TWIG, pose([side * 9.8, 1.4, 0], [0, 0, -side * (Math.PI / 2 - 0.6)])),
 ]))
 export const SNOWMAN_LEFT_ARM_GEO = snowmanArm(-1)
 export const SNOWMAN_RIGHT_ARM_GEO = snowmanArm(1)
@@ -128,11 +113,7 @@ export const SNOWMAN_RIGHT_ARM_GEO = snowmanArm(1)
 // colours; never the coal, scarf, carrot, hats or twigs) keeps it brighter than the shaded snow it stands on.
 // A thin rim: a broad one washed the hats and scarf (small, so mostly edge) out to grey.
 const SNOW_RIM = { color: '#dceaff', intensity: 0.35, power: 3.5 }
-const SNOW_LIFT_APPLY = /* glsl */ `{
-  float hi = max(vColor.r, max(vColor.g, vColor.b));
-  float lo = min(vColor.r, min(vColor.g, vColor.b));
-  totalEmissiveRadiance += uSnowLift * hi * step(0.2, hi) * step(0.6, lo / max(hi, 1e-3));
-}`
+const SNOW_LIFT_APPLY = /* glsl */ `{vec3 c=vColor;float h=max(c.r,max(c.g,c.b));totalEmissiveRadiance+=uSnowLift*h*step(.2,h)*step(.6*h,min(c.r,min(c.g,c.b)));}`
 export const SNOWMAN_MAT = withEmissivePatch(withRim(new THREE.MeshPhongMaterial({
   vertexColors: true,
   specular: '#a0a8b8',
