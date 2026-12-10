@@ -14,7 +14,7 @@ import { currentPhase, weakPointHp, type WeakPointSpec } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
   MEDUSA_ARM_GEO, MEDUSA_BODY_GEO, MEDUSA_GAZE_GEO, MEDUSA_GAZE_MAT, MEDUSA_HAND_GEOS, MEDUSA_CROWN_HEAD_GEO, MEDUSA_CROWN_SNAKE_COLOR, MEDUSA_HAIR_GEO, MEDUSA_HAIR_MAT, MEDUSA_HUB_GEO, MEDUSA_HUB_MAT,
-  MEDUSA_JEWEL_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS,
+  MEDUSA_JEWELS_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS, MEDUSA_STARE_SNAKE_COLOR,
   MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT,
 } from './medusaAssets'
 import { MEDUSA_ARM, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, MEDUSA_RISE, SNAKE, MEDUSA_HUB, type RootPose } from './medusaMotion'
@@ -43,7 +43,7 @@ const STRIKE_TRAUMA = [0.1, 160] as const
 const DEFEAT_TRAUMA = [0.6, 900] as const
 const GAZE_TRAUMA = [0.3, 700] as const
 const BREAK_TRAUMA = [0.45, 600] as const
-/** Her phases: two of snakes, her stare (the jewels, #1395), the crown snake. */
+/** Her phases: two of snakes, her stare (its two snakes, #1395, #1752), the crown snake. */
 const STARE = 2
 const CROWN = 3
 const EXIT_SECONDS = MEDUSA_DEFEAT.laughS + MEDUSA_DEFEAT.sinkS + 0.6
@@ -91,7 +91,8 @@ function layBone(arms: THREE.InstancedMesh, i: number, from: readonly number[], 
 
 /**
  * Climbing Gym finale: she rises out of the Starr; shoot the snakes in her curls, four and four more, then her stare turns
- * the hall to stone until both jewels beside her nose are shot (#1395), then the crown snake.
+ * the hall to stone until both snakes rearing over her brow are shot (#1395, #1752), then the crown snake. Only snakes are
+ * ever targets: the jewels on her face light with her stare but are never shot.
  */
 export default function Medusa(props: BossProps) {
   const spineRef = useRef<THREE.InstancedMesh>(null)
@@ -113,6 +114,9 @@ export default function Medusa(props: BossProps) {
       duck: 0,
       spin: 0,
       burst: false,
+      /** Her stare's cues, each fired once (#1629). */
+      gazeCued: false,
+      breakCued: false,
     }),
     [],
   )
@@ -122,7 +126,7 @@ export default function Medusa(props: BossProps) {
     if (!spine) return
     const color = new THREE.Color()
     SNAKE_SLOTS.forEach((s, i) => {
-      color.set(s.phase === CROWN ? MEDUSA_CROWN_SNAKE_COLOR : MEDUSA_SNAKE_COLORS[i % MEDUSA_SNAKE_COLORS.length])
+      color.set(s.phase === CROWN ? MEDUSA_CROWN_SNAKE_COLOR : s.phase === STARE ? MEDUSA_STARE_SNAKE_COLOR : MEDUSA_SNAKE_COLORS[i % MEDUSA_SNAKE_COLORS.length])
       for (let k = 0; k < N; k++) {
         spine.setColorAt(i * N + k, color)
         spine.setMatrixAt(i * N + k, ZERO)
@@ -252,17 +256,22 @@ export default function Medusa(props: BossProps) {
         eventBus.emit(CAMERA_TRAUMA_EVENT, DEFEAT_TRAUMA[0], DEFEAT_TRAUMA[1])
       }
 
-      // Her stare (#1395): her jewels light and her eyes open, the stone spreads out from her over the hall, the rails and
-      // the car, grey closing in from the screen's edges, until both jewels are shot and it cracks off out from her again.
+      // Her stare (#1395): two snakes rear over her brow, her jewels light and her eyes open, the stone spreads out from her
+      // over the hall, the rails and the car, grey closing in from the screen's edges, until both snakes are shot (#1752)
+      // and it cracks off out from her again.
       const stareAt = sim.phaseAt[STARE]
       const breakAt = sim.phaseAt[CROWN] ?? (fighting ? null : age - sinceDefeat)
       const since = stareAt === null ? -1 : age - stareAt
       const sinceBreak = breakAt === null ? -1 : age - breakAt
-      if (since >= 0 && since - dt < 0) {
+      if (since >= 0 && !sim.gazeCued) {
+        sim.gazeCued = true
         eventBus.emit('wave:announce', MEDUSA_GAZE.label)
         eventBus.emit(CAMERA_TRAUMA_EVENT, GAZE_TRAUMA[0], GAZE_TRAUMA[1])
       }
-      if (sinceBreak >= 0 && sinceBreak - dt < 0 && since >= 0) eventBus.emit(CAMERA_TRAUMA_EVENT, BREAK_TRAUMA[0], BREAK_TRAUMA[1])
+      if (sinceBreak >= 0 && since >= 0 && !sim.breakCued) {
+        sim.breakCued = true
+        eventBus.emit(CAMERA_TRAUMA_EVENT, BREAK_TRAUMA[0], BREAK_TRAUMA[1])
+      }
       const broken = gazeBreak(sinceBreak)
       const reach = broken >= MEDUSA_GAZE.reach ? 0 : gazeReach(since)
       PETRIFY.value.set(HUB.x, HUB.y, HUB.z, reach)
@@ -328,7 +337,7 @@ export default function Medusa(props: BossProps) {
   )
 
   const renderWeakPoint = useCallback(
-    (w: WeakPointSpec) => w.id.startsWith('jewel-') ? <mesh geometry={MEDUSA_JEWEL_GEO} material={MEDUSA_JEWEL_MAT} /> : (
+    (w: WeakPointSpec) => (
       <group ref={(g) => { if (g) heads.set(w.id, g); else heads.delete(w.id) }} scale={0.001}>
         <mesh geometry={w.id === 'crown' ? MEDUSA_CROWN_HEAD_GEO : MEDUSA_SNAKE_HEAD_GEO} material={MEDUSA_SNAKE_HEAD_MAT} />
       </group>
@@ -340,6 +349,7 @@ export default function Medusa(props: BossProps) {
     <>
       <mesh geometry={MEDUSA_BODY_GEO} material={MEDUSA_SKIN_MAT} />
       <mesh geometry={MEDUSA_HAIR_GEO} material={MEDUSA_HAIR_MAT} />
+      <mesh geometry={MEDUSA_JEWELS_GEO} material={MEDUSA_JEWEL_MAT} />
       <mesh ref={gazeRef} geometry={MEDUSA_GAZE_GEO} material={MEDUSA_GAZE_MAT} visible={false} />
     </>
   )
