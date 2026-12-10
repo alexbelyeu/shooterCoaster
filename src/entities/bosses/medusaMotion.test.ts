@@ -20,7 +20,6 @@ const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b
 describe('Medusa spec', () => {
   it('four snakes, four more, the two of her stare, then the crown snake, and nothing else; 900 points; a 32 hp fight', () => {
     expect(MEDUSA.weakPoints.map((w) => w.phase)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3])
-    // Medusa.tsx lays the snakes by index: one weak point per slot, in their order, each placed at its snake's head.
     expect(MEDUSA.weakPoints).toHaveLength(SNAKE_SLOTS.length)
     SNAKE_SLOTS.forEach((s, i) => expect(MEDUSA.weakPoints[i].phase).toBe(s.phase))
     expect(MEDUSA.weakPoints.slice(8).map((w) => w.id)).toEqual(['stare-l', 'stare-r', 'crown'])

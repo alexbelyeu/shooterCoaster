@@ -166,10 +166,7 @@ function jaw(q: THREE.Vector3): void {
   q.y = -softMin(-q.y, -underside, 0.03)
 }
 
-/**
- * A flush of warmth over her cheeks, light catching the bone (the tops of her cheekbones and her chin) and shadow in her
- * eye sockets and the hollows under her cheekbones: a tint for `skin`.
- */
+/** Warmth over her cheeks, light on her cheekbones and chin, shadow in her eye sockets and under her cheekbones. */
 function faceTint(p: THREE.Vector3, c: THREE.Color): void {
   if (p.z < 20) return
   const x = Math.abs(p.x)
@@ -377,10 +374,7 @@ export const MEDUSA_HAIR_MAT = withRim(
   { color: '#ffd9b0', intensity: 0.5, power: 2.2 },
 )
 
-/**
- * A jewel each side of the bridge of her nose, in one draw: they glint, and blaze while she stares (Medusa.tsx). Her
- * face is never a target: the snakes of her stare are (#1752).
- */
+/** A jewel each side of the bridge of her nose, in one draw; never a target (#1752), they blaze while she stares (Medusa.tsx). */
 export const MEDUSA_JEWELS_GEO = (() => {
   const jewels = [-1, 1].map((side) => new THREE.OctahedronGeometry(4.2, 0).translate(...onFace(side * 11.5, 51, 3.5)))
   const g = mergeGeometries(jewels)

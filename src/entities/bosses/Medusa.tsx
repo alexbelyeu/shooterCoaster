@@ -91,8 +91,7 @@ function layBone(arms: THREE.InstancedMesh, i: number, from: readonly number[], 
 
 /**
  * Climbing Gym finale: she rises out of the Starr; shoot the snakes in her curls, four and four more, then her stare turns
- * the hall to stone until both snakes rearing over her brow are shot (#1395, #1752), then the crown snake. Only snakes are
- * ever targets: the jewels on her face light with her stare but are never shot.
+ * the hall to stone until both snakes rearing over her brow are shot (#1395, #1752), then the crown snake.
  */
 export default function Medusa(props: BossProps) {
   const spineRef = useRef<THREE.InstancedMesh>(null)
@@ -114,7 +113,6 @@ export default function Medusa(props: BossProps) {
       duck: 0,
       spin: 0,
       burst: false,
-      /** Her stare's cues, each fired once (#1629). */
       gazeCued: false,
       breakCued: false,
     }),

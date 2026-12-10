@@ -165,11 +165,9 @@ export const MAGMA_TITAN: BossSpec = {
 }
 
 /**
- * Four snakes, four more, the two of her stare, then the crown snake: shoot every snake in her hair, each only as it
- * strikes (`snakeShut`, #1059); after the first eight her stare turns the hall to stone until both its snakes are shot
- * (#1395, #1752); then the crown snake. Only snakes are ever targets, nothing on her face. One per `SNAKE_SLOTS` slot, in
- * its order (Medusa.tsx lays them by index), placed every frame at its head, so no offset. Hp for a fight the smoke's boss
- * step clears inside its 20 s at 2 hits a second (#452).
+ * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
+ * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
+ * 20 s at 2 hits a second (#452).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
