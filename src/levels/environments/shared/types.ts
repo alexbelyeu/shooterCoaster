@@ -10,6 +10,7 @@ import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
 import type { PlacedTree } from './treePlacement'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { SlipSpec } from '@/entities/spawning/slipSpec'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
@@ -89,6 +90,8 @@ export interface BiomeFeaturesProps {
   lavaBombs?: LevelConfig['lavaBombs']
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`): the High Striker and its battery, on the day ride only (Theme Park's Features). */
   highStriker?: boolean
+  /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`): creepers across the rails (Jungle's Features). */
+  overgrowth?: boolean
   /** Level 10's Echo (#1410): the level has a wave in the dark (`EnemyWave.echo`), so its shots there ping (Mine's Features). */
   echo?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`): the airship's shackles and cargo, not in Boss Rush (Sky's Features). */
@@ -203,6 +206,8 @@ export interface BiomeDefinition {
    * #1172): what stands on the ground (the towers' feet) reads `floor` itself in place of the mesh's surface (`createTerrainSurface`).
    */
   floorAsDrawn?: boolean
+  /** What the enemies stand and spawn on where it isn't the terrain (the gym's mats over its floor, #1751); the boss and the props keep the ground. */
+  surface?: HeightFunction
   /** An interior's walls and roof, inset: enemies are placed inside them, never behind a wall. */
   bounds?: PlacementBounds
   /** Landmarks and big props a ground enemy stood away from the track keeps out of (`spawnPlacement.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */
@@ -220,6 +225,8 @@ export interface BiomeDefinition {
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** The crash pad seats a wave's `pads` members sit on, and their flights off them (#1394, `spawning/padFlight.hot.ts`): the gym's. */
+  pads?: readonly CrashPad[]
   /** The timber sets a `roost` wave hangs under (`entities/enemies/batRoost.ts`): the mine's drift. */
   roost?: RoostSpec
   /** Where a `spill` wave flies out from at a ride distance (`spawning/spill.ts`): the Theme Park's runaway wheel (#1372). */

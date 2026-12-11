@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, ECHO_KILL, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, ECHO_KILL, FLIPPED, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -12,6 +12,7 @@ import { belayMaxBonus } from '@/combat/belay'
 import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 import { shippedLevels } from './shippedLevels'
+import { thunderheadBonus } from '@/entities/enemies/puffMerge'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
@@ -21,13 +22,14 @@ import { planDistance } from '@/track/rideV2.hot'
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), level 5's Uncorked! (#1379) and every climber saved (#1391). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379) and every climber saved (#1391). */
 const expectedMaxScore = (l: LevelConfig) =>
   computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
   (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
   (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) +
   crosswindBonus(l.crosswind) +
   mooringsMaxScore(l) +
+  thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
   // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
   (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0)
@@ -87,18 +89,18 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3705, Kraken 5413, Yeti 3880, Magma Titan 3926, Medusa 3670, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3705, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3790, Helicopter 3660, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
       ['level2', 'giantScorpion', 3705],
       ['level3', 'kraken', 5413],
-      ['level4', 'yeti', 3880],
+      ['level4', 'yeti', 3340],
       ['level5', 'magmaTitan', 3926],
-      ['level6', 'medusa', 3670],
-      ['level7', 'helicopter', 3025],
+      ['level6', 'medusa', 3790],
+      ['level7', 'helicopter', 3660],
       ['level8', 'templeGuardian', 3635],
-      ['level9', 'stormRoc', 3500],
+      ['level9', 'stormRoc', 3650],
       ['level10', 'goldenBlimp', 4270],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
@@ -239,6 +241,11 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'scorpion', count: 2, wakes: 9 }])).toBe(2 * (SCORE_VALUES.scorpion + UNEARTHED.score))
   })
 
+  it('counts each crash pad rat flipped (#1394), never more than the wave has members', () => {
+    expect(computeMaxScore([{ type: 'rat', count: 12, pads: 8 }])).toBe(12 * SCORE_VALUES.rat + 8 * FLIPPED.score)
+    expect(computeMaxScore([{ type: 'rat', count: 2, pads: 9 }])).toBe(2 * (SCORE_VALUES.rat + FLIPPED.score))
+  })
+
   it('counts each drone shot blind (#1404): every member of a spotter wave but the spotter, only hover drones hunt so', () => {
     expect(computeMaxScore([{ type: 'hoverDrone', count: 7, spotter: true }])).toBe(7 * SCORE_VALUES.hoverDrone + 6 * BLIND.score)
     expect(computeMaxScore([{ type: 'hoverDrone', count: 7 }])).toBe(7 * SCORE_VALUES.hoverDrone)
@@ -246,7 +253,7 @@ describe('computeMaxScore', () => {
     for (const level of levels) {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
-    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(49)
+    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {

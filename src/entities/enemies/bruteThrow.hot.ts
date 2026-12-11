@@ -10,7 +10,7 @@
  * Every snowman alive joins `AMMO` (`joinAmmo`) and posts where it is each frame while it walks (`postAmmo`); one that
  * stops posting (shot, sunk) is never picked. Times are game seconds.
  */
-import { lobAt, type Point3 } from '@/entities/bosses/bossProjectile.hot'
+import { aimPoint, lobAt, lobSpent, passedCamera, type LobFlight, type Point3 } from '@/entities/bosses/bossProjectile.hot'
 
 export const BRUTE_THROW = {
   /** Farthest a snowman can stand from the brute (on the ground) and be picked. */
@@ -27,13 +27,8 @@ export const BRUTE_THROW = {
   windUpSeconds: 0.8,
   holdFrom: 80,
   holdUp: 170,
-  /** The lob to the car: its height over the straight line at its middle, and where it passes the camera. */
-  flightSeconds: 1.4,
-  arc: 140,
-  side: 40,
-  drop: 18,
-  /** Share of a flight it keeps going past the camera before it is gone. */
-  overshoot: 0.25,
+  /** The lob to the car, as a boss's projectiles fly: one in the air at a time. */
+  lob: { flightS: 1.4, arc: 140, side: 40, drop: 18, overshoot: 0.25, pool: 1 } satisfies LobFlight,
   /** Dropped by a shot brute: its fall to the snow. */
   dropSeconds: 0.45,
   /** A snowman not posted this recently is gone (shot, sunk) and never picked. */
@@ -57,6 +52,8 @@ export interface Ammo {
   thrower: Thrower | null
   /** The camera's right (+1) or left (−1) it passes on. */
   side: 1 | -1
+  /** Its flight's progress last frame (`passedCamera`). */
+  prevS: number
   /** Passed the camera this frame (`takeSplat` reads it once). */
   splat: boolean
 }
@@ -80,7 +77,7 @@ export interface CameraFrame {
 
 export function createAmmo(): Ammo {
   // eslint-disable-next-line sc/no-hot-path-alloc -- cold: once per snowman, as it mounts
-  return { x: 0, y: 0, z: 0, postedAt: -1, sinking: false, stage: AMMO_STAGE.free, since: 0, from: { x: 0, y: 0, z: 0 }, thrower: null, side: 1, splat: false }
+  return { x: 0, y: 0, z: 0, postedAt: -1, sinking: false, stage: AMMO_STAGE.free, since: 0, from: { x: 0, y: 0, z: 0 }, thrower: null, side: 1, prevS: 0, splat: false }
 }
 
 export function createThrower(): Thrower {
@@ -195,15 +192,6 @@ export function holdPoint(t: Thrower, u: number, out: Point3): Point3 {
   return out
 }
 
-/** Where a thrown one aims: beside and below the camera on its side, where the car is now. */
-export function aimPoint(cam: CameraFrame, side: 1 | -1, out: Point3): Point3 {
-  const { position: p, right: r, up: u } = cam
-  out.x = p.x + r.x * side * BRUTE_THROW.side - u.x * BRUTE_THROW.drop
-  out.y = p.y + r.y * side * BRUTE_THROW.side - u.y * BRUTE_THROW.drop
-  out.z = p.z + r.z * side * BRUTE_THROW.side - u.z * BRUTE_THROW.drop
-  return out
-}
-
 /** The wind-up's progress (0–1) of `t`'s throw at `time`, −1 when it isn't winding up. */
 export function windUp(t: Thrower, time: number): number {
   const a = t.ammo
@@ -231,19 +219,21 @@ export function ammoPose(a: Ammo, time: number, cam: CameraFrame, groundY: numbe
     // The release: from overhead, to the side of the view it is already on.
     holdPoint(t, 1, a.from)
     a.side = sideOf(cam, a.from)
+    a.prevS = 0
     a.stage = AMMO_STAGE.flight
     a.since += T.windUpSeconds
     t.threw = true
   }
   if (a.stage === AMMO_STAGE.flight) {
-    const s = (time - a.since) / T.flightSeconds
-    lobAt(out, a.from, aimPoint(cam, a.side, _to), s, T.arc)
-    if (s >= 1 && !a.splat && a.thrower) {
+    const s = (time - a.since) / T.lob.flightS
+    lobAt(out, a.from, aimPoint(_to, cam.position, cam.right, cam.up, a.side, T.lob), s, T.lob.arc)
+    if (passedCamera(a.prevS, s) && a.thrower) {
       a.splat = true
       endThrow(a)
     }
+    a.prevS = s
     place(a, out)
-    if (s >= 1 + T.overshoot) a.stage = AMMO_STAGE.spent
+    if (lobSpent(T.lob, s)) a.stage = AMMO_STAGE.spent
     return a.stage
   }
   if (a.stage === AMMO_STAGE.drop) {
