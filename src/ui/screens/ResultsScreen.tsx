@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { m } from 'framer-motion'
-import { medalRun, runBest, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
+import { medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { runNextStar } from '@/levels/scoring'
 import { sfx } from '@/audio/sfx'
@@ -41,6 +41,7 @@ function snapshotRun() {
     variant: s.runVariant,
     score: Math.round(s.score),
     kills: s.kills,
+    targetsHit: targetsHit(s),
     totalEnemies: s.totalEnemies,
     hits: s.hits,
     shotsFired: s.shotsFired,
