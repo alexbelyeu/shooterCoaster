@@ -215,9 +215,8 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
-    const added = addedBy(w).reduce((n, g) => n + g.count * SCORE_VALUES[g.type], 0)
     return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
-      + added
+      + addedBy(w).reduce((n, g) => n + g.count * SCORE_VALUES[g.type], 0)
   }, boss ? bossMaxScore(boss) : 0)
 }
 

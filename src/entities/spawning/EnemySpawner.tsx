@@ -180,12 +180,12 @@ interface JoinedEnemy {
   rebuilt?: boolean
 }
 
-/** Every enemy of the level: scatter positions now, formation and trackside slots for placement at activation. */
 /** Whether a trackside wave's slot `i` of `total` is one of its `crew` repair drones (#1613): spread evenly through its bots. */
 function crewSlot(i: number, crew: number, total: number): boolean {
   return Math.floor(((i + 1) * crew) / total + 0.5) > Math.floor((i * crew) / total + 0.5)
 }
 
+/** Every enemy of the level: scatter positions now, formation and trackside slots for placement at activation. */
 function generateEnemies(
   waves: EnemyWave[],
   heightFn: HeightFunction,
