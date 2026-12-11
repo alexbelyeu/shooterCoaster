@@ -12,6 +12,7 @@ import { belayMaxBonus } from '@/combat/belay'
 import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 import { shippedLevels } from './shippedLevels'
+import { thunderheadBonus } from '@/entities/enemies/puffMerge'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
@@ -21,13 +22,14 @@ import { planDistance } from '@/track/rideV2.hot'
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), level 5's Uncorked! (#1379) and every climber saved (#1391). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379) and every climber saved (#1391). */
 const expectedMaxScore = (l: LevelConfig) =>
   computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
   (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
   (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) +
   crosswindBonus(l.crosswind) +
   mooringsMaxScore(l) +
+  thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
   // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
   (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0)
@@ -98,7 +100,7 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 3790],
       ['level7', 'helicopter', 3025],
       ['level8', 'templeGuardian', 3635],
-      ['level9', 'stormRoc', 3500],
+      ['level9', 'stormRoc', 3650],
       ['level10', 'goldenBlimp', 4270],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
