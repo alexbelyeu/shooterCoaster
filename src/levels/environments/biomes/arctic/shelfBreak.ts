@@ -12,7 +12,12 @@
  */
 import { createRng, hashString } from '@/utils/rng'
 import { alongSegment, BIOME_TERRAIN_CONFIGS, type HeightFunction, type NoiseTerrainConfig, type TrackSample } from '@/utils/terrainNoise'
-import { CREST_SECOND } from './arcticTrack'
+
+/**
+ * The airtime crest's second, where the shelf breaks: the ride (`arcticTrack.ts`) lands its crest on it. It lives here, not
+ * there, so the world chunk doesn't pull in the ride builder (#1807).
+ */
+export const CREST_SECOND = 27
 
 /** The shelf: the ravines' floors. */
 export const SHELF_RAVINES = (BIOME_TERRAIN_CONFIGS.arctic as NoiseTerrainConfig).ravines!
