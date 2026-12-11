@@ -17,7 +17,7 @@ import { GYM_SCALE } from './scale'
 /** The smoke's sheets under the trusses (their bottom chord is at 22.5 m): metres up; the wall ride rolls through them. */
 const SMOKE_SHEETS = [19.6, 20.8, 22] as const
 /** The sprinklers: their pipes along the trusses' bottom, raining over the pit and the hall's north half (metres). */
-const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.07, near: [4, 12] } as const
+const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.05, near: [4, 12] } as const
 /** The Flame in world units: the smoke's `vWorld` is world / `GYM_SCALE`, hall-centred, not the blockout's corner frame. */
 const FLAME_AT = toWorld({ ...FLAME.centre, y: 0 })
 /** Amber beacons high on the long walls and the Starr's, under the windows (metres). */
@@ -112,12 +112,12 @@ const rainFragment = /* glsl */ `
   varying float vAlong;
   varying float vNear;
   void main() {
-    // Bright at the head, trailing off up the streak
-    float a = (1.0 - vAlong) * 0.6 * vNear * (0.5 + 0.5 * uLight);
+    // Bright at the head, trailing off up the streak; blue, so it reads as water, not chalk (#1751)
+    float a = (1.0 - vAlong) * 0.55 * vNear * (0.5 + 0.5 * uLight);
     #ifdef USE_FOG
       a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
     #endif
-    gl_FragColor = vec4(vec3(0.62, 0.68, 0.75) * a, a);
+    gl_FragColor = vec4(vec3(0.38, 0.6, 0.92) * a, a);
   }
 `
 

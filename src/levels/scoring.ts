@@ -89,6 +89,9 @@ export function crosswindBonus(gusts: readonly Gust[] | undefined): number {
   return Math.round(seconds * READ_THE_WIND.readsPerSecond) * READ_THE_WIND.bonus
 }
 
+// A thunderhead shot down (#1401): `THUNDERHEAD`, `thunderheadCount` and `thunderheadBonus` live with its rules in the sky
+// world's chunk (`entities/enemies/puffMerge.ts`), so the code every level loads carries none of them.
+
 /**
  * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
  * worth `crateScore`) and the kite raiders who bail out of its gondola, all counted in `maxScore` (`mooringsMaxScore`).
