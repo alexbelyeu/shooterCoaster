@@ -16,6 +16,8 @@ import { CLOUD, LIGHTHOUSE } from './config'
 import Moorings from './Moorings'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
 import { skyLayout } from './skyLayout'
+import { skyDressing } from './skyDressing'
+import { skyDressingGeometry } from './skyDressingGeometry'
 
 /**
  * The whiteout's veil (#1175): a white sphere this far round the camera, as opaque as the cloud deck's dark section is deep
@@ -31,7 +33,8 @@ const FALL_LOOK = {
 const BEACON = { size: 260, pulse: 0.9 } as const
 
 /**
- * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), the waterfalls pouring off
+ * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), what stands on them and hangs
+ * off them (one: buildings, docks, rigging, terraces, roots, airships at anchor, `skyDressing.ts`, #1754), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
  * airship at the mast (one, and its lines, shackles and cargo crates on the level with Slip the Moorings: `Moorings`), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
  * spray on the lens (one, only there: `FallSpray`) and the crosswind's streamers (one, only in a gust: `WindTells`, #1468;
@@ -73,6 +76,8 @@ export default function SkyFeatures({ track, atmosphere, moorings = false }: Bio
   useEffect(() => () => {
     for (const a of Object.values(assets)) a.dispose()
   }, [assets])
+  const dressing = useMemo(() => skyDressingGeometry(skyDressing(layout, track)), [layout, track])
+  useEffect(() => () => dressing.dispose(), [dressing])
 
   const islands = useMemo(() => layout.islands.map((i) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z }, i.yaw, i.radius)), [layout])
   const rocks = useMemo(() => layout.rocks.map((r) => yawScaleMatrix(r, r.yaw, r.size)), [layout])
@@ -100,6 +105,7 @@ export default function SkyFeatures({ track, atmosphere, moorings = false }: Bio
     <>
       <StaticInstances matrices={islands} geometry={assets.island} material={assets.propMat} />
       <StaticInstances matrices={rocks} geometry={assets.rock} material={assets.rockMat} />
+      <mesh geometry={dressing} material={assets.propMat} />
       <StaticInstances matrices={falls} geometry={assets.fall} material={assets.fallMat} />
       <mesh geometry={assets.harbour} material={assets.harbourMat} />
       <mesh geometry={assets.lamp} material={assets.lampMat} />
