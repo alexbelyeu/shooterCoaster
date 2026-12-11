@@ -123,11 +123,6 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
 /** A torch's flame stands this far over the ledge it burns on. */
 const TORCH_FLAME = 14
 
-/**
- * The Night Ride's torches on the temple (#1296), in its model frame: one on each corner of every ledge, a pair either side
- * of the stair's balustrades on each, and two by the shrine's doorway, so the stepped silhouette reads in the dark from
- * any side.
- */
 /** The glyphs carved round every tier's faces (#1418), a row at mid-tier: their width, height and spacing along a face. */
 export const TEMPLE_GLYPH = { width: 30, height: 12, spacing: 84 } as const
 
@@ -156,6 +151,11 @@ export function templeGlyphs(): { at: [number, number, number]; yaw: number }[] 
   return out
 }
 
+/**
+ * The Night Ride's torches on the temple (#1296), in its model frame: one on each corner of every ledge, a pair either side
+ * of the stair's balustrades on each, and two by the shrine's doorway, so the stepped silhouette reads in the dark from
+ * any side.
+ */
 export function templeTorches(): [number, number, number][] {
   const h = TEMPLE.tierHeight
   const torches: [number, number, number][] = []

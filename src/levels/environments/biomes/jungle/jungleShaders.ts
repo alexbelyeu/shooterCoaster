@@ -178,8 +178,9 @@ attribute float aGrow;
 uniform float uGrowth;
 `
 
+// BLOOM_FRONT is not a whole number, so it prints as a GLSL float
 const BLOOM_GROW = /* glsl */ `
-  transformed = aPivot + (transformed - aPivot) * clamp((uGrowth - aGrow) / ${BLOOM_FRONT.toFixed(2)}, 0.0, 1.0);
+transformed=aPivot+(transformed-aPivot)*clamp((uGrowth-aGrow)/${BLOOM_FRONT},0.0,1.0);
 `
 
 /** The Bloom's material, lit and vertex-coloured as the jungle's undergrowth is, and its growth uniform (0..1). */

@@ -15,31 +15,27 @@ const PETAL_COUNT = 6
 /** A petal's tip from the flower's middle, in its scale (`bloom.ts` keeps it off the rails). */
 const FLOWER_REACH = 0.6
 
-class Builder {
-  position: number[] = []
-  color: number[] = []
-  pivot: number[] = []
-  grow: number[] = []
-  private _color = new THREE.Color()
+type Builder = ReturnType<typeof builder>
 
-  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, colors: THREE.Color[], pivot: THREE.Vector3, grow: number) {
-    for (const [i, p] of [a, b, c].entries()) {
-      this.position.push(p.x, p.y, p.z)
-      this._color.copy(colors[Math.min(i, colors.length - 1)])
-      this.color.push(this._color.r, this._color.g, this._color.b)
-      this.pivot.push(pivot.x, pivot.y, pivot.z)
-      this.grow.push(grow)
-    }
-  }
-
-  geometry(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.position, 3))
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.color, 3))
-    g.setAttribute('aPivot', new THREE.Float32BufferAttribute(this.pivot, 3))
-    g.setAttribute('aGrow', new THREE.Float32BufferAttribute(this.grow, 1))
-    g.computeBoundingSphere()
-    return g
+/** The Bloom's triangles, gathered as its four attributes; `aPivot` and `aGrow` are the growth shader's (`createBloomMaterial`). */
+function builder() {
+  const attrs = { position: [] as number[], color: [] as number[], aPivot: [] as number[], aGrow: [] as number[] }
+  return {
+    tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, colors: THREE.Color[], pivot: THREE.Vector3, grow: number) {
+      for (const [i, p] of [a, b, c].entries()) {
+        const { r, g, b: bl } = colors[Math.min(i, colors.length - 1)]
+        attrs.position.push(p.x, p.y, p.z)
+        attrs.color.push(r, g, bl)
+        attrs.aPivot.push(pivot.x, pivot.y, pivot.z)
+        attrs.aGrow.push(grow)
+      }
+    },
+    geometry(): THREE.BufferGeometry {
+      const g = new THREE.BufferGeometry()
+      for (const [name, values] of Object.entries(attrs)) g.setAttribute(name, new THREE.Float32BufferAttribute(values, name === 'aGrow' ? 1 : 3))
+      g.computeBoundingSphere()
+      return g
+    },
   }
 }
 
@@ -115,7 +111,7 @@ function addFlower(b: Builder, f: Flower) {
 
 export function bloomGeometry(arches: readonly Arch[], flowers: readonly Flower[]): THREE.BufferGeometry {
   const rng = createRng(14184)
-  const b = new Builder()
+  const b = builder()
   for (const arch of arches) addArch(b, arch, rng)
   for (const f of flowers) addFlower(b, f)
   return b.geometry()
