@@ -26,7 +26,8 @@ its combat, two kills (their real shot left to land or fly out first) and a prim
 (floored at 0; any level whose `stats().levelBystanders` is above 0 gets this check), the combo reset, no kill or hit counted, `bystandersHit` 1 and the don't-shoot hint shown; the shot holds the red
 "−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
 behind the curtain's chord, time frozen: with the sluice gate open the sheet must run; then `shutFalls()` with the car in the gate's window, the level timer
-let run until the sheet is dry, and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
+run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
+and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
 `level7-repair.png` and `level7-repair-closeup.png` (#1613: the level timer runs on to the next street whose repair drone is free, `downRepairableBot()`
 shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen for the shots, then the bot must stand again, `repairs().rebuilt`;
 any level with a repair crew out, `repairs().crew`, gets it), `<id>-combat.png`
@@ -125,6 +126,10 @@ them to `results.json` (`initTimings` on the `countdown` entry); no thresholds, 
 banked of ten sampled track points (plus, on a v2 ride, the hook's `rideFastest`: 1.5 s before its top speed) where the scan saw wind streaks (held opacity > 0.05, else the point with the most; picked by the streaks measured, not by speed, #913; the scan is in `results.json`): the wind streaks must show and the rail rumble shake there, the camera must bank ≥ 1° at the most banked of the scan's points and the held re-ride (each point's bank is the most over its hold, since a jump resets the rig and its bank eases in; a slow runner's scan can under-read them all, #1479), and GO's launch must have shoved the view (`cameraWeight.feelMax.launch` > 0.3, #697; the step waits for the shove to pass its peak before its first jump, which resets the rig) (`speed.png`). From the shove on it holds the level timer (the scan outlasts the 60 s run on a slow runner) and fails if the run left `playing`. On a level with a
 tunnel (#332, the hook's `tunnel.spans`), it then freezes game time, rides to the first one's approach
 (`<id>-tunnel-entry.png`, not blank) and 75% of the way through it (`<id>-tunnel.png`): the car must be inside (`tunnel.index`),
+at least 35% of the frame dark and some of it near white (its lights).
+On level 9 the ride step also shoots the clouds parted (#1400, the hook's `cloudHole`): with game time held it jumps the car
+just past the corkscrew, where the hole is full (`<id>-hole.png`, not blank, `cloudHole.radius` > 0, its draw calls in `results.json`
+`cloudHole`), then back to the ride step's moment, where the hole must be shut again.
 at least 35% of the frame dark and some of it near white (its lights). In a mirror tunnel (#1369, the hook's `mirrors().panels`) it then
 lets the level timer run to 14.5 s (the tube's balloons hang from 14 s), rides back to the same point, waits for a reflection,
 shoots one with `shootReflection()` and wants exactly one panel shattered (`mirrors().shattered`) and the score unchanged
@@ -181,6 +186,9 @@ phase between the first and the last) and clears those, then her stare, where on
 (`midShots`, `level6-boss-stare.png`, #1752), then only the crown snake is exposed (`level6-boss-crown.png`;
 with her ducked back into the star for it (#856) it then rides to 0.627 and 0.64 of the lap, `level6-boss-pass-63.png` / `-64.png`, the turn away round her shoulder; the checks and their lap fractions are in `e2e/bossChecks.mjs`, held to each boss's arrival on the ride by `bossChecks.test.ts`)
 before she laughs and sinks back into the star in a chalk burst (`level6-boss-down.png`).
+On level8 the Temple Guardian lays its head across the finale's straight once its eyes break (#1419): the step waits for its
+heart to open (`level8-boss-lowered.png`), rides into its throat (`lastShot`, `level8-boss-inside.png`, failing unless the
+heart is on screen from there) and beats it inside, so `level8-boss-down.png` is the burst round the car.
 When level9 is in the run, the step rides to 0.8 of the lap (`rideTo`: the finale's run east) and summons the Storm Roc:
 its wing gems are the first phase (`level9-boss.png`), then only the chest gem (`level9-boss-chest.png`). Before its pass shot it
 breaks the finale's first breakable span (`breakAt: [0.843]`, `breakTrackAt`, as a rock landing there does; a fraction

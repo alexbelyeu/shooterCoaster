@@ -847,10 +847,18 @@ async function fallsShot(page, id) {
   await freezeAt(FALLS_GATE_AT)
   const shut = await page.evaluate(() => window.__SC_TEST__.shutFalls())
   if (!shut) problems.push(`falls: the gate didn't shut at track ${FALLS_GATE_AT}`)
-  // The sheet dries over level time (`DRY_S`): release the held timer for those ~2 s, then go behind it.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
-  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryFront >= 1, null, { timeout: 30000, polling: 100 }).catch(() => {})
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  // The sheet dries over level time (`DRY_S`): release the held timer, stopped exactly at `dryAt` (the masks' wake), then
+  // go behind it. Waiting on the sheet's front instead held the timer wherever the poll caught it: on a slow runner
+  // that was the first frame past front 1, short of `dryAt` (#1700). The shrine publishes `dryAt` on its next frame.
+  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryAt !== null, null, { timeout: 20000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.stopAtLevelTime = s.sluice().dryAt
+    s.holdLevelTime = false
+    s.setTimeScale(1)
+  })
+  await page.waitForFunction(() => { const f = window.__SC_TEST__.sluice(); return f.dryAt !== null && f.levelTime >= f.dryAt }, null, { timeout: 30000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true; window.__SC_TEST__.stopAtLevelTime = null })
   await freezeAt(FALLS_SHOT_AT)
   const dry = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls') }
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
@@ -2456,6 +2464,35 @@ async function speedScan(page, levelId) {
   return { id: 'speed', problems, speed: { level: levelId, fraction: best.fraction, scan: samples, ...w }, tunnel: tunnel.result }
 }
 
+/** Past the full hole (track fraction) that `<id>-hole.png` is shot from: the corkscrew, over the drop. */
+const HOLE_SHOT_PAST_FULL = 0.02
+
+/**
+ * Level 9's clouds part (#1400, the hook's `cloudHole`): with game time held by the ride step, jump the car past the moment the hole is
+ * full, shoot `<id>-hole.png` (the world below through it; not blank) and check the hole is open, then put the car back
+ * where the ride step left it, the hole shut again.
+ */
+async function cloudHoleShot(page, levelId) {
+  const hole = await page.evaluate(() => window.__SC_TEST__.cloudHole && { ...window.__SC_TEST__.cloudHole })
+  if (!hole) return { problems: [], result: null }
+  const back = await page.evaluate(() => window.__SC_TEST__.rideProgress)
+  const jump = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+  }
+  // Game time is already held by the ride step (its stop at the shot's moment); `rideTo` still moves the car
+  await jump(hole.full + HOLE_SHOT_PAST_FULL)
+  const open = await page.evaluate(() => ({ radius: window.__SC_TEST__.cloudHole.radius, drawCalls: window.__SC_TEST__.drawCalls }))
+  const img = await imageStats(page, await page.screenshot({ path: path.join(OUT, `${levelId}-hole.png`), timeout: SHOT_TIMEOUT }))
+  await jump(back)
+  const shut = await page.evaluate(() => window.__SC_TEST__.cloudHole.radius)
+  const problems = []
+  if (!(open.radius > 0)) problems.push(`the clouds never parted past the corkscrew (hole radius ${open.radius})`)
+  if (looksBlank(img)) problems.push('the frame over the hole looks blank')
+  if (shut !== 0) problems.push(`the hole stayed open (radius ${shut}) with the car back before the jump`)
+  return { problems, result: { tear: hole.tear, full: hole.full, radius: Math.round(open.radius), drawCalls: open.drawCalls } }
+}
+
 /** How far through a tunnel `<id>-tunnel.png` is shot: past the middle, with the exit ahead. */
 const TUNNEL_SHOT_AT = 0.75
 /** `<id>-tunnel-entry.png` looks at its entry portal from this far back (× the tunnel's length). */
@@ -2978,7 +3015,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3088,11 +3125,13 @@ async function bossCheck(page, check) {
       await page.evaluate((n) => window.__SC_TEST__.bossHit(n), hp)
     }
   }
-  const midway = await boss()
+  let midway = await boss()
   // A last phase fought somewhere of its own (the scorpion's sinkhole beside the final lift, #1365): ride there first.
   if (lastRideTo !== null) await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastRideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const surfaced = await stepBoss(page, midSettleS, { exposed: 1 })
+  // A last phase shut until it has surfaced (the Guardian's heart, open once its head is down across the rails, #1419).
+  if (midway.exposed.length === 0) midway = await boss()
   await page.screenshot({ path: path.join(OUT, `${level}-${midShot}.png`), timeout: SHOT_TIMEOUT })
   // Ducked back for her last phase: the ride's last stretch past her, for a look that it stays clear of her bust.
   // A rock that landed there (#1498): its pass shot shows the broken span with the car over it.
@@ -3101,6 +3140,15 @@ async function bossCheck(page, check) {
     await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     await page.screenshot({ path: path.join(OUT, `${level}-boss-pass-${Math.round(t * 100)}.png`), timeout: SHOT_TIMEOUT })
+  }
+  // The Temple Guardian's head down across the rails (#1419): the car carried into its throat for the last phase, its
+  // heart in the back of it, and beaten there, so the kill's shot is the burst out through its crown.
+  let inside = null
+  if (lastShot) {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastShot.at)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    inside = await boss()
+    await page.screenshot({ path: path.join(OUT, `${level}-${lastShot.name}.png`), timeout: SHOT_TIMEOUT })
   }
   // Free the Whale's ram (#1486): freed, and under the sea with the head over the rider, until it holds the eye open.
   let ramHeldAfter = null
@@ -3159,6 +3207,8 @@ async function bossCheck(page, check) {
   if (settled === null || result.onScreenAtStart < minOnScreen)
     problems.push(`${result.onScreenAtStart} first-phase weak points on screen after ${settled ?? settleS + BOSS_STEP_EXTRA_S} s (want ≥ ${minOnScreen})`)
   if (surfaced === null) problems.push(`the last phase [${lastPhase}] never came on screen within ${midSettleS} s`)
+  if (inside && !inside.exposed.some((e) => e.onScreen && lastPhase.includes(e.id)))
+    problems.push(`from inside at track ${lastShot.at} the last phase [${lastPhase}] is not on screen ([${inside.exposed.map((e) => `${e.id}${e.onScreen ? '' : ' off'}`)}])`)
   if (ram !== null && ramHeldAfter === null) problems.push(`the freed whale never rammed the Kraken within ${1 + BOSS_STEP_EXTRA_S} s under the sea (${level}-boss-ram.png)`)
   if (!(result.fightSeconds <= BOSS_FIGHT_SECONDS))
     problems.push(`the fight takes ${result.fightSeconds.toFixed(1)} s at ${BOSS_HITS_PER_SECOND} hits a second (${hits} hp, on screen after ${settled} + ${surfaced} s): over its ${BOSS_FIGHT_SECONDS} s window`)
@@ -5712,10 +5762,12 @@ async function run() {
     const png = await page.screenshot({ path: path.join(OUT, `${id}.png`), timeout: SHOT_TIMEOUT })
     const img = await imageStats(page, png)
     const enemyShot = { ...(await captureEnemyCloseup(page, id, png)), levelTime: stats.levelTime }
+    const hole = await cloudHoleShot(page, id)
     const { frames } = ride
     const frameSeconds = ride.ms / 1000
-    const problems = [...tour.problems]
+    const problems = [...tour.problems, ...hole.problems]
     stats.tour = tour.shots
+    if (hole.result) stats.cloudHole = hole.result
     const spawnDigest = await nextSpawnDigest(page, null)
     if (!spawnDigest) problems.push('spawnDigest() never reported the spawns')
 
