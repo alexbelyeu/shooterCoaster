@@ -2,7 +2,7 @@ import { useMemo, useRef, useEffect, useContext, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { atmosphereFor } from './nightPreset'
-import type { BiomeType, DarkSectionSpec, LevelConfig, RogueWaveSpec, SeaArchSpec, WeatherKind, WhaleBreachSpec } from '@/types/level'
+import type { BiomeType, DarkSectionSpec, LevelConfig, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import {
@@ -20,6 +20,7 @@ import TreeField from './shared/TreeField'
 import { placeTrees } from './shared/treePlacement'
 import ParticleField from './shared/ParticleField'
 import Weather from './shared/Weather'
+import type { LevelWeather } from './shared/weatherPulse'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
 import { AERIAL_OFF, resolveAerialFog, setAerialFog } from './shared/aerialFog'
 import { addTerrainGlow, createNoiseTerrain, createTerrainMaterial } from './shared/terrainMesh'
@@ -33,7 +34,7 @@ interface BiomeEnvironmentProps {
   /** The track's dark sections (#752), dimming the atmosphere while the rider is in one. */
   darkSections?: readonly DarkSectionSpec[]
   /** The weather its waves bring (#798): fog and driven streaks with the wave. */
-  weather?: WeatherKind
+  weather?: LevelWeather
   whale?: WhaleBreachSpec
   rogueWave?: RogueWaveSpec
   /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
@@ -177,7 +178,7 @@ export default function BiomeEnvironment({
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
-      {weather && <Weather kind={weather} atmosphere={atmosphere} fog={fogMods} />}
+      {weather && <Weather weather={weather} atmosphere={atmosphere} fog={fogMods} />}
     </>
   )
 }
