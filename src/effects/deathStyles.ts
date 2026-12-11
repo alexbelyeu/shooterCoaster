@@ -44,6 +44,8 @@ export interface DeathStyle {
   flash: number
   flashColor: string
   sound: KillSound
+  /** What the e2e death probe calls a style kept out of this table (one a world's chunk ships: the thunderhead's, #1401). */
+  name?: string
 }
 
 /**

@@ -10,6 +10,7 @@ import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 import { FLASH_FREEZE } from '@/combat/flashFreeze'
 import { FULL_CHARGE, jellyWorth } from './jellyCharge'
 import { GOLEM_FEED, golemWorth } from '@/entities/enemies/golemFeed.hot'
+import { THUNDERHEAD, thunderheadCount } from '@/entities/enemies/puffMerge'
 
 export interface ScoreLimits {
   /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Free the Whale's floats, the falls' shrine masks, every crosswind read, a boss's projectiles, Flash Freeze's shatters, lava bombs' airbursts and the brutes' thrown snowmen included (`maxScore` leaves them out). */
@@ -54,6 +55,8 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
       : SCORE_VALUES[w.type] * called(w)
   const killPoints = [
     ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (padCount(w) > 0 ? FLIPPED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
+    // A thunderhead (#1401): a puff's points and its bonus in one kill.
+    ...level.enemies.flatMap((w) => (thunderheadCount(w) > 0 ? [worth(w) + THUNDERHEAD.bonus + read] : [])),
     ...level.enemies.flatMap((w) => {
       const freed = freedBy(w)
       return freed ? [SCORE_VALUES[freed.type]] : []
