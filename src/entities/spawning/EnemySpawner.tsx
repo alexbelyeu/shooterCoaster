@@ -177,6 +177,7 @@ interface JoinedEnemy {
   type: EnemyType
   position: THREE.Vector3
   entry: EnemyEntry
+  rebuilt?: boolean
 }
 
 /** Every enemy of the level: scatter positions now, formation and trackside slots for placement at activation. */
@@ -713,14 +714,14 @@ export default function EnemySpawner({
         publishCounts()
         return
       }
-      const { type, from, to, seconds } = join as EnemyJoin
+      const { type, from, to, seconds, rebuilt } = join as EnemyJoin
       // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
       if (!components[type]) return
       const id = `joined-${joinedTypes.current.size}`
       joinedTypes.current.set(id, type)
       joinedEnemies.current += 1
       publishCounts()
-      setJoined((prev) => [...prev, { id, type, position: toVector3(to), entry: { from, spin: 0, seconds } }])
+      setJoined((prev) => [...prev, { id, type, position: toVector3(to), entry: { from, spin: 0, seconds }, rebuilt }])
     }
     eventBus.on(ENEMY_JOIN, onJoin)
     return () => eventBus.off(ENEMY_JOIN, onJoin)
@@ -868,6 +869,7 @@ export default function EnemySpawner({
             radius={ENEMY_RADII[enemy.type]}
             onKill={onKill}
             onEscape={onEscape}
+            rebuilt={enemy.rebuilt}
           />
         )
       })}

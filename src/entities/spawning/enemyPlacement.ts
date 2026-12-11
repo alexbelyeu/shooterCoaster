@@ -83,6 +83,8 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
   hoverDrone: { surface: 'air', scatter: band(150, 1400, 50, 150) },
   // On the pavement beside the track (`BiomeDefinition.clearGround`), marching up and down its street
   billboardBot: { surface: 'ground', scatter: 'trackside', roam: 16 },
+  // Over a pavement spot among its bots (`REPAIR_CREW.hover` up), flying out to a wreck and back (`botRepair.hot.ts`)
+  repairDrone: { surface: 'ground', scatter: 'trackside' },
   // Over the cloud sea (level 9's floor, far under the ride), at the ride's height
   kiteRaider: { surface: 'air', scatter: band(200, 1800, 300, 280) },
   bat: { surface: 'air', scatter: band(100, 1500, 90, 220) },

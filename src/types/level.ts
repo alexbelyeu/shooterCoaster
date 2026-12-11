@@ -5,7 +5,7 @@ import type { Gust } from '@/combat/crosswind'
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky', 'mine'] as const
 export type BiomeType = (typeof BIOME_TYPES)[number]
 export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc'
-export type EnemyType = 'balloon' | 'balloonAnimal' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern' | 'skeletonMiner'
+export type EnemyType = 'balloon' | 'balloonAnimal' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern' | 'skeletonMiner'
 
 /**
  * A wall (#453), climbable unless it is a `perch`: from `origin`, its bottom-left corner, along unit `right` and `up`; it
@@ -229,6 +229,9 @@ export interface EnemyWave {
   /** A weather pulse that blows in with the wave (#798): the spawner emits `weather:start`, the look and its rise / hold / fade
    *  are `WEATHER_LOOKS` (`levels/environments/shared/weatherPulse.ts`). A level's waves use one kind. */
   weather?: WeatherKind
+  /** The weather's rise / hold / fade in game seconds from its `weather:start`, where it isn't its look's (level 4's
+   *  blizzard builds to the airtime crest, #1384). Read from the level's first weather wave (`levelWeather`). */
+  weatherPulse?: { riseS: number; holdS: number; fadeS: number }
   formation?: Formation
   /** Overrides the formation's default anchor. */
   formationOrigin?: FormationOrigin

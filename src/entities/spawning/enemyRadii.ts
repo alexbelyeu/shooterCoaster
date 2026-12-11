@@ -27,6 +27,7 @@ export const ENEMY_RADII: Record<EnemyType, number> = {
   lanternfly: 65,
   hoverDrone: 55,
   billboardBot: 55,
+  repairDrone: 50,
   kiteRaider: 60,
   bat: 55,
   ghostLantern: 50,

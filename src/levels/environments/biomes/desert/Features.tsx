@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { gameTime } from '@/core/gameClock'
-import { useGameStore } from '@/store/useGameStore'
+import { levelTime } from '@/store/useGameStore'
 import type { BiomeFeaturesProps } from '../../shared/types'
 import Pyramid from '../../Pyramid'
 import RockArches from '../../RockArches'
@@ -31,7 +30,7 @@ export default function DesertFeatures({ heightFn, groundFn, track, darkSections
   const layout = useMemo(() => layoutDesert(groundFn, track), [groundFn, track])
   // The storm hides the sun on level time (a Boss Rush stage starts past it, in its dusk).
   const veil = useMemo(
-    () => (haboobAt === undefined ? undefined : () => sunVeil(haboobAt, gameTime() + useGameStore.getState().runStartAt)),
+    () => (haboobAt === undefined ? undefined : () => sunVeil(haboobAt, levelTime())),
     [haboobAt],
   )
   const pyramidY = heightFn(PYRAMID.x, PYRAMID.z)

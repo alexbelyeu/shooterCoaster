@@ -111,6 +111,7 @@ const ENEMIES: Read[] = [
   enemy('stormPuff', 'stormPuff', 'sky', A.PUFF_MAT, P.PUFF_BODY, P.PUFF_BELLY, A.PUFF_BOLT_MAT),
   enemy('hoverDrone', 'hoverDrone', 'city', A.DRONE_MAT, P.DRONE_BODY, P.DRONE_DOME, glowColour(0, hex(P.DRONE_GLOW), 1.8)),
   enemy('billboardBot', 'billboardBot', 'city', A.BOT_MAT, P.DRONE_BODY, glowColour(0, hex(P.BOT_FACE), 1.8)),
+  enemy('repairDrone', 'repairDrone', 'city', A.REPAIR_MAT, P.REPAIR_BODY, glowColour(0, hex(P.REPAIR_GLOW), 1.8)),
 ]
 
 const RAMPS: Record<BiomeType, ColorRamp> = {
