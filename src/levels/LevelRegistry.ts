@@ -519,7 +519,7 @@ const LEVELS: LevelConfig[] = [
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
     // 6 s the lift, 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
     // (`TOUCAN_FLEE`, ~3 s after the rider sees it), every wave spread wide and bigger than the model player can clear
-    // (#1059); the first two Vs are two groups, the second further on, so they hold until the next wave shows (#1183).
+    // (#1059); the Whole Jungle's ring is spread 5, not 3: with the slower finale (#1419) the pacing step's bunching p90 read 3; the first two Vs are two groups, the second further on, so they hold until the next wave shows (#1183).
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
     // beside the track where its walls hide the toucans; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
     // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
@@ -546,7 +546,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'v', formationOrigin: { ahead: 500, side: 0, up: 40 }, formationSpread: 3.5, weight: 1 },
         { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 1 },
         { type: 'templeSpider', count: 6, bridge: true, weight: 1 },
-        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 5, weight: 3 },
         { type: 'toucan', count: 14, formation: 'ring', formationSpread: 6, weight: 2 },
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
@@ -606,8 +606,9 @@ const LEVELS: LevelConfig[] = [
       { start: 26, end: 29, dir: 1, strength: 1 },
     ],
     starThresholds: [0.25, 0.55, 0.85],
-    // Slip the Moorings (#1399): the airship at the mast, shot free over the helix.
-    environment: { hasTrees: false, moorings: true },
+    // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
+    // jump gap (#1400): the rest of the ride hangs over the world below.
+    environment: { hasTrees: false, moorings: true, cloudParting: true },
   },
   {
     id: 'level10',

@@ -195,6 +195,8 @@ export interface DarkSectionSpec {
   /** A floor it is ridden over (level 2's passage through the Pyramid, #937), `below` the rails and `halfWidth` either side of
    *  them: a `darkFloor` wave's walkers stand on it (`spawning/darkFloor.ts`). */
   floor?: { below: number; halfWidth: number }
+  /** Dark only as far as `DARK_GATE` says, set by what darkens it (level 8's Guardian's throat, #1419, only while its head is there). */
+  gated?: boolean
 }
 
 export type DarkLook = 'blacklight' | 'ice' | 'cloud'
@@ -439,6 +441,11 @@ export interface LevelConfig {
      * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
      */
     moorings?: boolean
+    /**
+     * Opt-in: a sky level's clouds part (#1400, `biomes/sky/cloudParting.ts`), the cloud sea tearing open under its jump
+     * gap's landing and full by its next beat (`shared/partingTimes.ts`; the ride needs both, `LevelRegistry.test.ts`).
+     */
+    cloudParting?: boolean
   }
 }
 
