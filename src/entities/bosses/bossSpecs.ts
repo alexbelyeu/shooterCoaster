@@ -1,7 +1,7 @@
 import { SCORE_VALUES } from '@/levels/scoring'
 import type { BossType } from '@/types/level'
 import type { BossSpec, WeakPointSpec } from './bossModel'
-import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_JEWEL, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
+import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
 
 /** Local frame: +x = nose; the root sits near the middle of hull + tow chain. */
 export const BLIMP_LAYOUT = {
@@ -165,34 +165,22 @@ export const MAGMA_TITAN: BossSpec = {
   endsRun: true,
 }
 
-/** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */
-const medusaSnakes: WeakPointSpec[] = SNAKE_SLOTS.map((s, i) =>
-  s.phase === 3
-    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
-    : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
-)
-
-/** The jewels beside her nose (#1395): lit while her stare turns the hall to stone; both shot break it. */
-const medusaJewels: WeakPointSpec[] = [1, -1].map((side) => ({
-  id: `jewel-${side > 0 ? 'l' : 'r'}`,
-  radius: 11 * MEDUSA_SIZE,
-  offset: [side * MEDUSA_JEWEL.at[0], MEDUSA_JEWEL.at[1], MEDUSA_JEWEL.at[2]],
-  hp: 5,
-  score: 0,
-  phase: 2,
-}))
-
 /**
- * Four snakes, four more, the stone gaze, then the crown snake: shoot every snake in her hair, each only as it strikes
- * (`snakeShut`, #1059); after the first eight her jewels light and her stare turns the hall to stone until both are shot
- * (#1395); then the crown snake. The snakes come first, in `SNAKE_SLOTS`' order (Medusa.tsx lays them by index), the
- * jewels after. Hp for a fight the smoke's boss step clears inside its 20 s at 2 hits a second (#452).
+ * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
+ * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
+ * 20 s at 2 hits a second (#452).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
   tell: { seconds: 2.5, label: 'The Starr Awakens!' },
   reward: 500,
-  weakPoints: [...medusaSnakes, ...medusaJewels],
+  weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
+    s.phase === 3
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
+      : s.phase === 2
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 5, score: 0, phase: 2 }
+        : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
+  ),
 }
 
 /** Local frame: +z = nose, +y up; the root is the cabin's centre. */

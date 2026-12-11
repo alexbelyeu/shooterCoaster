@@ -27,6 +27,7 @@ import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
 import type { Squad } from '@/entities/spawning/surveillance'
+import { createFlock } from '@/entities/enemies/puffFlock'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { ENEMY_RADII } from './enemyRadii'
@@ -597,6 +598,9 @@ export default function EnemySpawner({
     return byWave
   }, [waves, roost, runSeed, generation])
 
+  // Each merge wave's flock (#1401, thunderheads), fresh for every run as its puffs remount.
+  const flocks = useMemo(() => waves.map((w) => (w.merge ? createFlock() : undefined)), [waves, runSeed, generation])
+
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.
   useEffect(() => {
     if (runRef.current === runId) return
@@ -835,6 +839,7 @@ export default function EnemySpawner({
             spotter={enemy.spotter}
             roost={roosts.get(enemy.waveIndex)}
             roostIndex={enemy.roostSlot}
+            flock={flocks[enemy.waveIndex]}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
             echo={waves[enemy.waveIndex].echo}

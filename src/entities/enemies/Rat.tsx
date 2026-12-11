@@ -6,13 +6,18 @@ import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { flipAt } from '../spawning/padFlight.hot'
 import { FLIPPED } from '@/levels/scoring'
-import { RAT_BODY_GEO, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
+import { RAT_BODY_GEO, RAT_FEET_Y, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
 import { newRatPose, RAT_CYCLE, ratPose } from './ratMotion.hot'
 import type { SlipAway } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
+import { footprintGround } from './footprintGround.hot'
 import { useBelayHunt } from './useBelayHunt'
 
 const RAT_SCALE = 9
+/** Lifts the rat's feet onto the ground, not into it (#1751). */
+const RAT_FEET = -RAT_FEET_Y * RAT_SCALE
+/** About half its length: it stands on the highest ground that far round it, so it never noses into a mat's edge. */
+const RAT_REACH = 2.5 * RAT_SCALE
 /** World units the body lifts at the top of a stride. */
 const HOP = 2
 const NOSE_TWITCH = 0.14
@@ -69,7 +74,7 @@ export default function Rat(props: EnemyProps) {
         mesh.position.z = from.z + pose.z
         // Hunting a climber (#1391), it runs at them instead of diving.
         const hunting = belay.step(mesh.position, time, true) === 'hunting'
-        mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 1
+        mesh.position.y = footprintGround(heightFn, mesh.position.x, mesh.position.z, RAT_REACH) + RAT_FEET
         const under = hunting ? 0 : dive(mesh.position, time)
         if (under < 0) return 'escaped'
         mesh.position.y -= under
