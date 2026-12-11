@@ -641,6 +641,7 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'horn', t + 1.4, 1.2, keyNote(b.key, 4, -2), 0.5)
     noise(S, out, t + 0.6, { type: 'bandpass', f: 2400, q: 0.7, a: 1.8, tau: 0.9, peak: 0.22 })
     noise(S, out, t + 1.4, { type: 'bandpass', f: 4800, q: 0.9, a: 1.4, tau: 0.7, peak: 0.16 })
+  } },
   // The clouds part (#1400): a roar of wind through a band of noise swept up and back down as the cloud sea tears, and a
   // pressure drop under it, a low sine falling away with a rumble of low noise. Only Sky Harbour's bank.
   { id: 'cloudTear', lengthS: fixed(3.6), when: (b) => b.biome === 'sky', render(S, out, t) {
