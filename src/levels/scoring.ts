@@ -89,6 +89,9 @@ export function crosswindBonus(gusts: readonly Gust[] | undefined): number {
   return Math.round(seconds * READ_THE_WIND.readsPerSecond) * READ_THE_WIND.bonus
 }
 
+// A thunderhead shot down (#1401): `THUNDERHEAD`, `thunderheadCount` and `thunderheadBonus` live with its rules in the sky
+// world's chunk (`entities/enemies/puffMerge.ts`), so the code every level loads carries none of them.
+
 /**
  * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
  * worth `crateScore`) and the kite raiders who bail out of its gondola, all counted in `maxScore` (`mooringsMaxScore`).
@@ -143,6 +146,14 @@ export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)
 }
 
+/** A rat shot in the air off a crash pad (#1394, level 6, `biomes/gym/crashPads.ts`): its kill plus this. */
+export const FLIPPED = { score: 15, label: 'Flipped!' } as const
+
+/** How many of a wave's members sit on the crash pads (`EnemyWave.pads`). */
+export function padCount(wave: Pick<EnemyWave, 'count' | 'pads'>): number {
+  return Math.min(wave.count, wave.pads ?? 0)
+}
+
 /** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
 export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
 
@@ -181,13 +192,13 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 }
 
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each crash pad rat flipped, each drone
  * shot blind and each roosting bat shot asleep, each bat in the dark shown by an echo, each balloon animal's loose balloons, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
     const freed = freedBy(w)
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w)
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w)
       + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
   }, boss ? bossMaxScore(boss) : 0)
 }

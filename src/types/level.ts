@@ -287,6 +287,11 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
+   * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `BiomeDefinition.pads`): shoot a
+   * pad's buckle and its rats fly, worth `FLIPPED` more each while in the air; `maxScore` counts each one's bonus.
+   */
+  pads?: number
+  /**
    * The wave comes in the dark (#1410, level 10's Echo, `combat/echo.ts`): `maxScore` counts an "Echo!" (`ECHO_KILL`) on
    * each member, shot while a ping shows it. Any bat a ping shows pays it; this marks the ones the ride brings to the dark.
    */
@@ -297,6 +302,12 @@ export interface EnemyWave {
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
    */
   spotter?: boolean
+  /**
+   * Thunderheads (#1401, level 9): the wave's storm puffs drift together in threes, faster on a gust, and three that touch
+   * merge into a thunderhead that throws bolts past the car (`entities/enemies/puffMerge.ts`); `maxScore` counts each wave's
+   * thunderheads shot (`thunderheadBonus`). Storm puffs only.
+   */
+  merge?: boolean
   /** The wave crosses level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): cut, its riders fall as kills; uncut, they get away. Temple spiders only. */
   bridge?: boolean
 }

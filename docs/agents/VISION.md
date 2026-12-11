@@ -14,7 +14,9 @@ the first public post**; #703: every ride a thrill through the ride kit, `docs/R
 "Ten worlds, every ride a thrill"; Neon Metropolis returns as level 7; the idea backlog, emptied in week 5,
 is rewritten); v7 on 2026-11-30 (M3 closed: the Neo verdict and Alex's gym replay are in; levels 9 and 10
 designed as **Sky Harbour** (#1170) and the **Haunted Mine** (#1171); each world carries its own cast in its own
-chunk; the idea backlog, emptied again in week 6, is rewritten).
+chunk; the idea backlog, emptied again in week 6, is rewritten); v8 on 2026-12-07 (Alex's playtest of all ten
+levels, #1728–#1736, leads week 8: finish what exists before more set pieces (#1347); level 9's boss becomes the
+Kite Fortress, #1755; every level's score in one band, #1746).
 Rewritten or amended weekly; direction changes are logged in DECISIONS.md._
 
 ## Elevator pitch
@@ -161,6 +163,18 @@ this week's issues: level 8 finished (#1179–#1183), level 9 (#1170) and level 
 slices, levels 7 and 8 on the pacing targets (#1185, #1183), the on-ride photo re-scoped (#701), the
 level select for ten worlds (#1191), the bundle room for the last worlds (#1188, #1189), #848's long-frame
 ceiling, and the phone telemetry (dead until Alex runs `supabase/migrations/0002`/`0003`).
+
+**Status 2026-12-07 (week 7 done, ~4½ weeks left):** week 7 put #1347's set pieces into every world (the
+Runaway Wheel and the Blimp's tow; the scorpion's sinkhole; Free the Whale, Dragged Under and the Rogue Wave; the
+Thaw, the Mammoth and Flash Freeze; the eruption's plug, the Overflow and drakes catching bombs; belay duty, the fire
+alarm and the stone gaze; Spotted!, Grid Down, the Big Screen and the Rooftops; Shut the falls and the rope bridge;
+Slip the Moorings and the Roc breaking the rails; Echo, bat roosts and skeleton miners), an enemy behaviour of its own
+per level (#1607), and a score of its own for every world (#1430, #1437–#1444). Alex played all ten on 7 Dec
+(#1728–#1736): music good on 1–8, scores fine on 1, 2, 6, but the Blimp and rats clip the ground, level 4 scores
+17k, level 7 counts "91 of 88", the Kraken is fought unseen, the Medusa's face is shootable, **level 9 is half
+built** (bare islands, a bird for a boss) and **level 10 is boring** (no boss yet, strobing rings, its score).
+Left: those notes (#1737, #1738, #1745–#1758), the Mine Wyrm (#1337), levels 8–10's queued set pieces, 13 sent-back
+PRs, and the production nightly (#1203). The on-ride photo (#701) and the long-frame ceiling (#848) are on `main`.
 
 Exit criteria:
 - **Ten levels**, each at the quality bar above (its own silhouette, palette, sky, landmark, enemies

@@ -738,8 +738,14 @@ const PHOTO_SETTLE_FRAMES = 5
  * CI frame rode ~0.04 of the track, near the 0.05 step `passedPhoto` reads as a jump, never a pass.
  */
 const PHOTO_RIDE_STEP = 0.2
-/** Frames ridden after the jump before the photo counts as missed: ~4× what `PHOTO_APPROACH` takes at the step. */
-const PHOTO_RIDE_FRAMES = 30
+/**
+ * The ride after the jump stops waiting once the car is this far past the marker (the photo was missed) or after
+ * PHOTO_RIDE_FRAMES frames. A frame count alone failed level 9 (7 Dec, #1760): its ride is slow at the marker, and 30
+ * frames at the 0.2 s step covered 0.026 of the 0.03 approach.
+ */
+const PHOTO_PAST_MARKER = 0.01
+/** Most frames ridden after the jump: enough for the slowest ride to cover the approach at the step, several times. */
+const PHOTO_RIDE_FRAMES = 150
 /** No frame drawn in this long is a stalled page, not a slow runner: the photo step stops waiting. */
 const PHOTO_STALL_MS = 60000
 /**
@@ -794,7 +800,7 @@ async function ridePhotoProblems(page, id) {
     }, PHOTO_RIDE_STEP)
     ride = await waitPhotoFrames(
       page,
-      () => ({ done: window.__SC_TEST__.ridePhoto.taken, frames: window.__SC_TEST__.frames }),
+      new Function(`const s = window.__SC_TEST__; return { done: s.ridePhoto.taken || s.rideProgress > s.ridePhoto.at + ${PHOTO_PAST_MARKER}, frames: s.frames }`),
       PHOTO_RIDE_FRAMES,
     )
     await page.evaluate(({ rideRate, timerStepMax }) => {
@@ -2907,7 +2913,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3003,6 +3009,13 @@ async function bossCheck(page, check) {
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     midSurfaced += (await stepBoss(page, midSettleS, { exposed: 1 })) ?? midSettleS
     const midPhase = (await boss()).phase
+    const shot = midShots[i]
+    if (shot) {
+      const ids = (await boss()).exposed.map((e) => e.id)
+      if (!ids.length || ids.some((id) => !shot.ids.some((p) => id.startsWith(p))))
+        problems.push(`in mid phase ${midPhase} the exposed weak points are [${ids}] (want only ${shot.ids.join('* / ')}*)`)
+      await page.screenshot({ path: path.join(OUT, `${level}-${shot.name}.png`), timeout: SHOT_TIMEOUT })
+    }
     for (let round = 0; round < 8 && (await boss()).phase === midPhase; round++) {
       if (round > 0) await stepBoss(page, 0.5, { exposed: 1 })
       const hp = (await boss()).exposed.reduce((sum, e) => sum + e.hp, 0)

@@ -101,6 +101,10 @@ export const PUFF_EYE = '#f4f1ea'
 export const PUFF_PUPIL = '#141420'
 export const PUFF_BROW = '#23243a'
 export const PUFF_BOLT = '#ffd23a'
+/** The thunderhead (#1401): a dark-indigo tower, its darker belly, its sunlit top. */
+export const THUNDER_BODY = '#3b3770'
+export const THUNDER_BELLY = '#26234a'
+export const THUNDER_TOP = '#d9cdf2'
 
 // mineEnemyAssets.ts
 export const BAT_FUR = '#4a2244'
