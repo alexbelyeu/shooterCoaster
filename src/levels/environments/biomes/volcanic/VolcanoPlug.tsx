@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
-import { BONUS_SCORED_EVENT, type BonusScoredEvent } from '@/combat/hitFeedback'
+import { emitBonus } from '@/combat/bonusScore'
 import { placeSound, sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { DEATH_STYLES } from '@/effects/deathStyles'
@@ -123,10 +123,8 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
       const store = useGameStore.getState()
       sfx().kill(store.combo.count, 'crunch', placeSound(frame.mouth))
       if (byRider) {
-        const bonus: BonusScoredEvent = { position: frame.mouth, score: UNCORKED.score, multiplier: store.combo.multiplier, label: UNCORKED_LABEL }
-        store.addScore(UNCORKED.score)
         sfx().starChime(2)
-        eventBus.emit(BONUS_SCORED_EVENT, bonus)
+        emitBonus(frame.mouth, { points: UNCORKED.score, label: UNCORKED_LABEL }, { big: true })
       }
       const uncorked: Uncorked = { byRider, at: foundBlown.current.at }
       eventBus.emit(UNCORKED.event, uncorked)
