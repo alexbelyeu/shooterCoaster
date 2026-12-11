@@ -44,7 +44,6 @@ interface BiomeEnvironmentProps {
   shelfBreak?: boolean
   /** The level's Grid Down (`environment.gridDown`, City's Features). */
   gridDown?: boolean
-  /** Level 10's Ghost Shift (`environment.ghostShift`, Mine's Features). */
   ghostShift?: boolean
   seaArch?: SeaArchSpec
   lavaBombs?: LevelConfig['lavaBombs']

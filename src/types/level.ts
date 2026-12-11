@@ -430,10 +430,7 @@ export interface LevelConfig {
      * airtime crest and comes back on when the boss falls. None when unset.
      */
     gridDown?: boolean
-    /**
-     * Opt-in: the Haunted Mine's Ghost Shift (#1411, `biomes/mine/ghostShift.ts`): as the car enters the unlit cavern the
-     * shift bell rings and its cold lanterns catch with ghost flame down the line, its carts roll and its stamp pounds.
-     */
+    /** Opt-in: the Haunted Mine's Ghost Shift (#1411, `biomes/mine/ghostShift.ts`). */
     ghostShift?: boolean
     /**
      * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its

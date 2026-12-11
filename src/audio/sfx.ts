@@ -76,9 +76,7 @@ export interface SfxEngine {
   cloudTear(): void
   /** Echo (#1410): a shot in the mine's dark pings, and the dark pings back. */
   echoPing(): void
-  /** The Ghost Shift (#1411): the shift bell's three slow strokes down the shaft as the car enters the cavern. */
   shiftBell(): void
-  /** The Ghost Shift's ore stamp lands on the score's downbeat (#1411). */
   stampPound(): void
   /** Antarctica's ice shelf breaks under the airtime crest (#1384): a boom and the ice splitting. */
   iceBreak(at: Placement | null): void

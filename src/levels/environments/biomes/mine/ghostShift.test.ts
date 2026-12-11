@@ -18,7 +18,6 @@ describe("level 10's Ghost Shift (#1411)", () => {
   const bell = shiftBell(table)
   const lanterns = shiftLanterns(table, bell)
   const second = (s: number) => planTimeAt(plan, s)
-  /** Nearest distance in plan from (x, z) to the rails. */
   const offRails = (x: number, z: number) => {
     let d = Infinity
     for (let i = 0; i < table.count; i++) d = Math.min(d, Math.hypot(table.x[i] - x, table.z[i] - z))
@@ -41,7 +40,6 @@ describe("level 10's Ghost Shift (#1411)", () => {
     const last = lanterns[lanterns.length - 1].catchS
     expect(last).toBeLessThanOrEqual(bell + GHOST_SHIFT.allCaught)
     expect(second(last)).toBeLessThan(STORYBOARD.cavern + 3.5)
-    // Every lantern stands in the cavern, beside the rails on its post, before the geode straight
     for (const { at: [x, y, z] } of lanterns) {
       expect(offRails(x, z)).toBeGreaterThan(40)
       expect(y).toBeGreaterThan(hallFloor(x, z) + 20)
@@ -58,7 +56,6 @@ describe("level 10's Ghost Shift (#1411)", () => {
     expect(slots).toHaveLength(wave.count)
     for (let k = 1; k < slots.length; k++) expect(slots[k].breakS).toBeGreaterThan(slots[k - 1].breakS)
     for (const slot of slots) expect(slot.to.y).toBeGreaterThan(slot.from.y)
-    // The wave is out (with its entry) by the time the first lantern catches, give or take the spawner's LATE
     expect(planDistance(plan, (wave.spawnDelay ?? 0))).toBeLessThan(slots[0].breakS + 200)
     expect(planDistance(plan, (wave.spawnDelay ?? 0) + ENTRY_SECONDS_MAX)).toBeGreaterThan(bell - 400)
   })

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
-import { LAKE, LAKE_SURFACE } from './config'
+import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP } from './config'
 
 // The Haunted Mine's patched materials (#1340): the lake's mirror, its misty surface, and the points that glow and drip.
 //
@@ -57,10 +57,7 @@ float shiftGlow(float c) {
 }
 `
 
-/**
- * The lanterns' bodies (instance attribute `aCatch`, the rider's arc distance as it catches; -1 a lit one): a cold lantern
- * is dead iron and dark glass until the Ghost Shift reaches it (`uShift`), then its glass burns ghost green.
- */
+/** The lanterns' bodies: a cold one (`aCatch` ≥ 0) is dead iron and dark glass until the Ghost Shift reaches it, then burns ghost green. */
 export function lanternMaterial(uShift: { value: number }): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) })
   const flame = new THREE.Color(SHIFT_FLAME.color)
@@ -187,6 +184,49 @@ vShow *= abs(shiftGlow(aCatch));`,
     shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', 'diffuseColor *= vShow;')
   }
   material.customProgramCacheKey = () => 'mine-points'
+  return material
+}
+
+/** Set each frame: how far round its loop the first cart is, and each stamp head's lift. */
+export type MachineUniforms = { uAround: { value: number }; uLift: { value: number[] } }
+
+const f = (n: number) => n.toFixed(2)
+
+/**
+ * The Ghost Shift's carts and stamp heads in one draw (#1411), each vertex moved by its `aPiece` so the scene keeps its
+ * object budget; flat shaded, so its normals come from the moved positions and need no turning.
+ */
+export function machinesMaterial(glow: THREE.ColorRepresentation, glowIntensity: number, uniforms: MachineUniforms) {
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.8,
+    flatShading: true,
+    emissive: glow,
+    emissiveIntensity: glowIntensity,
+  })
+  const { x, z, rx, rz, carts } = CART_LOOP
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = after(
+      shader.vertexShader,
+      '#include <common>',
+      `attribute float aPiece;\nuniform float uAround;\nuniform float uLift[${ORE_STAMP.heads}];`,
+    )
+    shader.vertexShader = after(
+      shader.vertexShader,
+      '#include <begin_vertex>',
+      `if (aPiece < ${f(carts - 0.5)}) {
+  float a = aPiece * ${(Math.PI * 2 / carts).toFixed(5)} + uAround;
+  float yaw = atan(-${f(rx)} * sin(a), ${f(rz)} * cos(a));
+  float c = cos(yaw), s = sin(yaw);
+  transformed = vec3(c * transformed.x + s * transformed.z, transformed.y, c * transformed.z - s * transformed.x)
+    + vec3(${f(x)} + ${f(rx)} * cos(a), ${f(FLOOR_Y + 2)}, ${f(z)} + ${f(rz)} * sin(a));
+} else {
+  transformed.y += uLift[int(aPiece - ${f(carts - 0.5)})];
+}`,
+    )
+  }
+  material.customProgramCacheKey = () => 'mine-machines'
   return material
 }
 

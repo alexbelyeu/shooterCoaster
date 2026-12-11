@@ -5,11 +5,8 @@ import { GHOST_RISE } from '@/entities/spawning/joinEnemy'
 type V3 = [number, number, number]
 
 /**
- * The Ghost Shift (#1411, level 10's mid-run twist): as the car leaves the drift for the unlit cavern the shift bell rings
- * and the dead shift clocks on, a front running down the line ahead of the car at `lead` times its pace. Each cold lantern
- * on the cavern's line catches with ghost-green flame as the front reaches it, every `ghostEvery`th one freeing a ghost
- * lantern (the level's `breakOut` wave), and each machine starts as the front passes it. Everything here is in arc
- * distance along the track, so it keeps pace with the car under slow-mo; `ghostShift.test.ts` pins it.
+ * The Ghost Shift (#1411): from the bell a front runs down the line at `lead` times the car's pace, lighting each cold
+ * lantern and starting each machine as it passes. All in arc distance, so it keeps pace with the car under slow-mo.
  */
 export const GHOST_SHIFT = {
   /** The front's pace down the line, times the car's. */
@@ -24,7 +21,6 @@ export const GHOST_SHIFT = {
 
 export interface ShiftLantern {
   at: V3
-  /** The rider's arc distance as it catches. */
   catchS: number
 }
 
@@ -33,7 +29,6 @@ export function catchArc(bellS: number, s: number): number {
   return bellS + Math.max(0, s - bellS) / GHOST_SHIFT.lead
 }
 
-/** Arc sample at or after distance `s`. */
 function sampleAt(t: ArcTable, s: number): number {
   let lo = 0
   let hi = t.count - 1

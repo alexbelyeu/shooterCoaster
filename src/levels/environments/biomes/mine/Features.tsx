@@ -34,7 +34,7 @@ import {
   wheelGeometry,
 } from './mineGeometry'
 import EchoPings from './EchoPings'
-import { POINT_KIND, SHIFT_FLAME, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, minePointsMaterial } from './mineMaterials'
+import { type MachineUniforms, POINT_KIND, SHIFT_FLAME, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 420, strength: 5 } as const
@@ -54,13 +54,7 @@ const WEB = { color: 0xa8a4b4, opacity: 0.6, texels: 64 } as const
 const HAUNT = { glow: 0.3 } as const
 /** The score's beat when no score plays (level 10's: seven eighths a bar at 176), and the stamp heads' landing eighths (its 2 + 2 + 3). */
 const STAMP_BEAT = { beatS: 60 / 176, beats: 7, lands: [0, 2, 4] } as const
-/** The stamp's pound is heard this near it. */
 const STAMP_HEARD = 1600
-const UP = new THREE.Vector3(0, 1, 0)
-const ONE = new THREE.Vector3(1, 1, 1)
-const _p = new THREE.Vector3()
-const _q = new THREE.Quaternion()
-const _m = new THREE.Matrix4()
 
 /**
  * The cave's points, one draw: each lantern's glow, its mirror under the lake (the shader drops it off the water), and
@@ -108,6 +102,39 @@ function ghostCartGeometry(): THREE.BufferGeometry {
   const g = mergeGeometries([MINER_CART_GEO, MINER_BODY_GEO, head])
   head.dispose()
   return g
+}
+
+function piece(part: THREE.BufferGeometry, index: number): THREE.BufferGeometry {
+  const g = part.clone()
+  g.setAttribute('aPiece', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(index), 1))
+  return g
+}
+
+/** The ghost carts in their own space, then the stamp's heads at rest on the ore (`machinesMaterial` moves them). */
+function machinesGeometry(): THREE.BufferGeometry {
+  const cart = ghostCartGeometry()
+  const head = stampHeadGeometry()
+  const parts = Array.from({ length: CART_LOOP.carts }, (_, i) => piece(cart, i))
+  const ax = Math.cos(ORE_STAMP.yaw)
+  const az = -Math.sin(ORE_STAMP.yaw)
+  for (let i = 0; i < ORE_STAMP.heads; i++) {
+    const k = (i - (ORE_STAMP.heads - 1) / 2) * ORE_STAMP.gap
+    const g = piece(head, CART_LOOP.carts + i)
+    g.rotateY(ORE_STAMP.yaw).translate(ORE_STAMP.x + ax * k, FLOOR_Y + 12, ORE_STAMP.z + az * k)
+    parts.push(g)
+  }
+  const merged = mergeGeometries(parts)
+  for (const g of [cart, head, ...parts]) g.dispose()
+  return merged
+}
+
+/** Static pieces sharing one material, baked at their matrices into one draw. */
+function baked(pieces: readonly (readonly [THREE.BufferGeometry, readonly THREE.Matrix4[]])[]): THREE.BufferGeometry {
+  const parts = pieces.flatMap(([g, matrices]) => matrices.map((m) => g.clone().applyMatrix4(m)))
+  const merged = mergeGeometries(parts)
+  for (const g of parts) g.dispose()
+  for (const [g] of pieces) g.dispose()
+  return merged
 }
 
 /** One of the ore stamp's heads, hung from the cam beam: an iron stem and its shoe, `ORE_STAMP.height` tall at rest. */
@@ -189,7 +216,7 @@ export default function MineFeatures({ track, echo, ghostShift }: BiomeFeaturesP
       'aCatch',
       new THREE.InstancedBufferAttribute(Float32Array.from([...layout.lanterns.map(() => -1), ...layout.shift.map((l) => l.catchS)]), 1),
     )
-    const haunt = new THREE.Color(GHOST_GLOW)
+    const machineUniforms: MachineUniforms = { uAround: { value: 0 }, uLift: { value: new Array<number>(ORE_STAMP.heads).fill(ORE_STAMP.drop) } }
     const dot = buildDotTexture()
     const web = cobwebTexture()
     return {
@@ -226,34 +253,35 @@ export default function MineFeatures({ track, echo, ghostShift }: BiomeFeaturesP
       pointsMat: minePointsMaterial(dot, GLOW_SIZE, uTime, uShift),
       uTime,
       uShift,
-      ghostCart: ghostCartGeometry(),
-      stampHead: stampHeadGeometry(),
-      hauntMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true, emissive: haunt, emissiveIntensity: HAUNT.glow }),
-      cart: cartGeometry(),
-      wheel: wheelGeometry(),
+      machines: machinesGeometry(),
+      machineUniforms,
+      machinesMat: machinesMaterial(GHOST_GLOW, HAUNT.glow, machineUniforms),
+      props: baked([
+        [cartGeometry(), layout.carts.map((c) => yawScaleMatrix(c, c.yaw, 1))],
+        [
+          wheelGeometry(),
+          [
+            new THREE.Matrix4().makeTranslation(HEADFRAME.x, HEADFRAME.y, HEADFRAME.z),
+            ...layout.pulleys.map(([x, y, z]) => new THREE.Matrix4().makeScale(PULLEY_SCALE, PULLEY_SCALE, PULLEY_SCALE).setPosition(x, y, z)),
+          ],
+        ],
+      ]),
       paintMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.2, flatShading: true }),
-      cartMatrices: layout.carts.map((c) => yawScaleMatrix(c, c.yaw, 1)),
-      wheelMatrices: [
-        new THREE.Matrix4().makeTranslation(HEADFRAME.x, HEADFRAME.y, HEADFRAME.z),
-        ...layout.pulleys.map(([x, y, z]) => new THREE.Matrix4().makeScale(PULLEY_SCALE, PULLEY_SCALE, PULLEY_SCALE).setPosition(x, y, z)),
-      ],
     }
   }, [layout])
 
   useEffect(
     () => () => {
-      const { shell, beam, crystal, lantern, lake, webs, points, cart, wheel, ghostCart, stampHead } = assets
-      for (const g of [shell, beam, crystal, lantern, lake, webs, points, cart, wheel, ghostCart, stampHead]) g.dispose()
-      const { shellMat, beamMat, crystalMat, lanternMat, lakeMat, webMat, pointsMat, paintMat, hauntMat } = assets
-      for (const m of [shellMat, beamMat, crystalMat, lanternMat, lakeMat, webMat, pointsMat, paintMat, hauntMat]) m.dispose()
+      const { shell, beam, crystal, lantern, lake, webs, points, props, machines } = assets
+      for (const g of [shell, beam, crystal, lantern, lake, webs, points, props, machines]) g.dispose()
+      const { shellMat, beamMat, crystalMat, lanternMat, lakeMat, webMat, pointsMat, paintMat, machinesMat } = assets
+      for (const m of [shellMat, beamMat, crystalMat, lanternMat, lakeMat, webMat, pointsMat, paintMat, machinesMat]) m.dispose()
       assets.dot.dispose()
       assets.web.dispose()
     },
     [assets],
   )
 
-  const cartsRef = useRef<THREE.InstancedMesh>(null)
-  const stampRef = useRef<THREE.InstancedMesh>(null)
   const clock = useRef({ ridden: -1, cartsAt: -1, stampBar: -1 })
 
   useFrame(({ clock: frame, camera }) => {
@@ -267,43 +295,22 @@ export default function MineFeatures({ track, echo, ghostShift }: BiomeFeaturesP
     c.ridden = ridden
     if (ridden < shift.carts) c.cartsAt = -1
     else if (c.cartsAt < 0) c.cartsAt = now
-    const carts = cartsRef.current
-    if (carts) {
-      const around = c.cartsAt < 0 ? 0 : ((now - c.cartsAt) * CART_LOOP.speed) / ((CART_LOOP.rx + CART_LOOP.rz) / 2)
-      for (let i = 0; i < CART_LOOP.carts; i++) {
-        const a = (i / CART_LOOP.carts) * Math.PI * 2 + around
-        const tx = -CART_LOOP.rx * Math.sin(a)
-        const tz = CART_LOOP.rz * Math.cos(a)
-        _q.setFromAxisAngle(UP, Math.atan2(tx, tz))
-        _p.set(CART_LOOP.x + CART_LOOP.rx * Math.cos(a), FLOOR_Y + 2, CART_LOOP.z + CART_LOOP.rz * Math.sin(a))
-        carts.setMatrixAt(i, _m.compose(_p, _q, ONE))
-      }
-      carts.instanceMatrix.needsUpdate = true
+    const { uAround, uLift } = assets.machineUniforms
+    uAround.value = c.cartsAt < 0 ? 0 : ((now - c.cartsAt) * CART_LOOP.speed) / ((CART_LOOP.rx + CART_LOOP.rz) / 2)
+    // On the score's beat while it plays (the audio clock), on level 10's own beat otherwise; held up, rusted, till the shift reaches it.
+    const grid = isAudioReady() ? scrimPlayer()?.musicGrid() : null
+    const beatS = grid?.beatS || STAMP_BEAT.beatS
+    const beats = grid?.beats ?? STAMP_BEAT.beats
+    const eighths = (grid ? audioNow() - grid.origin : now) / beatS
+    const running = ridden >= shift.stamp
+    const bar = Math.floor(eighths / beats)
+    if (running && playing && bar !== c.stampBar && c.stampBar >= 0) {
+      if (Math.hypot(camera.position.x - ORE_STAMP.x, camera.position.z - ORE_STAMP.z) < STAMP_HEARD) sfx().stampPound()
     }
-    const stamp = stampRef.current
-    if (stamp) {
-      // On the score's beat while it plays (the audio clock), on level 10's own beat otherwise; held up, rusted, till the shift reaches it.
-      const grid = isAudioReady() ? scrimPlayer()?.musicGrid() : null
-      const beatS = grid?.beatS || STAMP_BEAT.beatS
-      const beats = grid?.beats ?? STAMP_BEAT.beats
-      const eighths = (grid ? audioNow() - grid.origin : now) / beatS
-      const running = ridden >= shift.stamp
-      const bar = Math.floor(eighths / beats)
-      if (running && playing && bar !== c.stampBar && c.stampBar >= 0) {
-        if (Math.hypot(camera.position.x - ORE_STAMP.x, camera.position.z - ORE_STAMP.z) < STAMP_HEARD) sfx().stampPound()
-      }
-      c.stampBar = running ? bar : -1
-      const ax = Math.cos(ORE_STAMP.yaw)
-      const az = -Math.sin(ORE_STAMP.yaw)
-      _q.setFromAxisAngle(UP, ORE_STAMP.yaw)
-      for (let i = 0; i < ORE_STAMP.heads; i++) {
-        const u = (((eighths - STAMP_BEAT.lands[i % STAMP_BEAT.lands.length]) % beats) + beats) % beats / beats
-        const lift = running ? stampLift(u) : 1
-        const k = (i - (ORE_STAMP.heads - 1) / 2) * ORE_STAMP.gap
-        _p.set(ORE_STAMP.x + ax * k, FLOOR_Y + 12 + lift * ORE_STAMP.drop, ORE_STAMP.z + az * k)
-        stamp.setMatrixAt(i, _m.compose(_p, _q, ONE))
-      }
-      stamp.instanceMatrix.needsUpdate = true
+    c.stampBar = running ? bar : -1
+    for (let i = 0; i < ORE_STAMP.heads; i++) {
+      const u = (((eighths - STAMP_BEAT.lands[i % STAMP_BEAT.lands.length]) % beats) + beats) % beats / beats
+      uLift.value[i] = (running ? stampLift(u) : 1) * ORE_STAMP.drop
     }
   })
 
@@ -317,10 +324,9 @@ export default function MineFeatures({ track, echo, ghostShift }: BiomeFeaturesP
       <StaticInstances matrices={assets.webMatrices} geometry={assets.webs} material={assets.webMat} />
       {/* Drawn after the lake's surface, which the mirrored glow lies under */}
       <points geometry={assets.points} material={assets.pointsMat} renderOrder={1} />
-      <StaticInstances matrices={assets.cartMatrices} geometry={assets.cart} material={assets.paintMat} />
-      <StaticInstances matrices={assets.wheelMatrices} geometry={assets.wheel} material={assets.paintMat} />
-      <instancedMesh ref={cartsRef} args={[assets.ghostCart, assets.hauntMat, CART_LOOP.carts]} frustumCulled={false} />
-      <instancedMesh ref={stampRef} args={[assets.stampHead, assets.hauntMat, ORE_STAMP.heads]} frustumCulled={false} />
+      <mesh geometry={assets.props} material={assets.paintMat} />
+      {/* Its pieces are moved in its shader, so its bounds are not where they draw */}
+      <mesh geometry={assets.machines} material={assets.machinesMat} frustumCulled={false} />
       {echo && <EchoPings />}
     </>
   )
