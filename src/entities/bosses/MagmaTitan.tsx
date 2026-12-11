@@ -2,29 +2,32 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
+import { placeSound, sfx } from '@/audio/sfx'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { breakCombo } from '@/combat/comboRuntime.hot'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
-import { LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, TITAN_PART_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
+import {
+  LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, TITAN_HIT_DEATH_STYLE, TITAN_OPEN_DEATH_STYLE, TITAN_PART_DEATH_STYLE,
+} from '@/effects/worldDeathStyles/volcanic'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { RIVER_CONFIGS, RIVER_SEGMENTS, riverRow } from '@/levels/environments/biomes/volcanic/lavaRiverPaths'
 import { OVERFLOW } from '@/levels/environments/biomes/volcanic/overflow'
 import { createLavaMaterial } from '@/levels/environments/LavaShader'
 import { VOLCANO, VOLCANO_SITE } from '@/levels/environments/volcanoGeometry'
-import BossBase, { type BossFrame, type BossProps } from './BossBase'
+import BossBase, { type BossFrame, type BossHitEvent, type BossProps } from './BossBase'
 import { currentPhase, hpFraction, weakPointHp, type BossState, type WeakPointSpec } from './bossModel'
 import { MAGMA_TITAN } from './bossSpecs'
 import {
   TITAN_ARM_GEO, TITAN_BODY_GEO, TITAN_CRACK_UNIFORMS, TITAN_CROWN_GEO, TITAN_HEAD_GEO, TITAN_HEART_OPEN_GEO,
-  TITAN_HEART_SHUT_GEO, TITAN_LEG_GEO, TITAN_OBSIDIAN_MAT, TITAN_VENT_GEO,
+  TITAN_HEART_SHUT_GEO, TITAN_LEG_GEO, TITAN_OBSIDIAN_MAT, TITAN_OPEN_MAT, TITAN_OPEN_PAINT, TITAN_SHUT_MAT, TITAN_VENT_GEO,
 } from './titanAssets'
 import { approachAngle, firstSlot, pickPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
 import { flatForward } from './bossAim.hot'
 import { needsRelocate, smooth, windowAmount } from './bossCycle.hot'
 import {
-  TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_PERCH, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, pickRiverSpot,
+  TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_PERCH, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse, pickRiverSpot,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,
 } from './titanMotion.hot'
 import { SURGE, SURGE_LIP, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
@@ -95,6 +98,22 @@ function lavaBurst(x: number, y: number, z: number, trauma?: readonly [number, n
   if (trauma) eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
 }
 
+/**
+ * Each weak point shown or hidden on the beat (`BossFrame.retract`), and its tell as it opens (#1750): a crack of light
+ * and a hiss of sparks out of it, so the eye goes to it before the first shot.
+ */
+function shutOnBeat({ parts, retract }: BossFrame, shut: boolean[], i: number, shutNow: boolean, fighting: boolean) {
+  const id = WEAK_POINTS[i].id
+  retract(id, shutNow)
+  const part = parts.get(id)
+  if (fighting && shut[i] && !shutNow && part) {
+    part.getWorldPosition(_p)
+    getExplosionPool()?.explode(_p, TITAN_OPEN_DEATH_STYLE)
+    sfx().kill(0, 'hiss', placeSound(_p))
+  }
+  shut[i] = shutNow
+}
+
 export default function MagmaTitan(props: BossProps) {
   const { track, groundFn } = props
   const camera = useThree((s) => s.camera)
@@ -138,6 +157,8 @@ export default function MagmaTitan(props: BossProps) {
       depth: 0,
       gapAtDefeat: 0,
       waveT: 0,
+      /** Each weak point's last `retract`, for its opening tell. */
+      shut: WEAK_POINTS.map(() => false),
     }),
     [],
   )
@@ -160,6 +181,16 @@ export default function MagmaTitan(props: BossProps) {
     },
     [],
   )
+
+  // Sparks off every hit that leaves the weak point standing (a destroyed one gets `TITAN_PART_DEATH_STYLE`).
+  useEffect(() => {
+    const onHit = (e: unknown) => {
+      const hit = e as BossHitEvent
+      if (hit.id === props.id && !hit.destroyed) getExplosionPool()?.explode(hit.position, TITAN_HIT_DEATH_STYLE)
+    }
+    eventBus.on('boss:hit', onHit)
+    return () => eventBus.off('boss:hit', onHit)
+  }, [props.id])
 
   /** The rider's position into `_cam` and `input`. */
   const locateRider = useCallback(() => {
@@ -211,7 +242,8 @@ export default function MagmaTitan(props: BossProps) {
 
   /** Phase 1: climbs out ahead of the rider and wades after it, the vents and heart on the beat. */
   const wade = useCallback(
-    ({ root, state, dt, age, sinceDefeat, retract }: BossFrame, heartLive: boolean) => {
+    (frame: BossFrame, heartLive: boolean) => {
+      const { root, state, dt, age, sinceDefeat } = frame
       const fighting = sinceDefeat < 0
 
       // Out of the rider's view (level 5's turntable turns the car round as it climbs out, #937): it sinks unseen and
@@ -238,7 +270,7 @@ export default function MagmaTitan(props: BossProps) {
       // Each weak point opens and shuts on the beat (`titanShut`).
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const w = WEAK_POINTS[i].id
-        retract(w, fighting && weakPointHp(state, w) > 0 && titanShut(w, age, heartLive))
+        shutOnBeat(frame, sim.shut, i, fighting && weakPointHp(state, w) > 0 && titanShut(w, age, heartLive), fighting)
       }
       const pound = fighting ? poundAmount(age) : 0
       const open = fighting ? windowAmount(TITAN_BEAT, age) : 0
@@ -308,13 +340,14 @@ export default function MagmaTitan(props: BossProps) {
    * trauma, the combo lost) and rears again further back. Its defeat carries the front on and crusts it black.
    */
   const surf = useCallback(
-    ({ root, state, dt, age, sinceDefeat, retract }: BossFrame, heartLive: boolean) => {
+    (frame: BossFrame, heartLive: boolean) => {
+      const { root, state, dt, age, sinceDefeat } = frame
       const fighting = sinceDefeat < 0
       const sinceDive = age - sim.diveAt
       const diving = sim.mode === DIVING
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const w = WEAK_POINTS[i].id
-        retract(w, fighting && weakPointHp(state, w) > 0 && (diving || titanShut(w, age, heartLive)))
+        shutOnBeat(frame, sim.shut, i, fighting && weakPointHp(state, w) > 0 && (diving || titanShut(w, age, heartLive)), fighting)
       }
       if (diving && fighting && sinceDive >= SURGE.diveS) {
         sim.mode = SURFING
@@ -417,6 +450,7 @@ export default function MagmaTitan(props: BossProps) {
       sim.glow += (crackGlow(hpFraction(state)) - sim.glow) * (1 - Math.exp(-dt / GLOW_TAU))
       TITAN_CRACK_UNIFORMS.uGlow.value = sim.glow
       TITAN_CRACK_UNIFORMS.uHeat.value = defeatHeat(sinceDefeat)
+      TITAN_OPEN_PAINT.value = openPulse(age)
       if (!fighting && !sim.burst && sinceDefeat >= BURST_AT) {
         sim.burst = true
         for (const p of TITAN_BREAK_POINTS) getExplosionPool()?.explode(_p.set(p[0], p[1], p[2]).applyMatrix4(root.matrixWorld), TITAN_BREAK_DEATH_STYLE)
@@ -427,9 +461,11 @@ export default function MagmaTitan(props: BossProps) {
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
-    if (w.id === 'heart') return <mesh geometry={exposed ? TITAN_HEART_OPEN_GEO : TITAN_HEART_SHUT_GEO} material={TITAN_OBSIDIAN_MAT} />
-    if (w.id === 'crown') return <mesh geometry={TITAN_CROWN_GEO} material={TITAN_OBSIDIAN_MAT} />
-    return <mesh geometry={TITAN_VENT_GEO} material={TITAN_OBSIDIAN_MAT} scale={exposed ? 1 : SHUT_SCALE} />
+    // Open: burning hotter than anything else on it; shut or not yet in play: a dull ember (#1750).
+    const material = exposed ? TITAN_OPEN_MAT : TITAN_SHUT_MAT
+    if (w.id === 'heart') return <mesh geometry={exposed ? TITAN_HEART_OPEN_GEO : TITAN_HEART_SHUT_GEO} material={material} />
+    if (w.id === 'crown') return <mesh geometry={TITAN_CROWN_GEO} material={material} />
+    return <mesh geometry={TITAN_VENT_GEO} material={material} scale={exposed ? 1 : SHUT_SCALE} />
   }, [])
 
   const body = (

@@ -7,6 +7,18 @@ export const TITAN_PART_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 3.4, lift: 0, flash: 8, flashColor: '#ff6a20', sound: 'crunch',
 }
 
+/** A Titan weak point opening (#1750): a crack of light, a burst of sparks out of it, before any shot lands. */
+export const TITAN_OPEN_DEATH_STYLE: DeathStyle = {
+  layers: [layer({ shape: 'spark', count: 28, colors: ['#ffb030', '#fff0c0', '#ff6a10'], glow: 4, speed: [60, 160], up: 40, drag: 1.6, gravity: 90, size: 3, hold: 0.15 })],
+  lifetime: 0.9, scale: 3, lift: 0, flash: 6, flashColor: '#ffd080', sound: 'hiss',
+}
+
+/** A hit on a Titan weak point that leaves it standing: sparks off it, over the white hit flash. */
+export const TITAN_HIT_DEATH_STYLE: DeathStyle = {
+  layers: [LAVA_SPARKS(18)],
+  lifetime: 0.7, scale: 2.4, lift: 0, flash: 3, flashColor: '#ffb060', sound: 'crunch',
+}
+
 /** The Titan breaking apart: the pool's biggest lava-chunk burst, a few at once over its body. */
 export const TITAN_BREAK_DEATH_STYLE: DeathStyle = {
   layers: [LAVA_CHUNKS(12), LAVA_SPARKS(48)],
