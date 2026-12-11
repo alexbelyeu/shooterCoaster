@@ -248,6 +248,8 @@ export const BOSS_DEFEAT_BURST_OFFSETS: readonly Vec3[] = [
 ]
 
 export const SNOW_CRUMBLE = (ice: string): readonly DeathLayer[] => [
+  // The puff (#1343): a soft cloud of powder that hangs where it stood.
+  layer({ shape: 'mote', count: 12, colors: ['#ffffff', '#eef4ff'], glow: 1.1, speed: [6, 24], up: 18, drag: 2.6, gravity: -5, size: 9, hold: 0.5 }),
   layer({ shape: 'chunk', count: 9, colors: ['#f4f8ff', '#e2ecf8', ice], speed: [25, 70], up: 30, drag: 0.8, gravity: 140, size: 5.5, spin: 6, hold: 0.7 }),
   layer({ shape: 'mote', count: 28, colors: ['#ffffff', '#dbe9ff'], glow: 1.3, speed: [10, 60], drag: 2.2, gravity: -6, size: 3, hold: 0.2 }),
 ]
