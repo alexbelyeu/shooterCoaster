@@ -46,14 +46,6 @@ function pulsed(S: SynthCore, from: AudioNode, to: AudioNode, type: OscillatorTy
   O(S, type, hz, t0, t1).connect(G(S, 0.5)).connect(gate.gain)
 }
 
-/** Voices babbling: noise through the vowel formants, each band's level flickering at syllable rate. */
-function babble(S: SynthCore, out: AudioNode, t0: number, t1: number, level: number, syllableS: number) {
-  ;[[320, 3], [750, 4], [1250, 5], [2500, 6]].forEach(([f, q], i) => {
-    const { gain } = band(S, out, t0, t1, 'bandpass', f, q, 0, 1 + i * 0.013)
-    drift(gain.gain, t0, t1, 0, level / (1 + i * 0.4), syllableS * 0.5, syllableS * 1.5)
-  })
-}
-
 /** Wood or rope under strain: a run of ticks speeding up, banded at `f`. */
 function creak(S: SynthCore, out: AudioNode, t: number, d: number, f: number, peak: number) {
   for (let at = t, gap = 0.035; at < t + d; at += gap, gap = Math.max(0.006, gap * rand(0.86, 0.97))) {
@@ -88,35 +80,10 @@ function whistle(S: SynthCore, out: AudioNode, t: number, d: number, from: numbe
   o.connect(g)
 }
 
-/** A low groan of strained timber or ice: a saw wandering in pitch through a resonant band. */
-function groan(S: SynthCore, out: AudioNode, t: number, d: number, hz: number, bandHz: number, peak: number) {
-  const g = G(S)
-  const bp = F(S, 'bandpass', bandHz, 4)
-  bp.connect(g).connect(out)
-  g.gain.setValueAtTime(0, t)
-  drift(g.gain, t + 0.05, t + d, peak * 0.3, peak, 0.04, 0.12)
-  g.gain.setTargetAtTime(0, t + d, 0.05)
-  const o = O(S, 'sawtooth', hz, t, t + d + 0.4)
-  drift(o.frequency, t, t + d, hz * 0.8, hz * 1.3, 0.08, 0.25)
-  o.connect(bp)
-}
-
-/** Iron wheels over rail joints, far off: paired clacks with a rumble under them. */
-function railClatter(S: SynthCore, out: AudioNode, t: number, d: number, peak: number) {
-  const far = F(S, 'lowpass', 1400, 0.7)
-  far.connect(out)
-  const { gain } = band(S, far, t, t + d + 0.3, 'lowpass', 220, 0.8, 0)
-  gain.gain.setValueAtTime(0, t)
-  gain.gain.linearRampToValueAtTime(peak * 0.6, t + d * 0.3)
-  gain.gain.linearRampToValueAtTime(0, t + d)
-  for (let at = t + 0.05; at < t + d - 0.1; at += 0.32) {
-    for (const k of [0, 0.07]) noise(S, far, at + k, { type: 'bandpass', f: 1100, q: 3, a: 0.001, tau: 0.012, peak: peak * Math.sin((Math.PI * (at - t)) / d) })
-  }
-}
-
 /** What a world's drawing gets from the engine: the synth's helpers and the ambience's own. */
-export const AMBIENCE_KIT = { G, F, O, partial, noise, hitDrum, playInstrument, rand, drift, band, pulsed, babble, creak, gull, whistle, groan, railClatter }
-export type WorldAmbienceDraw = (kit: typeof AMBIENCE_KIT) => WorldAmbience
+export const AMBIENCE_KIT = { G, F, O, partial, noise, hitDrum, playInstrument, rand, drift, band, pulsed, creak, gull, whistle }
+export type AmbienceKit = typeof AMBIENCE_KIT
+export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 
 const DETAIL_S = 2.2
 
@@ -131,13 +98,9 @@ function clearLows(S: SynthCore, out: AudioNode): AudioNode {
 function loopEnvelope(S: SynthCore, out: AudioNode, t: number): GainNode {
   const env = G(S, 0)
   env.connect(out)
-  const n = 32
-  const up = new Float32Array(n)
-  const down = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    up[i] = Math.sin(((i / (n - 1)) * Math.PI) / 2)
-    down[i] = Math.cos(((i / (n - 1)) * Math.PI) / 2)
-  }
+  const curve = (f: (x: number) => number) => Float32Array.from({ length: 16 }, (_, i) => f(((i / 15) * Math.PI) / 2))
+  const up = curve(Math.sin)
+  const down = curve(Math.cos)
   env.gain.setValueCurveAtTime(up, t, AMBIENCE_XFADE_S)
   env.gain.setValueCurveAtTime(down, t + AMBIENCE_LOOP_S, AMBIENCE_XFADE_S)
   return env

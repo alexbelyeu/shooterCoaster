@@ -294,11 +294,7 @@ function dropFadingBed() {
   for (let i = 0; i < bedFading.length; i++) {
     const src = bedFading[i]
     if (!src) continue
-    try {
-      src.stop()
-    } catch {
-      /* already stopped */
-    }
+    src.stop() // the source was started, so a second stop() while it fades is allowed
     src.disconnect()
     bedFading[i] = null
   }
