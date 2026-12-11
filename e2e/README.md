@@ -26,7 +26,8 @@ its combat, two kills (their real shot left to land or fly out first) and a prim
 (floored at 0; any level whose `stats().levelBystanders` is above 0 gets this check), the combo reset, no kill or hit counted, `bystandersHit` 1 and the don't-shoot hint shown; the shot holds the red
 "−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
 behind the curtain's chord, time frozen: with the sluice gate open the sheet must run; then `shutFalls()` with the car in the gate's window, the level timer
-let run until the sheet is dry, and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
+run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
+and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
 `level7-repair.png` and `level7-repair-closeup.png` (#1613: the level timer runs on to the next street whose repair drone is free, `downRepairableBot()`
 shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen for the shots, then the bot must stand again, `repairs().rebuilt`;
 any level with a repair crew out, `repairs().crew`, gets it), `<id>-combat.png`
@@ -34,7 +35,7 @@ any level with a repair crew out, `repairs().crew`, gets it), `<id>-combat.png`
 gold hitmarker held on the kill frame via `holdFeedback`; on the first level a primed 14-kill chain makes
 that kill enter the 5× combo tier, and the shot must show the "×5 FRENZY" flash with its slow-mo held and, on the Theme Park,
 the streak-15 firework burst held on screen; the kill's death effect must be live in the shot in its enemy type's style, held mid-spread, `death=<type>` in the summary; the first level then starts over, primes 5× and ends through the level timer mid-FRENZY: its results must be at `timeScale` 1 with the music not ducked, `frenzyEnd` in `results.json`; a reveal that never finishes saves `<id>-frenzy-end.png` and names every mounted results screen and its state in the failure, as the daily and phone results checks do), `<id>-shot.png` (one real shot two 40 ms
-steps into its flight, time frozen), `level1-gamepad.png` (#819: a stubbed `navigator.getGamepads` pad's right stick steers the crosshair onto an enemy, time frozen, and RT is held (with none in view, the level timer runs until one comes, #1028); it fails if the aim ends > 8 px off, RT fires nothing or no shot hits, `gamepad` in `results.json`, `pad=` in the summary), `level1-ghost.png` (#844: a ghost stored for level1 aiming at (0.62, 0.45) of the view, loaded by a pause and back, time frozen; it fails if the ghost ring isn't drawn there or isn't translucent, `ghost` in `results.json`; the results step then fails when the run's best stored no ghost), `<id>-results.png`, `<id>-share.png` (the results share menu open) and `<id>-card.png` / `<id>-card-story.png` (the score card share image, #272). A level fails if
+steps into its flight, time frozen), `level1-gamepad.png` (#819: a stubbed `navigator.getGamepads` pad's right stick steers the crosshair onto an enemy, time frozen, and RT is held with bullets stepping a fixed 0.05 s a frame, so a slow runner's stalled frames can't expire the stream before it arrives (#1812) (with none in view, the level timer runs until one comes, #1028); it fails if the aim ends > 8 px off, RT fires nothing or no shot hits, `gamepad` in `results.json`, `pad=` in the summary), `level1-ghost.png` (#844: a ghost stored for level1 aiming at (0.62, 0.45) of the view, loaded by a pause and back, time frozen; it fails if the ghost ring isn't drawn there or isn't translucent, `ghost` in `results.json`; the results step then fails when the run's best stored no ghost), `<id>-results.png`, `<id>-share.png` (the results share menu open) and `<id>-card.png` / `<id>-card-story.png` (the score card share image, #272). A level fails if
 no enemy is on screen at that probe, or fewer than min(2, on screen) are ≥ 12 px (`enemiesOnScreen` / `readable` / `largestPx` in the summary), its biome particle field isn't mounted (`particles=` in the summary), it gets no kills, the page has left its run before combat or a real mouse click doesn't fire (both print the phase, level, element at the centre and the hook's `runLog`: each phase or level change with the stack that made it, #933), autofire never fires at on-screen
 enemies, the `killNearest` hits never produce an `enemy:killed` (skipped if the
 level timer already ran out), the level's boss arrives during these checks (they are the boss step's), the camera translates off the track pose at all
@@ -185,6 +186,9 @@ phase between the first and the last) and clears those, then her stare, where on
 (`midShots`, `level6-boss-stare.png`, #1752), then only the crown snake is exposed (`level6-boss-crown.png`;
 with her ducked back into the star for it (#856) it then rides to 0.627 and 0.64 of the lap, `level6-boss-pass-63.png` / `-64.png`, the turn away round her shoulder; the checks and their lap fractions are in `e2e/bossChecks.mjs`, held to each boss's arrival on the ride by `bossChecks.test.ts`)
 before she laughs and sinks back into the star in a chalk burst (`level6-boss-down.png`).
+On level8 the Temple Guardian lays its head across the finale's straight once its eyes break (#1419): the step waits for its
+heart to open (`level8-boss-lowered.png`), rides into its throat (`lastShot`, `level8-boss-inside.png`, failing unless the
+heart is on screen from there) and beats it inside, so `level8-boss-down.png` is the burst round the car.
 When level9 is in the run, the step rides to 0.8 of the lap (`rideTo`: the finale's run east) and summons the Storm Roc:
 its wing gems are the first phase (`level9-boss.png`), then only the chest gem (`level9-boss-chest.png`). Before its pass shot it
 breaks the finale's first breakable span (`breakAt: [0.843]`, `breakTrackAt`, as a rock landing there does; a fraction
@@ -372,8 +376,11 @@ allowance is its `smokeSeconds` budget, scaled up on a slow runner (#394): CI ru
 shard's time follows how fast its ride rendered, so the budget is multiplied by the ride's wall ms per frame
 (`rideMsPerFrame` in its results entry) over a normal runner's ride of that level (`budgets.json`
 `smokeRideMsPerFrame`, #1148: level 6's hall renders at ~2x level 1's cost on every runner, so one figure for all read
-the level as the runner), capped at 2x; a shard on a normal-speed runner,
-or with no ride (`ui`, `menus`, `mobile`, `level1-steps`), keeps its plain budget. Over the budget is a **warning**, not a
+the level as the runner), capped at 2x; a shard on a normal-speed runner keeps its plain budget. A shard with no ride
+(`ui`, `menus`, `mobile`, `level1-steps`) is scaled the same way by the runner probe (`runnerProbe.mjs`, #1804): a fixed
+WebGL shader drawn 24 times in the run's browser after its steps, its median ms per frame (`msPerFrame`, `source: 'probe'`)
+over a normal runner's, which is level 1's `smokeRideMsPerFrame` times the probe-to-ride ratio measured on one machine
+(`PROBE_PER_LEVEL1_RIDE`, 87 ms today; `… a slow runner (probe 122 ms/frame, 1.4x a normal 87) allows 5.6`). Over the budget is a **warning**, not a
 failure (#487: shared runners swing ±60%, and runs failed by seconds with every check green): a warning annotation and
 the time entry's `level: 'warning'` in `results.json` (`… budget 3.0: over, within what a slow runner (ride 525 ms/frame,
 1.8x a normal 300) allows 5.3`, or `… budget 2.0: over, fails past 3.0`). On CI (`CI` set) a shard fails only past 1.5x its

@@ -98,7 +98,8 @@ import { arg, launchBrowser, startPreview, stopPreview } from '../scripts/headle
 import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDrawsSettled, waitFrames, waitVisible } from './pageChecks.mjs'
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
-import { judgeShardTime, rideMsPerFrame, WATCHDOG_FACTOR } from './shardTime.mjs'
+import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
+import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
 import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
@@ -847,10 +848,18 @@ async function fallsShot(page, id) {
   await freezeAt(FALLS_GATE_AT)
   const shut = await page.evaluate(() => window.__SC_TEST__.shutFalls())
   if (!shut) problems.push(`falls: the gate didn't shut at track ${FALLS_GATE_AT}`)
-  // The sheet dries over level time (`DRY_S`): release the held timer for those ~2 s, then go behind it.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
-  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryFront >= 1, null, { timeout: 30000, polling: 100 }).catch(() => {})
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  // The sheet dries over level time (`DRY_S`): release the held timer, stopped exactly at `dryAt` (the masks' wake), then
+  // go behind it. Waiting on the sheet's front instead held the timer wherever the poll caught it: on a slow runner
+  // that was the first frame past front 1, short of `dryAt` (#1700). The shrine publishes `dryAt` on its next frame.
+  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryAt !== null, null, { timeout: 20000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.stopAtLevelTime = s.sluice().dryAt
+    s.holdLevelTime = false
+    s.setTimeScale(1)
+  })
+  await page.waitForFunction(() => { const f = window.__SC_TEST__.sluice(); return f.dryAt !== null && f.levelTime >= f.dryAt }, null, { timeout: 30000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true; window.__SC_TEST__.stopAtLevelTime = null })
   await freezeAt(FALLS_SHOT_AT)
   const dry = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls') }
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
@@ -1103,7 +1112,13 @@ async function gamepadProblems(page, id) {
     if (!(result.aimErrorPx < 8)) problems.push(`gamepad: the right stick left the crosshair ${result.aimErrorPx.toFixed(0)} px off the enemy after ${result.aimFrames} frames`)
     const before = await getStats(page)
     const hitsBefore = await page.evaluate(() => window.__SC_TEST__.combat.hits)
-    await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 } })
+    // Bullets step a fixed 0.05 s a frame while RT is held and the hit is awaited, which also turns off their 5 s
+    // wall-clock lifetime: the trigger fires on a timer while a slow runner's screenshot stalls frames for seconds, so
+    // the stream could expire or be clamped short before it reached the enemy (#1812: 269-466 shots, no hit).
+    await page.evaluate(() => {
+      window.__SC_TEST__.bulletStep = 0.05
+      window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 }
+    })
     await waitFrames(page, 3, { minMs: 250, maxMs: 8000, pollMs: 40 })
     await page.screenshot({ path: path.join(OUT, `${id}-gamepad.png`), timeout: SHOT_TIMEOUT })
     await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: false, touched: false, value: 0 } })
@@ -1115,13 +1130,17 @@ async function gamepadProblems(page, id) {
       result.hits = (await page.evaluate(() => window.__SC_TEST__.combat.hits)) - hitsBefore
     }
     if (result.shots === 0) problems.push('gamepad: holding RT fired no shots')
-    else if (result.hits === 0) problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing`)
+    else if (result.hits === 0) {
+      const inFlight = await page.evaluate(() => window.__SC_TEST__.bullets().drawn)
+      problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing (${inFlight} bullets in flight, target ${target.x.toFixed(0)},${target.y.toFixed(0)})`)
+    }
   }
   await page.evaluate(() => {
     window.__scPad.connected = false
     window.dispatchEvent(new Event('gamepaddisconnected'))
     delete navigator.getGamepads
     delete window.__scPad
+    window.__SC_TEST__.bulletStep = null
     window.__SC_TEST__.setTimeScale(1)
   })
   if (await page.evaluate(() => window.__SC_TEST__.triggerHeld())) problems.push('gamepad: the trigger is still held after RT was let go')
@@ -3007,7 +3026,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3117,11 +3136,13 @@ async function bossCheck(page, check) {
       await page.evaluate((n) => window.__SC_TEST__.bossHit(n), hp)
     }
   }
-  const midway = await boss()
+  let midway = await boss()
   // A last phase fought somewhere of its own (the scorpion's sinkhole beside the final lift, #1365): ride there first.
   if (lastRideTo !== null) await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastRideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const surfaced = await stepBoss(page, midSettleS, { exposed: 1 })
+  // A last phase shut until it has surfaced (the Guardian's heart, open once its head is down across the rails, #1419).
+  if (midway.exposed.length === 0) midway = await boss()
   await page.screenshot({ path: path.join(OUT, `${level}-${midShot}.png`), timeout: SHOT_TIMEOUT })
   // Ducked back for her last phase: the ride's last stretch past her, for a look that it stays clear of her bust.
   // A rock that landed there (#1498): its pass shot shows the broken span with the car over it.
@@ -3130,6 +3151,15 @@ async function bossCheck(page, check) {
     await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     await page.screenshot({ path: path.join(OUT, `${level}-boss-pass-${Math.round(t * 100)}.png`), timeout: SHOT_TIMEOUT })
+  }
+  // The Temple Guardian's head down across the rails (#1419): the car carried into its throat for the last phase, its
+  // heart in the back of it, and beaten there, so the kill's shot is the burst out through its crown.
+  let inside = null
+  if (lastShot) {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastShot.at)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    inside = await boss()
+    await page.screenshot({ path: path.join(OUT, `${level}-${lastShot.name}.png`), timeout: SHOT_TIMEOUT })
   }
   // Free the Whale's ram (#1486): freed, and under the sea with the head over the rider, until it holds the eye open.
   let ramHeldAfter = null
@@ -3188,6 +3218,8 @@ async function bossCheck(page, check) {
   if (settled === null || result.onScreenAtStart < minOnScreen)
     problems.push(`${result.onScreenAtStart} first-phase weak points on screen after ${settled ?? settleS + BOSS_STEP_EXTRA_S} s (want ≥ ${minOnScreen})`)
   if (surfaced === null) problems.push(`the last phase [${lastPhase}] never came on screen within ${midSettleS} s`)
+  if (inside && !inside.exposed.some((e) => e.onScreen && lastPhase.includes(e.id)))
+    problems.push(`from inside at track ${lastShot.at} the last phase [${lastPhase}] is not on screen ([${inside.exposed.map((e) => `${e.id}${e.onScreen ? '' : ' off'}`)}])`)
   if (ram !== null && ramHeldAfter === null) problems.push(`the freed whale never rammed the Kraken within ${1 + BOSS_STEP_EXTRA_S} s under the sea (${level}-boss-ram.png)`)
   if (!(result.fightSeconds <= BOSS_FIGHT_SECONDS))
     problems.push(`the fight takes ${result.fightSeconds.toFixed(1)} s at ${BOSS_HITS_PER_SECOND} hits a second (${hits} hp, on screen after ${settled} + ${surfaced} s): over its ${BOSS_FIGHT_SECONDS} s window`)
@@ -5919,11 +5951,13 @@ async function run() {
   // 7. Touch playtest on a phone viewport (--mobile)
   if (has('mobile')) await step(() => runMobile(browser, base), `mobile-${MOBILE_LEVEL}`)
 
+  // A shard with no ride reads the runner from the probe (#1804); with a ride, the ride says it.
+  const probeMs = budget && !results.some((r) => r.rideMsPerFrame > 0) ? await probeRunner(browser) : null
   await browser.close()
   if (preview) stopPreview(preview.proc)
 
   if (budget) {
-    const r = budget.result((Date.now() - runStarted) / 1000)
+    const r = budget.result((Date.now() - runStarted) / 1000, probeMs)
     failed ||= !r.ok
     results.push(r)
   }
@@ -6046,7 +6080,7 @@ async function redeployedMidRun() {
 
 /**
  * A --shard run's smokeSeconds budget (#353), judged by `shardTime.mjs` (#394: scaled up on a runner whose ride rendered
- * slower than its level's `smokeRideMsPerFrame`, #1148; #487: over it warns, past FAIL_FACTOR times it fails): enforced
+ * slower than its level's `smokeRideMsPerFrame`, #1148, or in a shard with no ride whose render probe did, #1804; #487: over it warns, past FAIL_FACTOR times it fails): enforced
  * on CI only, where WATCHDOG_FACTOR times the budget also stops the run before the job timeout.
  */
 function startTimeBudget(runStarted) {
@@ -6054,7 +6088,8 @@ function startTimeBudget(runStarted) {
   const shard = arg('shard')
   const budget = BUDGETS.smokeSeconds?.[shard]
   if (!budget) throw new Error(`no smokeSeconds budget for shard ${shard} in budgets.json`)
-  const normalMsPerFrame = BUDGETS.smokeRideMsPerFrame?.[shard]
+  const shardRideNormal = BUDGETS.smokeRideMsPerFrame?.[shard]
+  const probeNormal = normalProbeMsPerFrame(BUDGETS.smokeRideMsPerFrame?.level1)
   const enforced = !!process.env.CI
   const annotate = (level, text) => process.env.GITHUB_ACTIONS && console.log(`::${level} title=smoke ${shard}::${text}`)
   if (enforced) {
@@ -6070,11 +6105,11 @@ function startTimeBudget(runStarted) {
     }, limit * 1000).unref()
   }
   return {
-    result(seconds) {
-      const msPerFrame = rideMsPerFrame(results)
-      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced })
+    result(seconds, probeMs) {
+      const { source, msPerFrame, normalMsPerFrame } = runnerMeasure({ results, shardRideNormal, probeMs, probeNormal })
+      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced, source })
       annotate(level, text)
-      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, msPerFrame, slowness, allowed, failsAt, errors: [] }
+      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, source, msPerFrame, normalMsPerFrame, slowness, allowed, failsAt, errors: [] }
     },
   }
 }
