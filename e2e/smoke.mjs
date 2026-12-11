@@ -1231,7 +1231,9 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   for (const stat of ['hits', 'accuracy', 'combo', 'time']) {
     if (!(stat in screen.rows)) problems.push(`results screen has no "${stat}" line`)
   }
-  if (screen.rows.hits && !screen.rows.hits.startsWith(`${stats.kills} of `)) problems.push(`results hits "${screen.rows.hits}" != ${stats.kills}`)
+  if (screen.rows.hits && screen.rows.hits !== `${stats.targetsHit} of ${stats.totalEnemies} hit`) problems.push(`results hits "${screen.rows.hits}" != ${stats.targetsHit} of ${stats.totalEnemies}`)
+  // #1745: never more hit than the level had.
+  if (stats.targetsHit > stats.totalEnemies) problems.push(`results hits ${stats.targetsHit} over the ${stats.totalEnemies} targets`)
   if (stats.shotsFired > 0 && !/^\d+% /.test(screen.rows.accuracy ?? '')) problems.push(`results accuracy "${screen.rows.accuracy}" with ${stats.shotsFired} shots`)
   for (const label of ['Levels', 'Replay', 'Share']) {
     // #254: the portal zip (--base) has no Share, whose scoaster.com link would take its players off the portal.
@@ -2515,6 +2517,61 @@ async function tunnelShot(page, levelId) {
 }
 
 /**
+ * Repair drones (#1613, level 7): runs the level on to the next street with a free repair drone over it and shoots down
+ * the bot it answers (`downRepairableBot()`), then holds the level timer. The drone must take the job and mend over the
+ * wreck, frozen for `<id>-repair.png` (and `<id>-repair-closeup.png`, 3x on the wreck), then the bot must stand again
+ * (`repairs().rebuilt`). Only on a level with a repair crew out (`repairs().crew`).
+ */
+async function repairCheck(page, id) {
+  const before = await page.evaluate(() => window.__SC_TEST__.repairs())
+  if (!before.crew) return { problems: [], result: null }
+  // The ride is held past the first street's bots (their drone has flown off by then): let the level run to the next
+  // street and shoot its first bot on screen the frame it can be, holding the level timer again from there.
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+  const down = await page
+    .waitForFunction(() => {
+      const s = window.__SC_TEST__
+      const hit = s.downRepairableBot()
+      if (hit) s.holdLevelTime = true
+      return hit
+    }, null, { timeout: 90000, polling: 'raf' })
+    .then((h) => h.jsonValue(), () => null)
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  if (!down) {
+    const now = await page.evaluate(() => window.__SC_TEST__.repairs())
+    return { problems: [`repair drones: no billboard bot in a free drone's reach (${JSON.stringify(now)})`], result: { before, now } }
+  }
+  const mending = await page
+    .waitForFunction(() => window.__SC_TEST__.repairs().mending > 0, null, { timeout: 30000, polling: 50 })
+    .then(() => true, () => false)
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
+  await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  const atShot = await page.evaluate(() => window.__SC_TEST__.repairs())
+  await page.screenshot({ path: path.join(OUT, `${id}-repair.png`), timeout: SHOT_TIMEOUT })
+  // The wreck is small, down in its street: a 3x close-up of it (the drone over it, the welder's sparks).
+  if (atShot.mendingAt) {
+    const vp = page.viewportSize()
+    const w = Math.round(vp.width / 3)
+    const h = Math.round(vp.height / 3)
+    const cx = ((atShot.mendingAt.x + 1) / 2) * vp.width
+    const cy = ((1 - atShot.mendingAt.y) / 2) * vp.height
+    const clip = { x: Math.min(vp.width - w, Math.max(0, Math.round(cx - w / 2))), y: Math.min(vp.height - h, Math.max(0, Math.round(cy - h / 2))), width: w, height: h }
+    await page.screenshot({ path: path.join(OUT, `${id}-repair-closeup.png`), clip, scale: 'css', timeout: SHOT_TIMEOUT })
+  }
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  const rebuilt = await page
+    .waitForFunction((n) => window.__SC_TEST__.repairs().rebuilt > n, before.rebuilt, { timeout: 30000, polling: 100 })
+    .then(() => true, () => false)
+  const after = await page.evaluate(() => window.__SC_TEST__.repairs())
+  const problems = []
+  if (!down.called) problems.push(`repair drones: no drone took the job when bot ${down.id} went down`)
+  else if (!mending) problems.push('repair drones: the drone never reached the wreck to mend it')
+  else if (!atShot.mendingAt) problems.push('repair drones: the wreck being mended is off screen in the repair shot')
+  if (down.called && !rebuilt) problems.push(`repair drones: bot ${down.id} was never rebuilt`)
+  return { problems, result: { down, before, atShot, after } }
+}
+
+/**
  * The Hall of Mirrors (#1369, `TunnelSpec.mirror`): inside the tunnel, shoot one reflection (`shootReflection()`). Its panel
  * must shatter (`mirrors().shattered` 1) and the score must not move: a reflection is a decoy, not an enemy.
  * `<id>-mirror-shattered.png` shows the dark panel. Only on a level whose tunnel has mirrors (`mirrors().panels`).
@@ -2685,15 +2742,15 @@ async function waveCheck(page) {
 /** The levels with a weather pulse (#798, `EnemyWave.weather`); the step reads each one's wave time and length from `levels()`. */
 const WEATHER_LEVELS = STEP_LEVELS.weather
 /**
- * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`: the sandstorm's 1.5 s), well before it
- * clears. The blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before its height (a ride
- * stopped at 25.3–26.7 s of level time stalled there), as it is still building (`WEATHER_BUILDING_AT`: its wave's storm
- * starts about a second after the wave's level time).
+ * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`, its pulse's rise: the sandstorm's 1.5 s),
+ * well before it clears. Level 4's blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before
+ * its height (a ride stopped at 25.3–26.7 s of level time stalled there), while it is still building.
  */
 const weatherShotAt = (weather) => Math.max(3, weather.peak - 0.3)
-/** The strength a weather that builds longer than the shot's 3 s must have reached when shot. */
-const WEATHER_BUILDING_AT = 0.75
-const weatherWant = (weather) => (weather.peak > 3 ? WEATHER_BUILDING_AT : 0.9)
+/** Seconds from a weather wave's level time to its storm's start. */
+const WEATHER_START_LAG = 1
+/** The strength the weather must have reached when shot: 0.9 of where its rise has it then. */
+const weatherWant = (weather) => +(0.9 * Math.min(1, (weatherShotAt(weather) - WEATHER_START_LAG) / weather.peak)).toFixed(2)
 const WEATHER_MIN_ON_SCREEN = 3
 
 /** The weather pulse (#798), frozen at its height for `<id>-weather.png` with its wave on screen, then played until the fog is the biome's own again. */
@@ -2812,6 +2869,14 @@ async function pacingCheck(page, id) {
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
+  // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
+  const creepers = await page.evaluate((lid) => ({
+    grows: window.__SC_TEST__.levels().find((l) => l.id === lid)?.overgrowth ?? false,
+    ...window.__SC_TEST__.overgrowth(),
+  }), id)
+  pacing.overgrowth = creepers
+  if (creepers.grows && creepers.cut === 0) problems.push(`overgrowth: ${creepers.grown} creepers grown, none cut`)
+  if (!creepers.grows && creepers.grown > 0) problems.push(`overgrowth: ${creepers.grown} creepers grown on a level without it`)
   if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
   const budget = BUDGETS.pacing?.[id]
   // A placeholder is filled by the caller once the page's errors are counted too (`fillPlaceholderBudget`).
@@ -2913,7 +2978,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3009,6 +3074,13 @@ async function bossCheck(page, check) {
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     midSurfaced += (await stepBoss(page, midSettleS, { exposed: 1 })) ?? midSettleS
     const midPhase = (await boss()).phase
+    const shot = midShots[i]
+    if (shot) {
+      const ids = (await boss()).exposed.map((e) => e.id)
+      if (!ids.length || ids.some((id) => !shot.ids.some((p) => id.startsWith(p))))
+        problems.push(`in mid phase ${midPhase} the exposed weak points are [${ids}] (want only ${shot.ids.join('* / ')}*)`)
+      await page.screenshot({ path: path.join(OUT, `${level}-${shot.name}.png`), timeout: SHOT_TIMEOUT })
+    }
     for (let round = 0; round < 8 && (await boss()).phase === midPhase; round++) {
       if (round > 0) await stepBoss(page, 0.5, { exposed: 1 })
       const hp = (await boss()).exposed.reduce((sum, e) => sum + e.hp, 0)
@@ -5669,6 +5741,9 @@ async function run() {
     const frenzy = has('frenzy') && id === first
     await page.evaluate((cap) => { window.__SC_TEST__.timerStepMax = cap }, COMBAT_STEP_MAX)
     const online = frenzy ? await stubOnlineBoard(page) : null
+    const repair = await repairCheck(page, id)
+    problems.push(...repair.problems)
+    stats.repair = repair.result
     const play = await playLevel(page, id, { frenzy, leaderboard: frenzy, online, shot: has('shot'), results: has('results'), share: has('share') })
       .finally(() => page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false }).catch(() => {}))
     problems.push(...play.problems)

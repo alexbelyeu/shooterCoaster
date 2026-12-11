@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { thrownAllies } from '@/levels/scoring'
 import {
-  AMMO_STAGE, BRUTE_THROW, THROWING, aimPoint, ammoPose, createAmmo, createThrower, dropThrow, endThrow, inFlight, mayThrow,
+  AMMO_STAGE, BRUTE_THROW, THROWING, ammoPose, createAmmo, createThrower, dropThrow, endThrow, inFlight, mayThrow,
   pickAmmo, postAmmo, postThrower, startThrow, takeSplat, windUp, type Ammo, type CameraFrame, type Thrower,
 } from './bruteThrow.hot'
+import { aimPoint } from '@/entities/bosses/bossProjectile.hot'
 
 const T = BRUTE_THROW
 const snowman = (x: number, z: number, at = 0, sinking = false): Ammo => {
@@ -51,7 +52,7 @@ describe('throws allies: a brute hurls a snowman at the car (#1609)', () => {
 
     // Through to the splat: the next brute may throw, this one never again.
     const cam = camera(0, 1000)
-    const end = T.fetchSeconds + T.windUpSeconds + T.flightSeconds
+    const end = T.fetchSeconds + T.windUpSeconds + T.lob.flightS
     for (let time = 0; time <= end + 0.05; time += 1 / 60) ammoPose(a, time, cam, 26, point())
     expect(THROWING.current).toBeNull()
     expect(mayThrow(brute(500, 0), T.near, true)).toBe(true)
@@ -92,23 +93,33 @@ describe('throws allies: a brute hurls a snowman at the car (#1609)', () => {
     const cam = camera(0, 1200)
     const out = point()
     let splats = 0
-    for (let time = 0; time < release + T.flightSeconds - 0.005; time += 1 / 120) {
+    for (let time = 0; time < release + T.lob.flightS - 0.005; time += 1 / 120) {
       cam.position.z = 1200 - speed * time
       ammoPose(a, time, cam, 26, out)
       if (takeSplat(a)) splats++
     }
-    const time = release + T.flightSeconds
+    const time = release + T.lob.flightS
     cam.position.z = 1200 - speed * time
     ammoPose(a, time, cam, 26, out)
     if (takeSplat(a)) splats++
-    const landing = aimPoint(cam, a.side, point())
+    const landing = aimPoint(point(), cam.position, cam.right, cam.up, a.side, T.lob)
     expect(Math.hypot(out.x - landing.x, out.y - landing.y, out.z - landing.z)).toBeLessThan(1)
     // Beside and below the eye, never through it.
-    expect(Math.hypot(out.x - cam.position.x, out.z - cam.position.z)).toBeGreaterThan(T.side - 1)
+    expect(Math.hypot(out.x - cam.position.x, out.z - cam.position.z)).toBeGreaterThan(T.lob.side - 1)
     expect(out.y).toBeLessThan(cam.position.y)
     expect(splats).toBe(1)
     expect(takeSplat(a)).toBe(false)
-    expect(ammoPose(a, time + T.flightSeconds * T.overshoot + 0.01, cam, 26, out)).toBe(AMMO_STAGE.spent)
+    expect(ammoPose(a, time + T.lob.flightS * T.lob.overshoot + 0.01, cam, 26, out)).toBe(AMMO_STAGE.spent)
+  })
+
+  it('splats once even when one long frame carries it past the camera and out (#1634)', () => {
+    const a = snowman(100, 0)
+    startThrow(brute(0, 0), 0, [a])
+    const cam = camera(0, 1200)
+    const release = T.fetchSeconds + T.windUpSeconds
+    ammoPose(a, release + 0.1, cam, 26, point())
+    expect(ammoPose(a, release + T.lob.flightS * (1 + T.lob.overshoot) + 0.1, cam, 26, point())).toBe(AMMO_STAGE.spent)
+    expect(takeSplat(a)).toBe(true)
   })
 
   it('passes the camera on the side of the view the brute stands on', () => {

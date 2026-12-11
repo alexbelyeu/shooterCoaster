@@ -5,7 +5,7 @@ import { YETI_BODY } from './bossBodies'
 
 /** The Yeti's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left. */
 
-/** Every roar (`openS`: arms up, head back) exposes the chest (phase 1) and flares the aurora; the first once it has risen, so its raised fists are not over the frame top as it climbs into view (#1288). */
+/** Every roar (`openS`: arms up, head back) exposes the chest (phase 1) and flares the aurora; the first once it has risen, so its raised fists are not over the frame top as it climbs into view (#1288), and after its opening throw (`opensWithThrow`). */
 export const YETI_ROAR = {
   first: 1.8,
   // Open half of each cycle (was 2.2 of 7.5), so the last phase's chest is a target half of it (#937).
@@ -107,6 +107,20 @@ export function heldRoarT(lastPhase: boolean, roarT: number, sinceChestHit: numb
   const u = windowCycle(YETI_LAST_ROAR, roarT)
   const closing = YETI_LAST_ROAR.openS - YETI_LAST_ROAR.rampS
   return u > closing && u < YETI_LAST_ROAR.openS ? roarT - (u - closing) : roarT
+}
+
+/**
+ * Its opening throw: once risen it throws before its first roar however near that is (`timeToWindow` under `THROW_S`), and
+ * the roar waits for the throw to finish (#1692). Without it the first snowball came only after the first roar, 6 s in, and
+ * the fight ran over its 20 s window.
+ */
+export function opensWithThrow(lastPhase: boolean, throws: number, roarT: number): boolean {
+  return !lastPhase && throws === 0 && roarT < YETI_ROAR.first
+}
+
+/** The roar's time, held just short of its first window while the opening throw is in hand. */
+export function openingRoarT(roarT: number, openingThrow: boolean): number {
+  return openingThrow ? Math.min(roarT, YETI_ROAR.first - 1e-3) : roarT
 }
 
 /** Never retracted before the last phase (its phase hides it), so the hit that breaks the last fist exposes it in the same turn. */

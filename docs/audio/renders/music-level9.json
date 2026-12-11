@@ -15,49 +15,49 @@
       "name": "level9 score"
     },
     {
-      "t": 2.0547619047619046,
+      "t": 5.73139534883721,
       "name": "loop starts"
     }
   ],
   "seams": [],
   "bar": {
-    "startS": 2.0547619047619046,
-    "barS": 0.9523809523809523
+    "startS": 5.73139534883721,
+    "barS": 1.3953488372093024
   },
   "metrics": {
     "seconds": 30,
-    "integrated": -17.3,
-    "shortTermMax": -16.8,
-    "lra": 0.7,
-    "truePeak": -9.6,
+    "integrated": -17.5,
+    "shortTermMax": -17.2,
+    "lra": 0.4,
+    "truePeak": -9.3,
     "clipped": 0,
     "silence": 0.5,
     "correlation": 0.957,
-    "below30Db": -35.1,
+    "below30Db": -32.8,
     "bands": {
       "sub": {
-        "pct": 0.4,
-        "db": -23.6
+        "pct": 19.6,
+        "db": -7.1
       },
       "low": {
-        "pct": 53.1,
-        "db": -2.7
+        "pct": 32.3,
+        "db": -4.9
       },
       "mid": {
-        "pct": 39.3,
-        "db": -4.1
+        "pct": 45,
+        "db": -3.5
       },
       "presence": {
-        "pct": 6.7,
-        "db": -11.7
+        "pct": 2.1,
+        "db": -16.8
       },
       "air": {
-        "pct": 0.4,
-        "db": -23.6
+        "pct": 1.1,
+        "db": -19.7
       },
       "below30": {
-        "pct": 0,
-        "db": -35.1
+        "pct": 0.1,
+        "db": -32.8
       }
     },
     "seamJumps": [],
@@ -66,7 +66,7 @@
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -17.3,
+      "value": -17.5,
       "unit": "LUFS",
       "min": -18,
       "max": -16,
@@ -74,13 +74,13 @@
     },
     {
       "label": "Short-term max",
-      "value": -16.8,
+      "value": -17.2,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -9.6,
+      "value": -9.3,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -94,7 +94,7 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -35.1,
+      "value": -32.8,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
@@ -108,7 +108,7 @@
     },
     {
       "label": "Loudness range",
-      "value": 0.7,
+      "value": 0.4,
       "unit": "LU",
       "status": "info"
     },

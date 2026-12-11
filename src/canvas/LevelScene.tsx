@@ -33,7 +33,7 @@ import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
 import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belay'
-import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { BONUS_SCORED_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
@@ -50,7 +50,7 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered and set-piece bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered and no-kill bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -82,20 +82,19 @@ function KillProjector() {
       const d = data as StatueShatteredEvent
       emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
     }
-    const onBonus = (data: unknown) => emitAt((data as BonusScoredEvent).position, { ...(data as BonusScoredEvent), big: true })
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
     eventBus.on(BELAY_SAVED_EVENT, onSaved)
     eventBus.on(BELAY_WHIPPER_EVENT, onWhipper)
     eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
-    eventBus.on(BONUS_SCORED_EVENT, onBonus)
+    eventBus.on(BONUS_SCORED_EVENT, onKilled)
     return () => {
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
       eventBus.off(BELAY_SAVED_EVENT, onSaved)
       eventBus.off(BELAY_WHIPPER_EVENT, onWhipper)
       eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
-      eventBus.off(BONUS_SCORED_EVENT, onBonus)
+      eventBus.off(BONUS_SCORED_EVENT, onKilled)
     }
   }, [camera, size, vec])
 
@@ -141,6 +140,9 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
   const stageBoss = tourStage && !tourStage.boss ? undefined : boss
+  const tow = towOf(track.mechanics)
+  // With no boss to carry the car over the tow, the world's carrier does (#1501).
+  const TowCarrier = tow && !stageBoss ? world.towCarrier : undefined
   // The next Boss Rush or Grand Tour stage's world chunk loads while this stage plays (#1204), so `endRun` moves on with no stall.
   useEffect(() => {
     const next =
@@ -188,11 +190,15 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   )
 
   // Antarctica's floes (#1384) and the Inferno's Overflow (#1386): the enemies and the boss rise with the floes or the lava
-  // once the twist comes; the terrain, the track and the props keep the ground.
+  // once the twist comes (`BiomeDefinition.standOn` reads the environment as this run has it: no Overflow in Boss Rush).
   const overflow = !bossOnly && environment.overflow
-  const twist = environment.shelfBreak || overflow
-  const standOn = useMemo(() => (twist && def.standOn ? def.standOn(heightFn) : heightFn), [twist, def, heightFn])
-  const bossGround = useMemo(() => (twist && def.standOn ? def.standOn(groundFn) : groundFn), [twist, def, groundFn])
+  const runEnvironment = useMemo(() => ({ ...environment, overflow }), [environment, overflow])
+  const standOn = useMemo(() => {
+    const ground = def.surface ?? heightFn
+    return def.standOn?.(ground, runEnvironment) ?? ground
+  }, [runEnvironment, def, heightFn])
+  const bossGround = useMemo(() => def.standOn?.(groundFn, runEnvironment) ?? groundFn, [runEnvironment, def, groundFn])
+  const weather = useMemo(() => levelWeather(enemies), [enemies])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
@@ -242,9 +248,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             track={trackTable}
             speeds={speeds}
             darkSections={track.darkSections}
-            weather={levelWeather(enemies)?.kind}
+            weather={weather ?? undefined}
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
+            overgrowth={!bossOnly && config.overgrowth}
             echo={!bossOnly && enemies.some((w) => w.echo)}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
@@ -256,7 +263,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             maelstrom={environment.maelstrom}
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
-            haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
+            haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
             shelfBreak={environment.shelfBreak}
             gridDown={environment.gridDown}
             hasWater={environment.hasWater}
@@ -287,9 +294,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             clearAir={clearAir}
             clearGround={clearGround}
             hardRoute={hardRoute}
-            tow={towOf(track.mechanics)}
+            tow={tow}
             darkSections={track.darkSections}
             perch={def.perch}
+            pads={def.pads}
             roost={def.roost}
             spill={spill}
             breakOut={breakOut}
@@ -298,6 +306,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             squad={def.squad}
           />
         </TerrainContext.Provider>
+        {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />
         <GameTimer />
         <KillProjector />

@@ -1,7 +1,7 @@
 import { SCORE_VALUES } from '@/levels/scoring'
 import type { BossType } from '@/types/level'
 import type { BossSpec, WeakPointSpec } from './bossModel'
-import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_JEWEL, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
+import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
 
 /** Local frame: +x = nose; the root sits near the middle of hull + tow chain. */
 export const BLIMP_LAYOUT = {
@@ -121,8 +121,11 @@ export const GIANT_SCORPION: BossSpec = {
 /** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 11 and chest 6 keep it fighting 12 s now its rise stays in sight (#937: fists 8 fell to 10.5 s); 28 hp is also the most the boss step's 20 s window at 2 hits a second allows. */
 const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 11, score: 60, phase: 0 })
 
-/** Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. */
-export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
+/**
+ * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
+ * unshot it splats over the view and breaks the combo, as a brute's thrown snowman does (#1746).
+ */
+export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65, label: 'Dodged!' } as const
 
 export const YETI: BossSpec = {
   name: 'The Yeti',
@@ -164,34 +167,22 @@ export const MAGMA_TITAN: BossSpec = {
   endsRun: true,
 }
 
-/** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */
-const medusaSnakes: WeakPointSpec[] = SNAKE_SLOTS.map((s, i) =>
-  s.phase === 3
-    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
-    : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
-)
-
-/** The jewels beside her nose (#1395): lit while her stare turns the hall to stone; both shot break it. */
-const medusaJewels: WeakPointSpec[] = [1, -1].map((side) => ({
-  id: `jewel-${side > 0 ? 'l' : 'r'}`,
-  radius: 11 * MEDUSA_SIZE,
-  offset: [side * MEDUSA_JEWEL.at[0], MEDUSA_JEWEL.at[1], MEDUSA_JEWEL.at[2]],
-  hp: 5,
-  score: 0,
-  phase: 2,
-}))
-
 /**
- * Four snakes, four more, the stone gaze, then the crown snake: shoot every snake in her hair, each only as it strikes
- * (`snakeShut`, #1059); after the first eight her jewels light and her stare turns the hall to stone until both are shot
- * (#1395); then the crown snake. The snakes come first, in `SNAKE_SLOTS`' order (Medusa.tsx lays them by index), the
- * jewels after. Hp for a fight the smoke's boss step clears inside its 20 s at 2 hits a second (#452).
+ * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
+ * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
+ * 20 s at 2 hits a second (#452).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
   tell: { seconds: 2.5, label: 'The Starr Awakens!' },
   reward: 500,
-  weakPoints: [...medusaSnakes, ...medusaJewels],
+  weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
+    s.phase === 3
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
+      : s.phase === 2
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 5, score: 0, phase: 2 }
+        : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
+  ),
 }
 
 /** Local frame: +z = nose, +y up; the root is the cabin's centre. */
@@ -205,7 +196,8 @@ export const HELI_LAYOUT = {
 
 /**
  * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
- * and round the rooftop circuit (#1408): its hp keeps it up into the circuit at the pacing step's hit rate.
+ * and round the rooftop circuit (#1408): its hp and its hub's lunges (`HUB_LUNGE`) keep it up into the circuit at the pacing
+ * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up.
  */
 export const HELICOPTER: BossSpec = {
   name: 'The Helicopter',
@@ -216,6 +208,7 @@ export const HELICOPTER: BossSpec = {
     { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
     { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 30, score: 0, phase: 1 },
   ],
+  endsRun: true,
 }
 
 /** Local frame: +z = beak, +y up; the root is the middle of its body, the wings hinged at its shoulders. */

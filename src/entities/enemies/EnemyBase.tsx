@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect, useContext, useMemo } from 'react'
+import { hitRadiusOf } from './hitRadius'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
@@ -14,8 +15,10 @@ import type { WallSlot } from '@/entities/spawning/enemyPlacement'
 import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
+import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { Roost } from './batRoost'
+import type { Flock } from './puffFlock'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
 import { DEATH_STYLES, FREEZE_DEATH_LAYERS, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
@@ -48,12 +51,16 @@ export interface EnemyProps {
   after?: number
   /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
   wake?: SandWake
+  /** Sits on this crash pad until it opens, then flies off it (#1394, `spawning/padFlight.hot.ts`): level 6's rats. */
+  pad?: CrashPad
   /** Hunts with its wave's squad (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`); `spotter`: it carries the searchlight. */
   squad?: Squad
   spotter?: boolean
   /** Hangs asleep in its wave's roost (#1610, level 10's bats, `batRoost.ts`); `roostIndex`: its bat there. */
   roost?: Roost
   roostIndex?: number
+  /** Drifts together with its wave's storm puffs into thunderheads (#1401, `EnemyWave.merge`, `puffMerge.ts`). */
+  flock?: Flock
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
@@ -66,8 +73,12 @@ export interface EnemyProps {
   bridge?: BridgeSlot
   /** Drawn, hit and burst at this size (default 1): level 1's balloons in the Hall of Mirrors' tube (#1369). */
   scale?: number
+  /** The hit sphere's widening on top of `scale`, which draws too (a thunderhead is hit 2x wider than the puff, #1401). */
+  radiusScale?: number
   /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
   colour?: number
+  /** A billboard bot a repair drone rebuilt (#1613, `botRepair.hot.ts`): it flickers on, and is never rebuilt again. */
+  rebuilt?: boolean
 }
 
 export interface EnemyEntry {
@@ -134,13 +145,14 @@ export default function EnemyBase({
   deathStyle: style = DEATH_STYLES[type],
   after = 0,
   scale = 1,
+  radiusScale = 1,
   pointsAtHit,
   absorbHit,
   noStatue,
   colour,
 }: EnemyBaseProps) {
   const deathStyle = useMemo(() => scaleDeathStyle(style, scale), [style, scale])
-  const hitRadius = radius * scale
+  const hitRadius = hitRadiusOf(radius, scale, radiusScale)
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
   const aliveRef = useRef(true)

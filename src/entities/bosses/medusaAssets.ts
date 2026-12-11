@@ -4,13 +4,12 @@ import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/sh
 import { withRim } from '@/entities/enemies/enemyRim'
 import { createRng } from '@/utils/rng'
 import { MEDUSA_BUST } from './medusaMotion'
-import { MEDUSA_JEWEL } from './bossBodies'
 import type { Warmable } from '@/entities/enemies/warmable'
 
 // ── The Medusa of the Starr (Climbing Gym) ──
 // Modelled, with her blessing, on a real person: warm brown skin (darker underneath, lighter where the hall's light
 // falls), a bony jaw with a crisp jawline, high cheekbones, a big straight nose with a sharp bridge from the brow and a
-// jewel each side of it, almond eyes with a sideways, mischievous glance, curly dark hair.
+// jewel each side of it (lit by her stare, never a target), almond eyes with a sideways, mischievous glance, curly dark hair.
 // Realistic, flattering proportions, carved in flat facets like the gym's volumes with her bone structure defined (#930);
 // faceted curls, and snakes with ridged spines and skulls.
 
@@ -120,14 +119,16 @@ const NOSTRIL = '#2a140c'
 /** Her bony landmarks: bumps (+) and hollows (-) of her head's radius, round unit directions from its centre (+z her face). */
 const HEAD_RELIEF = [
   ...[-1, 1].flatMap((side) => [
-    { at: [side * 0.74, -0.52, 0.42], amount: 0.17, width: 0.26 }, // jaw angles
-    { at: [side * 0.64, 0.04, 0.76], amount: 0.15, width: 0.17 }, // cheekbones
-    { at: [side * 0.58, -0.3, 0.74], amount: -0.09, width: 0.18 }, // the hollows under them
-    { at: [side * 0.86, 0.36, 0.34], amount: -0.07, width: 0.22 }, // temples
-    { at: [side * 0.32, 0.36, 0.9], amount: 0.1, width: 0.2 }, // brow ridge
+    { at: [side * 0.76, -0.56, 0.38], amount: 0.26, width: 0.24 }, // jaw angles, square and wide
+    { at: [side * 0.62, -0.72, 0.52], amount: 0.1, width: 0.2 }, // the jawline between them and the chin
+    { at: [side * 0.66, 0.06, 0.74], amount: 0.21, width: 0.16 }, // cheekbones, high and sharp
+    { at: [side * 0.58, -0.3, 0.74], amount: -0.15, width: 0.17 }, // the hollows under them
+    { at: [side * 0.86, 0.36, 0.34], amount: -0.1, width: 0.22 }, // temples
+    { at: [side * 0.32, 0.36, 0.9], amount: 0.15, width: 0.2 }, // brow ridge
     { at: [side * 0.38, 0.12, 0.92], amount: -0.1, width: 0.15 }, // eye sockets
+    { at: [side * 0.2, -0.86, 0.48], amount: 0.16, width: 0.14 }, // the corners of a square chin
   ]),
-  { at: [0, -0.86, 0.5], amount: 0.17, width: 0.22 }, // chin
+  { at: [0, -0.86, 0.5], amount: 0.42, width: 0.22 }, // chin, jutting forward
 ].map(({ at, amount, width }) => ({ at: new THREE.Vector3(at[0], at[1], at[2]).normalize(), amount, width2: width * width }))
 
 const _n = new THREE.Vector3()
@@ -159,18 +160,21 @@ function softMin(a: number, b: number, k: number): number {
  * rising from the chin back to the jaw angle (the jawline seen from the side).
  */
 function jaw(q: THREE.Vector3): void {
-  const halfWidth = 0.84 + (q.y + 0.4) * (q.y > -0.4 ? 2 : 0.93)
+  const halfWidth = Math.max(0.4, 0.86 + (q.y + 0.4) * (q.y > -0.4 ? 2 : 0.7))
   q.x = Math.sign(q.x) * softMin(Math.abs(q.x), halfWidth, 0.03)
-  const underside = -0.55 - Math.max(0, q.z + 0.05) * 0.7
+  const underside = -0.6 - Math.max(0, q.z + 0.05) * 1.0
   q.y = -softMin(-q.y, -underside, 0.03)
 }
 
-/** A flush of warmth over her cheekbones and shadow in her eye sockets: a tint for `skin`. */
+/** Warmth over her cheeks, light on her cheekbones and chin, shadow in her eye sockets and under her cheekbones. */
 function faceTint(p: THREE.Vector3, c: THREE.Color): void {
   if (p.z < 20) return
-  const cheeks = Math.exp(-((Math.abs(p.x) - 40) ** 2 + (p.y - 22) ** 2) / 420)
+  const x = Math.abs(p.x)
+  const cheeks = Math.exp(-((x - 40) ** 2 + (p.y - 22) ** 2) / 420)
   c.setRGB(c.r * (1 + 0.16 * cheeks), c.g * (1 - 0.04 * cheeks), c.b * (1 - 0.1 * cheeks))
-  c.multiplyScalar(1 - 0.18 * Math.exp(-((Math.abs(p.x) - 27) ** 2 + (p.y - 52) ** 2) / 260))
+  const bone = 0.16 * Math.exp(-((x - 50) ** 2 + (p.y - 40) ** 2) / 180) + 0.18 * Math.exp(-(x ** 2 + (p.y + 38) ** 2) / 300)
+  const hollow = 0.18 * Math.exp(-((x - 27) ** 2 + (p.y - 52) ** 2) / 260) + 0.16 * Math.exp(-((x - 36) ** 2 + (p.y - 14) ** 2) / 220)
+  c.multiplyScalar(1 + bone - hollow)
 }
 
 /** The head ellipsoid sculpted by `HEAD_RELIEF` and its jaw, carved in facets. */
@@ -370,11 +374,13 @@ export const MEDUSA_HAIR_MAT = withRim(
   { color: '#ffd9b0', intensity: 0.5, power: 2.2 },
 )
 
-/** The point on her face a jewel sits on, `side` of the bridge of her nose (`MEDUSA_JEWEL.at` holds it for her weak points). */
-export const jewelOnFace = (side: number) => onFace(side * MEDUSA_JEWEL.at[0], MEDUSA_JEWEL.at[1], 3.5)
-
-/** One jewel beside the bridge of her nose, drawn at each of her jewel weak points (#1395); their glint is animated (Medusa.tsx). */
-export const MEDUSA_JEWEL_GEO = new THREE.OctahedronGeometry(MEDUSA_JEWEL.size, 0)
+/** A jewel each side of the bridge of her nose, in one draw; never a target (#1752), they blaze while she stares (Medusa.tsx). */
+export const MEDUSA_JEWELS_GEO = (() => {
+  const jewels = [-1, 1].map((side) => new THREE.OctahedronGeometry(4.2, 0).translate(...onFace(side * 11.5, 51, 3.5)))
+  const g = mergeGeometries(jewels)
+  for (const j of jewels) j.dispose()
+  return g
+})()
 export const MEDUSA_JEWEL_MAT = new THREE.MeshStandardMaterial({
   color: '#7ff6ff', emissive: '#3fe8ff', emissiveIntensity: 1.6, roughness: 0.15, metalness: 0.3, flatShading: true,
 })
@@ -402,6 +408,8 @@ export const MEDUSA_SNAKE_MAT = withRim(
 )
 export const MEDUSA_SNAKE_COLORS = ['#2fb36a', '#25a593', '#7cc63a', '#3ec28a'] as const
 export const MEDUSA_CROWN_SNAKE_COLOR = '#d8b03a'
+/** The snakes of her stare: the pale jade of her eyes' glow (`MEDUSA_GAZE_MAT`). */
+export const MEDUSA_STARE_SNAKE_COLOR = '#9fe8c8'
 const BONE = '#efe2c2'
 
 /**
