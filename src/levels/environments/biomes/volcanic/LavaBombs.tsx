@@ -9,7 +9,7 @@ import { drakeSlots, releaseDrake, type DrakeSlot } from '@/entities/enemies/dra
 import { placeSound, sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
-import { LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/deathStyles'
+import { LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'

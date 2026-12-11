@@ -27,6 +27,10 @@ its combat, two kills (their real shot left to land or fly out first) and a prim
 "−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
 behind the curtain's chord, time frozen: with the sluice gate open the sheet must run; then `shutFalls()` with the car in the gate's window, the level timer
 run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700), and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), `<id>-combat.png`
+let run until the sheet is dry, and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
+`level7-repair.png` and `level7-repair-closeup.png` (#1613: the level timer runs on to the next street whose repair drone is free, `downRepairableBot()`
+shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen for the shots, then the bot must stand again, `repairs().rebuilt`;
+any level with a repair crew out, `repairs().crew`, gets it), `<id>-combat.png`
 (after 4 s of autofire + `killNearest(5)`, with the weapon's muzzle flash + tracer and the
 gold hitmarker held on the kill frame via `holdFeedback`; on the first level a primed 14-kill chain makes
 that kill enter the 5× combo tier, and the shot must show the "×5 FRENZY" flash with its slow-mo held and, on the Theme Park,
@@ -242,7 +246,9 @@ targets on screen `min` / `max`, `track`, `waveTell`, `bossTell`, `bunch`: the m
 wall-clock deadline (#535): a step still held after the frame deadline (`--seconds` × 4 s; the first step the level's 60 s
 load on top) fails with `never settled: step N held … frames` (React committing on every held frame) or `the level registered no
 waves` (`nextWave()` still null), and the ride step stops at that same deadline with the same no-waves line instead of
-holding for it. A level over
+holding for it. Overgrowth (#1415): a level whose `levels()` entry has `overgrowth` fails a run that cut none of the
+creepers it grew, and any other level fails one that grew a creeper (`overgrowth()`: grown, cut, snagged and the seconds of
+ride the snags cost, reset with the run; `npm run review` prints the same line). A level over
 its `budgets.json` `pacing` ceilings (`longestGapSeconds`, `noTargetShare`) fails with the gap named (`longest gap 9.0 s at
 7.0 s (track 0.03) over budget 3 s`); only the Director lowers or raises them. A level whose entry names `knownOver: "#<open issue>"` only
 prints a WARN line until that issue lands; with `knownOverOnly: "boss"` only its boss floor warns and its gap and share still fail (`pacingGate`). A level whose entry has `bossFramedShare` also fails when its boss, from its arrival
