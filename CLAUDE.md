@@ -82,7 +82,7 @@ subagents, weighted tokens / turns / peak context per agent).
 6. Budgets in `budgets.json` are enforced by CI. Only the Director may raise them, with a DECISIONS.md entry.
 7. Large rewrites (engine, renderer, state, physics) land behind a feature flag or in parallel modules until they reach parity — never a big-bang swap.
 8. Dispose three.js geometries/materials/textures and disconnect Web Audio nodes you create; no allocations in per-frame hot paths. See `docs/HEAP-BOTTLENECKS.md`.
-   Lint enforces it: `sc/no-hot-path-alloc` (`scripts/eslint/no-hot-path-alloc.mjs`) fails an allocation inside a `useFrame` callback or any function of a `*.hot.ts` module (the per-frame helpers they call); a cold line is allow-listed with `// eslint-disable-next-line sc/no-hot-path-alloc -- <why>`.
+   Lint enforces it: `sc/no-hot-path-alloc` (`scripts/eslint/no-hot-path-alloc.mjs`) fails an allocation inside a `useFrame` callback, the `frame` of a `defineHook({ … })` e2e hook module, or any function of a `*.hot.ts` module (the per-frame helpers they call); a cold line is allow-listed with `// eslint-disable-next-line sc/no-hot-path-alloc -- <why>`.
 9. Keep this file, `docs/COMMANDS.md`, `docs/PLATFORM.md` and the code map accurate. If you change commands, structure,
    the platform or rules, update them in the same PR (the code map through a new file in `docs/agents/codemap-inbox/`;
    only the Maintainer edits `docs/CODEMAP.md`).

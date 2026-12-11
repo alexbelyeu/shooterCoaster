@@ -63,6 +63,7 @@ tester.run('sc/no-hot-path-alloc', plugin.rules['no-hot-path-alloc'], {
     { code: 'for (const [id, part] of parts) part.step(id)\nuseFrame(() => { v.set(0, 0, 0) })' },
     { code: 'const v = new Vector3()\nconst TABLE = [1, 2, 3].map((x) => x * 2)\nexport const step = (p) => { p.x = TABLE[0] }', filename: hot },
     { code: 'export function step() { return [1] }', filename: at('src/combat/thing.test.ts') },
+    { code: 'defineHook({ install: () => ({ a: [1] }), frame: (api) => { api.n += 1 } })\nother({ frame: () => [1] })' },
   ],
   invalid: [
     { code: frame('const b = [...a]'), errors: [alloc] },
@@ -79,6 +80,8 @@ tester.run('sc/no-hot-path-alloc', plugin.rules['no-hot-path-alloc'], {
     { code: 'export function step(a) { const v = new Vector3(); return `${a}` }', filename: hot, errors: [alloc, alloc] },
     { code: frame('for (const [id, part] of parts) part.step(id)'), errors: [alloc] },
     { code: 'export function step(m) { for (const [k, v] of m) v.x = k }', filename: hot, errors: [alloc] },
+    { code: 'export const hook = defineHook({ install: () => ({}), frame: (api, s) => { api.at = { x: s.x } } })', errors: [alloc] },
+    { code: "defineHook<Slice>({ frame(api) { log(`${api.n}`) }, 'frame': 0 })", errors: [alloc] },
   ],
 })
 
