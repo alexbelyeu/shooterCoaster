@@ -610,3 +610,11 @@ export const useGameStore = create<GameState>()(
     },
   ),
 )
+
+/**
+ * The level second now: the run's game time from its `runStartAt` (a restart starts it again; a Boss Rush stage starts
+ * near its boss). What a level's timed twists step on (the haboob, Grid Down, the shelf break, the Overflow). No allocation.
+ */
+export function levelTime(): number {
+  return gameTime() + useGameStore.getState().runStartAt
+}

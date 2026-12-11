@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
-import { gameTime } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { placeSound, sfx } from '@/audio/sfx'
-import { useGameStore } from '@/store/useGameStore'
+import { levelTime, useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction, TrackSample } from '@/utils/terrainNoise'
 import { CRACK_PATH, layFloes, SHELF, SHELF_BOUNDS } from './shelfBreak'
@@ -151,7 +150,7 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
   }, [runId, state])
 
   useFrame(() => {
-    const t = gameTime() + useGameStore.getState().runStartAt
+    const t = levelTime()
     if (state.last < SHELF.crackAt && t >= SHELF.crackAt && t < SHELF.crackAt + 1) {
       eventBus.emit(CAMERA_TRAUMA_EVENT, CRACK_TRAUMA, CRACK_TRAUMA_MS)
       sfx().iceBreak(placeSound(state.at.set(CRACK_PATH[1][0], SHELF.waterY, CRACK_PATH[1][1])))

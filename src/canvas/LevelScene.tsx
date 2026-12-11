@@ -190,14 +190,15 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   )
 
   // Antarctica's floes (#1384) and the Inferno's Overflow (#1386): the enemies and the boss rise with the floes or the lava
-  // once the twist comes; the terrain, the track and the props keep the ground.
+  // once the twist comes (`BiomeDefinition.standOn` reads the environment as this run has it: no Overflow in Boss Rush).
   const overflow = !bossOnly && environment.overflow
-  const twist = environment.shelfBreak || overflow
+  const runEnvironment = useMemo(() => ({ ...environment, overflow }), [environment, overflow])
   const standOn = useMemo(() => {
     const ground = def.surface ?? heightFn
-    return twist && def.standOn ? def.standOn(ground) : ground
-  }, [twist, def, heightFn])
-  const bossGround = useMemo(() => (twist && def.standOn ? def.standOn(groundFn) : groundFn), [twist, def, groundFn])
+    return def.standOn?.(ground, runEnvironment) ?? ground
+  }, [runEnvironment, def, heightFn])
+  const bossGround = useMemo(() => def.standOn?.(groundFn, runEnvironment) ?? groundFn, [runEnvironment, def, groundFn])
+  const weather = useMemo(() => levelWeather(enemies), [enemies])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
   const clearAir = useMemo(() => def.clearAir?.(groundFn, trackTable), [def, groundFn, trackTable])
@@ -247,7 +248,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             track={trackTable}
             speeds={speeds}
             darkSections={track.darkSections}
-            weather={levelWeather(enemies)?.kind}
+            weather={weather ?? undefined}
             seaArch={seaArch}
             highStriker={!bossOnly && !night && highStriker}
             overgrowth={!bossOnly && config.overgrowth}
@@ -261,7 +262,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             whale={environment.whale}
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
-            haboobAt={environment.haboob ? levelWeather(enemies)?.wave.spawnDelay : undefined}
+            haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
             shelfBreak={environment.shelfBreak}
             gridDown={environment.gridDown}
             hasWater={environment.hasWater}

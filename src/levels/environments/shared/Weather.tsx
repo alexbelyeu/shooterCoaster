@@ -5,18 +5,18 @@ import { gameTime } from '@/core/gameClock'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { useGameStore } from '@/store/useGameStore'
 import type { AtmosphereConfig } from '@/levels/environments/atmosphere'
-import type { WeatherKind } from '@/types/level'
 import { newBoostTrack, resetBoost, stepBoost } from './particlePresets'
 import type { FogModifiers } from './sceneFog'
 import { createStreakGeometry, createStreakMaterial, stepStreaks } from './viewStreaks'
-import { maxWeatherStreaks, WEATHER_LOOKS, weatherFog } from './weatherPulse'
+import { maxWeatherStreaks, WEATHER_LOOKS, weatherFog, type LevelWeather } from './weatherPulse'
 
 /**
  * A level's weather pulse (#798) from its wave's `weather:start`, on game time, its envelope a particle boost's
  * (`stepBoost`). One draw whose streaks move in the vertex shader; always in the scene (0 instances draws nothing) so
  * `ShaderWarmup` compiles it. Its fog is a modifier (`fog.weather`) that `BiomeEnvironment` combines with the others'.
  */
-export default function Weather({ kind, atmosphere, fog }: { kind: WeatherKind; atmosphere: AtmosphereConfig; fog: FogModifiers }) {
+export default function Weather({ weather, atmosphere, fog }: { weather: LevelWeather; atmosphere: AtmosphereConfig; fog: FogModifiers }) {
+  const { kind, pulse: timing } = weather
   const look = WEATHER_LOOKS[kind]
   const max = maxWeatherStreaks(look, useQualityProfile().particleScale, isCoarsePointer)
   const geometry = useMemo(() => createStreakGeometry(max, 'weather'), [max])
@@ -54,7 +54,7 @@ export default function Weather({ kind, atmosphere, fog }: { kind: WeatherKind; 
 
   useFrame(({ camera }) => {
     const t = gameTime()
-    const envelope = stepBoost(pulse.track, look.pulse, t, pulse.envelope)
+    const envelope = stepBoost(pulse.track, timing, t, pulse.envelope)
     pulse.envelope = envelope
     geometry.instanceCount = Math.round(max * envelope)
     weatherFog(look, envelope, fog.weather)

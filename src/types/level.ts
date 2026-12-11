@@ -229,6 +229,9 @@ export interface EnemyWave {
   /** A weather pulse that blows in with the wave (#798): the spawner emits `weather:start`, the look and its rise / hold / fade
    *  are `WEATHER_LOOKS` (`levels/environments/shared/weatherPulse.ts`). A level's waves use one kind. */
   weather?: WeatherKind
+  /** The weather's rise / hold / fade in game seconds from its `weather:start`, where it isn't its look's (level 4's
+   *  blizzard builds to the airtime crest, #1384). Read from the level's first weather wave (`levelWeather`). */
+  weatherPulse?: { riseS: number; holdS: number; fadeS: number }
   formation?: Formation
   /** Overrides the formation's default anchor. */
   formationOrigin?: FormationOrigin

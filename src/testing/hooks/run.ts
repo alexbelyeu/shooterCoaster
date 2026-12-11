@@ -1,7 +1,7 @@
 /** Levels and the run's flow: start, restart, phase, level time, the title's clock, errors and the run log. */
 import { setTimeScaleOverride } from '@/combat/slowMo.hot'
 import { getAllLevels } from '@/levels/LevelRegistry'
-import { WEATHER_LOOKS, levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
+import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import { tourStages } from '@/levels/grandTour'
 import { useGameStore } from '@/store/useGameStore'
 import type { GamePhase, RideVariant } from '@/types/game'
@@ -66,7 +66,7 @@ export interface E2ELevelWeather {
 
 function e2eWeather(waves: readonly EnemyWave[]): E2ELevelWeather | null {
   const weather = levelWeather(waves)
-  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.kind), peak: WEATHER_LOOKS[weather.kind].pulse.riseS }
+  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.pulse), peak: weather.pulse.riseS }
 }
 
 const RUN_LOG_MAX = 40
