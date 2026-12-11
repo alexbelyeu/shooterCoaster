@@ -1,0 +1,126 @@
+{
+  "name": "music-level9-drop",
+  "kind": "music",
+  "request": {
+    "kind": "score",
+    "seconds": 30,
+    "chain": "game",
+    "seam": false,
+    "sting": false,
+    "score": "/tmp/claude-0/-home-user-shooterCoaster/8075ad92-1bd9-5285-a2de-b230c31563e7/scratchpad/level9-drop.scrim",
+    "engine": "port"
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "render score"
+    },
+    {
+      "t": 11.31279069767442,
+      "name": "loop starts"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 11.31279069767442,
+    "barS": 1.3953488372093024
+  },
+  "metrics": {
+    "seconds": 30,
+    "integrated": -17.4,
+    "shortTermMax": -17.1,
+    "lra": 0.5,
+    "truePeak": -9.1,
+    "clipped": 0,
+    "silence": 0.5,
+    "correlation": 0.967,
+    "below30Db": -31.7,
+    "bands": {
+      "sub": {
+        "pct": 23.9,
+        "db": -6.2
+      },
+      "low": {
+        "pct": 36.1,
+        "db": -4.4
+      },
+      "mid": {
+        "pct": 36.7,
+        "db": -4.4
+      },
+      "presence": {
+        "pct": 2.3,
+        "db": -16.4
+      },
+      "air": {
+        "pct": 1.1,
+        "db": -19.6
+      },
+      "below30": {
+        "pct": 0.1,
+        "db": -31.7
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -17.4,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -17.1,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -9.1,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -31.7,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.967,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 0.5,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.5,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

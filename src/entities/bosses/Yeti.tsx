@@ -9,6 +9,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
+import { breakCombo } from '@/combat/comboRuntime.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
@@ -22,7 +23,7 @@ import { aimAtRider, flatForward } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount, windowNowEpoch } from './bossCycle.hot'
 import {
   YETI_PERCH, YETI_RISE, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
-  riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
+  openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
@@ -78,14 +79,18 @@ function snowBurst(x: number, y: number, z: number, trauma: readonly [number, nu
 const SNOWBALLS: BossProjectileKind = {
   flight: YETI_THROW,
   score: YETI_SNOWBALL.score,
+  label: YETI_SNOWBALL.label,
   radius: YETI_SNOWBALL.radius,
   deathStyle: SNOWBALL_DEATH_STYLE,
   spin: { x: 4, xPerSlot: 1, y: 3, yPerSlot: 0.5 },
   passTrauma: SPLAT_TRAUMA,
-  onPass: (side) => eventBus.emit(SNOWBALL_SPLAT_EVENT, side),
+  onPass: (side) => {
+    eventBus.emit(SNOWBALL_SPLAT_EVENT, side)
+    breakCombo()
+  },
 }
 
-/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; snowballs are bonus kills. */
+/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by breaks the combo. */
 export default function Yeti(props: BossProps) {
   const { id, track, groundFn, active } = props
   const camera = useThree((s) => s.camera)
@@ -127,6 +132,8 @@ export default function Yeti(props: BossProps) {
       throwArm: -1,
       throwStart: 0,
       thrown: false,
+      /** The throw in hand is its opening one, which holds the first roar back (`openingRoarT`). */
+      opening: false,
       nextThrow: 0,
       nextArm: 0,
       nextSide: 1 as 1 | -1,
@@ -223,7 +230,7 @@ export default function Yeti(props: BossProps) {
       const chestHp = weakPointHp(state, 'chest')
       if (chestHp < sim.chestHp) sim.chestHitAt = age
       sim.chestHp = chestHp
-      const roarT = heldRoarT(lastPhase, age - sim.roarEpoch, age - sim.chestHitAt)
+      const roarT = openingRoarT(heldRoarT(lastPhase, age - sim.roarEpoch, age - sim.chestHitAt), sim.opening && sim.throwArm >= 0)
       sim.roarEpoch = age - roarT
       const roarW = lastPhase ? YETI_LAST_ROAR : YETI_ROAR
       const roaring = fighting && inWindow(roarW, roarT)
@@ -299,12 +306,16 @@ export default function Yeti(props: BossProps) {
       }
 
       if (fighting && sim.throwArm < 0 && !roaring && sim.lopeStart < 0 && age >= Math.max(sim.nextThrow, YETI_RISE.riseS)
-        && sim.throws < YETI_SNOWBALL.max && timeToWindow(roarW, roarT) > THROW_S) {
-        const arm = throwArmAlive(sim.nextArm, weakPointHp(state, FISTS[0]) > 0, weakPointHp(state, FISTS[1]) > 0)
+        && sim.throws < YETI_SNOWBALL.max) {
+        const opening = opensWithThrow(lastPhase, sim.throws, roarT)
+        const arm = opening || timeToWindow(roarW, roarT) > THROW_S
+          ? throwArmAlive(sim.nextArm, weakPointHp(state, FISTS[0]) > 0, weakPointHp(state, FISTS[1]) > 0)
+          : -1
         if (arm >= 0) {
           sim.throwArm = arm
           sim.throwStart = age
           sim.thrown = false
+          sim.opening = opening
           sim.nextArm = 1 - arm
         }
       }

@@ -10,7 +10,7 @@ import type { EnemyType, RideBeat } from '@/types/level'
 import type { LivePickup } from '@/combat/pickups/Pickups'
 import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
-import type { E2EBigScreen } from './e2eHook'
+import type { E2EBigScreen } from './hooks/bigScreen'
 import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
 import { hashString } from '@/utils/rng'
@@ -44,19 +44,27 @@ export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.O
  * The run's enemies (#1058 `killShare`): each that came into play, and each the model player (`autoFire`'s player mode)
  * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
  * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. `airbursts`:
- * the kills of each lava bomb shot in the air (#1377). `drakeCatches`: each drake's catch of a bomb and how it ended (#1387). Reset by
- * `startLevel` and `restartLevel`.
+ * the kills of each lava bomb shot in the air (#1377). `drakeCatches`: each drake's catch of a bomb and how it ended (#1387). `scoreBy`:
+ * the run's score by where it came from (#1746): kills' base points, the combo's share of them, boss parts, each bonus label, shatters.
+ * Reset by `startLevel` and `restartLevel`.
  */
-export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, airbursts: [] as number[], drakeCatches: [] as string[] }
+export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, airbursts: [] as number[], drakeCatches: [] as string[], scoreBy: {} as Record<string, number> }
 export const countsInTally = (id: string) => {
   const type = enemyRegistry.get(id)?.type
   return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
 }
+/** This run's creepers (#1415, level 8's Overgrowth): grown across the rails, cut at the knot, torn through by the car. */
+export const overgrowthTally = { grown: 0, cut: 0, snagged: 0 }
+export const recordE2EOvergrowth = (kind: keyof typeof overgrowthTally) => { if (isE2E) overgrowthTally[kind]++ }
 export function resetRunTally() {
+  overgrowthTally.grown = 0
+  overgrowthTally.cut = 0
+  overgrowthTally.snagged = 0
   runTally.spawned.clear()
   runTally.killed.clear()
   runTally.escaped.clear()
   runTally.basePoints = 0
+  for (const k of Object.keys(runTally.scoreBy)) delete runTally.scoreBy[k]
   runTally.airbursts.length = 0
   runTally.drakeCatches.length = 0
   e2eJellies.charge.clear()
@@ -68,6 +76,12 @@ export function resetRunTally() {
   e2eFreeze.blocked = 0
   e2eFreeze.standing.clear()
 }
+
+/**
+ * Test hook (`__SC_TEST__.belayHunting`, the smoke's ride): false and no pest claims a climber (`combat/belayBoard.ts`), so one
+ * stays on its wall to be checked. Here, not in the board, so the board stays in the gym's world chunk (#1682).
+ */
+export const belayHunting = { on: true }
 
 /** Charge the Jelly (#1374), written by `Jellyfish.tsx` when the e2e flag is on: each live jelly's charge, and this run's charging hits and full-charge pops. */
 export const e2eJellies = { charge: new Map<string, number>(), charges: 0, pops: 0 }

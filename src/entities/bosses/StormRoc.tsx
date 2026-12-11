@@ -5,10 +5,13 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
 import {
-  BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, ROC_BOLT_DEATH_STYLE, ROC_CLOUD_DEATH_STYLE,
-  ROC_PART_DEATH_STYLE, ROC_THUNDER_DEATH_STYLE,
-} from '@/effects/deathStyles'
+  ROC_BOLT_DEATH_STYLE,
+  ROC_CLOUD_DEATH_STYLE,
+  ROC_PART_DEATH_STYLE,
+  ROC_THUNDER_DEATH_STYLE,
+} from '@/effects/worldDeathStyles/sky'
 import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
 import { indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -22,6 +25,7 @@ import {
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
 } from './stormRocAssets'
 import { flatForward, lookSlope } from './bossAim.hot'
+import { aimPoint } from './bossProjectile.hot'
 import { followHeading, smooth } from './bossCycle.hot'
 import {
   ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut, landingIndex, passedCamera, spanLandingIndex,
@@ -382,8 +386,7 @@ export default function StormRoc(props: BossProps) {
         if (!b.live) continue
         b.age += dt
         const s = b.age / ROC_THROW.flightS
-        _b.copy(_cam).addScaledVector(_right, b.side * ROC_THROW.side).addScaledVector(_up, -ROC_THROW.drop)
-        boltAt(b.pos, b.from, _b, s, b.seed)
+        boltAt(b.pos, b.from, aimPoint(_b, _cam, _right, _up, b.side, ROC_THROW), s, b.seed)
         if (passedCamera(b.prevS, s)) flash(b.side, BOLT_TRAUMA)
         b.prevS = s
         if (s >= 1 + ROC_THROW.overshoot || !fighting) dropBolt(b)
