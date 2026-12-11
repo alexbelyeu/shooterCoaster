@@ -76,6 +76,10 @@ export interface SfxEngine {
   cloudTear(): void
   /** Echo (#1410): a shot in the mine's dark pings, and the dark pings back. */
   echoPing(): void
+  /** The Ghost Shift (#1411): the shift bell's three slow strokes down the shaft as the car enters the cavern. */
+  shiftBell(): void
+  /** The Ghost Shift's ore stamp lands on the score's downbeat (#1411). */
+  stampPound(): void
   /** Antarctica's ice shelf breaks under the airtime crest (#1384): a boom and the ice splitting. */
   iceBreak(at: Placement | null): void
   /** Ocean's Rogue Wave stands up (#1375): its roar, rising to the crest the car tops, and the lip's crash. */
@@ -112,7 +116,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, shiftBell: silent, stampPound: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

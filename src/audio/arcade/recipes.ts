@@ -654,6 +654,23 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t, 1660, { a: 0.003, tau: 0.2, peak: 0.7 })
     partial(S, out, t + 0.36, 1620, { a: 0.02, tau: 0.25, peak: 0.16 })
   } },
+  // The Ghost Shift (#1411): the shift bell, three slow strokes on the tonic down low, each a struck iron bell's hum and
+  // its inharmonic ring. The mine only.
+  { id: 'shiftBell', lengthS: fixed(4.4), when: (b) => b.biome === 'mine', render(S, out, t, b) {
+    for (let i = 0; i < 3; i++) {
+      const at = t + i * 1.15
+      playInstrument(S, out, 'bell', at, 0.9, keyNote(b.key, 0, -1), 0.9 - i * 0.1)
+      partial(S, out, at, 196, { a: 0.002, tau: 1.1, peak: 0.45 })
+      partial(S, out, at, 523, { a: 0.001, tau: 0.5, peak: 0.2 })
+      noise(S, out, at, { type: 'bandpass', f: 1800, q: 2, a: 0.0005, tau: 0.02, peak: 0.25 })
+    }
+  } },
+  // The ore stamp lands (#1411): a heavy iron shoe on rock, a kick and a low tom under a short crunch of grit.
+  { id: 'stampPound', lengthS: fixed(0.5), when: (b) => b.biome === 'mine', render(S, out, t) {
+    hitDrum(S, out, 'kick', t, 0.9)
+    hitDrum(S, out, 'tomlo', t + 0.01, 0.5)
+    noise(S, out, t, { type: 'lowpass', f: 900, q: 0.7, a: 0.001, tau: 0.06, peak: 0.5 })
+  } },
   // The shelf breaks (#1384): a deep boom, the ice splitting in a run of sharp cracks, and a long groan falling under it.
   { id: 'iceBreak', lengthS: fixed(2.6), when: (b) => b.shelfBreak, render(S, out, t) {
     hitDrum(S, out, 'kick', t, 1)

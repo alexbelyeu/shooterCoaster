@@ -266,6 +266,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
             shelfBreak={environment.shelfBreak}
             gridDown={environment.gridDown}
+            ghostShift={!bossOnly && environment.ghostShift}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}
