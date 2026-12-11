@@ -263,7 +263,7 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3880
+    maxScore: 24 * 15 + 88 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2820 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3340
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the brutes.

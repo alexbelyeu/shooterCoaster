@@ -13,6 +13,8 @@ export interface BossProjectileKind {
   flight: LobFlight
   /** Points per kill and hit radius (the boss spec's `projectiles` entry carries the score and cap for the server). */
   score: number
+  /** Its kill popup's label, why shooting it down counts. */
+  label?: string
   radius: number
   deathStyle: DeathStyle
   /** Tumble rates (rad/s) about x and y: `base + perSlot * slot`, so no two tumble alike. */
@@ -87,7 +89,7 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
       drop(b)
       // A normal kill with no pop: it vanishes on the hit.
       scoreKill(kind.score)
-      emitKill(b.pos.clone(), kind.score, kind.deathStyle)
+      emitKill(b.pos.clone(), kind.score, kind.deathStyle, kind.label ? { label: kind.label } : undefined)
       lay()
     }
 
