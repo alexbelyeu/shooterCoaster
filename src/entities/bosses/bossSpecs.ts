@@ -150,8 +150,9 @@ const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
  * The vents and the heart first, then the crown: the heart open only on the beat and the vents shut while it is (`titanShut`,
  * #1059); the vents outlast the first beat, so something is open from the first beat on, and the heart goes in one window.
  * Then the surge (#1389, `titanSurge.hot.ts`): it rides a wall of lava after the backwards car with the crown always open,
- * and the run ends on its fall. The crown's hp holds the fight to about 15 s at the pacing step's
- * `PLAYER_HITS_PER_SECOND`, so it falls at ~55 s, before the backwards stretch ends.
+ * and the run ends on its fall. The crown's hp holds the fight to about 13 s at the pacing step's
+ * `PLAYER_HITS_PER_SECOND` (the ride review wants 12 or more), so it falls at ~53 s, before the backwards stretch ends, and
+ * the boss step's slower player (2 hits a second, 3 s to settle, 2 for the dive and the crest) clears it inside its 20 s (#1781).
  */
 export const MAGMA_TITAN: BossSpec = {
   name: 'The Magma Titan',
@@ -162,7 +163,7 @@ export const MAGMA_TITAN: BossSpec = {
     titanVent('vent-l', 1),
     titanVent('vent-r', -1),
     { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 4, score: 60, phase: 0 },
-    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 20, score: 0, phase: 1 },
+    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 15, score: 0, phase: 1 },
   ],
   endsRun: true,
 }
