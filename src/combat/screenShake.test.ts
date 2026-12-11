@@ -85,6 +85,8 @@ describe('screenShake', () => {
     expect(effectiveShakeScale('reduced', false)).toBe(0.5)
     expect(effectiveShakeScale('full', false)).toBe(1)
     expect(effectiveShakeScale('full', true)).toBe(0)
+    expect(effectiveShakeScale('full', false, true)).toBe(0)
+    expect(effectiveShakeScale('reduced', false, false)).toBe(0.5)
   })
 })
 

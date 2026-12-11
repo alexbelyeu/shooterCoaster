@@ -4226,9 +4226,9 @@ async function settingsLayout(page, label, { fromTitle = false } = {}) {
   if (r.quality.length !== 4) problems.push(`${r.quality.length} quality options (${r.quality.join('/')}), expected Auto / Low / Med / High`)
   if (r.aimAssist.join('/') !== 'Off/Normal/Strong') problems.push(`aim assist options ${r.aimAssist.join('/') || 'missing'}, expected Off / Normal / Strong (#1286)`)
   if (r.sliders !== 2) problems.push(`${r.sliders} volume sliders, expected music + effects`)
-  const switches = 4 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
+  const switches = 5 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
   if (r.switches !== switches)
-    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
+    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + reduced camera motion + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
   if (r.smallTargets) problems.push(`${r.smallTargets} settings control(s) under the 44 px touch target`)
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
@@ -4275,11 +4275,53 @@ async function controlsProblems(page) {
   return problems
 }
 
+/** The most a Reduced camera motion ride may tilt the horizon (degrees): float error, not a lean. */
+const STEADY_ROLL_MAX = 0.5
+/** The seat tilt (degrees) a scanned point needs to count as banked. */
+const STEADY_BANK_MIN = 5
+
+/**
+ * Reduced camera motion on (#1823): ride level 1, jump through `SPEED_SCAN`'s points and require a level horizon
+ * (`cameraPose().roll`) and no FOV kick at every one, then shoot the most banked (`settings-steady-ride.png`).
+ */
+async function steadyRideCheck(page) {
+  if (!(await startLevelReady(page, 'level1'))) return { problems: [NOT_LOADED('level1')], result: null }
+  await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  const problems = []
+  const read = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+    return page.evaluate(() => {
+      const s = window.__SC_TEST__
+      return { roll: s.cameraPose()?.roll ?? NaN, tilt: s.cameraWeight.seatTilt, fovKick: s.cameraWeight.fovKick }
+    })
+  }
+  try {
+    let best = null
+    let worstRoll = 0
+    for (const t of SPEED_SCAN) {
+      const r = await read(t)
+      if (!(Math.abs(r.roll) <= STEADY_ROLL_MAX)) problems.push(`horizon tilted ${r.roll.toFixed(2)}° at ${t} with Reduced camera motion on (seat ${r.tilt.toFixed(1)}°)`)
+      if (r.fovKick > 0.01) problems.push(`FOV kick ${r.fovKick.toFixed(2)}° at ${t} with Reduced camera motion on`)
+      worstRoll = Math.max(worstRoll, Math.abs(r.roll))
+      if (!best || r.tilt > best.tilt) best = { t, ...r }
+    }
+    if (best.tilt < STEADY_BANK_MIN) problems.push(`no banked stretch in level 1's scan (most ${best.tilt.toFixed(1)}°)`)
+    const shot = await read(best.t)
+    await page.screenshot({ path: path.join(OUT, 'settings-steady-ride.png'), timeout: SHOT_TIMEOUT })
+    return { problems, result: { at: best.t, seatTilt: shot.tilt, roll: shot.roll, worstRoll } }
+  } finally {
+    await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+  }
+}
+
 /**
  * Settings from the title (settings.png): the card's layout, Esc back to the title, and the quality +
  * music volume picked there still set after a reload; the internal-device toggle (#446), last in the card,
  * shows the title's "not tracked" marker after that reload. The Comfort group (settings-comfort.png): Aim assist
- * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger.
+ * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger. Reduced camera
+ * motion (#1823) starts off, survives the reload on, and rides level 1 with a level horizon (`steadyRideCheck`).
  */
 async function settingsCheck(page) {
   const problems = []
@@ -4302,6 +4344,9 @@ async function settingsCheck(page) {
   if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
   await page.getByRole('radio', { name: 'Strong', exact: true }).click({ timeout: 30000 })
   await page.getByRole('switch', { name: /^Large crosshair/ }).click({ timeout: 30000 })
+  const steadySwitch = page.getByRole('switch', { name: /^Reduced camera motion/ })
+  if (await steadySwitch.isChecked({ timeout: 30000 })) problems.push('Reduced camera motion is on in a fresh browser')
+  await steadySwitch.click({ timeout: 30000 })
   const comfort = page.locator('.settings-group', { has: page.locator('h3', { hasText: 'Comfort' }) })
   await comfort.scrollIntoViewIfNeeded()
   await comfort.screenshot({ path: path.join(OUT, 'settings-comfort.png'), timeout: SHOT_TIMEOUT })
@@ -4343,20 +4388,24 @@ async function settingsCheck(page) {
     const reticle = document.querySelector('.crosshair-svg')?.getBoundingClientRect()
     return {
       quality: window.__SC_TEST__.graphics().quality, musicVolume: saved.musicVolume,
-      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, reticleWidth: reticle ? Math.round(reticle.width) : null,
+      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, reducedCameraMotion: saved.reducedCameraMotion, reticleWidth: reticle ? Math.round(reticle.width) : null,
     }
   })
   if (reloaded.quality !== 'low') problems.push(`quality "${reloaded.quality}" after a reload, expected low`)
   if (reloaded.musicVolume !== 0.3) problems.push(`music volume ${reloaded.musicVolume} after a reload, expected 0.3`)
   if (reloaded.aimAssist !== 'strong') problems.push(`aim assist "${reloaded.aimAssist}" after a reload, expected strong`)
   if (reloaded.largeCrosshair !== true) problems.push('Large crosshair off after a reload')
+  if (reloaded.reducedCameraMotion !== true) problems.push('Reduced camera motion off after a reload')
   // 48 px at normal size, ×1.6 large (Crosshair.tsx LARGE_CROSSHAIR_SCALE); null when the title draws none (a touch-first page).
   if (reloaded.reticleWidth !== null && reloaded.reticleWidth < 70) problems.push(`the title's reticle is ${reloaded.reticleWidth} px wide with Large crosshair on, expected ~77`)
   if (!(await waitVisible(page, '.internal-marker', 30000))) problems.push('no "not tracked" marker after turning on the internal-device toggle and reloading')
+  const steady = await steadyRideCheck(page)
+  problems.push(...steady.problems)
   return {
     id: 'settings',
     problems,
     settings: {
+      steady: steady.result,
       card: layout.rect, quality: [before, picked, reloaded.quality], musicVolume: reloaded.musicVolume,
       aimAssist: [aimDefault, reloaded.aimAssist], largeCrosshair: reloaded.largeCrosshair, reticleWidth: reloaded.reticleWidth,
       textures: [texturesAfterOne, texturesAfterThree],
