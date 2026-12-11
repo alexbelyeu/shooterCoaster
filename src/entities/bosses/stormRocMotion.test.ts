@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, ROC, ROC_BEAT, ROC_CARRY, ROC_DIVE, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut,
+  BEAT_SWING, ROC, ROC_BEAT, ROC_CARRY, ROC_DIVE, ROC_FALL, ROC_THROW, ROCK_KEEL, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut,
   landingIndex, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
 import type { ArcTable } from '@/track/arcLength'
@@ -206,6 +206,12 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     const firstHalf = from.y - rockAt(out, from, to, 0.5).y
     expect(firstHalf).toBeLessThan((from.y - to.y) / 2)
     expect(rockFallSeconds(ROC_CARRY.gravity / 2)).toBeCloseTo(1, 6)
+  })
+
+  it('the dropped rock starts well above the rail it lands on', () => {
+    const drop = ROC.above + ROC_CARRY.climb + ROC_CARRY.talon[1] - ROCK_KEEL
+    expect(drop).toBeGreaterThan(120)
+    expect(rockFallSeconds(drop)).toBeGreaterThan(0.9)
   })
 
   it('lands on the track ahead of the car, never on a stretch of the loop behind it', () => {

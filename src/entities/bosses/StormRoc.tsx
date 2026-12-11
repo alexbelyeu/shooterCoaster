@@ -26,6 +26,7 @@ import { followHeading, smooth } from './bossCycle.hot'
 import {
   ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut, landingIndex, passedCamera, spanLandingIndex,
   rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type DiveState, type RocPose,
+  ROCK_KEEL,
 } from './stormRocMotion.hot'
 
 /** Its sails' shudder: each wing's pitch per unit of `RocPose.flap`. */
@@ -40,7 +41,6 @@ const THUNDER_TRAUMA = [0.6, 0.7] as const
 const SMASH_TRAUMA = [0.55, 0.6] as const
 /** A rock's middle under its turf, and its turf over its keel's tip (`islandGeometry`'s keel is ~0.93 radii deep). */
 const ROCK_MID = 0.4 * ROC_CARRY.rockRadius
-const ROCK_KEEL = 0.9 * ROC_CARRY.rockRadius
 
 const _fwd = new THREE.Vector3()
 const _cam = new THREE.Vector3()

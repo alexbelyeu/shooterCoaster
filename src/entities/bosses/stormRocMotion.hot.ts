@@ -159,9 +159,12 @@ export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, d
  * hangs in its claws, in its local frame, the rock `rockRadius` across; it lands on the track no further than `reach` along it ahead.
  */
 export const ROC_CARRY = {
-  lead: 0.4, grabS: 1, holdS: 3.5, period: 6, dip: 60, climb: 200, rise: 420,
+  lead: 0.4, grabS: 1, holdS: 3.5, period: 6, dip: 60, climb: 400, rise: 420,
   talon: [0, -262, 0], rockRadius: 90, gravity: 260, reach: 1600, spanLead: 150,
 } as const
+
+/** How high a dropped rock's centre sits above the rail it lands on. */
+export const ROCK_KEEL = 0.9 * ROC_CARRY.rockRadius
 
 export interface CarryState {
   /** None yet (its wings' phase, or before the first), grabbing a rock, holding it (both with its chest open, `chestOpen`), or after the drop. */

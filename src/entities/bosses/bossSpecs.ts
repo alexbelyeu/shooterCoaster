@@ -228,7 +228,7 @@ export const ROC_LAYOUT = {
   /** The top of the right wing's outer cell, in the wing's own frame from the hinge: where its arcs strike from. */
   wingTip: [500, 130, 0],
   /** A storm lantern, hung in front of the gap between its wing sail's two tiers. */
-  wingGem: [350, 0, 34],
+  wingGem: [236, 0, 34],
   /** The storm core, caged in the open middle of its central cell. */
   chestGem: [0, 0, 40],
 } as const
