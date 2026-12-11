@@ -1,8 +1,8 @@
-import { useCallback, useContext, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import * as THREE from 'three'
-import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_DEATH_STYLE, PARK_DUST_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
+import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { eventBus } from '@/core/EventBus'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -14,17 +14,10 @@ import {
 } from './blimpAssets'
 import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
-import { hatchShut, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { hatchShut, towStage, waitsForTow } from './blimpMotion.hot'
+import { BLIMP_HOVER, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
 import { BLIMP_TOW as TOW, stretchGrapple, towAnchor } from './blimpTow.hot'
 
-/** Rides with the coaster: a fixed boss would be behind the rider within seconds. */
-const AHEAD = 760
-const ABOVE = 170
-const MIN_CLEARANCE = 220
-const SIDE = 340
-const CROSS_SECONDS = 24
-/** Its height eases to the anchor's over this; across, it holds the anchor, which `HEADING` already smooths. */
-const FOLLOW_TAU = 1.2
 /**
  * Its heading leads the rider's turn by the heading's own lag, so through the finale's helix (a turn every six seconds,
  * #937) it stays in front instead of trailing round behind the rider.
@@ -33,6 +26,10 @@ const HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0.4 }
 const FALL_ACCEL = 90
 const FALL_PITCH = 0.5
 const EXIT_SECONDS = 3.5
+/** Down on the ground it deflates to `FLAT` of its height over this, behind a burst of dust, and is gone. */
+const DEFLATE_SECONDS = 0.8
+const FLAT = 0.3
+const LANDING_DUST = scaleDeathStyle(PARK_DUST_DEATH_STYLE, 4)
 /** Propeller, radians a second; it winds down as the blimp falls. */
 const PROP_SPIN = 14
 /** A glint runs nose to tail over the envelope every GLINT_EVERY seconds, taking GLINT_SECONDS. */
@@ -40,7 +37,9 @@ const GLINT_EVERY = 4.5
 const GLINT_SECONDS = 1.4
 const GLINT_WIDTH = 20
 const GLINT_OPACITY = 0.7
-const { hullX, hullRx, gondolaY } = BLIMP_LAYOUT
+const { hullX, hullRx, hullR, gondolaY } = BLIMP_LAYOUT
+/** Local x of the dust bursts along its hull as it lands. */
+const DUST_AT = [hullX - hullRx * 0.6, hullX, hullX + hullRx * 0.6] as const
 /**
  * Shown only once it has the car (`waitsForTow`): phase 1 can't be beaten before the tow. The gondola is not in it: its
  * hatch decides its retraction, and two calls a frame disagreeing would commit a React render on every frame.
@@ -55,6 +54,7 @@ const _look = new THREE.Vector3()
 /** Local x the tow centres in the view while balloons are left, between them and the hull. */
 const BALLOONS_X = -150
 const _gondola = new THREE.Vector3()
+const _dust = new THREE.Vector3()
 
 function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
   if (w.id === 'gondola') {
@@ -74,7 +74,7 @@ const towLine = <mesh geometry={BLIMP_CABLE_GEO} material={BLIMP_CABLE_MAT} user
  */
 export default function GoldenBlimp(props: BossProps) {
   const { tow, track } = props
-  const heightFn = useContext(TerrainContext)
+  const { groundFn } = props
   const motion = useRef({
     placed: false,
     heading: { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 },
@@ -89,12 +89,27 @@ export default function GoldenBlimp(props: BossProps) {
     /** Local x it centres in the rider's view on the tow. */
     centre: BALLOONS_X,
     grapple: 0,
-    /** Seconds after its defeat it started to fall; -1 while it still holds the car. */
+    /** Seconds after its defeat it started to fall, and it touched the ground; -1 until then. */
     fallFrom: -1,
+    landedAt: -1,
+    /** Its footprint as it flies (`blimpFlight.hot.ts`), and its x, z last frame for its velocity. */
+    pose: { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: true } as BlimpPose,
+    lastX: 0,
+    lastZ: 0,
   }).current
   const prop = useRef<THREE.Mesh>(null)
   const glint = useRef<THREE.Mesh>(null)
   const grapple = useRef<THREE.Mesh>(null)
+
+  const land = useCallback(
+    (root: THREE.Object3D, sinceDefeat: number) => {
+      motion.landedAt = sinceDefeat
+      motion.fallSpeed = 0
+      root.updateMatrixWorld()
+      for (const x of DUST_AT) getExplosionPool()?.explode(root.localToWorld(_dust.set(x, -hullR, 0)), LANDING_DUST)
+    },
+    [motion],
+  )
 
   const move = useCallback(
     ({ root, parts, camera, state, retract, dt, age, sinceDefeat }: BossFrame) => {
@@ -113,12 +128,12 @@ export default function GoldenBlimp(props: BossProps) {
       flatForward(camera, _fwd)
       leadHeading(motion.heading, _fwd.x, _fwd.z, dt, !motion.placed, HEADING)
       const h = motion.heading
-      const rx = -h.z
-      const rz = h.x
-      const side = SIDE * (2 * Math.min(1, age / CROSS_SECONDS) - 1) + weaveAcross(age)
+      const pose = motion.pose
+      pose.balloons = currentPhase(state) === 0
       camera.getWorldPosition(_camPos)
-      _anchor.set(_camPos.x + h.x * AHEAD + rx * side, 0, _camPos.z + h.z * AHEAD + rz * side)
-      _anchor.y = Math.max(_camPos.y + ABOVE, heightFn(_anchor.x, _anchor.z) + MIN_CLEARANCE) + weaveUp(age)
+      _anchor.y = hoverAnchor(pose, _camPos.x, _camPos.y, _camPos.z, h.x, h.z, age, groundFn)
+      _anchor.x = pose.x
+      _anchor.z = pose.z
       if (!motion.placed && stage === 'carried') {
         motion.blend = 1
         motion.grapple = 1
@@ -131,25 +146,44 @@ export default function GoldenBlimp(props: BossProps) {
         _anchor.lerp(_towAnchor, motion.blend)
       }
 
-      const k = 1 - Math.exp(-dt / (carrying ? TOW.blendTau : FOLLOW_TAU))
-      if (!motion.placed) {
-        root.position.copy(_anchor)
-        motion.placed = true
-      } else if (sinceFall < 0) {
-        root.position.x = _anchor.x
-        root.position.z = _anchor.z
-        root.position.y += (_anchor.y - root.position.y) * k
-      } else {
-        root.position.x += (_anchor.x - root.position.x) * k
-        root.position.z += (_anchor.z - root.position.z) * k
-        motion.fallSpeed += FALL_ACCEL * dt
-        root.position.y -= motion.fallSpeed * dt
-      }
-
-      root.rotation.y = Math.atan2(-rz, rx)
+      root.rotation.y = Math.atan2(-h.x, -h.z)
       root.rotation.x = Math.sin(age * 0.5) * 0.03
       const sag = sinceDefeat < 0 ? 0 : TOW.sagPitch * Math.min(1, sinceDefeat)
       root.rotation.z = sinceDefeat < 0 ? Math.sin(age * 0.7) * 0.03 : -Math.min(FALL_PITCH, sag + Math.max(0, sinceFall) * 0.25)
+      pose.pitch = root.rotation.x
+      pose.roll = root.rotation.z
+      pose.squash = motion.landedAt < 0 ? 1 : 1 - (1 - FLAT) * Math.min(1, (sinceDefeat - motion.landedAt) / DEFLATE_SECONDS)
+      root.scale.y = pose.squash
+
+      // Its footprint clears the ground at every point of the fight (#1737); beaten, it falls until it touches.
+      const k = 1 - Math.exp(-dt / (carrying ? TOW.blendTau : BLIMP_HOVER.followTau))
+      if (!motion.placed) {
+        root.position.copy(_anchor)
+        motion.lastX = _anchor.x
+        motion.lastZ = _anchor.z
+        motion.placed = true
+      }
+      if (sinceFall < 0) {
+        root.position.x = _anchor.x
+        root.position.z = _anchor.z
+      } else {
+        root.position.x += (_anchor.x - root.position.x) * k
+        root.position.z += (_anchor.z - root.position.z) * k
+      }
+      pose.x = root.position.x
+      pose.z = root.position.z
+      const vx = dt > 0 ? (pose.x - motion.lastX) / dt : 0
+      const vz = dt > 0 ? (pose.z - motion.lastZ) / dt : 0
+      motion.lastX = pose.x
+      motion.lastZ = pose.z
+      if (sinceFall < 0) {
+        root.position.y = flyHeight(root.position.y, _anchor.y, k, groundFn, pose, vx, vz)
+      } else {
+        motion.fallSpeed += FALL_ACCEL * dt
+        const ground = hullFloor(groundFn, pose, 0)
+        root.position.y = Math.max(ground, root.position.y - motion.fallSpeed * dt)
+        if (motion.landedAt < 0 && root.position.y <= ground) land(root, sinceDefeat)
+      }
 
       motion.grapple = stage === 'carried' ? Math.min(1, motion.grapple + dt / TOW.grappleSeconds) : 0
       if (grapple.current) {
@@ -183,9 +217,12 @@ export default function GoldenBlimp(props: BossProps) {
       retract('gondola', waiting || (sinceDefeat < 0 && motion.exposedAt >= 0 && hatchShut(age - motion.exposedAt)))
       if (isExposed(state, 'gondola')) BLIMP_GONDOLA_EXPOSED_MAT.emissiveIntensity = 1 + 0.6 * Math.sin(age * 7)
     },
-    [heightFn, motion, tow, track],
+    [groundFn, land, motion, tow, track],
   )
-  const exitSeconds = useCallback(() => (motion.fallFrom < 0 ? Infinity : motion.fallFrom + EXIT_SECONDS), [motion])
+  const exitSeconds = useCallback(
+    () => (motion.fallFrom < 0 ? Infinity : Math.min(motion.fallFrom + EXIT_SECONDS, motion.landedAt < 0 ? Infinity : motion.landedAt + DEFLATE_SECONDS)),
+    [motion],
+  )
 
   const body = (
     <>
