@@ -1,0 +1,1 @@
+- `e2e/`, `scripts/`: a `--shard` run with no ride (ui, menus, mobile, level1-steps) reads the runner from `e2e/runnerProbe.mjs` (#1804): a fixed WebGL shader timed in the run's browser after its steps, its normal figure level 1's `smokeRideMsPerFrame` times `PROBE_PER_LEVEL1_RIDE`; `shardTime.mjs` `runnerMeasure` picks ride or probe, `shardTime.test.ts` pins it.
