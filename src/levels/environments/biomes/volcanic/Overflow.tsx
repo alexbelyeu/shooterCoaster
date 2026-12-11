@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sfx } from '@/audio/sfx'
-import { gameTime } from '@/core/gameClock'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
-import { useGameStore } from '@/store/useGameStore'
+import { levelTime, useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { getTerrainMeshSize, type HeightFunction } from '@/utils/terrainNoise'
@@ -92,7 +91,7 @@ export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, 
   }, [runId, valleys])
 
   useFrame(({ clock }) => {
-    const t = gameTime() + useGameStore.getState().runStartAt
+    const t = levelTime()
     const level = overflowLevel(t)
     const { sheetMat, flowGeo } = assets
     sheetMat.uniforms.uTime.value = clock.elapsedTime

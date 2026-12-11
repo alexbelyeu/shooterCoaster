@@ -3,9 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
-import { gameTime } from '@/core/gameClock'
 import { eventBus } from '@/core/EventBus'
-import { useGameStore } from '@/store/useGameStore'
+import { levelTime, useGameStore } from '@/store/useGameStore'
 import { createRng, hashString } from '@/utils/rng'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { scaleStreaks } from '../../shared/weatherPulse'
@@ -234,8 +233,8 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
   const lastT = useRef(Number.POSITIVE_INFINITY)
 
   useFrame(() => {
-    const { phase, runStartAt } = useGameStore.getState()
-    const t = gameTime() + runStartAt
+    const { phase } = useGameStore.getState()
+    const t = levelTime()
     if (phase === 'playing' && lastT.current < ALARM_AT && t >= ALARM_AT) eventBus.emit('wave:announce', ALARM_LABEL)
     lastT.current = t
     const s = fireAlarm(t, state)
