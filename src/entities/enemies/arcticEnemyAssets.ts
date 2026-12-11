@@ -1,131 +1,130 @@
 import * as THREE from 'three'
-import { placedParts } from '@/levels/environments/shared/paintedParts'
-import { withRim } from './enemyRim'
+import { mergePainted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { darkUnder } from './enemyPaint'
+import { withEmissivePatch, withRim } from './enemyRim'
+import {
+  SNOW_BEANIE, SNOW_CARROT, SNOW_COAL, SNOW_HAT, SNOW_HAT_BAND, SNOW_LIFT, SNOW_LIFT_INTENSITY, SNOW_SCARF, SNOW_TWIG, SNOW_WHITE,
+} from './enemyPalette'
 import type { Warmable } from './warmable'
 
 type Vec3 = [number, number, number]
 
-// ── Snowman (shared across normal, scout, brute) ───────────────────
-export const SNOWMAN_BODY_GEO = placedParts([
-  [new THREE.SphereGeometry(20, 12, 12), [0, 0, 0]],
-  [new THREE.SphereGeometry(14, 12, 12), [0, 25, 0]],
-  [new THREE.SphereGeometry(10, 12, 12), [0, 42, 0]],
-])
-// Snow-white by design, so snowmen read by luminance: the blue emissive lift keeps them brighter than the shaded snow.
-const SNOW_RIM = { color: '#dceaff', intensity: 0.55, power: 2.2 }
-export const SNOWMAN_MAT = withRim(new THREE.MeshPhongMaterial({
-  color: '#f6f9ff',
-  emissive: '#8094c8',
-  emissiveIntensity: 1.4,
-  specular: '#ffffff',
+// ── The snow family (#1343, brief in docs/art/ENEMIES.md): scout, snowman and brute ─────────
+// One family in three sizes: the same snowballs, coal face and buttons, carrot and navy scarf (the readability band on
+// the snow), a hat per size (the scout's bobble beanie, the snowman's bowler, the brute's top hat) and twig arms about
+// their shoulders. Each is one painted body and two arms in one material: three draw calls.
+
+/** A ball: radius, height of its centre, and its segments round and up. */
+type Ball = [r: number, y: number, round: number, up: number]
+
+interface SnowFamily {
+  /** Bottom, middle and head. The bottom is radius 20 at y 0 for all three: their scale sets their size. */
+  balls: [Ball, Ball, Ball]
+  /** Across the snow (x and z) over its height: the scout thin, the brute a boulder. */
+  girth: number
+  buttons: number
+  /** Coals in its smile, two or more. */
+  grin: number
+  /** Its hat's crown height in head radii: 0 for the scout's beanie, the snowman's low bowler, the brute's top hat. */
+  hat: number
+  scarfTails: number
+}
+
+const ball = ([r, y, round, up]: Ball) => paintedAt(new THREE.SphereGeometry(r, round, up), SNOW_WHITE, pose([0, y, 0]))
+const coal = (r: number, at: Vec3) => paintedAt(new THREE.OctahedronGeometry(r), SNOW_COAL, pose(at))
+/** A point on a unit ball's front at height `dy` over its centre and `dx` across, `out` beyond its surface. */
+const onFront = (dx: number, dy: number, out: number): Vec3 => [dx, dy, Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)) + out]
+/** Parts built about a unit ball, sized and lifted onto `ball`. */
+const onBall = ([r, y]: Ball, parts: THREE.BufferGeometry[]) => parts.map((g) => g.scale(r, r, r).translate(0, y, 0))
+
+/** Its hat about a unit head. */
+function hat(tall: number): THREE.BufferGeometry[] {
+  if (!tall) {
+    return [
+      paintedAt(new THREE.SphereGeometry(1.04, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), SNOW_BEANIE, pose([0, 0.48, 0], [-0.15, 0, 0], [1, 1.05, 1])),
+      paintedAt(new THREE.IcosahedronGeometry(0.32, 0), SNOW_WHITE, pose([0, 1.58, -0.16])),
+    ]
+  }
+  // A low bowler or a tall top hat: brim, crown and band (the bowler's in the scarf's navy).
+  return [
+    paintedAt(new THREE.CylinderGeometry(0.92, 0.92, 0.12, 8), SNOW_HAT, pose([0, 0.75, 0])),
+    paintedAt(new THREE.CylinderGeometry(0.6, 0.64, tall, 8), SNOW_HAT, pose([0, 0.75 + 0.5 * tall, 0])),
+    paintedAt(new THREE.CylinderGeometry(0.66, 0.66, 0.2, 8, 1, true), tall > 1 ? SNOW_HAT_BAND : SNOW_SCARF, pose([0, 0.93, 0])),
+  ]
+}
+
+/** A family member's body: snow, face, buttons, scarf and hat, darker underneath and lit from above. */
+function snowFamily(f: SnowFamily): THREE.BufferGeometry {
+  const [, mid, head] = f.balls
+  const [hr, hy] = head
+  // The scarf sits where the head meets the middle ball (0.72 head radii down), round the middle ball (the wider of the
+  // two there in all three); `neck` is its radius there in head radii.
+  const neck = Math.sqrt(mid[0] ** 2 - (hy - 0.72 * hr - mid[1]) ** 2) / hr
+  const parts = [
+    ...f.balls.map(ball),
+    ...onBall(head, [
+      ...[-1, 1].map((s) => coal(0.15, onFront(s * 0.36, 0.2, 0.05))),
+      ...Array.from({ length: f.grin }, (_, i) => {
+        const k = (2 * i) / (f.grin - 1) - 1
+        return coal(0.09, onFront(k * 0.42, 0.13 * k * k - 0.36, 0))
+      }),
+      paintedAt(new THREE.ConeGeometry(0.13, 0.7, 5), SNOW_CARROT, pose(onFront(0, -0.02, 0.3), [Math.PI / 2, 0, 0])),
+      ...hat(f.hat),
+      paintedAt(new THREE.TorusGeometry(neck + 0.072, 0.24, 3, 9), SNOW_SCARF, pose([0, -0.72, 0], [Math.PI / 2, 0, 0])),
+      ...Array.from({ length: f.scarfTails }, (_, i) =>
+        paintedAt(new THREE.BoxGeometry(0.5, 1.3 - 0.35 * i, 0.16), SNOW_SCARF,
+          pose([0.38 * neck + 0.42 * i, 0.15 * i - 1.42, 0.88 * neck], [0.35, 0.25, 0.12 + 0.25 * i]))),
+    ]),
+    ...onBall(mid, Array.from({ length: f.buttons }, (_, i) => coal(0.11, onFront(0, 0.3 - 0.32 * i, 0)))),
+  ]
+  const g = mergePainted(parts)
+  g.scale(f.girth, 1, f.girth)
+  return darkUnder(sunShaded(g), -20, 10, 0.72)
+}
+
+/** The classic snowman's snowballs alone (the Ice Cave's frozen ones, #1382). */
+const SNOWMAN_BALLS: [Ball, Ball, Ball] = [[20, 0, 9, 6], [14, 25, 9, 6], [10, 42, 9, 6]]
+export const SNOWMAN_BODY_GEO = mergePainted(SNOWMAN_BALLS.map(ball))
+
+export const SNOWMAN_GEO = snowFamily({ balls: SNOWMAN_BALLS, girth: 1, buttons: 3, grin: 5, hat: 0.6, scarfTails: 2 })
+/** Thin and quick: a taller, narrower stack under a bobble beanie. */
+export const SNOWMAN_SCOUT_GEO = snowFamily({
+  balls: [[20, 0, 8, 6], [13.5, 25, 8, 5], [10.5, 42, 8, 5]], girth: 0.8, buttons: 2, grin: 3, hat: 0, scarfTails: 1,
+})
+/** A boulder with arms: a broad base, a small head down in its shoulders and a top hat. */
+export const SNOWMAN_BRUTE_GEO = snowFamily({
+  balls: [[20, 0, 12, 8], [15.5, 24, 10, 7], [8.5, 39, 9, 6]], girth: 1.15, buttons: 4, grin: 5, hat: 1.15, scarfTails: 2,
+})
+
+/** Each member's shoulders, where `SNOWMAN_ARM_GEO`'s origin goes, in the body's frame (before the group's scale). */
+export const SNOWMAN_SHOULDER: Vec3 = [12.5, 28, 0]
+export const SNOWMAN_SCOUT_SHOULDER: Vec3 = [9.5, 28, 0]
+export const SNOWMAN_BRUTE_SHOULDER: Vec3 = [16, 27, 0]
+
+/**
+ * A right twig arm reaching out along +x from its shoulder (the origin), forked at the hand. The left arm is this one
+ * mirrored by its mesh's scale (−1 on x; three flips the face winding for it), which saves the world chunk a second arm.
+ */
+export const SNOWMAN_ARM_GEO = sunShaded(mergePainted([
+  paintedAt(new THREE.CylinderGeometry(0.42, 0.7, 15, 5, 1, true), SNOW_TWIG, pose([7.5, 0, 0], [0, 0, -Math.PI / 2])),
+  ...([[0.55, 0.3], [-0.5, 0.2], [0.05, -0.45]] as const).map(([up, back]) =>
+    paintedAt(new THREE.CylinderGeometry(0.1, 0.3, 5, 3, 1, true), SNOW_TWIG,
+      pose([15 + 2.3 * Math.cos(up), 2.3 * Math.sin(up), back * 2], [back, 0, up - Math.PI / 2]))),
+]))
+
+// Snow-white by design, so the family reads by luminance: a blue emissive lift on the snow (pale, unsaturated vertex
+// colours; never the coal, scarf, carrot, hats or twigs) keeps it brighter than the shaded snow it stands on.
+// A thin rim: a broad one washed the hats and scarf (small, so mostly edge) out to grey.
+const SNOW_RIM = { color: '#dceaff', intensity: 0.35, power: 3.5 }
+const SNOW_LIFT_APPLY = /* glsl */ `{vec3 c=vColor;float h=max(c.r,max(c.g,c.b));totalEmissiveRadiance+=uSnowLift*h*step(.2,h)*step(.6*h,min(c.r,min(c.g,c.b)));}`
+export const SNOWMAN_MAT = withEmissivePatch(withRim(new THREE.MeshPhongMaterial({
+  vertexColors: true,
+  specular: '#a0a8b8',
   shininess: 40,
   flatShading: true,
-}), SNOW_RIM)
-
-// Accessories shared across snowman variants — glossy coal (its sky reflection
-// keeps it from reading as a hole), saturated carrot, warm brown sticks.
-const snowmanFace = (): Parameters<typeof placedParts>[0] => [
-  [new THREE.SphereGeometry(1.5, 6, 6), [-3.5, 45, 8]],
-  [new THREE.SphereGeometry(1.5, 6, 6), [3.5, 45, 8]],
-  ...[-0.6, -0.3, 0, 0.3, 0.6].map((x): [THREE.BufferGeometry, Vec3] =>
-    [new THREE.SphereGeometry(0.8, 6, 6), [x * 4, 39 - Math.abs(x) * 2, 9.5]]),
-]
-/** Coal eyes and smile (the scout has no buttons). */
-export const SNOWMAN_FACE_GEO = placedParts(snowmanFace())
-/** Coal eyes, smile and buttons. */
-export const SNOWMAN_COAL_GEO = placedParts([
-  ...snowmanFace(),
-  ...[[30, 13], [25, 13.5], [20, 13]].map(([y, z]): [THREE.BufferGeometry, Vec3] => [new THREE.SphereGeometry(1, 6, 6), [0, y, z]]),
-])
-export const SNOWMAN_COAL_MAT = new THREE.MeshStandardMaterial({
-  color: '#0c0c14',
-  metalness: 0.5,
-  roughness: 0.2,
-  flatShading: true,
-})
-export const SNOWMAN_NOSE_GEO = placedParts([[new THREE.ConeGeometry(1.2, 6, 5), [0, 42, 10], [Math.PI / 2, 0, 0]]])
-export const SNOWMAN_NOSE_MAT = withRim(new THREE.MeshPhongMaterial({
-  color: '#ff6a00',
-  emissive: '#802800',
-  specular: '#ffc080',
-  shininess: 30,
-  flatShading: true,
-}), { color: '#ffd0a0', intensity: 0.5 })
-/** Stick arm with two twigs, about its shoulder pivot; `side` -1 is the left arm. */
-const snowmanArm = (side: -1 | 1) => placedParts([
-  [new THREE.CylinderGeometry(0.5, 0.3, 14, 4), [0, 0, 0]],
-  [new THREE.CylinderGeometry(0.15, 0.1, 5, 3), [0, 4, 0], [0.3, 0, -side * 0.4]],
-  [new THREE.CylinderGeometry(0.15, 0.1, 5, 3), [0, -3, 0], [-0.2, 0, side * 0.5]],
-])
-export const SNOWMAN_LEFT_ARM_GEO = snowmanArm(-1)
-export const SNOWMAN_RIGHT_ARM_GEO = snowmanArm(1)
-export const SNOWMAN_ARM_MAT = withRim(
-  new THREE.MeshPhongMaterial({ color: '#6a4026', specular: '#a07050', shininess: 20, flatShading: true }),
-  { color: '#ffe0c0', intensity: 0.5 },
-)
-
-// Scout: near-white body (a strongly blue one sank into the blue-violet snow); the glowing shards carry its identity.
-export const SNOWMAN_SCOUT_MAT = withRim(new THREE.MeshPhongMaterial({
-  color: '#eef6ff',
-  emissive: '#8098c8',
-  emissiveIntensity: 1.4,
-  specular: '#e0f0ff',
-  shininess: 45,
-  flatShading: true,
-}), { color: '#e4f0ff', intensity: 0.65, power: 2.2 })
-export const SNOWMAN_SCOUT_CROWN_GEO = placedParts([
-  [new THREE.ConeGeometry(2, 8, 4), [0, 54, 0]],
-  [new THREE.ConeGeometry(2, 8, 4), [-4, 52, 0], [0, 0, 0.3]],
-  [new THREE.ConeGeometry(2, 8, 4), [4, 52, 0], [0, 0, -0.3]],
-  [new THREE.ConeGeometry(2, 8, 4), [-2, 53, 3], [0.2, 0.4, 0.2], [0.75, 0.75, 0.75]],
-  [new THREE.ConeGeometry(2, 8, 4), [2, 53, 3], [-0.2, -0.4, -0.2], [0.75, 0.75, 0.75]],
-])
-export const SNOWMAN_SCOUT_SHARD_MAT = new THREE.MeshPhongMaterial({
-  color: '#80d0ff',
-  emissive: '#3080cc',
-  emissiveIntensity: 1.5,
-  flatShading: true,
-  transparent: true,
-  opacity: 0.8,
-  toneMapped: false,
-})
-
-// Brute — navy top hat with red band, saturated red scarf
-export const SNOWMAN_HAT_GEO = placedParts([
-  [new THREE.CylinderGeometry(8, 8, 1.5, 8), [0, 52, 0]],
-  [new THREE.CylinderGeometry(5.5, 6, 10, 8), [0, 58, 0]],
-])
-export const SNOWMAN_HAT_MAT = withRim(new THREE.MeshPhongMaterial({
-  color: '#16205a',
-  emissive: '#0a1450',
-  emissiveIntensity: 0.6,
-  specular: '#6070c0',
-  shininess: 50,
-  flatShading: true,
-}), { color: '#a0b8ff', intensity: 0.6 })
-/** Scarf, its trailing end and the hat band (same red). */
-export const SNOWMAN_SCARF_GEO = placedParts([
-  [new THREE.TorusGeometry(11, 2, 6, 12), [0, 34, 0], [Math.PI / 2, 0, 0]],
-  [new THREE.BoxGeometry(2, 8, 1), [7, 30, 7], [0.4, 0.3, 0.2]],
-  [new THREE.CylinderGeometry(6.1, 6.1, 1.2, 8), [0, 54, 0]],
-])
-export const SNOWMAN_SCARF_MAT = withRim(new THREE.MeshPhongMaterial({
-  color: '#e01828',
-  emissive: '#a00818',
-  emissiveIntensity: 0.6,
-  specular: '#ff8070',
-  shininess: 25,
-  flatShading: true,
-}), { color: '#ffc0b0', intensity: 0.5 })
+}), SNOW_RIM), 'snow-lift', {
+  uSnowLift: { value: new THREE.Color(SNOW_LIFT).multiplyScalar(SNOW_LIFT_INTENSITY) },
+}, 'uniform vec3 uSnowLift;', SNOW_LIFT_APPLY)
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const ARCTIC_ENEMY_WARMUP: readonly Warmable[] = [
-  SNOWMAN_MAT,
-  SNOWMAN_COAL_MAT,
-  SNOWMAN_NOSE_MAT,
-  SNOWMAN_ARM_MAT,
-  SNOWMAN_SCOUT_MAT,
-  SNOWMAN_SCOUT_SHARD_MAT,
-  SNOWMAN_HAT_MAT,
-  SNOWMAN_SCARF_MAT,
-]
+export const ARCTIC_ENEMY_WARMUP: readonly Warmable[] = [SNOWMAN_MAT]
