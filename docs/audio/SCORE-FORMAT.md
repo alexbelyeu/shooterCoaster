@@ -189,6 +189,7 @@ Drums read their lane's velocity: `o` (0.42), `x` (0.8) and `X` (1.05) can be di
 | `stomp` | drum | — | A foot on a wooden deck (level 9): a thud bending onto 95 Hz, low noise and a 1.1 kHz board knock | reverb 0.2 |
 | `drip` | drum | — | A cave drip (level 10): a sine blip rising an octave in 20 ms (`o` ~800 Hz, `x` ~1.1 kHz, `X` ~1.5 kHz, ±10 % a hit), its tail left to the room | reverb 0.7 |
 | `heartbeat` | drum | — | Lub-dub (level 10): soft thumps at 64 Hz, then 54 Hz 120 ms later, each with its octave so a phone speaker hears it | reverb 0.1 |
+| `whip` | drum | — | Whip (level 2's turnarounds and sting): a ~3 ms high-passed crack, then noise band-passed from 8 kHz sweeping down two octaves in 50 ms, high-passed at 1.2 kHz so it carries no low end; ~80 ms in all. `o` a flick (no crack, from 5 kHz), `x` a crack, `X` a full crack with a longer tail. Calibrated against `snare` (same true peak at the same `vol`) | reverb 0.25 |
 
 #1513's rows are levelled by their demos' renders through the game's chain (`renders/palette/`), not against an
 original instrument.
