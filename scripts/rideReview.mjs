@@ -154,6 +154,8 @@ async function run(browser, url) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
       }
+      // Overgrowth (#1415): the run's creepers so far.
+      row.overgrowth = t.overgrowth()
       // The Mammoth in the Glacier (#1383): a firing review holds the trigger on the block while it is on screen
       // (`crackPerStep`), so the sheet shows the cracks spread, the burst, then the stampede.
       const mammoth = t.mammoth()
@@ -216,7 +218,8 @@ async function run(browser, url) {
   // The run's end (#1058): its final score and enemies for the challenge measures.
   const result = await hook((id) => {
     const t = window.__SC_TEST__
-    return { score: t.stats().score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally(), jellies: t.jellies(), golemFeeds: t.golemFeeds() }
+    const { score, kills, targetsHit, totalEnemies } = t.stats()
+    return { score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally(), jellies: t.jellies(), golemFeeds: t.golemFeeds(), hits: { hit: targetsHit, of: totalEnemies, kills } }
   }, LEVEL)
   return { samples, probes, sheet, end, result, errors: [...errors, ...pageErrors], renderSeconds: Math.round((Date.now() - started) / 1000) }
 }
@@ -249,7 +252,7 @@ try {
   const flicker = flickerSpikes(r.probes)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossTail: tail, challenge, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], golemFeeds: r.result.golemFeeds ?? {},
+    pacing, boss, bossTail: tail, challenge, hits: r.result.hits, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -265,6 +268,9 @@ try {
   } else console.log('  boss: never reached its fight')
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).
+  const { hit, of, kills } = r.result.hits
+  console.log(`  results: ${hit} of ${of} hit (${kills} kills counted)${hit > of ? ', MORE HIT THAN TARGETS' : ''}`)
   // Belay duty (#1391): the climbers saved from a pest and the whippers, with the level time of each.
   const belay = { saved: [], whippers: [] }
   for (let i = 1; i < r.samples.length; i++) {
@@ -324,6 +330,10 @@ try {
   const seen = (field, key) => {
     const at = r.samples.filter((s) => s[field]?.[key] && s.t !== null).map((s) => s.t)
     return at.length ? `${((at.length * STEP_MS) / 1000).toFixed(1)} s, ${at[0].toFixed(1)}-${at.at(-1).toFixed(1)} s` : 'never'
+  }
+  const creepers = r.samples.at(-1)?.overgrowth
+  if (creepers?.grown) {
+    console.log(`  overgrowth: ${creepers.grown} creepers grown, ${creepers.cut} cut, ${creepers.snagged} snagged (${creepers.lostSeconds.toFixed(2)} s of ride lost)`)
   }
   // Free the Whale (#1380): the floats shot, and when the fourth freed the whale.
   const whale = r.samples.filter((s) => s.whale)

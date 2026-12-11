@@ -123,7 +123,7 @@ All P1, M4, `type:level`, `agent:blocked` until this brief merges, and each wait
 challenge back on target), whose waves and Guardian framing they build on. Each PR shows the review sheet before and
 after, holds the `pacing`, `bossFramedShare` and `challenge` gates and `scene.level8`, and updates level 8's variety row.
 
-1. #1415 Overgrowth, the special mechanic.
+1. #1415 Overgrowth, the special mechanic. **Built** (`LevelConfig.overgrowth`; pure rules in `jungle/overgrowth.ts`, the creepers in `jungle/Creepers.tsx`, the snag's drag in `src/levels/environments/biomes/jungle/snags.hot.ts` (installed through `track/rideDrag.hot.ts`)`).
 2. #1416 Shut the falls, the shrine behind the waterfall (shoot to trigger). **Built** (`jungle/sluice.ts`, `SluiceShrine.tsx`).
 3. #1417 Cut the rope bridge (shoot to trigger). **Built** (`jungle/ropeBridge.ts`, `RopeBridge.tsx`).
 4. #1418 The Bloom, the mid-run twist (with the temple's answer). Built.
