@@ -43,9 +43,9 @@ and the re-renders match their old numbers to within 0.1 LU.
 
 Listening rounds ended with #1430: a world's rescore ships as its default, judged keep / redo in #1436, with its old score kept as
 `<level>-before` (`--music <level> --name <level>-before`) and `<level>-before-mix-boss` beside the new renders. Level 10's
-(#1243, "Lullaby for the Last Shift") is the first: `music-level10` (the first 30 s, every layer), `music-level10-seam`,
-`music-level10-base` (30 s of base alone), `music-level10-ramp` (`--layers ramp`) and `mix-level10-boss`; `level10-before*`
-are the placeholder it replaced (level 5's score). A listening round's `theme-<slot>-<name>` renders (#1178's three level 10
+(#1758, "Night Shift Express", the redo of #1243's "Lullaby for the Last Shift") renders as `music-level10` (the first 30 s, every
+layer), `music-level10-seam`, `music-level10-base` (30 s of base alone), `music-level10-ramp` (`--layers ramp`) and
+`mix-level10-boss`; `level10-before*` are #1243's score it replaced. A listening round's `theme-<slot>-<name>` renders (#1178's three level 10
 options) were deleted with their options.
 
 Revisions overwrite the same names, so this folder always holds the current sound.
