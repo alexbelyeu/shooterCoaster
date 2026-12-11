@@ -71,7 +71,7 @@ let graph: Graph | null = null
 let bank: Bank | null = null
 let bankKey: string | null = null
 let bankSpec: BakeSpec | null = null
-/** `score:biome` of the last `prepare`. */
+/** `bankKeyOf` of the last `prepare`. */
 let wanted: string | null = null
 let baking: { key: string; promise: Promise<void> } | null = null
 let liftOn = false
@@ -243,7 +243,7 @@ const detail: AmbienceDetail = { at: Infinity, variant: 0, rate: 1, x: 0, z: 0 }
 const detailPlace: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
 let detailRng = createRng(1)
 /** The details are placed around the rider at a typical screen's half-width (`spatial`'s tan of half the horizontal fov). */
-const DETAIL_TAN_HALF_H = 1
+const DETAIL_TAN_HALF_H = 1 // sfx.ts `placeSound` derives the live camera's value; details have no camera, so a typical 16:9 landscape
 
 /** False until the level's bank has its bed: `ambience` asks again next frame. */
 function startBed(g: Graph): boolean {
@@ -396,6 +396,10 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null, 
   }
 }
 
+/** `score:biome`, plus `:amb` for a level's bank baked with its world's ambience: a bank without it never satisfies a request for it. */
+const bankKeyOf = (level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw) =>
+  `${scoreIdOf(level)}:${levelBiome}${level && ambience ? ':amb' : ''}`
+
 const scoreIdOf = (level: string | null) => (level && SCORES[level] ? level : 'title')
 
 function install(key: string, spec: BakeSpec, baked: Bank) {
@@ -407,7 +411,7 @@ function install(key: string, spec: BakeSpec, baked: Bank) {
 
 /** Offline renders (`npm run audio:render -- --launch`): bakes a level's bank now, to land at a scripted moment of the render. */
 export async function prebake(level: string, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<() => void> {
-  const key = `${scoreIdOf(level)}:${levelBiome}`
+  const key = bankKeyOf(level, levelBiome, ambience)
   const spec = bakeSpec(scoreIdOf(level), levelBiome, level, ambience)
   const baked = await bakeBank(spec, BAKE_RATE, hashString(key))
   return () => {
@@ -418,7 +422,7 @@ export async function prebake(level: string, levelBiome: BiomeType, ambience?: W
 
 /** A bake installs only if it is still the one `wanted`: a menu's and a level's prepare can overlap. */
 function prepare(level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void> {
-  const key = `${scoreIdOf(level)}:${levelBiome}`
+  const key = bankKeyOf(level, levelBiome, ambience)
   wanted = key
   if (bank && bankKey === key) {
     if (isAudioReady()) ensureGraph()

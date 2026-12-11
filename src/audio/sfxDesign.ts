@@ -233,7 +233,7 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
   // The world's ambience (#1446): the bed on two voices of its own, the details at the bottom of the pool with the
-  // chain clank. Each biome trims both (`AMBIENCE`).
+  // chain clank. Each biome trims both (`WorldAmbience.spec`, `biomes/<biome>/ambience.ts`).
   ambience: { prio: PRIO.ambient, db: -27, send: 0.15 },
   'ambience.detail': { prio: PRIO.ambient, db: -20, send: 0.3 },
 }
