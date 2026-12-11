@@ -26,6 +26,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
 import { buildArcTable } from '@/track/arcLength'
 import { ICE_CAVE } from './iceCaveGeometry'
+import { CREST_SECOND } from './shelfBreak'
 
 /** Level 4's structure scale. */
 const SCALAR = 35
@@ -56,9 +57,6 @@ const HELIX = { radius: 220, turns: 1.25, drop: 120, bank: 35 * DEG, fromX: 1750
 const VALLEY = { toZ: 600, turn: 300, y: 60 } as const
 /** Home: down the west side and round east into the station. */
 const HOME = { x: -1100, turn: 250 } as const
-
-/** The airtime crest's second: the shelf breaks under it (`shelfBreak.ts`, #1384). */
-export const CREST_SECOND = 27
 
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [

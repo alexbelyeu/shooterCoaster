@@ -269,7 +269,7 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3880
+    maxScore: 24 * 15 + 88 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2820 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3340
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the brutes.
@@ -295,7 +295,9 @@ const LEVELS: LevelConfig[] = [
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
         { type: 'snowman', count: 9, breakOut: true, weight: 2 },
         skuas(),
-        { ...snowmen('snowman', 'Snowmen Incoming!'), weather: 'blizzard', weight: 0.5 },
+        // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
+        // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
+        { ...snowmen('snowman', 'Snowmen Incoming!'), weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 },
         // A ring up on the ridge ahead of the blizzard's snowmen, for the stretches up it that had nothing to shoot (#1145).
         { ...skuas(undefined, 6), formationOrigin: { ahead: 300, side: 100, up: 120 }, formationSpread: 1 },
         { ...skuas(), weight: 1.5 },
@@ -509,6 +511,8 @@ const LEVELS: LevelConfig[] = [
     maxScore: 193 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 17 temple spiders, 2895, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3635
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
+    // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
+    overgrowth: true,
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
     // 6 s the lift, 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
