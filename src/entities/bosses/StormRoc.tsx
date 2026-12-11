@@ -5,10 +5,13 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
 import {
-  BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, ROC_BOLT_DEATH_STYLE, ROC_CLOUD_DEATH_STYLE,
-  ROC_PART_DEATH_STYLE, ROC_THUNDER_DEATH_STYLE,
-} from '@/effects/deathStyles'
+  ROC_BOLT_DEATH_STYLE,
+  ROC_CLOUD_DEATH_STYLE,
+  ROC_PART_DEATH_STYLE,
+  ROC_THUNDER_DEATH_STYLE,
+} from '@/effects/worldDeathStyles/sky'
 import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
 import { indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'

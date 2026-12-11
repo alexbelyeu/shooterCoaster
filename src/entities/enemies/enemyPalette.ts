@@ -98,6 +98,10 @@ export const SPOTTER_HAZE = '#806c4c'
 export const DRONE_BLIND_RIM = '#4a6670'
 export const BOT_FACE = '#ff2fb0'
 export const BOT_GLYPH = '#14161e'
+/** A repair drone (#1613): safety-orange paint, lit, under an orange rim; its rotor rings burn orange, its welder white-hot. */
+export const REPAIR_BODY = '#a04810'
+export const REPAIR_GLOW = '#ff8a1e'
+export const REPAIR_TIP = '#fff2c0'
 
 // skyEnemyAssets.ts
 export const KITE_SAIL = '#d8262c'

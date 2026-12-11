@@ -6,7 +6,7 @@ import { planTimeAt } from '@/track/rideV2.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { boostStrength } from '../../shared/particlePresets'
-import { levelWeather, WEATHER_LOOKS } from '../../shared/weatherPulse'
+import { levelWeather } from '../../shared/weatherPulse'
 import { CRACK_PATH, fromCrack, layFloes, SHELF } from './shelfBreak'
 import { crackDistance, crackFront, floePose, seaReach, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
 
@@ -29,7 +29,7 @@ describe('the shelf break (#1384)', () => {
     expect(level.environment.shelfBreak).toBe(true)
     const weather = levelWeather(level.enemies)!
     expect(weather.kind).toBe('blizzard')
-    const { pulse } = WEATHER_LOOKS.blizzard
+    const { pulse } = weather
     const from = weather.wave.spawnDelay!
     const strength = (t: number) => boostStrength(pulse, t - from)
     // At its height through the crest, gone a couple of seconds after
