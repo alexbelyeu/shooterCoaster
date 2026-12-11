@@ -2,6 +2,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The Theme Park's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = ({ G, partial, band, babble, railClatter }) => ({
+  // The fair's crowd murmur; a cheer off a ride, a far coaster's train rattling over its joints, a bell far off.
+  spec: { bedDb: 0, width: 0.6, detailDb: -2, detailEveryS: [4, 9], detailM: [90, 200] },
   bed(S, out, t0, t1) {
     babble(S, out, t0, t1, 0.5, 0.18)
     band(S, out, t0, t1, 'lowpass', 700, 0.7, 0.18, 0.991)

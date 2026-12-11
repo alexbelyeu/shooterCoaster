@@ -2,6 +2,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The volcano's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = ({ F, partial, noise, hitDrum, rand, drift, band }) => ({
+  // Lava rumble and bubbling; a steam hiss, a machine's stomp far off.
+  spec: { bedDb: 5, width: 0.5, detailDb: 0, detailEveryS: [4, 9], detailM: [60, 180] },
   bed(S, out, t0, t1) {
     drift(band(S, out, t0, t1, 'bandpass', 95, 1.2, 0.7).gain.gain, t0, t1, 0.4, 0.7, 0.8, 1.8)
     drift(band(S, out, t0, t1, 'highpass', 6000, 0.7, 0, 1.013).gain.gain, t0, t1, 0, 0.05, 0.5, 1.4)

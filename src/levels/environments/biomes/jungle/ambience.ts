@@ -2,6 +2,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The jungle's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = ({ G, F, O, partial, rand, drift, band, pulsed, whistle }) => ({
+  // Insects and the waterfall; birds calling, a frog.
+  spec: { bedDb: -4, width: 0.8, detailDb: -1, detailEveryS: [3, 7], detailM: [40, 140] },
   bed(S, out, t0, t1) {
     // Cicadas: a high band pulsing at 45 Hz, swelling in and out.
     const cicada = band(S, out, t0, t1, 'bandpass', 5600, 4, 0)

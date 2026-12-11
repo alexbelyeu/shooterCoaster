@@ -2,6 +2,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The gym's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = ({ F, partial, noise, hitDrum, rand, band, babble }) => ({
+  // The hall's room tone and the murmur of climbers; a boombox far off, a carabiner's clink, a fall onto the mats.
+  spec: { bedDb: 0, width: 0.5, detailDb: -2, detailEveryS: [5, 10], detailM: [30, 90] },
   bed(S, out, t0, t1) {
     band(S, out, t0, t1, 'lowpass', 500, 0.7, 0.25)
     babble(S, out, t0, t1, 0.3, 0.3)

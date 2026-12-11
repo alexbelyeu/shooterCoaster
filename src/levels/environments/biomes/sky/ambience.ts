@@ -2,6 +2,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The sky's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = ({ F, noise, drift, band, creak, gull }) => ({
+  // Thin high wind; gulls far below, timber creaking, a sail snapping.
+  spec: { bedDb: 0, width: 0.8, detailDb: -1, detailEveryS: [5, 10], detailM: [50, 160] },
   bed(S, out, t0, t1) {
     const air = band(S, out, t0, t1, 'bandpass', 2400, 0.8)
     drift(air.gain.gain, t0, t1, 0.15, 0.6, 0.8, 2)

@@ -12,17 +12,21 @@ import { SCORES, scoreIdFor } from '../scores'
 import {
   ARCADE_SOUNDS, AUTO_FIRE_DB, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
   CHAIN, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
-  rumbleGain, rumbleHz, spatial, windGain, windHz, windUpdateDue,
+  rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
   type ArcadeSoundId, type BiomeReverb, type VoiceState, type WindRamp,
 } from '../sfxDesign'
-import { AMBIENCE, AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceDetail, type AmbienceState } from '../ambience'
+import { AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceDetail, type AmbienceSpec, type AmbienceState } from '../ambience'
 import type { Placement, SfxEngine, UiSound, VoiceStats } from '../sfx'
 import { AMBIENCE_KIT, type WorldAmbienceDraw } from './ambience'
 import { bakeBank, type Bank } from './bake'
+import { spatial } from '../spatial'
 import type { BakeSpec } from './recipes'
 
 /** Its loader (`musicEngine.ts` / `sfx.ts`) waits on it: `?theme=` options are lazy chunks of their own. */
 export { themesReady } from '../scores'
+/** For the offline render (`testing/audioRender.ts`): imported there, `sfxDesign.ts` would split out of this chunk into one of its own. */
+export { FIREWORK_BIOMES, KILL_SOUNDS } from '../sfxDesign'
+export { AMBIENCE_LOOP_S } from '../ambience'
 
 interface Voice extends VoiceState {
   gain: GainNode
@@ -231,6 +235,10 @@ function setChain(rate: number) {
 const bed: AmbienceState = { on: false, frenzy: false, bossUntil: -Infinity }
 /** The bed's gain last aimed at; -1 while it isn't playing. */
 let bedAimed = -1
+/** The playing bed's world's levels and schedule, from the bank that baked it. */
+let bedSpec: AmbienceSpec | null = null
+/** Each bed voice's last source, still fading out after `stopBed`: stopped and cut loose before a new bed starts on that voice. */
+const bedFading: (AudioBufferSourceNode | null)[] = [null, null]
 const detail: AmbienceDetail = { at: Infinity, variant: 0, rate: 1, x: 0, z: 0 }
 const detailPlace: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
 let detailRng = createRng(1)
@@ -240,9 +248,11 @@ const DETAIL_TAN_HALF_H = 1
 /** False until the level's bank has its bed: `ambience` asks again next frame. */
 function startBed(g: Graph): boolean {
   const buffer = bank?.get('ambience')?.[0]
-  if (!buffer) return false
+  const spec = bankSpec?.ambience?.spec
+  if (!buffer || !spec) return false
   const t = clock()
-  const spec = AMBIENCE[g.biome]
+  dropFadingBed()
+  bedSpec = spec
   for (let i = 0; i < g.bed.length; i++) {
     const v = g.bed[i]
     const src = g.ctx.createBufferSource()
@@ -265,15 +275,33 @@ function startBed(g: Graph): boolean {
 
 function stopBed(g: Graph) {
   const t = clock()
-  for (const v of g.bed) {
+  dropFadingBed()
+  for (let i = 0; i < g.bed.length; i++) {
+    const v = g.bed[i]
     if (!v.src) continue
     v.gain.gain.cancelScheduledValues(t)
     v.gain.gain.setTargetAtTime(0, t, AMBIENCE_DUCK.fadeS / 3)
     v.src.stop(t + AMBIENCE_DUCK.fadeS * 3)
+    bedFading[i] = v.src
     v.src = null
     v.endsAt = 0
   }
   bedAimed = -1
+}
+
+/** A Retry inside the old bed's fade would otherwise start a second loop on the same voice gain. */
+function dropFadingBed() {
+  for (let i = 0; i < bedFading.length; i++) {
+    const src = bedFading[i]
+    if (!src) continue
+    try {
+      src.stop()
+    } catch {
+      /* already stopped */
+    }
+    src.disconnect()
+    bedFading[i] = null
+  }
 }
 
 /** Every frame of a level (`LevelAudio`): starts the bed once the bank has it, aims its level and places the next detail. */
@@ -287,8 +315,9 @@ function setAmbience(on: boolean) {
       return
     }
     if (bedAimed < 0 && !startBed(g)) return
+    const spec = bedSpec
+    if (!spec) return
     const t = clock()
-    const spec = AMBIENCE[g.biome]
     const gain = ambienceGain(spec, bed, t)
     if (Math.abs(gain - bedAimed) > 1e-4) {
       for (let i = 0; i < g.bed.length; i++) g.bed[i].gain.gain.setTargetAtTime(gain, t, AMBIENCE_DUCK.fadeS / 3)
@@ -317,6 +346,7 @@ function disposeGraph() {
   liftOn = false
   bed.frenzy = false
   bedAimed = -1
+  dropFadingBed()
   lastClank = -Infinity
   const fade = g.ctx === audioContext() && g.ctx.state !== 'closed'
   const t = fade ? clock() : 0

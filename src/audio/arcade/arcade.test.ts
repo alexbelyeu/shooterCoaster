@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ARCADE_SOUNDS, KILL_SOUNDS, PRIO, VOICE_BUDGET, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend, spatial, SPATIAL,
+  ARCADE_SOUNDS, KILL_SOUNDS, PRIO, VOICE_BUDGET, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend,
   type ArcadeSoundId, type VoiceState,
 } from '../sfxDesign'
 import { RECIPES } from './recipes'
+import { SPATIAL, spatial } from '../spatial'
 import { SFX_COLOUR, type SfxColour } from '../sfxColour'
 import { foldLoop, normalise, trimTail } from './bake'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from '../scrim/synth'

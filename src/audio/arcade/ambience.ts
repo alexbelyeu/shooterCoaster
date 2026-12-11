@@ -1,19 +1,20 @@
 /**
  * Each world's ambience (#1446), drawn from noise and the synth's own helpers: the bed, one loop of `AMBIENCE_LOOP_S`
  * the bake folds over its start through an equal-power crossfade, and `AMBIENCE_DETAILS` one-shots the engine places
- * around the rider (`AMBIENCE` in `../ambience.ts` has the levels and the schedule). Briefs: SOUND-BIBLE.md "World briefs".
+ * around the rider at the levels and on the schedule of its `spec`. Briefs: SOUND-BIBLE.md "World briefs".
  * The drawings themselves are each world's (`biomes/<biome>/ambience.ts`, on `World.ambience`), so they ship in its chunk;
  * this module holds the kit they draw with and the recipes that bake them.
  */
-import { AMBIENCE_DETAILS, AMBIENCE_LOOP_S, AMBIENCE_XFADE_S } from '../ambience'
+import { AMBIENCE_DETAILS, AMBIENCE_LOOP_S, AMBIENCE_XFADE_S, type AmbienceSpec } from '../ambience'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
 import type { Recipe } from './recipes'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
 
 export type AmbienceDraw = (S: SynthCore, out: AudioNode, t0: number, t1: number) => void
-/** A world's bed and its `AMBIENCE_DETAILS` details. */
+/** A world's bed, its `AMBIENCE_DETAILS` details, and their levels and schedule. */
 export interface WorldAmbience {
+  spec: AmbienceSpec
   bed: AmbienceDraw
   details: readonly AmbienceDraw[]
 }

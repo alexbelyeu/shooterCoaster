@@ -2,6 +2,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The arctic's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = ({ partial, noise, drift, band, groan }) => ({
+  // A howling wind; the ice creaking and cracking.
+  spec: { bedDb: 0, width: 0.7, detailDb: 0, detailEveryS: [5, 10], detailM: [50, 160] },
   bed(S, out, t0, t1) {
     for (const [lo, hi, rate] of [[340, 620, 1], [480, 820, 1.017]]) {
       const howl = band(S, out, t0, t1, 'bandpass', lo, 10, 0, rate)

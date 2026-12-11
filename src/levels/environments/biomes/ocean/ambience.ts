@@ -2,6 +2,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The ocean's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = ({ band, creak, gull }) => ({
+  // Surf washing in and out (the two voices half a loop apart: a wave each side); gulls, the rigging's creak.
+  spec: { bedDb: 3, width: 0.8, detailDb: -1, detailEveryS: [4, 9], detailM: [60, 180] },
   bed(S, out, t0, t1) {
     // One wave a loop (the second voice, half a loop on, brings the other side's): it gathers, breaks, and washes out.
     const surf = band(S, out, t0, t1, 'lowpass', 400, 0.6)

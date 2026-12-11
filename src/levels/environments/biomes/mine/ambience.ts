@@ -2,6 +2,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The mine's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = ({ G, O, partial, drift, band, groan, railClatter }) => ({
+  // The shaft's low air; a drip, a timber's groan, a cart rattling far off.
+  spec: { bedDb: 0, width: 0.5, detailDb: 0, detailEveryS: [3, 7], detailM: [30, 120] },
   bed(S, out, t0, t1) {
     band(S, out, t0, t1, 'bandpass', 85, 1.4, 0.5)
     for (const hz of [55, 55.6]) {

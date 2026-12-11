@@ -2,12 +2,14 @@
 import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
 import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
-import { AMBIENCE_LOOP_S, FIREWORK_BIOMES, KILL_SOUNDS, spatial, type KillSound } from '@/audio/sfxDesign'
+import type { KillSound } from '@/audio/sfxDesign'
+import { spatial } from '@/audio/spatial'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import type { BiomeType } from '@/types/level'
+import { loadLevelScene } from '@/canvas/loadLevelScene'
 import { barSection, compile, type CompiledSong } from '@/audio/scrim/score'
 import { renderOffline as renderScoreOffline, type Voicing } from '@/audio/scrim/synth'
 import { loopSeams } from '@/audio/scrim/scheduler'
@@ -178,7 +180,7 @@ function killSheet(): SheetEntry[] {
     { name: 'kill 2x (+ thump)', slotS: 0.7, play: () => sfx.kill(COMBO_TIERS[1].minCount, COMBO_SOUND, null) },
     { name: 'kill 3x (+ ring)', slotS: 0.8, play: () => sfx.kill(COMBO_TIERS[2].minCount, COMBO_SOUND, null) },
     { name: 'kill 5x (+ payout)', slotS: 1.1, play: () => sfx.kill(COMBO_TIERS[TOP_TIER].minCount, COMBO_SOUND, null) },
-    ...KILL_SOUNDS.filter((sound) => sound !== COMBO_SOUND).map((sound) => ({
+    ...design.KILL_SOUNDS.filter((sound) => sound !== COMBO_SOUND).map((sound) => ({
       name: `kill 1x (${sound})`,
       slotS: 0.45,
       play: () => sfx.kill(1, sound, null),
@@ -206,7 +208,7 @@ function sfxSheetPlan(level = 'level1', kills = false): Plan {
     { name: 'boss hit (full hp)', slotS: 0.45, play: () => s.bossHit(1, null) },
     { name: 'boss hit (low hp)', slotS: 0.45, play: () => s.bossHit(0.2, null) },
     { name: 'boss defeat', slotS: 2.2, play: () => s.bossDefeat(null) },
-    ...(FIREWORK_BIOMES.includes(biome)
+    ...(design.FIREWORK_BIOMES.includes(biome)
       ? [
           { name: 'firework whistle', slotS: 1.6, play: () => s.fireworkWhistle(1.2, 1) },
           { name: 'firework pop', slotS: 0.8, play: () => s.fireworkPop() },
@@ -408,7 +410,7 @@ function ambiencePlan(level: string, seconds = 30): Plan {
   const offS = seconds - AMBIENCE_OFF_BEFORE_END_S
   // The two voices play the loop half a loop apart: one of them wraps every half loop.
   const seams: number[] = []
-  for (let t = AMBIENCE_LOOP_S / 2; t < offS; t += AMBIENCE_LOOP_S / 2) seams.push(t)
+  for (let t = design.AMBIENCE_LOOP_S / 2; t < offS; t += design.AMBIENCE_LOOP_S / 2) seams.push(t)
   return {
     seconds,
     events: [
@@ -557,6 +559,9 @@ function withSting(p: ScrimPlayer, id: string, song: CompiledSong, plan: Plan): 
   }
 }
 
+/** `sfxDesign.ts`'s tables, through the loaded engine: an import of its own here would split it out of the engine's chunk. */
+let design: Pick<Awaited<ReturnType<typeof loadArcade>>, 'AMBIENCE_LOOP_S' | 'FIREWORK_BIOMES' | 'KILL_SOUNDS'>
+
 /** The player plays the text like a game score for the length of one render. */
 async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score' }>, seed: number): Promise<AudioRenderResult> {
   const song = compileOrThrow(req.text)
@@ -581,10 +586,13 @@ export async function renderAudio(req: AudioRenderRequest, seed = 1): Promise<Au
   scrim = await import('@/audio/scrim/player')
   const arcade = await loadArcade()
   sfx = arcade.arcadeSfx
+  design = arcade
   // The arcade bake is async, so it runs before the render.
   let plan: Plan
-  // A level's bank carries its world's ambience, which its world's chunk draws (as `LevelAudio` passes it).
-  const ambienceOf = async (level: string) => (await (await import('@/levels/environments/worlds')).loadWorld(biomeOf(level))).ambience
+  // A level's bank carries its world's ambience, which its world's chunk draws (as `LevelAudio` passes it). Through the
+  // level core's `loadWorld`, as the loading screen fetches it: a dynamic import of `worlds.ts` from this chunk split it
+  // out of the level core, +0.6 KB of shared JS for every player.
+  const ambienceOf = async (level: string) => (await (await loadLevelScene()).loadWorld(biomeOf(level))).ambience
   if (req.kind === 'launch') {
     await sfx.prepare(null, 'themePark')
     plan = launchPlan(req.level, await arcade.prebake(req.level, biomeOf(req.level), await ambienceOf(req.level)))
