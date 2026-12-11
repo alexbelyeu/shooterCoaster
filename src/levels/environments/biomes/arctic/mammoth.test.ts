@@ -162,7 +162,7 @@ describe('the Mammoth on level 4’s ride', () => {
 
 describe('the e2e hook', () => {
   it('spells out the ice block id the module exports', () => {
-    const hook = readFileSync('src/testing/e2eHook.tsx', 'utf8')
+    const hook = readFileSync('src/testing/hooks/mammoth.ts', 'utf8')
     expect(hook).toContain(`const ICE_BLOCK_ID = '${ICE_BLOCK_ID}'`)
   })
 })

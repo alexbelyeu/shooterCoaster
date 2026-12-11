@@ -51,7 +51,7 @@ rider picks instead of sweeping. No other level puts a friend at stake.
   trusses, the climber beside it shouts "Falling!" and peels off. Shoot the lit quickdraw between them and the car within
   ~1.5 s and the rope bites: they swing out in front of the car, upside down like the rider, thumbs up ("Caught!"). Miss and the
   auto-belay lowers them slowly. No climber ever hits the floor.
-- **The crash pads** (#1394, shot to trigger, ~33–38 s): the pack's rats sit on the folded crash pads on the pit floor. Shoot a pad's
+- **The crash pads** (#1394, built: `crashPads.ts`, `CrashPads.tsx`, the "Crash Pads!" wave's `pads`; shot to trigger, ~33–41 s): the pack's rats sit on the folded crash pads on the pit floor. Shoot a pad's
   buckle and it springs open flat, flipping its rats high over the pit to tumble across the helix's view ("Flipped!").
   It fills the run's one gap, with a thing only a gym has.
 
@@ -62,10 +62,10 @@ the pit. The climbers lower off and file out ("Everybody Out!"); from here the g
 lanternflies can't glide and crawl the walls, wings shut. The pit, the helix and the Medusa all happen in the alarm.
 The building itself reacts and the people leave; the lights stay on.
 
-**(d) The boss: the stone gaze** (#1395, 40–56 s; built: the stare and the stone, her kill at ~55 s (the boss step's 20 s window, decisions inbox). The car's crawl and stone pests are #1627). After her first eight snakes the jewels beside the Medusa's nose
-light up and her eyes open ("Don't Look!"). Her gaze sweeps the hall, and what it touches turns to stone: holds, walls,
+**(d) The boss: the stone gaze** (#1395, 40–56 s; built: the stare and the stone, her kill at ~55 s (the boss step's 20 s window, decisions inbox). The car's crawl and stone pests are #1627). After her first eight snakes two pale jade snakes rear over the
+Medusa's brow, the jewels beside her nose light up and her eyes open ("Don't Look!"). Her gaze sweeps the hall, and what it touches turns to stone: holds, walls,
 pests (a stone pest shatters on one hit). When it reaches the track, the rails ahead go grey and the car grinds to a crawl
-while grey creeps in from the screen's edges. Shoot both jewels to break it: the stone cracks off the hall, the car lurches
+while grey creeps in from the screen's edges. Shoot both snakes of her stare to break it (#1752: only snakes are ever targets, never her face): the stone cracks off the hall, the car lurches
 on, and the crown snake's last phase ends the run on her kill.
 
 ## Variety row
@@ -100,7 +100,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 
 1. #1391 Belay duty, the special mechanic (built).
 2. #1393 The catch, shoot the quickdraw to save a falling climber (after #1391).
-3. #1394 The crash pads, shoot a buckle to flip the pack over the pit.
+3. #1394 The crash pads, shoot a buckle to flip the pack over the pit (built).
 4. #1392 The fire alarm, the mid-run twist. **Built**: `gym/fireAlarm.hot.ts` (the timeline on level time: the alarm at the drop track's stop, 28.5 s, pinned to the ride's plan by `fireAlarm.test.ts`), `gym/FireAlarm.tsx` (the smoke's sheets under the trusses, the house lights to 60 %, amber beacons at 0.8 pulses a second, the exit signs, the sprinklers' rain over the pit and the north hall, "Everybody Out!"), the climbers lowering off and leaving (`Climber`, no longer bystanders). Still to come (#1475): the bell and the rain's hiss, the lanternflies crawling in the rain, the Flame doused to steam, splashes on the mats.
 5. #1395 The Medusa's stone gaze, the boss's ride-changing phase, and the run ending on her kill (after #1392).
 

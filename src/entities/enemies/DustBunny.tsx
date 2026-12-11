@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
+import { footprintGround } from './footprintGround.hot'
 import { DUST_BUNNY_GEO, DUST_BUNNY_MAT, DUST_BUNNY_RADIUS, DUST_BUNNY_REACH, dustBunnyRoll } from './gymEnemyAssets'
 import { DUST_BUNNY, dustBunnyCirclePose, dustBunnyDrop, dustBunnyPose, newDustBunnyPose } from './dustBunnyMotion.hot'
 import type { SlipAway } from './slipAway.hot'
@@ -51,9 +52,7 @@ export default function DustBunny(props: EnemyProps) {
       const hunting = !floor && belay.step(mesh.position, time, true) === 'hunting'
       // The highest floor under its footprint, not just under its centre: on a slope or at the pit's edge.
       const { x, z } = mesh.position
-      const ground = floor ? floor.y : Math.max(
-        heightFn(x, z), heightFn(x + FOOTPRINT, z), heightFn(x - FOOTPRINT, z), heightFn(x, z + FOOTPRINT), heightFn(x, z - FOOTPRINT),
-      )
+      const ground = floor ? floor.y : footprintGround(heightFn, x, z, FOOTPRINT)
       mesh.position.y = ground + REST_HEIGHT
       const lifted = hunting ? 0 : draught(mesh.position, time)
       if (lifted < 0) return 'escaped'
