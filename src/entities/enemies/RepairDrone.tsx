@@ -7,13 +7,16 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { joinEnemy } from '@/entities/spawning/joinEnemy'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
-import { REPAIR_CREW, REPAIR_STAGE, busy, createRepairer, finishRepair, joinCrew, leaveCrew, postRepairer, repairPose, scrapRepair } from './botRepair.hot'
+import { CREW, REPAIR_CREW, REPAIR_STAGE, busy, createRepairer, finishRepair, joinCrew, leaveCrew, postRepairer, repairPose, scrapRepair } from './botRepair.hot'
 import { REPAIR_FLEET, REPAIR_GEO, REPAIR_MAT, REPAIR_TIP_AT } from './cityEnemyAssets'
 import { DRONE_BOB } from './hoverDroneMotion'
 import { REPAIR_BODY, REPAIR_GLOW, REPAIR_TIP } from './enemyPalette'
 import { DRONE_FLEE } from './slipAway.hot'
 import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
+
+// The e2e hook's way to the crew without importing `botRepair.hot.ts` itself (`testing/hooks/repairs.ts`: it would leave this chunk).
+;(globalThis as Record<string, unknown>).__scRepair = { CREW, REPAIR_CREW, REPAIR_STAGE, busy, repairPose }
 
 const SCALE = 7
 /** How far its welder hangs under the drone, at its scale. */

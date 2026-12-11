@@ -1,7 +1,6 @@
 /** Repair drones rebuilding downed billboard bots (#1613, `botRepair.hot.ts`). */
 import { type CollisionTarget, getCollisionTargets, processHit } from '@/combat/CollisionManager'
 import { gameTime } from '@/core/gameClock'
-import { CREW, REPAIR_CREW, REPAIR_STAGE, busy, repairPose } from '@/entities/enemies/botRepair.hot'
 import { enemyRegistry } from '../e2eState'
 import { _aim, _fwd, _v, isMounted, onScreenNDC, probe } from './shared'
 import { readSight } from './sight'
@@ -30,7 +29,16 @@ declare module '../e2eHook' {
 
 const _pose = { x: 0, y: 0, z: 0 }
 
+/**
+ * `botRepair.hot.ts`, as `RepairDrone.tsx` (level 7's world chunk) publishes it on mount. Imported here it would split out
+ * of that chunk into one every level downloads (#1613, the shared JS budget); before level 7 loads there is no crew.
+ */
+type Kit = typeof import('@/entities/enemies/botRepair.hot')
+const NONE = { CREW: [], REPAIR_CREW: { reach: 0, over: 0 }, REPAIR_STAGE: { mend: 2 }, busy: () => false, repairPose: () => 0 } as unknown as Kit
+const kit = (): Kit => (globalThis as { __scRepair?: Kit }).__scRepair ?? NONE
+
 function free(time: number) {
+  const { CREW, busy } = kit()
   return CREW.filter((r) => r.posted && !r.down && r.kits > 0 && !busy(r, time))
 }
 
@@ -47,6 +55,7 @@ function onScreen(x: number, y: number, z: number): boolean {
 export default defineHook({
   install: () => ({
     repairs: () => {
+      const { CREW, REPAIR_CREW, REPAIR_STAGE, busy, repairPose } = kit()
       const time = gameTime()
       let onJob = 0
       let mending = 0
@@ -65,6 +74,7 @@ export default defineHook({
       return { crew: CREW.length, posted, down, time, free: free(time).length, onJob, mending, mendingAt, rebuilt }
     },
     downRepairableBot: () => {
+      const { CREW, REPAIR_CREW, busy } = kit()
       const time = gameTime()
       const crew = free(time)
       const camera = probe.camera

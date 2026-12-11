@@ -495,6 +495,15 @@ export const RUBBLE_DEATH_STYLE: DeathStyle = {
   lifetime: 1.5, scale: 1.6, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
+const HOVER_DRONE_DEATH: DeathStyle = {
+  layers: [
+    layer({ shape: 'spark', count: 34, colors: ['#2ee8ff', '#9af4ff', '#ffffff'], glow: 4, speed: [50, 160], up: 20, drag: 2.4, gravity: 50, size: 2.2, hold: 0.1 }),
+    layer({ shape: 'chunk', count: 9, colors: ['#2a2e3a', '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 5, spin: 9, hold: 0.7 }),
+    layer({ shape: 'spark', count: 6, colors: ['#ff2fb0'], glow: 3, speed: [40, 100], drag: 3, size: 1.6 }),
+  ],
+  lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: '#2ee8ff', sound: 'snap',
+}
+
 export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
   balloon: {
     layers: BALLOON_POP(BALLOON_CONFETTI, ['#ffffff']),
@@ -638,14 +647,7 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     lifetime: 1.7, scale: 1, lift: 0, flash: 5, flashColor: '#ff3a2a', sound: 'snap',
   },
   // A short-out: cyan sparks, a magenta spit off its tail light and dark gunmetal chunks falling.
-  hoverDrone: {
-    layers: [
-      layer({ shape: 'spark', count: 34, colors: ['#2ee8ff', '#9af4ff', '#ffffff'], glow: 4, speed: [50, 160], up: 20, drag: 2.4, gravity: 50, size: 2.2, hold: 0.1 }),
-      layer({ shape: 'chunk', count: 9, colors: ['#2a2e3a', '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 5, spin: 9, hold: 0.7 }),
-      layer({ shape: 'spark', count: 6, colors: ['#ff2fb0'], glow: 3, speed: [40, 100], drag: 3, size: 1.6 }),
-    ],
-    lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: '#2ee8ff', sound: 'snap',
-  },
+  hoverDrone: HOVER_DRONE_DEATH,
   // A sign shatter (#963): magenta shards of its lit face and dark frame chunks falling.
   billboardBot: {
     layers: [
@@ -690,14 +692,8 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 1.8, scale: 1, lift: 0, flash: 3, flashColor: '#ffd84a', sound: 'crunch',
   },
-  // A repair drone shorting out (#1613): the hover drone's, in orange (`RepairDrone.tsx` adds its welder's spit).
-  repairDrone: {
-    layers: [
-      layer({ shape: 'spark', count: 30, colors: ['#ff8a1e', '#fff2c0'], glow: 4, speed: [50, 150], up: 20, drag: 2.4, gravity: 50, size: 2.1, hold: 0.1 }),
-      layer({ shape: 'chunk', count: 7, colors: ['#a04810', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 4.5, spin: 9, hold: 0.7 }),
-    ],
-    lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: '#ff8a1e', sound: 'snap',
-  },
+  // A repair drone shorting out (#1613): the hover drone's, flashing orange (`RepairDrone.tsx` adds its welder's spit).
+  repairDrone: { ...HOVER_DRONE_DEATH, layers: HOVER_DRONE_DEATH.layers.slice(0, 2), flashColor: '#ff8a1e' },
 }
 
 /** Particles a style puts in each of the pool's two meshes. */
