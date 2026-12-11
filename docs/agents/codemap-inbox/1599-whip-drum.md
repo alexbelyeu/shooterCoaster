@@ -1,1 +1,0 @@
-- `src/audio/`: the world palette gains `whip` (#1599), a drum in `scrim/synth.ts` WORLD_DRUMS (a high-passed crack and a down-swept noise tail; `o` flick, `x` crack, `X` full crack) with its demo `docs/audio/palette/world/whip.scrim`; level 2's `whip` voice plays it instead of a `snare`.
