@@ -1,8 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { gameTime } from '@/core/gameClock'
-import { useGameStore } from '@/store/useGameStore'
+import { levelTime } from '@/store/useGameStore'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { DUSK } from '../../shared/dusk'
 import { duskBlend, wallDistance, wallHeight, wallOpacity } from './haboob.hot'
@@ -108,7 +107,7 @@ function createLayerMaterial(layer: (typeof LAYERS)[number], horizon: number): T
  * A desert level's haboob (`environment.haboob`, #1363): three layered curtains of billowing dust (one plane each, shaped
  * and moved in the vertex shader, so no per-frame geometry) standing across the ride's frame beyond the Pyramid from GO,
  * rolling in as `haboob.hot.ts` says and gone once the rider is inside it at `insideAt`; and the dusk it leaves, written
- * to `DUSK` every frame on level time (`gameTime() + runStartAt`: a restart clears it, a Boss Rush stage starts in it).
+ * to `DUSK` every frame on level time (`levelTime()`: a restart clears it, a Boss Rush stage starts in it).
  * `day` false (a Night Ride) keeps the dusk and draws no wall.
  */
 export default function Haboob({ insideAt, horizon, day }: { insideAt: number; horizon: number; day: boolean }) {
@@ -137,7 +136,7 @@ export default function Haboob({ insideAt, horizon, day }: { insideAt: number; h
   )
 
   useFrame(({ camera }) => {
-    const t = gameTime() + useGameStore.getState().runStartAt
+    const t = levelTime()
     DUSK.value = duskBlend(insideAt, t)
     const opacity = day ? wallOpacity(insideAt, t) : 0
     group.visible = opacity > 0

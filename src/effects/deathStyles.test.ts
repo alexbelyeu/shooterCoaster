@@ -13,35 +13,14 @@ import {
   GLOW_PER_SLOT,
   HOLD_LIFE,
   KRAKEN_SPLASH_DEATH_STYLE,
-  WHALE_SPLASH_DEATH_STYLE,
-  SAND_BURST_DEATH_STYLE,
   PARK_DUST_DEATH_STYLE,
   AXLE_STEAM_DEATH_STYLE,
   SNOW_BURST_DEATH_STYLE,
   ICE_BREAK_OUT_DEATH_STYLE,
   SNOWBALL_DEATH_STYLE,
   YETI_PART_DEATH_STYLE,
-  SCORPION_SHARD_DEATH_STYLE,
-  TITAN_PART_DEATH_STYLE,
-  TITAN_BREAK_DEATH_STYLE,
-  LAVA_BURST_DEATH_STYLE,
-  MEDUSA_SNAKE_DEATH_STYLE,
-  MEDUSA_CHALK_BURST_DEATH_STYLE,
-  HELI_PART_DEATH_STYLE,
-  HELI_SMOKE_DEATH_STYLE,
-  HELI_CRASH_DEATH_STYLE,
-  ROC_BOLT_DEATH_STYLE,
-  ROC_CLOUD_DEATH_STYLE,
-  ROC_PART_DEATH_STYLE,
-  ROC_THUNDER_DEATH_STYLE,
   GUARDIAN_BREAK_DEATH_STYLE,
   GUARDIAN_DUST_CLOUD_DEATH_STYLE,
-  GUARDIAN_DUST_DEATH_STYLE,
-  GUARDIAN_PART_DEATH_STYLE,
-  WYRM_CRYSTAL_DEATH_STYLE,
-  WYRM_DUST_DEATH_STYLE,
-  WYRM_ROCK_DEATH_STYLE,
-  RUBBLE_DEATH_STYLE,
   nextAge,
   particleOffset,
   pickDeathSlot,
@@ -49,10 +28,23 @@ import {
   styleCounts,
   type DeathStyle,
 } from './deathStyles'
+import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
+import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
+import { TITAN_PART_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
+import { MEDUSA_SNAKE_DEATH_STYLE, MEDUSA_CHALK_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/gym'
+import { HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE, HELI_CRASH_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
+import {
+  ROC_BOLT_DEATH_STYLE,
+  ROC_CLOUD_DEATH_STYLE,
+  ROC_PART_DEATH_STYLE,
+  ROC_THUNDER_DEATH_STYLE,
+} from '@/effects/worldDeathStyles/sky'
+import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { MEDUSA_DEFEAT_BURST_YS } from '@/entities/bosses/medusaMotion'
 import { TITAN_BREAK_POINTS } from '@/entities/bosses/titanMotion.hot'
 import { HELI_FALL } from '@/entities/bosses/helicopterMotion.hot'
 import { GUARDIAN_DEFEAT_BURSTS } from '@/entities/bosses/guardianMotion.hot'
+import { WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import { WYRM_DEFEAT } from '@/entities/bosses/wyrmMotion.hot'
 import { ROC_DEFEAT_BURSTS } from '@/entities/bosses/stormRocMotion.hot'
 

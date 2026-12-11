@@ -33,6 +33,8 @@ const EVERY_S = Number(arg('every', 2))
 const SEED = Number(arg('seed', 1337))
 const QUALITY = arg('quality', 'low')
 const FIRE = !process.argv.includes('--no-fire')
+/** Hits a game second (#1746: `--hits 1.5` plays as a weaker player, to see what the combo pays one); the pacing gate's rate by default. */
+const HITS = Number(arg('hits', PLAYER_HITS_PER_SECOND))
 const CAP_S = Number(arg('seconds', 600))
 const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
 const OUT = path.resolve('e2e-results/review', LEVEL)
@@ -100,7 +102,7 @@ async function run(browser, url) {
       'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;' +
       'font:600 15px/1.2 system-ui,sans-serif;color:#fff;padding:3px 10px;border-radius:4px;white-space:nowrap'
     document.body.append(label)
-  }, [FIRE, PLAYER_HITS_PER_SECOND])
+  }, [FIRE, HITS])
 
   const samples = []
   const probes = []
@@ -252,7 +254,7 @@ try {
   const flicker = flickerSpikes(r.probes)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossTail: tail, challenge, hits: r.result.hits, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], golemFeeds: r.result.golemFeeds ?? {},
+    pacing, boss, bossTail: tail, challenge, hits: r.result.hits, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -268,6 +270,11 @@ try {
   } else console.log('  boss: never reached its fight')
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
+  const by = Object.entries(r.result.scoreBy ?? {}).sort((a, b) => b[1] - a[1])
+  const other = r.result.score - by.reduce((n, [, v]) => n + v, 0)
+  if (Math.abs(other) >= 1) by.push(['other', Math.round(other)])
+  console.log(`  score ${r.result.score}: ${by.map(([k, v]) => `${k} ${v}`).join(', ')}`)
   // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).
   const { hit, of, kills } = r.result.hits
   console.log(`  results: ${hit} of ${of} hit (${kills} kills counted)${hit > of ? ', MORE HIT THAN TARGETS' : ''}`)
