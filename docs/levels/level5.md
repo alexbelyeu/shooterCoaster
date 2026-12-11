@@ -72,7 +72,7 @@ own beat) races it away at about three times the speed; `titanSurge.hot.ts` (the
 front's gap, closing at `SURGE.closeSpeed`, `pushBack` per hit, the catch at the car, the crest, the crust), the dive and
 the ride in `MagmaTitan.tsx` (one lava mesh from the lava shader's `streak`, `titanSurgeMesh.ts`, reshaped on game time),
 "He's Coming!" as he dives, once the vents and heart are out or at `SURGE.latestS` (9 s into the fight); the crown's hp
-holds the fight to ~15 s; `MAGMA_TITAN.endsRun`, so the run ends on his fall. The tell is "The Lake Heaves!" (no second
+(15) holds the fight to ~13 s, inside the boss step's 20 s at 2 hits a second (#1781); `MAGMA_TITAN.endsRun`, so the run ends on his fall. The tell is "The Lake Heaves!" (no second
 eruption). A caught surge is an airburst of lava in the rider's face, trauma and the combo lost (`breakCombo`), never the run.
 
 ## Variety row

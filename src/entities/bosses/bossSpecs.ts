@@ -150,8 +150,9 @@ const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
  * The vents and the heart first, then the crown: the heart open only on the beat and the vents shut while it is (`titanShut`,
  * #1059); the vents outlast the first beat, so something is open from the first beat on, and the heart goes in one window.
  * Then the surge (#1389, `titanSurge.hot.ts`): it rides a wall of lava after the backwards car with the crown always open,
- * and the run ends on its fall. The crown's hp holds the fight to about 15 s at the pacing step's
- * `PLAYER_HITS_PER_SECOND`, so it falls at ~55 s, before the backwards stretch ends.
+ * and the run ends on its fall. The crown's hp holds the fight to about 13 s at the pacing step's
+ * `PLAYER_HITS_PER_SECOND` (the ride review wants 12 or more), so it falls at ~53 s, before the backwards stretch ends, and
+ * the boss step's slower player (2 hits a second, 3 s to settle, 2 for the dive and the crest) clears it inside its 20 s (#1781).
  */
 export const MAGMA_TITAN: BossSpec = {
   name: 'The Magma Titan',
@@ -162,7 +163,7 @@ export const MAGMA_TITAN: BossSpec = {
     titanVent('vent-l', 1),
     titanVent('vent-r', -1),
     { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 4, score: 60, phase: 0 },
-    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 20, score: 0, phase: 1 },
+    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 15, score: 0, phase: 1 },
   ],
   endsRun: true,
 }
@@ -249,19 +250,20 @@ const guardianGlyph = (id: string, at: readonly [number, number, number], side: 
 export const GUARDIAN_RUBBLE = { score: 20, max: 16, radius: 70 } as const
 
 /**
- * The chest glyphs, then the eyes, then the brow, each shut while it slams (`guardianShut`, #1059). Hp for a fight of 12 s
- * or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
+ * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
+ * is down across the rails (#1419; 3 hp each before it, so a player's eyes break in time for the throat). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
  */
 export const TEMPLE_GUARDIAN: BossSpec = {
   name: 'The Temple Guardian',
   tell: { seconds: 2.5, label: 'The Temple Wakes!' },
   reward: 500,
   weakPoints: [
-    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 4, 0),
-    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 4, 0),
-    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 4, 1),
-    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 4, 1),
-    guardianGlyph('brow', GUARDIAN_BODY.brow, 1, 75, 10, 2, 0),
+    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 3, 0),
+    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 3, 0),
+    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 3, 1),
+    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 3, 1),
+    // Radius 30 is `GUARDIAN_HEART_RADIUS.throat` (guardianMotion.test.ts holds them equal).
+    guardianGlyph('heart', GUARDIAN_BODY.heart, 1, 30, 10, 2, 0),
   ],
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
 }
