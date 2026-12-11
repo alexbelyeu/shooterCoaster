@@ -3,13 +3,14 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { AIRBURST, BELL_SHELL, BLIND, ECHO_KILL, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, freedBy, thrownAllies, wakeCount } from './scoring'
+import { AIRBURST, BELL_SHELL, BLIND, ECHO_KILL, FLIPPED, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, freedBy, padCount, thrownAllies, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 import { FLASH_FREEZE } from '@/combat/flashFreeze'
 import { FULL_CHARGE, jellyWorth } from './jellyCharge'
 import { GOLEM_FEED, golemWorth } from '@/entities/enemies/golemFeed.hot'
+import { THUNDERHEAD, thunderheadCount } from '@/entities/enemies/puffMerge'
 
 export interface ScoreLimits {
   /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Free the Whale's floats, the falls' shrine masks, every crosswind read, a boss's projectiles, Flash Freeze's shatters, lava bombs' airbursts and the brutes' thrown snowmen included (`maxScore` leaves them out). */
@@ -53,7 +54,9 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
       : imps && w.type === 'lavaGolem' ? golemWorth(SCORE_VALUES[w.type], GOLEM_FEED.maxFeeds)
       : SCORE_VALUES[w.type] * called(w)
   const killPoints = [
-    ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
+    ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (padCount(w) > 0 ? FLIPPED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
+    // A thunderhead (#1401): a puff's points and its bonus in one kill.
+    ...level.enemies.flatMap((w) => (thunderheadCount(w) > 0 ? [worth(w) + THUNDERHEAD.bonus + read] : [])),
     ...level.enemies.flatMap((w) => {
       const freed = freedBy(w)
       return freed ? [SCORE_VALUES[freed.type]] : []

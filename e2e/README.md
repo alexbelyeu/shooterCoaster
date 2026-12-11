@@ -1,7 +1,7 @@
 # e2e: the headless smoke test and the test hook
 
 Moved out of CLAUDE.md (it was half of that file, which every agent loads on every turn).
-Read this before you change `e2e/`, `src/testing/e2eHook.tsx`, or anything a smoke step
+Read this before you change `e2e/`, the test hook (`src/testing/e2eHook.tsx`, `src/testing/hooks/`), or anything a smoke step
 checks, and when a smoke failure needs more than its summary line.
 
 ## Smoke test (`npm run smoke`, `node e2e/smoke.mjs`)
@@ -40,7 +40,7 @@ screen / covers the centre / overlaps the HUD (on the kill frame, then at four e
 checked in mobile portrait + landscape, and in portrait at four extreme aims with the combo meter showing),
 the camera aspect doesn't match the canvas (±0.01), any drawn bullet's screen radius exceeds 2% of the
 canvas height (also checked on the phone run), a fresh shot isn't drawn at the muzzle tip, or the results screen never finishes its
-reveal (`data-sequence="done"`), lacks the on-ride photo (#701: before the end the ride is put just short of its `photo` marker and must flash and write its moment in under 8 ms; behind the results its JPEG must arrive, at most 1280 px, `ridePhoto` in `results.json`), shows a kill-cam card (#1309: this run never met its boss), shows no medal or not exactly the medals the run won, unsaved (#879: the run's last kill lands on a chain primed to the longest medal chain; #1304: then `hitGoldenTarget()` hits the world's hidden golden target, which must be out (`sight().goldenTarget`) and win its Hidden Gold, unless a stray bullet of the shot steps already won it), lacks a stat line (its `data-stat` hits, accuracy, combo, time; hits must start with the kills) or the
+reveal (`data-sequence="done"`), lacks the on-ride photo (#701: before the end the ride is put just short of its `photo` marker, then ridden past it at most 0.2 s of ride a frame and waited on in frames, not the clock (#1725), and must flash and write its moment in under 8 ms; behind the results its JPEG must arrive, at most 1280 px, `ridePhoto` in `results.json`), shows a kill-cam card (#1309: this run never met its boss), shows no medal or not exactly the medals the run won, unsaved (#879: the run's last kill lands on a chain primed to the longest medal chain; #1304: then `hitGoldenTarget()` hits the world's hidden golden target, which must be out (`sight().goldenTarget`) and win its Hidden Gold, unless a stray bullet of the shot steps already won it), lacks a stat line (its `data-stat` hits, accuracy, combo, time; hits must start with the kills) or the
 Levels / Replay / Share buttons (inside the viewport, none overlapping, 44 px), offers Next Level while the next level is locked (or hides it while open), shows NaN, or disagrees with `stats()` on score or kills, has no local leaderboard fully inside 1280×720, or (first level) Enter with the mute button focused doesn't play on;
 on the first level the leaderboard is seeded so the run places 4th: the row must open for initials at the last ones used (AAA),
 all with the Share button focused (#357): ArrowUp must cycle a letter, typing r e s must give RES without leaving or toggling mute (R and S are letters there), and Enter must confirm (not open the share menu), store
@@ -179,7 +179,8 @@ black, flashes and bursts into lava chunks (`level5-boss-down.png`).
 When level6 is in the run, the step first rides the coaster to 0.59 of the lap, as she arrives (`rideTo`: the run up the hall at her face; the Medusa stays in the Starr
 rather than coming to the rider) and summons her: after 2 s of game time (she has risen out of the star) at least three of
 her first four snakes must be on screen (`level6-boss.png`); it clears them, lets her second four uncoil (`midPhases`: a
-phase between the first and the last) and clears those, then only the crown snake is exposed (`level6-boss-crown.png`;
+phase between the first and the last) and clears those, then her stare, where only its two snakes may be exposed
+(`midShots`, `level6-boss-stare.png`, #1752), then only the crown snake is exposed (`level6-boss-crown.png`;
 with her ducked back into the star for it (#856) it then rides to 0.627 and 0.64 of the lap, `level6-boss-pass-63.png` / `-64.png`, the turn away round her shoulder; the checks and their lap fractions are in `e2e/bossChecks.mjs`, held to each boss's arrival on the ride by `bossChecks.test.ts`)
 before she laughs and sinks back into the star in a chalk burst (`level6-boss-down.png`).
 When level9 is in the run, the step rides to 0.8 of the lap (`rideTo`: the finale's run east) and summons the Storm Roc:
@@ -389,7 +390,7 @@ every `smoke (<shard>)`, and `unit + build` too unless it touched `scripts/`; `v
 A PR whose game changes all sit in levels' biome folders (`src/levels/environments/biomes/<biome>/`, beside docs, tests
 and `budgets.json`) runs `smoke (ui)` and those levels' shards (`smokeShards`, 4 Dec: a game PR started ~27 jobs whose 3–6
 minutes of work waited ~2.5 h for a runner); anything shared runs every shard, as do main and the nightly. Pacing plays its
-levels in at most three jobs (`pacingGroups`), each level in turn. Any other PR runs the full gate. `portal` (the portal build smoked under `/nested/path/`) runs only on a PR touching
+levels in jobs of at most ~15 fast-runner minutes (`pacingGroups`, from each level's measured time: #1739), each level in turn. Any other PR runs the full gate. `portal` (the portal build smoked under `/nested/path/`) runs only on a PR touching
 `vite.config.ts`, `index.html`, `public/`, `scripts/portal/`, `package*.json` or `ci.yml`, on a hand-started run, and in the
 nightly run on `main` (`schedule`, the full gate plus `portal`, its own concurrency group). Merges to `main` run the full gate
 without `portal`. `offline (service worker)` (#1004) is the one PR job that registers the service worker (the smoke loads `?e2e=1`,
@@ -463,6 +464,12 @@ Actions → Production smoke → `suite` (deploy / nightly), `dry_run` to open o
 
 
 ## Test hook (`?e2e=1` → `window.__SC_TEST__`)
+
+Where the hook's code lives (#1621): each mechanic's members are a module in `src/testing/hooks/` that declares them on
+`SCTestApi` (`declare module '../e2eHook'`), builds them with `defineHook` (`install`, plus `frame` for per-frame work) and
+has one line in `hooks/index.ts`. `e2eHook.tsx` only assembles the modules and runs `<E2EFrameProbe>`, and fails to compile
+while a declared member has no module; `hooks/shared.ts` holds what several modules read (the probe's camera and renderer,
+the model player's state, the target tests). A new mechanic adds a module and that one line, never an edit to a shared block.
 
 Test hook: load the game with `?e2e=1` and use `window.__SC_TEST__` (`src/testing/e2eHook.tsx`, a lazy chunk players never load: `main.tsx` imports and installs it before React mounts, so it is there once the page boots; game modules write the counters it reads into `e2eState.ts`, #1113)
 (`levels()` (each with its `maxScore`, `nextLevel`, `unlocked` now and `weather`: kind, wave time `at`, `seconds`, or null), `startLevel(id, seed?)` (synchronous; under `?e2e=1` the run is `playing` at once, before its lazy scene may have loaded), `levelReady()` (the current level's scene has loaded, mounted and warmed up: a step that measures a level waits for it first, #464), `medalsReady()` (the lazy medals chunk has loaded: `levelMedalIds`, `medalsWon` and `longestComboMedal` throw until then, #1201), `primeCombo(n)` (live chain of n kills, last one now), `setPhase(phase)`, `setSavedScores(scores)`, `setLeaderboards(boards, lastInitials?)` / `leaderboards()` (local top 10s), `onlineBoard(endpoint | null)` (the results screen's online board on that endpoint, for a stubbed API; null is off, as every `?e2e=1` page starts), `daily()` (today's UTC key, seed, level; the run's mode, saved daily bests, streak), `shareText()` (what the results Share button sends for the current level + score), `scoreCard(size)` (the results share image for the current run, `feed` or `story`: pixel size, PNG data URL, file name), `spawnDigest()` → hash of the run's spawn positions (formation members: their seeded slots), `waveEvents` (every `wave:incoming` / `wave:announce` with its time, level time, due wave and the wave tick before it), `nextWave()` → level time now + when the next wave is due + the last wave tick, `waveTellSeconds`, `timerStep` (seconds of level time + game clock per frame; null is the frame time), `timerStepMax` (a cap on that per frame: slower frames count as this much; null is none), `rideRate` (seconds of ride per second of level time; null rides the frame time), `titleTime` (seconds since the title appeared, held: the title camera stays at that pose; null runs it; `npm run og -- --poster` renders the posters with it), `titleAttractIdleMs` (idle ms before the title's attract mode, #419; null, as every `?e2e=1` page starts, never enters it; `npm run clip -- --title --attract` sets 0), `holdLevelTime` (true holds the level timer, so no time runs out and no wave or boss comes due, while the game clock, enemies, effects and combo keep running), `frames`, `drawCalls`, `triangles`, `avgFrameMs`, `maxFrameMs` (longest frame since a test set it to 0), `longFrames` (frames of 100 ms or more, telemetry's `LONG_FRAME_MS`, since a test set it to 0), `programs()` (compiled shader programs), `programGrowth` (frames that compiled programs past the level's warm-up: level time, phase, added, total, events; cleared when a warm-up starts), `cameraPose()` (position + view direction), `pointCentreColour(name)` (the linear RGBA a scene `Points`' first point blends to over opaque grey with its centre exactly on a pixel centre, in a 1×1 float target),
