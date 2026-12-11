@@ -1,0 +1,3 @@
+# #1622 Score limits from per-mechanic sources
+
+- `src/levels/scoring.ts` row (and the `api/` row's `levelLimits.ts`): `scoreLimits.ts` no longer lists every mechanic. It sums `src/levels/scoreSources/`: one module per bonus mechanic exporting a `ScoreSource` (`types.ts`: optional `maxScore`, `maxKills`, `killPoints`, `killWorth`, `killBonus`, all before the top multiplier), each re-exported on one line of `scoreSources/index.ts`. A new mechanic adds a module and that line, then `node scripts/gen-level-limits.mjs`. `scoreSources/scoreSources.test.ts` checks every export is a source; `api/_lib/levelLimits.test.ts` still pins the generated table to `campaignScoreLimits()`.
