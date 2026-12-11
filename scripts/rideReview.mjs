@@ -155,6 +155,8 @@ async function run(browser, url) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
       }
+      // Overgrowth (#1415): the run's creepers so far.
+      row.overgrowth = t.overgrowth()
       // The Mammoth in the Glacier (#1383): a firing review holds the trigger on the block while it is on screen
       // (`crackPerStep`), so the sheet shows the cracks spread, the burst, then the stampede.
       const mammoth = t.mammoth()
@@ -330,6 +332,10 @@ try {
   const seen = (field, key) => {
     const at = r.samples.filter((s) => s[field]?.[key] && s.t !== null).map((s) => s.t)
     return at.length ? `${((at.length * STEP_MS) / 1000).toFixed(1)} s, ${at[0].toFixed(1)}-${at.at(-1).toFixed(1)} s` : 'never'
+  }
+  const creepers = r.samples.at(-1)?.overgrowth
+  if (creepers?.grown) {
+    console.log(`  overgrowth: ${creepers.grown} creepers grown, ${creepers.cut} cut, ${creepers.snagged} snagged (${creepers.lostSeconds.toFixed(2)} s of ride lost)`)
   }
   // Free the Whale (#1380): the floats shot, and when the fourth freed the whale.
   const whale = r.samples.filter((s) => s.whale)
