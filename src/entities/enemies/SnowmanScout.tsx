@@ -9,17 +9,13 @@ import { isDown } from './enemyDown'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { useMarch } from './useMarch'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
-import {
-  SNOWMAN_BODY_GEO, SNOWMAN_SCOUT_MAT,
-  SNOWMAN_FACE_GEO, SNOWMAN_COAL_MAT,
-  SNOWMAN_NOSE_GEO, SNOWMAN_NOSE_MAT,
-  SNOWMAN_SCOUT_CROWN_GEO, SNOWMAN_SCOUT_SHARD_MAT,
-} from './arcticEnemyAssets'
+import { SNOWMAN_ARM_GEO, SNOWMAN_MAT, SNOWMAN_SCOUT_GEO, SNOWMAN_SCOUT_SHOULDER } from './arcticEnemyAssets'
+import { snowWobble } from './snowFamily'
 
 /** Per 60 fps frame: slow enough that a rank is still ahead when the rider reaches it. */
 const MARCH_SPEED = 0.6
 
-/** Smaller, faster scout snowman (0.9× the base model) with an icy tint and ice-shard crown. */
+/** The snow family's scout (#1343): smaller (0.9×), thinner and quicker, in a bobble beanie; it hops as it goes, arms out. */
 export default function SnowmanScout(props: EnemyProps) {
   const { theta, moveSpeed } = useEnemyRandom(props.id, (rng) => {
     const turn = 1 + rng() * 2
@@ -28,6 +24,8 @@ export default function SnowmanScout(props: EnemyProps) {
   })
   const modelRef = useRef<THREE.Group>(null)
   const bodyRef = useRef<THREE.Group>(null)
+  const leftArmRef = useRef<THREE.Mesh>(null)
+  const rightArmRef = useRef<THREE.Mesh>(null)
   const camera = useThree((s) => s.camera)
   const heightFn = useContext(TerrainContext)
   const sink = useSlipAway(SNOW_SINK)
@@ -47,10 +45,19 @@ export default function SnowmanScout(props: EnemyProps) {
       if (sunk < 0) return 'escaped'
       mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 18 - sunk
 
-      if (bodyRef.current) bodyRef.current.rotation.z = Math.sin(time * 3.5) * 0.06
+      // A quick hop, its arms flapping with it.
+      const hop = Math.abs(Math.sin(time * 6))
+      if (bodyRef.current) {
+        bodyRef.current.rotation.z = Math.sin(time * 3.5) * 0.06
+        bodyRef.current.position.y = 4 * hop
+      }
+      if (leftArmRef.current) leftArmRef.current.rotation.z = -0.1 - 0.35 * hop
+      if (rightArmRef.current) rightArmRef.current.rotation.z = 0.1 + 0.35 * hop
     },
     [theta, moveSpeed, heightFn, sink, heading, moving],
   )
+
+  const onHit = useCallback(() => snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current), [])
 
   useFrame(() => {
     const parent = modelRef.current?.parent
@@ -62,13 +69,12 @@ export default function SnowmanScout(props: EnemyProps) {
   })
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition}>
+    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[0.9, 0.9, 0.9]}>
         <group ref={bodyRef}>
-          <mesh geometry={SNOWMAN_BODY_GEO} material={SNOWMAN_SCOUT_MAT} />
-          <mesh geometry={SNOWMAN_FACE_GEO} material={SNOWMAN_COAL_MAT} />
-          <mesh geometry={SNOWMAN_NOSE_GEO} material={SNOWMAN_NOSE_MAT} />
-          <mesh geometry={SNOWMAN_SCOUT_CROWN_GEO} material={SNOWMAN_SCOUT_SHARD_MAT} />
+          <mesh geometry={SNOWMAN_SCOUT_GEO} material={SNOWMAN_MAT} />
+          <mesh ref={leftArmRef} position={[-SNOWMAN_SCOUT_SHOULDER[0], SNOWMAN_SCOUT_SHOULDER[1], 0]} scale={[-1, 1, 1]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
+          <mesh ref={rightArmRef} position={SNOWMAN_SCOUT_SHOULDER} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
         </group>
       </group>
     </EnemyBase>

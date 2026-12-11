@@ -99,7 +99,7 @@ genre.
   trumpet pair and castanet rolls. Built (#1437) with two changes: the whistle's own scene is in base
   (base carries the tune, and a lead-layer whistle sitting above the twang without doubling it fails
   `lintLayers`), so the lead layer is a second whistle answering the twang's phrases and harmonising
-  under the first; and the whip is a `snare` crack until the synth has a whip. The boss section's duel
+  under the first; and the whip was a `snare` crack until the synth had a `whip` (#1599). The boss section's duel
   trumpets are base voices that play only there; the sting's second bar tolls the bell and brings the
   strum and gallop back in, so the loop's top doesn't jump out of a dying chord.
 - **level3 Ocean** — Open sea, islands, the Kraken. Form: a riddim, not a song: two chords for 32
@@ -241,6 +241,7 @@ the arcade palette got: pure Web Audio, every node disconnected when its note en
 | `drone` (**built**) | melodic, C1–C4 | level10 | Two or three detuned saws through a low-pass drifting on a 0.05–0.2 Hz LFO, slow attack and release; one long note per phrase |
 | `drip` (**built**) | drum | level10 | A sine blip rising about an octave in ~20 ms, then a long wet tail |
 | `heartbeat` (**built**) | drum | level10 | Lub-dub: two soft low sine thumps (~60 Hz, then ~50 Hz) about 120 ms apart |
+| `whip` (**built**, #1599) | drum | level2 | A whip crack: a 2–4 ms bright transient, noise swept down from ~8 kHz, ~80 ms in all; `o` a flick, `X` a full crack |
 
 Articulations and score-format features:
 
