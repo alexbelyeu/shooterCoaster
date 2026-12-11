@@ -228,7 +228,7 @@ function setChain(rate: number) {
   }
 }
 
-const bed: AmbienceState = { on: false, hushed: false, frenzy: false, bossUntil: -Infinity }
+const bed: AmbienceState = { on: false, frenzy: false, bossUntil: -Infinity }
 /** The bed's gain last aimed at; -1 while it isn't playing. */
 let bedAimed = -1
 const detail: AmbienceDetail = { at: Infinity, variant: 0, rate: 1, x: 0, z: 0 }
@@ -295,8 +295,8 @@ function setAmbience(on: boolean) {
       bedAimed = gain
     }
     if (t < detail.at) return
-    // A ducked or hushed bed skips its details rather than queue them.
-    if (!bed.hushed && !bed.frenzy && t >= bed.bossUntil) {
+    // A ducked bed skips its details rather than queue them.
+    if (!bed.frenzy && t >= bed.bossUntil) {
       play('ambience.detail', 0, detail.variant, detail.rate, spec.detailDb, spatial(detail.x, detail.z, DETAIL_TAN_HALF_H, detailPlace))
     }
     nextAmbienceDetail(spec, t, detailRng, detail)
@@ -573,9 +573,6 @@ export const arcadeSfx: SfxEngine = {
   wind: setWind,
   chain: setChain,
   ambience: setAmbience,
-  ambienceHush: (on) => {
-    bed.hushed = on
-  },
   rideLaunch: () => void play('rideLaunch'),
   trackSwitch: () => void play('trackSwitch'),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
@@ -595,7 +592,6 @@ export const arcadeSfx: SfxEngine = {
   dispose(level) {
     setLift(false)
     setAmbience(false)
-    bed.hushed = false
     bed.bossUntil = -Infinity
     // A menu may already have asked for its own sounds: leave those alone, but silence the ride wind.
     if (level !== undefined && !wanted?.startsWith(`${scoreIdOf(level)}:`)) {

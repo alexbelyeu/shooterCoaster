@@ -148,7 +148,7 @@ describe('kill key trim (#1152)', () => {
 
 describe('ambience beds (#1446)', () => {
   const dbOf = (gain: number) => 20 * Math.log10(gain)
-  const state = (over: Partial<AmbienceState> = {}): AmbienceState => ({ on: true, hushed: false, frenzy: false, bossUntil: -Infinity, ...over })
+  const state = (over: Partial<AmbienceState> = {}): AmbienceState => ({ on: true, frenzy: false, bossUntil: -Infinity, ...over })
 
   it('gives every biome a bed and details that sit well under the gun', () => {
     for (const [biome, spec] of Object.entries(AMBIENCE)) {
@@ -163,9 +163,8 @@ describe('ambience beds (#1446)', () => {
     }
   })
 
-  it('plays only while the run is on screen and not hushed', () => {
+  it('plays only while the run is on screen', () => {
     expect(ambienceGain(AMBIENCE.desert, state({ on: false }), 0)).toBe(0)
-    expect(ambienceGain(AMBIENCE.desert, state({ hushed: true }), 0)).toBe(0)
     expect(dbOf(ambienceGain(AMBIENCE.desert, state(), 0))).toBeCloseTo(ARCADE_SOUNDS.ambience.db + AMBIENCE.desert.bedDb)
   })
 

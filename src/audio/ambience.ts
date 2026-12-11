@@ -50,16 +50,14 @@ export const AMBIENCE_DUCK = { frenzyDb: -8, bossDb: -9, bossHoldS: 4, fadeS: 0.
 export interface AmbienceState {
   /** The run is on screen (its intro, countdown, play or pause, which the pause gate silences); off on results and menus. */
   on: boolean
-  /** A level's own silence over the bed (level 10's Blackout, #1411). */
-  hushed: boolean
   frenzy: boolean
   /** Audio time the last boss cue's duck ends. */
   bossUntil: number
 }
 
-/** The bed's gain on each voice, linear: 0 when off or hushed. */
+/** The bed's gain on each voice, linear: 0 when off. */
 export function ambienceGain(spec: AmbienceSpec, state: AmbienceState, now: number): number {
-  if (!state.on || state.hushed) return 0
+  if (!state.on) return 0
   const duck = (state.frenzy ? AMBIENCE_DUCK.frenzyDb : 0) + (now < state.bossUntil ? AMBIENCE_DUCK.bossDb : 0)
   return Math.pow(10, (ARCADE_SOUNDS.ambience.db + spec.bedDb + duck) / 20)
 }
