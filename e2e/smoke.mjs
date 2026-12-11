@@ -1104,7 +1104,13 @@ async function gamepadProblems(page, id) {
     if (!(result.aimErrorPx < 8)) problems.push(`gamepad: the right stick left the crosshair ${result.aimErrorPx.toFixed(0)} px off the enemy after ${result.aimFrames} frames`)
     const before = await getStats(page)
     const hitsBefore = await page.evaluate(() => window.__SC_TEST__.combat.hits)
-    await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 } })
+    // Bullets step a fixed 0.05 s a frame while RT is held and the hit is awaited, which also turns off their 5 s
+    // wall-clock lifetime: the trigger fires on a timer while a slow runner's screenshot stalls frames for seconds, so
+    // the stream could expire or be clamped short before it reached the enemy (#1812: 269-466 shots, no hit).
+    await page.evaluate(() => {
+      window.__SC_TEST__.bulletStep = 0.05
+      window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 }
+    })
     await waitFrames(page, 3, { minMs: 250, maxMs: 8000, pollMs: 40 })
     await page.screenshot({ path: path.join(OUT, `${id}-gamepad.png`), timeout: SHOT_TIMEOUT })
     await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: false, touched: false, value: 0 } })
@@ -1116,13 +1122,17 @@ async function gamepadProblems(page, id) {
       result.hits = (await page.evaluate(() => window.__SC_TEST__.combat.hits)) - hitsBefore
     }
     if (result.shots === 0) problems.push('gamepad: holding RT fired no shots')
-    else if (result.hits === 0) problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing`)
+    else if (result.hits === 0) {
+      const inFlight = await page.evaluate(() => window.__SC_TEST__.bullets().drawn)
+      problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing (${inFlight} bullets in flight, target ${target.x.toFixed(0)},${target.y.toFixed(0)})`)
+    }
   }
   await page.evaluate(() => {
     window.__scPad.connected = false
     window.dispatchEvent(new Event('gamepaddisconnected'))
     delete navigator.getGamepads
     delete window.__scPad
+    window.__SC_TEST__.bulletStep = null
     window.__SC_TEST__.setTimeScale(1)
   })
   if (await page.evaluate(() => window.__SC_TEST__.triggerHeld())) problems.push('gamepad: the trigger is still held after RT was let go')
