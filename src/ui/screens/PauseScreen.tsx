@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { useGameStore } from '@/store/useGameStore'
+import { targetsHit, useGameStore } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { computeStars } from '@/levels/scoring'
 import { rushStages } from '@/levels/bossRush'
@@ -35,7 +35,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
   const levelId = useGameStore((s) => s.currentLevel)
   const score = useGameStore((s) => Math.round(s.score))
   const timeRemaining = useGameStore((s) => s.timeRemaining)
-  const kills = useGameStore((s) => s.kills)
+  const hit = useGameStore(targetsHit)
   const total = useGameStore((s) => s.totalEnemies)
   const runMode = useGameStore((s) => s.runMode)
   const pauseKey = useSyncExternalStore(subscribeBindings, bindings).keys.pause
@@ -105,7 +105,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
           )}
           <p>Points</p>
           <p className="pause-hits" data-stat="hits">
-            <b>{kills}</b> of {total} hit
+            <b>{hit}</b> of {total} hit
           </p>
         </div>
 

@@ -1231,7 +1231,9 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   for (const stat of ['hits', 'accuracy', 'combo', 'time']) {
     if (!(stat in screen.rows)) problems.push(`results screen has no "${stat}" line`)
   }
-  if (screen.rows.hits && !screen.rows.hits.startsWith(`${stats.kills} of `)) problems.push(`results hits "${screen.rows.hits}" != ${stats.kills}`)
+  if (screen.rows.hits && screen.rows.hits !== `${stats.targetsHit} of ${stats.totalEnemies} hit`) problems.push(`results hits "${screen.rows.hits}" != ${stats.targetsHit} of ${stats.totalEnemies}`)
+  // #1745: never more hit than the level had.
+  if (stats.targetsHit > stats.totalEnemies) problems.push(`results hits ${stats.targetsHit} over the ${stats.totalEnemies} targets`)
   if (stats.shotsFired > 0 && !/^\d+% /.test(screen.rows.accuracy ?? '')) problems.push(`results accuracy "${screen.rows.accuracy}" with ${stats.shotsFired} shots`)
   for (const label of ['Levels', 'Replay', 'Share']) {
     // #254: the portal zip (--base) has no Share, whose scoaster.com link would take its players off the portal.
@@ -2685,15 +2687,15 @@ async function waveCheck(page) {
 /** The levels with a weather pulse (#798, `EnemyWave.weather`); the step reads each one's wave time and length from `levels()`. */
 const WEATHER_LEVELS = STEP_LEVELS.weather
 /**
- * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`: the sandstorm's 1.5 s), well before it
- * clears. The blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before its height (a ride
- * stopped at 25.3–26.7 s of level time stalled there), as it is still building (`WEATHER_BUILDING_AT`: its wave's storm
- * starts about a second after the wave's level time).
+ * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`, its pulse's rise: the sandstorm's 1.5 s),
+ * well before it clears. Level 4's blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before
+ * its height (a ride stopped at 25.3–26.7 s of level time stalled there), while it is still building.
  */
 const weatherShotAt = (weather) => Math.max(3, weather.peak - 0.3)
-/** The strength a weather that builds longer than the shot's 3 s must have reached when shot. */
-const WEATHER_BUILDING_AT = 0.75
-const weatherWant = (weather) => (weather.peak > 3 ? WEATHER_BUILDING_AT : 0.9)
+/** Seconds from a weather wave's level time to its storm's start. */
+const WEATHER_START_LAG = 1
+/** The strength the weather must have reached when shot: 0.9 of where its rise has it then. */
+const weatherWant = (weather) => +(0.9 * Math.min(1, (weatherShotAt(weather) - WEATHER_START_LAG) / weather.peak)).toFixed(2)
 const WEATHER_MIN_ON_SCREEN = 3
 
 /** The weather pulse (#798), frozen at its height for `<id>-weather.png` with its wave on screen, then played until the fog is the biome's own again. */
@@ -2812,6 +2814,14 @@ async function pacingCheck(page, id) {
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
+  // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
+  const creepers = await page.evaluate((lid) => ({
+    grows: window.__SC_TEST__.levels().find((l) => l.id === lid)?.overgrowth ?? false,
+    ...window.__SC_TEST__.overgrowth(),
+  }), id)
+  pacing.overgrowth = creepers
+  if (creepers.grows && creepers.cut === 0) problems.push(`overgrowth: ${creepers.grown} creepers grown, none cut`)
+  if (!creepers.grows && creepers.grown > 0) problems.push(`overgrowth: ${creepers.grown} creepers grown on a level without it`)
   if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
   const budget = BUDGETS.pacing?.[id]
   // A placeholder is filled by the caller once the page's errors are counted too (`fillPlaceholderBudget`).

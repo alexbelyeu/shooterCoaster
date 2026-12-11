@@ -19,9 +19,9 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   shark: 25,
   jellyfish: 18,
   flyingFish: 12,
-  snowman: 30,
+  snowman: 20,
   snowmanScout: 15,
-  snowmanBrute: 50,
+  snowmanBrute: 35,
   emberWisp: 12,
   lavaGolem: 35,
   fireImp: 18,
@@ -127,6 +127,8 @@ export function airburstBonus(kills: number): number {
  */
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
+/** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut (`CREEPER_CUT.count * CREEPER_CUT.score`, pinned by `overgrowth.test.ts`). Lives here so the shared score bound doesn't pull the jungle's `overgrowth.ts` in (`CREEPER_SECONDS.length` is `count`, pinned by its test). */
+export const OVERGROWTH_BONUS = 125
 /**
  * A snowman a brute threw at the car, shot in flight (#1609, `entities/enemies/bruteThrow.hot.ts`): its kill plus this,
  * with its popup's label. A bonus outside `maxScore` (a brute may find no snowman to throw); each brute throws once, so a
