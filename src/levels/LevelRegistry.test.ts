@@ -18,6 +18,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideModel } from '@/track/ridePhysics'
 import { planDistance } from '@/track/rideV2.hot'
+import { partingTimes } from './environments/shared/partingTimes'
 
 const levels = getAllLevels()
 
@@ -89,7 +90,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3790, Helicopter 3660, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3790, Helicopter 3790, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -98,7 +99,7 @@ describe('LevelRegistry', () => {
       ['level4', 'yeti', 3340],
       ['level5', 'magmaTitan', 3926],
       ['level6', 'medusa', 3790],
-      ['level7', 'helicopter', 3660],
+      ['level7', 'helicopter', 3790],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3650],
       ['level10', 'goldenBlimp', 4270],
@@ -199,6 +200,16 @@ describe('LevelRegistry', () => {
     for (const l of withHaboob) {
       expect(l.biome).toBe('desert')
       expect(l.enemies.find((w) => w.weather)?.weather).toBe('sandstorm')
+    }
+  })
+  it("the clouds part (#1400) on a sky level's ride with a jump gap and a beat after its landing", () => {
+    const parting = levels.filter((l) => l.environment.cloudParting)
+    expect(parting.map((l) => l.id)).toEqual(['level9'])
+    for (const l of parting) {
+      expect(l.biome).toBe('sky')
+      const track = shippedLevel(l.id).track
+      const times = partingTimes(track, buildArcTable(createTrackCurve(track)))
+      expect(times && times.full > times.tear).toBe(true)
     }
   })
 })

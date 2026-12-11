@@ -175,7 +175,7 @@ describe('world colours (#1445)', () => {
   const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false })
   // A cue only one world plays (Ocean's jellyfish, whale song and Rogue Wave) is that world's own, not its colour: leave it out.
   const worldCue = (r: (typeof RECIPES)[number]) => !!r.when && new Set(BIOME_TYPES.map((b) => r.when!(spec(b)))).size > 1
-  const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam']
+  const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam', 'cloudTear']
   const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (LEVEL_CUES.includes(r.id) || worldCue(r) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
@@ -191,7 +191,7 @@ describe('world colours (#1445)', () => {
     }
   })
 
-  it('leaves the bake the same length in every world', () => {
+  it('leaves the shared bake the same length in every world', () => {
     for (const biome of BIOME_TYPES) expect(bakeS(biome)).toBeCloseTo(bakeS('themePark'), 6)
   })
 })
