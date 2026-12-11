@@ -264,6 +264,8 @@ export const e2eSluice = {
   hitsToShut: 0,
   shutAt: null as number | null,
   dryFront: 0,
+  /** The level seconds the sheet is all dry and the masks may wake (`shutAt` + `DRY_S`), or null before the gate shuts. */
+  dryAt: null as number | null,
   /** Whether the shrine's masks are live, how many were shot, and splashes through the curtain this run. */
   masksLive: false,
   masksShot: 0,

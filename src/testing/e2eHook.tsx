@@ -637,6 +637,9 @@ export interface E2ESluice {
   hitsToShut: number
   shutAt: number | null
   dryFront: number
+  /** The level time the sheet is all dry and the masks may wake (`shutAt` + `DRY_S`), or null; the level timer's seconds now. */
+  dryAt: number | null
+  levelTime: number
   /** Whether the shrine's masks are live, how many were shot, and splashes through the curtain this run. */
   masksLive: boolean
   masksShot: number
@@ -976,8 +979,8 @@ function readSluice(): E2ESluice | null {
     if (t.id === SLUICE_GLYPH_ID) glyphOnScreen = true
     else masksOnScreen += 1
   }
-  const { hits, hitsToShut, shutAt, dryFront, masksLive, masksShot, splashes } = s
-  return { hits, hitsToShut, shutAt, dryFront, masksLive, masksShot, splashes, glyphOnScreen, masksOnScreen }
+  const { hits, hitsToShut, shutAt, dryFront, dryAt, masksLive, masksShot, splashes } = s
+  return { hits, hitsToShut, shutAt, dryFront, dryAt, levelTime: e2eLevelTime, masksLive, masksShot, splashes, glyphOnScreen, masksOnScreen }
 }
 
 function readBullets(): E2EBullets {
