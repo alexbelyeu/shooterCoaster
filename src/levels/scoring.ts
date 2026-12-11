@@ -32,6 +32,7 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   lanternfly: 15,
   hoverDrone: 15,
   billboardBot: 20,
+  repairDrone: 25,
   kiteRaider: 15,
   bat: 15,
   ghostLantern: 20,
@@ -46,8 +47,15 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
  */
 export const FREES: Partial<Record<EnemyType, EnemyType>> = { skeletonMiner: 'ghostLantern' }
 
-/** The enemy each of a wave's kills frees and how many: none, or one per member. */
+/**
+ * Level 7's repair drones (#1613, `entities/enemies/botRepair.hot.ts`): each rebuilds up to `kits` billboard bots shot
+ * down near it, each bot once, and a rebuilt bot is worth its points again.
+ */
+export const REPAIR = { rebuilds: 'billboardBot', kits: 2 } as const
+
+/** The enemies a wave adds to the run past its own members, and how many at most: what its kills free, or its repair drones rebuild. */
 export function freedBy(wave: Pick<EnemyWave, 'count' | 'type'>): { type: EnemyType; count: number } | null {
+  if (wave.type === 'repairDrone') return { type: REPAIR.rebuilds, count: wave.count * REPAIR.kits }
   const type = FREES[wave.type]
   return type ? { type, count: wave.count } : null
 }
@@ -191,7 +199,7 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
- * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`) or a repair drone rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
