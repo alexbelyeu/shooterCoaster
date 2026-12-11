@@ -157,7 +157,7 @@ const REPAIR_FRAME = [
   painted(new THREE.BoxGeometry(REPAIR_ROTOR_X * 2, 0.35, 0.5), DRONE_BODY, [0, 0.15, 0]),
   ...[-1, 1].map((s) => painted(new THREE.CylinderGeometry(0.35, 0.4, 0.6, 6), REPAIR_BODY, [s * REPAIR_ROTOR_X, 0.2, 0])),
   // The arm: shoulder at the body's front underside, elbow forward, forearm down to the tip, two claw fingers round it.
-  painted(new THREE.BoxGeometry(0.4, 2.2, 0.4), DRONE_DOME, [0, -1.2, 1.2], [0.75, 0, 0]),
+  painted(new THREE.BoxGeometry(0.4, 2.2, 0.4), DRONE_DOME, [0, -1.2, 1.2], [-0.75, 0, 0]),
   painted(new THREE.BoxGeometry(0.35, 1.9, 0.35), DRONE_DOME, [0, -2.6, 2.2], [-0.15, 0, 0]),
   ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(0.2, 0.8, 0.2), REPAIR_BODY, [s * 0.35, REPAIR_TIP_AT[1] + 0.1, REPAIR_TIP_AT[2]], [0, 0, s * 0.4])),
 ]

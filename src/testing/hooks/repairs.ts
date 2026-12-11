@@ -1,0 +1,94 @@
+/** Repair drones rebuilding downed billboard bots (#1613, `botRepair.hot.ts`). */
+import { type CollisionTarget, getCollisionTargets, processHit } from '@/combat/CollisionManager'
+import { gameTime } from '@/core/gameClock'
+import { CREW, REPAIR_CREW, REPAIR_STAGE, busy, repairPose } from '@/entities/enemies/botRepair.hot'
+import { enemyRegistry } from '../e2eState'
+import { _aim, _fwd, _v, isMounted, onScreenNDC, probe } from './shared'
+import { readSight } from './sight'
+import { defineHook } from './defineHook'
+
+/** Hits a bot may take before it counts as not going down. */
+const MAX_HITS = 8
+
+declare module '../e2eHook' {
+  interface SCTestApi {
+    /**
+     * The repair crew (#1613) at game `time`: drones mounted, posted and down, free (posted, kits left, no job), on a job,
+     * mending now (`mendingAt`: the NDC of a mended wreck in view, else null), and those whose latest job rebuilt its bot.
+     */
+    repairs: () => {
+      crew: number; posted: number; down: number; time: number; free: number
+      onJob: number; mending: number; mendingAt: { x: number; y: number } | null; rebuilt: number
+    }
+    /**
+     * Shoots down (through processHit) the nearest billboard bot that `sight()` counts shootable (on screen, not hidden) and a
+     * free repair drone would answer: its id and whether a drone took the job, or null when there is none.
+     */
+    downRepairableBot: () => { id: string; called: boolean } | null
+  }
+}
+
+const _pose = { x: 0, y: 0, z: 0 }
+
+function free(time: number) {
+  return CREW.filter((r) => r.posted && !r.down && r.kits > 0 && !busy(r, time))
+}
+
+/** In view at (`x`, `y`, `z`), its NDC left in `_aim`. */
+function onScreen(x: number, y: number, z: number): boolean {
+  const camera = probe.camera
+  if (!camera) return false
+  camera.getWorldDirection(_fwd)
+  if (_v.set(x, y, z).sub(camera.position).dot(_fwd) <= 0) return false
+  _aim.set(x, y, z).project(camera)
+  return _aim.z < 1 && Math.abs(_aim.x) <= 1 && Math.abs(_aim.y) <= 1
+}
+
+export default defineHook({
+  install: () => ({
+    repairs: () => {
+      const time = gameTime()
+      let onJob = 0
+      let mending = 0
+      let mendingAt: { x: number; y: number } | null = null
+      let rebuilt = 0
+      for (const r of CREW) {
+        if (r.rebuilt) rebuilt++
+        if (!busy(r, time)) continue
+        onJob++
+        if (repairPose(r, time, _pose) !== REPAIR_STAGE.mend) continue
+        mending++
+        if (!mendingAt && onScreen(r.wreckX, r.wreckY + REPAIR_CREW.over / 2, r.wreckZ)) mendingAt = { x: _aim.x, y: _aim.y }
+      }
+      const posted = CREW.filter((r) => r.posted).length
+      const down = CREW.filter((r) => r.down).length
+      return { crew: CREW.length, posted, down, time, free: free(time).length, onJob, mending, mendingAt, rebuilt }
+    },
+    downRepairableBot: () => {
+      const time = gameTime()
+      const crew = free(time)
+      const camera = probe.camera
+      if (!camera) return null
+      const near = getCollisionTargets().filter((t) => {
+        if (enemyRegistry.get(t.id)?.type !== 'billboardBot' || !isMounted(t) || !onScreenNDC(t, camera, _aim)) return false
+        const p = t.getPosition()
+        return crew.some((r) => Math.hypot(r.x - p.x, r.z - p.z) <= REPAIR_CREW.reach)
+      })
+      if (!near.length) return null
+      const seen = new Set(readSight().ids)
+      let bot: CollisionTarget | null = null
+      let best = Infinity
+      for (const t of near) {
+        const d = t.getPosition().distanceTo(camera.position)
+        if (seen.has(t.id) && d < best) {
+          best = d
+          bot = t
+        }
+      }
+      if (!bot) return null
+      const jobs = CREW.filter((r) => busy(r, time)).length
+      for (let hits = 0; hits < MAX_HITS && getCollisionTargets().includes(bot); hits++) processHit(bot)
+      return { id: bot.id, called: CREW.filter((r) => busy(r, time)).length > jobs }
+    },
+  }),
+})
