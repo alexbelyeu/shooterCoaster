@@ -48,16 +48,30 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
 export const FREES: Partial<Record<EnemyType, EnemyType>> = { skeletonMiner: 'ghostLantern' }
 
 /**
- * Level 7's repair drones (#1613, `entities/enemies/botRepair.hot.ts`): each rebuilds up to `kits` billboard bots shot
- * down near it, each bot once, and a rebuilt bot is worth its points again.
+ * Level 7's repair drones (#1613, `entities/enemies/botRepair.hot.ts`): a bot wave's `repairCrew` drones each rebuild up
+ * to `kits` of its bots shot down near them, each bot once, and a rebuilt bot is worth its points again.
  */
-export const REPAIR = { rebuilds: 'billboardBot', kits: 2 } as const
+export const REPAIR = { crew: 'repairDrone', rebuilds: 'billboardBot', kits: 2 } as const
 
-/** The enemies a wave adds to the run past its own members, and how many at most: what its kills free, or its repair drones rebuild. */
-export function freedBy(wave: Pick<EnemyWave, 'count' | 'type'>): { type: EnemyType; count: number } | null {
-  if (wave.type === 'repairDrone') return { type: REPAIR.rebuilds, count: wave.count * REPAIR.kits }
-  const type = FREES[wave.type]
-  return type ? { type, count: wave.count } : null
+/** Some enemies of one type. */
+export interface EnemyGroup {
+  type: EnemyType
+  count: number
+}
+
+const NONE: readonly EnemyGroup[] = []
+
+/** The enemies a wave adds to the run past its own members, and how many at most: what its kills free, its repair crew and the bots the crew rebuilds. */
+export function addedBy(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew'>): readonly EnemyGroup[] {
+  const freed = FREES[wave.type]
+  if (freed) return [{ type: freed, count: wave.count }]
+  const crew = wave.repairCrew ?? 0
+  return crew > 0 ? [{ type: REPAIR.crew, count: crew }, { type: REPAIR.rebuilds, count: crew * REPAIR.kits }] : NONE
+}
+
+/** How many enemies a wave adds past its own members (`addedBy`). */
+export function addedCount(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew'>): number {
+  return addedBy(wave).reduce((n, g) => n + g.count, 0)
 }
 
 /** What shooting a bystander costs (#518): about one level-6 enemy. */
@@ -197,13 +211,13 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
- * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`) or a repair drone rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`), each repair drone of a crew and each bot it rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
-    const freed = freedBy(w)
+    const added = addedBy(w).reduce((n, g) => n + g.count * SCORE_VALUES[g.type], 0)
     return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
-      + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
+      + added
   }, boss ? bossMaxScore(boss) : 0)
 }
 

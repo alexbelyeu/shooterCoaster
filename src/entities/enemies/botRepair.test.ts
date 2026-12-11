@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { REPAIR, computeMaxScore, freedBy, SCORE_VALUES } from '@/levels/scoring'
+import { REPAIR, addedBy, computeMaxScore, SCORE_VALUES } from '@/levels/scoring'
 import {
   REBUILT_FLICKER, REPAIR_CREW, REPAIR_STAGE, busy, callRepair, createRepairer, finishRepair, postRepairer, rebuiltShows,
   repairPose, scrapRepair, type Repairer,
@@ -25,6 +25,15 @@ describe('repair drones rebuild downed billboard bots (#1613)', () => {
     expect(callRepair(0, 0, 0, 0, [near, far, entering, nearer])).toBe(nearer)
     expect(busy(nearer, 0) && !busy(near, 0)).toBe(true)
     expect(callRepair(0, 0, 0, 0, [far, entering])).toBeNull()
+  })
+
+  it('a drone already climbing out takes no job, so it never drops back down when one ends', () => {
+    const leaving = drone(50, 0)
+    leaving.leaving = true
+    const stays = drone(100, 0)
+    expect(callRepair(0, 0, 0, 0, [leaving, stays])).toBe(stays)
+    expect(callRepair(0, 0, 0, 1, [leaving])).toBeNull()
+    expect(leaving.kits).toBe(REPAIR.kits)
   })
 
   it('flies to the wreck, mends over it for `seconds`, rebuilds the bot once, then flies home', () => {
@@ -75,9 +84,9 @@ describe('repair drones rebuild downed billboard bots (#1613)', () => {
     expect(rebuiltShows(REBUILT_FLICKER[REBUILT_FLICKER.length - 1] + 1)).toBe(true)
   })
 
-  it('maxScore counts each drone and every bot its kits can rebuild, once', () => {
-    const wave = { type: 'repairDrone' as const, count: 2 }
-    expect(freedBy(wave)).toEqual({ type: 'billboardBot', count: 2 * REPAIR.kits })
-    expect(computeMaxScore([wave])).toBe(2 * SCORE_VALUES.repairDrone + 2 * REPAIR.kits * SCORE_VALUES.billboardBot)
+  it("maxScore counts a bot wave's crew and every bot their kits can rebuild, once", () => {
+    const wave = { type: 'billboardBot' as const, count: 5, repairCrew: 2 }
+    expect(addedBy(wave)).toEqual([{ type: 'repairDrone', count: 2 }, { type: 'billboardBot', count: 2 * REPAIR.kits }])
+    expect(computeMaxScore([wave])).toBe(5 * SCORE_VALUES.billboardBot + 2 * SCORE_VALUES.repairDrone + 2 * REPAIR.kits * SCORE_VALUES.billboardBot)
   })
 })

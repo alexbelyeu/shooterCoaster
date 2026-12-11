@@ -5,7 +5,7 @@
 import type { EnemyType } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { Vec3 } from '@/utils/vec3'
-import { DUST_CHALK, DUST_DARK, DUST_GREY, DUST_LIGHT } from '@/entities/enemies/enemyPalette'
+import { DUST_CHALK, DUST_DARK, DUST_GREY, DUST_LIGHT, REPAIR_BODY, REPAIR_GLOW, REPAIR_TIP } from '@/entities/enemies/enemyPalette'
 
 /** `chunk` layers draw in the lit chunk mesh; every other shape is a stretched unlit box. */
 export type ParticleShape = 'spark' | 'mote' | 'confetti' | 'feather' | 'drop' | 'chunk'
@@ -337,15 +337,6 @@ export const GUARDIAN_DUST_CLOUD_DEATH_STYLE: DeathStyle = {
   lifetime: 3, scale: 5, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'hiss',
 }
 
-const HOVER_DRONE_DEATH: DeathStyle = {
-  layers: [
-    layer({ shape: 'spark', count: 34, colors: ['#2ee8ff', '#9af4ff', '#ffffff'], glow: 4, speed: [50, 160], up: 20, drag: 2.4, gravity: 50, size: 2.2, hold: 0.1 }),
-    layer({ shape: 'chunk', count: 9, colors: ['#2a2e3a', '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 5, spin: 9, hold: 0.7 }),
-    layer({ shape: 'spark', count: 6, colors: ['#ff2fb0'], glow: 3, speed: [40, 100], drag: 3, size: 1.6 }),
-  ],
-  lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: '#2ee8ff', sound: 'snap',
-}
-
 export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
   balloon: {
     layers: BALLOON_POP(BALLOON_CONFETTI, ['#ffffff']),
@@ -489,7 +480,14 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     lifetime: 1.7, scale: 1, lift: 0, flash: 5, flashColor: '#ff3a2a', sound: 'snap',
   },
   // A short-out: cyan sparks, a magenta spit off its tail light and dark gunmetal chunks falling.
-  hoverDrone: HOVER_DRONE_DEATH,
+  hoverDrone: {
+    layers: [
+      layer({ shape: 'spark', count: 34, colors: ['#2ee8ff', '#9af4ff', '#ffffff'], glow: 4, speed: [50, 160], up: 20, drag: 2.4, gravity: 50, size: 2.2, hold: 0.1 }),
+      layer({ shape: 'chunk', count: 9, colors: ['#2a2e3a', '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 5, spin: 9, hold: 0.7 }),
+      layer({ shape: 'spark', count: 6, colors: ['#ff2fb0'], glow: 3, speed: [40, 100], drag: 3, size: 1.6 }),
+    ],
+    lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: '#2ee8ff', sound: 'snap',
+  },
   // A sign shatter (#963): magenta shards of its lit face and dark frame chunks falling.
   billboardBot: {
     layers: [
@@ -534,8 +532,15 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 1.8, scale: 1, lift: 0, flash: 3, flashColor: '#ffd84a', sound: 'crunch',
   },
-  // A repair drone shorting out (#1613): the hover drone's, flashing orange (`RepairDrone.tsx` adds its welder's spit).
-  repairDrone: { ...HOVER_DRONE_DEATH, layers: HOVER_DRONE_DEATH.layers.slice(0, 2), flashColor: '#ff8a1e' },
+  // A repair drone shorting out (#1613): orange sparks, a white-hot spit off its welder, dark chunks falling.
+  repairDrone: {
+    layers: [
+      layer({ shape: 'spark', count: 30, colors: [REPAIR_GLOW, '#ffc27a', '#ffffff'], glow: 4, speed: [50, 150], up: 20, drag: 2.4, gravity: 50, size: 2.1, hold: 0.1 }),
+      layer({ shape: 'chunk', count: 7, colors: [REPAIR_BODY, '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 4.5, spin: 9, hold: 0.7 }),
+      layer({ shape: 'spark', count: 6, colors: [REPAIR_TIP], glow: 4, speed: [40, 100], drag: 3, size: 1.4 }),
+    ],
+    lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: REPAIR_GLOW, sound: 'snap',
+  },
 }
 
 /** Particles a style puts in each of the pool's two meshes. */

@@ -479,14 +479,12 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
-        { type: 'repairDrone', count: 1, weight: 0.01 },
-        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1.99, formationSpread: 4 },
+        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4, repairCrew: 1 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
         { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
-        { type: 'repairDrone', count: 1, weight: 0.01 },
-        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 1.99, formationSpread: 4 },
+        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 2, formationSpread: 4, repairCrew: 1 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },

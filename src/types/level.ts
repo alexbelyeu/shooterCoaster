@@ -306,6 +306,12 @@ export interface EnemyWave {
    */
   spotter?: boolean
   /**
+   * Repair drones that come with a billboard bot wave (#1613, level 7, `entities/enemies/botRepair.hot.ts`): placed among its
+   * bots, each rebuilds up to `REPAIR.kits` of them shot down near it; `maxScore` counts the drones and every bot they can
+   * rebuild (`scoring.ts` `addedBy`). Billboard bot waves only (`LevelRegistry.test.ts`).
+   */
+  repairCrew?: number
+  /**
    * Thunderheads (#1401, level 9): the wave's storm puffs drift together in threes, faster on a gust, and three that touch
    * merge into a thunderhead that throws bolts past the car (`entities/enemies/puffMerge.ts`); `maxScore` counts each wave's
    * thunderheads shot (`thunderheadBonus`). Storm puffs only.

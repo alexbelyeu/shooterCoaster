@@ -10,7 +10,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { CREW, REPAIR_CREW, REPAIR_STAGE, busy, createRepairer, finishRepair, joinCrew, leaveCrew, postRepairer, repairPose, scrapRepair } from './botRepair.hot'
 import { REPAIR_FLEET, REPAIR_GEO, REPAIR_MAT, REPAIR_TIP_AT } from './cityEnemyAssets'
 import { DRONE_BOB } from './hoverDroneMotion'
-import { REPAIR_BODY, REPAIR_GLOW, REPAIR_TIP } from './enemyPalette'
+import { REPAIR_GLOW, REPAIR_TIP } from './enemyPalette'
 import { DRONE_FLEE } from './slipAway.hot'
 import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
@@ -37,16 +37,6 @@ const SCRAP_SPARKS: DeathStyle = {
     layer({ shape: 'spark', count: 28, colors: [REPAIR_GLOW, REPAIR_TIP, '#ff2fb0'], glow: 4, speed: [50, 150], up: 40, drag: 2.2, gravity: 90, size: 2 }),
   ],
   lifetime: 1, scale: 1, lift: 0, flash: 6, flashColor: REPAIR_GLOW, sound: 'zap',
-}
-
-/** Its short-out, kept out of the shared `DEATH_STYLES` (which lends it the hover drone's): orange sparks, a white-hot spit off its welder, dark chunks falling. */
-const REPAIR_DEATH: DeathStyle = {
-  layers: [
-    layer({ shape: 'spark', count: 30, colors: [REPAIR_GLOW, '#ffc27a', '#ffffff'], glow: 4, speed: [50, 150], up: 20, drag: 2.4, gravity: 50, size: 2.1, hold: 0.1 }),
-    layer({ shape: 'chunk', count: 7, colors: [REPAIR_BODY, '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 4.5, spin: 9, hold: 0.7 }),
-    layer({ shape: 'spark', count: 6, colors: [REPAIR_TIP], glow: 4, speed: [40, 100], drag: 3, size: 1.4 }),
-  ],
-  lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: REPAIR_GLOW, sound: 'snap', name: 'repairDrone',
 }
 
 const _pose = { x: 0, y: 0, z: 0 }
@@ -78,6 +68,7 @@ export default function RepairDrone(props: EnemyProps) {
         repairer.down = true
         return 'escaped'
       }
+      repairer.leaving = fled > 0
       repairer.homeX = spawnPos.x
       repairer.homeY = spawnPos.y + REPAIR_CREW.hover
       repairer.homeZ = spawnPos.z
@@ -119,7 +110,7 @@ export default function RepairDrone(props: EnemyProps) {
   const meshRef = useFleetSeat(REPAIR_FLEET)
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit} deathStyle={REPAIR_DEATH}>
+    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[SCALE, SCALE, SCALE]}>
         <mesh ref={meshRef} geometry={REPAIR_GEO} material={REPAIR_MAT} />
       </group>
