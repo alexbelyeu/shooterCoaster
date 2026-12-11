@@ -143,7 +143,8 @@ export function templeGlyphs(): { at: [number, number, number]; yaw: number }[] 
     const run = Math.floor((2 * (w - TEMPLE_GLYPH.width)) / TEMPLE_GLYPH.spacing)
     for (let face = 0; face < 4; face++) {
       const yaw = (face * Math.PI) / 2
-      const [sx, sz] = [Math.sin(yaw), Math.cos(yaw)]
+      const sx = Math.sin(yaw)
+      const sz = Math.cos(yaw)
       for (let k = 0; k <= run; k++) {
         const along = (k - run / 2) * TEMPLE_GLYPH.spacing
         if (face === 0 && Math.abs(along) < STAIR_CLEAR + TEMPLE_GLYPH.width) continue

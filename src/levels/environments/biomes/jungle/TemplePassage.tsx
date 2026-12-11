@@ -18,10 +18,10 @@ const GOLD = new THREE.Color('#ffaa00')
 const FLARE_GAIN = 2.6
 const CARVED = 0.28
 
-/** `g` with its every vertex coloured `shade` (grey), for the glyphs' one vertex-coloured unlit material (no normals or uvs). */
+/** `g` with its every vertex coloured `shade` (grey), for the glyphs' one vertex-coloured unlit material (no normals). */
 function shaded(g: THREE.BufferGeometry, shade: number): THREE.BufferGeometry {
-  g.deleteAttribute('normal').deleteAttribute('uv')
-  return g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(shade), 3))
+  g.deleteAttribute('normal')
+  return g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(shade), 3))
 }
 
 /**
