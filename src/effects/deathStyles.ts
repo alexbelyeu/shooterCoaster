@@ -1,4 +1,7 @@
-/** Per-enemy-type death effects drawn by the pooled `ParticleExplosion`; pure, so unit-tested. */
+/**
+ * Per-enemy-type death effects drawn by the pooled `ParticleExplosion`; pure, so unit-tested. A style only one world uses
+ * (a boss's parts, a set piece's burst) goes in `worldDeathStyles/<world>.ts`, so it loads in that world's chunk (#1712).
+ */
 import type { EnemyType } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { Vec3 } from '@/utils/vec3'
@@ -174,37 +177,6 @@ export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
   lifetime: 2.2, scale: 2, lift: 0, flash: 9, flashColor: '#bff8ff', sound: 'hiss',
 }
 
-/** Ocean's breaching whale crashing back (#793), ~3.7 km off: the Kraken's splash, a plume ~300 units high. */
-export const WHALE_SPLASH_DEATH_STYLE: DeathStyle = { ...KRAKEN_SPLASH_DEATH_STYLE, scale: 10 }
-
-/** The freed whale ramming the Kraken under the sea (#1486): a cloud of bubbles bursting out of the blow and rising. */
-export const WHALE_RAM_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 60, colors: ['#ffffff', '#d8fbff', '#8ff0ff'], glow: 1.6, speed: [20, 70], up: 20, drag: 1.8, gravity: -40, size: 4, hold: 0.4 }),
-    layer({ shape: 'drop', count: 16, colors: ['#eafcff', '#9ff4ff'], glow: 1.2, speed: [40, 90], drag: 2.2, gravity: -20, size: 3, hold: 0.2 }),
-  ],
-  lifetime: 2.2, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'splash',
-}
-
-/** The Giant Scorpion's broken claws and tail segments: plum-black chitin and amber joint shards in a puff of sand. */
-export const SCORPION_SHARD_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'chunk', count: 10, colors: ['#2a1626', '#3a1622', '#e0701e'], speed: [30, 85], up: 50, drag: 0.6, gravity: 160, size: 6, spin: 9, hold: 0.7 }),
-    layer({ shape: 'mote', count: 30, colors: ['#e2c58f', '#c9a46a', '#f0d9a8'], glow: 1.2, speed: [10, 60], up: 12, drag: 2.4, gravity: -3, size: 5, hold: 0.2 }),
-    layer({ shape: 'spark', count: 10, colors: ['#ffb347'], glow: 3, speed: [60, 140], drag: 3, size: 1.6 }),
-  ],
-  lifetime: 1.7, scale: 2.2, lift: 0, flash: 3, flashColor: '#ffb060', sound: 'crunch',
-}
-
-/** Sand thrown up where the scorpion bursts out, stabs or goes under: big slow motes and a few clods, no flash. */
-export const SAND_BURST_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 40, colors: ['#e2c58f', '#d4ae74', '#c9a46a', '#f0d9a8'], glow: 1.05, speed: [15, 70], up: 45, drag: 1.8, gravity: 20, size: 7, hold: 0.45 }),
-    layer({ shape: 'chunk', count: 8, colors: ['#c9a46a', '#a98058'], speed: [25, 70], up: 80, drag: 0.5, gravity: 170, size: 5, spin: 5, hold: 0.7 }),
-  ],
-  lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
-}
-
 /** Level 1's runaway wheel (#1372) through a stall or into the carousel: lawn dust and splinters of painted board. */
 export const PARK_DUST_DEATH_STYLE: DeathStyle = {
   layers: [
@@ -276,7 +248,7 @@ export const BOSS_DEFEAT_BURST_OFFSETS: readonly Vec3[] = [
   { x: 150, y: -30, z: 0 },
 ]
 
-const SNOW_CRUMBLE = (ice: string): readonly DeathLayer[] => [
+export const SNOW_CRUMBLE = (ice: string): readonly DeathLayer[] => [
   // The puff (#1343): a soft cloud of powder that hangs where it stood.
   layer({ shape: 'mote', count: 12, colors: ['#ffffff', '#eef4ff'], glow: 1.1, speed: [6, 24], up: 18, drag: 2.6, gravity: -5, size: 9, hold: 0.5 }),
   layer({ shape: 'chunk', count: 9, colors: ['#f4f8ff', '#e2ecf8', ice], speed: [25, 70], up: 30, drag: 0.8, gravity: 140, size: 5.5, spin: 6, hold: 0.7 }),
@@ -333,75 +305,10 @@ export const FREEZE_DEATH_LAYERS: readonly DeathLayer[] = [
 ]
 
 /** A lava golem's death; the Titan's parts throw more of the same. */
-const LAVA_CHUNKS = (count: number) =>
+export const LAVA_CHUNKS = (count: number) =>
   layer({ shape: 'chunk', count, colors: ['#1c1412', '#2e1c16', '#4a2414', '#ff6a10'], speed: [30, 80], up: 50, drag: 0.4, gravity: 130, size: 9, spin: 4, hold: 0.75 })
-const LAVA_SPARKS = (count: number) =>
+export const LAVA_SPARKS = (count: number) =>
   layer({ shape: 'spark', count, colors: ['#ff6a10', '#ffb030', '#ff3a08', '#fff0c0'], glow: 3.5, speed: [30, 130], up: 60, drag: 1.4, gravity: 120, size: 2.6, hold: 0.2 })
-
-/** The Magma Titan's vents, heart and crown: a lava golem's death, bigger. */
-export const TITAN_PART_DEATH_STYLE: DeathStyle = {
-  layers: [LAVA_CHUNKS(8), LAVA_SPARKS(40)],
-  lifetime: 1.9, scale: 3.4, lift: 0, flash: 8, flashColor: '#ff6a20', sound: 'crunch',
-}
-
-/** The Titan breaking apart: the pool's biggest lava-chunk burst, a few at once over its body. */
-export const TITAN_BREAK_DEATH_STYLE: DeathStyle = {
-  layers: [LAVA_CHUNKS(12), LAVA_SPARKS(48)],
-  lifetime: 2.6, scale: 6, lift: 0, flash: 10, flashColor: '#ffb060', sound: 'crunch',
-}
-
-/** A lava bomb shot in the air (#1377): the Titan's break burst with a bright flash, so the airburst reads over its kills. */
-export const LAVA_BOMB_AIRBURST_DEATH_STYLE: DeathStyle = { ...TITAN_BREAK_DEATH_STYLE, lifetime: 2, scale: 5, flash: 12, flashColor: '#ffc070' }
-
-/** Lava heaving where the Titan climbs out: sparks and a few clots, no flash. */
-export const LAVA_BURST_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'spark', count: 36, colors: ['#ff6a10', '#ff3a08', '#ffb030'], glow: 3, speed: [20, 90], up: 110, drag: 1, gravity: 160, size: 3.2, hold: 0.3 }),
-    layer({ shape: 'chunk', count: 6, colors: ['#ff6a10', '#4a2414'], speed: [20, 60], up: 90, drag: 0.5, gravity: 170, size: 7, spin: 4, hold: 0.7 }),
-  ],
-  lifetime: 1.6, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'hiss',
-}
-
-/** A fire imp diving into a lava golem's cracks (#1611), and a hit spending one it swallowed: the heave's sparks, smaller, and a small warm flash. */
-export const GOLEM_FEED_DEATH_STYLE: DeathStyle = { ...LAVA_BURST_DEATH_STYLE, scale: 1.6, flash: 2.5, flashColor: '#ffb060' }
-
-/** A Medusa snake: a sparkle in a puff of chalk, a few green and gold scales; nothing falls (a toy, never graphic). */
-export const MEDUSA_SNAKE_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 26, colors: ['#ffffff', '#efeee8', '#dcdad2'], glow: 1.2, speed: [12, 60], up: 15, drag: 2.6, gravity: 6, size: 6, hold: 0.5 }),
-    layer({ shape: 'confetti', count: 12, colors: ['#2fb36a', '#7cc63a', '#ffc845'], glow: 1.5, speed: [30, 80], up: 25, drag: 2.8, gravity: 30, size: 3.5, spin: 8, hold: 0.5 }),
-    layer({ shape: 'spark', count: 10, colors: ['#ffffff', '#ffe27a'], glow: 4, speed: [60, 150], drag: 3, size: 1.6 }),
-  ],
-  lifetime: 1.9, scale: 2, lift: 0, flash: 4, flashColor: '#fff2c0', sound: 'chalk',
-}
-
-/** The Medusa laughing back into the star: a big chalk cloud with gold glints, a few at once over her. */
-export const MEDUSA_CHALK_BURST_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 34, colors: ['#ffffff', '#f3f1ea', '#dedbd2'], glow: 1.15, speed: [15, 75], up: 30, drag: 2, gravity: 8, size: 8, hold: 0.5 }),
-    layer({ shape: 'spark', count: 14, colors: ['#ffd23f', '#ffffff', '#c46bff'], glow: 4, speed: [50, 140], drag: 2.5, size: 2.2 }),
-  ],
-  lifetime: 2.2, scale: 3.5, lift: 0, flash: 6, flashColor: '#ffe9a0', sound: 'chalk',
-}
-
-/** A shot-out Helicopter part: the hover drone's spray of cyan sparks and gunmetal chunks, at the boss's size. */
-export const HELI_PART_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'spark', count: 34, colors: ['#2ee8ff', '#9af4ff', '#ffffff'], glow: 4, speed: [50, 160], up: 20, drag: 2.4, gravity: 50, size: 2.2, hold: 0.1 }),
-    layer({ shape: 'chunk', count: 10, colors: ['#262b38', '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 5, spin: 9, hold: 0.7 }),
-    layer({ shape: 'spark', count: 10, colors: ['#ff2fb0', '#ffb020'], glow: 3, speed: [40, 110], drag: 3, size: 1.8 }),
-  ],
-  lifetime: 1.6, scale: 2.4, lift: 0, flash: 6, flashColor: '#2ee8ff', sound: 'snap',
-}
-
-/** The Helicopter's smoke trail as it spins down: a dark puff off its tail every `HELI_FALL.smokeEvery` s, rising. */
-export const HELI_SMOKE_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 22, colors: ['#2a2c33', '#3a3d46', '#4a4e58'], glow: 0.6, speed: [5, 30], drag: 2, gravity: -12, size: 9, hold: 0.5 }),
-    layer({ shape: 'spark', count: 6, colors: ['#ffb020', '#ff6a10'], glow: 3, speed: [20, 70], drag: 3, size: 1.6 }),
-  ],
-  lifetime: 1.2, scale: 2.5, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'snap',
-}
 
 /** Ring the Bell's shells left unlit (#1368): the bell not rung, each fizzles on the battery in a grey puff and a few sparks. */
 export const SHELL_FIZZLE_DEATH_STYLE: DeathStyle = {
@@ -412,61 +319,11 @@ export const SHELL_FIZZLE_DEATH_STYLE: DeathStyle = {
   lifetime: 1, scale: 2, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'snap',
 }
 
-/** The Helicopter hitting the street: a fountain of sparks and the last of its chunks. */
-export const HELI_CRASH_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'spark', count: 40, colors: ['#ffb020', '#ffffff', '#2ee8ff', '#ff2fb0'], glow: 4, speed: [60, 200], up: 140, drag: 1.4, gravity: 220, size: 2.6, hold: 0.2 }),
-    layer({ shape: 'chunk', count: 12, colors: ['#262b38', '#3c4354', '#1a1d26'], speed: [40, 110], up: 90, drag: 0.6, gravity: 200, size: 6, spin: 9, hold: 0.7 }),
-  ],
-  lifetime: 1.8, scale: 3, lift: 0, flash: 8, flashColor: '#ffb020', sound: 'crunch',
-}
-
-/** A shot-out Storm Roc gem: it shatters in cyan-white sparks and sheds indigo feathers. */
-export const ROC_PART_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'spark', count: 26, colors: ['#dff8ff', '#7fe0ff', '#ffffff'], glow: 4, speed: [60, 180], up: 20, drag: 2.4, gravity: 40, size: 2.4, hold: 0.1 }),
-    layer({ shape: 'feather', count: 16, colors: ['#2a2a5a', '#3d3d7c', '#f6e7b0'], glow: 1, speed: [25, 80], up: 20, drag: 3, gravity: 14, size: 12, spin: 7, hold: 0.6 }),
-  ],
-  lifetime: 1.8, scale: 2.4, lift: 0, flash: 6, flashColor: '#dff8ff', sound: 'shatter',
-}
-
-/** A shot ball lightning: it bursts in a crackle of sparks. */
-export const ROC_BOLT_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'spark', count: 30, colors: ['#dff8ff', '#7fe0ff', '#ffffff'], glow: 4, speed: [50, 160], drag: 2.8, size: 2, hold: 0.05 }),
-  ],
-  lifetime: 1, scale: 1.6, lift: 0, flash: 6, flashColor: '#bfefff', sound: 'snap',
-}
-
-/** The Storm Roc's defeat: a thunderclap off its body, its feathers and sparks flying. */
-export const ROC_THUNDER_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'feather', count: 26, colors: ['#2a2a5a', '#1c1c40', '#3d3d7c', '#f6e7b0'], glow: 1, speed: [40, 140], up: 40, drag: 2.6, gravity: 18, size: 16, spin: 7, hold: 0.7 }),
-    layer({ shape: 'spark', count: 22, colors: ['#ffffff', '#dff8ff', '#e8b23a'], glow: 4, speed: [80, 240], drag: 2, size: 2.8, hold: 0.1 }),
-  ],
-  lifetime: 2.4, scale: 3.2, lift: 0, flash: 10, flashColor: '#eaf8ff', sound: 'crunch',
-}
-
-/** The Storm Roc falling through the cloud sea: a puff of cloud where it goes under. */
-export const ROC_CLOUD_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 30, colors: ['#fff0e2', '#f3c9b4', '#b9b4d6'], glow: 0.9, speed: [15, 70], up: 40, drag: 2, gravity: -6, size: 12, hold: 0.5 }),
-    layer({ shape: 'spark', count: 10, colors: ['#dff8ff', '#ffffff'], glow: 3, speed: [30, 90], drag: 3, size: 2 }),
-  ],
-  lifetime: 2, scale: 3.5, lift: 0, flash: 4, flashColor: '#dff8ff', sound: 'flutter',
-}
-
-const GUARDIAN_STONE = ['#6f7a62', '#5e6853', '#8c876f', '#56702f']
-const STONE_CHUNKS = (count: number, size: number) =>
+export const GUARDIAN_STONE = ['#6f7a62', '#5e6853', '#8c876f', '#56702f']
+export const STONE_CHUNKS = (count: number, size: number) =>
   layer({ shape: 'chunk', count, colors: GUARDIAN_STONE, speed: [30, 85], up: 60, drag: 0.4, gravity: 150, size, spin: 4, hold: 0.75 })
-const STONE_DUST = (count: number, size: number) =>
+export const STONE_DUST = (count: number, size: number) =>
   layer({ shape: 'mote', count, colors: ['#b8b394', '#a39f84', '#8c876f', '#c9c3a6'], glow: 0.8, speed: [10, 60], up: 20, drag: 1.8, gravity: -6, size, hold: 0.5 })
-
-/** A Temple Guardian glyph shot out: gold sparks off a crack of stone. */
-export const GUARDIAN_PART_DEATH_STYLE: DeathStyle = {
-  layers: [STONE_CHUNKS(8, 8), layer({ shape: 'spark', count: 36, colors: ['#ffc83a', '#fff0a8', '#ffb020'], glow: 3.5, speed: [40, 140], up: 40, drag: 1.6, gravity: 90, size: 2.6, hold: 0.2 })],
-  lifetime: 1.8, scale: 3.4, lift: 0, flash: 8, flashColor: '#ffc83a', sound: 'crunch',
-}
 
 /** The guardian crumbling: blocks and moss tumbling off it in a puff of stone dust. */
 export const GUARDIAN_BREAK_DEATH_STYLE: DeathStyle = {
@@ -474,25 +331,10 @@ export const GUARDIAN_BREAK_DEATH_STYLE: DeathStyle = {
   lifetime: 2.6, scale: 6, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
-/** Its tell, and each slam: dust shaken loose, raining down. */
-export const GUARDIAN_DUST_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 36, colors: ['#b8b394', '#a39f84', '#c9c3a6'], glow: 0.8, speed: [5, 40], drag: 1.5, gravity: 60, size: 8, hold: 0.4 }),
-    layer({ shape: 'chunk', count: 5, colors: GUARDIAN_STONE, speed: [10, 40], drag: 0.3, gravity: 200, size: 5, spin: 5, hold: 0.7 }),
-  ],
-  lifetime: 1.8, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
-}
-
 /** The dust cloud its fall throws over the ride: big slow motes, no flash. */
 export const GUARDIAN_DUST_CLOUD_DEATH_STYLE: DeathStyle = {
   layers: [STONE_DUST(48, 14)],
   lifetime: 3, scale: 5, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'hiss',
-}
-
-/** A hurled block shot: it bursts into stones and dust. */
-export const RUBBLE_DEATH_STYLE: DeathStyle = {
-  layers: [STONE_CHUNKS(9, 6), STONE_DUST(24, 5)],
-  lifetime: 1.5, scale: 1.6, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
 export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
