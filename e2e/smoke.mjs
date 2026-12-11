@@ -3007,7 +3007,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3117,11 +3117,13 @@ async function bossCheck(page, check) {
       await page.evaluate((n) => window.__SC_TEST__.bossHit(n), hp)
     }
   }
-  const midway = await boss()
+  let midway = await boss()
   // A last phase fought somewhere of its own (the scorpion's sinkhole beside the final lift, #1365): ride there first.
   if (lastRideTo !== null) await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastRideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const surfaced = await stepBoss(page, midSettleS, { exposed: 1 })
+  // A last phase shut until it has surfaced (the Guardian's heart, open once its head is down across the rails, #1419).
+  if (midway.exposed.length === 0) midway = await boss()
   await page.screenshot({ path: path.join(OUT, `${level}-${midShot}.png`), timeout: SHOT_TIMEOUT })
   // Ducked back for her last phase: the ride's last stretch past her, for a look that it stays clear of her bust.
   // A rock that landed there (#1498): its pass shot shows the broken span with the car over it.
@@ -3130,6 +3132,15 @@ async function bossCheck(page, check) {
     await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     await page.screenshot({ path: path.join(OUT, `${level}-boss-pass-${Math.round(t * 100)}.png`), timeout: SHOT_TIMEOUT })
+  }
+  // The Temple Guardian's head down across the rails (#1419): the car carried into its throat for the last phase, its
+  // heart in the back of it, and beaten there, so the kill's shot is the burst out through its crown.
+  let inside = null
+  if (lastShot) {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastShot.at)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    inside = await boss()
+    await page.screenshot({ path: path.join(OUT, `${level}-${lastShot.name}.png`), timeout: SHOT_TIMEOUT })
   }
   // Free the Whale's ram (#1486): freed, and under the sea with the head over the rider, until it holds the eye open.
   let ramHeldAfter = null
@@ -3188,6 +3199,8 @@ async function bossCheck(page, check) {
   if (settled === null || result.onScreenAtStart < minOnScreen)
     problems.push(`${result.onScreenAtStart} first-phase weak points on screen after ${settled ?? settleS + BOSS_STEP_EXTRA_S} s (want ≥ ${minOnScreen})`)
   if (surfaced === null) problems.push(`the last phase [${lastPhase}] never came on screen within ${midSettleS} s`)
+  if (inside && !inside.exposed.some((e) => e.onScreen && lastPhase.includes(e.id)))
+    problems.push(`from inside at track ${lastShot.at} the last phase [${lastPhase}] is not on screen ([${inside.exposed.map((e) => `${e.id}${e.onScreen ? '' : ' off'}`)}])`)
   if (ram !== null && ramHeldAfter === null) problems.push(`the freed whale never rammed the Kraken within ${1 + BOSS_STEP_EXTRA_S} s under the sea (${level}-boss-ram.png)`)
   if (!(result.fightSeconds <= BOSS_FIGHT_SECONDS))
     problems.push(`the fight takes ${result.fightSeconds.toFixed(1)} s at ${BOSS_HITS_PER_SECOND} hits a second (${hits} hp, on screen after ${settled} + ${surfaced} s): over its ${BOSS_FIGHT_SECONDS} s window`)

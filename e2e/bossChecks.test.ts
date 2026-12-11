@@ -4,6 +4,8 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { GUARDIAN_DIVE } from '@/entities/bosses/guardianMotion.hot'
+import { guardianThroat } from '@/entities/bosses/guardianThroat'
 import { SINKHOLE } from '@/entities/bosses/scorpionSinkhole'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
@@ -53,6 +55,15 @@ describe('the boss step rides to its boss (#769)', () => {
       }
     })
   }
+
+  it("level8: lastShot rides into the Guardian's throat, short of where it rears up from a car that reaches its heart", () => {
+    const check = BOSS_CHECKS.find((c) => c.level === 'level8')!
+    const table = buildArcTable(createTrackCurve(shippedLevel('level8').track))
+    const throat = guardianThroat(table)!
+    const s = check.lastShot!.at * table.length
+    expect(s).toBeGreaterThan(throat.mouthS)
+    expect(s).toBeLessThan(throat.heartS - GUARDIAN_DIVE.rearAhead)
+  })
 
   it("level2: lastRideTo reaches the Giant Scorpion's dive, before the run ends", () => {
     const check = BOSS_CHECKS.find((c) => c.level === 'level2')!

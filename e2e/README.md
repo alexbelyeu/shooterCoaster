@@ -185,6 +185,9 @@ phase between the first and the last) and clears those, then her stare, where on
 (`midShots`, `level6-boss-stare.png`, #1752), then only the crown snake is exposed (`level6-boss-crown.png`;
 with her ducked back into the star for it (#856) it then rides to 0.627 and 0.64 of the lap, `level6-boss-pass-63.png` / `-64.png`, the turn away round her shoulder; the checks and their lap fractions are in `e2e/bossChecks.mjs`, held to each boss's arrival on the ride by `bossChecks.test.ts`)
 before she laughs and sinks back into the star in a chalk burst (`level6-boss-down.png`).
+On level8 the Temple Guardian lays its head across the finale's straight once its eyes break (#1419): the step waits for its
+heart to open (`level8-boss-lowered.png`), rides into its throat (`lastShot`, `level8-boss-inside.png`, failing unless the
+heart is on screen from there) and beats it inside, so `level8-boss-down.png` is the burst round the car.
 When level9 is in the run, the step rides to 0.8 of the lap (`rideTo`: the finale's run east) and summons the Storm Roc:
 its wing gems are the first phase (`level9-boss.png`), then only the chest gem (`level9-boss-chest.png`). Before its pass shot it
 breaks the finale's first breakable span (`breakAt: [0.843]`, `breakTrackAt`, as a rock landing there does; a fraction
