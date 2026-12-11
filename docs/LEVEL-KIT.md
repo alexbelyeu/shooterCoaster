@@ -225,7 +225,7 @@ Vocabulary:
 | `level5` Inferno | none | area-kill | none | `level5.md` (lava bombs shipped, #1377; the drakes' catch shipped, #1387; the Overflow shipped, #1386; the Titan's surge shipped, #1389, its booster #1743) |
 | `level6` Climbing Gym | stops-the-car | none | none | `level6.md`: the gaze's crawl and stone pests #1627 (belay duty shipped, #1391; the fire alarm shipped, #1392; the stone gaze, #1395) |
 | `level7` Neon Metropolis | climbs-out | none | blackout | `level7.md`: all shipped (Spotted!, #1404; Grid Down, #1406; the Helicopter climbs out, #1408) |
-| `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Swallowed #1419, Overgrowth #1415, the Bloom #1418 |
+| `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Overgrowth #1415, the Bloom #1418 (Swallowed shipped, #1419) |
 | `level9` Sky Harbour | breaks-the-rails | none | floor-opens | `level9.md`: the islands leave the skyline #1531, the clouds part #1400 (the Roc's rocks break the finale's spans, #1498; crosswind shipped, #1398) |
 | `level10` Haunted Mine | hunts-by-sound, coils-round-the-track | echo | none | `level10.md`: the Wyrm's coil #1414, Echo #1410 (the Ghost Shift shipped, #1411) |
 
