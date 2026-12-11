@@ -66,6 +66,14 @@ camelbacks' valleys, `overflowRumble`); the enemies and the Titan wade it (`stan
 lava after the backwards car, his crown on its crest; a booster fires and the car races him, facing back. Crown hits
 knock the wave back; let it close and it breaks over the car (heat flash, combo lost). His death crusts the wave black a
 car's length from the rails, and the run ends there, not 10 s later.
+Built (#1389; the booster and the wave's height over the trackside banks, #1743): the car crawls north facing him through
+phase 1, and at 48 s, as he dives, a booster on the backwards stretch (`infernoTrack.ts` `BOOST`, a v2 launch zone and its
+own beat) races it away at about three times the speed; `titanSurge.hot.ts` (the
+front's gap, closing at `SURGE.closeSpeed`, `pushBack` per hit, the catch at the car, the crest, the crust), the dive and
+the ride in `MagmaTitan.tsx` (one lava mesh from the lava shader's `streak`, `titanSurgeMesh.ts`, reshaped on game time),
+"He's Coming!" as he dives, once the vents and heart are out or at `SURGE.latestS` (9 s into the fight); the crown's hp
+holds the fight to ~15 s; `MAGMA_TITAN.endsRun`, so the run ends on his fall. The tell is "The Lake Heaves!" (no second
+eruption). A caught surge is an airburst of lava in the rider's face, trauma and the combo lost (`breakCombo`), never the run.
 
 ## Variety row
 
@@ -103,7 +111,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 1. #1377 Lava bombs, the special mechanic (built).
 2. #1379 Uncork the volcano, shoot to start the eruption (it moves today's Eruption wave to the plug and lights the fall).
 3. #1386 The Overflow, the mid-run twist (after #1379, which starts it).
-4. #1389 The Titan's surge, the boss's ride-changing phase, and the run ending on the fight (after #1386, whose lake he rides).
+4. #1389 The Titan's surge, the boss's ride-changing phase, and the run ending on the fight (built; its booster, #1743).
 5. #1387 Drakes catch the bombs (built).
 
 1 and 2 are independent of each other.

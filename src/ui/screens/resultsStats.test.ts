@@ -35,7 +35,7 @@ describe('isNewRecord', () => {
   })
 })
 
-const RUN: RunLineInput = { kills: 12, totalEnemies: 86, hits: 16, shotsFired: 25, bestCombo: 3, timeRemaining: 49.2, bystanders: null }
+const RUN: RunLineInput = { targetsHit: 12, totalEnemies: 86, hits: 16, shotsFired: 25, bestCombo: 3, timeRemaining: 49.2, bystanders: null }
 const text = (run: RunLineInput) => runLines(run).map((l) => `${l.stat}=${l.text}`)
 
 describe('runLines', () => {

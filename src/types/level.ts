@@ -289,6 +289,11 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
+   * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `BiomeDefinition.pads`): shoot a
+   * pad's buckle and its rats fly, worth `FLIPPED` more each while in the air; `maxScore` counts each one's bonus.
+   */
+  pads?: number
+  /**
    * The wave comes in the dark (#1410, level 10's Echo, `combat/echo.ts`): `maxScore` counts an "Echo!" (`ECHO_KILL`) on
    * each member, shot while a ping shows it. Any bat a ping shows pays it; this marks the ones the ride brings to the dark.
    */
@@ -299,6 +304,12 @@ export interface EnemyWave {
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
    */
   spotter?: boolean
+  /**
+   * Thunderheads (#1401, level 9): the wave's storm puffs drift together in threes, faster on a gust, and three that touch
+   * merge into a thunderhead that throws bolts past the car (`entities/enemies/puffMerge.ts`); `maxScore` counts each wave's
+   * thunderheads shot (`thunderheadBonus`). Storm puffs only.
+   */
+  merge?: boolean
   /** The wave crosses level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): cut, its riders fall as kills; uncut, they get away. Temple spiders only. */
   bridge?: boolean
 }
@@ -355,6 +366,8 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /** Overgrowth (#1415, `biomes/jungle/overgrowth.ts`): creepers grow across the rails, a cut one a bonus outside `maxScore`; level 8 only. */
+  overgrowth?: boolean
   /** Crosswind (#1398, `combat/crosswind.ts`): the gusts that bend every shot, on the level timer; the bonus share in `maxScore`. */
   crosswind?: readonly Gust[]
   /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */

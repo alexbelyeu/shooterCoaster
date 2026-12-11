@@ -6,13 +6,15 @@ import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/Col
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
-import { lobAt, lobSpent, passedCamera, type LobFlight } from './bossProjectile.hot'
+import { aimPoint, lobAt, lobSpent, passedCamera, type LobFlight } from './bossProjectile.hot'
 
 /** What a boss throws: how it flies, what shooting it is worth, how it tumbles and what it does as it passes the rider. */
 export interface BossProjectileKind {
   flight: LobFlight
   /** Points per kill and hit radius (the boss spec's `projectiles` entry carries the score and cap for the server). */
   score: number
+  /** Its kill popup's label, why shooting it down counts. */
+  label?: string
   radius: number
   deathStyle: DeathStyle
   /** Tumble rates (rad/s) about x and y: `base + perSlot * slot`, so no two tumble alike. */
@@ -87,7 +89,7 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
       drop(b)
       // A normal kill with no pop: it vanishes on the hit.
       scoreKill(kind.score)
-      emitKill(b.pos.clone(), kind.score, kind.deathStyle)
+      emitKill(b.pos.clone(), kind.score, kind.deathStyle, kind.label ? { label: kind.label } : undefined)
       lay()
     }
 
@@ -122,8 +124,7 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
           if (!b.live) continue
           b.age += dt
           const s = b.age / flight.flightS
-          _to.copy(_cam).addScaledVector(_right, b.side * flight.side).addScaledVector(_up, -flight.drop)
-          lobAt(b.pos, b.from, _to, s, flight.arc)
+          lobAt(b.pos, b.from, aimPoint(_to, _cam, _right, _up, b.side, flight), s, flight.arc)
           if (passedCamera(b.prevS, s)) {
             eventBus.emit(CAMERA_TRAUMA_EVENT, kind.passTrauma[0], kind.passTrauma[1])
             kind.onPass?.(b.side)

@@ -19,9 +19,9 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   shark: 25,
   jellyfish: 18,
   flyingFish: 12,
-  snowman: 30,
+  snowman: 20,
   snowmanScout: 15,
-  snowmanBrute: 50,
+  snowmanBrute: 35,
   emberWisp: 12,
   lavaGolem: 35,
   fireImp: 18,
@@ -87,6 +87,9 @@ export function crosswindBonus(gusts: readonly Gust[] | undefined): number {
   return Math.round(seconds * READ_THE_WIND.readsPerSecond) * READ_THE_WIND.bonus
 }
 
+// A thunderhead shot down (#1401): `THUNDERHEAD`, `thunderheadCount` and `thunderheadBonus` live with its rules in the sky
+// world's chunk (`entities/enemies/puffMerge.ts`), so the code every level loads carries none of them.
+
 /**
  * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
  * worth `crateScore`) and the kite raiders who bail out of its gondola, all counted in `maxScore` (`mooringsMaxScore`).
@@ -124,6 +127,8 @@ export function airburstBonus(kills: number): number {
  */
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
+/** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut (`CREEPER_CUT.count * CREEPER_CUT.score`, pinned by `overgrowth.test.ts`). Lives here so the shared score bound doesn't pull the jungle's `overgrowth.ts` in (`CREEPER_SECONDS.length` is `count`, pinned by its test). */
+export const OVERGROWTH_BONUS = 125
 /**
  * A snowman a brute threw at the car, shot in flight (#1609, `entities/enemies/bruteThrow.hot.ts`): its kill plus this,
  * with its popup's label. A bonus outside `maxScore` (a brute may find no snowman to throw); each brute throws once, so a
@@ -139,6 +144,14 @@ export function thrownAllies(waves: readonly Pick<EnemyWave, 'type' | 'count'>[]
 /** How many of a wave's members travel under the sand (`EnemyWave.wakes`). */
 export function wakeCount(wave: Pick<EnemyWave, 'count' | 'wakes'>): number {
   return Math.min(wave.count, wave.wakes ?? 0)
+}
+
+/** A rat shot in the air off a crash pad (#1394, level 6, `biomes/gym/crashPads.ts`): its kill plus this. */
+export const FLIPPED = { score: 15, label: 'Flipped!' } as const
+
+/** How many of a wave's members sit on the crash pads (`EnemyWave.pads`). */
+export function padCount(wave: Pick<EnemyWave, 'count' | 'pads'>): number {
+  return Math.min(wave.count, wave.pads ?? 0)
 }
 
 /** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
@@ -175,13 +188,13 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 }
 
 /**
- * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each drone
- * shot blind and each roosting bat shot asleep, each bat in the dark shown by an echo, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
+ * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
     const freed = freedBy(w)
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
       + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
   }, boss ? bossMaxScore(boss) : 0)
 }

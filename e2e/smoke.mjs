@@ -729,18 +729,44 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   }
 }
 
-/**
- * Track fraction short of the photo marker the ride is put at: it must then ride past it (#701). Several frames short
- * even at CI's ~800 ms frames (a frame there rides up to ~0.02).
- */
+/** Track fraction short of the photo marker the ride is put at: it must then ride past it (#701). */
 const PHOTO_APPROACH = 0.03
 /** Frames the ride is held frozen after the jump, so the jumped-to place has drawn before it moves on. */
 const PHOTO_SETTLE_FRAMES = 5
+/**
+ * Most ride seconds a frame rides past the marker, whatever the runner's frame time (#1725): on the frame time a ~1.5 s
+ * CI frame rode ~0.04 of the track, near the 0.05 step `passedPhoto` reads as a jump, never a pass.
+ */
+const PHOTO_RIDE_STEP = 0.2
+/**
+ * The ride after the jump stops waiting once the car is this far past the marker (the photo was missed) or after
+ * PHOTO_RIDE_FRAMES frames. A frame count alone failed level 9 (7 Dec, #1760): its ride is slow at the marker, and 30
+ * frames at the 0.2 s step covered 0.026 of the 0.03 approach.
+ */
+const PHOTO_PAST_MARKER = 0.01
+/** Most frames ridden after the jump: enough for the slowest ride to cover the approach at the step, several times. */
+const PHOTO_RIDE_FRAMES = 150
+/** No frame drawn in this long is a stalled page, not a slow runner: the photo step stops waiting. */
+const PHOTO_STALL_MS = 60000
 /**
  * Most ms writing the photo's moment may take on the marker's frame (#701: the camera, the level time and the enemy
  * parts in view, written in place). The ride renders nothing for the photo; it is developed behind the results.
  */
 const PHOTO_POSE_MAX_MS = 8
+
+/** Polls `read` (in the page: `{ done, frames }`) until done or `frames` more frames are drawn; the last read, with `drawn`. */
+async function waitPhotoFrames(page, read, frames) {
+  let last = await page.evaluate(read)
+  const f0 = last.frames
+  let drawnAt = Date.now()
+  while (!last.done && last.frames - f0 < frames && Date.now() - drawnAt <= PHOTO_STALL_MS) {
+    await page.waitForTimeout(100)
+    const now = await page.evaluate(read)
+    if (now.frames !== last.frames) drawnAt = Date.now()
+    last = now
+  }
+  return { ...last, drawn: last.frames - f0 }
+}
 
 /**
  * The on-ride photo's moment (#701): unless the ride already passed the level's marker, put it just short and let it
@@ -748,8 +774,7 @@ const PHOTO_POSE_MAX_MS = 8
  * screen's (`ridePhotoDeveloped`).
  */
 async function ridePhotoProblems(page, id) {
-  // The jump is made with the ride frozen: on a slow runner one frame rides further than the approach, and a jump and
-  // a pass on the same frame read as one jump, never a pass. Frozen, `RidePhoto` sees the car short of the marker first.
+  // Jumped frozen, so `RidePhoto` sees the car short of the marker before it passes: one frame doing both reads as a jump.
   const start = await page.evaluate((approach) => {
     const s = window.__SC_TEST__
     if (s.ridePhoto.at == null) return null
@@ -759,32 +784,43 @@ async function ridePhotoProblems(page, id) {
       s.setTimeScale(0)
       s.rideTo = Math.max(0, s.ridePhoto.at - approach)
     }
-    return { taken, frames: s.frames }
+    return { taken, rideRate: s.rideRate, timerStepMax: s.timerStepMax }
   }, PHOTO_APPROACH)
   if (!start) return { problems: ['on-ride photo: no marker (RidePhoto not mounted)'], result: null }
   let jumpedTo = null
+  let ride = null
   if (!start.taken) {
-    await page.waitForFunction((f) => window.__SC_TEST__.frames >= f, start.frames + PHOTO_SETTLE_FRAMES, { timeout: 30000, polling: 50 }).catch(() => {})
-    jumpedTo = await page.evaluate(() => {
+    await waitPhotoFrames(page, () => ({ done: false, frames: window.__SC_TEST__.frames }), PHOTO_SETTLE_FRAMES)
+    jumpedTo = await page.evaluate((step) => {
       const s = window.__SC_TEST__
+      s.rideRate = 1
+      s.timerStepMax = step
       s.setTimeScale(1)
       return s.rideProgress
-    })
+    }, PHOTO_RIDE_STEP)
+    ride = await waitPhotoFrames(
+      page,
+      new Function(`const s = window.__SC_TEST__; return { done: s.ridePhoto.taken || s.rideProgress > s.ridePhoto.at + ${PHOTO_PAST_MARKER}, frames: s.frames }`),
+      PHOTO_RIDE_FRAMES,
+    )
+    await page.evaluate(({ rideRate, timerStepMax }) => {
+      window.__SC_TEST__.rideRate = rideRate
+      window.__SC_TEST__.timerStepMax = timerStepMax
+    }, start)
   }
-  const flash = start.taken
+  const flashed = start.taken
     ? null
-    : page.waitForFunction(() => window.__SC_TEST__.ridePhoto.flashed, null, { timeout: 60000, polling: 100 }).then(() => true, () => false)
-  const taken = await page
-    .waitForFunction(() => window.__SC_TEST__.ridePhoto.taken, null, { timeout: 60000, polling: 100 })
-    .then(() => true, () => false)
+    : (await waitPhotoFrames(page, () => ({ done: window.__SC_TEST__.ridePhoto.flashed, frames: window.__SC_TEST__.frames }), PHOTO_SETTLE_FRAMES)).done
   const result = await page.evaluate(() => ({ ...window.__SC_TEST__.ridePhoto, avgFrameMs: window.__SC_TEST__.avgFrameMs }))
   const problems = []
-  if (!taken) problems.push(`on-ride photo not taken (marker at track ${result.at?.toFixed(4)}, ride at ${(await page.evaluate(() => window.__SC_TEST__.rideProgress)).toFixed(4)}; jumped to ${jumpedTo?.toFixed(4)})`)
-  else {
-    if (flash && !(await flash)) problems.push('on-ride photo: no flash on screen')
+  if (!result.taken) {
+    const now = await page.evaluate(() => window.__SC_TEST__.rideProgress)
+    problems.push(`on-ride photo not taken (marker at track ${result.at?.toFixed(4)}, ride at ${now.toFixed(4)}; jumped to ${jumpedTo?.toFixed(4)}, ${ride?.drawn} frames ridden)`)
+  } else {
+    if (flashed === false) problems.push('on-ride photo: no flash on screen')
     if (result.poseMs > PHOTO_POSE_MAX_MS) problems.push(`on-ride photo: writing its moment took ${result.poseMs.toFixed(1)} ms, over ${PHOTO_POSE_MAX_MS} (${result.parts} enemy parts)`)
   }
-  return { problems, result: { ...result, flash: flash ? await flash : null, id } }
+  return { problems, result: { ...result, flash: flashed, id } }
 }
 
 /** Where `<id>-falls*.png` look from: the car behind the curtain's chord, the shrine's back wall ahead (#1416). */
@@ -1195,7 +1231,9 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   for (const stat of ['hits', 'accuracy', 'combo', 'time']) {
     if (!(stat in screen.rows)) problems.push(`results screen has no "${stat}" line`)
   }
-  if (screen.rows.hits && !screen.rows.hits.startsWith(`${stats.kills} of `)) problems.push(`results hits "${screen.rows.hits}" != ${stats.kills}`)
+  if (screen.rows.hits && screen.rows.hits !== `${stats.targetsHit} of ${stats.totalEnemies} hit`) problems.push(`results hits "${screen.rows.hits}" != ${stats.targetsHit} of ${stats.totalEnemies}`)
+  // #1745: never more hit than the level had.
+  if (stats.targetsHit > stats.totalEnemies) problems.push(`results hits ${stats.targetsHit} over the ${stats.totalEnemies} targets`)
   if (stats.shotsFired > 0 && !/^\d+% /.test(screen.rows.accuracy ?? '')) problems.push(`results accuracy "${screen.rows.accuracy}" with ${stats.shotsFired} shots`)
   for (const label of ['Levels', 'Replay', 'Share']) {
     // #254: the portal zip (--base) has no Share, whose scoaster.com link would take its players off the portal.
@@ -2776,6 +2814,14 @@ async function pacingCheck(page, id) {
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
+  // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
+  const creepers = await page.evaluate((lid) => ({
+    grows: window.__SC_TEST__.levels().find((l) => l.id === lid)?.overgrowth ?? false,
+    ...window.__SC_TEST__.overgrowth(),
+  }), id)
+  pacing.overgrowth = creepers
+  if (creepers.grows && creepers.cut === 0) problems.push(`overgrowth: ${creepers.grown} creepers grown, none cut`)
+  if (!creepers.grows && creepers.grown > 0) problems.push(`overgrowth: ${creepers.grown} creepers grown on a level without it`)
   if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
   const budget = BUDGETS.pacing?.[id]
   // A placeholder is filled by the caller once the page's errors are counted too (`fillPlaceholderBudget`).
@@ -2877,7 +2923,7 @@ async function stepBoss(page, seconds, ready) {
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -2973,6 +3019,13 @@ async function bossCheck(page, check) {
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     midSurfaced += (await stepBoss(page, midSettleS, { exposed: 1 })) ?? midSettleS
     const midPhase = (await boss()).phase
+    const shot = midShots[i]
+    if (shot) {
+      const ids = (await boss()).exposed.map((e) => e.id)
+      if (!ids.length || ids.some((id) => !shot.ids.some((p) => id.startsWith(p))))
+        problems.push(`in mid phase ${midPhase} the exposed weak points are [${ids}] (want only ${shot.ids.join('* / ')}*)`)
+      await page.screenshot({ path: path.join(OUT, `${level}-${shot.name}.png`), timeout: SHOT_TIMEOUT })
+    }
     for (let round = 0; round < 8 && (await boss()).phase === midPhase; round++) {
       if (round > 0) await stepBoss(page, 0.5, { exposed: 1 })
       const hp = (await boss()).exposed.reduce((sum, e) => sum + e.hp, 0)
