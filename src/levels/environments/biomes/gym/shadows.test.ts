@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { buildContactShadowGeometry, SHADOW_LIFT } from '../../shared/contactShadows'
-import { FLAME, PIT, piece, toBlockout, toWorld } from './blockout'
+import { FLAME, piece, toBlockout, toWorld } from './blockout'
 import { GYM_SCALE } from './scale'
-import { PATHS, onPath } from './floorPaths'
-import { gymShadowCasters, standingSurfaceAt } from './shadows'
+import { onPath } from './floorPaths'
+import { gymShadowCasters } from './shadows'
+import { standingSurfaceAt } from './surface.hot'
 
 describe('gym contact shadows', () => {
   const casters = gymShadowCasters()
@@ -14,16 +15,6 @@ describe('gym contact shadows', () => {
     expect(under).toBeDefined()
     const pad = piece('pad', 'pad-flame')
     expect(under!.ground!(flame.x, flame.z)).toBeCloseTo((pad.base + pad.thick) * GYM_SCALE)
-  })
-
-  it("stands the Tree on the pit's mats", () => {
-    const tree = piece('tree')
-    expect(standingSurfaceAt(tree.x, tree.z)).toBe(PIT.floorY + PIT.mats)
-  })
-
-  it('lays shadows on a walkway at floor level, not on the mats it cuts through', () => {
-    const ring = PATHS[0]
-    expect(standingSurfaceAt((ring.minX + ring.maxX) / 2, (ring.minZ + ring.maxZ) / 2)).toBe(0)
   })
 
   it("lays every shadow cell over a walkway at the walkway's floor, the Flame's beside its raised mats too (#683)", () => {

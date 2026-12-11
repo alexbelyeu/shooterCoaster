@@ -66,6 +66,6 @@ frame and the frames over 100 ms per level (`e2e-results/throttle.json`; the nig
 `drawCalls`/`triangles` vary with the camera: compare levels with the `scene` totals the
 smoke prints. **The full list of what each step checks, its flags and the test hook
 (`?e2e=1` → `window.__SC_TEST__`, the API the smoke and `npm run clip` drive) is in
-`e2e/README.md`**: read it before changing `e2e/`, `src/testing/e2eHook.tsx` or anything a
+`e2e/README.md`**: read it before changing `e2e/`, the test hook (`src/testing/e2eHook.tsx`, `src/testing/hooks/`) or anything a
 smoke step checks, or when a failure needs more than its summary line.
 

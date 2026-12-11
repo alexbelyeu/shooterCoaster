@@ -111,7 +111,7 @@ describe('shouldComment', () => {
 /** A fake REST API: open PRs, verify per head SHA, comments; records writes. `fail` names the error a write throws. */
 function fakeApi(opts: {
   prs: ReturnType<typeof pr>[]; verify?: Record<string, object>; comments?: Record<number, object[]>; commitPrs?: object[]
-  fail?: (route: string, params: Record<string, any>) => string | undefined
+  fail?: (route: string, params: Record<string, any>) => string | undefined; runAttempt?: number
 }) {
   const writes: { route: string; params: Record<string, unknown> }[] = []
   const api = async (route: string, params: Record<string, any> = {}) => {
@@ -128,6 +128,7 @@ function fakeApi(opts: {
       }
       if (route === 'GET /repos/{owner}/{repo}/issues/{issue_number}/comments') return opts.comments?.[params.issue_number] ?? []
       if (route === 'GET /repos/{owner}/{repo}/branches/{branch}') return { commit: { sha: 'main000999' } }
+      if (route === 'GET /repos/{owner}/{repo}/actions/runs/{run_id}') return { id: params.run_id, run_attempt: opts.runAttempt ?? 1 }
       throw new Error(`unexpected ${route}`)
     }
     writes.push({ route, params })
@@ -193,6 +194,31 @@ describe('runGate', () => {
     const running = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: verify('queued') } })
     await run(running, 'schedule')
     expect(running.writes).toEqual([])
+  })
+
+  it('re-runs the CI run of a cancelled verify, at most twice, then says so (#1771)', async () => {
+    const cancelled = { ...verify('completed', 'cancelled'), details_url: 'https://github.com/o/r/actions/runs/4794/job/1470' }
+    expect(gate.decide(pr(7), cancelled, REPO).action).toBe('rerun')
+    expect(gate.runIdOf(cancelled)).toBe(4794)
+    expect(gate.runIdOf(verify('completed', 'cancelled'))).toBeNull()
+
+    const first = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: cancelled } })
+    const res = await run(first, 'schedule')
+    expect(first.writes).toEqual([{ route: 'POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs', params: { run_id: 4794 } }])
+    expect(res.lines).toEqual(['#7: re-ran CI run 4794 (attempt 2): `verify` was cancelled (abc1234)'])
+
+    const dry = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: cancelled } })
+    await run(dry, 'schedule', {}, true)
+    expect(dry.writes).toEqual([])
+
+    const second = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: cancelled }, runAttempt: gate.MAX_RERUN_ATTEMPT })
+    await run(second, 'schedule')
+    expect(second.writes.map((w) => w.route)).toEqual(['POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs'])
+
+    const spent = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: cancelled }, runAttempt: gate.MAX_RERUN_ATTEMPT + 1 })
+    await run(spent, 'schedule')
+    expect(spent.writes).toHaveLength(1)
+    expect(spent.writes[0].params.body).toMatch(/^Auto-merge skipped: `verify` was cancelled on the head commit, and CI has already been re-run 2 times\./)
   })
 
   const MERGE = 'PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge'
