@@ -15,14 +15,15 @@ import { CARRION_GROUND, answerKill } from './carrion.hot'
 import { gameTime } from '@/core/gameClock'
 import { UNEARTHED } from '@/levels/scoring'
 import {
-  SCORPION_GEO, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
+  SCORPION_GEO, SCORPION_SCUTTLE, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
   SCORPION_SHELL_MAT, SCORPION_TAIL_MAT,
   WAKE_DUST_COLOR, WAKE_FURROW_COLOR, WAKE_FURROW_MOUNDS, WAKE_GEO, WAKE_HOLE_COLOR, WAKE_INSTANCES, WAKE_MAT,
 } from './desertEnemyAssets'
 
 /**
  * Ground-crawling scorpion: dark chitin with amber jointed legs, in two draw
- * calls (merged shell, swaying tail with its glowing stinger). Scuttles round a small loop through
+ * calls (merged shell, swaying tail with its glowing stinger). Its eight legs step in two alternating sets in the shell's
+ * vertex shader (`SCORPION_SCUTTLE`); shot, its tail flicks forward over its back. Scuttles round a small loop through
  * where it was placed (#494: a straight crawl took it hundreds of units out of the view its
  * placement chose within seconds), following terrain height. On a dark section's floor (#937, level 2's passage) it
  * holds its spot between the rails and the wall instead, shuffling to and fro down the passage and facing the car.
@@ -38,6 +39,9 @@ const FLOOR_SWAY = 0.3
 /** How far below its spot it starts to rise from, and how high a shot under the sand throws it. */
 const SURFACE_DEPTH = 22
 const UNEARTHED_LIFT = 16
+
+/** The tail's strike on a hit (radians forward about its root). */
+const TAIL_FLICK = 0.6
 
 const UNEARTHED_BONUS: KillBonus = { points: UNEARTHED.score, label: UNEARTHED.label }
 
@@ -77,6 +81,7 @@ export default function Scorpion(props: EnemyProps) {
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
       at.current = mesh
+      SCORPION_SCUTTLE.value = time
       let heading: number
       let loopTime = time
       if (wake) {
@@ -130,7 +135,10 @@ export default function Scorpion(props: EnemyProps) {
       if (sunk < 0) return 'escaped'
       mesh.position.y -= sunk
       if (bodyRef.current) bodyRef.current.rotation.y = -heading
-      if (tailRef.current) tailRef.current.rotation.z = Math.sin(time * 2.5) * 0.2
+      if (tailRef.current) {
+        tailRef.current.rotation.z = Math.sin(time * 2.5) * 0.2
+        tailRef.current.rotation.x = Math.sin(time * 1.7) * 0.08
+      }
     },
     [moveAngle, turnRate, heightFn, floor, burrow, wake, camera],
   )
@@ -143,6 +151,7 @@ export default function Scorpion(props: EnemyProps) {
     if (p && ground && !floor) answerKill(p.x, p.z, gameTime(), ground)
     // Its furrow goes with the burst: never flashed white (an instanced white is a program the warm-up never drew).
     if (furrowRef.current) furrowRef.current.visible = false
+    if (tailRef.current) tailRef.current.rotation.x = TAIL_FLICK
     const body = bodyRef.current
     if (!underSand.current || !body) return
     body.visible = true

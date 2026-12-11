@@ -6,7 +6,7 @@ import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/Col
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
-import { lobAt, lobSpent, passedCamera, type LobFlight } from './bossProjectile.hot'
+import { aimPoint, lobAt, lobSpent, passedCamera, type LobFlight } from './bossProjectile.hot'
 
 /** What a boss throws: how it flies, what shooting it is worth, how it tumbles and what it does as it passes the rider. */
 export interface BossProjectileKind {
@@ -124,8 +124,7 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
           if (!b.live) continue
           b.age += dt
           const s = b.age / flight.flightS
-          _to.copy(_cam).addScaledVector(_right, b.side * flight.side).addScaledVector(_up, -flight.drop)
-          lobAt(b.pos, b.from, _to, s, flight.arc)
+          lobAt(b.pos, b.from, aimPoint(_to, _cam, _right, _up, b.side, flight), s, flight.arc)
           if (passedCamera(b.prevS, s)) {
             eventBus.emit(CAMERA_TRAUMA_EVENT, kind.passTrauma[0], kind.passTrauma[1])
             kind.onPass?.(b.side)
