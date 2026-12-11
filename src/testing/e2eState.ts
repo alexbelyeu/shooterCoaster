@@ -55,12 +55,7 @@ export const countsInTally = (id: string) => {
 }
 /** This run's creepers (#1415, level 8's Overgrowth): grown across the rails, cut at the knot, torn through by the car. */
 export const overgrowthTally = { grown: 0, cut: 0, snagged: 0 }
-export function recordE2EOvergrowth(kind: 'grow' | 'cut' | 'snag') {
-  if (!isE2E) return
-  if (kind === 'grow') overgrowthTally.grown++
-  else if (kind === 'cut') overgrowthTally.cut++
-  else overgrowthTally.snagged++
-}
+export const recordE2EOvergrowth = (kind: keyof typeof overgrowthTally) => { if (isE2E) overgrowthTally[kind]++ }
 export function resetRunTally() {
   overgrowthTally.grown = 0
   overgrowthTally.cut = 0

@@ -8,6 +8,5 @@ export function emitBonus(position: BonusScoredEvent['position'], bonus: KillBon
   const store = useGameStore.getState()
   store.addScore(bonus.points)
   const { multiplier } = store.combo
-  const event: BonusScoredEvent = { position, score: Math.round(bonus.points * multiplier), multiplier, label: bonus.label, ...extra }
-  eventBus.emit(BONUS_SCORED_EVENT, event)
+  eventBus.emit(BONUS_SCORED_EVENT, { position, score: Math.round(bonus.points * multiplier), multiplier, label: bonus.label, ...extra } satisfies BonusScoredEvent)
 }

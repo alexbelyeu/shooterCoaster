@@ -211,7 +211,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
       if (crossing === 'grow' && state.phase[i] === WAITING) {
         state.phase[i] = GROWING
         state.age[i] = 0
-        recordE2EOvergrowth('grow')
+        recordE2EOvergrowth('grown')
       } else if (crossing === 'reach' && state.phase[i] === GROWING) {
         state.phase[i] = TORN
         state.gone[i] = 0
@@ -222,7 +222,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
         getExplosionPool()?.explode(assets.at, CREEPER_SNAG_DEATH_STYLE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, SNAG_TRAUMA, SNAG_TRAUMA_MS)
         sfx().kill(1, 'flutter', null)
-        recordE2EOvergrowth('snag')
+        recordE2EOvergrowth('snagged')
       }
 
       const p = state.phase[i]
