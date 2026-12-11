@@ -21,12 +21,15 @@ const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
 const table = buildArcTable(curve)
 const ground = createTerrainSurface(createHeightFunction('themePark', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('themePark'))
-const tow = towOf(level.track.mechanics)
-const at = level.boss?.at
-if (!tow || at === undefined) throw new Error('level 1 has a tow and a boss')
+const tow = towOf(level.track.mechanics) ?? missing('a tow')
+const at = level.boss?.at ?? missing('a boss')
 const profile = rideProfile(table, rideModel(level.track, table), 90)
 const eyeUp = EYE_HEIGHT * getTrackDimensions(level.track).trackScale
 const { hullX, gondolaY, cells, balloons, balloonScale } = BLIMP_LAYOUT
+
+function missing(what: string): never {
+  throw new Error(`level 1 has ${what}`)
+}
 
 /** Every vertex it draws, as local triplets. */
 function drawnPoints(withBalloons: boolean): number[] {
