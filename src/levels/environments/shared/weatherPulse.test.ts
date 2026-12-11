@@ -10,7 +10,7 @@ describe('weatherFog', () => {
 
   it('lets the fog go exactly once the pulse has cleared', () => {
     const out = { near: 0, far: 0 }
-    const seconds = weatherSeconds('sandstorm')
+    const seconds = weatherSeconds(look.pulse)
     for (const elapsed of [0.5, 2, seconds - 0.5]) weatherFog(look, boostStrength(look.pulse, elapsed), out)
     weatherFog(look, boostStrength(look.pulse, seconds + 0.1), out)
     expect(out).toEqual({ near: 1, far: 1 })
@@ -55,9 +55,9 @@ describe('level weather', () => {
 
   // The blizzard builds for 7 s and holds to the shelf's break (#1384)
   it.each(withWeather)('%s: one kind, 4-11 s, cleared before the boss', (_, level) => {
-    const { kind, wave } = levelWeather(level.enemies)!
+    const { wave, pulse } = levelWeather(level.enemies)!
     expect(new Set(level.enemies.flatMap((w) => (w.weather ? [w.weather] : []))).size).toBe(1)
-    const seconds = weatherSeconds(kind)
+    const seconds = weatherSeconds(pulse)
     expect(seconds).toBeGreaterThanOrEqual(4)
     expect(seconds).toBeLessThanOrEqual(11)
     expect(wave.spawnDelay! + seconds).toBeLessThan(level.boss?.at ?? 60)
