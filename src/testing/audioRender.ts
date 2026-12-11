@@ -2,8 +2,7 @@
 import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
 import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
-import { AMBIENCE_LOOP_S } from '@/audio/ambience'
-import { FIREWORK_BIOMES, KILL_SOUNDS, spatial, type KillSound } from '@/audio/sfxDesign'
+import { AMBIENCE_LOOP_S, FIREWORK_BIOMES, KILL_SOUNDS, spatial, type KillSound } from '@/audio/sfxDesign'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
@@ -584,11 +583,16 @@ export async function renderAudio(req: AudioRenderRequest, seed = 1): Promise<Au
   sfx = arcade.arcadeSfx
   // The arcade bake is async, so it runs before the render.
   let plan: Plan
+  // A level's bank carries its world's ambience, which its world's chunk draws (as `LevelAudio` passes it).
+  const ambienceOf = async (level: string) => (await (await import('@/levels/environments/worlds')).loadWorld(biomeOf(level))).ambience
   if (req.kind === 'launch') {
     await sfx.prepare(null, 'themePark')
-    plan = launchPlan(req.level, await arcade.prebake(req.level, biomeOf(req.level)))
+    plan = launchPlan(req.level, await arcade.prebake(req.level, biomeOf(req.level), await ambienceOf(req.level)))
   } else {
-    if (req.kind !== 'music') await sfx.prepare(req.level ?? 'level1', biomeOf(req.level ?? 'level1'))
+    if (req.kind !== 'music') {
+      const level = req.level ?? 'level1'
+      await sfx.prepare(level, biomeOf(level), await ambienceOf(level))
+    }
     plan = (RENDERS[req.kind] as (r: GamePlanRequest) => Plan)(req)
   }
   const buffer = await renderOffline({ seconds: plan.seconds, seed }, plan.script, stopAll)

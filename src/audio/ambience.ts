@@ -1,6 +1,6 @@
 /** Ambience design data (#1446), pure; its own module so the lazy arcade engine carries it, not the startup chunk (`sfx.ts` imports `sfxDesign.ts`). */
 import type { BiomeType } from '@/types/level'
-import { ARCADE_SOUNDS } from './sfxDesign'
+import { AMBIENCE_LOOP_S, ARCADE_SOUNDS } from './sfxDesign'
 
 /**
  * A world's ambience (#1446): one mono loop of `AMBIENCE_LOOP_S` (recipes in `arcade/ambience.ts`), played by two voices
@@ -16,7 +16,7 @@ export interface AmbienceSpec {
   detailM: readonly [number, number]
 }
 
-export const AMBIENCE_LOOP_S = 6
+export { AMBIENCE_LOOP_S }
 /** The loop's equal-power crossfade, folded over its start by the bake. */
 export const AMBIENCE_XFADE_S = 1
 export const AMBIENCE_DETAILS = 3

@@ -3,7 +3,7 @@
 export const USAGE =
   'npm run new-world -- <levelId> --name "<Name>" --biome <biome> [--interior] [--score-from <levelId>] [--dry-run]'
 
-export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts']
+export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts', 'ambience.ts']
 
 /** Every file the scaffold edits (`scoring.ts` is only read). */
 export const EDITED_FILES = {
@@ -19,6 +19,7 @@ export const EDITED_FILES = {
   theme: 'src/ui/theme.ts',
   postcard: 'src/ui/screens/LevelPostcard.tsx',
   sfx: 'src/audio/sfxDesign.ts',
+  ambience: 'src/audio/ambience.ts',
   scores: 'src/audio/scores/index.ts',
   medals: 'src/levels/medals.ts',
   budgets: 'budgets.json',
@@ -366,6 +367,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     { path: F.theme, content: insertInObject(text(F.theme), /export const BIOME_UI\b/, themeEntry, F.theme), what: `BIOME_UI.${biome} accent + postcard sky` },
     { path: F.postcard, content: insertInObject(text(F.postcard), /const SCENES\b/, fill(entryOf(templates, 'postcard.tsx', 'SCENES'), v), F.postcard), what: `the level-select postcard stub` },
     { path: F.sfx, content: sfx, what: `BIOME_REVERB.${biome}, SCORE_KEYS.${id} (${scoreFrom}'s key)` },
+    { path: F.ambience, content: insertInObject(text(F.ambience), /export const AMBIENCE\b/, fill(entryOf(templates, registrations, 'AMBIENCE'), v), F.ambience), what: `AMBIENCE.${biome}: a placeholder bed (biomes/${biome}/ambience.ts)` },
     { path: F.scores, content: scores, what: `SCORES.${id}` },
     { path: F.medals, content: insertInObject(text(F.medals), /export const LEVEL_MEDALS\b/, medalsEntry(id), F.medals), what: `LEVEL_MEDALS.${id}: starter medals (${STARTER_MEDALS.map((m) => m.name).join(', ')}, Hidden Gold)` },
     { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} and smokeRideMsPerFrame.${id} = ${rideMs} (${previous}'s), scene.${id} + pacing.${id} placeholders, worldChunkGzipKB.${biome} = ${NEW_WORLD_CHUNK_KB} (jsTotalGzipKB with it)` },

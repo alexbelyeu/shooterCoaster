@@ -235,6 +235,9 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   'ambience.detail': { prio: PRIO.ambient, db: -20, send: 0.3 },
 }
 
+/** The ambience bed's loop (`ambience.ts`); here so the e2e render reads it without pulling the ambience module into startup. */
+export const AMBIENCE_LOOP_S = 6
+
 /** Voices playing at once; the e2e `audioBurst(64, 32)` must never take more. */
 export const VOICE_BUDGET = 24
 export const STEAL_FADE_S = 0.004

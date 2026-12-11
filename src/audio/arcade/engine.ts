@@ -17,6 +17,7 @@ import {
 } from '../sfxDesign'
 import { AMBIENCE, AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceDetail, type AmbienceState } from '../ambience'
 import type { Placement, SfxEngine, UiSound, VoiceStats } from '../sfx'
+import { AMBIENCE_KIT, type WorldAmbienceDraw } from './ambience'
 import { bakeBank, type Bank } from './bake'
 import type { BakeSpec } from './recipes'
 
@@ -345,7 +346,8 @@ function disposeGraph() {
   }
 }
 
-function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null): BakeSpec {
+/** `ambience`: the level's world's drawing (#1446), from its chunk (`World.ambience`): only that world downloads it. */
+function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null, ambience?: WorldAmbienceDraw): BakeSpec {
   const id = scoreIdFor(scoreId)
   const song = compile(SCORES[id])
   const section = barSection(song)!
@@ -358,7 +360,7 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     boss: !!config?.boss,
     fireworks: FIREWORK_BIOMES.includes(levelBiome),
     barker: !!config?.barkerCall,
-    ambience: !!config,
+    ambience: config && ambience ? ambience(AMBIENCE_KIT) : null,
     shelfBreak: !!config?.environment?.shelfBreak,
     overflow: !!config?.environment?.overflow,
   }
@@ -374,9 +376,9 @@ function install(key: string, spec: BakeSpec, baked: Bank) {
 }
 
 /** Offline renders (`npm run audio:render -- --launch`): bakes a level's bank now, to land at a scripted moment of the render. */
-export async function prebake(level: string, levelBiome: BiomeType): Promise<() => void> {
+export async function prebake(level: string, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<() => void> {
   const key = `${scoreIdOf(level)}:${levelBiome}`
-  const spec = bakeSpec(scoreIdOf(level), levelBiome, level)
+  const spec = bakeSpec(scoreIdOf(level), levelBiome, level, ambience)
   const baked = await bakeBank(spec, BAKE_RATE, hashString(key))
   return () => {
     wanted = key
@@ -385,7 +387,7 @@ export async function prebake(level: string, levelBiome: BiomeType): Promise<() 
 }
 
 /** A bake installs only if it is still the one `wanted`: a menu's and a level's prepare can overlap. */
-function prepare(level: string | null, levelBiome: BiomeType): Promise<void> {
+function prepare(level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void> {
   const key = `${scoreIdOf(level)}:${levelBiome}`
   wanted = key
   if (bank && bankKey === key) {
@@ -393,7 +395,7 @@ function prepare(level: string | null, levelBiome: BiomeType): Promise<void> {
     return Promise.resolve()
   }
   if (baking?.key === key) return baking.promise
-  const spec = bakeSpec(scoreIdOf(level), levelBiome, level)
+  const spec = bakeSpec(scoreIdOf(level), levelBiome, level, ambience)
   const promise = bakeBank(spec, isAudioReady() ? audioContext().sampleRate : BAKE_RATE, hashString(key))
     .then((baked) => {
       if (wanted === key) install(key, spec, baked)

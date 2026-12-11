@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { BiomeType } from '@/types/level'
 import { lazyChunk } from '@/core/staleBuild'
 import type { WeaponId } from '@/combat/weapons/weaponTypes'
+import type { WorldAmbienceDraw } from './arcade/ambience'
 import { dropSound } from './soundGuard'
 import { spatial, type KillSound } from './sfxDesign'
 
@@ -28,8 +29,8 @@ export interface VoiceStats {
 export type UiSound = 'select' | 'back' | 'launch' | 'whoosh'
 
 export interface SfxEngine {
-  /** `level` null: the menus' sounds. */
-  prepare(level: string | null, biome: BiomeType): Promise<void>
+  /** `level` null: the menus' sounds. `ambience`: the level's world's (`World.ambience`, #1446), none without it. */
+  prepare(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void>
   fire(auto: boolean, weapon?: WeaponId): void
   pickup(): void
   hit(combo: number, at: Placement | null): void
@@ -124,7 +125,7 @@ export const silentSfx: SfxEngine = {
 /** Until the arcade chunk has loaded. */
 const pendingArcade: SfxEngine = {
   ...silentSfx,
-  prepare: (level, biome) => loadArcade().then((m) => m.arcadeSfx.prepare(level, biome)),
+  prepare: (level, biome, ambience) => loadArcade().then((m) => m.arcadeSfx.prepare(level, biome, ambience)),
 }
 
 let active: SfxEngine = pendingArcade
@@ -134,8 +135,8 @@ export function sfx(): SfxEngine {
 }
 
 /** A failed bake drops the level's sounds, never the page; the promise never rejects. */
-export function prepareSfx(level: string | null, biome: BiomeType): Promise<void> {
-  return active.prepare(level, biome).catch((e) => dropSound('sfx prepare', e))
+export function prepareSfx(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void> {
+  return active.prepare(level, biome, ambience).catch((e) => dropSound('sfx prepare', e))
 }
 
 let listener: THREE.Camera | null = null

@@ -1,6 +1,7 @@
 import type { AtmosphereConfig } from '@/levels/environments/atmosphere'
 import type { TerrainConfig } from '@/utils/terrainNoise'
 import type { BiomeReverb } from '@/audio/sfxDesign'
+import type { AmbienceSpec } from '@/audio/ambience'
 
 // The outdoor world's entries in the game's per-biome records: `npm run new-world` inserts each record's one entry
 // into the record of the same name.
@@ -66,4 +67,10 @@ export const BIOME_TERRAIN_CONFIGS: Record<string, TerrainConfig> = {
 /** src/audio/sfxDesign.ts */
 export const BIOME_REVERB: Record<string, BiomeReverb> = {
   __BIOME__: { seconds: 1.6, decayPow: 3.2, toneHz: 7000, level: 0.8, preDelayMs: 16, early: 0.08, slap: null },
+}
+
+/** src/audio/ambience.ts */
+export const AMBIENCE: Record<string, AmbienceSpec> = {
+  // __NAME__ (scaffolded): the template's placeholder bed and details (`biomes/__BIOME__/ambience.ts`), at the quieter worlds' levels.
+  __BIOME__: { bedDb: -2, width: 0.6, detailDb: -2, detailEveryS: [6, 12], detailM: [80, 200] },
 }

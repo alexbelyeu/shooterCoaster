@@ -8,6 +8,7 @@ import { ECHO_RING } from './echoRing'
 import { BLIMP_WARMUP } from '@/entities/bosses/blimpAssets'
 import { mine } from '.'
 import { rides } from './rides'
+import { ambience } from './ambience'
 
 /**
  * The Haunted Mine's chunk (#862): its biome, its bats, ghost lanterns and skeleton miners, its boss (the Golden Blimp holds the slot until the Mine Wyrm,
@@ -18,5 +19,6 @@ export const world: World = {
   enemies: { bat: Bat, ghostLantern: GhostLantern, skeletonMiner: SkeletonMiner },
   bosses: { goldenBlimp: GoldenBlimp },
   warmup: [...MINE_ENEMY_WARMUP, ...BLIMP_WARMUP, ECHO_RING],
+  ambience,
   rides,
 }

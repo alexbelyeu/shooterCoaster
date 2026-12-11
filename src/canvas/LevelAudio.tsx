@@ -11,6 +11,7 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushComplete, rushStages } from '@/levels/bossRush'
 import { isInRun, isLevelActive } from '@/store/startPhase'
 import { reportLoad } from '@/core/loadProgress'
+import { useWorld } from '@/levels/environments/worlds'
 import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT } from '@/effects/fireworks'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { RESULTS_CUTS, resultsCut, type ResultsCut } from '@/audio/scores/resultsCut'
@@ -109,6 +110,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const camera = useThree((s) => s.camera)
+  const world = useWorld()
 
   useEffect(() => {
     setSfxListener(camera)
@@ -144,7 +146,7 @@ export default function LevelAudio() {
     // Audio can unlock after the level mounts (PLAY waits for it only briefly).
     // The loading screen waits for the SFX bake and the score's start (#674).
     const cancelStart = whenAudioReady(() => {
-      void Promise.all([followPhase(useGameStore.getState().phase, level), prepareSfx(level, biome)]).then(() =>
+      void Promise.all([followPhase(useGameStore.getState().phase, level), prepareSfx(level, biome, world.ambience)]).then(() =>
         reportLoad(currentLevel, 'audio', 1),
       )
     })
@@ -159,7 +161,7 @@ export default function LevelAudio() {
       sfx().dispose(level)
       setMusicDucked(false, true)
     }
-  }, [currentLevel])
+  }, [currentLevel, world])
 
   // Not in useFrame: a hidden tab gets no frames but must still go quiet.
   useEffect(() => {

@@ -9,6 +9,7 @@ import { rides } from './rides'
 import { INFERNO_ENEMY_WARMUP } from '@/entities/enemies/infernoEnemyAssets'
 import { DRAKE_ROAR_WARMUP } from '@/entities/enemies/drakeRoar'
 import { TITAN_WARMUP } from '@/entities/bosses/titanAssets'
+import { ambience } from './ambience'
 
 /** The volcanic world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
@@ -16,5 +17,6 @@ export const world: World = {
   enemies: { emberWisp: EmberWisp, lavaGolem: LavaGolem, fireImp: FireImp, infernalDrake: InfernalDrake },
   bosses: { magmaTitan: MagmaTitan },
   warmup: [...INFERNO_ENEMY_WARMUP, ...DRAKE_ROAR_WARMUP, ...TITAN_WARMUP],
+  ambience,
   rides,
 }

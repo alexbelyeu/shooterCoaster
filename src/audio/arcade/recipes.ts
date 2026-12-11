@@ -5,7 +5,7 @@ import {
 } from '../sfxDesign'
 import { SFX_COLOUR, type GunVoice, type HitVoice, type KillAccent } from '../sfxColour'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
-import { AMBIENCE_RECIPES } from './ambience'
+import { AMBIENCE_RECIPES, type WorldAmbience } from './ambience'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
 
@@ -18,8 +18,8 @@ export interface BakeSpec {
   fireworks: boolean
   /** The level has the Barker's Call (`LevelConfig.barkerCall`). */
   barker: boolean
-  /** A level, not the menus: its world's ambience bed and details (#1446). */
-  ambience: boolean
+  /** A level's world's ambience bed and details (#1446, `World.ambience`); null in the menus. */
+  ambience: WorldAmbience | null
   /** The level's ice shelf breaks (`LevelConfig.environment.shelfBreak`, #1384). */
   shelfBreak: boolean
   /** The level's lava overflows (`LevelConfig.environment.overflow`, #1386). */
