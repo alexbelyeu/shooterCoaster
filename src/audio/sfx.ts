@@ -74,6 +74,8 @@ export interface SfxEngine {
   barkerCall(): void
   /** Level 8's temple wakes (#1418, the Bloom): its low horn over the valleys and the jungle's rising rustle. */
   templeHorn(at: Placement | null): void
+  /** The clouds part (#1400): the wind's roar as the cloud sea tears open, a pressure-drop rumble under it. */
+  cloudTear(): void
   /** Echo (#1410): a shot in the mine's dark pings, and the dark pings back. */
   echoPing(): void
   /** Antarctica's ice shelf breaks under the airtime crest (#1384): a boom and the ice splitting. */
@@ -112,7 +114,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, striker: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

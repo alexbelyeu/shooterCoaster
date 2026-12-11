@@ -22,6 +22,9 @@ declare module '../e2eHook' {
     /** Level 8's Bloom (#1418), set by `Bloom` each frame: how grown the jungle is (0–1), and as track fractions (`rideTo`)
      *  where it wakes (the passage's east door) and the middle of its grown nave (the helix). null on any other level. */
     bloom: { growth: number; wake: number; nave: number } | null
+    /** Level 9's clouds part (#1400), set by the sky's `Features` each frame: the hole's mean radius (0 while the cloud sea is
+     *  whole) and the track fractions it tears at and is full by (`cloudParting.ts`). null on any other level. */
+    cloudHole: { radius: number; tear: number; full: number } | null
     /** Seconds the coaster rides per second of level time (in steps of at most 3/60 s, the game's per-frame ride cap);
      *  null rides the frame time. With `timerStepMax` it puts the ride at the same track point for a level time on any runner;
      *  the camera's look, rig and shake run on the level time with it. */
@@ -115,6 +118,7 @@ export default defineHook({
     darkSection: { spans: [], depth: 0, flash: 0 },
     weather: null,
     bloom: null,
+    cloudHole: null,
     rideRate: null,
     rideTo: null,
     rideSpeed: null,

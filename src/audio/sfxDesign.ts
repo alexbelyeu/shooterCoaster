@@ -146,6 +146,7 @@ export type ArcadeSoundId =
   | 'whaleRam'
   | 'barkerBell'
   | 'templeHorn'
+  | 'cloudTear'
   | 'echoPing'
   | 'iceBreak'
   | 'rogueWave'
@@ -221,6 +222,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
   // The Bloom (#1418): a moment over the valleys, wet, as the boss's arrival is.
   templeHorn: { prio: PRIO.event, db: -10, send: 0.45 },
+  // The clouds part (#1400): a world event under the guns, wide in the room.
+  cloudTear: { prio: PRIO.cue, db: -10, send: 0.4 },
   // Echo (#1410): under a hit, as it comes with a shot; the wet send is the dark answering.
   echoPing: { prio: PRIO.hit, db: -17, send: 0.45 },
   iceBreak: { prio: PRIO.event, db: -8, send: 0.35 },
