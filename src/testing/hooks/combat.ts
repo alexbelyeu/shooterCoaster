@@ -15,7 +15,7 @@ import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BYSTANDER_PENALTY } from '@/levels/scoring'
-import { useGameStore } from '@/store/useGameStore'
+import { targetsHit, useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
 import { belayHunting, countsInTally, e2eBullets, e2eFreeze, runTally } from '../e2eState'
 import { _aim, _v, _w, isBonus, isBossTarget, isLive, isMounted, onScreenNDC, probe, modelPlayer } from './shared'
@@ -81,6 +81,9 @@ declare module '../e2eHook' {
 export interface SCTestStats {
   score: number
   kills: number
+  /** The results' and HUD's "N of M hit": `targetsHit` of `totalEnemies` (#1745). */
+  targetsHit: number
+  totalEnemies: number
   combo: number
   timeRemaining: number
   phase: string
@@ -318,6 +321,8 @@ export default defineHook({
         return {
           score: Math.round(s.score),
           kills: s.kills,
+          targetsHit: targetsHit(s),
+          totalEnemies: s.totalEnemies,
           combo: s.combo.count,
           timeRemaining: s.timeRemaining,
           phase: s.phase,

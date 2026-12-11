@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, runBest, useGameStore } from './useGameStore'
+import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, runBest, targetsHit, useGameStore } from './useGameStore'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { tourKey, tourStages } from '@/levels/grandTour'
 import { loadFraction, reportLoad } from '@/core/loadProgress'
@@ -9,6 +9,9 @@ import type { ScoreEntry } from '@/types/game'
 import { dailySeed } from '@/levels/daily'
 import { campaignScoreLimits } from '@/levels/scoreLimits'
 import { buildLevelCards, nextLevelIndex } from '@/ui/screens/levelSelectModel'
+import { runLines } from '@/ui/screens/resultsStats'
+import { enemyCounts } from '@/entities/spawning/waveSchedule'
+import { freedBy } from '@/levels/scoring'
 
 // Node has no window/localStorage. zustand's persist reads `window.localStorage`
 // when the store is created, so install a tiny in-memory Storage on a bare
@@ -850,5 +853,40 @@ describe('the kill-cam clip (#1309)', () => {
     store().startRun('level1')
     expect(third[1].height).toBe(0)
     expect(store().killCam).toBeNull()
+  })
+})
+
+describe('hits never exceed targets (#1745)', () => {
+  const limits = campaignScoreLimits()
+  /** The results' "N of M hit" line for the store as it stands, through the same selector the board reads. */
+  const hitsLine = () => {
+    const s = store()
+    const run = { targetsHit: targetsHit(s), totalEnemies: s.totalEnemies, hits: 0, shotsFired: 0, bestCombo: 0, timeRemaining: 0, bystanders: null }
+    const [hit, total] = runLines(run).find((l) => l.stat === 'hits')!.text.split(' of ').map((n) => parseInt(n, 10))
+    return { hit, total }
+  }
+
+  it.each(getAllLevels().map((l) => [l.id, l] as const))('%s: a run that shoots everything reads every target hit, no more', (id, level) => {
+    store().startRun(id)
+    // Every wave met (the hard route's too) and every enemy a kill frees: the spawner's tally, all of it shot.
+    const spawned = level.enemies.reduce((n, w) => n + w.count + (freedBy(w)?.count ?? 0), 0)
+    const { remaining, total } = enemyCounts(spawned, spawned, 0)
+    store().setEnemyCounts(remaining, total)
+    // Every kill the combo counts besides: boss weak points, the golden target, bonus targets and the rest.
+    for (let i = 0; i < limits[id].maxKills; i++) store().registerKill()
+    expect(store().kills).toBeGreaterThan(total)
+    expect(hitsLine()).toEqual({ hit: spawned, total: spawned })
+  })
+
+  it('stays within the targets left after a climber escapes, mid-run', () => {
+    store().startRun('level1')
+    const { remaining, total } = enemyCounts(10, 4, 1)
+    store().setEnemyCounts(remaining, total)
+    for (let i = 0; i < 12; i++) store().registerKill()
+    expect(hitsLine()).toEqual({ hit: 4, total: 9 })
+  })
+
+  it('covers all ten levels', () => {
+    expect(getAllLevels()).toHaveLength(10)
   })
 })
