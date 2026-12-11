@@ -36,7 +36,7 @@ export default tseslint.config(
   {
     // framer-motion's full `motion` component carries its animation engine into the startup JS (#861): the UI uses `m`
     // under `LazyMotion strict` (App.tsx), which throws on a `motion.*` only when that screen renders.
-    // The e2e hook is a lazy chunk only `?e2e=1` loads (#1113): a static import folds it back into the entry chunk, where
+    // The e2e hook (with its `testing/hooks/` modules) is a lazy chunk only `?e2e=1` loads (#1113): a static import folds it back into the entry chunk, where
     // check:bundle can't see it (no `e2eHook-*` file is left). Game code imports `e2eState`; type-only imports are fine.
     files: SRC,
     rules: {
@@ -46,7 +46,7 @@ export default tseslint.config(
           paths: [{ name: 'framer-motion', importNames: ['motion'], message: 'Use `m` (App.tsx mounts LazyMotion strict, #861).' }],
           patterns: [
             {
-              group: ['**/testing/e2eHook', './e2eHook'],
+              group: ['**/testing/e2eHook', './e2eHook', '**/testing/hooks/*'],
               allowTypeImports: true,
               message: 'The e2e hook is a lazy chunk (#1113): import state from `@/testing/e2eState`, or `import()` the hook.',
             },
