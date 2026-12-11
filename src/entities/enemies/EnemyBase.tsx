@@ -77,6 +77,8 @@ export interface EnemyProps {
   radiusScale?: number
   /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
   colour?: number
+  /** A billboard bot a repair drone rebuilt (#1613, `botRepair.hot.ts`): it flickers on, and is never rebuilt again. */
+  rebuilt?: boolean
 }
 
 export interface EnemyEntry {

@@ -3,10 +3,12 @@ import { mergePainted, painted } from '@/levels/environments/shared/paintedParts
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import { BEAM } from '@/entities/spawning/surveillance.hot'
-import { BOT_FACE, BOT_GLYPH, DRONE_BLIND_RIM, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL, SPOTTER_HAZE, SPOTTER_LAMP } from './enemyPalette'
+import {
+  BOT_FACE, BOT_GLYPH, DRONE_BLIND_RIM, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL, REPAIR_BODY, REPAIR_GLOW, REPAIR_TIP, SPOTTER_HAZE, SPOTTER_LAMP,
+} from './enemyPalette'
 import type { Warmable } from './warmable'
 
-// Neon Metropolis's enemies (briefs in docs/art/ENEMIES.md): the hover drone (#323) and the billboard bot (#963). +z faces the rider, +y is up.
+// Neon Metropolis's enemies (briefs in docs/art/ENEMIES.md): the hover drone (#323), the billboard bot (#963) and the repair drone (#1613). +z faces the rider, +y is up.
 // Only the city world imports it (its `CITY_ENEMY_WARMUP` in `World.warmup`), so ShaderWarmup compiles every material here.
 
 /** Live enemies of one kind a fleet draws at once; any past it draw themselves. */
@@ -142,5 +144,36 @@ export const BOT_GEO = mergePainted([...BOT_FRAME, ...BOT_GLYPHS, ...BOT_LIGHTS]
 export const BOT_MAT = cityMachineMaterial(BOT_FACE)
 export const BOT_FLEET = new EnemyFleet(BOT_GEO, BOT_MAT, FLEET_SIZE)
 
+// The repair drone (#1613): smaller than the hover drone, orange, two rotors side by side instead of four, and a jointed
+// tool arm reaching down and forward to a white-hot welder tip. Painted by the drone's rule.
+
+const REPAIR_ROTOR_X = 2.8
+/** Where the welder tip burns, in the model's units: under and ahead of the body, where a wreck is mended. */
+export const REPAIR_TIP_AT: [number, number, number] = [0, -3.6, 2.4]
+
+const REPAIR_FRAME = [
+  painted(new THREE.CylinderGeometry(1.5, 1.8, 1.3, 8), REPAIR_BODY),
+  painted(new THREE.SphereGeometry(1.0, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), DRONE_DOME, [0, 0.6, 0]),
+  painted(new THREE.BoxGeometry(REPAIR_ROTOR_X * 2, 0.35, 0.5), DRONE_BODY, [0, 0.15, 0]),
+  ...[-1, 1].map((s) => painted(new THREE.CylinderGeometry(0.35, 0.4, 0.6, 6), REPAIR_BODY, [s * REPAIR_ROTOR_X, 0.2, 0])),
+  // The arm: shoulder at the body's front underside, elbow forward, forearm down to the tip, two claw fingers round it.
+  painted(new THREE.BoxGeometry(0.4, 2.2, 0.4), DRONE_DOME, [0, -1.2, 1.2], [0.75, 0, 0]),
+  painted(new THREE.BoxGeometry(0.35, 1.9, 0.35), DRONE_DOME, [0, -2.6, 2.2], [-0.15, 0, 0]),
+  ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(0.2, 0.8, 0.2), REPAIR_BODY, [s * 0.35, REPAIR_TIP_AT[1] + 0.1, REPAIR_TIP_AT[2]], [0, 0, s * 0.4])),
+]
+
+const REPAIR_LIGHTS = [
+  ...[-1, 1].map((s) => painted(new THREE.TorusGeometry(1.25, 0.17, 3, 14), REPAIR_GLOW, [s * REPAIR_ROTOR_X, 0.45, 0], [Math.PI / 2, 0, 0])),
+  painted(new THREE.SphereGeometry(0.35, 6, 4), REPAIR_TIP, REPAIR_TIP_AT),
+  painted(new THREE.SphereGeometry(0.4, 6, 4), REPAIR_GLOW, [0, 0, 1.75]),
+]
+
+export const REPAIR_GEO = mergePainted([...REPAIR_FRAME, ...REPAIR_LIGHTS])
+export const REPAIR_MAT = cityMachineMaterial(REPAIR_GLOW)
+/** Every live repair drone in one draw call. */
+export const REPAIR_FLEET = new EnemyFleet(REPAIR_GEO, REPAIR_MAT, 16)
+
 /** For ShaderWarmup (`warmable.ts`). */
-export const CITY_ENEMY_WARMUP: readonly Warmable[] = [DRONE_MAT, DRONE_FLEET, DRONE_BLIND_MAT, DRONE_BLIND_FLEET, SPOTTER_BEAM_MAT, SPOTTER_BEAM_FLEET, BOT_MAT, BOT_FLEET]
+export const CITY_ENEMY_WARMUP: readonly Warmable[] = [
+  DRONE_MAT, DRONE_FLEET, DRONE_BLIND_MAT, DRONE_BLIND_FLEET, SPOTTER_BEAM_MAT, SPOTTER_BEAM_FLEET, BOT_MAT, BOT_FLEET, REPAIR_MAT, REPAIR_FLEET,
+]
