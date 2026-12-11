@@ -8,8 +8,8 @@ import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { CREEPER_CUT_DEATH_STYLE, CREEPER_SNAG_DEATH_STYLE } from './creeperStyles'
-import { emitBonus } from './creeperBonus'
-import { OVERGROWTH_EVENT } from '@/levels/scoring'
+import { emitBonus } from '@/combat/bonusScore'
+import { recordE2EOvergrowth } from '@/testing/e2eState'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
@@ -175,8 +175,9 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
       state.phase[i] = CUT
       state.gone[i] = 0
       unregisterCollisionTarget(targetId(i))
-      emitBonus(assets.positions[i], CUT_BONUS, CREEPER_CUT_DEATH_STYLE)
-      eventBus.emit(OVERGROWTH_EVENT, 'cut')
+      emitBonus(assets.positions[i], CUT_BONUS, { sound: CREEPER_CUT_DEATH_STYLE.sound })
+      getExplosionPool()?.explode(assets.positions[i], CREEPER_CUT_DEATH_STYLE)
+      recordE2EOvergrowth('cut')
     }
     return creepers.map((_, i) => ({
       id: targetId(i),
@@ -210,7 +211,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
       if (crossing === 'grow' && state.phase[i] === WAITING) {
         state.phase[i] = GROWING
         state.age[i] = 0
-        eventBus.emit(OVERGROWTH_EVENT, 'grow')
+        recordE2EOvergrowth('grow')
       } else if (crossing === 'reach' && state.phase[i] === GROWING) {
         state.phase[i] = TORN
         state.gone[i] = 0
@@ -221,7 +222,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
         getExplosionPool()?.explode(assets.at, CREEPER_SNAG_DEATH_STYLE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, SNAG_TRAUMA, SNAG_TRAUMA_MS)
         sfx().kill(1, 'flutter', null)
-        eventBus.emit(OVERGROWTH_EVENT, 'snag')
+        recordE2EOvergrowth('snag')
       }
 
       const p = state.phase[i]
