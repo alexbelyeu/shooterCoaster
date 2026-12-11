@@ -9,6 +9,7 @@
 // comments are deduped, and a failed merge re-reads the PR before acting on it. Each run picks its candidate PRs, puts every one through the
 // same checks, merges what passes and says why it skipped the rest: a PR comment
 // (once per reason and head) for approved PRs, and one line per PR in the job summary.
+// An approved PR whose `verify` was cancelled gets its CI run re-run (twice at most, `MAX_RERUN_ATTEMPT`).
 // An approved PR that conflicts with main goes back to Fix instead of sitting approved,
 // and an API error on one PR never stops the run (or the CI dispatch after its merges).
 // Its `revoke-on-push` job (`revoke`) sends an approved PR back to QA on a push of a head
@@ -36,6 +37,12 @@ const WAITING = 'agent:merge-waiting'
  * the others, and the bot bounced PRs 94 times in a day (a Fix and a QA session each).
  */
 const HANDBACK_SLOTS = 2
+/**
+ * Highest attempt of a CI run the gate re-runs after it was cancelled: two re-runs, then it says so and waits. A
+ * cancelled run (the control center's queue janitor, or a run superseded under the same head) left an approved PR's
+ * `verify` cancelled for good: nothing pushes to the head, so CI never ran again (#1519, #1488 sat 69 h, #1771).
+ */
+const MAX_RERUN_ATTEMPT = 2
 
 // ---------- pure rules (unit-tested in automerge.test.ts) ----------
 
@@ -91,8 +98,8 @@ function mergeableBranch(ref) {
 }
 
 /**
- * What to do with one PR: `merge`, `wait` (verify still running), `skip` (approved but
- * blocked: worth telling the PR), `handback` (it conflicts with main: back to Fix) or
+ * What to do with one PR: `merge`, `wait` (verify still running), `rerun` (verify was cancelled: run CI again),
+ * `skip` (approved but blocked: worth telling the PR), `handback` (it conflicts with main: back to Fix) or
  * `ignore` (not approved or not open: nothing to say).
  * `verify` is the newest `verify` check run on the head commit (undefined when there is none).
  * The conflict check comes before verify's: CI doesn't run on a conflicting PR.
@@ -107,8 +114,15 @@ function decide(pr, verify, repoFullName) {
   if (pr.mergeable === false) return { action: 'handback', reason: 'it conflicts with `main`' }
   if (!verify) return { action: 'skip', reason: 'there is no `verify` check on the head commit' }
   if (verify.status !== 'completed') return { action: 'wait', reason: `\`verify\` is ${verify.status.replace('_', ' ')}` }
+  if (verify.conclusion === 'cancelled') return { action: 'rerun', reason: '`verify` was cancelled on the head commit' }
   if (verify.conclusion !== 'success') return { action: 'skip', reason: `\`verify\` is ${verify.conclusion} on the head commit` }
   return { action: 'merge', reason: 'approved and verify is green' }
+}
+
+/** The Actions run id of a check run, from its `details_url` (`…/actions/runs/<id>/job/<job>`). */
+function runIdOf(checkRun) {
+  const m = /\/actions\/runs\/(\d+)/.exec(checkRun?.details_url || '')
+  return m ? Number(m[1]) : null
 }
 
 const skipComment = (reason, sha) =>
@@ -244,6 +258,26 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     note(number, `handed back to Fix: it conflicts with main (${sha.slice(0, 7)})`)
   }
 
+  // "Re-run failed jobs" re-runs the cancelled ones too and keeps the green ones; latestVerify waits for it (#369).
+  const rerun = async (pr, verify) => {
+    const { number } = pr
+    const sha = pr.head.sha.slice(0, 7)
+    const runId = runIdOf(verify)
+    const ci = runId && await api('GET /repos/{owner}/{repo}/actions/runs/{run_id}', { run_id: runId })
+    if (!ci || ci.run_attempt > MAX_RERUN_ATTEMPT) {
+      const reason = ci ? `\`verify\` was cancelled on the head commit, and CI has already been re-run ${ci.run_attempt - 1} times` : '`verify` was cancelled on the head commit'
+      note(number, `skipped: ${reason} (${sha})`)
+      await comment(number, skipComment(reason, pr.head.sha))
+      return
+    }
+    if (dryRun) {
+      note(number, `[dry run] would re-run CI run ${runId}: \`verify\` was cancelled (${sha})`)
+      return
+    }
+    await api('POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs', { run_id: runId })
+    note(number, `re-ran CI run ${runId} (attempt ${ci.run_attempt + 1}): \`verify\` was cancelled (${sha})`)
+  }
+
   const merged = []
   const gatePr = async (number) => {
     const pr = await api('GET /repos/{owner}/{repo}/pulls/{pull_number}', { pull_number: number })
@@ -269,6 +303,7 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
       return
     }
     if (verdict.action === 'handback') return handBack(pr)
+    if (verdict.action === 'rerun') return rerun(pr, verify)
     if (dryRun) {
       note(number, `[dry run] would merge (${sha})`)
       return
@@ -387,6 +422,8 @@ module.exports.getAll = getAll
 module.exports.conflictFixes = conflictFixes
 module.exports.olderWaiting = olderWaiting
 module.exports.HANDBACK_SLOTS = HANDBACK_SLOTS
+module.exports.MAX_RERUN_ATTEMPT = MAX_RERUN_ATTEMPT
+module.exports.runIdOf = runIdOf
 
 if (require.main === module) {
   const { execFileSync } = require('node:child_process')

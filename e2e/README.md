@@ -174,7 +174,8 @@ black, flashes and bursts into lava chunks (`level5-boss-down.png`).
 When level6 is in the run, the step first rides the coaster to 0.59 of the lap, as she arrives (`rideTo`: the run up the hall at her face; the Medusa stays in the Starr
 rather than coming to the rider) and summons her: after 2 s of game time (she has risen out of the star) at least three of
 her first four snakes must be on screen (`level6-boss.png`); it clears them, lets her second four uncoil (`midPhases`: a
-phase between the first and the last) and clears those, then only the crown snake is exposed (`level6-boss-crown.png`;
+phase between the first and the last) and clears those, then her stare, where only its two snakes may be exposed
+(`midShots`, `level6-boss-stare.png`, #1752), then only the crown snake is exposed (`level6-boss-crown.png`;
 with her ducked back into the star for it (#856) it then rides to 0.627 and 0.64 of the lap, `level6-boss-pass-63.png` / `-64.png`, the turn away round her shoulder; the checks and their lap fractions are in `e2e/bossChecks.mjs`, held to each boss's arrival on the ride by `bossChecks.test.ts`)
 before she laughs and sinks back into the star in a chalk burst (`level6-boss-down.png`).
 When level9 is in the run, the step rides to 0.8 of the lap (`rideTo`: the finale's run east) and summons the Storm Roc:

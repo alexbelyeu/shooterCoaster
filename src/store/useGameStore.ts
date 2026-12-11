@@ -311,6 +311,15 @@ export function medalRun(s: GameState): MedalRun | null {
   }
 }
 
+/**
+ * The run's targets hit (#1745): the spawner's tally of its counted enemies, so never more than `totalEnemies`. The HUD,
+ * pause board and results all read it; `kills` counts every kill the combo does (boss weak points, the golden target,
+ * bonus targets), which is no count of the level's targets.
+ */
+export function targetsHit(s: Pick<GameState, 'totalEnemies' | 'enemiesRemaining'>): number {
+  return s.totalEnemies - s.enemiesRemaining
+}
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({

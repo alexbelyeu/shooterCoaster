@@ -21,13 +21,19 @@ const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 
 /**
  * Level 7's near drone rings, spread into each wave with its count and weight: nearer than a ring's default 700, since
- * further off a ring of six fits in one aim-assist circle (#1059). Seven to a ring and spread wider than the street (#1185): the
+ * further off a ring of six fits in one aim-assist circle (#1059). Nine to a ring (#1753, seven in #1185), spread wider than the street: the
  * hoop's sides stand in the towers, and the drones the street shows stand far apart. A narrower hoop, or ten to a ring, lines
  * the rings up down the middle of the street, one behind the next, four to seven in one circle at a time.
  */
-const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 3.2 } as const
+const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 3.8 } as const
 /** Nearer still down the first drop and under the highway (16–24 s), where the street turns within 450 and its towers hid the ring. */
 const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 }, spotter: true } as const
+/**
+ * The Helicopter's escorts (#1753): a ring of five down the street ahead every four seconds of its fight, something to
+ * shoot while its hub is shut between lunges. Its kill ends the run (`endsRun`), so an escort left up is a lost score.
+ */
+const ESCORT_RING = { ...NEAR_RING, count: 5 } as const
+const ESCORTS_AT = [43, 47, 51]
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
@@ -444,9 +450,9 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    // 101 drones and 25 bots, 2015, + 49 drones shot blind (the V's, the lift rings' and the drop rings' but their spotters,
-    // #1404), 490, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3025
-    maxScore: 101 * 15 + 25 * 20 + 49 * 10 + 60 + 60 + 400,
+    // 136 drones (15 of them the Helicopter's escorts) and 26 bots, 2560, + 58 drones shot blind (the V's, the lift rings' and
+    // the drop rings' but their spotters, #1404), 580, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3660
+    maxScore: 136 * 15 + 26 * 20 + 58 * 10 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -464,29 +470,30 @@ const LEVELS: LevelConfig[] = [
     // hid the ring; the rest 450 ahead (`NEAR_RING`). Spotted! (#1404): the V, the lift rings and the drop rings each hunt
     // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
     // and shot first it leaves the squad blind (`entities/spawning/surveillance.ts`); the street rings keep `DRONE_FLEE`'s timer.
-    // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them.
+    // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them:
+    // rings of nine and a longer Street March once Alex found it easier than the others (#1734, #1753), and escorts in the fight.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
-    ...paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
         { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
-        { type: 'hoverDrone', count: 5, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
-        { type: 'billboardBot', count: 13, waveLabel: 'Street March!', weight: 2, formationSpread: 4 },
-        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
-        { ...DROP_RING, weight: 2, count: 7 },
-        { ...DROP_RING, weight: 2, count: 7 },
-        { ...DROP_RING, weight: 2, count: 7 },
-        { ...DROP_RING, waveLabel: 'Lockdown!', weight: 3, count: 7 },
-        { ...NEAR_RING, weight: 2, count: 7 },
-        { ...NEAR_RING, weight: 2, count: 7 },
-        { ...NEAR_RING, weight: 2, count: 7 },
-        { ...NEAR_RING, weight: 2, count: 7 },
-        { ...NEAR_RING, weight: 12, count: 9 },
+        { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
+        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 2, formationSpread: 4 },
+        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
+        { ...DROP_RING, weight: 2, count: 9 },
+        { ...DROP_RING, weight: 2, count: 9 },
+        { ...DROP_RING, weight: 2, count: 9 },
+        { ...DROP_RING, waveLabel: 'Lockdown!', weight: 3, count: 9 },
+        { ...NEAR_RING, weight: 2, count: 9 },
+        { ...NEAR_RING, weight: 2, count: 9 },
+        { ...NEAR_RING, weight: 2, count: 9 },
+        { ...NEAR_RING, weight: 2, count: 9 },
+        { ...NEAR_RING, weight: 12, count: 10 },
       ],
       boss: 'helicopter',
-    }),
+    }), ESCORTS_AT, ESCORT_RING),
     starThresholds: [0.25, 0.55, 0.85],
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
@@ -553,8 +560,9 @@ const LEVELS: LevelConfig[] = [
     biome: 'sky',
     // 158 paced and 10 in the fight (2520) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's
     // two wing gems and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills
-    // over its 12 s of gusts) = 3500
-    maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240,
+    // over its 12 s of gusts) = 3500, + six thunderheads (#1401, two in each `merge` wave, `thunderheadBonus`: 25 each over
+    // the three puffs it ate) = 3650
+    maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -563,6 +571,8 @@ const LEVELS: LevelConfig[] = [
     // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
     // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
     // at 32 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
+    // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
+    // (the first puff wave introduces the puff alone, before its gust).
     // Two Vs of kite raiders in the Roc's fight (#1498): the finale's slow straight and its jumps outlast the Roc's
     // carries, and the rider had nothing to shoot while it flew off with a rock.
     ...withWavesAt(paceLevel({
@@ -570,15 +580,15 @@ const LEVELS: LevelConfig[] = [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'stormPuff', count: 14, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 4 },
         { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 3 },
+        { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 3, merge: true },
         { type: 'kiteRaider', count: 30, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
-        { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3 },
+        { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
         { type: 'kiteRaider', count: 22, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
         { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13 },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13, merge: true },
       ],
       boss: 'stormRoc',
     }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, weight: 1 }),
