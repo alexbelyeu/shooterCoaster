@@ -9,6 +9,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
+import { breakCombo } from '@/combat/comboRuntime.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
@@ -78,14 +79,18 @@ function snowBurst(x: number, y: number, z: number, trauma: readonly [number, nu
 const SNOWBALLS: BossProjectileKind = {
   flight: YETI_THROW,
   score: YETI_SNOWBALL.score,
+  label: YETI_SNOWBALL.label,
   radius: YETI_SNOWBALL.radius,
   deathStyle: SNOWBALL_DEATH_STYLE,
   spin: { x: 4, xPerSlot: 1, y: 3, yPerSlot: 0.5 },
   passTrauma: SPLAT_TRAUMA,
-  onPass: (side) => eventBus.emit(SNOWBALL_SPLAT_EVENT, side),
+  onPass: (side) => {
+    eventBus.emit(SNOWBALL_SPLAT_EVENT, side)
+    breakCombo()
+  },
 }
 
-/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; snowballs are bonus kills. */
+/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by breaks the combo. */
 export default function Yeti(props: BossProps) {
   const { id, track, groundFn, active } = props
   const camera = useThree((s) => s.camera)
