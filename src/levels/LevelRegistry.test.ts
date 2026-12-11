@@ -18,6 +18,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideModel } from '@/track/ridePhysics'
 import { planDistance } from '@/track/rideV2.hot'
+import { partingTimes } from './environments/shared/partingTimes'
 
 const levels = getAllLevels()
 
@@ -200,6 +201,16 @@ describe('LevelRegistry', () => {
     for (const l of withHaboob) {
       expect(l.biome).toBe('desert')
       expect(l.enemies.find((w) => w.weather)?.weather).toBe('sandstorm')
+    }
+  })
+  it("the clouds part (#1400) on a sky level's ride with a jump gap and a beat after its landing", () => {
+    const parting = levels.filter((l) => l.environment.cloudParting)
+    expect(parting.map((l) => l.id)).toEqual(['level9'])
+    for (const l of parting) {
+      expect(l.biome).toBe('sky')
+      const track = shippedLevel(l.id).track
+      const times = partingTimes(track, buildArcTable(createTrackCurve(track)))
+      expect(times && times.full > times.tear).toBe(true)
     }
   })
 })
