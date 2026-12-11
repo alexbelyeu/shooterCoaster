@@ -191,7 +191,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   // once the twist comes; the terrain, the track and the props keep the ground.
   const overflow = !bossOnly && environment.overflow
   const twist = environment.shelfBreak || overflow
-  const standOn = useMemo(() => (twist && def.standOn ? def.standOn(heightFn) : heightFn), [twist, def, heightFn])
+  const standOn = useMemo(() => {
+    const ground = def.surface ?? heightFn
+    return twist && def.standOn ? def.standOn(ground) : ground
+  }, [twist, def, heightFn])
   const bossGround = useMemo(() => (twist && def.standOn ? def.standOn(groundFn) : groundFn), [twist, def, groundFn])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
