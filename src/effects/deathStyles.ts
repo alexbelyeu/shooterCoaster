@@ -651,15 +651,6 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 1.6, scale: 1, lift: 0, flash: 6, flashColor: '#ff2fb0', sound: 'shatter',
   },
-  // A repair drone shorting out (#1613): orange sparks, a white-hot spit off its welder, dark chunks falling.
-  repairDrone: {
-    layers: [
-      layer({ shape: 'spark', count: 30, colors: ['#ff8a1e', '#ffc27a', '#ffffff'], glow: 4, speed: [50, 150], up: 20, drag: 2.4, gravity: 50, size: 2.1, hold: 0.1 }),
-      layer({ shape: 'chunk', count: 7, colors: ['#a04810', '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 4.5, spin: 9, hold: 0.7 }),
-      layer({ shape: 'spark', count: 6, colors: ['#fff2c0'], glow: 4, speed: [40, 100], drag: 3, size: 1.4 }),
-    ],
-    lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: '#ff8a1e', sound: 'snap',
-  },
   // A kite torn apart (#1172): red and yellow sail scraps fluttering down, the spars and the raider's coat falling.
   kiteRaider: {
     layers: [
@@ -695,6 +686,14 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
       layer({ shape: 'spark', count: 8, colors: ['#ffd84a', '#fff0b0'], glow: 2.4, speed: [50, 120], drag: 3, size: 1.8, hold: 0.1 }),
     ],
     lifetime: 1.8, scale: 1, lift: 0, flash: 3, flashColor: '#ffd84a', sound: 'crunch',
+  },
+  // A repair drone shorting out (#1613): the hover drone's, in orange (`RepairDrone.tsx` adds its welder's spit).
+  repairDrone: {
+    layers: [
+      layer({ shape: 'spark', count: 30, colors: ['#ff8a1e', '#fff2c0'], glow: 4, speed: [50, 150], up: 20, drag: 2.4, gravity: 50, size: 2.1, hold: 0.1 }),
+      layer({ shape: 'chunk', count: 7, colors: ['#a04810', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 4.5, spin: 9, hold: 0.7 }),
+    ],
+    lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: '#ff8a1e', sound: 'snap',
   },
 }
 
