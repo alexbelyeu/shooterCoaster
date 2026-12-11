@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { AIRBURST, BELL_SHELL, BLIND, ECHO_KILL, FLIPPED, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, freedBy, padCount, thrownAllies, wakeCount } from './scoring'
+import { AIRBURST, BELL_SHELL, BLIND, ECHO_KILL, FLIPPED, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, OVERGROWTH_BONUS, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, freedBy, padCount, thrownAllies, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
@@ -13,7 +13,7 @@ import { GOLEM_FEED, golemWorth } from '@/entities/enemies/golemFeed.hot'
 import { THUNDERHEAD, thunderheadCount } from '@/entities/enemies/puffMerge'
 
 export interface ScoreLimits {
-  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Free the Whale's floats, the falls' shrine masks, every crosswind read, a boss's projectiles, Flash Freeze's shatters, lava bombs' airbursts and the brutes' thrown snowmen included (`maxScore` leaves them out). */
+  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Free the Whale's floats, the falls' shrine masks, every crosswind read, Overgrowth's creepers, a boss's projectiles, Flash Freeze's shatters, lava bombs' airbursts and the brutes' thrown snowmen included (`maxScore` leaves them out). */
   maxScore: number
   maxKills: number
   /** The most one kill can score at the top multiplier: the best enemy, or the boss's last weak point with its reward. */
@@ -80,6 +80,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   // Every lava bomb airbursting with its capped bonus (#1377); its kills are the waves' own.
   const airbursts = (level.lavaBombs?.at.length ?? 0) * airburstBonus(AIRBURST.maxExtraKills + 1)
   const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (floats > 0 ? floats * WHALE_FLOAT.score + WHALE_FREED.score : 0) + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + readAll + shattered + airbursts + allies * SNOWBALLED.score
+    + (level.overgrowth ? OVERGROWTH_BONUS : 0)
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
     maxKills: level.enemies.reduce((n, w) => n + w.count + (freedBy(w)?.count ?? 0), golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
