@@ -38,7 +38,6 @@ const GLINT_SECONDS = 1.4
 const GLINT_WIDTH = 20
 const GLINT_OPACITY = 0.7
 const { hullX, hullRx, hullR, gondolaY } = BLIMP_LAYOUT
-/** Local x of the dust bursts along its hull as it lands. */
 const DUST_AT = [hullX - hullRx * 0.6, hullX, hullX + hullRx * 0.6] as const
 /**
  * Shown only once it has the car (`waitsForTow`): phase 1 can't be beaten before the tow. The gondola is not in it: its
@@ -92,8 +91,8 @@ export default function GoldenBlimp(props: BossProps) {
     /** Seconds after its defeat it started to fall, and it touched the ground; -1 until then. */
     fallFrom: -1,
     landedAt: -1,
-    /** Its footprint as it flies (`blimpFlight.hot.ts`), and its x, z last frame for its velocity. */
     pose: { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: true } as BlimpPose,
+    /** Last frame's x, z give its velocity for the floor's lead. */
     lastX: 0,
     lastZ: 0,
   }).current
@@ -155,7 +154,6 @@ export default function GoldenBlimp(props: BossProps) {
       pose.squash = motion.landedAt < 0 ? 1 : 1 - (1 - FLAT) * Math.min(1, (sinceDefeat - motion.landedAt) / DEFLATE_SECONDS)
       root.scale.y = pose.squash
 
-      // Its footprint clears the ground at every point of the fight (#1737); beaten, it falls until it touches.
       const k = 1 - Math.exp(-dt / (carrying ? TOW.blendTau : BLIMP_HOVER.followTau))
       if (!motion.placed) {
         root.position.copy(_anchor)

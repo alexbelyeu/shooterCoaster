@@ -21,12 +21,14 @@ const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
 const table = buildArcTable(curve)
 const ground = createTerrainSurface(createHeightFunction('themePark', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('themePark'))
-const tow = towOf(level.track.mechanics)!
+const tow = towOf(level.track.mechanics)
+const at = level.boss?.at
+if (!tow || at === undefined) throw new Error('level 1 has a tow and a boss')
 const profile = rideProfile(table, rideModel(level.track, table), 90)
 const eyeUp = EYE_HEIGHT * getTrackDimensions(level.track).trackScale
 const { hullX, gondolaY, cells, balloons, balloonScale } = BLIMP_LAYOUT
 
-/** Every vertex of what it draws, as local triplets: the hull, the cells and gondola, and (`withBalloons`) the balloons. */
+/** Every vertex it draws, as local triplets. */
 function drawnPoints(withBalloons: boolean): number[] {
   const out: number[] = []
   const add = (geo: THREE.BufferGeometry, ox: number, oy: number, scale = 1, bob = 0) => {
@@ -44,13 +46,9 @@ const DRAWN = { aloft: drawnPoints(true), carried: drawnPoints(false) }
 /** The gap under its lowest drawn point, origin at `y`. */
 const gapUnder = (p: BlimpPose, y: number) => y - pointsFloor(p.balloons ? DRAWN.aloft : DRAWN.carried, ground, p, 0)
 
-/**
- * GoldenBlimp's frame, from its arrival at the level's boss time over the tow (its balloons popped as the car is grappled),
- * beaten as the tow lets go: the lowest gap under it in flight and while it falls.
- */
+/** GoldenBlimp's frames from its arrival through the tow (balloons popped as it grapples), beaten as the tow lets go. */
 function rideTheFinale() {
   const dt = 1 / 60
-  const at = level.boss!.at
   const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: true }
   const heading = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
   const eye = new THREE.Vector3()
