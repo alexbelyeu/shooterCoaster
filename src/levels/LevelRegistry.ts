@@ -1,6 +1,6 @@
 import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
-import { UNCORKED } from './scoring'
+import { REPAIR, UNCORKED } from './scoring'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
@@ -269,7 +269,7 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 88 * 15 + 36 * 30 + 12 * 50 + 2 * 60 + 400, // 3360 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3880
+    maxScore: 24 * 15 + 88 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2820 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3340
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the brutes.
@@ -295,7 +295,9 @@ const LEVELS: LevelConfig[] = [
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
         { type: 'snowman', count: 9, breakOut: true, weight: 2 },
         skuas(),
-        { ...snowmen('snowman', 'Snowmen Incoming!'), weather: 'blizzard', weight: 0.5 },
+        // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
+        // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
+        { ...snowmen('snowman', 'Snowmen Incoming!'), weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 },
         // A ring up on the ridge ahead of the blizzard's snowmen, for the stretches up it that had nothing to shoot (#1145).
         { ...skuas(undefined, 6), formationOrigin: { ahead: 300, side: 100, up: 120 }, formationSpread: 1 },
         { ...skuas(), weight: 1.5 },
@@ -451,8 +453,9 @@ const LEVELS: LevelConfig[] = [
     order: 7,
     biome: 'city',
     // 136 drones (15 of them the Helicopter's escorts) and 26 bots, 2560, + 58 drones shot blind (the V's, the lift rings' and
-    // the drop rings' but their spotters, #1404), 580, + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3660
-    maxScore: 136 * 15 + 26 * 20 + 58 * 10 + 60 + 60 + 400,
+    // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
+    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3790
+    maxScore: 136 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -475,12 +478,15 @@ const LEVELS: LevelConfig[] = [
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
     ...withWavesAt(paceLevel({
       waves: [
-        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4 },
+        // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
+        { type: 'repairDrone', count: 1, weight: 0.01 },
+        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1.99, formationSpread: 4 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
         { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
-        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 2, formationSpread: 4 },
+        { type: 'repairDrone', count: 1, weight: 0.01 },
+        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 1.99, formationSpread: 4 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
