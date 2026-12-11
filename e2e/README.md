@@ -363,8 +363,11 @@ allowance is its `smokeSeconds` budget, scaled up on a slow runner (#394): CI ru
 shard's time follows how fast its ride rendered, so the budget is multiplied by the ride's wall ms per frame
 (`rideMsPerFrame` in its results entry) over a normal runner's ride of that level (`budgets.json`
 `smokeRideMsPerFrame`, #1148: level 6's hall renders at ~2x level 1's cost on every runner, so one figure for all read
-the level as the runner), capped at 2x; a shard on a normal-speed runner,
-or with no ride (`ui`, `menus`, `mobile`, `level1-steps`), keeps its plain budget. Over the budget is a **warning**, not a
+the level as the runner), capped at 2x; a shard on a normal-speed runner keeps its plain budget. A shard with no ride
+(`ui`, `menus`, `mobile`, `level1-steps`) is scaled the same way by the runner probe (`runnerProbe.mjs`, #1804): a fixed
+WebGL shader drawn 24 times in the run's browser after its steps, its median ms per frame (`msPerFrame`, `source: 'probe'`)
+over a normal runner's, which is level 1's `smokeRideMsPerFrame` times the probe-to-ride ratio measured on one machine
+(`PROBE_PER_LEVEL1_RIDE`, 87 ms today; `… a slow runner (probe 122 ms/frame, 1.4x a normal 87) allows 5.6`). Over the budget is a **warning**, not a
 failure (#487: shared runners swing ±60%, and runs failed by seconds with every check green): a warning annotation and
 the time entry's `level: 'warning'` in `results.json` (`… budget 3.0: over, within what a slow runner (ride 525 ms/frame,
 1.8x a normal 300) allows 5.3`, or `… budget 2.0: over, fails past 3.0`). On CI (`CI` set) a shard fails only past 1.5x its
