@@ -12,7 +12,7 @@ declare module '../e2eHook' {
     /** This run's enemies (#1058): how many came into play and how many the model player (`autoFire(true, rate)`) killed,
      *  golden balloons, bystanders and boss weak points apart. Reset by `startLevel` / `restartLevel`. */
     /** `squads`: level 7's spotter squads (#1404): how many there are, how many called the car (`spotted`), climbed out after (`fled`) or went `blind`. */
-    runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; drakeCatches: string[]; squads: { all: number; spotted: number; fled: number; blind: number } }
+    runTally: () => { spawned: number; killed: number; basePoints: number; airbursts: number[]; drakeCatches: string[]; scoreBy: Record<string, number>; squads: { all: number; spotted: number; fled: number; blind: number } }
     /** `<count>:<hash>` of the latest run's spawn positions (formation members: their seeded slots); null until a spawner has generated them. */
     spawnDigest: () => string | null
     /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */
@@ -78,7 +78,7 @@ export default defineHook({
     eventBus.on('wave:incoming', onWave('incoming'))
     eventBus.on('wave:announce', onWave('announce'))
     return {
-      runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], squads: squadTally() }),
+      runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], scoreBy: Object.fromEntries(Object.entries(runTally.scoreBy).map(([k, v]) => [k, Math.round(v)])), squads: squadTally() }),
       spawnDigest: () => spawnDigest,
       nextWave: () => waveProbe?.() ?? null,
       waveTellSeconds: WAVE_TELL_SECONDS,
