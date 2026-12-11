@@ -98,7 +98,8 @@ import { arg, launchBrowser, startPreview, stopPreview } from '../scripts/headle
 import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDrawsSettled, waitFrames, waitVisible } from './pageChecks.mjs'
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
-import { judgeShardTime, rideMsPerFrame, WATCHDOG_FACTOR } from './shardTime.mjs'
+import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
+import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
 import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
@@ -1111,7 +1112,13 @@ async function gamepadProblems(page, id) {
     if (!(result.aimErrorPx < 8)) problems.push(`gamepad: the right stick left the crosshair ${result.aimErrorPx.toFixed(0)} px off the enemy after ${result.aimFrames} frames`)
     const before = await getStats(page)
     const hitsBefore = await page.evaluate(() => window.__SC_TEST__.combat.hits)
-    await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 } })
+    // Bullets step a fixed 0.05 s a frame while RT is held and the hit is awaited, which also turns off their 5 s
+    // wall-clock lifetime: the trigger fires on a timer while a slow runner's screenshot stalls frames for seconds, so
+    // the stream could expire or be clamped short before it reached the enemy (#1812: 269-466 shots, no hit).
+    await page.evaluate(() => {
+      window.__SC_TEST__.bulletStep = 0.05
+      window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 }
+    })
     await waitFrames(page, 3, { minMs: 250, maxMs: 8000, pollMs: 40 })
     await page.screenshot({ path: path.join(OUT, `${id}-gamepad.png`), timeout: SHOT_TIMEOUT })
     await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: false, touched: false, value: 0 } })
@@ -1123,13 +1130,17 @@ async function gamepadProblems(page, id) {
       result.hits = (await page.evaluate(() => window.__SC_TEST__.combat.hits)) - hitsBefore
     }
     if (result.shots === 0) problems.push('gamepad: holding RT fired no shots')
-    else if (result.hits === 0) problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing`)
+    else if (result.hits === 0) {
+      const inFlight = await page.evaluate(() => window.__SC_TEST__.bullets().drawn)
+      problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing (${inFlight} bullets in flight, target ${target.x.toFixed(0)},${target.y.toFixed(0)})`)
+    }
   }
   await page.evaluate(() => {
     window.__scPad.connected = false
     window.dispatchEvent(new Event('gamepaddisconnected'))
     delete navigator.getGamepads
     delete window.__scPad
+    window.__SC_TEST__.bulletStep = null
     window.__SC_TEST__.setTimeScale(1)
   })
   if (await page.evaluate(() => window.__SC_TEST__.triggerHeld())) problems.push('gamepad: the trigger is still held after RT was let go')
@@ -5940,11 +5951,13 @@ async function run() {
   // 7. Touch playtest on a phone viewport (--mobile)
   if (has('mobile')) await step(() => runMobile(browser, base), `mobile-${MOBILE_LEVEL}`)
 
+  // A shard with no ride reads the runner from the probe (#1804); with a ride, the ride says it.
+  const probeMs = budget && !results.some((r) => r.rideMsPerFrame > 0) ? await probeRunner(browser) : null
   await browser.close()
   if (preview) stopPreview(preview.proc)
 
   if (budget) {
-    const r = budget.result((Date.now() - runStarted) / 1000)
+    const r = budget.result((Date.now() - runStarted) / 1000, probeMs)
     failed ||= !r.ok
     results.push(r)
   }
@@ -6067,7 +6080,7 @@ async function redeployedMidRun() {
 
 /**
  * A --shard run's smokeSeconds budget (#353), judged by `shardTime.mjs` (#394: scaled up on a runner whose ride rendered
- * slower than its level's `smokeRideMsPerFrame`, #1148; #487: over it warns, past FAIL_FACTOR times it fails): enforced
+ * slower than its level's `smokeRideMsPerFrame`, #1148, or in a shard with no ride whose render probe did, #1804; #487: over it warns, past FAIL_FACTOR times it fails): enforced
  * on CI only, where WATCHDOG_FACTOR times the budget also stops the run before the job timeout.
  */
 function startTimeBudget(runStarted) {
@@ -6075,7 +6088,8 @@ function startTimeBudget(runStarted) {
   const shard = arg('shard')
   const budget = BUDGETS.smokeSeconds?.[shard]
   if (!budget) throw new Error(`no smokeSeconds budget for shard ${shard} in budgets.json`)
-  const normalMsPerFrame = BUDGETS.smokeRideMsPerFrame?.[shard]
+  const shardRideNormal = BUDGETS.smokeRideMsPerFrame?.[shard]
+  const probeNormal = normalProbeMsPerFrame(BUDGETS.smokeRideMsPerFrame?.level1)
   const enforced = !!process.env.CI
   const annotate = (level, text) => process.env.GITHUB_ACTIONS && console.log(`::${level} title=smoke ${shard}::${text}`)
   if (enforced) {
@@ -6091,11 +6105,11 @@ function startTimeBudget(runStarted) {
     }, limit * 1000).unref()
   }
   return {
-    result(seconds) {
-      const msPerFrame = rideMsPerFrame(results)
-      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced })
+    result(seconds, probeMs) {
+      const { source, msPerFrame, normalMsPerFrame } = runnerMeasure({ results, shardRideNormal, probeMs, probeNormal })
+      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced, source })
       annotate(level, text)
-      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, msPerFrame, slowness, allowed, failsAt, errors: [] }
+      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, source, msPerFrame, normalMsPerFrame, slowness, allowed, failsAt, errors: [] }
     },
   }
 }
