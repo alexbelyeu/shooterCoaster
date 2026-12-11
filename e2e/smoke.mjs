@@ -2687,15 +2687,15 @@ async function waveCheck(page) {
 /** The levels with a weather pulse (#798, `EnemyWave.weather`); the step reads each one's wave time and length from `levels()`. */
 const WEATHER_LEVELS = STEP_LEVELS.weather
 /**
- * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`: the sandstorm's 1.5 s), well before it
- * clears. The blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before its height (a ride
- * stopped at 25.3–26.7 s of level time stalled there), as it is still building (`WEATHER_BUILDING_AT`: its wave's storm
- * starts about a second after the wave's level time).
+ * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`, its pulse's rise: the sandstorm's 1.5 s),
+ * well before it clears. Level 4's blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before
+ * its height (a ride stopped at 25.3–26.7 s of level time stalled there), while it is still building.
  */
 const weatherShotAt = (weather) => Math.max(3, weather.peak - 0.3)
-/** The strength a weather that builds longer than the shot's 3 s must have reached when shot. */
-const WEATHER_BUILDING_AT = 0.75
-const weatherWant = (weather) => (weather.peak > 3 ? WEATHER_BUILDING_AT : 0.9)
+/** Seconds from a weather wave's level time to its storm's start. */
+const WEATHER_START_LAG = 1
+/** The strength the weather must have reached when shot: 0.9 of where its rise has it then. */
+const weatherWant = (weather) => +(0.9 * Math.min(1, (weatherShotAt(weather) - WEATHER_START_LAG) / weather.peak)).toFixed(2)
 const WEATHER_MIN_ON_SCREEN = 3
 
 /** The weather pulse (#798), frozen at its height for `<id>-weather.png` with its wave on screen, then played until the fog is the biome's own again. */
