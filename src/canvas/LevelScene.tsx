@@ -261,6 +261,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             overflow={overflow}
             whale={environment.whale}
             maelstrom={environment.maelstrom}
+            cloudParting={environment.cloudParting ? track : undefined}
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
