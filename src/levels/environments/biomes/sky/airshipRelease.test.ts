@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
@@ -11,10 +10,8 @@ import {
   BAIL_OUT,
   CARGO,
   CRATE_COUNT,
-  CRATE_ID_PREFIX,
   HELIX_CENTRE,
   LINE_COUNT,
-  SHACKLE_ID_PREFIX,
   SHACKLE_WINDOW,
   type ShipPose,
   crateDropAt,
@@ -160,13 +157,5 @@ describe('Slip the Moorings on level 9’s ride', () => {
 
   it('sends the bailing raiders to spots clear of the rails', () => {
     for (const spot of BAIL_OUT.spots) expect(clearance(spot)).toBeGreaterThan(120)
-  })
-})
-
-describe('the e2e hook', () => {
-  it('spells out the shackle and crate id prefixes the module exports', () => {
-    const hook = readFileSync('src/testing/e2eHook.tsx', 'utf8')
-    expect(hook).toContain(`const CRATE_ID_PREFIX = '${CRATE_ID_PREFIX}'`)
-    expect(hook).toContain(`const SHACKLE_ID_PREFIX = '${SHACKLE_ID_PREFIX}'`)
   })
 })

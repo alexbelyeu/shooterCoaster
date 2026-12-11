@@ -13,7 +13,8 @@
  * - **26–31 s, the camelbacks**: two airtime hills west across the plain, the targets on the crests.
  * - **36–39 s, the turntable**: round north, onto a turntable that turns the car to face back south, as the Magma Titan
  *   rises behind it (40 s).
- * - **40–57 s, backwards**: north, slowly, facing the Titan for his whole fight.
+ * - **40–57 s, backwards**: north, slowly, facing the Titan for his whole fight; at **48 s**, as he dives for the surge,
+ *   a booster races the car away from the wave (#1743).
  * - **After the run, home**: a turntable turns the car forward again, round east into the station.
  *
  * `infernoTrack.test.ts` holds it to the beats, the drop's fall inside the cone and the holes it rides through.
@@ -43,7 +44,7 @@ const DEG = Math.PI / 180
 const EAST = Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 200, lift: 100, fall: 230, camel: 300, turntable: 60, backwards: 80, brake: 60 } as const
+const SPEED = { launch: 200, lift: 100, fall: 230, camel: 300, turntable: 60, backwards: 80, boost: 240, brake: 60 } as const
 
 /** The volcano's base height (the ground at its site: `createHeightFunction('volcanic')` there, which the track doesn't reach). */
 export const VOLCANO_BASE_Y = 76
@@ -65,6 +66,8 @@ const WEST_X = -1200
 /** Backwards north along `WEST_X`, round east on `HOME_TURN` and on to the turntable at `HOME_X`. */
 const HOME_TURN = 300
 const HOME_X = -850
+/** The booster on the backwards stretch (#1743): `after` units north of the turntable, the car launches away from the surge at `second`. */
+const BOOST = { after: 380, second: 48 } as const
 
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
@@ -82,6 +85,8 @@ export interface InfernoRide {
   zones: { kind: SpeedZone['kind']; from: number; to: number; speed: number; accel?: number }[]
   /** The lava tube's exit, by control point index: it runs from the station's mouth. */
   tube: number
+  /** The booster's start on the backwards stretch, by control point index. */
+  boost: number
 }
 
 /** The level run from the builder, on its heading, to `past` outside the cone's surface at `up` over its base. */
@@ -105,6 +110,7 @@ export function buildInfernoRide(): InfernoRide {
     const from = b.points.length - 1
     build()
     zones.push({ kind, from, to: b.points.length - 1, speed, ...(accel ? { accel } : {}) })
+    return from
   }
   const y = () => b.position.y
   const turn = (angle: number, radius: number, rise = 0, bank = 30 * DEG) => bankedTurn(b, { angle, radius, rise, bank, ease: 3 * EYE })
@@ -127,12 +133,15 @@ export function buildInfernoRide(): InfernoRide {
   b.mark('straight', () => straightTo(b, 'x', CAMEL.toX))
   turn(-Math.PI / 2, CAMEL.toX - WEST_X)
   b.mark('straight', () => b.straight(STOP_APPROACH + 2 * EYE))
-  // Backwards from the turntable: north, round east and on towards the station, facing the Titan the whole way.
+  // Backwards from the turntable: north, round east and on towards the station, facing the Titan the whole way; the
+  // booster on the way north races it away from his surge.
+  let boost = 0
   mechanics.push(
     backwards(
       b,
       () => {
-        b.mark('straight', () => straightTo(b, 'z', STATION.z + HOME_TURN))
+        b.mark('straight', () => b.straight(BOOST.after))
+        boost = zone('launch', SPEED.boost, () => b.mark('straight', () => straightTo(b, 'z', STATION.z + HOME_TURN)), SPEED.boost)
         turn(-Math.PI / 2, HOME_TURN)
         b.mark('straight', () => straightTo(b, 'x', HOME_X))
       },
@@ -140,7 +149,7 @@ export function buildInfernoRide(): InfernoRide {
     ),
   )
   zone('brake', SPEED.brake, () => b.mark('straight', () => straightTo(b, 'x', STATION.x - SPACING)))
-  return { points: b.points, markers: b.markers, mechanics, zones, tube: tubeTo }
+  return { points: b.points, markers: b.markers, mechanics, zones, tube: tubeTo, boost }
 }
 
 /** The ride's v2 spec, mechanics, lava tube and the storyboard's beats placed on the built track. */
@@ -155,6 +164,8 @@ export function buildInfernoTrack(): SplineTrackParams {
     if (!m) throw new Error(`inferno ride: no ${kind} for its beat`)
     return { at: share(at === 'end' ? m.to : at === 'middle' ? Math.round((m.from + m.to) / 2) : m.from), second }
   })
+  beats.push({ at: share(ride.boost), second: BOOST.second })
+  beats.sort((p, q) => p.second - q.second)
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
   const length = buildArcTable(curve).length
   const mouth = 2 * getTunnelDims(getTrackDimensions({ scalar: SCALAR }).trackScale).portalDepth

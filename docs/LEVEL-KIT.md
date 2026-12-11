@@ -219,7 +219,7 @@ Vocabulary:
 | `level2` Desert | none | hidden-trace | none | `level2.md`: sand wakes #1361 (the haboob shipped, #1363; the sinkhole, #1365) |
 | `level3` Ocean | none | none | maelstrom | `level3.md`: the Maelstrom #1378 (Charge the Jelly shipped, #1374; Dragged Under shipped, #1376) |
 | `level4` Antarctica | boards-the-train | none | ice-breakup | `level4.md`: the Yeti boards the train #1385, the shelf breaks #1384 (Flash Freeze shipped, #1381) |
-| `level5` Inferno | none | area-kill | none | `level5.md`: the surge's booster (lava bombs shipped, #1377; the drakes' catch shipped, #1387; the Overflow shipped, #1386; the Titan's surge shipped, #1389, without its booster) |
+| `level5` Inferno | none | area-kill | none | `level5.md` (lava bombs shipped, #1377; the drakes' catch shipped, #1387; the Overflow shipped, #1386; the Titan's surge shipped, #1389, its booster #1743) |
 | `level6` Climbing Gym | stops-the-car | none | none | `level6.md`: the gaze's crawl and stone pests #1627 (belay duty shipped, #1391; the fire alarm shipped, #1392; the stone gaze, #1395) |
 | `level7` Neon Metropolis | climbs-out | none | blackout | `level7.md`: all shipped (Spotted!, #1404; Grid Down, #1406; the Helicopter climbs out, #1408) |
 | `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Swallowed #1419, Overgrowth #1415, the Bloom #1418 |

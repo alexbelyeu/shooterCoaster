@@ -1,7 +1,7 @@
 # e2e: the headless smoke test and the test hook
 
 Moved out of CLAUDE.md (it was half of that file, which every agent loads on every turn).
-Read this before you change `e2e/`, `src/testing/e2eHook.tsx`, or anything a smoke step
+Read this before you change `e2e/`, the test hook (`src/testing/e2eHook.tsx`, `src/testing/hooks/`), or anything a smoke step
 checks, and when a smoke failure needs more than its summary line.
 
 ## Smoke test (`npm run smoke`, `node e2e/smoke.mjs`)
@@ -459,6 +459,12 @@ Actions → Production smoke → `suite` (deploy / nightly), `dry_run` to open o
 
 
 ## Test hook (`?e2e=1` → `window.__SC_TEST__`)
+
+Where the hook's code lives (#1621): each mechanic's members are a module in `src/testing/hooks/` that declares them on
+`SCTestApi` (`declare module '../e2eHook'`), builds them with `defineHook` (`install`, plus `frame` for per-frame work) and
+has one line in `hooks/index.ts`. `e2eHook.tsx` only assembles the modules and runs `<E2EFrameProbe>`, and fails to compile
+while a declared member has no module; `hooks/shared.ts` holds what several modules read (the probe's camera and renderer,
+the model player's state, the target tests). A new mechanic adds a module and that one line, never an edit to a shared block.
 
 Test hook: load the game with `?e2e=1` and use `window.__SC_TEST__` (`src/testing/e2eHook.tsx`, a lazy chunk players never load: `main.tsx` imports and installs it before React mounts, so it is there once the page boots; game modules write the counters it reads into `e2eState.ts`, #1113)
 (`levels()` (each with its `maxScore`, `nextLevel`, `unlocked` now and `weather`: kind, wave time `at`, `seconds`, or null), `startLevel(id, seed?)` (synchronous; under `?e2e=1` the run is `playing` at once, before its lazy scene may have loaded), `levelReady()` (the current level's scene has loaded, mounted and warmed up: a step that measures a level waits for it first, #464), `medalsReady()` (the lazy medals chunk has loaded: `levelMedalIds`, `medalsWon` and `longestComboMedal` throw until then, #1201), `primeCombo(n)` (live chain of n kills, last one now), `setPhase(phase)`, `setSavedScores(scores)`, `setLeaderboards(boards, lastInitials?)` / `leaderboards()` (local top 10s), `onlineBoard(endpoint | null)` (the results screen's online board on that endpoint, for a stubbed API; null is off, as every `?e2e=1` page starts), `daily()` (today's UTC key, seed, level; the run's mode, saved daily bests, streak), `shareText()` (what the results Share button sends for the current level + score), `scoreCard(size)` (the results share image for the current run, `feed` or `story`: pixel size, PNG data URL, file name), `spawnDigest()` → hash of the run's spawn positions (formation members: their seeded slots), `waveEvents` (every `wave:incoming` / `wave:announce` with its time, level time, due wave and the wave tick before it), `nextWave()` → level time now + when the next wave is due + the last wave tick, `waveTellSeconds`, `timerStep` (seconds of level time + game clock per frame; null is the frame time), `timerStepMax` (a cap on that per frame: slower frames count as this much; null is none), `rideRate` (seconds of ride per second of level time; null rides the frame time), `titleTime` (seconds since the title appeared, held: the title camera stays at that pose; null runs it; `npm run og -- --poster` renders the posters with it), `titleAttractIdleMs` (idle ms before the title's attract mode, #419; null, as every `?e2e=1` page starts, never enters it; `npm run clip -- --title --attract` sets 0), `holdLevelTime` (true holds the level timer, so no time runs out and no wave or boss comes due, while the game clock, enemies, effects and combo keep running), `frames`, `drawCalls`, `triangles`, `avgFrameMs`, `maxFrameMs` (longest frame since a test set it to 0), `longFrames` (frames of 100 ms or more, telemetry's `LONG_FRAME_MS`, since a test set it to 0), `programs()` (compiled shader programs), `programGrowth` (frames that compiled programs past the level's warm-up: level time, phase, added, total, events; cleared when a warm-up starts), `cameraPose()` (position + view direction), `pointCentreColour(name)` (the linear RGBA a scene `Points`' first point blends to over opaque grey with its centre exactly on a pixel centre, in a 1×1 float target),
