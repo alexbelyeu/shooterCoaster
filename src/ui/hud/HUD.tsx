@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type CSSProperties } from 'react'
-import { useGameStore } from '@/store/useGameStore'
+import { targetsHit, useGameStore } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
@@ -20,11 +20,11 @@ import { setTimeScaleOverride, timeScaleOverride } from '@/combat/slowMo.hot'
 /** "5 of 86 hit" under the score. Renders on kills only. */
 function KillStrip() {
   const total = useGameStore((s) => s.totalEnemies)
-  const killed = useGameStore((s) => s.totalEnemies - s.enemiesRemaining)
+  const hit = useGameStore(targetsHit)
   return (
     <div className="hud-kills">
       <span className="hud-kills-count">
-        <span className="hud-kills-value">{killed}</span> of {total} hit
+        <span className="hud-kills-value">{hit}</span> of {total} hit
       </span>
     </div>
   )

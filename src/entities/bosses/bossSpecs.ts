@@ -121,8 +121,11 @@ export const GIANT_SCORPION: BossSpec = {
 /** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 11 and chest 6 keep it fighting 12 s now its rise stays in sight (#937: fists 8 fell to 10.5 s); 28 hp is also the most the boss step's 20 s window at 2 hits a second allows. */
 const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 11, score: 60, phase: 0 })
 
-/** Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. */
-export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
+/**
+ * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
+ * unshot it splats over the view and breaks the combo, as a brute's thrown snowman does (#1746).
+ */
+export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65, label: 'Dodged!' } as const
 
 export const YETI: BossSpec = {
   name: 'The Yeti',
@@ -193,7 +196,8 @@ export const HELI_LAYOUT = {
 
 /**
  * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
- * and round the rooftop circuit (#1408): its hp keeps it up into the circuit at the pacing step's hit rate.
+ * and round the rooftop circuit (#1408): its hp and its hub's lunges (`HUB_LUNGE`) keep it up into the circuit at the pacing
+ * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up.
  */
 export const HELICOPTER: BossSpec = {
   name: 'The Helicopter',
@@ -204,6 +208,7 @@ export const HELICOPTER: BossSpec = {
     { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
     { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 30, score: 0, phase: 1 },
   ],
+  endsRun: true,
 }
 
 /** Local frame: +z = beak, +y up; the root is the middle of its body, the wings hinged at its shoulders. */
