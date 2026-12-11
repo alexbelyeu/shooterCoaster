@@ -116,6 +116,8 @@ export const RAT_BODY_GEO = sunShaded(mergePainted([
   ...[-1, 1].map((s) => painted(new THREE.SphereGeometry(0.24, 4, 3), RAT_PINK, [s * 0.55, 0.22, 1.45])),
   ...[-1, 1].map((s) => paintedAt(new THREE.SphereGeometry(0.26, 4, 3), RAT_PINK, pose([s * 0.65, 0.22, -0.95], [0, 0, 0], [1, 0.8, 1.7]))),
 ]))
+/** The rat's lowest point (model units), its hands' bottoms, a little under its origin. */
+export const RAT_FEET_Y = new THREE.Box3().setFromBufferAttribute(RAT_BODY_GEO.getAttribute('position') as THREE.BufferAttribute).min.y
 
 /** Muzzle, pink nose and whiskers, about RAT_SNOUT_PIVOT (the front of the head). */
 export const RAT_SNOUT_GEO = sunShaded(mergePainted([

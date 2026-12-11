@@ -108,7 +108,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 1. #1398 Crosswind, the special mechanic: **built** (`combat/crosswind.ts`). Its world tells (#1468): **built**: cloud streamers race across the view downwind for each gust, the windsocks and pennants on the lighthouse, the mast head and the pier stream downwind with it (limp between gusts), and kite raiders drift and lean downwind (`biomes/sky/WindTells.tsx`, `KiteRaider.tsx`).
 2. #1399 Slip the moorings, shoot the airship free (set piece). Shipped.
 3. #1400 The clouds part, the mid-run twist.
-4. #1401 Thunderheads, puffs that merge (after #1398).
+4. #1401 Thunderheads, puffs that merge: **built** (`entities/enemies/puffMerge.ts`, `StormPuff.tsx`; the `merge` waves from the second puff wave on, two thunderheads each, the first puff wave left to introduce the puff alone).
 5. #1402 The Storm Roc drops islands on the track, and the run ends on the kill (the boss's ride-changing phase).
 6. #1344 Sky mantas, changed to rise out of the hole (after #1400).
 7. #1755 The Kite Fortress replaces the Storm Roc (Alex's playtest: a boss bird among the birds felt off): the raiders' box-kite mothership, storm lanterns then storm core, its crane claws carrying the rocks. Same id, timeline and carries. Shipped.
