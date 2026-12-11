@@ -7,6 +7,7 @@ import { distanceAtT } from './arcLength.hot'
 import { TRACK_TUNNEL_EVENT, getTunnelDims } from './setPieces'
 import { tunnelAt, tunnelDepth } from './tunnelRide.hot'
 import { setRideProgress, setRideSeat } from './rideProgress.hot'
+import { draggedFrames } from './rideDrag.hot'
 import { curveTangentY, type RideSpeeds, type RideState } from './ridePhysics'
 import { advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStartingAt, rideStepFrames, rideStopShare, rideTopShare, rideZone } from './ridePhysics.hot'
 import { planFastestLeadT } from './rideV2'
@@ -284,7 +285,8 @@ export default function CoasterCamera({
     // turned into a bend late on a fast runner, and saw different enemies there than on a slow one (#469).
     const effectiveDelta = (e2eRide === null ? frameDelta : levelTimeStep(frameDelta)) * (store.timeScale ?? 1)
     const rideFrames = e2eRide === null ? rideStepFrames(speeds, effectiveDelta) : e2eRide * (store.timeScale ?? 1) * 60
-    advanceRide(ride.current, tangentY, speeds, rideFrames)
+    // A snag (level 8's creepers, `snags.hot.ts`) holds the ride back for a moment.
+    advanceRide(ride.current, tangentY, speeds, draggedFrames(rideFrames))
     const t = ride.current.progress
     setRideProgress(t)
     const dist = distanceAtT(table, t)
