@@ -2575,7 +2575,13 @@ async function repairCheck(page, id) {
   if (!before.crew) return { problems: [], result: null }
   // The ride is held past the first street's bots (their drone has flown off by then): let the level run to the next
   // street and shoot its first bot on screen the frame it can be, holding the level timer again from there.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+  // The car rides on game time (`rideRate` 1, as at 60 fps) like the drone flies: on the frame's own time a slow runner
+  // (~0.5-1.2 s a frame against game time's 0.25 s cap) carried the car past the wreck before the drone reached it (#1826).
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.holdLevelTime = false
+    s.rideRate = 1
+  })
   const down = await page
     .waitForFunction(() => {
       const s = window.__SC_TEST__
@@ -2586,13 +2592,22 @@ async function repairCheck(page, id) {
     .then((h) => h.jsonValue(), () => null)
   await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
   if (!down) {
-    const now = await page.evaluate(() => window.__SC_TEST__.repairs())
+    const now = await page.evaluate(() => {
+      const s = window.__SC_TEST__
+      s.rideRate = null
+      return s.repairs()
+    })
     return { problems: [`repair drones: no billboard bot in a free drone's reach (${JSON.stringify(now)})`], result: { before, now } }
   }
+  // Frozen on the frame the mending is first seen, in that same call: a round trip later the car had ridden on (#1826).
   const mending = await page
-    .waitForFunction(() => window.__SC_TEST__.repairs().mending > 0, null, { timeout: 30000, polling: 50 })
+    .waitForFunction(() => {
+      const s = window.__SC_TEST__
+      if (s.repairs().mending === 0) return false
+      s.setTimeScale(0)
+      return true
+    }, null, { timeout: 30000, polling: 'raf' })
     .then(() => true, () => false)
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const atShot = await page.evaluate(() => window.__SC_TEST__.repairs())
   await page.screenshot({ path: path.join(OUT, `${id}-repair.png`), timeout: SHOT_TIMEOUT })
@@ -2606,7 +2621,11 @@ async function repairCheck(page, id) {
     const clip = { x: Math.min(vp.width - w, Math.max(0, Math.round(cx - w / 2))), y: Math.min(vp.height - h, Math.max(0, Math.round(cy - h / 2))), width: w, height: h }
     await page.screenshot({ path: path.join(OUT, `${id}-repair-closeup.png`), clip, scale: 'css', timeout: SHOT_TIMEOUT })
   }
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.rideRate = null
+    s.setTimeScale(1)
+  })
   const rebuilt = await page
     .waitForFunction((n) => window.__SC_TEST__.repairs().rebuilt > n, before.rebuilt, { timeout: 30000, polling: 100 })
     .then(() => true, () => false)

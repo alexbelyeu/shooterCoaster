@@ -29,7 +29,7 @@ behind the curtain's chord, time frozen: with the sluice gate open the sheet mus
 run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
 and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
 `level7-repair.png` and `level7-repair-closeup.png` (#1613: the level timer runs on to the next street whose repair drone is free, `downRepairableBot()`
-shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen for the shots, then the bot must stand again, `repairs().rebuilt`;
+shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen the frame the mending is first seen (the car rides on game time meanwhile, `rideRate` 1, so a slow runner sees the same moment, #1826), then the bot must stand again, `repairs().rebuilt`;
 any level with a repair crew out, `repairs().crew`, gets it), `<id>-combat.png`
 (after 4 s of autofire + `killNearest(5)`, with the weapon's muzzle flash + tracer and the
 gold hitmarker held on the kill frame via `holdFeedback`; on the first level a primed 14-kill chain makes
