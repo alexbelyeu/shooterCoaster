@@ -228,6 +228,7 @@ export default function SluiceShrine({ sluice }: { sluice: SluiceState }) {
       e2eSluice.hits = sluice.hits
       e2eSluice.shutAt = sluice.shutAt
       e2eSluice.dryFront = dryFront(sluice, t)
+      e2eSluice.dryAt = shut ? sluice.shutAt! + DRY_S : null
       e2eSluice.masksLive = live
     }
   })
