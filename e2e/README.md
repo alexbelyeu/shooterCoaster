@@ -26,7 +26,8 @@ its combat, two kills (their real shot left to land or fly out first) and a prim
 (floored at 0; any level whose `stats().levelBystanders` is above 0 gets this check), the combo reset, no kill or hit counted, `bystandersHit` 1 and the don't-shoot hint shown; the shot holds the red
 "−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
 behind the curtain's chord, time frozen: with the sluice gate open the sheet must run; then `shutFalls()` with the car in the gate's window, the level timer
-let run until the sheet is dry, and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
+run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
+and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
 `level7-repair.png` and `level7-repair-closeup.png` (#1613: the level timer runs on to the next street whose repair drone is free, `downRepairableBot()`
 shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen for the shots, then the bot must stand again, `repairs().rebuilt`;
 any level with a repair crew out, `repairs().crew`, gets it), `<id>-combat.png`

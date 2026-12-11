@@ -847,10 +847,18 @@ async function fallsShot(page, id) {
   await freezeAt(FALLS_GATE_AT)
   const shut = await page.evaluate(() => window.__SC_TEST__.shutFalls())
   if (!shut) problems.push(`falls: the gate didn't shut at track ${FALLS_GATE_AT}`)
-  // The sheet dries over level time (`DRY_S`): release the held timer for those ~2 s, then go behind it.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
-  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryFront >= 1, null, { timeout: 30000, polling: 100 }).catch(() => {})
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  // The sheet dries over level time (`DRY_S`): release the held timer, stopped exactly at `dryAt` (the masks' wake), then
+  // go behind it. Waiting on the sheet's front instead held the timer wherever the poll caught it: on a slow runner
+  // that was the first frame past front 1, short of `dryAt` (#1700). The shrine publishes `dryAt` on its next frame.
+  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryAt !== null, null, { timeout: 20000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.stopAtLevelTime = s.sluice().dryAt
+    s.holdLevelTime = false
+    s.setTimeScale(1)
+  })
+  await page.waitForFunction(() => { const f = window.__SC_TEST__.sluice(); return f.dryAt !== null && f.levelTime >= f.dryAt }, null, { timeout: 30000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true; window.__SC_TEST__.stopAtLevelTime = null })
   await freezeAt(FALLS_SHOT_AT)
   const dry = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls') }
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
