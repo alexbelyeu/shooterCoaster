@@ -16,7 +16,7 @@ import type { KillBonus } from './killPop'
 import {
   AMMO_STAGE, ammoPose, createAmmo, endThrow, inFlight, joinAmmo, leaveAmmo, postAmmo, takeSplat, type CameraFrame,
 } from './bruteThrow.hot'
-import { SNOWMAN_GEO, SNOWMAN_LEFT_ARM_GEO, SNOWMAN_MAT, SNOWMAN_RIGHT_ARM_GEO, SNOWMAN_SHOULDER } from './arcticEnemyAssets'
+import { SNOWMAN_ARM_GEO, SNOWMAN_GEO, SNOWMAN_MAT, SNOWMAN_SHOULDER } from './arcticEnemyAssets'
 import { snowWobble } from './snowFamily'
 
 const SNOWBALLED_BONUS: KillBonus = { points: SNOWBALLED.score, label: SNOWBALLED.label }
@@ -103,8 +103,8 @@ export default function Snowman(props: EnemyProps) {
       <group ref={modelRef} scale={[1.3, 1.3, 1.3]}>
         <group ref={bodyRef}>
           <mesh geometry={SNOWMAN_GEO} material={SNOWMAN_MAT} />
-          <mesh ref={leftArmRef} position={[-SNOWMAN_SHOULDER[0], SNOWMAN_SHOULDER[1], 0]} geometry={SNOWMAN_LEFT_ARM_GEO} material={SNOWMAN_MAT} />
-          <mesh ref={rightArmRef} position={SNOWMAN_SHOULDER} rotation={[0, 0, 0.8]} geometry={SNOWMAN_RIGHT_ARM_GEO} material={SNOWMAN_MAT} />
+          <mesh ref={leftArmRef} position={[-SNOWMAN_SHOULDER[0], SNOWMAN_SHOULDER[1], 0]} scale={[-1, 1, 1]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
+          <mesh ref={rightArmRef} position={SNOWMAN_SHOULDER} rotation={[0, 0, 0.8]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
         </group>
       </group>
     </EnemyBase>

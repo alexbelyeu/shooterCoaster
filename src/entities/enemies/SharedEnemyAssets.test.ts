@@ -6,7 +6,7 @@ import {
 } from './birdEnemyAssets'
 import { FFISH_GEO, FFISH_MAT } from './oceanEnemyAssets'
 import {
-  SNOWMAN_BODY_GEO, SNOWMAN_BRUTE_GEO, SNOWMAN_GEO, SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO, SNOWMAN_SCOUT_GEO,
+  SNOWMAN_ARM_GEO, SNOWMAN_BODY_GEO, SNOWMAN_BRUTE_GEO, SNOWMAN_GEO, SNOWMAN_SCOUT_GEO,
 } from './arcticEnemyAssets'
 import { SCORPION_GEO, SCORPION_TAIL_GEO } from './desertEnemyAssets'
 import {
@@ -66,16 +66,15 @@ describe('merged enemy parts', () => {
     expect(max.y).toBeCloseTo(52)
   })
 
-  it('mirrors the left and right snowman arms', () => {
-    const left = box(SNOWMAN_LEFT_ARM_GEO)
-    const right = box(SNOWMAN_RIGHT_ARM_GEO)
-    expect(left.min.x).toBeCloseTo(-right.max.x)
-    expect(left.max.x).toBeCloseTo(-right.min.x)
+  it('reaches the snowman arm out along +x from its shoulder (the left one is it mirrored by its mesh)', () => {
+    const { min, max } = box(SNOWMAN_ARM_GEO)
+    expect(min.x).toBeGreaterThan(-1)
+    expect(max.x).toBeGreaterThan(15)
   })
 
   it("keeps the scorpion and the snow family under their briefs' triangle caps (docs/art/ENEMIES.md)", () => {
     const tris = (...gs: THREE.BufferGeometry[]) => gs.reduce((n, g) => n + (g.index ?? g.attributes.position).count / 3, 0)
-    const arms = [SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO]
+    const arms = [SNOWMAN_ARM_GEO, SNOWMAN_ARM_GEO]
     expect(tris(SCORPION_GEO, SCORPION_TAIL_GEO)).toBeLessThanOrEqual(700)
     expect(tris(SNOWMAN_SCOUT_GEO, ...arms)).toBeLessThanOrEqual(500)
     expect(tris(SNOWMAN_GEO, ...arms)).toBeLessThanOrEqual(600)
