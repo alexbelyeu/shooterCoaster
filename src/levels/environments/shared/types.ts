@@ -4,7 +4,7 @@ import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import type { DarkSectionSpec, LevelConfig, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { DarkSectionSpec, LevelConfig, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
@@ -73,6 +73,8 @@ export interface BiomeFeaturesProps {
   speeds: RideSpeeds
   /** The level's whale breach (`environment.whale`), when it asks for one (Ocean's Features). */
   whale?: WhaleBreachSpec
+  /** The level's Maelstrom (`environment.maelstrom`), when it has one (Ocean's Features). */
+  maelstrom?: MaelstromSpec
   /** The level's Rogue Wave (`environment.rogueWave`), when it asks for one (Ocean's Features). */
   rogueWave?: RogueWaveSpec
   /** The level second the rider goes into its haboob (`environment.haboob`, its sandstorm wave's start), when it has one (Desert's Features). */

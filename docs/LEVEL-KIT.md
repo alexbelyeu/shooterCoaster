@@ -220,7 +220,7 @@ Vocabulary:
 |---|---|---|---|---|
 | `level1` Theme Park | none | none | none | `level1.md`: the Runaway Wheel shipped (#1372), the Barker's Call shipped (#1367), the tow shipped (#1370) |
 | `level2` Desert | none | hidden-trace | none | `level2.md`: sand wakes #1361 (the haboob shipped, #1363; the sinkhole, #1365) |
-| `level3` Ocean | none | none | maelstrom | `level3.md`: the Maelstrom #1378 (Charge the Jelly shipped, #1374; Dragged Under shipped, #1376) |
+| `level3` Ocean | none | grows-when-hit | maelstrom | `level3.md`: Charge the Jelly #1374; shipped: the Maelstrom (#1378: a whirlpool opening left of the second lift from 31 s, the bloom's last jellyfish spiralling into it and swallowed if not shot, the Kraken's first tentacle rising out of its eye) and Dragged Under (#1376) |
 | `level4` Antarctica | boards-the-train | none | ice-breakup | `level4.md`: the Yeti boards the train #1385, the shelf breaks #1384 (Flash Freeze shipped, #1381) |
 | `level5` Inferno | none | area-kill | none | `level5.md` (lava bombs shipped, #1377; the drakes' catch shipped, #1387; the Overflow shipped, #1386; the Titan's surge shipped, #1389, its booster #1743) |
 | `level6` Climbing Gym | stops-the-car | none | none | `level6.md`: the gaze's crawl and stone pests #1627 (belay duty shipped, #1391; the fire alarm shipped, #1392; the stone gaze, #1395) |

@@ -329,6 +329,18 @@ export interface WhaleBreachSpec {
   rescue?: true
 }
 
+/**
+ * A whirlpool that opens in the sea mid-run (Ocean's Maelstrom, #1378): its eye at (`x`, `z`), off the rails, starting to
+ * open at `openSeconds` and full at `fullSeconds` (level seconds at the ride's own pace), open to the end of the run; the
+ * Kraken's first tentacle rises out of its eye. Its shape is `FUNNEL` in `biomes/ocean/maelstrom.ts`.
+ */
+export interface MaelstromSpec {
+  x: number
+  z: number
+  openSeconds: number
+  fullSeconds: number
+}
+
 /** Ocean's Rogue Wave (#1375): one swell that rolls at the ride and passes under its crest; its shape is `ROGUE_WAVE` in `biomes/ocean/rogueWave.hot.ts`. */
 export interface RogueWaveSpec {
   /** Level seconds at the ride's own pace when the car tops the crest the wave passes under (it runs on ride distance, like the whale). */
@@ -408,6 +420,8 @@ export interface LevelConfig {
     treeCount?: number
     /** Opt-in: an ocean level's whale breach; none when unset. */
     whale?: WhaleBreachSpec
+    /** Opt-in: an ocean level's Maelstrom; none when unset. */
+    maelstrom?: MaelstromSpec
     /** Opt-in: an ocean level's Rogue Wave; none when unset. */
     rogueWave?: RogueWaveSpec
     /**
