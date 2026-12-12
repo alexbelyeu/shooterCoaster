@@ -41,7 +41,7 @@ export interface FrameRule {
 /**
  * A flying boss's anchor `ahead` of the camera on the rider's heading `h` and `side` across it (to the right): `rule.above`
  * the point the camera looks at that far ahead, `slope` being its pitch as rise over run (`lookSlope()`, 0 for a level look).
- * The Helicopter and the Storm Roc share it, so `bossFramedShare` reads one rule.
+ * The Helicopter and the Kite Fortress share it, so `bossFramedShare` reads one rule.
  */
 export function frameAnchor(out: THREE.Vector3, cam: THREE.Vector3, h: FlatDir, ahead: number, side: number, rule: FrameRule, ground: HeightFunction, slope = 0): THREE.Vector3 {
   out.set(cam.x + h.x * ahead - h.z * side, 0, cam.z + h.z * ahead + h.x * side)
