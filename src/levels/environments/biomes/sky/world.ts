@@ -7,6 +7,7 @@ import { sky } from '.'
 import { rides } from './rides'
 import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
+import { ambience } from './ambience'
 
 /**
  * Sky Harbour's chunk (#862): its biome, its kite raiders and storm puffs, its boss (the Storm Roc, #1174) and
@@ -17,6 +18,7 @@ export const world: World = {
   enemies: { kiteRaider: KiteRaider, stormPuff: StormPuff },
   bosses: { stormRoc: StormRoc },
   warmup: [...SKY_ENEMY_WARMUP, ...STORM_ROC_WARMUP],
+  ambience,
   rides,
   breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
 }

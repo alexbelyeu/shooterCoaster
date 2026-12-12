@@ -3,7 +3,7 @@
 export const USAGE =
   'npm run new-world -- <levelId> --name "<Name>" --biome <biome> [--interior] [--score-from <levelId>] [--dry-run]'
 
-export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts']
+export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts', 'ambience.ts']
 
 /** Every file the scaffold edits (`scoring.ts` is only read). */
 export const EDITED_FILES = {

@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest'
+import { createRng, hashString } from '@/utils/rng'
+import { BIOME_TYPES } from '@/types/level'
+import { ARCADE_SOUNDS } from './sfxDesign'
+import { AMBIENCE_DETAILS, AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceSpec, type AmbienceState } from './ambience'
+import { AMBIENCE_KIT, type WorldAmbienceDraw } from './arcade/ambience'
+
+/** Each world's levels and schedule, from the drawing in its chunk. */
+const AMBIENCE: Record<string, AmbienceSpec> = Object.fromEntries(
+  Object.entries(import.meta.glob<WorldAmbienceDraw>('../levels/environments/biomes/*/ambience.ts', { eager: true, import: 'ambience' }))
+    .map(([path, draw]) => [path.replace(/^.*biomes\/([^/]+)\/ambience\.ts$/, '$1'), draw(AMBIENCE_KIT).spec]),
+)
+
+describe('ambience beds (#1446)', () => {
+  const dbOf = (gain: number) => 20 * Math.log10(gain)
+  const state = (over: Partial<AmbienceState> = {}): AmbienceState => ({ on: true, frenzy: false, bossUntil: -Infinity, ...over })
+
+  it('gives every biome a bed and details that sit well under the gun', () => {
+    expect(Object.keys(AMBIENCE).sort()).toEqual([...BIOME_TYPES].sort())
+    for (const [biome, spec] of Object.entries(AMBIENCE)) {
+      // Peaks: a low bed (the volcano's rumble) needs a higher peak for the same loudness, so the margin is the detail's.
+      expect(ARCADE_SOUNDS.ambience.db + spec.bedDb, biome).toBeLessThanOrEqual(ARCADE_SOUNDS.fire.db - 8)
+      expect(ARCADE_SOUNDS['ambience.detail'].db + spec.detailDb, biome).toBeLessThanOrEqual(ARCADE_SOUNDS.fire.db - 5)
+      expect(spec.width, biome).toBeGreaterThan(0)
+      expect(spec.width, biome).toBeLessThanOrEqual(1)
+      expect(spec.detailEveryS[0], biome).toBeGreaterThan(1)
+      expect(spec.detailEveryS[1], biome).toBeGreaterThanOrEqual(spec.detailEveryS[0])
+      expect(spec.detailM[1], biome).toBeGreaterThanOrEqual(spec.detailM[0])
+    }
+  })
+
+  it('plays only while the run is on screen', () => {
+    expect(ambienceGain(AMBIENCE.desert, state({ on: false }), 0)).toBe(0)
+    expect(dbOf(ambienceGain(AMBIENCE.desert, state(), 0))).toBeCloseTo(ARCADE_SOUNDS.ambience.db + AMBIENCE.desert.bedDb)
+  })
+
+  it('ducks under the FRENZY lift and a boss cue, and comes back once the cue has passed', () => {
+    const full = dbOf(ambienceGain(AMBIENCE.ocean, state(), 10))
+    expect(dbOf(ambienceGain(AMBIENCE.ocean, state({ frenzy: true }), 10)) - full).toBeCloseTo(AMBIENCE_DUCK.frenzyDb)
+    expect(dbOf(ambienceGain(AMBIENCE.ocean, state({ bossUntil: 12 }), 10)) - full).toBeCloseTo(AMBIENCE_DUCK.bossDb)
+    expect(dbOf(ambienceGain(AMBIENCE.ocean, state({ bossUntil: 12 }), 12))).toBeCloseTo(full)
+  })
+
+  it('schedules each detail inside its gap and range, every variant in turn, the same for the same seed', () => {
+    const spec = AMBIENCE.jungle
+    const d = { at: 0, variant: 0, rate: 1, x: 0, z: 0 }
+    const rng = createRng(hashString('ambience:jungle'))
+    const variants = new Set<number>()
+    let bad = 0
+    for (let i = 0, now = 0; i < 500; i++, now = d.at) {
+      nextAmbienceDetail(spec, now, rng, d)
+      const gap = d.at - now
+      const dist = Math.hypot(d.x, d.z)
+      const [minS, maxS] = spec.detailEveryS
+      const [nearM, farM] = spec.detailM
+      if (gap < minS || gap > maxS || dist < nearM - 1e-9 || dist > farM + 1e-9 || d.rate < 0.9 || d.rate > 1.1) bad++
+      variants.add(d.variant)
+    }
+    expect(bad).toBe(0)
+    expect([...variants].sort()).toEqual(Array.from({ length: AMBIENCE_DETAILS }, (_, i) => i))
+    const first = (seed: number) => ({ ...nextAmbienceDetail(spec, 0, createRng(seed), { at: 0, variant: 0, rate: 1, x: 0, z: 0 }) })
+    expect(first(7)).toEqual(first(7))
+  })
+})

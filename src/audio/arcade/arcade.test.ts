@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ARCADE_SOUNDS, KILL_SOUNDS, PRIO, VOICE_BUDGET, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend, spatial, SPATIAL,
+  ARCADE_SOUNDS, KILL_SOUNDS, PRIO, VOICE_BUDGET, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend,
   type ArcadeSoundId, type VoiceState,
 } from '../sfxDesign'
 import { RECIPES } from './recipes'
+import { SPATIAL, spatial } from '../spatial'
 import { SFX_COLOUR, type SfxColour } from '../sfxColour'
 import { foldLoop, normalise, trimTail } from './bake'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from '../scrim/synth'
@@ -150,7 +151,7 @@ describe('recipes', () => {
 
   it('guns stay dry and short, so they are silent within 150 ms', () => {
     const fire = RECIPES.find((r) => r.id === 'fire')!
-    const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false, shelfBreak: false, overflow: false }
+    const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false }
     expect(ARCADE_SOUNDS.fire.send).toBe(0)
     expect(fire.lengthS(spec, 0)).toBeLessThanOrEqual(0.16)
   })
@@ -172,7 +173,7 @@ describe('recipes', () => {
 
 describe('world colours (#1445)', () => {
   const colours = BIOME_TYPES.map((biome) => SFX_COLOUR[biome])
-  const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, shelfBreak: false, overflow: false })
+  const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false })
   // A cue only one world plays (Ocean's jellyfish, whale song and Rogue Wave) is that world's own, not its colour: leave it out.
   const worldCue = (r: (typeof RECIPES)[number]) => !!r.when && new Set(BIOME_TYPES.map((b) => r.when!(spec(b)))).size > 1
   const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam', 'cloudTear']

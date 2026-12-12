@@ -3,6 +3,7 @@ import Balloon from '@/entities/enemies/Balloon'
 import Crow from '@/entities/enemies/Crow'
 import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { __BIOME__ } from '.'
+import { ambience } from './ambience'
 
 /**
  * __NAME__'s chunk (#862): its biome, the starter roster's enemies and what ShaderWarmup compiles for them (#1188). Each enemy and the
@@ -13,4 +14,5 @@ export const world: World = {
   enemies: { balloon: Balloon, crow: Crow },
   bosses: {},
   warmup: [...BIRD_WARMUP],
+  ambience,
 }

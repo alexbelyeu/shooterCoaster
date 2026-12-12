@@ -5,6 +5,7 @@ import GoldenBlimp from '@/entities/bosses/GoldenBlimp'
 import TowCarrier from '@/entities/bosses/TowCarrier'
 import { BLIMP_WARMUP } from '@/entities/bosses/blimpAssets'
 import MirrorMaze from '@/track/MirrorMaze'
+import { ambience } from './ambience'
 
 /** The themePark world's chunk (#862): its biome, the enemies its levels spawn, its boss, the blimp that carries the car over level 1's tow without it and the Hall of Mirrors' maze. */
 export const world: World = {
@@ -13,5 +14,6 @@ export const world: World = {
   bosses: { goldenBlimp: GoldenBlimp },
   towCarrier: TowCarrier,
   warmup: [...BLIMP_WARMUP],
+  ambience,
   MirrorMaze,
 }

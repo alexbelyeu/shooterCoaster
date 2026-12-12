@@ -1,0 +1,1 @@
+`src/audio/` (#1446): `spatial.ts` holds `SPATIAL` and `spatial()` (a sound's pan, cutoff and wet from its camera-space place), split out of `sfxDesign.ts` so `sfx.ts` in the startup chunk imports them without pulling the whole `sfxDesign.ts` table in (startup 328.8 → 326.7 KB). Callers import `spatial.ts` directly; `sfxDesign.ts` doesn't re-export it.
