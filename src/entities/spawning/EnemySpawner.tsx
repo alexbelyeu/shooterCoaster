@@ -22,7 +22,7 @@ import { GOLDEN_TARGET_RADIUS, goldenTargetPosition } from '../enemies/goldenTar
 import BossSpawner from '../bosses/BossSpawner'
 import { BOSS_SPECS } from '../bosses/bossSpecs'
 import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
-import { GOLDEN_BALLOON, SCORE_VALUES, padCount, wakeCount } from '@/levels/scoring'
+import { GOLDEN_BALLOON, REPAIR, SCORE_VALUES, padCount, wakeCount } from '@/levels/scoring'
 import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
@@ -180,6 +180,11 @@ interface JoinedEnemy {
   rebuilt?: boolean
 }
 
+/** Whether a trackside wave's slot `i` of `total` is one of its `crew` repair drones (#1613): spread evenly through its bots. */
+function crewSlot(i: number, crew: number, total: number): boolean {
+  return Math.floor(((i + 1) * crew) / total + 0.5) > Math.floor((i * crew) / total + 0.5)
+}
+
 /** Every enemy of the level: scatter positions now, formation and trackside slots for placement at activation. */
 function generateEnemies(
   waves: EnemyWave[],
@@ -285,8 +290,15 @@ function generateEnemies(
       // Only a wave `wakesAllowed` sends wakes: `LevelRegistry.test.ts` holds every level to it.
       const wakes = wakeCount(wave)
       const pads = padCount(wave)
-      tracksideSlots(wave.count, surface, rng, wave.formationSpread).forEach((trackside, i) => {
-        enemies.push({ ...next(), position: null, slot: null, trackside, ...base, underSand: i < wakes, seat: i < pads ? i : undefined })
+      const crew = wave.repairCrew ?? 0
+      let own = 0
+      tracksideSlots(wave.count + crew, surface, rng, wave.formationSpread).forEach((trackside, i) => {
+        if (crewSlot(i, crew, wave.count + crew)) {
+          enemies.push({ ...next(), position: null, slot: null, trackside, ...base, type: REPAIR.crew, scoreValue: SCORE_VALUES[REPAIR.crew], radius: ENEMY_RADII[REPAIR.crew] })
+          return
+        }
+        const j = own++
+        enemies.push({ ...next(), position: null, slot: null, trackside, ...base, underSand: j < wakes, seat: j < pads ? j : undefined })
       })
       continue
     }

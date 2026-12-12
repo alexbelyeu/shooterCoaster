@@ -52,6 +52,11 @@ function onScreen(x: number, y: number, z: number): boolean {
   return _aim.z < 1 && Math.abs(_aim.x) <= 1 && Math.abs(_aim.y) <= 1
 }
 
+/** Well inside the frame: the drone hovers `REPAIR_CREW.over` above its wreck, so a bot at the very edge mends out of the shot. */
+function inFrame(x: number, y: number): boolean {
+  return Math.abs(x) <= 0.7 && y >= -0.7 && y <= 0.3
+}
+
 export default defineHook({
   install: () => ({
     repairs: () => {
@@ -80,7 +85,7 @@ export default defineHook({
       const camera = probe.camera
       if (!camera) return null
       const near = getCollisionTargets().filter((t) => {
-        if (enemyRegistry.get(t.id)?.type !== 'billboardBot' || !isMounted(t) || !onScreenNDC(t, camera, _aim)) return false
+        if (enemyRegistry.get(t.id)?.type !== 'billboardBot' || !isMounted(t) || !onScreenNDC(t, camera, _aim) || !inFrame(_aim.x, _aim.y)) return false
         const p = t.getPosition()
         return crew.some((r) => Math.hypot(r.x - p.x, r.z - p.z) <= REPAIR_CREW.reach)
       })

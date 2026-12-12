@@ -11,7 +11,7 @@ import { campaignScoreLimits } from '@/levels/scoreLimits'
 import { buildLevelCards, nextLevelIndex } from '@/ui/screens/levelSelectModel'
 import { runLines } from '@/ui/screens/resultsStats'
 import { enemyCounts } from '@/entities/spawning/waveSchedule'
-import { freedBy } from '@/levels/scoring'
+import { addedCount } from '@/levels/scoring'
 
 // Node has no window/localStorage. zustand's persist reads `window.localStorage`
 // when the store is created, so install a tiny in-memory Storage on a bare
@@ -869,7 +869,7 @@ describe('hits never exceed targets (#1745)', () => {
   it.each(getAllLevels().map((l) => [l.id, l] as const))('%s: a run that shoots everything reads every target hit, no more', (id, level) => {
     store().startRun(id)
     // Every wave met (the hard route's too) and every enemy a kill frees: the spawner's tally, all of it shot.
-    const spawned = level.enemies.reduce((n, w) => n + w.count + (freedBy(w)?.count ?? 0), 0)
+    const spawned = level.enemies.reduce((n, w) => n + w.count + addedCount(w), 0)
     const { remaining, total } = enemyCounts(spawned, spawned, 0)
     store().setEnemyCounts(remaining, total)
     // Every kill the combo counts besides: boss weak points, the golden target, bonus targets and the rest.
