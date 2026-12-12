@@ -5,8 +5,8 @@ import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { PerchInput } from './scorpionMotion.hot'
 import { inWindow } from './bossCycle.hot'
 import {
-  RIVER_SPOT, TITAN_BEAT, TITAN_DEFEAT, TITAN_RISE, crackGlow, defeatHeat, defeatSink, pickRiverSpot, poundAmount,
-  poundBetween, riseOffset, titanShut, wadeStep,
+  RIVER_SPOT, TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_RISE, crackGlow, defeatHeat, defeatSink, openPulse, pickRiverSpot,
+  poundAmount, poundBetween, riseOffset, titanShut, wadeStep,
 } from './titanMotion.hot'
 
 const ids = (state: ReturnType<typeof createBossState>) => exposedWeakPoints(state).map((w) => w.id)
@@ -79,7 +79,7 @@ describe('the heart beat', () => {
 })
 
 describe('crack glow', () => {
-  it('dull at full hp, white-hot at 10% and below, rising with every hit', () => {
+  it('dull at full hp, yellow-hot at 10% and below, rising with every hit', () => {
     expect(crackGlow(1)).toBe(0)
     expect(crackGlow(0.1)).toBe(1)
     expect(crackGlow(0)).toBe(1)
@@ -95,6 +95,17 @@ describe('crack glow', () => {
       last = glow
     }
     expect(last).toBe(1)
+  })
+
+  it('an open weak point pulses between its bounds, always hotter than the body (#1750)', () => {
+    const { min, max, hz } = TITAN_OPEN_GLOW
+    expect(min).toBeGreaterThan(1)
+    expect(openPulse(0)).toBeCloseTo(min)
+    expect(openPulse(0.5 / hz)).toBeCloseTo(max)
+    for (let t = 0; t < 3; t += 0.07) {
+      expect(openPulse(t)).toBeGreaterThanOrEqual(min - 1e-9)
+      expect(openPulse(t)).toBeLessThanOrEqual(max + 1e-9)
+    }
   })
 
   it('goes black on defeat, flashes once, then stays dark', () => {
