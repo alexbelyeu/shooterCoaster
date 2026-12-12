@@ -250,6 +250,12 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
             </div>
             <ToggleRow label="Large crosshair" note="Easier to spot on a busy ride" checked={s.largeCrosshair} onChange={s.setLargeCrosshair} />
             <ToggleRow
+              label="Reduced camera motion"
+              note="A level horizon, even upside down"
+              checked={s.reducedCameraMotion}
+              onChange={s.setReducedCameraMotion}
+            />
+            <ToggleRow
               label="Reduced motion"
               note={systemReducedMotion ? 'On in your system settings' : 'Calmer camera and menus'}
               checked={reducedMotion}

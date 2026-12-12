@@ -12,8 +12,9 @@ import { defineHook } from './defineHook'
 
 declare module '../e2eHook' {
   interface SCTestApi {
-    /** Active camera's world position and unit view direction (title fly-by check). */
-    cameraPose: () => { position: [number, number, number]; forward: [number, number, number] } | null
+    /** Active camera's world position and unit view direction (title fly-by check), and `roll`: how far its horizon
+     *  tilts (degrees, the view's right vector off the ground plane; 0 with Reduced camera motion, #1823). */
+    cameraPose: () => { position: [number, number, number]; forward: [number, number, number]; roll: number } | null
     /** Linear RGBA of the scene's Points `name`'s first point drawn over opaque grey with its centre on a 1x1 float target's pixel centre (#344). */
     pointCentreColour: (name: string) => [number, number, number, number] | null
     /** Camera translation off the track pose this frame, and the max seen.
@@ -29,6 +30,8 @@ declare module '../e2eHook' {
      *  rumble (degrees, after it), and the peak of each since load (`feelMax`). */
     cameraWeight: {
       roll: number; pitch: number; fovKick: number; maxRoll: number; maxPitch: number; maxFovKick: number
+      /** The seat's tilt this frame (degrees off world-up: the rails' bank, 180 upside down; #1823). */
+      seatTilt: number
       speed: number; streaks: number; maxStreaks: number
       caps: { roll: number; pitch: number; fovKick: number; streakSpeed: number }
       feel: RideFeel
@@ -103,13 +106,18 @@ export interface E2EView {
 
 const _poseDir = new THREE.Vector3()
 const _posePos = new THREE.Vector3()
+const _poseRight = new THREE.Vector3()
 
 function readCameraPose() {
   const cam = probe.camera
   if (!cam) return null
   cam.getWorldDirection(_poseDir)
   const p = cam.getWorldPosition(_posePos)
-  return { position: [p.x, p.y, p.z] as [number, number, number], forward: [_poseDir.x, _poseDir.y, _poseDir.z] as [number, number, number] }
+  const right = _poseRight.set(1, 0, 0).transformDirection(cam.matrixWorld)
+  return {
+    position: [p.x, p.y, p.z] as [number, number, number], forward: [_poseDir.x, _poseDir.y, _poseDir.z] as [number, number, number],
+    roll: (Math.asin(Math.min(Math.max(right.y, -1), 1)) * 180) / Math.PI,
+  }
 }
 
 function pointCentreColour(name: string): [number, number, number, number] | null {
@@ -174,7 +182,7 @@ export default defineHook({
     cameraTranslation: { current: 0, max: 0 },
     cameraTrauma: { current: 0, max: 0 },
     cameraWeight: {
-      roll: 0, pitch: 0, fovKick: 0, maxRoll: 0, maxPitch: 0, maxFovKick: 0, speed: 0, streaks: 0, maxStreaks: 0,
+      roll: 0, pitch: 0, fovKick: 0, maxRoll: 0, maxPitch: 0, maxFovKick: 0, seatTilt: 0, speed: 0, streaks: 0, maxStreaks: 0,
       feel: { launch: 0, dip: 0, airtime: 0, lift: 0, rumble: 0 },
       feelMax: { launch: 0, dip: 0, airtime: 0, lift: 0, rumble: 0 },
       caps: { roll: RIG_MAX_ROLL_DEG, pitch: RIG_MAX_PITCH_DEG, fovKick: MAX_FOV_KICK_DEG, streakSpeed: STREAK_SPEED_THRESHOLD },

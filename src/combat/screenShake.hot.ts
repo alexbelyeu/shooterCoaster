@@ -57,8 +57,9 @@ export function decayTrauma(state: TraumaState, dtMs: number): TraumaState {
   return state
 }
 
-export function effectiveShakeScale(level: ScreenShakeLevel, prefersReducedMotion: boolean): number {
-  if (prefersReducedMotion) return 0
+/** The settings' shake / camera-weight scale: 0 under reduced motion (OS or setting) or Reduced camera motion (#1823). */
+export function effectiveShakeScale(level: ScreenShakeLevel, prefersReducedMotion: boolean, reducedCameraMotion = false): number {
+  if (prefersReducedMotion || reducedCameraMotion) return 0
   return SCREEN_SHAKE_SCALE[level] ?? SCREEN_SHAKE_SCALE.reduced
 }
 
