@@ -83,6 +83,7 @@ const emberWisp = (): Read => {
 
 const ENEMIES: Read[] = [
   ...P.BALLOON_COLORS.map((c, i) => enemy(`balloon ${c}`, 'balloon', 'themePark', A.BALLOON_BODY_MATS[i], c)),
+  ...P.BALLOON_COLORS.map((c, i) => enemy(`balloonAnimal ${c}`, 'balloonAnimal', 'themePark', A.BALLOON_BODY_MATS[i], c)),
   enemy('goldenBalloon', 'balloon', 'themePark', null, A.GOLDEN_BODY_MAT),
   enemy('crow', 'crow', 'desert', A.BIRD_FEATHER_MAT, P.CROW_BODY, P.CROW_SHEEN),
   enemy('toucan', 'toucan', 'jungle', A.BIRD_FEATHER_MAT, P.TOUCAN_BODY, P.TOUCAN_BIB, P.TOUCAN_BILL),

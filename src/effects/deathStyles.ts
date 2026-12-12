@@ -351,6 +351,11 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     layers: BALLOON_POP(BALLOON_CONFETTI, ['#ffffff']),
     lifetime: 1.8, scale: 1, lift: 0, flash: 3, flashColor: '#ffffff', sound: 'pop',
   },
+  // A bigger pop than a balloon's, its scraps hanging longer: the loose balloons fly out of it (#1608).
+  balloonAnimal: {
+    layers: BALLOON_POP(BALLOON_CONFETTI, ['#ffffff', '#ffe08a']),
+    lifetime: 2.2, scale: 1.5, lift: 0, flash: 3, flashColor: '#ffffff', sound: 'pop',
+  },
   crow: {
     layers: [
       layer({ shape: 'feather', count: 30, colors: ['#15151c', '#272a3a', '#3c3446'], glow: 1, speed: [25, 80], up: 10, drag: 3.2, gravity: 14, size: 7, spin: 7, hold: 0.65 }),

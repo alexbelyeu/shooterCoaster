@@ -9,6 +9,7 @@ import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 import { FLASH_FREEZE } from '@/combat/flashFreeze'
 import { FULL_CHARGE, jellyWorth } from './jellyCharge'
+import { BALLOON_SPLIT, looseBalloonCount } from '@/entities/enemies/balloonSplit'
 import { GOLEM_FEED, golemWorth } from '@/entities/enemies/golemFeed.hot'
 import { THUNDERHEAD, thunderheadCount } from '@/entities/enemies/puffMerge'
 
@@ -53,8 +54,12 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE)
       : imps && w.type === 'lavaGolem' ? golemWorth(SCORE_VALUES[w.type], GOLEM_FEED.maxFeeds)
       : SCORE_VALUES[w.type] * called(w)
+  // A balloon animal's loose balloons (#1608): each a balloon of its colour (so called with it), the last of a bunch with the BUNCH bonus.
+  const loose = looseBalloonCount(level.enemies)
+  const looseWorth = SCORE_VALUES.balloon * called({ type: 'balloon' })
   const killPoints = [
     ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (padCount(w) > 0 ? FLIPPED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
+    ...(loose > 0 ? [looseWorth + BALLOON_SPLIT.bunch + read] : []),
     // A thunderhead (#1401): a puff's points and its bonus in one kill.
     ...level.enemies.flatMap((w) => (thunderheadCount(w) > 0 ? [worth(w) + THUNDERHEAD.bonus + read] : [])),
     ...level.enemies.flatMap((w) => {
@@ -72,7 +77,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(allies > 0 ? [SCORE_VALUES.snowman + SNOWBALLED.score] : []),
   ]
   const calledAll = level.barkerCall
-    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
+    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), loose * (looseWorth - SCORE_VALUES.balloon)) - barkerCallBonus(level.enemies)
     : 0
   const readAll = level.enemies.reduce((n, w) => n + w.count * read, moorings * read) - crosswindBonus(level.crosswind)
   // Flash Freeze (#1381): every kill's statue shot to pieces (a shatter is no kill).
@@ -83,7 +88,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     + (level.overgrowth ? OVERGROWTH_BONUS : 0)
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count + (freedBy(w)?.count ?? 0), golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => n + w.count + (freedBy(w)?.count ?? 0), loose + golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }

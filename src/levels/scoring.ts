@@ -5,11 +5,13 @@
  */
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
+import { BALLOON_SPLIT } from '@/entities/enemies/balloonSplit'
 import type { Gust } from '@/combat/crosswind'
 
 /** Points awarded per kill, before the combo multiplier (`combat/comboTiers.ts`). */
 export const SCORE_VALUES: Record<EnemyType, number> = {
   balloon: 13,
+  balloonAnimal: 20,
   crow: 15,
   toucan: 15,
   snapjaw: 15,
@@ -184,6 +186,10 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
   return wave.spotter ? Math.max(0, wave.count - 1) : 0
 }
 
+/** A wave's balloon animals' loose balloons, every bunch caught (#1608, `balloonSplit.ts`). */
+const splitScore = (w: Pick<EnemyWave, 'type' | 'count'>) =>
+  w.type === 'balloonAnimal' ? w.count * (BALLOON_SPLIT.loose * SCORE_VALUES.balloon + BALLOON_SPLIT.bunch) : 0
+
 /**
  * A roosting bat shot asleep, its roost not woken (#1610, `entities/enemies/batRoost.ts`): its kill plus this, with its
  * popup's label. `maxScore` counts it for every bat of a `roost` wave: picking a roost off one sleeper at a time is the way to three stars.
@@ -197,12 +203,12 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
- * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`) or a repair drone rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind and each roosting bat shot asleep, each balloon animal's loose balloons, each enemy a kill frees (`FREES`) or a repair drone rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
     const freed = freedBy(w)
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w)
       + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
   }, boss ? bossMaxScore(boss) : 0)
 }

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { EnemyType } from '@/types/level'
 import type { EnemyProps } from './EnemyBase'
 import Balloon from './Balloon'
+import BalloonAnimal from './BalloonAnimal'
 import Crow from './Crow'
 import Toucan from './Toucan'
 import KiteRaider from './KiteRaider'
@@ -34,6 +35,7 @@ import BillboardBot from './BillboardBot'
 /** Every wave enemy's component, for the turntable (`src/dev/turntable/`); the game mounts an enemy from its world chunk (`levels/environments/worlds.ts`). */
 export const ENEMY_COMPONENTS: Record<EnemyType, ComponentType<EnemyProps>> = {
   balloon: Balloon,
+  balloonAnimal: BalloonAnimal,
   crow: Crow,
   toucan: Toucan,
   snapjaw: Snapjaw,

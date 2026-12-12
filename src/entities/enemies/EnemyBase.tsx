@@ -102,6 +102,12 @@ interface EnemyBaseProps extends EnemyProps {
   killBonus?: () => KillBonus | null
   /** Its burst instead of its type's (a golden balloon pops in gold). */
   deathStyle?: DeathStyle
+  /**
+   * Asked each frame, and answering the same once it leaves 'wait': hidden, still and no target while 'wait', then shown
+   * ('go') or unmounted unseen and uncounted ('gone'). A balloon animal's loose balloons, mounted with it and let go as it pops (#1608).
+   * For targets pre-mounted with a parent; an enemy mounted when it appears goes through `joinEnemy`.
+   */
+  release?: () => 'wait' | 'go' | 'gone'
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
   /** Called on each hit before the kill: true when it takes the hit and lives on (a jellyfish charging, #1374). */
@@ -144,6 +150,7 @@ export default function EnemyBase({
   killBonus,
   deathStyle: style = DEATH_STYLES[type],
   after = 0,
+  release,
   scale = 1,
   radiusScale = 1,
   pointsAtHit,
@@ -160,7 +167,8 @@ export default function EnemyBase({
   const clockAt = useRef<number | null>(null)
   const [entered, setEntered] = useState(!entry)
   const waitLeft = useRef(after)
-  const [waiting, setWaiting] = useState(after > 0)
+  const [waiting, setWaiting] = useState(after > 0 || release !== undefined)
+  const waitingRef = useRef(waiting)
   // Mount-time only: a re-render (e.g. `entered` flipping) must not move the enemy back.
   const [startPosition] = useState((): [number, number, number] => {
     const p = entry?.from ?? spawnPosition
@@ -300,10 +308,22 @@ export default function EnemyBase({
     const moved = Math.max(0, now - (clockAt.current ?? now))
     clockAt.current = now
 
+    const go = release?.()
+    if (go === 'wait') return
+    if (go === 'gone') {
+      aliveRef.current = false
+      setAlive(false)
+      return
+    }
+    if (go && waitingRef.current && waitLeft.current <= 0) {
+      waitingRef.current = false
+      setWaiting(false)
+    }
     if (waitLeft.current > 0) {
       waitLeft.current -= moved
       if (waitLeft.current > 0) return
       // Its first pose before the frame it shows in.
+      waitingRef.current = false
       setWaiting(false)
     }
     if (entry && entryT.current < 1) {
