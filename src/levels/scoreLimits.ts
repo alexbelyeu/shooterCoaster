@@ -1,90 +1,46 @@
 /** The most a run can score on each level, for the online leaderboard's server checks: generated into `api/_lib/levelLimits.ts`. */
-import type { LevelConfig } from '@/types/level'
-import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
+import type { EnemyWave, LevelConfig } from '@/types/level'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { AIRBURST, BELL_SHELL, BLIND, ECHO_KILL, FLIPPED, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, OVERGROWTH_BONUS, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, freedBy, padCount, thrownAllies, wakeCount } from './scoring'
-import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
-import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
-import { BARKER_CALL, barkerCallBonus } from './barkerCall'
-import { FLASH_FREEZE } from '@/combat/flashFreeze'
-import { FULL_CHARGE, jellyWorth } from './jellyCharge'
-import { GOLEM_FEED, golemWorth } from '@/entities/enemies/golemFeed.hot'
-import { THUNDERHEAD, thunderheadCount } from '@/entities/enemies/puffMerge'
+import { SCORE_VALUES } from './scoring'
+import * as sourceModules from './scoreSources'
+import type { KillContext, ScoreSource } from './scoreSources/types'
 
 export interface ScoreLimits {
-  /** Every kill at the top combo multiplier, golden balloons, the hidden golden target, Ring the Bell's shells, Free the Whale's floats, the falls' shrine masks, every crosswind read, Overgrowth's creepers, a boss's projectiles, Flash Freeze's shatters, lava bombs' airbursts and the brutes' thrown snowmen included (`maxScore` leaves them out). */
+  /** `level.maxScore` plus every source's bonus (`scoreSources/`), all at the top combo multiplier. */
   maxScore: number
   maxKills: number
   /** The most one kill can score at the top multiplier: the best enemy, or the boss's last weak point with its reward. */
   maxKillPoints: number
 }
 
-/**
- * Every level counts one hidden golden target (#1304): it is its ride's data (`LevelRide.goldenTarget`, in the world's chunk),
- * which this table, built from the registry alone, can't read; `medals.test.ts` holds every level to one.
- */
+export const SCORE_SOURCES: readonly ScoreSource[] = Object.values(sourceModules)
+
 export function scoreLimits(level: LevelConfig): ScoreLimits {
   const multiplier = COMBO_TIERS[TOP_TIER].multiplier
-  const golden = level.goldenBalloons ?? 0
-  const boss = level.boss ? BOSS_SPECS[level.boss.type] : undefined
-  const thrown = boss?.projectiles
-  // Ring the Bell's shells (#1368): level 1's ride is the registry's own (`LevelConfig.ride`), so this table reads it.
-  const shells = level.ride?.highStriker ? SHELL_COUNT : 0
-  // Free the Whale's floats (#1380), the fourth with the rescue's bonus.
-  const floats = level.environment.whale?.rescue ? FLOAT_COUNT : 0
-  // Slip the Moorings (#1399): its crates and bailing raiders are in `maxScore`, and each is a kill.
-  const moorings = level.environment.moorings ? SLIP_THE_MOORINGS.crates + SLIP_THE_MOORINGS.raiders : 0
-  // Shut the falls' masks (#1416).
-  const masks = level.sluice ? SHRINE_MASK.count : 0
-  // A brute's thrown snowman shot in flight (#1609): one a brute.
-  const allies = thrownAllies(level.enemies)
-  // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`maxScore` holds a fifth of that).
-  const called = (w: { type: keyof typeof SCORE_VALUES }) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
-  // Echo (#1410): only a bat from a wave in the dark can pay it (`Bat.tsx`), which `maxScore` already counts in full.
-  const echoed = (w: { echo?: boolean }) => (w.echo ? ECHO_KILL.score : 0)
-  // Crosswind (#1398): bound it as though every enemy, and every moorings crate and raider, were a "Read the Wind!" kill
-  // (`maxScore` holds `crosswindBonus`).
-  const read = level.crosswind ? READ_THE_WIND.bonus : 0
-  // Charge the Jelly (#1374): a jelly pops at its full charge's worth (`maxScore` holds every one popped so).
-  // Imps feed the golem (#1611): a golem on a level with imps can die full, its imps' worth in its one kill.
-  const imps = level.enemies.some((w) => w.type === 'fireImp')
-  const worth = (w: { type: keyof typeof SCORE_VALUES }) =>
-    level.jellyCharge && w.type === 'jellyfish' ? jellyWorth(SCORE_VALUES[w.type], FULL_CHARGE)
-      : imps && w.type === 'lavaGolem' ? golemWorth(SCORE_VALUES[w.type], GOLEM_FEED.maxFeeds)
-      : SCORE_VALUES[w.type] * called(w)
-  const killPoints = [
-    ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (padCount(w) > 0 ? FLIPPED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
-    // A thunderhead (#1401): a puff's points and its bonus in one kill.
-    ...level.enemies.flatMap((w) => (thunderheadCount(w) > 0 ? [worth(w) + THUNDERHEAD.bonus + read] : [])),
-    ...level.enemies.flatMap((w) => {
-      const freed = freedBy(w)
-      return freed ? [SCORE_VALUES[freed.type]] : []
-    }),
-    ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
-    GOLDEN_TARGET.score,
-    ...(shells > 0 ? [BELL_SHELL.score] : []),
-    ...(floats > 0 ? [WHALE_FLOAT.score + WHALE_FREED.score] : []),
-    ...(moorings > 0 ? [SLIP_THE_MOORINGS.crateScore] : []),
-    ...(masks > 0 ? [SHRINE_MASK.score] : []),
-    ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),
-    ...(thrown ? [thrown.score] : []),
-    ...(allies > 0 ? [SCORE_VALUES.snowman + SNOWBALLED.score] : []),
-  ]
-  const calledAll = level.barkerCall
-    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), 0) - barkerCallBonus(level.enemies)
-    : 0
-  const readAll = level.enemies.reduce((n, w) => n + w.count * read, moorings * read) - crosswindBonus(level.crosswind)
-  // Flash Freeze (#1381): every kill's statue shot to pieces (a shatter is no kill).
-  const shattered = level.combat?.freeze ? level.enemies.reduce((n, w) => n + w.count, 0) * FLASH_FREEZE.shatterBonus : 0
-  // Every lava bomb airbursting with its capped bonus (#1377); its kills are the waves' own.
-  const airbursts = (level.lavaBombs?.at.length ?? 0) * airburstBonus(AIRBURST.maxExtraKills + 1)
-  const bonus = golden * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + shells * BELL_SHELL.score + (floats > 0 ? floats * WHALE_FLOAT.score + WHALE_FREED.score : 0) + masks * SHRINE_MASK.score + (thrown ? thrown.max * thrown.score : 0) + calledAll + readAll + shattered + airbursts + allies * SNOWBALLED.score
-    + (level.overgrowth ? OVERGROWTH_BONUS : 0)
+  const worth = (w: EnemyWave) => {
+    for (const source of SCORE_SOURCES) {
+      const value = source.killWorth?.(level, w)
+      if (value !== undefined) return value
+    }
+    return SCORE_VALUES[w.type]
+  }
+  const ctx: KillContext = {
+    worth,
+    kill: (w) => SCORE_SOURCES.reduce((n, source) => n + (source.killBonus?.(level, w) ?? 0), worth(w)),
+  }
+  let bonus = 0
+  let kills = 0
+  let best = 0
+  for (const source of SCORE_SOURCES) {
+    bonus += source.maxScore?.(level) ?? 0
+    kills += source.maxKills?.(level) ?? 0
+    for (const points of source.killPoints?.(level, ctx) ?? []) best = Math.max(best, points)
+  }
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count + (freedBy(w)?.count ?? 0), golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
-    maxKillPoints: Math.max(0, ...killPoints) * multiplier,
+    maxKills: kills,
+    maxKillPoints: best * multiplier,
   }
 }
 
