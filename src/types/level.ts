@@ -4,7 +4,7 @@ import type { Gust } from '@/combat/crosswind'
 /** Every biome id, the one list (#509): anything per biome is a `Record<BiomeType, …>`, so a missing one fails `tsc -b`. */
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky', 'mine'] as const
 export type BiomeType = (typeof BIOME_TYPES)[number]
-export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc'
+export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc' | 'mineWyrm'
 export type EnemyType = 'balloon' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern' | 'skeletonMiner'
 
 /**

@@ -618,17 +618,17 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats, ghost lanterns and skeleton miners in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 4270
-    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 5 * 65 + 400,
+    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) = 4285
+    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
-    // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the boss slot, held by the Golden Blimp until the Mine
-    // Wyrm (#1337).
+    // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the Mine
+    // Wyrm (#1337), blind, striking at the rider's echoes round the helix.
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
-    // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058). The miners and the ghosts
+    // circle, and a few more through the Wyrm's fight; more than the player can shoot (#1058). The miners and the ghosts
     // they free leave more alive in the drift and over the lake, so those flocks fly wider (`challenge` bunching, #1339). Two roosts (#1610) hang
     // under the drift's sets ahead as the car runs it (9 and 19 s; at 11 and 15 s their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
     ...withWavesAt(withWavesAt(paceLevel({
@@ -655,11 +655,11 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 2 },
         { type: 'bat', count: 6, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 1 },
         // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
-        // circle crowd an aim-assist circle and keep crossing it into the Blimp's fight.
+        // circle crowd an aim-assist circle and keep crossing it into the Wyrm's fight.
         { type: 'bat', count: 8, waveLabel: 'The Spire!', formation: 'ring', formationSpread: 4, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12 },
       ],
-      boss: 'goldenBlimp',
+      boss: 'mineWyrm',
     }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1 }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false, hasWater: false },

@@ -268,6 +268,25 @@ export const TEMPLE_GUARDIAN: BossSpec = {
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
 }
 
+/** Rocks its strikes shake off the cavern roof: a 20-point kill each; the cap is what the server allows. */
+export const WYRM_ROCK = { score: 20, max: 16, radius: 60 } as const
+
+const wyrmCrystal = (i: number): WeakPointSpec => ({ id: `crystal-${i}`, radius: 70, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
+
+/**
+ * The Mine Wyrm (level 10, #1337): its four back crystals, sunk and shut through each dive (`wyrmMotion.hot.ts`
+ * `crystalsShut`, #1059), then the crystal heart in its jaws once it resurfaces. Hp for a fight of 12 s or more at the
+ * pacing step's `PLAYER_HITS_PER_SECOND` with a dive shut each hunt, done before the run's 60 s. Its parts are placed
+ * every frame along its body (`offset` unused).
+ */
+export const MINE_WYRM: BossSpec = {
+  name: 'The Mine Wyrm',
+  tell: { seconds: 2.5, label: 'Something Hears You!' },
+  reward: 500,
+  weakPoints: [0, 1, 2, 3].map(wyrmCrystal).concat({ id: 'heart', radius: 75, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 }),
+  projectiles: { score: WYRM_ROCK.score, max: WYRM_ROCK.max },
+}
+
 export const BOSS_SPECS: Record<BossType, BossSpec> = {
   goldenBlimp: GOLDEN_BLIMP,
   kraken: KRAKEN,
@@ -278,4 +297,5 @@ export const BOSS_SPECS: Record<BossType, BossSpec> = {
   helicopter: HELICOPTER,
   stormRoc: STORM_ROC,
   templeGuardian: TEMPLE_GUARDIAN,
+  mineWyrm: MINE_WYRM,
 }
