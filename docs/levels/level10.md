@@ -116,7 +116,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 1. #1410 Echo, the special mechanic. **Built**: the drift (~9–21 s, the shaft's foot to the cavern) rides dark (`mineTrack.ts` `darkSections`, its lanterns out); `combat/echo.ts`, `biomes/mine/EchoPings.tsx`, `Bat.tsx`.
 2. #1341 (built) The ride from this brief (rewritten): lamp room, shaft plunge, the narrow drift with its side rail, the geode
    straight, the helix and its last turns for the coil, the run ending on the fight.
-3. #1411 The Ghost Shift, the mid-run twist (was the Blackout, #1360) (after #1410, #1338, #1341).
+3. #1411 The Ghost Shift, the mid-run twist (was the Blackout, #1360). **Built**: the bell at the drift's end (~21 s), its eleven cold lanterns catching down the line with every other one freeing a ghost lantern, the cart loop's two ghost carts and the ore stamp pounding the score's 2 + 2 + 3 (`biomes/mine/ghostShift.ts`, `Features.tsx`); dark from the drift to the end. Not built: the cage down a side shaft.
 4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm (after #1410, #1340, #1341).
 5. #1337 The Mine Wyrm, blind, hunting echoes (rewritten; after #1410, #1341).
 6. #1414 The Coil, the boss's ride-changing phase (was Swallowed, #1360) (after #1337, #1341).

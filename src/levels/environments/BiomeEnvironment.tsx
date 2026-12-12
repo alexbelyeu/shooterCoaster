@@ -44,6 +44,7 @@ interface BiomeEnvironmentProps {
   shelfBreak?: boolean
   /** The level's Grid Down (`environment.gridDown`, City's Features). */
   gridDown?: boolean
+  ghostShift?: boolean
   seaArch?: SeaArchSpec
   lavaBombs?: LevelConfig['lavaBombs']
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`), on the day ride only (Theme Park's Features). */
@@ -93,6 +94,7 @@ export default function BiomeEnvironment({
   haboobAt,
   shelfBreak,
   gridDown,
+  ghostShift,
   seaArch,
   highStriker,
   overgrowth,
@@ -178,7 +180,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} shelfBreak={shelfBreak} echo={echo} overgrowth={overgrowth} highStriker={highStriker} volcanoPlug={volcanoPlug} overflow={overflow} trees={trees} moorings={moorings} cloudParting={cloudParting} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} rogueWave={rogueWave} haboobAt={haboobAt} gridDown={gridDown} ghostShift={ghostShift} seaArch={seaArch} lavaBombs={lavaBombs} shelfBreak={shelfBreak} echo={echo} overgrowth={overgrowth} highStriker={highStriker} volcanoPlug={volcanoPlug} overflow={overflow} trees={trees} moorings={moorings} cloudParting={cloudParting} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

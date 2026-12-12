@@ -81,6 +81,8 @@ export interface BiomeFeaturesProps {
   shelfBreak?: boolean
   /** The level's Grid Down (#1406, `environment.gridDown`), when it has one (City's Features). */
   gridDown?: boolean
+  /** Level 10's Ghost Shift (#1411, `environment.ghostShift`): the cavern's dead lanterns and machines start as the car enters it, not in Boss Rush (Mine's Features). */
+  ghostShift?: boolean
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
   /** The level's lava bombs (`LevelConfig.lavaBombs`, #1377), when it throws them (Volcanic's Features). */

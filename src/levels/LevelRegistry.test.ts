@@ -102,7 +102,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 3790],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3650],
-      ['level10', 'goldenBlimp', 4270],
+      ['level10', 'goldenBlimp', 5010],
     ])
     expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
@@ -231,7 +231,10 @@ describe('computeMaxScore', () => {
   it('counts an Echo! (#1410) on each bat of a wave in the dark, and only bats come in it', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
-    expect(dark).toEqual(['level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 14'])
+    expect(dark).toEqual([
+      'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 14',
+      ...Array(3).fill('level10 bat 8'), 'level10 bat 6', ...Array(2).fill('level10 bat 8'), ...Array(4).fill('level10 bat 7'),
+    ])
   })
 
   it('flags exactly the bat waves that have flown in inside a dark section, so maxScore counts every Echo! the ride can pay', () => {

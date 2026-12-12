@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { LAKE, LAKE_SURFACE } from './config'
+import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
+import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP } from './config'
 
 // The Haunted Mine's patched materials (#1340): the lake's mirror, its misty surface, and the points that glow and drip.
 //
@@ -41,6 +42,42 @@ float surfaceDepth(vec3 surface) {
 `
 
 const after = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
+
+/** The Ghost Shift's flame (#1411): the ghost lanterns' own green, flaring to `flare` times as a lantern catches and settling over `flareS` of the ride. */
+export const SHIFT_FLAME = { color: GHOST_GLOW, flare: 2.5, flareS: 120 } as const
+
+// `shiftGlow(aCatch)`: how lit a lantern is by the Ghost Shift with the rider `uShift` along the track: -1 a lantern that
+// was never out (`aCatch` < 0), 0 still cold, a flare as the shift's front reaches it, then 1.
+const SHIFT_GLSL = /* glsl */ `
+uniform float uShift;
+float shiftGlow(float c) {
+  if (c < 0.0) return -1.0;
+  if (uShift < c) return 0.0;
+  return 1.0 + ${(SHIFT_FLAME.flare - 1).toFixed(2)} * max(0.0, 1.0 - (uShift - c) / ${SHIFT_FLAME.flareS.toFixed(1)});
+}
+`
+
+/** The lanterns' bodies: a cold one (`aCatch` ≥ 0) is dead iron and dark glass until the Ghost Shift reaches it, then burns ghost green. */
+export function lanternMaterial(uShift: { value: number }): THREE.MeshBasicMaterial {
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) })
+  const flame = new THREE.Color(SHIFT_FLAME.color)
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uShift, uFlame: { value: flame } })
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', `attribute float aCatch;\nvarying float vShift;\n${SHIFT_GLSL}`)
+    shader.vertexShader = after(shader.vertexShader, '#include <begin_vertex>', 'vShift = shiftGlow(aCatch);')
+    shader.fragmentShader = after(shader.fragmentShader, '#include <common>', 'uniform vec3 uFlame;\nvarying float vShift;')
+    shader.fragmentShader = after(
+      shader.fragmentShader,
+      '#include <color_fragment>',
+      `if (vShift >= 0.0) {
+  float glass = smoothstep(0.25, 0.6, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
+  diffuseColor.rgb = mix(diffuseColor.rgb * 0.1, uFlame * vShift * 1.4, glass * min(vShift, 1.0));
+}`,
+    )
+  }
+  material.customProgramCacheKey = () => 'mine-lantern'
+  return material
+}
 
 /**
  * The crystals' material, drawing the real crystals and (instance attribute `aMirror` = 1) their mirrored copies: over
@@ -100,7 +137,9 @@ const GLOW_NEAR = { gone: 35, full: 100 } as const
  * seconds, phase), each its own colour (`color`) and size (`aSize` times `size`), the drips on `uTime`'s clock, the glow
  * faded near the eye (`GLOW_NEAR`).
  */
-export function minePointsMaterial(map: THREE.Texture, size: number, uTime: { value: number }): THREE.PointsMaterial {
+export function minePointsMaterial(
+  map: THREE.Texture, size: number, uTime: { value: number }, uShift: { value: number },
+): THREE.PointsMaterial {
   const material = new THREE.PointsMaterial({
     map,
     size,
@@ -111,11 +150,11 @@ export function minePointsMaterial(map: THREE.Texture, size: number, uTime: { va
     blending: THREE.AdditiveBlending,
   })
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lakeUniforms(), { uTime })
+    Object.assign(shader.uniforms, lakeUniforms(), { uTime, uShift })
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <common>',
-      `attribute float aKind;\nattribute float aSize;\nattribute vec3 aDrip;\nuniform float uTime;\nvarying float vShow;\n${MIRROR_GLSL}`,
+      `attribute float aKind;\nattribute float aSize;\nattribute vec3 aDrip;\nattribute float aCatch;\nuniform float uTime;\nvarying float vShow;\n${MIRROR_GLSL}${SHIFT_GLSL}`,
     )
     shader.vertexShader = after(
       shader.vertexShader,
@@ -138,12 +177,56 @@ if (aKind > 0.5 && aKind < 1.5) {
   vShow = lake.w;
   if (lake.w <= 0.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
   else gl_Position.z = surfaceDepth(lake.xyz) * gl_Position.w;
-}`,
+}
+vShow *= abs(shiftGlow(aCatch));`,
     )
     shader.fragmentShader = after(shader.fragmentShader, '#include <common>', 'varying float vShow;')
     shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', 'diffuseColor *= vShow;')
   }
   material.customProgramCacheKey = () => 'mine-points'
+  return material
+}
+
+/** Set each frame: how far round its loop the first cart is, and each stamp head's lift. */
+export type MachineUniforms = { uAround: { value: number }; uLift: { value: number[] } }
+
+const f = (n: number) => n.toFixed(2)
+
+/**
+ * The Ghost Shift's carts and stamp heads in one draw (#1411), each vertex moved by its `aPiece` so the scene keeps its
+ * object budget; flat shaded, so its normals come from the moved positions and need no turning.
+ */
+export function machinesMaterial(glow: THREE.ColorRepresentation, glowIntensity: number, uniforms: MachineUniforms) {
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.8,
+    flatShading: true,
+    emissive: glow,
+    emissiveIntensity: glowIntensity,
+  })
+  const { x, z, rx, rz, carts } = CART_LOOP
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = after(
+      shader.vertexShader,
+      '#include <common>',
+      `attribute float aPiece;\nuniform float uAround;\nuniform float uLift[${ORE_STAMP.heads}];`,
+    )
+    shader.vertexShader = after(
+      shader.vertexShader,
+      '#include <begin_vertex>',
+      `if (aPiece < ${f(carts - 0.5)}) {
+  float a = aPiece * ${(Math.PI * 2 / carts).toFixed(5)} + uAround;
+  float yaw = atan(-${f(rx)} * sin(a), ${f(rz)} * cos(a));
+  float c = cos(yaw), s = sin(yaw);
+  transformed = vec3(c * transformed.x + s * transformed.z, transformed.y, c * transformed.z - s * transformed.x)
+    + vec3(${f(x)} + ${f(rx)} * cos(a), ${f(FLOOR_Y + 2)}, ${f(z)} + ${f(rz)} * sin(a));
+} else {
+  transformed.y += uLift[int(aPiece - ${f(carts - 0.5)})];
+}`,
+    )
+  }
+  material.customProgramCacheKey = () => 'mine-machines'
   return material
 }
 
