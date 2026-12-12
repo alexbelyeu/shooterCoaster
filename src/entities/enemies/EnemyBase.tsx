@@ -105,6 +105,7 @@ interface EnemyBaseProps extends EnemyProps {
   /**
    * Asked each frame, and answering the same once it leaves 'wait': hidden, still and no target while 'wait', then shown
    * ('go') or unmounted unseen and uncounted ('gone'). A balloon animal's loose balloons, mounted with it and let go as it pops (#1608).
+   * For targets pre-mounted with a parent; an enemy mounted when it appears goes through `joinEnemy`.
    */
   release?: () => 'wait' | 'go' | 'gone'
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
@@ -167,6 +168,7 @@ export default function EnemyBase({
   const [entered, setEntered] = useState(!entry)
   const waitLeft = useRef(after)
   const [waiting, setWaiting] = useState(after > 0 || release !== undefined)
+  const waitingRef = useRef(waiting)
   // Mount-time only: a re-render (e.g. `entered` flipping) must not move the enemy back.
   const [startPosition] = useState((): [number, number, number] => {
     const p = entry?.from ?? spawnPosition
@@ -313,11 +315,15 @@ export default function EnemyBase({
       setAlive(false)
       return
     }
-    if (go && waitLeft.current <= 0) setWaiting(false)
+    if (go && waitingRef.current && waitLeft.current <= 0) {
+      waitingRef.current = false
+      setWaiting(false)
+    }
     if (waitLeft.current > 0) {
       waitLeft.current -= moved
       if (waitLeft.current > 0) return
       // Its first pose before the frame it shows in.
+      waitingRef.current = false
       setWaiting(false)
     }
     if (entry && entryT.current < 1) {

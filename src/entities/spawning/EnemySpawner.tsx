@@ -56,7 +56,7 @@ import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type Spill
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import type { SurfSpec } from './surfSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
-import { ENEMY_JOIN, type EnemyJoin, type EnemySplit } from './joinEnemy'
+import { ENEMY_JOIN, type EnemyJoinEvent } from './joinEnemy'
 import { BREAK_OUT_SECONDS, placeBreakOut, type BreakOutSlot } from './breakOut'
 
 interface EnemySpawnerProps {
@@ -706,15 +706,15 @@ export default function EnemySpawner({
   // An enemy out of another (#1339's ghosts): joins the count, mounted where it came out.
   useEffect(() => {
     const onJoin = (join: unknown) => {
+      const ev = join as EnemyJoinEvent
       // A shot enemy's split-off targets (#1608's loose balloons) are mounted with it: they only join the count.
-      const { ids } = join as EnemySplit
-      if (ids) {
-        for (const id of ids) joinedTypes.current.set(id, (join as EnemySplit).type)
-        joinedEnemies.current += ids.length
+      if (ev.kind === 'split') {
+        for (const id of ev.ids) joinedTypes.current.set(id, ev.type)
+        joinedEnemies.current += ev.ids.length
         publishCounts()
         return
       }
-      const { type, from, to, seconds, rebuilt } = join as EnemyJoin
+      const { type, from, to, seconds, rebuilt } = ev
       // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
       if (!components[type]) return
       const id = `joined-${joinedTypes.current.size}`
