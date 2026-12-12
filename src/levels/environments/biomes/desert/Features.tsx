@@ -5,6 +5,7 @@ import Pyramid from '../../Pyramid'
 import RockArches from '../../RockArches'
 import { ARCH_PILLAR_BASE_RADIUS, archFeet, PYRAMID_HALF_BASE, PYRAMID_HEIGHT } from '../../landmarkDimensions'
 import { layoutDesert, MESA_CLIFF_RADIUS, MESA_HEIGHT, MESA_SHADOW_RADIUS, MESA_TOP_RADIUS } from './desertLayout'
+import DuneSlip from './DuneSlip'
 import DustDevils from './DustDevils'
 import Haboob from './Haboob'
 import { sunVeil } from './haboob.hot'
@@ -22,11 +23,12 @@ const ARCH_SHADOWS: ShadowCaster[] = ARCHES.flatMap((a) =>
 )
 
 /**
- * Desert landmarks, mesas the ride threads between, dust devils, the haboob when the level asks for one (#1363), and by
+ * Desert landmarks, mesas the ride threads between, dust devils, the haboob when the level asks for one (#1363), the dune
+ * slip when a wave crosses its foot (#1364), and by
  * day the sun flare and the sun mirror at the Pyramid's west door that lights its dark passage (#1362); torches on the
  * Pyramid at night.
  */
-export default function DesertFeatures({ heightFn, groundFn, track, darkSections, atmosphere, haboobAt }: BiomeFeaturesProps) {
+export default function DesertFeatures({ heightFn, groundFn, track, darkSections, atmosphere, haboobAt, duneSlip }: BiomeFeaturesProps) {
   const layout = useMemo(() => layoutDesert(groundFn, track), [groundFn, track])
   // The storm hides the sun on level time (a Boss Rush stage starts past it, in its dusk).
   const veil = useMemo(
@@ -83,6 +85,7 @@ export default function DesertFeatures({ heightFn, groundFn, track, darkSections
           veil={veil}
         />
       )}
+      {duneSlip && <DuneSlip site={duneSlip} groundFn={groundFn} />}
       {haboobAt !== undefined && <Haboob insideAt={haboobAt} horizon={atmosphere.sky.horizon} day={!atmosphere.lampGlow} />}
     </>
   )

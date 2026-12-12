@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { atmosphereFor } from './nightPreset'
 import type { BiomeType, DarkSectionSpec, LevelConfig, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { SlipSite } from './biomes/desert/duneSlip'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import {
@@ -40,6 +41,8 @@ interface BiomeEnvironmentProps {
   rogueWave?: RogueWaveSpec
   /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
   haboobAt?: number
+  /** Where its dune slip stands (#1364: its `slip` wave's dune). */
+  duneSlip?: SlipSite
   /** The level's ice shelf breaks at its airtime crest (`environment.shelfBreak`). */
   shelfBreak?: boolean
   /** The level's Grid Down (`environment.gridDown`, City's Features). */
@@ -91,6 +94,7 @@ export default function BiomeEnvironment({
   rogueWave,
   lavaBombs,
   haboobAt,
+  duneSlip,
   shelfBreak,
   gridDown,
   seaArch,

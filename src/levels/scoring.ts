@@ -185,6 +185,19 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
 }
 
 /**
+ * A scorpion buried by level 2's dune slip (#1364, `biomes/desert/duneSlip.ts`, which holds its popup's label): its kill plus this.
+ * `maxScore` counts it for every member of a `slip` wave: the way to three stars is to shoot the crack, not the pack.
+ */
+export const BURIED = { score: 20 } as const
+/** The dune slip's crack, the `prop` target that sets the slide off (the e2e hook's `slipDune` hits it). */
+export const DUNE_SLIP_CRACK_ID = 'dune-slip-crack'
+
+/** How many of a wave's members the dune slip can bury: all of a `slip` wave (`EnemyWave.slip`). */
+export function buriedCount(wave: Pick<EnemyWave, 'count' | 'slip'>): number {
+  return wave.slip ? wave.count : 0
+}
+
+/**
  * A roosting bat shot asleep, its roost not woken (#1610, `entities/enemies/batRoost.ts`): its kill plus this, with its
  * popup's label. `maxScore` counts it for every bat of a `roost` wave: picking a roost off one sleeper at a time is the way to three stars.
  */
@@ -197,12 +210,12 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
- * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`) or a repair drone rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind, each scorpion buried and each roosting bat shot asleep, each enemy a kill frees (`FREES`) or a repair drone rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
     const freed = freedBy(w)
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + buriedCount(w) * BURIED.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
       + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
   }, boss ? bossMaxScore(boss) : 0)
 }
