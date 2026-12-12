@@ -145,6 +145,7 @@ async function run(browser, url) {
         whale: t.whaleRescue(),
         moorings: null,
         sluice: null,
+        catch: t.theCatch(),
         squads: t.runTally().squads,
         grid: t.grid(),
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
@@ -189,8 +190,9 @@ async function run(browser, url) {
         const gridText = row.grid ? ` · city ${Math.round(row.grid.litShare * 100)}% lit` : ''
         const ramText = row.whale?.ramHeld ? ' · WHALE RAM, eye held open' : ''
         const jellyText = row.charged ? ` · ${row.charged} jelly charged` : ''
+        const catchText = row.catch && row.catch.stage !== 'waiting' ? ` · climber ${row.catch.stage}` : ''
         label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}${ramText}${gridText}`
+          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}${catchText}${ramText}${gridText}`
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
@@ -363,6 +365,13 @@ try {
     console.log(`  mammoth: block on screen ${block.length ? `${block[0].toFixed(1)}-${block.at(-1).toFixed(1)} s` : 'never'}; ` +
       `${last.freedAt === null ? `still frozen (${last.hits} hits)` : `burst free at ${last.freedAt.toFixed(1)} s, flung ${last.flung}`}; ` +
       `on screen running ${((loose.length * STEP_MS) / 1000).toFixed(1)} s${loose.length ? `, ${loose[0].toFixed(1)}-${loose.at(-1).toFixed(1)} s` : ''}`)
+  }
+  // The catch (#1393): when the climber fell, and whether the quickdraw caught them or the auto-belay lowered them.
+  const caught = r.samples.filter((s) => s.catch && s.t !== null).at(-1)?.catch
+  if (caught) {
+    const fell = caught.fellAt == null ? 'never fell' : `fell at ${caught.fellAt.toFixed(1)} s`
+    const outcome = caught.caughtAt != null ? `caught at ${caught.caughtAt.toFixed(1)} s` : caught.fellAt == null ? '' : 'lowered by the auto-belay'
+    console.log(`  the catch: ${fell}${outcome ? `, ${outcome}` : ''}`)
   }
   // Slip the Moorings (#1399): when the ship was released, how long its crates fell and how many were shot.
   const moored = r.samples.filter((s) => s.moorings && s.t !== null)

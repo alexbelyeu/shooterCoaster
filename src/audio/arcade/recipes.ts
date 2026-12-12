@@ -628,6 +628,20 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t, 70, { type: 'triangle', a: 0.002, tau: 0.35, peak: 0.7, bend: 0.6, bendTau: 0.3 })
     noise(S, out, t, { type: 'lowpass', f: 400, q: 0.8, a: 0.004, tau: 0.25, peak: 0.4 })
   } },
+  // The catch (#1393): the rope bites on the quickdraw, a taut low twang under the carabiner's snap. The gym only.
+  { id: 'ropeBite', lengthS: fixed(0.6), when: (b) => b.biome === 'gym', render(S, out, t) {
+    noise(S, out, t, { type: 'highpass', f: 3200, q: 0.8, a: 0.0004, tau: 0.012, peak: 0.7 })
+    partial(S, out, t + 0.01, 110, { type: 'triangle', a: 0.002, tau: 0.18, peak: 0.8, bend: 0.85, bendTau: 0.12 })
+    partial(S, out, t + 0.01, 220, { a: 0.002, tau: 0.1, peak: 0.3 })
+    noise(S, out, t + 0.01, { type: 'bandpass', f: 500, q: 1.5, a: 0.002, tau: 0.08, peak: 0.5 })
+  } },
+  // The gym cheers the caught climber: a swell of voices (bandpassed noise) under two rising whoops.
+  { id: 'cheer', lengthS: fixed(1.8), when: (b) => b.biome === 'gym', render(S, out, t) {
+    noise(S, out, t + 0.05, { type: 'bandpass', f: 1100, q: 0.9, a: 0.25, tau: 0.5, peak: 0.45 })
+    noise(S, out, t + 0.1, { type: 'bandpass', f: 2300, q: 1.2, a: 0.2, tau: 0.4, peak: 0.25 })
+    partial(S, out, t + 0.1, 520, { a: 0.06, tau: 0.25, peak: 0.12, bend: 1.4, bendTau: 0.2 })
+    partial(S, out, t + 0.35, 640, { a: 0.06, tau: 0.25, peak: 0.1, bend: 1.4, bendTau: 0.2 })
+  } },
   // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
   { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)

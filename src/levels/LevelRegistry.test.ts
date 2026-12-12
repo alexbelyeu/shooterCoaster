@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, ECHO_KILL, FLIPPED, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, ECHO_KILL, FLIPPED, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -23,7 +23,7 @@ import { partingTimes } from './environments/shared/partingTimes'
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379) and every climber saved (#1391). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379), level 6's catch (#1393) and every climber saved (#1391). */
 const expectedMaxScore = (l: LevelConfig) =>
   computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
   (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
@@ -33,7 +33,9 @@ const expectedMaxScore = (l: LevelConfig) =>
   thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
   // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
-  (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0)
+  (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0) +
+  // The gym's catch (#1393, `biomes/gym/TheCatch.tsx`, on every gym ride).
+  (l.biome === 'gym' ? THE_CATCH.score : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -90,7 +92,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3790, Helicopter 3790, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3890, Helicopter 3790, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3221],
@@ -98,7 +100,7 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 5413],
       ['level4', 'yeti', 3340],
       ['level5', 'magmaTitan', 3926],
-      ['level6', 'medusa', 3790],
+      ['level6', 'medusa', 3890],
       ['level7', 'helicopter', 3790],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3650],
