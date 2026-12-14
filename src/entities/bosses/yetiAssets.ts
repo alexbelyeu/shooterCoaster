@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
+import { buildCarGeometry } from '@/track/coasterCar'
 import { createRng } from '@/utils/rng'
 import type { Warmable } from '@/entities/enemies/warmable'
 
@@ -192,18 +193,8 @@ export const SNOWBALL_MAT = withRim(
   { color: '#8fe0ff', intensity: 1.1, power: 1.8 },
 )
 
-/**
- * A coaster car of the train ahead of the rider's seat (the Yeti Boards, #1385), in `yetiBoard.hot.ts` units: its middle
- * on the rails, +z ahead. A navy tub with an ice stripe, a blue seat back at its rear (the side the rider sees) and a dark
- * chassis between the rails.
- */
-export const TRAIN_CAR_GEO = mergePainted([
-  painted(new THREE.BoxGeometry(2.6, 0.5, 11), NAVY_DEEP, [0, 0.25, 0]),
-  painted(new THREE.BoxGeometry(4.2, 0.8, 12), NAVY, [0, 0.9, 0]),
-  painted(new THREE.BoxGeometry(4.3, 0.18, 12.1), ICE, [0, 1.0, 0]),
-  painted(new THREE.BoxGeometry(3.8, 1.9, 0.7), FACE_BLUE, [0, 2.25, -5.4], [-0.15, 0, 0]),
-  painted(new THREE.BoxGeometry(4.2, 0.9, 1.2), NAVY, [0, 1.6, 5.6], [0.35, 0, 0]),
-])
+/** A coaster car of the train ahead of the rider's seat (the Yeti Boards, #1385): the title coaster's car at scale 1, navy with a blue seat back, no riders. */
+export const TRAIN_CAR_GEO = buildCarGeometry({ body: NAVY, seat: FACE_BLUE }, 1, false)
 
 export const TRAIN_CAR_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })
 

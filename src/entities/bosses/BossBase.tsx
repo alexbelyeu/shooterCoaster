@@ -126,8 +126,6 @@ export default function BossBase({
   /** Its registered collision targets by key, so `scaleHits` can resize them. */
   const registered = useRef(new Map<string, CollisionTarget>()).current
   const hitScale = useRef(1)
-  /** Each registered target's spec radius, for `scaleHits`. */
-  const baseRadius = useRef(new Map<CollisionTarget, number>()).current
   /** The weak points `retract` changed during this frame's `move` (e2e only). */
   const flipped = useRef(new Set<string>()).current
   const clock = useRef({ age: 0, defeatedAt: -1, told: false, placed: false, announced: false })
@@ -187,20 +185,23 @@ export default function BossBase({
           onHit: () => hit(w.id),
         })
         registered.set(key, target)
-        baseRadius.set(target, w.radius)
       } else if (!want && registered.has(key)) {
-        baseRadius.delete(registered.get(key)!)
         registered.delete(key)
         unregisterCollisionTarget(key)
       }
     })
   }
 
+  const targetKeys = useMemo(() => spec.weakPoints.map((w) => targetId(w.id)), [spec, targetId])
+
   const scaleHits = useCallback((scale: number) => {
     if (scale === hitScale.current) return
     hitScale.current = scale
-    for (const [target, base] of baseRadius) target.radiusSq = (base * scale) ** 2
-  }, [baseRadius])
+    for (let i = 0; i < spec.weakPoints.length; i++) {
+      const target = registered.get(targetKeys[i])
+      if (target) target.radiusSq = (spec.weakPoints[i].radius * scale) ** 2
+    }
+  }, [registered, spec, targetKeys])
 
   const retract = useCallback((wpId: string, retracted: boolean) => {
     const before = stateRef.current
@@ -227,7 +228,6 @@ export default function BossBase({
     return () => {
       for (const key of registered.keys()) unregisterCollisionTarget(key)
       registered.clear()
-      baseRadius.clear()
       useGameStore.getState().setBoss(null)
     }
   }, [active, publishHud, registered])

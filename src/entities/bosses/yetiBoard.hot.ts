@@ -1,6 +1,4 @@
-import type { ArcTable } from '@/track/arcLength'
 import { clamp01, smooth } from './bossCycle.hot'
-import type { Point3 } from './bossProjectile.hot'
 
 /**
  * The Yeti Boards (#1385): its fists broken, it bounds off its ridge across the floes and leaps onto the front car of the
@@ -15,12 +13,12 @@ export const YETI_BOARD = {
   carLength: 13,
   carWidth: 4.2,
   /** Its floor (where the Yeti stands) and the top of each car's seat back, over the rails. */
-  carTop: 1.3,
+  carTop: 2.25,
   seatBack: 3.2,
   /** Its scale aboard, from 1 on its ridge: ~7 units standing, a head under the rider's eye at the nearest car. */
-  scale: 0.008,
+  scale: 0.007,
   /** Its chest is hit at this many times its drawn size aboard: drawn true it is a speck at the front car. */
-  hitScale: 3,
+  hitScale: 3.5,
   /** The bound from its ridge to the front car: hops across the floes, landing on the car as it rolls. */
   boundS: 1.4,
   hops: 3,
@@ -78,9 +76,12 @@ export interface Board {
   hitWindow: number
 }
 
+/** `hitWindow` before any window took a hit (the first roar aboard is window -1 when the last fist broke mid-roar). */
+const NO_WINDOW = -Infinity
+
 export function createBoard(): Board {
   // eslint-disable-next-line sc/no-hot-path-alloc -- cold: once per Yeti mount
-  return { car: 0, from: 0, movedAt: -Infinity, knocked: false, hitWindow: -1 }
+  return { car: 0, from: 0, movedAt: -Infinity, knocked: false, hitWindow: NO_WINDOW }
 }
 
 function moveTo(b: Board, car: number, age: number, knocked: boolean): void {
@@ -94,7 +95,7 @@ function moveTo(b: Board, car: number, age: number, knocked: boolean): void {
 export function boardLand(b: Board, age: number): void {
   b.car = 0
   b.from = 0
-  b.hitWindow = -1
+  b.hitWindow = NO_WINDOW
   moveTo(b, 1, age, false)
 }
 
@@ -148,25 +149,5 @@ export function toppleAside(out: Topple, sinceDefeat: number): Topple {
   out.roll = (Math.PI / 2) * 0.92 * t * t
   out.out = B.toppleOut * smooth(t)
   out.drop = smooth((sinceDefeat - B.toppleS * 0.6) / B.sinkS)
-  return out
-}
-
-/** The track `dist` along (clamped to its ends), between the arc table's samples. */
-export function trackPoint(table: ArcTable, dist: number, out: Point3): Point3 {
-  const s = table.s
-  const last = table.count - 1
-  const d = Math.min(table.length, Math.max(0, dist))
-  let lo = 0
-  let hi = last
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (s[mid] <= d) lo = mid
-    else hi = mid
-  }
-  const span = s[hi] - s[lo]
-  const k = span > 0 ? (d - s[lo]) / span : 0
-  out.x = table.x[lo] + (table.x[hi] - table.x[lo]) * k
-  out.y = table.y[lo] + (table.y[hi] - table.y[lo]) * k
-  out.z = table.z[lo] + (table.z[hi] - table.z[lo]) * k
   return out
 }

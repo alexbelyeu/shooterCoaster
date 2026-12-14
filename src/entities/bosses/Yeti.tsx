@@ -30,10 +30,10 @@ import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
   YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, carLoad, climbing, createBoard, seatOf, stagger,
-  toppleAside, trackPoint, type Bound, type Topple,
+  toppleAside, type Bound, type Topple,
 } from './yetiBoard.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { distanceAtT } from '@/track/arcLength.hot'
+import { distanceAtT, pointAtLoopDistance } from '@/track/arcLength.hot'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
 
 const B = YETI_BODY
@@ -61,8 +61,8 @@ const _heading = { yaw: 0, pitch: 0 }
 /** Car `car` (fractional between two) `rideS` + its distance ahead along the track: its middle in `_at`, its heading (yaw) and pitch. */
 function placeOnTrain(track: BossProps['track'], rideS: number, car: number): { yaw: number; pitch: number } {
   const d = rideS + carAhead(car)
-  trackPoint(track, d, _at)
-  trackPoint(track, d + 2, _ahead)
+  pointAtLoopDistance(track, d, _at)
+  pointAtLoopDistance(track, d + 2, _ahead)
   const dx = _ahead.x - _at.x
   const dz = _ahead.z - _at.z
   _heading.yaw = Math.atan2(dx, dz)
@@ -70,10 +70,6 @@ function placeOnTrain(track: BossProps['track'], rideS: number, car: number): { 
   return _heading
 }
 
-/**
- * Its chest in sight of the rider's eye and its head at most `top` up the frame (1 is the top edge) for the rider's look
- * and FOV now: a ridge behind a valley wall, or one up a wall over the rider, is passed over for one in view (#937).
- */
 /**
  * The train's cars ahead of the rider's seat, on the track by ride distance; the one the Yeti stands on (`seat`, -1 off the
  * train) sinks under its weight and rocks.
@@ -90,6 +86,10 @@ function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS:
   cars.instanceMatrix.needsUpdate = true
 }
 
+/**
+ * Its chest in sight of the rider's eye and its head at most `top` up the frame (1 is the top edge) for the rider's look
+ * and FOV now: a ridge behind a valley wall, or one up a wall over the rider, is passed over for one in view (#937).
+ */
 function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, top: number, nearer = 0): boolean {
   const ground = groundFn(x, z)
   camera.getWorldDirection(_look)
@@ -200,11 +200,7 @@ export default function Yeti(props: BossProps) {
       /** Beaten aboard: where it went over the side from, and the side (the track's right at that car). */
       toppling: false,
       topple: { roll: 0, out: 0, drop: 0 } as Topple,
-      fellX: 0,
-      fellY: 0,
-      fellZ: 0,
-      rightX: 1,
-      rightZ: 0,
+      fellSeat: 0,
     }),
     [],
   )
@@ -382,17 +378,15 @@ export default function Yeti(props: BossProps) {
       if (boarding && !fighting) {
         if (!sim.toppling) {
           sim.toppling = true
-          sim.fellX = sim.x
-          sim.fellY = sim.y
-          sim.fellZ = sim.z
-          const h = placeOnTrain(track, rideS, sim.landed ? seatOf(sim.board, age) : 0)
-          sim.rightX = Math.cos(h.yaw)
-          sim.rightZ = -Math.sin(h.yaw)
+          sim.fellSeat = sim.landed ? seatOf(sim.board, age) : 0
         }
+        // The base stays on the car it fell from as the train rolls on, so the rider sees the roll and the splash.
+        const h = placeOnTrain(track, rideS, sim.fellSeat)
         const tp = toppleAside(sim.topple, sinceDefeat)
-        x = sim.fellX + sim.rightX * tp.out
-        z = sim.fellZ + sim.rightZ * tp.out
-        y = sim.fellY + (groundFn(x, z) - 2 - sim.fellY) * tp.drop
+        x = _at.x + Math.cos(h.yaw) * tp.out
+        z = _at.z - Math.sin(h.yaw) * tp.out
+        const baseY = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip
+        y = baseY + (groundFn(x, z) - 2 - baseY) * tp.drop
         scale = sim.landed ? YETI_BOARD.scale : sim.bound.scale
       } else if (boarding && !sim.landed) {
         const b = boundAt(sim.bound, age - sim.boardAt)

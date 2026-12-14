@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { ArcTable } from '@/track/arcLength'
+import { pointAtLoopDistance } from '@/track/arcLength.hot'
 import { YETI_BODY } from './bossBodies'
 import { YETI_LAST_ROAR } from './yetiMotion.hot'
 import {
-  NEAREST_CAR, YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, createBoard, seatOf, toppleAside, trackPoint,
+  NEAREST_CAR, YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, createBoard, seatOf, toppleAside,
   type Board, type Bound, type Topple,
 } from './yetiBoard.hot'
 
@@ -50,7 +51,7 @@ describe('the Yeti boards the train (#1385)', () => {
     for (let u = 0; u <= YETI_BOARD.boundS + 1e-9; u += 0.05) {
       const rideS = seat0 + SPEED * u
       const b = boundAt(out, u)
-      trackPoint(track, rideS + carAhead(0), at)
+      pointAtLoopDistance(track, rideS + carAhead(0), at)
       const x = from.x + (at.x - from.x) * b.t
       const z = from.z + (at.z - from.z) * b.t
       const y = from.y + (at.y + YETI_BOARD.carTop - from.y) * b.t + b.lift
@@ -103,6 +104,20 @@ describe('the Yeti boards the train (#1385)', () => {
     expect(b.car).toBe(0)
   })
 
+  it('the first roar aboard counts: window -1 takes a hit and closes untouched or not', () => {
+    // The last fist broke mid-roar, so the window counter never left -1.
+    const b = createBoard()
+    boardLand(b, 0)
+    boardWindowEnd(b, -1, 1)
+    expect(b.car).toBe(2)
+    boardWindowEnd(b, 0, 3)
+    expect(b.car).toBe(3)
+    expect(boardHit(b, -1, 4)).toBe(true)
+    expect(b.car).toBe(2)
+    boardWindowEnd(b, -1, 5)
+    expect(b.car).toBe(2)
+  })
+
   it('it climbs smoothly between cars', () => {
     const b = createBoard()
     boardLand(b, 10)
@@ -129,12 +144,5 @@ describe('the Yeti boards the train (#1385)', () => {
     expect(out.roll).toBeGreaterThan(1.3)
     expect(out.out).toBeGreaterThan(YETI_BOARD.carWidth / 2)
     expect(out.drop).toBe(1)
-  })
-
-  it('trackPoint reads between samples', () => {
-    trackPoint(straightTrack(100), 12.5, at)
-    expect(at.z).toBeCloseTo(-12.5, 9)
-    trackPoint(straightTrack(100), 500, at)
-    expect(at.z).toBe(-100)
   })
 })
