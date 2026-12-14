@@ -7,7 +7,7 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { TEMPLE_GUARDIAN } from './bossSpecs'
-import { GUARDIAN_RISE, GUARDIAN_SLAM, crumbleSink, guardianShut, riseOffset, slamImpactBetween, slamRaise } from './guardianMotion.hot'
+import { GUARDIAN_RISE, GUARDIAN_SLAM, crumbleSink, guardianShut, HEART_AT, heartRadius, riseOffset, slamImpactBetween, slamRaise } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
   it('tears out of the ground, its glyphs shut until its chest is clear and through every slam', () => {
@@ -58,5 +58,18 @@ describe('temple guardian motion', () => {
     }
     expect(nearest).toBeGreaterThan(400)
     expect(TEMPLE_GUARDIAN.weakPoints.map((w) => w.phase)).toEqual([0, 0, 1, 1, 2])
+  })
+})
+
+describe("the Temple Guardian's heart (#1419)", () => {
+  it('is hit as drawn: the old brow glyph’s 75 on its brow, the spec’s small radius in its throat', () => {
+    // On its brow it is drawn at the brow glyph's old size, which was hit at 75: reared (a miss, a late eye break, Boss Rush
+    // and the Grand Tour, which have no throat), and rearing once its head has left the rails.
+    expect(heartRadius('reared', false)).toBe(75)
+    expect(heartRadius('rear', false)).toBe(75)
+    const spec = TEMPLE_GUARDIAN.weakPoints.find((w) => w.id === 'heart')!
+    for (const [stance, down] of [['lowered', true], ['dive', true], ['rear', true]] as const) expect(heartRadius(stance, down)).toBe(spec.radius)
+    expect(spec.radius).toBeLessThan(75)
+    expect(TEMPLE_GUARDIAN.weakPoints[HEART_AT]).toBe(spec)
   })
 })

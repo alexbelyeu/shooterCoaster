@@ -42,7 +42,7 @@ const LEFT = Math.PI / 2
 const RIGHT = -Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 200, lift: 110, crest: 70, dip: 160, climb: 150, run: 170, jump: 350, cork: 85, helix: 170, finale: 45, brake: 40 } as const
+const SPEED = { launch: 200, lift: 110, crest: 70, dip: 160, climb: 150, run: 170, jump: 350, cork: 85, helix: 170, finale: 22, brake: 40 } as const
 
 const CORNER = 150
 /** The lift: north up the lighthouse's west side (`RIDE_LINE_X`), its top over the island's north edge. */
@@ -66,8 +66,14 @@ const CORK = { y: 170, length: 480, slow: 3 * SPACING } as const
 const HELIX = { z: 680, radius: 280, turns: 1.25, drop: 60, bank: 30 * DEG } as const
 /** How hard the corkscrew's and the finale's brakes slow the car (units/s²): twice the ride's gravity. */
 const BRAKE_ACCEL = 2 * RIDE_V2_DEFAULTS.gravity
-/** The finale's height, eased into along its straight. */
+/** The finale's height, eased into along its straight before the first break. */
 const FINALE = { y: 110 } as const
+/**
+ * The finale's two breakable spans (#1498): short jumps whose rails the Storm Roc's rocks break, the first at `at[0]` of
+ * the finale's straight and the second at `at[1]` (shares of its run east), each a booster, a hump built for `speed` and
+ * `angle`, and its ramps.
+ */
+const BREAKS = { at: [0.5, 0.92], speed: 220, angle: 20 * DEG, booster: 12 * EYE, ramp: 3 * EYE } as const
 
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
@@ -131,7 +137,13 @@ export function buildSkyRide(): SkyRide {
     helix(b, { radius: HELIX.radius, turns: HELIX.turns, drop: HELIX.drop, bank: HELIX.bank, hand: 1 })
   })
   const home = STATION.x + 4 * SPACING
-  zone('brake', SPEED.finale, () => b.mark('straight', () => straightTo(b, 'x', home, { rise: FINALE.y - y(), ease: 10 * EYE })), BRAKE_ACCEL)
+  const finaleFrom = b.position.x
+  BREAKS.at.forEach((share, i) => {
+    const lip = finaleFrom + share * (home - finaleFrom)
+    zone('brake', SPEED.finale, () => b.mark('straight', () => straightTo(b, 'x', lip, i === 0 ? { rise: FINALE.y - y(), ease: 10 * EYE } : {})), BRAKE_ACCEL)
+    mechanics.push(jumpGap(b, { speed: BREAKS.speed, angle: BREAKS.angle, booster: BREAKS.booster, ramp: BREAKS.ramp, breakable: true }))
+  })
+  zone('brake', SPEED.finale, () => b.mark('straight', () => straightTo(b, 'x', home)), BRAKE_ACCEL)
   zone('brake', SPEED.brake, () => {
     corner(LEFT, { rise: (STATION.y - y()) / 2 })
     b.mark('straight', () => straightTo(b, 'z', STATION.z + CORNER, { rise: STATION.y - y(), ease: 4 * EYE }))

@@ -341,6 +341,9 @@ function findings(snap) {
     if (!p.labels.includes('agent:qa-approved')) continue
     const age = now - since(p, 'agent:qa-approved')
     if (age <= 3 * HOUR) continue
+    // Held by auto-merge's conflict hand-back slots (automerge.cjs WAITING): it waits its turn, and an agent merging main
+    // by hand would undo the cap. Only a hold far past a normal turn is filed.
+    if (p.labels.includes('agent:merge-waiting') && age <= 12 * HOUR) continue
     // Branches automerge.cjs doesn't take are a person's own.
     if (p.head && !mergeableBranch(p.head)) {
       out.push({

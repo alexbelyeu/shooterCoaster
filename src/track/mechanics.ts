@@ -114,7 +114,10 @@ export function towOf(mechanics: readonly RideMechanic[] | undefined): TowMechan
   return mechanics?.find((m): m is TowMechanic => m.kind === 'tow')
 }
 
-/** Arc-distance spans with no rails, ties or towers: a jump's flight or a tow, a drop's shaft plus its piece at both ends. */
+/**
+ * Arc-distance spans with no rails, ties or towers: a jump's flight or a tow, a drop's shaft plus its piece at both ends. A
+ * breakable jump's span (#1498) is one too: its rails are drawn on their own (`breakableSpans`, `BreakableRails.tsx`).
+ */
 export function trackGaps(mechanics: readonly RideMechanic[] | undefined, length: number, pieceLength: number): [number, number][] {
   const gaps: [number, number][] = []
   for (const m of mechanics ?? []) {
@@ -122,6 +125,11 @@ export function trackGaps(mechanics: readonly RideMechanic[] | undefined, length
     else if (m.kind === 'dropTrack') gaps.push([m.from * length - pieceLength / 2, m.to * length + pieceLength / 2])
   }
   return gaps
+}
+
+/** The breakable jumps' spans (#1498), as arc shares in ride order: rails over the gap until a rock breaks them. */
+export function breakableSpans(mechanics: readonly RideMechanic[] | undefined): { from: number; to: number }[] {
+  return (mechanics ?? []).flatMap((m) => (m.kind === 'jumpGap' && m.breakable ? [{ from: m.from, to: m.to }] : [])).sort((a, b) => a.from - b.from)
 }
 
 // ── Shoot-to-switch junctions (#702) ──

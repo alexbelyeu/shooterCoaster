@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
@@ -9,7 +9,7 @@ import { BLIND, SPOTTED_LABEL } from '@/levels/scoring'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import type { KillBonus } from './killPop'
-import { DRONE_BOB, DRONE_SWING } from './hoverDroneMotion'
+import { DRONE_BOB, DRONE_SWING, HOVER_DRONE_IDS } from './hoverDroneMotion'
 import {
   DRONE_BLIND_FLEET, DRONE_BLIND_MAT, DRONE_FLEET, DRONE_GEO, DRONE_MAT, SPOTTER_BEAM_FLEET, SPOTTER_BEAM_GEO, SPOTTER_BEAM_MAT,
 } from './cityEnemyAssets'
@@ -48,6 +48,10 @@ export default function HoverDrone(props: EnemyProps) {
   const modelRef = useRef<THREE.Group>(null)
   const camera = useThree((s) => s.camera)
   const flee = useSlipAway(squad ? undefined : DRONE_FLEE)
+  useEffect(() => {
+    HOVER_DRONE_IDS.add(props.id)
+    return () => void HOVER_DRONE_IDS.delete(props.id)
+  }, [props.id])
   const [blind, setBlind] = useState(false)
   // Where its figure-eight stopped and when, on its own first blind frame: a drone still entering when its spotter
   // fell drifts from its landing, not from the squad's blind age.

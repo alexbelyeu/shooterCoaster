@@ -12,13 +12,14 @@ name: Studio status
 # trigger workflows, so there is no loop; the schedule catches merges done by
 # the auto-merge workflow.
 
+# Fewer triggers (4 Dec): every issue comment, label change and merge-bot run used to start one, and with the conflict
+# storm that was hundreds a day queued for the account's shared job slots. The schedule keeps it within 15 minutes;
+# the control center shows live status.
 on:
   issues:
-    types: [opened, closed, reopened, labeled, unlabeled]
-  issue_comment:
-    types: [created]
+    types: [opened, closed, reopened]
   workflow_run:
-    workflows: [CI, Production smoke, Auto-merge approved PRs]
+    workflows: [CI, Production smoke]
     types: [completed]
   schedule:
     - cron: '*/15 * * * *'

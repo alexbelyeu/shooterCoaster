@@ -13,8 +13,9 @@ no ground is the one where the ground can be taken away, from under the rider an
 
 ## Today's run, honestly
 
-From the sheet and `review.json` (59 s ridden, 7% with nothing shootable, longest gap 0.7 s, boss down in 12.6 s, killed
-109 of 158; the `challenge` gate's figures are near their limits: base score 77% of 80%, bunching p90 2 of 2):
+From the sheet and `review.json` (#1498, 0.5 s steps: 60 s ridden, 6% with nothing shootable, longest gap 1.5 s on the lift,
+boss down in 18.0 s, killed 122 of 168 (two Vs of five kite raiders fly in the Roc's fight at 44 and 51 s, to fill its carries
+over the slow finale); the `challenge` gate's figures are near their limits: base score 78% of 80%, bunching p90 2 of 2):
 
 - **0–8 s, the station and the lift.** Kite raiders and storm puffs ahead while the chain climbs past the lighthouse:
   well paced (5–10 targets), but it is level 1's lift with kites for balloons and level 2's with crows. At 8 s the
@@ -42,7 +43,8 @@ From the sheet and `review.json` (59 s ridden, 7% with nothing shootable, longes
 **(a) Special mechanic: crosswind.** Three times a run a gust crosses the ride, seen coming: cloud streamers race across
 the sky, the windsocks and pennants on the lighthouse, the mast and the pier snap round, a windsock tick on the crosshair swings to it. While it
 blows every shot bends downwind, more the farther the target: you lead into the wind, and a kill carried onto its target
-by the gust pays "Read the Wind!". Kites surge with it. Alex's idea, kept: no other level changes where a shot goes (#1398).
+by the gust pays "Read the Wind!" (on touch, aim assist snaps a tap onto the lead, so only a tap that itself led
+upwind of the target pays it, #1473). Kites surge with it. Alex's idea, kept: no other level changes where a shot goes (#1398).
 
 **(b) Set pieces.**
 - **Slip the moorings** (shoot to trigger): on the corkscrew round the mast, three brass shackles hold the raiders' prize
@@ -65,8 +67,9 @@ skyline. Its chest gem opens only while its talons are full. The kill drops the 
 later (#1402).
 Built in part (#1402's first slice): the carries (a rock torn up from below, its chest gem open only while the rock is in its talons, the
 rock dropped onto the rails ahead, shootable as it falls, smashing onto the track with debris and a camera shake if not).
-Still to come: the broken span and the car jumping it, the grabbed islands gone from the skyline, and the run ending on
-the kill (follow-up issue).
+Then #1498: the finale's straight has two breakable spans (51.5 s and 56.4 s, short jumps whose rails show until a rock
+breaks them; the car flies the same hump either way), each rock aims at the first whole span far enough ahead, and the
+Roc's defeat ends the run 2 s after the kill. Still to come: the grabbed islands gone from the skyline (#1531).
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under
@@ -104,7 +107,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 
 1. #1398 Crosswind, the special mechanic: **built** (`combat/crosswind.ts`). Its world tells (#1468): **built**: cloud streamers race across the view downwind for each gust, the windsocks and pennants on the lighthouse, the mast head and the pier stream downwind with it (limp between gusts), and kite raiders drift and lean downwind (`biomes/sky/WindTells.tsx`, `KiteRaider.tsx`).
 2. #1399 Slip the moorings, shoot the airship free (set piece). Shipped.
-3. #1400 The clouds part, the mid-run twist.
-4. #1401 Thunderheads, puffs that merge (after #1398).
+3. #1400 The clouds part, the mid-run twist. **Built** (`cloudParting.ts`, `groundBelow.ts`).
+4. #1401 Thunderheads, puffs that merge: **built** (`entities/enemies/puffMerge.ts`, `StormPuff.tsx`; the `merge` waves from the second puff wave on, two thunderheads each, the first puff wave left to introduce the puff alone).
 5. #1402 The Storm Roc drops islands on the track, and the run ends on the kill (the boss's ride-changing phase).
 6. #1344 Sky mantas, changed to rise out of the hole (after #1400).

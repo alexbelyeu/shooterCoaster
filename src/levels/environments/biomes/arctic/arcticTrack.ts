@@ -26,6 +26,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
 import { buildArcTable } from '@/track/arcLength'
 import { ICE_CAVE } from './iceCaveGeometry'
+import { CREST_SECOND } from './shelfBreak'
 
 /** Level 4's structure scale. */
 const SCALAR = 35
@@ -60,7 +61,7 @@ const HOME = { x: -1100, turn: 250 } as const
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
   { kind: 'liftHill', second: 3 },
-  { kind: 'airtimeHill', second: 27, at: 'middle' },
+  { kind: 'airtimeHill', second: CREST_SECOND, at: 'middle' },
   { kind: 'helix', second: 40, at: 'end' },
 ]
 

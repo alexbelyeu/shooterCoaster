@@ -73,6 +73,14 @@ export const ISLANDS = {
   ring: [700, 3600] as const,
 } as const
 
+/** The skyline (#1754): islands past the seeded ones out to the fog's far edge (4200), so land shows at several depths. */
+export const FAR_ISLANDS = {
+  count: 22,
+  radius: [180, 420] as const,
+  height: [110, 640] as const,
+  ring: [2600, 4300] as const,
+} as const
+
 /** Island colours: the turf, its sunlit edge, the stone keel lit and in shade. */
 export const ISLAND_COLORS = {
   turf: 0x6fa046,

@@ -10,11 +10,6 @@ import { AIRSHIP, HARBOUR, MAST } from './config'
  * `skyGeometry.ts` `airshipGeometry`) and its yaw.
  */
 
-export const SHACKLE_ID_PREFIX = 'mooring-shackle-'
-export const shackleId = (i: number) => `${SHACKLE_ID_PREFIX}${i}`
-export const CRATE_ID_PREFIX = 'cargo-crate-'
-export const crateId = (i: number) => `${CRATE_ID_PREFIX}${i}`
-
 export const LINE_COUNT = 3
 /** The level seconds the shackles can be shot: the run up to the corkscrew and the corkscrew itself, before the helix. */
 export const SHACKLE_WINDOW = { from: 22, until: 33 } as const

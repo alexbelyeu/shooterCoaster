@@ -2,7 +2,7 @@
 /**
  * Renders the social preview card and the title posters from the built game, and the site icons from public/favicon.svg.
  *
- *   npm run build && npm run og        (cloud sessions: export SC_CHROME first, see CLAUDE.md)
+ *   npm run build && npm run og        (cloud sessions: export SC_CHROME first, see docs/COMMANDS.md)
  *   npm run og -- --icons              (only the icons: no build needed)
  *   npm run og -- --poster             (only the posters)
  *   npm run og -- --card               (only the share card)

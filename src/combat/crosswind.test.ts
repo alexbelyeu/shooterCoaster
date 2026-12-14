@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CROSSWIND, bendAt, gustAt, gustIndexAt, readsTheWind, type Gust } from './crosswind'
+import { CROSSWIND, bendAt, driftAt, gustAt, gustIndexAt, readsTheWind, tapLedTheWind, type Gust } from './crosswind'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 
 const GUSTS: Gust[] = [
@@ -52,6 +52,12 @@ describe('the bend of a shot', () => {
     expect(bendAt(80, 0)).toBe(0)
     expect(bendAt(80, -0.5)).toBeCloseTo(bendAt(80, 1) / 2, 10)
   })
+
+  it('drifts downwind: right in a gust blowing right, left in one blowing left', () => {
+    expect(driftAt(80, 0.5)).toBe(bendAt(80, 0.5))
+    expect(driftAt(80, -0.5)).toBe(-bendAt(80, 0.5))
+    expect(driftAt(80, 0)).toBe(0)
+  })
 })
 
 describe('Read the Wind!', () => {
@@ -66,5 +72,18 @@ describe('Read the Wind!', () => {
     // Aimed at a near target's centre, the bend stays inside its radius.
     expect(readsTheWind(1, bendAt(20, 1), 2.5)).toBe(false)
     expect(readsTheWind(1, bendAt(120, 1), 2.5)).toBe(true)
+  })
+})
+
+describe('an assisted read (#1473)', () => {
+  it('pays only when the tap itself led, upwind of the target\'s edge', () => {
+    expect(tapLedTheWind(30, 12)).toBe(true)
+    expect(tapLedTheWind(12, 12)).toBe(true)
+  })
+
+  it('pays nothing for a tap on the target that aim assist carried to the lead', () => {
+    expect(tapLedTheWind(0, 12)).toBe(false)
+    expect(tapLedTheWind(8, 12)).toBe(false)
+    expect(tapLedTheWind(-30, 12)).toBe(false)
   })
 })

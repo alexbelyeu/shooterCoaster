@@ -10,6 +10,7 @@ import {
   type BelayEvent, type Point,
 } from './belay'
 import { breakCombo } from './comboRuntime.hot'
+import { belayHunting } from '@/testing/e2eState'
 
 export interface BelayClimber {
   id: string
@@ -54,9 +55,6 @@ export interface Hunt {
 
 const climbers: BelayClimber[] = []
 const hunts = new Map<string, Hunt>()
-
-/** Test hook (`__SC_TEST__.belayHunting`, the smoke's ride): false and no pest claims a climber, so one stays on its wall to be checked. */
-export const belayHunting = { on: true }
 
 export function registerClimber(id: string, wall: unknown): BelayClimber {
   const c: BelayClimber = { id, x: 0, y: -10000, z: 0, wall, free: false, inView: false, hunted: false, saved: false, whippedAt: -1, savedAt: -1, danger: false }

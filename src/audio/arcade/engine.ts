@@ -271,6 +271,8 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     boss: !!config?.boss,
     fireworks: FIREWORK_BIOMES.includes(levelBiome),
     barker: !!config?.barkerCall,
+    shelfBreak: !!config?.environment?.shelfBreak,
+    overflow: !!config?.environment?.overflow,
     duneSlip: !!config?.enemies.some((w) => w.slip),
   }
 }
@@ -479,7 +481,14 @@ export const arcadeSfx: SfxEngine = {
   duneSlip: (at) => void play('duneSlip', 0, 0, 1, 0, at),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
   bell: (at) => void play('bellClang', 0, 0, 1, 0, at),
+  whaleSong: (at) => void play('whaleSong', 0, 0, 1, 0, at),
+  whaleRam: (at) => void play('whaleRam', 0, 0, 1, 0, at),
   barkerCall: () => void play('barkerBell'),
+  cloudTear: () => void play('cloudTear'),
+  echoPing: () => void play('echoPing'),
+  iceBreak: (at) => void play('iceBreak', 0, 0, 1, 0, at),
+  rogueWave: () => void play('rogueWave'),
+  overflowRumble: () => void play('overflowRumble'),
   jellyCharge: (charge: number) => void play('jellyCharge', 0, charge > 1 ? 1 : 0),
   jellyPop: () => void play('jellyPop'),
   nodeCount: () => graphNodes,

@@ -1,7 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
-import { CLOUD_Y, FALL_ISLE, HARBOUR, ISLAND_SIDES, ISLANDS, JUMP_ISLES } from './config'
+import { CLOUD_Y, FAR_ISLANDS, FALL_ISLE, HARBOUR, ISLAND_SIDES, ISLANDS, JUMP_ISLES } from './config'
 
 // Where Sky Harbour's islands float (#1172), pure: Harbour Island under the station, the ride's own islands (#1175: the
 // waterfall beside the climb out of the cloud deck, the two the jump's ramps stand on), then seeded islands beside the ride
@@ -62,7 +62,10 @@ export interface FloatingRock {
 }
 
 export interface SkyLayout {
+  /** The harbour, the ride's islands, the seeded ones, then the skyline's (from `skyline`). */
   islands: Island[]
+  /** Where the skyline's islands start in `islands`. */
+  skyline: number
   falls: Waterfall[]
   rocks: FloatingRock[]
 }
@@ -132,5 +135,20 @@ export function skyLayout(track: ArcTable): SkyLayout {
       rocks.push({ x, y: isle.top - isle.radius * (0.1 + rng() * 0.6), z, size, yaw: rng() * Math.PI * 2 })
     }
   }
-  return { islands, falls, rocks }
+  // The skyline (#1754), after the rest so their seeds and places stay as they were
+  const skyline = islands.length
+  const far = createRng(1754)
+  const farRange = (r: readonly [number, number], t = far()) => r[0] + t * (r[1] - r[0])
+  for (let tries = 0; islands.length < skyline + FAR_ISLANDS.count && tries < FAR_ISLANDS.count * 40; tries++) {
+    const a = far() * Math.PI * 2
+    const t = far()
+    const d = farRange(FAR_ISLANDS.ring, t)
+    // Further out, bigger: the far tier reads as land through the fog
+    const radius = farRange(FAR_ISLANDS.radius, Math.min(1, t * 0.7 + far() * 0.5))
+    const x = Math.cos(a) * d
+    const z = Math.sin(a) * d
+    if (!clear(x, z, radius)) continue
+    islands.push({ x, z, top: CLOUD_Y + farRange(FAR_ISLANDS.height), radius, yaw: far() * Math.PI * 2 })
+  }
+  return { islands, skyline, falls, rocks }
 }

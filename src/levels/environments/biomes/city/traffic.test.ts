@@ -8,7 +8,7 @@ import { trackExtent } from '../../shared/trackScatter'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
 import { CITY_REACH, layoutCity, streetTowers } from './cityLayout'
 import { laneRuns, layoutTraffic, SINK } from './trafficPaths'
-import { sinkAt, writeTraffic } from './traffic.hot'
+import { driveTraffic, sinkAt, writeTraffic } from './traffic.hot'
 
 const table = buildArcTable(createTrackCurve(shippedLevel('level7').track))
 const reach = trackExtent(table) * CITY_REACH
@@ -46,7 +46,7 @@ describe('city traffic', () => {
   it('poses each car as yawScaleMatrix would, sunk at its run ends', () => {
     const out = new Float32Array(traffic.count * 16)
     const t = 3.7
-    writeTraffic(traffic, traffic.count, t, out)
+    writeTraffic(traffic, traffic.count, new Float32Array(traffic.count).fill(t), out)
     let worst = 0
     for (const i of [0, 1, Math.floor(traffic.count / 2), traffic.count - 1]) {
       const [length, at, speed] = traffic.run.slice(i * 3, i * 3 + 3)
@@ -58,6 +58,21 @@ describe('city traffic', () => {
       worst = Math.max(worst, ...want.elements.map((e, k) => Math.abs(e - got.elements[k])))
     }
     expect(worst).toBeLessThan(1e-3)
+  })
+
+  it('drives a car on where the power is on and stands it where it is out (Grid Down, #1406)', () => {
+    const driven = new Float32Array(traffic.count)
+    // Out east of x = 0, on to the west
+    const west = (x: number) => (x < 0 ? 1 : 0)
+    const before = Float32Array.from(driven)
+    driveTraffic(traffic, traffic.count, 0.5, driven, west)
+    const wrong: number[] = []
+    for (let i = 0; i < traffic.count; i++) {
+      const s = traffic.run[i * 3 + 1] % traffic.run[i * 3]
+      const x = traffic.start[i * 3] + traffic.dir[i * 2] * s
+      if (driven[i] - before[i] !== (x < 0 ? 0.5 : 0)) wrong.push(i)
+    }
+    expect(wrong).toEqual([])
   })
 
   it('sinks a car only near its run ends', () => {

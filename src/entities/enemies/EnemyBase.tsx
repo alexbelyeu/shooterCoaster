@@ -1,9 +1,10 @@
 import { useRef, useState, useCallback, useEffect, useContext, useMemo } from 'react'
+import { hitRadiusOf } from './hitRadius'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { gameTime } from '@/core/gameClock'
-import { hitReadsWind, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { registerCollisionTarget, unregisterCollisionTarget, type HitInfo } from '@/combat/CollisionManager'
 import { READ_THE_WIND } from '@/levels/scoring'
 import type { EnemyType } from '@/types/level'
 import { registerE2EEnemy, unregisterE2EEnemy } from '@/testing/e2eState'
@@ -14,9 +15,12 @@ import type { WallSlot } from '@/entities/spawning/enemyPlacement'
 import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
+import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { Squad } from '@/entities/spawning/surveillance'
+import type { Roost } from './batRoost'
+import type { Flock } from './puffFlock'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
-import { DEATH_STYLES, FREEZE_DEATH_LAYERS, type DeathStyle } from '@/effects/deathStyles'
+import { DEATH_STYLES, FREEZE_DEATH_LAYERS, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 import { createStatue, shatter, standing, statueDrop, type Statue } from '@/combat/flashFreeze'
@@ -39,27 +43,42 @@ export interface EnemyProps {
   wall?: WallSlot
   /** A swimmer's circle through `spawnPosition`, placed clear of the world (`spawning/swimOrbit.ts`). */
   orbit?: SwimOrbit
+  /** A shark surfing the Rogue Wave (#1375): its mark along the crest (`rogueWave.hot.ts` `surfPoint`). */
+  surf?: number
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
   /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */
   after?: number
   /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
   wake?: SandWake
+  /** Sits on this crash pad until it opens, then flies off it (#1394, `spawning/padFlight.hot.ts`): level 6's rats. */
+  pad?: CrashPad
   /** Hunts with its wave's squad (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`); `spotter`: it carries the searchlight. */
   squad?: Squad
   spotter?: boolean
+  /** Hangs asleep in its wave's roost (#1610, level 10's bats, `batRoost.ts`); `roostIndex`: its bat there. */
+  roost?: Roost
+  roostIndex?: number
+  /** Drifts together with its wave's storm puffs into thunderheads (#1401, `EnemyWave.merge`, `puffMerge.ts`). */
+  flock?: Flock
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** From a wave in the dark (#1410, `EnemyWave.echo`): hidden there till an echo shows it, and an Echo! on a kill while it does (`Bat.tsx`). */
+  echo?: boolean
   /** Stands on level 8's rope bridge at this spot (#1417, `biomes/jungle/ropeBridge.ts`) and falls with it when it is cut. */
   bridge?: BridgeSlot
   /** Drawn, hit and burst at this size (default 1): level 1's balloons in the Hall of Mirrors' tube (#1369). */
   scale?: number
+  /** The hit sphere's widening on top of `scale`, which draws too (a thunderhead is hit 2x wider than the puff, #1401). */
+  radiusScale?: number
   /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
   colour?: number
+  /** A billboard bot a repair drone rebuilt (#1613, `botRepair.hot.ts`): it flickers on, and is never rebuilt again. */
+  rebuilt?: boolean
 }
 
 export interface EnemyEntry {
@@ -126,13 +145,14 @@ export default function EnemyBase({
   deathStyle: style = DEATH_STYLES[type],
   after = 0,
   scale = 1,
+  radiusScale = 1,
   pointsAtHit,
   absorbHit,
   noStatue,
   colour,
 }: EnemyBaseProps) {
-  const deathStyle = useMemo(() => (scale === 1 ? style : { ...style, scale: style.scale * scale }), [style, scale])
-  const hitRadius = radius * scale
+  const deathStyle = useMemo(() => scaleDeathStyle(style, scale), [style, scale])
+  const hitRadius = hitRadiusOf(radius, scale, radiusScale)
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
   const aliveRef = useRef(true)
@@ -177,7 +197,7 @@ export default function EnemyBase({
     endStatue()
   }, [endStatue])
 
-  const kill = useCallback(() => {
+  const kill = useCallback((hit?: HitInfo) => {
     if (!aliveRef.current || absorbHit?.()) return
     aliveRef.current = false
     unregisterCollisionTarget(id)
@@ -186,7 +206,7 @@ export default function EnemyBase({
     statueless.current = noStatue?.() ?? false
     onHit?.()
     // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
-    const read = hitReadsWind()
+    const read = hit?.windRead === true
     pop.label = read ? READ_THE_WIND.label : bonus?.label
     const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0)
     startKillPop(pop, meshRef.current, points)

@@ -9,10 +9,13 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { createHeightFunction } from '@/utils/terrainNoise'
-import { buildTrackIndex } from '../../shared/trackClearance'
+import { buildTrackIndex, trackFrameAt } from '../../shared/trackClearance'
 import { VOLCANO, VOLCANO_SITE } from '../../volcanoGeometry'
 import { VOLCANO_BASE_Y } from './infernoTrack'
-import { LAVA_BOMB, aimAt, bombAt, bombLanding, craterMouth, coneSurfaceY, inBlast, landingDistance, nearestDistance } from './lavaBomb'
+import {
+  CAUGHT_FLIGHT_S, DRAKE_CATCH, LAVA_BOMB, aimAt, bombAt, bombLanding, carryAt, clawPoint, craterMouth, coneSurfaceY, dropAt, dropBursts, flingAt,
+  flingStart, inBlast, landingDistance, leaveAt, nearestDistance, swoopAt,
+} from './lavaBomb'
 
 const level = getLevelConfig('level5')!
 const track = shippedLevel('level5').track
@@ -115,5 +118,73 @@ describe("level 5's lava bombs (#1377)", () => {
     expect(airburstBonus(1)).toBe(0)
     expect(airburstBonus(4)).toBe(3 * AIRBURST.perExtraKill)
     expect(airburstBonus(99)).toBe(AIRBURST.maxExtraKills * AIRBURST.perExtraKill)
+  })
+})
+
+describe("level 5's drakes catch the bombs (#1387)", () => {
+  const caught = level.lavaBombs!.caught!
+  const catchAt = (t: number) => t + LAVA_BOMB.flightS * LAVA_BOMB.rise
+
+  it("catches one or two of the plain's bombs at 24–36 s, each flung and burst before the Titan arrives", () => {
+    expect(caught.length).toBeGreaterThanOrEqual(1)
+    expect(caught.length).toBeLessThanOrEqual(2)
+    for (const t of caught) {
+      expect(at).toContain(t)
+      expect(catchAt(t)).toBeGreaterThanOrEqual(24)
+      expect(catchAt(t)).toBeLessThanOrEqual(36)
+      expect(t + CAUGHT_FLIGHT_S).toBeLessThan(level.boss!.at)
+      // The pool holds a caught bomb up for the whole of its flight with the others thrown meanwhile.
+      expect(at.filter((u) => u >= t && u < t + CAUGHT_FLIGHT_S).length).toBeLessThanOrEqual(LAVA_BOMB.pool)
+    }
+  })
+
+  it('swoops from its circle to just over the hang, carries the bomb in its claws, and leaves climbing', () => {
+    const from = { x: 0, y: 900, z: 0 }
+    const to = { x: 600, y: 300, z: 200 }
+    const p = { x: 0, y: 0, z: 0 }
+    expect(swoopAt(p, from, to, 0)).toEqual(from)
+    expect(swoopAt(p, from, to, 1)).toEqual(to)
+    // It dives under the straight line on the way.
+    expect(swoopAt(p, from, to, 0.5).y).toBeLessThan((from.y + to.y) / 2)
+    expect(carryAt(p, from, to, 1)).toEqual(to)
+    expect(carryAt(p, from, to, 0.5).y).toBeGreaterThan((from.y + to.y) / 2)
+    expect(clawPoint(p, to)).toEqual({ x: to.x, y: to.y - DRAKE_CATCH.claw, z: to.z })
+    expect(leaveAt(p, to, 1, 0, 2)).toEqual({ x: to.x + 2 * DRAKE_CATCH.leaveSpeed, y: to.y + 2 * DRAKE_CATCH.leaveClimb, z: to.z })
+  })
+
+  it("drops a shot drake's bomb with its carried speed, under gravity, bursting just over the ground", () => {
+    const from = { x: 0, y: 600, z: 0 }
+    const vel = { x: 100, y: 0, z: -50 }
+    const p = dropAt({ x: 0, y: 0, z: 0 }, from, vel, 1)
+    expect(p).toEqual({ x: 100, y: 600 - DRAKE_CATCH.gravity / 2, z: -50 })
+    expect(dropBursts(p.y, 0, 1)).toBe(false)
+    expect(dropBursts(DRAKE_CATCH.burstAbove, 0, 0.5)).toBe(true)
+    // Nothing under it (over the cone's mouth): it bursts anyway.
+    expect(dropBursts(1000, -9000, DRAKE_CATCH.maxFallS)).toBe(true)
+  })
+
+  it('flings at the car, never on the rails or the car: it lands short of them, coming in from beyond', () => {
+    const p = { x: 0, y: 0, z: 0 }
+    let nearest = Infinity
+    let fromCar = Infinity
+    for (const t of caught) {
+      const flungBy = catchAt(t) + DRAKE_CATCH.carryS + DRAKE_CATCH.flingS
+      const distance = riddenAt(profile, flungBy) + LAVA_BOMB.lead
+      const car = trackFrameAt(table, riddenAt(profile, flungBy))
+      const rail = trackFrameAt(table, distance)
+      // A catch on either side of the track, ahead of, abreast of or behind the fling's spot.
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2
+        const caughtOver = { x: rail.x + Math.cos(a) * 900, y: rail.y + 400, z: rail.z + Math.sin(a) * 900 }
+        const landing = bombLanding(table, index, distance, ground, VOLCANO_BASE_Y, caughtOver)
+        const start = clawPoint({ x: 0, y: 0, z: 0 }, flingStart(table, distance, landing))
+        for (let u = 0; u <= 1; u += 0.05) nearest = Math.min(nearest, nearestRail(flingAt(p, start, landing, u)))
+        fromCar = Math.min(fromCar, Math.hypot(landing.x - car.x, landing.z - car.z))
+        // On the catch's side of the rails.
+        expect((landing.x - rail.x) * (caughtOver.x - rail.x) + (landing.z - rail.z) * (caughtOver.z - rail.z)).toBeGreaterThanOrEqual(0)
+      }
+    }
+    expect(nearest).toBeGreaterThanOrEqual(LAVA_BOMB.clearance)
+    expect(fromCar).toBeGreaterThan(LAVA_BOMB.lead / 2)
   })
 })

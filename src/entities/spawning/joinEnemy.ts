@@ -11,6 +11,8 @@ export interface EnemyJoin {
   from: Vec3
   to: Vec3
   seconds: number
+  /** A billboard bot a repair drone rebuilt (#1613): never rebuilt again. */
+  rebuilt?: boolean
 }
 
 /** Mounts an enemy that comes out of another (the ghost that leaves a skeleton miner, #1339): counted and scored like a wave's. */

@@ -121,8 +121,11 @@ export const GIANT_SCORPION: BossSpec = {
 /** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 11 and chest 6 keep it fighting 12 s now its rise stays in sight (#937: fists 8 fell to 10.5 s); 28 hp is also the most the boss step's 20 s window at 2 hits a second allows. */
 const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 11, score: 60, phase: 0 })
 
-/** Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. */
-export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
+/**
+ * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
+ * unshot it splats over the view and breaks the combo, as a brute's thrown snowman does (#1746).
+ */
+export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65, label: 'Dodged!' } as const
 
 export const YETI: BossSpec = {
   name: 'The Yeti',
@@ -145,39 +148,42 @@ const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
 
 /**
  * The vents and the heart first, then the crown: the heart open only on the beat and the vents shut while it is (`titanShut`,
- * #1059). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`: the vents outlast the first beat, so
- * something is open from the first beat on, and the heart goes in one window; a fight much past 14 s runs into the
- * turntable, where the Titan is out of view.
+ * #1059); the vents outlast the first beat, so something is open from the first beat on, and the heart goes in one window.
+ * Then the surge (#1389, `titanSurge.hot.ts`): it rides a wall of lava after the backwards car with the crown always open,
+ * and the run ends on its fall. The crown's hp holds the fight to about 13 s at the pacing step's
+ * `PLAYER_HITS_PER_SECOND` (the ride review wants 12 or more), so it falls at ~53 s, before the backwards stretch ends, and
+ * the boss step's slower player (2 hits a second, 3 s to settle, 2 for the dive and the crest) clears it inside its 20 s (#1781).
  */
 export const MAGMA_TITAN: BossSpec = {
   name: 'The Magma Titan',
-  // The volcano's last eruption: its fog closes in only to 3500 (an eruption wave's goes to 200), so the Titan stays in view.
-  tell: { seconds: 3, label: 'Final Eruption!', event: 'eruption:start', eventArg: 3500 },
+  // The volcano is already erupting (#1379): the tell is the lake heaving where it climbs out (`MagmaTitan.tsx`).
+  tell: { seconds: 3, label: 'The Lake Heaves!' },
   reward: 500,
   weakPoints: [
     titanVent('vent-l', 1),
     titanVent('vent-r', -1),
     { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 4, score: 60, phase: 0 },
-    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 13, score: 0, phase: 1 },
+    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 15, score: 0, phase: 1 },
   ],
+  endsRun: true,
 }
 
-/** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */
-const medusaSnakes: WeakPointSpec[] = SNAKE_SLOTS.map((s, i) =>
-  s.phase === 2
-    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 14, score: 0, phase: 2 }
-    : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
-)
-
 /**
- * Four snakes, four more, then the crown snake: shoot every snake in her hair, each only as it strikes (`snakeShut`, #1059).
- * Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`.
+ * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
+ * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
+ * 20 s at 2 hits a second (#452).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
   tell: { seconds: 2.5, label: 'The Starr Awakens!' },
   reward: 500,
-  weakPoints: medusaSnakes,
+  weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
+    s.phase === 3
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
+      : s.phase === 2
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 5, score: 0, phase: 2 }
+        : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
+  ),
 }
 
 /** Local frame: +z = nose, +y up; the root is the cabin's centre. */
@@ -189,7 +195,11 @@ export const HELI_LAYOUT = {
   rotorY: 70,
 } as const
 
-/** The searchlight and the tail rotor first, then the main rotor's hub brings it down. */
+/**
+ * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
+ * and round the rooftop circuit (#1408): its hp and its hub's lunges (`HUB_LUNGE`) keep it up into the circuit at the pacing
+ * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up.
+ */
 export const HELICOPTER: BossSpec = {
   name: 'The Helicopter',
   tell: { seconds: 2.5, label: 'Searchlight Incoming!' },
@@ -197,8 +207,9 @@ export const HELICOPTER: BossSpec = {
   weakPoints: [
     { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 3, score: 60, phase: 0 },
     { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
-    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 26, score: 0, phase: 1 },
+    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 30, score: 0, phase: 1 },
   ],
+  endsRun: true,
 }
 
 /** Local frame: +z = beak, +y up; the root is the middle of its body, the wings hinged at its shoulders. */
@@ -228,6 +239,7 @@ export const STORM_ROC: BossSpec = {
     { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 16, score: 0, phase: 1 },
   ],
   projectiles: { score: ROC_BOLT.score, max: ROC_BOLT.max },
+  endsRun: true,
 }
 
 const guardianGlyph = (id: string, at: readonly [number, number, number], side: 1 | -1, radius: number, hp: number, phase: number, score = 60): WeakPointSpec => ({
@@ -238,19 +250,20 @@ const guardianGlyph = (id: string, at: readonly [number, number, number], side: 
 export const GUARDIAN_RUBBLE = { score: 20, max: 16, radius: 70 } as const
 
 /**
- * The chest glyphs, then the eyes, then the brow, each shut while it slams (`guardianShut`, #1059). Hp for a fight of 12 s
- * or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
+ * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
+ * is down across the rails (#1419; 3 hp each before it, so a player's eyes break in time for the throat). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
  */
 export const TEMPLE_GUARDIAN: BossSpec = {
   name: 'The Temple Guardian',
   tell: { seconds: 2.5, label: 'The Temple Wakes!' },
   reward: 500,
   weakPoints: [
-    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 4, 0),
-    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 4, 0),
-    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 4, 1),
-    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 4, 1),
-    guardianGlyph('brow', GUARDIAN_BODY.brow, 1, 75, 10, 2, 0),
+    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 3, 0),
+    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 3, 0),
+    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 3, 1),
+    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 3, 1),
+    // Radius 30 is `GUARDIAN_HEART_RADIUS.throat` (guardianMotion.test.ts holds them equal).
+    guardianGlyph('heart', GUARDIAN_BODY.heart, 1, 30, 10, 2, 0),
   ],
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
 }

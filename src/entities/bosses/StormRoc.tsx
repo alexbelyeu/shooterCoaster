@@ -5,13 +5,17 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
 import {
-  BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, ROC_BOLT_DEATH_STYLE, ROC_CLOUD_DEATH_STYLE,
-  ROC_PART_DEATH_STYLE, ROC_THUNDER_DEATH_STYLE,
-} from '@/effects/deathStyles'
+  ROC_BOLT_DEATH_STYLE,
+  ROC_CLOUD_DEATH_STYLE,
+  ROC_PART_DEATH_STYLE,
+  ROC_THUNDER_DEATH_STYLE,
+} from '@/effects/worldDeathStyles/sky'
 import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
 import { indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
+import { breakSpanAt, breakableSpansOnShow } from '@/track/trackBreaks.hot'
 import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
@@ -21,9 +25,10 @@ import {
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
 } from './stormRocAssets'
 import { flatForward, lookSlope } from './bossAim.hot'
+import { aimPoint } from './bossProjectile.hot'
 import { followHeading, smooth } from './bossCycle.hot'
 import {
-  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut, landingIndex, passedCamera,
+  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut, landingIndex, passedCamera, spanLandingIndex,
   rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
 
@@ -143,6 +148,8 @@ export default function StormRoc(props: BossProps) {
         fallS: 1,
         from: new THREE.Vector3(),
         to: new THREE.Vector3(),
+        /** The track sample it falls onto. */
+        toIndex: 0,
         /** Its turf's middle (the mesh's origin), and the middle of the whole rock (its target). */
         pos: new THREE.Vector3(),
         mid: new THREE.Vector3(),
@@ -226,19 +233,24 @@ export default function StormRoc(props: BossProps) {
         pool?.explode(r.to, GUARDIAN_BREAK_DEATH_STYLE)
         pool?.explode(r.to, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, SMASH_TRAUMA[0], SMASH_TRAUMA[1])
+        // On a breakable span the rails there are gone: the car jumps the break (#1498).
+        breakSpanAt(track.t[r.toIndex])
       } else {
         // It pays nothing: the Roc's points are its gems, and shooting the rock saves the rails.
         pool?.explode(r.mid, GUARDIAN_BREAK_DEATH_STYLE)
       }
     },
-    [sim],
+    [sim, track],
   )
 
   /** Lets the rock go where it is now, to fall onto the rails ahead of the car. */
   const dropRock = useCallback(() => {
     const r = sim.rock
-    const i = landingIndex(track, indexAtT(track, rideProgress()), r.pos.x, r.pos.z)
+    const car = indexAtT(track, rideProgress())
+    const aimed = spanLandingIndex(track, car, breakableSpansOnShow())
+    const i = aimed >= 0 ? aimed : landingIndex(track, car, r.pos.x, r.pos.z)
     r.to.set(track.x[i], track.y[i] + ROCK_KEEL, track.z[i])
+    r.toIndex = i
     r.from.copy(r.pos)
     r.s = 0
     r.fallS = rockFallSeconds(r.from.y - r.to.y)
@@ -374,8 +386,7 @@ export default function StormRoc(props: BossProps) {
         if (!b.live) continue
         b.age += dt
         const s = b.age / ROC_THROW.flightS
-        _b.copy(_cam).addScaledVector(_right, b.side * ROC_THROW.side).addScaledVector(_up, -ROC_THROW.drop)
-        boltAt(b.pos, b.from, _b, s, b.seed)
+        boltAt(b.pos, b.from, aimPoint(_b, _cam, _right, _up, b.side, ROC_THROW), s, b.seed)
         if (passedCamera(b.prevS, s)) flash(b.side, BOLT_TRAUMA)
         b.prevS = s
         if (s >= 1 + ROC_THROW.overshoot || !fighting) dropBolt(b)

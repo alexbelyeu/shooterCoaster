@@ -8,6 +8,7 @@ import { DRAKE_ROAR_MAT } from './drakeRoar'
 import { poseDrake, type DrakePose } from './drakePose.hot'
 import { DRAKE_FLEE } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
+import { addDrakeSlot, createDrakeSlot, removeDrakeSlot } from './drakeCarry'
 
 /** Wing beats (radians per game second); the hand trails the arm by `HAND_LAG`. */
 const FLAP_RATE = 3
@@ -24,7 +25,8 @@ const tagRoar = (mesh: THREE.Mesh | null) => {
  * tail and each wing's arm and hand are one geometry, each part moved in the vertex shader by its own matrix
  * (`drakePose.hot.ts`). Its wings beat, the hands trailing, its neck sways and its tail swings; it banks into its
  * circle. Shot, it roars: its hit flash holds the head reared back, jaw open, wings thrown up (`DRAKE_ROAR_MAT`). One left
- * too long once seen climbs out of the frame (`DRAKE_FLEE`, #1059).
+ * too long once seen climbs out of the frame (`DRAKE_FLEE`, #1059). On level 5 a lava bomb can claim it (`drakeCarry.ts`,
+ * #1387): it then flies where the bomb says, swooping on it, carrying it and leaving after the fling.
  */
 export default function InfernalDrake(props: EnemyProps) {
   const { orbitSpeed, orbitRadius, orbitOffset, flapOffset } = useEnemyRandom(props.id, (rng) => ({
@@ -41,19 +43,30 @@ export default function InfernalDrake(props: EnemyProps) {
   const headingRef = useRef<THREE.Group>(null)
   const rigRef = useRef<THREE.Group>(null)
   const flee = useSlipAway(DRAKE_FLEE)
+  const slot = useMemo(() => createDrakeSlot(props.id), [props.id])
+  useEffect(() => {
+    addDrakeSlot(slot)
+    return () => removeDrakeSlot(slot)
+  }, [slot])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
-      const angle = time * orbitSpeed + orbitOffset
-      mesh.position.x = spawnPos.x + Math.cos(angle) * orbitRadius
-      mesh.position.z = spawnPos.z + Math.sin(angle) * orbitRadius
-      mesh.position.y = spawnPos.y + Math.sin(time * 0.5) * 15
-      const fled = flee(mesh.position, time)
-      if (fled < 0) return 'escaped'
-      mesh.position.y += fled
-
-      // Nose along its circle.
-      if (headingRef.current) headingRef.current.rotation.y = -angle
+      slot.pos = mesh.position
+      if (slot.claimed) {
+        if (slot.gone) return 'escaped'
+        mesh.position.copy(slot.to)
+        if (headingRef.current) headingRef.current.rotation.y = slot.yaw
+      } else {
+        const angle = time * orbitSpeed + orbitOffset
+        mesh.position.x = spawnPos.x + Math.cos(angle) * orbitRadius
+        mesh.position.z = spawnPos.z + Math.sin(angle) * orbitRadius
+        mesh.position.y = spawnPos.y + Math.sin(time * 0.5) * 15
+        const fled = flee(mesh.position, time)
+        if (fled < 0) return 'escaped'
+        mesh.position.y += fled
+        // Nose along its circle.
+        if (headingRef.current) headingRef.current.rotation.y = -angle
+      }
 
       const t = time * FLAP_RATE + flapOffset
       const rig = rigRef.current
@@ -61,7 +74,7 @@ export default function InfernalDrake(props: EnemyProps) {
         // The body lifts on each downstroke, and pitches with its climb.
         rig.position.y = -0.3 * Math.cos(t)
         rig.rotation.x = -0.12 * Math.cos(time * 0.5)
-        rig.rotation.z = BANK
+        rig.rotation.z = slot.claimed ? 0 : BANK
       }
       const j = joints.current
       j.arm = 0.55 * Math.sin(t)
@@ -73,7 +86,7 @@ export default function InfernalDrake(props: EnemyProps) {
       j.tailY = 0.3 * Math.sin(time * 1.6 + flapOffset)
       poseDrake(pose.value, j)
     },
-    [orbitSpeed, orbitRadius, orbitOffset, flapOffset, pose, flee],
+    [orbitSpeed, orbitRadius, orbitOffset, flapOffset, pose, flee, slot],
   )
 
   return (

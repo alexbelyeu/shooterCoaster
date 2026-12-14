@@ -27,6 +27,11 @@ export interface BossSpec {
    * before `at` at full speed; the tell keys to the track the same way.
    */
   arriveOnRide?: boolean
+  /**
+   * Its defeat ends the run (#1498): `run:cleared` goes out at the kill whatever is still up, and the results follow
+   * `BOSS_KILL_HOLD_SECONDS` later (`bossWin.ts`). Level 9's Storm Roc: the run ends on its fall.
+   */
+  endsRun?: boolean
 }
 
 /** A ride-keyed arrival's point is the full-speed ride this long before its seconds: a run's slow-mo has the ride ~1.3 s short of it by 40 s. */

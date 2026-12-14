@@ -10,6 +10,7 @@ import type { EnemyType, RideBeat } from '@/types/level'
 import type { LivePickup } from '@/combat/pickups/Pickups'
 import type { Junction, SwitchPose } from '@/track/mechanics'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
+import type { E2EBigScreen } from './hooks/bigScreen'
 import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
 import { hashString } from '@/utils/rng'
@@ -43,21 +44,31 @@ export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.O
  * The run's enemies (#1058 `killShare`): each that came into play, and each the model player (`autoFire`'s player mode)
  * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
  * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. `airbursts`:
- * the kills of each lava bomb shot in the air (#1377). Reset by
- * `startLevel` and `restartLevel`.
+ * the kills of each lava bomb shot in the air (#1377). `drakeCatches`: each drake's catch of a bomb and how it ended (#1387). `scoreBy`:
+ * the run's score by where it came from (#1746): kills' base points, the combo's share of them, boss parts, each bonus label, shatters.
+ * Reset by `startLevel` and `restartLevel`.
  */
-export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, airbursts: [] as number[] }
+export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, airbursts: [] as number[], drakeCatches: [] as string[], scoreBy: {} as Record<string, number> }
 export const countsInTally = (id: string) => {
   const type = enemyRegistry.get(id)?.type
   return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
 }
+/** This run's creepers (#1415, level 8's Overgrowth): grown across the rails, cut at the knot, torn through by the car. */
+export const overgrowthTally = { grown: 0, cut: 0, snagged: 0 }
+export const recordE2EOvergrowth = (kind: keyof typeof overgrowthTally) => { if (isE2E) overgrowthTally[kind]++ }
 export function resetRunTally() {
+  overgrowthTally.grown = 0
+  overgrowthTally.cut = 0
+  overgrowthTally.snagged = 0
   runTally.spawned.clear()
   runTally.killed.clear()
   runTally.escaped.clear()
   runTally.basePoints = 0
+  for (const k of Object.keys(runTally.scoreBy)) delete runTally.scoreBy[k]
   runTally.airbursts.length = 0
+  runTally.drakeCatches.length = 0
   e2eJellies.charge.clear()
+  e2eGolemFeeds.clear()
   e2eJellies.charges = 0
   e2eJellies.pops = 0
   e2eFreeze.statues = 0
@@ -65,6 +76,12 @@ export function resetRunTally() {
   e2eFreeze.blocked = 0
   e2eFreeze.standing.clear()
 }
+
+/**
+ * Test hook (`__SC_TEST__.belayHunting`, the smoke's ride): false and no pest claims a climber (`combat/belayBoard.ts`), so one
+ * stays on its wall to be checked. Here, not in the board, so the board stays in the gym's world chunk (#1682).
+ */
+export const belayHunting = { on: true }
 
 /** Charge the Jelly (#1374), written by `Jellyfish.tsx` when the e2e flag is on: each live jelly's charge, and this run's charging hits and full-charge pops. */
 export const e2eJellies = { charge: new Map<string, number>(), charges: 0, pops: 0 }
@@ -77,6 +94,13 @@ export function recordE2EJellyCharge(id: string, charge: number, popped: boolean
     e2eJellies.charges++
     e2eJellies.charge.set(id, charge)
   }
+}
+
+/** This run's lava golems fed by fire imps (#1611): each golem's feeds, by id. */
+export const e2eGolemFeeds = new Map<string, number>()
+
+export function recordE2EGolemFeed(id: string, feeds: number) {
+  if (isE2E) e2eGolemFeeds.set(id, feeds)
 }
 
 /** This run's drone squads with a spotter (#1404, Spotted!), by wave index: set by EnemySpawner as it builds them, read by `runTally()`. */
@@ -184,6 +208,12 @@ export const e2eFireworks = {
 }
 
 /**
+ * Written by level 3's Free the Whale (`biomes/ocean/NettedWhale.tsx`, #1380) and the Kraken's ram (`Kraken.tsx`, #1486:
+ * `rammed` once it lands, `ramHeld` while it holds the eye open) when the e2e flag is on; read through `whaleRescue()`.
+ */
+export const e2eWhale = { mounted: false, shot: 0, floats: 0, freed: false, rammed: false, ramHeld: false }
+
+/**
  * Level 4's Mammoth (`biomes/arctic/Mammoth.tsx`, #1383) writes this to `window.__scMammoth` on mount when the e2e flag is on, and `mammoth()`
  * reads it: a window property rather than a module value, so the shared chunk (the shared JS budget) carries none of it.
  */
@@ -203,6 +233,16 @@ export const e2eStriker = {
   live: 0,
   fizzled: 0,
 }
+
+/** Level 7's Big Screen (`biomes/city/BigScreen.tsx`, #1409) sets this while mounted under the e2e flag; `bigScreen()` calls it. A probe, not fields, to keep the shared chunk small. */
+export const e2eBigScreen: { read: (() => E2EBigScreen) | null } = { read: null }
+
+/**
+ * Written by level 7's Grid Down (`biomes/city/GridDown.tsx`, #1406) when the e2e flag is on; read through `grid()`: the
+ * share of the city's blocks lit, how far the run's light has gone dark (`DUSK`), the arc's flash, and whether the
+ * boss has fallen and the power is coming back.
+ */
+export const e2eGrid = { mounted: false, litShare: 1, dusk: 0, flash: 0, relit: false, districts: 0 }
 
 /** Written by level 8's rope bridge (`biomes/jungle/RopeBridge.tsx`, #1417) and its riders when the e2e flag is on; read through `bridge()`. */
 export const e2eBridge = {
@@ -232,6 +272,8 @@ export const e2eSluice = {
   hitsToShut: 0,
   shutAt: null as number | null,
   dryFront: 0,
+  /** The level seconds the sheet is all dry and the masks may wake (`shutAt` + `DRY_S`), or null before the gate shuts. */
+  dryAt: null as number | null,
   /** Whether the shrine's masks are live, how many were shot, and splashes through the curtain this run. */
   masksLive: false,
   masksShot: 0,

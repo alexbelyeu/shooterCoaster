@@ -8,7 +8,7 @@ import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { getPointerState, subscribePointer } from '@/input/pointerInput'
 import { recordShot } from './hitFeedback'
-import { findAssistTargetNDC } from './AimSystem'
+import { findAssistTargetNDC, type AssistedShot } from './AimSystem'
 import { assistRadiusPx, hitScaleFor } from './aimAssist'
 import { activeWeapon, fanAngles } from './weapons/weaponTypes'
 import { gameTime } from '@/core/gameClock'
@@ -19,6 +19,7 @@ const _ndc = new THREE.Vector2()
 const _direction = new THREE.Vector3()
 const _origin = new THREE.Vector3()
 const _assistNDC = new THREE.Vector2()
+const _assisted: AssistedShot = { windReadable: true }
 const _up = new THREE.Vector3()
 const _right = new THREE.Vector3()
 const _pellet = new THREE.Vector3()
@@ -50,9 +51,10 @@ export function showShotAtNDC(x: number, y: number, shots = 1, wind = 0): void {
  * Returns true if a bullet actually left the pool (false when not playing,
  * inside the weapon's fire interval, or the pool is missing/exhausted).
  * `hitScale` widens the bullet's hit radius on targets (touch shots); `auto`
- * marks held-trigger auto-fire (quieter fire sound).
+ * marks held-trigger auto-fire (quieter fire sound); `windReadable: false` keeps a gust's kill from paying "Read the Wind!"
+ * (an assisted shot the tap didn't lead, #1473).
  */
-export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale = 1, auto = false): boolean {
+export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale = 1, auto = false, windReadable = true): boolean {
   const store = useGameStore.getState()
   if (store.phase !== 'playing') return false
 
@@ -75,7 +77,7 @@ export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale =
   let fired = 0
   for (const angle of fanAngles(weapon, _fan)) {
     _pellet.copy(_direction).applyAxisAngle(_up, angle)
-    if (pool.fire(_origin, _pellet, hitScale, weapon.pierce, _right, wind)) fired++
+    if (pool.fire(_origin, _pellet, hitScale, weapon.pierce, _right, wind, windReadable)) fired++
   }
   if (fired === 0) return false
   lastFireAt = now
@@ -98,7 +100,8 @@ export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale =
  * Touch shots get aim assist: they snap to an enemy within ~44 CSS px of the
  * finger and have a slightly larger hit radius (`aimAssist.ts`); the Aim assist
  * setting turns it off or makes it stronger (#1286). In a gust (#1398) the snap judges where the shot would land on each
- * target and fires the lead that carries it there (`AimSystem`), so assist helps as much as on a still level.
+ * target and fires the lead that carries it there (`AimSystem`), so assist helps as much as on a still level; its kill
+ * reads the wind only when the tap itself led the target.
  */
 export function useShooting() {
   const camera = useThree((s) => s.camera)
@@ -118,8 +121,8 @@ export function useShooting() {
     const strength = useSettingsStore.getState().aimAssist
     const radius = assistRadiusPx(p.kind, strength)
     const scale = hitScaleFor(p.kind, strength)
-    if (radius > 0 && findAssistTargetNDC(p.x, p.y, camera, sizeRef.current, radius, _assistNDC)) {
-      fireAtNDC(_assistNDC.x, _assistNDC.y, camera, scale, auto)
+    if (radius > 0 && findAssistTargetNDC(p.x, p.y, camera, sizeRef.current, radius, _assistNDC, _assisted)) {
+      fireAtNDC(_assistNDC.x, _assistNDC.y, camera, scale, auto, _assisted.windReadable)
     } else {
       fireAtNDC(aimNDC.current.x, aimNDC.current.y, camera, scale, auto)
     }

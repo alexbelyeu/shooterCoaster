@@ -6,7 +6,7 @@ Fix (on label) task within minutes, so you only pick those up if they've waited.
 
 Read only what picking and claiming needs: this runbook, the runbooks README rules,
 `builder_parallelism` in STEERING.md, PROTOCOL.md "Labels", "Issue contract" and
-"Claiming work", and each candidate's Scope. The builders read PROTOCOL.md,
+"Claiming work", and each candidate's Scope. The builders read the PROTOCOL.md sections builder.md names,
 `.claude/agents/builder.md` and the skills themselves.
 
 0. **Daily budget.** Read `builder_runs_per_day` from STEERING.md (default 6). Count the
@@ -36,6 +36,12 @@ Read only what picking and claiming needs: this runbook, the runbooks README rul
    "Queue empty": the control center flags a Builders run that never reports.
    Don't pair two assignments that will clearly edit the same functions in the same
    files (their issues' Scope sections say so); take the next candidate instead.
+   **One open PR per level.** Skip an issue whose title names a level (`level8: …`,
+   `feat(level8): …`) while an open `agent/*` PR's title names the same level: two PRs
+   for one level edit the same config, scene and test lines and keep handing each other
+   merge conflicts (6 Dec: level 8 had four open PRs, level 9 three, and approved PRs
+   bounced up to four times a night). P1 and `steering` issues are exempt. List the open
+   PRs' titles once (`gh pr list --state open --json title -q '.[].title'`).
    Rank from the listing's numbers, titles and labels; to compare Scopes, print just that
    section of each finalist's body, never whole bodies of several issues in one command
    (#475: one such read was 10.8k characters). Your context waits through the builders'

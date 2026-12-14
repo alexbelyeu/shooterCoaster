@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
-import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { BONUS_SCORED_EVENT, ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { setExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_PART_DEATH_STYLE, DEATH_STYLES } from '@/effects/deathStyles'
+import { emitBonus } from '@/combat/bonusScore'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop } from './killPop'
 
 const initial = useGameStore.getState()
@@ -73,5 +74,25 @@ describe('kill pop', () => {
     startKillPop(pop, null, 400)
     finishKillPop(pop, null, new THREE.Vector3(), DEATH_STYLES.balloon)
     expect(killed.mock.calls[1][0]).not.toHaveProperty('big')
+  })
+})
+
+describe('a bonus that is no kill (#1415)', () => {
+  it('scores at the multiplier without counting a kill, pops with its label and sound', () => {
+    useGameStore.setState({ combo: { count: 12, multiplier: 2, lastKillTime: 0 } })
+    const before = useGameStore.getState()
+    const bonus = vi.fn()
+    eventBus.on(BONUS_SCORED_EVENT, bonus)
+    const at = new THREE.Vector3(1, 2, 3)
+    emitBonus(at, { points: 25, label: 'Cut!' }, { sound: DEATH_STYLES.crow.sound })
+    eventBus.off(BONUS_SCORED_EVENT, bonus)
+    const after = useGameStore.getState()
+    const { multiplier, count } = before.combo
+    expect(after.kills).toBe(before.kills)
+    expect(after.combo.count).toBe(count)
+    expect(after.score - before.score).toBe(Math.round(25 * multiplier))
+    expect(killed).not.toHaveBeenCalled()
+    const event = bonus.mock.calls[0][0] as BonusScoredEvent
+    expect(event).toEqual({ position: at, multiplier, score: Math.round(25 * multiplier), label: 'Cut!', sound: DEATH_STYLES.crow.sound })
   })
 })

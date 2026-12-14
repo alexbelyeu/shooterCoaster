@@ -92,7 +92,7 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level6: { tonic: 64, minor: true }, // E minor
   level7: { tonic: 67, minor: true }, // G minor
   level8: { tonic: 66, minor: true }, // F sharp minor
-  level9: { tonic: 57, minor: true }, // A dorian (the second jig plays a step up), A3: kept low so its kills bake above the music (#1177, #1229)
+  level9: { tonic: 57, minor: false }, // A major (the storm turns to A minor), A3: kept low so its kills bake above the music (#1177, #1229)
   level10: { tonic: 61, minor: true }, // C sharp minor
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
@@ -143,7 +143,14 @@ export type ArcadeSoundId =
   | 'duneSlip'
   | 'strikerThunk'
   | 'bellClang'
+  | 'whaleSong'
+  | 'whaleRam'
   | 'barkerBell'
+  | 'cloudTear'
+  | 'echoPing'
+  | 'iceBreak'
+  | 'rogueWave'
+  | 'overflowRumble'
   | 'jellyCharge'
   | 'jellyPop'
   | 'countReady'
@@ -211,7 +218,17 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // Ring the Bell (#1368): under a hit, since one lands with every thunk; the clang is the moment.
   strikerThunk: { prio: PRIO.hit, db: -14, send: 0.15 },
   bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
+  // Free the Whale (#1380): wet and distant, the sea's room.
+  whaleSong: { prio: PRIO.event, db: -9, send: 0.5 },
+  whaleRam: { prio: PRIO.event, db: -8, send: 0.4 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  // The clouds part (#1400): a world event under the guns, wide in the room.
+  cloudTear: { prio: PRIO.cue, db: -10, send: 0.4 },
+  // Echo (#1410): under a hit, as it comes with a shot; the wet send is the dark answering.
+  echoPing: { prio: PRIO.hit, db: -17, send: 0.45 },
+  iceBreak: { prio: PRIO.event, db: -8, send: 0.35 },
+  rogueWave: { prio: PRIO.cue, db: -10, send: 0.3 },
+  overflowRumble: { prio: PRIO.cue, db: -9, send: 0.25 },
   jellyCharge: { prio: PRIO.cue, db: -13, send: 0.3 },
   jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },

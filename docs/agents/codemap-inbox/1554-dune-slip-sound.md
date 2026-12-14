@@ -1,0 +1,2 @@
+- `src/audio/`: the arcade bank's `duneSlip` (#1554, `recipes.ts`): level 2's dune slip, a crack then a three-layer noise pour timed to the slide (`DUNE_SLIP_SOUND` in `sfxDesign.ts`, pinned equal to `DUNE_SLIP` by `duneSlip.test.ts`), baked only for a level with a `slip` wave (`BakeSpec.duneSlip`).
+- `src/levels/environments/`: the dune slip's crack plays `sfx().duneSlip`, placed at the crack (#1554).

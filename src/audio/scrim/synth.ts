@@ -47,8 +47,9 @@ interface NoteOpts {
   rel: number | null
   glide: number
   from: number | null
-  /** When a fall (`\`) starts: the pitch drops toward an octave below by the note's end; 0 for none. */
+  /** When a fall (`\`) or a stopping tape's bend starts: the pitch drops toward `fallTo` of itself by the note's end; 0 for none. */
   fallAt: number
+  fallTo: number
   /** A palm mute or dead chop (`'`): instruments that know it play darker and damp at once. */
   mute: boolean
   /** A scoop (`/`): `from` is the scoop's start, not a `~` glide's. */
@@ -134,7 +135,7 @@ function O(S: SynthCore, type: OscillatorType | PeriodicWave, f: number, t: numb
   } else o.frequency.setValueAtTime(ff, t)
   if (p && p.fallAt) {
     o.frequency.setValueAtTime(ff, p.fallAt)
-    o.frequency.exponentialRampToValueAtTime(Math.max(1, ff * FALL_TO), stop)
+    o.frequency.exponentialRampToValueAtTime(Math.max(1, ff * p.fallTo), stop)
   }
   if (detune) o.detune.value = detune
   o.start(t)
@@ -298,7 +299,7 @@ function pluck(S: SynthCore, out: AudioNode, t: number, d: number, f: number, v:
   }
   if (p && p.fallAt) {
     src.playbackRate.setValueAtTime(rate, p.fallAt)
-    src.playbackRate.exponentialRampToValueAtTime(rate * FALL_TO, end)
+    src.playbackRate.exponentialRampToValueAtTime(rate * p.fallTo, end)
   }
   let node: AudioNode = src
   for (const n of chain) { node.connect(n); node = n }
@@ -1340,6 +1341,22 @@ const WORLD_DRUMS: Record<string, Drum> = {
     o.frequency.exponentialRampToValueAtTime(f * 2, t + .02)
     o.connect(g)
   }) },
+  /**
+   * Whip: a ~3 ms high-passed crack, then noise swept down from ~8 kHz to a quarter of that in a short tail
+   * (~80 ms in all). `o` a flick with no crack, `X` a full crack with a little more tail.
+   */
+  whip: { rev: 0.25, level: 1.8, hit: ownedHit((S, out, t, v) => {
+    const flick = v < .6, full = v > .95
+    const hp = F(S, 'highpass', 1200, .7); hp.connect(out)
+    if (!flick) noise(S, hp, t, { type: 'highpass', f: 3500, q: .7, a: .0003, tau: full ? .0018 : .0012, peak: v * .8 })
+    const top = flick ? 5000 : 8000
+    const bp = F(S, 'bandpass', top, 1.4); const g = G(S)
+    bp.connect(g).connect(hp)
+    bp.frequency.setValueAtTime(top, t)
+    bp.frequency.exponentialRampToValueAtTime(top * .25, t + .05)
+    const end = perc(g.gain, t, { a: .001, tau: full ? .015 : flick ? .008 : .011, peak: v * (flick ? .6 : 1.1) })
+    noiseSrc(S, t, end).connect(bp)
+  }) },
   /** Lub-dub: two soft low thumps (64 Hz, then 54 Hz 120 ms later), each with its octave so a small speaker hears it. */
   heartbeat: { rev: 0.1, level: 1, hit: ownedHit((S, out, t, v) => {
     partial(S, out, t, 64, { a: .015, tau: .045, peak: v * .8, bend: 1.3, bendTau: .015 })
@@ -1390,7 +1407,7 @@ export const ARCADE_INSTRUMENTS = [...Object.keys(ARCADE), ...Object.keys(ARCADE
 export const WORLD_INSTRUMENTS = [...Object.keys(WORLD), ...Object.keys(WORLD_DRUMS)]
 
 /* ------------------------------------------------------- SFX toolbox (arcade/) */
-const SFX_NOTE: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null, fallAt: 0, mute: false, scoop: false }
+const SFX_NOTE: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null, fallAt: 0, fallTo: FALL_TO, mute: false, scoop: false }
 
 /** A muted (`'`) note is cut to this, played darker, over a thud. */
 const MUTE_S = 0.11
@@ -1602,7 +1619,7 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
       })
       if (lift) inserts.push(lift)
       sessions.set(bus, { sendBus, nodes: 2 + 4 * ch.length + inserts.length, inserts })
-      const p: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null, fallAt: 0, mute: false, scoop: false }
+      const p: NoteOpts = { bright: 1, att: null, rel: null, glide: 0.07, from: null, fallAt: 0, fallTo: FALL_TO, mute: false, scoop: false }
       return {
         play(ev, t, section) {
           const c = ch[ev.v]
@@ -1626,6 +1643,11 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
               p.bright *= 0.5
               muteThud(S, c.input, t, vs)
             }
+            // a tape stop or wind-down (`windDown.ts`): the note at the tape's speed, bending with it to its end
+            const w = ev.w
+            const k = w ? w[0] : 1
+            if (w) p.bright *= k
+            p.fallTo = w ? w[1] / w[0] : FALL_TO
             if (art & ARTICULATION.throw && c.echoSend) {
               c.echoSend.cancelScheduledValues(t)
               c.echoSend.setValueAtTime(1, t)
@@ -1634,10 +1656,10 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
             const scoop = (art & ARTICULATION.scoop) !== 0
             p.scoop = scoop
             if (scoop) p.glide = SCOOP_S
-            p.fallAt = art & ARTICULATION.fall ? t + fallStart(d, scoop || ev.g != null ? p.glide : 0) : 0
+            p.fallAt = w ? t : art & ARTICULATION.fall ? t + fallStart(d, scoop || ev.g != null ? p.glide : 0) : 0
             for (let i = 0; i < n; i++) {
-              const f = mtof(m[i])
-              p.from = scoop ? f * SCOOP_FROM : ev.g != null && i === n - 1 ? mtof(ev.g) : null
+              const f = mtof(m[i]) * k
+              p.from = scoop ? f * SCOOP_FROM : ev.g != null && i === n - 1 ? mtof(ev.g) * k : null
               ;(c.def as Instrument).play(S, c.input, t, d, f, vs, p)
             }
           } catch {

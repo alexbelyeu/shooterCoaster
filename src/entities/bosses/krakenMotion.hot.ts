@@ -2,7 +2,8 @@
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
 import {
-  GRIP, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type Spot, type SpotInput, type TentacleFrame,
+  GRIP, RAM, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
+  type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 
@@ -190,6 +191,33 @@ export function gripFrame(out: TentacleFrame, along: number): TentacleFrame {
 /** Whether the eye under the sea is shut `t` s after the rider went under: open, then shut, round and round. */
 export function eyeShut(t: number): boolean {
   return t % (UNDER.openS + UNDER.shutS) >= UNDER.openS
+}
+
+/**
+ * `eyeShut` on a run that freed the whale (`rammed`): from the ram at `RAM.at` the eye stays open `RAM.holdS`, then its
+ * cycle goes on from where the ram stopped it.
+ */
+export function eyeShutUnder(t: number, rammed: boolean): boolean {
+  if (!rammed || t < RAM.at) return eyeShut(t)
+  return t >= RAM.at + RAM.holdS && eyeShut(t - RAM.holdS)
+}
+
+/** Whether the ram lands between `prev` and `now` s on the eye's clock. */
+export function ramHitBetween(prev: number, now: number): boolean {
+  return prev < RAM.at && now >= RAM.at
+}
+
+/**
+ * The whale `t` s on the eye's clock: hidden until `RAM.chargeS` before the hit, then charging in, quickening, to the
+ * head (`reach` 1) at `RAM.at`; then backing off down its path and sinking until it is gone `RAM.leaveS` later.
+ */
+export function ramFrame(out: RamFrame, t: number): RamFrame {
+  const charge = (t - (RAM.at - RAM.chargeS)) / RAM.chargeS
+  const leave = (t - RAM.at) / RAM.leaveS
+  out.show = charge >= 0 && leave < 1
+  out.reach = !out.show ? 0 : charge < 1 ? charge * charge : 1 - smooth(leave)
+  out.sink = out.show && leave > 0 ? smooth(leave) : 0
+  return out
 }
 
 /** The eye's offset from the head's centre, tipped face down by `UNDER.tilt`: down (`y`, negative) and toward the rider (`out`). */

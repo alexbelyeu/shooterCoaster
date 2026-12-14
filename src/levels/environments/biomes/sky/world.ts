@@ -2,6 +2,7 @@ import type { World } from '@/levels/environments/worlds'
 import KiteRaider from '@/entities/enemies/KiteRaider'
 import StormPuff from '@/entities/enemies/StormPuff'
 import StormRoc from '@/entities/bosses/StormRoc'
+import BreakableRails, { buildTrackSpanGeometry } from '@/track/BreakableRails'
 import { sky } from '.'
 import { rides } from './rides'
 import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
@@ -17,4 +18,5 @@ export const world: World = {
   bosses: { stormRoc: StormRoc },
   warmup: [...SKY_ENEMY_WARMUP, ...STORM_ROC_WARMUP],
   rides,
+  breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
 }

@@ -6,6 +6,7 @@ import DustBunny from '@/entities/enemies/DustBunny'
 import Lanternfly from '@/entities/enemies/Lanternfly'
 import Medusa from '@/entities/bosses/Medusa'
 import { rides } from './rides'
+import { withPetrify } from '@/effects/petrifyShader'
 import { GYM_ENEMY_WARMUP } from '@/entities/enemies/gymEnemyAssets'
 import { MEDUSA_WARMUP } from '@/entities/bosses/medusaAssets'
 
@@ -15,5 +16,6 @@ export const world: World = {
   enemies: { climber: Climber, rat: Rat, dustBunny: DustBunny, lanternfly: Lanternfly },
   bosses: { medusa: Medusa },
   warmup: [...GYM_ENEMY_WARMUP, ...MEDUSA_WARMUP],
+  railShader: withPetrify,
   rides,
 }

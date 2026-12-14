@@ -7,7 +7,9 @@
  * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Storm Roc has risen out of the clouds and opened its gems); `midSettleS` lets the last phase surface before `midShot`.
  * `firstPhase`: the id prefix(es) of the first phase. `minProjectiles`: thrown things (the Yeti's snowballs) on screen
  * in <level>-boss.png, each then shot through processHit as a normal kill that leaves the boss's hp alone. `midPhases`: phases
- * between the first and the last, each cleared after `midSettleS`. `rideTo`: the track fraction to ride to first, for a boss
+ * between the first and the last, each cleared after `midSettleS`. `midShots`: per mid phase, null or `{ name, ids }`: once it
+ * surfaces, only weak points whose id starts with one of `ids` may be exposed, and it is shot as `<level>-<name>.png`
+ * (the Medusa's stare: only its two snakes, nothing on her face, #1752). `rideTo`: the track fraction to ride to first, for a boss
  * that stays where it is (the Medusa in the Starr; the Guardian ahead of the finale's straight; the Helicopter over the face-off's avenue, #871: summoned wherever the
  * wall clock had taken the car, it hung over the frame's top edge behind the drones) rather than coming to the rider. `passShots`: track fractions ridden to
  * after `midShot`, each a `<level>-boss-pass-<percent>.png` (the ride past the Medusa, ducked for her last phase). `summonAt`:
@@ -16,20 +18,29 @@
  * back that its lobbed snowball stays inside the frame (#920). All are fractions of the lap, so they move whenever the
  * track is reshaped: `bossChecks.test.ts` holds `rideTo` and `summonAt` to the boss's first 4 s on the ride (#769 moved
  * the Medusa from 0.69 to 0.59 of the lap and the step rode on to 0.7, past her; #926 moved her finale to 0.68–0.75), `summonAt` past `rideTo` and `passShots` after it.
+ * `lastShot`: `{ at, name }`, the track fraction ridden to after `midShot` for the last phase's hits, shot as `<level>-<name>.png`
+ * with the last phase on screen (the Guardian's heart from inside its throat, #1419), so the kill and its burst come there.
+ * `breakAt`: track fractions whose breakable span (#1498) the step breaks before its pass shots, as a rock landing there does.
+ * `holdLevelTime`: the level timer is held from the run's start, for a fight whose level-timed events would otherwise
+ * be on: level 9's crosswind (#1398) gusts at 5–10 s, so the step's real bullet, fired ~7 s in, was blown off the wing gem,
+ * where the real fight comes after the last gust.
  * `lastRideTo`: the track fraction ridden to once the first phases are cleared, for a last phase fought somewhere of its own
  * (the scorpion's stinger in its sinkhole beside the final lift, #1365; `midSettleS` then covers its dive and the funnel opening).
  * `killCam`: the step then ends the run and checks the results' kill-cam card (#1309). `faceOffS`: how far past the boss's
  * arrival `rideTo` may be, when not the usual 4 s (the Golden Blimp's second phase shows only over the tow, 46–56 s, #1426:
- * level1-boss.png is the car hanging under it).
+ * level1-boss.png is the car hanging under it). `ram`: level 3's freed whale (#1486): after `midShot` the step frees it, rides to
+ * this fraction (under the sea, the head over the rider) and steps the boss until the ram holds the eye open, `<level>-boss-ram.png`.
  */
 export const BOSS_CHECKS = [
   { level: 'level1', minWidthFrac: 0.15, weakPoints: 8, firstPhase: 'balloon-', lastPhase: ['cell-0', 'cell-1', 'gondola'], midShot: 'boss-gondola', minOnScreen: 1, settleS: 0, midSettleS: 0, rideTo: 0.89, faceOffS: 10, killCam: true },
   { level: 'level2', minWidthFrac: 0.15, weakPoints: 7, firstPhase: ['claw-', 'tail-'], lastPhase: ['stinger'], midShot: 'boss-stinger', minOnScreen: 4, settleS: 2, midSettleS: 4, lastRideTo: 0.886 },
-  { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56 },
+  { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },
-  { level: 'level5', minWidthFrac: 0.15, weakPoints: 4, firstPhase: ['vent-', 'heart'], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 3, settleS: 3, midSettleS: 0 },
-  { level: 'level6', minWidthFrac: 0.15, weakPoints: 9, firstPhase: 'snake-', midPhases: 1, lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.69, passShots: [0.71, 0.73] },
+  // The Titan's midSettleS covers his dive (`SURGE.diveS`, 0.8 s) and the crest rearing (`riseS`, 1 s), #1781.
+  { level: 'level5', minWidthFrac: 0.15, weakPoints: 4, firstPhase: ['vent-', 'heart'], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 3, settleS: 3, midSettleS: 2 },
+  { level: 'level6', minWidthFrac: 0.15, weakPoints: 11, firstPhase: 'snake-', midPhases: 2, midShots: [null, { name: 'boss-stare', ids: ['stare-'] }], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.69, passShots: [0.71, 0.73] },
   { level: 'level7', minWidthFrac: 0.15, weakPoints: 3, firstPhase: ['searchlight', 'tail-rotor'], lastPhase: ['hub'], midShot: 'boss-hub', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.67 },
-  { level: 'level8', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'chest-', midPhases: 1, lastPhase: ['brow'], midShot: 'boss-brow', minOnScreen: 2, settleS: 2, midSettleS: 1, minProjectiles: 1, rideTo: 0.82 },
-  { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.83 },
+  { level: 'level8', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'chest-', midPhases: 1, lastPhase: ['heart'], midShot: 'boss-lowered', minOnScreen: 2, settleS: 2, midSettleS: 1, minProjectiles: 1, rideTo: 0.82, lastShot: { at: 0.898, name: 'boss-inside' } },
+  { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.8,
+    breakAt: [0.843], passShots: [0.843], holdLevelTime: true },
 ]

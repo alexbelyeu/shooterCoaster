@@ -6,10 +6,10 @@ import {
   applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, hpFraction, isDefeated, setRetracted, type BossState,
 } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
-import { inWindow, windowNowEpoch } from './bossCycle.hot'
+import { inWindow, timeToWindow, windowNowEpoch } from './bossCycle.hot'
 import {
-  CHEST_HOLD_S, THROW_S, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, riseOffset,
-  throwArmAlive, throwSwing, toppleAngle, underFrameTop,
+  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
+  openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, underFrameTop,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -142,5 +142,26 @@ describe('heldRoarT (#1145)', () => {
     expect(heldRoarT(false, closing + 0.2, 0)).toBe(closing + 0.2)
     expect(heldRoarT(true, closing - 1, 0)).toBe(closing - 1)
     expect(heldRoarT(true, YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS + 0.5, 0)).toBe(YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS + 0.5)
+  })
+})
+
+describe('the opening throw (#1692)', () => {
+  it('comes once it has risen, though its first roar is nearer than a throw, and only before that roar', () => {
+    expect(YETI_ROAR.first).toBeGreaterThanOrEqual(YETI_RISE.riseS)
+    expect(timeToWindow(YETI_ROAR, YETI_RISE.riseS)).toBeLessThan(THROW_S)
+    expect(opensWithThrow(false, 0, YETI_RISE.riseS)).toBe(true)
+    expect(opensWithThrow(false, 1, YETI_RISE.riseS)).toBe(false)
+    expect(opensWithThrow(false, 0, YETI_ROAR.first)).toBe(false)
+    expect(opensWithThrow(true, 0, 0)).toBe(false)
+  })
+
+  it('holds the first roar shut until it is thrown, then lets it open', () => {
+    let roarT: number = YETI_RISE.riseS
+    for (let age = 0; age < THROW_S; age += 1 / 60) {
+      roarT = openingRoarT(roarT + 1 / 60, true)
+      expect(inWindow(YETI_ROAR, roarT)).toBe(false)
+    }
+    expect(inWindow(YETI_ROAR, openingRoarT(roarT + 1 / 60, false))).toBe(true)
+    expect(openingRoarT(YETI_ROAR.first + 1, false)).toBe(YETI_ROAR.first + 1)
   })
 })

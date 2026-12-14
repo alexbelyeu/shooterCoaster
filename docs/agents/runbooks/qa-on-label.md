@@ -11,8 +11,8 @@ now), reply "No PR event — nothing to do" and stop.
    "Not the needs-qa label — nothing to do" and stop, before reading anything else.
 
 1. Re-read the PR. Continue only if it is open, not a draft, its head branch starts with
-   `agent/`, and it is labelled `agent:needs-qa`. Otherwise reply "Nothing to review" and
-   stop.
+   `agent/` or `claude/` (Alex's own chat sessions' work, reviewed like any other), and it is
+   labelled `agent:needs-qa`. Otherwise reply "Nothing to review" and stop.
 2. Follow `docs/agents/runbooks/review-one-pr.md` for it.
 3. Don't wait for the merge: the auto-merge workflow merges an approved PR once `verify` is
    green, and says so on the PR if it can't. Polling only re-reads your whole context.

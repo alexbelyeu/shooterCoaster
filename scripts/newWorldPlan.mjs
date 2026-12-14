@@ -23,7 +23,7 @@ export const EDITED_FILES = {
   medals: 'src/levels/medals.ts',
   budgets: 'budgets.json',
   shards: 'e2e/shards.mjs',
-  ci: '.github/workflows/ci.yml',
+  ci: 'scripts/ciPlan.cjs',
   indexHtml: 'index.html',
 }
 
@@ -336,7 +336,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     `$1\n  ${id}: { levels: ['${id}'], steps: ['ride'] },`,
     F.shards,
   )
-  const ci = replaceOnce(text(F.ci), new RegExp(`(shard: \\[[^\\]]*\\b${previous}), `), `$1, ${id}, `, F.ci)
+  const ci = replaceOnce(text(F.ci), new RegExp(`(const ALL_SHARDS = \\[[^\\]]*'${previous}'), `), `$1, '${id}', `, F.ci)
 
   const worlds = orders.length
   const enemies = [...new Set([...roster.waves, roster.finale].map((w) => `${w.type}s`))]
@@ -370,7 +370,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     { path: F.medals, content: insertInObject(text(F.medals), /export const LEVEL_MEDALS\b/, medalsEntry(id), F.medals), what: `LEVEL_MEDALS.${id}: starter medals (${STARTER_MEDALS.map((m) => m.name).join(', ')}, Hidden Gold)` },
     { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} and smokeRideMsPerFrame.${id} = ${rideMs} (${previous}'s), scene.${id} + pacing.${id} placeholders, worldChunkGzipKB.${biome} = ${NEW_WORLD_CHUNK_KB} (jsTotalGzipKB with it)` },
     { path: F.shards, content: shards, what: `the ${id} shard (ride)` },
-    { path: F.ci, content: ci, what: `the smoke matrix + ${id}` },
+    { path: F.ci, content: ci, what: `the smoke shards (ALL_SHARDS) + ${id}` },
     { path: F.indexHtml, content: html, what: `#about: ${name}, ${NUMBER_WORDS[worlds + 1]} worlds` },
   ]
   return {

@@ -2,7 +2,7 @@
  * A desert level's haboob (`environment.haboob`, #1363: level 2's), pure: a wall of dust on the horizon beyond the Pyramid
  * from the station that rolls in up the lift hill, swallows the Pyramid while the rider is in its passage, and leaves the
  * rest of the run in its dusk. Every function takes `insideAt`, the level second the rider goes into the dust (the level's
- * sandstorm wave's start, `LevelScene` `haboobAt`), and `t`, the level second now (`gameTime() + runStartAt`: a Boss Rush stage
+ * sandstorm wave's start, `LevelScene` `haboobAt`), and `t`, the level second now (`levelTime()`: a Boss Rush stage
  * starts past the storm, in its dusk with no wall). Called every frame, so nothing here allocates.
  *
  * - The wall's front stands `wallDistance` along the ride's frame (+x from the middle of the level toward the Pyramid,

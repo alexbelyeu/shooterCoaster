@@ -111,7 +111,7 @@ describe('shouldComment', () => {
 /** A fake REST API: open PRs, verify per head SHA, comments; records writes. `fail` names the error a write throws. */
 function fakeApi(opts: {
   prs: ReturnType<typeof pr>[]; verify?: Record<string, object>; comments?: Record<number, object[]>; commitPrs?: object[]
-  fail?: (route: string, params: Record<string, any>) => string | undefined
+  fail?: (route: string, params: Record<string, any>) => string | undefined; runAttempt?: number
 }) {
   const writes: { route: string; params: Record<string, unknown> }[] = []
   const api = async (route: string, params: Record<string, any> = {}) => {
@@ -128,6 +128,7 @@ function fakeApi(opts: {
       }
       if (route === 'GET /repos/{owner}/{repo}/issues/{issue_number}/comments') return opts.comments?.[params.issue_number] ?? []
       if (route === 'GET /repos/{owner}/{repo}/branches/{branch}') return { commit: { sha: 'main000999' } }
+      if (route === 'GET /repos/{owner}/{repo}/actions/runs/{run_id}') return { id: params.run_id, run_attempt: opts.runAttempt ?? 1 }
       throw new Error(`unexpected ${route}`)
     }
     writes.push({ route, params })
@@ -195,6 +196,31 @@ describe('runGate', () => {
     expect(running.writes).toEqual([])
   })
 
+  it('re-runs the CI run of a cancelled verify, at most twice, then says so (#1771)', async () => {
+    const cancelled = { ...verify('completed', 'cancelled'), details_url: 'https://github.com/o/r/actions/runs/4794/job/1470' }
+    expect(gate.decide(pr(7), cancelled, REPO).action).toBe('rerun')
+    expect(gate.runIdOf(cancelled)).toBe(4794)
+    expect(gate.runIdOf(verify('completed', 'cancelled'))).toBeNull()
+
+    const first = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: cancelled } })
+    const res = await run(first, 'schedule')
+    expect(first.writes).toEqual([{ route: 'POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs', params: { run_id: 4794 } }])
+    expect(res.lines).toEqual(['#7: re-ran CI run 4794 (attempt 2): `verify` was cancelled (abc1234)'])
+
+    const dry = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: cancelled } })
+    await run(dry, 'schedule', {}, true)
+    expect(dry.writes).toEqual([])
+
+    const second = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: cancelled }, runAttempt: gate.MAX_RERUN_ATTEMPT })
+    await run(second, 'schedule')
+    expect(second.writes.map((w) => w.route)).toEqual(['POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs'])
+
+    const spent = fakeApi({ prs: [pr(7)], verify: { [`${SHA}7`]: cancelled }, runAttempt: gate.MAX_RERUN_ATTEMPT + 1 })
+    await run(spent, 'schedule')
+    expect(spent.writes).toHaveLength(1)
+    expect(spent.writes[0].params.body).toMatch(/^Auto-merge skipped: `verify` was cancelled on the head commit, and CI has already been re-run 2 times\./)
+  })
+
   const MERGE = 'PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge'
   const ADD_LABEL = 'POST /repos/{owner}/{repo}/issues/{issue_number}/labels'
   const REMOVE_LABEL = 'DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}'
@@ -210,7 +236,7 @@ describe('runGate', () => {
     expect(res.merged).toEqual([8])
     const on7 = f.writes.filter((w) => w.params.issue_number === 7)
     expect(on7.map((w) => w.route)).toEqual([COMMENT, ADD_LABEL, REMOVE_LABEL])
-    expect(on7[1].params.labels).toEqual(['agent:changes-requested'])
+    expect(on7[1].params.labels).toEqual(['agent:changes-requested', 'agent:conflict'])
     expect(on7[2].params.name).toBe('agent:qa-approved')
     expect(on7[0].params.body).toBe(gate.handbackComment(`${SHA}7`))
     expect(on7[0].params.body).toMatch(/^Auto-merge failed: this branch conflicts with `main`\.\nHead: `abc1234def7`\. Merge conflict only; full review passed/)
@@ -223,6 +249,51 @@ describe('runGate', () => {
     expect((await run(later, 'schedule')).numbers).toEqual([])
     await run(later, 'pull_request', { pull_request: { number: 7 } })
     expect(later.writes).toEqual([])
+  })
+
+  it('hands back at most two conflicting PRs at a time; the rest wait approved and labelled, silently', async () => {
+    const inFix = pr(3, { labels: [{ name: 'agent:changes-requested' }, { name: 'agent:conflict' }] })
+    const conflicting = [pr(7, { mergeable: false }), pr(8, { mergeable: false })]
+    const f = fakeApi({ prs: [inFix, ...conflicting], verify: { [`${SHA}7`]: green, [`${SHA}8`]: green } })
+    const res = await run(f, 'schedule')
+    expect(f.writes.filter((w) => w.params.issue_number === 7).map((w) => w.route)).toEqual([COMMENT, ADD_LABEL, REMOVE_LABEL])
+    const on8 = f.writes.filter((w) => w.params.issue_number === 8)
+    expect(on8.map((w) => [w.route, w.params.labels])).toEqual([[ADD_LABEL, ['agent:merge-waiting']]])
+    expect(res.lines.find((l) => l.startsWith('#8:'))).toMatch(/^#8: waiting: it conflicts with main, and 2 conflict fixes are in progress/)
+  })
+
+  it('counts only conflict fixes on branches Fix takes; a stale agent:conflict on a claude/* PR holds no slot', () => {
+    const stale = pr(9, { labels: [{ name: 'agent:changes-requested' }, { name: 'agent:conflict' }], head: { ref: 'claude/x', sha: 'a' } })
+    const live = pr(3, { labels: [{ name: 'agent:changes-requested' }, { name: 'agent:conflict' }] })
+    const reviewing = pr(4, { labels: [{ name: 'agent:needs-qa' }, { name: 'agent:conflict' }] })
+    expect(gate.conflictFixes([stale, live, reviewing])).toEqual([3])
+  })
+
+  it("never hands back a conflicting approved claude/* branch: Fix doesn't take it, so it waits for its owner", async () => {
+    const own = pr(7, { mergeable: false, head: { ref: 'claude/x', sha: `${SHA}7`, repo: { full_name: REPO } } })
+    const f = fakeApi({ prs: [own], verify: { [`${SHA}7`]: green } })
+    const res = await run(f, 'schedule')
+    expect(f.writes.map((w) => [w.route, w.params.labels])).toEqual([[ADD_LABEL, ['agent:merge-waiting']]])
+    expect(res.lines.find((l) => l.startsWith('#7:'))).toMatch(/isn't one Fix takes/)
+  })
+
+  it('a freed slot goes to the oldest waiting PR first', async () => {
+    const waiting = pr(5, { mergeable: false, labels: [{ name: 'agent:qa-approved' }, { name: 'agent:merge-waiting' }] })
+    const newer = pr(9, { mergeable: false })
+    const f = fakeApi({ prs: [waiting, newer], verify: { [`${SHA}5`]: green, [`${SHA}9`]: green } })
+    // A CI run on #9 alone: #5 waits older, so #9 waits too.
+    expect(gate.olderWaiting([waiting, newer], 9)).toEqual([5])
+    const res = await run(f, 'schedule')
+    expect(f.writes.filter((w) => w.params.issue_number === 5).map((w) => w.route)).toEqual([COMMENT, ADD_LABEL, REMOVE_LABEL, REMOVE_LABEL])
+    expect(res.lines.find((l) => l.startsWith('#5:'))).toMatch(/handed back to Fix/)
+    expect(res.lines.find((l) => l.startsWith('#9:'))).toMatch(/handed back to Fix/)
+  })
+
+  it('an approved PR sheds agent:conflict and, once it no longer conflicts, agent:merge-waiting', async () => {
+    const back = pr(6, { labels: [{ name: 'agent:qa-approved' }, { name: 'agent:conflict' }, { name: 'agent:merge-waiting' }] })
+    const f = fakeApi({ prs: [back], verify: { [`${SHA}6`]: verify('in_progress') } })
+    await run(f, 'schedule')
+    expect(f.writes.map((w) => [w.route, w.params.name])).toEqual([[REMOVE_LABEL, 'agent:conflict'], [REMOVE_LABEL, 'agent:merge-waiting']])
   })
 
   it('a merge another run just made is noted, not handed back or commented on (#1568)', async () => {

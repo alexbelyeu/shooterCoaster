@@ -3,7 +3,7 @@ import type { AtmosphereConfig, DuskLook } from '../atmosphere'
 /**
  * A lasting light change (#1363, level 2's haboob): how far the run's light has gone from its biome's
  * `AtmosphereConfig` to its `dusk`, 0 none, 1 all the way. The effect that brings it writes it every frame
- * (`desert/Haboob.tsx`, on game time, so a restart starts at 0 again) and puts it back to 0 when it unmounts;
+ * (`desert/Haboob.tsx`, `city/GridDown.tsx`'s blackout, #1406; on game time, so a restart starts at 0 again) and puts it back to 0 when it unmounts;
  * the sky dome, the lights and the fog's colour read it (`Atmosphere.tsx`, `DarkSections.tsx`, `SkyDome.tsx`).
  */
 export const DUSK = { value: 0 }

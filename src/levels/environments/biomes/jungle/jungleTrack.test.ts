@@ -54,7 +54,7 @@ describe.each([
     let temple = Infinity
     let cliff = Infinity
     const dark = track.darkSections ?? []
-    expect(dark).toHaveLength(1)
+    expect(dark).toHaveLength(2) // the passage, then the Guardian's throat (#1419)
     const [inside, lit, off, rail] = [0, 0, 0, 0].map(() => ({ n: 0, worst: 0 }))
     for (let i = 0; i < table.count; i++) {
       cliff = Math.min(cliff, flat(i, CLIFF.x, CLIFF.z))

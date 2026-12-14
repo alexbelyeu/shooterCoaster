@@ -18,6 +18,10 @@ export interface BakeSpec {
   fireworks: boolean
   /** The level has the Barker's Call (`LevelConfig.barkerCall`). */
   barker: boolean
+  /** The level's ice shelf breaks (`LevelConfig.environment.shelfBreak`, #1384). */
+  shelfBreak: boolean
+  /** The level's lava overflows (`LevelConfig.environment.overflow`, #1386). */
+  overflow: boolean
   /** The level has a dune slip (a `slip` wave, #1364). */
   duneSlip: boolean
 }
@@ -647,10 +651,84 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t, 0.6, keyNote(b.key, 0, 2), 1)
     playInstrument(S, out, 'glock', t + 0.08, 0.3, keyNote(b.key, 4, 2), 0.6)
   } },
+  // Free the Whale (#1380): the freed whale's song, a low moan rising and a higher call falling away. The sea only.
+  { id: 'whaleSong', lengthS: fixed(3.4), when: (b) => b.biome === 'ocean', render(S, out, t) {
+    partial(S, out, t, 190, { a: 0.35, tau: 0.8, peak: 0.6, bend: 0.65, bendTau: 0.45 })
+    partial(S, out, t, 380, { a: 0.35, tau: 0.6, peak: 0.12, bend: 0.65, bendTau: 0.45 })
+    partial(S, out, t + 1.2, 330, { a: 0.25, tau: 0.9, peak: 0.4, bend: 1.35, bendTau: 0.6 })
+  } },
+  // The freed whale rams the Kraken (#1486): a deep body blow through the water, a kick and low tom under a sinking hum.
+  { id: 'whaleRam', lengthS: fixed(1.2), when: (b) => b.biome === 'ocean', render(S, out, t) {
+    hitDrum(S, out, 'kick', t, 1)
+    hitDrum(S, out, 'tomlo', t + 0.02, 0.8)
+    partial(S, out, t, 70, { type: 'triangle', a: 0.002, tau: 0.35, peak: 0.7, bend: 0.6, bendTau: 0.3 })
+    noise(S, out, t, { type: 'lowpass', f: 400, q: 0.8, a: 0.004, tau: 0.25, peak: 0.4 })
+  } },
   // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
   { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
     playInstrument(S, out, 'bell', t + 0.14, 0.35, keyNote(b.key, 4, 2), 0.8)
+  } },
+  // The clouds part (#1400): a roar of wind through a band of noise swept up and back down as the cloud sea tears, and a
+  // pressure drop under it, a low sine falling away with a rumble of low noise. Only Sky Harbour's bank.
+  { id: 'cloudTear', lengthS: fixed(3.6), when: (b) => b.biome === 'sky', render(S, out, t) {
+    const roar = F(S, 'bandpass', 280, 0.9)
+    const amp = G(S)
+    roar.connect(amp).connect(out)
+    roar.frequency.setValueAtTime(280, t)
+    roar.frequency.exponentialRampToValueAtTime(1500, t + 1.1)
+    roar.frequency.exponentialRampToValueAtTime(420, t + 3.4)
+    amp.gain.setValueAtTime(0, t)
+    amp.gain.linearRampToValueAtTime(0.8, t + 0.8)
+    amp.gain.setTargetAtTime(0, t + 1.3, 0.6)
+    noiseSrc(S, t, t + 3.6).connect(roar)
+    partial(S, out, t, 34, { a: 0.2, tau: 0.9, peak: 0.7, bend: 2.2, bendTau: 0.7 })
+    noise(S, out, t, { type: 'lowpass', f: 110, q: 0.7, a: 0.35, tau: 0.8, peak: 0.9 })
+  } },
+  // Echo (#1410): a sonar ping, a high sine with a quick bloom, and its faint return off the rock. The mine only.
+  { id: 'echoPing', lengthS: fixed(1.1), when: (b) => b.biome === 'mine', render(S, out, t) {
+    partial(S, out, t, 1660, { a: 0.003, tau: 0.2, peak: 0.7 })
+    partial(S, out, t + 0.36, 1620, { a: 0.02, tau: 0.25, peak: 0.16 })
+  } },
+  // The shelf breaks (#1384): a deep boom, the ice splitting in a run of sharp cracks, and a long groan falling under it.
+  { id: 'iceBreak', lengthS: fixed(2.6), when: (b) => b.shelfBreak, render(S, out, t) {
+    hitDrum(S, out, 'kick', t, 1)
+    noise(S, out, t, { type: 'lowpass', f: 240, q: 0.6, a: 0.01, tau: 0.6, peak: 1 })
+    for (let i = 0; i < 6; i++) noise(S, out, t + 0.02 + i * 0.07 + (i % 2) * 0.025, { type: 'highpass', f: 2400 + i * 260, q: 0.7, a: 0.0004, tau: 0.02, peak: 0.7 * (1 - i * 0.1) })
+    partial(S, out, t + 0.15, 62, { type: 'triangle', a: 0.12, tau: 0.9, peak: 0.55, bend: 1.5, bendTau: 0.6 })
+  } },
+  // Ocean's Rogue Wave (#1375): a roar of surf swelling and brightening for the 5.5 s it takes to reach the crest the car
+  // tops, then the lip's crash. The ocean only.
+  { id: 'rogueWave', lengthS: fixed(7.5), when: (b) => b.biome === 'ocean', render(S, out, t) {
+    const crest = t + 5.5
+    const lp = F(S, 'lowpass', 220, 0.7)
+    lp.frequency.setValueAtTime(220, t)
+    lp.frequency.exponentialRampToValueAtTime(1800, crest)
+    lp.frequency.exponentialRampToValueAtTime(500, crest + 1.8)
+    const g = G(S)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.25, t + 2.5)
+    g.gain.linearRampToValueAtTime(0.9, crest)
+    g.gain.exponentialRampToValueAtTime(0.001, crest + 1.9)
+    noiseSrc(S, t, crest + 2).connect(lp).connect(g).connect(out)
+    partial(S, out, t + 1.5, 48, { type: 'triangle', a: 3.8, tau: 0.6, peak: 0.5 })
+    noise(S, out, crest, { type: 'bandpass', f: 1400, q: 0.6, a: 0.01, tau: 0.45, peak: 0.8 })
+    hitDrum(S, out, 'kick', crest, 0.6)
+  } },
+  // The Overflow (#1386): the lava starting to rise over the plain, a deep rumble under the music, swelling for 4 s, rolling
+  // with a slow pulse and dying away as the lake slows. Only a level that overflows.
+  { id: 'overflowRumble', lengthS: fixed(11), when: (b) => b.overflow, render(S, out, t) {
+    const lp = F(S, 'lowpass', 110, 0.9)
+    lp.frequency.setValueAtTime(70, t)
+    lp.frequency.exponentialRampToValueAtTime(160, t + 4)
+    lp.frequency.exponentialRampToValueAtTime(80, t + 10.5)
+    const g = G(S)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.8, t + 4)
+    for (let i = 1; i <= 6; i++) g.gain.linearRampToValueAtTime(i % 2 ? 0.55 : 0.75, t + 4 + i)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 10.8)
+    noiseSrc(S, t, t + 11).connect(lp).connect(g).connect(out)
+    partial(S, out, t, 41, { type: 'sine', a: 3, tau: 3, peak: 0.45 })
   } },
   // Charge the Jelly (#1374): a jellyfish charged, a glassy rising chime, the fifth then the octave over the tonic.
   { id: 'jellyCharge', variants: 2, lengthS: fixed(0.45), when: (b) => b.biome === 'ocean', render(S, out, t, b, v) {

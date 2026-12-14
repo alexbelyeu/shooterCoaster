@@ -9,7 +9,7 @@ import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
 import { BULLET_SPEED_PER_SEC, collideSegment, noCountedHit, resetPierce, segmentDistanceSq, stepBullet } from './bulletMotion.hot'
-import { bendAt, readsTheWind } from '@/combat/crosswind'
+import { driftAt, readsTheWind } from '@/combat/crosswind'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
 const POOL_SIZE = 350
@@ -22,8 +22,8 @@ const _toBullet = new THREE.Vector3()
 
 /** How near the line the bullet was aimed along, without the gust's drift, passes `centre` this frame (#1398). */
 function straightMiss(bullet: Bullet, centre: THREE.Vector3): number {
-  const back = bendAt(bullet.travelledPrev, bullet.wind)
-  const front = bendAt(bullet.travelled, bullet.wind)
+  const back = driftAt(bullet.travelledPrev, bullet.wind)
+  const front = driftAt(bullet.travelled, bullet.wind)
   const w = bullet.windDir
   const a = bullet.prev
   const b = bullet.position
@@ -44,9 +44,9 @@ function flagHit(target: CollisionTarget, bullet: Bullet): void {
   target.hitThisFrame = true
   target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
   target.hitInFrenzy = bullet.firedInFrenzy
-  // A gust carried the shot onto it (#1398): "Read the Wind!" (a statue's ice takes no read).
-  target.windReadThisFrame = bullet.wind > 0 && target.kind !== 'statue' &&
-    readsTheWind(bullet.wind, straightMiss(bullet, target.getPosition()), Math.sqrt(target.radiusSq) * bullet.hitScale)
+  if (target.kind !== 'statue') {
+    target.windReadThisFrame = bullet.windReadable && readsTheWind(bullet.wind, straightMiss(bullet, target.getPosition()), bullet.hitScale * Math.sqrt(target.radiusSq))
+  }
 }
 
 export default function BulletPool({
@@ -72,6 +72,7 @@ export default function BulletPool({
         firedInFrenzy: false,
         windDir: new THREE.Vector3(),
         wind: 0,
+        windReadable: true,
         travelledPrev: 0,
         pierce: 1,
         hitCount: 0,
@@ -89,7 +90,7 @@ export default function BulletPool({
   const scaleVec = useRef(new THREE.Vector3()).current
 
   const fire = useCallback(
-    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale = 1, pierce = 1, windDir?: THREE.Vector3, wind = 0): boolean => {
+    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale = 1, pierce = 1, windDir?: THREE.Vector3, wind = 0, windReadable = true): boolean => {
       // Scan from last known free index, wrapping around once
       let bullet: Bullet | null = null
       for (let i = 0; i < POOL_SIZE; i++) {
@@ -112,8 +113,9 @@ export default function BulletPool({
       bullet.muzzlePending = true
       bullet.travelled = 0
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
-      bullet.wind = windDir ? Math.abs(wind) : 0
-      if (windDir) bullet.windDir.copy(windDir).multiplyScalar(Math.sign(wind))
+      bullet.wind = windDir ? wind : 0
+      if (windDir) bullet.windDir.copy(windDir)
+      bullet.windReadable = windReadable
       bullet.travelledPrev = 0
       resetPierce(bullet, pierce)
       return true
@@ -173,7 +175,7 @@ export default function BulletPool({
       bullet.travelledPrev = bullet.travelled
       bullet.travelled += step
       // A gust drifts it across the view by the bend's growth this step (#1398).
-      if (bullet.wind > 0) bullet.position.addScaledVector(bullet.windDir, bendAt(bullet.travelled, bullet.wind) - bendAt(bullet.travelledPrev, bullet.wind))
+      if (bullet.wind !== 0) bullet.position.addScaledVector(bullet.windDir, driftAt(bullet.travelled, bullet.wind) - driftAt(bullet.travelledPrev, bullet.wind))
 
       _drawn.copy(bullet.muzzleOffset).multiplyScalar(muzzleOffsetWeight(bullet.travelled)).add(bullet.position)
       const depth = _toBullet.subVectors(_drawn, camera.position).dot(_forward)

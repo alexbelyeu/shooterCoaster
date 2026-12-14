@@ -32,8 +32,11 @@ If a GitHub event started this run, its details arrive with this message. Use on
 Rules that apply to every runbook:
 
 - `CLAUDE.md` is already in your context (don't Read it again; mind its "Context budget").
-  Read `docs/agents/PROTOCOL.md` and `docs/agents/STEERING.md` first. The
-  Builders and QA dispatchers are the exception: they read only what their runbook lists,
+  Read `docs/agents/STEERING.md` first, and of `docs/agents/PROTOCOL.md` only the sections
+  your role file names (`sed -n '/^## Labels/,/^## Issue contract/p' docs/agents/PROTOCOL.md`
+  and the like); the Director, Maintainer, Reporter and Marketer read it whole. Every turn
+  re-reads everything you have read (4 Dec: 70% of the studio's tokens), so read the least that
+  answers your question. The Builders and QA dispatchers read only what their runbook lists,
   since their subagents read the role files themselves.
 - Use `gh api` (REST) for GitHub; GraphQL is blocked. Headless Chromium:
   `export SC_CHROME="$(scripts/ensure-browser.sh)"`.
@@ -52,7 +55,8 @@ Rules that apply to every runbook:
   `node scripts/run-usage.cjs --role <role> --ref <PR/issue numbers worked on, e.g. "#12,#14", or none> --post`:
   it sums this session's tokens, its subagents included, and appends one comment to the
   `token-ledger` issue (the status page and the weekly report, through
-  `run-usage.cjs --summary`, read it). Run it once, from the
+  `run-usage.cjs --summary`, read it; at 2400 comments it closes that issue and opens the
+  next, since GitHub refuses comments past 2500, and the readers read the closed ones too, #1684). Run it once, from the
   session that runs the runbook, never from a subagent. Skip it when the run stopped at
   the pause check or had nothing to do, except a Builders run with nothing to do: it posts
   with `--ref none` (`builders.md` step 2), since the control center's train starts Builders

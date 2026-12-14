@@ -9,3 +9,6 @@ const PUCK_HALF = 20
 
 /** How far a drone's spot must stay from a tower's faces and above its roof (`cityLayout.ts` `clearOfTowers`). */
 export const DRONE_CLEARANCE = { x: DRONE_SWING.x + PUCK_HALF, y: DRONE_BOB + PUCK_HALF, z: DRONE_SWING.z + PUCK_HALF } as const
+
+/** The ids of the hover drones mounted now: level 7's Big Screen films the car from one of them (#1409). */
+export const HOVER_DRONE_IDS = new Set<string>()

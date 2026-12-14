@@ -148,9 +148,16 @@ describe('outOfReach', () => {
   })
 
   it('never counts an enemy within range and in view of the rider now, only one overhead or behind', () => {
-    expect(out({ x: 5500, y: 1000, z: 0 }, reachAt(0), t, 60, range)).toBe(false)
+    expect(out({ x: 5500, y: 800, z: 0 }, reachAt(0), t, 60, range)).toBe(false)
     expect(out({ x: 5000, y: 1900, z: 0 }, reachAt(0), t, 60, range)).toBe(true)
     expect(out({ x: 6500, y: 0, z: 500 }, reachAt(0), t, 60, range)).toBe(false)
+  })
+
+  it('counts an enemy high over the track ahead, above any view, as out of reach (#1501)', () => {
+    // 73° up from the rails, then higher still from every point closer to under it.
+    expect(out({ x: 5300, y: 1000, z: 0 }, reachAt(100), t, 59, range)).toBe(true)
+    // The same height far enough ahead to come into view.
+    expect(out({ x: 6500, y: 1000, z: 0 }, reachAt(100), t, 59, range)).toBe(false)
   })
 
   it('counts an enemy close behind the seat, which the view never turns back to, as out of reach', () => {
