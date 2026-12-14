@@ -386,7 +386,7 @@ try {
   // The Singing Geode (#1413): when its crystal was a target in view, and when it sang.
   if (r.samples.some((s) => s.geode)) {
     const sang = r.samples.find((s) => s.geode?.sangAt != null)
-    console.log(`  singing geode: crystal on screen ${seen('geode', 'crystal')}; ${sang ? `sang at ${sang.geode.sangAt} s (level time)` : 'never sang'}`)
+    console.log(`  singing geode: crystal on screen ${seen('geode', 'crystal')}; ${sang ? `sang at ${sang.geode.sangAt.toFixed(1)} s (level time)` : 'never sang'}`)
   }
   // Grid Down (#1406): the city's lit share as the front crosses it, and after the boss falls.
   const grid = r.samples.filter((s) => s.grid && s.t !== null)

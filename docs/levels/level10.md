@@ -117,7 +117,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 2. #1341 (built) The ride from this brief (rewritten): lamp room, shaft plunge, the narrow drift with its side rail, the geode
    straight, the helix and its last turns for the coil, the run ending on the fight.
 3. #1411 The Ghost Shift, the mid-run twist (was the Blackout, #1360) (after #1410, #1338, #1341).
-4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm (after #1410, #1340, #1341).
+4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm. **Built**: `biomes/mine/singingGeode.ts` and `SingingGeode.tsx` (a `prop` target on the geode straight, 34–38 s; its wide echo `GEODE_ECHO` reveals every bat for 3 s, the crystals' wave through `GeodeGlow`, "The Geode Sings!" `GEODE_SINGS` in `maxScore`); the note calls the boss in up to 2 s early (`bossModel.ts` `BOSS_CALL`), whoever holds the slot (the Golden Blimp until the Wyrm, #1337).
 5. #1337 The Mine Wyrm, blind, hunting echoes (rewritten; after #1410, #1341).
 6. #1414 The Coil, the boss's ride-changing phase (was Swallowed, #1360) (after #1337, #1341).
 
