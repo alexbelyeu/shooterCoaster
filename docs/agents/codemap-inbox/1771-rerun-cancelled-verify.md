@@ -1,1 +1,0 @@
-- `scripts/`: `automerge.cjs` `decide` returns `rerun` when an approved PR's newest `verify` is `cancelled`; the gate then calls "Re-run failed jobs" on that CI run (its id from the check's `details_url`, `runIdOf`) while the run's attempt is at most `MAX_RERUN_ATTEMPT` (2), and past that comments a skip. Pinned by `automerge.test.ts` (#1771).
