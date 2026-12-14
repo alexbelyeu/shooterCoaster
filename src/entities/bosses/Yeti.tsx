@@ -15,12 +15,12 @@ import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import {
-  SNOWBALL_GEO, SNOWBALL_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
+  SNOWBALL_GEO, SNOWBALL_MAT, TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
   YETI_FUR_MAT, YETI_HEAD_GEO, YETI_LIMB_GEO, YETI_MOUTH_GEO, YETI_MOUTH_OFFSET,
 } from './yetiAssets'
 import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
 import { aimAtRider, flatForward } from './bossAim.hot'
-import { inWindow, needsRelocate, timeToWindow, windowAmount, windowNowEpoch } from './bossCycle.hot'
+import { inWindow, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
   YETI_PERCH, YETI_RISE, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
   openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
@@ -28,6 +28,13 @@ import {
 import type { Point3 } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
+import {
+  YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, carLoad, climbing, createBoard, seatOf, stagger,
+  toppleAside, trackPoint, type Bound, type Topple,
+} from './yetiBoard.hot'
+import { rideProgress } from '@/track/rideProgress.hot'
+import { distanceAtT } from '@/track/arcLength.hot'
+import { e2eBoss, isE2E } from '@/testing/e2eState'
 
 const B = YETI_BODY
 const FISTS = ['fist-l', 'fist-r'] as const
@@ -44,11 +51,45 @@ const EXIT_SECONDS = YETI_RISE.toppleS + YETI_RISE.sinkS + 0.5
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 const _look = new THREE.Vector3()
+const _car = new THREE.Object3D()
+const _at: Point3 = { x: 0, y: 0, z: 0 }
+const _ahead: Point3 = { x: 0, y: 0, z: 0 }
+const BOARD_TRAUMA = [0.35, 400] as const
+const KNOCK_TRAUMA = [0.15, 200] as const
+const _heading = { yaw: 0, pitch: 0 }
+
+/** Car `car` (fractional between two) `rideS` + its distance ahead along the track: its middle in `_at`, its heading (yaw) and pitch. */
+function placeOnTrain(track: BossProps['track'], rideS: number, car: number): { yaw: number; pitch: number } {
+  const d = rideS + carAhead(car)
+  trackPoint(track, d, _at)
+  trackPoint(track, d + 2, _ahead)
+  const dx = _ahead.x - _at.x
+  const dz = _ahead.z - _at.z
+  _heading.yaw = Math.atan2(dx, dz)
+  _heading.pitch = -Math.atan2(_ahead.y - _at.y, Math.hypot(dx, dz))
+  return _heading
+}
 
 /**
  * Its chest in sight of the rider's eye and its head at most `top` up the frame (1 is the top edge) for the rider's look
  * and FOV now: a ridge behind a valley wall, or one up a wall over the rider, is passed over for one in view (#937).
  */
+/**
+ * The train's cars ahead of the rider's seat, on the track by ride distance; the one the Yeti stands on (`seat`, -1 off the
+ * train) sinks under its weight and rocks.
+ */
+function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS: number, seat: number, age: number): void {
+  for (let c = 0; c < YETI_BOARD.cars; c++) {
+    const h = placeOnTrain(track, rideS, c)
+    const load = seat < 0 ? 0 : carLoad(seat, c)
+    _car.position.set(_at.x, _at.y - YETI_BOARD.dip * load, _at.z)
+    _car.rotation.set(h.pitch, h.yaw, YETI_BOARD.rock * load * Math.sin(age * 6), 'YXZ')
+    _car.updateMatrix()
+    cars.setMatrixAt(c, _car.matrix)
+  }
+  cars.instanceMatrix.needsUpdate = true
+}
+
 function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, top: number, nearer = 0): boolean {
   const ground = groundFn(x, z)
   camera.getWorldDirection(_look)
@@ -97,6 +138,7 @@ export default function Yeti(props: BossProps) {
   const limbsRef = useRef<THREE.InstancedMesh>(null)
   const headRef = useRef<THREE.Group>(null)
   const mouthRef = useRef<THREE.Mesh>(null)
+  const carsRef = useRef<THREE.InstancedMesh>(null)
   const balls = useBossProjectiles(id, SNOWBALLS)
 
   const sim = useMemo(
@@ -143,6 +185,26 @@ export default function Yeti(props: BossProps) {
       fell: false,
       fist: { x: 0, y: 0, z: 0 } as Point3,
       elbow: { x: 0, y: 0, z: 0 } as Point3,
+      /** Where it stood last frame. */
+      x: 0,
+      y: 0,
+      z: 0,
+      /** The Yeti Boards (#1385): when its bound off the ridge began (-1 before; from `fromX/Y/Z`), and once it has landed on the train. */
+      boardAt: -1,
+      fromY: 0,
+      landed: false,
+      board: createBoard(),
+      bound: { t: 0, lift: 0, scale: 1 } as Bound,
+      /** Its roar windows aboard, counted as they open. */
+      window: -1,
+      /** Beaten aboard: where it went over the side from, and the side (the track's right at that car). */
+      toppling: false,
+      topple: { roll: 0, out: 0, drop: 0 } as Topple,
+      fellX: 0,
+      fellY: 0,
+      fellZ: 0,
+      rightX: 1,
+      rightZ: 0,
     }),
     [],
   )
@@ -161,6 +223,7 @@ export default function Yeti(props: BossProps) {
 
   useEffect(() => () => {
     eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_DEFAULT_INTENSITY)
+    if (isE2E) e2eBoss.aboard = null
   }, [])
 
   /**
@@ -213,22 +276,39 @@ export default function Yeti(props: BossProps) {
   )
 
   const move = useCallback(
-    ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
+    ({ root, parts, state, dt, age, sinceDefeat, retract, scaleHits }: BossFrame) => {
       const limbs = limbsRef.current
+      const cars = carsRef.current
       const head = headRef.current
       const mouth = mouthRef.current
-      if (!limbs || !head || !mouth) return
+      if (!limbs || !head || !mouth || !cars) return
       const fighting = sinceDefeat < 0
       aim(dt, false)
 
       const lastPhase = currentPhase(state) === 1
+      // Its fists broken, it bounds off its ridge for the front car (#1385), roaring with its chest open as it comes.
       if (lastPhase && !sim.lastPhase) {
         sim.lastPhase = true
-        sim.roarEpoch = windowNowEpoch(YETI_LAST_ROAR, age)
         sim.throwArm = -1
+        sim.lopeStart = -1
+        sim.boardAt = age
+        sim.fromX = sim.x
+        sim.fromY = sim.y
+        sim.fromZ = sim.z
+        sim.roarEpoch = age - YETI_LAST_ROAR.first
+        eventBus.emit(CAMERA_TRAUMA_EVENT, RISE_TRAUMA[0], RISE_TRAUMA[1])
+      }
+      const boarding = sim.boardAt >= 0
+      if (boarding && !sim.landed && age - sim.boardAt >= YETI_BOARD.boundS) {
+        sim.landed = true
+        boardLand(sim.board, age)
+        eventBus.emit(CAMERA_TRAUMA_EVENT, BOARD_TRAUMA[0], BOARD_TRAUMA[1])
       }
       const chestHp = weakPointHp(state, 'chest')
-      if (chestHp < sim.chestHp) sim.chestHitAt = age
+      if (chestHp < sim.chestHp) {
+        sim.chestHitAt = age
+        if (sim.landed && fighting && boardHit(sim.board, sim.window, age)) eventBus.emit(CAMERA_TRAUMA_EVENT, KNOCK_TRAUMA[0], KNOCK_TRAUMA[1])
+      }
       sim.chestHp = chestHp
       const roarT = openingRoarT(heldRoarT(lastPhase, age - sim.roarEpoch, age - sim.chestHitAt), sim.opening && sim.throwArm >= 0)
       sim.roarEpoch = age - roarT
@@ -237,6 +317,9 @@ export default function Yeti(props: BossProps) {
       if (roaring !== sim.roaring) {
         sim.roaring = roaring
         eventBus.emit(AURORA_INTENSITY_EVENT, roaring ? AURORA_ROAR : AURORA_DEFAULT_INTENSITY)
+        // Aboard, a roar it got through untouched lets it climb a car closer.
+        if (boarding && roaring) sim.window += 1
+        else if (sim.landed && fighting) boardWindowEnd(sim.board, sim.window, age)
       }
       retract('chest', chestRetracted(lastPhase, roarT))
 
@@ -257,7 +340,7 @@ export default function Yeti(props: BossProps) {
       const crowded = sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && age - sim.holdStart >= YETI_ROAM.unseenS
         && !inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, YETI_ROAM.holdTop, YETI_ROAM.closeIn)
       // A roar the rider can't see is no use: lost, it lopes on even through one.
-      if (sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
+      if (!boarding && sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
         const dx = sim.anchorX - _cam.x
         const dz = sim.anchorZ - _cam.z
         const ahead = dx * sim.heading.x + dz * sim.heading.z
@@ -289,17 +372,68 @@ export default function Yeti(props: BossProps) {
         }
       }
 
+      // Aboard, everything is placed by ride distance ahead of the rider's seat, so the moving car frames it.
+      const rideS = distanceAtT(track, rideProgress())
+      let y = 0
+      let scale = 1
+      let lean = 0
+      let climb = 0
+      let seat = -1
+      if (boarding && !fighting) {
+        if (!sim.toppling) {
+          sim.toppling = true
+          sim.fellX = sim.x
+          sim.fellY = sim.y
+          sim.fellZ = sim.z
+          const h = placeOnTrain(track, rideS, sim.landed ? seatOf(sim.board, age) : 0)
+          sim.rightX = Math.cos(h.yaw)
+          sim.rightZ = -Math.sin(h.yaw)
+        }
+        const tp = toppleAside(sim.topple, sinceDefeat)
+        x = sim.fellX + sim.rightX * tp.out
+        z = sim.fellZ + sim.rightZ * tp.out
+        y = sim.fellY + (groundFn(x, z) - 2 - sim.fellY) * tp.drop
+        scale = sim.landed ? YETI_BOARD.scale : sim.bound.scale
+      } else if (boarding && !sim.landed) {
+        const b = boundAt(sim.bound, age - sim.boardAt)
+        placeOnTrain(track, rideS, 0)
+        x = sim.fromX + (_at.x - sim.fromX) * b.t
+        z = sim.fromZ + (_at.z - sim.fromZ) * b.t
+        y = Math.max(sim.fromY + (_at.y + YETI_BOARD.carTop - sim.fromY) * b.t, groundFn(x, z)) + b.lift
+        scale = b.scale
+        // Its chest is hit at its true size on the ridge, growing to `hitScale` times it as it lands.
+        scaleHits(scale * (1 + (YETI_BOARD.hitScale - 1) * b.t))
+      } else if (boarding) {
+        seat = seatOf(sim.board, age)
+        placeOnTrain(track, rideS, seat)
+        x = _at.x
+        z = _at.z
+        y = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip
+        scale = YETI_BOARD.scale
+        scaleHits(scale * YETI_BOARD.hitScale)
+        climb = climbing(sim.board, age)
+        lean = 0.5 * climb - 0.45 * stagger(sim.board, age)
+      }
+
       const target = Math.atan2(_cam.x - x, _cam.z - z)
-      sim.yaw = sim.placed ? approachAngle(sim.yaw, target, 1 - Math.exp(-dt / TURN_TAU)) : target
+      if (!sim.toppling) sim.yaw = sim.placed ? approachAngle(sim.yaw, target, 1 - Math.exp(-dt / TURN_TAU)) : target
       const cy = Math.cos(sim.yaw)
       const sy = Math.sin(sim.yaw)
       // On the snow under its feet, not on a crest under its middle.
       const centre = groundFn(x, z)
       const ground = Math.max((centre + groundFn(x + 112 * cy, z - 112 * sy) + groundFn(x - 112 * cy, z + 112 * sy)) / 3, centre - 60)
+      if (!boarding) y = ground + riseOffset(age) + lift + toppleSink(sinceDefeat)
+      root.scale.setScalar(scale)
       root.rotation.order = 'YXZ'
       root.rotation.y = sim.yaw
-      root.rotation.x = toppleAngle(sinceDefeat)
-      root.position.set(x, ground + riseOffset(age) + lift + toppleSink(sinceDefeat), z)
+      root.rotation.x = boarding ? lean : toppleAngle(sinceDefeat)
+      root.rotation.z = sim.toppling ? sim.topple.roll : 0
+      root.position.set(x, y, z)
+      sim.x = x
+      sim.y = y
+      sim.z = z
+      placeTrain(cars, track, rideS, seat, age)
+      if (isE2E) e2eBoss.aboard = sim.landed && fighting ? Math.round(seatOf(sim.board, age)) : null
       if (!sim.placed) {
         sim.placed = true
         snowBurst(x, centre, z, RISE_TRAUMA)
@@ -340,7 +474,8 @@ export default function Yeti(props: BossProps) {
       let n = 0
       for (let s = 0; s < 2; s++) {
         const side = FIST_SIDE[s]
-        const swing = sim.throwArm === s ? throwSwing(age - sim.throwStart) : 0
+        // Hand over hand along the car tops while it climbs.
+        const swing = sim.throwArm === s ? throwSwing(age - sim.throwStart) : climb * Math.sin(age * 9 + s * Math.PI)
         fistPose(sim.fist, side, roar, swing, age)
         elbowPose(sim.elbow, side, sim.fist)
         setLimb(limbs, n++, side * B.shoulder[0], B.shoulder[1], B.shoulder[2], sim.elbow.x, sim.elbow.y, sim.elbow.z, B.upperArmRadius)
@@ -358,14 +493,17 @@ export default function Yeti(props: BossProps) {
 
       balls.step(dt, camera)
 
-      if (!fighting && !sim.fell && sinceDefeat >= YETI_RISE.toppleS) {
+      if (sim.toppling && !sim.fell && sim.topple.drop >= 0.5) {
+        sim.fell = true
+        snowBurst(x, groundFn(x, z), z, FALL_TRAUMA)
+      } else if (!fighting && !sim.fell && sinceDefeat >= YETI_RISE.toppleS) {
         sim.fell = true
         const back = 650 // its head and shoulders land behind it
         snowBurst(x - sy * back, groundFn(x - sy * back, z - cy * back), z - cy * back, FALL_TRAUMA)
         snowBurst(x, ground, z, FALL_TRAUMA)
       }
     },
-    [aim, camera, groundFn, sim, balls],
+    [aim, camera, groundFn, sim, balls, track],
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
@@ -397,6 +535,7 @@ export default function Yeti(props: BossProps) {
       deathStyle={YETI_PART_DEATH_STYLE}
     >
       <instancedMesh ref={balls.ref} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_THROW.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={carsRef} args={[TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BOARD.cars]} visible={active} frustumCulled={false} />
     </BossBase>
   )
 }

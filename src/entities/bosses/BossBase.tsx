@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
-import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
@@ -33,6 +33,8 @@ export interface BossFrame {
   sinceDefeat: number
   /** Hide a weak point for now or show it again (`BossState.retracted`); its target follows at once. */
   retract: (weakPoint: string, retracted: boolean) => void
+  /** Its weak points are hit at `scale` times their spec radius from now on (the Yeti shrunk aboard the train, #1385). */
+  scaleHits: (scale: number) => void
 }
 
 export interface BossProps {
@@ -121,7 +123,11 @@ export default function BossBase({
   const [, setPhaseVersion] = useState(0)
   const parts = useRef(new Map<string, THREE.Group>()).current
   const fx = useRef<PartFx[]>(spec.weakPoints.map(() => ({ flashMs: 0, pop: createKillPop() }))).current
-  const registered = useRef(new Set<string>()).current
+  /** Its registered collision targets by key, so `scaleHits` can resize them. */
+  const registered = useRef(new Map<string, CollisionTarget>()).current
+  const hitScale = useRef(1)
+  /** Each registered target's spec radius, for `scaleHits`. */
+  const baseRadius = useRef(new Map<CollisionTarget, number>()).current
   /** The weak points `retract` changed during this frame's `move` (e2e only). */
   const flipped = useRef(new Set<string>()).current
   const clock = useRef({ age: 0, defeatedAt: -1, told: false, placed: false, announced: false })
@@ -172,20 +178,29 @@ export default function BossBase({
       const key = targetId(w.id)
       const want = isExposed(state, w.id)
       if (want && !registered.has(key)) {
-        registered.add(key)
         const position = positions[i]
-        registerCollisionTarget({
+        const radius = w.radius * hitScale.current
+        const target = registerCollisionTarget({
           id: key,
           getPosition: () => parts.get(w.id)?.getWorldPosition(position) ?? position.set(0, -9999, 0),
-          radiusSq: w.radius * w.radius,
+          radiusSq: radius * radius,
           onHit: () => hit(w.id),
         })
+        registered.set(key, target)
+        baseRadius.set(target, w.radius)
       } else if (!want && registered.has(key)) {
+        baseRadius.delete(registered.get(key)!)
         registered.delete(key)
         unregisterCollisionTarget(key)
       }
     })
   }
+
+  const scaleHits = useCallback((scale: number) => {
+    if (scale === hitScale.current) return
+    hitScale.current = scale
+    for (const [target, base] of baseRadius) target.radiusSq = (base * scale) ** 2
+  }, [baseRadius])
 
   const retract = useCallback((wpId: string, retracted: boolean) => {
     const before = stateRef.current
@@ -210,8 +225,9 @@ export default function BossBase({
     syncRef.current(stateRef.current)
     publishHud(stateRef.current, false)
     return () => {
-      for (const key of registered) unregisterCollisionTarget(key)
+      for (const key of registered.keys()) unregisterCollisionTarget(key)
       registered.clear()
+      baseRadius.clear()
       useGameStore.getState().setBoss(null)
     }
   }, [active, publishHud, registered])
@@ -288,6 +304,7 @@ export default function BossBase({
     frame.age = c.age
     frame.sinceDefeat = sinceDefeat
     frame.retract = retract
+    frame.scaleHits = scaleHits
     flipped.clear()
     move(frame)
     // Announced once placed, so the arrival is heard from where the boss is.

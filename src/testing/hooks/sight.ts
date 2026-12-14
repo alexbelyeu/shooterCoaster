@@ -36,6 +36,8 @@ export interface E2ESight extends SightCounts {
   levelTime: number
   bossStage: E2EBossStage
   bossFramed: boolean
+  /** The car of the train the boss stands on (0 the front car; the Yeti Boards, #1385), null off it. */
+  bossAboard: number | null
   /** The shootable enemies by type (#928: how long a wave's own enemies last). */
   byType: Record<string, number>
   /** The most shootable enemies inside one aim-assist circle (#1058, `bunching`). */
@@ -66,7 +68,7 @@ export interface E2EBossSight {
   parts: { id: string; hp: number; verdict: BossPartVerdict }[]
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -81,7 +83,7 @@ function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
 export function readSight(): E2ESight {
   const cam = probe.camera
   const scene = probe.scene
-  if (!cam || !scene) return { ...NO_SIGHT, levelTime: e2eLevelTime, bossStage: e2eBoss.stage }
+  if (!cam || !scene) return { ...NO_SIGHT, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossAboard: e2eBoss.aboard }
   const skip = new Set<THREE.Object3D>(e2eFreeze.standing)
   for (const { object } of enemyRegistry.values()) skip.add(object)
   if (e2eBoss.handle) {
@@ -100,7 +102,7 @@ export function readSight(): E2ESight {
     if (type) byType[type] = (byType[type] ?? 0) + 1
   }
   return {
-    ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, byType, bunch: bunching(targets, counts.ids, cam),
+    ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, bossAboard: e2eBoss.aboard, byType, bunch: bunching(targets, counts.ids, cam),
     boss: bossSight(targets, cam, occluders),
     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
     barker: barkerSight(counts.ids),
