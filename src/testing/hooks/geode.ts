@@ -1,6 +1,6 @@
 /** Level 10's Singing Geode (#1413, `biomes/mine/singingGeode.ts`): its crystal, and when it sang. */
 import { getCollisionTargets, processHit } from '@/combat/CollisionManager'
-import { GEODE_TARGET_ID } from '@/levels/environments/biomes/mine/singingGeode'
+import { GEODE_TARGET_ID } from '@/levels/scoring'
 import { e2eGeode } from '../e2eState'
 import { _aim, onScreenNDC, probe } from './shared'
 import { defineHook } from './defineHook'

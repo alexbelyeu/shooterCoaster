@@ -9,7 +9,6 @@ import type { Crystal } from './mineLayout'
  * a wave, and the note calls the boss in (`BOSS_CALL`). Missed, nothing happens and the boss comes at its own second.
  * Pure: `singingGeode.test.ts` pins it; `SingingGeode.tsx` draws it.
  */
-export const GEODE_TARGET_ID = 'singing-geode'
 
 /** The geode's echo: wide (every bat, not only an echo wave's), across the whole cavern, a longer reveal and a stall. */
 export const GEODE_ECHO: EchoReach = { maxRadius: 2600, ringSeconds: 2.2, revealSeconds: 3, flinchSeconds: 1.2, wide: true }

@@ -171,6 +171,8 @@ export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
  * (which bats are still up at the geode depends on the run).
  */
 export const GEODE_SINGS = { score: 100, label: 'The Geode Sings!' } as const
+/** Its crystal's collision target id: here, not in `singingGeode.ts`, so the e2e hook names it without the mine's chunk. */
+export const GEODE_TARGET_ID = 'singing-geode'
 
 /** How many of a wave's members come in the dark, an "Echo!" each (`EnemyWave.echo`). */
 export function echoCount(wave: Pick<EnemyWave, 'count' | 'echo'>): number {

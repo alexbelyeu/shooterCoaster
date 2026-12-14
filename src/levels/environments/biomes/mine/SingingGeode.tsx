@@ -10,14 +10,14 @@ import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import { BOSS_CALL } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { GEODE_SINGS } from '@/levels/scoring'
+import { GEODE_SINGS, GEODE_TARGET_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eGeode, isE2E } from '@/testing/e2eState'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { Crystal } from './mineLayout'
 import { MINE_LEVEL_TRACK } from './mineLevel'
 import type { GeodeGlow } from './mineMaterials'
-import { GEODE_ECHO, GEODE_SONG, GEODE_TARGET_ID, geodeHitPoint, geodeHum, geodeSong, geodeWindow, type GeodeSong } from './singingGeode'
+import { GEODE_ECHO, GEODE_SONG, geodeHitPoint, geodeHum, geodeSong, geodeWindow, type GeodeSong } from './singingGeode'
 
 /**
  * Level 10's Singing Geode (#1413, `singingGeode.ts`): its crystal is a `prop` target down the geode straight, humming
