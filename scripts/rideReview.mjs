@@ -181,6 +181,12 @@ async function run(browser, url) {
         if (fire && sluice.shutAt === null && sight.ids.includes('sluice-glyph')) t.shutFalls()
         row.sluice = { glyph: sluice.glyphOnScreen, masks: sluice.masksOnScreen, shut: sluice.shutAt !== null, dry: sluice.dryFront }
       }
+      // The Singing Geode (#1413): a firing review shoots its crystal once it is in view, so the sheet shows the cavern outlined.
+      const geode = t.geode()
+      if (geode) {
+        if (fire && geode.sangAt === null && geode.crystalOnScreen) t.singGeode()
+        row.geode = { crystal: geode.crystalOnScreen, sangAt: t.geode().sangAt }
+      }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
@@ -376,6 +382,11 @@ try {
   if (r.samples.some((s) => s.sluice)) {
     const shut = r.samples.find((s) => s.sluice?.shut && s.t !== null)
     console.log(`  shut the falls: glyph up and on screen ${seen('sluice', 'glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${seen('sluice', 'masks')}`)
+  }
+  // The Singing Geode (#1413): when its crystal was a target in view, and when it sang.
+  if (r.samples.some((s) => s.geode)) {
+    const sang = r.samples.find((s) => s.geode?.sangAt != null)
+    console.log(`  singing geode: crystal on screen ${seen('geode', 'crystal')}; ${sang ? `sang at ${sang.geode.sangAt} s (level time)` : 'never sang'}`)
   }
   // Grid Down (#1406): the city's lit share as the front crosses it, and after the boss falls.
   const grid = r.samples.filter((s) => s.grid && s.t !== null)

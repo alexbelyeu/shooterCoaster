@@ -27,7 +27,8 @@ const _fade = new THREE.Color()
 /**
  * Echo (#1410, `combat/echo.ts`): in the mine's dark each shot (at most one every `minGapSeconds`) pings from where it
  * lands, the first enemy on its line or the rock `reach` down it, with the ping's sound; its ring (`ECHO_RING`) faces
- * the rider, sweeps out from there and fades. The bats read the same pings to light up (`Bat.tsx`).
+ * the rider, sweeps out from there and fades. The bats read the same pings to light up (`Bat.tsx`), and so does the
+ * Singing Geode's one cavern-wide ping (`SingingGeode.tsx`, #1413), drawn here with them.
  */
 export default function EchoPings() {
   const camera = useThree((s) => s.camera)
@@ -61,11 +62,12 @@ export default function EchoPings() {
     let n = 0
     for (const ping of ECHO_PINGS.list) {
       const age = now - ping.at
-      if (ping.serial === 0 || age < 0 || age > ECHO.ringSeconds) continue
-      const r = Math.max(1, ringRadius(age))
+      const { ringSeconds } = ping.reach
+      if (ping.serial === 0 || age < 0 || age > ringSeconds) continue
+      const r = Math.max(1, ringRadius(age, ping.reach))
       _matrix.compose(_at.set(ping.x, ping.y, ping.z), camera.quaternion, _scale.set(r, r, r))
       ECHO_RING.setMatrixAt(n, _matrix)
-      ECHO_RING.setColorAt(n++, _fade.copy(CYAN).multiplyScalar((1 - age / ECHO.ringSeconds) ** 1.5))
+      ECHO_RING.setColorAt(n++, _fade.copy(CYAN).multiplyScalar((1 - age / ringSeconds) ** 1.5))
     }
     ECHO_RING.count = n
     // No live ring, no draw (and no object in the scene's count).

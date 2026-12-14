@@ -130,7 +130,7 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget, highStriker, volcanoPlug } = ride
+  const { track, walls, seaArch, goldenTarget, highStriker, volcanoPlug, singingGeode } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
@@ -258,6 +258,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             mammoth={!bossOnly && !night && config.mammoth}
             ropeBridge={bridgeCloses}
             volcanoPlug={volcanoPlug}
+            singingGeode={!bossOnly && singingGeode}
             overflow={overflow}
             whale={environment.whale}
             cloudParting={environment.cloudParting ? track : undefined}

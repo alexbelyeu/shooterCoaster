@@ -459,6 +459,8 @@ export interface LevelRide {
   highStriker?: true
   /** Level 5's plug (#1379, `biomes/volcanic/plug.ts`), whose blow-out releases the `UNCORKED.event` wave; needs a track down `INFERNO_TOWER`'s drop. */
   volcanoPlug?: true
+  /** Level 10's Singing Geode (#1413, `biomes/mine/singingGeode.ts`): its crystal, shot on the geode straight, pays `GEODE_SINGS` (in `maxScore`). */
+  singingGeode?: true
 }
 
 /**

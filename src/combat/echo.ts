@@ -21,6 +21,21 @@ export const ECHO = {
   reach: 320,
 } as const
 
+/**
+ * How far one ping reaches and how long what it shows stays shown. `wide`: a set piece's ping (level 10's Singing Geode,
+ * #1413), which reaches every bat, not only an echo wave's, and is never held back by `minGapSeconds`.
+ */
+export interface EchoReach {
+  maxRadius: number
+  ringSeconds: number
+  revealSeconds: number
+  flinchSeconds: number
+  wide: boolean
+}
+
+/** A shot's ping. */
+export const SHOT_ECHO: EchoReach = { ...ECHO, wide: false }
+
 export interface EchoPing {
   /** 0 for a slot never used; each ping sent gets the next. */
   serial: number
@@ -29,6 +44,7 @@ export interface EchoPing {
   z: number
   /** Game seconds it was sent. */
   at: number
+  reach: EchoReach
 }
 
 export interface EchoPings {
@@ -36,15 +52,16 @@ export interface EchoPings {
   serial: number
 }
 
-/** A bat's echo state: until when it is outlined and flinching, and the serial of the last ping each slot showed it. */
+/** A bat's echo state: until when it is outlined and flinching (and for how long that flinch), and the serial of the last ping each slot showed it. */
 export interface EchoMark {
   revealedUntil: number
   flinchUntil: number
+  flinchFor: number
   seen: number[]
 }
 
 export function createEchoPings(): EchoPings {
-  return { list: Array.from({ length: ECHO.pings }, () => ({ serial: 0, x: 0, y: 0, z: 0, at: -Infinity })), serial: 0 }
+  return { list: Array.from({ length: ECHO.pings }, () => ({ serial: 0, x: 0, y: 0, z: 0, at: -Infinity, reach: SHOT_ECHO })), serial: 0 }
 }
 
 export function resetEchoPings(p: EchoPings): void {
@@ -55,25 +72,26 @@ export function resetEchoPings(p: EchoPings): void {
 }
 
 export function createEchoMark(): EchoMark {
-  return { revealedUntil: -Infinity, flinchUntil: -Infinity, seen: new Array<number>(ECHO.pings).fill(0) }
+  return { revealedUntil: -Infinity, flinchUntil: -Infinity, flinchFor: ECHO.flinchSeconds, seen: new Array<number>(ECHO.pings).fill(0) }
 }
 
 /** A ring's radius `age` seconds after its ping: 0 before it, eased out (cubic) to `maxRadius` at `ringSeconds`. */
-export function ringRadius(age: number): number {
-  const u = Math.min(1, Math.max(0, age / ECHO.ringSeconds))
-  return ECHO.maxRadius * (1 - (1 - u) ** 3)
+export function ringRadius(age: number, reach: EchoReach = SHOT_ECHO): number {
+  const u = Math.min(1, Math.max(0, age / reach.ringSeconds))
+  return reach.maxRadius * (1 - (1 - u) ** 3)
 }
 
 /**
  * Sends a ping from (x, y, z) at game time `now` into the oldest slot. False, and nothing sent, while the newest ping is
- * under `minGapSeconds` old. A slot sent after `now` is a previous run's (the clock restarts on a Retry) and counts as free.
+ * under `minGapSeconds` old (unless `reach` is `wide`). A slot sent after `now` is a previous run's (the clock restarts on
+ * a Retry) and counts as free.
  */
-export function emitPing(p: EchoPings, x: number, y: number, z: number, now: number): boolean {
+export function emitPing(p: EchoPings, x: number, y: number, z: number, now: number, reach: EchoReach = SHOT_ECHO): boolean {
   let oldest = p.list[0]
   let oldestAt = Infinity
   for (const ping of p.list) {
     const at = ping.at > now ? -Infinity : ping.at
-    if (now - at < ECHO.minGapSeconds) return false
+    if (!reach.wide && now - at < ECHO.minGapSeconds) return false
     if (at < oldestAt) {
       oldest = ping
       oldestAt = at
@@ -84,6 +102,7 @@ export function emitPing(p: EchoPings, x: number, y: number, z: number, now: num
   oldest.y = y
   oldest.z = z
   oldest.at = now
+  oldest.reach = reach
   return true
 }
 

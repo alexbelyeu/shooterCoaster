@@ -147,6 +147,8 @@ export type ArcadeSoundId =
   | 'barkerBell'
   | 'cloudTear'
   | 'echoPing'
+  | 'geodeHum'
+  | 'geodeSing'
   | 'iceBreak'
   | 'rogueWave'
   | 'overflowRumble'
@@ -223,6 +225,9 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   cloudTear: { prio: PRIO.cue, db: -10, send: 0.4 },
   // Echo (#1410): under a hit, as it comes with a shot; the wet send is the dark answering.
   echoPing: { prio: PRIO.hit, db: -17, send: 0.45 },
+  // The Singing Geode (#1413): its hum swells under the guns as the car nears; its note is the cavern's event, wet with the dark.
+  geodeHum: { prio: PRIO.ambient, db: -16, send: 0.5 },
+  geodeSing: { prio: PRIO.event, db: -7, send: 0.6 },
   iceBreak: { prio: PRIO.event, db: -8, send: 0.35 },
   rogueWave: { prio: PRIO.cue, db: -10, send: 0.3 },
   overflowRumble: { prio: PRIO.cue, db: -9, send: 0.25 },
