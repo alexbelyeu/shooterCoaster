@@ -4465,3 +4465,34 @@ model ignores range and the combo; a level whose targets come much nearer or far
 **Context:** `smoke (mobile)` failed a lint-only PR at 7.1 min (fails past 6.0) with every check green: a shard with no ride had no runner measure, so a slow runner failed it on time alone. ui, menus and level1-steps share the gap.
 **Decision:** Every `--shard` run with no ride times a fixed WebGL shader in its browser after its steps (`e2e/runnerProbe.mjs`) and scales its budget like a ride does. A normal runner's probe is not a new budgets.json figure: it is level 1's `smokeRideMsPerFrame` times `PROBE_PER_LEVEL1_RIDE` (probe over level 1's ride, measured on one machine), so the Director's level 1 figure stays the one definition of a normal runner.
 **Consequences:** Changing the probe's workload (`PROBE`) means re-measuring the ratio (probe and a `--steps ride --levels level1` run on the same machine). Once CI has a few weeks of `source: 'probe'` time entries, the Director may replace the ratio with a measured `smokeRideMsPerFrame`-style figure per ride-less shard.
+
+## 2026-12-14 — world-jungle 27 → 29, world-themePark 19 → 21; shared JS stays 530 (Director, #1828, #1836, #1764)
+
+**Context:** Three bundle asks were waiting on the Director. The Bloom (#1418, PR #1542) takes `world-jungle` to
+28.5 KB gz against 27, after two trims found nothing dead. The Mine Wyrm (#1337, PR #1718) leaves the Theme Park as
+the Golden Blimp's only importer, so rollup folds the Blimp's chunk into `world-themePark` (19.9 against 19). Nothing
+new loads, and shared JS drops to ~524.5. The world cue sets (#1447, PR #1765) put shared JS 3.3 KB over 530.
+
+**Decision:** `worldChunkGzipKB.jungle` 27 → 29 and `worldChunkGzipKB.themePark` 19 → 21. Each is applied in
+`budgets.json` by the PR that needs it (#1542, #1718), on the Director's authority recorded here, so this docs PR
+doesn't collide with #1822's adjacent `sky` line. `sharedJsGzipKB` stays 530: the cues fit in the ~5 KB the Mine Wyrm
+frees, so #1447 waits on #1337 instead of a raise.
+
+**Consequences:** Both are content the player sees or code that moves, not bloat. A world chunk's room is that
+world's alone (#1509), so neither touches startup or other worlds. If #1765 still doesn't fit after #1718, its cue
+sets move into the world chunks (#1764's builder option), not into a bigger shared budget.
+
+## 2026-12-14 — Week 9 lands the finished PRs before new set pieces (Director, #1829)
+
+**Context:** Since 11 Dec every pull-request CI run is cancelled from outside the repo (#1829), `main` is red on
+`world-sky` (#1812), and nothing has merged since 12 Dec. Sixteen finished PRs wait, most QA-approved, including both
+missing M4 bosses (the Kite Fortress #1795, the Mine Wyrm #1718). With one open PR per level (decision 2026-12-07),
+nine of the ten levels are occupied by a waiting PR.
+
+**Decision:** Week 9 files no new set pieces. The queue is what is already ready, plus what unblocks as the waiting
+PRs merge. New issues touch no level that has an open PR, or wait on it (`agent:blocked`, `Waits on #N`). Once PR CI
+works again, the first merges are #1827 (with #1822's budget) to turn `main` green, then the approved PRs.
+
+**Consequences:** Builders may run idle until Alex stops the canceller. That is cheaper than stacking more branches
+that will all need merging with `main` again. M4's due date (7 Jan) stays. If the gate is still stuck on 21 Dec, the
+next Director moves it.
