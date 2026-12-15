@@ -9,7 +9,8 @@
 // comments are deduped, and a failed merge re-reads the PR before acting on it. Each run picks its candidate PRs, puts every one through the
 // same checks, merges what passes and says why it skipped the rest: a PR comment
 // (once per reason and head) for approved PRs, and one line per PR in the job summary.
-// An approved PR whose `verify` was cancelled gets its CI run re-run (twice at most, `MAX_RERUN_ATTEMPT`).
+// An approved PR whose `verify` was cancelled gets its CI run re-run (twice at most, `MAX_RERUN_ATTEMPT`), unless
+// a step in that run failed: then the comment names the step and nothing is re-run (#1849).
 // An approved PR that conflicts with main goes back to Fix instead of sitting approved,
 // and an API error on one PR never stops the run (or the CI dispatch after its merges).
 // Its `revoke-on-push` job (`revoke`) sends an approved PR back to QA on a push of a head
@@ -117,6 +118,21 @@ function decide(pr, verify, repoFullName) {
   if (verify.conclusion === 'cancelled') return { action: 'rerun', reason: '`verify` was cancelled on the head commit' }
   if (verify.conclusion !== 'success') return { action: 'skip', reason: `\`verify\` is ${verify.conclusion} on the head commit` }
   return { action: 'merge', reason: 'approved and verify is green' }
+}
+
+/**
+ * The first failed step of a CI run's jobs (`GET …/actions/runs/{id}/jobs`, its latest attempt), as
+ * `{ job, step }`, or null when nothing failed. A `verify` that ends cancelled can hide a red step: once a job
+ * fails, the rest of the run is cancelled (the failing job itself sometimes reads `cancelled`), and re-running it
+ * fails the same way. #1841 sat approved 8 h on two re-runs of a bundle budget failure reported as "cancelled" (#1849).
+ */
+function failedStep(jobs) {
+  for (const job of jobs || []) {
+    const step = (job.steps || []).find((s) => s.conclusion === 'failure')
+    if (step) return { job: job.name, step: step.name }
+    if (job.conclusion === 'failure') return { job: job.name, step: null }
+  }
+  return null
 }
 
 /** The Actions run id of a check run, from its `details_url` (`…/actions/runs/<id>/job/<job>`). */
@@ -264,6 +280,14 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     const sha = pr.head.sha.slice(0, 7)
     const runId = runIdOf(verify)
     const ci = runId && await api('GET /repos/{owner}/{repo}/actions/runs/{run_id}', { run_id: runId })
+    const failed = ci && failedStep((await api('GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs', { run_id: runId, per_page: 100 })).jobs)
+    if (failed) {
+      const where = failed.step ? `\`${failed.job}\` failed at \`${failed.step}\`` : `\`${failed.job}\` failed`
+      const reason = `\`verify\` was cancelled after ${where} on the head commit; a re-run fails the same way, so fix that first`
+      note(number, `skipped: ${reason} (${sha})`)
+      await comment(number, skipComment(reason, pr.head.sha))
+      return
+    }
     if (!ci || ci.run_attempt > MAX_RERUN_ATTEMPT) {
       const reason = ci ? `\`verify\` was cancelled on the head commit, and CI has already been re-run ${ci.run_attempt - 1} times` : '`verify` was cancelled on the head commit'
       note(number, `skipped: ${reason} (${sha})`)
@@ -424,6 +448,7 @@ module.exports.olderWaiting = olderWaiting
 module.exports.HANDBACK_SLOTS = HANDBACK_SLOTS
 module.exports.MAX_RERUN_ATTEMPT = MAX_RERUN_ATTEMPT
 module.exports.runIdOf = runIdOf
+module.exports.failedStep = failedStep
 
 if (require.main === module) {
   const { execFileSync } = require('node:child_process')
