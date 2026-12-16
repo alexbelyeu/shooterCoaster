@@ -269,7 +269,6 @@ export function buildGymRide(): GymRide {
   zone('lift', SPEED.helixLift, () => b.mark('straight', () => to(b, 'x', FINALE.helixX, FINALE.helixY - y())))
   zone('brake', SPEED.finale, () => b.mark('helix', () => climbingTurn(b, Math.PI, (b.position.z - FINALE.z) / 2, { twist: bankProfile(25 * DEG) })), BRAKES.helix)
   // 40–60 s, the finale: a slow serpentine up the hall at her face, climbing to her face level as the run ends.
-  // From 49.5 s her stone takes the rails: the car crawls a short straight between two swings.
   const rise = (FINALE.topY - y()) / SWINGS.length
   const swings = (first: number, end?: number) => {
     for (const swing of SWINGS.slice(first, end)) turn(b, swing * FINALE.swing, FINALE.radius, rise, 10 * DEG)
@@ -278,7 +277,7 @@ export function buildGymRide(): GymRide {
   zone('lift', SPEED.finale, () =>
     b.mark('liftHill', () => {
       swings(0, CRAWL.after + 1)
-      // Its two beats set its pace: the solver slows the chain to fit the crawl's seconds.
+      // Its two beats, not a zone, set its pace.
       crawl.from = b.points.length - 1
       b.mark('straight', () => b.straight(CRAWL.length))
       crawl.to = b.points.length - 1

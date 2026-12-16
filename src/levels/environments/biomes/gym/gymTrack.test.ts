@@ -311,13 +311,11 @@ describe('the gym track', () => {
   })()
 
   it("grinds to a crawl while the Medusa's stone holds the rails, from 49.5 to 54 s (#1627)", () => {
-    // Mean speed over [a, b] seconds, from the 10 Hz profile.
     const pace = (a: number, b: number) => (profile[Math.round(b * 10)] - profile[Math.round(a * 10)]) / (b - a)
     const crawl = pace(STONE_CRAWL.from + 0.5, STONE_CRAWL.to - 0.5)
     expect(crawl, 'crawl vs the serpentine before it').toBeLessThan(0.3 * pace(42, STONE_CRAWL.from - 1))
     expect(crawl, 'crawl vs the serpentine after it').toBeLessThan(0.3 * pace(STONE_CRAWL.to + 1, STONE_CRAWL.resume))
     expect(crawl).toBeGreaterThan(0)
-    // The crawl's catch-up ends on the finale's last beat.
     expect(GYM_TRACK.rideV2?.beats?.some((b) => b.second === STONE_CRAWL.resume)).toBe(true)
   })
 
