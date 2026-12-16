@@ -69,11 +69,6 @@ export function addedBy(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew'>):
   return crew > 0 ? [{ type: REPAIR.crew, count: crew }, { type: REPAIR.rebuilds, count: crew * REPAIR.kits }] : NONE
 }
 
-/** How many enemies a wave adds past its own members (`addedBy`). */
-export function addedCount(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew'>): number {
-  return addedBy(wave).reduce((n, g) => n + g.count, 0)
-}
-
 /** What shooting a bystander costs (#518): about one level-6 enemy. */
 export const BYSTANDER_PENALTY = SCORE_VALUES.rat
 

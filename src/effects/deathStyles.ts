@@ -5,7 +5,7 @@
 import type { EnemyType } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { Vec3 } from '@/utils/vec3'
-import { DUST_CHALK, DUST_DARK, DUST_GREY, DUST_LIGHT, REPAIR_BODY, REPAIR_GLOW, REPAIR_TIP } from '@/entities/enemies/enemyPalette'
+import { DUST_CHALK, DUST_DARK, DUST_GREY, DUST_LIGHT, REPAIR_BODY, REPAIR_GLOW } from '@/entities/enemies/enemyPalette'
 
 /** `chunk` layers draw in the lit chunk mesh; every other shape is a stretched unlit box. */
 export type ParticleShape = 'spark' | 'mote' | 'confetti' | 'feather' | 'drop' | 'chunk'
@@ -532,12 +532,11 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 1.8, scale: 1, lift: 0, flash: 3, flashColor: '#ffd84a', sound: 'crunch',
   },
-  // A repair drone shorting out (#1613): orange sparks, a white-hot spit off its welder, dark chunks falling.
+  // A repair drone shorting out (#1613): orange sparks and dark chunks falling (`RepairDrone.tsx` adds its welder's spit).
   repairDrone: {
     layers: [
       layer({ shape: 'spark', count: 30, colors: [REPAIR_GLOW, '#ffc27a', '#ffffff'], glow: 4, speed: [50, 150], up: 20, drag: 2.4, gravity: 50, size: 2.1, hold: 0.1 }),
       layer({ shape: 'chunk', count: 7, colors: [REPAIR_BODY, '#3c4354', '#1a1d26'], speed: [30, 85], up: 40, drag: 0.6, gravity: 160, size: 4.5, spin: 9, hold: 0.7 }),
-      layer({ shape: 'spark', count: 6, colors: [REPAIR_TIP], glow: 4, speed: [40, 100], drag: 3, size: 1.4 }),
     ],
     lifetime: 1.5, scale: 1, lift: 0, flash: 6, flashColor: REPAIR_GLOW, sound: 'snap',
   },
