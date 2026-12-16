@@ -6,6 +6,7 @@
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
 import { BALLOON_SPLIT } from '@/entities/enemies/balloonSplit'
+import { CLUTCH, clutchCount } from '@/entities/enemies/toucanCarry'
 import type { Gust } from '@/combat/crosswind'
 
 /** Points awarded per kill, before the combo multiplier (`combat/comboTiers.ts`). */
@@ -196,6 +197,11 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
 }
 
 /** A wave's balloon animals' loose balloons, every bunch caught (#1608, `balloonSplit.ts`). */
+/** A wave's spider clutches each burst in the air (#1612): a temple spider's points and `CLUTCH.burst`, the swarm's worth. */
+export function clutchScore(wave: Pick<EnemyWave, 'type' | 'count' | 'carriers'>): number {
+  return clutchCount(wave) * (SCORE_VALUES.templeSpider + CLUTCH.burst)
+}
+
 const splitScore = (w: Pick<EnemyWave, 'type' | 'count'>) =>
   w.type === 'balloonAnimal' ? w.count * (BALLOON_SPLIT.loose * SCORE_VALUES.balloon + BALLOON_SPLIT.bunch) : 0
 
@@ -225,11 +231,11 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
- * shot blind, each scorpion buried and each roosting bat shot asleep, each balloon animal's loose balloons, each enemy a kill frees (`FREES`), each repair drone of a crew and each bot it rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind, each scorpion buried and each roosting bat shot asleep, each balloon animal's loose balloons, each spider clutch burst in the air, each enemy a kill frees (`FREES`), each repair drone of a crew and each bot it rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + buriedCount(w) * BURIED.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w)
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + buriedCount(w) * BURIED.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w) + clutchScore(w)
       + addedBy(w).reduce((n, g) => n + g.count * SCORE_VALUES[g.type], 0)
   }, boss ? bossMaxScore(boss) : 0)
 }

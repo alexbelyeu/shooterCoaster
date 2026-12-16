@@ -10,6 +10,7 @@ import { BARKER_CALL, barkerCallBonus } from './barkerCall'
 import { FLASH_FREEZE } from '@/combat/flashFreeze'
 import { FULL_CHARGE, jellyWorth } from './jellyCharge'
 import { BALLOON_SPLIT, looseBalloonCount } from '@/entities/enemies/balloonSplit'
+import { CLUTCH, clutchCount } from '@/entities/enemies/toucanCarry'
 import { GOLEM_FEED, golemWorth } from '@/entities/enemies/golemFeed.hot'
 import { THUNDERHEAD, thunderheadCount } from '@/entities/enemies/puffMerge'
 
@@ -57,6 +58,8 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
   // A balloon animal's loose balloons (#1608): each a balloon of its colour (so called with it), the last of a bunch with the BUNCH bonus.
   const loose = looseBalloonCount(level.enemies)
   const looseWorth = worth({ type: 'balloon' })
+  // Spider clutches (#1612): each burst in the air, or its swarm hatched and shot, worth the same; its carrier shot first pays Dropped!.
+  const clutches = level.enemies.reduce((n, w) => n + clutchCount(w), 0)
   const killPoints = [
     ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (padCount(w) > 0 ? FLIPPED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
     ...(loose > 0 ? [looseWorth + BALLOON_SPLIT.bunch + read] : []),
@@ -72,6 +75,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(boss ? boss.weakPoints.map((w) => w.score + boss.reward) : []),
     ...(thrown ? [thrown.score] : []),
     ...(allies > 0 ? [SCORE_VALUES.snowman + SNOWBALLED.score] : []),
+    ...(clutches > 0 ? [SCORE_VALUES.templeSpider + CLUTCH.burst, SCORE_VALUES.toucan + CLUTCH.dropped + read] : []),
   ]
   const calledAll = level.barkerCall
     ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(w) - 1), loose * (looseWorth - SCORE_VALUES.balloon)) - barkerCallBonus(level.enemies)
@@ -85,7 +89,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     + (level.overgrowth ? OVERGROWTH_BONUS : 0)
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => addedBy(w).reduce((m, g) => m + g.count, n + w.count), loose + golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => addedBy(w).reduce((m, g) => m + g.count, n + w.count), loose + clutches * CLUTCH.swarm + golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }
