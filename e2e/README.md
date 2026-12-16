@@ -82,12 +82,12 @@ and Back to the menu, then ends the level and enters initials by tapping ▲, a 
 switch (there, title → level, and the `audio` step's) the incoming track's first note must land before the outgoing bus has
 faded to 0 (`audio().music.fades` log each ramp's start and the incoming `firstNote`; tracks start on the next beat, `musicBus.ts`).
 A `settings` step opens Settings from the title (`settings.png`: the card inside 1280×720 with the four quality
-options, Aim assist's Off / Normal / Strong (#1286), two volume sliders and four switches, the last row the "Internal device" toggle, #446; the pause menu's Settings has
+options, Aim assist's Off / Normal / Strong (#1286), two volume sliders and five switches, the last row the "Internal device" toggle, #446; the pause menu's Settings has
 no such row), picks Low and a music volume (first, #1327: the title behind the card renders at its cheapest for the rest of the step), checks Controls (#998: `settings-controls.png` is the Pause key's prompt; Esc there backs out of the prompt and not Settings, P binds and saves pause, Reset clears it; at 390 px wide, `settings-phone.png`, the card with Controls doesn't scroll sideways), turns that toggle on, cycles Med / High / Low three times
 and fails if the renderer's GPU textures grew over the last two cycles (each change rebuilds the post composer, #249),
 closes with Esc, and requires both to survive a reload and the title's "Internal device, not tracked" marker to show after it.
 Before Controls it checks Aim assist starts on Normal, picks Strong and turns Large crosshair on (`settings-comfort.png`: the Comfort
-group with both rows); both must survive the reload, and the title's reticle come back ~77 px wide (48 × 1.6). A `quality` step loads the first level at device dpr 2 with the default quality and with
+group with both rows, and Reduced camera motion, #1823, off by default and turned on); all three must survive the reload, and the title's reticle come back ~77 px wide (48 × 1.6). After the reload it rides level 1 with Reduced camera motion on through `SPEED_SCAN`'s points: the view's horizon (`cameraPose().roll`) within 0.5° and no FOV kick at each, at least one point with the seat banked 5° or more, and `settings-steady-ride.png` at the most banked. A `quality` step loads the first level at device dpr 2 with the default quality and with
 `?quality=low` (any preset name works as a URL override and is saved like the setting) on the same seed and frozen
 track point, each held at the level's start from its first frame (level timer, game clock and ride at 0, so no enemy flies in
 however long the level takes to load) and counted once its draw count has held for 5 frames (`waitDrawsSettled`, #972: the same counts on
