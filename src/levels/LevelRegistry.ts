@@ -157,7 +157,9 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'goldenBlimp',
     }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
-    starThresholds: [0.3, 0.6, 0.9],
+    // A first run that hits a third of the balloons scores about 22% of maxScore (#1761, LevelRegistry.test.ts): the
+    // first star sits under it, so a stranger's first finish earns one. The second and third are #1058's.
+    starThresholds: [0.2, 0.6, 0.9],
     environment: {
       hasTrees: true,
       treeCount: 120,
