@@ -3,6 +3,7 @@ import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
 import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
+import type { SlipSite, SlipSlot } from '@/entities/spawning/slipSpec'
 import { trackFrameAt } from '../../shared/trackClearance'
 
 /**
@@ -41,18 +42,6 @@ export const DUNE_SLIP = {
 
 export const RUN = DUNE_SLIP.face + DUNE_SLIP.runout
 
-/** Where the dune stands: its crest's centre (on the ground there), the face's downhill direction, and the slip's level second. */
-export interface SlipSite {
-  x: number
-  z: number
-  y: number
-  /** Unit, horizontal, down the face towards the ride. */
-  fx: number
-  fz: number
-  /** The slip wave's start, in level seconds: the crack opens then. */
-  at: number
-}
-
 /** The dune placed from the rider `DUNE_SLIP.lookS` after the slip wave starts (`at`, level seconds), its face turned to that rider. */
 export function slipSite(table: ArcTable, speeds: RideSpeeds, at: number, groundFn: (x: number, z: number) => number): SlipSite {
   const look = at + DUNE_SLIP.lookS
@@ -90,12 +79,7 @@ export function slideHalfWidth(u: number): number {
   return k * DUNE_SLIP.halfWidth
 }
 
-/** The pack's slots, seeded at load: `a` along the run-out (0..1), `b` across it (-1..1), one per even step across. */
-export interface SlipSlot {
-  a: number
-  b: number
-}
-
+/** The pack's slots (`SlipSlot`), seeded at load: one per even step across the run-out. */
 export function slipSlots(count: number, rng: Rng): SlipSlot[] {
   return Array.from({ length: count }, (_, i) => {
     const slot = { a: rng.range(0.15, 0.6), b: ((i + rng.range(0.25, 0.75)) / count) * 1.6 - 0.8 }
