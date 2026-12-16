@@ -17,7 +17,21 @@ export interface EnemyJoin {
 
 /** Mounts an enemy that comes out of another (the ghost that leaves a skeleton miner, #1339): counted and scored like a wave's. */
 export function joinEnemy(join: EnemyJoin): void {
-  eventBus.emit(ENEMY_JOIN, join)
+  eventBus.emit(ENEMY_JOIN, { kind: 'mount', ...join } satisfies EnemyJoinEvent)
+}
+
+/** Targets that come out of a shot enemy, already mounted with it (a balloon animal's loose balloons, #1608). */
+export interface EnemySplit {
+  type: EnemyType
+  ids: readonly string[]
+}
+
+/** What `ENEMY_JOIN` carries: an enemy to mount (`joinEnemy`, for ones mounted when they appear) or targets already mounted with their parent (`splitEnemy`, released by `EnemyBase`'s `release`). */
+export type EnemyJoinEvent = ({ kind: 'mount' } & EnemyJoin) | ({ kind: 'split' } & EnemySplit)
+
+/** Counts `split`'s targets into the run as they show: counted and scored like a wave's, never before. */
+export function splitEnemy(split: EnemySplit): void {
+  eventBus.emit(ENEMY_JOIN, { kind: 'split', ...split } satisfies EnemyJoinEvent)
 }
 
 /** How high a freed ghost lantern lifts out of where it was freed, and how long it takes. */
