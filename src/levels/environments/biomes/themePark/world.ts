@@ -1,6 +1,8 @@
+import { PARK_ENEMY_WARMUP } from '@/entities/enemies/parkEnemyAssets'
 import type { World } from '@/levels/environments/worlds'
 import { themePark } from '.'
 import Balloon from '@/entities/enemies/Balloon'
+import BalloonAnimal from '@/entities/enemies/BalloonAnimal'
 import GoldenBlimp from '@/entities/bosses/GoldenBlimp'
 import TowCarrier from '@/entities/bosses/TowCarrier'
 import { BLIMP_WARMUP } from '@/entities/bosses/blimpAssets'
@@ -10,10 +12,10 @@ import { ambience } from './ambience'
 /** The themePark world's chunk (#862): its biome, the enemies its levels spawn, its boss, the blimp that carries the car over level 1's tow without it and the Hall of Mirrors' maze. */
 export const world: World = {
   biome: themePark,
-  enemies: { balloon: Balloon },
+  enemies: { balloon: Balloon, balloonAnimal: BalloonAnimal },
   bosses: { goldenBlimp: GoldenBlimp },
   towCarrier: TowCarrier,
-  warmup: [...BLIMP_WARMUP],
+  warmup: [...PARK_ENEMY_WARMUP, ...BLIMP_WARMUP],
   ambience,
   MirrorMaze,
 }
