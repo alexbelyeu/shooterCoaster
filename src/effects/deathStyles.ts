@@ -302,8 +302,7 @@ export const ICE_SHATTER_DEATH_STYLE: DeathStyle = {
 /** A stone pest shot to pieces (#1892): the ice's shatter in the hall's grey stone and chalk. */
 export const STONE_SHATTER_DEATH_STYLE: DeathStyle = {
   ...ICE_SHATTER_DEATH_STYLE,
-  layers: ICE_SHATTER_DEATH_STYLE.layers.map((l) => ({ ...l, colors: ['#b4afa6', '#8e8a84', '#e8e4dc'] })),
-  flashColor: '#e8e4dc',
+  layers: ICE_SHATTER_DEATH_STYLE.layers.map((l) => ({ ...l, colors: ['#b4afa6', '#e8e4dc'] })),
 }
 
 /** Flash Freeze's kill (#1381): no burst, the enemy stands as ice; a breath of frost as it freezes. */

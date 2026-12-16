@@ -98,8 +98,6 @@ export const ENEMY_STONE_MAT = withRim(new THREE.MeshPhongMaterial({
   color: '#b4afa6',
   emissive: '#57534c',
   emissiveIntensity: 0.8,
-  specular: '#3a3936',
-  shininess: 8,
 }), { color: '#d8d4cc', intensity: 0.6, power: 2.2 })
 
 /** For ShaderWarmup (`warmable.ts`). */

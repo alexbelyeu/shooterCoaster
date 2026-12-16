@@ -32,18 +32,11 @@ export function freezeMesh(o: THREE.Object3D) {
   if (m.isMesh) m.material = ENEMY_ICE_MAT
 }
 
-/** The Medusa's gaze (#1892): the pest turned to stone, its own material kept for `unstoneMesh`. A hit flash over it restores the stone. */
-export function stoneMesh(o: THREE.Object3D) {
+/** The Medusa's gaze (#1892): the pest turned to stone, or back to its own material once the stone cracks off. */
+export function toggleStone(o: THREE.Object3D) {
   const m = o as THREE.Mesh
-  if (!m.isMesh || m.userData[UNDER_STONE] !== undefined) return
-  m.userData[UNDER_STONE] = m.material
-  m.material = ENEMY_STONE_MAT
-}
-
-/** The stone cracked off: its own material back. */
-export function unstoneMesh(o: THREE.Object3D) {
-  const m = o as THREE.Mesh
-  if (!m.isMesh || m.userData[UNDER_STONE] === undefined) return
-  m.material = m.userData[UNDER_STONE] as THREE.Material
-  delete m.userData[UNDER_STONE]
+  if (!m.isMesh) return
+  const own = m.userData[UNDER_STONE] as THREE.Material | undefined
+  m.userData[UNDER_STONE] = own ? undefined : m.material
+  m.material = own ?? ENEMY_STONE_MAT
 }

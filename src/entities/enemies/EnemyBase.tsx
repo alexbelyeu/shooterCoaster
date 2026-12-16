@@ -28,7 +28,7 @@ import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { breakIce, freezeInto, freezesOn, scoreShatter, statueGone } from './iceStatue'
 import { STONE_GAZE } from '@/combat/stoneGaze'
-import { petrifiesOn, setStone, stoneAt } from './stonePest'
+import { setStone, stoneAt } from './stonePest'
 import { markDown } from './enemyDown'
 
 export interface EnemyProps {
@@ -193,10 +193,8 @@ export default function EnemyBase({
   const heightFn = useContext(TerrainContext)
   const iceId = `${id}:ice`
   const frostStyle = useMemo((): DeathStyle => ({ ...deathStyle, layers: FREEZE_DEATH_LAYERS, flash: 0 }), [deathStyle])
-  // The Medusa's gaze (#1892): stone while it holds it, still, its motion's clock held back by the seconds it stood.
-  const [petrifies] = useState(() => !bystander && !bonus && petrifiesOn(useGameStore.getState().currentLevel))
+  // The Medusa's gaze (#1892): stone and still while it holds it.
   const stone = useRef(false)
-  const stoneSeconds = useRef(0)
   const shotStone = useRef(false)
 
   const endStatue = useCallback(() => {
@@ -345,16 +343,13 @@ export default function EnemyBase({
       entryPoint(meshRef.current.position, entry.from, spawnPosition, entryT.current, entry.spin)
       if (entryT.current === 1) setEntered(true)
     } else if (aliveRef.current) {
-      if (petrifies && stoneAt(meshRef.current.position) !== stone.current) {
+      if (!bystander && !bonus && stoneAt(meshRef.current.position) !== stone.current) {
         stone.current = !stone.current
-        setStone(meshRef.current, stone.current)
+        setStone(meshRef.current)
       }
-      if (stone.current) {
-        stoneSeconds.current += moved
-        return
-      }
+      if (stone.current) return
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
-      const outcome = updatePosition(meshRef.current, spawnPosition, now - stoneSeconds.current, moved)
+      const outcome = updatePosition(meshRef.current, spawnPosition, now, moved)
       if (outcome === 'fell') kill()
       else if (outcome === 'doomed') unregisterCollisionTarget(id)
       else if (outcome === 'escaped') {
