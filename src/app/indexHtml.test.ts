@@ -73,8 +73,8 @@ describe('index.html about text', () => {
 })
 
 describe('index.html poster', () => {
-  it('paints the title logo before any JS: the same SVG the title draws at rest, so the hand-off has no jump', () => {
+  it("paints the logo's wordmark before any JS: the SVG the title's build-in starts from, so the car rides on first load with no jump", () => {
     const poster = html.match(/<div class="poster-logo">([\s\S]*?)<\/div>/)?.[1].trim()
-    expect(poster).toBe(renderToStaticMarkup(createElement(TitleLogo, { still: true })))
+    expect(poster).toBe(renderToStaticMarkup(createElement(TitleLogo, { still: true, bare: true })))
   })
 })
