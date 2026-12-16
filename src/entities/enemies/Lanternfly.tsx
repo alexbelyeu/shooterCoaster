@@ -78,8 +78,8 @@ export default function Lanternfly(props: EnemyProps) {
       clock.current = hopClock(clock.current, moved, flying && startled.current && pose.phase === 'sit')
       if (flying) {
         hopPose(route, clock.current, pose)
-        // In the rain it can't glide: once on the wall, it crawls from where it sits.
-        if (pose.phase === 'sit' && time + useGameStore.getState().runStartAt >= FIRE_ALARM.at + GROUNDED_AFTER) {
+        // In the rain it can't glide: once on the wall with its wings shut (not mid-flick), it crawls from where it sits.
+        if (pose.phase === 'sit' && pose.wings === 0 && time + useGameStore.getState().runStartAt >= FIRE_ALARM.at + GROUNDED_AFTER) {
           grounded.at = clock.current
           grounded.u = pose.u
           grounded.v = pose.v
