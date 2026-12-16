@@ -30,7 +30,7 @@ export const ambience: WorldAmbienceDraw = (kit) => {
   const { drift, band } = kit
   return {
     // Wind over sand in gusts; a hawk's cry far up, a sand hiss, a rattlesnake's buzz.
-    spec: { bedDb: -2, width: 0.7, detailDb: 0, detailEveryS: [6, 12], detailM: [100, 220] },
+    spec: { bedDb: -2, width: 0.7, detailEveryS: [6, 12], detailM: [100, 220] },
     bed(S, out, t0, t1) {
       const gust = band(S, out, t0, t1, 'bandpass', 600, 3)
       drift(gust.filter.frequency, t0, t1, 320, 1100, 0.8, 2)

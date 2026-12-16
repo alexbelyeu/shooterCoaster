@@ -43,7 +43,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
     spec: {
       bedDb: 0,
       width: 0.5,
-      detailDb: 0,
       detailEveryS: [3, 7],
       detailM: [30, 120],
     },

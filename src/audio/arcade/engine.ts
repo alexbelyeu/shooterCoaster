@@ -322,7 +322,7 @@ function setAmbience(on: boolean) {
     if (t < detail.at) return
     // A ducked bed skips its details rather than queue them.
     if (!bed.frenzy && t >= bed.bossUntil) {
-      play('ambience.detail', 0, detail.variant, detail.rate, spec.detailDb, spatial(detail.x, detail.z, DETAIL_TAN_HALF_H, detailPlace))
+      play('ambience.detail', 0, detail.variant, detail.rate, spec.detailDb ?? 0, spatial(detail.x, detail.z, DETAIL_TAN_HALF_H, detailPlace))
     }
     nextAmbienceDetail(spec, t, detailRng, detail)
   } catch (e) {

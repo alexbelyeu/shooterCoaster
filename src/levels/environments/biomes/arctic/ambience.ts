@@ -22,7 +22,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
     spec: {
       bedDb: 0,
       width: 0.7,
-      detailDb: 0,
       detailEveryS: [5, 10],
       detailM: [50, 160],
     },

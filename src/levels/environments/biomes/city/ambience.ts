@@ -1,7 +1,7 @@
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The city's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
-export const ambience: WorldAmbienceDraw = ({ G, F, O, noise, playInstrument, rand, drift, band }) => ({
+export const ambience: WorldAmbienceDraw = ({ G, O, noise, playInstrument, rand, drift, band, muffle }) => ({
   // Rain and traffic far below; a siren, a horn, tyres hissing past.
   spec: { bedDb: -5, width: 0.8, detailDb: -4, detailEveryS: [5, 10], detailM: [80, 220] },
   bed(S, out, t0, t1) {
@@ -15,8 +15,7 @@ export const ambience: WorldAmbienceDraw = ({ G, F, O, noise, playInstrument, ra
     (S, out, t) => playInstrument(S, out, 'siren', t, 1.8, 76, 0.9),
     // A horn down the street.
     (S, out, t) => {
-      const far = F(S, 'lowpass', 1600, 0.7)
-      far.connect(out)
+      const far = muffle(S, out, 1600)
       for (const at of [t, t + 0.3]) {
         const g = G(S)
         g.connect(far)

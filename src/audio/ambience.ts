@@ -6,15 +6,19 @@ import { ARCADE_SOUNDS } from './sfxDesign'
  * `biomes/<biome>/ambience.ts`): one mono loop of `AMBIENCE_LOOP_S` (recipes in `arcade/ambience.ts`), played by two
  * voices half a loop apart and panned ±`width`, so the bed is wide rather than one mono hum; over it, one of the
  * world's `AMBIENCE_DETAILS` one-shots every `detailEveryS`, somewhere `detailM` off around the rider (`spatial`).
- * `bedDb` / `detailDb` trim `ARCADE_SOUNDS.ambience` / `'ambience.detail'` per biome.
+ * `bedDb` / `detailDb` trim `ARCADE_SOUNDS.ambience` / `'ambience.detail'` per biome (`detailDb` 0 when left out; the schedule `DETAIL_EVERY_S` / `DETAIL_M`).
  */
 export interface AmbienceSpec {
   bedDb: number
   width: number
-  detailDb: number
-  detailEveryS: readonly [number, number]
-  detailM: readonly [number, number]
+  detailDb?: number
+  detailEveryS?: readonly [number, number]
+  detailM?: readonly [number, number]
 }
+
+/** A detail every 4–9 s, 60–180 m off: the schedule of a world that leaves `detailEveryS` / `detailM` out. */
+export const DETAIL_EVERY_S = [4, 9] as const
+export const DETAIL_M = [60, 180] as const
 
 /** The bed's loop, seconds. */
 export const AMBIENCE_LOOP_S = 6
@@ -50,8 +54,8 @@ export interface AmbienceDetail {
 }
 
 export function nextAmbienceDetail(spec: AmbienceSpec, now: number, rng: () => number, out: AmbienceDetail): AmbienceDetail {
-  const [minS, maxS] = spec.detailEveryS
-  const [nearM, farM] = spec.detailM
+  const [minS, maxS] = spec.detailEveryS ?? DETAIL_EVERY_S
+  const [nearM, farM] = spec.detailM ?? DETAIL_M
   out.at = now + minS + rng() * (maxS - minS)
   out.variant = Math.min(AMBIENCE_DETAILS - 1, Math.floor(rng() * AMBIENCE_DETAILS))
   out.rate = 0.92 + rng() * 0.16

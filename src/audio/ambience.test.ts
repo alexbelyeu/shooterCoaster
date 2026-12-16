@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createRng, hashString } from '@/utils/rng'
 import { BIOME_TYPES } from '@/types/level'
 import { ARCADE_SOUNDS } from './sfxDesign'
-import { AMBIENCE_DETAILS, AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceSpec, type AmbienceState } from './ambience'
+import { AMBIENCE_DETAILS, AMBIENCE_DUCK, DETAIL_EVERY_S, DETAIL_M, ambienceGain, nextAmbienceDetail, type AmbienceSpec, type AmbienceState } from './ambience'
 import { AMBIENCE_KIT, type WorldAmbienceDraw } from './arcade/ambience'
 
 /** Each world's levels and schedule, from the drawing in its chunk. */
@@ -20,12 +20,12 @@ describe('ambience beds (#1446)', () => {
     for (const [biome, spec] of Object.entries(AMBIENCE)) {
       // Peaks: a low bed (the volcano's rumble) needs a higher peak for the same loudness, so the margin is the detail's.
       expect(ARCADE_SOUNDS.ambience.db + spec.bedDb, biome).toBeLessThanOrEqual(ARCADE_SOUNDS.fire.db - 8)
-      expect(ARCADE_SOUNDS['ambience.detail'].db + spec.detailDb, biome).toBeLessThanOrEqual(ARCADE_SOUNDS.fire.db - 5)
+      expect(ARCADE_SOUNDS['ambience.detail'].db + (spec.detailDb ?? 0), biome).toBeLessThanOrEqual(ARCADE_SOUNDS.fire.db - 5)
       expect(spec.width, biome).toBeGreaterThan(0)
       expect(spec.width, biome).toBeLessThanOrEqual(1)
-      expect(spec.detailEveryS[0], biome).toBeGreaterThan(1)
-      expect(spec.detailEveryS[1], biome).toBeGreaterThanOrEqual(spec.detailEveryS[0])
-      expect(spec.detailM[1], biome).toBeGreaterThanOrEqual(spec.detailM[0])
+      expect((spec.detailEveryS ?? DETAIL_EVERY_S)[0], biome).toBeGreaterThan(1)
+      expect((spec.detailEveryS ?? DETAIL_EVERY_S)[1], biome).toBeGreaterThanOrEqual((spec.detailEveryS ?? DETAIL_EVERY_S)[0])
+      expect((spec.detailM ?? DETAIL_M)[1], biome).toBeGreaterThanOrEqual((spec.detailM ?? DETAIL_M)[0])
     }
   })
 
@@ -51,8 +51,8 @@ describe('ambience beds (#1446)', () => {
       nextAmbienceDetail(spec, now, rng, d)
       const gap = d.at - now
       const dist = Math.hypot(d.x, d.z)
-      const [minS, maxS] = spec.detailEveryS
-      const [nearM, farM] = spec.detailM
+      const [minS, maxS] = spec.detailEveryS ?? DETAIL_EVERY_S
+      const [nearM, farM] = spec.detailM ?? DETAIL_M
       if (gap < minS || gap > maxS || dist < nearM - 1e-9 || dist > farM + 1e-9 || d.rate < 0.9 || d.rate > 1.1) bad++
       variants.add(d.variant)
     }

@@ -16,7 +16,7 @@ function babble({ band, drift }: AmbienceKit, S: SynthCore, out: AudioNode, t0: 
 
 /** The gym's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = (kit) => {
-  const { F, partial, noise, hitDrum, rand, band } = kit
+  const { muffle, partial, noise, hitDrum, rand, band } = kit
   return {
     // The hall's room tone and the murmur of climbers; a boombox far off, a carabiner's clink, a fall onto the mats.
     spec: {
@@ -33,8 +33,7 @@ export const ambience: WorldAmbienceDraw = (kit) => {
     details: [
       // A boombox across the hall: one bar of a beat, muffled.
       (S, out, t) => {
-        const far = F(S, 'lowpass', 800, 0.7)
-        far.connect(out)
+        const far = muffle(S, out, 800)
         const beat = 0.35
         ;['kick', 'snare', 'kick', 'kick', 'snare'].forEach((drum, i) => hitDrum(S, far, drum, t + [0, 1, 2, 2.5, 3][i] * beat, 0.8))
       },

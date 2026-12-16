@@ -38,8 +38,15 @@ function band(S: SynthCore, out: AudioNode, t0: number, t1: number, type: Biquad
   return { filter, gain }
 }
 
+/** A low-pass into `out` (q 0.7): a sound heard from far off, through a wall or down the street. */
+function muffle(S: SynthCore, out: AudioNode, f: number) {
+  const filter = F(S, 'lowpass', f, 0.7)
+  filter.connect(out)
+  return filter
+}
+
 /** What a world's drawing gets from the engine: the synth's helpers and the ambience's own. */
-export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band }
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band, muffle }
 export type AmbienceKit = typeof AMBIENCE_KIT
 export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 

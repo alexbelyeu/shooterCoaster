@@ -26,7 +26,7 @@ export const ambience: WorldAmbienceDraw = (kit) => {
   const { band } = kit
   return {
     // Surf washing in and out (the two voices half a loop apart: a wave each side); gulls, the rigging's creak.
-    spec: { bedDb: 3, width: 0.8, detailDb: -1, detailEveryS: [4, 9], detailM: [60, 180] },
+    spec: { bedDb: 3, width: 0.8, detailDb: -1 },
     bed(S, out, t0, t1) {
       // One wave a loop (the second voice, half a loop on, brings the other side's): it gathers, breaks, and washes out.
       const surf = band(S, out, t0, t1, 'lowpass', 400, 0.6)
