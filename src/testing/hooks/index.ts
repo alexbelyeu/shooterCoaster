@@ -1,6 +1,7 @@
 /** Every hook module, one line each, in install order (alphabetical, so parallel additions land on different lines). */
 export { default as airship } from './airship'
 export { default as audio } from './audio'
+export { default as balloonSplit } from './balloonSplit'
 export { default as bigScreen } from './bigScreen'
 export { default as boss } from './boss'
 export { default as bridge } from './bridge'

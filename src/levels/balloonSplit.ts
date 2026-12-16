@@ -2,7 +2,7 @@ import type { EnemyWave } from '@/types/level'
 
 /**
  * Level 1's balloon animals (#1608, splits-on-kill): popped, one lets go of `loose` small balloons of its colour that
- * scatter up and away (`balloonSplit.hot.ts`, which holds their size and flight time) and slip off unscored after the pop. Each is an ordinary balloon
+ * scatter up and away (`entities/enemies/balloonSplit.hot.ts`, which holds their size and flight time) and slip off unscored after the pop. Each is an ordinary balloon
  * kill; the shot that catches the last of a bunch also earns `bunch`. Pure: `scoring.ts` counts them into `maxScore`.
  */
 export const BALLOON_SPLIT = {

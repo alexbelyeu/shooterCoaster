@@ -1,4 +1,4 @@
-import { BALLOON_SPLIT } from './balloonSplit'
+import { BALLOON_SPLIT } from '@/levels/balloonSplit'
 import type { KillBonus } from './killPop'
 
 const BUNCH: KillBonus = { points: BALLOON_SPLIT.bunch, label: 'BUNCH!' }

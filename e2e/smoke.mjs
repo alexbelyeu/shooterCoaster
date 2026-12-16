@@ -3483,6 +3483,49 @@ async function pickupCheck(page) {
   return { id: 'pickup', problems, pickup: { ...result, drawCalls, badge: hud.rects.at(-1) } }
 }
 
+/** Balloon animals (#1608): the level, its game-time speed-up until one is in frame, and how long after the pop to freeze. */
+const SPLIT_CHECK = { level: STEP_LEVELS.split[0], timeScale: 3, waitMs: 150000, freezeAfter: 0.5 }
+
+/**
+ * A balloon animal's split (#1608, #1635): runs level 1 on until a balloon animal is shootable well inside the frame, pops
+ * it (`popBalloonAnimal()`), then freezes game time `freezeAfter` s after its loose balloons come out, as they scatter
+ * (`level1-split.png`). All three must come out and be on screen there.
+ */
+async function splitCheck(page) {
+  const { level, timeScale, waitMs, freezeAfter } = SPLIT_CHECK
+  if (!(await startLevelReady(page, level))) return { id: 'split', problems: [NOT_LOADED(level)] }
+  await page.evaluate((k) => window.__SC_TEST__.setTimeScale(k), timeScale)
+  const animal = await page
+    .waitForFunction(() => {
+      const s = window.__SC_TEST__
+      const id = s.popBalloonAnimal()
+      if (id) s.setTimeScale(1)
+      return id
+    }, null, { timeout: waitMs, polling: 'raf' })
+    .then((h) => h.jsonValue(), () => null)
+  if (!animal) return { id: 'split', problems: [`no balloon animal came into frame to shoot within ${waitMs / 1000} s`] }
+  const loose = await page
+    .waitForFunction((after) => {
+      const s = window.__SC_TEST__
+      const l = s.looseBalloons()
+      // They show a render after the pop: time their flight from when all of them are out.
+      if (l.out === l.of) window.__scSplitOut ??= l.since
+      if (window.__scSplitOut == null || l.since < window.__scSplitOut + after) return null
+      s.setTimeScale(0)
+      return { ...l, outAt: window.__scSplitOut }
+    }, freezeAfter, { timeout: 30000, polling: 'raf' })
+    .then((h) => h.jsonValue(), () => null)
+  await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  const png = await page.screenshot({ path: path.join(OUT, `${level}-split.png`), timeout: SHOT_TIMEOUT })
+  const img = await imageStats(page, png)
+  const problems = []
+  if (!loose) problems.push(`balloon animal ${animal} popped, but its loose balloons never all came out and flew ${freezeAfter} s`)
+  else if (loose.out !== loose.of) problems.push(`balloon animal ${animal}'s loose balloons: ${loose.out} of ${loose.of} still out ${(loose.since - loose.outAt).toFixed(2)} s after they came out`)
+  else if (loose.inView !== loose.out) problems.push(`${loose.inView} of ${loose.out} loose balloons on screen ${loose.since.toFixed(2)} s after the pop`)
+  if (looksBlank(img)) problems.push('split shot looks blank')
+  return { id: 'split', problems, split: { animal, ...loose, image: img } }
+}
+
 /**
  * A level with a dark section (#752, `TrackParams.darkSections`, the hook's `darkSection`): with game time held, ride to
  * the middle of its first one, then fire one real shot with the muzzle flash held. The ride must be fully dark there and
@@ -6027,6 +6070,9 @@ async function run() {
   // 6e. Weapon pickups: one shot with a real bullet, the fan, the badge, expiry (level1-pickup.png)
   if (has('pickup') && wanted.includes(PICKUP_CHECK.level)) await pageStep('pickup', PICKUP_CHECK.level, pickupCheck)
 
+  // 6e. A balloon animal pops into its loose balloons (level1-split.png)
+  if (has('split') && wanted.includes(SPLIT_CHECK.level)) await pageStep('split', SPLIT_CHECK.level, splitCheck)
+
   // 6e'. The Night Rides: dark sky, readable enemies, inside the scene budget (level1-night.png, level2-night.png…)
   for (const id of has('night') ? NIGHT_CHECK.levels.filter((l) => wanted.includes(l)) : []) await pageStep('night', id, (page) => nightCheck(page, id))
 
@@ -6132,6 +6178,8 @@ async function run() {
           ? ` ${r.boss.level} skipped (level timed out)`
           : ` ${r.boss.level} tell "${r.boss.tell.at(-1) ?? '-'}" draws=${r.boss.drawCalls} width ${(r.boss.widthFrac * 100).toFixed(0)}% exposed [${r.boss.exposedAtStart.length} ${r.boss.exposedAtStart[0] ?? '-'}…] -> [${r.boss.exposedMidway}]` +
             ` bullet hit ${r.boss.bulletHit} hits ${r.boss.phaseOneHits}+${r.boss.lastHits} kills ${r.boss.kills} score +${r.boss.score} popup ${r.boss.popup[0] ?? '-'} stage ${r.boss.stage} fight ${r.boss.fightSeconds?.toFixed(1)} s`)
+      : r.split
+        ? ` ${r.split.animal} popped: ${r.split.inView ?? 0} of ${r.split.of ?? '-'} loose balloons on screen ${r.split.since == null ? '-' : (r.split.since - r.split.outAt).toFixed(2)} s after they came out`
       : r.pickup
         ? ` ${r.pickup.count} pickups [${r.pickup.ids.join(',')}] draws=${r.pickup.drawCalls} first at ${r.pickup.px ? `${r.pickup.px.x},${r.pickup.px.y} (${r.pickup.px.distance} units, lead ${r.pickup.lead})` : '-'}` +
           ` fan shots=${r.pickup.fan?.shots} drawn=${r.pickup.fan?.drawn}`
