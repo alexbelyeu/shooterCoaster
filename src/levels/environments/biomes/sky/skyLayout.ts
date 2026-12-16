@@ -10,6 +10,8 @@ import { CLOUD_Y, FAR_ISLANDS, FALL_ISLE, HARBOUR, ISLAND_SIDES, ISLANDS, JUMP_I
 
 /** How far under the turf's top the floor lies there: the station's rails, 11.5 over the turf at their lowest, keep `TRACK_CLEARANCE` over the floor. */
 const TURF_SINK = 5
+/** How far a fall runs on under the cloud sea's top, so once the clouds part it thins to spray in the air, not on the old cloud line (#1555). */
+export const FALL_HANG = 240
 
 /** Within an unrotated island's turf: inside its 14-gon's top face. */
 export function onTurf(isle: { x: number; z: number; radius: number }, x: number, z: number): boolean {
@@ -47,7 +49,7 @@ export interface Waterfall {
   z: number
   top: number
   width: number
-  /** Down to the cloud sea's top. */
+  /** Down past the cloud sea's top by `FALL_HANG`. */
   length: number
   /** Facing out from its island (radians about y, the fall's +z). */
   yaw: number
@@ -121,7 +123,7 @@ export function skyLayout(track: ArcTable): SkyLayout {
       z: isle.z + Math.cos(a) * edge,
       top: isle.top - 2,
       width: isle.radius * width,
-      length: isle.top - CLOUD_Y + 20,
+      length: isle.top - CLOUD_Y + FALL_HANG,
       yaw: a,
       isle: n,
     })
