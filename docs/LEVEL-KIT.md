@@ -60,6 +60,16 @@ kill sound, a turntable entry, a brief. New enemies come from new combinations f
 (a climbing figurine = figurine model + climb motion + wall surface + chalk puff), and new
 models only where the world needs a character nothing else gives.
 
+**Where a level's mechanics live** (#1726): a set piece, bonus target or twist one level opts in to is a module in its
+world's folder, `biomes/<biome>/mechanics/<id>.ts` (its file name is its id). It exports `mechanic`, a `LevelMechanic`
+(`src/levels/levelMechanics.ts`: the `Component` to mount, which gets the level's config for it and the world's
+`MechanicProps`, and `dayOnly` / `notInBossRush`), and adds its config type by declaration merging:
+`declare module '@/types/level' { interface LevelMechanicConfigs { <id>: <config type> } }`. The level opts in with
+`mechanics: { <id>: <config> }` in its config. The world's `world.ts` gathers the folder, `LevelScene` and
+`BiomeEnvironment` mount what the level lists, so a new mechanic touches only its world's folder, its level's config and
+its own tests. Its pure rules stay in plain modules beside it (`mammoth.ts`, `shelfBreak.ts`), as before. Level 4's
+mammoth and shelf break are the first; older mechanics still on their own `LevelConfig` fields move over level by level.
+
 **Where a world's cast lives** (#1188): a world's enemies and boss keep their geometry and materials in asset
 modules only its own chunk imports, `src/entities/enemies/<world>EnemyAssets.ts` and
 `src/entities/bosses/<boss>Assets.ts`, so they download with that world and never with the core or another world.

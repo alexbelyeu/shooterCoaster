@@ -1,4 +1,5 @@
 import type { World } from '@/levels/environments/worlds'
+import { worldMechanics } from '@/levels/levelMechanics'
 import { desert } from '.'
 import Crow from '@/entities/enemies/Crow'
 import Scorpion from '@/entities/enemies/Scorpion'
@@ -15,4 +16,6 @@ export const world: World = {
   bosses: { giantScorpion: GiantScorpion },
   warmup: [...BIRD_WARMUP, ...DESERT_ENEMY_WARMUP, ...GIANT_SCORPION_WARMUP],
   rides,
+  // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
+  mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

@@ -26,7 +26,7 @@ const ride = Array.from({ length: 6000 }, (_, i) => {
 
 describe('the shelf break (#1384)', () => {
   it('is level 4\'s, its blizzard building from its wave to its peak at the airtime crest, then blowing out', () => {
-    expect(level.environment.shelfBreak).toBe(true)
+    expect(level.mechanics?.shelfBreak).toBe(true)
     const weather = levelWeather(level.enemies)!
     expect(weather.kind).toBe('blizzard')
     const { pulse } = weather

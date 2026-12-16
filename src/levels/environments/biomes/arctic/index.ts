@@ -16,7 +16,7 @@ export const arctic: BiomeDefinition = {
   // The Ice Fortress: its side towers stand 55 out, 10 wide at the base.
   keepOff: () => [{ x: FORTRESS_SITE.x, z: FORTRESS_SITE.z, r: 80 }],
   // In the sea among the floes once the shelf breaks (#1384, #1566), on level time.
-  standOn: (ground, { shelfBreak }) => (shelfBreak ? (x, z) => shelfFloor(ground(x, z), x, z, levelTime()) : undefined),
+  standOn: (ground, _environment, { shelfBreak }) => (shelfBreak ? (x, z) => shelfFloor(ground(x, z), x, z, levelTime()) : undefined),
   // The Thaw's snowmen, frozen in the ice cave's walls (#1382).
   breakOut: arcticBreakOut,
   hero: { x: FORTRESS_SITE.x, z: FORTRESS_SITE.z, focus: 50, orbitRadius: 600, orbitHeight: 240 },

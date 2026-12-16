@@ -4,7 +4,7 @@ import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import type { DarkSectionSpec, LevelConfig, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { DarkSectionSpec, LevelConfig, LevelMechanics, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
@@ -82,8 +82,6 @@ export interface BiomeFeaturesProps {
   haboobAt?: number
   /** Where the level's dune slip stands (#1364, its `slip` wave's dune), when it has one (Desert's Features). */
   duneSlip?: SlipSite
-  /** The level's ice shelf breaks into floes at its airtime crest (`environment.shelfBreak`, #1384: Antarctica's Features). */
-  shelfBreak?: boolean
   /** The level's Grid Down (#1406, `environment.gridDown`), when it has one (City's Features). */
   gridDown?: boolean
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
@@ -104,8 +102,6 @@ export interface BiomeFeaturesProps {
   cloudParting?: TrackParams
   /** The track's breakable spans (`breakableSpans`, #1498): the sky's Features leaves the islands the Kite Fortress carries off to it (#1531). */
   breakableSpans?: readonly { from: number; to: number }[]
-  /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`): the frozen mammoth and its stampede, on the day ride only (Antarctica's Features). */
-  mammoth?: boolean
   /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
@@ -219,13 +215,13 @@ export interface BiomeDefinition {
   /** Landmarks and big props a ground enemy stood away from the track keeps out of (`spawnPlacement.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */
   keepOff?: (groundFn: HeightFunction, track: ArcTable) => readonly KeepOff[]
   /**
-   * What the enemies and the boss stand on over `ground` when the level's `environment` opts in to the biome's twist
-   * (Antarctica's sea among the floes once its shelf breaks, `environment.shelfBreak`, #1384; the Inferno's lava once it
+   * What the enemies and the boss stand on over `ground` when the level's `environment` or `mechanics` opt in to the biome's twist
+   * (Antarctica's sea among the floes once its shelf breaks, `mechanics.shelfBreak`, #1384; the Inferno's lava once it
    * overflows, `environment.overflow`, #1386); undefined when it doesn't, and they stand on `ground`. The function it
    * returns is read every frame and on level time (`useGameStore.ts`), so it must not allocate. `LevelScene` passes
    * the environment as the run has it (Boss Rush has no Overflow); the terrain, the track and the props keep `ground`.
    */
-  standOn?: (ground: HeightFunction, environment: LevelConfig['environment']) => HeightFunction | undefined
+  standOn?: (ground: HeightFunction, environment: LevelConfig['environment'], mechanics: LevelMechanics) => HeightFunction | undefined
   /** Moves an air enemy's placed spot out of the world's buildings (the city's towers, #323): scatter and formation alike, a formation's to where its approach sees it best (#871). */
   clearAir?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** Moves a ground enemy's trackside spot onto open ground (the city's pavements, #963): `spawnPlacement.ts` `placeTracksideWave`. */
