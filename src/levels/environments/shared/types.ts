@@ -108,6 +108,8 @@ export interface BiomeFeaturesProps {
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
+  /** Level 10's Singing Geode (#1413, `LevelRide.singingGeode`, Mine's Features). */
+  singingGeode?: boolean
   /** Level 5's Overflow (#1386, `environment.overflow`): the lava rises over the plain after the plug blows (Volcanic's Features). */
   overflow?: boolean
   /** The level's placed trees (`placeTrees`), for a twist that reaches them (the Overflow sets them alight). */

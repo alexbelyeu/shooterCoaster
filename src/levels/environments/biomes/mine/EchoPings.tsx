@@ -33,7 +33,8 @@ const _fade = new THREE.Color()
  * Echo (#1410, `combat/echo.ts`): in the mine's dark each shot (at most one every `minGapSeconds`) pings from where it
  * lands, the first enemy on its line or the rock `reach` down it, with the ping's sound; a warm flare (`ECHO_FLARE`,
  * #1756) faces the rider there, set just in front of what it lit, and fades out in `flareSeconds`. The bats read the same pings to light up (`Bat.tsx`), and the Mine Wyrm
- * hunts them (`ECHO_LISTENER`, which pings every shot while it fights, #1337).
+ * hunts them (`ECHO_LISTENER`, which pings every shot while it fights, #1337); the Singing Geode's one cavern-wide
+ * ping (`SingingGeode.tsx`, #1413) is drawn here with them.
  */
 export default function EchoPings() {
   const camera = useThree((s) => s.camera)

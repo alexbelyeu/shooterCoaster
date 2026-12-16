@@ -37,7 +37,8 @@ const _pose: RoostPose = { x: 0, y: 0, z: 0, fold: 1, flip: 1 }
  * One of a `roost` (#1610, `batRoost.ts`) hangs folded and upside down under a timber set's cap until a shot near the
  * roost wakes it: it drops, unfolds and swarms at the car. Shot while still asleep, it pays `QUIET`. A bat of an `echo`
  * wave (#1410, `combat/echo.ts`) is outlined in cyan by a ring (its fleet's `instanceEcho`) and its sonar is jammed: it
- * lurches out of its loop, and a kill while it is outlined pays "Echo!".
+ * lurches out of its loop, and a kill while it is outlined pays "Echo!". The Singing Geode's wide ping (#1413) does the same
+ * to every bat it reaches, of an echo wave or not.
  */
 export default function Bat(props: EnemyProps) {
   const { phase, hand } = useEnemyRandom(props.id, (rng) => ({
@@ -75,13 +76,15 @@ export default function Bat(props: EnemyProps) {
         return
       }
       const f = time * FLUTTER_RATE + phase
-      if (echo) sweepEcho(ECHO_PINGS, mark, mesh.position.x, mesh.position.y, mesh.position.z, time)
+      // A bat of no echo wave is reached only by a wide ping (the Singing Geode's, #1413).
+      sweepEcho(ECHO_PINGS, mark, mesh.position.x, mesh.position.y, mesh.position.z, time, !echo)
       const lurch = Math.sin(Math.PI * flinchPhase(mark, time))
       mesh.position.x = spawnPos.x + Math.sin(f) * FLUTTER.x * hand + lurch * FLINCH.aside * hand
       mesh.position.z = spawnPos.z + Math.cos(f) * FLUTTER.z
       mesh.position.y = spawnPos.y + Math.sin(2 * f) * FLUTTER.y + Math.sin(7.3 * f) * FLUTTER.jink - lurch * FLINCH.drop
       if (model) model.rotation.z = -Math.cos(f) * 0.4 * hand + lurch * FLINCH.roll * hand
-      if (meshRef.current) meshRef.current.userData.echo = echo ? revealLevel(mark, time) : NOT_ECHO
+      const shown = revealLevel(mark, time)
+      if (meshRef.current) meshRef.current.userData.echo = echo || shown > 0 ? shown : NOT_ECHO
     },
     [phase, hand, roost, bat, camera, radius, mark, meshRef, echo],
   )
@@ -92,9 +95,9 @@ export default function Bat(props: EnemyProps) {
       bat.diedAt = time
       return quiet ? QUIET_BONUS : null
     }
-    const bonus = echo ? echoBonus(mark, time) : null
+    const bonus = echoBonus(mark, time)
     return bonus && { points: bonus.score, label: bonus.label }
-  }, [bat, mark, echo])
+  }, [bat, mark])
 
   useFrame(() => {
     const model = modelRef.current

@@ -1,6 +1,6 @@
 import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
-import { REPAIR, THE_CATCH, UNCORKED } from './scoring'
+import { GEODE_SINGS, REPAIR, THE_CATCH, UNCORKED } from './scoring'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
@@ -157,7 +157,9 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'goldenBlimp',
     }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
-    starThresholds: [0.3, 0.6, 0.9],
+    // A first run that hits a third of the balloons scores about 22% of maxScore (#1761, LevelRegistry.test.ts): the
+    // first star sits under it, so a stranger's first finish earns one. The second and third are #1058's.
+    starThresholds: [0.2, 0.6, 0.9],
     environment: {
       hasTrees: true,
       treeCount: 120,
@@ -624,8 +626,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats, ghost lanterns and skeletons in a haunted mine',
     order: 10,
     biome: 'mine',
-    // 178 bats (12 of them roosting, each shot asleep for QUIET; 124 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4285) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) = 5025
-    maxScore: 178 * 15 + 12 * 10 + 124 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500,
+    // 178 bats (12 of them roosting, each shot asleep for QUIET; 124 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4285) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)
+    maxScore: 178 * 15 + 12 * 10 + 124 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
 import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP } from './config'
+import { GEODE_SONG } from './singingGeode'
 
 // The Haunted Mine's patched materials (#1340): the lake's mirror, its misty surface, and the points that glow and drip.
 //
@@ -83,15 +84,40 @@ export function lanternMaterial(uShift: { value: number }): THREE.MeshBasicMater
  * The crystals' material, drawing the real crystals and (instance attribute `aMirror` = 1) their mirrored copies: over
  * white, so they burn a little past their colour for the bloom to take.
  */
-export function crystalMaterial(): THREE.MeshBasicMaterial {
+/**
+ * The Singing Geode's light on the crystals (#1413, `SingingGeode.tsx` writes it): `uSing` its centre and the wave's
+ * front radius (w, -1 unsung), `uSingGlow` the cavern's glow behind the front, `uHum` the singing crystal's pulse (its
+ * instances' `aSing`).
+ */
+export interface GeodeGlow {
+  uSing: { value: THREE.Vector4 }
+  uSingGlow: { value: number }
+  uHum: { value: number }
+}
+
+export function geodeGlow(): GeodeGlow {
+  return { uSing: { value: new THREE.Vector4(0, 0, 0, -1) }, uSingGlow: { value: 0 }, uHum: { value: 0 } }
+}
+
+/** The crystals brighten as the wave's front passes, glow behind it, and the singing crystal pulses as it hums and blazes as it sings. */
+const SING_GLSL = /* glsl */ `
+if (uSing.w >= 0.0) {
+  float singD = distance(vMirrorWorld, uSing.xyz);
+  float singFront = (singD - uSing.w) / ${GEODE_SONG.waveWidth.toFixed(1)};
+  diffuseColor.rgb *= 1.0 + 2.4 * exp(-singFront * singFront) + 1.1 * uSingGlow * step(singD, uSing.w);
+}
+diffuseColor.rgb *= 1.0 + vSing * (1.8 * uHum + 2.5 * uSingGlow);`
+
+export function crystalMaterial(glow: GeodeGlow): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5) })
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lakeUniforms())
-    shader.vertexShader = after(shader.vertexShader, '#include <common>', 'attribute float aMirror;\nvarying float vMirror;\nvarying vec3 vMirrorWorld;')
+    Object.assign(shader.uniforms, lakeUniforms(), glow)
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', 'attribute float aMirror;\nattribute float aSing;\nvarying float vMirror;\nvarying float vSing;\nvarying vec3 vMirrorWorld;')
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <project_vertex>',
       `vMirror = aMirror;
+vSing = aSing;
 vec4 mirrorWorld = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
 mirrorWorld = instanceMatrix * mirrorWorld;
@@ -101,7 +127,7 @@ vMirrorWorld = (modelMatrix * mirrorWorld).xyz;`,
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <common>',
-      `uniform mat4 projectionMatrix;\nvarying float vMirror;\nvarying vec3 vMirrorWorld;\n${MIRROR_GLSL}`,
+      `uniform mat4 projectionMatrix;\nuniform vec4 uSing;\nuniform float uSingGlow;\nuniform float uHum;\nvarying float vMirror;\nvarying float vSing;\nvarying vec3 vMirrorWorld;\n${MIRROR_GLSL}`,
     )
     shader.fragmentShader = after(
       shader.fragmentShader,
@@ -115,7 +141,7 @@ if (vMirror > 0.5) {
   gl_FragDepth = 0.5 * surfaceDepth(lake.xyz) + 0.5;
 }`,
     )
-    shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', 'diffuseColor.rgb *= mirrorShow;')
+    shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', `${SING_GLSL}\ndiffuseColor.rgb *= mirrorShow;`)
   }
   material.customProgramCacheKey = () => 'mine-crystal'
   return material

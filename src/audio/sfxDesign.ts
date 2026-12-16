@@ -160,6 +160,8 @@ export type ArcadeSoundId =
   | 'echoPing'
   | 'shiftBell'
   | 'stampPound'
+  | 'geodeHum'
+  | 'geodeSing'
   | 'iceBreak'
   | 'rogueWave'
   | 'overflowRumble'
@@ -248,6 +250,9 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // The Ghost Shift (#1411): the bell far down the shaft, wet; the stamp a dull thud under the guns, on the downbeat.
   shiftBell: { prio: PRIO.event, db: -9, send: 0.6 },
   stampPound: { prio: PRIO.ambient, db: -19, send: 0.35 },
+  // The Singing Geode (#1413): its hum swells under the guns as the car nears; its note is the cavern's event, wet with the dark.
+  geodeHum: { prio: PRIO.ambient, db: -16, send: 0.5 },
+  geodeSing: { prio: PRIO.event, db: -7, send: 0.6 },
   iceBreak: { prio: PRIO.event, db: -8, send: 0.35 },
   rogueWave: { prio: PRIO.cue, db: -10, send: 0.3 },
   overflowRumble: { prio: PRIO.cue, db: -9, send: 0.25 },
@@ -312,21 +317,6 @@ export function strikerRate(puck: number): number {
 
 export function bossHitRate(hpFraction: number): number {
   return Math.pow(2, (7 * (1 - Math.min(Math.max(hpFraction, 0), 1))) / 12)
-}
-
-/** `farWet`: the reverb send's multiplier at `farM` and beyond (1 at `nearM`): a far sound is mostly room. */
-export const SPATIAL = { panWidth: 0.75, nearM: 30, farM: 220, nearHz: 18000, farHz: 2400, farWet: 2.5 } as const
-
-/** Camera-space (x, z), z < 0 ahead: the screen edge pans `panWidth`, behind the camera pans fully to its side; distance dulls it and wets its send. */
-export function spatial(x: number, z: number, tanHalfHFov: number, out: { pan: number; cutoffHz: number; wet: number }) {
-  const ahead = -z
-  const side = ahead > 0.5 ? x / (ahead * tanHalfHFov) : Math.sign(x) * 1.5
-  out.pan = Math.max(-1, Math.min(1, side)) * SPATIAL.panWidth
-  const dist = Math.hypot(x, z)
-  const f = Math.min(Math.max((dist - SPATIAL.nearM) / (SPATIAL.farM - SPATIAL.nearM), 0), 1)
-  out.cutoffHz = SPATIAL.nearHz * Math.pow(SPATIAL.farHz / SPATIAL.nearHz, f)
-  out.wet = 1 + (SPATIAL.farWet - 1) * f
-  return out
 }
 
 /** A sound's reverb send (`ARCADE_SOUNDS` `send`) at a placement's `wet`; never past unity. */

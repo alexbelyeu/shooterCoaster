@@ -34,7 +34,8 @@ import {
   wheelGeometry,
 } from './mineGeometry'
 import EchoPings from './EchoPings'
-import { type MachineUniforms, POINT_KIND, SHIFT_FLAME, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
+import SingingGeode from './SingingGeode'
+import { type MachineUniforms, POINT_KIND, SHIFT_FLAME, crystalMaterial, geodeGlow, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 420, strength: 5 } as const
@@ -174,8 +175,10 @@ function cobwebTexture(): THREE.DataTexture {
  * lake's misty surface; the sets' cobwebs; one draw of points (the lanterns' glow and its mirror, the drips); the ore
  * carts; the headframe's wheel and its pulleys. Nine draw calls, and the echo's flares (`EchoPings`, #1410, #1756) while
  * one glows, on a level with a wave in the dark.
+ * On level 10 the geode's crystal sings (`SingingGeode`, #1413): no draw of
+ * its own, it lights the crystals through their material's `GeodeGlow`.
  */
-export default function MineFeatures({ track, echo, ghostShift }: BiomeFeaturesProps) {
+export default function MineFeatures({ track, echo, ghostShift, singingGeode }: BiomeFeaturesProps) {
   const layout = useMemo(() => mineLayout(track), [track])
   const shift = useMemo(() => {
     const bell = shiftBell(track)
@@ -209,6 +212,9 @@ export default function MineFeatures({ track, echo, ghostShift }: BiomeFeaturesP
     const crystals = [...layout.crystals, ...layout.crystals.map(mirrored)]
     const crystal = unitCrystal()
     crystal.setAttribute('aMirror', new THREE.InstancedBufferAttribute(Float32Array.from(crystals, (_, i) => (i < real ? 0 : 1)), 1))
+    // The singing crystal and its reflection (#1413): they hum and blaze with the geode's song.
+    crystal.setAttribute('aSing', new THREE.InstancedBufferAttribute(Float32Array.from(crystals, (_, i) => (i % real === layout.singing ? 1 : 0)), 1))
+    const glow = geodeGlow()
     const uTime = { value: 0 }
     const uShift = { value: -1 }
     const lantern = lanternGeometry()
@@ -229,7 +235,8 @@ export default function MineFeatures({ track, echo, ghostShift }: BiomeFeaturesP
         b.iron ? iron : b.ore ? ORE[rng() < 0.2 ? 1 : 0] : timber.clone().multiplyScalar(0.75 + rng() * 0.5),
       ),
       crystal,
-      crystalMat: crystalMaterial(),
+      glow,
+      crystalMat: crystalMaterial(glow),
       crystalMatrices: crystals.map(crystalMatrix),
       crystalColors: crystals.map((c, i) => (i % real === layout.singing ? singing : c.violet ? violet : cyan)),
       lantern,
@@ -328,6 +335,7 @@ export default function MineFeatures({ track, echo, ghostShift }: BiomeFeaturesP
       {/* Its pieces are moved in its shader, so its bounds are not where they draw */}
       <mesh geometry={assets.machines} material={assets.machinesMat} frustumCulled={false} />
       {echo && <EchoPings />}
+      {singingGeode && <SingingGeode crystal={layout.crystals[layout.singing]} glow={assets.glow} />}
     </>
   )
 }
