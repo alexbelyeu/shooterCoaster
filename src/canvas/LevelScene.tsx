@@ -29,7 +29,7 @@ import Pickups from '@/combat/pickups/Pickups'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
 import type { PlacedSlip } from '@/entities/spawning/slipSpec'
-import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
+import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
@@ -174,6 +174,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
+  const spans = useMemo(() => breakableSpans(track.mechanics), [track])
   const trackTable = useMemo(
     () =>
       withCoil(
@@ -271,6 +272,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             whale={environment.whale}
             maelstrom={environment.maelstrom}
             cloudParting={environment.cloudParting ? track : undefined}
+            breakableSpans={spans}
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}

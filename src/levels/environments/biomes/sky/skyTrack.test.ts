@@ -9,7 +9,9 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { buildSkyRide } from './skyTrack'
 import { planTowers } from '@/track/supportTowers'
 import { getTrackDimensions } from '@/track/trackDimensions'
-import { onHarbourTurf, onTurf, skyFloor, skyLayout } from './skyLayout'
+import { breakableSpans } from '@/track/mechanics'
+import { CARRIED_MAX_RADIUS, carriedIslands, onHarbourTurf, onTurf, skyFloor, skyLayout } from './skyLayout'
+import { skyDressing } from './skyDressing'
 import { AIRSHIP, CLOUD_Y, FALL_ISLE, HARBOUR, JUMP_ISLES, LIGHTHOUSE, MAST } from './config'
 
 const DEG = 180 / Math.PI
@@ -24,7 +26,8 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
     while (i < table.count - 1 && table.t[i] < t) i++
     return i
   }
-  const { islands, falls } = skyLayout(table)
+  const layout = skyLayout(table)
+  const { islands, falls } = layout
 
   it('lands every storyboard beat on its second', () => {
     const plan = rideModel(track, table).plan!
@@ -147,5 +150,26 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
     )
     expect(hanging.map((t) => [Math.round(t.x), Math.round(t.z)])).toEqual([])
     expect([onHarbourTurf(HARBOUR.x, HARBOUR.z + HARBOUR.radius - 1), onHarbourTurf(HARBOUR.x, HARBOUR.z + HARBOUR.radius + 1)]).toEqual([true, false])
+  })
+
+  it("hands the Kite Fortress one small island per breakable span to carry off, the nearest each, left bare (#1531)", () => {
+    const carried = carriedIslands(layout, table, breakableSpans(track.mechanics))
+    // East of the finale's straight, ahead of the rider running east: island 11 (117 across) ~1,230 off the first span,
+    // island 33 (166 across) the next nearest; the nearer ones (29, 13, 21) lie behind the spans, out of the rider's view
+    expect(carried).toEqual([11, 33])
+    for (const n of carried) {
+      expect(n).toBeGreaterThanOrEqual(layout.seeded)
+      expect(n).toBeLessThan(layout.skyline)
+      expect(islands[n].radius).toBeLessThanOrEqual(CARRIED_MAX_RADIUS)
+      expect(islands[n].x).toBeGreaterThan(table.x[at(0.837)])
+    }
+    // Dressed and cleared: nothing stands on a carried island, and every other island keeps its props as they were
+    const full = skyDressing(layout, table)
+    const bare = skyDressing(layout, table, carried)
+    const on = (p: { x: number; z: number }, n: number) => Math.hypot(p.x - islands[n].x, p.z - islands[n].z) < islands[n].radius * 1.2
+    expect(bare.props.filter((p) => carried.some((n) => on(p, n)))).toEqual([])
+    expect(bare.props.length).toBeLessThan(full.props.length)
+    expect(full.props).toEqual(expect.arrayContaining(bare.props))
+    expect(carriedIslands(layout, table, [])).toEqual([])
   })
 })

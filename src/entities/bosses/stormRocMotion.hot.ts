@@ -153,8 +153,8 @@ export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, d
 
 /**
  * Its carries (#1402): once both storm lanterns are broken it stops diving and throwing, and every `period` s from `lead` after
- * the wings fall it swoops low and tears a rock off the islands below (`grabS`, the rock rising `rise` into its claws from
- * under it), then hovers over the track ahead with it, climbing `climb` (`holdS`, its core open only now), and drops
+ * the wings fall it swoops low and tears a rock off the islands below (`grabS`: the island itself, flown up into its claws by
+ * `islandGrabAt` (#1531), or past the last island a rock rising `rise` into its claws from under it), then hovers over the track ahead with it, climbing `climb` (`holdS`, its core open only now), and drops
  * it onto the rails: shootable as it falls (`gravity`), it smashes the track if it lands. `talon` is where the rock's turf
  * hangs in its claws, in its local frame, the rock `rockRadius` across; it lands on the track no further than `reach` along it ahead.
  */
@@ -162,6 +162,15 @@ export const ROC_CARRY = {
   lead: 0.4, grabS: 1, holdS: 3.5, period: 6, dip: 60, climb: 400, rise: 420,
   talon: [0, -262, 0], rockRadius: 90, gravity: 260, reach: 1600, spanLead: 150,
 } as const
+
+/**
+ * A carried island `k` (0 → 1) through its grab (#1531): torn from its place (`isle`, its turf's middle) and flown up into
+ * the claws at `talon`, easing off and in. `out` may be `talon`.
+ */
+export function islandGrabAt(out: Vector3, isle: { x: number; top: number; z: number }, talon: Vector3, k: number): Vector3 {
+  const e = smooth(k)
+  return out.set(isle.x + (talon.x - isle.x) * e, isle.top + (talon.y - isle.top) * e, isle.z + (talon.z - isle.z) * e)
+}
 
 /** How high a dropped rock's centre sits above the rail it lands on. */
 export const ROCK_KEEL = 0.9 * ROC_CARRY.rockRadius

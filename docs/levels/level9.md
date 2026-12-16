@@ -69,7 +69,10 @@ Built in part (#1402's first slice): the carries (a rock torn up from below, its
 rock dropped onto the rails ahead, shootable as it falls, smashing onto the track with debris and a camera shake if not).
 Then #1498: the finale's straight has two breakable spans (51.5 s and 56.4 s, short jumps whose rails show until a rock
 breaks them; the car flies the same hump either way), each rock aims at the first whole span far enough ahead, and the
-Roc's defeat ends the run 2 s after the kill. Still to come: the grabbed islands gone from the skyline (#1531).
+Roc's defeat ends the run 2 s after the kill. Then #1531: each carry takes a real island, the small one nearest its span
+ahead of the rider (`carriedIslands` in `skyLayout.ts`: islands 11 and 33, east of the finale's straight, left bare of
+props and waterfall), torn off in a puff of dust and flown up into the claws, gone for the rest of the run and back on a
+restart (`islandCarries.ts`). **#1402 is fully built.**
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under
@@ -109,6 +112,6 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 2. #1399 Slip the moorings, shoot the airship free (set piece). Shipped.
 3. #1400 The clouds part, the mid-run twist. **Built** (`cloudParting.ts`, `groundBelow.ts`).
 4. #1401 Thunderheads, puffs that merge: **built** (`entities/enemies/puffMerge.ts`, `StormPuff.tsx`; the `merge` waves from the second puff wave on, two thunderheads each, the first puff wave left to introduce the puff alone).
-5. #1402 The Storm Roc drops islands on the track, and the run ends on the kill (the boss's ride-changing phase).
+5. #1402 The Storm Roc drops islands on the track, and the run ends on the kill (the boss's ride-changing phase). **Built** (#1499, #1534, #1531).
 6. #1344 Sky mantas, changed to rise out of the hole (after #1400).
 7. #1755 The Kite Fortress replaces the Storm Roc (Alex's playtest: a boss bird among the birds felt off): the raiders' box-kite mothership, storm lanterns then storm core, its crane claws carrying the rocks. Same id, timeline and carries. Shipped.
