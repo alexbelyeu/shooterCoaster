@@ -4,7 +4,7 @@ import type { Gust } from '@/combat/crosswind'
 /** Every biome id, the one list (#509): anything per biome is a `Record<BiomeType, …>`, so a missing one fails `tsc -b`. */
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky', 'mine'] as const
 export type BiomeType = (typeof BIOME_TYPES)[number]
-export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc'
+export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc' | 'mineWyrm'
 export type EnemyType = 'balloon' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern' | 'skeletonMiner'
 
 /**
@@ -106,7 +106,7 @@ export type TrackParams = TrigTrackParams | SplineTrackParams
  * - dropTrack: the car stops at `from` for `seconds`, then its piece of track free-falls with it to the track below at `to`.
  * - jumpGap: no rails from `from` to `to`, a ballistic flight built for `speed`, which a booster from `boostFrom` sets.
  *   A `breakable` one (#1498) has rails over the gap, a hump the car rides over, until something breaks them
- *   (`trackBreaks.hot.ts`: level 9's Storm Roc drops a rock on it); its path is the same either way.
+ *   (`trackBreaks.hot.ts`: level 9's Kite Fortress drops a rock on it); its path is the same either way.
  * - backwards: turntables at `from` and `to` (a stop of `seconds`, then a launch to `speed`); the car faces back between.
  * - junction (#702): a harder way round from the fork at `from` to the merge at `to` through `points` (world units, in ride
  *   order), on a spline track. A switch sign before the fork sets the run's route: shoot it to take this way. One per
@@ -313,6 +313,12 @@ export interface EnemyWave {
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
    */
   spotter?: boolean
+  /**
+   * Repair drones that come with a billboard bot wave (#1613, level 7, `entities/enemies/botRepair.hot.ts`): placed among its
+   * bots, each rebuilds up to `REPAIR.kits` of them shot down near it; `maxScore` counts the drones and every bot they can
+   * rebuild (`scoring.ts` `addedBy`). Billboard bot waves only (`LevelRegistry.test.ts`).
+   */
+  repairCrew?: number
   /**
    * Thunderheads (#1401, level 9): the wave's storm puffs drift together in threes, faster on a gust, and three that touch
    * merge into a thunderhead that throws bolts past the car (`entities/enemies/puffMerge.ts`); `maxScore` counts each wave's

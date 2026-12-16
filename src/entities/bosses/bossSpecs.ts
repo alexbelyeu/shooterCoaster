@@ -118,8 +118,8 @@ export const GIANT_SCORPION: BossSpec = {
   ],
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 11 and chest 6 keep it fighting 12 s now its rise stays in sight (#937: fists 8 fell to 10.5 s); 28 hp is also the most the boss step's 20 s window at 2 hits a second allows. */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 11, score: 60, phase: 0 })
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 9 and chest 10 (#1385): it fights on aboard the train, and at fists 11 the boss step's fight ran 21 s, over its 20 s window. */
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 9, score: 60, phase: 0 })
 
 /**
  * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
@@ -135,7 +135,7 @@ export const YETI: BossSpec = {
   weakPoints: [
     yetiFist('fist-l'),
     yetiFist('fist-r'),
-    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 6, score: 0, phase: 1 },
+    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 10, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
   arriveOnRide: true,
@@ -212,25 +212,31 @@ export const HELICOPTER: BossSpec = {
   endsRun: true,
 }
 
-/** Local frame: +z = beak, +y up; the root is the middle of its body, the wings hinged at its shoulders. */
+/**
+ * The Kite Fortress's layout (#1755; it keeps the Storm Roc's `ROC_` names). Local frame: +z faces the rider, +y up; the
+ * root is the middle of its central cell, a wing sail hinged at each side of it.
+ */
 export const ROC_LAYOUT = {
-  /** The right wing's hinge; the left mirrors it. */
-  shoulder: [64, 24, 4],
-  /** The right wing's tip (its longest primary's end), in the wing's own frame from the hinge. */
-  wingTip: [480, 0, -35],
-  wingGem: [70, 30, 34],
-  chestGem: [0, -14, 96],
+  /** The right wing sail's hinge; the left mirrors it. */
+  shoulder: [130, 0, 0],
+  /** The top of the right wing's outer cell, in the wing's own frame from the hinge: where its arcs strike from. */
+  wingTip: [500, 130, 0],
+  /** A storm lantern, hung in front of the gap between its wing sail's two tiers. */
+  wingGem: [236, 0, 34],
+  /** The storm core, caged in the open middle of its central cell. */
+  chestGem: [0, 0, 40],
 } as const
 
 /** Ball lightning: a 20-point kill each; ~8 fit in its fight, the cap is what the server allows. */
 export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const
 
 /**
- * Sky Harbour's finale (#1174): the two wing-joint gems, then the chest gem, each shut while its wings beat (`gemsShut`,
- * #1059). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`.
+ * Sky Harbour's finale (#1174, the Kite Fortress since #1755): the two storm lanterns on its wing sails, then its storm
+ * core, each shut while its sails shudder (`gemsShut`, #1059). Hp for a fight of 12 s or more at the pacing step's
+ * `PLAYER_HITS_PER_SECOND`.
  */
 export const STORM_ROC: BossSpec = {
-  name: 'The Storm Roc',
+  name: 'The Kite Fortress',
   tell: { seconds: 2.5, label: 'Thunder Below!' },
   reward: 400,
   weakPoints: [
@@ -268,6 +274,25 @@ export const TEMPLE_GUARDIAN: BossSpec = {
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
 }
 
+/** Rocks its strikes shake off the cavern roof: a 20-point kill each; the cap is what the server allows. */
+export const WYRM_ROCK = { score: 20, max: 16, radius: 60 } as const
+
+const wyrmCrystal = (i: number): WeakPointSpec => ({ id: `crystal-${i}`, radius: 70, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
+
+/**
+ * The Mine Wyrm (level 10, #1337): its four back crystals, sunk and shut through each dive (`wyrmMotion.hot.ts`
+ * `crystalsShut`, #1059), then the crystal heart in its jaws once it resurfaces. Hp for a fight of 12 s or more at the
+ * pacing step's `PLAYER_HITS_PER_SECOND` with a dive shut each hunt, done before the run's 60 s. Its parts are placed
+ * every frame along its body (`offset` unused).
+ */
+export const MINE_WYRM: BossSpec = {
+  name: 'The Mine Wyrm',
+  tell: { seconds: 2.5, label: 'Something Hears You!' },
+  reward: 500,
+  weakPoints: [0, 1, 2, 3].map(wyrmCrystal).concat({ id: 'heart', radius: 75, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 }),
+  projectiles: { score: WYRM_ROCK.score, max: WYRM_ROCK.max },
+}
+
 export const BOSS_SPECS: Record<BossType, BossSpec> = {
   goldenBlimp: GOLDEN_BLIMP,
   kraken: KRAKEN,
@@ -278,4 +303,5 @@ export const BOSS_SPECS: Record<BossType, BossSpec> = {
   helicopter: HELICOPTER,
   stormRoc: STORM_ROC,
   templeGuardian: TEMPLE_GUARDIAN,
+  mineWyrm: MINE_WYRM,
 }
