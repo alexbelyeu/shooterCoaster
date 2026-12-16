@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { isInternalThisLoad } from '@/app/analyticsGate'
 import { initAudio } from '@/audio/AudioEngine'
 import { prepareSfx } from '@/audio/sfx'
@@ -18,8 +18,6 @@ import { bindings } from '@/input/bindings'
 const SUBTITLE_WORDS = ['Ride.', 'Aim.', 'Shoot.']
 /** The title has landed by here; PLAY and the rest follow. */
 const PLAY_IN_S = 1.3
-/** Over the poster the logo is already there: PLAY replaces the poster's placeholder as that fades. */
-const PLAY_OVER_POSTER_S = 0.15
 
 let hintShownThisLoad = false
 
@@ -52,18 +50,23 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
   const [showHint] = useState(() => !hintShownThisLoad)
   const [hint] = useState(() => (touchFirst() ? 'Tap Play to start.' : 'Press any key to start.'))
   const reduced = usePrefersReducedMotion()
-  // Over index.html's poster, the logo and tagline are already on screen: they stay put instead of flying in.
+  // Over index.html's poster the wordmark, tagline and plates are already on screen: the title takes them over in the
+  // same frame (the poster's copy goes before paint, no crossfade) and only the logo's build-in plays, as on a return.
   const [overPoster] = useState(posterShown)
-  const playIn = overPoster ? PLAY_OVER_POSTER_S : PLAY_IN_S
+  const playIn = overPoster ? 0 : PLAY_IN_S
   const started = useRef(false)
   const [attract, setAttract] = useState(false)
   const attractRef = useRef(false)
   const lastInput = useRef(performance.now())
 
+  // Before the first paint: one frame with both titles up stacks their shades and doubles every edge.
+  useLayoutEffect(() => {
+    handPosterToUi()
+  }, [])
+
   useEffect(() => {
     hintShownThisLoad = true
     markStartup('playReady')
-    handPosterToUi()
   }, [])
 
   /** Any input counts as activity; out of attract mode it returns to the menu and says it did. */
@@ -141,7 +144,7 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
         animate={{ opacity: 1 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
       >
-        <TitleLogo still={reduced || overPoster} />
+        <TitleLogo still={reduced} />
       </m.h1>
 
       <p className="title-tagline fair-over-ride">
@@ -157,11 +160,11 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
         ))}
       </p>
 
-      {/* The plates fade in on opacity alone, so they land exactly on the poster's; CSS presses them. */}
+      {/* Over the poster the plates are simply there, on the poster's; otherwise they fade in on opacity alone. */}
       <m.button
         className="fair-plate fair-go title-play"
         onClick={() => void leave('play')}
-        initial={{ opacity: 0 }}
+        initial={overPoster ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.4, delay: playIn }}
       >
@@ -172,7 +175,7 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
         <m.button
           className="fair-plate worlds-button"
           onClick={() => void leave('worlds')}
-          initial={{ opacity: 0 }}
+          initial={overPoster ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: playIn + 0.2 }}
         >
@@ -181,7 +184,7 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
         <m.button
           className="fair-plate settings-button"
           onClick={onSettings}
-          initial={{ opacity: 0 }}
+          initial={overPoster ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: playIn + 0.2 }}
         >

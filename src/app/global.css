@@ -1309,14 +1309,23 @@ canvas {
   column-gap: 1.1rem;
   flex-shrink: 0;
   width: min(1120px, 100%);
-  min-height: 52px;
+  /* One height whichever ride is focused: a feat's name and two lines of its line. Sized to its content, a ride whose
+     feats wrap grew the ticket and moved every board under it on hover (16 Dec). */
+  box-sizing: border-box;
+  height: calc(1.125rem * 1.05 + 2 * 1rem * 1.1 + 8px);
   margin-bottom: 0.9rem;
   padding: 4px 16px;
 }
 
-/* A feat on one line where the strip is wide enough: it keeps two rows of boards on a 1280x720 screen. */
+/* A feat on one line where the strip is wide enough (it keeps two rows of boards on a 1280x720 screen), never more
+   than two: the ticket's height holds two. */
 .level-prizes .level-feat-line {
   font-size: 1rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .level-prizes:empty {
