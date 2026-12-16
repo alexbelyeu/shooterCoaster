@@ -45,8 +45,31 @@ function muffle(S: SynthCore, out: AudioNode, f: number) {
   return filter
 }
 
+/** Reroutes `from` into `to` through a gain pulsing between 0 and 1 at `hz` (a cicada's or a rattle's buzz). */
+function pulsed(S: SynthCore, from: AudioNode, to: AudioNode, type: OscillatorType, hz: number, t0: number, t1: number) {
+  const gate = G(S, 0.5)
+  from.disconnect()
+  from.connect(gate).connect(to)
+  O(S, type, hz, t0, t1).connect(G(S, 0.5)).connect(gate.gain)
+}
+
+/** A whistled glide with a little vibrato (a hawk, a bird). */
+function whistle(S: SynthCore, out: AudioNode, t: number, d: number, from: number, to: number, peak: number, type: OscillatorType = 'sine') {
+  const g = G(S)
+  g.connect(out)
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(peak, t + Math.min(0.05, d / 4))
+  g.gain.setTargetAtTime(0, t + d * 0.6, d / 5)
+  const o = O(S, type, from, t, t + d * 1.6)
+  o.frequency.setValueAtTime(from, t)
+  o.frequency.exponentialRampToValueAtTime(to, t + d)
+  const lfo = O(S, 'sine', 9, t, t + d * 1.6)
+  lfo.connect(G(S, from * 0.012)).connect(o.frequency)
+  o.connect(g)
+}
+
 /** What a world's drawing gets from the engine: the synth's helpers and the ambience's own. */
-export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band, muffle }
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, whistle }
 export type AmbienceKit = typeof AMBIENCE_KIT
 export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 
