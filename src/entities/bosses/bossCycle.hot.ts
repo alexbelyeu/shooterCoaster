@@ -38,11 +38,6 @@ export function timeToWindow(w: ExposureWindow, t: number): number {
   return u < w.openS ? 0 : w.period - u
 }
 
-/** The epoch that opens the next window now. */
-export function windowNowEpoch(w: ExposureWindow, now: number): number {
-  return now - w.first
-}
-
 /** Moves on after holding a spot `holdS`, or once it is under `minAhead` of the rider or `maxOffAngle` off its heading. */
 export interface RelocateConfig {
   holdS: number
