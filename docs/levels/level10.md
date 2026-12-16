@@ -118,7 +118,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
    straight, the helix and its last turns for the coil, the run ending on the fight.
 3. #1411 The Ghost Shift, the mid-run twist (was the Blackout, #1360) (after #1410, #1338, #1341).
 4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm (after #1410, #1340, #1341).
-5. #1337 The Mine Wyrm, blind, hunting echoes (rewritten; after #1410, #1341).
+5. #1337 (built) The Mine Wyrm, blind, hunting echoes: `MineWyrm.tsx`, `wyrmMotion.hot.ts`. It bursts out of the floor at 40 s on the helix, each hunt rears to the newest echo not off its own body (every shot pings while it fights, `ECHO_LISTENER`) or, with none for 3 s, the car, strikes there clamped to the frame, and dives (back crystals shut); its crystals broken, it dives and resurfaces on its heart under a rain of rocks. The Geode wake-up (#1413) and the Coil (#1414) are still to come.
 6. #1414 The Coil, the boss's ride-changing phase (was Swallowed, #1360) (after #1337, #1341).
 
 Kept, with notes from this brief added: #1338 ghost lanterns (the flames the Ghost Shift lights; a spawn hook for #1339), #1339

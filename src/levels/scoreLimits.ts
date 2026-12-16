@@ -3,7 +3,7 @@ import type { LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { getAllLevels } from './LevelRegistry'
-import { AIRBURST, BELL_SHELL, BLIND, ECHO_KILL, FLIPPED, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, OVERGROWTH_BONUS, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, freedBy, padCount, thrownAllies, wakeCount } from './scoring'
+import { AIRBURST, BELL_SHELL, BLIND, ECHO_KILL, FLIPPED, GOLDEN_BALLOON, GOLDEN_TARGET, READ_THE_WIND, SCORE_VALUES, SHRINE_MASK, OVERGROWTH_BONUS, SLIP_THE_MOORINGS, SNOWBALLED, UNEARTHED, WHALE_FLOAT, WHALE_FREED, airburstBonus, blindCount, crosswindBonus, addedBy, padCount, thrownAllies, wakeCount } from './scoring'
 import { SHELL_COUNT } from './environments/biomes/themePark/ringTheBell'
 import { FLOAT_COUNT } from './environments/biomes/ocean/whaleRescue'
 import { BARKER_CALL, barkerCallBonus } from './barkerCall'
@@ -62,10 +62,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     ...(loose > 0 ? [looseWorth + BALLOON_SPLIT.bunch + read] : []),
     // A thunderhead (#1401): a puff's points and its bonus in one kill.
     ...level.enemies.flatMap((w) => (thunderheadCount(w) > 0 ? [worth(w) + THUNDERHEAD.bonus + read] : [])),
-    ...level.enemies.flatMap((w) => {
-      const freed = freedBy(w)
-      return freed ? [SCORE_VALUES[freed.type]] : []
-    }),
+    ...level.enemies.flatMap((w) => addedBy(w).map((g) => SCORE_VALUES[g.type])),
     ...(golden > 0 ? [GOLDEN_BALLOON.score] : []),
     GOLDEN_TARGET.score,
     ...(shells > 0 ? [BELL_SHELL.score] : []),
@@ -88,7 +85,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
     + (level.overgrowth ? OVERGROWTH_BONUS : 0)
   return {
     maxScore: (level.maxScore + bonus) * multiplier,
-    maxKills: level.enemies.reduce((n, w) => n + w.count + (freedBy(w)?.count ?? 0), loose + golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
+    maxKills: level.enemies.reduce((n, w) => addedBy(w).reduce((m, g) => m + g.count, n + w.count), loose + golden + 1 + shells + floats + moorings + masks + (boss?.weakPoints.length ?? 0) + (thrown?.max ?? 0)),
     maxKillPoints: Math.max(0, ...killPoints) * multiplier,
   }
 }

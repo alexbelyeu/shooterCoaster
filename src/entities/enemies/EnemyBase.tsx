@@ -96,7 +96,11 @@ interface EnemyBaseProps extends EnemyProps {
     time: number,
     delta: number,
   ) => void | 'escaped' | 'fell' | 'doomed'
-  /** Its hit reaction (#463): called once as it is shot, to pose it for the kill pop (an imp throws its arms up). */
+  /**
+   * Called once as it is shot, before its kill pop starts: its hit reaction (#463, an imp throws its arms up), or what its
+   * kill sets off in the world (#1613: a billboard bot calls a repair drone, a repair drone drops its job). Its group is
+   * still where it was hit.
+   */
   onHit?: () => void
   /** Points over `scoreValue` the hit earns and its popup's label, asked as it is shot (a sand wake unearthed, #1361). */
   killBonus?: () => KillBonus | null

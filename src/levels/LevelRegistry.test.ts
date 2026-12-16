@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, ECHO_KILL, FLIPPED, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, ECHO_KILL, FLIPPED, REPAIR, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -90,7 +90,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3790, Helicopter 3790, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3790, Helicopter 3790, Temple Guardian 3635, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
@@ -102,7 +102,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 3790],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3650],
-      ['level10', 'goldenBlimp', 4270],
+      ['level10', 'mineWyrm', 4285],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))
@@ -266,6 +266,16 @@ describe('computeMaxScore', () => {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
     expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
+  })
+
+  it('repair drones come only as a billboard bot wave\'s repairCrew, never a wave of their own (#1613)', () => {
+    for (const level of levels) {
+      for (const w of level.enemies) {
+        expect(w.type, level.id).not.toBe(REPAIR.crew)
+        if (w.repairCrew) expect(w.type, level.id).toBe(REPAIR.rebuilds)
+      }
+    }
+    expect(getLevelConfig('level7')!.enemies.reduce((n, w) => n + (w.repairCrew ?? 0), 0)).toBe(2)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {

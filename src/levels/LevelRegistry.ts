@@ -482,14 +482,12 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
-        { type: 'repairDrone', count: 1, weight: 0.01 },
-        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1.99, formationSpread: 4 },
+        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 2, formationSpread: 4, repairCrew: 1 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 2.5, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
         { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 2.5, spotter: true },
-        { type: 'repairDrone', count: 1, weight: 0.01 },
-        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 1.99, formationSpread: 4 },
+        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 2, formationSpread: 4, repairCrew: 1 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
@@ -569,8 +567,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    // 158 paced and 10 in the fight (2520) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Storm Roc's
-    // two wing gems and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills
+    // 158 paced and 10 in the fight (2520) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Kite Fortress's
+    // two storm lanterns and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills
     // over its 12 s of gusts) = 3500, + six thunderheads (#1401, two in each `merge` wave, `thunderheadBonus`: 25 each over
     // the three puffs it ate) = 3650
     maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25,
@@ -578,13 +576,13 @@ const LEVELS: LevelConfig[] = [
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
     // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
-    // ahead of the rider, then the Storm Roc (#1174) rising out of the cloud sea ahead of the finale's run home. Both
+    // ahead of the rider, then the Kite Fortress (#1755) rising out of the cloud sea ahead of the finale's run home. Both
     // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
     // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
     // at 32 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
     // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
     // (the first puff wave introduces the puff alone, before its gust).
-    // Two Vs of kite raiders in the Roc's fight (#1498): the finale's slow straight and its jumps outlast the Roc's
+    // Two Vs of kite raiders in the Fortress's fight (#1498): the finale's slow straight and its jumps outlast the Fortress's
     // carries, and the rider had nothing to shoot while it flew off with a rock.
     ...withWavesAt(paceLevel({
       waves: [
@@ -604,7 +602,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'stormRoc',
     }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, weight: 1 }),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
-    // the whiteout (16–17 s) or the Storm Roc's fight.
+    // the whiteout (16–17 s) or the Kite Fortress's fight.
     crosswind: [
       { start: 5, end: 10, dir: 1, strength: 0.8 },
       { start: 18, end: 22, dir: -1, strength: 1 },
@@ -621,17 +619,17 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats, ghost lanterns and skeleton miners in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Golden Blimp's 5 golden balloons and reward (bossSpecs.ts) = 4270
-    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 5 * 65 + 400,
+    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) = 4285
+    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
-    // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the boss slot, held by the Golden Blimp until the Mine
-    // Wyrm (#1337).
+    // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the Mine
+    // Wyrm (#1337), blind, striking at the rider's echoes round the helix.
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
-    // circle, and a few more through the Blimp's fight; more than the player can shoot (#1058). The miners and the ghosts
+    // circle, and a few more through the Wyrm's fight; more than the player can shoot (#1058). The miners and the ghosts
     // they free leave more alive in the drift and over the lake, so those flocks fly wider (`challenge` bunching, #1339). Two roosts (#1610) hang
     // under the drift's sets ahead as the car runs it (9 and 19 s; at 11 and 15 s their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
     ...withWavesAt(withWavesAt(paceLevel({
@@ -658,11 +656,11 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 2 },
         { type: 'bat', count: 6, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 1 },
         // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
-        // circle crowd an aim-assist circle and keep crossing it into the Blimp's fight.
+        // circle crowd an aim-assist circle and keep crossing it into the Wyrm's fight.
         { type: 'bat', count: 8, waveLabel: 'The Spire!', formation: 'ring', formationSpread: 4, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12 },
       ],
-      boss: 'goldenBlimp',
+      boss: 'mineWyrm',
     }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1 }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
     starThresholds: [0.25, 0.55, 0.85],
     environment: { hasTrees: false, hasWater: false },
