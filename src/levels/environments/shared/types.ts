@@ -1,4 +1,4 @@
-import type { TrackParams } from '@/types/level'
+import type { RideBeat, TrackParams } from '@/types/level'
 import type { ComponentType } from 'react'
 import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -108,8 +108,8 @@ export interface BiomeFeaturesProps {
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
-  /** Level 10's Singing Geode (#1413, `LevelRide.singingGeode`, Mine's Features). */
-  singingGeode?: boolean
+  /** Level 10's Singing Geode (#1413, `LevelRide.singingGeode`, Mine's Features): the ride's beats, which place its straight. */
+  singingGeode?: readonly RideBeat[]
   /** Level 5's Overflow (#1386, `environment.overflow`): the lava rises over the plain after the plug blows (Volcanic's Features). */
   overflow?: boolean
   /** The level's placed trees (`placeTrees`), for a twist that reaches them (the Overflow sets them alight). */

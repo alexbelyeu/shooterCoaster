@@ -277,7 +277,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             sluice={!bossOnly && !night && !!config.sluice}
             ropeBridge={bridgeCloses}
             volcanoPlug={volcanoPlug}
-            singingGeode={!bossOnly && singingGeode}
+            singingGeode={!bossOnly && singingGeode ? (track.rideV2?.beats ?? []) : undefined}
             overflow={overflow}
             whale={environment.whale}
             maelstrom={environment.maelstrom}
