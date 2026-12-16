@@ -16,7 +16,8 @@ export type AmbienceDraw = (S: SynthCore, out: AudioNode, t0: number, t1: number
 export interface WorldAmbience {
   spec: AmbienceSpec
   bed: AmbienceDraw
-  details: readonly AmbienceDraw[]
+  /** Exactly `AMBIENCE_DETAILS` of them: the bake indexes them by variant, and a missing one rejects the whole bank. */
+  details: readonly [AmbienceDraw, AmbienceDraw, AmbienceDraw]
 }
 
 // eslint-disable-next-line sc/no-math-random -- the bake seeds Math.random while a recipe runs (bake.ts `seeded`)

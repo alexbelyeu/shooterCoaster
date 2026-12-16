@@ -11,7 +11,17 @@ const AMBIENCE: Record<string, AmbienceSpec> = Object.fromEntries(
     .map(([path, draw]) => [path.replace(/^.*biomes\/([^/]+)\/ambience\.ts$/, '$1'), draw(AMBIENCE_KIT).spec]),
 )
 
+/** Every world's details, drawn: the bake indexes them by variant, so a short list bakes nothing (Theme Park played silent). */
+const DETAIL_COUNTS = Object.entries(
+  import.meta.glob<WorldAmbienceDraw>('../levels/environments/biomes/*/ambience.ts', { eager: true, import: 'ambience' }),
+).map(([path, draw]) => [path, draw(AMBIENCE_KIT).details.length] as const)
+
 describe('ambience beds (#1446)', () => {
+  it('gives every world exactly AMBIENCE_DETAILS details', () => {
+    expect(DETAIL_COUNTS.length).toBeGreaterThan(0)
+    for (const [path, n] of DETAIL_COUNTS) expect(n, path).toBe(AMBIENCE_DETAILS)
+  })
+
   const dbOf = (gain: number) => 20 * Math.log10(gain)
   const state = (over: Partial<AmbienceState> = {}): AmbienceState => ({ on: true, frenzy: false, bossUntil: -Infinity, ...over })
 

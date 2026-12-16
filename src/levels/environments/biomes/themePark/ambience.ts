@@ -33,6 +33,8 @@ export const ambience: WorldAmbienceDraw = (kit) => {
       // A cheer off a ride.
       (S, out, t) => babble(kit, S, out, t, t + 2, 1, 0.07),
       (S, out, t) => railClatter(kit, S, out, t, 1.8, 1),
+      // A knot of talk by a queue.
+      (S, out, t) => babble(kit, S, out, t, t + 1.4, 0.7, 0.13),
     ],
   }
 }

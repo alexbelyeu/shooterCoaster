@@ -4,6 +4,7 @@ import { Vector3, type Vector3 as ThreeVector3 } from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import type { GamePhase } from '@/types/game'
 import { placeSound, prepareSfx, setSfxListener, sfx } from '@/audio/sfx'
+import { dropSound } from '@/audio/soundGuard'
 import { isAudioReady, setMusicDucked, setPauseMix, whenAudioReady } from '@/audio/AudioEngine'
 import { scrimPlayer, withScrim } from '@/audio/musicEngine'
 import { eventBus } from '@/core/EventBus'
@@ -151,7 +152,9 @@ export default function LevelAudio() {
     let stale = false
     const cancelStart = whenAudioReady(() => {
       // The ambience comes from this level's own biome, never the mounted `WorldContext` (it lags a cross-biome level change).
-      const bank = loadWorld(biome).then((w) => prepareSfx(level, biome, w.ambience))
+      const bank = loadWorld(biome)
+        .then((w) => (stale ? undefined : prepareSfx(level, biome, w.ambience)))
+        .catch((e) => dropSound('ambience world', e))
       void Promise.all([followPhase(useGameStore.getState().phase, level), bank]).then(() => {
         if (!stale) reportLoad(currentLevel, 'audio', 1)
       })
