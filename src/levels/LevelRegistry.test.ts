@@ -32,8 +32,8 @@ const expectedMaxScore = (l: LevelConfig) =>
   mooringsMaxScore(l) +
   thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
-  // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
-  (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0) +
+  // Level 5's plug (#1379, `mechanics.volcanoPlug`).
+  (l.mechanics?.volcanoPlug ? UNCORKED.score : 0) +
   // The gym's catch (#1393, `biomes/gym/TheCatch.tsx`, on every gym ride).
   (l.biome === 'gym' ? THE_CATCH.score : 0)
 
@@ -139,11 +139,11 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it("one eruption wave in the Inferno, released by its ride's plug, before the Magma Titan, whose tell is the final eruption", () => {
+  it("one eruption wave in the Inferno, released by its plug, before the Magma Titan, whose tell is the final eruption", () => {
     const level5 = getLevelConfig('level5')!
     const eruptions = level5.enemies.filter((w) => w.releasedBy === UNCORKED.event)
     expect(eruptions).toHaveLength(1)
-    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!shippedLevel(l.id).volcanoPlug)
+    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!l.mechanics?.volcanoPlug)
     expect(eruptions[0].spawnDelay!).toBeLessThan(pacingTimes().bossAt)
     expect(level5.boss?.type).toBe('magmaTitan')
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)
@@ -197,8 +197,17 @@ describe('LevelRegistry', () => {
     }
   })
 
+  it('a dune slip (#1364) is a desert level\'s with one `slip` wave, and every such level has one', () => {
+    const withSlip = levels.filter((l) => l.mechanics?.duneSlip)
+    expect(withSlip.map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.slip)).map((l) => l.id))
+    for (const l of withSlip) {
+      expect(l.biome).toBe('desert')
+      expect(l.enemies.filter((w) => w.slip)).toHaveLength(1)
+    }
+  })
+
   it('a haboob (#1363) is a desert level\'s, timed from its sandstorm wave', () => {
-    const withHaboob = levels.filter((l) => l.environment.haboob)
+    const withHaboob = levels.filter((l) => l.mechanics?.haboob)
     expect(withHaboob.map((l) => l.id)).toEqual(['level2'])
     for (const l of withHaboob) {
       expect(l.biome).toBe('desert')

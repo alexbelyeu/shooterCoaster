@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react'
-import type { LevelMechanicConfigs, LevelMechanics } from '@/types/level'
+import type { EnemyWave, LevelMechanicConfigs, LevelMechanics } from '@/types/level'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import type { AtmosphereConfig } from '@/levels/environments/atmosphere'
 import type { FogModifiers } from '@/levels/environments/shared/sceneFog'
+import type { PlacedTree } from '@/levels/environments/shared/treePlacement'
 
 /**
  * Level mechanics that register themselves (#1726). A mechanic (a set piece, a bonus target, a twist) is one module in
@@ -29,6 +30,10 @@ export interface MechanicProps<C> {
   atmosphere: AtmosphereConfig
   /** The scene fog's modifiers (`shared/sceneFog.ts`), for a mechanic that closes the fog in. */
   fog: FogModifiers
+  /** The level's waves (a Boss Rush stage's too, though it spawns none), for a mechanic timed or placed from one of them. */
+  waves: readonly EnemyWave[]
+  /** The level's placed trees (`placeTrees`), for a mechanic that reaches them (the Overflow sets them alight). */
+  trees: readonly PlacedTree[]
 }
 
 /** A mechanic module's `mechanic` export. */
@@ -76,4 +81,9 @@ export function runMechanics(
     out.push({ id, mechanic, config })
   }
   return out
+}
+
+/** The configs of the mechanics a run mounts (`runMechanics`), by id: what `BiomeDefinition.standOn` reads. */
+export function mountedConfigs(run: readonly RunMechanic[]): LevelMechanics {
+  return Object.fromEntries(run.map((m) => [m.id, m.config])) as LevelMechanics
 }

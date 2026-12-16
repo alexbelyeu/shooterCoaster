@@ -67,8 +67,10 @@ world's folder, `biomes/<biome>/mechanics/<id>.ts` (its file name is its id). It
 `declare module '@/types/level' { interface LevelMechanicConfigs { <id>: <config type> } }`. The level opts in with
 `mechanics: { <id>: <config> }` in its config. The world's `world.ts` gathers the folder, `LevelScene` and
 `BiomeEnvironment` mount what the level lists, so a new mechanic touches only its world's folder, its level's config and
-its own tests. Its pure rules stay in plain modules beside it (`mammoth.ts`, `shelfBreak.ts`), as before. Level 4's
-mammoth and shelf break are the first; older mechanics still on their own `LevelConfig` fields move over level by level.
+its own tests. Its pure rules stay in plain modules beside it (`mammoth.ts`, `shelfBreak.ts`), as before. A mechanic timed
+or placed from a wave reads the level's `waves` (the haboob, the dune slip); one that needs what its biome's Features
+draws shares it through a small module (`volcanic/volcanoShared.ts`: the cone's flood light, the flows' material). Levels
+2, 4, 5 and 7 are on the registry; older mechanics still on their own `LevelConfig` fields move over level by level (#1877).
 
 **Where a world's cast lives** (#1188): a world's enemies and boss keep their geometry and materials in asset
 modules only its own chunk imports, `src/entities/enemies/<world>EnemyAssets.ts` and

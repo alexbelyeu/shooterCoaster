@@ -20,7 +20,7 @@ export interface BakeSpec {
   barker: boolean
   /** The level's ice shelf breaks (`LevelConfig.environment.shelfBreak`, #1384). */
   shelfBreak: boolean
-  /** The level's lava overflows (`LevelConfig.environment.overflow`, #1386). */
+  /** The level's lava overflows (`LevelConfig.mechanics.overflow`, #1386). */
   overflow: boolean
   /** The level has a dune slip (a `slip` wave, #1364). */
   duneSlip: boolean

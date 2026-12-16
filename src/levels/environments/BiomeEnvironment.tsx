@@ -3,8 +3,7 @@ import { useMemo, useRef, useEffect, useContext, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { atmosphereFor } from './nightPreset'
-import type { BiomeType, DarkSectionSpec, LevelConfig, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
-import type { SlipSite } from '@/entities/spawning/slipSpec'
+import type { BiomeType, DarkSectionSpec, EnemyWave, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { RunMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
@@ -41,14 +40,7 @@ interface BiomeEnvironmentProps {
   whale?: WhaleBreachSpec
   maelstrom?: MaelstromSpec
   rogueWave?: RogueWaveSpec
-  /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
-  haboobAt?: number
-  /** Where its dune slip stands (#1364: its `slip` wave's dune). */
-  duneSlip?: SlipSite
-  /** The level's Grid Down (`environment.gridDown`, City's Features). */
-  gridDown?: boolean
   seaArch?: SeaArchSpec
-  lavaBombs?: LevelConfig['lavaBombs']
   /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`), on the day ride only (Theme Park's Features). */
   highStriker?: boolean
   /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`), out of Boss Rush (Jungle's Features). */
@@ -65,12 +57,10 @@ interface BiomeEnvironmentProps {
   breakableSpans?: readonly { from: number; to: number }[]
   /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features): the track fraction its cut closes at. */
   ropeBridge?: number
-  /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
-  volcanoPlug?: boolean
-  /** Level 5's Overflow (#1386, `environment.overflow`, Volcanic's Features), not in Boss Rush. */
-  overflow?: boolean
   /** The level's mechanics this run mounts (`runMechanics`, #1726), after the biome's Features. */
   mechanics: readonly RunMechanic[]
+  /** The level's waves, for a mechanic timed or placed from one (`MechanicProps.waves`). */
+  waves: readonly EnemyWave[]
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -95,10 +85,6 @@ export default function BiomeEnvironment({
   whale,
   maelstrom,
   rogueWave,
-  lavaBombs,
-  haboobAt,
-  duneSlip,
-  gridDown,
   seaArch,
   highStriker,
   overgrowth,
@@ -108,9 +94,8 @@ export default function BiomeEnvironment({
   cloudParting,
   breakableSpans,
   ropeBridge,
-  volcanoPlug,
-  overflow,
   mechanics,
+  waves,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -185,11 +170,11 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} haboobAt={haboobAt} duneSlip={duneSlip} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} echo={echo} overgrowth={overgrowth} highStriker={highStriker} volcanoPlug={volcanoPlug} overflow={overflow} trees={trees} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} echo={echo} overgrowth={overgrowth} highStriker={highStriker} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
       {mechanics.map(({ id, mechanic: { Component }, config }) => (
-        <Component key={id} config={config as never} heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} atmosphere={atmosphere} fog={fogMods} />
+        <Component key={id} config={config as never} heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} atmosphere={atmosphere} fog={fogMods} waves={waves} trees={trees} />
       ))}
 
       {/* Ambient air particles around the camera */}

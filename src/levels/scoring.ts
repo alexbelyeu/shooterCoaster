@@ -131,7 +131,7 @@ export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix:
 export const SLUICE_GLYPH_ID = 'sluice-glyph'
 
 /**
- * A lava bomb's airburst (#1377, level 5, `LevelConfig.lavaBombs`): its blast's kills score as kills, and each past the first
+ * A lava bomb's airburst (#1377, level 5, `mechanics.lavaBombs`): its blast's kills score as kills, and each past the first
  * adds `perExtraKill` (at most `maxExtraKills`) at the combo of the moment, on the bonus side: outside `maxScore`'s base.
  */
 export const AIRBURST = { perExtraKill: 10, maxExtraKills: 5 } as const
