@@ -4,7 +4,7 @@ import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoint
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
   BEAT_SWING, ROC, ROC_BEAT, ROC_CARRY, ROC_DIVE, ROC_FALL, ROC_THROW, ROCK_KEEL, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut,
-  landingIndex, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap, type CarryState, type DiveState, type RocPose,
+  islandGrabAt, landingIndex, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap, type CarryState, type DiveState, type RocPose,
 } from './stormRocMotion.hot'
 import type { ArcTable } from '@/track/arcLength'
 import { fallDrop } from './bossAim.hot'
@@ -225,6 +225,19 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     const j = landingIndex(track, car, 190, -800)
     expect(j).toBeGreaterThanOrEqual(car)
     expect(track.s[j] - track.s[car]).toBeLessThanOrEqual(ROC_CARRY.reach + 4)
+  })
+
+  it('flies a carried island from its place on the skyline up into its claws through the grab (#1531)', () => {
+    const isle = { x: -488, top: -112, z: 1068 }
+    const talon = new THREE.Vector3(200, 600, 900)
+    const at = (k: number) => islandGrabAt(new THREE.Vector3(), isle, talon, k)
+    expect(at(0).toArray()).toEqual([isle.x, isle.top, isle.z])
+    expect(at(1).toArray()).toEqual(talon.toArray())
+    expect(at(0.5).y).toBeGreaterThan(isle.top)
+    expect(at(0.5).y).toBeLessThan(talon.y)
+    // In place: the talon point is its own output
+    const out = talon.clone()
+    expect(islandGrabAt(out, isle, out, 1).toArray()).toEqual(talon.toArray())
   })
 })
 

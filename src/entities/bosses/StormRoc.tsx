@@ -17,6 +17,8 @@ import { indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { breakSpanAt, breakableSpansOnShow } from '@/track/trackBreaks.hot'
 import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
+import { carriedIsland, putIslandsBack, takeIsland } from '@/levels/environments/biomes/sky/islandCarries'
+import type { Island } from '@/levels/environments/biomes/sky/skyLayout'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
 import { ROC_BOLT, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
@@ -29,7 +31,7 @@ import { aimPoint } from './bossProjectile.hot'
 import { followHeading, smooth } from './bossCycle.hot'
 import {
   ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut, landingIndex, passedCamera, spanLandingIndex,
-  rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type DiveState, type RocPose,
+  islandGrabAt, rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type DiveState, type RocPose,
   ROCK_KEEL,
 } from './stormRocMotion.hot'
 
@@ -149,6 +151,10 @@ export default function StormRoc(props: BossProps) {
         id: `${BOSS_PROJECTILE_PREFIX}${id}:rock`,
         /** In its claws (grabbed or held). */
         held: false,
+        /** The island this carry tore off the skyline (#1531), none past the last. */
+        isle: undefined as Island | undefined,
+        /** Its age when this carry's grab started: the rock turns from its island's yaw from then. */
+        grabbedAt: 0,
         falling: false,
         /** Its fall so far, 0 → 1, over `fallS` s. */
         s: 0,
@@ -270,6 +276,9 @@ export default function StormRoc(props: BossProps) {
     })
   }, [sim, track, endRock])
 
+  // Mounted once a run: the islands its last run carried off are back.
+  useEffect(putIslandsBack, [])
+
   useEffect(() => {
     if (isE2E) {
       e2eBoss.projectiles = () => {
@@ -346,10 +355,20 @@ export default function StormRoc(props: BossProps) {
 
       const r = sim.rock
       if (fighting && (_carry.stage === 'grab' || _carry.stage === 'hold')) {
-        r.held = true
+        if (!r.held) {
+          // It tears the carry's island off the skyline (#1531), gone for the rest of the run.
+          r.held = true
+          r.grabbedAt = age
+          r.isle = carriedIsland(_carry.n)
+          takeIsland(_carry.n)
+          if (r.isle) getExplosionPool()?.explode(_at.set(r.isle.x, r.isle.top, r.isle.z), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+        }
         root.localToWorld(r.pos.copy(TALON))
-        // Torn off an island below, it comes up into its claws.
-        if (_carry.stage === 'grab') r.pos.y -= ROC_CARRY.rise * (1 - smooth(_carry.k))
+        if (_carry.stage === 'grab') {
+          // The island flies up into its claws; past the last island a rock comes up from below.
+          if (r.isle) islandGrabAt(r.pos, r.isle, r.pos, _carry.k)
+          else r.pos.y -= ROC_CARRY.rise * (1 - smooth(_carry.k))
+        }
       } else if (r.held) {
         // Its carry's drop, or its defeat: it lets go.
         r.held = false
@@ -365,7 +384,10 @@ export default function StormRoc(props: BossProps) {
       if (rm) {
         rm.visible = r.held || r.falling
         rm.position.copy(r.pos)
-        rm.rotation.set(0, age * 0.5, r.falling ? r.s * 0.6 : 0)
+        rm.rotation.set(0, (r.isle?.yaw ?? 0) + (age - r.grabbedAt) * 0.5, r.falling ? r.s * 0.6 : 0)
+        // An island shrinks to the rock its claws hold as it comes up.
+        const isle = r.held && _carry.stage === 'grab' ? r.isle : undefined
+        rm.scale.setScalar(isle ? isle.radius + (ROC_CARRY.rockRadius - isle.radius) * smooth(_carry.k) : ROC_CARRY.rockRadius)
       }
 
       const arcMesh = arcs.current

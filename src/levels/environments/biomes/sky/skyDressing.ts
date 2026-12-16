@@ -65,7 +65,8 @@ export const RIDE_SEEN = 700
 
 type IsleKind = 'port' | 'village' | 'garden'
 
-export function skyDressing(layout: SkyLayout, track: ArcTable): SkyDressing {
+/** `bare`: islands left undressed (the ones the Kite Fortress carries off, #1531), dressed and then cleared so the rest keep their seeds. */
+export function skyDressing(layout: SkyLayout, track: ArcTable, bare: readonly number[] = []): SkyDressing {
   const index = buildTrackIndex(track)
   const rng = createRng(1754)
   const props: Prop[] = []
@@ -78,7 +79,7 @@ export function skyDressing(layout: SkyLayout, track: ArcTable): SkyDressing {
     !(Math.abs(z - STATION.z) < 40 + r && x > STATION.x - 70 - r)
 
   let rideIsles = 0
-  layout.islands.forEach((isle, n) => {
+  const dress = (isle: Island, n: number) => {
     const d = new Dresser(isle, rng, props, ropes, (x, z, r) => clearOfRide(x, z, r) && (n > 0 || harbourFree(x, z, r)))
     d.rim(n >= layout.skyline ? 0.4 : 1)
     if (n === 0) return d.town()
@@ -89,6 +90,15 @@ export function skyDressing(layout: SkyLayout, track: ArcTable): SkyDressing {
       const kind = n === 1 ? 'garden' : kinds[rideIsles++ % 3]
       d[kind]()
     } else d.outlying()
+  }
+  layout.islands.forEach((isle, n) => {
+    const propCount = props.length
+    const ropeCount = ropes.length
+    dress(isle, n)
+    if (bare.includes(n)) {
+      props.length = propCount
+      ropes.length = ropeCount
+    }
   })
   return { props, ropes }
 }

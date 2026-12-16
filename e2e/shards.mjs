@@ -9,7 +9,7 @@ export const UI_STEPS = ['title', 'landing', 'levelSelect', 'daily', 'bossRush',
 /** On the run's first level; `frenzy` happens inside its ride and `seed` compares against that ride's spawns. */
 export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry']
 /** `tour`, `shot`, `results` and `share` check the ride's own page (`tour` before the ride, the others after its combat). */
-export const LEVEL_STEPS = ['ride', 'tour', 'shot', 'results', 'share', 'wave', 'weather', 'bloom', 'boss', 'pickup', 'switch', 'dark', 'audio', 'night', 'pacing']
+export const LEVEL_STEPS = ['ride', 'tour', 'shot', 'results', 'share', 'wave', 'weather', 'bloom', 'boss', 'pickup', 'split', 'switch', 'dark', 'audio', 'night', 'pacing']
 export const STEPS = [...UI_STEPS, ...FIRST_LEVEL_STEPS, ...LEVEL_STEPS]
 
 /** The levels each of these steps runs on: the smoke's checks (WAVE_CHECK…) take their level from here, the boss step from BOSS_CHECKS. */
@@ -19,6 +19,7 @@ export const STEP_LEVELS = {
   bloom: ['level8'],
   boss: BOSS_CHECKS.map((c) => c.level),
   pickup: ['level1'],
+  split: ['level1'],
   switch: ['level6'],
   dark: ['level6'], // on the `switch` step's run (NEEDS)
   audio: ['level1'],
@@ -67,7 +68,7 @@ export const NIGHTLY_PARTS = {
   modes: { steps: [...MODE_STEPS, ...RIDE_STEPS], levels: MODES_LEVELS },
   rides: { steps: RIDE_STEPS, levels: RIDES_LEVELS },
   'rides-late': { steps: RIDE_STEPS, exceptLevels: [...MAIN_LEVELS, ...MODES_LEVELS, ...RIDES_LEVELS] },
-  deep: { steps: ['wave', 'weather', 'bloom', 'boss', 'pickup', 'switch', 'dark', 'audio', 'night'] },
+  deep: { steps: ['wave', 'weather', 'bloom', 'boss', 'pickup', 'split', 'switch', 'dark', 'audio', 'night'] },
   pacing: { steps: ['pacing'], levels: PACING_LEVELS, gatePrograms: true },
   'pacing-mid': { steps: ['pacing'], levels: PACING_MID_LEVELS, gatePrograms: true },
   'pacing-late': { steps: ['pacing'], exceptLevels: [...PACING_LEVELS, ...PACING_MID_LEVELS], gatePrograms: true },
