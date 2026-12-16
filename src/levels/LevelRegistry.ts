@@ -621,7 +621,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level10',
     name: 'Haunted Mine',
-    description: 'Bats, ghost lanterns and skeleton miners in a haunted mine',
+    description: 'Bats, ghost lanterns and skeletons in a haunted mine',
     order: 10,
     biome: 'mine',
     // 178 bats (12 of them roosting, each shot asleep for QUIET; 124 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4285) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) = 5025
