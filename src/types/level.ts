@@ -54,6 +54,8 @@ interface TrackBase {
    * (`setPieces.ts` `withDragUnder`, read by `entities/bosses/Kraken.tsx`); none when unset.
    */
   dragUnder?: { from: number; to: number }
+  /** The Coil (#1414): the track fractions a boss wraps its body round (`setPieces.ts` `withCoil`, read by `entities/bosses/wyrmCoil.ts`). */
+  coil?: { from: number; to: number }
   /** Special ride mechanics (#699, `src/track/mechanics.ts`): they set a v2 ride's zones and stops; only a junction runs on either ride. */
   mechanics?: readonly RideMechanic[]
 }

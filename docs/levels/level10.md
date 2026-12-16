@@ -120,7 +120,7 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 3. #1411 The Ghost Shift, the mid-run twist (was the Blackout, #1360) (after #1410, #1338, #1341).
 4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm. **Built**: `biomes/mine/singingGeode.ts` and `SingingGeode.tsx` (a `prop` target on the geode straight, 34–38 s; its wide echo `GEODE_ECHO` reveals every bat for 3 s, the crystals' wave through `GeodeGlow`, "The Geode Sings!" `GEODE_SINGS` in `maxScore`); the note calls the boss in up to 2 s early (`bossModel.ts` `BOSS_CALL`): the Wyrm bursts out sooner).
 5. #1337 (built) The Mine Wyrm, blind, hunting echoes: `MineWyrm.tsx`, `wyrmMotion.hot.ts`. It bursts out of the floor at 40 s on the helix, each hunt rears to the newest echo not off its own body (every shot pings while it fights, `ECHO_LISTENER`) or, with none for 3 s, the car, strikes there clamped to the frame, and dives (back crystals shut); its crystals broken, it dives and resurfaces on its heart under a rain of rocks. The Coil (#1414) is still to come.
-6. #1414 The Coil, the boss's ride-changing phase (was Swallowed, #1360) (after #1337, #1341).
+6. #1414 (built) The Coil, the boss's ride-changing phase (was Swallowed, #1360): `wyrmCoil.ts` / `wyrmCoil.hot.ts` on the track's `coil` span (`mineTrack.ts`).
 
 Kept, with notes from this brief added: #1338 ghost lanterns (the flames the Ghost Shift lights; a spawn hook for #1339), #1339
 skeleton miners (on #1341's drift rail; the ghost leaves the body), #1340 the cave's look (the geode's singing crystal; it

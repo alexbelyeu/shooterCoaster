@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+import { buildArcTable } from '@/track/arcLength'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { withCoil } from '@/track/setPieces'
+import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
+import { COIL_CAR, COIL_REACH, COIL_STEP, WYRM_COIL, buildCoil } from './wyrmCoil'
+import {
+  COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartPoint, heartS, pulseBetween,
+  pulseTell, type CoilFrame, type CoilPose,
+} from './wyrmCoil.hot'
+
+const table = withCoil(buildArcTable(createTrackCurve(MINE_LEVEL_TRACK)), MINE_LEVEL_TRACK.coil)
+const coil = buildCoil(table)!
+const frame = (): CoilFrame => ({ cx: 0, cy: 0, cz: 0, nx: 0, nz: 0, bx: 0, by: 0, bz: 0, inner: 0, half: 0 })
+const pose = (): CoilPose => ({ radius: 0, away: 0, down: 0 })
+const P = () => ({ x: 0, y: 0, z: 0 })
+const f = frame()
+/** Over the helix's speed (`mineTrack.ts` `SPEED.helix`, 160), so the car rides on past where it fell. */
+const RIDE_SPEED = 180
+const p = pose()
+
+/** The car's middle over the rails, every sample from the frames' start to past the span's end: its swept path. */
+const path: number[][] = []
+for (let i = 0; i < table.count; i++) {
+  if (table.s[i] >= coil.start && table.s[i] <= coil.to + 400) path.push([table.x[i], table.y[i] + WYRM_COIL.axisUp, table.z[i]])
+}
+const toPath = (q: { x: number; y: number; z: number }) => {
+  let best = Infinity
+  for (const c of path) best = Math.min(best, Math.hypot(q.x - c[0], q.y - c[1], q.z - c[2]))
+  return best
+}
+const carAt = (s: number) => {
+  coilFrame(f, coil, s)
+  return { x: f.cx, y: f.cy + f.half, z: f.cz }
+}
+
+/** Its segments' and head's centres `since` s after it closed, `sinceDefeat` after it fell (-1 fighting). */
+function body(since: number, sinceDefeat: number) {
+  coilPose(p, since, sinceDefeat, pulseTell(since))
+  const out: { q: { x: number; y: number; z: number }; reach: number; s: number }[] = []
+  for (let i = 0; i < WYRM_COIL.segments; i++) {
+    const s = coilSegmentS(coil, i)
+    out.push({ q: coilPoint(P(), coilFrame(f, coil, s), coilAngle(coil, s, since), p), reach: COIL_REACH.segment, s })
+  }
+  p.radius += WYRM_COIL.headOut
+  out.push({ q: coilPoint(P(), coilFrame(f, coil, coil.to), coilAngle(coil, coil.to, since), p), reach: COIL_REACH.head, s: coil.to })
+  return out
+}
+
+describe('the Wyrm coil (#1414)', () => {
+  it('wraps level 10 helix last turns, and nothing on a track without a coil', () => {
+    expect(coil.to - coil.from).toBeGreaterThan(800)
+    expect(buildCoil(buildArcTable(createTrackCurve({ ...MINE_LEVEL_TRACK, coil: undefined })))).toBeNull()
+    // Where the helix runs under its last turns the spiral wraps both
+    expect(Math.max(...coil.half)).toBeGreaterThan(40)
+  })
+
+  it('keeps every segment and its head clear of the car path as it closes and while it fights', () => {
+    let worst = Infinity
+    const times: [number, number][] = []
+    for (let t = 0; t < 12; t += 0.1) times.push([t, -1])
+    for (const [t, d] of times) {
+      for (const b of body(t, d)) worst = Math.min(worst, toPath(b.q) - b.reach - COIL_CAR.radius)
+    }
+    expect(worst).toBeGreaterThanOrEqual(COIL_CAR.gap)
+  })
+
+  it('passes close round the car all along the span: a near miss', () => {
+    let widest = 0
+    const segs = body(5, -1)
+    for (let s = coil.from + 100; s < coil.to - 100; s += 25) {
+      const car = carAt(s)
+      let near = Infinity
+      for (const b of segs) near = Math.min(near, Math.hypot(b.q.x - car.x, b.q.y - car.y, b.q.z - car.z) - b.reach - COIL_CAR.radius)
+      widest = Math.max(widest, near)
+    }
+    expect(widest).toBeLessThanOrEqual(COIL_CAR.nearMiss)
+  })
+
+  it('holds the heart ahead of the car in its view, clear of the rails', () => {
+    let worstBearing = 0
+    let worstGap = Infinity
+    for (let s = coil.start + 900; s < coil.to; s += 25) {
+      const car = carAt(s)
+      const ahead = carAt(s + 20)
+      const hx = ahead.x - car.x
+      const hz = ahead.z - car.z
+      const heart = heartPoint(P(), coilFrame(f, coil, heartS(s)))
+      const dx = heart.x - car.x
+      const dz = heart.z - car.z
+      const fwd = (dx * hx + dz * hz) / Math.hypot(hx, hz)
+      const bearing = (Math.acos(Math.max(-1, Math.min(1, fwd / Math.hypot(dx, dz)))) * 180) / Math.PI
+      if (heartS(s) > s + 150) worstBearing = Math.max(worstBearing, bearing)
+      worstGap = Math.min(worstGap, toPath(heart) - COIL_REACH.heart - COIL_CAR.radius)
+    }
+    expect(worstBearing).toBeLessThan(40)
+    expect(worstGap).toBeGreaterThan(0)
+  })
+
+  it('keeps the heart ahead of a car at or past the span\'s end, on frames that reach it', () => {
+    for (const s of [coil.to - 40, coil.to, coil.to + 100, coil.to + 400]) {
+      expect(heartS(s)).toBeGreaterThanOrEqual(s + WYRM_COIL.heartAhead)
+    }
+    expect(coil.start + (coil.count - 1) * COIL_STEP).toBeGreaterThanOrEqual(coil.to + 400)
+  })
+
+  it('tells before each pulse: the coils clench, then the pulse fires once', () => {
+    let pulses = 0
+    for (let t = 1 / 60; t < 20; t += 1 / 60) {
+      if (!pulseBetween(t - 1 / 60, t)) continue
+      pulses++
+      expect(pulseTell(t - 0.02)).toBeGreaterThan(0.95)
+      expect(pulseTell(t + 0.05)).toBe(0)
+    }
+    expect(pulses).toBe(Math.floor((20 - COIL_PULSE.first) / COIL_PULSE.every))
+    expect(pulseTell(COIL_RISE.riseS + 0.3)).toBe(0)
+  })
+
+  it('goes slack clear of the car riding on from where it fell', () => {
+    let worst = Infinity
+    for (let kill = coil.from; kill <= coil.to; kill += 50) {
+      for (let d = 0; d <= COIL_SLACK.seconds; d += 0.1) {
+        const car = carAt(kill + RIDE_SPEED * d)
+        for (const b of body(6, d)) worst = Math.min(worst, Math.hypot(b.q.x - car.x, b.q.y - car.y, b.q.z - car.z) - b.reach - COIL_CAR.radius)
+      }
+    }
+    expect(worst).toBeGreaterThanOrEqual(COIL_CAR.gap)
+  })
+
+  it('goes slack: wider and sunk when it falls, off the helix', () => {
+    const fighting = body(6, -1)
+    const slack = body(6, COIL_SLACK.seconds)
+    const mean = (b: typeof slack, k: (q: { x: number; y: number; z: number }) => number) => b.reduce((a, x) => a + k(x.q), 0) / b.length
+    expect(mean(slack, (q) => q.y)).toBeLessThan(mean(fighting, (q) => q.y) - 250)
+    expect(mean(slack, toPath)).toBeGreaterThan(mean(fighting, toPath) + 150)
+    expect(coilPose(pose(), 6, COIL_SLACK.seconds, 0).down).toBeGreaterThan(300)
+  })
+})
