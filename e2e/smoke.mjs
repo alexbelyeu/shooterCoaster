@@ -1040,8 +1040,9 @@ async function ghostProblems(page, id) {
  * runner it found nothing for 20 s at a held 11 s of level1), and holds it again as it returns. Level 1's balloons slip
  * away a few game seconds after they are seen (#1059), so on a slow runner the screen can be empty until the next wave:
  * past 20 s the search goes on (up to 90 s) while that wave is not yet in and a few seconds old.
+ * `shootable`: only an enemy the rider can shoot (`shootablePoints`: not tiny, not behind the world), with its `hitPx`.
  */
-async function frozenEnemyTarget(page) {
+async function frozenEnemyTarget(page, { shootable = false } = {}) {
   const start = Date.now()
   const held = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
   let waitFor = null
@@ -1049,7 +1050,7 @@ async function frozenEnemyTarget(page) {
     for (;;) {
       await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
       await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
-      const [target] = await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1))
+      const [target] = await page.evaluate((s) => (s ? window.__SC_TEST__.shootablePoints(1) : window.__SC_TEST__.enemyScreenPoints(1)), shootable)
       if (target || (await page.evaluate(() => window.__SC_TEST__.phase())) !== 'playing') return target ?? null
       const wave = await page.evaluate(() => window.__SC_TEST__.nextWave())
       waitFor ??= wave?.due ?? null
@@ -1081,14 +1082,18 @@ async function gamepadProblems(page, id) {
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] })
     window.dispatchEvent(new Event('gamepadconnected'))
   })
-  const target = await frozenEnemyTarget(page)
+  // The nearest shootable enemy, not just the nearest on screen: that one can be a far balloon a few px across whose hit
+  // radius is under the stick's 4 px aim error, so every bullet passed it (#1847: 275 shots, 0 hits, aim 4 px).
+  const target = await frozenEnemyTarget(page, { shootable: true })
   const from = await page.evaluate(() => window.__SC_TEST__.aimPoint())
   const result = { target: target ?? null, from, aimErrorPx: null, aimFrames: 0, shots: 0, hits: 0 }
   if (!target) {
     problems.push('gamepad: no enemy on screen to aim at')
   } else {
-    // Steer like a player: deflection eases off as the crosshair closes in, in rAF frames (the pad's poll rate).
+    // Steer like a player: deflection eases off as the crosshair closes in, in rAF frames (the pad's poll rate), until the
+    // crosshair is well inside the enemy's hit radius.
     Object.assign(result, await page.evaluate(async (t) => {
+      const close = Math.min(4, Math.max(1, t.hitPx / 2))
       const api = window.__SC_TEST__
       const pad = window.__scPad
       let frames = 0
@@ -1098,7 +1103,7 @@ async function gamepadProblems(page, id) {
         const dx = t.x - a.x
         const dy = t.y - a.y
         err = Math.hypot(dx, dy)
-        if (err < 4) break
+        if (err < close) break
         const d = 0.15 + 0.85 * Math.sqrt(Math.min(1, err / 400))
         pad.axes[2] = (dx / err) * d
         pad.axes[3] = (dy / err) * d
@@ -1109,7 +1114,7 @@ async function gamepadProblems(page, id) {
       pad.axes[3] = 0
       return { aimErrorPx: err, aimFrames: frames }
     }, target))
-    if (!(result.aimErrorPx < 8)) problems.push(`gamepad: the right stick left the crosshair ${result.aimErrorPx.toFixed(0)} px off the enemy after ${result.aimFrames} frames`)
+    if (!(result.aimErrorPx < target.hitPx)) problems.push(`gamepad: the right stick left the crosshair ${result.aimErrorPx.toFixed(1)} px off the enemy (hit radius ${target.hitPx.toFixed(1)} px) after ${result.aimFrames} frames`)
     const before = await getStats(page)
     const hitsBefore = await page.evaluate(() => window.__SC_TEST__.combat.hits)
     // Bullets step a fixed 0.05 s a frame while RT is held and the hit is awaited, which also turns off their 5 s
@@ -1132,7 +1137,7 @@ async function gamepadProblems(page, id) {
     if (result.shots === 0) problems.push('gamepad: holding RT fired no shots')
     else if (result.hits === 0) {
       const inFlight = await page.evaluate(() => window.__SC_TEST__.bullets().drawn)
-      problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing (${inFlight} bullets in flight, target ${target.x.toFixed(0)},${target.y.toFixed(0)})`)
+      problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing (${inFlight} bullets in flight, target ${target.x.toFixed(0)},${target.y.toFixed(0)}, hit radius ${target.hitPx.toFixed(1)} px)`)
     }
   }
   await page.evaluate(() => {
@@ -2575,7 +2580,13 @@ async function repairCheck(page, id) {
   if (!before.crew) return { problems: [], result: null }
   // The ride is held past the first street's bots (their drone has flown off by then): let the level run to the next
   // street and shoot its first bot on screen the frame it can be, holding the level timer again from there.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+  // The car rides on game time (`rideRate` 1, as at 60 fps) like the drone flies: on the frame's own time a slow runner
+  // (~0.5-1.2 s a frame against game time's 0.25 s cap) carried the car past the wreck before the drone reached it (#1826).
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.holdLevelTime = false
+    s.rideRate = 1
+  })
   const down = await page
     .waitForFunction(() => {
       const s = window.__SC_TEST__
@@ -2586,13 +2597,22 @@ async function repairCheck(page, id) {
     .then((h) => h.jsonValue(), () => null)
   await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
   if (!down) {
-    const now = await page.evaluate(() => window.__SC_TEST__.repairs())
+    const now = await page.evaluate(() => {
+      const s = window.__SC_TEST__
+      s.rideRate = null
+      return s.repairs()
+    })
     return { problems: [`repair drones: no billboard bot in a free drone's reach (${JSON.stringify(now)})`], result: { before, now } }
   }
+  // Frozen on the frame the mending is first seen, in that same call: a round trip later the car had ridden on (#1826).
   const mending = await page
-    .waitForFunction(() => window.__SC_TEST__.repairs().mending > 0, null, { timeout: 30000, polling: 50 })
+    .waitForFunction(() => {
+      const s = window.__SC_TEST__
+      if (s.repairs().mending === 0) return false
+      s.setTimeScale(0)
+      return true
+    }, null, { timeout: 30000, polling: 'raf' })
     .then(() => true, () => false)
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const atShot = await page.evaluate(() => window.__SC_TEST__.repairs())
   await page.screenshot({ path: path.join(OUT, `${id}-repair.png`), timeout: SHOT_TIMEOUT })
@@ -2606,7 +2626,11 @@ async function repairCheck(page, id) {
     const clip = { x: Math.min(vp.width - w, Math.max(0, Math.round(cx - w / 2))), y: Math.min(vp.height - h, Math.max(0, Math.round(cy - h / 2))), width: w, height: h }
     await page.screenshot({ path: path.join(OUT, `${id}-repair-closeup.png`), clip, scale: 'css', timeout: SHOT_TIMEOUT })
   }
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.rideRate = null
+    s.setTimeScale(1)
+  })
   const rebuilt = await page
     .waitForFunction((n) => window.__SC_TEST__.repairs().rebuilt > n, before.rebuilt, { timeout: 30000, polling: 100 })
     .then(() => true, () => false)
@@ -4226,9 +4250,9 @@ async function settingsLayout(page, label, { fromTitle = false } = {}) {
   if (r.quality.length !== 4) problems.push(`${r.quality.length} quality options (${r.quality.join('/')}), expected Auto / Low / Med / High`)
   if (r.aimAssist.join('/') !== 'Off/Normal/Strong') problems.push(`aim assist options ${r.aimAssist.join('/') || 'missing'}, expected Off / Normal / Strong (#1286)`)
   if (r.sliders !== 2) problems.push(`${r.sliders} volume sliders, expected music + effects`)
-  const switches = 4 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
+  const switches = 5 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
   if (r.switches !== switches)
-    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
+    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + reduced camera motion + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
   if (r.smallTargets) problems.push(`${r.smallTargets} settings control(s) under the 44 px touch target`)
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
@@ -4275,11 +4299,53 @@ async function controlsProblems(page) {
   return problems
 }
 
+/** The most a Reduced camera motion ride may tilt the horizon (degrees): float error, not a lean. */
+const STEADY_ROLL_MAX = 0.5
+/** The seat tilt (degrees) a scanned point needs to count as banked. */
+const STEADY_BANK_MIN = 5
+
+/**
+ * Reduced camera motion on (#1823): ride level 1, jump through `SPEED_SCAN`'s points and require a level horizon
+ * (`cameraPose().roll`) and no FOV kick at every one, then shoot the most banked (`settings-steady-ride.png`).
+ */
+async function steadyRideCheck(page) {
+  if (!(await startLevelReady(page, 'level1'))) return { problems: [NOT_LOADED('level1')], result: null }
+  await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  const problems = []
+  const read = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+    return page.evaluate(() => {
+      const s = window.__SC_TEST__
+      return { roll: s.cameraPose()?.roll ?? NaN, tilt: s.cameraWeight.seatTilt, fovKick: s.cameraWeight.fovKick }
+    })
+  }
+  try {
+    let best = null
+    let worstRoll = 0
+    for (const t of SPEED_SCAN) {
+      const r = await read(t)
+      if (!(Math.abs(r.roll) <= STEADY_ROLL_MAX)) problems.push(`horizon tilted ${r.roll.toFixed(2)}° at ${t} with Reduced camera motion on (seat ${r.tilt.toFixed(1)}°)`)
+      if (r.fovKick > 0.01) problems.push(`FOV kick ${r.fovKick.toFixed(2)}° at ${t} with Reduced camera motion on`)
+      worstRoll = Math.max(worstRoll, Math.abs(r.roll))
+      if (!best || r.tilt > best.tilt) best = { t, ...r }
+    }
+    if (best.tilt < STEADY_BANK_MIN) problems.push(`no banked stretch in level 1's scan (most ${best.tilt.toFixed(1)}°)`)
+    const shot = await read(best.t)
+    await page.screenshot({ path: path.join(OUT, 'settings-steady-ride.png'), timeout: SHOT_TIMEOUT })
+    return { problems, result: { at: best.t, seatTilt: shot.tilt, roll: shot.roll, worstRoll } }
+  } finally {
+    await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+  }
+}
+
 /**
  * Settings from the title (settings.png): the card's layout, Esc back to the title, and the quality +
  * music volume picked there still set after a reload; the internal-device toggle (#446), last in the card,
  * shows the title's "not tracked" marker after that reload. The Comfort group (settings-comfort.png): Aim assist
- * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger.
+ * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger. Reduced camera
+ * motion (#1823) starts off, survives the reload on, and rides level 1 with a level horizon (`steadyRideCheck`).
  */
 async function settingsCheck(page) {
   const problems = []
@@ -4302,6 +4368,9 @@ async function settingsCheck(page) {
   if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
   await page.getByRole('radio', { name: 'Strong', exact: true }).click({ timeout: 30000 })
   await page.getByRole('switch', { name: /^Large crosshair/ }).click({ timeout: 30000 })
+  const steadySwitch = page.getByRole('switch', { name: /^Reduced camera motion/ })
+  if (await steadySwitch.isChecked({ timeout: 30000 })) problems.push('Reduced camera motion is on in a fresh browser')
+  await steadySwitch.click({ timeout: 30000 })
   const comfort = page.locator('.settings-group', { has: page.locator('h3', { hasText: 'Comfort' }) })
   await comfort.scrollIntoViewIfNeeded()
   await comfort.screenshot({ path: path.join(OUT, 'settings-comfort.png'), timeout: SHOT_TIMEOUT })
@@ -4343,20 +4412,24 @@ async function settingsCheck(page) {
     const reticle = document.querySelector('.crosshair-svg')?.getBoundingClientRect()
     return {
       quality: window.__SC_TEST__.graphics().quality, musicVolume: saved.musicVolume,
-      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, reticleWidth: reticle ? Math.round(reticle.width) : null,
+      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, reducedCameraMotion: saved.reducedCameraMotion, reticleWidth: reticle ? Math.round(reticle.width) : null,
     }
   })
   if (reloaded.quality !== 'low') problems.push(`quality "${reloaded.quality}" after a reload, expected low`)
   if (reloaded.musicVolume !== 0.3) problems.push(`music volume ${reloaded.musicVolume} after a reload, expected 0.3`)
   if (reloaded.aimAssist !== 'strong') problems.push(`aim assist "${reloaded.aimAssist}" after a reload, expected strong`)
   if (reloaded.largeCrosshair !== true) problems.push('Large crosshair off after a reload')
+  if (reloaded.reducedCameraMotion !== true) problems.push('Reduced camera motion off after a reload')
   // 48 px at normal size, ×1.6 large (Crosshair.tsx LARGE_CROSSHAIR_SCALE); null when the title draws none (a touch-first page).
   if (reloaded.reticleWidth !== null && reloaded.reticleWidth < 70) problems.push(`the title's reticle is ${reloaded.reticleWidth} px wide with Large crosshair on, expected ~77`)
   if (!(await waitVisible(page, '.internal-marker', 30000))) problems.push('no "not tracked" marker after turning on the internal-device toggle and reloading')
+  const steady = await steadyRideCheck(page)
+  problems.push(...steady.problems)
   return {
     id: 'settings',
     problems,
     settings: {
+      steady: steady.result,
       card: layout.rect, quality: [before, picked, reloaded.quality], musicVolume: reloaded.musicVolume,
       aimAssist: [aimDefault, reloaded.aimAssist], largeCrosshair: reloaded.largeCrosshair, reticleWidth: reloaded.reticleWidth,
       textures: [texturesAfterOne, texturesAfterThree],
@@ -6046,7 +6119,7 @@ async function run() {
       : ` levelTime=${r.levelTime?.toFixed(1)}s draws=${r.drawCalls} tris=${r.triangles} avgFrameMs=${r.avgFrameMs?.toFixed(1)}${sceneSummary(r.scene)}${en}` +
         ` particles=${r.particles?.points ?? '-'}${r.particles?.boostPoints ? `+${r.particles.boostPoints}` : ''}` +
         ` kills=${r.kills} (autofire ${r.combat.autofireKills}, shots ${r.combat.shotsFired}, mouse shots ${r.combat.mouseShots}) score=${r.score}` +
-        ` audioBurst=${burstSummary(r.combat.audioBurst)} translationMax=${r.combat.translationMax?.toFixed(2)} traumaMax=${r.combat.traumaMaxDeg?.toFixed(2)}° weight=${weightSummary(r.combat.cameraWeight)} gunAimErr=${r.combat.freshShot?.aimErrorDeg?.toFixed(0)}° aimJump=${r.combat.freshShot?.aimJump?.aimErrorDeg?.toFixed(0)}°(turn ${r.combat.freshShot?.aimJump?.jumpDeg?.toFixed(0)}°) bullets=${bulletSummary(r.combat.freshShot)}${r.combat.gamepad?.shots !== undefined ? ` pad=${r.combat.gamepad.shots}shots/${r.combat.gamepad.hits}hits(aim ${r.combat.gamepad.aimErrorPx?.toFixed(0)}px)` : ''}${r.combat.fireworks ? ` fireworks=${r.combat.fireworks.launched}/${r.combat.fireworks.bursts}` : ''}${r.combat.deaths?.lastStyle ? ` death=${r.combat.deaths.lastStyle}${r.combat.deaths.last?.onScreen ? '' : '(off-screen)'}` : ''}${resultsSummary(r.results)}${r.combat.killCheckSkipped ? ' killEvent=skipped(level timed out)' : ''}${programGrowthSummary(r.shaders)}${throttleSummary(r.throttled)}`
+        ` audioBurst=${burstSummary(r.combat.audioBurst)} translationMax=${r.combat.translationMax?.toFixed(2)} traumaMax=${r.combat.traumaMaxDeg?.toFixed(2)}° weight=${weightSummary(r.combat.cameraWeight)} gunAimErr=${r.combat.freshShot?.aimErrorDeg?.toFixed(0)}° aimJump=${r.combat.freshShot?.aimJump?.aimErrorDeg?.toFixed(0)}°(turn ${r.combat.freshShot?.aimJump?.jumpDeg?.toFixed(0)}°) bullets=${bulletSummary(r.combat.freshShot)}${r.combat.gamepad?.shots !== undefined ? ` pad=${r.combat.gamepad.shots}shots/${r.combat.gamepad.hits}hits(aim ${r.combat.gamepad.aimErrorPx?.toFixed(1)} of ${r.combat.gamepad.target?.hitPx?.toFixed(1)}px)` : ''}${r.combat.fireworks ? ` fireworks=${r.combat.fireworks.launched}/${r.combat.fireworks.bursts}` : ''}${r.combat.deaths?.lastStyle ? ` death=${r.combat.deaths.lastStyle}${r.combat.deaths.last?.onScreen ? '' : '(off-screen)'}` : ''}${resultsSummary(r.results)}${r.combat.killCheckSkipped ? ' killEvent=skipped(level timed out)' : ''}${programGrowthSummary(r.shaders)}${throttleSummary(r.throttled)}`
     console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.id.padEnd(10)}${r.frames === undefined ? '' : ` frames=${r.frames} in ${r.frameSeconds.toFixed(1)}s`}${extra}${note ? '' : ` ${r.seconds.toFixed(0)}s`}${r.problems?.length ? ' — ' + r.problems.join('; ') : ''}`)
     if (r.perfGate?.knownOver && r.perfGate.over.length) console.log(`     WARN over budget (known, ${r.perfGate.knownOver}): ${r.perfGate.over.join(', ')}`)
     for (const e of r.errors.slice(0, 5)) console.log(`     ${e}`)
