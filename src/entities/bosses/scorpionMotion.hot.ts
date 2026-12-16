@@ -146,6 +146,10 @@ export const SEEN_PERCH: PerchConfig = {
   slots: [...PERCH.slots, [1600, 420], [2000, 560], [2400, 700], [480, 300], [560, 160], [420, 460]],
 }
 
+/** The bare stub tries `SEEN_PERCH`'s near slot closest to the look first (#1864): held on the rider's look as the view
+ * turns, it stays in the middle of the frame. */
+export const STUB_SLOT = PERCH.slots.length + 4
+
 interface Circle {
   x: number
   z: number

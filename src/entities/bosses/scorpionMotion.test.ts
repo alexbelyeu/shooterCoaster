@@ -11,7 +11,7 @@ import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated,
 import { inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SEEN_PERCH, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
-  lungeAmount, lungeImpactBetween, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type TailPose, type PerchInput,
+  lungeAmount, lungeImpactBetween, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, STUB_SLOT, type Perch, type TailPose, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 
@@ -216,6 +216,14 @@ describe('perch (level 2)', () => {
     const h = Math.hypot(t.x, t.z) || 1
     return { index, avoid, camera: { x: table.x[at], z: table.z[at] }, forwardX: t.x / h, forwardZ: t.z / h }
   }
+
+  it('the bare stub tries the near slot closest to the look first (#1864)', () => {
+    const nearest = Math.min(...PERCH.slots.map(([ahead]) => ahead))
+    const bearing = ([ahead, side]: readonly [number, number]) => Math.atan2(side, ahead)
+    const near = SEEN_PERCH.slots.filter(([ahead]) => ahead < nearest)
+    expect(SEEN_PERCH.slots[STUB_SLOT][0]).toBeLessThan(nearest)
+    expect(bearing(SEEN_PERCH.slots[STUB_SLOT])).toBe(Math.min(...near.map(bearing)))
+  })
 
   it('SEEN_PERCH is PERCH with farther and nearer slots after it, so a normal fight keeps to its own sand', () => {
     expect(SEEN_PERCH.slots.slice(0, PERCH.slots.length)).toEqual(PERCH.slots)
