@@ -10,6 +10,7 @@ import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { createRng, hashString } from '@/utils/rng'
 import { SCORE_VALUES } from './scoring'
+import { looseBalloonCount } from '@/entities/enemies/balloonSplit'
 
 export const BARKER_CALL = {
   /** Level seconds of the first call. */
@@ -103,7 +104,8 @@ export function balloonPoints(calls: readonly BarkerCall[], colour: number, t: n
  * rider who follows the call earns it; one who shoots whatever is nearest earns a fifth of it.
  */
 export function barkerCallBonus(waves: readonly EnemyWave[]): number {
-  const balloons = waves.reduce((n, w) => n + (w.type === 'balloon' ? w.count : 0), 0)
+  // A balloon animal's loose balloons are its colour, called with it (#1608); the animal itself pays its own.
+  const balloons = waves.reduce((n, w) => n + (w.type === 'balloon' ? w.count : 0), looseBalloonCount(waves))
   return (balloons * SCORE_VALUES.balloon * (BARKER_CALL.multiplier - 1)) / CALL_COLOURS
 }
 

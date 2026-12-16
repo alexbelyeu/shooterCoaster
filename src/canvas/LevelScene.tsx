@@ -266,6 +266,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             volcanoPlug={volcanoPlug}
             overflow={overflow}
             whale={environment.whale}
+            maelstrom={environment.maelstrom}
             cloudParting={environment.cloudParting ? track : undefined}
             breakableSpans={spans}
             rogueWave={environment.rogueWave}
