@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ECHO } from '@/combat/echo'
+import { getLevelConfig } from '@/levels/LevelRegistry'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -16,7 +17,7 @@ const crystal = layout.crystals[layout.singing]
 
 describe('the Singing Geode (#1413)', () => {
   it("is level 10's, a target on the geode straight: from the storyboard's geode beat to its helix", () => {
-    expect(ride.singingGeode).toBe(true)
+    expect(getLevelConfig('level10')?.mechanics?.singingGeode).toBe(true)
     expect(GEODE_SONG.fromSecond).toBe(STORYBOARD.geode)
     expect(GEODE_SONG.toSecond).toBe(STORYBOARD.helix)
     const { from, to } = geodeWindow(ride.track.rideV2!.beats ?? [])

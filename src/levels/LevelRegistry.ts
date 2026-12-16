@@ -218,9 +218,9 @@ const LEVELS: LevelConfig[] = [
       bossAt: 32,
     }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: {
-      haboob: true,
-    },
+    environment: {},
+    // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.
+    mechanics: { haboob: true, duneSlip: true },
   },
   {
     id: 'level3',
@@ -392,13 +392,17 @@ const LEVELS: LevelConfig[] = [
     // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
     // Two are the drakes' (#1387): one of "Drakes Descend!" takes the 26 s bomb over the golems' line, one of the last `v`
     // the 33 s bomb, each flung short of the rails before the Titan arrives unless the rider shoots it first.
-    lavaBombs: { at: [4, 11, 23, 26, 28, 31, 33, 35], caught: [26, 33] },
+    // The plug (#1379) on the cone's wall blows to start the eruption; the Overflow (#1386): the lava rises over the plain
+    // from 22 s to 40 s, round the rails, after the plug blows.
+    mechanics: {
+      lavaBombs: { at: [4, 11, 23, 26, 28, 31, 33, 35], caught: [26, 33] },
+      volcanoPlug: true,
+      overflow: true,
+    },
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
       hasTrees: true,
       treeCount: 60,
-      // The Overflow (#1386): the lava rises over the plain from 22 s to 40 s, round the rails, after the plug blows.
-      overflow: true,
     },
   },
   {
@@ -512,7 +516,8 @@ const LEVELS: LevelConfig[] = [
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
     // the city comes back on from where the Helicopter falls.
-    environment: { gridDown: true },
+    environment: {},
+    mechanics: { gridDown: true },
   },
   {
     id: 'level8',
@@ -630,6 +635,8 @@ const LEVELS: LevelConfig[] = [
     maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
+    // The geode's crystal sings when shot on the geode straight (#1413): the cavern echoes and the boss is called.
+    mechanics: { singingGeode: true },
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
     // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the Mine

@@ -1,10 +1,9 @@
 import type { EnemyWave, LevelConfig } from '@/types/level'
 import { ECHO_KILL, addedBy } from '../scoring'
-import { rides as mineRides } from '../environments/biomes/mine/rides'
 import type { ScoreSource } from './types'
 
-// The Singing Geode (#1413) is ride data in the mine's chunk (`LevelRide.singingGeode`), so the bound reads the mine's rides.
-const sings = (level: LevelConfig) => Boolean((level.ride ?? mineRides[level.id])?.singingGeode)
+// The Singing Geode (#1413) is the level's `singingGeode` mechanic.
+const sings = (level: LevelConfig) => Boolean(level.mechanics?.singingGeode)
 
 /** The bats a wave brings that `level.maxScore` gives no "Echo!": every bat outside a dark wave, and any it frees. */
 const unechoedBats = (w: EnemyWave) =>

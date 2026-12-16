@@ -297,7 +297,7 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     fireworks: FIREWORK_BIOMES.includes(levelBiome),
     barker: !!config?.barkerCall,
     shelfBreak: !!config?.mechanics?.shelfBreak,
-    overflow: !!config?.environment?.overflow,
+    overflow: !!config?.mechanics?.overflow,
     duneSlip: !!config?.enemies.some((w) => w.slip),
   }
 }
