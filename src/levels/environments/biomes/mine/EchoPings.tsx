@@ -8,7 +8,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { getCollisionTargets, isEnemyTarget } from '@/combat/CollisionManager'
 import { lastShot } from '@/combat/hitFeedback'
 import { ECHO, emitPing, resetEchoPings, ringRadius } from '@/combat/echo'
-import { ECHO_PINGS } from '@/combat/echo.hot'
+import { ECHO_LISTENER, ECHO_PINGS } from '@/combat/echo.hot'
 import { DARKNESS } from '@/track/darkSection.hot'
 import { ECHO_RING } from './echoRing'
 
@@ -27,7 +27,8 @@ const _fade = new THREE.Color()
 /**
  * Echo (#1410, `combat/echo.ts`): in the mine's dark each shot (at most one every `minGapSeconds`) pings from where it
  * lands, the first enemy on its line or the rock `reach` down it, with the ping's sound; its ring (`ECHO_RING`) faces
- * the rider, sweeps out from there and fades. The bats read the same pings to light up (`Bat.tsx`).
+ * the rider, sweeps out from there and fades. The bats read the same pings to light up (`Bat.tsx`), and the Mine Wyrm
+ * hunts them (`ECHO_LISTENER`, which pings every shot while it fights, #1337).
  */
 export default function EchoPings() {
   const camera = useThree((s) => s.camera)
@@ -37,10 +38,10 @@ export default function EchoPings() {
   useEffect(() => {
     resetEchoPings(ECHO_PINGS)
     const onFire = () => {
-      if (DARKNESS.value < PING_DARKNESS) return
+      if (DARKNESS.value < PING_DARKNESS && !ECHO_LISTENER.live) return
       _ray.setFromCamera(_ndc.set(lastShot.x, lastShot.y), camera)
       const { origin, direction } = _ray.ray
-      let best: number = ECHO.reach
+      let best: number = ECHO_LISTENER.live ? ECHO_LISTENER.reach : ECHO.reach
       for (const target of getCollisionTargets()) {
         if (!isEnemyTarget(target)) continue
         const along = _to.subVectors(target.getPosition(), origin).dot(direction)

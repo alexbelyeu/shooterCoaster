@@ -5,7 +5,7 @@ import { eventBus } from '@/core/EventBus'
 export const SNOWBALL_SPLAT_EVENT = 'snowball:splat'
 /** Emitted by the Kraken when a slam throws the sea at the camera: the side as above, 0 for both edges. */
 export const SEA_SPRAY_EVENT = 'sea:spray'
-/** Emitted by the Storm Roc: 0 for the lightning of its dive's tell and its defeat (both edges), the side as above for a ball lightning going past. */
+/** Emitted by the Kite Fortress: 0 for the lightning of its dive's tell and its defeat (both edges), the side as above for a ball lightning going past. */
 export const STORM_FLASH_EVENT = 'storm:flash'
 /** Emitted by a snowman a brute threw (#1609) with the side as above as it splats past the camera unshot. */
 export const FROST_SMEAR_EVENT = 'frost:smear'
@@ -16,7 +16,7 @@ const SIDE_CLASS = { [-1]: 'is-left', 0: 'is-both', 1: 'is-right' } as const
 
 /**
  * The bosses' shared screen-edge flash (snow, sea, storm): the next boss that throws something at the camera adds its `Kind`
- * here. A short flash on the screen edge something hit: white for a snowball flying past, a sea-foam spray for a Kraken slam, cyan-white lightning for the Storm Roc, a frost
+ * here. A short flash on the screen edge something hit: white for a snowball flying past, a sea-foam spray for a Kraken slam, cyan-white lightning for the Kite Fortress, a frost
  * smear sliding off the glass for a thrown snowman.
  */
 export default function SnowSplat() {

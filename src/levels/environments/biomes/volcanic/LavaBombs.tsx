@@ -43,9 +43,6 @@ const AIM_TRACK_SPAN = 2 * LAVA_BOMB.aimRange
 
 /** A bomb time the level clock jumped past by more than this (a smoke step's `rideTo`) is skipped, not thrown late. */
 const STALE_S = 1
-/** A drake further than this from the rider is not sent for a bomb. */
-const CLAIM_RANGE = 2600
-
 /** Thrown from the crater; in a drake's claws; falling from a shot drake's; flung at the car. */
 type Stage = 'thrown' | 'carried' | 'dropped' | 'flung'
 
@@ -75,7 +72,7 @@ interface Bomb {
   end: THREE.Vector3
   /** Its speed in the claws, which a dropped bomb keeps. */
   vel: THREE.Vector3
-  /** The drake leaving after its fling (on after the bomb bursts), the seconds it has, where from and which way. */
+  /** The drake leaving after its fling, or its bomb shot before the catch (on after the bomb bursts): the seconds it has, where from and which way. */
   leaver: DrakeSlot | null
   leaveAge: number
   leaveFrom: THREE.Vector3
@@ -160,11 +157,21 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
     }))
     let next = 0
 
+    /** Sends `slot` off along the heading (`dx`, `dz`), climbing, out of the fight (`leave`). */
+    const sendOff = (b: Bomb, slot: DrakeSlot, dx: number, dz: number) => {
+      b.leaver = slot
+      b.leaveAge = 0
+      b.leaveFrom.copy(slot.to)
+      b.leaveX = dx
+      b.leaveZ = dz
+    }
+
     const drop = (b: Bomb) => {
       b.live = false
       unregisterCollisionTarget(b.id)
-      // A drake still flying for it goes back to its circle (a new run; a burst before the catch kills it anyway).
-      if (b.drake) releaseDrake(b.drake)
+      // A drake still swooping for it (its bomb shot before the catch, the blast short of it) flies on the way it was
+      // nosing and up, out of the fight, not back to its circle in one frame (#1680).
+      if (b.drake) sendOff(b, b.drake, Math.sin(b.drake.yaw), Math.cos(b.drake.yaw))
       b.drake = null
     }
 
@@ -242,13 +249,15 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
       const targets = getCollisionTargets()
       let best: DrakeSlot | null = null
       let bestScore = -1
-      for (const slot of drakeSlots()) {
+      const slots = drakeSlots()
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i]
         if (!slot.pos || slot.claimed) continue
         const d = slot.pos.distanceTo(camera.position)
-        if (d > CLAIM_RANGE) continue
+        if (d > DRAKE_CATCH.claimRange) continue
         _ndc.copy(slot.pos).project(camera)
         const inFrame = _ndc.z < 1 && Math.abs(_ndc.x) < 1 && Math.abs(_ndc.y) < 1
-        const score = d + (inFrame ? 0 : CLAIM_RANGE)
+        const score = d + (inFrame ? 0 : DRAKE_CATCH.claimRange)
         if (score <= bestScore) continue
         let alive = false
         for (let i = 0; i < targets.length && !alive; i++) alive = targets[i].id === slot.id
@@ -324,11 +333,7 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
     /** The pass is over: the bomb goes in at the rails, the drake on along its pass and up, out of the fight. */
     const fling = (b: Bomb, slot: DrakeSlot) => {
       _d.set(b.end.x - b.from.x, 0, b.end.z - b.from.z).normalize()
-      b.leaveX = _d.x
-      b.leaveZ = _d.z
-      b.leaver = slot
-      b.leaveAge = 0
-      b.leaveFrom.copy(slot.to)
+      sendOff(b, slot, _d.x, _d.z)
       b.drake = null
       b.stage = 'flung'
       b.stageAge = 0
@@ -351,7 +356,7 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
           b.from.copy(b.pos)
         }
       },
-      /** Flies a drake that flung its bomb off and away; gone, unscored, after `DRAKE_CATCH.leaveS`. */
+      /** Flies a drake sent off (`sendOff`) away; gone, unscored, after `DRAKE_CATCH.leaveS`. */
       leave(b: Bomb, dt: number) {
         const slot = b.leaver
         if (!slot) return

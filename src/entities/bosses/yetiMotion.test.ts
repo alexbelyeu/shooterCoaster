@@ -6,7 +6,7 @@ import {
   applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, hpFraction, isDefeated, setRetracted, type BossState,
 } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
-import { inWindow, timeToWindow, windowNowEpoch } from './bossCycle.hot'
+import { inWindow, timeToWindow } from './bossCycle.hot'
 import {
   CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
   openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, underFrameTop,
@@ -41,7 +41,7 @@ describe('the Yeti spec', () => {
 
   it('the chest is exposed only while it roars, and a hit between roars does nothing', () => {
     let s = hit(hit(createBossState(YETI), 'fist-l', FIST_HP), 'fist-r', FIST_HP)
-    const epoch = windowNowEpoch(YETI_LAST_ROAR, 10)
+    const epoch = 10 - YETI_LAST_ROAR.first
     for (let t = 10; t < 10 + 2 * YETI_LAST_ROAR.period; t += 0.1) {
       s = atRoarTime(s, t - epoch)
       expect(ids(s).includes('chest')).toBe(inWindow(YETI_LAST_ROAR, t - epoch))
