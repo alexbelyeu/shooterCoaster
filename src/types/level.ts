@@ -370,6 +370,16 @@ export interface SeaArchSpec {
   crownY: number
 }
 
+/**
+ * Each level mechanic's config by its id (#1726): a mechanic module, `biomes/<biome>/mechanics/<id>.ts`, adds its own entry
+ * by declaration merging (`declare module '@/types/level'`), so a new mechanic never edits this file.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- filled by each mechanic module's declaration merging
+export interface LevelMechanicConfigs {}
+
+/** The mechanics a level opts in to, each with its config (`LevelConfig.mechanics`). */
+export type LevelMechanics = { readonly [K in keyof LevelMechanicConfigs]?: LevelMechanicConfigs[K] }
+
 export interface LevelConfig {
   id: string
   name: string
@@ -412,11 +422,8 @@ export interface LevelConfig {
    * `scoreLimits` (built from the registry alone) counts them.
    */
   sluice?: true
-  /**
-   * The Mammoth in the Glacier (#1383, `biomes/arctic/mammoth.ts`): the mammoth frozen in the helix's floor, shot free
-   * on the approach, leads the car through the brutes; on the day ride; level 4 only.
-   */
-  mammoth?: true
+  /** The level's mechanics by id, each a module in its world's `mechanics/` folder (`levels/levelMechanics.ts`, #1726). */
+  mechanics?: LevelMechanics
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */
@@ -441,11 +448,6 @@ export interface LevelConfig {
      * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
      */
     haboob?: boolean
-    /**
-     * Opt-in: an arctic level's shelf break (#1384, `biomes/arctic/shelfBreak.ts`): at the airtime crest the ice shelf
-     * cracks into floes and black water for the rest of the run. None when unset.
-     */
-    shelfBreak?: boolean
     /**
      * Opt-in: a volcanic level's Overflow (#1386, `biomes/volcanic/overflow.ts`): after its plug blows, the lava rises over
      * the plain round the rails, the trees catch and the enemies stand in it. Not in Boss Rush. None when unset.

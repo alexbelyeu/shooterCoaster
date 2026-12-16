@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { atmosphereFor } from './nightPreset'
 import type { BiomeType, DarkSectionSpec, LevelConfig, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { SlipSite } from './biomes/desert/duneSlip'
+import type { RunMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import {
@@ -44,8 +45,6 @@ interface BiomeEnvironmentProps {
   haboobAt?: number
   /** Where its dune slip stands (#1364: its `slip` wave's dune). */
   duneSlip?: SlipSite
-  /** The level's ice shelf breaks at its airtime crest (`environment.shelfBreak`). */
-  shelfBreak?: boolean
   /** The level's Grid Down (`environment.gridDown`, City's Features). */
   gridDown?: boolean
   seaArch?: SeaArchSpec
@@ -62,14 +61,14 @@ interface BiomeEnvironmentProps {
   sluice?: boolean
   /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
   cloudParting?: TrackParams
-  /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`), on the day ride only (Antarctica's Features). */
-  mammoth?: boolean
   /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features): the track fraction its cut closes at. */
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
   /** Level 5's Overflow (#1386, `environment.overflow`, Volcanic's Features), not in Boss Rush. */
   overflow?: boolean
+  /** The level's mechanics this run mounts (`runMechanics`, #1726), after the biome's Features. */
+  mechanics: readonly RunMechanic[]
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -97,7 +96,6 @@ export default function BiomeEnvironment({
   lavaBombs,
   haboobAt,
   duneSlip,
-  shelfBreak,
   gridDown,
   seaArch,
   highStriker,
@@ -106,10 +104,10 @@ export default function BiomeEnvironment({
   moorings,
   sluice,
   cloudParting,
-  mammoth,
   ropeBridge,
   volcanoPlug,
   overflow,
+  mechanics,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -184,7 +182,12 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} haboobAt={haboobAt} duneSlip={duneSlip} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} shelfBreak={shelfBreak} echo={echo} overgrowth={overgrowth} highStriker={highStriker} volcanoPlug={volcanoPlug} overflow={overflow} trees={trees} moorings={moorings} cloudParting={cloudParting} sluice={sluice} ropeBridge={ropeBridge} mammoth={mammoth} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} haboobAt={haboobAt} duneSlip={duneSlip} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} echo={echo} overgrowth={overgrowth} highStriker={highStriker} volcanoPlug={volcanoPlug} overflow={overflow} trees={trees} moorings={moorings} cloudParting={cloudParting} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+
+      {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
+      {mechanics.map(({ id, mechanic: { Component }, config }) => (
+        <Component key={id} config={config as never} heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} atmosphere={atmosphere} fog={fogMods} />
+      ))}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}

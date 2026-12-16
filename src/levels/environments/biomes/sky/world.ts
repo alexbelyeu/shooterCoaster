@@ -1,4 +1,5 @@
 import type { World } from '@/levels/environments/worlds'
+import { worldMechanics } from '@/levels/levelMechanics'
 import KiteRaider from '@/entities/enemies/KiteRaider'
 import StormPuff from '@/entities/enemies/StormPuff'
 import StormRoc from '@/entities/bosses/StormRoc'
@@ -19,4 +20,6 @@ export const world: World = {
   warmup: [...SKY_ENEMY_WARMUP, ...STORM_ROC_WARMUP],
   rides,
   breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
+  // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
+  mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }
