@@ -170,7 +170,7 @@ export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
  * combo, in its `maxScore`. The bats its cavern-wide echo shows then pay `ECHO_KILL` each: a bonus outside `maxScore`
  * (which bats are still up at the geode depends on the run).
  */
-export const GEODE_SINGS = { score: 100, label: 'The Geode Sings!' } as const
+export const GEODE_SINGS = { score: 100 } as const
 /** Its crystal's collision target id: here, not in `singingGeode.ts`, so the e2e hook names it without the mine's chunk. */
 export const GEODE_TARGET_ID = 'singing-geode'
 

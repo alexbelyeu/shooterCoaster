@@ -19,6 +19,8 @@ export const ECHO = {
   minGapSeconds: 0.25,
   /** Where a shot that hits nothing lands: this far down its line, on the drift's rock. */
   reach: 320,
+  /** A shot's ping reaches only an echo wave's bats and is held back by `minGapSeconds` (a set piece's `EchoReach` is `wide`). */
+  wide: false,
 } as const
 
 /**
@@ -32,9 +34,6 @@ export interface EchoReach {
   flinchSeconds: number
   wide: boolean
 }
-
-/** A shot's ping. */
-export const SHOT_ECHO: EchoReach = { ...ECHO, wide: false }
 
 export interface EchoPing {
   /** 0 for a slot never used; each ping sent gets the next. */
@@ -61,7 +60,7 @@ export interface EchoMark {
 }
 
 export function createEchoPings(): EchoPings {
-  return { list: Array.from({ length: ECHO.pings }, () => ({ serial: 0, x: 0, y: 0, z: 0, at: -Infinity, reach: SHOT_ECHO })), serial: 0 }
+  return { list: Array.from({ length: ECHO.pings }, () => ({ serial: 0, x: 0, y: 0, z: 0, at: -Infinity, reach: ECHO })), serial: 0 }
 }
 
 export function resetEchoPings(p: EchoPings): void {
@@ -76,7 +75,7 @@ export function createEchoMark(): EchoMark {
 }
 
 /** A ring's radius `age` seconds after its ping: 0 before it, eased out (cubic) to `maxRadius` at `ringSeconds`. */
-export function ringRadius(age: number, reach: EchoReach = SHOT_ECHO): number {
+export function ringRadius(age: number, reach: EchoReach = ECHO): number {
   const u = Math.min(1, Math.max(0, age / reach.ringSeconds))
   return reach.maxRadius * (1 - (1 - u) ** 3)
 }
@@ -86,7 +85,7 @@ export function ringRadius(age: number, reach: EchoReach = SHOT_ECHO): number {
  * under `minGapSeconds` old (unless `reach` is `wide`). A slot sent after `now` is a previous run's (the clock restarts on
  * a Retry) and counts as free.
  */
-export function emitPing(p: EchoPings, x: number, y: number, z: number, now: number, reach: EchoReach = SHOT_ECHO): boolean {
+export function emitPing(p: EchoPings, x: number, y: number, z: number, now: number, reach: EchoReach = ECHO): boolean {
   let oldest = p.list[0]
   let oldestAt = Infinity
   for (const ping of p.list) {

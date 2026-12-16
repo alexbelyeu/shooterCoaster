@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { ECHO } from '@/combat/echo'
-import { GEODE_SINGS } from '@/levels/scoring'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -23,7 +22,6 @@ describe('the Singing Geode (#1413)', () => {
     const { from, to } = geodeWindow(ride.track.rideV2!.beats ?? [])
     expect(to).toBeGreaterThan(from)
     expect(() => geodeWindow([])).toThrow()
-    expect(GEODE_SINGS.label).toBe('The Geode Sings!')
   })
 
   it('stands ahead of the car down the straight, the shot point on the crystal near the spire', () => {

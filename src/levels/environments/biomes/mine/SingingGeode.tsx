@@ -51,7 +51,7 @@ export default function SingingGeode({ crystal, glow }: { crystal: Crystal; glow
         unregisterCollisionTarget(GEODE_TARGET_ID)
         emitPing(ECHO_PINGS, centre.x, centre.y, centre.z, s.sangAt, GEODE_ECHO)
         sfx().geodeSing(placeSound(centre))
-        emitBonus(centre, { points: GEODE_SINGS.score, label: GEODE_SINGS.label }, { big: true })
+        emitBonus(centre, { points: GEODE_SINGS.score, label: 'The Geode Sings!' }, { big: true })
         eventBus.emit(BOSS_CALL.event)
         if (isE2E) e2eGeode.sangAt = RUN_SECONDS - useGameStore.getState().timeRemaining
       },
