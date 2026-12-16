@@ -145,6 +145,8 @@ export type ArcadeSoundId =
   | 'bellClang'
   | 'whaleSong'
   | 'whaleRam'
+  | 'ropeBite'
+  | 'cheer'
   | 'barkerBell'
   | 'templeHorn'
   | 'cloudTear'
@@ -222,6 +224,9 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // Free the Whale (#1380): wet and distant, the sea's room.
   whaleSong: { prio: PRIO.event, db: -9, send: 0.5 },
   whaleRam: { prio: PRIO.event, db: -8, send: 0.4 },
+  // The catch (#1393): the rope's bite dry and close, the hall's cheer in its room.
+  ropeBite: { prio: PRIO.event, db: -9, send: 0.15 },
+  cheer: { prio: PRIO.cue, db: -12, send: 0.45 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
   // The Bloom (#1418): a moment over the valleys, wet, as the boss's arrival is.
   templeHorn: { prio: PRIO.event, db: -10, send: 0.45 },

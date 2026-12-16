@@ -1,0 +1,4 @@
+- `src/levels/environments/`: level 6's catch (#1393) is `biomes/gym/theCatch.ts` (pure: `catchSite` on the climbable wall beside the car at `CATCH.at` on the ride's plan, `catchStage` / `canCatch` for the 1.5 s window), `theCatch.hot.ts` (`catchPose`: the fall, the caught swing, the auto-belay's lower) and `TheCatch.tsx` (mounted by the gym's `Features.tsx`), pinned by `theCatch.test.ts`.
+- `src/levels/scoring.ts`: `THE_CATCH` (+100, "Caught!") is in every gym level's `maxScore`; `LevelRegistry.test.ts` counts it.
+- `src/audio/`: `ropeBite` and `cheer` recipes (gym only) in `arcade/recipes.ts`, with their `sfxDesign.ts` rows.
+- `src/testing/`: `theCatch()` on the test hook (`e2eCatch` in `e2eState.ts`): when the climber fell and was caught on the level timer, and the stage; `scripts/rideReview.mjs` labels it and prints `the catch:`.
