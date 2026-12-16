@@ -1,5 +1,6 @@
 // `scoreLimits.ts` sums every export: a new bonus mechanic is a `ScoreSource` module beside this one and a line here (#1622).
 export { airbursts } from './airbursts'
+export { balloonSplit } from './balloonSplit'
 export { barkerCall } from './barkerCall'
 export { blind } from './blind'
 export { bossProjectiles, bossWeakPoints } from './boss'

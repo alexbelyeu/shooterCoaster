@@ -273,6 +273,7 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     barker: !!config?.barkerCall,
     shelfBreak: !!config?.environment?.shelfBreak,
     overflow: !!config?.environment?.overflow,
+    duneSlip: !!config?.enemies.some((w) => w.slip),
   }
 }
 
@@ -477,6 +478,7 @@ export const arcadeSfx: SfxEngine = {
   chain: setChain,
   rideLaunch: () => void play('rideLaunch'),
   trackSwitch: () => void play('trackSwitch'),
+  duneSlip: (at) => void play('duneSlip', 0, 0, 1, 0, at),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
   bell: (at) => void play('bellClang', 0, 0, 1, 0, at),
   whaleSong: (at) => void play('whaleSong', 0, 0, 1, 0, at),
