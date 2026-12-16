@@ -167,7 +167,7 @@ const LEVELS: LevelConfig[] = [
     description: 'A murder of Crows',
     order: 2,
     biome: 'desert',
-    maxScore: 34 * 20 + 144 * 15 + 7 * 15 + 2 * 60 + 4 * 40 + 400, // 2945 (7 sand wakes unearthed) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3625
+    maxScore: 34 * 20 + 144 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400, // 3025 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3705
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -191,6 +191,7 @@ const LEVELS: LevelConfig[] = [
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
       // #1361: the two packs on the open sand, at the station and before the door, send some of theirs as sand wakes
       // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
+      // #1364: the esses' second pack crosses the foot of the dune slip (`slip`): shoot the cornice's crack and it buries them.
       waves: [
         { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, wakes: 4, weight: 1 },
         { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
@@ -205,7 +206,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
         { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
         { type: 'crow', count: 18, formation: 'v', formationSpread: 5, weight: 1 },
-        { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
+        { type: 'scorpion', count: 4, waveLabel: 'Dune Slip!', slip: true, weight: 2 },
         { type: 'crow', count: 18, formation: 'v', formationSpread: 5, weight: 1 },
         { type: 'scorpion', count: 3, formationSpread: 4, weight: 16 },
       ],
