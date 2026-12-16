@@ -35,6 +35,7 @@ import {
 import { introStartedAt, setCameraOffSeat } from '@/core/introShot'
 import { buildIntroTour } from './introTour'
 import { createSeatPose, seatPose } from './seatPose.hot'
+import { comfortLook, createComfortHeading, resetComfortHeading, viewUp } from './comfortView.hot'
 import { offRails, routeCurve, routeSpeedScale } from './mechanics.hot'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { RideMechanic } from '@/types/level'
@@ -99,8 +100,11 @@ export default function CoasterCamera({
     rig: { lateral: 0, vertical: 0, speed: 0, speedNorm: 0, descent: 0, lifting: false } as RigInput,
     angles: { pitch: 0, yaw: 0, roll: 0 } as RigAngles,
     rumble: { pitch: 0, yaw: 0, roll: 0 } as ShakeAngles,
+    comfortLook: new THREE.Vector3(),
   })
   const lookDir = useRef(new THREE.Vector3())
+  /** Reduced camera motion's held heading (#1823). */
+  const comfortHeading = useRef(createComfortHeading())
   const lookSnapped = useRef(false)
   const rig = useRef(createRigState())
   const streaks = useRef<StreakDrive>({ opacity: 0, time: 0 })
@@ -330,9 +334,13 @@ export default function CoasterCamera({
     } else {
       dir.lerp(pose.look, smoothingFactor(effectiveDelta, LOOK_RESPONSE)).normalize()
     }
-    _lookAt.current.copy(pose.eye).add(dir)
+    const settings = useSettingsStore.getState()
+    const steady = settings.reducedCameraMotion
+    // Reset while off too, so turning it on mid-ride starts from this look, not a stale heading.
+    if (jumped || !steady) resetComfortHeading(comfortHeading.current)
+    _lookAt.current.copy(pose.eye).add(steady ? comfortLook(dir, comfortHeading.current, s.comfortLook) : dir)
     // The view's up follows the rails' roll through an inversion (#698): no flip at the vertical, no gimbal snap.
-    cam.up.copy(pose.up)
+    viewUp(pose.up, steady, cam.up)
     cam.lookAt(_lookAt.current)
 
     // GO, or a v2 ride's launch zone: the car is shoved (FOV kick, view tipped up) with the launch whoosh.
@@ -344,7 +352,7 @@ export default function CoasterCamera({
     atStation.current = beforeGo
     lastZone.current = zone
 
-    const motionScale = effectiveShakeScale(useSettingsStore.getState().screenShake, prefersReducedMotion())
+    const motionScale = effectiveShakeScale(settings.screenShake, prefersReducedMotion(), steady)
     const r = stepRig(rig.current, input, effectiveDelta, trackScale)
     const view = rigAngles(r, s.angles)
     const roll = view.roll * motionScale
@@ -390,6 +398,7 @@ export default function CoasterCamera({
       w.roll = roll * RAD_TO_DEG
       w.pitch = pitch * RAD_TO_DEG
       w.fovKick = cam.fov - effectiveFov.current
+      w.seatTilt = Math.acos(Math.min(Math.max(pose.up.y, -1), 1)) * RAD_TO_DEG
       w.maxRoll = Math.max(w.maxRoll, Math.abs(w.roll))
       w.maxPitch = Math.max(w.maxPitch, Math.abs(w.pitch))
       w.maxFovKick = Math.max(w.maxFovKick, w.fovKick)
