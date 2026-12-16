@@ -2,9 +2,9 @@
 
 /**
  * The finales the boss check summons: Theme Park's Golden Blimp (#181), Desert's Giant Scorpion (#318),
- * Ocean's Kraken (#183), Antarctica's Yeti (#319), Inferno's Magma Titan (#320), the Climbing Gym's Medusa (#521), Neon Metropolis's Helicopter (#325), Jungle Ruins's Temple Guardian (#1180) and Sky Harbour's Storm Roc (#1174). `minOnScreen` first-phase weak points
+ * Ocean's Kraken (#183), Antarctica's Yeti (#319), Inferno's Magma Titan (#320), the Climbing Gym's Medusa (#521), Neon Metropolis's Helicopter (#325), Jungle Ruins's Temple Guardian (#1180) and Sky Harbour's Kite Fortress (#1755). `minOnScreen` first-phase weak points
  * must be on screen after the boss alone has moved `settleS` s (the scorpion bursts out of the sand, the Kraken's tentacles
- * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Storm Roc has risen out of the clouds and opened its gems); `midSettleS` lets the last phase surface before `midShot`.
+ * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Kite Fortress has risen out of the clouds and lit its lanterns); `midSettleS` lets the last phase surface before `midShot`.
  * `firstPhase`: the id prefix(es) of the first phase. `minProjectiles`: thrown things (the Yeti's snowballs) on screen
  * in <level>-boss.png, each then shot through processHit as a normal kill that leaves the boss's hp alone. `midPhases`: phases
  * between the first and the last, each cleared after `midSettleS`. `midShots`: per mid phase, null or `{ name, ids }`: once it
@@ -22,7 +22,7 @@
  * with the last phase on screen (the Guardian's heart from inside its throat, #1419), so the kill and its burst come there.
  * `breakAt`: track fractions whose breakable span (#1498) the step breaks before its pass shots, as a rock landing there does.
  * `holdLevelTime`: the level timer is held from the run's start, for a fight whose level-timed events would otherwise
- * be on: level 9's crosswind (#1398) gusts at 5–10 s, so the step's real bullet, fired ~7 s in, was blown off the wing gem,
+ * be on: level 9's crosswind (#1398) gusts at 5–10 s, so the step's real bullet, fired ~7 s in, was blown off the storm lantern,
  * where the real fight comes after the last gust.
  * `lastRideTo`: the track fraction ridden to once the first phases are cleared, for a last phase fought somewhere of its own
  * (the scorpion's stinger in its sinkhole beside the final lift, #1365; `midSettleS` then covers its dive and the funnel opening).
@@ -37,10 +37,11 @@ export const BOSS_CHECKS = [
   { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },
   // The Titan's midSettleS covers his dive (`SURGE.diveS`, 0.8 s) and the crest rearing (`riseS`, 1 s), #1781.
-  { level: 'level5', minWidthFrac: 0.15, weakPoints: 4, firstPhase: ['vent-', 'heart'], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 3, settleS: 3, midSettleS: 2 },
+  { level: 'level5', minWidthFrac: 0.15, weakPoints: 4, firstPhase: ['vent-', 'heart'], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 3, settleS: 3, midSettleS: 2, rideTo: 0.795 },
   { level: 'level6', minWidthFrac: 0.15, weakPoints: 11, firstPhase: 'snake-', midPhases: 2, midShots: [null, { name: 'boss-stare', ids: ['stare-'] }], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.69, passShots: [0.71, 0.73] },
   { level: 'level7', minWidthFrac: 0.15, weakPoints: 3, firstPhase: ['searchlight', 'tail-rotor'], lastPhase: ['hub'], midShot: 'boss-hub', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.67 },
   { level: 'level8', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'chest-', midPhases: 1, lastPhase: ['heart'], midShot: 'boss-lowered', minOnScreen: 2, settleS: 2, midSettleS: 1, minProjectiles: 1, rideTo: 0.82, lastShot: { at: 0.898, name: 'boss-inside' } },
   { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.8,
     breakAt: [0.843], passShots: [0.843], holdLevelTime: true },
+  { level: 'level10', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'crystal-', lastPhase: ['heart'], midShot: 'boss-heart', minOnScreen: 2, settleS: 2, midSettleS: 2, rideTo: 0.62 },
 ]

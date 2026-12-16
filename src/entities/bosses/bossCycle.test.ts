@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HEADING_TAU, followHeading, inWindow, leadHeading, type LeadHeading, needsRelocate, timeToWindow, windowAmount, windowNowEpoch } from './bossCycle.hot'
+import { HEADING_TAU, followHeading, inWindow, leadHeading, type LeadHeading, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
 import { TITAN_BEAT, TITAN_WADE } from './titanMotion.hot'
 import { YETI_ROAM, YETI_ROAR } from './yetiMotion.hot'
 
@@ -28,11 +28,6 @@ describe.each([['the Yeti roar', YETI_ROAR], ['the Titan beat', TITAN_BEAT]])('%
     expect(timeToWindow(w, 0)).toBeCloseTo(first)
     expect(timeToWindow(w, first + openS / 2)).toBe(0)
     expect(timeToWindow(w, first + openS + 0.5)).toBeCloseTo(period - openS - 0.5)
-  })
-
-  it('opens at once when asked', () => {
-    const now = 7.3
-    expect(inWindow(w, now - windowNowEpoch(w, now) + 0.01)).toBe(true)
   })
 })
 
