@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
-import { BalloonBody } from './Balloon'
+import { BalloonBody } from './balloonBody'
 import { useBalloonFlight } from './useBalloonFlight'
 import { useCalledBalloonPoints } from './calledBalloonPoints'
 import { useEnemyRandom } from './enemyRandom'
@@ -121,7 +121,7 @@ function LooseBalloon({ id, index, bunch, colour, onKill, onEscape }: LooseBallo
       killBonus={killBonus}
       pointsAtHit={pointsAtHit}
     >
-      <BalloonBody colour={colour} />
+      <BalloonBody id={id} material={BALLOON_BODY_MATS[colour]} />
     </EnemyBase>
   )
 }

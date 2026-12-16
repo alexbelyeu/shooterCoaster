@@ -63,9 +63,9 @@ const FIRST_DASH = (() => {
 
 /** Every enemy the spawner can mount, the golden balloon and the Blender crow (#1040). A `Record`, so a missing one fails `tsc -b`. */
 const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> = {
-  balloon: { front: 0, motion: at(cycle(1.6)), animated: false },
+  balloon: { front: 0, motion: at(cycle(1.3)), animated: true },
   balloonAnimal: { front: 0, holdHeading: 'model', motion: at(cycle(1.4)), animated: true },
-  goldenBalloon: { front: 0, motion: at(cycle(3)), animated: false },
+  goldenBalloon: { front: 0, motion: at(2), animated: true },
   crow: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   blenderCrow: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   toucan: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },

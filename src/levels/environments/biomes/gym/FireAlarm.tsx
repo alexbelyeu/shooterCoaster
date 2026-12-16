@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { sfx } from '@/audio/sfx'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { eventBus } from '@/core/EventBus'
 import { levelTime, useGameStore } from '@/store/useGameStore'
@@ -218,6 +219,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     return () => {
       FIRE_ALARM.at = Number.POSITIVE_INFINITY
       HOUSE_LIGHTS.value = 1
+      sfx().rain(0)
     }
   }, [])
   useEffect(
@@ -235,9 +237,14 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
   useFrame(() => {
     const { phase } = useGameStore.getState()
     const t = levelTime()
-    if (phase === 'playing' && lastT.current < ALARM_AT && t >= ALARM_AT) eventBus.emit('wave:announce', ALARM_LABEL)
+    const playing = phase === 'playing'
+    if (playing && lastT.current < ALARM_AT && t >= ALARM_AT) {
+      eventBus.emit('wave:announce', ALARM_LABEL)
+      sfx().fireBell()
+    }
     lastT.current = t
     const s = fireAlarm(t, state)
+    sfx().rain(playing ? s.rain : 0)
     HOUSE_LIGHTS.value = houseLights * s.lights
     fittings.color.setScalar(fittingsLevel * s.lights)
     const light = Math.min(1, houseLights) * s.lights

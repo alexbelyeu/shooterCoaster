@@ -11,7 +11,7 @@ import { upmixPanner } from '../scrim/synth'
 import { SCORES, scoreIdFor } from '../scores'
 import {
   ARCADE_SOUNDS, AUTO_FIRE_DB, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
-  CHAIN, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
+  CHAIN, RAIN, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
   rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
   type ArcadeSoundId, type BiomeReverb, type VoiceState, type WindRamp,
 } from '../sfxDesign'
@@ -52,6 +52,9 @@ interface Graph {
   /** The rail rumble: the same noise → low band-pass → gain, aimed with the wind. */
   rumbleBand: BiquadFilterNode
   rumbleAmp: GainNode
+  /** Level 6's sprinklers (#1475): the same noise → high band-pass → gain, silent until `rain` opens it. */
+  rainBand: BiquadFilterNode
+  rainAmp: GainNode
 }
 
 const LIFT_FADE_S = 0.12
@@ -100,7 +103,7 @@ const UI_VOICES = 2
 const VOICE_NODES = 4
 const ROOM_NODES = 3
 const BUS_NODES = 2 + 2 * ROOM_NODES
-const WIND_NODES = 5
+const WIND_NODES = 7
 const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + VOICE_NODES * (g.voices.length + g.uiVoices.length + 1)
 
 interface Room {
@@ -180,14 +183,36 @@ function createWind(ctx: BaseAudioContext, out: AudioNode) {
   rumbleBand.frequency.value = RUMBLE.minHz
   rumbleBand.Q.value = RUMBLE.q
   windSrc.connect(rumbleBand).connect(rumbleAmp).connect(out)
+  const rainAmp = ctx.createGain()
+  rainAmp.gain.value = 0
+  const rainBand = ctx.createBiquadFilter()
+  rainBand.type = 'bandpass'
+  rainBand.frequency.value = RAIN.hz
+  rainBand.Q.value = RAIN.q
+  windSrc.connect(rainBand).connect(rainAmp).connect(out)
   windSrc.start()
   windRamp.speed = 0
   windRamp.at = -Infinity
+  rainRamp.speed = 0
+  rainRamp.at = -Infinity
   onRails = true
-  return { windSrc, windBand, windAmp, rumbleBand, rumbleAmp }
+  return { windSrc, windBand, windAmp, rumbleBand, rumbleAmp, rainBand, rainAmp }
 }
 
 const windRamp: WindRamp = { speed: 0, at: -Infinity }
+/** The rain's last level, on the wind's throttle. */
+const rainRamp: WindRamp = { speed: 0, at: -Infinity }
+
+function setRain(level: number) {
+  if (!graph) return
+  try {
+    const t = clock()
+    if (!windUpdateDue(level, t, rainRamp)) return
+    graph.rainAmp.gain.setTargetAtTime(level * RAIN.maxGain, t, RAIN.smoothS)
+  } catch (e) {
+    dropSound('rain', e)
+  }
+}
 let onRails = true
 
 function setWind(speed: number, rails = true) {
@@ -245,7 +270,7 @@ function disposeGraph() {
   const disconnect = () => {
     for (const v of voices) for (const n of [v.src, v.gain, v.lp, v.pan, v.send]) n?.disconnect()
     for (const r of [g.room, g.uiRoom]) for (const n of [r.verb, r.tone, r.ret]) n.disconnect()
-    for (const n of [g.windSrc, g.windBand, g.windAmp, g.rumbleBand, g.rumbleAmp, g.out, g.uiOut]) n.disconnect()
+    for (const n of [g.windSrc, g.windBand, g.windAmp, g.rumbleBand, g.rumbleAmp, g.rainBand, g.rainAmp, g.out, g.uiOut]) n.disconnect()
     graphNodes -= nodesOf(g)
   }
   if (fade) {
@@ -485,6 +510,8 @@ export const arcadeSfx: SfxEngine = {
   whaleRam: (at) => void play('whaleRam', 0, 0, 1, 0, at),
   ropeBite: (at) => void play('ropeBite', 0, 0, 1, 0, at),
   cheer: (at) => void play('cheer', 0, 0, 1, 0, at),
+  fireBell: () => void play('fireBell'),
+  rain: setRain,
   barkerCall: () => void play('barkerBell'),
   templeHorn: (at) => void play('templeHorn', 0, 0, 1, 0, at),
   cloudTear: () => void play('cloudTear'),

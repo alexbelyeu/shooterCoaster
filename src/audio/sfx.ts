@@ -76,6 +76,10 @@ export interface SfxEngine {
   ropeBite(at: Placement | null): void
   /** The gym's cheer for the caught climber. */
   cheer(at: Placement | null): void
+  /** Level 6's fire alarm goes (#1475): the building's bell. */
+  fireBell(): void
+  /** Level 6's sprinklers' hiss, every frame: the rain's share (0–1; 0 stops it). */
+  rain(level: number): void
   /** The barker calls a new colour (#1367): his hand bell. */
   barkerCall(): void
   /** Level 8's temple wakes (#1418, the Bloom): its low horn over the valleys and the jungle's rising rustle. */
@@ -124,7 +128,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

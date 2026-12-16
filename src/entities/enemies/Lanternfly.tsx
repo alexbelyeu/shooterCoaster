@@ -4,12 +4,14 @@ import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { setFlashMaterial } from './hitFlash'
 import { LANTERNFLY_GEO, createLanternflyFlashMaterial, createLanternflyMaterial } from './gymEnemyAssets'
 import { HOP, hopClock, hopRoute, newHopPose } from './hopGlideMotion'
-import { hopPose } from './hopGlideMotion.hot'
+import { hopPose, rainCrawl } from './hopGlideMotion.hot'
 import { freeWallSlot, wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
 import { hashString } from '@/utils/rng'
 import { eventBus } from '@/core/EventBus'
 import type { EnemyHitEvent } from '@/combat/CollisionManager'
 import { useBelayHunt } from './useBelayHunt'
+import { useGameStore } from '@/store/useGameStore'
+import { FIRE_ALARM, GROUNDED_AFTER } from '@/levels/environments/biomes/gym/fireAlarm.hot'
 
 // Reads on the gym's walls from the ride, on a phone (#665); HOP's distances and SWARM_SPACING scale with it.
 const LANTERNFLY_SCALE = 7
@@ -17,14 +19,16 @@ const LANTERNFLY_SCALE = 7
 /**
  * A spotted lanternfly (#516) in one draw call (#632): lands on its wall, sits, crawls, and hops and glides about it
  * (`hopGlideMotion.ts`), flashing its red hindwings, which open in its material's vertex shader. One shot beside it
- * startles it into its next hop at once (#928), so a group is tracked across the wall, not cleared in one burst. One that
+ * startles it into its next hop at once (#928), so a group is tracked across the wall, not cleared in one burst. Once
+ * level 6's sprinklers run (#1475, `FIRE_ALARM`) it hops no more and crawls a slow loop, wings shut (`rainCrawl`). One that
  * lands near a climber crawls at them (`useBelayHunt`, #1391).
  */
 export default function Lanternfly(props: EnemyProps) {
   const { id, spawnPosition } = props
   // Mount-time only, like EnemyBase's start.
   const [slot] = useState(() => props.wall ?? freeWallSlot(spawnPosition, HOP.standoff))
-  const route = useMemo(() => hopRoute(slot, slot.wall, slot.seed || hashString(id)), [slot, id])
+  const seed = slot.seed || hashString(id)
+  const route = useMemo(() => hopRoute(slot, slot.wall, seed), [slot, seed])
   const normal = useMemo(() => wallNormal(slot.wall), [slot])
   // Lies on the wall: its +y up the wall, its back (+z) out along the normal.
   const onWall = useMemo(() => {
@@ -39,6 +43,8 @@ export default function Lanternfly(props: EnemyProps) {
   const pose = useRef(newHopPose()).current
   const belay = useBelayHunt(id, slot.wall)
   const clock = useRef(0)
+  /** Where and when the sprinklers grounded it (#1475): `at` is NaN until they do. */
+  const grounded = useRef({ at: Number.NaN, u: 0, v: 0, heading: 0 }).current
   const startled = useRef(false)
   const heading = useRef<THREE.Group>(null)
   const wings = useMemo(() => ({ value: 0 }), [])
@@ -67,8 +73,20 @@ export default function Lanternfly(props: EnemyProps) {
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, moved: number) => {
-      clock.current = hopClock(clock.current, moved, startled.current && pose.phase === 'sit')
-      hopPose(route, clock.current, pose)
+      const flying = Number.isNaN(grounded.at)
+      // A grounded one can't take off, startled or not.
+      clock.current = hopClock(clock.current, moved, flying && startled.current && pose.phase === 'sit')
+      if (flying) {
+        hopPose(route, clock.current, pose)
+        // In the rain it can't glide: once on the wall with its wings shut (not mid-flick), it crawls from where it sits.
+        if (pose.phase === 'sit' && pose.wings === 0 && time + useGameStore.getState().runStartAt >= FIRE_ALARM.at + GROUNDED_AFTER) {
+          grounded.at = clock.current
+          grounded.u = pose.u
+          grounded.v = pose.v
+          grounded.heading = pose.heading
+        }
+      }
+      if (!Number.isNaN(grounded.at)) rainCrawl(grounded.u, grounded.v, grounded.heading, seed & 1 ? 1 : -1, slot.wall, clock.current - grounded.at, pose)
       if (pose.phase !== 'sit') startled.current = false
       wallPoint(slot.wall, pose.u, pose.v, pose.off, mesh.position, normal)
       // Landed beside a climber, it crawls at them (#1391) instead of hopping about.
@@ -76,7 +94,7 @@ export default function Lanternfly(props: EnemyProps) {
       if (heading.current) heading.current.rotation.z = pose.heading
       wings.value = pose.wings
     },
-    [route, pose, slot, normal, wings, belay],
+    [route, pose, slot, normal, wings, belay, grounded, seed],
   )
 
   return (

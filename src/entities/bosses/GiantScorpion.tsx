@@ -22,7 +22,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider } from './bossAim.hot'
@@ -34,6 +34,8 @@ const T = SCORPION_TAIL
 const LIMB_COUNT = 20
 const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 const FOLLOW_TAU = 1
+/** The bare stub on the sand scuttles after its perch faster, so a turning view doesn't leave it at the frame's edge (#1864). */
+const STUB_FOLLOW_TAU = 0.35
 const TURN_TAU = 0.6
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
@@ -254,6 +256,8 @@ export default function GiantScorpion(props: BossProps) {
       strikeHeld: 0,
       tailCentral: true,
       reperched: false,
+      /** It has burst out on the bare stub. */
+      stubbed: false,
       turn: 0,
       lookYaw: 0,
       tell: 0,
@@ -292,20 +296,30 @@ export default function GiantScorpion(props: BossProps) {
       sim.unseen = !frame || !sim.placed || weakPointSeen(camera, groundFn, frame, sim.strike) ? 0 : sim.unseen + dt
       const risen = frame !== null && frame.age - sim.riseFrom > SCORPION_RISE.riseS
       const offAim = !sim.reperched && !sim.tailCentral && sim.strikeHeld > STRIKE_HOLD.reperchS
-      if (risen && (sim.unseen > BURROW_AFTER_S || offAim)) {
+      const stub = frame !== null && currentPhase(frame.state) > 0
+      // The stinger out of the frame as the last claw or tail segment breaks bursts out at once (#1864).
+      if (risen && (sim.unseen > (stub && !sim.stubbed ? 0 : BURROW_AFTER_S) || offAim)) {
         sim.reperched ||= offAim
-        sim.top = currentPhase(frame.state) > 0 ? STUB_HEIGHT : STINGER_HEIGHT
+        sim.stubbed ||= stub
+        sim.top = stub ? STUB_HEIGHT : STINGER_HEIGHT
         const lagX = sim.heading.x
         const lagZ = sim.heading.z
         sim.headed = false
         aimAtRider(camera, _cam, sim, input, 0)
         leadLook(sim.lead, lagX, lagZ, input.forwardX, input.forwardZ, sim.perch.sign)
         sim.perch.sign = sim.lead.sign
+        if (stub) sim.perch.slot = STUB_SLOT
         seenInput.camera.x = input.camera.x
         seenInput.camera.z = input.camera.z
         seenInput.forwardX = sim.lead.x
         seenInput.forwardZ = sim.lead.z
         if (pickSeenPerch(sim.perch, seenInput)) return true
+      }
+      // The bare stub keeps its slot on the rider's look as it is now, so it scuttles along as the view turns rather than
+      // standing where the view left it at the frame's edge (#1864).
+      if (stub) {
+        if (pickPerch(sim.perch, input, SEEN_PERCH)) sim.perched = true
+        return false
       }
       // A far slot (`SEEN_PERCH` only) is held: `pickPerch` doesn't know it and would pull the perch back under the frame.
       // Once the ride has passed it, it gives way to `pickPerch` rather than waiting on a seen slot that may not come.
@@ -392,7 +406,7 @@ export default function GiantScorpion(props: BossProps) {
         sim.lastX = p.x
         sim.lastZ = p.z
       } else if (fighting) {
-        const k = 1 - Math.exp(-dt / FOLLOW_TAU)
+        const k = 1 - Math.exp(-dt / (!sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU))
         follow.x += (p.x - follow.x) * k
         follow.z += (p.z - follow.z) * k
       }

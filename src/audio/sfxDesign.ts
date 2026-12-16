@@ -31,6 +31,12 @@ export const RUMBLE = { minHz: 90, spanHz: 150, q: 1.4, floorGain: 0.1, maxGain:
 export const rumbleHz = (speed: number) => RUMBLE.minHz + speed * RUMBLE.spanHz
 export const rumbleGain = (speed: number) => (speed > 0 ? RUMBLE.floorGain + speed * (RUMBLE.maxGain - RUMBLE.floorGain) : 0)
 
+/**
+ * Level 6's sprinklers (#1475): the wind's noise band-passed high into a hiss, its gain the rain's share (0–1,
+ * `fireAlarm.hot.ts`), re-aimed by the wind's throttle (`windUpdateDue`). Under the wind at the ride's median speed.
+ */
+export const RAIN = { hz: 5200, q: 0.45, maxGain: 0.07, smoothS: 0.15 } as const
+
 /** Chain lift (#697): a clank per chain dog every `periodS` of game time, scheduled `leadS` ahead on the audio clock. */
 export const CHAIN = { periodS: 0.15, leadS: 0.05 } as const
 
@@ -147,6 +153,7 @@ export type ArcadeSoundId =
   | 'whaleRam'
   | 'ropeBite'
   | 'cheer'
+  | 'fireBell'
   | 'barkerBell'
   | 'templeHorn'
   | 'cloudTear'
@@ -229,6 +236,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // The catch (#1393): the rope's bite dry and close, the hall's cheer in its room.
   ropeBite: { prio: PRIO.event, db: -9, send: 0.15 },
   cheer: { prio: PRIO.cue, db: -12, send: 0.45 },
+  // The fire alarm (#1475): the building's bell, under the music and the guns, in the hall's room.
+  fireBell: { prio: PRIO.cue, db: -15, send: 0.4 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
   // The Bloom (#1418): a moment over the valleys, wet, as the boss's arrival is.
   templeHorn: { prio: PRIO.event, db: -10, send: 0.45 },
