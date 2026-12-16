@@ -38,6 +38,8 @@ export interface Repairer {
   posted: boolean
   /** Shot, or gone: it answers nothing more. */
   down: boolean
+  /** Climbing out (`DRONE_FLEE`): it answers nothing more, or it would leap back down by the climb when the job ends. */
+  leaving: boolean
   kits: number
   /** The job: when it was called (-1: none), where it set off from, and the wreck's ground. */
   calledAt: number
@@ -57,7 +59,7 @@ export interface Repairer {
 export function createRepairer(): Repairer {
   // eslint-disable-next-line sc/no-hot-path-alloc -- cold: once per drone, as it mounts
   return {
-    x: 0, y: 0, z: 0, homeX: 0, homeY: 0, homeZ: 0, posted: false, down: false, kits: REPAIR.kits,
+    x: 0, y: 0, z: 0, homeX: 0, homeY: 0, homeZ: 0, posted: false, down: false, leaving: false, kits: REPAIR.kits,
     calledAt: -1, fromX: 0, fromY: 0, fromZ: 0, wreckX: 0, wreckY: 0, wreckZ: 0, arriveAt: 0, doneAt: 0, backAt: 0, rebuilt: false,
   }
 }
@@ -98,7 +100,7 @@ export function callRepair(x: number, y: number, z: number, time: number, crew: 
   let best: Repairer | null = null
   let bestD: number = REPAIR_CREW.reach
   for (const r of crew) {
-    if (r.down || !r.posted || r.kits <= 0 || busy(r, time)) continue
+    if (r.down || r.leaving || !r.posted || r.kits <= 0 || busy(r, time)) continue
     const d = Math.hypot(r.x - x, r.z - z)
     if (d <= bestD) {
       best = r

@@ -3,16 +3,7 @@
     "keeps-pace": [
       "level1",
       "level7",
-      "level9",
-      "level10"
-    ],
-    "weave": [
-      "level1",
-      "level10"
-    ],
-    "towed-targets": [
-      "level1",
-      "level10"
+      "level9"
     ],
     "relocates": [
       "level2",

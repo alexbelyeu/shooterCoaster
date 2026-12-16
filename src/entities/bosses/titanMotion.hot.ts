@@ -105,12 +105,24 @@ function crossedInCycle(a: number, b: number, at: number): boolean {
 }
 
 /**
- * The cracks' heat from the boss's hp left (`hpFraction`): 0 = dull orange at full hp, 1 = white-hot at 10% and below.
+ * The cracks' heat from the boss's hp left (`hpFraction`): 0 = dull orange at full hp, 1 = yellow-hot at 10% and below.
  * Eased so the first hits already show.
  */
 export function crackGlow(hpFraction: number): number {
   const t = clamp01((1 - hpFraction) / 0.9)
   return Math.sqrt(t)
+}
+
+/**
+ * An open weak point's painted lava against the body's (`titanAssets.ts` `uPaint`: the body's 0.6, a shut one's 0.25): never
+ * under `min`, so at any crack heat an open vent, heart or crown is the brightest thing on it, pulsing to `max` `hz` times a
+ * second so the eye finds it (#1750).
+ */
+export const TITAN_OPEN_GLOW = { min: 2.5, max: 4, hz: 1.4 } as const
+
+export function openPulse(age: number): number {
+  const { min, max, hz } = TITAN_OPEN_GLOW
+  return min + (max - min) * (0.5 - 0.5 * Math.cos(age * hz * 2 * Math.PI))
 }
 
 /** Multiplies all its glow: 1 while it fights; on defeat down to black, one bright flash of the cracks, then dark as it sinks. */
