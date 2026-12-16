@@ -177,11 +177,10 @@ export default function BossBase({
       const want = isExposed(state, w.id)
       if (want && !registered.has(key)) {
         const position = positions[i]
-        const radius = w.radius * hitScale.current
         const target = registerCollisionTarget({
           id: key,
           getPosition: () => parts.get(w.id)?.getWorldPosition(position) ?? position.set(0, -9999, 0),
-          radiusSq: radius * radius,
+          radiusSq: (w.radius * hitScale.current) ** 2,
           onHit: () => hit(w.id),
         })
         registered.set(key, target)
@@ -192,13 +191,16 @@ export default function BossBase({
     })
   }
 
+  const targetKeys = useMemo(() => spec.weakPoints.map((w) => targetId(w.id)), [spec, targetId])
+
   const scaleHits = useCallback((scale: number) => {
+    if (scale === hitScale.current) return
     hitScale.current = scale
-    for (const w of spec.weakPoints) {
-      const target = registered.get(targetId(w.id))
-      if (target) target.radiusSq = (w.radius * scale) ** 2
+    for (let i = 0; i < spec.weakPoints.length; i++) {
+      const target = registered.get(targetKeys[i])
+      if (target) target.radiusSq = (spec.weakPoints[i].radius * scale) ** 2
     }
-  }, [registered, spec, targetId])
+  }, [registered, spec, targetKeys])
 
   const retract = useCallback((wpId: string, retracted: boolean) => {
     const before = stateRef.current
