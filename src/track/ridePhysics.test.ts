@@ -5,7 +5,7 @@ import { buildArcTable } from './arcLength'
 import { distanceAtT } from './arcLength.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { curveTangentY, lapSeconds, rideProfile, rideSpeeds, type TangentY } from './ridePhysics'
-import { advanceRide, nextVelocity, rideStartingAt, riddenBetween } from './ridePhysics.hot'
+import { advanceRide, nextVelocity, rideStartingAt, riddenAt, riddenBetween, secondsAtRidden } from './ridePhysics.hot'
 
 describe('nextVelocity', () => {
   const speeds = { roll: 0.001, min: 0.01, max: 0.05 }
@@ -48,6 +48,14 @@ describe.each(shippedLevels().flatMap((l) => (l.track.ride === 'v2' ? [] : [[l.i
     expect(riddenBetween(profile, half, half)).toBe(0)
     expect(riddenBetween(profile, half, 0)).toBe(0)
     expect(riddenBetween(profile, RUN_SECONDS, RUN_SECONDS + 10)).toBe(0)
+  })
+
+  it('turns a distance ridden back into the level time it was reached, clamped to the run', () => {
+    for (const seconds of [3.25, 17.5, RUN_SECONDS / 2, RUN_SECONDS - 0.05]) {
+      expect(secondsAtRidden(profile, riddenAt(profile, seconds))).toBeCloseTo(seconds, 3)
+    }
+    expect(secondsAtRidden(profile, -5)).toBe(0)
+    expect(secondsAtRidden(profile, profile[profile.length - 1] + 100)).toBeCloseTo(RUN_SECONDS, 5)
   })
 })
 

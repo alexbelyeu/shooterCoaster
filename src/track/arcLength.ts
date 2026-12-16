@@ -25,6 +25,8 @@ export interface ArcTable {
   clearances?: readonly ClearanceSpan[]
   /** Dragged Under (#1376): the sample indices of `TrackParams.dragUnder` (`setPieces.ts` `withDragUnder`); absent without one. */
   dragUnder?: { from: number; to: number }
+  /** The Coil (#1414): the sample indices of `TrackParams.coil` (`setPieces.ts` `withCoil`); absent without one. */
+  coil?: { from: number; to: number }
   /** Arc-distance spans the seat rides facing back, between a backwards mechanic's turntables (`mechanics.ts` `withBackwards`). */
   backwards?: readonly { from: number; to: number }[]
 }
