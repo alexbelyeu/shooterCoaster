@@ -337,7 +337,9 @@ export const e2eBoss: {
   handle: { body: THREE.Object3D; parts: ReadonlyMap<string, THREE.Object3D>; state: () => BossState } | null
   /** World positions of its live projectiles, set by a boss that throws them. */
   projectiles: (() => readonly THREE.Vector3[]) | null
-} = { summon: null, stage: 'none', told: false, tellEvent: null, handle: null, projectiles: null }
+  /** The car of the train it stands on (0 the front car), for a boss that boards it (the Yeti, #1385); null off the train. */
+  aboard: number | null
+} = { summon: null, stage: 'none', told: false, tellEvent: null, handle: null, projectiles: null, aboard: null }
 
 export const isBossId = (id: string) => id.startsWith('boss:')
 

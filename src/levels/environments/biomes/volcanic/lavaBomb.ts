@@ -73,6 +73,8 @@ export const DRAKE_CATCH = {
   leaveS: 2.5,
   /** A drake can still go for its bomb until this share of the climb: later, it can't reach it. */
   claimBy: 0.8,
+  /** A drake further than this from the rider is not sent for a bomb. */
+  claimRange: 2600,
 } as const
 
 /** Seconds a caught bomb is up from its throw to the fling's burst. */
