@@ -4,7 +4,8 @@ import type { BiomeType } from '@/types/level'
 import { lazyChunk } from '@/core/staleBuild'
 import type { WeaponId } from '@/combat/weapons/weaponTypes'
 import { dropSound } from './soundGuard'
-import { spatial, type KillSound } from './sfxDesign'
+import type { KillSound } from './sfxDesign'
+import { spatial } from './spatial'
 
 /** Where a sound plays from (`spatial`): its pan, the low-pass of its distance and its reverb send's multiplier. */
 export interface Placement {

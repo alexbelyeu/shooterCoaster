@@ -4,3 +4,4 @@
 - `src/levels/scoring.ts`: `GEODE_SINGS` (100, in level 10's `maxScore`) and `GEODE_TARGET_ID`; the "Echo!" its reveal pays on non-echo bats is outside `maxScore`.
 - `src/testing/`: hook `hooks/geode.ts` (`geode()`, `singGeode()`), state `e2eGeode`; `scripts/rideReview.mjs` sings it when the crystal is on screen and prints a `singing geode:` line.
 - `src/audio/`: arcade cues `geodeHum` and `geodeSing` (mine only).
+- `src/audio/`: `spatial.ts` holds `SPATIAL` / `spatial` (moved out of `sfxDesign.ts`): `sfx.ts` in the startup JS imports only it, so `sfxDesign.ts` (`ARCADE_SOUNDS`, `BIOME_REVERB`, the pure helpers) ships in the arcade engine's lazy chunk, not the startup JS (~2.1 KB gz off it).
