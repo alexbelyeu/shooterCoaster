@@ -4,7 +4,7 @@ import GhostLantern from '@/entities/enemies/GhostLantern'
 import SkeletonMiner from '@/entities/enemies/SkeletonMiner'
 import MineWyrm from '@/entities/bosses/MineWyrm'
 import { MINE_ENEMY_WARMUP } from '@/entities/enemies/mineEnemyAssets'
-import { ECHO_RING } from './echoRing'
+import { ECHO_FLARE } from './echoFlare'
 import { WYRM_WARMUP } from '@/entities/bosses/wyrmAssets'
 import { mine } from '.'
 import { rides } from './rides'
@@ -17,7 +17,7 @@ export const world: World = {
   biome: mine,
   enemies: { bat: Bat, ghostLantern: GhostLantern, skeletonMiner: SkeletonMiner },
   bosses: { mineWyrm: MineWyrm },
-  warmup: [...MINE_ENEMY_WARMUP, ...WYRM_WARMUP, ECHO_RING],
+  warmup: [...MINE_ENEMY_WARMUP, ...WYRM_WARMUP, ECHO_FLARE],
   ambience,
   rides,
 }

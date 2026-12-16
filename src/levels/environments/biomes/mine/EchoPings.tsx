@@ -7,14 +7,18 @@ import { sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { getCollisionTargets, isEnemyTarget } from '@/combat/CollisionManager'
 import { lastShot } from '@/combat/hitFeedback'
-import { ECHO, emitPing, resetEchoPings, ringRadius } from '@/combat/echo'
+import { ECHO, emitPing, flareLevel, resetEchoPings } from '@/combat/echo'
 import { ECHO_LISTENER, ECHO_PINGS } from '@/combat/echo.hot'
 import { DARKNESS } from '@/track/darkSection.hot'
-import { ECHO_RING } from './echoRing'
+import { ECHO_FLARE } from './echoFlare'
 
 /** How dark the ride must be for a shot to ping (`DARKNESS`, 0..1): inside a dark section, past its ramp's middle. */
 const PING_DARKNESS = 0.5
-const CYAN = new THREE.Color(0.35, 1, 1.1)
+/** A flare's colour at its peak: a lantern's amber, warm against the crystals' cold light. */
+const WARM = new THREE.Color(1.15, 0.62, 0.26)
+/** A flare's width: this many world units, but never wider than this share of its distance (a near hit stays a spot, not a screen-wide flash). */
+const FLARE_SIZE = 70
+const FLARE_ANGLE = 0.22
 
 const _ray = new THREE.Raycaster()
 const _ndc = new THREE.Vector2()
@@ -22,12 +26,13 @@ const _to = new THREE.Vector3()
 const _at = new THREE.Vector3()
 const _matrix = new THREE.Matrix4()
 const _scale = new THREE.Vector3()
+const _toCamera = new THREE.Vector3()
 const _fade = new THREE.Color()
 
 /**
  * Echo (#1410, `combat/echo.ts`): in the mine's dark each shot (at most one every `minGapSeconds`) pings from where it
- * lands, the first enemy on its line or the rock `reach` down it, with the ping's sound; its ring (`ECHO_RING`) faces
- * the rider, sweeps out from there and fades. The bats read the same pings to light up (`Bat.tsx`), and the Mine Wyrm
+ * lands, the first enemy on its line or the rock `reach` down it, with the ping's sound; a warm flare (`ECHO_FLARE`,
+ * #1756) faces the rider there, set just in front of what it lit, and fades out in `flareSeconds`. The bats read the same pings to light up (`Bat.tsx`), and the Mine Wyrm
  * hunts them (`ECHO_LISTENER`, which pings every shot while it fights, #1337).
  */
 export default function EchoPings() {
@@ -62,18 +67,23 @@ export default function EchoPings() {
     let n = 0
     for (const ping of ECHO_PINGS.list) {
       const age = now - ping.at
-      if (ping.serial === 0 || age < 0 || age > ECHO.ringSeconds) continue
-      const r = Math.max(1, ringRadius(age))
-      _matrix.compose(_at.set(ping.x, ping.y, ping.z), camera.quaternion, _scale.set(r, r, r))
-      ECHO_RING.setMatrixAt(n, _matrix)
-      ECHO_RING.setColorAt(n++, _fade.copy(CYAN).multiplyScalar((1 - age / ECHO.ringSeconds) ** 1.5))
+      const level = ping.serial === 0 ? 0 : flareLevel(age)
+      if (level === 0) continue
+      _toCamera.set(camera.position.x - ping.x, camera.position.y - ping.y, camera.position.z - ping.z)
+      const distance = _toCamera.length()
+      const size = Math.min(FLARE_SIZE, distance * FLARE_ANGLE)
+      // Half its width toward the rider, so the rock it lands on doesn't cut the glow in half.
+      _at.set(ping.x, ping.y, ping.z).addScaledVector(_toCamera, Math.min(0.5, (size * 0.5) / Math.max(distance, 1)))
+      _matrix.compose(_at, camera.quaternion, _scale.set(size, size, size))
+      ECHO_FLARE.setMatrixAt(n, _matrix)
+      ECHO_FLARE.setColorAt(n++, _fade.copy(WARM).multiplyScalar(level))
     }
-    ECHO_RING.count = n
-    // No live ring, no draw (and no object in the scene's count).
-    ECHO_RING.visible = n > 0
-    ECHO_RING.instanceMatrix.needsUpdate = true
-    ECHO_RING.instanceColor!.needsUpdate = true
+    ECHO_FLARE.count = n
+    // No live flare, no draw (and no object in the scene's count).
+    ECHO_FLARE.visible = n > 0
+    ECHO_FLARE.instanceMatrix.needsUpdate = true
+    ECHO_FLARE.instanceColor!.needsUpdate = true
   })
 
-  return <primitive object={ECHO_RING} />
+  return <primitive object={ECHO_FLARE} />
 }
