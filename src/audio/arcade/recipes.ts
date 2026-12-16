@@ -678,6 +678,37 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t + 0.1, 520, { a: 0.06, tau: 0.25, peak: 0.12, bend: 1.4, bendTau: 0.2 })
     partial(S, out, t + 0.35, 640, { a: 0.06, tau: 0.25, peak: 0.1, bend: 1.4, bendTau: 0.2 })
   } },
+  // The fire alarm (#1475): the building's electric bell, a gong hammered 17 times a second, ringing three seconds, a
+  // breath, then a second ring dying away. One set of inharmonic partials held the whole length, a hammer clatter of
+  // high noise beside it, both swelled by every strike's envelope: a dozen nodes, not one set per strike. The gym only.
+  { id: 'fireBell', lengthS: fixed(6), when: (b) => b.biome === 'gym', render(S, out, t) {
+    const end = t + 5.4
+    const ring = G(S)
+    const clatter = G(S)
+    ring.connect(out)
+    clatter.connect(out)
+    for (const [ratio, peak] of [[1, 0.5], [1.006, 0.25], [2.41, 0.35], [3.98, 0.2], [5.6, 0.1]]) {
+      const o = O(S, 'sine', 980 * ratio, t, end)
+      const g = G(S)
+      g.gain.value = peak
+      o.connect(g).connect(ring)
+    }
+    noiseSrc(S, t, end).connect(F(S, 'highpass', 3800, 0.7)).connect(clatter)
+    ring.gain.setValueAtTime(0, t)
+    clatter.gain.setValueAtTime(0, t)
+    const strike = (at: number, amp: number) => {
+      ring.gain.setTargetAtTime(amp, at, 0.002)
+      ring.gain.setTargetAtTime(amp * 0.3, at + 0.008, 0.03)
+      clatter.gain.setTargetAtTime(amp * 0.18, at, 0.001)
+      clatter.gain.setTargetAtTime(0, at + 0.004, 0.008)
+    }
+    const period = 1 / 17
+    for (let at = t; at < t + 3; at += period) strike(at, 1)
+    for (let at = t + 3.45; at < t + 4.9; at += period) strike(at, 1 - 0.6 * ((at - t - 3.45) / 1.45))
+    // Each ring's last strike rings on, the hammer stopped.
+    ring.gain.setTargetAtTime(0, t + 3, 0.12)
+    ring.gain.setTargetAtTime(0, t + 4.9, 0.15)
+  } },
   // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
   { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)

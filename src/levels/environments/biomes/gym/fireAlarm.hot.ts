@@ -2,8 +2,8 @@
  * Level 6's fire alarm (#1392), pure: its timeline on level time. The Flame's smoke gathers under the trusses from the
  * start; the alarm goes as the car stops on the Shield for the auto-belay drop (`ALARM_AT`, the ride plan's stop,
  * pinned by `fireAlarm.test.ts`): the house lights go down, the beacons pulse, the exit signs light up and the
- * sprinklers open as the car falls into the pit. `FireAlarm` draws it; the climbers read `FIRE_ALARM` to lower off and
- * leave (`Climber`).
+ * sprinklers open as the car falls into the pit. `FireAlarm` draws it and sounds the bell and the rain's hiss; the
+ * climbers read `FIRE_ALARM` to lower off and leave (`Climber`), the lanternflies to crawl, grounded (`Lanternfly`).
  */
 
 /** The level second the car stops on the Shield's top (the drop track's stop in the ride's plan). */
@@ -25,6 +25,8 @@ const LIGHTS_FADE = 1
 export const BEACON_HZ = 0.8
 /** Seconds from the alarm to the sprinklers opening (the car falls as they do) and to them running full. */
 const SPRINKLERS = { delay: 0.6, open: 1.5 } as const
+/** Seconds from the alarm until the lanternflies are grounded, wings shut by the rain (#1475): half of it falling. */
+export const GROUNDED_AFTER = SPRINKLERS.delay + SPRINKLERS.open / 2
 /** The exit signs are always lit; the alarm turns them up. */
 const SIGNS_IDLE = 0.35
 

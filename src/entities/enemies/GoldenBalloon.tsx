@@ -1,28 +1,24 @@
 import { useCallback, useRef } from 'react'
-import * as THREE from 'three'
+import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
+import { BalloonBody, useBalloonSquash } from './balloonBody'
 import { useGameStore } from '@/store/useGameStore'
 import { GOLDEN_BALLOON_DEATH_STYLE } from '@/effects/deathStyles'
-import {
-  BALLOON_BODY_GEO, BALLOON_KNOT_GEO, BALLOON_STRING_GEO,
-  GOLDEN_BODY_MAT, GOLDEN_KNOT_MAT, GOLDEN_STRING_MAT,
-} from './SharedEnemyAssets'
+import { GOLDEN_BODY_MAT, GOLDEN_GLINT_TIME, GOLDEN_STRING_MAT } from './SharedEnemyAssets'
 
-/**
- * Golden bonus balloon: 5x points, emissive gold, bobs up and down,
- * floats off after 5 seconds of game time (a pause holds it), through EnemyBase's escape; pops in gold confetti.
- */
+/** Golden bonus balloon (brief: docs/art/ENEMIES.md, #1342): 5x points; floats off after 5 s of game time. */
 const popGolden = () => useGameStore.getState().popGolden()
 
 export default function GoldenBalloon(props: EnemyProps) {
   const spawnTime = useRef<number | null>(null)
+  const [squashRef, squash] = useBalloonSquash()
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
+      GOLDEN_GLINT_TIME.value = time
       const dt = delta * 60
       mesh.position.y += 0.3 * dt
 
-      // Bob up and down
       mesh.position.y += Math.sin(time * 3) * 0.5
 
       spawnTime.current ??= time
@@ -31,18 +27,14 @@ export default function GoldenBalloon(props: EnemyProps) {
     [],
   )
 
+  const onHit = useCallback(() => {
+    squash()
+    popGolden()
+  }, [squash])
+
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={popGolden} deathStyle={GOLDEN_BALLOON_DEATH_STYLE}>
-      <group>
-        {/* Golden balloon body */}
-        <mesh scale={[1, 1.3, 1]} geometry={BALLOON_BODY_GEO} material={GOLDEN_BODY_MAT} />
-
-        {/* Knot */}
-        <mesh position={[0, -35, 0]} geometry={BALLOON_KNOT_GEO} material={GOLDEN_KNOT_MAT} />
-
-        {/* String */}
-        <mesh position={[0, -65, 0]} geometry={BALLOON_STRING_GEO} material={GOLDEN_STRING_MAT} />
-      </group>
+    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit} deathStyle={GOLDEN_BALLOON_DEATH_STYLE}>
+      <BalloonBody id={props.id} squashRef={squashRef} material={GOLDEN_BODY_MAT} stringMaterial={GOLDEN_STRING_MAT} />
     </EnemyBase>
   )
 }
