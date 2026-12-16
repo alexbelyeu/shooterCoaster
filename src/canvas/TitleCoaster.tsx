@@ -5,7 +5,7 @@ import { buildTrackGeometry, trackFrame } from '@/track/trackGeometry'
 import { RAIL_PIXEL_FLOOR, getTrackDimensions } from '@/track/trackDimensions'
 import { trackViewportHeight, withMinThickness } from '@/track/minThickness'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
-import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
+import { buildCarGeometry } from '@/track/coasterCar'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { CAR_SPACING, CARS, TITLE_TRACK_SCALAR, type TitleRide } from './titleCoaster'
 
@@ -29,24 +29,6 @@ const COLUMN_SPACING = 34
 export interface TitleClock {
   /** Seconds since the title appeared (held under e2e `titleTime`). */
   scene: number
-}
-
-function buildCarGeometry({ body, seat }: CoasterLivery): THREE.BufferGeometry {
-  const s = DIMS.trackScale
-  const parts = [
-    painted(new THREE.BoxGeometry(3.6 * s, 0.6 * s, 4.4 * s), '#2a2a30', [0, 0.45 * s, 0]),
-    painted(new THREE.BoxGeometry(3.4 * s, 1.3 * s, 5 * s), body, [0, 1.4 * s, 0]),
-    painted(new THREE.BoxGeometry(3.5 * s, 0.25 * s, 5.05 * s), '#ffd23f', [0, 2.1 * s, 0]),
-    painted(new THREE.BoxGeometry(3 * s, 1.1 * s, 0.35 * s), seat, [0, 2.6 * s, -0.2 * s]),
-    painted(new THREE.BoxGeometry(3 * s, 1.1 * s, 0.35 * s), seat, [0, 2.6 * s, -2.3 * s]),
-  ]
-  const heads = ['#f0c8a0', '#8a5a3c', '#e8b48a', '#c68e5e']
-  for (let i = 0; i < 4; i++) {
-    const x = (i % 2 === 0 ? -0.75 : 0.75) * s
-    const z = (i < 2 ? 0.5 : -1.6) * s
-    parts.push(painted(new THREE.IcosahedronGeometry(0.5 * s, 0), heads[i], [x, 2.75 * s, z]))
-  }
-  return mergePainted(parts)
 }
 
 const _p = new THREE.Vector3()
@@ -77,7 +59,7 @@ export default function TitleCoaster({
   )
   const column = useMemo(() => new THREE.CylinderGeometry(0.7 * DIMS.trackScale, 1 * DIMS.trackScale, 1, 6, 1, true).translate(0, 0.5, 0), [])
   const columnMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d8d4cc', roughness: 0.6, metalness: 0.2 }), [])
-  const car = useMemo(() => buildCarGeometry(livery), [livery])
+  const car = useMemo(() => buildCarGeometry(livery, DIMS.trackScale), [livery])
   const carMaterial = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.15 }), [])
   useEffect(
     () => () => {

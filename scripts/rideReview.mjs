@@ -131,6 +131,7 @@ async function run(browser, url) {
         bystanders: st.onScreenBystanders,
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
+        bossAboard: sight.bossAboard,
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
@@ -190,9 +191,10 @@ async function run(browser, url) {
         const windText = row.wind ? ` · gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%` : ''
         const gridText = row.grid ? ` · city ${Math.round(row.grid.litShare * 100)}% lit` : ''
         const ramText = row.whale?.ramHeld ? ' · WHALE RAM, eye held open' : ''
+        const aboardText = row.bossAboard != null ? ` · YETI ABOARD car ${row.bossAboard + 1}` : ''
         const jellyText = row.charged ? ` · ${row.charged} jelly charged` : ''
         label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}${ramText}${gridText}`
+          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}${ramText}${aboardText}${gridText}`
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
