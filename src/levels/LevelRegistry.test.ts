@@ -73,7 +73,7 @@ describe('LevelRegistry', () => {
 
   it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
     const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
-    expect(optedIn((l) => !!l.ride?.highStriker)).toEqual(['level1:themePark'])
+    expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
     expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
   })

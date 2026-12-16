@@ -135,9 +135,10 @@ const LEVELS: LevelConfig[] = [
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
-    ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 }, highStriker: true },
+    ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
     goldenBalloons: 3,
     barkerCall: true,
+    mechanics: { highStriker: true },
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.

@@ -133,7 +133,7 @@ describe('Ring the Bell on level 1\u2019s ride', () => {
     Array.from({ length: samples }, (_, k) => k).filter((k) => test(table.x[k], table.y[k], table.z[k]))
 
   it('has the striker', () => {
-    expect(level.highStriker).toBe(true)
+    expect(level.mechanics?.highStriker).toBe(true)
   })
 
   it('stands the striker ahead of the rider up the lift, its pad and bell in view, clear of the rails', () => {

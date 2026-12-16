@@ -41,8 +41,6 @@ interface BiomeEnvironmentProps {
   maelstrom?: MaelstromSpec
   rogueWave?: RogueWaveSpec
   seaArch?: SeaArchSpec
-  /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`), on the day ride only (Theme Park's Features). */
-  highStriker?: boolean
   /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`), out of Boss Rush (Jungle's Features). */
   overgrowth?: boolean
   /** Level 10's Echo (#1410, `EnemyWave.echo`): a level with a wave in the dark pings on every shot there (Mine's Features). */
@@ -86,7 +84,6 @@ export default function BiomeEnvironment({
   maelstrom,
   rogueWave,
   seaArch,
-  highStriker,
   overgrowth,
   echo,
   moorings,
@@ -170,7 +167,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} echo={echo} overgrowth={overgrowth} highStriker={highStriker} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} echo={echo} overgrowth={overgrowth} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
       {mechanics.map(({ id, mechanic: { Component }, config }) => (
