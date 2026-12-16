@@ -25,6 +25,8 @@ interface SettingsState {
   aimAssist: AimAssistStrength
   /** Draw the reticle bigger (`combat/Crosshair.tsx`, #1286). */
   largeCrosshair: boolean
+  /** Steady horizon (#1823): no FOV kick, roll or shake, and inversions ridden upright (`track/comfortView.hot.ts`). */
+  reducedCameraMotion: boolean
   setMusicVolume: (v: number) => void
   setSfxVolume: (v: number) => void
   setShowFPS: (v: boolean) => void
@@ -37,6 +39,7 @@ interface SettingsState {
   setVibration: (v: boolean) => void
   setAimAssist: (v: AimAssistStrength) => void
   setLargeCrosshair: (v: boolean) => void
+  setReducedCameraMotion: (v: boolean) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -54,6 +57,7 @@ export const useSettingsStore = create<SettingsState>()(
       vibration: true,
       aimAssist: 'normal',
       largeCrosshair: false,
+      reducedCameraMotion: false,
       setMusicVolume: (v) => set({ musicVolume: v }),
       setSfxVolume: (v) => set({ sfxVolume: v }),
       setShowFPS: (v) => set({ showFPS: v }),
@@ -66,6 +70,7 @@ export const useSettingsStore = create<SettingsState>()(
       setVibration: (v) => set({ vibration: v }),
       setAimAssist: (v) => set({ aimAssist: v }),
       setLargeCrosshair: (v) => set({ largeCrosshair: v }),
+      setReducedCameraMotion: (v) => set({ reducedCameraMotion: v }),
     }),
     { name: 'shootercoaster-settings' },
   ),

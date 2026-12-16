@@ -81,10 +81,12 @@ figures in git history (`git log -p docs/agents/STATE.md`).
 
 ## Known bugs and problems (ranked)
 
-1. **PR CI cancelled from outside the repo** (#1829, `needs-alex`): every PR's `verify` is cancelled. Only Alex
-   can stop it (the likely source is a tool using his token, such as the control center).
-2. **`main` red** (#1812) on `world-sky`. The fix is #1822 / #1827, which waits on (1). The production nightly
-   (#1203) is red for the same reason.
+1. **PR CI cancelled from outside the repo** (#1829, `needs-alex`): from 11 Dec every PR's `verify` was cancelled
+   ("canceled by @alexbelyeu", likely a tool on his token). On 16 Dec #1858's PR run went green (06:36Z), and
+   fresh runs for the eight approved or blocked PRs were queued at 06:58Z. If those are cancelled too, it is still on.
+2. **`main` green again** since #1858 (16 Dec 06:45Z, `21c206dd`), which merged #1827 and #1852 together with #1822's
+   budget. #1822, #1827 and #1852 are closed as superseded. Production deployed `21c206dd` (deploy check green). The
+   nightly (#1203) stays red until the first nightly on that build.
 3. **Budgets** this run settles: world-jungle 27 → 29 for the Bloom (#1828) and world-themePark 19 → 21 for the
    Blimp folding into its chunk (#1836), both applied by their PRs. Shared JS stays 530. The world cues (#1764)
    fit once the Mine Wyrm takes the Blimp out of shared JS.
