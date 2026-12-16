@@ -1,0 +1,5 @@
+## 2026-12-11 — world-sky chunk budget 24 → 28 KB gz (Director, #1821)
+
+**Context:** `check:bundle` on `main` fails: world-sky is 26.1 KB gz against 24 (#1820), and 27.0 with the QA-approved Kite Fortress (#1795). The growth is player-visible content: #1754's dressed islands (~4.1 KB, from Alex's playtest #1735) and #1400's cloud parting (~1.7 KB). #1821 found no bundled-by-mistake code, no shared module, and minifier / packing / refactor savings of at most ~0.6 KB; moving code to shared JS would only break `sharedJsGzipKB` (528.2 / 530) instead.
+**Decision:** `worldChunkGzipKB.sky` 24 → 28 (main plus #1795, rounded up, ~1 KB room) and `jsTotalGzipKB` 802 → 806 (the worlds' sum plus shared, `bundleBudgets.test.ts`). 28 matches volcanic, the largest non-gym world.
+**Consequences:** Don't lower sky back toward 24 while the dressed islands and cloud parting ship. The next sky content that needs room should trim first (#1821 lists ~0.5 KB of refactors: the dressing's `Dresser` class to closures, one parametrised terrace / crag / pond builder) before asking for more.
