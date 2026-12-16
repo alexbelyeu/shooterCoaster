@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { BALLOON_GEO } from './SharedEnemyAssets'
+import { BALLOON_GEO, BALLOON_STRING_GEO } from './SharedEnemyAssets'
 import {
   CROW_EYES_GEO, BIRD_FEATHER_MAT, CROW_FLINCH_MAT, CROW_FLINCH_POSE, CROW_GEO, createBirdFeatherMaterial, birdWingPose, patchBirdWingVertex,
 } from './birdEnemyAssets'
@@ -85,6 +85,11 @@ describe('merged enemy parts', () => {
     const { min, max } = box(BALLOON_GEO)
     expect(max.y).toBeCloseTo(39)
     expect(min.y).toBeCloseTo(-39)
+  })
+
+  it("keeps the balloon, knot and string under the brief's 300 triangles", () => {
+    const tris = (g: THREE.BufferGeometry) => (g.index ?? g.attributes.position).count / 3
+    expect(tris(BALLOON_GEO) + tris(BALLOON_STRING_GEO)).toBeLessThanOrEqual(300)
   })
 
   it('paints the flying fish in one geometry: dark eyes in front, the pale belly underneath', () => {

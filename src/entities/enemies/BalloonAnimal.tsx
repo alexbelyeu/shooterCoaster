@@ -121,7 +121,7 @@ function LooseBalloon({ id, index, bunch, colour, onKill, onEscape }: LooseBallo
       killBonus={killBonus}
       pointsAtHit={pointsAtHit}
     >
-      <BalloonBody colour={colour} />
+      <BalloonBody id={id} material={BALLOON_BODY_MATS[colour]} />
     </EnemyBase>
   )
 }

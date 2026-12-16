@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BALLOON_FLIGHT, balloonEscaped, balloonLift, balloonSway } from './balloonMotion.hot'
+import { BALLOON_FLIGHT, balloonEscaped, balloonLift, balloonSway, stringSwing, stringTwist } from './balloonMotion.hot'
 
 describe('balloon flight (#1059)', () => {
   it('settles without a jump and sways within its half-width either side', () => {
@@ -17,5 +17,17 @@ describe('balloon flight (#1059)', () => {
     expect(balloonLift(linger + flyOff)).toBeGreaterThan(400)
     expect(balloonEscaped(linger + flyOff - 0.01)).toBe(false)
     expect(balloonEscaped(linger + flyOff)).toBe(true)
+  })
+
+  it('swings and twists its string from the knot, never flung out sideways (#1342)', () => {
+    let swing = 0
+    let twist = 0
+    for (let t = 0; t < 30; t += 0.05) {
+      swing = Math.max(swing, Math.abs(stringSwing(t, 2.1)))
+      twist = Math.max(twist, Math.abs(stringTwist(t, 2.1)))
+    }
+    expect(swing).toBeGreaterThan(0.1)
+    expect(swing).toBeLessThanOrEqual(0.21)
+    expect(twist).toBeGreaterThan(0.3)
   })
 })
