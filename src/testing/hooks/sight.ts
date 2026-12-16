@@ -4,7 +4,7 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import { windNow } from '@/combat/crosswind.hot'
 import { currentPhase } from '@/entities/bosses/bossModel'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
-import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H } from '@/entities/enemies/enemyReadability'
+import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
 import { callIndexAt } from '@/levels/barkerCall'
 import { CRATE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipIds'
 import { RUN_SECONDS } from '@/levels/pacing'
@@ -24,6 +24,12 @@ declare module '../e2eHook' {
      * the boss is in its fight and one of its weak points is shootable. Walks and raycasts the scene: sample it, not per frame.
      */
     sight: () => E2ESight
+    /**
+     * Up to `n` enemies the rider can shoot now (`sight`'s `shootable`, boss weak points left out), nearest first: each one's
+     * screen point (CSS px, as `enemyScreenPoints`) and its hit radius there in px. A bullet through a point closer to the
+     * centre than `hitPx` hits it (#1847: `enemyScreenPoints` can name a far, tiny enemy whose hit radius is under the aim's error).
+     */
+    shootablePoints: (n: number) => { x: number; y: number; hitPx: number }[]
     /** The Hall of Mirrors (#1369): its panels, the shattered ones and the balloons' reflections drawn this frame; all 0 on a level without one. */
     mirrors: () => { panels: number; shattered: number; reflections: number }
     /** Shoots the first reflection drawn (through processHit, as a bullet would): whether there was one. Its panel shatters. */
@@ -174,9 +180,37 @@ function isSetPieceTarget(t: CollisionTarget) {
   return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX)
 }
 
+function shootablePoints(n: number): { x: number; y: number; hitPx: number }[] {
+  const cam = probe.camera
+  const scene = probe.scene
+  if (!cam || !scene) return []
+  const skip = new Set<THREE.Object3D>(e2eFreeze.standing)
+  for (const { object } of enemyRegistry.values()) skip.add(object)
+  if (e2eBoss.handle) skip.add(e2eBoss.handle.body)
+  const occluders = collectOccluders(scene, cam, skip)
+  const fov = cam instanceof THREE.PerspectiveCamera ? cam.fov : 80
+  const found: { x: number; y: number; hitPx: number; d: number }[] = []
+  for (const t of getCollisionTargets()) {
+    if (!isLive(t) || isBossId(t.id)) continue
+    const target = sightTarget(t)
+    if (judgeTarget(target, cam, occluders) !== 'shootable') continue
+    const d = target.position.distanceTo(cam.position)
+    _v.copy(target.position).project(cam)
+    found.push({
+      x: ((_v.x + 1) / 2) * window.innerWidth,
+      y: ((1 - _v.y) / 2) * window.innerHeight,
+      hitPx: projectedPx(target.radius, d, window.innerHeight, fov),
+      d,
+    })
+  }
+  found.sort((a, b) => a.d - b.d)
+  return found.slice(0, n).map(({ x, y, hitPx }) => ({ x, y, hitPx }))
+}
+
 export default defineHook({
   install: () => ({
     sight: readSight,
+    shootablePoints,
     mirrors: () => ({ ...e2eMirrors }),
     shootReflection: () => {
       const reflection = getCollisionTargets().find((t) => t.kind === 'decoy' && isMounted(t))
