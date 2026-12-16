@@ -69,9 +69,9 @@ export function coilSegmentS(coil: WyrmCoil, i: number): number {
   return coil.to - ((i + 0.5) / WYRM_COIL.segments) * (coil.to - coil.from)
 }
 
-/** Where the heart holds: `heartAhead` of the car, short of the span's end. */
-export function heartS(coil: WyrmCoil, carS: number): number {
-  return Math.min(carS + WYRM_COIL.heartAhead, coil.to - WYRM_COIL.heartBack)
+/** Where the heart holds: `heartAhead` of the car, also past the span's end (a late kill), on the frames to the track's end. */
+export function heartS(carS: number): number {
+  return carS + WYRM_COIL.heartAhead
 }
 
 /** One of the coil's frames, between its samples (see `WyrmCoil`). */

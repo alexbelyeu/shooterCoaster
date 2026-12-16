@@ -198,7 +198,7 @@ export default function MineWyrm(props: BossProps) {
       const clench = fighting ? pulseTell(sinceCoil) : 0
       const pose = coilPose(sim.pose, sinceCoil, sinceDefeat, clench)
 
-      heartPoint(_head, coilFrame(sim.frame, coil, heartS(coil, carS)))
+      heartPoint(_head, coilFrame(sim.frame, coil, heartS(carS)))
       root.position.copy(_head)
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()

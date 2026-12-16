@@ -10,7 +10,7 @@ import type { ArcTable } from '@/track/arcLength'
  * - `pitch`: track distance per wrap; `slide`: wraps a second the coils slide back along the rails towards the car.
  * - `girth`: its segments' scale (its hunting body's is 1); `segments` laid evenly along the span.
  * - `heartAhead`: track distance the heart holds ahead of the car, `heartIn` / `heartUp` off the rails to the helix's inner
- *   side and up, so the seat faces it (framed by construction); `heartBack`: it stops that far short of the span's end.
+ *   side and up, so the seat faces it (framed by construction); it keeps that lead past the span's end too, on the frames to the track's end, so the kill stays open for a late finish.
  * - `clench`: how much tighter the coils draw on a pulse's tell; `headOut`: its head lies that much wider at the span's end.
  */
 export const WYRM_COIL = {
@@ -23,7 +23,6 @@ export const WYRM_COIL = {
   heartAhead: 230,
   heartIn: 60,
   heartUp: 90,
-  heartBack: 80,
   clench: 22,
   headOut: 70,
 } as const
@@ -41,7 +40,7 @@ const UNDER = { near: 40, far: 160, deep: 300, skip: 300 } as const
 export const COIL_STEP = 10
 
 /**
- * The coil's frames every `COIL_STEP` along the track from `start` (`before` the span) to the span's end and `after` it: the
+ * The coil's frames every `COIL_STEP` along the track from `start` (`before` the span) to the track's end: the
  * spiral's centre (`cx`…, the car's middle, dropped by `half` where the track runs under itself), its plane (`n` the rails'
  * right, horizontal, and `b` their up), the helix's inner side (`inner`, ±1 along `n`) and `half`, the spiral's widening.
  */
@@ -64,7 +63,6 @@ export interface WyrmCoil {
 
 /** Frames this far before the span: the heart holds ahead of the car on the helix's first turn too, should it get there early. */
 const BEFORE = 2000
-const AFTER = 200
 
 function sampleAt(t: ArcTable, dist: number): number {
   const d = Math.min(t.length, Math.max(0, dist))
@@ -89,7 +87,7 @@ export function buildCoil(t: ArcTable): WyrmCoil | null {
   const from = t.s[t.coil.from]
   const to = t.s[t.coil.to]
   const start = Math.max(0, from - BEFORE)
-  const count = Math.floor((Math.min(t.length, to + AFTER) - start) / COIL_STEP) + 1
+  const count = Math.floor((t.length - start) / COIL_STEP) + 1
   const arr = () => new Float32Array(count)
   const c: WyrmCoil = {
     from, to, start, count,

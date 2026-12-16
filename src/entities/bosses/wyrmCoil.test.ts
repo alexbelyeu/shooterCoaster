@@ -3,7 +3,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { withCoil } from '@/track/setPieces'
 import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
-import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil } from './wyrmCoil'
+import { COIL_CAR, COIL_REACH, COIL_STEP, WYRM_COIL, buildCoil } from './wyrmCoil'
 import {
   COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartPoint, heartS, pulseBetween,
   pulseTell, type CoilFrame, type CoilPose,
@@ -85,16 +85,23 @@ describe('the Wyrm coil (#1414)', () => {
       const ahead = carAt(s + 20)
       const hx = ahead.x - car.x
       const hz = ahead.z - car.z
-      const heart = heartPoint(P(), coilFrame(f, coil, heartS(coil, s)))
+      const heart = heartPoint(P(), coilFrame(f, coil, heartS(s)))
       const dx = heart.x - car.x
       const dz = heart.z - car.z
       const fwd = (dx * hx + dz * hz) / Math.hypot(hx, hz)
       const bearing = (Math.acos(Math.max(-1, Math.min(1, fwd / Math.hypot(dx, dz)))) * 180) / Math.PI
-      if (heartS(coil, s) > s + 150) worstBearing = Math.max(worstBearing, bearing)
+      if (heartS(s) > s + 150) worstBearing = Math.max(worstBearing, bearing)
       worstGap = Math.min(worstGap, toPath(heart) - COIL_REACH.heart - COIL_CAR.radius)
     }
     expect(worstBearing).toBeLessThan(40)
     expect(worstGap).toBeGreaterThan(0)
+  })
+
+  it('keeps the heart ahead of a car at or past the span\'s end, on frames that reach it', () => {
+    for (const s of [coil.to - 40, coil.to, coil.to + 100, coil.to + 400]) {
+      expect(heartS(s)).toBeGreaterThanOrEqual(s + WYRM_COIL.heartAhead)
+    }
+    expect(coil.start + (coil.count - 1) * COIL_STEP).toBeGreaterThanOrEqual(coil.to + 400)
   })
 
   it('tells before each pulse: the coils clench, then the pulse fires once', () => {
