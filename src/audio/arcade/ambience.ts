@@ -38,50 +38,8 @@ function band(S: SynthCore, out: AudioNode, t0: number, t1: number, type: Biquad
   return { filter, gain }
 }
 
-/** Reroutes `from` into `to` through a gain pulsing between 0 and 1 at `hz` (a cicada's or a rattle's buzz). */
-function pulsed(S: SynthCore, from: AudioNode, to: AudioNode, type: OscillatorType, hz: number, t0: number, t1: number) {
-  const gate = G(S, 0.5)
-  from.disconnect()
-  from.connect(gate).connect(to)
-  O(S, type, hz, t0, t1).connect(G(S, 0.5)).connect(gate.gain)
-}
-
-/** Wood or rope under strain: a run of ticks speeding up, banded at `f`. */
-function creak(S: SynthCore, out: AudioNode, t: number, d: number, f: number, peak: number) {
-  for (let at = t, gap = 0.035; at < t + d; at += gap, gap = Math.max(0.006, gap * rand(0.86, 0.97))) {
-    noise(S, out, at, { type: 'bandpass', f: f * rand(0.9, 1.1), q: 6, a: 0.0005, tau: 0.004, peak: peak * rand(0.6, 1) })
-  }
-}
-
-/** A gull's cry: a reedy saw falling from `from` to `to` Hz. */
-function gull(S: SynthCore, out: AudioNode, t: number, d: number, from: number, to: number, peak: number) {
-  const g = G(S)
-  const bp = F(S, 'bandpass', 1800, 1.4)
-  bp.connect(g).connect(out)
-  const end = perc(g.gain, t, { a: 0.03, tau: d / 3, peak })
-  const o = O(S, 'sawtooth', from, t, end)
-  o.frequency.setValueAtTime(from, t)
-  o.frequency.exponentialRampToValueAtTime(to, t + d)
-  o.connect(bp)
-}
-
-/** A whistled glide with a little vibrato (a hawk, a bird). */
-function whistle(S: SynthCore, out: AudioNode, t: number, d: number, from: number, to: number, peak: number, type: OscillatorType = 'sine') {
-  const g = G(S)
-  g.connect(out)
-  g.gain.setValueAtTime(0, t)
-  g.gain.linearRampToValueAtTime(peak, t + Math.min(0.05, d / 4))
-  g.gain.setTargetAtTime(0, t + d * 0.6, d / 5)
-  const o = O(S, type, from, t, t + d * 1.6)
-  o.frequency.setValueAtTime(from, t)
-  o.frequency.exponentialRampToValueAtTime(to, t + d)
-  const lfo = O(S, 'sine', 9, t, t + d * 1.6)
-  lfo.connect(G(S, from * 0.012)).connect(o.frequency)
-  o.connect(g)
-}
-
 /** What a world's drawing gets from the engine: the synth's helpers and the ambience's own. */
-export const AMBIENCE_KIT = { G, F, O, partial, noise, hitDrum, playInstrument, rand, drift, band, pulsed, creak, gull, whistle }
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band }
 export type AmbienceKit = typeof AMBIENCE_KIT
 export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 
