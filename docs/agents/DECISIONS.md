@@ -4439,3 +4439,60 @@ so nearly every shot near one hit, and snowmen (30) and brutes (50) were worth t
 
 **Consequences:** A new enemy's hit radius or score that lifts its level past 1.6× the median fails `npm test`. The
 model ignores range and the combo; a level whose targets come much nearer or farther than others' can read wrong.
+
+## 2026-12-04 — Level 8: the Guardian's Swallowed phase retimes its fight (Builder, #1419, #1549)
+
+- **Chest and eyes at 3 hp each (was 4), the heart (the old brow) at 10.** The fight now has a dive (1.5 s, no target) and a
+  ride into the throat before its last phase; with 4 hp a glyph the eyes broke too late for the head to be down before the
+  car reached it, and the boss ran past the run's end. `maxScore` is unchanged (the heart scores 0, as the brow did).
+- **`SPEED.run` 45 → 38** on the finale, so the straight the head lies across lasts long enough for the dive, the throat
+  and the heart (lips about 55.6 s, the brake corner about 58 s), and the run ends within 3 s of the kill.
+- **The heart is open as soon as the head is down** (no closed approach): the dive is the phase's one blind stretch,
+  which keeps `bossFramedShare` over 0.6. A player can break it from outside the mouth; the throat is still ridden.
+- **Eyes broken with the car under 300 of the heart** (too late to dive and be down before the lips): it fights standing
+  with its heart on its brow, today's fight. A car that reaches the heart unbroken sees it sink away and rear up at its site.
+- The throat uses its own copy of the stone material with the rim all but out (same shader program, no new warm-up), so
+  its walls stay dark round the heart.
+- **The throat's dark section is gated** (`DarkSectionSpec.gated`, `DARK_GATE`): fixed on the track, it would dim the sky
+  for 3–4 s at the straight's end whenever the head is not there (eyes unbroken or broken late, a miss, the heart shot from
+  down the straight). The Guardian eases the gate to 1 while its head lies across the rails and drops it when the head
+  shatters; it resets to 0 when the boss or the level unmounts.
+- **The heart is hit as drawn** (`heartRadius`): 30 in the throat, 75 (the old brow glyph's) on its brow, set each frame
+  through `BossFrame.resize`, which re-registers the weak point's target when its radius changes.
+
+## 2026-12-11 — Ride-less smoke shards read the runner from a probe anchored to level 1's ride (Builder, #1804)
+
+**Context:** `smoke (mobile)` failed a lint-only PR at 7.1 min (fails past 6.0) with every check green: a shard with no ride had no runner measure, so a slow runner failed it on time alone. ui, menus and level1-steps share the gap.
+**Decision:** Every `--shard` run with no ride times a fixed WebGL shader in its browser after its steps (`e2e/runnerProbe.mjs`) and scales its budget like a ride does. A normal runner's probe is not a new budgets.json figure: it is level 1's `smokeRideMsPerFrame` times `PROBE_PER_LEVEL1_RIDE` (probe over level 1's ride, measured on one machine), so the Director's level 1 figure stays the one definition of a normal runner.
+**Consequences:** Changing the probe's workload (`PROBE`) means re-measuring the ratio (probe and a `--steps ride --levels level1` run on the same machine). Once CI has a few weeks of `source: 'probe'` time entries, the Director may replace the ratio with a measured `smokeRideMsPerFrame`-style figure per ride-less shard.
+
+## 2026-12-14 — world-jungle 27 → 29, world-themePark 19 → 21; shared JS stays 530 (Director, #1828, #1836, #1764)
+
+**Context:** Three bundle asks were waiting on the Director. The Bloom (#1418, PR #1542) takes `world-jungle` to
+28.5 KB gz against 27, after two trims found nothing dead. The Mine Wyrm (#1337, PR #1718) leaves the Theme Park as
+the Golden Blimp's only importer, so rollup folds the Blimp's chunk into `world-themePark` (19.9 against 19). Nothing
+new loads, and shared JS drops to ~524.5. The world cue sets (#1447, PR #1765) put shared JS 3.3 KB over 530.
+
+**Decision:** `worldChunkGzipKB.jungle` 27 → 29 and `worldChunkGzipKB.themePark` 19 → 21. Each is applied in
+`budgets.json` by the PR that needs it (#1542, #1718), on the Director's authority recorded here, so this docs PR
+doesn't collide with #1822's adjacent `sky` line. `sharedJsGzipKB` stays 530: the cues fit in the ~5 KB the Mine Wyrm
+frees, so #1447 waits on #1337 instead of a raise.
+
+**Consequences:** Both are content the player sees or code that moves, not bloat. A world chunk's room is that
+world's alone (#1509), so neither touches startup or other worlds. If #1765 still doesn't fit after #1718, its cue
+sets move into the world chunks (#1764's builder option), not into a bigger shared budget.
+
+## 2026-12-14 — Week 9 lands the finished PRs before new set pieces (Director, #1829)
+
+**Context:** Since 11 Dec every pull-request CI run is cancelled from outside the repo (#1829), `main` is red on
+`world-sky` (#1812), and nothing has merged since 12 Dec. Sixteen finished PRs wait, most QA-approved, including both
+missing M4 bosses (the Kite Fortress #1795, the Mine Wyrm #1718). With one open PR per level (decision 2026-12-07),
+nine of the ten levels are occupied by a waiting PR.
+
+**Decision:** Week 9 files no new set pieces. The queue is what is already ready, plus what unblocks as the waiting
+PRs merge. New issues touch no level that has an open PR, or wait on it (`agent:blocked`, `Waits on #N`). Once PR CI
+works again, the first merges are #1827 (with #1822's budget) to turn `main` green, then the approved PRs.
+
+**Consequences:** Builders may run idle until Alex stops the canceller. That is cheaper than stacking more branches
+that will all need merging with `main` again. M4's due date (7 Jan) stays. If the gate is still stuck on 21 Dec, the
+next Director moves it.
