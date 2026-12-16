@@ -197,7 +197,9 @@ describe.each(worlds.map((w) => [w.level.id, w] as const))('%s formation waves',
     }
   })
 
-  // A wave an event lets loose is placed from where the car is when it comes (level 6's stare rats, #1892: the Medusa's drag), not on any turn.
+  // Skips `releasedBy` waves on purpose, not to loosen the guard: such a wave is placed from where the car is when its event comes
+  // (level 6's stare rats under the Medusa's drag, level 5's Eruption), never from a turn, so there is no turn view to check it
+  // against. The ride review checks those in its frames instead (`stone pests:` for the stare rats).
   it.each(waves.filter((w) => !w.releasedBy).map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: activated on a turn, each group lands inside the view the rider has when it gets there', (_name, wave) => {
     const formation = wave.formation as ChoreographedFormation
     const slots = formationSlots(formation, wave.count, createRng(1337))

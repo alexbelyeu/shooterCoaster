@@ -114,11 +114,12 @@ const TUNNEL_BALLOONS_AT = 14
 /** Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. */
 const ROOSTS_AT = [9, 19]
 /**
- * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor in front of her dais, which hides
- * the floor behind it (#1900). `formationOrigin` is from where the car is as the stone leaves her eyes, the same each run.
+ * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor left of the rails, as near the car
+ * as the floor shows while she holds the view, clear of the combo ring (her dais hides the floor behind it, #1900). The stone
+ * holds them there through the stare. `formationOrigin` is from where the car is as the stone leaves her eyes, the same each run.
  */
 const STARE_RATS = 3
-const STARE_RAT_SPOTS = [{ ahead: 450, side: -260, up: 0 }, { ahead: 930, side: 40, up: 0 }]
+const STARE_RAT_SPOTS = [{ ahead: 620, side: -330, up: 0 }, { ahead: 640, side: -250, up: 0 }]
 
 const LEVELS: LevelConfig[] = [
   {

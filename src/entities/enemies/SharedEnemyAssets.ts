@@ -92,13 +92,14 @@ export const ENEMY_ICE_MAT = withRim(new THREE.MeshPhongMaterial({
   shininess: 90,
 }), { color: '#f2fbff', intensity: 0.9, power: 1.8 })
 
-// A pest in the Medusa's gaze (#1892) wears this until the stone cracks off: the hall's grey stone, a pale chalk rim. The
-// ice's program (Phong + rim), so the stare compiles nothing new.
+// A pest in the Medusa's gaze (#1892) wears this until the stone cracks off: a darker grey than the stone she spreads over the
+// hall (`petrifyShader.ts`), with a bright chalk rim, so a statue reads on the pale floor and against her. The ice's program
+// (Phong + rim), so the stare compiles nothing new.
 export const ENEMY_STONE_MAT = withRim(new THREE.MeshPhongMaterial({
-  color: '#b4afa6',
-  emissive: '#57534c',
-  emissiveIntensity: 0.8,
-}), { color: '#d8d4cc', intensity: 0.6, power: 2.2 })
+  color: '#5e5a54',
+  emissive: '#2a2825',
+  emissiveIntensity: 0.6,
+}), { color: '#f4f0e6', intensity: 1, power: 1.8 })
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const SHARED_ENEMY_WARMUP: readonly Warmable[] = [
