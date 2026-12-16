@@ -4,9 +4,13 @@ import { BALLOON_SPLIT } from './balloonSplit'
 /**
  * A balloon animal's loose balloons in flight (#1608): each leaves the pop on its own heading, a third of a turn from the
  * next, outward and climbing faster as it goes, so the bunch opens up and leaves the frame upward within
- * `BALLOON_SPLIT.seconds`. Ages are game seconds since the pop.
+ * `LOOSE_FLIGHT.seconds`. Ages are game seconds since the pop.
  */
 export const LOOSE_FLIGHT = {
+  /** Game seconds from the pop until a loose balloon is out of view and gone. */
+  seconds: 2.6,
+  /** A loose balloon's size against a wave balloon's: drawn, hit and burst at this scale. */
+  scale: 0.6,
   /** Units a second outward, and up at the pop. */
   out: 170,
   rise: 90,
@@ -29,5 +33,5 @@ export function loosePosition(out: THREE.Vector3, origin: THREE.Vector3, i: numb
 }
 
 export function looseEscaped(age: number): boolean {
-  return age >= BALLOON_SPLIT.seconds
+  return age >= LOOSE_FLIGHT.seconds
 }

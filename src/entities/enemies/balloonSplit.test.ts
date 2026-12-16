@@ -37,7 +37,7 @@ describe('balloon animal split (#1608)', () => {
     const origin = new THREE.Vector3(100, 500, -200)
     const at = (i: number, age: number) => loosePosition(new THREE.Vector3(), origin, i, 0.7, age)
     expect(at(0, 0).distanceTo(origin)).toBeLessThan(LOOSE_FLIGHT.wobble + 1e-9)
-    const end = BALLOON_SPLIT.seconds
+    const end = LOOSE_FLIGHT.seconds
     for (let i = 0; i < BALLOON_SPLIT.loose; i++) {
       const p = at(i, end)
       // Climbing faster than it spreads: up and out of the frame, not across it.

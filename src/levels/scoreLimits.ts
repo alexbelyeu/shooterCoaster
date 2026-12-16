@@ -56,7 +56,7 @@ export function scoreLimits(level: LevelConfig): ScoreLimits {
       : SCORE_VALUES[w.type] * called(w)
   // A balloon animal's loose balloons (#1608): each a balloon of its colour (so called with it), the last of a bunch with the BUNCH bonus.
   const loose = looseBalloonCount(level.enemies)
-  const looseWorth = SCORE_VALUES.balloon * called({ type: 'balloon' })
+  const looseWorth = worth({ type: 'balloon' })
   const killPoints = [
     ...level.enemies.map((w) => worth(w) + (wakeCount(w) > 0 ? UNEARTHED.score : 0) + (padCount(w) > 0 ? FLIPPED.score : 0) + (blindCount(w) > 0 ? BLIND.score : 0) + echoed(w) + read),
     ...(loose > 0 ? [looseWorth + BALLOON_SPLIT.bunch + read] : []),

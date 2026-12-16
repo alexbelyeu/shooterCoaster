@@ -8,7 +8,7 @@ import { useCalledBalloonPoints } from './calledBalloonPoints'
 import { useEnemyRandom } from './enemyRandom'
 import { BALLOON_SPLIT } from './balloonSplit'
 import { bunchBonus } from './balloonBunch'
-import { looseEscaped, loosePosition } from './balloonSplit.hot'
+import { LOOSE_FLIGHT, looseEscaped, loosePosition } from './balloonSplit.hot'
 import { BALLOON_BODY_MATS } from './SharedEnemyAssets'
 import { BALLOON_ANIMAL_GEO } from './parkEnemyAssets'
 import { splitEnemy, type EnemySplit } from '@/entities/spawning/joinEnemy'
@@ -32,7 +32,7 @@ interface Bunch {
  * Level 1's balloon animal (#1608, splits-on-kill): a twisted-balloon dog in one of the callable colours that rides the
  * wind like a balloon, turned side-on to the rider so it reads as a dog. Popped, it lets go of three small balloons of
  * its colour, mounted with it (no allocation at the kill), which scatter up and away (`balloonSplit.hot.ts`) and are
- * ordinary balloon targets for `BALLOON_SPLIT.seconds`; the shot that catches the last of the three earns BUNCH!
+ * ordinary balloon targets for `LOOSE_FLIGHT.seconds`; the shot that catches the last of the three earns BUNCH!
  * They join the spawner's count as they show (`splitEnemy`), so one that got away unpopped leaves nothing to clear.
  */
 export default function BalloonAnimal(props: EnemyProps) {
@@ -112,7 +112,7 @@ function LooseBalloon({ id, index, bunch, colour, onKill, onEscape }: LooseBallo
       spawnPosition={bunch.origin}
       scoreValue={SCORE_VALUES.balloon}
       radius={ENEMY_RADII.balloon}
-      scale={BALLOON_SPLIT.scale}
+      scale={LOOSE_FLIGHT.scale}
       colour={colour}
       onKill={onKill}
       onEscape={onEscape}

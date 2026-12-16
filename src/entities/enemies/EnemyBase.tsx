@@ -315,7 +315,7 @@ export default function EnemyBase({
       setAlive(false)
       return
     }
-    if (go && waitingRef.current && waitLeft.current <= 0) {
+    if (go && waitingRef.current) {
       waitingRef.current = false
       setWaiting(false)
     }
