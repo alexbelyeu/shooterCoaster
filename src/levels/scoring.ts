@@ -181,7 +181,7 @@ export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
 /**
  * Level 10's Singing Geode (#1413, `LevelRide.singingGeode`): the rider's shot on its crystal, base points before the
  * combo, in its `maxScore`. The bats its cavern-wide echo shows then pay `ECHO_KILL` each: a bonus outside `maxScore`
- * (which bats are still up at the geode depends on the run).
+ * (which bats are still up at the geode depends on the run), which the leaderboard's bound allows (`scoreSources/echo.ts`).
  */
 export const GEODE_SINGS = { score: 100 } as const
 /** Its crystal's collision target id: here, not in `singingGeode.ts`, so the e2e hook names it without the mine's chunk. */
