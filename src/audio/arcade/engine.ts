@@ -486,6 +486,7 @@ export const arcadeSfx: SfxEngine = {
   ropeBite: (at) => void play('ropeBite', 0, 0, 1, 0, at),
   cheer: (at) => void play('cheer', 0, 0, 1, 0, at),
   barkerCall: () => void play('barkerBell'),
+  templeHorn: (at) => void play('templeHorn', 0, 0, 1, 0, at),
   cloudTear: () => void play('cloudTear'),
   echoPing: () => void play('echoPing'),
   iceBreak: (at) => void play('iceBreak', 0, 0, 1, 0, at),

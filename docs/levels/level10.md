@@ -42,8 +42,9 @@ killed 132 of 182, bunching p90 2):
 ## Signature moments
 
 **(a) Special mechanic: Echo** (#1410, Alex's sonar prompt). In the mine's dark, an enemy is only its glowing eyes. Every
-shot is a sonar ping: where it lands, on rock or bat, a thin cyan ring sweeps out over the rock and every enemy it passes
-is outlined for ~1.5 s. A kill on an outlined enemy pays "Echo!", and a bat caught in a ping flinches out of formation, its
+shot is a sonar ping: where it lands, on rock or bat, a short warm flare lights it, and every enemy its unseen echo
+reaches is outlined for ~1.5 s (no drawn ring since #1756: Alex found the rings strobe-y; a held trigger flares under 3
+times a second). A kill on an outlined enemy pays "Echo!", and a bat caught in a ping flinches out of formation, its
 own sonar jammed. The rider shoots the dark to see it, then shoots what it shows. First in the drift ("Shoot the Dark!"),
 then everywhere in the unlit cavern.
 
