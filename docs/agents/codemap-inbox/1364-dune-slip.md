@@ -1,0 +1,2 @@
+- `src/levels/environments/`: level 2's dune slip, `biomes/desert/DuneSlip.tsx` (#1364): the crack under its cornice a `prop` target from its `slip` wave's start, the slide burying every enemy target under it through `processHit` with `BURIED`'s bonus (`SLIP_BURIAL`), pure rules in `duneSlip.ts` / `duneSlip.hot.ts`, pinned by `duneSlip.test.ts`.
+- `src/testing/`: `hooks/duneSlip.ts` adds `slipDune()` (hit the dune slip's crack through `processHit`).
