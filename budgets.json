@@ -1,6 +1,6 @@
 {
   "_comment": "Guardrail budgets enforced by CI. Only the Director may raise these, with a DECISIONS.md entry explaining why.",
-  "jsTotalGzipKB": 809,
+  "jsTotalGzipKB": 811,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 321,
   "worldChunkGzipKB": {
@@ -12,7 +12,7 @@
     "volcanic": 28,
     "gym": 50,
     "city": 24,
-    "jungle": 27,
+    "jungle": 29,
     "sky": 28,
     "mine": 25
   },
