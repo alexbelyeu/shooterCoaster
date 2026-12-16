@@ -1,4 +1,4 @@
-import type { TrackParams } from '@/types/level'
+import type { RideBeat, TrackParams } from '@/types/level'
 import { useMemo, useRef, useEffect, useContext, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -67,8 +67,8 @@ interface BiomeEnvironmentProps {
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
-  /** Level 10's Singing Geode (#1413, `LevelRide.singingGeode`, Mine's Features), not in Boss Rush. */
-  singingGeode?: boolean
+  /** Level 10's Singing Geode (#1413, `LevelRide.singingGeode`, Mine's Features), not in Boss Rush: the ride's beats, which place its straight. */
+  singingGeode?: readonly RideBeat[]
   /** Level 5's Overflow (#1386, `environment.overflow`, Volcanic's Features), not in Boss Rush. */
   overflow?: boolean
   /** The level's mechanics this run mounts (`runMechanics`, #1726), after the biome's Features. */
