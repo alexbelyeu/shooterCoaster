@@ -8,9 +8,10 @@ import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/dese
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { BOSS_SPECS, GIANT_SCORPION } from './bossSpecs'
 import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated, type BossState } from './bossModel'
+import { inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SEEN_PERCH, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
-  lungeAmount, lungeImpactBetween, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, leadLook, STRIKE_WINDOW, type Perch, type TailPose, type PerchInput,
+  lungeAmount, lungeImpactBetween, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type TailPose, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 
@@ -119,6 +120,50 @@ describe('lunge', () => {
     }
     expect(strikes).toBe(3)
     expect(lungeImpactBetween(5, 5)).toBe(false)
+  })
+})
+
+describe('strikeClock (#1749)', () => {
+  const dt = 1 / 60
+  const windups = (seconds: number, aimed: (t: number) => boolean) => {
+    const starts: number[] = []
+    let clock = 0
+    let held = 0
+    for (let t = dt; t <= seconds; t += dt) {
+      const next = strikeClock(clock, dt, aimed(t), held)
+      held = next === clock ? held + dt : 0
+      if (!inWindow(STRIKE_WINDOW, clock) && inWindow(STRIKE_WINDOW, next)) starts.push(t)
+      clock = next
+    }
+    return starts
+  }
+
+  it('keeps the plain period while the tail is in the middle of the view', () => {
+    const starts = windups(14, () => true)
+    expect(starts.length).toBe(3)
+    starts.forEach((t, i) => expect(t).toBeCloseTo(STRIKE_WINDOW.first + i * STRIKE_WINDOW.period, 1))
+  })
+
+  it('holds the windup until the tail comes into the middle of the view', () => {
+    const [first] = windups(6, (t) => t > STRIKE_WINDOW.first + 0.8)
+    expect(first).toBeCloseTo(STRIKE_WINDOW.first + 0.8, 1)
+  })
+
+  it('strikes anyway after the longest hold', () => {
+    const [first] = windups(8, () => false)
+    expect(first).toBeCloseTo(STRIKE_WINDOW.first + STRIKE_HOLD.maxS, 1)
+  })
+
+  it('eases the turn rate of the view over a few frames', () => {
+    let turn = 0
+    for (let i = 0; i < 60; i++) turn = easeTurn(turn, 0.5 * i * dt, 0.5 * (i + 1) * dt, dt)
+    expect(turn).toBeCloseTo(0.5, 2)
+    expect(easeTurn(0, Math.PI - 0.01, -Math.PI + 0.01, dt)).toBeLessThan(0.02 / dt)
+    expect(easeTurn(0.3, 0, 1, 0)).toBe(0.3)
+  })
+
+  it('never holds a strike that has begun', () => {
+    expect(strikeClock(STRIKE_WINDOW.first + 0.1, dt, false, 0)).toBeCloseTo(STRIKE_WINDOW.first + 0.1 + dt)
   })
 })
 

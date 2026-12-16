@@ -36,8 +36,8 @@ export interface E2EBoss {
   weakPointsLeft: number
   /** The phase being fought (`currentPhase`); null before the boss. */
   phase: number | null
-  /** Exposed weak points: id, hp left, CSS px (origin top-left), NDC, and whether inside the viewport. */
-  exposed: { id: string; hp: number; x: number; y: number; ndcX: number; ndcY: number; onScreen: boolean }[]
+  /** Exposed weak points: id, hp left, CSS px (origin top-left), NDC, whether inside the viewport, and whether open to shots now (not `retracted`). */
+  exposed: { id: string; hp: number; x: number; y: number; ndcX: number; ndcY: number; onScreen: boolean; open: boolean }[]
   /** Projected bounds of the body (CSS px) and its width / height as fractions of the canvas. */
   box: { minX: number; minY: number; maxX: number; maxY: number; widthFrac: number; heightFrac: number } | null
   /** Its live projectiles (the Yeti's snowballs): NDC and whether inside the viewport. */
@@ -74,6 +74,7 @@ function readBoss(): E2EBoss {
       ndcX: _v.x,
       ndcY: _v.y,
       onScreen: _v.z < 1 && Math.abs(_v.x) <= 1 && Math.abs(_v.y) <= 1,
+      open: !state.retracted.has(w.id),
     })
   }
   for (const p of e2eBoss.projectiles?.() ?? []) {
