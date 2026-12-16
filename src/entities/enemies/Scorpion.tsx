@@ -14,6 +14,7 @@ import { poseWake } from './scorpionWake.hot'
 import { CARRION_GROUND, answerKill } from './carrion.hot'
 import { gameTime } from '@/core/gameClock'
 import { UNEARTHED } from '@/levels/scoring'
+import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
 import {
   SCORPION_GEO, SCORPION_SCUTTLE, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
   SCORPION_SHELL_MAT, SCORPION_TAIL_MAT,
@@ -143,8 +144,8 @@ export default function Scorpion(props: EnemyProps) {
     [moveAngle, turnRate, heightFn, floor, burrow, wake, camera],
   )
 
-  // Shot under the sand: thrown up out of it for the kill pop, and the bonus.
-  const killBonus = useCallback(() => (underSand.current ? UNEARTHED_BONUS : null), [])
+  // Shot under the sand: thrown up out of it for the kill pop, and the bonus. Buried by the dune slip (#1364): gone under it, and its bonus.
+  const killBonus = useCallback(() => (underSand.current ? UNEARTHED_BONUS : SLIP_BURIAL.bonus), [])
   const onHit = useCallback(() => {
     const p = at.current?.position
     const ground = CARRION_GROUND.current
@@ -153,6 +154,7 @@ export default function Scorpion(props: EnemyProps) {
     if (furrowRef.current) furrowRef.current.visible = false
     if (tailRef.current) tailRef.current.rotation.x = TAIL_FLICK
     const body = bodyRef.current
+    if (SLIP_BURIAL.bonus && body) body.visible = false
     if (!underSand.current || !body) return
     body.visible = true
     body.position.y = UNEARTHED_LIFT
@@ -160,7 +162,7 @@ export default function Scorpion(props: EnemyProps) {
   }, [floor])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} killBonus={wake ? killBonus : undefined} onHit={onHit}>
+    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} onHit={onHit}>
       <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle, 0]} visible={!wake}>
         <mesh geometry={SCORPION_GEO} material={SCORPION_SHELL_MAT} />
         <mesh ref={tailRef} position={SCORPION_TAIL_PIVOT} geometry={SCORPION_TAIL_GEO} material={SCORPION_TAIL_MAT} />
