@@ -105,13 +105,14 @@ const fireflyVertex = /* glsl */ `
   uniform float uTime;
   uniform float uSize;
   uniform float uScale;
+  uniform float uOn;
   varying float vGlow;
   void main() {
     float t = uTime + aPhase * 40.0;
     vec3 p = position + vec3(sin(t * 0.43), 0.5 * sin(t * 0.71 + 1.3), cos(t * 0.37)) * 7.0;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     // On for about half of each blink, each fly at its own rate; fading out with distance rather than into the fog
-    vGlow = smoothstep(0.1, 0.8, sin(t * (0.9 + 0.8 * aPhase))) * (1.0 - smoothstep(500.0, 1100.0, -mv.z));
+    vGlow = uOn * smoothstep(0.1, 0.8, sin(t * (0.9 + 0.8 * aPhase))) * (1.0 - smoothstep(500.0, 1100.0, -mv.z));
     gl_PointSize = clamp(uSize * uScale / -mv.z, 2.0, 28.0);
     gl_Position = projectionMatrix * mv;
   }
@@ -128,7 +129,10 @@ const fireflyFragment = /* glsl */ `
   }
 `
 
-/** Fireflies over `fireflyGeometry`: drive `uTime`, and `uScale` (half the drawing buffer's height, as three's own points take it). */
+/**
+ * Fireflies over `fireflyGeometry`: drive `uTime`, and `uScale` (half the drawing buffer's height, as three's own points take
+ * it); `uOn` fades them all (the Bloom's nave flies come in with its growth).
+ */
 export function createFireflyMaterial(dot: THREE.Texture, size: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: fireflyVertex,
@@ -137,6 +141,7 @@ export function createFireflyMaterial(dot: THREE.Texture, size: number): THREE.S
       uTime: { value: 0 },
       uSize: { value: size },
       uScale: { value: 1 },
+      uOn: { value: 1 },
       uDot: { value: dot },
       // Over 1 so the bloom takes them
       uColor: { value: new THREE.Color(1.5, 1.9, 0.6) },
@@ -158,4 +163,36 @@ export function fireflyGeometry(flies: readonly { x: number; y: number; z: numbe
   return new THREE.BufferGeometry()
     .setAttribute('position', new THREE.BufferAttribute(position, 3))
     .setAttribute('aPhase', new THREE.BufferAttribute(phase, 1))
+}
+
+// The Bloom (#1418): its creepers, leaves and flowers in one mesh grown in the vertex shader. Each piece scales up from its
+// `aPivot` (a rib segment's foot-ward end, a leaf's stem, a flower's base) as `uGrowth` passes its `aGrow`, so a creeper
+// climbs from its feet to its crown along its own line, and a frame writes one uniform.
+
+/** The share of the growth one piece takes to grow, after its `aGrow`. */
+export const BLOOM_FRONT = 0.15
+
+const BLOOM_PARS = /* glsl */ `
+attribute vec3 aPivot;
+attribute float aGrow;
+uniform float uGrowth;
+`
+
+// BLOOM_FRONT is not a whole number, so it prints as a GLSL float
+const BLOOM_GROW = /* glsl */ `
+transformed=aPivot+(transformed-aPivot)*clamp((uGrowth-aGrow)/${BLOOM_FRONT},0.0,1.0);
+`
+
+/** The Bloom's material, lit and vertex-coloured as the jungle's undergrowth is, and its growth uniform (0..1). */
+export function createBloomMaterial(): { material: THREE.MeshStandardMaterial; growth: { value: number } } {
+  const growth = { value: 0 }
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide })
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uGrowth = growth
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${BLOOM_PARS}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BLOOM_GROW}`)
+  }
+  material.customProgramCacheKey = () => 'sc-jungle-bloom'
+  return { material, growth }
 }
