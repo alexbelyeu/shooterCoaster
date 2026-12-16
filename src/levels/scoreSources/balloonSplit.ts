@@ -1,4 +1,4 @@
-import { BALLOON_SPLIT, looseBalloonCount } from '@/entities/enemies/balloonSplit'
+import { BALLOON_SPLIT, looseBalloonCount } from '@/levels/balloonSplit'
 import { windRead } from './crosswind'
 import type { ScoreSource } from './types'
 
