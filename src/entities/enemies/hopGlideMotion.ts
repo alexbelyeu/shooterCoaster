@@ -43,6 +43,9 @@ export const HOP = {
   /** One shot within `startleRadius` of it (#928) startles it: its clock runs `startleRate` times faster to the end of its sit, and it takes off. */
   startleRadius: 160,
   startleRate: 8,
+  /** Grounded by level 6's sprinklers (#1475): it crawls a loop this wide (radius) at this many units a second. */
+  rainRadius: 28,
+  rainSpeed: 9,
 } as const
 
 export interface HopRoute {

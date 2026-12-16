@@ -15,18 +15,17 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { isE2E, runTally } from '@/testing/e2eState'
-import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
-import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
+import { rideProfile } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { LevelConfig } from '@/types/level'
-import type { HeightFunction } from '@/utils/terrainNoise'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import { buildTrackIndex } from '../../shared/trackClearance'
 import {
   DRAKE_CATCH, LAVA_BOMB, aimAt, airburstLabel, bombAt, bombLanding, carryAt, clawPoint, coneSurfaceY, craterMouth, dropAt, dropBursts, droppedLabel,
-  flingAt, flingStart, inBlast, landingDistance, leaveAt, nearestDistance, swoopAt,
+  flingAt, flingStart, inBlast, landingDistance, leaveAt, nearestDistance, swoopAt, type LavaBombSpec,
 } from './lavaBomb'
+import { volcanoBaseY } from './volcanoShared'
 
 /** Embers drawn behind each bomb, a flight-fraction step apart, shrinking and dimming. */
 const TRAIL = 6
@@ -59,7 +58,7 @@ interface Bomb {
   aim: THREE.Vector3
   to: THREE.Vector3
   pos: THREE.Vector3
-  /** A drake goes for it (`LevelConfig.lavaBombs.caught`, #1387). */
+  /** A drake goes for it (`LavaBombSpec.caught`, #1387). */
   caught: boolean
   /** The drake flying for it or carrying it, and the flight share it set off at. */
   drake: DrakeSlot | null
@@ -115,17 +114,10 @@ function buildBombGeometry(): THREE.BufferGeometry {
   return geometry
 }
 
-interface Props {
-  spec: NonNullable<LevelConfig['lavaBombs']>
-  track: ArcTable
-  speeds: RideSpeeds
-  groundFn: HeightFunction
-  /** The volcano's base height (its crater is `VOLCANO.height` above it). */
-  baseY: number
-}
+type Props = Pick<MechanicProps<LavaBombSpec>, 'config' | 'track' | 'speeds' | 'groundFn' | 'heightFn'>
 
 /**
- * Level 5's lava bombs (#1377, `lavaBomb.ts`): at each of `spec.at`'s level seconds the crater throws one into the thickest
+ * Level 5's lava bombs (#1377, `lavaBomb.ts`, its `mechanics.lavaBombs`): at each of `spec.at`'s level seconds the crater throws one into the thickest
  * knot of enemies ahead of the rider, where it hangs before dropping beside the rails. Each is a `prop` collision target from its hang to its landing (the e2e player counts it as shootable); shot,
  * it airbursts, killing every enemy in `LAVA_BOMB.blastRadius` with an "Airburst ×N!" bonus; unshot, it lands in a splash
  * of lava with a thump. A bomb in `spec.caught` is a drake's (#1387, `DRAKE_CATCH`): the drake swoops on it at its hang, carries
@@ -133,7 +125,8 @@ interface Props {
  * drake drops it and it bursts where it lands ("Dropped it!", the airburst's bonus). One InstancedMesh draws the bombs and
  * their ember trails.
  */
-export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Props) {
+export default function LavaBombs({ config: spec, track, speeds, groundFn, heightFn }: Props) {
+  const baseY = volcanoBaseY(heightFn)
   const runId = useGameStore((s) => s.runId)
   const getThree = useThree((s) => s.get)
   const meshRef = useRef<THREE.InstancedMesh>(null)

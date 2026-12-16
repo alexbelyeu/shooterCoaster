@@ -1,4 +1,5 @@
 import type { World } from '@/levels/environments/worlds'
+import { worldMechanics } from '@/levels/levelMechanics'
 import { gym } from '.'
 import Climber from '@/entities/enemies/Climber'
 import Rat from '@/entities/enemies/Rat'
@@ -20,4 +21,6 @@ export const world: World = {
   ambience,
   railShader: withPetrify,
   rides,
+  // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
+  mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

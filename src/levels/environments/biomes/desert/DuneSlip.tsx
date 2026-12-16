@@ -12,7 +12,8 @@ import { useGameStore } from '@/store/useGameStore'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { DUNE_SLIP, RUN, duneRise, slideHalfWidth, slipToWorld } from './duneSlip'
 import type { SlipSite } from '@/entities/spawning/slipSpec'
-import { slideBuries, slideFront, slipOpen } from './duneSlip.hot'
+import { DESERT_SLIP, slideBuries, slideFront, slipOpen } from './duneSlip.hot'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
 
 /** The dune's sand (the terrain's golden dunes), the fresh slide's, paler, and the crack's shadow. */
@@ -125,8 +126,17 @@ function buildSheet(site: SlipSite, groundFn: HeightFunction): { geo: THREE.Buff
   return { geo, base, depth, u: us }
 }
 
-/** Level 2's dune slip (#1364, rules in `duneSlip.ts` / `duneSlip.hot.ts`): shoot the cornice's crack and the slide buries the pack at the dune's foot. */
-export default function DuneSlip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) {
+/**
+ * Level 2's dune slip (#1364, its `mechanics.duneSlip`; rules in `duneSlip.ts` / `duneSlip.hot.ts`): the dune its `slip`
+ * wave crosses the foot of, placed as the spawner places that wave (`BiomeDefinition.slip`, `LevelScene`).
+ */
+export default function DuneSlip({ track, speeds, waves, groundFn }: Pick<MechanicProps<true>, 'track' | 'speeds' | 'waves' | 'groundFn'>) {
+  const site = useMemo(() => DESERT_SLIP.site(track, speeds, waves, groundFn), [track, speeds, waves, groundFn])
+  return site ? <Slip site={site} groundFn={groundFn} /> : null
+}
+
+/** Shoot the cornice's crack and the slide buries the pack at the dune's foot. */
+function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) {
   const runId = useGameStore((s) => s.runId)
   const cornice = useRef<THREE.Group>(null)
   /** Game seconds since the hit; -1 until it. */

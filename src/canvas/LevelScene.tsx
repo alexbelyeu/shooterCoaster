@@ -5,6 +5,7 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
+import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import TrackMesh from '@/track/TrackMesh'
 import { getTrackDimensions } from '@/track/trackDimensions'
@@ -29,7 +30,7 @@ import Pickups from '@/combat/pickups/Pickups'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
 import type { PlacedSlip } from '@/entities/spawning/slipSpec'
-import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
+import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
@@ -131,12 +132,12 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget, highStriker, volcanoPlug } = ride
+  const { track, walls, seaArch, goldenTarget, highStriker } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
-  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368), the Mammoth in the Glacier (#1383)
-  // and Shut the falls (#1416) are the day ride's.
+  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416)
+  // are the day ride's (a mechanic says so itself, `LevelMechanic.dayOnly`).
   const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
@@ -174,6 +175,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
+  const spans = useMemo(() => breakableSpans(track.mechanics), [track])
   const trackTable = useMemo(
     () =>
       withCoil(
@@ -193,15 +195,18 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     [heightFn, biome, def],
   )
 
+  const mechanics = useMemo(
+    () => runMechanics(levelId, config.mechanics, world.mechanics, { bossOnly, night }),
+    [levelId, config, world, bossOnly, night],
+  )
   // Antarctica's floes (#1384) and the Inferno's Overflow (#1386): the enemies and the boss rise with the floes or the lava
-  // once the twist comes (`BiomeDefinition.standOn` reads the environment as this run has it: no Overflow in Boss Rush).
-  const overflow = !bossOnly && environment.overflow
-  const runEnvironment = useMemo(() => ({ ...environment, overflow }), [environment, overflow])
+  // once the twist comes (`BiomeDefinition.standOn` reads the mechanics this run mounts: no Overflow in Boss Rush).
+  const runConfigs = useMemo(() => mountedConfigs(mechanics), [mechanics])
   const standOn = useMemo(() => {
     const ground = def.surface ?? heightFn
-    return def.standOn?.(ground, runEnvironment) ?? ground
-  }, [runEnvironment, def, heightFn])
-  const bossGround = useMemo(() => def.standOn?.(groundFn, runEnvironment) ?? groundFn, [runEnvironment, def, groundFn])
+    return def.standOn?.(ground, runConfigs) ?? ground
+  }, [runConfigs, def, heightFn])
+  const bossGround = useMemo(() => def.standOn?.(groundFn, runConfigs) ?? groundFn, [runConfigs, def, groundFn])
   const weather = useMemo(() => levelWeather(enemies), [enemies])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
@@ -264,19 +269,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             echo={!bossOnly && enemies.some((w) => w.echo)}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
-            mammoth={!bossOnly && !night && config.mammoth}
             ropeBridge={bridgeCloses}
-            volcanoPlug={volcanoPlug}
-            overflow={overflow}
             whale={environment.whale}
             maelstrom={environment.maelstrom}
             cloudParting={environment.cloudParting ? track : undefined}
+            breakableSpans={spans}
             rogueWave={environment.rogueWave}
-            lavaBombs={bossOnly ? undefined : config.lavaBombs}
-            haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
-            duneSlip={slip?.site}
-            shelfBreak={environment.shelfBreak}
-            gridDown={environment.gridDown}
+            mechanics={mechanics}
+            waves={enemies}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}

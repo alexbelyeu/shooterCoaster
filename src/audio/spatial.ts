@@ -1,4 +1,5 @@
-/** Where a sound sits around the rider: pure, and its own module so `sfx.ts` (startup) doesn't drag the whole `sfxDesign.ts` table in with it. */
+// Where a placed sound plays from: kept out of `sfxDesign.ts` so the startup JS (`sfx.ts`) doesn't pull in the arcade
+// engine's tables, which then ship in its lazy chunk.
 
 /** `farWet`: the reverb send's multiplier at `farM` and beyond (1 at `nearM`): a far sound is mostly room. */
 export const SPATIAL = { panWidth: 0.75, nearM: 30, farM: 220, nearHz: 18000, farHz: 2400, farWet: 2.5 } as const

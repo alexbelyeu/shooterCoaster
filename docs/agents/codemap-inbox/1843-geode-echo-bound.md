@@ -1,0 +1,2 @@
+- `src/levels/scoring.ts`: `scoreSources/echo.ts` reads the mine's `rides.ts` for `singingGeode`: on that level every bat outside a dark wave can pay `ECHO_KILL` (the geode's song), so the bound adds them (`scoreSources.test.ts`).
+- `src/levels/environments/`: the mine's `singingGeode` Features prop is the ride's beats (`LevelScene` passes `track.rideV2.beats`), which `SingingGeode` places its straight from; `EchoPings` mounts on `echo || singingGeode`.

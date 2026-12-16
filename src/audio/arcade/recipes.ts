@@ -23,7 +23,7 @@ export interface BakeSpec {
   ambience: WorldAmbience | null
   /** The level's ice shelf breaks (`LevelConfig.environment.shelfBreak`, #1384). */
   shelfBreak: boolean
-  /** The level's lava overflows (`LevelConfig.environment.overflow`, #1386). */
+  /** The level's lava overflows (`LevelConfig.mechanics.overflow`, #1386). */
   overflow: boolean
   /** The level has a dune slip (a `slip` wave, #1364). */
   duneSlip: boolean
@@ -681,6 +681,37 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t + 0.1, 520, { a: 0.06, tau: 0.25, peak: 0.12, bend: 1.4, bendTau: 0.2 })
     partial(S, out, t + 0.35, 640, { a: 0.06, tau: 0.25, peak: 0.1, bend: 1.4, bendTau: 0.2 })
   } },
+  // The fire alarm (#1475): the building's electric bell, a gong hammered 17 times a second, ringing three seconds, a
+  // breath, then a second ring dying away. One set of inharmonic partials held the whole length, a hammer clatter of
+  // high noise beside it, both swelled by every strike's envelope: a dozen nodes, not one set per strike. The gym only.
+  { id: 'fireBell', lengthS: fixed(6), when: (b) => b.biome === 'gym', render(S, out, t) {
+    const end = t + 5.4
+    const ring = G(S)
+    const clatter = G(S)
+    ring.connect(out)
+    clatter.connect(out)
+    for (const [ratio, peak] of [[1, 0.5], [1.006, 0.25], [2.41, 0.35], [3.98, 0.2], [5.6, 0.1]]) {
+      const o = O(S, 'sine', 980 * ratio, t, end)
+      const g = G(S)
+      g.gain.value = peak
+      o.connect(g).connect(ring)
+    }
+    noiseSrc(S, t, end).connect(F(S, 'highpass', 3800, 0.7)).connect(clatter)
+    ring.gain.setValueAtTime(0, t)
+    clatter.gain.setValueAtTime(0, t)
+    const strike = (at: number, amp: number) => {
+      ring.gain.setTargetAtTime(amp, at, 0.002)
+      ring.gain.setTargetAtTime(amp * 0.3, at + 0.008, 0.03)
+      clatter.gain.setTargetAtTime(amp * 0.18, at, 0.001)
+      clatter.gain.setTargetAtTime(0, at + 0.004, 0.008)
+    }
+    const period = 1 / 17
+    for (let at = t; at < t + 3; at += period) strike(at, 1)
+    for (let at = t + 3.45; at < t + 4.9; at += period) strike(at, 1 - 0.6 * ((at - t - 3.45) / 1.45))
+    // Each ring's last strike rings on, the hammer stopped.
+    ring.gain.setTargetAtTime(0, t + 3, 0.12)
+    ring.gain.setTargetAtTime(0, t + 4.9, 0.15)
+  } },
   // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
   { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
@@ -714,6 +745,27 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'echoPing', lengthS: fixed(1.1), when: (b) => b.biome === 'mine', render(S, out, t) {
     partial(S, out, t, 1660, { a: 0.003, tau: 0.2, peak: 0.7 })
     partial(S, out, t + 0.36, 1620, { a: 0.02, tau: 0.25, peak: 0.16 })
+  } },
+  // The Singing Geode's hum (#1413): a low drone on the crystal's note and its fifth, swelling as the car comes down the straight. The mine only.
+  { id: 'geodeHum', lengthS: fixed(3.4), when: (b) => b.biome === 'mine', render(S, out, t) {
+    partial(S, out, t, 98, { type: 'triangle', a: 2.2, tau: 0.5, peak: 0.6 })
+    partial(S, out, t, 147, { a: 2.4, tau: 0.45, peak: 0.25 })
+    partial(S, out, t + 0.4, 784, { a: 1.8, tau: 0.4, peak: 0.06 })
+  } },
+  // The geode sings (#1413): a deep resonant note with a long tail, then the crystals down the walls ringing after it, high
+  // glassy partials coming in one after another as the wave runs out across the cavern. The mine only.
+  { id: 'geodeSing', lengthS: fixed(5.5), when: (b) => b.biome === 'mine', render(S, out, t) {
+    partial(S, out, t, 49, { type: 'triangle', a: 0.02, tau: 1.8, peak: 0.8 })
+    partial(S, out, t, 98, { a: 0.01, tau: 1.6, peak: 0.55 })
+    partial(S, out, t, 196, { a: 0.01, tau: 1.2, peak: 0.25 })
+    partial(S, out, t, 271, { a: 0.005, tau: 0.7, peak: 0.12 })
+    noise(S, out, t, { type: 'lowpass', f: 180, q: 0.8, a: 0.01, tau: 0.5, peak: 0.3 })
+    const RING = [1568, 2349, 1976, 2637, 1760, 3136, 2093, 2794]
+    for (let i = 0; i < RING.length; i++) {
+      const at = t + 0.25 + i * 0.28
+      partial(S, out, at, RING[i], { a: 0.002, tau: 0.6, peak: 0.12 * (1 - i * 0.07) })
+      partial(S, out, at, RING[i] * 2.76, { a: 0.002, tau: 0.25, peak: 0.03 })
+    }
   } },
   // The shelf breaks (#1384): a deep boom, the ice splitting in a run of sharp cracks, and a long groan falling under it.
   { id: 'iceBreak', lengthS: fixed(2.6), when: (b) => b.shelfBreak, render(S, out, t) {

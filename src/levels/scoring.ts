@@ -131,7 +131,7 @@ export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix:
 export const SLUICE_GLYPH_ID = 'sluice-glyph'
 
 /**
- * A lava bomb's airburst (#1377, level 5, `LevelConfig.lavaBombs`): its blast's kills score as kills, and each past the first
+ * A lava bomb's airburst (#1377, level 5, `mechanics.lavaBombs`): its blast's kills score as kills, and each past the first
  * adds `perExtraKill` (at most `maxExtraKills`) at the combo of the moment, on the bonus side: outside `maxScore`'s base.
  */
 export const AIRBURST = { perExtraKill: 10, maxExtraKills: 5 } as const
@@ -177,6 +177,15 @@ export function padCount(wave: Pick<EnemyWave, 'count' | 'pads'>): number {
 
 /** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
 export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
+
+/**
+ * Level 10's Singing Geode (#1413, `mechanics.singingGeode`): the rider's shot on its crystal, base points before the
+ * combo, in its `maxScore`. The bats its cavern-wide echo shows then pay `ECHO_KILL` each: a bonus outside `maxScore`
+ * (which bats are still up at the geode depends on the run), which the leaderboard's bound allows (`scoreSources/echo.ts`).
+ */
+export const GEODE_SINGS = { score: 100 } as const
+/** Its crystal's collision target id: here, not in `singingGeode.ts`, so the e2e hook names it without the mine's chunk. */
+export const GEODE_TARGET_ID = 'singing-geode'
 
 /** How many of a wave's members come in the dark, an "Echo!" each (`EnemyWave.echo`). */
 export function echoCount(wave: Pick<EnemyWave, 'count' | 'echo'>): number {

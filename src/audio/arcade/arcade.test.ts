@@ -3,6 +3,7 @@ import {
   ARCADE_SOUNDS, KILL_SOUNDS, PRIO, VOICE_BUDGET, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend,
   type ArcadeSoundId, type VoiceState,
 } from '../sfxDesign'
+import { spatial, SPATIAL } from '../spatial'
 import { RECIPES } from './recipes'
 import { SPATIAL, spatial } from '../spatial'
 import { SFX_COLOUR, type SfxColour } from '../sfxColour'
@@ -176,7 +177,7 @@ describe('world colours (#1445)', () => {
   const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false })
   // A cue only one world plays (Ocean's jellyfish, whale song and Rogue Wave) is that world's own, not its colour: leave it out.
   const worldCue = (r: (typeof RECIPES)[number]) => !!r.when && new Set(BIOME_TYPES.map((b) => r.when!(spec(b)))).size > 1
-  const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam', 'ropeBite', 'cheer', 'cloudTear']
+  const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam', 'ropeBite', 'cheer', 'fireBell', 'cloudTear']
   const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (LEVEL_CUES.includes(r.id) || worldCue(r) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {

@@ -10,6 +10,7 @@ import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
+import type { LevelMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
 import type { TunnelDims } from '@/track/setPieces'
 import type { SpanIndexRange, buildTrackSpanGeometry } from '@/track/BreakableRails'
@@ -52,6 +53,8 @@ export interface World {
   railShader?: <T extends THREE.Material>(material: T) => T
   /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */
   ambience: WorldAmbienceDraw
+  /** Its levels' mechanics by id (`levels/levelMechanics.ts`, #1726): `LevelScene` mounts those a level lists. */
+  mechanics?: Readonly<Record<string, LevelMechanic>>
   /** Its levels' rides by level id (`levelRide` has them once this chunk is in). */
   rides?: Readonly<Record<string, LevelRide>>
 }

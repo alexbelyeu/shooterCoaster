@@ -2,7 +2,7 @@
 import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
 import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
-import type { KillSound } from '@/audio/sfxDesign'
+import { FIREWORK_BIOMES, KILL_SOUNDS, type KillSound } from '@/audio/sfxDesign'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import { spatial } from '@/audio/spatial'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
@@ -221,6 +221,7 @@ function sfxSheetPlan(level = 'level1', kills = false): Plan {
         ]
       : []),
     ...(hasDuneSlip(level) ? [{ name: 'dune slip (crack, then the pour)', slotS: 3.6, play: () => s.duneSlip(null) }] : []),
+    ...(biome === 'gym' ? [{ name: 'fire alarm bell', slotS: 6, play: () => s.fireBell() }] : []),
     { name: 'photo shutter', slotS: 0.6, play: () => s.shutter() },
     { name: 'star chime 1', slotS: 0.7, play: () => s.starChime(0) },
     { name: 'star chime 2', slotS: 0.7, play: () => s.starChime(1) },
@@ -275,6 +276,8 @@ function killPlacement(n: number, out: Placement): Placement {
 
 /** A level with a dune slip: when its crack is shot in the mix, and where the dune stands (`DUNE_SLIP.lead` ahead, right of the ride). */
 const SLIP_MIX = { atS: 9, screenX: 0.45, ahead: 1000 }
+/** Level 6's fire alarm in a mix (#1475): the bell, then the sprinklers' hiss opening as `fireAlarm.hot.ts` opens them. */
+const ALARM_MIX = { atS: 8, rainDelayS: 0.6, rainOpenS: 1.5 }
 
 /** A `boss` mix: when the boss arrives and how long before the end it falls (the sting and the loop after it), and where it is. */
 const BOSS_MIX = { arriveS: 6, defeatBeforeEndS: 9, arrive: { screenX: 0.4, ahead: 120 }, defeat: { screenX: -0.25, ahead: 70 } }
@@ -340,6 +343,14 @@ function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): 
       if (!boss && hasDuneSlip(level)) {
         events.push({ t: SLIP_MIX.atS, name: 'dune slip: the crack shot, the sand pours' })
         at(SLIP_MIX.atS, () => s.duneSlip(placeAhead(SLIP_MIX.screenX, SLIP_MIX.ahead, bossAt)))
+      }
+      if (!boss && biome === 'gym') {
+        events.push({ t: ALARM_MIX.atS, name: 'fire alarm: the bell, then the sprinklers' })
+        at(ALARM_MIX.atS, () => s.fireBell())
+        for (let t = ALARM_MIX.atS; t < seconds; t += FRAME_S) {
+          const rain = Math.min(1, Math.max(0, (t - ALARM_MIX.atS - ALARM_MIX.rainDelayS) / ALARM_MIX.rainOpenS))
+          at(t, () => s.rain(rain))
+        }
       }
       // The 5× tier starts the slow-mo, which ducks the music.
       let combo = 0

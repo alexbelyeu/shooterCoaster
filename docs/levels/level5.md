@@ -36,7 +36,7 @@ The flicker lines (bottom rows from 0.7 s) come from the lava's pulse; the Overf
 
 ## Signature moments
 
-**(a) Special mechanic: lava bombs** (#1377, built: `biomes/volcanic/LavaBombs.tsx`, `LevelConfig.lavaBombs`). The crater lobs glowing bombs on high arcs over the track. Shoot one in
+**(a) Special mechanic: lava bombs** (#1377, built: `biomes/volcanic/LavaBombs.tsx`, `mechanics.lavaBombs`). The crater lobs glowing bombs on high arcs over the track. Shoot one in
 the air and it airbursts, killing every enemy in its blast ("Airburst ×N!"); unshot, it lands beside the rails with a
 thump. The densest level in the game stops being a sweep: the rider waits for a bomb to cross a spiral, then fires. No
 other level has a target that kills other targets.
@@ -49,7 +49,7 @@ other level has a target that kills other targets.
   The third seam blows it with "+120 · Uncorked!" (`UNCORKED`, in `maxScore`), `volcano:uncorked` `{ byRider }` and
   `eruption:start`; the cone floods orange from the hole and the Eruption wave pours out of it. Unshot, it blows smaller
   at the drop's floor with no bonus. The seams are targets only once the car is through the hole in the flank (#1464,
-  `seamsOpen`), so a shot up the lift can't reach them through the rock; the plug is the ride's (`LevelRide.volcanoPlug`).
+  `seamsOpen`), so a shot up the lift can't reach them through the rock; the plug is the level's (`mechanics.volcanoPlug`).
 - **Drakes catch the bombs** (#1387, built: `lavaBombs.caught` in `LavaBombs.tsx`, `DRAKE_CATCH` in `lavaBomb.ts`; the surprise, 24–36 s): a drake snatches a bomb at the top of its arc and carries it
   over the track. Shoot the drake and the bomb falls on the golems below; shoot the bomb and both go; leave it and it is
   flung at the car. An enemy picks up the world's weapon and the rider chooses where it lands.

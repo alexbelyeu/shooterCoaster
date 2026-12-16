@@ -60,6 +60,18 @@ kill sound, a turntable entry, a brief. New enemies come from new combinations f
 (a climbing figurine = figurine model + climb motion + wall surface + chalk puff), and new
 models only where the world needs a character nothing else gives.
 
+**Where a level's mechanics live** (#1726): a set piece, bonus target or twist one level opts in to is a module in its
+world's folder, `biomes/<biome>/mechanics/<id>.ts` (its file name is its id). It exports `mechanic`, a `LevelMechanic`
+(`src/levels/levelMechanics.ts`: the `Component` to mount, which gets the level's config for it and the world's
+`MechanicProps`, and `dayOnly` / `notInBossRush`), and adds its config type by declaration merging:
+`declare module '@/types/level' { interface LevelMechanicConfigs { <id>: <config type> } }`. The level opts in with
+`mechanics: { <id>: <config> }` in its config. The world's `world.ts` gathers the folder, `LevelScene` and
+`BiomeEnvironment` mount what the level lists, so a new mechanic touches only its world's folder, its level's config and
+its own tests. Its pure rules stay in plain modules beside it (`mammoth.ts`, `shelfBreak.ts`), as before. A mechanic timed
+or placed from a wave reads the level's `waves` (the haboob, the dune slip); one that needs what its biome's Features
+draws shares it through a small module (`volcanic/volcanoShared.ts`: the cone's flood light, the flows' material). Levels
+2, 4, 5 and 7 are on the registry; older mechanics still on their own `LevelConfig` fields move over level by level (#1877).
+
 **Where a world's cast lives** (#1188): a world's enemies and boss keep their geometry and materials in asset
 modules only its own chunk imports, `src/entities/enemies/<world>EnemyAssets.ts` and
 `src/entities/bosses/<boss>Assets.ts`, so they download with that world and never with the core or another world.
@@ -232,7 +244,7 @@ Vocabulary:
 | `level7` Neon Metropolis | climbs-out | none | blackout | `level7.md`: all shipped (Spotted!, #1404; Grid Down, #1406; the Helicopter climbs out, #1408) |
 | `level8` Jungle Ruins | swallows-the-car | track-snags | world-grows | `level8.md`: Overgrowth #1415, the Bloom #1418 (Swallowed shipped, #1419) |
 | `level9` Sky Harbour | breaks-the-rails | none | floor-opens | `level9.md`: the islands leave the skyline #1531, the clouds part #1400 (the Roc's rocks break the finale's spans, #1498; crosswind shipped, #1398) |
-| `level10` Haunted Mine | none | echo | ghost-shift | `level10.md`: Echo #1410, the Ghost Shift #1411 (the Mine Wyrm's hunt shipped, #1337; its coil, #1414) |
+| `level10` Haunted Mine | coils-round-the-track | echo | ghost-shift | `level10.md`: the Wyrm's coil #1414, Echo #1410, the Ghost Shift #1411 (the Mine Wyrm's hunt, #1337, and the Singing Geode, #1413, shipped) |
 
 **Reconciled, 2 Dec 2026 (#1360).** Where two briefs shared an idea, the level it fits less gave way:
 
