@@ -143,7 +143,10 @@ genre.
   Starr for the finale. Form: a two-chord vamp, a chorus of synth-brass stabs, and an 80s
   truck-driver key change on the last chorus. Sting: a gated snare and a synth-brass "ta-da" on a
   6/9 chord. SFX: a gated-snare thwack and a cowbell ping for kills (each kill a rep counted); the
-  Gym's dense, hard hall (existing); a boombox far off and the murmur of climbers. Layers: base is
+  Gym's dense, hard hall (existing); a boombox far off and the murmur of climbers. The fire alarm (#1475): an electric fire bell at
+  `ALARM_AT` (a gong hammered 17 times a second, three seconds, a breath, a second ring dying away; 15 dB under a
+  full-scale cue, so the music and the guns stay on top), then the sprinklers' hiss, a high band of the ride wind's noise,
+  under the wind for the rest of the run. Layers: base is
   the slap-bass hook and synth-brass chords; drums the drum machine; lead synth-brass answers and
   octave pops; frenzy synth toms, cowbell sixteenths and the vocoder count. **Built** (#1441, "Rep Count"): an Em9 / A13 vamp and a C / D / Bm / Em brass-stab chorus, the last chorus a semitone up (F); the boss is four 8-bar rungs a tone apart (E, F#, G#, A#) over a disco-noir octave bass and a chromatic Em line, then back to E. The synth has no words, so "one more!" and the count are two-note and four-note `vocoder` calls; the 6/9 "ta-da" is E6/9 over E, and a bass pickup after it leads back into the vamp so the return to the loop has no level drop.
 - **level7 Neon Metropolis** — A neon city at night (#1053): skyscrapers, traffic far below, hover
