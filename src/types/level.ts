@@ -292,6 +292,12 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
+   * The wave crosses the run-out of level 2's dune slip (#1364, `biomes/desert/duneSlip.ts`): its members stand at the
+   * dune's foot, placed against the ride from the wave's start, and the cornice's crack over them is a target; shot, the
+   * slide buries them for `BURIED`'s bonus each. Scorpions, no formation; one wave, on level 2 (`duneSlip.test.ts`).
+   */
+  slip?: boolean
+  /**
    * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `BiomeDefinition.pads`): shoot a
    * pad's buckle and its rats fly, worth `FLIPPED` more each while in the air; `maxScore` counts each one's bonus.
    */
