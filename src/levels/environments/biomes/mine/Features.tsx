@@ -89,8 +89,9 @@ function cobwebTexture(): THREE.DataTexture {
  * foot; the timber (sets, trestle, headframe and its chains, cart spurs, side rail, spilled ore: one instanced draw); the lanterns;
  * the crystal clusters (unlit, glowing in their own colours: the cavern's cold light) and their mirror in the lake; the
  * lake's misty surface; the sets' cobwebs; one draw of points (the lanterns' glow and its mirror, the drips); the ore
- * carts; the headframe's wheel and its pulleys. Nine draw calls, and the echo's rings (`EchoPings`, #1410) while one
- * sweeps, on a level with a wave in the dark. On level 10 the geode's crystal sings (`SingingGeode`, #1413): no draw of
+ * carts; the headframe's wheel and its pulleys. Nine draw calls, and the echo's flares (`EchoPings`, #1410, #1756) while
+ * one glows, on a level with a wave in the dark.
+ * On level 10 the geode's crystal sings (`SingingGeode`, #1413): no draw of
  * its own, it lights the crystals through their material's `GeodeGlow`.
  */
 export default function MineFeatures({ track, echo, singingGeode }: BiomeFeaturesProps) {
