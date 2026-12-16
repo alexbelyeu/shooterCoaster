@@ -122,6 +122,19 @@ export function applyHit(state: BossState, id: string): BossState {
   return { ...state, hp }
 }
 
+/**
+ * `id` given up unhit: down to 0 hp, which scores nothing (`destroyScore` is only asked on a hit), so the fight moves on
+ * to its next phase. The same state back if it is already down or it is the last weak point standing: a forfeit never
+ * defeats the boss.
+ */
+export function forfeitWeakPoint(state: BossState, id: string): BossState {
+  const i = state.spec.weakPoints.findIndex((w) => w.id === id)
+  if (i < 0 || state.hp[i] <= 0 || state.hp.every((h, k) => k === i || h <= 0)) return state
+  const hp = state.hp.slice()
+  hp[i] = 0
+  return { ...state, hp }
+}
+
 export function maxHp(spec: BossSpec): number {
   return spec.weakPoints.reduce((sum, w) => sum + w.hp, 0)
 }

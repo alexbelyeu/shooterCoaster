@@ -191,6 +191,15 @@ export function goesUnder(span: DragSpan, along: number, x: number, z: number): 
   return along < span.length - UNDER.lead && Math.hypot(x - span.x, z - span.z) < UNDER.reach
 }
 
+/**
+ * Whether the arms still fighting let go as the rider at (x, z), `along` the drag, nears the plunge (#1747): once the
+ * gripping arms are up over the rails, while the head can still go under with the rider (`goesUnder`). A sucker pad up
+ * on the surface can't be seen from under it, so the head comes under with its eye instead, risen before the plunge.
+ */
+export function armsLetGo(span: DragSpan, along: number, x: number, z: number): boolean {
+  return along >= GRIP.riseTo && goesUnder(span, along, x, z)
+}
+
 /** A gripping tentacle with the rider `along` past the sea's edge: up and over the rails, held, then hauled under with them. */
 export function gripFrame(out: TentacleFrame, along: number): TentacleFrame {
   out.yaw = 0
