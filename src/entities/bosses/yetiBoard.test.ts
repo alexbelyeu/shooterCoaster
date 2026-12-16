@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ArcTable } from '@/track/arcLength'
-import { pointAtLoopDistance } from '@/track/arcLength.hot'
 import { YETI_BODY } from './bossBodies'
 import { YETI_LAST_ROAR } from './yetiMotion.hot'
 import {
-  NEAREST_CAR, YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, createBoard, seatOf, toppleAside,
+  NEAREST_CAR, YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, createBoard, pointAtLoopDistance, seatOf, toppleAside,
   type Board, type Bound, type Topple,
 } from './yetiBoard.hot'
 
@@ -144,5 +143,18 @@ describe('the Yeti boards the train (#1385)', () => {
     expect(out.roll).toBeGreaterThan(1.3)
     expect(out.out).toBeGreaterThan(YETI_BOARD.carWidth / 2)
     expect(out.drop).toBe(1)
+  })
+})
+
+describe('pointAtLoopDistance', () => {
+  it('reads a point between samples and wraps past the seam', () => {
+    const table = straightTrack(100)
+    const at = { x: 0, y: 0, z: 0 }
+    pointAtLoopDistance(table, 25.5, at)
+    expect(Math.abs(at.z)).toBeCloseTo(25.5, 2)
+    pointAtLoopDistance(table, 125.5, at)
+    expect(Math.abs(at.z)).toBeCloseTo(25.5, 2)
+    pointAtLoopDistance(table, -10, at)
+    expect(Math.abs(at.z)).toBeCloseTo(90, 2)
   })
 })

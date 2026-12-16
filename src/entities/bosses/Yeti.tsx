@@ -29,11 +29,11 @@ import type { Point3 } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
-  YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, carLoad, climbing, createBoard, seatOf, stagger,
+  YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, carLoad, climbing, createBoard, pointAtLoopDistance, seatOf, stagger,
   toppleAside, type Bound, type Topple,
 } from './yetiBoard.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { distanceAtT, pointAtLoopDistance } from '@/track/arcLength.hot'
+import { distanceAtT } from '@/track/arcLength.hot'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
 
 const B = YETI_BODY

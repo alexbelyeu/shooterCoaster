@@ -1,3 +1,4 @@
+import type { ArcTable } from '@/track/arcLength'
 import { clamp01, smooth } from './bossCycle.hot'
 
 /**
@@ -149,5 +150,25 @@ export function toppleAside(out: Topple, sinceDefeat: number): Topple {
   out.roll = (Math.PI / 2) * 0.92 * t * t
   out.out = B.toppleOut * smooth(t)
   out.drop = smooth((sinceDefeat - B.toppleS * 0.6) / B.sinkS)
+  return out
+}
+
+/** The track's point at arc distance `dist`, between the table's samples; any distance wraps around the seam, as `tAtLoopDistance` does. */
+export function pointAtLoopDistance<P extends { x: number; y: number; z: number }>(table: ArcTable, dist: number, out: P): P {
+  const len = table.length
+  const d = len > 0 ? ((dist % len) + len) % len : 0
+  const { s } = table
+  let lo = 0
+  let hi = table.count - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (s[mid] <= d) lo = mid
+    else hi = mid
+  }
+  const span = s[hi] - s[lo]
+  const k = span > 0 ? (d - s[lo]) / span : 0
+  out.x = table.x[lo] + (table.x[hi] - table.x[lo]) * k
+  out.y = table.y[lo] + (table.y[hi] - table.y[lo]) * k
+  out.z = table.z[lo] + (table.z[hi] - table.z[lo]) * k
   return out
 }

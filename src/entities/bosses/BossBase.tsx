@@ -192,16 +192,13 @@ export default function BossBase({
     })
   }
 
-  const targetKeys = useMemo(() => spec.weakPoints.map((w) => targetId(w.id)), [spec, targetId])
-
   const scaleHits = useCallback((scale: number) => {
-    if (scale === hitScale.current) return
     hitScale.current = scale
-    for (let i = 0; i < spec.weakPoints.length; i++) {
-      const target = registered.get(targetKeys[i])
-      if (target) target.radiusSq = (spec.weakPoints[i].radius * scale) ** 2
+    for (const w of spec.weakPoints) {
+      const target = registered.get(targetId(w.id))
+      if (target) target.radiusSq = (w.radius * scale) ** 2
     }
-  }, [registered, spec, targetKeys])
+  }, [registered, spec, targetId])
 
   const retract = useCallback((wpId: string, retracted: boolean) => {
     const before = stateRef.current
