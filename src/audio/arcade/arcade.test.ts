@@ -5,7 +5,6 @@ import {
 } from '../sfxDesign'
 import { spatial, SPATIAL } from '../spatial'
 import { RECIPES } from './recipes'
-import { SPATIAL, spatial } from '../spatial'
 import { SFX_COLOUR, type SfxColour } from '../sfxColour'
 import { foldLoop, normalise, trimTail } from './bake'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from '../scrim/synth'

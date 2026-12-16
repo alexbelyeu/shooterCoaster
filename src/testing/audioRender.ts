@@ -2,7 +2,7 @@
 import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
 import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
-import { FIREWORK_BIOMES, KILL_SOUNDS, type KillSound } from '@/audio/sfxDesign'
+import type { KillSound } from '@/audio/sfxDesign'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import { spatial } from '@/audio/spatial'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
