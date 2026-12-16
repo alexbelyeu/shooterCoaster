@@ -1,0 +1,1 @@
+- `src/testing/`: `hooks/sight.ts` also serves `shootablePoints(n)`: the enemies `sight()` counts shootable, nearest first, with each one's screen point and hit radius in px; the smoke's gamepad check aims at one (#1847).
