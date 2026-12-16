@@ -3,6 +3,7 @@ import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
 import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
 import type { KillSound } from '@/audio/sfxDesign'
+import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import { spatial } from '@/audio/spatial'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
@@ -85,6 +86,8 @@ type ScrimPlayer = typeof import('@/audio/scrim/player')
 let scrim: ScrimPlayer
 /** The render in progress's SFX engine. */
 let sfx: SfxEngine
+/** The rendered level's world ambience: a plan's `prepare` passes it, or its bank key (`:amb`) misses the baked bank and the bed never starts. */
+let worldAmbience: WorldAmbienceDraw | undefined
 
 function stopAll() {
   sfx.dispose()
@@ -240,7 +243,7 @@ function sfxSheetPlan(level = 'level1', kills = false): Plan {
     seams: [],
     bar: null,
     script: ({ at }) => {
-      void s.prepare(level, biome)
+      void s.prepare(level, biome, worldAmbience)
       sheet.forEach((e, i) => {
         for (let k = 0; k < (e.repeat ?? 1); k++) at(events[i].t + k * AUTOFIRE_S, e.play)
         if (e.stop) at(events[i].t + (e.holdS ?? 0), e.stop)
@@ -316,7 +319,7 @@ function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): 
           sfx.ambience(true)
         })
       }
-      void s.prepare(level, biome)
+      void s.prepare(level, biome, worldAmbience)
       for (let t = 0.2; t < seconds; t += 0.5) {
         // A share of top speed, around a level's median (CoasterCamera).
         const speed = 0.45 + 0.15 * Math.sin(t * 0.8)
@@ -383,7 +386,7 @@ function ridePlan(level: string): Plan {
     seams: [],
     bar: null,
     script: ({ at }) => {
-      void s.prepare(level, biomeOf(level))
+      void s.prepare(level, biomeOf(level), worldAmbience)
       at(r.readyS, () => s.countdown(false))
       at(r.readyS + 1, () => s.countdown(false))
       at(r.goS, () => {
@@ -422,7 +425,7 @@ function ambiencePlan(level: string, seconds = 30): Plan {
     clicks: seams,
     bar: null,
     script: ({ at }) => {
-      void s.prepare(level, biomeOf(level))
+      void s.prepare(level, biomeOf(level), worldAmbience)
       for (let t = 0; t < seconds; t += FRAME_S) at(t, () => s.ambience(t < offS))
     },
   }
@@ -472,7 +475,7 @@ function resumePlan(level: string, unpaused = false): Plan {
     seams: [],
     bar: null,
     script: ({ at }) => {
-      void s.prepare(level, biomeOf(level))
+      void s.prepare(level, biomeOf(level), worldAmbience)
       if (!unpaused) at(r.pauseS, () => setPauseMix(true, true))
       at(r.readyS, () => s.countdown(false))
       at(r.goS, () => {
@@ -593,13 +596,16 @@ export async function renderAudio(req: AudioRenderRequest, seed = 1): Promise<Au
   // level core's `loadWorld`, as the loading screen fetches it: a dynamic import of `worlds.ts` from this chunk split it
   // out of the level core, +0.6 KB of shared JS for every player.
   const ambienceOf = async (level: string) => (await (await loadLevelScene()).loadWorld(biomeOf(level))).ambience
+  worldAmbience = undefined
   if (req.kind === 'launch') {
     await sfx.prepare(null, 'themePark')
-    plan = launchPlan(req.level, await arcade.prebake(req.level, biomeOf(req.level), await ambienceOf(req.level)))
+    worldAmbience = await ambienceOf(req.level)
+    plan = launchPlan(req.level, await arcade.prebake(req.level, biomeOf(req.level), worldAmbience))
   } else {
     if (req.kind !== 'music') {
       const level = req.level ?? 'level1'
-      await sfx.prepare(level, biomeOf(level), await ambienceOf(level))
+      worldAmbience = await ambienceOf(level)
+      await sfx.prepare(level, biomeOf(level), worldAmbience)
     }
     plan = (RENDERS[req.kind] as (r: GamePlanRequest) => Plan)(req)
   }
