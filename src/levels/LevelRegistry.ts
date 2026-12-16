@@ -1,6 +1,6 @@
 import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
-import { REPAIR, THE_CATCH, UNCORKED } from './scoring'
+import { GEODE_SINGS, REPAIR, THE_CATCH, UNCORKED } from './scoring'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
@@ -626,8 +626,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats, ghost lanterns and skeleton miners in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) = 4285
-    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500,
+    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4385
+    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),

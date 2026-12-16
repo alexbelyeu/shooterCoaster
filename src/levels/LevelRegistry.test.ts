@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, ECHO_KILL, FLIPPED, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -24,7 +24,7 @@ import { partingTimes } from './environments/shared/partingTimes'
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379), level 6's catch (#1393) and every climber saved (#1391). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379), level 6's catch (#1393), every climber saved (#1391) and level 10's Singing Geode (#1413). */
 const expectedMaxScore = (l: LevelConfig) =>
   computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
   (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
@@ -36,7 +36,9 @@ const expectedMaxScore = (l: LevelConfig) =>
   // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
   (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0) +
   // The gym's catch (#1393, `biomes/gym/TheCatch.tsx`, on every gym ride).
-  (l.biome === 'gym' ? THE_CATCH.score : 0)
+  (l.biome === 'gym' ? THE_CATCH.score : 0) +
+  // Level 10's Singing Geode, its ride's (#1413, `LevelRide.singingGeode`).
+  (shippedLevel(l.id).singingGeode ? GEODE_SINGS.score : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -105,7 +107,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 3790],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3650],
-      ['level10', 'mineWyrm', 4285],
+      ['level10', 'mineWyrm', 4385],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))

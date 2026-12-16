@@ -67,6 +67,8 @@ interface BiomeEnvironmentProps {
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
   volcanoPlug?: boolean
+  /** Level 10's Singing Geode (#1413, `LevelRide.singingGeode`, Mine's Features), not in Boss Rush. */
+  singingGeode?: boolean
   /** Level 5's Overflow (#1386, `environment.overflow`, Volcanic's Features), not in Boss Rush. */
   overflow?: boolean
   /** The level's mechanics this run mounts (`runMechanics`, #1726), after the biome's Features. */
@@ -109,6 +111,7 @@ export default function BiomeEnvironment({
   breakableSpans,
   ropeBridge,
   volcanoPlug,
+  singingGeode,
   overflow,
   mechanics,
   hasWater = false,
@@ -185,7 +188,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} haboobAt={haboobAt} duneSlip={duneSlip} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} echo={echo} overgrowth={overgrowth} highStriker={highStriker} volcanoPlug={volcanoPlug} overflow={overflow} trees={trees} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} haboobAt={haboobAt} duneSlip={duneSlip} gridDown={gridDown} seaArch={seaArch} lavaBombs={lavaBombs} echo={echo} overgrowth={overgrowth} highStriker={highStriker} volcanoPlug={volcanoPlug} singingGeode={singingGeode} overflow={overflow} trees={trees} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
       {mechanics.map(({ id, mechanic: { Component }, config }) => (
