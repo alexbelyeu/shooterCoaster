@@ -47,7 +47,7 @@ const vertexBody = 'vLawnXZ = (modelMatrix * vec4(transformed, 1.0)).xz;'
 const fragmentHead = 'uniform sampler2D uLawn;\nuniform vec3 uLawnMean;\nvarying vec2 vLawnXZ;'
 const LUMA = 'vec3(0.2126, 0.7152, 0.0722)'
 const fade = ([near, far]: [number, number]) => `(1.0 - smoothstep(${f(near)}, ${f(far)}, dist))`
-const fragmentBody = (stripes: boolean) => /* glsl */ `
+const fragmentBody = /* glsl */ `
 {
   float dist = length(vViewPosition);
   float meanLuma = dot(uLawnMean, ${LUMA});
@@ -59,10 +59,12 @@ const fragmentBody = (stripes: boolean) => /* glsl */ `
   vec3 tone = min(vec3(${f(LAWN_TONE_MAX)}), max(ratio, 1.0 + (ratio - 1.0) * ${f(LAWN_LIGHT_STRETCH)}));
   tone *= (1.0 + (tuft - 1.0) * ${f(LAWN_MID_STRENGTH)} * ${fade(LAWN_MID_FADE)});
   tone *= (1.0 + (grain - 1.0) * ${f(LAWN_NEAR_STRENGTH)} * ${fade(LAWN_NEAR_FADE)});
-  ${stripes ? `float stripe = smoothstep(-0.6, 0.6, sin(vLawnXZ.x * ${f(Math.PI / STRIPE_WIDTH)})) * 2.0 - 1.0;
+#ifdef LAWN_STRIPES
+  float stripe = smoothstep(-0.6, 0.6, sin(vLawnXZ.x * ${f(Math.PI / STRIPE_WIDTH)})) * 2.0 - 1.0;
   stripe *= ${f(STRIPE_AMPLITUDE)} * (1.0 - smoothstep(${f(STRIPE_FADE[0])}, ${f(STRIPE_FADE[1])}, dist));
   stripe *= 1.0 - smoothstep(${f(STRIPE_RADIUS - 100)}, ${f(STRIPE_RADIUS)}, length(vLawnXZ));
-  tone *= 1.0 + stripe;` : ''}
+  tone *= 1.0 + stripe;
+#endif
   diffuseColor.rgb *= mix(vec3(1.0), tone, lawn);
 }
 `
@@ -78,11 +80,13 @@ function lawnMaterial(island: boolean): THREE.MeshPhongMaterial {
   const map = createGrassTexture(THREE.MirroredRepeatWrapping)
   const mean = grassMean(map.image.data as Uint8Array)
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x000000, flatShading: island })
+  // Mown stripes on level 1's lawn alone
+  if (!island) material.defines = { LAWN_STRIPES: '' }
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uLawn = { value: map }
     shader.uniforms.uLawnMean = { value: mean }
     shader.vertexShader = inject(inject(shader.vertexShader, '#include <common>', vertexHead), '#include <begin_vertex>', vertexBody)
-    shader.fragmentShader = inject(inject(shader.fragmentShader, '#include <common>', fragmentHead), '#include <color_fragment>', fragmentBody(!island))
+    shader.fragmentShader = inject(inject(shader.fragmentShader, '#include <common>', fragmentHead), '#include <color_fragment>', fragmentBody)
   }
   material.customProgramCacheKey = () => (island ? 'island-lawn' : 'park-lawn')
   material.addEventListener('dispose', () => map.dispose())
