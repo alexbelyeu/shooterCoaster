@@ -154,6 +154,10 @@ export function withDarkSections(table: ArcTable, sections: readonly DarkSection
 export function withDragUnder(table: ArcTable, span: { from: number; to: number } | undefined): ArcTable {
   return span ? { ...table, dragUnder: { from: indexAtT(table, span.from), to: indexAtT(table, span.to) } } : table
 }
+/** `table` with `TrackParams.coil` as sample indices, or `table` itself without one. */
+export function withCoil(table: ArcTable, span: { from: number; to: number } | undefined): ArcTable {
+  return span ? { ...table, coil: { from: indexAtT(table, span.from), to: indexAtT(table, span.to) } } : table
+}
 
 /** Ribs' centres along a span: evenly spaced, none closer than half a spacing to either end. */
 export function ribCentres(span: TunnelSpan, dims: TunnelDims): number[] {

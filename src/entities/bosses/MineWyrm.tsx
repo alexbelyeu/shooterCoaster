@@ -9,12 +9,19 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
 import { WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
+import { distanceAtT } from '@/track/arcLength.hot'
+import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
 import { flatForward, frameAnchor, lookSlope } from './bossAim.hot'
 import { leadHeading, type LeadHeading } from './bossCycle.hot'
 import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
+import { WYRM_COIL, buildCoil, type WyrmCoil } from './wyrmCoil'
+import {
+  COIL_RISE, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartPoint, heartS, pulseBetween, pulseTell, type CoilFrame,
+  type CoilPose,
+} from './wyrmCoil.hot'
 import { MINE_WYRM, WYRM_ROCK } from './bossSpecs'
 import {
   SEGMENT_RADIUS, WYRM_CRYSTAL_MAT, WYRM_CRYSTAL_SHUT_GEO, WYRM_CYAN_OPEN_GEO, WYRM_EAR_GEO, WYRM_EAR_MAT, WYRM_HEAD_GEO,
@@ -27,6 +34,8 @@ import {
 } from './wyrmMotion.hot'
 
 const N = WYRM.segments
+/** Its segments' instances: the hunting body's, or the coil's longer chain (#1414). */
+const SEGMENTS = Math.max(N, WYRM_COIL.segments)
 const CRYSTALS = CRYSTAL_SEGMENTS.length
 const UP = new THREE.Vector3(0, 1, 0)
 /** Its head's reach behind its snout, where the neck meets the first segment. */
@@ -40,6 +49,14 @@ const ROCK_ACROSS = 130
 const RISE_TRAUMA = [0.45, 900] as const
 const BITE_TRAUMA = [0.3, 380] as const
 const ROCK_TRAUMA = [0.18, 240] as const
+/** The heart's pulse in the coil shakes the view. */
+const PULSE_TRAUMA = [0.35, 500] as const
+/** The heart in the coil faces the last echo this long after it heard it, then the rider again. */
+const HEARD_TURN_S = 1.5
+/** The heart swells by this much on a pulse's tell. */
+const PULSE_SWELL = 0.35
+/** Its back crystals burst at these segments of the coil as it goes slack. */
+const SLACK_BURSTS = [6, 16, 26, 36] as const
 const TELL_DUST_EVERY_S = 0.35
 const TELL_RUMBLE = [0.12, 500] as const
 /** How fast the body's tail swings to the other side after a dive, seconds. */
@@ -89,12 +106,13 @@ function refreshInstances(mesh: THREE.InstancedMesh | null) {
 
 /** Haunted Mine finale, first phase (#1337): a blind rock worm that strikes at the newest echo; the rules are in `wyrmMotion.hot.ts`. */
 export default function MineWyrm(props: BossProps) {
-  const { id, groundFn, active } = props
+  const { id, track, groundFn, active } = props
   const camera = useThree((s) => s.camera)
   const segRef = useRef<THREE.InstancedMesh>(null)
   const ridgeRef = useRef<THREE.InstancedMesh>(null)
   const headRef = useRef<THREE.Group>(null)
   const rocks = useBossProjectiles(id, ROCK)
+  const coil = useMemo(() => buildCoil(track), [track])
 
   const sim = useMemo(
     () => ({
@@ -115,6 +133,10 @@ export default function MineWyrm(props: BossProps) {
       tell: 0,
       nextDust: 0,
       launcher: new THREE.Object3D(),
+      coiled: false,
+      sinceCoil: 0,
+      frame: { cx: 0, cy: 0, cz: 0, nx: 0, nz: 0, bx: 0, by: 0, bz: 0, inner: 0, half: 0 } as CoilFrame,
+      pose: { radius: 0, away: 0, down: 0 } as CoilPose,
       /** Its head and crystals' world places last frame: echoes off these are its own. */
       self: Array.from({ length: CRYSTALS + 1 }, () => new THREE.Vector3(0, -1e6, 0)),
     }),
@@ -127,12 +149,14 @@ export default function MineWyrm(props: BossProps) {
     flareEars(0)
   }, [active])
 
+  /** A rock off the roof either side ahead of the car, or a shard thrown from `from` (its heart in the coil). */
   const throwRock = useCallback(
-    (side: 1 | -1) => {
+    (side: 1 | -1, from?: THREE.Vector3) => {
       if (sim.throws >= WYRM_ROCK.max) return
       const h = sim.heading
       const across = side * ROCK_ACROSS
-      sim.launcher.position.set(_cam.x + h.x * ROCK_AHEAD - h.z * across, _cam.y + FALL_HEIGHT, _cam.z + h.z * ROCK_AHEAD + h.x * across)
+      if (from) sim.launcher.position.copy(from)
+      else sim.launcher.position.set(_cam.x + h.x * ROCK_AHEAD - h.z * across, _cam.y + FALL_HEIGHT, _cam.z + h.z * ROCK_AHEAD + h.x * across)
       sim.launcher.updateMatrixWorld()
       if (rocks.launch(sim.launcher, side)) sim.throws++
     },
@@ -156,8 +180,88 @@ export default function MineWyrm(props: BossProps) {
     [sim, camera],
   )
 
+  // Its body wound round the rails (`wyrmCoil.hot.ts`), its heart held ahead of the car on the helix's inner side.
+  const coilRound = useCallback(
+    ({ root, parts, age, sinceDefeat, retract }: BossFrame, coil: WyrmCoil, sinceCoil: number) => {
+      const fighting = sinceDefeat < 0
+      const seg = segRef.current
+      const ridge = ridgeRef.current
+      if (!sim.coiled) {
+        sim.coiled = true
+        sim.sinceCoil = sinceCoil
+        if (seg) seg.count = SEGMENTS
+        if (ridge) ridge.count = SEGMENTS
+        heartPoint(_p, coilFrame(sim.frame, coil, coil.from))
+        burst(_p, WYRM_DUST_DEATH_STYLE, RISE_TRAUMA)
+      }
+      const carS = distanceAtT(track, rideProgress())
+      const clench = fighting ? pulseTell(sinceCoil) : 0
+      const pose = coilPose(sim.pose, sinceCoil, sinceDefeat, clench)
+
+      heartPoint(_head, coilFrame(sim.frame, coil, heartS(carS)))
+      root.position.copy(_head)
+      root.rotation.set(0, 0, 0)
+      root.updateMatrixWorld()
+      retract('heart', fighting && sinceCoil < COIL_RISE.riseS)
+      // The heart turns to the last echo (it still hunts by sound), else to the rider, and swells on the tell.
+      const heart = parts.get('heart')
+      if (heart) {
+        _look.copy(fighting && age - sim.heardAt < HEARD_TURN_S ? _aim : _cam)
+        _m.lookAt(_look, _head, UP)
+        heart.position.set(0, 0, 0)
+        heart.quaternion.setFromRotationMatrix(_m)
+        heart.scale.setScalar(1 + PULSE_SWELL * clench)
+      }
+      flareEars(clench)
+
+      // Its head lies wide of the rails at the span's end, facing the car; the body spirals back from it.
+      pose.radius += WYRM_COIL.headOut
+      coilPoint(_prev, coilFrame(sim.frame, coil, coil.to), coilAngle(coil, coil.to, sinceCoil), pose)
+      pose.radius -= WYRM_COIL.headOut
+      const head = headRef.current
+      if (head) {
+        head.position.copy(_prev).sub(root.position)
+        head.scale.setScalar(WYRM_COIL.girth)
+        head.lookAt(_cam)
+      }
+      const g = WYRM_COIL.girth
+      let next = 0
+      for (let i = 0; i < SEGMENTS; i++) {
+        const s = coilSegmentS(coil, i)
+        coilPoint(_p, coilFrame(sim.frame, coil, s), coilAngle(coil, s, sinceCoil), pose)
+        _m.lookAt(_prev, _p, UP)
+        _q.setFromRotationMatrix(_m)
+        _s.set(g, g, Math.max(g, _prev.distanceTo(_p) / (WYRM.segment * 0.95)))
+        _prev.copy(_p)
+        if (next < SLACK_BURSTS.length && SLACK_BURSTS[next] === i) sim.self[1 + (next++ % CRYSTALS)].copy(_p)
+        _p.sub(root.position)
+        _m.compose(_p, _q, _s)
+        seg?.setMatrixAt(i, _m)
+        ridge?.setMatrixAt(i, _m)
+      }
+      refreshInstances(seg)
+      refreshInstances(ridge)
+      sim.self[0].copy(root.position)
+
+      if (fighting) {
+        // Each pulse jolts the cavern and throws a crystal shard from the heart at the car.
+        if (pulseBetween(sim.sinceCoil, sinceCoil)) {
+          burst(_p.copy(root.position), WYRM_CRYSTAL_DEATH_STYLE, PULSE_TRAUMA)
+          throwRock(sim.throws % 2 === 0 ? 1 : -1, _p)
+        }
+      } else if (sim.bursts < WYRM_DEFEAT.bursts && sinceDefeat >= sim.bursts * WYRM_DEFEAT.burstEvery) {
+        // Slack: crystals burst down its coils as they loosen and slide off the helix into the rock.
+        burst(_p.copy(sim.self[1 + (sim.bursts % CRYSTALS)]), sim.bursts === 0 ? WYRM_DUST_DEATH_STYLE : WYRM_CRYSTAL_DEATH_STYLE)
+        sim.bursts++
+      }
+      sim.sinceCoil = sinceCoil
+    },
+    [sim, track, throwRock],
+  )
+
   const move = useCallback(
-    ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
+    (frame: BossFrame) => {
+      const { root, parts, state, dt, age, sinceDefeat, retract } = frame
       const fighting = sinceDefeat < 0
       ECHO_LISTENER.live = fighting
       camera.getWorldPosition(_cam)
@@ -180,16 +284,23 @@ export default function MineWyrm(props: BossProps) {
       const sinceHeart = sim.heartAt < 0 ? -1 : age - sim.heartAt
       const diving = heartDive(sinceHeart)
 
-      // It fights back (#1059): its back crystals sink shut through each dive, its heart too.
-      const shut = fighting && crystalsShut(hunt)
-      for (let i = 0; i < CRYSTALS; i++) retract(`crystal-${i}`, shut)
-      retract('heart', fighting && (shut || diving > 0))
-
       const now = gameTime()
       if (ECHO_PINGS.serial !== sim.heardSerial) {
         sim.heardSerial = ECHO_PINGS.serial
         if (pickLungeTarget(ECHO_PINGS.list, now, sim.self, _aim)) sim.heardAt = age
       }
+
+      // The Coil (#1414): half way through its dive it bursts out of the rock wrapped round the helix's last turns.
+      if (coil && sinceHeart >= WYRM_HEART.diveS / 2) {
+        coilRound(frame, coil, sinceHeart - WYRM_HEART.diveS / 2)
+        rocks.step(dt, camera)
+        return
+      }
+
+      // It fights back (#1059): its back crystals sink shut through each dive, its heart too.
+      const shut = fighting && crystalsShut(hunt)
+      for (let i = 0; i < CRYSTALS; i++) retract(`crystal-${i}`, shut)
+      retract('heart', fighting && (shut || diving > 0))
       if (fighting && tellBegan(sim.prev, hunt)) sim.toEcho = pickLungeTarget(ECHO_PINGS.list, now, sim.self, sim.target)
 
       // Where it holds, and where it strikes: the echo it latched, or the car; both kept in the rider's frame.
@@ -290,7 +401,7 @@ export default function MineWyrm(props: BossProps) {
 
       rocks.step(dt, camera)
     },
-    [camera, groundFn, sim, rocks, throwRock],
+    [camera, groundFn, sim, rocks, throwRock, coil, coilRound],
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
@@ -301,8 +412,8 @@ export default function MineWyrm(props: BossProps) {
 
   const body = (
     <>
-      <instancedMesh ref={segRef} args={[WYRM_SEGMENT_GEO, WYRM_STONE_MAT, N]} frustumCulled={false} />
-      <instancedMesh ref={ridgeRef} args={[WYRM_RIDGE_GEO, WYRM_CRYSTAL_MAT, N]} frustumCulled={false} />
+      <instancedMesh ref={segRef} args={[WYRM_SEGMENT_GEO, WYRM_STONE_MAT, SEGMENTS]} count={N} frustumCulled={false} />
+      <instancedMesh ref={ridgeRef} args={[WYRM_RIDGE_GEO, WYRM_CRYSTAL_MAT, SEGMENTS]} count={N} frustumCulled={false} />
       <group ref={headRef}>
         <mesh geometry={WYRM_HEAD_GEO} material={WYRM_STONE_MAT} />
         <mesh geometry={WYRM_EAR_GEO} material={WYRM_EAR_MAT} />
