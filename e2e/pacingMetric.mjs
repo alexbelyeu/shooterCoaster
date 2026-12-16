@@ -187,6 +187,51 @@ export function bossFraming(samples, end, fightSeconds = BOSS_FIGHT_SECONDS) {
   }
 }
 
+/** NDC (the larger axis) inside which a weak point is in the central part of the view (#1749): the middle 60% each way. */
+export const AIM_CENTRAL = 0.6
+/** A window shorter than this is a part's shutter flicking, not a moment to aim in. */
+const AIM_MIN_WINDOW_S = 0.5
+
+/**
+ * The boss's exposed windows against the rider's aim (#1749): the fight split where its open weak points (`bossOpen`) change,
+ * and per window the share shootable with the nearest open part within `AIM_CENTRAL`.
+ * @param {{ t: number, bossStage?: string, bossOpen?: string, bossCentre?: number | null }[]} samples
+ * @param {ReturnType<typeof bossFraming>} boss
+ */
+export function bossAim(samples, boss) {
+  if (!boss) return null
+  const until = boss.arrivedAt + boss.fightSeconds
+  const windows = []
+  let cur = null
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i]
+    if (s.t < boss.arrivedAt || s.bossStage !== 'active') continue
+    if (s.t >= until) break
+    const dt = Math.min(i + 1 < samples.length ? samples[i + 1].t : until, until) - s.t
+    if (dt <= 0 || !s.bossOpen) {
+      cur = null
+      continue
+    }
+    if (cur?.open !== s.bossOpen) windows.push((cur = { start: s.t, seconds: 0, central: 0, open: s.bossOpen }))
+    cur.seconds += dt
+    if (s.bossFramed && s.bossCentre != null && s.bossCentre <= AIM_CENTRAL) cur.central += dt
+  }
+  const timed = windows.filter((w) => w.seconds >= AIM_MIN_WINDOW_S)
+  const seconds = timed.reduce((n, w) => n + w.seconds, 0)
+  return {
+    windows: timed.map((w) => ({ start: round(w.start, 2), seconds: round(w.seconds, 2), open: w.open, centralShare: round(w.central / w.seconds, 3) })),
+    centralShare: seconds > 0 ? round(timed.reduce((n, w) => n + w.central, 0) / seconds, 3) : 0,
+    mostlyCentral: timed.filter((w) => w.central / w.seconds > 0.5).length,
+  }
+}
+
+/** `open part central 72% of the fight; 9 of 11 windows mostly central; worst 20% at 41.2 s (tail-0,tail-1)` */
+export function bossAimSummary(a) {
+  const worst = a.windows.reduce((w, x) => (!w || x.centralShare < w.centralShare ? x : w), null)
+  const tail = worst ? `; worst ${(worst.centralShare * 100).toFixed(0)}% at ${worst.start.toFixed(1)} s (${worst.open})` : ''
+  return `open part central ${(a.centralShare * 100).toFixed(0)}% of the fight; ${a.mostlyCentral} of ${a.windows.length} windows mostly central${tail}`
+}
+
 /**
  * The run after its boss falls (#1006): a boss win with nothing left ends the run 3 s later (#961), but an enemy left
  * alive that the rest of the ride can still bring into reach keeps it going to the timer, often
