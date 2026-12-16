@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DUNE_SLIP_SOUND } from '@/audio/sfxDesign'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -91,6 +92,10 @@ describe("level 2's dune slip (#1364)", () => {
 })
 
 describe('the slide (duneSlip.hot.ts)', () => {
+  it('times its sound (#1554) to the slide: the crack, then the pour for the run', () => {
+    expect(DUNE_SLIP_SOUND).toEqual({ breakS: DUNE_SLIP.breakS, runS: DUNE_SLIP.runS })
+  })
+
   it('starts as the cornice breaks away and runs crest to fan end, never back', () => {
     expect(slideFront(-1)).toBe(-1)
     expect(slideFront(DUNE_SLIP.breakS / 2)).toBe(-1)
