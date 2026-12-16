@@ -29,7 +29,7 @@ import {
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, ramFrame, ramHitBetween,
+  armsLetGo, behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, ramFrame, ramHitBetween,
   segmentRadius, slamImpactBetween, spotAt, tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -245,7 +245,7 @@ export default function Kraken(props: BossProps) {
   }, [])
 
   const move = useCallback(
-    ({ root, parts, camera, state, dt, age, sinceDefeat, retract }: BossFrame) => {
+    ({ root, parts, camera, state, dt, age, sinceDefeat, retract, forfeit }: BossFrame) => {
       const segments = segmentsRef.current
       const foamRings = foamRef.current
       const head = headRef.current
@@ -259,9 +259,18 @@ export default function Kraken(props: BossProps) {
       _camXZ.y = _cam.y
       _camXZ.z = _cam.z
 
+      const span = world.span
+      const along = span ? dragAlong(span, _cam.x, _cam.z) : -Infinity
+      // Hauled under with pads still up (#1747): they can't be seen from under the sea, so the arms let go (unscored)
+      // and sink, and the head comes under with the rider, its eye the fight from there.
+      const letGo = span !== null && !sim.underDone && sinceDefeat < 0 && armsLetGo(span, along, _cam.x, _cam.z)
       // The head moves `root` when it surfaces, before anything is laid relative to it (#264).
       let padsLeft = 0
-      for (let i = 0; i < T.count; i++) if (state.hp[i] > 0) padsLeft++
+      for (let i = 0; i < T.count; i++) {
+        if (state.hp[i] <= 0) continue
+        if (letGo) forfeit(KRAKEN.weakPoints[i].id)
+        else padsLeft++
+      }
       const headRun = sim.head
       const eyeAlive = state.hp[EYE_INDEX] > 0
       if (padsLeft === 0 && !sim.headStarted) {
@@ -277,8 +286,8 @@ export default function Kraken(props: BossProps) {
         }
         eventBus.emit(SEA_SPRAY_EVENT, 0)
       }
-      const span = world.span
-      const along = span ? dragAlong(span, _cam.x, _cam.z) : -Infinity
+      // Up on the surface as the rider goes under: it sinks, to come under with them.
+      if (letGo && headRun.mode === 'up' && !sim.under) headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
       if (sim.headStarted && headRun.mode === 'waiting' && eyeAlive) {
         headRun.wait -= dt
         if (headRun.wait <= 0) {
@@ -306,8 +315,9 @@ export default function Kraken(props: BossProps) {
           headRun.spot.z = _under.z
           root.position.set(_under.x, 0, _under.z)
           if (_cam.y < WATER_Y) sim.underT += dt
-          // Out of the sea with the eye still open: it sinks and surfaces the old way.
-          if (along > span.length) headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
+          // Near the stretch's end with the eye still open: it sinks before the rider reaches it (never nearer than half
+          // its lead), and surfaces the old way once they are out.
+          if (along + UNDER.lead / 2 > span.length) headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
         } else headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
         if (headRun.tau >= headRun.sinkAt + headRun.sinkS) {
           sim.under = false
@@ -334,7 +344,7 @@ export default function Kraken(props: BossProps) {
 
       for (let i = 0; i < T.count; i++) {
         const run = sim.tentacles[i]
-        const alive = state.hp[i] > 0
+        const alive = state.hp[i] > 0 && !letGo
         const pad = parts.get(KRAKEN.weakPoints[i].id)
 
         if (run.mode === 'waiting') {
