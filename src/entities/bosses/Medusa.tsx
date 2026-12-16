@@ -11,6 +11,8 @@ import { STAR } from '@/levels/environments/biomes/gym/blockout'
 import { GYM_SCALE } from '@/levels/environments/biomes/gym/scale'
 import { releaseCrawl, resetCrawl, stoneCrawl } from '@/levels/environments/biomes/gym/stoneCrawl.hot'
 import { installRideDrag } from '@/track/rideDrag.hot'
+import { STONE_GAZE } from '@/combat/stoneGaze'
+import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { smooth } from './bossCycle.hot'
 import { currentPhase, weakPointHp, type WeakPointSpec } from './bossModel'
@@ -53,6 +55,8 @@ const EXIT_SECONDS = MEDUSA_DEFEAT.laughS + MEDUSA_DEFEAT.sinkS + 0.6
 
 /** The star's front at its hub (world), and the way it faces. */
 const HUB = new THREE.Vector3(...MEDUSA_HUB)
+/** Her stare lets level 6's stare rats loose (#1892), the stone soon to catch them. */
+const STARE_RELEASE: WaveRelease = { at: HUB }
 const FACING = new THREE.Vector3(STAR.facing.x, 0, STAR.facing.z).normalize()
 const FACING_YAW = Math.atan2(FACING.x, FACING.z)
 
@@ -277,6 +281,7 @@ export default function Medusa(props: BossProps) {
       if (since >= 0 && !sim.gazeCued) {
         sim.gazeCued = true
         eventBus.emit('wave:announce', MEDUSA_GAZE.label)
+        eventBus.emit(STONE_GAZE.event, STARE_RELEASE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, GAZE_TRAUMA[0], GAZE_TRAUMA[1])
       }
       if (sinceBreak >= 0) releaseCrawl()

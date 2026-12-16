@@ -349,6 +349,7 @@ try {
   // Flash Freeze (#1381): the run's statues, those shot to pieces and the player's shots ice stopped short of an enemy.
   const freeze = r.samples.at(-1)?.freeze
   if (freeze?.statues) console.log(`  flash freeze: ${freeze.statues} statues, ${freeze.shatters} shattered, ${freeze.blocked} shots stopped by ice`)
+  if (freeze?.petrified) console.log(`  stone pests: ${freeze.petrified} turned to stone, ${freeze.shatters} shattered`)
   // Spotted! (#1404): how level 7's spotter squads ended.
   const squads = r.result?.squads
   if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)

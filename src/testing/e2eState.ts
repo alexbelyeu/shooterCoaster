@@ -74,6 +74,7 @@ export function resetRunTally() {
   e2eFreeze.statues = 0
   e2eFreeze.shatters = 0
   e2eFreeze.blocked = 0
+  e2eFreeze.petrified = 0
   e2eFreeze.standing.clear()
 }
 
@@ -322,7 +323,7 @@ export const e2eSwitch: {
  * through `sight()`. `standing` holds the statues up now, which `sight()` neither counts nor treats as cover: the enemy
  * behind one is a shot away, the shot that shatters it.
  */
-export const e2eFreeze = { statues: 0, shatters: 0, blocked: 0, standing: new Set<THREE.Object3D>() }
+export const e2eFreeze = { statues: 0, shatters: 0, blocked: 0, petrified: 0, standing: new Set<THREE.Object3D>() }
 
 /** Written by `effects/ParticleExplosion.tsx` when the e2e flag is on; read through `deaths()`. */
 export const e2eDeaths = {

@@ -65,7 +65,8 @@ export interface E2ESight extends SightCounts {
   /** Lava golems on screen that fire imps have fed (#1611). */
   fedGolems: number
   /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
-  freeze: { statues: number; shatters: number; blocked: number }
+  /** `petrified`: pests turned to stone by the Medusa's gaze (#1892), their shatters in `shatters`. */
+  freeze: { statues: number; shatters: number; blocked: number; petrified: number }
 }
 
 /** A boss weak point's sight: `retracted` (shut for now, `BossFrame.retract`), `unregistered` (exposed, yet no live collision target: never registered, or its part unmounted). */
@@ -76,7 +77,7 @@ export interface E2EBossSight {
   parts: { id: string; hp: number; verdict: BossPartVerdict }[]
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0, petrified: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -136,7 +137,7 @@ export function readSight(): E2ESight {
     windReads: modelPlayer.windReads,
     chargedJellies: counts.ids.filter((id) => e2eJellies.charge.has(id)).length,
     fedGolems: counts.ids.filter((id) => e2eGolemFeeds.has(id)).length,
-    freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
+    freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked, petrified: e2eFreeze.petrified },
   }
 }
 
