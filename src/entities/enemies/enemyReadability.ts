@@ -4,6 +4,7 @@ import type { EnemyType } from '@/types/level'
 /** Each enemy's smallest typical on-screen extent in world units after its model scale: what the player has to resolve. */
 export const ENEMY_SILHOUETTE: Record<EnemyType | 'goldenBalloon', number> = {
   balloon: 60, // sphere r=30
+  balloonAnimal: 140, // the dog, nose to tail
   goldenBalloon: 60,
   crow: 64, // body ~72 long, wings span ~180 when open
   toucan: 72, // body and bill ~92 long, the crow's wings
