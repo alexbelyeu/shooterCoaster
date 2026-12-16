@@ -108,8 +108,9 @@ Checked against `docs/RIDE-KIT.md`, the levels' configs on main and the two brie
 2. #1382 The Thaw (set piece; the ice cave) — built: `iceCaveThaw.ts`, `IceCave.tsx`, the cave's `breakOut` wave
 3. #1383 The Mammoth in the Glacier (`frees-the-beast` set piece; built)
 4. #1384 The shelf breaks (mid-run twist)
-5. #1385 The Yeti Boards (boss phase that changes the ride, was the Deep Freeze, #1360; waits on #1384, whose floes it bounds across and
-   which re-times the second half)
+5. #1385 The Yeti Boards (boss phase that changes the ride, was the Deep Freeze, #1360) — built: `yetiBoard.hot.ts`
+   (the bound, the car it is on, the climb and knock-back, the topple), `Yeti.tsx` (the train's four cars ahead of the seat,
+   drawn only while it fights)
 
 Each waits on this brief; 1–4 are independent of each other (the mammoth's and the Thaw's victims become statues if #1381
 has landed). Each PR shows the review sheet before and after, holds `RIDE-KIT.md` "What the rider must see" and the

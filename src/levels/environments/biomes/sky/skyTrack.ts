@@ -69,7 +69,7 @@ const BRAKE_ACCEL = 2 * RIDE_V2_DEFAULTS.gravity
 /** The finale's height, eased into along its straight before the first break. */
 const FINALE = { y: 110 } as const
 /**
- * The finale's two breakable spans (#1498): short jumps whose rails the Storm Roc's rocks break, the first at `at[0]` of
+ * The finale's two breakable spans (#1498): short jumps whose rails the Kite Fortress's rocks break, the first at `at[0]` of
  * the finale's straight and the second at `at[1]` (shares of its run east), each a booster, a hump built for `speed` and
  * `angle`, and its ramps.
  */
