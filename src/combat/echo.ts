@@ -1,22 +1,28 @@
 import { ECHO_KILL } from '@/levels/scoring'
 
 /**
- * Echo (#1410, level 10's special mechanic): in the mine's dark every shot is a sonar ping. A cyan ring sweeps out from
- * where the shot lands for `ringSeconds`, and every bat it reaches is outlined for `revealSeconds` and flinches out of
- * formation for `flinchSeconds`. A kill on an outlined bat pays `ECHO_KILL` (`levels/scoring.ts`) over its type's. Game seconds and world units;
+ * Echo (#1410, level 10's special mechanic): in the mine's dark every shot is a sonar ping. Where it lands flares warm for
+ * `flareSeconds` (#1756: no drawn ring), and its unseen echo sweeps out from there for `ringSeconds`: every bat it reaches
+ * is outlined for `revealSeconds` and flinches out of formation for `flinchSeconds`. A kill on an outlined bat pays `ECHO_KILL` (`levels/scoring.ts`) over its type's. Game seconds and world units;
  * the per-frame reads are in `echo.hot.ts`. No React or three: `echo.test.ts` pins it.
  */
 export const ECHO = {
-  /** How far a ring sweeps, eased out over `ringSeconds`. */
+  /** How far a ping's echo sweeps, eased out over `ringSeconds`. */
   maxRadius: 600,
   ringSeconds: 1,
   revealSeconds: 1.5,
   /** The reveal's outline fades over its last this many seconds. */
   fadeSeconds: 0.3,
+  /** The warm flare where a shot lands: up over `flareRiseSeconds`, gone at `flareSeconds`. */
+  flareSeconds: 0.5,
+  flareRiseSeconds: 0.06,
   flinchSeconds: 0.4,
-  /** Pings alive at once, and the least time between two: a held trigger pings a few times a second, not every shot. */
+  /**
+   * Pings alive at once, and the least time between two: a held trigger flares under 3 times a second, inside WCAG 2.3.1's
+   * three-flash limit, not every shot.
+   */
   pings: 4,
-  minGapSeconds: 0.25,
+  minGapSeconds: 0.375,
   /** Where a shot that hits nothing lands: this far down its line, on the drift's rock. */
   reach: 320,
 } as const
@@ -90,4 +96,14 @@ export function emitPing(p: EchoPings, x: number, y: number, z: number, now: num
 /** The points a kill on this bat earns over its type's at `now`, and its popup's label: `ECHO_KILL` while it is outlined, else null. */
 export function echoBonus(m: EchoMark, now: number): typeof ECHO_KILL | null {
   return now < m.revealedUntil ? ECHO_KILL : null
+}
+
+/**
+ * How bright a ping's flare is `age` seconds after it, 0..1: a smoothstep up over `flareRiseSeconds` (never a one-frame
+ * jump) times a quadratic fade to 0 at `flareSeconds`; 0 before the ping and after.
+ */
+export function flareLevel(age: number): number {
+  if (!(age >= 0) || age >= ECHO.flareSeconds) return 0
+  const rise = Math.min(1, age / ECHO.flareRiseSeconds)
+  return rise * rise * (3 - 2 * rise) * (1 - age / ECHO.flareSeconds) ** 2
 }
