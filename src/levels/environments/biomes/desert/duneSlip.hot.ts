@@ -1,5 +1,5 @@
-import type { SlipSpec } from '@/entities/spawning/slipSpec'
-import { DUNE_SLIP, RUN, placeOnSlip, slideHalfWidth, slipSite, slipSlots, type SlipSite } from './duneSlip'
+import type { SlipSite, SlipSpec } from '@/entities/spawning/slipSpec'
+import { DUNE_SLIP, RUN, placeOnSlip, slideHalfWidth, slipSite, slipSlots } from './duneSlip'
 
 /** The slide's front `age` game seconds after the hit, as `u` down the dune's frame: -1 until the cornice breaks away, then crest (0) to fan end (`RUN`), slowing as it runs out. */
 export function slideFront(age: number): number {

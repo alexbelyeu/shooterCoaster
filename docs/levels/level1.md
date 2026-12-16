@@ -58,6 +58,11 @@ park you finish in is not the park you started in, and the boss is foreshadowed 
 Shipped (#1372) with the axle giving on its own at 30 s (a snap and a puff of steam) in place of the blimp's anchor
 line, and the wheel rolling south through the midway's east row to the carousel at (360, 320); its balloons are a `spill`
 wave flung toward the rider from the second lift. Sheet after it: `level1-sheet-wheel.jpg`.
+The blimp's snag shipped (#1463): a distant, unshootable pass of the boss's own hull (`themePark/blimpFlyover.ts`, timed
+on ride distance) comes on behind the rider at 20 s and crosses the view's left side at 22–26 s, its anchor line
+trailing; the line catches the wheel's top at 29.3 s, holds until the axle gives at 30 s and parts, and the blimp
+carries on south, back in view at 34–36 s, gone at 38 s. The snag itself is behind the rider (the car is facing north
+up the straight, then in its turn); the sheet shows the approach and the parted line.
 
 **(d) The boss: the Golden Blimp's tow** (#1370, 40–58 s). Phase 1 as today, its golden balloons cut. Then "Hold on!":
 its grapple drops onto the train and lifts the car off the rails. The rider hangs under it, swinging slowly over the

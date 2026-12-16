@@ -10,7 +10,7 @@ import TrackMesh from '@/track/TrackMesh'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { e2eRide, isE2E } from '@/testing/e2eState'
 import { buildArcTable } from '@/track/arcLength'
-import { withDarkSections, withDragUnder, withTunnels } from '@/track/setPieces'
+import { withCoil, withDarkSections, withDragUnder, withTunnels } from '@/track/setPieces'
 import CoasterCamera from '@/track/CoasterCamera'
 import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
@@ -28,6 +28,7 @@ import BulletPool from '@/combat/projectiles/BulletPool'
 import Pickups from '@/combat/pickups/Pickups'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
+import type { PlacedSlip } from '@/entities/spawning/slipSpec'
 import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
@@ -175,11 +176,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
   const trackTable = useMemo(
     () =>
-      withDragUnder(
-        withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
-        track.dragUnder,
+      withCoil(
+        withDragUnder(
+          withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
+          track.dragUnder,
+        ),
+        track.coil,
       ),
-    [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, trackDims],
+    [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, track.coil, trackDims],
   )
   const pointAt = useMemo(() => (t: number) => curve.getPointAt(t), [curve])
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])
@@ -207,10 +211,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const spill = useMemo(() => def.spill?.(groundFn, trackTable, speeds), [def, groundFn, trackTable, speeds])
   const photoAt = useMemo(() => photoDistance(trackTable, track.photo, speeds, RUN_SECONDS), [trackTable, track.photo, speeds])
   // Level 2's dune slip (#1364): the dune its `slip` wave crosses the foot of, placed from the rider at the wave's start.
-  const duneSlip = useMemo(
-    () => (bossOnly ? undefined : def.slip?.site(trackTable, speeds, enemies, groundFn)),
-    [bossOnly, enemies, def, trackTable, speeds, groundFn],
-  )
+  const slip = useMemo((): PlacedSlip | undefined => {
+    const site = bossOnly ? undefined : def.slip?.site(trackTable, speeds, enemies, groundFn)
+    return site && def.slip && { spec: def.slip, site }
+  }, [bossOnly, enemies, def, trackTable, speeds, groundFn])
   const hardRoute = useMemo(() => hardRouteFor(curve, track.mechanics), [curve, track.mechanics])
   useEffect(() => {
     const hard = track.mechanics && hardRouteOf(curve, track.mechanics)
@@ -270,7 +274,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
-            duneSlip={duneSlip}
+            duneSlip={slip?.site}
             shelfBreak={environment.shelfBreak}
             gridDown={environment.gridDown}
             ghostShift={!bossOnly && environment.ghostShift}
@@ -305,13 +309,12 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             tow={tow}
             darkSections={track.darkSections}
             perch={def.perch}
-            duneSlip={duneSlip}
             pads={def.pads}
             roost={def.roost}
             spill={spill}
             breakOut={breakOut}
             bridge={def.bridge}
-            slip={def.slip}
+            slip={slip}
             surf={def.surf}
             squad={def.squad}
           />

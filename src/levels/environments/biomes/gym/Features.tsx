@@ -6,6 +6,7 @@ import type { BiomeFeaturesProps } from '../../shared/types'
 import CrashPads from './CrashPads'
 import FireAlarm from './FireAlarm'
 import FlameFire from './FlameFire'
+import TheCatch from './TheCatch'
 import { withHallGrime, withHoldChalk } from './grimeShader'
 import { buildHall, holdGeometry } from './hallGeometry'
 import { gymShadowCasters } from './shadows'
@@ -15,8 +16,8 @@ const LIGHT_BOOST = 1.6
 /** After hours (a Night Ride's `lampGlow`): the house lights off, what is left of the strip lights' pools and the fittings' glow is the work lights; the Flame still burns. */
 const AFTER_HOURS = { pools: 0.15, fittings: 0.2 }
 
-/** The Climbing Gym's hall from Alex's blockout: walls, boulders, the Starr, the building, the holds on every climbing face, the Flame's fire, its fire alarm (#1392), the pit's crash pads (#1394) and the contact shadows of everything standing on the floor. */
-export default function GymFeatures({ atmosphere }: BiomeFeaturesProps) {
+/** The Climbing Gym's hall from Alex's blockout: walls, boulders, the Starr, the building, the holds on every climbing face, the Flame's fire, its fire alarm (#1392), the catch (#1393), the pit's crash pads (#1394), and the contact shadows of everything standing on the floor. */
+export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeaturesProps) {
   const afterHours = Math.min(1, atmosphere.lampGlow ?? 0)
   const hall = useMemo(() => buildHall(), [])
   useContactShadows(useMemo(() => gymShadowCasters(), []))
@@ -55,6 +56,7 @@ export default function GymFeatures({ atmosphere }: BiomeFeaturesProps) {
       <mesh geometry={hall.glass} material={materials.glass} />
       <StaticInstances matrices={hall.holds.matrices} colors={hall.holds.colors} geometry={holdShape} material={materials.hold} />
       <FlameFire />
+      <TheCatch track={track} speeds={speeds} />
       <CrashPads />
       <FireAlarm
         houseLights={1 + (AFTER_HOURS.pools - 1) * afterHours}

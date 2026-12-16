@@ -15,7 +15,7 @@ import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
 import { GRIP, RAM, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  dragAlong, eyeShut, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, ramFrame, ramHitBetween, slamBend, slamImpactBetween,
+  armsLetGo, dragAlong, eyeShut, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, ramFrame, ramHitBetween, slamBend, slamImpactBetween,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -225,6 +225,19 @@ describe('Dragged Under (#1376)', () => {
     expect(goesUnder(span, ...at(46.5))).toBe(true)
     expect(goesUnder(span, dragAlong(span, table.x[0], table.z[0]), table.x[0], table.z[0])).toBe(false)
     expect(goesUnder(span, ...at(54))).toBe(false)
+  })
+
+  it('lets the arms go once the grip is up over the rails, not while the rider still fights them on the surface (#1747)', () => {
+    const at = (second: number) => {
+      const beat = track.rideV2!.beats!.find((b) => b.second === second)!
+      const i = indexAtT(table, beat.at)
+      return [dragAlong(span, table.x[i], table.z[i]), table.x[i], table.z[i]] as const
+    }
+    expect(armsLetGo(span, ...at(40))).toBe(false)
+    expect(armsLetGo(span, GRIP.riseTo - 1, span.x, span.z)).toBe(false)
+    // From where the rails meet the sea: the head still has room to go under with the rider.
+    expect(armsLetGo(span, 0, span.x, span.z)).toBe(true)
+    expect(armsLetGo(span, ...at(54))).toBe(false)
   })
 
   it('ignores a later deep stretch: the span is the one the track names', () => {
