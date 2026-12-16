@@ -14,7 +14,8 @@ describe('api level limits', () => {
     const level1 = getLevelConfig('level1')!
     // The shells count only while the striker is the registry's own data: moved into the world chunk, the bound would drop them.
     expect(level1.ride?.highStriker).toBeTruthy()
-    const balloons = 160 * SCORE_VALUES.balloon
+    // 135 wave balloons and the balloon animals' 30 loose ones (#1608).
+    const balloons = (135 + 30) * SCORE_VALUES.balloon
     expect(scoreLimits(level1).maxScore).toBe((level1.maxScore + 3 * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + balloons - balloons / 5 + SHELL_COUNT * BELL_SHELL.score) * 5)
   })
 
