@@ -4,16 +4,12 @@ import { secondsAtRidden } from '@/track/ridePhysics.hot'
 import { FLYOVER, FLYOVER_HOOK, type Flyover } from './blimpFlyover'
 
 export interface FlyoverPose {
-  /** Level seconds at the ride's own pace that the distance ridden stands for. */
   seconds: number
-  /** In the sky: from `appearSeconds` until `goneSeconds`. */
   visible: boolean
-  /** The model's origin, and its yaw about y (the model's nose is +x). */
   x: number
   y: number
   z: number
   yaw: number
-  /** The anchor line, from its hook under the gondola to its end. */
   hookX: number
   hookY: number
   hookZ: number
@@ -24,11 +20,10 @@ export interface FlyoverPose {
   line: 0 | 1 | 2
 }
 
-/** Its pose at ride distance `ridden`. */
 export function flyoverPose(f: Flyover, ridden: number, out: FlyoverPose): FlyoverPose {
   const s = secondsAtRidden(f.profile, ridden)
   const { dirX, dirZ, snag } = f
-  // The hook flies a straight line that puts the line's trailing end on the wheel's top at the catch.
+  // A straight line that puts the trailing end on the wheel's top at the catch.
   const along = FLYOVER.trail + FLYOVER.speed * (s - FLYOVER.catchSeconds)
   out.seconds = s
   out.visible = s >= FLYOVER.appearSeconds && s < FLYOVER.goneSeconds
@@ -50,7 +45,6 @@ export function flyoverPose(f: Flyover, ridden: number, out: FlyoverPose): Flyov
     out.endY = snag.y
     out.endZ = snag.z
   } else {
-    // Parted: what is left whips back under the gondola.
     const e = MathUtils.smoothstep(s, FLYOVER.snapSeconds, FLYOVER.snapSeconds + FLYOVER.recoilSeconds)
     out.line = 2
     out.endX = MathUtils.lerp(snag.x, out.hookX - dirX * FLYOVER.trail * FLYOVER.stub, e)

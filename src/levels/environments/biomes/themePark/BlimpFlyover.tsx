@@ -19,20 +19,16 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import type { Flyover } from './blimpFlyover'
 import { flyoverPose, type FlyoverPose } from './blimpFlyover.hot'
 
-/** Propeller, radians a second (`GoldenBlimp.tsx`'s). */
+/** Radians a second, as `GoldenBlimp.tsx`'s. */
 const PROP_SPIN = 14
-/** The grapple tapers from 2.2 units round to 0.35: this much thicker, the line still reads from ~1,500 units off. Its heavy end is the anchor's. */
+/** The grapple is ~2 units thick: scaled so the line reads from ~1,500 units off, its heavy end the anchor's. */
 const LINE_WIDTH = 2.5
 const GONDOLA_AT: [number, number, number] = [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0]
 
 const _hook = new THREE.Vector3()
 const _end = new THREE.Vector3()
 
-/**
- * Level 1's Golden Blimp on its distant pass (#1463), its plan in `blimpFlyover.ts`: the boss's own hull, propeller and
- * gondola (module-level assets shared with the boss, never disposed), and the anchor line that snags the runaway wheel. Not a
- * boss: no events, no collision targets.
- */
+/** The Golden Blimp's distant pass (#1463): the boss's shared module-level assets (never disposed), no events or collision targets. */
 export default function BlimpFlyover({ track, flyover }: { track: ArcTable; flyover: Flyover }) {
   const root = useRef<THREE.Group>(null)
   const prop = useRef<THREE.Mesh>(null)

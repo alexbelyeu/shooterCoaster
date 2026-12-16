@@ -48,7 +48,6 @@ describe("the Golden Blimp's distant pass (#1463)", () => {
       expect(p.endY).toBeCloseTo(top.y + RUNAWAY_WHEEL.radius, 5)
       expect(p.endZ).toBeCloseTo(top.z, 5)
       expect(p.hookY - p.endY).toBeGreaterThanOrEqual(FLYOVER.drop)
-      // Close by in plan: the line runs from just ahead of the wheel, not across the park.
       expect(Math.hypot(p.hookX - top.x, p.hookZ - top.z)).toBeLessThan(FLYOVER.trail + FLYOVER.speed)
     }
   })
@@ -68,11 +67,9 @@ describe("the Golden Blimp's distant pass (#1463)", () => {
   it('comes on and goes out of the rider’s view, in it at 24 and 26 s on the way in and at 34 s on the way out (the snag itself is behind the rider), and is gone before the boss', () => {
     expect(at(FLYOVER.appearSeconds - 0.1).visible).toBe(false)
     expect(at(FLYOVER.goneSeconds).visible).toBe(false)
-    expect(FLYOVER.goneSeconds).toBeLessThan(level.boss!.at)
-    // A 16:9 view at the coaster's 80° vertical fov sees ~56° either side of the heading.
+    expect(FLYOVER.goneSeconds).toBeLessThan(level.boss?.at ?? 0)
     expect(offHeading(FLYOVER.appearSeconds)).toBeGreaterThan(70)
     expect(offHeading(FLYOVER.goneSeconds - 0.1)).toBeGreaterThan(62)
-    // The car is in its turn at 30–32 s, banked and looking across it.
     for (const s of [24, 26, 34]) {
       expect(at(s).visible).toBe(true)
       expect(offHeading(s)).toBeLessThan(56)
