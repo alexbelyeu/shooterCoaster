@@ -10,7 +10,7 @@ import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { createRng, hashString } from '@/utils/rng'
 import { SCORE_VALUES } from './scoring'
-import { looseBalloonCount } from '@/entities/enemies/balloonSplit'
+import { looseBalloonCount } from '@/levels/balloonSplit'
 
 export const BARKER_CALL = {
   /** Level seconds of the first call. */

@@ -14,7 +14,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import {
-  applyHit, createBossState, destroyScore, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
+  applyHit, createBossState, destroyScore, forfeitWeakPoint, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
   type BossSpec, type BossState, type WeakPointSpec,
 } from './bossModel'
 
@@ -33,6 +33,8 @@ export interface BossFrame {
   sinceDefeat: number
   /** Hide a weak point for now or show it again (`BossState.retracted`); its target follows at once. */
   retract: (weakPoint: string, retracted: boolean) => void
+  /** Give a weak point up unhit and unscored (`forfeitWeakPoint`): the fight moves on without it (the Kraken's dive, #1747). */
+  forfeit: (weakPoint: string) => void
   /** Its weak points are hit at `scale` times their spec radius from now on (the Yeti shrunk aboard the train, #1385). */
   scaleHits: (scale: number) => void
 }
@@ -220,6 +222,15 @@ export default function BossBase({
     setPhaseVersion((v) => v + 1)
   }, [])
 
+  const forfeit = useCallback((wpId: string) => {
+    const after = forfeitWeakPoint(stateRef.current, wpId)
+    if (after === stateRef.current) return
+    stateRef.current = after
+    syncRef.current(after)
+    publishHud(after, false)
+    setPhaseVersion((v) => v + 1)
+  }, [publishHud])
+
   useEffect(() => {
     if (!active) return
     syncRef.current(stateRef.current)
@@ -303,6 +314,7 @@ export default function BossBase({
     frame.age = c.age
     frame.sinceDefeat = sinceDefeat
     frame.retract = retract
+    frame.forfeit = forfeit
     frame.scaleHits = scaleHits
     flipped.clear()
     move(frame)

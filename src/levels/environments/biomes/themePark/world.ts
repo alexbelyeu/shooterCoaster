@@ -1,4 +1,3 @@
-import { PARK_ENEMY_WARMUP } from '@/entities/enemies/parkEnemyAssets'
 import type { World } from '@/levels/environments/worlds'
 import { worldMechanics } from '@/levels/levelMechanics'
 import { themePark } from '.'
@@ -15,7 +14,7 @@ export const world: World = {
   enemies: { balloon: Balloon, balloonAnimal: BalloonAnimal },
   bosses: { goldenBlimp: GoldenBlimp },
   towCarrier: TowCarrier,
-  warmup: [...PARK_ENEMY_WARMUP, ...BLIMP_WARMUP],
+  warmup: BLIMP_WARMUP,
   MirrorMaze,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),

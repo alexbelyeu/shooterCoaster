@@ -100,6 +100,8 @@ export interface BiomeFeaturesProps {
   sluice?: boolean
   /** When the level's clouds part (`environment.cloudParting`), when it asks for it (Sky's Features). */
   cloudParting?: TrackParams
+  /** The track's breakable spans (`breakableSpans`, #1498): the sky's Features leaves the islands the Kite Fortress carries off to it (#1531). */
+  breakableSpans?: readonly { from: number; to: number }[]
   /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */
   ropeBridge?: number
   /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */

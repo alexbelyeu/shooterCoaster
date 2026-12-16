@@ -1,6 +1,6 @@
 import { SCORE_VALUES } from '../scoring'
 import { BARKER_CALL, barkerCallBonus } from '../barkerCall'
-import { looseBalloonCount } from '@/entities/enemies/balloonSplit'
+import { looseBalloonCount } from '@/levels/balloonSplit'
 import type { EnemyWave, LevelConfig } from '@/types/level'
 import type { ScoreSource } from './types'
 

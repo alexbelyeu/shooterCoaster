@@ -11,7 +11,7 @@ import TrackMesh from '@/track/TrackMesh'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { e2eRide, isE2E } from '@/testing/e2eState'
 import { buildArcTable } from '@/track/arcLength'
-import { withDarkSections, withDragUnder, withTunnels } from '@/track/setPieces'
+import { withCoil, withDarkSections, withDragUnder, withTunnels } from '@/track/setPieces'
 import CoasterCamera from '@/track/CoasterCamera'
 import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
@@ -30,7 +30,7 @@ import Pickups from '@/combat/pickups/Pickups'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
 import type { PlacedSlip } from '@/entities/spawning/slipSpec'
-import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
+import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
@@ -176,13 +176,17 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
+  const spans = useMemo(() => breakableSpans(track.mechanics), [track])
   const trackTable = useMemo(
     () =>
-      withDragUnder(
-        withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
-        track.dragUnder,
+      withCoil(
+        withDragUnder(
+          withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
+          track.dragUnder,
+        ),
+        track.coil,
       ),
-    [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, trackDims],
+    [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, track.coil, trackDims],
   )
   const pointAt = useMemo(() => (t: number) => curve.getPointAt(t), [curve])
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])
@@ -277,6 +281,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             whale={environment.whale}
             maelstrom={environment.maelstrom}
             cloudParting={environment.cloudParting ? track : undefined}
+            breakableSpans={spans}
             rogueWave={environment.rogueWave}
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
