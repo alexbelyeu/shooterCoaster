@@ -126,8 +126,8 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-<<<<<<< HEAD
   fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, shiftBell: silent, stampPound: silent, templeHorn: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
+  nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,
   dispose: silent,
