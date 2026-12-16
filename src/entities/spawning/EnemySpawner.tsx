@@ -50,8 +50,7 @@ import type { CrashPad } from './padFlight.hot'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
-import type { SlipSite, SlipSlot } from '@/levels/environments/biomes/desert/duneSlip'
-import type { SlipSpec } from './slipSpec'
+import type { PlacedSlip, SlipSlot } from './slipSpec'
 import type { Roost, RoostSpec } from '../enemies/batRoost'
 import { lastShot } from '@/combat/hitFeedback'
 import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type SpillSlot, type SpillSource } from './spill'
@@ -93,10 +92,8 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
-  /** The dune a `slip` wave crosses the foot of (#1364, level 2's dune slip), placed by the scene from the wave's start. */
-  duneSlip?: SlipSite
-  /** The desert's slip rules (`BiomeDefinition.slip`). */
-  slip?: SlipSpec
+  /** Level 2's dune slip (#1364): the desert's rules and the dune a `slip` wave crosses the foot of, placed by the scene from the wave's start. */
+  slip?: PlacedSlip
   /** The crash pad seats a wave's `pads` members sit on (`BiomeDefinition.pads`). */
   pads?: readonly CrashPad[]
   /** The timber sets a `roost` wave hangs under (`BiomeDefinition.roost`). */
@@ -203,7 +200,7 @@ function generateEnemies(
   table: ArcTable,
   walls: readonly WallSurface[],
   bridge?: BridgeSpec,
-  slipSpec?: SlipSpec,
+  slip?: PlacedSlip,
   surf?: SurfSpec,
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
@@ -245,7 +242,8 @@ function generateEnemies(
       continue
     }
     if (wave.slip) {
-      for (const slipSlot of slipSpec!.slots(wave.count, rng)) {
+      if (!slip) throw new Error("a slip wave needs the biome's slip")
+      for (const slipSlot of slip.spec.slots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, slipSlot, ...base })
       }
       continue
@@ -371,7 +369,6 @@ export default function EnemySpawner({
   tow,
   darkSections = NO_DARK_SECTIONS,
   perch,
-  duneSlip,
   slip,
   pads,
   roost,
@@ -445,7 +442,8 @@ export default function EnemySpawner({
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
       }
       if (members[0]?.slipSlot) {
-        const placed = slip!.activate(duneSlip!, members.map((e) => e.id), members.map((e) => e.slipSlot!), groundFn)
+        if (!slip) throw new Error("a slip wave needs the biome's slip")
+        const placed = slip.spec.activate(slip.site, members.map((e) => e.id), members.map((e) => e.slipSlot!), groundFn)
         return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
       }
       if (members[0]?.spillSlot) {
@@ -511,7 +509,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, duneSlip, slip, roost, breakOut, bridge, pads, trackScale, spill, surf],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, breakOut, bridge, pads, trackScale, spill, surf],
   )
 
   const placeWave = useCallback(
