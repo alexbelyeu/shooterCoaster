@@ -6,6 +6,8 @@ import type { ColorRamp } from '@/levels/environments/shared/types'
 
 /** The cloud sea's top: the world's floor (`index.ts` `floor`), drawn by the terrain mesh in the cloud shader (`cloudSea.ts`). */
 export const CLOUD_Y = -260
+/** The towers' legs fade out over this much above it (`BiomeDefinition.towerHaze`, #1555). */
+export const TOWER_FADE = 120
 
 /** The cloud sea's colours: lit tops (peach in the low sun), the hollows between billows, and the far sea that fog takes over. */
 export const CLOUD = {

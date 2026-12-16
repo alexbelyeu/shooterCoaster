@@ -10,7 +10,7 @@ import {
   RAIL_PIXEL_FLOOR,
   getTrackDimensions,
 } from './trackDimensions'
-import { trackViewportHeight, withMinThickness, withTrackHaze } from './minThickness'
+import { trackViewportHeight, withLegFade, withMinThickness, withTrackHaze } from './minThickness'
 import { useWorld, type World } from '@/levels/environments/worlds'
 import { buildArcTable, type ArcTable } from './arcLength'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -100,16 +100,16 @@ function SupportTowers({
   const td = useMemo(() => getTowerDims(dims), [dims])
   const towersGeom = useMemo(() => buildTowersGeometry(td, plan), [plan, td])
   const footingGeom = useMemo(() => buildFootingGeometry(), [])
-  const steel = useMemo(
-    () =>
-      withTrackHaze(
-        withMinThickness(
-          new THREE.MeshStandardMaterial({ color: '#8b939c', roughness: 0.5, metalness: 0.45 }),
-          LATTICE_PIXEL_FLOOR,
-        ),
+  const haze = useWorld().biome.towerHaze
+  const steel = useMemo(() => {
+    const hazed = withTrackHaze(
+      withMinThickness(
+        new THREE.MeshStandardMaterial({ color: '#8b939c', roughness: 0.5, metalness: 0.45 }),
+        LATTICE_PIXEL_FLOOR,
       ),
-    [],
-  )
+    )
+    return haze ? withLegFade(hazed, haze) : hazed
+  }, [haze])
   const concrete = useMemo(
     () => new THREE.MeshStandardMaterial({ color: '#a39d92', roughness: 0.95, metalness: 0 }),
     [],
@@ -125,7 +125,9 @@ function SupportTowers({
     [footingGeom, steel, concrete],
   )
 
-  const footingCount = plan.towers.length * 4
+  // A foot down in the haze has no pad (`BiomeDefinition.towerHaze`)
+  const padded = useCallback((f: { y: number }) => !haze || f.y > haze.y, [haze])
+  const footingCount = plan.towers.reduce((n, t) => n + t.feet.filter(padded).length, 0)
   const setFootingRef = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       if (!mesh) return
@@ -133,6 +135,7 @@ function SupportTowers({
       for (const t of plan.towers) {
         _q.setFromAxisAngle(_yAxis, t.yaw)
         for (const f of t.feet) {
+          if (!padded(f)) continue
           _p.set(f.x, f.y + FOOTING_LIFT, f.z)
           _s.set(f.size, f.y + FOOTING_LIFT - f.bottom, f.size)
           mesh.setMatrixAt(i++, _m.compose(_p, _q, _s))
@@ -141,7 +144,7 @@ function SupportTowers({
       mesh.instanceMatrix.needsUpdate = true
       mesh.computeBoundingSphere()
     },
-    [plan],
+    [plan, padded],
   )
 
   if (!towersGeom) return null
