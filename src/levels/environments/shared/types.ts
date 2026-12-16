@@ -101,6 +101,8 @@ export interface BiomeFeaturesProps {
   sluice?: boolean
   /** When the level's clouds part (`environment.cloudParting`), when it asks for it (Sky's Features). */
   cloudParting?: TrackParams
+  /** The track's breakable spans (`breakableSpans`, #1498): the sky's Features leaves the islands the Kite Fortress carries off to it (#1531). */
+  breakableSpans?: readonly { from: number; to: number }[]
   /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`): the frozen mammoth and its stampede, on the day ride only (Antarctica's Features). */
   mammoth?: boolean
   /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */

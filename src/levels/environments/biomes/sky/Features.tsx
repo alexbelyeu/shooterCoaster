@@ -23,7 +23,8 @@ import { createFlagSwing, withFlagSwing } from './flagSwing'
 import { CLOUD, LIGHTHOUSE } from './config'
 import Moorings from './Moorings'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
-import { skyLayout } from './skyLayout'
+import { carriedIslands, skyLayout, type Island } from './skyLayout'
+import { carriesVersion, islandTaken, setCarriedIslands } from './islandCarries'
 import { skyDressing } from './skyDressing'
 import { skyDressingGeometry } from './skyDressingGeometry'
 
@@ -39,6 +40,9 @@ const FALL_LOOK = {
 } as const
 /** The lighthouse lamp's halo at night (world units across), its slow pulse as the lens turns. */
 const BEACON = { size: 260, pulse: 0.9 } as const
+/** A carried-off island's instance (#1531): scaled to nothing. */
+const GONE = new THREE.Matrix4().makeScale(0, 0, 0)
+const islandMatrix = (i: Island) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z }, i.yaw, i.radius)
 /** The camera's jolt as the cloud sea tears open (#1400), and how long it shakes. */
 const TEAR_TRAUMA = 0.6
 const TEAR_TRAUMA_MS = 1800
@@ -54,11 +58,18 @@ const TEAR_TRAUMA_MS = 1800
  * jump's landing on a level that asks for it (`environment.cloudParting`, its times in `cloudParting`) the clouds part
  * (#1400, `cloudParting.ts`): the hole's radius follows the ride (`CLOUD_HOLE`), the
  * world below shows through it (`GroundBelow`, one more draw, only then), and the tear roars and shakes the camera.
+ * The small islands nearest the finale's breakable spans (`breakableSpans`, #1531) are drawn apart (one more draw, on a level
+ * with them), each until the Kite Fortress carries it off (`islandCarries.ts`).
  */
-export default function SkyFeatures({ track, atmosphere, moorings = false, cloudParting }: BiomeFeaturesProps) {
+export default function SkyFeatures({ track, atmosphere, moorings = false, cloudParting, breakableSpans }: BiomeFeaturesProps) {
   const parting = useMemo(() => (cloudParting ? partingTimes(cloudParting, track) : undefined), [cloudParting, track])
   const night = (atmosphere.lampGlow ?? 0) > 0
   const layout = useMemo(() => skyLayout(track), [track])
+  const carried = useMemo(() => carriedIslands(layout, track, breakableSpans ?? []), [layout, track, breakableSpans])
+  useEffect(() => {
+    setCarriedIslands(carried.map((n) => layout.islands[n]))
+    return () => setCarriedIslands([])
+  }, [layout, carried])
   const swing = useMemo(createFlagSwing, [])
   const assets = useMemo(() => ({
     island: islandGeometry(),
@@ -91,16 +102,19 @@ export default function SkyFeatures({ track, atmosphere, moorings = false, cloud
   useEffect(() => () => {
     for (const a of Object.values(assets)) a.dispose()
   }, [assets])
-  const dressing = useMemo(() => skyDressingGeometry(skyDressing(layout, track)), [layout, track])
+  const dressing = useMemo(() => skyDressingGeometry(skyDressing(layout, track, carried)), [layout, track, carried])
   useEffect(() => () => dressing.dispose(), [dressing])
 
-  const islands = useMemo(() => layout.islands.map((i) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z }, i.yaw, i.radius)), [layout])
+  const islands = useMemo(() => layout.islands.filter((_, n) => !carried.includes(n)).map(islandMatrix), [layout, carried])
+  const carriedMatrices = useMemo(() => carried.map((n) => islandMatrix(layout.islands[n])), [layout, carried])
+  const carriedRef = useRef<THREE.InstancedMesh | null>(null)
+  const carriedDrawn = useRef(-1)
   const rocks = useMemo(() => layout.rocks.map((r) => yawScaleMatrix(r, r.yaw, r.size)), [layout])
-  const falls = useMemo(() => layout.falls.map((f) => new THREE.Matrix4().compose(
+  const falls = useMemo(() => layout.falls.filter((f) => !carried.includes(f.isle)).map((f) => new THREE.Matrix4().compose(
     new THREE.Vector3(f.x, f.top, f.z),
     new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), f.yaw),
     new THREE.Vector3(f.width, f.length, 1),
-  )), [layout])
+  )), [layout, carried])
 
   const veilRef = useRef<THREE.Mesh>(null)
   const groundRef = useRef<THREE.Mesh>(null)
@@ -130,6 +144,12 @@ export default function SkyFeatures({ track, atmosphere, moorings = false, cloud
       const report = window.__SC_TEST__?.cloudHole
       if (report) report.radius = radius
     }
+    const carriedMesh = carriedRef.current
+    if (carriedMesh && carriedDrawn.current !== carriesVersion()) {
+      carriedDrawn.current = carriesVersion()
+      for (let n = 0; n < carriedMatrices.length; n++) carriedMesh.setMatrixAt(n, islandTaken(n) ? GONE : carriedMatrices[n])
+      carriedMesh.instanceMatrix.needsUpdate = true
+    }
     if (beacon) beacon.material.opacity = 0.75 + 0.25 * Math.sin(t * BEACON.pulse)
     assets.fallMat.uniforms.uTime.value = t
     const veil = veilRef.current
@@ -143,6 +163,17 @@ export default function SkyFeatures({ track, atmosphere, moorings = false, cloud
   return (
     <>
       <StaticInstances matrices={islands} geometry={assets.island} material={assets.propMat} />
+      {carried.length > 0 && (
+        <instancedMesh
+          ref={(mesh) => {
+            // A new mesh (night's assets) starts with every island at the origin: lay them out on the next frame
+            carriedRef.current = mesh
+            carriedDrawn.current = -1
+          }}
+          args={[assets.island, assets.propMat, carried.length]}
+          frustumCulled={false}
+        />
+      )}
       <StaticInstances matrices={rocks} geometry={assets.rock} material={assets.rockMat} />
       <mesh geometry={dressing} material={assets.propMat} />
       <StaticInstances matrices={falls} geometry={assets.fall} material={assets.fallMat} />
