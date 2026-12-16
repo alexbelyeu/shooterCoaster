@@ -12,6 +12,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { breakableSpans } from '@/track/mechanics'
 import { CARRIED_MAX_RADIUS, carriedIslands, onHarbourTurf, onTurf, skyFloor, skyLayout } from './skyLayout'
 import { skyDressing } from './skyDressing'
+import { sky } from '.'
 import { AIRSHIP, CLOUD_Y, FALL_ISLE, HARBOUR, JUMP_ISLES, LIGHTHOUSE, MAST } from './config'
 
 const DEG = 180 / Math.PI
@@ -137,7 +138,7 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
     expect(islands[1]).toMatchObject({ x: FALL_ISLE.x, z: FALL_ISLE.z })
   })
 
-  it('stands the towers over the islands on their turf, none hanging under one', () => {
+  it('stands the towers over the islands on their turf, none hanging under one, and fades only the legs down in the cloud sea (#1555)', () => {
     const curve = createTrackCurve(track)
     const { towers } = planTowers(curve, table, getTrackDimensions(track), skyFloor)
     const turfs = [HARBOUR, ...JUMP_ISLES]
@@ -149,6 +150,9 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
       (t) => !onIsle.some((o) => o.includes(t)) && (turfs.some((isle) => onTurf(isle, t.x, t.z)) || t.feet.some((f) => f.y !== CLOUD_Y)),
     )
     expect(hanging.map((t) => [Math.round(t.x), Math.round(t.z)])).toEqual([])
+    const { y, fade } = sky.towerHaze ?? { y: NaN, fade: NaN }
+    for (const t of towers) for (const f of t.feet) expect(f.y <= y || f.y > y + fade).toBe(true)
+    expect(towers.filter((t) => t.feet.every((f) => f.y <= y)).length).toBeGreaterThan(10)
     expect([onHarbourTurf(HARBOUR.x, HARBOUR.z + HARBOUR.radius - 1), onHarbourTurf(HARBOUR.x, HARBOUR.z + HARBOUR.radius + 1)]).toEqual([true, false])
   })
 

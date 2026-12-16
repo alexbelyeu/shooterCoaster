@@ -160,6 +160,11 @@ export interface ParticleFieldPreset {
   boost?: ParticleBoost
 }
 
+export interface TowerHaze {
+  y: number
+  fade: number
+}
+
 /**
  * Everything BiomeEnvironment needs to render a biome. Sky/light/fog/grade
  * stay in `atmosphere.ts`; terrain noise stays in `utils/terrainNoise.ts`.
@@ -193,6 +198,8 @@ export interface BiomeDefinition {
    * #1172): what stands on the ground (the towers' feet) reads `floor` itself in place of the mesh's surface (`createTerrainSurface`).
    */
   floorAsDrawn?: boolean
+  /** A floor that is haze, not ground (Sky Harbour's cloud sea, which parts mid-run, #1555): tower legs fade out over `fade` above `y` (`withLegFade`), and a foot at or under `y` gets no pad. */
+  towerHaze?: TowerHaze
   /** What the enemies stand and spawn on where it isn't the terrain (the gym's mats over its floor, #1751); the boss and the props keep the ground. */
   surface?: HeightFunction
   /** An interior's walls and roof, inset: enemies are placed inside them, never behind a wall. */
