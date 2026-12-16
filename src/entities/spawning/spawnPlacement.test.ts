@@ -197,7 +197,8 @@ describe.each(worlds.map((w) => [w.level.id, w] as const))('%s formation waves',
     }
   })
 
-  it.each(waves.map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: activated on a turn, each group lands inside the view the rider has when it gets there', (_name, wave) => {
+  // A wave an event lets loose is placed from where the car is when it comes (level 6's stare rats, #1892: the Medusa's drag), not on any turn.
+  it.each(waves.filter((w) => !w.releasedBy).map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: activated on a turn, each group lands inside the view the rider has when it gets there', (_name, wave) => {
     const formation = wave.formation as ChoreographedFormation
     const slots = formationSlots(formation, wave.count, createRng(1337))
     const ride = rideFor(wave)
