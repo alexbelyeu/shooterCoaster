@@ -65,14 +65,15 @@ describe("the Golden Blimp's distant pass (#1463)", () => {
     )
   })
 
-  it('comes on and goes out of the rider’s view, in it at 26 and 32 s, and is gone before the boss', () => {
+  it('comes on and goes out of the rider’s view, in it at 24 and 26 s on the way in and at 34 s on the way out (the snag itself is behind the rider), and is gone before the boss', () => {
     expect(at(FLYOVER.appearSeconds - 0.1).visible).toBe(false)
     expect(at(FLYOVER.goneSeconds).visible).toBe(false)
     expect(FLYOVER.goneSeconds).toBeLessThan(level.boss!.at)
     // A 16:9 view at the coaster's 80° vertical fov sees ~56° either side of the heading.
     expect(offHeading(FLYOVER.appearSeconds)).toBeGreaterThan(70)
     expect(offHeading(FLYOVER.goneSeconds - 0.1)).toBeGreaterThan(62)
-    for (const s of [24, 26, 32]) {
+    // The car is in its turn at 30–32 s, banked and looking across it.
+    for (const s of [24, 26, 34]) {
       expect(at(s).visible).toBe(true)
       expect(offHeading(s)).toBeLessThan(56)
     }
