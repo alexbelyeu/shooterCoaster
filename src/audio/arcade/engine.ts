@@ -261,9 +261,9 @@ const bed: AmbienceState = { on: false, frenzy: false, bossUntil: -Infinity }
 /** The bed's gain last aimed at; -1 while it isn't playing. */
 let bedAimed = -1
 /** The playing bed's world's levels and schedule, from the bank that baked it. */
-let bedSpec: AmbienceSpec | null = null
-/** Each bed voice's last source, still fading out after `stopBed`: stopped and cut loose before a new bed starts on that voice. */
-const bedFading: (AudioBufferSourceNode | null)[] = [null, null]
+let bedSpec: AmbienceSpec | undefined
+/** The bed's fades' time constant: a fade of `fadeS` is three of them. */
+const BED_TAU = AMBIENCE_DUCK.fadeS / 3
 const detail: AmbienceDetail = { at: Infinity, variant: 0, rate: 1, x: 0, z: 0 }
 const detailPlace: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
 let detailRng = createRng(1)
@@ -276,10 +276,12 @@ function startBed(g: Graph): boolean {
   const spec = bankSpec?.ambience?.spec
   if (!buffer || !spec) return false
   const t = clock()
-  dropFadingBed()
   bedSpec = spec
   for (let i = 0; i < g.bed.length; i++) {
     const v = g.bed[i]
+    // A Retry inside the old bed's fade would otherwise start a second loop on the same voice gain.
+    v.src?.stop()
+    v.src?.disconnect()
     const src = g.ctx.createBufferSource()
     src.buffer = buffer
     src.loop = true
@@ -300,29 +302,15 @@ function startBed(g: Graph): boolean {
 
 function stopBed(g: Graph) {
   const t = clock()
-  dropFadingBed()
   for (let i = 0; i < g.bed.length; i++) {
     const v = g.bed[i]
     if (!v.src) continue
     v.gain.gain.cancelScheduledValues(t)
-    v.gain.gain.setTargetAtTime(0, t, AMBIENCE_DUCK.fadeS / 3)
+    v.gain.gain.setTargetAtTime(0, t, BED_TAU)
     v.src.stop(t + AMBIENCE_DUCK.fadeS * 3)
-    bedFading[i] = v.src
-    v.src = null
     v.endsAt = 0
   }
   bedAimed = -1
-}
-
-/** A Retry inside the old bed's fade would otherwise start a second loop on the same voice gain. */
-function dropFadingBed() {
-  for (let i = 0; i < bedFading.length; i++) {
-    const src = bedFading[i]
-    if (!src) continue
-    src.stop() // the source was started, so a second stop() while it fades is allowed
-    src.disconnect()
-    bedFading[i] = null
-  }
 }
 
 /** Every frame of a level (`LevelAudio`): starts the bed once the bank has it, aims its level and places the next detail. */
@@ -336,12 +324,11 @@ function setAmbience(on: boolean) {
       return
     }
     if (bedAimed < 0 && !startBed(g)) return
-    const spec = bedSpec
-    if (!spec) return
+    const spec = bedSpec!
     const t = clock()
     const gain = ambienceGain(spec, bed, t)
     if (Math.abs(gain - bedAimed) > 1e-4) {
-      for (let i = 0; i < g.bed.length; i++) g.bed[i].gain.gain.setTargetAtTime(gain, t, AMBIENCE_DUCK.fadeS / 3)
+      for (const v of g.bed) v.gain.gain.setTargetAtTime(gain, t, BED_TAU)
       bedAimed = gain
     }
     if (t < detail.at) return
@@ -367,7 +354,6 @@ function disposeGraph() {
   liftOn = false
   bed.frenzy = false
   bedAimed = -1
-  dropFadingBed()
   lastClank = -Infinity
   const fade = g.ctx === audioContext() && g.ctx.state !== 'closed'
   const t = fade ? clock() : 0

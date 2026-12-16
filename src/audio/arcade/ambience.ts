@@ -39,9 +39,9 @@ function band(S: SynthCore, out: AudioNode, t0: number, t1: number, type: Biquad
   return { filter, gain }
 }
 
-/** A low-pass into `out` (q 0.7): a sound heard from far off, through a wall or down the street. */
-function muffle(S: SynthCore, out: AudioNode, f: number) {
-  const filter = F(S, 'lowpass', f, 0.7)
+/** A filter into `out` (q 0.7): by default a low-pass, a sound heard from far off, through a wall or down the street. */
+function muffle(S: SynthCore, out: AudioNode, f: number, type: BiquadFilterType = 'lowpass') {
+  const filter = F(S, type, f, 0.7)
   filter.connect(out)
   return filter
 }
@@ -54,53 +54,31 @@ function pulsed(S: SynthCore, from: AudioNode, to: AudioNode, type: OscillatorTy
   O(S, type, hz, t0, t1).connect(G(S, 0.5)).connect(gate.gain)
 }
 
-/** A whistled glide with a little vibrato (a hawk, a bird). */
-function whistle(S: SynthCore, out: AudioNode, t: number, d: number, from: number, to: number, peak: number, type: OscillatorType = 'sine') {
-  const g = G(S)
-  g.connect(out)
-  g.gain.setValueAtTime(0, t)
-  g.gain.linearRampToValueAtTime(peak, t + Math.min(0.05, d / 4))
-  g.gain.setTargetAtTime(0, t + d * 0.6, d / 5)
-  const o = O(S, type, from, t, t + d * 1.6)
-  o.frequency.setValueAtTime(from, t)
-  o.frequency.exponentialRampToValueAtTime(to, t + d)
-  const lfo = O(S, 'sine', 9, t, t + d * 1.6)
-  lfo.connect(G(S, from * 0.012)).connect(o.frequency)
-  o.connect(g)
-}
-
 /** What a world's drawing gets from the engine: the synth's helpers and the ambience's own. */
-export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, whistle }
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band, muffle, pulsed }
 export type AmbienceKit = typeof AMBIENCE_KIT
 export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 
 const DETAIL_S = 2.2
 
-/** Ambience keeps out of the kick and bass: nothing under ~50 Hz, steeper than the bake's own 32 Hz high-pass. */
-function clearLows(S: SynthCore, out: AudioNode): AudioNode {
-  const hp = F(S, 'highpass', 55, 0.7)
-  hp.connect(out)
-  return hp
-}
-
-/** Faded in, held, and faded out past the loop's end, both equal power: the bake folds the fade-out over the fade-in. */
+/** Faded in, held, and faded out past the loop's end, both equal power (three points, 0, ½ power and full): the bake folds the fade-out over the fade-in. */
 function loopEnvelope(S: SynthCore, out: AudioNode, t: number): GainNode {
   const env = G(S, 0)
   env.connect(out)
-  const curve = (f: (x: number) => number) => Float32Array.from({ length: 16 }, (_, i) => f(((i / 15) * Math.PI) / 2))
-  const up = curve(Math.sin)
-  const down = curve(Math.cos)
+  const up = Float32Array.of(0, Math.SQRT1_2, 1)
+  const down = Float32Array.of(1, Math.SQRT1_2, 0)
   env.gain.setValueCurveAtTime(up, t, AMBIENCE_XFADE_S)
   env.gain.setValueCurveAtTime(down, t + AMBIENCE_LOOP_S, AMBIENCE_XFADE_S)
   return env
 }
 
+/** Ambience keeps out of the kick and bass: `muffle(…, 55, 'highpass')`, nothing under ~55 Hz, steeper than the bake's own 32 Hz high-pass. */
 export const AMBIENCE_RECIPES: readonly Recipe[] = [
   // Silence after the crossfade, past the bake's own fade at the slot's end, so only the envelope shapes the seam.
   { id: 'ambience', when: (b) => !!b.ambience, lengthS: () => AMBIENCE_LOOP_S + AMBIENCE_XFADE_S + 0.5, loopS: () => AMBIENCE_LOOP_S, render(S, out, t, b) {
-    b.ambience!.bed(S, loopEnvelope(S, clearLows(S, out), t), t, t + AMBIENCE_LOOP_S + AMBIENCE_XFADE_S)
+    b.ambience!.bed(S, loopEnvelope(S, muffle(S, out, 55, 'highpass'), t), t, t + AMBIENCE_LOOP_S + AMBIENCE_XFADE_S)
   } },
   { id: 'ambience.detail', when: (b) => !!b.ambience, variants: AMBIENCE_DETAILS, lengthS: () => DETAIL_S, render(S, out, t, b, variant) {
-    b.ambience!.details[variant](S, clearLows(S, out), t, t + DETAIL_S)
+    b.ambience!.details[variant](S, muffle(S, out, 55, 'highpass'), t, t + DETAIL_S)
   } },
 ]

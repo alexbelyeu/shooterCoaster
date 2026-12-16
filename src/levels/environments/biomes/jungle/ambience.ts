@@ -2,7 +2,7 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The jungle's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = (kit) => {
-  const { G, F, O, partial, rand, drift, band, pulsed, whistle } = kit
+  const { G, F, O, partial, rand, drift, band, pulsed } = kit
   return {
     // Insects and the waterfall; birds calling, a frog.
     spec: { bedDb: -4, width: 0.8, detailDb: -1, detailEveryS: [3, 7], detailM: [40, 140] },
@@ -18,11 +18,11 @@ export const ambience: WorldAmbienceDraw = (kit) => {
     },
     details: [
       (S, out, t) => {
-        for (let k = 0; k < 8; k++) whistle(S, out, t + k * 0.07, 0.05, 2800, 3700, 0.4)
+        for (let k = 0; k < 8; k++) partial(S, out, t + k * 0.07, 3700, { tau: 0.017, peak: 0.4, bend: 0.757, bendTau: 0.025 })
       },
       (S, out, t) => {
-        whistle(S, out, t, 0.35, 1900, 2500, 0.5)
-        whistle(S, out, t + 0.45, 0.5, 2300, 1800, 0.5)
+        partial(S, out, t, 2500, { tau: 0.117, peak: 0.5, bend: 0.76, bendTau: 0.175 })
+        partial(S, out, t + 0.45, 1800, { tau: 0.167, peak: 0.5, bend: 1.278, bendTau: 0.25 })
       },
       // A frog's croak, twice.
       (S, out, t) => {

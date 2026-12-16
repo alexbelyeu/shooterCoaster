@@ -2,7 +2,7 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 
 /** The desert's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = (kit) => {
-  const { drift, band, pulsed, whistle } = kit
+  const { drift, band, pulsed, partial } = kit
   return {
     // Wind over sand in gusts; a hawk's cry far up, a sand hiss, a rattlesnake's buzz.
     spec: { bedDb: -2, width: 0.7, detailEveryS: [6, 12], detailM: [100, 220] },
@@ -15,7 +15,7 @@ export const ambience: WorldAmbienceDraw = (kit) => {
     },
     details: [
       // A hawk's "kee-eeer" far up.
-      (S, out, t) => whistle(S, out, t, 1, 2700, 1600, 0.6, 'triangle'),
+      (S, out, t) => partial(S, out, t, 1600, { type: 'triangle', tau: 0.333, peak: 0.6, bend: 1.688, bendTau: 0.5 }),
       // A gust lifting sand.
       (S, out, t) => {
         const { filter, gain } = band(S, out, t, t + 1.8, 'bandpass', 2000, 1.5, 0)
