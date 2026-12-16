@@ -289,8 +289,8 @@ export default function CoasterCamera({
     // turned into a bend late on a fast runner, and saw different enemies there than on a slow one (#469).
     const effectiveDelta = (e2eRide === null ? frameDelta : levelTimeStep(frameDelta)) * (store.timeScale ?? 1)
     const rideFrames = e2eRide === null ? rideStepFrames(speeds, effectiveDelta) : e2eRide * (store.timeScale ?? 1) * 60
-    // A snag (level 8's creepers, `snags.hot.ts`) holds the ride back for a moment.
-    advanceRide(ride.current, tangentY, speeds, draggedFrames(rideFrames))
+    // A snag (level 8's creepers, `snags.hot.ts`) holds the ride back for a moment; the Medusa's broken stare lets it lurch on.
+    advanceRide(ride.current, tangentY, speeds, draggedFrames(rideFrames, ride.current.time))
     const t = ride.current.progress
     setRideProgress(t)
     const dist = distanceAtT(table, t)

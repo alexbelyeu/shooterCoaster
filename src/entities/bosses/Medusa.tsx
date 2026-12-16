@@ -9,6 +9,8 @@ import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
 import { MEDUSA_CHALK_BURST_DEATH_STYLE, MEDUSA_SNAKE_DEATH_STYLE } from '@/effects/worldDeathStyles/gym'
 import { STAR } from '@/levels/environments/biomes/gym/blockout'
 import { GYM_SCALE } from '@/levels/environments/biomes/gym/scale'
+import { releaseCrawl, resetCrawl, stoneCrawl } from '@/levels/environments/biomes/gym/stoneCrawl.hot'
+import { installRideDrag } from '@/track/rideDrag.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { smooth } from './bossCycle.hot'
 import { currentPhase, weakPointHp, type WeakPointSpec } from './bossModel'
@@ -133,6 +135,16 @@ export default function Medusa(props: BossProps) {
     })
     spine.instanceMatrix.needsUpdate = true
     if (spine.instanceColor) spine.instanceColor.needsUpdate = true
+  }, [])
+
+  useEffect(() => {
+    // The stone's crawl (#1627) frees the car when her stare breaks.
+    resetCrawl()
+    installRideDrag(stoneCrawl)
+    return () => {
+      installRideDrag(null)
+      resetCrawl()
+    }
   }, [])
 
   useEffect(
@@ -267,6 +279,7 @@ export default function Medusa(props: BossProps) {
         eventBus.emit('wave:announce', MEDUSA_GAZE.label)
         eventBus.emit(CAMERA_TRAUMA_EVENT, GAZE_TRAUMA[0], GAZE_TRAUMA[1])
       }
+      if (sinceBreak >= 0) releaseCrawl()
       if (sinceBreak >= 0 && since >= 0 && !sim.breakCued) {
         sim.breakCued = true
         eventBus.emit(CAMERA_TRAUMA_EVENT, BREAK_TRAUMA[0], BREAK_TRAUMA[1])
