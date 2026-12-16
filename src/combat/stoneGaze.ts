@@ -6,7 +6,7 @@
  */
 
 export const STONE_GAZE = {
-  /** Bus event as her stare opens (a `WaveRelease` from her hub): level 6's stare rats are let loose by it. */
+  /** Bus event as the stone leaves her eyes (a `WaveRelease` from her hub): level 6's stare rats are let loose by it. */
   event: 'medusa:stare',
   /**
    * A shatter's base points, before the combo: bonus score outside `maxScore` like Flash Freeze's, so the `challenge` gate's

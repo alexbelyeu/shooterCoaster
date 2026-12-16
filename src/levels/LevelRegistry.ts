@@ -113,8 +113,12 @@ function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
 const TUNNEL_BALLOONS_AT = 14
 /** Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. */
 const ROOSTS_AT = [9, 19]
-/** Level 6's rats let loose by the Medusa's stare (#1892). */
-const STARE_RATS = 6
+/**
+ * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor in front of her dais, which hides
+ * the floor behind it (#1900). `formationOrigin` is from where the car is as the stone leaves her eyes, the same each run.
+ */
+const STARE_RATS = 3
+const STARE_RAT_SPOTS = [{ ahead: 450, side: -260, up: 0 }, { ahead: 930, side: 40, up: 0 }]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -415,7 +419,7 @@ const LEVELS: LevelConfig[] = [
     order: 6,
     biome: 'gym',
     // 2445 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3465, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3790, + the catch (#1393, `THE_CATCH`) = 3890, + her stare's six rats (#1892) = 3998
-    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
+    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12 + 2 * STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -442,8 +446,9 @@ const LEVELS: LevelConfig[] = [
     // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
     // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
     // Alaska beside the climbing car (24 s) and the pack.
-    // Her stare lets six rats loose as the stone spreads (#1892): stone pests, one hit each, waiting from her fight's first second.
-    ...withWavesAt(paceLevel({
+    // Her stare lets six rats loose as the stone leaves her eyes (#1892): it catches them where they land, stone pests, one hit
+    // each. They wait from her fight's first second.
+    ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event }), paceLevel({
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
@@ -460,7 +465,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'medusa',
       branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
-    }), [41], { type: 'rat', count: STARE_RATS, formationSpread: 3, releasedBy: STONE_GAZE.event }),
+    })),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {},
   },

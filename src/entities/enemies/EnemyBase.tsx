@@ -343,11 +343,14 @@ export default function EnemyBase({
       entryPoint(meshRef.current.position, entry.from, spawnPosition, entryT.current, entry.spin)
       if (entryT.current === 1) setEntered(true)
     } else if (aliveRef.current) {
+      // It moves on the frame the stone takes it, so a pest caught as it lands stands on the ground, not at its landing spot
+      // (a rat's spot is its feet's height under its body: in the stone it sat sunk into the gym's mats, #1900).
+      const held = stone.current
       if (!bystander && !bonus && stoneAt(meshRef.current.position) !== stone.current) {
         stone.current = !stone.current
         setStone(meshRef.current)
       }
-      if (stone.current) return
+      if (held && stone.current) return
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
       const outcome = updatePosition(meshRef.current, spawnPosition, now, moved)
       if (outcome === 'fell') kill()

@@ -55,7 +55,7 @@ const EXIT_SECONDS = MEDUSA_DEFEAT.laughS + MEDUSA_DEFEAT.sinkS + 0.6
 
 /** The star's front at its hub (world), and the way it faces. */
 const HUB = new THREE.Vector3(...MEDUSA_HUB)
-/** Her stare lets level 6's stare rats loose (#1892), the stone soon to catch them. */
+/** The stone leaving her eyes lets level 6's stare pests loose (#1892), to be caught by it where they land. */
 const STARE_RELEASE: WaveRelease = { at: HUB }
 const FACING = new THREE.Vector3(STAR.facing.x, 0, STAR.facing.z).normalize()
 const FACING_YAW = Math.atan2(FACING.x, FACING.z)
@@ -122,6 +122,7 @@ export default function Medusa(props: BossProps) {
       burst: false,
       gazeCued: false,
       breakCued: false,
+      stoneCued: false,
     }),
     [],
   )
@@ -281,8 +282,11 @@ export default function Medusa(props: BossProps) {
       if (since >= 0 && !sim.gazeCued) {
         sim.gazeCued = true
         eventBus.emit('wave:announce', MEDUSA_GAZE.label)
-        eventBus.emit(STONE_GAZE.event, STARE_RELEASE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, GAZE_TRAUMA[0], GAZE_TRAUMA[1])
+      }
+      if (since >= MEDUSA_GAZE.openS && !sim.stoneCued) {
+        sim.stoneCued = true
+        eventBus.emit(STONE_GAZE.event, STARE_RELEASE)
       }
       if (sinceBreak >= 0) releaseCrawl()
       if (sinceBreak >= 0 && since >= 0 && !sim.breakCued) {

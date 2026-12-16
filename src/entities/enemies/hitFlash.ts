@@ -32,7 +32,10 @@ export function freezeMesh(o: THREE.Object3D) {
   if (m.isMesh) m.material = ENEMY_ICE_MAT
 }
 
-/** The Medusa's gaze (#1892): the pest turned to stone, or back to its own material once the stone cracks off. */
+/**
+ * The Medusa's gaze (#1892): the pest turned to stone, or back to its own material once the stone cracks off. The hit flash
+ * swaps materials too; the two never overlap, since a hit on a stone pest kills it outright.
+ */
 export function toggleStone(o: THREE.Object3D) {
   const m = o as THREE.Mesh
   if (!m.isMesh) return
