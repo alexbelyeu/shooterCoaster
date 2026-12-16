@@ -25,7 +25,8 @@
  * be on: level 9's crosswind (#1398) gusts at 5–10 s, so the step's real bullet, fired ~7 s in, was blown off the storm lantern,
  * where the real fight comes after the last gust.
  * `lastRideTo`: the track fraction ridden to once the first phases are cleared, for a last phase fought somewhere of its own
- * (the scorpion's stinger in its sinkhole beside the final lift, #1365; `midSettleS` then covers its dive and the funnel opening).
+ * (the scorpion's stinger in its sinkhole beside the final lift, #1365; `midSettleS` then covers its dive and the funnel opening; the Mine Wyrm's heart
+ * inside its coils round the helix's last turns, #1414).
  * `killCam`: the step then ends the run and checks the results' kill-cam card (#1309). `faceOffS`: how far past the boss's
  * arrival `rideTo` may be, when not the usual 4 s (the Golden Blimp's second phase shows only over the tow, 46–56 s, #1426:
  * level1-boss.png is the car hanging under it). `ram`: level 3's freed whale (#1486): after `midShot` the step frees it, rides to
@@ -43,5 +44,5 @@ export const BOSS_CHECKS = [
   { level: 'level8', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'chest-', midPhases: 1, lastPhase: ['heart'], midShot: 'boss-lowered', minOnScreen: 2, settleS: 2, midSettleS: 1, minProjectiles: 1, rideTo: 0.82, lastShot: { at: 0.898, name: 'boss-inside' } },
   { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.8,
     breakAt: [0.843], passShots: [0.843], holdLevelTime: true },
-  { level: 'level10', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'crystal-', lastPhase: ['heart'], midShot: 'boss-heart', minOnScreen: 2, settleS: 2, midSettleS: 2, rideTo: 0.62 },
+  { level: 'level10', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'crystal-', lastPhase: ['heart'], midShot: 'boss-heart', minOnScreen: 2, settleS: 2, midSettleS: 3, rideTo: 0.62, lastRideTo: 0.735 },
 ]

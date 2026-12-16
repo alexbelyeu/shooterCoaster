@@ -1,0 +1,130 @@
+import { clamp01, smooth } from './bossCycle.hot'
+import type { Point3 } from './bossProjectile.hot'
+import { COIL_STEP, WYRM_COIL, type WyrmCoil } from './wyrmCoil'
+
+/** The Coil's per-frame rules (#1414); `wyrmCoil.ts` lays its frames along the track. */
+
+/**
+ * It bursts out of the rock in loops `burst` wider than it ends, `under` below, drawing in over `riseS`: they widen by more
+ * than they sink, so the loops never come nearer the car than the coil does.
+ */
+export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250 } as const
+
+/** The heart pulses every `every` s from `first` s after the coil closes; the coils clench through the `tellS` before each. */
+export const COIL_PULSE = { first: COIL_RISE.riseS, every: 2.6, tellS: 0.8 } as const
+
+/**
+ * Slack: over `seconds` the coils loosen by `loosen` and fall `away` from the helix and `sink` into the rock, the loops
+ * widening by more than they move, so none crosses the car's rails as it rides out.
+ */
+export const COIL_SLACK = { seconds: 2.4, loosen: 420, away: 240, sink: 320 } as const
+
+/** How it lies this frame: the spiral's widening, and how far it is pushed off the helix and down. */
+export interface CoilPose {
+  radius: number
+  away: number
+  down: number
+}
+
+function pulseIndex(sinceCoil: number): number {
+  return sinceCoil < COIL_PULSE.first ? -1 : Math.floor((sinceCoil - COIL_PULSE.first) / COIL_PULSE.every)
+}
+
+/** The tell before the next pulse, 0..1: the coils clench and the heart swells. */
+export function pulseTell(sinceCoil: number): number {
+  if (sinceCoil < COIL_PULSE.first) return 0
+  const into = (sinceCoil - COIL_PULSE.first) % COIL_PULSE.every
+  const from = COIL_PULSE.every - COIL_PULSE.tellS
+  return into < from ? 0 : smooth((into - from) / COIL_PULSE.tellS)
+}
+
+/** True on the frame a pulse fires (the view shakes and the heart throws a shard). */
+export function pulseBetween(prevSince: number, sinceCoil: number): boolean {
+  const n = pulseIndex(sinceCoil)
+  return n >= 1 && n > pulseIndex(prevSince)
+}
+
+/** Its pose `sinceCoil` s after it closed round the rails (`sinceDefeat` -1 while it fights) with the tell `clench` 0..1. */
+export function coilPose(out: CoilPose, sinceCoil: number, sinceDefeat: number, clench: number): CoilPose {
+  const rise = 1 - smooth(clamp01(sinceCoil / COIL_RISE.riseS))
+  out.radius = WYRM_COIL.radius - WYRM_COIL.clench * clench + COIL_RISE.burst * rise
+  out.away = 0
+  out.down = COIL_RISE.under * rise
+  if (sinceDefeat >= 0) {
+    const k = smooth(clamp01(sinceDefeat / COIL_SLACK.seconds))
+    out.radius += COIL_SLACK.loosen * k
+    out.away = COIL_SLACK.away * k * k
+    out.down += COIL_SLACK.sink * k * k
+  }
+  return out
+}
+
+/** The spiral's angle at track distance `s`, sliding back along the rails as it turns. */
+export function coilAngle(coil: WyrmCoil, s: number, sinceCoil: number): number {
+  return 2 * Math.PI * ((s - coil.from) / WYRM_COIL.pitch + WYRM_COIL.slide * sinceCoil)
+}
+
+/** Track distance of segment `i` (0 behind its head at the span's end, the last at its start). */
+export function coilSegmentS(coil: WyrmCoil, i: number): number {
+  return coil.to - ((i + 0.5) / WYRM_COIL.segments) * (coil.to - coil.from)
+}
+
+/** Where the heart holds: `heartAhead` of the car, short of the span's end. */
+export function heartS(coil: WyrmCoil, carS: number): number {
+  return Math.min(carS + WYRM_COIL.heartAhead, coil.to - WYRM_COIL.heartBack)
+}
+
+/** One of the coil's frames, between its samples (see `WyrmCoil`). */
+export interface CoilFrame {
+  cx: number
+  cy: number
+  cz: number
+  nx: number
+  nz: number
+  bx: number
+  by: number
+  bz: number
+  inner: number
+  half: number
+}
+
+function lerpAt(a: Float32Array, i: number, k: number): number {
+  return a[i] + (a[i + 1] - a[i]) * k
+}
+
+export function coilFrame(out: CoilFrame, coil: WyrmCoil, s: number): CoilFrame {
+  const u = Math.min(coil.count - 1, Math.max(0, (s - coil.start) / COIL_STEP))
+  const i = Math.min(coil.count - 2, Math.floor(u))
+  const k = u - i
+  out.cx = lerpAt(coil.cx, i, k)
+  out.cy = lerpAt(coil.cy, i, k)
+  out.cz = lerpAt(coil.cz, i, k)
+  out.nx = lerpAt(coil.nx, i, k)
+  out.nz = lerpAt(coil.nz, i, k)
+  out.bx = lerpAt(coil.bx, i, k)
+  out.by = lerpAt(coil.by, i, k)
+  out.bz = lerpAt(coil.bz, i, k)
+  out.inner = coil.inner[k < 0.5 ? i : i + 1]
+  out.half = lerpAt(coil.half, i, k)
+  return out
+}
+
+/** The spiral's point at angle `angle` round frame `f` in pose `p`. */
+export function coilPoint(out: Point3, f: CoilFrame, angle: number, p: CoilPose): Point3 {
+  const r = p.radius + f.half
+  const c = Math.cos(angle) * r - p.away * f.inner
+  const s = Math.sin(angle) * r
+  out.x = f.cx + c * f.nx + s * f.bx
+  out.y = f.cy + s * f.by - p.down
+  out.z = f.cz + c * f.nz + s * f.bz
+  return out
+}
+
+/** The heart: `heartIn` to the helix's inner side of the rails and `heartUp` over the car at frame `f`. */
+export function heartPoint(out: Point3, f: CoilFrame): Point3 {
+  const side = WYRM_COIL.heartIn * f.inner
+  out.x = f.cx + side * f.nx
+  out.y = f.cy + f.half + WYRM_COIL.heartUp
+  out.z = f.cz + side * f.nz
+  return out
+}
