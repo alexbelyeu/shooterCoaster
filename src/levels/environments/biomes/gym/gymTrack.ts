@@ -15,7 +15,9 @@
  * - **36.5 s, the Medusa helix**: a climbing U-turn out of the Shield's corner and up out of the pit, then a helix that
  *   brakes all the way round and comes out facing the star as she rises (40 s).
  * - **40–60 s, the finale**: her fight. A slow serpentine up the hall at her face, swinging 25° either side of her so
- *   she stays in frame while her snakes strike from both sides, climbing to her face level as the run ends.
+ *   she stays in frame while her snakes strike from both sides, climbing to her face level as the run ends. From 49.5 to
+ *   54 s, as her stone takes the rails, the car grinds to a crawl on a short straight between two swings (#1627,
+ *   `stoneCrawl.hot.ts`: breaking her stare frees it).
  * - **After the run**, home: a U-turn under her, down the hall's east side, round onto the Lagoon's pads and into the
  *   station. (The Tree's heartline roll left the ride on 24 Nov, Alex's call on #926; the Tree stays as scenery.)
  *
@@ -39,6 +41,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
 import { ARCH, FLAME, PIT, piece, toWorld } from './blockout'
 import { GYM_SCALE } from './scale'
+import { STONE_CRAWL } from './stoneCrawl.hot'
 
 /**
  * Metres the track's centreline keeps from anything solid. The car's rails reach 0.07 m out and the rider's eye is
@@ -98,9 +101,14 @@ const WALL_BENDS = { up: 4.5, roll: 4.5, over: 4 } as const
  * up the hall at the Starr along `z`, swinging `swing` either side of her on turns of `radius` and climbing to her face
  * level (`topY`) as the run ends, so she stays in frame through her whole fight while her snakes strike from both sides.
  */
-const FINALE = { helixX: 36, helixY: 6.5, z: 23.5, swing: 25 * DEG, radius: 5.5, topY: 8.5 } as const
-/** The serpentine's turns, in `FINALE.swing`s: out to one side, across and back, and straight at her again. */
-const SWINGS = [1, -2, 2, -2, 1] as const
+const FINALE = { helixX: 36, helixY: 6.5, z: 23.5, swing: 25 * DEG, radius: 4.5, topY: 8.5 } as const
+/** The serpentine's turns, in `FINALE.swing`s: out to one side, across and back, and straight at her again, twice. */
+const SWINGS = [1, -2, 1, 1, -2, 1] as const
+/**
+ * The stone's crawl (#1627): a straight of `length` m between two swings (after the `after`th), facing her, ridden from
+ * `STONE_CRAWL.from` to `.to` s: ~0.2 m/s against the serpentine's ~1–1.6.
+ */
+const CRAWL = { after: 2, length: 0.6 } as const
 /** The U-turn out of the drop's corner. */
 const CAUGHT_TURN = 2.5
 /** Brakes' decelerations, m/s²: round onto the Flame, at the cave's mouth, and round the helix to the finale's crawl. */
@@ -169,6 +177,8 @@ export interface GymRide {
   zones: { kind: SpeedZone['kind']; from: number; to: number; speed: number; accel?: number }[]
   /** The Training Area's dark cave (#752), by control point index: in under its lintel (`from`), dark (`dark`), out on its launch (`out`). */
   cave: { from: number; dark: number; out: number }
+  /** The stone's crawl (#1627), by control point index. */
+  crawl: { from: number; to: number }
 }
 
 /** The ride, element by element, in blockout metres. */
@@ -259,10 +269,20 @@ export function buildGymRide(): GymRide {
   zone('lift', SPEED.helixLift, () => b.mark('straight', () => to(b, 'x', FINALE.helixX, FINALE.helixY - y())))
   zone('brake', SPEED.finale, () => b.mark('helix', () => climbingTurn(b, Math.PI, (b.position.z - FINALE.z) / 2, { twist: bankProfile(25 * DEG) })), BRAKES.helix)
   // 40–60 s, the finale: a slow serpentine up the hall at her face, climbing to her face level as the run ends.
+  // From 49.5 s her stone takes the rails: the car crawls a short straight between two swings.
   const rise = (FINALE.topY - y()) / SWINGS.length
+  const swings = (first: number, end?: number) => {
+    for (const swing of SWINGS.slice(first, end)) turn(b, swing * FINALE.swing, FINALE.radius, rise, 10 * DEG)
+  }
+  const crawl = { from: 0, to: 0 }
   zone('lift', SPEED.finale, () =>
     b.mark('liftHill', () => {
-      for (const swing of SWINGS) turn(b, swing * FINALE.swing, FINALE.radius, rise, 10 * DEG)
+      swings(0, CRAWL.after + 1)
+      // Its two beats set its pace: the solver slows the chain to fit the crawl's seconds.
+      crawl.from = b.points.length - 1
+      b.mark('straight', () => b.straight(CRAWL.length))
+      crawl.to = b.points.length - 1
+      swings(CRAWL.after + 1)
     }),
   )
   // After the run, the way home: a U-turn under her, down the hall's east side over the run to Alaska and under the way
@@ -280,7 +300,7 @@ export function buildGymRide(): GymRide {
     turn(b, -Math.PI / 2, HOME.stationTurn)
   })
   b.mark('straight', () => to(b, 'z', STATION_Z - SPACING))
-  return { points: b.points, markers: b.markers, mechanics, zones, cave }
+  return { points: b.points, markers: b.markers, mechanics, zones, cave, crawl }
 }
 
 const toWorldPoint = (p: RailPoint): RailPoint => ({ ...toWorld(p), ...(p.up ? { up: p.up } : {}) })
@@ -302,6 +322,8 @@ export function buildGymTrack(): TrackParams {
     if (!m) throw new Error(`gym ride: no ${kind} for its beat`)
     return { at: share(middle ? Math.round((m.from + m.to) / 2) : m.from), second }
   })
+  beats.push({ at: share(ride.crawl.from), second: STONE_CRAWL.from }, { at: share(ride.crawl.to), second: STONE_CRAWL.to })
+  beats.sort((p, q) => p.second - q.second)
   const rideV2: RideV2Spec = { zones, beats, drag: DRAG }
   // The cave rides dark (#752): the light goes under its lintel and comes back over as long on its launch out.
   const caveRamp = share(ride.cave.dark) - share(ride.cave.from)
