@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, ECHO_KILL, FLIPPED, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, ECHO_KILL, FLIPPED, REPAIR, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -265,6 +265,16 @@ describe('computeMaxScore', () => {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
     expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
+  })
+
+  it('repair drones come only as a billboard bot wave\'s repairCrew, never a wave of their own (#1613)', () => {
+    for (const level of levels) {
+      for (const w of level.enemies) {
+        expect(w.type, level.id).not.toBe(REPAIR.crew)
+        if (w.repairCrew) expect(w.type, level.id).toBe(REPAIR.rebuilds)
+      }
+    }
+    expect(getLevelConfig('level7')!.enemies.reduce((n, w) => n + (w.repairCrew ?? 0), 0)).toBe(2)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {
