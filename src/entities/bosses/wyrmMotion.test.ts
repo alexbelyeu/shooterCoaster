@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest'
+import { createEchoPings, emitPing } from '@/combat/echo'
+import { MINE_WYRM } from './bossSpecs'
+import {
+  HUNT_PERIOD, Stage, WYRM_FRAME, WYRM_HEAR, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, clampToFrame, crystalsShut,
+  earFlare, huntAt, lungeReach, pickLungeTarget, rearAmount, sinkDepth, tellBegan, type HuntState,
+} from './wyrmMotion.hot'
+
+const hunt = (age: number): HuntState => huntAt({ stage: Stage.Idle, k: 0, cycle: -1 }, age)
+const cam = { x: 0, y: 200, z: 0 }
+const north = { x: 0, z: -1 }
+
+describe('mine wyrm motion', () => {
+  it('hunts in a cycle: waits, rears, strikes, bites, draws back, dives', () => {
+    const t0 = WYRM_HUNT.first
+    expect(hunt(t0 + 0.1).stage).toBe(Stage.Idle)
+    expect(hunt(t0 + WYRM_HUNT.idleS + 0.1).stage).toBe(Stage.Tell)
+    const lunge = t0 + WYRM_HUNT.idleS + WYRM_HUNT.tellS
+    expect(hunt(lunge + 0.01).stage).toBe(Stage.Lunge)
+    expect(lungeReach(hunt(lunge + WYRM_HUNT.lungeS + 0.05))).toBe(1)
+    expect(rearAmount(hunt(lunge - 0.05))).toBeGreaterThan(0.9)
+    const dive = t0 + HUNT_PERIOD - WYRM_HUNT.diveS
+    expect(hunt(dive + 0.2).stage).toBe(Stage.Dive)
+    expect(hunt(t0 + HUNT_PERIOD + 0.1)).toMatchObject({ stage: Stage.Idle, cycle: 1 })
+  })
+
+  it('shuts its crystals only while it dives, open over three quarters of each hunt', () => {
+    let open = 0
+    const steps = 1000
+    for (let i = 0; i < steps; i++) if (!crystalsShut(hunt(WYRM_HUNT.first + (i / steps) * HUNT_PERIOD))) open++
+    expect(open / steps).toBeGreaterThan(0.75)
+    expect(crystalsShut(hunt(WYRM_HUNT.first + HUNT_PERIOD - WYRM_HUNT.diveS / 2))).toBe(true)
+  })
+
+  it('bites once a hunt and latches what it heard once a tell', () => {
+    let bites = 0
+    let tells = 0
+    let prev = hunt(0)
+    for (let t = 0.02; t < WYRM_HUNT.first + 3 * HUNT_PERIOD; t += 1 / 60) {
+      const now = hunt(t)
+      if (biteBetween(prev, now)) bites++
+      if (tellBegan(prev, now)) tells++
+      prev = now
+    }
+    expect(bites).toBe(3)
+    expect(tells).toBe(3)
+  })
+
+  it('hears the newest echo not off its own body, within its hearing and this run, else none (the car)', () => {
+    const pings = createEchoPings()
+    const head = { x: 0, y: 300, z: -900 }
+    const out = { x: 0, y: 0, z: 0 }
+    expect(pickLungeTarget(pings.list, 1, [head], out)).toBe(false)
+    emitPing(pings, 600, 200, -1000, 1)
+    emitPing(pings, -400, 250, -800, 2)
+    expect(pickLungeTarget(pings.list, 2.5, [head], out)).toBe(true)
+    expect(out).toEqual({ x: -400, y: 250, z: -800 })
+    emitPing(pings, head.x + 50, head.y, head.z, 2.5)
+    expect(pickLungeTarget(pings.list, 2.6, [head], out)).toBe(true)
+    expect(out.x).toBe(-400)
+    expect(pickLungeTarget(pings.list, 2.5 + WYRM_HEAR.seconds + 0.1, [head], out)).toBe(false)
+    expect(pickLungeTarget(pings.list, 0.5, [head], out)).toBe(false)
+  })
+
+  it("keeps its strike in the rider's frame: an echo behind or wide is pulled in front, the car a bite short, one in frame unchanged", () => {
+    const behind = clampToFrame({ x: 100, y: 200, z: 800 }, cam, north)
+    expect(-behind.z).toBe(WYRM_FRAME.minAhead)
+    const wide = clampToFrame({ x: 2000, y: 1500, z: -1000 }, cam, north)
+    expect(wide.x).toBeCloseTo(WYRM_FRAME.sideShare * 1000)
+    expect(wide.y).toBe(cam.y + WYRM_FRAME.above)
+    const far = clampToFrame({ x: 0, y: 200, z: -5000 }, cam, north)
+    expect(-far.z).toBe(WYRM_FRAME.maxAhead)
+    const car = clampToFrame({ ...cam }, cam, north)
+    expect(car).toEqual({ x: 0, y: 200, z: -WYRM_FRAME.minAhead })
+    expect(clampToFrame({ x: -300, y: 260, z: -900 }, cam, north)).toEqual({ x: -300, y: 260, z: -900 })
+  })
+
+  it('flares its ears through the tell and when it hears an echo', () => {
+    expect(earFlare(hunt(WYRM_HUNT.first + 0.1), 10)).toBe(0)
+    expect(earFlare(hunt(WYRM_HUNT.first + WYRM_HUNT.idleS + WYRM_HUNT.tellS * 0.6), 10)).toBe(1)
+    expect(earFlare(hunt(WYRM_HUNT.first + 0.1), 0.05)).toBeGreaterThan(0.4)
+  })
+
+  it('bursts out of the rock, sinks through its dives and its heart dive, and sinks away on defeat', () => {
+    const idle = hunt(WYRM_HUNT.first + 0.2)
+    expect(sinkDepth(0, idle, -1, 0)).toBeCloseTo(WYRM_RISE.depth)
+    expect(sinkDepth(WYRM_RISE.riseS, idle, -1, 0)).toBe(0)
+    expect(sinkDepth(10, hunt(WYRM_HUNT.first + HUNT_PERIOD - WYRM_HUNT.diveS / 2), -1, 0)).toBeCloseTo(WYRM_HUNT.sink)
+    expect(sinkDepth(10, idle, -1, 1)).toBeCloseTo(WYRM_HUNT.sink)
+    expect(sinkDepth(10, idle, 5, 0)).toBeGreaterThan(WYRM_HUNT.sink)
+  })
+
+  it('lasts 12 s or more at 3 hits a second with its dives shut, and is done in 20 s at 2 a second', () => {
+    const fight = (hitsPerSecond: number) => {
+      const crystals = MINE_WYRM.weakPoints.filter((w) => w.phase === 0).reduce((n, w) => n + w.hp, 0)
+      const heart = MINE_WYRM.weakPoints.find((w) => w.id === 'heart')!.hp
+      let t = WYRM_RISE.riseS
+      let hits = 0
+      while (hits < crystals) {
+        if (!crystalsShut(hunt(t))) hits += hitsPerSecond / 60
+        t += 1 / 60
+      }
+      return t + WYRM_HEART.diveS + heart / hitsPerSecond
+    }
+    expect(fight(3)).toBeGreaterThanOrEqual(12)
+    expect(fight(2)).toBeLessThanOrEqual(20)
+  })
+})
