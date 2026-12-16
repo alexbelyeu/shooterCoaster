@@ -43,4 +43,5 @@ export const BOSS_CHECKS = [
   { level: 'level8', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'chest-', midPhases: 1, lastPhase: ['heart'], midShot: 'boss-lowered', minOnScreen: 2, settleS: 2, midSettleS: 1, minProjectiles: 1, rideTo: 0.82, lastShot: { at: 0.898, name: 'boss-inside' } },
   { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.8,
     breakAt: [0.843], passShots: [0.843], holdLevelTime: true },
+  { level: 'level10', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'crystal-', lastPhase: ['heart'], midShot: 'boss-heart', minOnScreen: 2, settleS: 2, midSettleS: 2, rideTo: 0.62 },
 ]
