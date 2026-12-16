@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
-import type { LevelConfig, LevelRide } from '@/types/level'
+import type { LevelConfig, LevelMechanics, LevelRide } from '@/types/level'
+import { runMechanics } from '@/levels/levelMechanics'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import TrackMesh from '@/track/TrackMesh'
 import { getTrackDimensions } from '@/track/trackDimensions'
@@ -50,6 +51,7 @@ import type { EnemyWave } from '@/types/level'
 
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
+const NO_MECHANICS: LevelMechanics = {}
 
 /** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered and no-kill bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
 function KillProjector() {
@@ -135,8 +137,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
-  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368), the Mammoth in the Glacier (#1383)
-  // and Shut the falls (#1416) are the day ride's.
+  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416)
+  // are the day ride's (a mechanic says so itself, `LevelMechanic.dayOnly`).
   const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
@@ -198,11 +200,19 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   // once the twist comes (`BiomeDefinition.standOn` reads the environment as this run has it: no Overflow in Boss Rush).
   const overflow = !bossOnly && environment.overflow
   const runEnvironment = useMemo(() => ({ ...environment, overflow }), [environment, overflow])
+  const levelMechanics = config.mechanics ?? NO_MECHANICS
   const standOn = useMemo(() => {
     const ground = def.surface ?? heightFn
-    return def.standOn?.(ground, runEnvironment) ?? ground
-  }, [runEnvironment, def, heightFn])
-  const bossGround = useMemo(() => def.standOn?.(groundFn, runEnvironment) ?? groundFn, [runEnvironment, def, groundFn])
+    return def.standOn?.(ground, runEnvironment, levelMechanics) ?? ground
+  }, [runEnvironment, levelMechanics, def, heightFn])
+  const bossGround = useMemo(
+    () => def.standOn?.(groundFn, runEnvironment, levelMechanics) ?? groundFn,
+    [runEnvironment, levelMechanics, def, groundFn],
+  )
+  const mechanics = useMemo(
+    () => runMechanics(levelId, config.mechanics, world.mechanics, { bossOnly, night }),
+    [levelId, config, world, bossOnly, night],
+  )
   const weather = useMemo(() => levelWeather(enemies), [enemies])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
@@ -265,7 +275,6 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             echo={!bossOnly && enemies.some((w) => w.echo)}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
-            mammoth={!bossOnly && !night && config.mammoth}
             ropeBridge={bridgeCloses}
             volcanoPlug={volcanoPlug}
             singingGeode={!bossOnly && singingGeode}
@@ -278,7 +287,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             lavaBombs={bossOnly ? undefined : config.lavaBombs}
             haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
             duneSlip={slip?.site}
-            shelfBreak={environment.shelfBreak}
+            mechanics={mechanics}
             gridDown={environment.gridDown}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}

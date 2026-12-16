@@ -74,7 +74,7 @@ describe('LevelRegistry', () => {
     const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
     expect(optedIn((l) => !!l.ride?.highStriker)).toEqual(['level1:themePark'])
     expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
-    expect(optedIn((l) => !!l.mammoth)).toEqual(['level4:arctic'])
+    expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
   })
 
   it('combat overrides are hex colours and positive sizes', () => {
