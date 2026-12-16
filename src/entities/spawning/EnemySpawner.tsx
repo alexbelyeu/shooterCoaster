@@ -605,6 +605,8 @@ export default function EnemySpawner({
   const joinedEnemies = useRef(0)
   const [joined, setJoined] = useState<JoinedEnemy[]>([])
   const joinedTypes = useRef(new Map<string, EnemyType>())
+  /** Enemies the spawner itself mounted mid-run (`joinEnemy`): numbers their ids apart from split-off targets'. */
+  const mountedJoins = useRef(0)
 
   const [generation, setGeneration] = useState(0)
   const runRef = useRef(runId)
@@ -651,6 +653,7 @@ export default function EnemySpawner({
     nextClearCheck.current = 0
     joinedEnemies.current = 0
     joinedTypes.current.clear()
+    mountedJoins.current = 0
     setJoined([])
     useGameStore.getState().setEnemyCounts(totalEnemyCount, totalEnemyCount)
     setGeneration((g) => g + 1)
@@ -734,25 +737,19 @@ export default function EnemySpawner({
     return () => offs.forEach((off) => off())
   }, [releaseEvents])
 
-  // An enemy out of another (#1339's ghosts): joins the count, mounted where it came out.
+  // An enemy out of another joins the count; only a `mount` (#1339's ghosts) is mounted here, a `split` came mounted with its parent (#1608).
   useEffect(() => {
     const onJoin = (join: unknown) => {
       const ev = join as EnemyJoinEvent
-      // A shot enemy's split-off targets (#1608's loose balloons) are mounted with it: they only join the count.
-      if (ev.kind === 'split') {
-        for (const id of ev.ids) joinedTypes.current.set(id, ev.type)
-        joinedEnemies.current += ev.ids.length
-        publishCounts()
-        return
-      }
-      const { type, from, to, seconds, rebuilt } = ev
       // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
-      if (!components[type]) return
-      const id = `joined-${joinedTypes.current.size}`
-      joinedTypes.current.set(id, type)
-      joinedEnemies.current += 1
+      if (ev.kind === 'mount' && !components[ev.type]) return
+      const ids = ev.kind === 'split' ? ev.ids : [`joined-${mountedJoins.current++}`]
+      for (const id of ids) joinedTypes.current.set(id, ev.type)
+      joinedEnemies.current += ids.length
       publishCounts()
-      setJoined((prev) => [...prev, { id, type, position: toVector3(to), entry: { from, spin: 0, seconds }, rebuilt }])
+      if (ev.kind === 'split') return
+      const { type, from, to, seconds, rebuilt } = ev
+      setJoined((prev) => [...prev, { id: ids[0], type, position: toVector3(to), entry: { from, spin: 0, seconds }, rebuilt }])
     }
     eventBus.on(ENEMY_JOIN, onJoin)
     return () => eventBus.off(ENEMY_JOIN, onJoin)

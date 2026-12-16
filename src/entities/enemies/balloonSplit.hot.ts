@@ -1,5 +1,5 @@
 import type * as THREE from 'three'
-import { BALLOON_SPLIT } from './balloonSplit'
+import { BALLOON_SPLIT } from '@/levels/balloonSplit'
 
 /**
  * A balloon animal's loose balloons in flight (#1608): each leaves the pop on its own heading, a third of a turn from the

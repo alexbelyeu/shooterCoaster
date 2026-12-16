@@ -5,7 +5,7 @@
  */
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
-import { BALLOON_SPLIT } from '@/entities/enemies/balloonSplit'
+import { BALLOON_SPLIT } from '@/levels/balloonSplit'
 import type { Gust } from '@/combat/crosswind'
 
 /** Points awarded per kill, before the combo multiplier (`combat/comboTiers.ts`). */
