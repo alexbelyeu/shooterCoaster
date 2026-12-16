@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react'
 import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
-import { BalloonBody, useBalloonSquash } from './Balloon'
+import { BalloonBody, useBalloonSquash } from './balloonBody'
 import { useGameStore } from '@/store/useGameStore'
 import { GOLDEN_BALLOON_DEATH_STYLE } from '@/effects/deathStyles'
 import { GOLDEN_BODY_MAT, GOLDEN_GLINT_TIME, GOLDEN_STRING_MAT } from './SharedEnemyAssets'
