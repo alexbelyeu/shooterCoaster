@@ -10,7 +10,8 @@ import {
   RAIL_PIXEL_FLOOR,
   getTrackDimensions,
 } from './trackDimensions'
-import { trackViewportHeight, withLegFade, withMinThickness, withTrackHaze } from './minThickness'
+import { trackViewportHeight, withMinThickness, withTrackHaze } from './minThickness'
+import { withLegFade } from './legFade'
 import { useWorld, type World } from '@/levels/environments/worlds'
 import { buildArcTable, type ArcTable } from './arcLength'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
