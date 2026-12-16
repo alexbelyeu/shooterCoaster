@@ -79,8 +79,6 @@ export interface BiomeFeaturesProps {
   rogueWave?: RogueWaveSpec
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
-  /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`): the High Striker and its battery, on the day ride only (Theme Park's Features). */
-  highStriker?: boolean
   /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`): creepers across the rails (Jungle's Features). */
   overgrowth?: boolean
   /** Level 10's Echo (#1410): the level has a wave in the dark (`EnemyWave.echo`), so its shots there ping (Mine's Features). */
