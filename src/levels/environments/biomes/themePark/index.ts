@@ -3,7 +3,7 @@ import { PARTICLE_PRESETS } from '../../shared/particlePresets'
 import { COLOR_RAMP, TREES } from './config'
 import Decorations from './Decorations'
 import Features from './Features'
-import { createLawnTerrainMaterial } from './grass'
+import { createLawnTerrainMaterial } from '@/levels/environments/shared/lawn'
 import { ROLL_HUB, RUNAWAY_WHEEL, restSpot, rollPath, runawayRoll } from './runawayWheel'
 import { spillRing, type WheelPose } from './runawayWheel.hot'
 

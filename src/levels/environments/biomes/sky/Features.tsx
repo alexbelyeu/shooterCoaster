@@ -13,6 +13,8 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
+import { createIslandTurfMaterial } from '@/levels/environments/shared/lawn'
+import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { CLOUD_HOLE, CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
 import { partingTimes } from '../../shared/partingTimes'
 import { holeRadius, tearsNow } from './cloudParting'
@@ -22,11 +24,12 @@ import WindTells from './WindTells'
 import { createFlagSwing, withFlagSwing } from './flagSwing'
 import { CLOUD, LIGHTHOUSE } from './config'
 import Moorings from './Moorings'
-import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, lampGeometry, LAMP_ROOM_Y } from './skyGeometry'
+import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, lampGeometry, LAMP_ROOM_Y, turfGeometry } from './skyGeometry'
 import { carriedIslands, skyLayout, type Island } from './skyLayout'
 import { carriesVersion, islandTaken, setCarriedIslands } from './islandCarries'
 import { skyDressing } from './skyDressing'
 import { skyDressingGeometry } from './skyDressingGeometry'
+import { skyTurf } from './islandTurf'
 
 /**
  * The whiteout's veil (#1175): a white sphere this far round the camera, as opaque as the cloud deck's dark section is deep
@@ -48,7 +51,7 @@ const TEAR_TRAUMA = 0.6
 const TEAR_TRAUMA_MS = 1800
 
 /**
- * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), what stands on them and hangs
+ * Sky Harbour's landmarks (#1172): the floating islands' keels (one draw) and their hills of turf (one, `islandTurf.ts`, #1839), their loose rocks (one), what stands on them and hangs
  * off them (one: buildings, docks, rigging, terraces, roots, airships at anchor, `skyDressing.ts`, #1754), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
  * airship at the mast (one, and its lines, shackles and cargo crates on the level with Slip the Moorings: `Moorings`), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
@@ -73,12 +76,14 @@ export default function SkyFeatures({ track, atmosphere, moorings = false, cloud
   const swing = useMemo(createFlagSwing, [])
   const assets = useMemo(() => ({
     island: islandGeometry(),
+    keel: islandGeometry(false),
     rock: new THREE.DodecahedronGeometry(1, 0),
     fall: fallGeometry(),
     harbour: harbourGeometry(),
     lamp: lampGeometry(),
     airship: airshipGeometry(),
     propMat: islandMaterial(),
+    turfMat: createIslandTurfMaterial(),
     // The harbour's own, double-sided for the windsocks' open cones, swinging their cloth (#1468)
     harbourMat: withFlagSwing(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide }), swing),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),
@@ -102,8 +107,11 @@ export default function SkyFeatures({ track, atmosphere, moorings = false, cloud
   useEffect(() => () => {
     for (const a of Object.values(assets)) a.dispose()
   }, [assets])
-  const dressing = useMemo(() => skyDressingGeometry(skyDressing(layout, track, carried)), [layout, track, carried])
+  const dressed = useMemo(() => skyDressing(layout, track, carried), [layout, track, carried])
+  const dressing = useMemo(() => skyDressingGeometry(dressed), [dressed])
   useEffect(() => () => dressing.dispose(), [dressing])
+  const turf = useMemo(() => turfGeometry(skyTurf(layout, dressed, buildTrackIndex(track), carried)), [layout, dressed, track, carried])
+  useEffect(() => () => turf.dispose(), [turf])
 
   const islands = useMemo(() => layout.islands.filter((_, n) => !carried.includes(n)).map(islandMatrix), [layout, carried])
   const carriedMatrices = useMemo(() => carried.map((n) => islandMatrix(layout.islands[n])), [layout, carried])
@@ -162,7 +170,8 @@ export default function SkyFeatures({ track, atmosphere, moorings = false, cloud
 
   return (
     <>
-      <StaticInstances matrices={islands} geometry={assets.island} material={assets.propMat} />
+      <StaticInstances matrices={islands} geometry={assets.keel} material={assets.propMat} />
+      <mesh geometry={turf} material={assets.turfMat} />
       {carried.length > 0 && (
         <instancedMesh
           ref={(mesh) => {
