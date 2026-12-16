@@ -14,9 +14,10 @@ import { GEODE_SINGS, GEODE_TARGET_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eGeode, isE2E } from '@/testing/e2eState'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { RideBeat } from '@/types/level'
-import type { Crystal } from './mineLayout'
-import type { GeodeGlow } from './mineMaterials'
+import { MINE_LEVEL_TRACK } from './mineLevel'
+import { GEODE_GLOW as glow } from './mineMaterials'
+import { mineLayout } from './mineLayout'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import { GEODE_ECHO, GEODE_SONG, geodeHitPoint, geodeHum, geodeSong, geodeWindow, type GeodeSong } from './singingGeode'
 
 /**
@@ -25,11 +26,15 @@ import { GEODE_ECHO, GEODE_SONG, geodeHitPoint, geodeHum, geodeSong, geodeWindow
  * (`GEODE_ECHO`, drawn and read with the shots' pings), the crystals' wave and glow, "The Geode Sings!" (`GEODE_SINGS`),
  * the note, and `BOSS_CALL`. Draws nothing of its own.
  */
-export default function SingingGeode({ beats, crystal, glow }: { beats: readonly RideBeat[]; crystal: Crystal; glow: GeodeGlow }) {
+export default function SingingGeode({ track }: MechanicProps<true>) {
+  const crystal = useMemo(() => {
+    const layout = mineLayout(track)
+    return layout.crystals[layout.singing]
+  }, [track])
   const camera = useThree((s) => s.camera)
   // A Retry keeps the scene and restarts the clock: the crystal hums again, unsung.
   const runId = useGameStore((s) => s.runId)
-  const straight = useMemo(() => geodeWindow(beats), [beats])
+  const straight = useMemo(() => geodeWindow(MINE_LEVEL_TRACK.rideV2?.beats ?? []), [])
   const centre = useMemo(() => {
     const p = geodeHitPoint(crystal)
     return new THREE.Vector3(p.x, p.y, p.z)
@@ -69,7 +74,7 @@ export default function SingingGeode({ beats, crystal, glow }: { beats: readonly
       unregisterCollisionTarget(GEODE_TARGET_ID)
       if (isE2E) e2eGeode.mounted = false
     }
-  }, [centre, glow, runId])
+  }, [centre, runId])
 
   useFrame(() => {
     const s = state.current

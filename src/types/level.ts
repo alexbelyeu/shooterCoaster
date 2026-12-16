@@ -412,13 +412,6 @@ export interface LevelConfig {
   /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
   /**
-   * Lava bombs (#1377, level 5, `biomes/volcanic/LavaBombs.tsx`): the crater throws one at each of these level seconds (whole
-   * seconds, the stored timer's), to land beside the rails ahead of the rider; shot in the air it airbursts (`scoring.ts`
-   * `AIRBURST`). A volcanic level only. `caught` (#1387): those of `at` a drake swoops on at its hang and carries, to fling at
-   * the car unless shot (`lavaBomb.ts` `DRAKE_CATCH`).
-   */
-  lavaBombs?: { at: readonly number[]; caught?: readonly number[] }
-  /**
    * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
    * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
    * `scoreLimits` (built from the registry alone) counts them.
@@ -446,21 +439,6 @@ export interface LevelConfig {
     /** Opt-in: an ocean level's Rogue Wave; none when unset. */
     rogueWave?: RogueWaveSpec
     /**
-     * Opt-in: a desert level's haboob (#1363, `biomes/desert/haboob.hot.ts`), the dust wall in front of its sandstorm wave
-     * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
-     */
-    haboob?: boolean
-    /**
-     * Opt-in: a volcanic level's Overflow (#1386, `biomes/volcanic/overflow.ts`): after its plug blows, the lava rises over
-     * the plain round the rails, the trees catch and the enemies stand in it. Not in Boss Rush. None when unset.
-     */
-    overflow?: boolean
-    /**
-     * Opt-in: a city level's Grid Down (#1406, `biomes/city/grid.ts`), the blackout that rolls across the city from the
-     * airtime crest and comes back on when the boss falls. None when unset.
-     */
-    gridDown?: boolean
-    /**
      * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
      * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
      */
@@ -487,10 +465,6 @@ export interface LevelRide {
    * (`biomes/themePark/ringTheBell.ts`, placed on level 1's ride). Its shells are a bonus outside `maxScore`.
    */
   highStriker?: true
-  /** Level 5's plug (#1379, `biomes/volcanic/plug.ts`), whose blow-out releases the `UNCORKED.event` wave; needs a track down `INFERNO_TOWER`'s drop. */
-  volcanoPlug?: true
-  /** Level 10's Singing Geode (#1413, `biomes/mine/singingGeode.ts`): its crystal, shot on the geode straight, pays `GEODE_SINGS` (in `maxScore`). */
-  singingGeode?: true
 }
 
 /**

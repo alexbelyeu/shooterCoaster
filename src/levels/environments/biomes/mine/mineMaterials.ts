@@ -58,9 +58,8 @@ export interface GeodeGlow {
   uHum: { value: number }
 }
 
-export function geodeGlow(): GeodeGlow {
-  return { uSing: { value: new THREE.Vector4(0, 0, 0, -1) }, uSingGlow: { value: 0 }, uHum: { value: 0 } }
-}
+/** The one glow the crystals' material reads and `SingingGeode` writes: a mechanic gets no props from the Features that build the crystals. */
+export const GEODE_GLOW: GeodeGlow = { uSing: { value: new THREE.Vector4(0, 0, 0, -1) }, uSingGlow: { value: 0 }, uHum: { value: 0 } }
 
 /** The crystals brighten as the wave's front passes, glow behind it, and the singing crystal pulses as it hums and blazes as it sings. */
 const SING_GLSL = /* glsl */ `

@@ -42,7 +42,7 @@ describe('score sources', () => {
     const litWave = bats.find((w) => !w.echo)!
     expect(echo.killBonus!(level10, litWave)).toBe(ECHO_KILL.score)
 
-    const songless: LevelConfig = { ...level10, id: 'songless' }
+    const songless: LevelConfig = { ...level10, id: 'songless', mechanics: undefined }
     expect(echo.maxScore!(songless)).toBe(0)
     expect(echo.killBonus!(songless, litWave)).toBe(0)
     expect(echo.killBonus!(songless, bats.find((w) => w.echo)!)).toBe(ECHO_KILL.score)
