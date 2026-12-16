@@ -19,13 +19,13 @@ export const ambience: WorldAmbienceDraw = ({ muffle, partial, noise, hitDrum, r
       const far = muffle(S, out, 900)
       for (const at of [t, t + 0.45]) {
         hitDrum(S, far, 'kick', at, 1)
-        partial(S, far, at + 0.01, 310, { type: 'triangle', tau: 0.08, peak: 0.4 })
+        partial(S, far, at, 310, { type: 'triangle', tau: 0.08, peak: 0.4 })
       }
     },
     // A big lava bubble.
     (S, out, t) => {
       partial(S, out, t, 120, { a: 0.01, tau: 0.12, peak: 0.8, bend: 0.5, bendTau: 0.06 })
-      noise(S, out, t + 0.05, { type: 'lowpass', f: 400, a: 0.005, tau: 0.08, peak: 0.6 })
+      noise(S, out, t, { type: 'lowpass', f: 400, a: 0.005, tau: 0.08, peak: 0.6 })
     },
   ],
 })
