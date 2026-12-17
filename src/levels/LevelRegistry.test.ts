@@ -96,12 +96,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3635, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3635, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
       ['level2', 'giantScorpion', 3705],
-      ['level3', 'kraken', 5413],
+      ['level3', 'kraken', 5426],
       ['level4', 'yeti', 3340],
       ['level5', 'magmaTitan', 3926],
       ['level6', 'medusa', 3998],
@@ -305,6 +305,25 @@ describe('computeMaxScore', () => {
       }
     }
     expect(getLevelConfig('level7')!.enemies.reduce((n, w) => n + (w.repairCrew ?? 0), 0)).toBe(2)
+  })
+
+  it('follows every flying-fish shoal (6-7 fish, one line group) with its hunting shark the same second; maxScore counts the fish the hunter sets off (#1614)', () => {
+    for (const level of levels) {
+      level.enemies.forEach((w, i) => {
+        if (w.shoal) {
+          expect(w.type, level.id).toBe('flyingFish')
+          expect(w.count, level.id).toBeGreaterThanOrEqual(6)
+          expect(w.count, level.id).toBeLessThanOrEqual(7)
+          const next = level.enemies[i + 1]
+          expect(next?.hunts, level.id).toBe(true)
+          expect(next.spawnDelay, level.id).toBe(w.spawnDelay)
+        }
+        if (w.hunts) expect(w.type, level.id).toBe('shark')
+      })
+    }
+    const level3 = getLevelConfig('level3')!.enemies
+    expect(level3.filter((w) => w.shoal).length).toBe(1)
+    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(23)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {

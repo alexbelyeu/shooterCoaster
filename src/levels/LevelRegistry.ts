@@ -85,6 +85,19 @@ function flyingFish(count: number, weight: number, waveLabel?: string): PacedWav
 }
 
 /**
+ * Level 3's flying-fish shoal and the shark that hunts it (#1614). Both arrive the same second: each is placed from where the rider
+ * is as it arrives, so a second apart the shark would start a ride's second down the track.
+ */
+const SHOAL_LINE = FLYING_FISH_LINE
+const HUNTER_LINE = { ahead: 900, side: -470, up: 0 }
+function fishShoal(count: number, waveLabel: string): PacedWave {
+  return { type: 'flyingFish', count, waveLabel, shoal: true, formation: 'line', formationOrigin: SHOAL_LINE, formationSpread: 0.5, weight: 0.01 }
+}
+function hunter(weight: number): PacedWave {
+  return { type: 'shark', count: 1, hunts: true, formation: 'line', formationOrigin: HUNTER_LINE, weight }
+}
+
+/**
  * Level 4's waves (#937): nine snowmen (eight scouts, which hold the scene's draw calls at 10 s) every ~2 s, standing in lines across the rider's view at three times a line's
  * spacing (#1059). Strung out along the track instead, the far ones of a wave stacked up down the valley in one aim-assist
  * circle (13 at the ice cave's exit, 12 on the ridge).
@@ -243,8 +256,9 @@ const LEVELS: LevelConfig[] = [
     order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3600 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5413
-    maxScore: 50 * 18 * 4 + 33 * 25 + 24 * 12 + 5 * 60 + 400,
+    // reward (bossSpecs.ts) = 5426
+    // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
+    maxScore: 50 * 18 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -253,7 +267,7 @@ const LEVELS: LevelConfig[] = [
       waves: [
         // Up the lift and down the drop (0–10 s; lines of 5 up the lift, so one is still up as the next arrives), the sharks
         // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
-        // fish over the launch's crest (17 s), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
+        // fish waiting as a shoal over the launch's crest till a lone shark sets them off (17 s, #1614), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
         // flying fish every few seconds (18–26 s), then flying fish and a last line of sharks on to the Kraken. From 19 s there are more than the rider can
         // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
         // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
@@ -262,7 +276,7 @@ const LEVELS: LevelConfig[] = [
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
         jellyfishLine(5, 7, 1, 2, 'Into the Deep!'), jellyfishLine(5, 7, -1), jellyfishLine(5, 7), jellyfishLine(5, 7, -1),
         jellyfishLine(5, 7), jellyfishLine(5, 7, -1, 1),
-        shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), flyingFish(8, 1, 'Flying Fish!'),
+        shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'), hunter(0.99),
         jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
         jellyfishLine(4, 8), shoal(3, 1, 10, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
         flyingFish(8, 5), shoal(4, 1, 10, 14.5),
