@@ -47,7 +47,7 @@ export default function BlimpFlyover({ track, flyover }: { track: ArcTable; flyo
     prop.current.rotation.x += PROP_SPIN * delta
     _hook.set(pose.hookX, pose.hookY, pose.hookZ)
     _end.set(pose.endX, pose.endY, pose.endZ)
-    stretchGrapple(l, _end, _hook, 0, 1)
+    stretchGrapple(l, _end, _hook, 1)
     l.scale.x = l.scale.z = LINE_WIDTH
   })
 
