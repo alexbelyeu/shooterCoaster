@@ -15,9 +15,10 @@ export const ambience: WorldAmbienceDraw = (kit) => {
       (S, out, t) => {
         partial(S, out, t, 1150, { type: 'sawtooth', tau: 0.167, peak: 0.4, bend: 1.652, bendTau: 0.25 })
       },
-      // Timber creaking under strain: ticks speeding up.
+      // Timber creaking under strain: 16 ticks speeding up (~0.4 s; the gaps shrink geometrically, so count them, never
+      // loop to a time they converge short of: that hung the bake, #1818).
       (S, out, t) => {
-        for (let at = t, gap = 0.035; at < t + 0.9; at += gap, gap *= 0.92) noise(S, out, at, { type: 'bandpass', f: 600 * kit.rand(0.9, 1.1), q: 6, tau: 0.004, peak: 0.5 })
+        for (let i = 0, at = t, gap = 0.035; i < 16; i++, at += gap, gap *= 0.92) noise(S, out, at, { type: 'bandpass', f: 600 * kit.rand(0.9, 1.1), q: 6, tau: 0.004, peak: 0.5 })
       },
       // A sail snapping full.
       (S, out, t) => {

@@ -22,6 +22,27 @@ describe('ambience beds (#1446)', () => {
     for (const [path, n] of DETAIL_COUNTS) expect(n, path).toBe(AMBIENCE_DETAILS)
   })
 
+  it('draws every world\'s bed and details in a bounded number of voices (an endless loop hung Sky Harbour\'s bake)', () => {
+    let calls = 0
+    // A node, param or voice that answers anything; a detail that draws runaway voices throws instead of hanging.
+    const stub: object = new Proxy(function () {}, {
+      get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : stub),
+      apply: () => {
+        if (++calls > 5000) throw new Error('runaway detail')
+        return stub
+      },
+    })
+    const kit = Object.fromEntries(Object.entries(AMBIENCE_KIT).map(([k, v]) => [k, k === 'rand' ? v : stub])) as typeof AMBIENCE_KIT
+    const draws = import.meta.glob<WorldAmbienceDraw>('../levels/environments/biomes/*/ambience.ts', { eager: true, import: 'ambience' })
+    for (const [path, draw] of Object.entries(draws)) {
+      const { bed, details } = draw(kit)
+      for (const [name, voice] of [['bed', bed], ...details.map((d, i) => [`detail ${i}`, d] as const)] as const) {
+        calls = 0
+        expect(() => voice(stub as never, stub as never, 1, 5), `${path} ${name}`).not.toThrow()
+      }
+    }
+  })
+
   const dbOf = (gain: number) => 20 * Math.log10(gain)
   const state = (over: Partial<AmbienceState> = {}): AmbienceState => ({ on: true, frenzy: false, bossUntil: -Infinity, ...over })
 
