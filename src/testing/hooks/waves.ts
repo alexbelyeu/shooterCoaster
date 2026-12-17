@@ -3,7 +3,8 @@ import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, projectedPx } from '@/entities/enemies/enemyReadability'
 import { WAVE_TELL_SECONDS } from '@/entities/spawning/waveSchedule'
 import * as THREE from 'three'
-import { type WaveProbe, e2eSquads, enemyRegistry, runTally, spawnDigest, waveProbe } from '../e2eState'
+import { type WaveProbe, e2eLevelTime, e2eSquads, enemyRegistry, runTally, spawnDigest, waveProbe } from '../e2eState'
+import { rideLevelTime } from '../rideLevelTime'
 import { _v, _w, probe } from './shared'
 import { defineHook } from './defineHook'
 
@@ -17,6 +18,8 @@ declare module '../e2eHook' {
     spawnDigest: () => string | null
     /** Level time (s) now, when the next wave still to come is due (null once all are in) and the spawner's last wave tick (s); null with no level. */
     nextWave: () => WaveProbe | null
+    /** Level time (s) to the timer's frame, not `nextWave().levelTime`'s whole seconds; null with no level (`rideLevelTime`, #1203). */
+    rideLevelTime: () => number | null
     /** Seconds of level time a `wave:incoming` tell is due before its wave (`WAVE_TELL_SECONDS`). */
     waveTellSeconds: number
     /** Every `wave:incoming` (tell) and `wave:announce` (arrival) since load; a tell is on time when `lastTick < due - waveTellSeconds <= levelTime`. */
@@ -81,6 +84,7 @@ export default defineHook({
       runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], scoreBy: Object.fromEntries(Object.entries(runTally.scoreBy).map(([k, v]) => [k, Math.round(v)])), squads: squadTally() }),
       spawnDigest: () => spawnDigest,
       nextWave: () => waveProbe?.() ?? null,
+      rideLevelTime: () => rideLevelTime(waveProbe?.()?.levelTime, e2eLevelTime),
       waveTellSeconds: WAVE_TELL_SECONDS,
       waveEvents: [],
       enemies: enemiesOnScreen,

@@ -341,7 +341,8 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
     s.stopAtLevelTime = target
     const f0 = s.frames
     s.rideRun = window.__SC_STEP_SETTLED__(step, (run) => {
-      const levelTime = s.nextWave()?.levelTime
+      // To the frame, not in whole seconds: level 4's blizzard is shot at 24.7 s (#1203).
+      const levelTime = s.rideLevelTime()
       run.frames = s.frames - f0
       // No step until the level's waves are registered (the scene, its timer and ride mount together), but only until the deadline (#535).
       if (levelTime == null && !run.overdue) return 'hold'
