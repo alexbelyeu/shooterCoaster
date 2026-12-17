@@ -119,7 +119,12 @@ const ROOSTS_AT = [9, 19]
  * holds them there through the stare. `formationOrigin` is from where the car is as the stone leaves her eyes, the same each run.
  */
 const STARE_RATS = 3
-const STARE_RAT_SPOTS = [{ ahead: 620, side: -330, up: 0 }, { ahead: 640, side: -250, up: 0 }]
+/**
+ * Drawn this much larger, spaced wider to match (#1904): her stare holds the view ~850 units out, where a rat at its own size is
+ * a ten-pixel fleck that reads as rubble on the pit floor. Their hit spheres grow with them.
+ */
+const STARE_RAT_LOOK = { scale: 3, formationSpread: 1.5 }
+const STARE_RAT_SPOTS = [{ ahead: 690, side: -340, up: 0 }, { ahead: 740, side: -240, up: 0 }]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -450,7 +455,7 @@ const LEVELS: LevelConfig[] = [
     // Alaska beside the climbing car (24 s) and the pack.
     // Her stare lets six rats loose as the stone leaves her eyes (#1892): it catches them where they land, stone pests, one hit
     // each. They wait from her fight's first second.
-    ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event }), paceLevel({
+    ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK }), paceLevel({
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
