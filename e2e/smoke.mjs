@@ -1034,6 +1034,9 @@ async function ghostProblems(page, id) {
   return { problems, result: seen }
 }
 
+/** Game seconds `frozenEnemyTarget` plays on, whatever the wall clock says, before it reports no enemy. */
+const SEARCH_GAME_S = 8
+
 /**
  * The nearest on-screen enemy with game time frozen, or null. A slow runner (#919: 21 frames in 8.6 s) can freeze
  * the ride between waves with nothing on screen, so game time runs until an enemy shows (up to 20 s wall clock),
@@ -1048,6 +1051,7 @@ async function frozenEnemyTarget(page, { shootable = false } = {}) {
   const start = Date.now()
   const held = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
   let waitFor = null
+  let firstLevelTime = null
   try {
     for (;;) {
       await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
@@ -1057,7 +1061,11 @@ async function frozenEnemyTarget(page, { shootable = false } = {}) {
       const wave = await page.evaluate(() => window.__SC_TEST__.nextWave())
       waitFor ??= wave?.due ?? null
       const waveDue = waitFor !== null && wave !== null && wave.levelTime < waitFor + 4
-      if (Date.now() - start > (waveDue ? 90000 : 20000)) return null
+      firstLevelTime ??= wave?.levelTime ?? null
+      // Wall time alone gives up too soon on a loaded runner (#1912: 44 frames in 25 s, the first 10 s of level 1 never
+      // showed a shootable balloon): the search also needs `SEARCH_GAME_S` of game time to have passed.
+      const playedS = firstLevelTime !== null && wave !== null ? wave.levelTime - firstLevelTime : Infinity
+      if (Date.now() - start > (waveDue ? 90000 : 20000) && (playedS >= SEARCH_GAME_S || Date.now() - start > 90000)) return null
       await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
       await waitFrames(page, 2, { minMs: 250, maxMs: 4000, pollMs: 40 })
     }
@@ -3084,8 +3092,11 @@ async function stepBoss(page, seconds, ready) {
  * `bossHit` (<level>-<midShot>.png), then defeated into its burst + the big popup (<level>-boss-down.png).
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
+/** Boss seconds stepped after each of level 1's tow jumps (`towShots`), so the blimp is on its tow place again. */
+const TOW_SHOT_SETTLE_S = 1.5
+
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [] } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3103,7 +3114,7 @@ async function bossCheck(page, check) {
   await page.evaluate((t) => {
     if (t !== null) window.__SC_TEST__.rideTo = t
     window.__SC_TEST__.setTimeScale(0)
-  }, summonAt ?? rideTo)
+  }, summonAt ?? towShots[0]?.at ?? rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   // The summoned boss stays `incoming` until its tell has run a frame, so the tell and its event are covered too.
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
@@ -3112,8 +3123,16 @@ async function bossCheck(page, check) {
   const tellHeard = tellEvent === null || ((await events()).tell[tellEvent] ?? 0) > (toldBefore[tellEvent] ?? 0)
   // A couple of frames so it is placed and drawn.
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
-  if (summonAt !== null) await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, rideTo)
+  // Level 1's catch (#1888): the car jumped through the tow's start, the boss stepped onto its place at each, then shot.
+  for (const shot of towShots) {
+    await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, shot.at)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    await stepBoss(page, TOW_SHOT_SETTLE_S, {})
+    await page.screenshot({ path: path.join(OUT, `${level}-${shot.name}.png`), timeout: SHOT_TIMEOUT })
+  }
+  if (summonAt !== null || towShots.length) await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  if (towShots.length) await stepBoss(page, TOW_SHOT_SETTLE_S, {})
   const settled = await stepBoss(page, settleS, { exposed: minOnScreen, projectiles: minProjectiles })
   const tell = await page.evaluate(() => window.__SC_TEST__.waveEvents.filter((e) => e.kind === 'incoming').map((e) => e.label))
   const before = await boss()

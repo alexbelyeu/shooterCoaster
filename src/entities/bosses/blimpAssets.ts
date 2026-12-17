@@ -205,6 +205,16 @@ export const BLIMP_CABLE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true 
 /** The grapple (#1426): a unit length up +y from the gondola, stretched down to the car each frame; thin at the car's end, near the eye. */
 export const BLIMP_GRAPPLE_GEO = painted(new THREE.CylinderGeometry(0.35, 2.2, 1, 5), '#4a3a20', [0, 0.5, 0])
 
+/**
+ * The grapple's hook (#1888), on the line's end and turned with it: a gold shank down +y and a J bowl past it with its barb,
+ * big enough to read high in the rider's view as it takes the car.
+ */
+export const BLIMP_HOOK_GEO = mergePainted([
+  painted(new THREE.CylinderGeometry(0.3, 0.3, 2, 6), GOLD, [0, 1, 0]),
+  painted(new THREE.TorusGeometry(1.1, 0.3, 6, 10, Math.PI), GOLD, [1.1, 2, 0]),
+  painted(new THREE.ConeGeometry(0.45, 0.9, 5), BRASS, [2.2, 1.6, 0], [Math.PI, 0, 0]),
+])
+
 /** A gas cell bulging under the hull (#1426): crimson fabric under a gold girth band. Lit like the gondola. */
 export const BLIMP_CELL_GEO = mergePainted([
   painted(new THREE.SphereGeometry(1, 14, 10).scale(50, 30, 34), CRIMSON),

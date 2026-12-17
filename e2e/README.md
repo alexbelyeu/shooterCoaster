@@ -164,7 +164,8 @@ through its arrival had turned away from on some runners, #905), with the boss b
 bullet must hit one (fired with `bulletsHitOnly: 'boss:'`, so no regular enemy crossing its path from the muzzle can take it: #1046, a bird in the way took the shot), `bossHit` clears them (in rounds of 0.5 s while a weak point is shut for now, `retract`: level3's pads while their arm slams, level6's snakes coiled between strikes, #1059; level6's second four too) and must expose only its gas cells and gondola (`level1-boss-gondola.png`; the step rides to the tow first, `rideTo`, since they show only once the blimp carries the car, #1426: `level1-boss.png` is the car hanging under it), then defeat it:
 `boss:defeated`, one kill per weak point and the big score popup over the confetti (`level1-boss-down.png`). On a level whose `BOSS_CHECKS` entry sets `killCam` (level1) the step then ends the run: its results must show the kill-cam card (#1309) with a clip of at least one frame, its kill frame inside it and the card's canvas not blank (`level1-killcam.png`, the card alone; `killCam` in the boss's `results.json` entry, with the capture's frames and mean ms). The phone run
 resumes after its Pause tap with the boss summoned: the bar must sit inside the viewport and clear of the HUD in portrait and
-landscape (`mobile-level1-boss.png`).
+landscape (`mobile-level1-boss.png`). Level 1's step first shoots the catch (`towShots`, #1888): summoned in the "Hold on!", the rails' gate ahead and the grapple
+coming down (`level1-tow-approach.png`), then the car just caught on the line (`level1-tow-caught.png`).
 When level2 is in the run, the same `boss` step summons the Giant Scorpion: after 2 s of game time (it bursts out of the sand)
 ≥ 4 of its claws and tail segments must be on screen (`level2-boss.png`, only those exposed), and once they are broken only the
 stinger on the bare stub (`level2-boss-stinger.png`) before it collapses into the sand (`level2-boss-down.png`).
