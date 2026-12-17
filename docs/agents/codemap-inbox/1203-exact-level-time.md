@@ -1,0 +1,2 @@
+- `e2e/`: `rideToLevelTime` stops on the timer's exact level time (`__SC_TEST__.exactLevelTime()`), not `nextWave().levelTime`, which moves in whole seconds because `GameTimer` writes `timeRemaining` only when the whole second changes; a fractional target (level 4's blizzard shot at 24.7 s) never arrived (#1203).
+- `src/testing/`: the waves hook's `exactLevelTime()` reads `e2eLevelTime`, which is not reset between levels: use it only once `nextWave()` shows this level's timer.

@@ -341,7 +341,11 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
     s.stopAtLevelTime = target
     const f0 = s.frames
     s.rideRun = window.__SC_STEP_SETTLED__(step, (run) => {
-      const levelTime = s.nextWave()?.levelTime
+      const coarse = s.nextWave()?.levelTime
+      // The probe's level time moves in whole seconds; the timer's exact time, once it is this level's (within that
+      // second, not a previous level's), lets a fractional target such as level 4's blizzard at 24.7 s be reached.
+      const exact = s.exactLevelTime()
+      const levelTime = coarse != null && exact >= coarse && exact < coarse + 1 ? exact : coarse
       run.frames = s.frames - f0
       // No step until the level's waves are registered (the scene, its timer and ride mount together), but only until the deadline (#535).
       if (levelTime == null && !run.overdue) return 'hold'
