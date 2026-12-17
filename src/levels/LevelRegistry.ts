@@ -652,7 +652,7 @@ const LEVELS: LevelConfig[] = [
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The geode's crystal sings when shot on the geode straight (#1413): the cavern echoes and the boss is called.
-    mechanics: { singingGeode: true },
+    mechanics: { singingGeode: true, echo: true },
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
     // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the Mine
