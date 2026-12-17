@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE, divingY } from './seaDive.hot'
-import { JELLY_CHARGE_MATS, JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS } from './oceanEnemyAssets'
+import { JELLY_CHARGE_MATS, JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS, JELLY_SWIM } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 import { funnelY, inPull, spiralAt, type SpiralPoint } from '@/levels/environments/biomes/ocean/maelstrom'
 import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
@@ -58,6 +58,7 @@ export default function Jellyfish(props: EnemyProps) {
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
       const dt = delta * 60
+      JELLY_SWIM.value = time
       const sea = MAELSTROM_NOW
       if (!swirl.caught && escapes && sea.radius > 0) {
         const r0 = Math.hypot(mesh.position.x - sea.x, mesh.position.z - sea.z)
@@ -95,7 +96,7 @@ export default function Jellyfish(props: EnemyProps) {
         mesh.position.x += Math.sin(time * 2 + wobbleOffset) * 0.15 * dt
         mesh.position.z += Math.cos(time * 1.5 + wobbleOffset) * 0.1 * dt
       }
-      // The bell rocks, so the tentacles below it sway; charged, it is bigger and pulses at each hit.
+      // The bell rocks as it pulses (its tentacles lag in the material's vertex shader, `JELLY_SWIM`); charged, it is bigger and pulses at each hit.
       const body = bodyRef.current
       if (body) {
         body.rotation.x = Math.sin(time * 1.5 + wobbleOffset) * 0.12

@@ -11,15 +11,24 @@ import { gameTime } from '@/core/gameClock'
 import { SHOAL, SHOAL_FLEE, createShoalFish, fleeHeading, shoalStep } from './shoalFlee.hot'
 
 const GRAVITY = 0.08
+/** Falling, it glides on its wing-fins: gravity at this share. */
+const GLIDE = 0.45
+/** Chance that touching the water it skips straight off again with a beat of its tail, at this share of its launch. */
+const SKIP_CHANCE = 0.5
+const SKIP_LIFT = 0.55
+/** Wing-fins swept back along the body under the water (radians about y), and lifted a little in a glide. */
+const WING_FOLD = 1.2
+const WING_DIHEDRAL = 0.12
 /** A waiting fish's shimmer patch (half-length, half-width) and its height, just over the swell's highest crest (`waterWaves.ts`, ±6.5). */
 const SHIMMER_LONG = 60
 const SHIMMER_WIDE = 44
 const SHIMMER_Y = WATER_Y + 7
 
 /**
- * A flying fish in three draw calls: its painted body (lathe body and belly, dorsal fin, forked tail, eyes) and two
- * swept-back wing-fins. Leaps in parabolic arcs, wings spread when airborne, folded when submerged; left too long, it
- * leaps no more and swims away under the surface (`useSeaDive`). One of a `shoal` waits as a dark shimmer till a shark sets it off (`shoalFlee.hot.ts`).
+ * A flying fish in three draw calls (brief: docs/art/ENEMIES.md, #1861): its painted body (counter-shaded lathe, dorsal and
+ * pelvic fins, forked tail, eyes) and two fanned wing-fins. Leaps, then glides down on its spread wing-fins; touching the
+ * water it often skips straight off again, otherwise it folds them back and waits a moment under the surface. Shot, it
+ * flips belly-up. Left too long, it leaps no more and swims away under the surface (`useSeaDive`). One of a `shoal` waits as a dark shimmer till a shark sets it off (`shoalFlee.hot.ts`).
  */
 export default function FlyingFish(props: EnemyProps) {
   // One speed for the whole school, or it strings out.
@@ -76,10 +85,16 @@ export default function FlyingFish(props: EnemyProps) {
       mesh.position.x += Math.cos(angle) * speed * dt
       mesh.position.z += Math.sin(angle) * speed * dt
 
-      vyRef.current -= GRAVITY * dt
+      const wasUp = mesh.position.y > WATER_Y
+      vyRef.current -= GRAVITY * (vyRef.current < 0 ? GLIDE : 1) * dt
       mesh.position.y += vyRef.current * dt
 
-      const inWater = mesh.position.y < WATER_Y
+      let inWater = mesh.position.y < WATER_Y
+      if (inWater && wasUp && sunk === 0 && rng() < SKIP_CHANCE) {
+        mesh.position.y = WATER_Y
+        vyRef.current = launchSpeed * SKIP_LIFT
+        inWater = false
+      }
 
       if (inWater && sunk > 0) {
         // Its last splash: under and away.
@@ -98,9 +113,10 @@ export default function FlyingFish(props: EnemyProps) {
         }
       }
 
-      const wingSpread = inWater ? 0.8 : 0
-      if (leftWingRef.current) leftWingRef.current.rotation.z = wingSpread
-      if (rightWingRef.current) rightWingRef.current.rotation.z = -wingSpread
+      const fold = inWater ? WING_FOLD : 0
+      const lift = inWater ? 0 : WING_DIHEDRAL
+      if (leftWingRef.current) leftWingRef.current.rotation.set(0, -fold, -lift)
+      if (rightWingRef.current) rightWingRef.current.rotation.set(0, fold, lift)
 
       if (bodyRef.current) {
         bodyRef.current.rotation.x = THREE.MathUtils.clamp(vyRef.current * -0.15, -0.4, 0.4)
@@ -108,21 +124,20 @@ export default function FlyingFish(props: EnemyProps) {
     },
     [moveAngle, moveSpeed, moving, launchSpeed, dive, fish, rng],
   )
+  const flip = useCallback(() => void bodyRef.current?.rotation.set(0, bodyRef.current.rotation.y, Math.PI), [])
 
   return (
     <>
       {fish && <mesh ref={shimmerRef} geometry={SHOAL_SHIMMER_GEO} material={SHOAL_SHIMMER_MAT} position={[spawnPosition.x, SHIMMER_Y, spawnPosition.z]} rotation={[0, -moveAngle, 0]} />}
-      <EnemyBase {...props} entry={fish ? undefined : props.entry} release={fish ? release : undefined} updatePosition={updatePosition}>
+      <EnemyBase {...props} entry={fish ? undefined : props.entry} release={fish ? release : undefined} updatePosition={updatePosition} onHit={flip}>
         <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle + Math.PI / 2, 0]}>
           <mesh geometry={FFISH_GEO} material={FFISH_MAT} />
 
-          {/* Left wing-fin */}
-          <group ref={leftWingRef} position={[-1, 0, 0.5]}>
+          <group ref={leftWingRef} position={[-0.75, 0.35, 2.3]}>
             <mesh geometry={FFISH_WING_GEO} material={FFISH_WING_MAT} scale={[-1, 1, 1]} />
           </group>
 
-          {/* Right wing-fin */}
-          <group ref={rightWingRef} position={[1, 0, 0.5]}>
+          <group ref={rightWingRef} position={[0.75, 0.35, 2.3]}>
             <mesh geometry={FFISH_WING_GEO} material={FFISH_WING_MAT} />
           </group>
         </group>
