@@ -10,6 +10,7 @@ import { rides } from './rides'
 import { withPetrify } from '@/effects/petrifyShader'
 import { GYM_ENEMY_WARMUP } from '@/entities/enemies/gymEnemyAssets'
 import { MEDUSA_WARMUP } from '@/entities/bosses/medusaAssets'
+import { ambience } from './ambience'
 
 /** The gym world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
@@ -17,6 +18,7 @@ export const world: World = {
   enemies: { climber: Climber, rat: Rat, dustBunny: DustBunny, lanternfly: Lanternfly },
   bosses: { medusa: Medusa },
   warmup: [...GYM_ENEMY_WARMUP, ...MEDUSA_WARMUP],
+  ambience,
   railShader: withPetrify,
   rides,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
