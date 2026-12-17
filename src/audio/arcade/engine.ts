@@ -267,8 +267,6 @@ const BED_TAU = AMBIENCE_DUCK.fadeS / 3
 const detail: AmbienceDetail = { at: Infinity, variant: 0, rate: 1, x: 0, z: 0 }
 const detailPlace: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
 let detailRng = createRng(1)
-/** The details are placed around the rider at a typical screen's half-width (`spatial`'s tan of half the horizontal fov). */
-const DETAIL_TAN_HALF_H = 1 // sfx.ts `placeSound` derives the live camera's value; details have no camera, so a typical 16:9 landscape
 
 /** False until the level's bank has its bed: `ambience` asks again next frame. */
 function startBed(g: Graph): boolean {
@@ -292,7 +290,6 @@ function startBed(g: Graph): boolean {
     v.send.gain.setValueAtTime(ARCADE_SOUNDS.ambience.send, t)
     src.start(t, (i * buffer.duration) / 2)
     v.src = src
-    v.endsAt = Infinity
   }
   bedAimed = 0
   detailRng = createRng(hashString(`ambience:${g.biome}`))
@@ -308,7 +305,6 @@ function stopBed(g: Graph) {
     v.gain.gain.cancelScheduledValues(t)
     v.gain.gain.setTargetAtTime(0, t, BED_TAU)
     v.src.stop(t + AMBIENCE_DUCK.fadeS * 3)
-    v.endsAt = 0
   }
   bedAimed = -1
 }
@@ -327,14 +323,15 @@ function setAmbience(on: boolean) {
     const spec = bedSpec!
     const t = clock()
     const gain = ambienceGain(spec, bed, t)
-    if (Math.abs(gain - bedAimed) > 1e-4) {
+    if (gain !== bedAimed) {
       for (const v of g.bed) v.gain.gain.setTargetAtTime(gain, t, BED_TAU)
       bedAimed = gain
     }
     if (t < detail.at) return
     // A ducked bed skips its details rather than queue them.
     if (!bed.frenzy && t >= bed.bossUntil) {
-      play('ambience.detail', 0, detail.variant, detail.rate, spec.detailDb ?? 0, spatial(detail.x, detail.z, DETAIL_TAN_HALF_H, detailPlace))
+      // Placed around the rider at a typical 16:9 screen's half-width (`spatial`'s tan of half the horizontal fov, 1): details have no camera.
+      play('ambience.detail', 0, detail.variant, detail.rate, spec.detailDb ?? 0, spatial(detail.x, detail.z, 1, detailPlace))
     }
     nextAmbienceDetail(spec, t, detailRng, detail)
   } catch (e) {
