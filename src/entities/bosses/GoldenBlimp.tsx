@@ -16,7 +16,7 @@ import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { hatchShut, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
-import { BLIMP_TOW as TOW, stretchGrapple, towAnchor } from './blimpTow.hot'
+import { BLIMP_TOW as TOW, crippledDrop, crippledPitch, stretchGrapple, towAnchor } from './blimpTow.hot'
 
 /**
  * Its heading leads the rider's turn by the heading's own lag, so through the finale's helix (a turn every six seconds,
@@ -141,13 +141,14 @@ export default function GoldenBlimp(props: BossProps) {
       if (motion.blend > 0.001) {
         motion.centre += ((currentPhase(state) === 0 ? BALLOONS_X : hullX) - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), motion.centre)
-        if (sinceDefeat >= 0) _towAnchor.y -= TOW.sag * Math.min(1, sinceDefeat)
+        if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
         _anchor.lerp(_towAnchor, motion.blend)
       }
 
       root.rotation.y = Math.atan2(-h.x, -h.z)
       root.rotation.x = Math.sin(age * 0.5) * 0.03
-      const sag = sinceDefeat < 0 ? 0 : TOW.sagPitch * Math.min(1, sinceDefeat)
+      // Beaten, its nose goes over at once and it rocks on the cable (`crippledPitch`); it falls from that pitch at the rails.
+      const sag = sinceDefeat < 0 ? 0 : crippledPitch(sinceDefeat) + (sinceFall < 0 ? Math.sin(age * 5) * 0.05 * Math.exp(-sinceDefeat) : 0)
       root.rotation.z = sinceDefeat < 0 ? Math.sin(age * 0.7) * 0.03 : -Math.min(FALL_PITCH, sag + Math.max(0, sinceFall) * 0.25)
       pose.pitch = root.rotation.x
       pose.roll = root.rotation.z
@@ -198,7 +199,9 @@ export default function GoldenBlimp(props: BossProps) {
         const part = parts.get(w.id)
         if (part && w.phase === 0) part.position.y = w.offset[1] + Math.sin(age * 1.7 + i * 1.3) * 6
       }
-      if (prop.current) prop.current.rotation.x += PROP_SPIN * dt * (sinceFall < 0 ? (sinceDefeat < 0 ? 1 : 0.4) : Math.max(0, 1 - sinceFall / EXIT_SECONDS))
+      // Beaten, the propeller sputters (on and off at 2 Hz) until it falls, then winds down.
+      const sputter = Math.sin(age * 4 * Math.PI) > 0 ? 0.6 : 0.1
+      if (prop.current) prop.current.rotation.x += PROP_SPIN * dt * (sinceFall < 0 ? (sinceDefeat < 0 ? 1 : sputter) : Math.max(0, 1 - sinceFall / EXIT_SECONDS))
       if (glint.current) {
         const s = (age % GLINT_EVERY) / GLINT_SECONDS
         const x = hullX + hullRx * (1 - 2 * s)
