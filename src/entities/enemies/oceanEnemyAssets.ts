@@ -258,34 +258,15 @@ export const FFISH_WING_MAT = withRim(new THREE.MeshPhongMaterial({
 export const SHOAL_SHIMMER_GEO = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2)
 export const SHOAL_SHIMMER_MAT = new THREE.ShaderMaterial({
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 } }]),
-  vertexShader: /* glsl */ `
-    #include <fog_pars_vertex>
-    varying vec2 vUv;
-    varying vec2 vWorld;
-    void main() {
-      vUv = uv;
-      vec4 world = modelMatrix * vec4(position, 1.0);
-      vWorld = world.xz;
-      vec4 mvPosition = viewMatrix * world;
-      gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-    }
-  `,
-  fragmentShader: /* glsl */ `
-    #include <fog_pars_fragment>
-    uniform float uTime;
-    varying vec2 vUv;
-    varying vec2 vWorld;
-    void main() {
-      float r = length(vUv * 2.0 - 1.0);
-      float body = 1.0 - smoothstep(0.3, 1.0, r);
-      vec2 cell = floor(vWorld * 0.22);
-      float h = fract(sin(dot(cell, vec2(12.9898, 78.233)) + floor(uTime * 7.0) * 0.731) * 43758.5453);
-      float fleck = step(0.9, h) * step(r, 0.8);
-      gl_FragColor = vec4(mix(vec3(0.02, 0.1, 0.14), vec3(0.88, 0.94, 0.98), fleck), body * 0.62 + fleck * 0.35);
-      #include <fog_fragment>
-    }
-  `,
+  // Kept terse: GLSL strings ship unminified in the ocean world's chunk (its budget, #1614).
+  vertexShader: `#include <fog_pars_vertex>
+varying vec2 u,w;void main(){u=uv*2.-1.;vec4 p=modelMatrix*vec4(position,1.);w=p.xz;vec4 mvPosition=viewMatrix*p;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+  fragmentShader: `#include <fog_pars_fragment>
+uniform float uTime;varying vec2 u,w;void main(){float r=length(u),f=step(.9,fract(sin(dot(floor(w*.22),vec2(12.99,78.23))+floor(uTime*7.)*.73)*43758.5))*step(r,.8);gl_FragColor=vec4(mix(vec3(.02,.1,.14),vec3(.88,.94,.98),f),(1.-smoothstep(.3,1.,r))*.62+f*.35);
+#include <fog_fragment>
+}`,
   transparent: true,
   depthWrite: false,
   fog: true,
