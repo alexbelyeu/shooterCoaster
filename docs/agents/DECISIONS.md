@@ -4502,3 +4502,114 @@ next Director moves it.
 **Context:** `check:bundle` on `main` fails: world-sky is 26.1 KB gz against 24 (#1820), and 27.0 with the QA-approved Kite Fortress (#1795). The growth is player-visible content: #1754's dressed islands (~4.1 KB, from Alex's playtest #1735) and #1400's cloud parting (~1.7 KB). #1821 found no bundled-by-mistake code, no shared module, and minifier / packing / refactor savings of at most ~0.6 KB; moving code to shared JS would only break `sharedJsGzipKB` (528.2 / 530) instead.
 **Decision:** `worldChunkGzipKB.sky` 24 → 28 (main plus #1795, rounded up, ~1 KB room) and `jsTotalGzipKB` 802 → 806 (the worlds' sum plus shared, `bundleBudgets.test.ts`). 28 matches volcanic, the largest non-gym world.
 **Consequences:** Don't lower sky back toward 24 while the dressed islands and cloud parting ship. The next sky content that needs room should trim first (#1821 lists ~0.5 KB of refactors: the dressing's `Dresser` class to closures, one parametrised terrace / crag / pond builder) before asking for more.
+
+## 2026-12-04 — The Maelstrom sits left of the second lift, not under it, and fills once the Kraken is up (builder, #1378)
+
+**Context:** The brief put the whirlpool under the second lift, with the Kraken rising out of its eye at the crest. Level 3's second lift runs east along z 150 and the fight run after it faces the Kraken ahead (`pacing.bossFramedShare`); a funnel under the lift would be beside or behind the rider at the crest, the lift's towers would stand in it, and Dragged Under's underwater run (#1376) carries on along the same line.
+**Decision:** `environment.maelstrom` is a fixed eye in the lagoon at (170, −30), left of the lift and the fight run, clear of every rail by more than its radius (`maelstrom.test.ts`) and within 40° of the rider's heading from 36 to 41 s. It opens on ride distance from 31 s and is full at 38 s; the sea is cut away over it with one uniform on the water (`WATER_HOLE`) and the funnel is one mesh sunk by its vertex shader, sunk to just above the lagoon floor (40 down there; at first it went 90 deep, through the floor, which hid all of the wall below 40 so the funnel did not read from the seat, #1563), with a ring of spray standing on its rim so it reads at the low angle from the lift. The Kraken's first tentacle surfaces at the eye (`spotAt`: the slam turned until it lands clear of the track), and since a tentacle's base sits 12 units under the sea, the eye then fills over 1.5 s to a broad shallow whirlpool 14 deep, which it stays through the fight. Jellyfish within 4.5 radii once it opens spiral in and are swallowed at the eye, an escape (a miss).
+**Consequences:** The funnel's place is level data, held by its test; moving level 3's track means re-checking it. The roar that grows with it is a follow-up (a new looped sound in the arcade engine).
+
+## 2026-12-04 — The Bloom is the jungle biome's, on ride distance, paid for with far trees (Builder, #1418)
+
+**Context:** level 8's mid-run twist grows a nave of creepers over the second half of the ride. It could be a wave event
+(`EnemyWave`, like the haboob or the blizzard) on level time, or part of the biome, driven by where the car is.
+**Decision:** the biome owns it (`jungle/Bloom.tsx`, pure `jungle/bloom.ts`), placed once and grown on ride distance
+(`rideProgress()` past the passage's east door) by one uniform on one merged mesh. It plays the same every run and slows
+with the car, needs no wave, and a run that starts past the door (Boss Rush, the e2e hook's `rideTo`) starts grown, with
+no horn (it sounds only when the car crosses the door). Its ~6k triangles come out of level 8's far trees (`treeCount`
+400 → 360), so `scene.level8` holds with no budget raised.
+**Consequences:** the Night Ride gets the nave too (no sun shafts, more fireflies). Once Overgrowth (#1415) lands, the
+Bloom may grow creepers across the helix's rails; anything grown must pass `bloom.test.ts`'s clearance checks.
+
+## 2026-12-10 — The Kite Fortress keeps the Storm Roc's id and names (Builder, #1755)
+
+**Context:** Steering #1735 replaced level 9's bird boss with the Kite Fortress, a box-kite mothership, keeping the
+Roc's timeline, its rock carries (#1402, #1498) and `endsRun`. The `stormRoc` id is in `BossType`, the turntable, the
+smoke's boss checks, Boss Rush and stored runs.
+**Decision:** Only the model, its animation, its effects' colours and the display name changed. The id `stormRoc`, the
+files (`StormRoc.tsx`, `stormRocAssets.ts`, `stormRocMotion.hot.ts`), the `ROC_` constants and the weak-point ids
+(`wing-gem-*` are the storm lanterns, `chest-gem` the storm core, so `level9-boss-chest.png` keeps its name) stay.
+The wing sails pitch about their middle spar, where the lanterns hang, and fold only on defeat, because weak points sit
+in the root frame: a sail that swung would leave its lantern floating.
+**Consequences:** "Roc" in code names this boss. A rename is a pure refactor for later, if it is ever worth the churn.
+
+## 2026-12-11 — Reduced camera motion rides inversions facing the way in (builder, #1823)
+
+**Context:** With the horizon held (world-up), a loop's look turns through vertical and comes out facing backwards over the top: a plain world-up `lookAt` flips 180° there.
+**Decision:** `comfortLook` keeps a compass heading frame to frame and takes a look whose heading would reverse mirrored, so a loop tips the view up, levels it at the top and tips it down, never turning round; pitch is capped at 60° and the heading holds while the look is near vertical. The switch also zeroes everything `effectiveShakeScale` scales (rig lean, FOV kick, rumble, shake, wind streaks), like reduced motion.
+**Consequences:** A track that truly reverses through a vertical (a shuttle spike) would be ridden still facing the way in. The intro tour and photo camera keep their own motion.
+
+## 2026-12-16 — The Medusa's broken stare runs the ride's clock ahead, then lets it catch back (Builder, #1627)
+
+**Context:** The stone gaze should slow the car to a crawl and let it lurch on when the stare breaks, but the v2 ride is a plan solved ahead by ride time, and spawning predicts the car from that plan (`rideProfile`).
+**Decision:** The crawl is authored in the plan (two beats, 49.5–54 s, on a short straight in level 6's finale). Breaking the stare frees it through the ride's drag slot (`track/rideDrag.hot.ts`, level 8's snags use it to hold the ride back): the plan's clock runs 4× through what is left of the crawl, then slower in proportion until it meets the level clock at the 60 s beat. The plan itself is never re-solved at runtime.
+**Consequences:** Between a break and 60 s the car is up to ~0.6 m (~30 units) ahead of where spawning predicts it, small against the hall (the crawl itself is that short). A later beat-pinned mechanic that frees the car the same way must also hand the clock back by its next beat, or the run's end finds the car off its storyboard.
+
+## 2026-12-16 — Shared JS stays at 530 KB gz; PRs over it wait for the Mine Wyrm (Director, #1704, #1632)
+
+**Context:** `main` measures 529.9 KB gz of shared JS (542,598 B) against `sharedJsGzipKB` 530. Two PRs are now just
+over it. PR #1704 (level 6's catch, #1393) adds the `ropeBite` and `cheer` cues and is ~0.1 KB over. PR #1632 (level 1's
+balloon animals, #1608) adds shared scoring and spawner code and is 86 B over. Both asked for a raise to 531.
+The Mine Wyrm (#1337, PR #1718, back in QA with `ship-check` green on 16 Dec) takes the Golden Blimp out of shared JS,
+because only the Theme Park imports it now. That brings shared JS down to ~524.5 KB (decision 2026-12-14, #1836, which
+raised `world-themePark` 19 → 21 for it).
+
+**Decision:** No raise. `sharedJsGzipKB` stays 530. PRs #1704 and #1632 wait for PR #1718 to merge, then merge `main`,
+run `ship-check` and go back to QA. Once #1718 lands, the ~5 KB it frees covers both PRs (~0.3 KB) and #1447's world cues (3.3 KB, #1764).
+
+**Consequences:** #1475 (waits on #1393) and #1342 (waits on #1608) stay blocked a little longer. If #1718 is sent
+back, the next Director run decides again (the fallback is +1 KB to 531, `jsTotalGzipKB` +1). Winning shared JS back
+in general is still #1682.
+
+## 2026-12-16 — Level mechanics register themselves (Builder, #1726)
+
+**Decision:** a level mechanic is a module `biomes/<biome>/mechanics/<id>.ts` (file name = id) exporting `mechanic: LevelMechanic<'<id>'>` and adding its config type to `LevelMechanicConfigs` (`src/types/level.ts`) by `declare module '@/types/level'` declaration merging. Each world's `world.ts` gathers its folder with an eager `import.meta.glob`, so the code ships in that world's chunk; `LevelScene` picks what the level's `mechanics` lists (`runMechanics`: `dayOnly`, `notInBossRush`) and `BiomeEnvironment` mounts it after the Features.
+
+**Why:** the five shared files every mechanic edited (level types, registry, `shared/types.ts`, `LevelScene`, `BiomeEnvironment`) were where approved PRs kept conflicting. Declaration merging keeps the level config typed with no shared line per mechanic; the file name as id keeps one source of truth. The cost: a tsconfig project that typechecks code reading a mechanic's config must include the `mechanics/*.ts` files (the new-world templates' does).
+
+**Migration:** in batches per level, behaviour-identical (rule 7: the old per-mechanic props live beside the registry until their batch moves). First batch: level 4's `mammoth` and `shelfBreak`.
+
+## 2026-12-16 — world-themePark 21 → 22 KB gz for the Golden Blimp's distant pass (Director, #1871, #1463)
+
+**Context:** PR #1872 (#1463, the Golden Blimp's distant pass that snags level 1's Runaway Wheel) measures
+`world-themePark` at 21.4 KB gz (21,913 B) against 21 (main 20.8). The ~0.6 KB is new code only (`blimpFlyover.ts`,
+`blimpFlyover.hot.ts`, `BlimpFlyover.tsx`); the hull, propeller, gondola and grapple are reused from the chunk, and
+inlining its one borrowed helper saved nothing. #1463 is a #1372 follow-up, so it got no "Build issues" room when the
+per-world budgets were set (4 Dec, ~2 KB a build issue). Shared JS is unchanged (526.2 of 530).
+
+**Decision:** Raise `worldChunkGzipKB.themePark` 21 → 22, and `jsTotalGzipKB` 808 → 809 so it stays the sum of the
+world budgets plus `sharedJsGzipKB` (`scripts/bundleBudgets.test.ts`). It is a player-visible set piece in the
+Theme Park's own chunk, which is how the per-world budgets are meant to be spent (#1509). PR #1872 applies those two
+lines in its own `budgets.json`. This docs PR leaves `budgets.json` alone so the two don't collide.
+
+**Consequences:** About 0.6 KB of Theme Park room is left after #1463. The next Theme Park set piece that needs more
+asks again, and doesn't get it by default.
+
+## 2026-12-16 — Stone pests: a flat shatter bonus, not double score, and a wave her stare lets loose (Builder, #1892)
+
+**Context:** Level 6's brief (d) has the Medusa's gaze turn the pests to stone, a stone pest shattering on one hit for
+double score. The Director (7 Dec, on #1627) noted double score works against #1746's cross-level score band, and the
+`challenge` gate's base share sat at 76% of its 80% cap. Every paced wave arrives before the boss, so no pest was alive in
+the stare (~46–54 s) to turn to stone.
+**Decision:** A stone pest's shatter pays a flat `STONE_GAZE.shatterBonus` (10) on top of its kill, scored like a Flash
+Freeze statue's (`scoreShatter`, the `shatter` tally), outside `maxScore` and the base share; `scoreSources/stonePests.ts`
+bounds it by every enemy of a Medusa level, as Flash Freeze's does. Six rats wait from 41 s for her stare (`releasedBy:
+STONE_GAZE.event`, `withWavesAt`), let loose as the stone leaves her eyes so it catches them where they land, in
+two `line` formations on the pit floor left of the rails, as near the car as the floor shows in her stare's view (rats
+nearer run under the car before the stone reaches them, and her dais, the rails and the combo ring hide the rest), so the stare always has pests to catch; their kills are in `maxScore` (3890 → 3998).
+Stone is any live pest inside `PETRIFY`'s reach and outside `PETRIFY_BREAK`: it holds still, wears
+`ENEMY_STONE_MAT` (the ice's program) and ignores `absorbHit`. That stone is a darker grey than the hall's petrify grey,
+with a bright chalk rim: in the hall's own grey a statue on the petrified floor didn't read at all (#1900).
+**Consequences:** Doubling a pest's points would need the score band and base share re-measured.
+Any boss that sets `PETRIFY` turns pests to stone (only the Medusa does).
+
+## 2026-12-17 — Level 6's stare rats drawn 3x, not moved nearer (Builder, #1904)
+
+**Context:** QA of #1900: the six rats her stare turns to stone were ~10 px flecks at 1x, ~850 units out on the pit floor
+(the nearest floor her stare's view shows), and read as rubble.
+**Decision:** A new `EnemyWave.scale` draws a formation wave larger; the stare rats are drawn at 3x (hit spheres too), spaced
+1.5x wider so they don't overlap, and moved 50–100 units further ahead so the larger bodies clear the bottom of the screen.
+Moving them nearer was ruled out: nearer floor is out of her stare's view, and #1900 found rats nearer run under the car
+before the stone reaches them. Wall ledges would have needed a new placement for one wave.
+**Consequences:** The stare rats are giant rats, readable as stone statues at 1x; their larger hit spheres make the shatter
+easier, which the flat bonus (`STONE_GAZE.shatterBonus`) already keeps out of the score band.
