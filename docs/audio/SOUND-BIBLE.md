@@ -309,7 +309,7 @@ These are measured on offline renders, at default settings, with nothing else pl
   has its own gun (transient and body; the pickup guns take its transient), hit tick, kill accent over every kill family
   (the family says what the enemy was, the accent where it died) and combo-tier instrument and drums: `SFX_COLOUR` in
   `src/audio/sfxColour.ts`, unique per world (`arcade.test.ts`). Since #1447 each world also has its own cue set
-  (`SFX_COLOUR[biome].cue` → `src/audio/arcade/cues.ts`): the wave tell, the FRENZY sting and its one-bar lift, the boss's
+  (level 1's in `src/audio/arcade/cues.ts`, every other world's in its own chunk, `biomes/<biome>/cues.ts`): the wave tell, the FRENZY sting and its one-bar lift, the boss's
   arrival / hit / defeat, the pickup and the results stars, voiced from its score's instruments in its row's treatment (the
   standoff's tolling bell and whistle, the dub-out's echo throws, the waltz's hemiola, the forge's doom chord, the aerobics
   count-off, the noir scratch, the ensemble's call and response, the gale, the music box winding down). Every world's cue

@@ -60,30 +60,30 @@
   "bar": null,
   "metrics": {
     "seconds": 21.1,
-    "integrated": -24.1,
-    "shortTermMax": -21.9,
-    "lra": 18.1,
-    "truePeak": -8,
+    "integrated": -24.3,
+    "shortTermMax": -22.2,
+    "lra": 19.4,
+    "truePeak": -7.8,
     "clipped": 0,
-    "silence": 1.4,
+    "silence": 1.6,
     "correlation": 0.992,
-    "below30Db": -34.9,
+    "below30Db": -35.2,
     "bands": {
       "sub": {
-        "pct": 0.5,
-        "db": -23.1
+        "pct": 0.6,
+        "db": -22.2
       },
       "low": {
-        "pct": 21.7,
-        "db": -6.6
+        "pct": 22.6,
+        "db": -6.5
       },
       "mid": {
-        "pct": 65.3,
+        "pct": 66.3,
         "db": -1.8
       },
       "presence": {
-        "pct": 11.8,
-        "db": -9.3
+        "pct": 9.9,
+        "db": -10.1
       },
       "air": {
         "pct": 0.7,
@@ -91,7 +91,7 @@
       },
       "below30": {
         "pct": 0,
-        "db": -34.9
+        "db": -35.2
       }
     },
     "seamJumps": [],
@@ -100,26 +100,26 @@
       {
         "t": 0.3,
         "name": "wave tell",
-        "peakDb": -9.9,
-        "tailMs": 1654
+        "peakDb": -10,
+        "tailMs": 1348
       },
       {
         "t": 2.5,
         "name": "FRENZY sting",
-        "peakDb": -8.4,
-        "tailMs": 1559
+        "peakDb": -8.6,
+        "tailMs": 1238
       },
       {
         "t": 4.9,
         "name": "FRENZY lift (held 3.6 s)",
-        "peakDb": -22.1,
-        "tailMs": 3904
+        "peakDb": -22.9,
+        "tailMs": 3854
       },
       {
         "t": 9.1,
         "name": "boss arrival",
-        "peakDb": -11.2,
-        "tailMs": 3187
+        "peakDb": -11.4,
+        "tailMs": 3152
       },
       {
         "t": 12.3,
@@ -142,7 +142,7 @@
       {
         "t": 16.6,
         "name": "pickup chime",
-        "peakDb": -10.8,
+        "peakDb": -10.9,
         "tailMs": 1198
       },
       {
@@ -154,33 +154,33 @@
       {
         "t": 18.6,
         "name": "star chime 2",
-        "peakDb": -12.5,
+        "peakDb": -12.4,
         "tailMs": 797
       },
       {
         "t": 19.4,
         "name": "star chime 3",
-        "peakDb": -11.4,
-        "tailMs": 1644
+        "peakDb": -11.8,
+        "tailMs": 1594
       }
     ]
   },
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -24.1,
+      "value": -24.3,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "Short-term max",
-      "value": -21.9,
+      "value": -22.2,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -8,
+      "value": -7.8,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -194,7 +194,7 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -34.9,
+      "value": -35.2,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
@@ -208,13 +208,13 @@
     },
     {
       "label": "Loudness range",
-      "value": 18.1,
+      "value": 19.4,
       "unit": "LU",
       "status": "info"
     },
     {
       "label": "Digital silence",
-      "value": 1.4,
+      "value": 1.6,
       "unit": "%",
       "status": "info"
     }
