@@ -3,6 +3,7 @@ import { campaignScoreLimits, scoreLimits } from '@/levels/scoreLimits'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES } from '@/levels/scoring'
 import { SHELL_COUNT } from '@/levels/environments/biomes/themePark/ringTheBell'
+import { stonePests } from '@/levels/scoreSources'
 import { LEVEL_LIMITS } from './levelLimits'
 
 describe('api level limits', () => {
@@ -26,6 +27,7 @@ describe('api level limits', () => {
     const everyRun = level6.enemies.filter((w) => !w.route).reduce((n, w) => n + w.count, 0)
     const medusa = scoreLimits({ ...level6, enemies: [] }).maxKills
     expect(LEVEL_LIMITS.level6.maxKills).toBe(everyRun + v8[0].count + medusa)
-    expect(LEVEL_LIMITS.level6.maxScore).toBe((level6.maxScore + GOLDEN_TARGET.score) * 5)
+    // Stone pests (#1892): any of its pests shattered in the Medusa's gaze.
+    expect(LEVEL_LIMITS.level6.maxScore).toBe((level6.maxScore + GOLDEN_TARGET.score + stonePests.maxScore!(level6)) * 5)
   })
 })
