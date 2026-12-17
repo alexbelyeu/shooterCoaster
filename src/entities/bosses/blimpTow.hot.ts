@@ -49,11 +49,12 @@ export function crippledPitch(since: number): number {
 /**
  * The hand-off back onto the rails (#1890), from the second the car touches them at the tow's end: the hook holds it
  * `hold` s more, then opens and its line whips `whipUp` units up and away towards the blimp as it reels in over
- * `whipSeconds`. Beaten, the blimp then drifts `aside` units to the rider's right as it falls (time constant `asideTau`),
- * and crashes there: in level 1's finale that is beyond the track's west end, clear of the rails and in the view while the
- * car rides on to its turn home (`blimpMotion.test.ts`). Not beaten, it climbs away at `climb` units a second squared.
+ * `whipSeconds`. Beaten, the blimp then drifts `aside` units to the rider's right and `back` towards it as it falls (time
+ * constant `driftTau`; back so it lands nearer, inside the view the set-down's descent pitches down), and crashes there: in
+ * level 1's finale that is beyond the track's west end, clear of the rails and in the view while the car rides on to its
+ * turn home (`blimpMotion.test.ts`). Not beaten, it climbs away at `climb` units a second squared.
  */
-export const BLIMP_HANDOFF = { hold: 0.4, whipSeconds: 0.6, whipUp: 60, aside: 160, asideTau: 0.7, climb: 50 } as const
+export const BLIMP_HANDOFF = { hold: 0.4, whipSeconds: 0.6, whipUp: 60, aside: 160, back: 150, driftTau: 0.7, climb: 50 } as const
 
 export type HandoffStage = 'held' | 'whip' | 'free'
 
@@ -69,9 +70,9 @@ export function whipProgress(since: number): number {
   return 1 - (1 - u) * (1 - u)
 }
 
-/** How far a crashing blimp has drifted to the rider's right, `sinceFall` s after it began to fall. */
-export function crashAside(sinceFall: number): number {
-  return sinceFall <= 0 ? 0 : BLIMP_HANDOFF.aside * (1 - Math.exp(-sinceFall / BLIMP_HANDOFF.asideTau))
+/** How much of its drift (`aside`, `back`) a crashing blimp has made, `sinceFall` s after it began to fall: 0 … 1. */
+export function crashDrift(sinceFall: number): number {
+  return sinceFall <= 0 ? 0 : 1 - Math.exp(-sinceFall / BLIMP_HANDOFF.driftTau)
 }
 
 /** How far an escaping blimp has climbed, `since` s after it let go. */

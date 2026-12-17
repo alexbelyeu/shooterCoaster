@@ -3284,12 +3284,16 @@ async function bossCheck(page, check) {
   // Level 1's hand-off (#1890): beaten over the tow, the blimp holds the car to its end; jumped there, the car is set down
   // and let go (`<level>-<name>.png`, the line whipping away), and the blimp crashes beside the track in the view.
   if (handoff) {
-    await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, handoff.at)
-    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    for (const t of [handoff.settleAt, handoff.at]) {
+      await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+      await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+      if (t === handoff.settleAt) await stepBoss(page, TOW_SHOT_SETTLE_S, {})
+    }
     if ((await stepBoss(page, 0, { event: 'release' })) === null) problems.push(`the beaten blimp never let go of the car at the tow's end (blimp:release, ride at ${handoff.at})`)
     await page.screenshot({ path: path.join(OUT, `${level}-${handoff.name}.png`), timeout: SHOT_TIMEOUT })
     if ((await stepBoss(page, 0, { event: 'crash' })) === null) problems.push('the beaten blimp never crashed after letting go (blimp:crash)')
-    await stepBoss(page, BOSS_STEP, {})
+    // Past the burst of its dust, deflating.
+    await stepBoss(page, 2 * BOSS_STEP, {})
     const inView = await page.evaluate(() => {
       const box = window.__SC_TEST__.boss().box
       return box !== null && box.maxX > 0 && box.minX < innerWidth && box.maxY > 0 && box.minY < innerHeight

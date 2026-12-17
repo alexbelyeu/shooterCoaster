@@ -16,7 +16,7 @@ import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
-import { BLIMP_TOW as TOW, crashAside, crippledDrop, crippledPitch, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
+import { BLIMP_TOW as TOW, BLIMP_HANDOFF, crashDrift, crippledDrop, crippledPitch, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
@@ -223,10 +223,11 @@ export default function GoldenBlimp(props: BossProps) {
         motion.rightX = -h.z
         motion.rightZ = h.x
       } else if (motion.towed) {
-        // Let go of the car, it falls off to the rider's right, beside the track (`BLIMP_HANDOFF.aside`).
-        const aside = crashAside(sinceFall)
-        root.position.x = motion.fallX + motion.rightX * aside
-        root.position.z = motion.fallZ + motion.rightZ * aside
+        // Let go of the car, it falls off to the rider's right and back towards it, beside the track (`BLIMP_HANDOFF`).
+        const drift = crashDrift(sinceFall)
+        const { aside, back } = BLIMP_HANDOFF
+        root.position.x = motion.fallX + (motion.rightX * aside - motion.rightZ * back) * drift
+        root.position.z = motion.fallZ + (motion.rightZ * aside + motion.rightX * back) * drift
       } else {
         root.position.x += (_anchor.x - root.position.x) * k
         root.position.z += (_anchor.z - root.position.z) * k

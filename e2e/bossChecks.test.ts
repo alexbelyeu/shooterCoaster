@@ -52,9 +52,11 @@ describe('the boss step rides to its boss (#769)', () => {
       if (at.length) expect(at[at.length - 1]).toBeLessThan(check.rideTo!)
     })
 
-    it(`${check.level}: the hand-off is ridden to just past its tow's end (#1890)`, () => {
+    it(`${check.level}: the hand-off is ridden on the line, then just past its tow's end (#1890)`, () => {
       if (!check.handoff) return
       const tow = towOf(shippedLevel(check.level).track.mechanics)!
+      expect(check.handoff.settleAt).toBeGreaterThan(tow.from)
+      expect(check.handoff.settleAt).toBeLessThan(tow.to)
       expect(check.handoff.at).toBeGreaterThan(tow.to)
       expect(check.handoff.at).toBeLessThan(tow.to + 0.005)
     })
