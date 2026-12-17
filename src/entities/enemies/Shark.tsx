@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
@@ -6,7 +6,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE } from './seaDive.hot'
 import { SHARK_BODY_GEO, SHARK_MAT, SHARK_TAIL_GEO, SHARK_TAIL_ROOT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
-import { SHARKS, SHOAL_FLEE, createSharkPost, huntTarget, join, leave, postShark, sharkDown } from './shoalFlee.hot'
+import { SHOAL_FLEE, huntTarget, scareShoal } from './shoalFlee.hot'
 import { SURF_RELEASE, rogueWaveNow, surfPoint } from '@/levels/environments/biomes/ocean/rogueWave.hot'
 
 /** Tail beats (radians of swim phase per game second) and the sweep's amplitude; the body yaws against it. */
@@ -23,7 +23,7 @@ const SURF_SWAY_RATE = 0.8
  * A toy shark (brief: docs/art/ENEMIES.md) in two draw calls, body and tail, nose to the rider, circling beside the
  * track: its tail sweeps, the body swaying against it, and it rolls into its turn. Shot, it flinches nose-up; left too
  * long, it dives (`useSeaDive`). One surfing the Rogue Wave (`surf`, #1375) rides in its face at the car instead, and is
- * gone with it once the crest passes under the car. Every shark sets off a flying-fish shoal it swims near (`shoalFlee.hot.ts`,
+ * gone with it once the crest passes under the car. Every shark swimming in the sea (not surfing) sets off a flying-fish shoal it comes near (`shoalFlee.hot.ts`,
  * #1614); one that `hunts` leaves its circle to swim straight at the nearest shoal, and on past it once the shoal has burst.
  */
 export default function Shark(props: EnemyProps) {
@@ -46,13 +46,7 @@ export default function Shark(props: EnemyProps) {
   const camera = useThree((s) => s.camera)
   const dive = useSeaDive('shark', props.onEscape !== undefined)
 
-  const [post] = useState(createSharkPost)
-  useEffect(() => {
-    join(SHARKS, post)
-    return () => leave(SHARKS, post)
-  }, [post])
-  // A hunter's run: straight at the shoal, then on the same way once it has burst (or the hunt runs out).
-  const hunting = useRef(props.hunts === true)
+  const hunts = props.hunts
 
   const surf = props.surf
   const updatePosition = useCallback(
@@ -67,23 +61,22 @@ export default function Shark(props: EnemyProps) {
         surfPoint(wave, rogueWaveNow.shape, surf + SURF_SWAY * sway, mesh.position)
         h.x = wave.dirX - wave.dirZ * 0.3 * sway
         h.z = wave.dirZ + wave.dirX * 0.3 * sway
-        postShark(post, mesh.position.x, mesh.position.z, h.x, h.z)
         if (tailRef.current) tailRef.current.rotation.y = TAIL_SWEEP * Math.sin(time * SWIM_RATE + swim)
         return
       }
-      const mark = hunting.current && time - startTime.current < SHOAL_FLEE.huntSeconds ? huntTarget(mesh.position.x, mesh.position.z) : null
+      // A hunter's run: straight at the shoal while it waits, then on the same way.
+      const mark = hunts ? huntTarget(mesh.position.x, mesh.position.z) : null
       if (mark) {
         const dx = mark.x - mesh.position.x
         const dz = mark.z - mesh.position.z
         const d = Math.hypot(dx, dz) || 1
         h.x = dx / d
         h.z = dz / d
-      } else hunting.current = false
-      if (props.hunts) {
+      }
+      if (hunts) {
         // Straight on, at the hunt's pace; it dives once the hunt is over.
-        const step = Math.min(SHOAL_FLEE.huntSpeed * delta, mark ? Math.hypot(mark.x - mesh.position.x, mark.z - mesh.position.z) : Infinity)
-        mesh.position.x += h.x * step
-        mesh.position.z += h.z * step
+        mesh.position.x += h.x * SHOAL_FLEE.huntSpeed * delta
+        mesh.position.z += h.z * SHOAL_FLEE.huntSpeed * delta
       } else {
         const a = phase + rate * (time - startTime.current)
         mesh.position.x = spawnPos.x + radius * (Math.cos(a) - Math.cos(phase))
@@ -95,7 +88,7 @@ export default function Shark(props: EnemyProps) {
       const sunk = mark ? 0 : dive(mesh, time)
       if (sunk >= 1) return 'escaped' as const
       mesh.position.y = 2 - sunk * SEA_DIVE.depth
-      postShark(post, mesh.position.x, mesh.position.z, h.x, h.z)
+      scareShoal(mesh.position.x, mesh.position.z, h.x, h.z, time)
 
       const beat = Math.sin(time * SWIM_RATE + swim)
       if (tailRef.current) tailRef.current.rotation.y = TAIL_SWEEP * beat
@@ -104,14 +97,13 @@ export default function Shark(props: EnemyProps) {
         rigRef.current.rotation.x = 0.04 * Math.sin(time * SWIM_RATE * 0.5 + swim)
       }
     },
-    [orbit, dive, surf, post, props.hunts],
+    [orbit, dive, surf, hunts],
   )
 
   const onHit = useCallback(() => {
-    sharkDown(post)
     if (rigRef.current) rigRef.current.rotation.set(-0.45, 0, 0.3)
     if (tailRef.current) tailRef.current.rotation.y = 0.8
-  }, [post])
+  }, [])
 
   useFrame(() => {
     const model = modelRef.current

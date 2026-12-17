@@ -251,28 +251,10 @@ export const FFISH_WING_MAT = withRim(new THREE.MeshPhongMaterial({
 }), FFISH_RIM)
 
 /** For ShaderWarmup (`warmable.ts`). */
-/**
- * A flying fish waiting in its shoal under the water (#1614): a dark patch on the surface, soft-edged, flecked with silver
- * glints that flicker cell by cell in world space, so neighbours' patches merge into one shimmer. A unit disc in the xz plane.
- */
-export const SHOAL_SHIMMER_GEO = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2)
-export const SHOAL_SHIMMER_MAT = new THREE.ShaderMaterial({
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 } }]),
-  // Kept terse: GLSL strings ship unminified in the ocean world's chunk (its budget, #1614).
-  vertexShader: `#include <fog_pars_vertex>
-varying vec2 u,w;void main(){u=uv*2.-1.;vec4 p=modelMatrix*vec4(position,1.);w=p.xz;vec4 mvPosition=viewMatrix*p;gl_Position=projectionMatrix*mvPosition;
-#include <fog_vertex>
-}`,
-  fragmentShader: `#include <fog_pars_fragment>
-uniform float uTime;varying vec2 u,w;void main(){float r=length(u),f=step(.9,fract(sin(dot(floor(w*.22),vec2(12.99,78.23))+floor(uTime*7.)*.73)*43758.5))*step(r,.8);gl_FragColor=vec4(mix(vec3(.02,.1,.14),vec3(.88,.94,.98),f),(1.-smoothstep(.3,1.,r))*.62+f*.35);
-#include <fog_fragment>
-}`,
-  transparent: true,
-  depthWrite: false,
-  fog: true,
-  polygonOffset: true,
-  polygonOffsetFactor: -2,
-  polygonOffsetUnits: -2,
+/** A flying fish waiting in its shoal under the water (#1614): a dark patch on the surface, a unit disc in the xz plane. */
+export const SHOAL_SHIMMER_GEO = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2)
+export const SHOAL_SHIMMER_MAT = new THREE.MeshBasicMaterial({
+  color: '#06262e', transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 })
 
 export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, ...JELLY_CHARGE_MATS, FFISH_MAT, FFISH_WING_MAT, SHOAL_SHIMMER_MAT]

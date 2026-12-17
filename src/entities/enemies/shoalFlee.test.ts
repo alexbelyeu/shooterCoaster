@@ -1,20 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import {
-  SHOAL_FLEE, SHOAL_STAGE, awayProgress, createSharkPost, createShoalFish, fleeHeading, huntTarget, postShark, sharkDown, shoalStep,
-  type SharkPost, type ShoalFish,
-} from './shoalFlee.hot'
+import { SHOAL_FLEE, SHOAL_STAGE, createShoalFish, fleeHeading, huntTarget, scareShoal, shoalStep, type ShoalFish } from './shoalFlee.hot'
 
-/** A live shark at (`x`, `z`) heading (`dirX`, `dirZ`). */
-const shark = (x: number, z: number, dirX = 1, dirZ = 0): SharkPost => {
-  const s = createSharkPost()
-  postShark(s, x, z, dirX, dirZ)
-  return s
-}
+/** A swimming shark at (`x`, `z`) heading (`dirX`, `dirZ`). */
+type Shark = [number, number, number, number]
+const shark = (x: number, z: number, dirX = 1, dirZ = 0): Shark => [x, z, dirX, dirZ]
 /** Seven fish in a line across x = 0, 50 apart, as `fishShoal` places them (`LevelRegistry.ts`). */
 const line = (): ShoalFish[] => Array.from({ length: 7 }, (_, i) => createShoalFish(0, (i - 3) * 50))
 /** Steps every fish at each game time in `times`; the stage of each after the last. */
-const run = (shoal: ShoalFish[], sharks: SharkPost[], times: number[]) => {
-  for (const t of times) for (const f of shoal) shoalStep(f, t, sharks, shoal)
+const run = (shoal: ShoalFish[], sharks: Shark[], times: number[]) => {
+  for (const t of times) {
+    for (const [x, z, dx, dz] of sharks) scareShoal(x, z, dx, dz, t, shoal)
+    for (const f of shoal) shoalStep(f, t, shoal)
+  }
   return shoal.map((f) => f.stage)
 }
 const frames = (from: number, to: number) => Array.from({ length: Math.round((to - from) * 60) + 1 }, (_, i) => from + i / 60)
@@ -33,21 +30,17 @@ describe('shoalFlee (#1614, flees-a-predator)', () => {
     expect(order[0]).toBe(0)
     for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThanOrEqual(order[i - 1])
     expect(order[6] - order[0]).toBeGreaterThanOrEqual(3 * SHOAL_FLEE.ripple)
-    expect(shoal.filter((f) => f.first)).toEqual([shoal[0]])
     // Every fish flees the same shark.
     for (const f of shoal) expect([f.fromX, f.fromZ]).toEqual([-100, -170])
   })
 
-  it('shark shot first: the shoal stays under and slips away, never a target (maxScore counts the line where it bursts: LevelRegistry.test.ts)', () => {
+  it('shark shot first: the shoal stays under and is gone, never a target (maxScore counts the line where it bursts: LevelRegistry.test.ts)', () => {
     const shoal = line()
-    const s = shark(-300, 0)
-    sharkDown(s)
-    s.x = 0
-    const stages = run(shoal, [s], frames(0, SHOAL_FLEE.waitSeconds + 0.1))
+    // Its hunter shot out of reach: no shark swims on to it.
+    const stages = run(shoal, [], frames(0, SHOAL_FLEE.waitSeconds + 0.1))
     expect(stages).toEqual(Array(7).fill(SHOAL_STAGE.away))
     expect(shoal.every((f) => f.burstAt < 0)).toBe(true)
-    const t = SHOAL_FLEE.waitSeconds + SHOAL_FLEE.awaySeconds + 0.2
-    expect(shoal.every((f) => awayProgress(f, t) === 1)).toBe(true)
+    const t = SHOAL_FLEE.waitSeconds + 1
     // Gone for good: a shark that comes later sets nothing off.
     expect(run(shoal, [shark(0, 0)], [t])).toEqual(Array(7).fill(SHOAL_STAGE.away))
   })
@@ -70,10 +63,9 @@ describe('shoalFlee (#1614, flees-a-predator)', () => {
     expect(fleeHeading(f)).toBeCloseTo(SHOAL_FLEE.fan)
   })
 
-  it('a hunter marks the nearest waiting fish in range, none once the shoal has burst', () => {
+  it('a hunter marks the nearest waiting fish, none once the shoal has burst', () => {
     const shoal = line()
     expect(huntTarget(-200, 140, shoal)).toBe(shoal[6])
-    expect(huntTarget(-SHOAL_FLEE.huntRange - 10, 0, shoal)).toBeNull()
     run(shoal, [shark(0, 0)], frames(0, 1))
     expect(huntTarget(-200, 140, shoal)).toBeNull()
   })

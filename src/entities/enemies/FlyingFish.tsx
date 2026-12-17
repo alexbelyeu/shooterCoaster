@@ -9,23 +9,23 @@ import { SEA_DIVE } from './seaDive.hot'
 import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, FFISH_WING_MAT, SHOAL_SHIMMER_GEO, SHOAL_SHIMMER_MAT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 import { gameTime } from '@/core/gameClock'
-import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { DEATH_STYLES } from '@/effects/deathStyles'
-import { waterWaveY } from '@/levels/environments/shared/waterWaves'
-import { SHOAL, SHOAL_FLEE, SHOAL_STAGE, awayProgress, createShoalFish, fleeHeading, join, leave, shoalStep } from './shoalFlee.hot'
+import { SHOAL, SHOAL_FLEE, SHOAL_STAGE, createShoalFish, fleeHeading, shoalStep } from './shoalFlee.hot'
 
 const GRAVITY = 0.08
-/** A waiting fish's shimmer: its patch's half-length and half-width on the water, and how far it drifts as it slips away. */
+/**
+ * A waiting fish's shimmer: its patch's half-length and half-width, and its height, just over the swell's highest crest
+ * (`waterWaves.ts`, ±6.5) so no crest hides it; drawn flat, seen from the car's height it reads as on the water.
+ */
 const SHIMMER_LONG = 34
 const SHIMMER_WIDE = 22
-const AWAY_DRIFT = 60
+const SHIMMER_Y = WATER_Y + 7
 
 /**
  * A flying fish in three draw calls: its painted body (lathe body and belly, dorsal fin, forked tail, eyes) and two
  * swept-back wing-fins. Leaps in parabolic arcs, wings spread when airborne, folded when submerged; left too long, it
  * leaps no more and swims away under the surface (`useSeaDive`). One of a `shoal` (#1614, `shoalFlee.hot.ts`) waits under
  * the water first, a dark shimmer and no target: a shark that comes near sets it off in a high leap fanned ahead of the
- * shark; left alone it slips away, gone unseen.
+ * shark; left alone it shrinks away, gone unseen.
  */
 export default function FlyingFish(props: EnemyProps) {
   // One speed for the whole school, or it strings out.
@@ -48,55 +48,40 @@ export default function FlyingFish(props: EnemyProps) {
   const [fish] = useState(() => (props.shoal ? createShoalFish(spawnPosition.x, spawnPosition.z) : null))
   useEffect(() => {
     if (!fish) return
-    join(SHOAL, fish)
-    return () => leave(SHOAL, fish)
+    SHOAL.push(fish)
+    return () => void SHOAL.splice(SHOAL.indexOf(fish), 1)
   }, [fish])
-  // Fleeing: its heading and its run, a burst's first leap's until it is back in the water.
+  // Fleeing: its heading from the burst on.
   const flee = useRef<number | null>(null)
-  const run = useRef(1)
   const shimmerRef = useRef<THREE.Mesh>(null)
 
   const release = useCallback((): 'wait' | 'go' | 'gone' => {
     const stage = shoalStep(fish!, gameTime())
-    if (stage === SHOAL_STAGE.burst) return 'go'
-    if (stage === SHOAL_STAGE.away && awayProgress(fish!, gameTime()) >= 1) {
-      onEscape?.(id)
-      return 'gone'
-    }
-    return 'wait'
+    if (stage === SHOAL_STAGE.away) onEscape?.(id)
+    return stage === SHOAL_STAGE.burst ? 'go' : stage === SHOAL_STAGE.away ? 'gone' : 'wait'
   }, [fish, id, onEscape])
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const shimmer = shimmerRef.current
     if (!fish || !shimmer) return
-    const time = gameTime()
-    const away = awayProgress(fish, time)
-    const waiting = fish.stage !== SHOAL_STAGE.burst && away < 1
-    shimmer.visible = waiting
-    if (!waiting) return
-    const t = clock.elapsedTime
-    SHOAL_SHIMMER_MAT.uniforms.uTime.value = t
-    const x = fish.x + Math.cos(moveAngle) * AWAY_DRIFT * away
-    const z = fish.z + Math.sin(moveAngle) * AWAY_DRIFT * away
-    const breathe = 1 + 0.12 * Math.sin(t * 2.3 + own.leap * 3)
-    shimmer.position.set(x, waterWaveY(x, z, t) + 0.8, z)
-    shimmer.scale.set(SHIMMER_LONG * breathe * (1 - away), 1, SHIMMER_WIDE * (1 - away * 0.5))
+    // Shrinking away over its last second.
+    const left = Math.min(1, SHOAL_FLEE.waitSeconds - (gameTime() - fish.joinedAt))
+    shimmer.visible = fish.stage === SHOAL_STAGE.under && left > 0
+    shimmer.scale.set(SHIMMER_LONG * left, 1, SHIMMER_WIDE * left)
   })
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
       const dt = delta * 60
       if (fish && flee.current === null) {
-        // The burst: off ahead of the shark in a high leap, out of a splash where the shark set it off.
+        // The burst: off ahead of the shark in a high leap.
         flee.current = fleeHeading(fish)
-        run.current = SHOAL_FLEE.leapRun
         vyRef.current = SHOAL_FLEE.leapRise + SHOAL_FLEE.leapRiseJitter * own.leap
         if (bodyRef.current) bodyRef.current.rotation.y = -flee.current + Math.PI / 2
-        if (fish.first) getExplosionPool()?.explode(mesh.position, DEATH_STYLES.shark)
       }
       const angle = flee.current ?? moveAngle
       const sunk = dive(mesh, time)
-      const speed = flee.current !== null ? run.current : moving() ? moveSpeed : 0
+      const speed = flee.current !== null || moving() ? moveSpeed : 0
       mesh.position.x += Math.cos(angle) * speed * dt
       mesh.position.z += Math.sin(angle) * speed * dt
 
@@ -113,7 +98,6 @@ export default function FlyingFish(props: EnemyProps) {
         if (underFor.current >= SEA_DIVE.diveS) return 'escaped' as const
       } else if (inWater) {
         mesh.position.y = WATER_Y
-        run.current = 1
         submergedTime.current += delta
         if (submergedTime.current > 0.3 + rng() * 0.4) {
           vyRef.current = launchSpeed * (0.8 + rng() * 0.4)
@@ -138,7 +122,7 @@ export default function FlyingFish(props: EnemyProps) {
 
   return (
     <>
-      {fish && <mesh ref={shimmerRef} geometry={SHOAL_SHIMMER_GEO} material={SHOAL_SHIMMER_MAT} position={[spawnPosition.x, WATER_Y, spawnPosition.z]} rotation={[0, -moveAngle, 0]} />}
+      {fish && <mesh ref={shimmerRef} geometry={SHOAL_SHIMMER_GEO} material={SHOAL_SHIMMER_MAT} position={[spawnPosition.x, SHIMMER_Y, spawnPosition.z]} rotation={[0, -moveAngle, 0]} />}
       <EnemyBase {...props} entry={fish ? undefined : props.entry} release={fish ? release : undefined} updatePosition={updatePosition}>
         <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle + Math.PI / 2, 0]}>
           <mesh geometry={FFISH_GEO} material={FFISH_MAT} />
