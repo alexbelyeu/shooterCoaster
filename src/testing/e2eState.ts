@@ -330,6 +330,8 @@ export const e2eDeaths = {
   spawned: 0,
   live: 0,
   lastStyle: '',
+  /** The newest enemy kill's burst (`emitKill`): ambient bursts (a repair drone's weld sparks) don't overwrite it (#1905). */
+  killStyle: '',
   hasLast: false,
   last: new THREE.Vector3(),
 }
