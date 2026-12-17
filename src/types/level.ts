@@ -407,18 +407,10 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
-  /** Overgrowth (#1415, `biomes/jungle/overgrowth.ts`): creepers grow across the rails, a cut one a bonus outside `maxScore`; level 8 only. */
-  overgrowth?: boolean
   /** Crosswind (#1398, `combat/crosswind.ts`): the gusts that bend every shot, on the level timer; the bonus share in `maxScore`. */
   crosswind?: readonly Gust[]
   /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
-  /**
-   * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
-   * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
-   * `scoreLimits` (built from the registry alone) counts them.
-   */
-  sluice?: true
   /** The level's mechanics by id, each a module in its world's `mechanics/` folder (`levels/levelMechanics.ts`, #1726). */
   mechanics?: LevelMechanics
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */

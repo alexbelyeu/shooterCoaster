@@ -11,7 +11,7 @@ import { levelSeconds } from '@/core/gameClock'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { e2eSluice, isE2E } from '@/testing/e2eState'
 import { curtainCrossings } from './curtain'
-import { type SluiceState, dryFront, sheetDown, wetAt } from './sluice'
+import { dryFront, mountedSluice, sheetDown, wetAt } from './sluice'
 
 /** The water hitting the car: a kick lighter than the ocean's splashdown (none with reduced motion, `effectiveShakeScale`). */
 const CURTAIN_TRAUMA = 0.45
@@ -25,7 +25,7 @@ const SPRAY_UP = 10
  * (`curtainCrossings`), as the ride's progress passes the crossing; none where level 8's shut sluice (#1416) has run the
  * sheet dry at the car's height.
  */
-export default function CurtainSplash({ track, sluice }: { track: ArcTable; sluice: SluiceState | null }) {
+export default function CurtainSplash({ track }: { track: ArcTable }) {
   const crossings = useMemo(() => curtainCrossings(track).map((c) => c.index), [track])
   const at = useMemo(() => new THREE.Vector3(), [])
   const last = useRef(0)
@@ -37,6 +37,7 @@ export default function CurtainSplash({ track, sluice }: { track: ArcTable; slui
     if (t <= was) return // a new run starts back at the station
     for (const i of crossings) {
       if (track.t[i] <= was || track.t[i] > t) continue
+      const sluice = mountedSluice.state
       if (sluice && wetAt(dryFront(sluice, levelSeconds()), sheetDown(track.y[i])) < 0.5) continue
       if (isE2E) e2eSluice.splashes += 1
       const j = Math.min(i + 4, track.count - 1)
