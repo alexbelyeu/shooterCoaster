@@ -6,3 +6,8 @@ float waterWave(vec2 xz, float t) {
        + cos((xz.x - xz.y) * 0.005 + t * 1.1) * 1.5;
 }
 `
+
+/** `waterWave` on the CPU, for a mesh that rides the surface (a flying-fish shoal's shimmer, #1614). */
+export function waterWaveY(x: number, z: number, t: number): number {
+  return Math.sin(x * 0.008 + t * 0.8) * 3 + Math.sin(-z * 0.012 + t * 0.6) * 2 + Math.cos((x - z) * 0.005 + t * 1.1) * 1.5
+}
