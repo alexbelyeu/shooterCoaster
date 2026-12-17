@@ -61,7 +61,7 @@ describe('kill pop', () => {
     const { combo } = useGameStore.getState()
     const event = killed.mock.calls[0][0] as EnemyKilledEvent
     expect(event).toEqual({ position: at, combo: combo.count, multiplier: combo.multiplier, score: Math.round(100 * combo.multiplier), sound: 'flutter' })
-    expect(explode).toHaveBeenCalledWith(at, DEATH_STYLES.crow)
+    expect(explode).toHaveBeenCalledWith(at, DEATH_STYLES.crow, true)
     expect(target.scale.x).toBe(1)
     expect(pop.active).toBe(false)
   })
