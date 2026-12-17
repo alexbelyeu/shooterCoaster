@@ -267,6 +267,10 @@ export interface EnemyWave {
   perch?: boolean
   /** Sharks riding the level's Rogue Wave (#1375, `environment.rogueWave`): spread along its crest, in its face until it passes under the car. */
   surf?: boolean
+  /** Flying fish waiting under the water till a shark comes near, then bursting out ahead of it (#1614, `shoalFlee.hot.ts`); followed by a `hunts` wave. */
+  shoal?: boolean
+  /** The wave's sharks swim straight at the nearest flying-fish `shoal` (#1614) instead of circling, and on past it once it bursts. Sharks only. */
+  hunts?: boolean
   /**
    * The wave spills from the biome's moving landmark (`BiomeDefinition.spill`, #1372: prize balloons flung from level 1's
    * runaway Ferris wheel), from wherever it is when the wave arrives (`spawning/spill.ts`): no formation.

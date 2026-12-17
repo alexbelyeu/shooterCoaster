@@ -869,6 +869,8 @@ export default function EnemySpawner({
             orbit={placed.orbit}
             floor={placed.floor}
             surf={placed.surf}
+            hunts={waves[enemy.waveIndex].hunts}
+            shoal={waves[enemy.waveIndex].shoal}
             after={placed.after}
             scale={placed.scale}
             wake={placed.wake}
