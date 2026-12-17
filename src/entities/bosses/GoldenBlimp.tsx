@@ -1,20 +1,20 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
-import { BOSS_DEFEAT_DEATH_STYLE, PARK_DUST_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_DEATH_STYLE, GOLDEN_TARGET_DEATH_STYLE, PARK_DUST_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { eventBus } from '@/core/EventBus'
 import { rideProgress } from '@/track/rideProgress.hot'
-import BossBase, { type BossFrame, type BossProps } from './BossBase'
+import BossBase, { type BossFrame, type BossHitEvent, type BossProps } from './BossBase'
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
 import { BLIMP_LAYOUT, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
 import {
-  BLIMP_BALLOON_MAT, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
+  BLIMP_BALLOON_MAT, BLIMP_BULB_DARK_MAT, BLIMP_BULB_GEOS, BLIMP_BULB_LIT_MAT, BLIMP_BULLSEYE_GEO, BLIMP_BULLSEYE_MAT, BLIMP_HATCH_DOOR_GEO, BLIMP_HATCH_HINGE_Z, BLIMP_TARGET, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
   BLIMP_GONDOLA_MAT, BLIMP_GLINT_GEO, BLIMP_GRAPPLE_GEO, BLIMP_GLINT_MAT, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
 import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
-import { hatchShut, towStage, waitsForTow } from './blimpMotion.hot'
+import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
 import { BLIMP_TOW as TOW, crippledDrop, crippledPitch, grappleReach, hangGrapple, towAnchor } from './blimpTow.hot'
 import { BLIMP_GRAPPLE_EVENT } from '@/track/towCatch.hot'
@@ -53,15 +53,20 @@ const _camPos = new THREE.Vector3()
 const _look = new THREE.Vector3()
 /** Local x the tow centres in the view while balloons are left, between them and the hull. */
 const BALLOONS_X = -150
+/** Then the gondola sits this far beside the rider's line of sight, so the grapple's hook near the car doesn't cover its target (#1889). */
+const GONDOLA_ASIDE = 80
 const _dust = new THREE.Vector3()
 
-function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
-  if (w.id === 'gondola') {
-    return <mesh geometry={BLIMP_GONDOLA_GEO} material={exposed ? BLIMP_GONDOLA_EXPOSED_MAT : BLIMP_GONDOLA_MAT} />
-  }
-  if (w.phase === 1) return <mesh geometry={BLIMP_CELL_GEO} material={exposed ? BLIMP_GONDOLA_EXPOSED_MAT : BLIMP_GONDOLA_MAT} />
-  return <mesh geometry={BALLOON_GEO} material={BLIMP_BALLOON_MAT} scale={BLIMP_LAYOUT.balloonScale} />
-}
+/** Its gondola's hatch opened or shut (#1889), with `'open'` or `'shut'`. */
+export const BLIMP_HATCH_EVENT = 'blimp:hatch'
+/** Radians the hatch's doors swing out to. */
+const DOOR_OPEN = 1.9
+/** The marquee bulbs' chase in the tell, steps a second. */
+const CHASE_RATE = 10
+/** A hit on the open gondola jolts it this much bigger, easing back at this rate a second. */
+const JOLT = 0.18
+const JOLT_RATE = 14
+const GONDOLA_HIT_BURST = scaleDeathStyle(GOLDEN_TARGET_DEATH_STYLE, 1.6)
 
 /** Cables are thin: a shot past one still reaches what is behind it (`lineOfSight.ts`). */
 const SEE_THROUGH = { seeThrough: true }
@@ -94,11 +99,32 @@ export default function GoldenBlimp(props: BossProps) {
     /** Last frame's x, z give its velocity for the floor's lead. */
     lastX: 0,
     lastZ: 0,
+    /** The hatch as last told (`BLIMP_HATCH_EVENT`), and the gondola's last hit. */
+    hatchShut: true,
+    hitPending: false,
+    hitAt: -Infinity,
   }).current
   const prop = useRef<THREE.Mesh>(null)
   const glint = useRef<THREE.Mesh>(null)
   const grapple = useRef<THREE.Mesh>(null)
   const hook = useRef<THREE.Mesh>(null)
+  const gondola = useRef<THREE.Group>(null)
+  const doorL = useRef<THREE.Mesh>(null)
+  const doorR = useRef<THREE.Mesh>(null)
+  const bulbsA = useRef<THREE.Mesh>(null)
+  const bulbsB = useRef<THREE.Mesh>(null)
+
+  // A hit on the open target: the hidden golden target's gold sparks, and the gondola jolts (#1889).
+  useEffect(() => {
+    const onHit = (e: unknown) => {
+      const hit = e as BossHitEvent
+      if (hit.id !== props.id || hit.weakPoint !== 'gondola' || hit.destroyed) return
+      motion.hitPending = true
+      getExplosionPool()?.explode(hit.position, GONDOLA_HIT_BURST)
+    }
+    eventBus.on('boss:hit', onHit)
+    return () => eventBus.off('boss:hit', onHit)
+  }, [motion, props.id])
 
   const land = useCallback(
     (root: THREE.Object3D, sinceDefeat: number) => {
@@ -140,7 +166,7 @@ export default function GoldenBlimp(props: BossProps) {
       if (!motion.placed && carrying) motion.blend = 1
       motion.blend += ((carrying ? 1 : 0) - motion.blend) * (1 - Math.exp(-dt / TOW.blendTau))
       if (motion.blend > 0.001) {
-        motion.centre += ((currentPhase(state) === 0 ? BALLOONS_X : hullX) - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
+        motion.centre += ((currentPhase(state) === 0 ? BALLOONS_X : hullX + GONDOLA_ASIDE) - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), motion.centre)
         if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
         _anchor.lerp(_towAnchor, motion.blend)
@@ -210,8 +236,29 @@ export default function GoldenBlimp(props: BossProps) {
       const waiting = motion.waits && !motion.towed && sinceDefeat < 0
       for (let i = 0; i < TOW_POINTS.length; i++) retract(TOW_POINTS[i], waiting)
       if (sinceDefeat < 0 && !waiting && motion.exposedAt < 0 && currentPhase(state) === 1) motion.exposedAt = age
-      retract('gondola', waiting || (sinceDefeat < 0 && motion.exposedAt >= 0 && hatchShut(age - motion.exposedAt)))
+      const hatchLive = !waiting && sinceDefeat < 0 && motion.exposedAt >= 0
+      const sinceExposed = age - motion.exposedAt
+      const shut = waiting || (hatchLive && hatchShut(sinceExposed))
+      retract('gondola', shut)
       if (isExposed(state, 'gondola')) BLIMP_GONDOLA_EXPOSED_MAT.emissiveIntensity = 1 + 0.6 * Math.sin(age * 7)
+      if (hatchLive && shut !== motion.hatchShut) {
+        motion.hatchShut = shut
+        eventBus.emit(BLIMP_HATCH_EVENT, shut ? 'shut' : 'open')
+      }
+      // The gallery's target: its doors swing out and its bulbs chase in the tell, all lit while it is open, dark shut.
+      const swing = hatchLive ? hatchSwing(sinceExposed) : 0
+      const door = DOOR_OPEN * swing * swing * (3 - 2 * swing)
+      if (doorL.current) doorL.current.rotation.y = -door
+      if (doorR.current) doorR.current.rotation.y = Math.PI + door
+      const chase = hatchLive && hatchTell(sinceExposed)
+      const step = Math.floor(age * CHASE_RATE) % 2 === 0
+      if (bulbsA.current) bulbsA.current.material = (hatchLive && !shut) || (chase && step) ? BLIMP_BULB_LIT_MAT : BLIMP_BULB_DARK_MAT
+      if (bulbsB.current) bulbsB.current.material = (hatchLive && !shut) || (chase && !step) ? BLIMP_BULB_LIT_MAT : BLIMP_BULB_DARK_MAT
+      if (motion.hitPending) {
+        motion.hitPending = false
+        motion.hitAt = age
+      }
+      if (gondola.current) gondola.current.scale.setScalar(1 + JOLT * Math.exp(-(age - motion.hitAt) * JOLT_RATE))
     },
     [groundFn, land, motion, tow, track],
   )
@@ -219,6 +266,25 @@ export default function GoldenBlimp(props: BossProps) {
     () => (motion.fallFrom < 0 ? Infinity : Math.min(motion.fallFrom + EXIT_SECONDS, motion.landedAt < 0 ? Infinity : motion.landedAt + DEFLATE_SECONDS)),
     [motion],
   )
+
+  const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
+    const material = exposed ? BLIMP_GONDOLA_EXPOSED_MAT : BLIMP_GONDOLA_MAT
+    if (w.id === 'gondola') {
+      const { radius, y } = BLIMP_TARGET
+      return (
+        <group ref={gondola}>
+          <mesh geometry={BLIMP_GONDOLA_GEO} material={material} />
+          <mesh geometry={BLIMP_BULLSEYE_GEO} material={BLIMP_BULLSEYE_MAT} />
+          <mesh ref={doorL} geometry={BLIMP_HATCH_DOOR_GEO} material={BLIMP_GONDOLA_MAT} position={[-radius, y, BLIMP_HATCH_HINGE_Z]} />
+          <mesh ref={doorR} geometry={BLIMP_HATCH_DOOR_GEO} material={BLIMP_GONDOLA_MAT} position={[radius, y, BLIMP_HATCH_HINGE_Z]} rotation-y={Math.PI} />
+          <mesh ref={bulbsA} geometry={BLIMP_BULB_GEOS[0]} material={BLIMP_BULB_DARK_MAT} />
+          <mesh ref={bulbsB} geometry={BLIMP_BULB_GEOS[1]} material={BLIMP_BULB_DARK_MAT} />
+        </group>
+      )
+    }
+    if (w.phase === 1) return <mesh geometry={BLIMP_CELL_GEO} material={material} />
+    return <mesh geometry={BALLOON_GEO} material={BLIMP_BALLOON_MAT} scale={BLIMP_LAYOUT.balloonScale} />
+  }, [])
 
   const body = (
     <>

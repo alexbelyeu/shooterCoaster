@@ -3049,6 +3049,7 @@ async function stepBoss(page, seconds, ready) {
       return b.exposed.filter((e) => e.onScreen).length >= need.exposed
         && b.projectiles.filter((p) => p.onScreen && Math.abs(p.ndcX) <= inner && Math.abs(p.ndcY) <= inner).length >= need.projectiles
         && (!need.ramHeld || s.whaleRescue()?.ramHeld === true)
+        && (!need.open || b.exposed.some((e) => e.id === need.open && e.onScreen))
     }
     const stop = (result) => {
       s.bossStep = null
@@ -3094,9 +3095,11 @@ async function stepBoss(page, seconds, ready) {
  */
 /** Boss seconds stepped after each of level 1's tow jumps (`towShots`), so the blimp is on its tow place again. */
 const TOW_SHOT_SETTLE_S = 1.5
+/** Boss seconds stepped before `openShot`, so a blimp that has just lost its balloons has centred its gondola in the view. */
+const OPEN_SHOT_SETTLE_S = 2.2
 
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [] } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, openShot = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [] } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3222,6 +3225,18 @@ async function bossCheck(page, check) {
   // A last phase shut until it has surfaced (the Guardian's heart, open once its head is down across the rails, #1419).
   if (midway.exposed.length === 0) midway = await boss()
   await page.screenshot({ path: path.join(OUT, `${level}-${midShot}.png`), timeout: SHOT_TIMEOUT })
+  if (openShot) {
+    if ((await stepBoss(page, OPEN_SHOT_SETTLE_S, { open: openShot.id })) === null) problems.push(`${openShot.id} never open on screen for ${openShot.name}`)
+    await page.screenshot({ path: path.join(OUT, `${level}-${openShot.name}.png`), timeout: SHOT_TIMEOUT })
+    const viewport = page.viewportSize()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await waitFrames(page, 2, { minMs: 300, maxMs: 5000 })
+    const onPhone = (await boss()).exposed.some((e) => e.id === openShot.id && e.onScreen)
+    await page.screenshot({ path: path.join(OUT, `${level}-${openShot.name}-phone.png`), timeout: SHOT_TIMEOUT })
+    await page.setViewportSize(viewport)
+    await waitFrames(page, 2, { minMs: 300, maxMs: 5000 })
+    if (!onPhone) problems.push(`${openShot.id} off screen in the portrait phone frame (${level}-${openShot.name}-phone.png)`)
+  }
   // Ducked back for her last phase: the ride's last stretch past her, for a look that it stays clear of her bust.
   // A rock that landed there (#1498): its pass shot shows the broken span with the car over it.
   for (const t of breakAt) if (!(await page.evaluate((f) => window.__SC_TEST__.breakTrackAt(f), t))) problems.push(`no breakable span at ${t} to break`)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLIMP_HATCH, BLIMP_WEAVE, hatchShut, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
 import { BLIMP_CRIPPLED as C, crippledDrop, crippledPitch } from './blimpTow.hot'
 
 describe('the Golden Blimp fights back (#1059)', () => {
@@ -17,6 +17,24 @@ describe('the Golden Blimp fights back (#1059)', () => {
     expect(hatchShut(BLIMP_HATCH.openS - 0.01)).toBe(false)
     expect(hatchShut(BLIMP_HATCH.openS + 0.01)).toBe(true)
     expect(hatchShut(BLIMP_HATCH.period + 0.01)).toBe(false)
+  })
+
+  it('swings its doors open in the tell before each window and slams them after (#1889)', () => {
+    const { openS, period } = BLIMP_HATCH
+    const { tell, slam } = BLIMP_HATCH_DOORS
+    // The tell and the slam both fit in the shut gap, so the doors are shut between them.
+    expect(tell + slam).toBeLessThan(period - openS)
+    expect(hatchSwing(-1)).toBe(0)
+    expect(hatchSwing(0)).toBe(1)
+    expect(hatchSwing(openS - 0.01)).toBe(1)
+    expect(hatchSwing(openS + slam / 2)).toBeCloseTo(0.5)
+    expect(hatchSwing(openS + slam + 0.01)).toBe(0)
+    expect(hatchSwing(period - tell / 2)).toBeCloseTo(0.5)
+    expect(hatchSwing(period + 0.01)).toBe(1)
+    expect(hatchTell(openS + slam + 0.01)).toBe(false)
+    expect(hatchTell(period - tell / 2)).toBe(true)
+    expect(hatchTell(0.1)).toBe(false)
+    expect(hatchTell(-0.1)).toBe(false)
   })
 })
 
