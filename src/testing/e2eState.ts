@@ -289,6 +289,13 @@ export const e2eSluice = {
   splashes: 0,
 }
 
+/** Written by level 10's Singing Geode (`biomes/mine/SingingGeode.tsx`, #1413) when the e2e flag is on; read through `geode()`. */
+export const e2eGeode = {
+  mounted: false,
+  /** The level seconds its crystal sang, or null. */
+  sangAt: null as number | null,
+}
+
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */
 export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 0 }
 
@@ -323,6 +330,8 @@ export const e2eDeaths = {
   spawned: 0,
   live: 0,
   lastStyle: '',
+  /** The newest enemy kill's burst (`emitKill`): ambient bursts (a repair drone's weld sparks) don't overwrite it (#1905). */
+  killStyle: '',
   hasLast: false,
   last: new THREE.Vector3(),
 }

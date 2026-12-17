@@ -3,7 +3,8 @@ import { CAR, CAR_PARK, CROSSHAIR, CROSSHAIR_PATH, GOLD, LOGO_TEXT, NAVY, RAIL, 
 
 /**
  * The title logo (`logoArt.ts`): one build-in on mount, the car riding the rail on rAF (so `npm run clip`'s virtual
- * time steps it), then still. index.html's poster inlines the `still` markup; `indexHtml.test.ts` keeps them equal.
+ * time steps it), then still. index.html's poster inlines the `bare` markup (the wordmark alone: where the build-in
+ * starts, so the first load's ride plays over it with no jump); `indexHtml.test.ts` keeps them equal.
  */
 
 const RIDE = { wait: 0.3, seconds: 2.3 }
@@ -83,11 +84,11 @@ function RailRide({ still }: { still: boolean }) {
   )
 }
 
-export default function TitleLogo({ still }: { still: boolean }) {
+export default function TitleLogo({ still, bare = false }: { still: boolean; bare?: boolean }) {
   const { x, y, width, height } = VIEWBOX
   return (
     <svg viewBox={`${x} ${y} ${width} ${height}`} width={`${width / WORDMARK.size}em`} aria-hidden="true">
-      {!still && <style>{STYLE}</style>}
+      {!still && !bare && <style>{STYLE}</style>}
       <text
         x={WORDMARK.x}
         y={WORDMARK.y}
@@ -102,6 +103,15 @@ export default function TitleLogo({ still }: { still: boolean }) {
       >
         {LOGO_TEXT}
       </text>
+      {!bare && <LogoArt still={still} />}
+    </svg>
+  )
+}
+
+/** Everything the build-in brings on over the wordmark: the target, the crosshair, the rail and its car. */
+function LogoArt({ still }: { still: boolean }) {
+  return (
+    <>
       <g transform={`translate(${TARGET.x} ${TARGET.y})`}>
         <Pop delay={TARGET_POP_S} still={still}>
           {TARGET.rings.map((ring) => (
@@ -114,6 +124,6 @@ export default function TitleLogo({ still }: { still: boolean }) {
         </Pop>
       </g>
       <RailRide still={still} />
-    </svg>
+    </>
   )
 }

@@ -3,5 +3,5 @@
   "compilerOptions": {
     "baseUrl": "../.."
   },
-  "include": ["**/*", "../../vite-env.d.ts"]
+  "include": ["**/*", "../../vite-env.d.ts", "../../src/levels/environments/biomes/*/mechanics/*.ts"]
 }

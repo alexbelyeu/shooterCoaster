@@ -1,0 +1,5 @@
+## 2026-12-16 — The Medusa's broken stare runs the ride's clock ahead, then lets it catch back (Builder, #1627)
+
+**Context:** The stone gaze should slow the car to a crawl and let it lurch on when the stare breaks, but the v2 ride is a plan solved ahead by ride time, and spawning predicts the car from that plan (`rideProfile`).
+**Decision:** The crawl is authored in the plan (two beats, 49.5–54 s, on a short straight in level 6's finale). Breaking the stare frees it through the ride's drag slot (`track/rideDrag.hot.ts`, level 8's snags use it to hold the ride back): the plan's clock runs 4× through what is left of the crawl, then slower in proportion until it meets the level clock at the 60 s beat. The plan itself is never re-solved at runtime.
+**Consequences:** Between a break and 60 s the car is up to ~0.6 m (~30 units) ahead of where spawning predicts it, small against the hall (the crawl itself is that short). A later beat-pinned mechanic that frees the car the same way must also hand the clock back by its next beat, or the run's end finds the car off its storyboard.

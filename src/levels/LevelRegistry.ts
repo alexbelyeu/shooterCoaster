@@ -1,6 +1,7 @@
 import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
-import { REPAIR, THE_CATCH, UNCORKED } from './scoring'
+import { GEODE_SINGS, REPAIR, THE_CATCH, UNCORKED } from './scoring'
+import { STONE_GAZE } from '@/combat/stoneGaze'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
@@ -112,6 +113,18 @@ function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
 const TUNNEL_BALLOONS_AT = 14
 /** Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. */
 const ROOSTS_AT = [9, 19]
+/**
+ * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor left of the rails, as near the car
+ * as the floor shows while she holds the view, clear of the combo ring (her dais hides the floor behind it, #1900). The stone
+ * holds them there through the stare. `formationOrigin` is from where the car is as the stone leaves her eyes, the same each run.
+ */
+const STARE_RATS = 3
+/**
+ * Drawn this much larger, spaced wider to match (#1904): her stare holds the view ~850 units out, where a rat at its own size is
+ * a ten-pixel fleck that reads as rubble on the pit floor. Their hit spheres grow with them.
+ */
+const STARE_RAT_LOOK = { scale: 3, formationSpread: 1.5 }
+const STARE_RAT_SPOTS = [{ ahead: 690, side: -340, up: 0 }, { ahead: 740, side: -240, up: 0 }]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -127,9 +140,10 @@ const LEVELS: LevelConfig[] = [
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
-    ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 }, highStriker: true },
+    ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
     goldenBalloons: 3,
     barkerCall: true,
+    mechanics: { highStriker: true },
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
@@ -157,7 +171,9 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'goldenBlimp',
     }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
-    starThresholds: [0.3, 0.6, 0.9],
+    // A first run that hits a third of the balloons scores about 22% of maxScore (#1761, LevelRegistry.test.ts): the
+    // first star sits under it, so a stranger's first finish earns one. The second and third are #1058's.
+    starThresholds: [0.2, 0.6, 0.9],
     environment: {
       hasTrees: true,
       treeCount: 120,
@@ -216,9 +232,9 @@ const LEVELS: LevelConfig[] = [
       bossAt: 32,
     }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: {
-      haboob: true,
-    },
+    environment: {},
+    // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.
+    mechanics: { haboob: true, duneSlip: true },
   },
   {
     id: 'level3',
@@ -280,8 +296,9 @@ const LEVELS: LevelConfig[] = [
     maxScore: 24 * 15 + 88 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2820 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3340
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
-    // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the brutes.
-    mammoth: true,
+    // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
+    // brutes. The shelf break (#1384): at the airtime crest the ice shelf cracks into floes and black water for the rest of the run.
+    mechanics: { mammoth: true, shelfBreak: true },
     // The ride kit's (#866, `arcticTrack.ts`).
     ...withLastWave(paceLevel({
       waves: [
@@ -330,7 +347,6 @@ const LEVELS: LevelConfig[] = [
     environment: {
       hasTrees: true,
       treeCount: 80,
-      shelfBreak: true,
     },
   },
   {
@@ -390,13 +406,17 @@ const LEVELS: LevelConfig[] = [
     // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
     // Two are the drakes' (#1387): one of "Drakes Descend!" takes the 26 s bomb over the golems' line, one of the last `v`
     // the 33 s bomb, each flung short of the rails before the Titan arrives unless the rider shoots it first.
-    lavaBombs: { at: [4, 11, 23, 26, 28, 31, 33, 35], caught: [26, 33] },
+    // The plug (#1379) on the cone's wall blows to start the eruption; the Overflow (#1386): the lava rises over the plain
+    // from 22 s to 40 s, round the rails, after the plug blows.
+    mechanics: {
+      lavaBombs: { at: [4, 11, 23, 26, 28, 31, 33, 35], caught: [26, 33] },
+      volcanoPlug: true,
+      overflow: true,
+    },
     starThresholds: [0.25, 0.55, 0.85],
     environment: {
       hasTrees: true,
       treeCount: 60,
-      // The Overflow (#1386): the lava rises over the plain from 22 s to 40 s, round the rails, after the plug blows.
-      overflow: true,
     },
   },
   {
@@ -405,8 +425,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Ride the walls of the climbing gym',
     order: 6,
     biome: 'gym',
-    // 2445 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3465, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3790, + the catch (#1393, `THE_CATCH`) = 3890
-    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
+    // 2445 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3465, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3790, + the catch (#1393, `THE_CATCH`) = 3890, + her stare's six rats (#1892) = 3998
+    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12 + 2 * STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -433,7 +453,9 @@ const LEVELS: LevelConfig[] = [
     // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
     // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
     // Alaska beside the climbing car (24 s) and the pack.
-    ...paceLevel({
+    // Her stare lets six rats loose as the stone leaves her eyes (#1892): it catches them where they land, stone pests, one hit
+    // each. They wait from her fight's first second.
+    ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK }), paceLevel({
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
@@ -450,7 +472,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'medusa',
       branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
-    }),
+    })),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {},
   },
@@ -510,7 +532,8 @@ const LEVELS: LevelConfig[] = [
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
     // the city comes back on from where the Helicopter falls.
-    environment: { gridDown: true },
+    environment: {},
+    mechanics: { gridDown: true },
   },
   {
     id: 'level8',
@@ -624,10 +647,12 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats, ghost lanterns and skeleton miners in a lantern-lit mine',
     order: 10,
     biome: 'mine',
-    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) = 4285
-    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500,
+    // 178 bats (12 of them roosting, each shot asleep for QUIET; 50 in the drift's dark with an "Echo!" each, #1410), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (2970) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4385
+    maxScore: 178 * 15 + 12 * 10 + 50 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
+    // The geode's crystal sings when shot on the geode straight (#1413): the cavern echoes and the boss is called.
+    mechanics: { singingGeode: true, echo: true },
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
     // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the Mine

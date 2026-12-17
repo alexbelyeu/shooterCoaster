@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyHit, bossMaxScore, createBossState, currentPhase, destroyScore, exposedWeakPoints, forfeitWeakPoint, hpFraction,
-  isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, type BossSpec, type BossState,
+  BOSS_CALL, calledArrival, isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, type BossSpec, type BossState,
 } from './bossModel'
 import { BLIMP_LAYOUT, BOSS_SPECS, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
 
@@ -96,6 +96,15 @@ describe('bossModel', () => {
     expect(ids(s)).toEqual(['core'])
     expect(forfeitWeakPoint(s, 'core')).toBe(s)
     expect(isDefeated(s)).toBe(false)
+  })
+})
+
+describe('calledArrival', () => {
+  it('brings a called boss in a tell after the call, at most BOSS_CALL.earliestS early, never late', () => {
+    expect(calledArrival(40, 2, null)).toBe(40)
+    expect(calledArrival(40, 2, 35)).toBe(40 - BOSS_CALL.earliestS)
+    expect(calledArrival(40, 2, 37.5)).toBe(39.5)
+    expect(calledArrival(40, 2, 39)).toBe(40)
   })
 })
 

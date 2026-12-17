@@ -14,7 +14,7 @@ const REACH = 2400
 describe('Grid Down (#1406)', () => {
   it("strikes at the airtime crest's beat, on a level that asks for it", () => {
     const level = shippedLevel('level7')
-    expect(level.environment.gridDown).toBe(true)
+    expect(level.mechanics?.gridDown).toBe(true)
     const beats = level.track.ride === 'v2' ? level.track.rideV2!.beats!.map((b) => b.second) : []
     expect(beats).toContain(GRID_DOWN.at)
   })

@@ -62,7 +62,7 @@ the pit. The climbers lower off and file out ("Everybody Out!"); from here the g
 lanternflies can't glide and crawl the walls, wings shut. The pit, the helix and the Medusa all happen in the alarm.
 The building itself reacts and the people leave; the lights stay on.
 
-**(d) The boss: the stone gaze** (#1395, 40–56 s; built: the stare and the stone, her kill at ~55 s (the boss step's 20 s window, decisions inbox). The car's crawl and stone pests are #1627). After her first eight snakes two pale jade snakes rear over the
+**(d) The boss: the stone gaze** (#1395, 40–56 s; built: the stare and the stone, her kill at ~55 s (the boss step's 20 s window, decisions inbox). The car's crawl is built (#1627: 49.5–54 s on a short straight facing her, freed when the stare breaks, `gym/stoneCrawl.hot.ts`); stone pests are built (#1892: six rats her stare lets loose, and any pest it holds, still and grey, shatter on one hit for a 10-point bonus, not double score: the score band, decisions inbox)). After her first eight snakes two pale jade snakes rear over the
 Medusa's brow, the jewels beside her nose light up and her eyes open ("Don't Look!"). Her gaze sweeps the hall, and what it touches turns to stone: holds, walls,
 pests (a stone pest shatters on one hit). When it reaches the track, the rails ahead go grey and the car grinds to a crawl
 while grey creeps in from the screen's edges. Shoot both snakes of her stare to break it (#1752: only snakes are ever targets, never her face): the stone cracks off the hall, the car lurches

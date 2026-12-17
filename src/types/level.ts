@@ -239,6 +239,8 @@ export interface EnemyWave {
   formation?: Formation
   /** Overrides the formation's default anchor. */
   formationOrigin?: FormationOrigin
+  /** A formation wave's members drawn (and hit) at this share of their size (default 1): level 6's stare rats, far out on the pit floor in stone (#1904). */
+  scale?: number
   /** Scales the formation's spacing, a trackside wave's far side or a swarm's disc (default 1): a wider spread puts fewer members in one aim-assist circle (#1059). */
   formationSpread?: number
   /**
@@ -372,6 +374,16 @@ export interface SeaArchSpec {
   crownY: number
 }
 
+/**
+ * Each level mechanic's config by its id (#1726): a mechanic module, `biomes/<biome>/mechanics/<id>.ts`, adds its own entry
+ * by declaration merging (`declare module '@/types/level'`), so a new mechanic never edits this file.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- filled by each mechanic module's declaration merging
+export interface LevelMechanicConfigs {}
+
+/** The mechanics a level opts in to, each with its config (`LevelConfig.mechanics`). */
+export type LevelMechanics = { readonly [K in keyof LevelMechanicConfigs]?: LevelMechanicConfigs[K] }
+
 export interface LevelConfig {
   id: string
   name: string
@@ -402,23 +414,13 @@ export interface LevelConfig {
   /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
   /**
-   * Lava bombs (#1377, level 5, `biomes/volcanic/LavaBombs.tsx`): the crater throws one at each of these level seconds (whole
-   * seconds, the stored timer's), to land beside the rails ahead of the rider; shot in the air it airbursts (`scoring.ts`
-   * `AIRBURST`). A volcanic level only. `caught` (#1387): those of `at` a drake swoops on at its hang and carries, to fling at
-   * the car unless shot (`lavaBomb.ts` `DRAKE_CATCH`).
-   */
-  lavaBombs?: { at: readonly number[]; caught?: readonly number[] }
-  /**
    * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
    * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
    * `scoreLimits` (built from the registry alone) counts them.
    */
   sluice?: true
-  /**
-   * The Mammoth in the Glacier (#1383, `biomes/arctic/mammoth.ts`): the mammoth frozen in the helix's floor, shot free
-   * on the approach, leads the car through the brutes; on the day ride; level 4 only.
-   */
-  mammoth?: true
+  /** The level's mechanics by id, each a module in its world's `mechanics/` folder (`levels/levelMechanics.ts`, #1726). */
+  mechanics?: LevelMechanics
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */
@@ -438,26 +440,6 @@ export interface LevelConfig {
     maelstrom?: MaelstromSpec
     /** Opt-in: an ocean level's Rogue Wave; none when unset. */
     rogueWave?: RogueWaveSpec
-    /**
-     * Opt-in: a desert level's haboob (#1363, `biomes/desert/haboob.hot.ts`), the dust wall in front of its sandstorm wave
-     * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
-     */
-    haboob?: boolean
-    /**
-     * Opt-in: an arctic level's shelf break (#1384, `biomes/arctic/shelfBreak.ts`): at the airtime crest the ice shelf
-     * cracks into floes and black water for the rest of the run. None when unset.
-     */
-    shelfBreak?: boolean
-    /**
-     * Opt-in: a volcanic level's Overflow (#1386, `biomes/volcanic/overflow.ts`): after its plug blows, the lava rises over
-     * the plain round the rails, the trees catch and the enemies stand in it. Not in Boss Rush. None when unset.
-     */
-    overflow?: boolean
-    /**
-     * Opt-in: a city level's Grid Down (#1406, `biomes/city/grid.ts`), the blackout that rolls across the city from the
-     * airtime crest and comes back on when the boss falls. None when unset.
-     */
-    gridDown?: boolean
     /**
      * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
      * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
@@ -480,13 +462,6 @@ export interface LevelRide {
   seaArch?: SeaArchSpec
   /** The world's hidden golden target (#1304, `entities/enemies/GoldenTarget.tsx`); every campaign level has one. */
   goldenTarget?: GoldenTargetSpot
-  /**
-   * Ring the Bell (#1368): the park's High Striker beside the lift and the fireworks battery it fires over the drop
-   * (`biomes/themePark/ringTheBell.ts`, placed on level 1's ride). Its shells are a bonus outside `maxScore`.
-   */
-  highStriker?: true
-  /** Level 5's plug (#1379, `biomes/volcanic/plug.ts`), whose blow-out releases the `UNCORKED.event` wave; needs a track down `INFERNO_TOWER`'s drop. */
-  volcanoPlug?: true
 }
 
 /**

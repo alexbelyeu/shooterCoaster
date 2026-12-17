@@ -163,7 +163,7 @@ interface Placed {
   surf?: number
   /** Seconds after it mounts that it appears (a break-out wave's member waits for the rider). */
   after?: number
-  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube. */
+  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube, or a formation wave's `scale`. */
   scale?: number
   wake?: SandWake
   pad?: CrashPad
@@ -504,7 +504,7 @@ export default function EnemySpawner({
       })
       return members.map((e, i) => {
         const p = placed[i]
-        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
+        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id), scale: wave.scale }]
       })
     },
     [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, breakOut, bridge, pads, trackScale, spill, surf],
