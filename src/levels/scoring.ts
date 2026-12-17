@@ -90,7 +90,7 @@ export const GOLDEN_TARGET = { score: 100 } as const
 export const UNCORKED = { score: 120, event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
-/** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */
+/** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `mechanics.highStriker`): a bonus outside `maxScore`. */
 export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
 /** Each of Free the Whale's net floats (#1380, level 3, `biomes/ocean/whaleRescue.ts`) and the fourth's rescue: bonuses outside `maxScore`. */
 export const WHALE_FLOAT = { score: 20 } as const

@@ -1,6 +1,7 @@
 import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
 import { GEODE_SINGS, REPAIR, THE_CATCH, UNCORKED } from './scoring'
+import { STONE_GAZE } from '@/combat/stoneGaze'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
@@ -112,6 +113,13 @@ function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
 const TUNNEL_BALLOONS_AT = 14
 /** Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. */
 const ROOSTS_AT = [9, 19]
+/**
+ * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor left of the rails, as near the car
+ * as the floor shows while she holds the view, clear of the combo ring (her dais hides the floor behind it, #1900). The stone
+ * holds them there through the stare. `formationOrigin` is from where the car is as the stone leaves her eyes, the same each run.
+ */
+const STARE_RATS = 3
+const STARE_RAT_SPOTS = [{ ahead: 620, side: -330, up: 0 }, { ahead: 640, side: -250, up: 0 }]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -127,9 +135,10 @@ const LEVELS: LevelConfig[] = [
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
-    ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 }, highStriker: true },
+    ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
     goldenBalloons: 3,
     barkerCall: true,
+    mechanics: { highStriker: true },
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
@@ -411,8 +420,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Ride the walls of the climbing gym',
     order: 6,
     biome: 'gym',
-    // 2445 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3465, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3790, + the catch (#1393, `THE_CATCH`) = 3890
-    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
+    // 2445 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3465, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3790, + the catch (#1393, `THE_CATCH`) = 3890, + her stare's six rats (#1892) = 3998
+    maxScore: 63 * 15 + (14 + 27) * 12 + (44 + 12 + 2 * STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -439,7 +448,9 @@ const LEVELS: LevelConfig[] = [
     // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
     // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
     // Alaska beside the climbing car (24 s) and the pack.
-    ...paceLevel({
+    // Her stare lets six rats loose as the stone leaves her eyes (#1892): it catches them where they land, stone pests, one hit
+    // each. They wait from her fight's first second.
+    ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event }), paceLevel({
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
@@ -456,7 +467,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'medusa',
       branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
-    }),
+    })),
     starThresholds: [0.25, 0.55, 0.85],
     environment: {},
   },

@@ -73,7 +73,7 @@ describe('LevelRegistry', () => {
 
   it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
     const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
-    expect(optedIn((l) => !!l.ride?.highStriker)).toEqual(['level1:themePark'])
+    expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
     expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
   })
@@ -95,7 +95,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3890, Helicopter 3790, Temple Guardian 3635, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3635, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
@@ -103,7 +103,7 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 5413],
       ['level4', 'yeti', 3340],
       ['level5', 'magmaTitan', 3926],
-      ['level6', 'medusa', 3890],
+      ['level6', 'medusa', 3998],
       ['level7', 'helicopter', 3790],
       ['level8', 'templeGuardian', 3635],
       ['level9', 'stormRoc', 3650],

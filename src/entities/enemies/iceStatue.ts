@@ -30,12 +30,17 @@ export function statueGone(group: THREE.Object3D | null): void {
 const shattered: StatueShatteredEvent = { position: { x: 0, y: 0, z: 0 }, score: 0, multiplier: 1 }
 
 /**
- * A statue breaks at `position`: ice shards, a glass crack. `points` > 0 is a shot's shatter: its bonus scored at the
- * combo of the moment and "Shatter!" over it (`STATUE_SHATTERED_EVENT`); 0 is a dropped statue meeting the snow.
+ * A statue breaks at `position`: ice shards, a glass crack. `points` > 0 is a shot's shatter (`scoreShatter`); 0 is a dropped
+ * statue meeting the snow.
  */
 export function breakIce(position: THREE.Vector3, points: number): void {
   getExplosionPool()?.explode(position, ICE_SHATTER_DEATH_STYLE)
   sfx().kill(0, ICE_SHATTER_DEATH_STYLE.sound, placeSound(position))
+  scoreShatter(position, points)
+}
+
+/** A shot's shatter at `position` (a statue, or a stone pest, #1892): its bonus scored at the combo of the moment and "Shatter!" over it (`STATUE_SHATTERED_EVENT`). */
+export function scoreShatter(position: THREE.Vector3, points: number): void {
   if (points <= 0) return
   const store = useGameStore.getState()
   store.addScore(points)
