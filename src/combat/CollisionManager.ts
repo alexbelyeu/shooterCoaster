@@ -17,8 +17,10 @@ export interface CollisionTarget {
    * A statue (a kill frozen in ice on a Flash Freeze level, #1381) takes the shot from anything behind it and shatters: no
    * `enemy:hit`, no kill, never an aim assist pull.
    * A decoy (a balloon's reflection in the Hall of Mirrors, #1369) is a miss like a bystander, with no penalty: its mirror shatters.
+   * A shield (the Golden Blimp's shut hatch, #1889) is a boss's armour over a weak point shut for now: a miss like a bystander,
+   * taken only when nothing else is on the bullet's path, and the shot glances off it.
    */
-  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue' | 'decoy'
+  kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'prop' | 'statue' | 'decoy' | 'shield'
   hitThisFrame: boolean
   /** The hitting bullet's first target that counts (`countsForAccuracy`): only that hit counts for accuracy. */
   firstHitThisFrame: boolean
@@ -90,9 +92,9 @@ export function isEnemyTarget(target: Pick<CollisionTarget, 'kind'>): boolean {
   return target.kind === undefined
 }
 
-/** A bystander or decoy hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */
+/** A bystander, decoy or shield hit is no hit for accuracy (#518), so a bullet piercing one still scores the target behind it (#629). */
 export function countsForAccuracy(target: CollisionTarget): boolean {
-  return target.kind !== 'bystander' && target.kind !== 'decoy'
+  return target.kind !== 'bystander' && target.kind !== 'decoy' && target.kind !== 'shield'
 }
 
 /**
@@ -108,7 +110,7 @@ export function processHit(
   windRead = false,
 ): void {
   hitInfo.windRead = windRead
-  if (target.kind === 'bystander' || target.kind === 'decoy') {
+  if (!countsForAccuracy(target)) {
     target.onHit(hitInfo)
     return
   }

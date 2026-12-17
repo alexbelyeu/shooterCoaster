@@ -169,7 +169,8 @@ export interface SegmentBullet<T> extends PierceState<T> {
  * Flash Freeze (#1381), when `iceStands`: the nearest ice statue the segment crosses takes the shot, piercing or not;
  * nothing behind it is hit. A statue another bullet hit this frame still stands in the way: it shatters once, but stops
  * both. A test's `only` bullet passes through ice, which isn't the target it names.
- * A bystander (#1391) the segment crosses is hit only if nothing else is: a shot at a pest beside a climber hits the pest.
+ * A bystander (#1391) or shield (#1889) the segment crosses is hit only if nothing else is: a shot at a pest beside a climber
+ * hits the pest, one at the Golden Blimp's gas cell past its shut hatch hits the cell.
  * Returns true when the bullet is spent.
  */
 export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<T>>(
@@ -195,7 +196,7 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
       const c = target.getPosition()
       const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq)
       if (at < 0 || at > iceAt) continue
-      if (target.kind === 'bystander') {
+      if (target.kind === 'bystander' || target.kind === 'shield') {
         spared = t
         continue
       }

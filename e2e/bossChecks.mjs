@@ -20,6 +20,8 @@
  * the Medusa from 0.69 to 0.59 of the lap and the step rode on to 0.7, past her; #926 moved her finale to 0.68–0.75), `summonAt` past `rideTo` and `passShots` after it.
  * `towShots`: `[{ at, name }]`, level 1's catch (#1888): summoned at the first, the ride jumped to each in turn and the boss
  * stepped onto its tow place, shot as `<level>-<name>.png`, before `rideTo`.
+ * `openShot`: `{ id, name }`, after `midShot` the boss stepped 2.2 s (recentred) and on until weak point `id` is open on screen, shot as
+ * `<level>-<name>.png` and at 390×844 as `<level>-<name>-phone.png`, where it must be on screen too.
  * `lastShot`: `{ at, name }`, the track fraction ridden to after `midShot` for the last phase's hits, shot as `<level>-<name>.png`
  * with the last phase on screen (the Guardian's heart from inside its throat, #1419), so the kill and its burst come there.
  * `breakAt`: track fractions whose breakable span (#1498) the step breaks before its pass shots, as a rock landing there does.
@@ -37,7 +39,9 @@
 export const BOSS_CHECKS = [
   { level: 'level1', minWidthFrac: 0.15, weakPoints: 8, firstPhase: 'balloon-', lastPhase: ['cell-0', 'cell-1', 'gondola'], midShot: 'boss-gondola', minOnScreen: 1, settleS: 0, midSettleS: 0, rideTo: 0.89, faceOffS: 10, killCam: true,
     // The catch (#1888): 45.6 s, the rails' end ahead and the hook coming down, then 46.6 s, the car on the line (the tow from 0.872).
-    towShots: [{ at: 0.869, name: 'tow-approach' }, { at: 0.875, name: 'tow-caught' }] },
+    towShots: [{ at: 0.869, name: 'tow-approach' }, { at: 0.875, name: 'tow-caught' }],
+    // The gondola ringed as the gallery's target with its hatch open (#1889), in the desktop and the portrait phone frame.
+    openShot: { id: 'gondola', name: 'tow-gondola' } },
   { level: 'level2', minWidthFrac: 0.15, weakPoints: 7, firstPhase: ['claw-', 'tail-'], lastPhase: ['stinger'], midShot: 'boss-stinger', minOnScreen: 4, settleS: 2, midSettleS: 4, lastRideTo: 0.886 },
   { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },

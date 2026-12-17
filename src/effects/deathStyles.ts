@@ -216,6 +216,12 @@ export const MIRROR_SHATTER_DEATH_STYLE: DeathStyle = {
   lifetime: 1.4, scale: 0.12, lift: 0, flash: 2, flashColor: '#dff0ff', sound: 'shatter',
 }
 
+/** A shot glancing off a boss's shut weak point (#1889): a few white sparks, no damage. */
+export const BOSS_GLANCE_DEATH_STYLE: DeathStyle = {
+  layers: [layer({ shape: 'spark', count: 10, colors: ['#ffffff', '#ffe0a0'], glow: 4, speed: [90, 170], drag: 4, size: 1.8 })],
+  lifetime: 0.5, scale: 1, lift: 0, flash: 1.5, flashColor: '#ffe0a0', sound: 'snap',
+}
+
 /** The hidden golden target (#1304): a ring of gold sparks flung wide, then the gold leaf, brighter than a golden balloon's pop. */
 export const GOLDEN_TARGET_DEATH_STYLE: DeathStyle = {
   layers: [
