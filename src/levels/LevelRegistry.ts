@@ -555,7 +555,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 193 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 17 temple spiders, 2895, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3635
+    maxScore: 195 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3665
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
@@ -568,7 +568,7 @@ const LEVELS: LevelConfig[] = [
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
     // beside the track where its walls hide the toucans; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
     // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
-    // through the dark passage (#1238, 21–24 s), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
+    // through the dark passage (#1238, 21–25 s; the last at the curtain, #1504), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
     // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), a pack of six temple spiders crossing the
     // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
@@ -588,6 +588,8 @@ const LEVELS: LevelConfig[] = [
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
+        // The last pair at the curtain, with the near V (#1504): the V is still hidden behind the passage's end there.
+        { ...PASSAGE_SPIDERS, weight: 0.01 },
         { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'v', formationOrigin: { ahead: 500, side: 0, up: 40 }, formationSpread: 3.5, weight: 1 },
         { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 1 },
         { type: 'templeSpider', count: 6, bridge: true, weight: 1 },
