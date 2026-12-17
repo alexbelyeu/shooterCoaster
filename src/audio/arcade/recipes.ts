@@ -6,7 +6,7 @@ import {
 import { SFX_COLOUR, type GunVoice, type HitVoice, type KillAccent } from '../sfxColour'
 import { createRng } from '@/utils/rng'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
-import { CUE_SETS, chord, run, type CueSet } from './cues'
+import { FANFARE, chord, run, type CueSet } from './cues'
 import { AMBIENCE_RECIPES, type WorldAmbience } from './ambience'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
@@ -81,7 +81,7 @@ function pour(S: SynthCore, out: AudioNode, t: number, end: number, o: { type: B
 }
 
 const fixed = (s: number) => () => s
-const cues = (b: BakeSpec): CueSet => CUE_SETS[SFX_COLOUR[b.biome].cue]
+const cues = (b: BakeSpec): CueSet => b.ambience?.cues ?? FANFARE
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
 type Strike = (S: SynthCore, out: AudioNode, t: number) => void
 

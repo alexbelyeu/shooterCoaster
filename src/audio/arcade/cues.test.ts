@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BIOME_TYPES, type BiomeType } from '@/types/level'
-import { SFX_COLOUR } from '../sfxColour'
 import { SCORE_KEYS } from '../sfxDesign'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS, type SynthCore } from '../scrim/synth'
-import { CUE_SETS, type CueSet } from './cues'
+import { AMBIENCE_KIT, type AmbienceKit } from './ambience'
+import { FANFARE, type CueSet } from './cues'
 import type { BakeSpec } from './recipes'
 
 interface Struck { name: string; t: number; midi: number | null }
@@ -36,8 +36,13 @@ const WORLD: Record<BiomeType, { level: string; beatS: number; beats: number }> 
 
 const spec = (biome: BiomeType): BakeSpec => ({
   key: SCORE_KEYS[WORLD[biome].level], beatS: WORLD[biome].beatS, beats: WORLD[biome].beats, biome,
-  boss: true, fireworks: false, barker: false, shelfBreak: false, overflow: false,
+  boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false,
 })
+
+/** Each world's own set, drawn in its chunk (`biomes/<biome>/cues.ts`); level 1's is the shared `FANFARE`. */
+const drawn = import.meta.glob<{ cues: (kit: AmbienceKit) => CueSet }>('../../levels/environments/biomes/*/cues.ts', { eager: true })
+const SETS = new Map<string, CueSet>([['themePark', FANFARE]])
+for (const [file, mod] of Object.entries(drawn)) SETS.set(file.split('/').slice(-2)[0], mod.cues(AMBIENCE_KIT))
 
 type CueId = keyof CueSet
 const CUES: CueId[] = ['tell', 'frenzy', 'lift', 'arrival', 'hit', 'defeat', 'pickup', 'star']
@@ -55,7 +60,7 @@ const LAST_START_S: Record<CueId, (b: BakeSpec) => number> = {
 
 function strike(biome: BiomeType, cue: CueId): Struck[] {
   struck.length = 0
-  const set = CUE_SETS[SFX_COLOUR[biome].cue]
+  const set = SETS.get(biome)!
   const S = {} as SynthCore
   const out = {} as AudioNode
   if (cue === 'star') for (const [i, deg] of [2, 4, 7].entries()) set.star(S, out, 0, spec(biome), deg, i)
@@ -65,9 +70,7 @@ function strike(biome: BiomeType, cue: CueId): Struck[] {
 
 describe('world cue sets (#1447)', () => {
   it('every world has its own cue set, and every set a world', () => {
-    const sets = BIOME_TYPES.map((biome) => SFX_COLOUR[biome].cue)
-    expect(new Set(sets).size).toBe(BIOME_TYPES.length)
-    expect([...sets].sort()).toEqual(Object.keys(CUE_SETS).sort())
+    expect([...SETS.keys()].sort()).toEqual([...BIOME_TYPES].sort())
   })
 
   it('plays only the score engine instruments and drums, every note in a playable range', () => {

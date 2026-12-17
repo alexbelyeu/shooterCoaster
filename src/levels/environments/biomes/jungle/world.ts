@@ -10,6 +10,7 @@ import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { JUNGLE_ENEMY_WARMUP } from '@/entities/enemies/jungleEnemyAssets'
 import { GUARDIAN_WARMUP } from '@/entities/bosses/guardianAssets'
 import { ambience } from './ambience'
+import { cues } from './cues'
 
 /**
  * Jungle Ruins's chunk (#862): its biome, its toucans, snapjaws (#1179) and temple spiders (#1195), its boss (the temple guardian, #1180)
@@ -20,7 +21,7 @@ export const world: World = {
   enemies: { toucan: Toucan, snapjaw: Snapjaw, templeSpider: TempleSpider },
   bosses: { templeGuardian: TempleGuardian },
   warmup: [...BIRD_WARMUP, ...JUNGLE_ENEMY_WARMUP, ...GUARDIAN_WARMUP],
-  ambience,
+  ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
   rides,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
