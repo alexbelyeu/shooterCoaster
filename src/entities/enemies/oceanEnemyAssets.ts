@@ -252,7 +252,7 @@ export const FFISH_WING_MAT = withRim(new THREE.MeshPhongMaterial({
 
 /** A flying fish waiting in its shoal under the water (#1614): a dark patch over the swell's crests (no z-fight), a unit disc in the xz plane. */
 export const SHOAL_SHIMMER_GEO = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2)
-export const SHOAL_SHIMMER_MAT = new THREE.MeshBasicMaterial({ color: '#06262e', transparent: true, opacity: 0.5, depthWrite: false })
+export const SHOAL_SHIMMER_MAT = new THREE.MeshBasicMaterial({ color: '#031a20', transparent: true, opacity: 0.75, depthWrite: false })
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, ...JELLY_CHARGE_MATS, FFISH_MAT, FFISH_WING_MAT, SHOAL_SHIMMER_MAT]

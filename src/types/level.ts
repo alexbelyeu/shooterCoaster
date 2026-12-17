@@ -267,11 +267,7 @@ export interface EnemyWave {
   perch?: boolean
   /** Sharks riding the level's Rogue Wave (#1375, `environment.rogueWave`): spread along its crest, in its face until it passes under the car. */
   surf?: boolean
-  /**
-   * Flees a predator (#1614, level 3): the wave's flying fish wait under the water as a shoal, a dark shimmer and no target,
-   * till a shark comes near; then they burst out in a fan ahead of it (`entities/enemies/shoalFlee.hot.ts`). Left alone, they
-   * slip away unseen. Flying fish only, followed by a `hunts` shark wave (`LevelRegistry.test.ts`).
-   */
+  /** Flying fish waiting under the water till a shark comes near, then bursting out ahead of it (#1614, `shoalFlee.hot.ts`); followed by a `hunts` wave. */
   shoal?: boolean
   /** The wave's sharks swim straight at the nearest flying-fish `shoal` (#1614) instead of circling, and on past it once it bursts. Sharks only. */
   hunts?: boolean

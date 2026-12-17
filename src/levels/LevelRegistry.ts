@@ -85,10 +85,8 @@ function flyingFish(count: number, weight: number, waveLabel?: string): PacedWav
 }
 
 /**
- * Level 3's flying-fish shoal and its hunter (#1614, flees-a-predator): seven fish waiting under the water in a tight line on the
- * flying fish's side, and a lone shark out past them that swims straight in at them. Within reach, the shoal bursts out in a fan
- * ahead of it, towards the rails; shot first, the shoal slips away unseen. Both arrive the same second (`LevelRegistry.test.ts`):
- * each is placed from where the rider is as it arrives, so a second apart the shark would start a ride's second down the track.
+ * Level 3's flying-fish shoal and the shark that hunts it (#1614). Both arrive the same second: each is placed from where the rider
+ * is as it arrives, so a second apart the shark would start a ride's second down the track.
  */
 const SHOAL_LINE = FLYING_FISH_LINE
 const HUNTER_LINE = { ahead: 900, side: -470, up: 0 }
@@ -259,7 +257,7 @@ const LEVELS: LevelConfig[] = [
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3600 + the Kraken's 5 sucker pads and
     // reward (bossSpecs.ts) = 5426
-    // The shoal's seven fish count (#1614): its hunter left to reach it, they all burst out as targets.
+    // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
     maxScore: 50 * 18 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',

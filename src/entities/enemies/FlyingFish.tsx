@@ -11,20 +11,15 @@ import { gameTime } from '@/core/gameClock'
 import { SHOAL, SHOAL_FLEE, createShoalFish, fleeHeading, shoalStep } from './shoalFlee.hot'
 
 const GRAVITY = 0.08
-/**
- * A waiting fish's shimmer: its patch's half-length and half-width, and its height, just over the swell's highest crest
- * (`waterWaves.ts`, ±6.5) so no crest hides it; drawn flat, seen from the car's height it reads as on the water.
- */
-const SHIMMER_LONG = 34
-const SHIMMER_WIDE = 22
+/** A waiting fish's shimmer patch (half-length, half-width) and its height, just over the swell's highest crest (`waterWaves.ts`, ±6.5). */
+const SHIMMER_LONG = 60
+const SHIMMER_WIDE = 44
 const SHIMMER_Y = WATER_Y + 7
 
 /**
  * A flying fish in three draw calls: its painted body (lathe body and belly, dorsal fin, forked tail, eyes) and two
  * swept-back wing-fins. Leaps in parabolic arcs, wings spread when airborne, folded when submerged; left too long, it
- * leaps no more and swims away under the surface (`useSeaDive`). One of a `shoal` (#1614, `shoalFlee.hot.ts`) waits under
- * the water first, a dark shimmer and no target: a shark that comes near sets it off in a high leap fanned ahead of the
- * shark; left alone it shrinks away, gone unseen.
+ * leaps no more and swims away under the surface (`useSeaDive`). One of a `shoal` waits as a dark shimmer till a shark sets it off (`shoalFlee.hot.ts`).
  */
 export default function FlyingFish(props: EnemyProps) {
   // One speed for the whole school, or it strings out.
@@ -50,11 +45,10 @@ export default function FlyingFish(props: EnemyProps) {
     SHOAL.push(fish)
     return () => void SHOAL.splice(SHOAL.indexOf(fish), 1)
   }, [fish])
-  // Fleeing: its heading from the burst on.
   const flee = useRef<number | null>(null)
   const shimmerRef = useRef<THREE.Mesh>(null)
 
-  // EnemyBase asks it every playing frame, which also draws the shimmer: shrinking away over its last second, gone at the leap.
+  // EnemyBase calls this every playing frame, so it also draws the shimmer.
   const release = useCallback(() => {
     const now = gameTime()
     const stage = shoalStep(fish!, now)
@@ -72,7 +66,6 @@ export default function FlyingFish(props: EnemyProps) {
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
       const dt = delta * 60
       if (fish && flee.current === null) {
-        // The burst: off ahead of the shark in a high leap.
         flee.current = fleeHeading(fish)
         vyRef.current = launchSpeed + SHOAL_FLEE.leapLift
         if (bodyRef.current) bodyRef.current.rotation.y = -flee.current + Math.PI / 2
@@ -105,12 +98,10 @@ export default function FlyingFish(props: EnemyProps) {
         }
       }
 
-      // Wing-fins: spread when airborne, fold when in water
       const wingSpread = inWater ? 0.8 : 0
       if (leftWingRef.current) leftWingRef.current.rotation.z = wingSpread
       if (rightWingRef.current) rightWingRef.current.rotation.z = -wingSpread
 
-      // Slight body pitch based on vertical velocity
       if (bodyRef.current) {
         bodyRef.current.rotation.x = THREE.MathUtils.clamp(vyRef.current * -0.15, -0.4, 0.4)
       }

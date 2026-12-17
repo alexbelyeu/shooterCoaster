@@ -30,18 +30,15 @@ describe('shoalFlee (#1614, flees-a-predator)', () => {
     expect(order[0]).toBe(0)
     for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThanOrEqual(order[i - 1])
     expect(order[6] - order[0]).toBeGreaterThanOrEqual(3 * SHOAL_FLEE.ripple)
-    // Every fish flees the same shark.
     for (const f of shoal) expect([f.fromX, f.fromZ]).toEqual([-100, -170])
   })
 
   it('shark shot first: the shoal stays under and is gone, never a target (maxScore counts the line where it bursts: LevelRegistry.test.ts)', () => {
     const shoal = line()
-    // Its hunter shot out of reach: no shark swims on to it.
     const stages = run(shoal, [], frames(0, SHOAL_FLEE.waitSeconds + 0.1))
     expect(stages).toEqual(Array(7).fill('gone'))
     expect(shoal.every((f) => f.burstAt < 0)).toBe(true)
     const t = SHOAL_FLEE.waitSeconds + 1
-    // Gone for good: a shark that comes later sets nothing off.
     expect(run(shoal, [shark(0, 0)], [t])).toEqual(Array(7).fill('gone'))
   })
 
@@ -55,7 +52,6 @@ describe('shoalFlee (#1614, flees-a-predator)', () => {
     expect(flee(50, 60)).toBeGreaterThan(0)
     expect(flee(50, -60)).toBeCloseTo(-flee(50, 60))
     expect(flee(30, 100)).toBeCloseTo(SHOAL_FLEE.fan * (100 / SHOAL_FLEE.fanWidth))
-    // Far to one side: the whole fan, never more.
     const f = createShoalFish(0, 500)
     f.stage = 'go'
     f.dirX = 1

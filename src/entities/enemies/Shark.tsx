@@ -23,8 +23,8 @@ const SURF_SWAY_RATE = 0.8
  * A toy shark (brief: docs/art/ENEMIES.md) in two draw calls, body and tail, nose to the rider, circling beside the
  * track: its tail sweeps, the body swaying against it, and it rolls into its turn. Shot, it flinches nose-up; left too
  * long, it dives (`useSeaDive`). One surfing the Rogue Wave (`surf`, #1375) rides in its face at the car instead, and is
- * gone with it once the crest passes under the car. Every shark swimming in the sea (not surfing) sets off a flying-fish shoal it comes near (`shoalFlee.hot.ts`,
- * #1614); one that `hunts` leaves its circle to swim straight at the nearest shoal, and on past it once the shoal has burst.
+ * gone with it once the crest passes under the car. A swimming shark sets off a flying-fish shoal it comes near; one that `hunts`
+ * swims straight at it instead of circling (`shoalFlee.hot.ts`, #1614).
  */
 export default function Shark(props: EnemyProps) {
   // Its circle through the spawn point, placed clear of the rails, the stacks and the shore (`spawning/swimOrbit.ts`, #922);
@@ -64,7 +64,6 @@ export default function Shark(props: EnemyProps) {
         if (tailRef.current) tailRef.current.rotation.y = TAIL_SWEEP * Math.sin(time * SWIM_RATE + swim)
         return
       }
-      // A hunter's run: straight at the shoal while it waits, then on the same way.
       const mark = hunts ? huntTarget(mesh.position.x, mesh.position.z) : null
       if (mark) {
         const dx = mark.x - mesh.position.x
@@ -74,7 +73,7 @@ export default function Shark(props: EnemyProps) {
         h.z = dz / d
       }
       if (hunts) {
-        // Straight on, at the hunt's pace; it dives once the hunt is over.
+        // No dive while it has a mark, so a hunter always reaches its shoal.
         mesh.position.x += h.x * SHOAL_FLEE.huntSpeed * delta
         mesh.position.z += h.z * SHOAL_FLEE.huntSpeed * delta
       } else {

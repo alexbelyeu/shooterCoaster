@@ -307,12 +307,11 @@ describe('computeMaxScore', () => {
     expect(getLevelConfig('level7')!.enemies.reduce((n, w) => n + (w.repairCrew ?? 0), 0)).toBe(2)
   })
 
-  it('follows every flying-fish shoal with its hunting shark the same second, fish and sharks only (#1614)', () => {
+  it('follows every flying-fish shoal (6-7 fish, one line group) with its hunting shark the same second; maxScore counts the fish the hunter sets off (#1614)', () => {
     for (const level of levels) {
       level.enemies.forEach((w, i) => {
         if (w.shoal) {
           expect(w.type, level.id).toBe('flyingFish')
-          // 6–10 fish, in one line group (7 at most) so the burst runs through them all.
           expect(w.count, level.id).toBeGreaterThanOrEqual(6)
           expect(w.count, level.id).toBeLessThanOrEqual(7)
           const next = level.enemies[i + 1]
@@ -322,8 +321,6 @@ describe('computeMaxScore', () => {
         if (w.hunts) expect(w.type, level.id).toBe('shark')
       })
     }
-    // maxScore counts the shoal's fish (in level3's 23): the true maximum lets the hunter reach the shoal and shoots it all;
-    // shooting the hunter first is the calmer, safer line, and the shoal it saves is score not taken.
     const level3 = getLevelConfig('level3')!.enemies
     expect(level3.filter((w) => w.shoal).length).toBe(1)
     expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(23)
