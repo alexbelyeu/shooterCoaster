@@ -1,18 +1,23 @@
 /**
  * Antarctica's mid-run twist (#1384, `environment.shelfBreak` on level 4), the cold half, pure: the ice shelf is the flat
  * floor the arctic terrain's ravines cut (`terrainNoise.ts` `BIOME_TERRAIN_CONFIGS.arctic.ravines`: the helix's basin and
- * the Yeti's valley), and at the airtime crest it breaks. The timeline, on level time (`gameTime() + runStartAt`, so a Boss
+ * the Yeti's valley), and at the airtime crest it breaks. The timeline, on level time (`levelTime()`, so a Boss
  * Rush stage starts on broken ice):
  *
- * - **18–27 s, the blizzard builds** (`WEATHER_LOOKS.blizzard`'s long rise from its wave to the crest), then blows out.
+ * - **18–27 s, the blizzard builds** (its wave's `weatherPulse`, a long rise to the crest), then blows out.
  * - **27 s, the crack** (`SHELF.crackAt`, the crest's beat) races along `CRACK_PATH`, the shelf's length in `crackS`.
  * - **From ~28 s, the floes**: the sea opens out from the crack (`revealOf`) and the floes (`layFloes`) drift apart on it.
  *
  * The per-frame half is `shelfBreak.hot.ts`.
  */
 import { createRng, hashString } from '@/utils/rng'
-import { BIOME_TERRAIN_CONFIGS, type HeightFunction, type NoiseTerrainConfig, type TrackSample } from '@/utils/terrainNoise'
-import { CREST_SECOND } from './arcticTrack'
+import { alongSegment, BIOME_TERRAIN_CONFIGS, type HeightFunction, type NoiseTerrainConfig, type TrackSample } from '@/utils/terrainNoise'
+
+/**
+ * The airtime crest's second, where the shelf breaks: the ride (`arcticTrack.ts`) lands its crest on it. It lives here, not
+ * there, so the world chunk doesn't pull in the ride builder (#1807).
+ */
+export const CREST_SECOND = 27
 
 /** The shelf: the ravines' floors. */
 export const SHELF_RAVINES = (BIOME_TERRAIN_CONFIGS.arctic as NoiseTerrainConfig).ravines!
@@ -90,7 +95,7 @@ export function fromCrack(x: number, z: number): { distance: number; dx: number;
     const [bx, bz] = CRACK_PATH[i + 1]
     const lx = bx - ax
     const lz = bz - az
-    const u = Math.min(1, Math.max(0, ((x - ax) * lx + (z - az) * lz) / (lx * lx + lz * lz)))
+    const u = alongSegment(x, z, ax, az, bx, bz)
     const ox = x - ax - u * lx
     const oz = z - az - u * lz
     const d = Math.hypot(ox, oz)

@@ -25,6 +25,18 @@ export const SCORPION_BODY_COLOR = '#2a1626'
 export const SCORPION_PINCER_COLOR = '#3a1622'
 export const SCORPION_LEG_COLOR = '#e0701e'
 
+// arcticEnemyAssets.ts: the snow family (#1343). The snow reads with its blue emissive lift (`SNOW_LIFT_INTENSITY`).
+export const SNOW_WHITE = '#f4f8ff'
+export const SNOW_LIFT = '#8094c8'
+export const SNOW_LIFT_INTENSITY = 1.4
+export const SNOW_SCARF = '#1f2a6b'
+export const SNOW_COAL = '#141218'
+export const SNOW_CARROT = '#ff6a00'
+export const SNOW_TWIG = '#6a4026'
+export const SNOW_HAT = '#1c1a24'
+export const SNOW_HAT_BAND = '#d42e3a'
+export const SNOW_BEANIE = '#d42e3a'
+
 // oceanEnemyAssets.ts
 export const JELLY_COLORS = ['#ff88cc', '#88ccff', '#cc88ff', '#78f0be']
 export const FFISH_BODY = '#7aa8cc'
@@ -86,6 +98,10 @@ export const SPOTTER_HAZE = '#806c4c'
 export const DRONE_BLIND_RIM = '#4a6670'
 export const BOT_FACE = '#ff2fb0'
 export const BOT_GLYPH = '#14161e'
+/** A repair drone (#1613): safety-orange paint, lit, under an orange rim; its rotor rings burn orange, its welder white-hot. */
+export const REPAIR_BODY = '#a04810'
+export const REPAIR_GLOW = '#ff8a1e'
+export const REPAIR_TIP = '#fff2c0'
 
 // skyEnemyAssets.ts
 export const KITE_SAIL = '#d8262c'
@@ -101,6 +117,10 @@ export const PUFF_EYE = '#f4f1ea'
 export const PUFF_PUPIL = '#141420'
 export const PUFF_BROW = '#23243a'
 export const PUFF_BOLT = '#ffd23a'
+/** The thunderhead (#1401): a dark-indigo tower, its darker belly, its sunlit top. */
+export const THUNDER_BODY = '#3b3770'
+export const THUNDER_BELLY = '#26234a'
+export const THUNDER_TOP = '#d9cdf2'
 
 // mineEnemyAssets.ts
 export const BAT_FUR = '#4a2244'

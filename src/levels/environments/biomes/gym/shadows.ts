@@ -1,8 +1,9 @@
 import type { ShadowCaster } from '../../shared/contactShadows'
-import { PIECES, PIT, floorAt, pieceBoxes, pieceToBlockout, toBlockout, toWorld, type BlockoutPiece, type PieceKind } from './blockout'
+import { PIECES, pieceBoxes, pieceToBlockout, toWorld, type PieceKind } from './blockout'
 import { GYM_SCALE } from './scale'
 import { HIDDEN_PIECES } from './config'
-import { PATHS, onPath, subtractRects, type Rect } from './floorPaths'
+import { PATHS, subtractRects, type Rect } from './floorPaths'
+import { gymSurface, standingSurfaceAt } from './surface.hot'
 
 const DEG = Math.PI / 180
 
@@ -18,31 +19,6 @@ const SHADE: Partial<Record<PieceKind, { spread: number; strength: number; radiu
 
 /** A box whose foot is this far (m) over the surface under it hangs off a wall (the hang boards, the Arch's lintel): no contact shadow. */
 const FLOATING = 0.5
-
-const pads = PIECES.filter((p): p is Extract<BlockoutPiece, { kind: 'pad' }> => p.kind === 'pad')
-
-/** What a piece stands on at a blockout x/z: the floor, the top of the mats over it (the pit's, wall to wall), or a walkway cut through them. */
-export function standingSurfaceAt(x: number, z: number): number {
-  const floor = floorAt(x, z)
-  if (floor < 0) return floor + PIT.mats
-  if (onPath(x, z)) return floor
-  let y = floor
-  for (const pad of pads) {
-    const dx = x - pad.x
-    const dz = z - pad.z
-    const r = pad.rot * DEG
-    const along = dx * Math.cos(r) - dz * Math.sin(r)
-    const facing = dx * Math.sin(r) + dz * Math.cos(r)
-    if (Math.abs(along) <= pad.w / 2 && Math.abs(facing) <= pad.d / 2) y = Math.max(y, pad.base + pad.thick)
-  }
-  return y
-}
-
-/** `standingSurfaceAt` in world units: the shadows lie on the mats, not on the floor under them. */
-function gymSurface(x: number, z: number): number {
-  const p = toBlockout({ x, y: 0, z })
-  return standingSurfaceAt(p.x, p.z) * GYM_SCALE
-}
 
 /**
  * A footprint's grid (blockout rect `r`) cut at the walkways' edges: the parts off them, then its part on each one. The

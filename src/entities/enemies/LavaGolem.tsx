@@ -9,7 +9,7 @@ import { LAVA_SINK } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { GOLEM_FEED_DEATH_STYLE } from '@/effects/deathStyles'
+import { GOLEM_FEED_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
 import { recordE2EGolemFeed } from '@/testing/e2eState'
 import {
   absorbFeedHit, createFeedingGolem, golemDied, golemGlow, golemScale, golemWorth, joinGolems, leaveGolems, postGolem,

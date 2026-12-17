@@ -1,15 +1,17 @@
+import type { TrackParams } from '@/types/level'
 import type { ComponentType } from 'react'
 import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import type { DarkSectionSpec, LevelConfig, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { DarkSectionSpec, LevelMechanics, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
-import type { PlacedTree } from './treePlacement'
 import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
+import type { SlipSpec } from '@/entities/spawning/slipSpec'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { PerchSpec } from '@/entities/spawning/perch'
@@ -71,36 +73,24 @@ export interface BiomeFeaturesProps {
   speeds: RideSpeeds
   /** The level's whale breach (`environment.whale`), when it asks for one (Ocean's Features). */
   whale?: WhaleBreachSpec
+  /** The level's Maelstrom (`environment.maelstrom`), when it has one (Ocean's Features). */
+  maelstrom?: MaelstromSpec
   /** The level's Rogue Wave (`environment.rogueWave`), when it asks for one (Ocean's Features). */
   rogueWave?: RogueWaveSpec
-  /** The level second the rider goes into its haboob (`environment.haboob`, its sandstorm wave's start), when it has one (Desert's Features). */
-  haboobAt?: number
-  /** The level's ice shelf breaks into floes at its airtime crest (`environment.shelfBreak`, #1384: Antarctica's Features). */
-  shelfBreak?: boolean
-  /** The level's Grid Down (#1406, `environment.gridDown`), when it has one (City's Features). */
-  gridDown?: boolean
   /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
   seaArch?: SeaArchSpec
-  /** The level's lava bombs (`LevelConfig.lavaBombs`, #1377), when it throws them (Volcanic's Features). */
-  lavaBombs?: LevelConfig['lavaBombs']
-  /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`): the High Striker and its battery, on the day ride only (Theme Park's Features). */
-  highStriker?: boolean
-  /** Level 10's Echo (#1410): the level has a wave in the dark (`EnemyWave.echo`), so its shots there ping (Mine's Features). */
-  echo?: boolean
+  /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`): creepers across the rails (Jungle's Features). */
+  overgrowth?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`): the airship's shackles and cargo, not in Boss Rush (Sky's Features). */
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
-  /** Level 4's Mammoth in the Glacier (#1383, `LevelConfig.mammoth`): the frozen mammoth and its stampede, on the day ride only (Antarctica's Features). */
-  mammoth?: boolean
+  /** When the level's clouds part (`environment.cloudParting`), when it asks for it (Sky's Features). */
+  cloudParting?: TrackParams
+  /** The track's breakable spans (`breakableSpans`, #1498): the sky's Features leaves the islands the Kite Fortress carries off to it (#1531). */
+  breakableSpans?: readonly { from: number; to: number }[]
   /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */
   ropeBridge?: number
-  /** Level 5's plug (#1379, `LevelRide.volcanoPlug`, Volcanic's Features). */
-  volcanoPlug?: boolean
-  /** Level 5's Overflow (#1386, `environment.overflow`): the lava rises over the plain after the plug blows (Volcanic's Features). */
-  overflow?: boolean
-  /** The level's placed trees (`placeTrees`), for a twist that reaches them (the Overflow sets them alight). */
-  trees: readonly PlacedTree[]
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig
@@ -166,6 +156,11 @@ export interface ParticleFieldPreset {
   boost?: ParticleBoost
 }
 
+export interface TowerHaze {
+  y: number
+  fade: number
+}
+
 /**
  * Everything BiomeEnvironment needs to render a biome. Sky/light/fog/grade
  * stay in `atmosphere.ts`; terrain noise stays in `utils/terrainNoise.ts`.
@@ -199,23 +194,30 @@ export interface BiomeDefinition {
    * #1172): what stands on the ground (the towers' feet) reads `floor` itself in place of the mesh's surface (`createTerrainSurface`).
    */
   floorAsDrawn?: boolean
+  /** A floor that is haze, not ground (Sky Harbour's cloud sea, which parts mid-run, #1555): tower legs fade out over `fade` above `y` (`withLegFade`), and a foot at or under `y` gets no pad. */
+  towerHaze?: TowerHaze
+  /** What the enemies stand and spawn on where it isn't the terrain (the gym's mats over its floor, #1751); the boss and the props keep the ground. */
+  surface?: HeightFunction
   /** An interior's walls and roof, inset: enemies are placed inside them, never behind a wall. */
   bounds?: PlacementBounds
   /** Landmarks and big props a ground enemy stood away from the track keeps out of (`spawnPlacement.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */
   keepOff?: (groundFn: HeightFunction, track: ArcTable) => readonly KeepOff[]
   /**
-   * What the enemies and the boss stand on over `ground` when the level opts in to the biome's twist (`LevelScene`:
-   * Antarctica's sea among the floes once its shelf breaks, `environment.shelfBreak`, #1384; the Inferno's lava once it
-   * overflows, `environment.overflow`, #1386), on level time; the terrain, the
-   * track and the props keep `ground`.
+   * What the enemies and the boss stand on over `ground` when the level's `mechanics` opt in to the biome's twist
+   * (Antarctica's sea among the floes once its shelf breaks, `mechanics.shelfBreak`, #1384; the Inferno's lava once it
+   * overflows, `mechanics.overflow`, #1386); undefined when it doesn't, and they stand on `ground`. The function it
+   * returns is read every frame and on level time (`useGameStore.ts`), so it must not allocate. `LevelScene` passes
+   * the mechanics the run mounts (Boss Rush has no Overflow); the terrain, the track and the props keep `ground`.
    */
-  standOn?: (ground: HeightFunction) => HeightFunction
+  standOn?: (ground: HeightFunction, mechanics: LevelMechanics) => HeightFunction | undefined
   /** Moves an air enemy's placed spot out of the world's buildings (the city's towers, #323): scatter and formation alike, a formation's to where its approach sees it best (#871). */
   clearAir?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** Moves a ground enemy's trackside spot onto open ground (the city's pavements, #963): `spawnPlacement.ts` `placeTracksideWave`. */
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec
+  /** The crash pad seats a wave's `pads` members sit on, and their flights off them (#1394, `spawning/padFlight.hot.ts`): the gym's. */
+  pads?: readonly CrashPad[]
   /** The timber sets a `roost` wave hangs under (`entities/enemies/batRoost.ts`): the mine's drift. */
   roost?: RoostSpec
   /** Where a `spill` wave flies out from at a ride distance (`spawning/spill.ts`): the Theme Park's runaway wheel (#1372). */
@@ -224,6 +226,8 @@ export interface BiomeDefinition {
   breakOut?: (groundFn: HeightFunction, track: ArcTable, darkSections: readonly DarkSectionSpec[]) => readonly BreakOutSlot[]
   /** The rope bridge a `bridge` wave stands on (`spawning/bridgeSpec.ts`): the jungle's, #1417. */
   bridge?: BridgeSpec
+  /** The dune a `slip` wave's pack stands on (`spawning/slipSpec.ts`): the desert's, #1364. */
+  slip?: SlipSpec
   /** The Rogue Wave a `surf` wave rides (`spawning/surfSpec.ts`): the ocean's, #1375. */
   surf?: SurfSpec
   /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */

@@ -50,6 +50,14 @@ describe('particle presets', () => {
     expect(Math.hypot(dx, dz)).toBeGreaterThan(4 * Math.abs(dy))
   })
 
+  it("the gym's chalk hangs: it never falls or glints, so it can't read as the sprinklers' rain (#1751)", () => {
+    for (const layer of [PARTICLE_PRESETS.gymChalk.primary, PARTICLE_PRESETS.gymChalk.secondary]) {
+      expect(layer.velocity[1]).toBeGreaterThanOrEqual(0)
+      expect(layer.additive).toBe(false)
+      expect(layer.flicker).toBe(0)
+    }
+  })
+
   it('only the volcano erupts and the desert stirs (the plug\'s eruption and the Giant Scorpion\'s tell)', () => {
     // BossSpawner sends a boss's `tell.event` (#358) and level 5's plug sends `eruption:start` as it blows (#1379): the boost
     // must listen for that very name.

@@ -3,6 +3,7 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel } from '@/track/ridePhysics'
 import { BEAT_TOLERANCE_SECONDS } from '@/track/rideV2'
+import { PLAN_RATE } from '@/track/rideV2.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createHeightFunction } from '@/utils/terrainNoise'
 import type { TrackParams } from '@/types/level'
@@ -29,6 +30,17 @@ describe.each([
     const want = track.ride === 'v2' ? track.rideV2!.beats!.map((b) => b.second) : []
     expect(plan.landed.length).toBe(want.length)
     plan.landed.forEach((s, i) => expect(Math.abs(s - want[i])).toBeLessThanOrEqual(BEAT_TOLERANCE_SECONDS))
+  })
+
+  it('boosts the backwards car away from the surge at 48 s, a good deal faster than it crawled (#1743)', () => {
+    const zones = track.ride === 'v2' ? track.rideV2!.zones! : []
+    const backwards = track.mechanics!.find((m) => m.kind === 'backwards')!
+    const boost = zones.find((z) => z.kind === 'launch' && z.from > backwards.from && z.to < backwards.to)!
+    expect(boost).toBeDefined()
+    const reached = plan.distance.findIndex((d) => d >= boost.from * table.length) / PLAN_RATE
+    expect(Math.abs(reached - 48)).toBeLessThanOrEqual(BEAT_TOLERANCE_SECONDS)
+    const speedAt = (s: number) => plan.speed[Math.round(s * PLAN_RATE)]
+    expect(speedAt(51)).toBeGreaterThan(2.5 * speedAt(46))
   })
 
   it("has the kit's elements: a station, a lift hill, the drop tower, airtime, the near miss and the backwards stretch", () => {

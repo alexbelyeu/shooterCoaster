@@ -23,18 +23,17 @@ import {
   type ShipPose,
   bailOutAt,
   crateDropAt,
-  crateId,
   cratePosition,
   createMoorings,
   cutLine,
   gondolaPoint,
   noseEye,
   resetMoorings,
-  shackleId,
   shacklePoint,
   shacklesOpen,
   shipPose,
 } from './airshipRelease'
+import { crateId, shackleId } from './airshipIds'
 
 /** The fair's sign as the crates start falling. */
 const CARGO_LABEL = 'Cargo Away!'

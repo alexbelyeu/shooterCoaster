@@ -12,65 +12,65 @@
   "events": [
     {
       "t": 0.15,
-      "name": "level9 score from 52.86 s"
+      "name": "level9 score from 62.56 s"
     }
   ],
   "seams": [
-    10.149999999999999
+    10.150000000000006
   ],
   "bar": {
-    "startS": 0.626190476190466,
-    "barS": 0.9523809523809523
+    "startS": 0.38255813953488627,
+    "barS": 1.3953488372093024
   },
   "metrics": {
     "seconds": 30,
-    "integrated": -17.3,
-    "shortTermMax": -16.8,
+    "integrated": -17.6,
+    "shortTermMax": -17.1,
     "lra": 0.7,
-    "truePeak": -10.4,
+    "truePeak": -10,
     "clipped": 0,
-    "silence": 0.5,
-    "correlation": 0.996,
-    "below30Db": -42.2,
+    "silence": 0.7,
+    "correlation": 0.953,
+    "below30Db": -34.8,
     "bands": {
       "sub": {
-        "pct": 0.2,
-        "db": -27.3
+        "pct": 18.6,
+        "db": -7.3
       },
       "low": {
-        "pct": 36.3,
-        "db": -4.4
+        "pct": 23.1,
+        "db": -6.4
       },
       "mid": {
-        "pct": 47.3,
-        "db": -3.3
+        "pct": 56,
+        "db": -2.5
       },
       "presence": {
-        "pct": 15.7,
-        "db": -8
+        "pct": 2.2,
+        "db": -16.6
       },
       "air": {
-        "pct": 0.6,
-        "db": -22.5
+        "pct": 0.1,
+        "db": -28.6
       },
       "below30": {
         "pct": 0,
-        "db": -42.2
+        "db": -34.8
       }
     },
     "seamJumps": [
       {
         "at": 10.15,
-        "db": 0.91,
-        "vsBars": 0.1
+        "db": -0.46,
+        "vsBars": 0.08
       }
     ],
-    "seamJumpMax": 0.1
+    "seamJumpMax": 0.08
   },
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -17.3,
+      "value": -17.6,
       "unit": "LUFS",
       "min": -18,
       "max": -16,
@@ -78,13 +78,13 @@
     },
     {
       "label": "Short-term max",
-      "value": -16.8,
+      "value": -17.1,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -10.4,
+      "value": -10,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -98,21 +98,21 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -42.2,
+      "value": -34.8,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.996,
+      "value": 0.953,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
       "label": "Loop-seam jump vs bar lines",
-      "value": 0.1,
+      "value": 0.08,
       "unit": "dB",
       "max": 1,
       "status": "pass"
@@ -125,7 +125,7 @@
     },
     {
       "label": "Digital silence",
-      "value": 0.5,
+      "value": 0.7,
       "unit": "%",
       "status": "info"
     }

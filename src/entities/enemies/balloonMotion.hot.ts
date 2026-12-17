@@ -36,3 +36,16 @@ export function balloonLift(age: number): number {
 export function balloonEscaped(age: number): boolean {
   return age >= BALLOON_FLIGHT.linger + BALLOON_FLIGHT.flyOff
 }
+
+/** Radians about z, from game seconds. */
+export function stringSwing(time: number, phase: number): number {
+  return 0.16 * Math.sin(time * 1.3 + phase) + 0.05 * Math.sin(time * 3.4 + 2 * phase)
+}
+
+/** Radians about y, so the curl winds round as it hangs. */
+export function stringTwist(time: number, phase: number): number {
+  return 0.7 * Math.sin(time * 0.45 + phase)
+}
+
+/** The hit reaction's scale, held through the flash. */
+export const BALLOON_SQUASH = [1.2, 0.8, 1.2] as const

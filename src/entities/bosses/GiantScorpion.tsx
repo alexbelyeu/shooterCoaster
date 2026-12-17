@@ -5,7 +5,8 @@ import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
 import { SINKHOLE_HOLE } from '@/levels/environments/biomes/desert/sandRipples'
@@ -21,7 +22,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider } from './bossAim.hot'
@@ -33,6 +34,8 @@ const T = SCORPION_TAIL
 const LIMB_COUNT = 20
 const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 const FOLLOW_TAU = 1
+/** The bare stub on the sand scuttles after its perch faster, so a turning view doesn't leave it at the frame's edge (#1864). */
+const STUB_FOLLOW_TAU = 0.35
 const TURN_TAU = 0.6
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
@@ -88,19 +91,38 @@ const _wp = new THREE.Vector3()
  * (#937). Not one shut between strikes (#1059): a raised tail over a dune with the open claws behind it is a fight the
  * rider can't touch until the next strike.
  */
-function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: BossFrame): boolean {
-  const { parts, state, age } = frame
+function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: BossFrame, strike: number): boolean {
+  const { parts, state } = frame
   // By index, not `for…of parts`: that allocates an iterator and an entry array per weak point every frame (hard rule 8).
   const wps = state.spec.weakPoints
   const phase = currentPhase(state)
   for (let i = 0; i < wps.length; i++) {
-    if (state.hp[i] <= 0 || wps[i].phase !== phase || scorpionPartShut(wps, state.hp, i, age)) continue
+    if (state.hp[i] <= 0 || wps[i].phase !== phase || scorpionPartShut(wps, state.hp, i, strike)) continue
     const part = parts.get(wps[i].id)
     if (!part) continue
     part.getWorldPosition(_wp)
     if (pointInFrame(camera, groundFn, _wp.x, _wp.y, _wp.z, WEAK_POINT_NDC)) return true
   }
   return false
+}
+
+/** A live tail segment in the middle of the rider's view, no dune between; true when tail and claws no longer take turns. */
+function tailAimed(camera: THREE.Camera, groundFn: HeightFunction, frame: BossFrame): boolean {
+  const { parts, state } = frame
+  const wps = state.spec.weakPoints
+  let claws = false
+  for (let i = 0; i < wps.length && !claws; i++) claws = state.hp[i] > 0 && wps[i].id.startsWith('claw')
+  if (!claws) return true
+  let tail = false
+  for (let i = 0; i < wps.length; i++) {
+    if (state.hp[i] <= 0 || !wps[i].id.startsWith('tail')) continue
+    tail = true
+    const part = parts.get(wps[i].id)
+    if (!part) continue
+    part.getWorldPosition(_wp)
+    if (pointInFrame(camera, groundFn, _wp.x, _wp.y, _wp.z, STRIKE_HOLD.ndc)) return true
+  }
+  return !tail
 }
 
 /**
@@ -229,7 +251,15 @@ export default function GiantScorpion(props: BossProps) {
       gait: 0,
       lastX: 0,
       lastZ: 0,
-      lastAge: 0,
+      /** `strikeClock` (#1749) and how long it has held this windup. */
+      strike: 0,
+      strikeHeld: 0,
+      tailCentral: true,
+      reperched: false,
+      /** It has burst out on the bare stub. */
+      stubbed: false,
+      turn: 0,
+      lookYaw: 0,
       tell: 0,
       nextPuff: 0,
       mound: 0,
@@ -263,21 +293,33 @@ export default function GiantScorpion(props: BossProps) {
   const aim = useCallback(
     (dt: number, frame: BossFrame | null): boolean => {
       aimAtRider(camera, _cam, sim, input, dt)
-      sim.unseen = !frame || !sim.placed || weakPointSeen(camera, groundFn, frame) ? 0 : sim.unseen + dt
+      sim.unseen = !frame || !sim.placed || weakPointSeen(camera, groundFn, frame, sim.strike) ? 0 : sim.unseen + dt
       const risen = frame !== null && frame.age - sim.riseFrom > SCORPION_RISE.riseS
-      if (risen && sim.unseen > BURROW_AFTER_S) {
-        sim.top = currentPhase(frame.state) > 0 ? STUB_HEIGHT : STINGER_HEIGHT
+      const offAim = !sim.reperched && !sim.tailCentral && sim.strikeHeld > STRIKE_HOLD.reperchS
+      const stub = frame !== null && currentPhase(frame.state) > 0
+      // The stinger out of the frame as the last claw or tail segment breaks bursts out at once (#1864).
+      if (risen && (sim.unseen > (stub && !sim.stubbed ? 0 : BURROW_AFTER_S) || offAim)) {
+        sim.reperched ||= offAim
+        sim.stubbed ||= stub
+        sim.top = stub ? STUB_HEIGHT : STINGER_HEIGHT
         const lagX = sim.heading.x
         const lagZ = sim.heading.z
         sim.headed = false
         aimAtRider(camera, _cam, sim, input, 0)
         leadLook(sim.lead, lagX, lagZ, input.forwardX, input.forwardZ, sim.perch.sign)
         sim.perch.sign = sim.lead.sign
+        if (stub) sim.perch.slot = STUB_SLOT
         seenInput.camera.x = input.camera.x
         seenInput.camera.z = input.camera.z
         seenInput.forwardX = sim.lead.x
         seenInput.forwardZ = sim.lead.z
         if (pickSeenPerch(sim.perch, seenInput)) return true
+      }
+      // The bare stub keeps its slot on the rider's look as it is now, so it scuttles along as the view turns rather than
+      // standing where the view left it at the frame's edge (#1864).
+      if (stub) {
+        if (pickPerch(sim.perch, input, SEEN_PERCH)) sim.perched = true
+        return false
       }
       // A far slot (`SEEN_PERCH` only) is held: `pickPerch` doesn't know it and would pull the perch back under the frame.
       // Once the ride has passed it, it gives way to `pickPerch` rather than waiting on a seen slot that may not come.
@@ -364,7 +406,7 @@ export default function GiantScorpion(props: BossProps) {
         sim.lastX = p.x
         sim.lastZ = p.z
       } else if (fighting) {
-        const k = 1 - Math.exp(-dt / FOLLOW_TAU)
+        const k = 1 - Math.exp(-dt / (!sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU))
         follow.x += (p.x - follow.x) * k
         follow.z += (p.z - follow.z) * k
       }
@@ -431,9 +473,20 @@ export default function GiantScorpion(props: BossProps) {
         }
       }
 
-      const lunge = fighting ? lungeAmount(age) : 0
+      const yaw = Math.atan2(input.forwardX, input.forwardZ)
+      sim.turn = easeTurn(sim.turn, sim.lookYaw, yaw, dt)
+      sim.lookYaw = yaw
+      const lastStrike = sim.strike
+      if (fighting) {
+        sim.tailCentral = !windupDue(lastStrike, dt) || tailAimed(camera, groundFn, frame)
+        sim.strike = strikeClock(lastStrike, dt, sim.tailCentral && sim.turn < STRIKE_HOLD.turn, sim.strikeHeld)
+        sim.strikeHeld = sim.strike === lastStrike ? sim.strikeHeld + dt : 0
+        if (sim.strikeHeld === 0) sim.reperched = false
+      }
+      const strike = sim.strike
+      const lunge = fighting ? lungeAmount(strike) : 0
       const wps = state.spec.weakPoints
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && scorpionPartShut(wps, state.hp, i, age))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && scorpionPartShut(wps, state.hp, i, strike))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'
@@ -478,13 +531,12 @@ export default function GiantScorpion(props: BossProps) {
         stinger.position.set(0, pose.y[live], pose.z[live])
         stinger.rotation.set(th, 0, 0)
       }
-      if (fighting && lungeImpactBetween(sim.lastAge, age)) {
+      if (fighting && lungeImpactBetween(lastStrike, strike)) {
         const tz = pose.z[live] + Math.sin(th) * STINGER_REACH
         const tx = root.position.x + tz * sy
         const tzw = root.position.z + tz * cy
         sandBurst(tx, groundFn(tx, tzw), tzw, LUNGE_TRAUMA)
       }
-      sim.lastAge = age
       if (isExposed(state, 'stinger')) SCORPION_STINGER_EXPOSED_MAT.emissiveIntensity = 2 + 0.8 * Math.sin(age * 7)
 
       if (!fighting && !sim.defeatBurst) {

@@ -28,15 +28,15 @@ export const SURGE = {
   /** His defeat carries the front on to here (or holds it, if nearer), crusting black over `crustS`. */
   crustGap: 240,
   crustS: 0.45,
-  /** The crest's height over the lake. */
-  crest: 200,
-  /** Across, between its tapered ends. */
-  width: 1900,
+  /** The crest's height over the lake: tall enough that its face and lip stand over the banks by the backwards stretch's rails (#1743). */
+  crest: 400,
+  /** Across, between its tapered ends: drawn in over the rails' line, where the banks either side don't hide it. */
+  width: 1600,
   /** How far its ends trail behind its middle, so it curves round the rider. */
   trail: 260,
   /** Below the crest: his feet while only the crown is left (head and crown above it); while the heart is up, his chest is out too. */
-  depthCrown: 1150,
-  depthHeart: 800,
+  depthCrown: 1200,
+  depthHeart: 830,
   /** His bob on the crest. */
   bob: 14,
 } as const

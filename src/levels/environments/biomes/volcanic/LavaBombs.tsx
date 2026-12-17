@@ -9,24 +9,23 @@ import { drakeSlots, releaseDrake, type DrakeSlot } from '@/entities/enemies/dra
 import { placeSound, sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
-import { LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/deathStyles'
+import { LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { isE2E, runTally } from '@/testing/e2eState'
-import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
-import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
+import { rideProfile } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { LevelConfig } from '@/types/level'
-import type { HeightFunction } from '@/utils/terrainNoise'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import { buildTrackIndex } from '../../shared/trackClearance'
 import {
   DRAKE_CATCH, LAVA_BOMB, aimAt, airburstLabel, bombAt, bombLanding, carryAt, clawPoint, coneSurfaceY, craterMouth, dropAt, dropBursts, droppedLabel,
-  flingAt, flingStart, inBlast, landingDistance, leaveAt, nearestDistance, swoopAt,
+  flingAt, flingStart, inBlast, landingDistance, leaveAt, nearestDistance, swoopAt, type LavaBombSpec,
 } from './lavaBomb'
+import { volcanoBaseY } from './volcanoShared'
 
 /** Embers drawn behind each bomb, a flight-fraction step apart, shrinking and dimming. */
 const TRAIL = 6
@@ -43,9 +42,6 @@ const AIM_TRACK_SPAN = 2 * LAVA_BOMB.aimRange
 
 /** A bomb time the level clock jumped past by more than this (a smoke step's `rideTo`) is skipped, not thrown late. */
 const STALE_S = 1
-/** A drake further than this from the rider is not sent for a bomb. */
-const CLAIM_RANGE = 2600
-
 /** Thrown from the crater; in a drake's claws; falling from a shot drake's; flung at the car. */
 type Stage = 'thrown' | 'carried' | 'dropped' | 'flung'
 
@@ -62,7 +58,7 @@ interface Bomb {
   aim: THREE.Vector3
   to: THREE.Vector3
   pos: THREE.Vector3
-  /** A drake goes for it (`LevelConfig.lavaBombs.caught`, #1387). */
+  /** A drake goes for it (`LavaBombSpec.caught`, #1387). */
   caught: boolean
   /** The drake flying for it or carrying it, and the flight share it set off at. */
   drake: DrakeSlot | null
@@ -75,7 +71,7 @@ interface Bomb {
   end: THREE.Vector3
   /** Its speed in the claws, which a dropped bomb keeps. */
   vel: THREE.Vector3
-  /** The drake leaving after its fling (on after the bomb bursts), the seconds it has, where from and which way. */
+  /** The drake leaving after its fling, or its bomb shot before the catch (on after the bomb bursts): the seconds it has, where from and which way. */
   leaver: DrakeSlot | null
   leaveAge: number
   leaveFrom: THREE.Vector3
@@ -118,17 +114,10 @@ function buildBombGeometry(): THREE.BufferGeometry {
   return geometry
 }
 
-interface Props {
-  spec: NonNullable<LevelConfig['lavaBombs']>
-  track: ArcTable
-  speeds: RideSpeeds
-  groundFn: HeightFunction
-  /** The volcano's base height (its crater is `VOLCANO.height` above it). */
-  baseY: number
-}
+type Props = Pick<MechanicProps<LavaBombSpec>, 'config' | 'track' | 'speeds' | 'groundFn' | 'heightFn'>
 
 /**
- * Level 5's lava bombs (#1377, `lavaBomb.ts`): at each of `spec.at`'s level seconds the crater throws one into the thickest
+ * Level 5's lava bombs (#1377, `lavaBomb.ts`, its `mechanics.lavaBombs`): at each of `spec.at`'s level seconds the crater throws one into the thickest
  * knot of enemies ahead of the rider, where it hangs before dropping beside the rails. Each is a `prop` collision target from its hang to its landing (the e2e player counts it as shootable); shot,
  * it airbursts, killing every enemy in `LAVA_BOMB.blastRadius` with an "Airburst ×N!" bonus; unshot, it lands in a splash
  * of lava with a thump. A bomb in `spec.caught` is a drake's (#1387, `DRAKE_CATCH`): the drake swoops on it at its hang, carries
@@ -136,7 +125,8 @@ interface Props {
  * drake drops it and it bursts where it lands ("Dropped it!", the airburst's bonus). One InstancedMesh draws the bombs and
  * their ember trails.
  */
-export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Props) {
+export default function LavaBombs({ config: spec, track, speeds, groundFn, heightFn }: Props) {
+  const baseY = volcanoBaseY(heightFn)
   const runId = useGameStore((s) => s.runId)
   const getThree = useThree((s) => s.get)
   const meshRef = useRef<THREE.InstancedMesh>(null)
@@ -160,11 +150,21 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
     }))
     let next = 0
 
+    /** Sends `slot` off along the heading (`dx`, `dz`), climbing, out of the fight (`leave`). */
+    const sendOff = (b: Bomb, slot: DrakeSlot, dx: number, dz: number) => {
+      b.leaver = slot
+      b.leaveAge = 0
+      b.leaveFrom.copy(slot.to)
+      b.leaveX = dx
+      b.leaveZ = dz
+    }
+
     const drop = (b: Bomb) => {
       b.live = false
       unregisterCollisionTarget(b.id)
-      // A drake still flying for it goes back to its circle (a new run; a burst before the catch kills it anyway).
-      if (b.drake) releaseDrake(b.drake)
+      // A drake still swooping for it (its bomb shot before the catch, the blast short of it) flies on the way it was
+      // nosing and up, out of the fight, not back to its circle in one frame (#1680).
+      if (b.drake) sendOff(b, b.drake, Math.sin(b.drake.yaw), Math.cos(b.drake.yaw))
       b.drake = null
     }
 
@@ -242,13 +242,15 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
       const targets = getCollisionTargets()
       let best: DrakeSlot | null = null
       let bestScore = -1
-      for (const slot of drakeSlots()) {
+      const slots = drakeSlots()
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i]
         if (!slot.pos || slot.claimed) continue
         const d = slot.pos.distanceTo(camera.position)
-        if (d > CLAIM_RANGE) continue
+        if (d > DRAKE_CATCH.claimRange) continue
         _ndc.copy(slot.pos).project(camera)
         const inFrame = _ndc.z < 1 && Math.abs(_ndc.x) < 1 && Math.abs(_ndc.y) < 1
-        const score = d + (inFrame ? 0 : CLAIM_RANGE)
+        const score = d + (inFrame ? 0 : DRAKE_CATCH.claimRange)
         if (score <= bestScore) continue
         let alive = false
         for (let i = 0; i < targets.length && !alive; i++) alive = targets[i].id === slot.id
@@ -324,11 +326,7 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
     /** The pass is over: the bomb goes in at the rails, the drake on along its pass and up, out of the fight. */
     const fling = (b: Bomb, slot: DrakeSlot) => {
       _d.set(b.end.x - b.from.x, 0, b.end.z - b.from.z).normalize()
-      b.leaveX = _d.x
-      b.leaveZ = _d.z
-      b.leaver = slot
-      b.leaveAge = 0
-      b.leaveFrom.copy(slot.to)
+      sendOff(b, slot, _d.x, _d.z)
       b.drake = null
       b.stage = 'flung'
       b.stageAge = 0
@@ -351,7 +349,7 @@ export default function LavaBombs({ spec, track, speeds, groundFn, baseY }: Prop
           b.from.copy(b.pos)
         }
       },
-      /** Flies a drake that flung its bomb off and away; gone, unscored, after `DRAKE_CATCH.leaveS`. */
+      /** Flies a drake sent off (`sendOff`) away; gone, unscored, after `DRAKE_CATCH.leaveS`. */
       leave(b: Bomb, dt: number) {
         const slot = b.leaver
         if (!slot) return

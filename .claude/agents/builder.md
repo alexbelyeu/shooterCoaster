@@ -101,7 +101,7 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
    of its 7.0M tokens to thirteen `sleep 590` waits).
    **Read the screenshots** that show your change, not every PNG. If it doesn't look clearly
    better or the acceptance criteria aren't visibly met, keep iterating. Extend
-   `src/testing/e2eHook.tsx` / `e2e/smoke.mjs` if you need to test something new
+   the test hook (a module in `src/testing/hooks/`, one line in its `index.ts`) / `e2e/smoke.mjs` if you need to test something new
    (e.g. a new level must appear in `levels()` and pass smoke).
    **Changed how an enemy or boss looks or moves** (`src/entities/**`, enemy materials / rim; the turntable draws no death effect)? Run
    `bash scripts/quiet.sh timeout 270 npm run turntable -- --only <ids>` on `main` and on your branch, look at the

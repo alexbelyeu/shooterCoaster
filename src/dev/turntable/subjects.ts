@@ -4,6 +4,7 @@ import { WADDLE_RATE } from '@/entities/enemies/billboardBotMotion'
 import { RAT_CYCLE } from '@/entities/enemies/ratMotion.hot'
 import { DUST_BUNNY_BOUNCE } from '@/entities/enemies/dustBunnyMotion.hot'
 import { SNAPJAW } from '@/entities/enemies/snapjawMotion.hot'
+import { WYRM_HUNT } from '@/entities/bosses/wyrmMotion.hot'
 import { CRAWL, crawlRoute } from '@/entities/enemies/templeSpiderMotion'
 import { HOP, hopRoute } from '@/entities/enemies/hopGlideMotion'
 import { FLASH } from '@/entities/enemies/stormPuffMotion.hot'
@@ -62,8 +63,9 @@ const FIRST_DASH = (() => {
 
 /** Every enemy the spawner can mount, the golden balloon and the Blender crow (#1040). A `Record`, so a missing one fails `tsc -b`. */
 const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> = {
-  balloon: { front: 0, motion: at(cycle(1.6)), animated: false },
-  goldenBalloon: { front: 0, motion: at(cycle(3)), animated: false },
+  balloon: { front: 0, motion: at(cycle(1.3)), animated: true },
+  balloonAnimal: { front: 0, holdHeading: 'model', motion: at(cycle(1.4)), animated: true },
+  goldenBalloon: { front: 0, motion: at(2), animated: true },
   crow: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   blenderCrow: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
   toucan: { front: 0, holdHeading: 'model', motion: at(cycle(6.25)), animated: true },
@@ -94,6 +96,8 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   hoverDrone: { front: 0, holdHeading: 'model', motion: at(cycle(0.9)), animated: true },
   // Turns to the rider; the strip is one waddle, a step to each foot (BillboardBot.tsx's WADDLE_RATE).
   billboardBot: { front: 0, holdHeading: 'model', motion: at(cycle(WADDLE_RATE)), animated: true },
+  // Turns to the rider; the strip is one bob over its street spot.
+  repairDrone: { front: 0, holdHeading: 'model', motion: at(cycle(1.8)), animated: true },
   kiteRaider: { front: 0, holdHeading: 'model', motion: at(cycle(0.8)), animated: true },
   bat: { front: 0, holdHeading: 'model', motion: at(cycle(15)), animated: true },
   // Turns to the rider; the strip is one flash period (stormPuffMotion.hot.ts FLASH), its bolt cracking out.
@@ -124,6 +128,8 @@ const BOSS_SUBJECTS: Record<BossType, Spec> = {
   stormRoc: { front: 0, holdHeading: 'root', motion: at(ROC_BEAT.period - ROC_BEAT.openS, ROC_BEAT.openS), animated: true },
   // Risen, glyphs open; the strip is its first slam (3.6 s): fists raised, smashed down, the glyphs opening again.
   templeGuardian: { front: 0, holdHeading: 'root', motion: at(1.4, 3.4), animated: true },
+  // Risen, crystals open, its body arcing in from the side; the strip is its first hunt: rearing, striking, biting, back.
+  mineWyrm: { front: 0, holdHeading: 'root', motion: at(WYRM_HUNT.first + WYRM_HUNT.idleS, WYRM_HUNT.tellS + WYRM_HUNT.lungeS + WYRM_HUNT.holdS + WYRM_HUNT.backS), animated: true },
 }
 
 const subjectsOf = <K extends SubjectId>(kind: Subject['kind'], specs: Record<K, Spec>): Subject[] =>

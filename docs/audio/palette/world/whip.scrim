@@ -1,0 +1,15 @@
+title    World palette: whip
+composer Claude (ShooterCoaster)
+about    The whip alone (#1599): light flicks, cracks, then full cracks on a gallop's turnaround.
+tempo    100
+beats    4
+steps    4
+reverb   0.15
+
+voice whip whip vol=0.8
+
+pattern A
+whip | o... o... o... o.o. | x... .... x... .... | x... x.x. X... .... | X... .... ..x. X... |
+
+play A
+loop A

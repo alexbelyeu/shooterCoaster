@@ -4,10 +4,13 @@ import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import type { EnemyProps } from '@/entities/enemies/EnemyBase'
 import type { BossProps } from '@/entities/bosses/BossBase'
+import type { TowCarrierProps } from '@/entities/bosses/TowCarrier'
 import type { Warmable } from '@/entities/enemies/warmable'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
+import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
+import type { LevelMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
 import type { TunnelDims } from '@/track/setPieces'
 import type { SpanIndexRange, buildTrackSpanGeometry } from '@/track/BreakableRails'
@@ -23,6 +26,8 @@ export interface World {
   biome: BiomeDefinition
   enemies: Partial<Record<EnemyType, ComponentType<EnemyProps>>>
   bosses: Partial<Record<BossType, ComponentType<BossProps>>>
+  /** What carries the car over a track's tow when no boss fights over it (#1501: a Grand Tour stage). */
+  towCarrier?: ComponentType<TowCarrierProps>
   /**
    * What `ShaderWarmup` compiles for its enemies and boss besides the core's (`SharedEnemyAssets`): each asset module's
    * `*_WARMUP` (`warmable.ts`, #1188). Only a world's chunk imports those modules, so they load with it.
@@ -46,6 +51,10 @@ export interface World {
    * only that world compiles it and which rails a level gets never depends on what loaded earlier.
    */
   railShader?: <T extends THREE.Material>(material: T) => T
+  /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */
+  ambience: WorldAmbienceDraw
+  /** Its levels' mechanics by id (`levels/levelMechanics.ts`, #1726): `LevelScene` mounts those a level lists. */
+  mechanics?: Readonly<Record<string, LevelMechanic>>
   /** Its levels' rides by level id (`levelRide` has them once this chunk is in). */
   rides?: Readonly<Record<string, LevelRide>>
 }

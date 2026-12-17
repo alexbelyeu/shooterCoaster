@@ -5,6 +5,8 @@ import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE, divingY } from './seaDive.hot'
 import { JELLY_CHARGE_MATS, JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
+import { funnelY, inPull, spiralAt, type SpiralPoint } from '@/levels/environments/biomes/ocean/maelstrom'
+import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
 import { gameTime } from '@/core/gameClock'
 import { sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
@@ -21,6 +23,8 @@ const BELL_SCALE = 7
  * Translucent jellyfish on the water beside the track: rises until its bell is clear of the surface, bobs there, and sinks
  * away if the rider leaves it too long (`useSeaDive`). On a level that charges them (#1374, `jellyCharge.ts`) a hit swells
  * and brightens it instead of killing it, the third pops it at four times its worth, and one left a second after a hit dives.
+ * Once level 3's Maelstrom is open (#1378), one within its pull is taken: it spirals in down the funnel's wall (`spiralAt`)
+ * and is swallowed at the eye, a miss.
  */
 export default function Jellyfish(props: EnemyProps) {
   const { colorIdx, wobbleOffset, riseSpeed, maxY } = useEnemyRandom(props.id, (rng) => ({
@@ -35,6 +39,7 @@ export default function Jellyfish(props: EnemyProps) {
   const dive = useSeaDive('jellyfish', escapes)
   const charges = useGameStore((s) => getLevelConfig(s.currentLevel ?? '')?.jellyCharge === true)
   const jelly = useRef(createJellyCharge()).current
+  const swirl = useRef({ caught: false, t0: 0, r0: 0, angle0: 0, y0: 0, at: { r: 0, angle: 0, s: 0 } as SpiralPoint }).current
   const { id, scoreValue } = props
 
   const absorbHit = useCallback(() => {
@@ -53,22 +58,43 @@ export default function Jellyfish(props: EnemyProps) {
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
       const dt = delta * 60
-      const seen = dive(mesh, time)
-      // A charged jelly keeps its own clock: it stays while it is shot at, and dives a second after the last hit.
-      const sunk = jelly.charge > 0 && escapes ? chargedDive(jelly, time, SEA_DIVE.diveS) : seen
-      if (sunk >= 1) return 'escaped' as const
-
-      if (sunk > 0) {
-        mesh.position.y = divingY(mesh.position.y, maxY + Math.sin(time * 1.5 + wobbleOffset) * 2, sunk)
-      } else if (mesh.position.y < maxY) {
-        mesh.position.y += riseSpeed * dt
-      } else {
-        mesh.position.y = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2
+      const sea = MAELSTROM_NOW
+      if (!swirl.caught && escapes && sea.radius > 0) {
+        const r0 = Math.hypot(mesh.position.x - sea.x, mesh.position.z - sea.z)
+        if (inPull(r0, sea.radius)) {
+          swirl.caught = true
+          swirl.t0 = time
+          swirl.r0 = r0
+          swirl.angle0 = Math.atan2(mesh.position.z - sea.z, mesh.position.x - sea.x)
+          swirl.y0 = mesh.position.y
+        }
       }
+      if (swirl.caught) {
+        const p = spiralAt(swirl.r0, swirl.angle0, time - swirl.t0, swirl.at)
+        if (p.s >= 1) return 'escaped' as const
+        mesh.position.x = sea.x + Math.cos(p.angle) * p.r
+        mesh.position.z = sea.z + Math.sin(p.angle) * p.r
+        // From the height it was caught at (still rising, or sinking away) to its bob over the first second.
+        const bob = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2
+        const hover = swirl.y0 + (bob - swirl.y0) * Math.min(1, time - swirl.t0)
+        mesh.position.y = funnelY(p.r, sea.radius, sea.depth) + hover * (1 - p.s)
+      } else {
+        const seen = dive(mesh, time)
+        // A charged jelly keeps its own clock: it stays while it is shot at, and dives a second after the last hit.
+        const sunk = jelly.charge > 0 && escapes ? chargedDive(jelly, time, SEA_DIVE.diveS) : seen
+        if (sunk >= 1) return 'escaped' as const
 
-      mesh.position.x += Math.sin(time * 2 + wobbleOffset) * 0.15 * dt
-      mesh.position.z += Math.cos(time * 1.5 + wobbleOffset) * 0.1 * dt
+        if (sunk > 0) {
+          mesh.position.y = divingY(mesh.position.y, maxY + Math.sin(time * 1.5 + wobbleOffset) * 2, sunk)
+        } else if (mesh.position.y < maxY) {
+          mesh.position.y += riseSpeed * dt
+        } else {
+          mesh.position.y = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2
+        }
 
+        mesh.position.x += Math.sin(time * 2 + wobbleOffset) * 0.15 * dt
+        mesh.position.z += Math.cos(time * 1.5 + wobbleOffset) * 0.1 * dt
+      }
       // The bell rocks, so the tentacles below it sway; charged, it is bigger and pulses at each hit.
       const body = bodyRef.current
       if (body) {
@@ -77,7 +103,7 @@ export default function Jellyfish(props: EnemyProps) {
         if (jelly.charge > 0) body.scale.setScalar(BELL_SCALE * bellSwell(jelly, time))
       }
     },
-    [riseSpeed, wobbleOffset, maxY, dive, jelly, escapes],
+    [riseSpeed, wobbleOffset, maxY, dive, jelly, escapes, swirl],
   )
 
   return (

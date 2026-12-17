@@ -245,7 +245,7 @@ export function handBasis(
   x[2] = yx * zy - yy * zx
 }
 
-/** 0..1: her eyes open, `since` seconds after her jewels light (her stare's phase), shut again `sinceBreak` after both are shot. */
+/** 0..1: her eyes open, `since` seconds after her stare begins (its phase), shut again `sinceBreak` after both its snakes are shot. */
 export function gazeEyes(since: number, sinceBreak: number): number {
   if (since < 0) return 0
   return smooth(since / MEDUSA_GAZE.openS) * (1 - smooth(sinceBreak / MEDUSA_GAZE.openS))
@@ -259,7 +259,7 @@ export function gazeReach(since: number): number {
   return t <= 0 ? 0 : MEDUSA_GAZE.reach * (1 - (1 - t) ** 2)
 }
 
-/** How far out from the hub the stone has cracked off, `sinceBreak` seconds after both jewels are shot (0 before). */
+/** How far out from the hub the stone has cracked off, `sinceBreak` seconds after both snakes of her stare are shot (0 before). */
 export function gazeBreak(sinceBreak: number): number {
   if (sinceBreak < 0) return 0
   return MEDUSA_GAZE.reach * smooth(sinceBreak / MEDUSA_GAZE.breakS)

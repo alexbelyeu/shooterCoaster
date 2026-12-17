@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BLIMP_HATCH, BLIMP_WEAVE, hatchShut, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { BLIMP_CRIPPLED as C, crippledDrop, crippledPitch } from './blimpTow.hot'
 
 describe('the Golden Blimp fights back (#1059)', () => {
   it('weaves from where it arrives, within its half-widths', () => {
@@ -35,5 +36,24 @@ describe('the Golden Blimp carries the car over the tow (#1426)', () => {
     expect(waitsForTow(0.9, tow.from, tow.to, 0.16)).toBe(true)
     expect(waitsForTow(0.02, tow.from, tow.to, 0.16)).toBe(false)
     expect(waitsForTow(0.95, tow.from, tow.to, 0.16)).toBe(false)
+  })
+})
+
+describe('a Blimp beaten on the cable (16 Dec)', () => {
+  it('goes down at once: lurches, keeps sinking to its drop and never past it, its nose going over', () => {
+    expect(crippledDrop(0)).toBe(0)
+    expect(crippledDrop(0.2)).toBeGreaterThan(C.lurch * 0.5)
+    expect(crippledDrop(C.lurchSeconds)).toBeCloseTo(C.lurch, 5)
+    let last = crippledDrop(C.lurchSeconds)
+    for (const t of [1, 2, 4, 8]) {
+      const d = crippledDrop(t)
+      expect(d).toBeGreaterThan(last)
+      expect(d).toBeLessThan(C.drop)
+      last = d
+    }
+    expect(crippledPitch(0)).toBe(0)
+    expect(crippledPitch(0.3)).toBeGreaterThan(0.15)
+    expect(crippledPitch(C.pitchSeconds)).toBeCloseTo(C.pitch, 5)
+    expect(crippledPitch(10)).toBeCloseTo(C.pitch, 5)
   })
 })

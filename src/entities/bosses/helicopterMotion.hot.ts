@@ -72,10 +72,10 @@ export const BEAM = {
 
 /**
  * Once its searchlight and tail rotor are gone it lunges at the rider on this beat, `LUNGE_PITCH` nose down, which tips
- * its rotor hub into view: the hub can be shot only then (#1059), 3 s of each 3.5 so the frame is never empty for long
- * (#1185). Seconds since the hub was first exposed.
+ * its rotor hub into view: the hub can be shot only then (#1059), 2.5 s of each 3.5 (#1753: its escorts fill the frame
+ * between, #1185), so at the pacing step's hit rate it falls on the rooftop circuit (#1720). Seconds since the hub was first exposed.
  */
-export const HUB_LUNGE: ExposureWindow = { first: 0, period: 3.5, openS: 3, rampS: 0.4 }
+export const HUB_LUNGE: ExposureWindow = { first: 0, period: 3.5, openS: 2.5, rampS: 0.4 }
 export const LUNGE_PITCH = 0.25
 
 /** Extra nose-down pitch of its lunge, 0 between lunges. */

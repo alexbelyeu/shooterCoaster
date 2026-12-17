@@ -1,0 +1,136 @@
+import { useContext, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { gameClockStep } from '@/core/gameClock'
+import { eventBus } from '@/core/EventBus'
+import { TerrainContext } from '@/levels/environments/TerrainContext'
+import { rideProgress } from '@/track/rideProgress.hot'
+import type { ArcTable } from '@/track/arcLength'
+import type { TowMechanic } from '@/track/mechanics'
+import { BLIMP_LAYOUT } from './bossSpecs'
+import {
+  BLIMP_CABLE_MAT, BLIMP_GONDOLA_GEO, BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
+} from './blimpAssets'
+import { flatForward } from './bossAim.hot'
+import { leadHeading, type LeadTiming } from './bossCycle.hot'
+import { towStage } from './blimpMotion.hot'
+import { BLIMP_TOW, stretchGrapple, towAnchor } from './blimpTow.hot'
+
+/**
+ * It sails in from `ahead` units in front of the rider and `above` it, `track` units of track before the tow, and is on
+ * its tow place by the "Hold on!" (`BLIMP_TOW.holdOn`); the terrain stays `clearance` under it.
+ */
+const APPROACH = { track: 1100, ahead: 1500, above: 320, clearance: 220 } as const
+/** Once the car is back on the rails it reels its line up in `BLIMP_TOW.grappleSeconds` and climbs away, gone after `seconds`. */
+const LEAVE = { climb: 50, seconds: 6 } as const
+const HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0.4 }
+const PROP_SPIN = 14
+const { hullX, gondolaY } = BLIMP_LAYOUT
+/** Shots pass it, as they do the Golden Blimp's cables: it is no target and hides none. */
+const SEE_THROUGH = { seeThrough: true }
+
+const _fwd = new THREE.Vector3()
+const _eye = new THREE.Vector3()
+const _look = new THREE.Vector3()
+const _far = new THREE.Vector3()
+const _anchor = new THREE.Vector3()
+const _gondola = new THREE.Vector3()
+
+export interface TowCarrierProps {
+  tow: TowMechanic
+  track: ArcTable
+}
+
+/**
+ * The blimp that carries the car over the tow when no Golden Blimp fights over it (#1501: a Grand Tour stage keeps only
+ * the last world's boss): the Golden Blimp's hull, gondola and grapple, flown on its tow place, never a target.
+ */
+export default function TowCarrier({ tow, track }: TowCarrierProps) {
+  const heightFn = useContext(TerrainContext)
+  const root = useRef<THREE.Group>(null)
+  const prop = useRef<THREE.Mesh>(null)
+  const grapple = useRef<THREE.Mesh>(null)
+  const [step] = useState(gameClockStep)
+  const m = useRef({
+    placed: false,
+    heading: { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 },
+    heldOn: false,
+    age: 0,
+    /** Seconds since the car went back on the rails. */
+    left: 0,
+    /** The grapple's share of its line. */
+    grapple: 0,
+  }).current
+
+  useFrame(({ camera }) => {
+    const g = root.current
+    if (!g) return
+    const dt = step()
+    const t = rideProgress()
+    const approachFrom = tow.from - APPROACH.track / track.length
+    const holdOn = BLIMP_TOW.holdOn / track.length
+    const stage = towStage(t, tow.from, tow.to, holdOn)
+    if (t < approachFrom || (stage === 'after' && m.left > LEAVE.seconds)) {
+      // Before it comes (a restart rides back here) and once it has gone.
+      g.visible = false
+      if (t < approachFrom) {
+        m.placed = m.heldOn = false
+        m.age = m.left = m.grapple = 0
+      }
+      return
+    }
+    g.visible = true
+    m.age += dt
+    if (stage === 'after') m.left += dt
+    if (stage !== 'before' && !m.heldOn) {
+      m.heldOn = true
+      eventBus.emit('wave:incoming', 'Hold on!')
+    }
+
+    flatForward(camera, _fwd)
+    leadHeading(m.heading, _fwd.x, _fwd.z, dt, !m.placed, HEADING)
+    const h = m.heading
+    camera.getWorldPosition(_eye)
+    towAnchor(_anchor, _eye, h.x, h.z, camera.getWorldDirection(_look), hullX)
+    if (stage === 'before') {
+      // Sailing in: from far ahead and high to its tow place, eased to rest there.
+      const a = THREE.MathUtils.smoothstep(t, approachFrom, tow.from - holdOn)
+      _far.set(_eye.x + h.x * APPROACH.ahead + h.z * hullX, 0, _eye.z + h.z * APPROACH.ahead - h.x * hullX)
+      _far.y = Math.max(_eye.y + APPROACH.above, heightFn(_far.x, _far.z) + APPROACH.clearance)
+      _anchor.lerpVectors(_far, _anchor, a)
+    }
+    _anchor.y += 0.5 * LEAVE.climb * m.left * m.left
+
+    if (!m.placed) {
+      g.position.copy(_anchor)
+      m.placed = true
+    } else {
+      g.position.x = _anchor.x
+      g.position.z = _anchor.z
+      g.position.y += (_anchor.y - g.position.y) * (1 - Math.exp(-dt / BLIMP_TOW.blendTau))
+    }
+    g.rotation.set(Math.sin(m.age * 0.5) * 0.03, Math.atan2(-h.x, -h.z), Math.sin(m.age * 0.7) * 0.03)
+    if (prop.current) prop.current.rotation.x += PROP_SPIN * dt
+
+    const reel = dt / BLIMP_TOW.grappleSeconds
+    m.grapple = stage === 'carried' ? Math.min(1, m.grapple + reel) : stage === 'after' ? Math.max(0, m.grapple - reel) : 0
+    const line = grapple.current
+    if (!line) return
+    line.visible = m.grapple > 0
+    if (!line.visible) return
+    g.updateMatrixWorld()
+    g.localToWorld(_gondola.set(hullX, gondolaY - 25, 0))
+    stretchGrapple(line, _gondola, _eye, tow.cable, m.grapple)
+  })
+
+  return (
+    <>
+      <group ref={root} visible={false}>
+        <mesh geometry={BLIMP_HULL_GEO} material={BLIMP_HULL_MAT} userData={SEE_THROUGH} />
+        <mesh ref={prop} geometry={BLIMP_PROP_GEO} material={BLIMP_HULL_MAT} position={BLIMP_PROP_AT} userData={SEE_THROUGH} />
+        <mesh geometry={BLIMP_GONDOLA_GEO} material={BLIMP_GONDOLA_MAT} position={[hullX, gondolaY, 0]} userData={SEE_THROUGH} />
+      </group>
+      <mesh ref={grapple} geometry={BLIMP_GRAPPLE_GEO} material={BLIMP_CABLE_MAT} visible={false} userData={SEE_THROUGH} />
+    </>
+  )
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HOP, hopClock, hopRoute, newHopPose, type HopPose } from './hopGlideMotion'
-import { glideWings, hopPose, sitWings } from './hopGlideMotion.hot'
+import { glideWings, hopPose, rainCrawl, sitWings } from './hopGlideMotion.hot'
 
 const WALL = { width: 400, height: 240 }
 const route = hopRoute({ u: 200, v: 80 }, WALL, 7)
@@ -150,5 +150,37 @@ describe('hopClock (#928)', () => {
     expect(slowest).toBeLessThan(0.35)
     // Its crawl hurried, never a snap across the wall (its take-off frame is a hop's first, a fast one anyway).
     expect(jump).toBeLessThan(HOP.crawl / 2)
+  })
+})
+
+describe('rainCrawl (#1475)', () => {
+  const wall = { width: 400, height: 300 }
+
+  it('starts where the rain caught it, wings shut, and crawls slowly the way it faces', () => {
+    for (const turn of [1, -1]) {
+      const p = rainCrawl(200, 150, 0.7, turn, wall, 0, newHopPose())
+      expect(p.u).toBeCloseTo(200, 6)
+      expect(p.v).toBeCloseTo(150, 6)
+      expect(p.heading).toBeCloseTo(0.7, 6)
+      const dt = 0.05
+      const q = rainCrawl(200, 150, 0.7, turn, wall, dt, newHopPose())
+      // Moves along its heading (head up the wall at 0, turned towards -u as it grows) at the crawl's speed.
+      expect(Math.hypot(q.u - p.u, q.v - p.v) / dt).toBeCloseTo(HOP.rainSpeed, 1)
+      expect(q.u - p.u).toBeLessThan(0)
+      expect(q.v - p.v).toBeGreaterThan(0)
+    }
+  })
+
+  it('never opens its wings, never leaves the face and stays on the wall from a spot by its edge', () => {
+    for (let s = 0; s < 60; s += 0.25) {
+      const p = rainCrawl(HOP.margin, wall.height - HOP.margin, Math.PI / 2, 1, wall, s, newHopPose())
+      expect(p.wings).toBe(0)
+      expect(p.off).toBe(HOP.standoff)
+      expect(p.phase).toBe('sit')
+      expect(p.u).toBeGreaterThanOrEqual(0)
+      expect(p.u).toBeLessThanOrEqual(wall.width)
+      expect(p.v).toBeGreaterThanOrEqual(0)
+      expect(p.v).toBeLessThanOrEqual(wall.height)
+    }
   })
 })

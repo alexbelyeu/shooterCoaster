@@ -13,32 +13,14 @@ import {
   GLOW_PER_SLOT,
   HOLD_LIFE,
   KRAKEN_SPLASH_DEATH_STYLE,
-  WHALE_SPLASH_DEATH_STYLE,
-  SAND_BURST_DEATH_STYLE,
   PARK_DUST_DEATH_STYLE,
   AXLE_STEAM_DEATH_STYLE,
   SNOW_BURST_DEATH_STYLE,
   ICE_BREAK_OUT_DEATH_STYLE,
   SNOWBALL_DEATH_STYLE,
   YETI_PART_DEATH_STYLE,
-  SCORPION_SHARD_DEATH_STYLE,
-  TITAN_PART_DEATH_STYLE,
-  TITAN_BREAK_DEATH_STYLE,
-  LAVA_BURST_DEATH_STYLE,
-  MEDUSA_SNAKE_DEATH_STYLE,
-  MEDUSA_CHALK_BURST_DEATH_STYLE,
-  HELI_PART_DEATH_STYLE,
-  HELI_SMOKE_DEATH_STYLE,
-  HELI_CRASH_DEATH_STYLE,
-  ROC_BOLT_DEATH_STYLE,
-  ROC_CLOUD_DEATH_STYLE,
-  ROC_PART_DEATH_STYLE,
-  ROC_THUNDER_DEATH_STYLE,
   GUARDIAN_BREAK_DEATH_STYLE,
   GUARDIAN_DUST_CLOUD_DEATH_STYLE,
-  GUARDIAN_DUST_DEATH_STYLE,
-  GUARDIAN_PART_DEATH_STYLE,
-  RUBBLE_DEATH_STYLE,
   nextAge,
   particleOffset,
   pickDeathSlot,
@@ -46,10 +28,24 @@ import {
   styleCounts,
   type DeathStyle,
 } from './deathStyles'
+import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
+import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
+import { TITAN_PART_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
+import { MEDUSA_SNAKE_DEATH_STYLE, MEDUSA_CHALK_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/gym'
+import { HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE, HELI_CRASH_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
+import {
+  ROC_BOLT_DEATH_STYLE,
+  ROC_CLOUD_DEATH_STYLE,
+  ROC_PART_DEATH_STYLE,
+  ROC_THUNDER_DEATH_STYLE,
+} from '@/effects/worldDeathStyles/sky'
+import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { MEDUSA_DEFEAT_BURST_YS } from '@/entities/bosses/medusaMotion'
 import { TITAN_BREAK_POINTS } from '@/entities/bosses/titanMotion.hot'
 import { HELI_FALL } from '@/entities/bosses/helicopterMotion.hot'
 import { GUARDIAN_DEFEAT_BURSTS } from '@/entities/bosses/guardianMotion.hot'
+import { WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
+import { WYRM_DEFEAT } from '@/entities/bosses/wyrmMotion.hot'
 import { ROC_DEFEAT_BURSTS } from '@/entities/bosses/stormRocMotion.hot'
 
 const ALL: [string, DeathStyle][] = [
@@ -85,6 +81,9 @@ const ALL: [string, DeathStyle][] = [
   ['guardianDust', GUARDIAN_DUST_DEATH_STYLE],
   ['guardianDustCloud', GUARDIAN_DUST_CLOUD_DEATH_STYLE],
   ['rubble', RUBBLE_DEATH_STYLE],
+  ['wyrmCrystal', WYRM_CRYSTAL_DEATH_STYLE],
+  ['wyrmDust', WYRM_DUST_DEATH_STYLE],
+  ['wyrmRock', WYRM_ROCK_DEATH_STYLE],
 ]
 
 describe('death styles', () => {
@@ -94,7 +93,7 @@ describe('death styles', () => {
     const spareForAKill = 1
     // The Helicopter's: the smoke puffs alive at once as it falls, and its crash.
     const helicopter = Math.ceil(HELI_SMOKE_DEATH_STYLE.lifetime / HELI_FALL.smokeEvery) + 1
-    const ownDefeatBursts = { magmaTitan: TITAN_BREAK_POINTS.length, medusa: MEDUSA_DEFEAT_BURST_YS.length, helicopter, stormRoc: ROC_DEFEAT_BURSTS, templeGuardian: GUARDIAN_DEFEAT_BURSTS, other: 0 }
+    const ownDefeatBursts = { magmaTitan: TITAN_BREAK_POINTS.length, medusa: MEDUSA_DEFEAT_BURST_YS.length, helicopter, stormRoc: ROC_DEFEAT_BURSTS, templeGuardian: GUARDIAN_DEFEAT_BURSTS, mineWyrm: WYRM_DEFEAT.bursts, other: 0 }
     for (const own of Object.values(ownDefeatBursts)) {
       expect(lastPart + BOSS_DEFEAT_BURST_OFFSETS.length + own + spareForAKill).toBeLessThanOrEqual(DEATH_SLOTS)
     }

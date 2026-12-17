@@ -22,11 +22,12 @@ import { GOLDEN_TARGET_RADIUS, goldenTargetPosition } from '../enemies/goldenTar
 import BossSpawner from '../bosses/BossSpawner'
 import { BOSS_SPECS } from '../bosses/bossSpecs'
 import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
-import { GOLDEN_BALLOON, SCORE_VALUES, wakeCount } from '@/levels/scoring'
+import { GOLDEN_BALLOON, REPAIR, SCORE_VALUES, padCount, wakeCount } from '@/levels/scoring'
 import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
 import type { Squad } from '@/entities/spawning/surveillance'
+import { createFlock } from '@/entities/enemies/puffFlock'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { ENEMY_RADII } from './enemyRadii'
@@ -45,16 +46,18 @@ import type { HardRoute, TowMechanic } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import { planWake, type SandWake } from './sandWake'
+import type { CrashPad } from './padFlight.hot'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
+import type { PlacedSlip, SlipSlot } from './slipSpec'
 import type { Roost, RoostSpec } from '../enemies/batRoost'
 import { lastShot } from '@/combat/hitFeedback'
 import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type SpillSlot, type SpillSource } from './spill'
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import type { SurfSpec } from './surfSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
-import { ENEMY_JOIN, type EnemyJoin } from './joinEnemy'
+import { ENEMY_JOIN, type EnemyJoinEvent } from './joinEnemy'
 import { BREAK_OUT_SECONDS, placeBreakOut, type BreakOutSlot } from './breakOut'
 
 interface EnemySpawnerProps {
@@ -89,6 +92,10 @@ interface EnemySpawnerProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The raised top a `perch` wave hangs over (`BiomeDefinition.perch`). */
   perch?: PerchSpec
+  /** Level 2's dune slip (#1364): the desert's rules and the dune a `slip` wave crosses the foot of, placed by the scene from the wave's start. */
+  slip?: PlacedSlip
+  /** The crash pad seats a wave's `pads` members sit on (`BiomeDefinition.pads`). */
+  pads?: readonly CrashPad[]
   /** The timber sets a `roost` wave hangs under (`BiomeDefinition.roost`). */
   roost?: RoostSpec
   /** Where a `spill` wave flies out from (`BiomeDefinition.spill`). */
@@ -117,6 +124,8 @@ interface SpawnedEnemy {
   floorSlot?: FloorSlot
   /** A `perch` wave's member: its spot over the perch, placed when the wave activates. */
   perchSlot?: PerchSlot
+  /** A `slip` wave's member: its spot on the dune's run-out, placed when the wave activates. */
+  slipSlot?: SlipSlot
   /** A `surf` wave's shark: its mark along the Rogue Wave's crest. */
   surfSlot?: number
   /** A `spill` wave's member: flung from the landmark's rim when the wave activates. */
@@ -138,6 +147,8 @@ interface SpawnedEnemy {
   colour?: number
   /** One of its wave's `wakes` (#1361): travels under the sand to its trackside slot, its path planned at activation. */
   underSand?: boolean
+  /** One of its wave's `pads` (#1394): sits on this crash pad seat (`pads`) instead of its trackside slot. */
+  seat?: number
   /** Its wave's spotter (#1404, `EnemyWave.spotter`): carries the squad's searchlight. */
   spotter?: boolean
 }
@@ -152,9 +163,10 @@ interface Placed {
   surf?: number
   /** Seconds after it mounts that it appears (a break-out wave's member waits for the rider). */
   after?: number
-  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube. */
+  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube, or a formation wave's `scale`. */
   scale?: number
   wake?: SandWake
+  pad?: CrashPad
   bridge?: BridgeSlot
 }
 
@@ -170,6 +182,12 @@ interface JoinedEnemy {
   type: EnemyType
   position: THREE.Vector3
   entry: EnemyEntry
+  rebuilt?: boolean
+}
+
+/** Whether a trackside wave's slot `i` of `total` is one of its `crew` repair drones (#1613): spread evenly through its bots. */
+function crewSlot(i: number, crew: number, total: number): boolean {
+  return Math.floor(((i + 1) * crew) / total + 0.5) > Math.floor((i * crew) / total + 0.5)
 }
 
 /** Every enemy of the level: scatter positions now, formation and trackside slots for placement at activation. */
@@ -180,6 +198,7 @@ function generateEnemies(
   table: ArcTable,
   walls: readonly WallSurface[],
   bridge?: BridgeSpec,
+  slip?: PlacedSlip,
   surf?: SurfSpec,
 ): SpawnedEnemy[] {
   const enemies: SpawnedEnemy[] = []
@@ -217,6 +236,13 @@ function generateEnemies(
     if (wave.darkFloor) {
       for (const floorSlot of darkFloorSlots(wave.count, rng)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, floorSlot, ...base })
+      }
+      continue
+    }
+    if (wave.slip) {
+      if (!slip) throw new Error("a slip wave needs the biome's slip")
+      for (const slipSlot of slip.spec.slots(wave.count, rng)) {
+        enemies.push({ ...next(), position: null, slot: null, trackside: null, slipSlot, ...base })
       }
       continue
     }
@@ -276,8 +302,16 @@ function generateEnemies(
     if (scatter === 'trackside') {
       // Only a wave `wakesAllowed` sends wakes: `LevelRegistry.test.ts` holds every level to it.
       const wakes = wakeCount(wave)
-      tracksideSlots(wave.count, surface, rng, wave.formationSpread).forEach((trackside, i) => {
-        enemies.push({ ...next(), position: null, slot: null, trackside, ...base, underSand: i < wakes })
+      const pads = padCount(wave)
+      const crew = wave.repairCrew ?? 0
+      let own = 0
+      tracksideSlots(wave.count + crew, surface, rng, wave.formationSpread).forEach((trackside, i) => {
+        if (crewSlot(i, crew, wave.count + crew)) {
+          enemies.push({ ...next(), position: null, slot: null, trackside, ...base, type: REPAIR.crew, scoreValue: SCORE_VALUES[REPAIR.crew], radius: ENEMY_RADII[REPAIR.crew] })
+          return
+        }
+        const j = own++
+        enemies.push({ ...next(), position: null, slot: null, trackside, ...base, underSand: j < wakes, seat: j < pads ? j : undefined })
       })
       continue
     }
@@ -333,6 +367,8 @@ export default function EnemySpawner({
   tow,
   darkSections = NO_DARK_SECTIONS,
   perch,
+  slip,
+  pads,
   roost,
   spill,
   breakOut = NO_BREAK_OUT,
@@ -348,13 +384,13 @@ export default function EnemySpawner({
   const { enemies, goldenBalloons } = useMemo(() => {
     const rng = createRng(runSeed)
     return {
-      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge, surf),
+      enemies: generateEnemies(waves, heightFn, rng, trackTable, walls, bridge, slip, surf),
       goldenBalloons: generateGoldenBalloons(goldenBalloonCount, heightFn, rng, trackTable),
     }
-  }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls])
+  }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, walls, slip, surf])
   useEffect(() => {
     // Formation and trackside members digest their seeded slots: their world positions depend on where the rider is at activation.
-    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.spillSlot && { x: e.spillSlot.angle, y: e.spillSlot.out, z: 0 }) ?? (e.surfSlot !== undefined ? { x: e.surfSlot, y: 0, z: 0 } : undefined) ?? (e.roostSlot !== undefined ? { x: e.roostSlot, y: 0, z: 0 } : undefined) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
+    recordE2ESpawns([...enemies, ...goldenBalloons].map((e) => e.position ?? e.slot?.local ?? (e.swarm && { x: e.swarm.du, y: e.swarm.dv, z: 0 }) ?? (e.floorSlot && { x: e.floorSlot.along, y: 0, z: e.floorSlot.side }) ?? (e.perchSlot && { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }) ?? (e.breakOut && { x: 0, y: 0, z: 0 }) ?? (e.slipSlot && { x: e.slipSlot.a, y: 0, z: e.slipSlot.b }) ?? (e.surfSlot !== undefined ? { x: e.surfSlot, y: 0, z: 0 } : undefined) ?? (e.roostSlot !== undefined ? { x: e.roostSlot, y: 0, z: 0 } : undefined) ?? (e.spillSlot && { x: e.spillSlot.angle, y: e.spillSlot.out, z: 0 }) ?? (e.tubeSlot && { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }) ?? (e.bridgeSlot && { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }) ?? { x: e.trackside!.ahead, y: 0, z: e.trackside!.side }))
   }, [enemies, goldenBalloons])
   // The ground a scorpion's kill draws crows down onto (#1366): clear of every route's rails and the landmarks.
   useEffect(() => {
@@ -403,6 +439,11 @@ export default function EnemySpawner({
         const placed = placeOnPerch(perch, table, members.map((e) => e.perchSlot!))
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
       }
+      if (members[0]?.slipSlot) {
+        if (!slip) throw new Error("a slip wave needs the biome's slip")
+        const placed = slip.spec.activate(slip.site, members.map((e) => e.id), members.map((e) => e.slipSlot!), groundFn)
+        return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
+      }
       if (members[0]?.spillSlot) {
         if (!spill) throw new Error("a spill wave needs the biome's spill")
         const placed = placeSpill(spill(table.s[riderIndex], {} as SpillRing), members.map((e) => e.spillSlot!), camera)
@@ -423,11 +464,16 @@ export default function EnemySpawner({
           table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround,
         })
         const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
-        return members.map((e, i) => [e.id, {
-          position: toVector3(placed[i]),
-          orbit: orbit?.(placed[i], e.id),
-          wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
-        }])
+        if (!pads && members.some((e) => e.seat !== undefined)) throw new Error("a pads wave needs the biome's crash pads")
+        return members.map((e, i) => {
+          const pad = e.seat === undefined ? undefined : pads![e.seat]
+          return [e.id, {
+            position: toVector3(pad ? pad.flight.from : placed[i]),
+            pad,
+            orbit: orbit?.(placed[i], e.id),
+            wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
+          }]
+        })
       }
       if (members[0]?.swarm) {
         const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections })
@@ -458,10 +504,10 @@ export default function EnemySpawner({
       })
       return members.map((e, i) => {
         const p = placed[i]
-        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
+        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id), scale: wave.scale }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, roost, breakOut, bridge, trackScale, spill, surf],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, breakOut, bridge, pads, trackScale, spill, surf],
   )
 
   const placeWave = useCallback(
@@ -559,6 +605,8 @@ export default function EnemySpawner({
   const joinedEnemies = useRef(0)
   const [joined, setJoined] = useState<JoinedEnemy[]>([])
   const joinedTypes = useRef(new Map<string, EnemyType>())
+  /** Enemies the spawner itself mounted mid-run (`joinEnemy`): numbers their ids apart from split-off targets'. */
+  const mountedJoins = useRef(0)
 
   const [generation, setGeneration] = useState(0)
   const runRef = useRef(runId)
@@ -584,6 +632,9 @@ export default function EnemySpawner({
     return byWave
   }, [waves, roost, runSeed, generation])
 
+  // Each merge wave's flock (#1401, thunderheads), fresh for every run as its puffs remount.
+  const flocks = useMemo(() => waves.map((w) => (w.merge ? createFlock() : undefined)), [waves, runSeed, generation])
+
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.
   useEffect(() => {
     if (runRef.current === runId) return
@@ -602,6 +653,7 @@ export default function EnemySpawner({
     nextClearCheck.current = 0
     joinedEnemies.current = 0
     joinedTypes.current.clear()
+    mountedJoins.current = 0
     setJoined([])
     useGameStore.getState().setEnemyCounts(totalEnemyCount, totalEnemyCount)
     setGeneration((g) => g + 1)
@@ -685,17 +737,19 @@ export default function EnemySpawner({
     return () => offs.forEach((off) => off())
   }, [releaseEvents])
 
-  // An enemy out of another (#1339's ghosts): joins the count, mounted where it came out.
+  // An enemy out of another joins the count; only a `mount` (#1339's ghosts) is mounted here, a `split` came mounted with its parent (#1608).
   useEffect(() => {
     const onJoin = (join: unknown) => {
-      const { type, from, to, seconds } = join as EnemyJoin
+      const ev = join as EnemyJoinEvent
       // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
-      if (!components[type]) return
-      const id = `joined-${joinedTypes.current.size}`
-      joinedTypes.current.set(id, type)
-      joinedEnemies.current += 1
+      if (ev.kind === 'mount' && !components[ev.type]) return
+      const ids = ev.kind === 'split' ? ev.ids : [`joined-${mountedJoins.current++}`]
+      for (const id of ids) joinedTypes.current.set(id, ev.type)
+      joinedEnemies.current += ids.length
       publishCounts()
-      setJoined((prev) => [...prev, { id, type, position: toVector3(to), entry: { from, spin: 0, seconds } }])
+      if (ev.kind === 'split') return
+      const { type, from, to, seconds, rebuilt } = ev
+      setJoined((prev) => [...prev, { id: ids[0], type, position: toVector3(to), entry: { from, spin: 0, seconds }, rebuilt }])
     }
     eventBus.on(ENEMY_JOIN, onJoin)
     return () => eventBus.off(ENEMY_JOIN, onJoin)
@@ -816,11 +870,13 @@ export default function EnemySpawner({
             after={placed.after}
             scale={placed.scale}
             wake={placed.wake}
+            pad={placed.pad}
             bridge={placed.bridge}
             squad={squads.get(enemy.waveIndex)}
             spotter={enemy.spotter}
             roost={roosts.get(enemy.waveIndex)}
             roostIndex={enemy.roostSlot}
+            flock={flocks[enemy.waveIndex]}
             onEscape={enemy.bystander ? undefined : onEscape}
             bystander={enemy.bystander}
             echo={waves[enemy.waveIndex].echo}
@@ -841,6 +897,7 @@ export default function EnemySpawner({
             radius={ENEMY_RADII[enemy.type]}
             onKill={onKill}
             onEscape={onEscape}
+            rebuilt={enemy.rebuilt}
           />
         )
       })}

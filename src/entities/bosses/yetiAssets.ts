@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
+import { buildCarGeometry } from '@/track/coasterCar'
 import { createRng } from '@/utils/rng'
 import type { Warmable } from '@/entities/enemies/warmable'
 
@@ -192,5 +193,10 @@ export const SNOWBALL_MAT = withRim(
   { color: '#8fe0ff', intensity: 1.1, power: 1.8 },
 )
 
+/** A coaster car of the train ahead of the rider's seat (the Yeti Boards, #1385): the title coaster's car at scale 1, navy with a blue seat back, no riders. */
+export const TRAIN_CAR_GEO = buildCarGeometry({ body: NAVY, seat: FACE_BLUE }, 1, false)
+
+export const TRAIN_CAR_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })
+
 /** For ShaderWarmup (`warmable.ts`). */
-export const YETI_WARMUP: readonly Warmable[] = [YETI_FUR_MAT, YETI_CHEST_MAT, YETI_CHEST_EXPOSED_MAT, SNOWBALL_MAT]
+export const YETI_WARMUP: readonly Warmable[] = [YETI_FUR_MAT, YETI_CHEST_MAT, YETI_CHEST_EXPOSED_MAT, SNOWBALL_MAT, TRAIN_CAR_MAT]

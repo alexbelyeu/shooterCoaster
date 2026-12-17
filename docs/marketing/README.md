@@ -45,7 +45,8 @@ the `marketing` / `needs-alex` issues, and the metrics section of the weekly rep
   Nov 4, 2026 Daily Run (Theme Park) in ShooterCoaster 🎢 — same ride for everyone, beat me:" (#268). The portal build
   (`build:portal`) has no Share button (#254), so every `/go/share` visit comes from scoaster.com. Pausing and resuming send nothing; closing
   the tab mid-run sends `level_abandon` from #1208 (before it, starts minus completes minus quits ≈ abandons; starts minus
-  completes minus quits minus abandons is now what is left: tabs a phone killed in the background).
+  completes minus quits minus abandons is now what is left: tabs a phone killed in the background, and runs replaced
+  by Restart in the pause menu, which sends no ending for the run it replaces: count the starts `from` `pause`).
 - **Internal traffic (Alex's devices).** Open **https://scoaster.com/?internal=1** once in
   each browser and on each device you play on. The browser remembers it (localStorage), the
   parameter disappears from the address bar, and from then on that browser sends no page

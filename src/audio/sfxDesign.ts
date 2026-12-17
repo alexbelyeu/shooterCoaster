@@ -31,6 +31,12 @@ export const RUMBLE = { minHz: 90, spanHz: 150, q: 1.4, floorGain: 0.1, maxGain:
 export const rumbleHz = (speed: number) => RUMBLE.minHz + speed * RUMBLE.spanHz
 export const rumbleGain = (speed: number) => (speed > 0 ? RUMBLE.floorGain + speed * (RUMBLE.maxGain - RUMBLE.floorGain) : 0)
 
+/**
+ * Level 6's sprinklers (#1475): the wind's noise band-passed high into a hiss, its gain the rain's share (0–1,
+ * `fireAlarm.hot.ts`), re-aimed by the wind's throttle (`windUpdateDue`). Under the wind at the ride's median speed.
+ */
+export const RAIN = { hz: 5200, q: 0.45, maxGain: 0.07, smoothS: 0.15 } as const
+
 /** Chain lift (#697): a clank per chain dog every `periodS` of game time, scheduled `leadS` ahead on the audio clock. */
 export const CHAIN = { periodS: 0.15, leadS: 0.05 } as const
 
@@ -92,7 +98,7 @@ export const SCORE_KEYS: Record<string, MusicKey> = {
   level6: { tonic: 64, minor: true }, // E minor
   level7: { tonic: 67, minor: true }, // G minor
   level8: { tonic: 66, minor: true }, // F sharp minor
-  level9: { tonic: 57, minor: true }, // A dorian (the second jig plays a step up), A3: kept low so its kills bake above the music (#1177, #1229)
+  level9: { tonic: 57, minor: false }, // A major (the storm turns to A minor), A3: kept low so its kills bake above the music (#1177, #1229)
   level10: { tonic: 61, minor: true }, // C sharp minor
   'results-win': { tonic: 60, minor: false }, // C major
   'results-lose': { tonic: 60, minor: false }, // C major
@@ -140,12 +146,20 @@ export type ArcadeSoundId =
   | 'rideLaunch'
   | 'rideChain'
   | 'trackSwitch'
+  | 'duneSlip'
   | 'strikerThunk'
   | 'bellClang'
   | 'whaleSong'
   | 'whaleRam'
+  | 'ropeBite'
+  | 'cheer'
+  | 'fireBell'
   | 'barkerBell'
+  | 'templeHorn'
+  | 'cloudTear'
   | 'echoPing'
+  | 'geodeHum'
+  | 'geodeSing'
   | 'iceBreak'
   | 'rogueWave'
   | 'overflowRumble'
@@ -153,6 +167,8 @@ export type ArcadeSoundId =
   | 'jellyPop'
   | 'countReady'
   | 'countGo'
+  | 'ambience'
+  | 'ambience.detail'
 
 export interface ArcadeSound {
   /** Voice priority: a full pool steals the lowest priority (then the oldest); never a higher one. */
@@ -211,15 +227,29 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // Below the guns: a full pool drops a clank rather than cut a gunshot.
   rideChain: { prio: PRIO.ambient, db: -11, send: 0.08 },
   trackSwitch: { prio: PRIO.cue, db: -9, send: 0.2 },
+  // A one-off 3 s event far off at the dune: never stolen by the gunfire around it.
+  duneSlip: { prio: PRIO.event, db: -5, send: 0.3 },
   // Ring the Bell (#1368): under a hit, since one lands with every thunk; the clang is the moment.
   strikerThunk: { prio: PRIO.hit, db: -14, send: 0.15 },
   bellClang: { prio: PRIO.event, db: -8, send: 0.35 },
   // Free the Whale (#1380): wet and distant, the sea's room.
   whaleSong: { prio: PRIO.event, db: -9, send: 0.5 },
   whaleRam: { prio: PRIO.event, db: -8, send: 0.4 },
+  // The catch (#1393): the rope's bite dry and close, the hall's cheer in its room.
+  ropeBite: { prio: PRIO.event, db: -9, send: 0.15 },
+  cheer: { prio: PRIO.cue, db: -12, send: 0.45 },
+  // The fire alarm (#1475): the building's bell, under the music and the guns, in the hall's room.
+  fireBell: { prio: PRIO.cue, db: -15, send: 0.4 },
   barkerBell: { prio: PRIO.cue, db: -12, send: 0.3 },
+  // The Bloom (#1418): a moment over the valleys, wet, as the boss's arrival is.
+  templeHorn: { prio: PRIO.event, db: -10, send: 0.45 },
+  // The clouds part (#1400): a world event under the guns, wide in the room.
+  cloudTear: { prio: PRIO.cue, db: -10, send: 0.4 },
   // Echo (#1410): under a hit, as it comes with a shot; the wet send is the dark answering.
   echoPing: { prio: PRIO.hit, db: -17, send: 0.45 },
+  // The Singing Geode (#1413): its hum swells under the guns as the car nears; its note is the cavern's event, wet with the dark.
+  geodeHum: { prio: PRIO.ambient, db: -16, send: 0.5 },
+  geodeSing: { prio: PRIO.event, db: -7, send: 0.6 },
   iceBreak: { prio: PRIO.event, db: -8, send: 0.35 },
   rogueWave: { prio: PRIO.cue, db: -10, send: 0.3 },
   overflowRumble: { prio: PRIO.cue, db: -9, send: 0.25 },
@@ -227,6 +257,10 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
+  // The world's ambience (#1446): the bed on two voices of its own, the details at the bottom of the pool with the
+  // chain clank. Each biome trims both (`WorldAmbience.spec`, `biomes/<biome>/ambience.ts`).
+  ambience: { prio: PRIO.ambient, db: -27, send: 0.15 },
+  'ambience.detail': { prio: PRIO.ambient, db: -20, send: 0.3 },
 }
 
 /** Voices playing at once; the e2e `audioBurst(64, 32)` must never take more. */
@@ -274,6 +308,9 @@ export function hitRate(combo: number): number {
   return Math.pow(2, (2 * comboTierIndex(combo)) / 12)
 }
 
+/** The dune slip's sound (#1554) runs with the slide: `DUNE_SLIP.breakS` + `runS` (`biomes/desert/duneSlip.ts`, pinned by its test). */
+export const DUNE_SLIP_SOUND = { breakS: 0.35, runS: 1.9 } as const
+
 /** The High Striker's thunk (#1368) rises with its puck: `puck` 0 (rest) to 1 (the bell) plays it up to an octave higher. */
 export function strikerRate(puck: number): number {
   return Math.pow(2, Math.min(Math.max(puck, 0), 1))
@@ -281,21 +318,6 @@ export function strikerRate(puck: number): number {
 
 export function bossHitRate(hpFraction: number): number {
   return Math.pow(2, (7 * (1 - Math.min(Math.max(hpFraction, 0), 1))) / 12)
-}
-
-/** `farWet`: the reverb send's multiplier at `farM` and beyond (1 at `nearM`): a far sound is mostly room. */
-export const SPATIAL = { panWidth: 0.75, nearM: 30, farM: 220, nearHz: 18000, farHz: 2400, farWet: 2.5 } as const
-
-/** Camera-space (x, z), z < 0 ahead: the screen edge pans `panWidth`, behind the camera pans fully to its side; distance dulls it and wets its send. */
-export function spatial(x: number, z: number, tanHalfHFov: number, out: { pan: number; cutoffHz: number; wet: number }) {
-  const ahead = -z
-  const side = ahead > 0.5 ? x / (ahead * tanHalfHFov) : Math.sign(x) * 1.5
-  out.pan = Math.max(-1, Math.min(1, side)) * SPATIAL.panWidth
-  const dist = Math.hypot(x, z)
-  const f = Math.min(Math.max((dist - SPATIAL.nearM) / (SPATIAL.farM - SPATIAL.nearM), 0), 1)
-  out.cutoffHz = SPATIAL.nearHz * Math.pow(SPATIAL.farHz / SPATIAL.nearHz, f)
-  out.wet = 1 + (SPATIAL.farWet - 1) * f
-  return out
 }
 
 /** A sound's reverb send (`ARCADE_SOUNDS` `send`) at a placement's `wet`; never past unity. */

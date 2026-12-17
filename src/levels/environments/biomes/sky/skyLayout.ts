@@ -1,7 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
-import { CLOUD_Y, FALL_ISLE, HARBOUR, ISLAND_SIDES, ISLANDS, JUMP_ISLES } from './config'
+import { CLOUD_Y, FAR_ISLANDS, FALL_ISLE, HARBOUR, ISLAND_SIDES, ISLANDS, JUMP_ISLES } from './config'
 
 // Where Sky Harbour's islands float (#1172), pure: Harbour Island under the station, the ride's own islands (#1175: the
 // waterfall beside the climb out of the cloud deck, the two the jump's ramps stand on), then seeded islands beside the ride
@@ -10,6 +10,8 @@ import { CLOUD_Y, FALL_ISLE, HARBOUR, ISLAND_SIDES, ISLANDS, JUMP_ISLES } from '
 
 /** How far under the turf's top the floor lies there: the station's rails, 11.5 over the turf at their lowest, keep `TRACK_CLEARANCE` over the floor. */
 const TURF_SINK = 5
+/** How far a fall runs on under the cloud sea's top, so once the clouds part it thins to spray in the air, not on the old cloud line (#1555). */
+export const FALL_HANG = 240
 
 /** Within an unrotated island's turf: inside its 14-gon's top face. */
 export function onTurf(isle: { x: number; z: number; radius: number }, x: number, z: number): boolean {
@@ -47,10 +49,12 @@ export interface Waterfall {
   z: number
   top: number
   width: number
-  /** Down to the cloud sea's top. */
+  /** Down past the cloud sea's top by `FALL_HANG`. */
   length: number
   /** Facing out from its island (radians about y, the fall's +z). */
   yaw: number
+  /** Its island, in `SkyLayout.islands`. */
+  isle: number
 }
 
 export interface FloatingRock {
@@ -62,7 +66,12 @@ export interface FloatingRock {
 }
 
 export interface SkyLayout {
+  /** The harbour, the ride's islands, the seeded ones, then the skyline's (from `skyline`). */
   islands: Island[]
+  /** Where the seeded islands start in `islands`, after the harbour and the ride's own. */
+  seeded: number
+  /** Where the skyline's islands start in `islands`. */
+  skyline: number
   falls: Waterfall[]
   rocks: FloatingRock[]
 }
@@ -106,22 +115,24 @@ export function skyLayout(track: ArcTable): SkyLayout {
 
   const falls: Waterfall[] = []
   const rocks: FloatingRock[] = []
-  const fall = (isle: Island, a: number, width: number) => {
+  const fall = (n: number, a: number, width: number) => {
+    const isle = islands[n]
     const edge = isle.radius * 0.92
     falls.push({
       x: isle.x + Math.sin(a) * edge,
       z: isle.z + Math.cos(a) * edge,
       top: isle.top - 2,
       width: isle.radius * width,
-      length: isle.top - CLOUD_Y + 20,
+      length: isle.top - CLOUD_Y + FALL_HANG,
       yaw: a,
+      isle: n,
     })
   }
   // FALL_ISLE's pours off its west edge, towards the climb
-  fall(islands[1], -Math.PI / 2, FALL_ISLE.fall)
+  fall(1, -Math.PI / 2, FALL_ISLE.fall)
   for (const [n, isle] of islands.entries()) {
     if (n === 0) continue
-    if (n >= seeded && rng() < FALL_SHARE) fall(isle, rng() * Math.PI * 2, 0.12 + rng() * 0.1)
+    if (n >= seeded && rng() < FALL_SHARE) fall(n, rng() * Math.PI * 2, 0.12 + rng() * 0.1)
     for (let k = 0; k < ROCKS_PER_ISLAND; k++) {
       const a = rng() * Math.PI * 2
       const d = isle.radius * (1.15 + rng() * 0.6)
@@ -132,5 +143,58 @@ export function skyLayout(track: ArcTable): SkyLayout {
       rocks.push({ x, y: isle.top - isle.radius * (0.1 + rng() * 0.6), z, size, yaw: rng() * Math.PI * 2 })
     }
   }
-  return { islands, falls, rocks }
+  // The skyline (#1754), after the rest so their seeds and places stay as they were
+  const skyline = islands.length
+  const far = createRng(1754)
+  const farRange = (r: readonly [number, number], t = far()) => r[0] + t * (r[1] - r[0])
+  for (let tries = 0; islands.length < skyline + FAR_ISLANDS.count && tries < FAR_ISLANDS.count * 40; tries++) {
+    const a = far() * Math.PI * 2
+    const t = far()
+    const d = farRange(FAR_ISLANDS.ring, t)
+    // Further out, bigger: the far tier reads as land through the fog
+    const radius = farRange(FAR_ISLANDS.radius, Math.min(1, t * 0.7 + far() * 0.5))
+    const x = Math.cos(a) * d
+    const z = Math.sin(a) * d
+    if (!clear(x, z, radius)) continue
+    islands.push({ x, z, top: CLOUD_Y + farRange(FAR_ISLANDS.height), radius, yaw: far() * Math.PI * 2 })
+  }
+  return { islands, seeded, skyline, falls, rocks }
+}
+
+/** The biggest island the Kite Fortress's claws carry off (#1531); it comes down to the rock it drops (`ROC_CARRY.rockRadius`, 90) as it comes up. */
+export const CARRIED_MAX_RADIUS = 170
+
+/**
+ * The islands the Kite Fortress carries off in its finale (#1531), one per breakable span (`spans`, arc shares in ride
+ * order), in that order: for each, the small seeded island (no bigger than `CARRIED_MAX_RADIUS`) ahead of the span's start
+ * on the ride's heading there, so the rider sees it go, whose middle is nearest the span's rails, each a different one.
+ * Their indices in `layout.islands`; the sky's Features draws them (and their waterfalls) apart.
+ */
+export function carriedIslands(layout: SkyLayout, track: ArcTable, spans: readonly { from: number; to: number }[]): number[] {
+  const picked: number[] = []
+  const last = track.count - 1
+  for (const span of spans) {
+    const from = span.from * track.length
+    const to = span.to * track.length
+    let first = 0
+    while (first < last - 1 && track.s[first] < from) first++
+    const hx = track.x[first + 1] - track.x[first]
+    const hz = track.z[first + 1] - track.z[first]
+    let best = -1
+    let bestD = Infinity
+    for (let n = layout.seeded; n < layout.skyline; n++) {
+      const isle = layout.islands[n]
+      const ahead = (isle.x - track.x[first]) * hx + (isle.z - track.z[first]) * hz > 0
+      if (isle.radius > CARRIED_MAX_RADIUS || !ahead || picked.includes(n)) continue
+      for (let i = first; i <= last && track.s[i] <= to; i++) {
+        const d = Math.hypot(track.x[i] - isle.x, track.z[i] - isle.z)
+        if (d < bestD) {
+          bestD = d
+          best = n
+        }
+      }
+    }
+    if (best >= 0) picked.push(best)
+  }
+  return picked
 }

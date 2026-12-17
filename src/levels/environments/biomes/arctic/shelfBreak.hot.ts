@@ -2,6 +2,7 @@
  * The shelf break's per-frame half (#1384; the timeline and the floe field are `shelfBreak.ts`), pure: every function takes
  * `t`, the level second now, and allocates nothing.
  */
+import { segmentDistance } from '@/utils/terrainNoise'
 import { CRACK_LENGTH, CRACK_PATH, SHELF, SHELF_RAVINES, type Floe } from './shelfBreak'
 
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1)
@@ -29,12 +30,7 @@ export function shelfBroken(t: number): boolean {
 export function crackDistance(x: number, z: number): number {
   let best = Infinity
   for (let i = 0; i < CRACK_PATH.length - 1; i++) {
-    const ax = CRACK_PATH[i][0]
-    const az = CRACK_PATH[i][1]
-    const lx = CRACK_PATH[i + 1][0] - ax
-    const lz = CRACK_PATH[i + 1][1] - az
-    const u = clamp01(((x - ax) * lx + (z - az) * lz) / (lx * lx + lz * lz))
-    best = Math.min(best, Math.hypot(x - ax - u * lx, z - az - u * lz))
+    best = Math.min(best, segmentDistance(x, z, CRACK_PATH[i][0], CRACK_PATH[i][1], CRACK_PATH[i + 1][0], CRACK_PATH[i + 1][1]))
   }
   return best
 }
@@ -81,10 +77,7 @@ export function floePose(floe: Floe, t: number, out: FloePose): FloePose {
 /** Whether (x, z) is on the shelf: inside a ravine's floor or walls. */
 export function onShelf(x: number, z: number): boolean {
   for (const r of SHELF_RAVINES) {
-    const lx = r.bx - r.ax
-    const lz = r.bz - r.az
-    const u = clamp01(((x - r.ax) * lx + (z - r.az) * lz) / (lx * lx + lz * lz))
-    if (Math.hypot(x - r.ax - u * lx, z - r.az - u * lz) < r.halfWidth + r.wall) return true
+    if (segmentDistance(x, z, r.ax, r.az, r.bx, r.bz) < r.halfWidth + r.wall) return true
   }
   return false
 }

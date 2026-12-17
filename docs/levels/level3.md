@@ -53,7 +53,7 @@ let something slip past. No other level's targets change worth under the rider's
   its face lit through with sharks swimming inside it; the camelbacks' crest carries the car over its lip in spray.
   The only world whose ground stands up. Built: `level3-rogue-wave.jpg` (the ride review, 24.0–27.3 s, a frame every 0.3 s).
 
-**(c) Mid-run twist: the Maelstrom** (#1378, 31–40 s). As the car rolls through the sea arch, the lagoon starts to turn.
+**(c) Mid-run twist: the Maelstrom** (#1378, shipped, 31–40 s). As the car rolls through the sea arch, the lagoon starts to turn.
 A whirlpool opens in its middle and deepens into a funnel, the reef and an old wreck showing on its walls; the bloom's
 last jellyfish circle in toward the eye and are swallowed if not shot. The second lift crosses over its rim, and the
 Kraken rises out of the eye. The sea you finish in is not the sea you started in, and the boss is foreshadowed.

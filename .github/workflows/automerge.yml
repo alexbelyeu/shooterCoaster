@@ -20,6 +20,9 @@ name: Auto-merge approved PRs
 # Fix (on label) task. At most two at a time (HANDBACK_SLOTS): the rest wait approved (`agent:merge-waiting`) and the
 # next run with a free slot hands back the oldest first (automerge.cjs).
 #
+# An approved PR whose `verify` was cancelled (its whole CI run cancelled, which no push will replace) has that
+# run's failed and cancelled jobs re-run, at most twice (#1771).
+#
 # Safety:
 # - Only same-repo PRs from `agent/*` branches (and Alex's Claude sessions' `claude/*`, 2 Dec) into `main`, not drafts.
 # - A new commit pushed after approval removes the label, so the new code
@@ -47,7 +50,7 @@ permissions:
   pull-requests: write
   issues: write
   checks: read
-  actions: write # dispatch ci.yml on main after a merge
+  actions: write # dispatch ci.yml on main after a merge; re-run an approved PR's cancelled CI run (#1771)
 
 jobs:
   revoke-on-push:

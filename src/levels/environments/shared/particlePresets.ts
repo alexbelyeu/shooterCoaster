@@ -142,31 +142,31 @@ const volcanicAsh: ParticleFieldPreset = {
   boost: { event: 'eruption:start', count: 600, riseS: 0.25, holdS: 3, fadeS: 1 },
 }
 
-/** Climbing Gym: chalk hanging in the skylights' light, a few brighter flecks catching it. */
+/** Climbing Gym: chalk dust hanging in the air, drifting up and never glinting, so only the sprinklers' rain falls (#1751). */
 const gymChalk: ParticleFieldPreset = {
-  count: 1600,
+  count: 1100,
   box: [440, 260, 440],
   primary: {
-    color: 0xf2f1ec,
-    opacity: 0.45,
-    size: 0.9,
-    maxPixels: 3,
-    velocity: [1.5, -1, 1],
-    sway: 6,
-    flicker: 0.2,
+    color: 0xe9e4d8,
+    opacity: 0.3,
+    size: 1.4,
+    maxPixels: 4,
+    velocity: [1.2, 0.5, 0.8],
+    sway: 10,
+    flicker: 0,
     additive: false,
   },
   secondary: {
-    color: 0xffffff,
-    opacity: 0.7,
-    size: 1.1,
-    maxPixels: 3,
-    velocity: [1, 1.5, -1],
-    sway: 8,
-    flicker: 0.8,
-    additive: true,
+    color: 0xf4efe4,
+    opacity: 0.2,
+    size: 2,
+    maxPixels: 5,
+    velocity: [0.8, 0.3, -0.6],
+    sway: 12,
+    flicker: 0,
+    additive: false,
   },
-  secondaryShare: 0.2,
+  secondaryShare: 0.3,
 }
 
 /** Haunted Mine (#1184): rock dust hanging in the lantern light, a few cold motes glinting off the crystals. */

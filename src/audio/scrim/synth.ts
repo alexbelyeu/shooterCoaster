@@ -1341,6 +1341,22 @@ const WORLD_DRUMS: Record<string, Drum> = {
     o.frequency.exponentialRampToValueAtTime(f * 2, t + .02)
     o.connect(g)
   }) },
+  /**
+   * Whip: a ~3 ms high-passed crack, then noise swept down from ~8 kHz to a quarter of that in a short tail
+   * (~80 ms in all). `o` a flick with no crack, `X` a full crack with a little more tail.
+   */
+  whip: { rev: 0.25, level: 1.8, hit: ownedHit((S, out, t, v) => {
+    const flick = v < .6, full = v > .95
+    const hp = F(S, 'highpass', 1200, .7); hp.connect(out)
+    if (!flick) noise(S, hp, t, { type: 'highpass', f: 3500, q: .7, a: .0003, tau: full ? .0018 : .0012, peak: v * .8 })
+    const top = flick ? 5000 : 8000
+    const bp = F(S, 'bandpass', top, 1.4); const g = G(S)
+    bp.connect(g).connect(hp)
+    bp.frequency.setValueAtTime(top, t)
+    bp.frequency.exponentialRampToValueAtTime(top * .25, t + .05)
+    const end = perc(g.gain, t, { a: .001, tau: full ? .015 : flick ? .008 : .011, peak: v * (flick ? .6 : 1.1) })
+    noiseSrc(S, t, end).connect(bp)
+  }) },
   /** Lub-dub: two soft low thumps (64 Hz, then 54 Hz 120 ms later), each with its octave so a small speaker hears it. */
   heartbeat: { rev: 0.1, level: 1, hit: ownedHit((S, out, t, v) => {
     partial(S, out, t, 64, { a: .015, tau: .045, peak: v * .8, bend: 1.3, bendTau: .015 })

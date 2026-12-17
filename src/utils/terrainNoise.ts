@@ -151,13 +151,23 @@ export interface Ravine {
   wall: number
 }
 
+/** Where (x, z) falls along the segment (ax, az)–(bx, bz): 0 at its start, 1 at its end, clamped. Allocates nothing. */
+export function alongSegment(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
+  const dx = bx - ax
+  const dz = bz - az
+  return Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+}
+
+/** Units from (x, z) to the segment (ax, az)–(bx, bz). Allocates nothing. */
+export function segmentDistance(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
+  const u = alongSegment(x, z, ax, az, bx, bz)
+  return Math.hypot(x - ax - u * (bx - ax), z - az - u * (bz - az))
+}
+
 /** `height` cut down into each ravine it stands in or on the walls of: never raised. */
 export function inRavines(ravines: readonly Ravine[], x: number, z: number, height: number): number {
   for (const r of ravines) {
-    const dx = r.bx - r.ax
-    const dz = r.bz - r.az
-    const u = Math.min(1, Math.max(0, ((x - r.ax) * dx + (z - r.az) * dz) / (dx * dx + dz * dz)))
-    const d = Math.hypot(x - r.ax - u * dx, z - r.az - u * dz)
+    const d = segmentDistance(x, z, r.ax, r.az, r.bx, r.bz)
     if (d >= r.halfWidth + r.wall) continue
     const k = d <= r.halfWidth ? 1 : 1 - smoothstep01((d - r.halfWidth) / r.wall)
     height = Math.min(height, height + (r.y - height) * k)

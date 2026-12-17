@@ -54,19 +54,43 @@ function smokeShards(files) {
 function parallelism(hourUtc) {
   const ny = (hourUtc + 24 - 5) % 24 // EST; in summer this is an hour early, which is fine
   const night = ny >= 23 || ny < 6
-  return night ? { smoke: 14, pacing: 3 } : { smoke: 4, pacing: 2 }
+  return night ? { smoke: 14, pacing: 5 } : { smoke: 4, pacing: 2 }
 }
 
-/** At most this many pacing jobs: the levels split evenly between them, each job playing its levels in turn. */
-const PACING_JOBS = 3
+/**
+ * Seconds one level's `pacing` step takes on a fast CI runner (medians of the PR runs on 7 Dec 2026). Runners vary: on a
+ * slow one every level takes ~2.1x as long (level6 552 s vs 1164 s), which is what timed out the 45-minute job playing
+ * level5-8 in turn (#1739). A level missing here (a new world) counts as the heaviest.
+ */
+const PACING_SECONDS = { level1: 265, level2: 325, level3: 360, level4: 335, level5: 290, level6: 600, level7: 530, level8: 440, level9: 345, level10: 300 }
+/** One job's levels, in fast-runner seconds: ~32 min on a slow runner with setup, inside ci.yml's 45-minute cap. */
+const PACING_JOB_SECONDS = 900
+/** A PR's pacing levels spread over at least this many jobs (as many as it has levels, if fewer). */
+const MIN_PACING_JOBS = 3
 
-/** `['level1', …, 'level10']` → `['level1,level2,level3,level4', …]`: PACING_JOBS groups at most, in order. */
+/**
+ * The pacing levels split into jobs (`'level1,level6'`, ...), each job playing its levels in turn: the fewest jobs (at
+ * least MIN_PACING_JOBS) whose every job fits PACING_JOB_SECONDS, the heaviest level first into the lightest job. Each
+ * group and the groups keep the order `levels` came in.
+ */
 function pacingGroups(levels) {
-  const n = Math.min(PACING_JOBS, levels.length)
-  const groups = Array.from({ length: n }, () => [])
-  const per = Math.ceil(levels.length / n)
-  levels.forEach((id, i) => groups[Math.floor(i / per)].push(id))
-  return groups.filter((g) => g.length).map((g) => g.join(','))
+  const heaviest = Math.max(...Object.values(PACING_SECONDS))
+  const cost = (id) => PACING_SECONDS[id] ?? heaviest
+  const byCost = [...levels].sort((a, b) => cost(b) - cost(a))
+  for (let n = Math.min(MIN_PACING_JOBS, levels.length); n <= levels.length; n++) {
+    const jobs = Array.from({ length: n }, () => ({ ids: new Set(), seconds: 0 }))
+    for (const id of byCost) {
+      const job = jobs.reduce((a, b) => (b.seconds < a.seconds ? b : a))
+      job.ids.add(id)
+      job.seconds += cost(id)
+    }
+    if (n < levels.length && jobs.some((j) => j.seconds > PACING_JOB_SECONDS)) continue
+    return jobs
+      .map((j) => levels.filter((id) => j.ids.has(id)))
+      .sort((a, b) => levels.indexOf(a[0]) - levels.indexOf(b[0]))
+      .map((g) => g.join(','))
+  }
+  return []
 }
 
 /**

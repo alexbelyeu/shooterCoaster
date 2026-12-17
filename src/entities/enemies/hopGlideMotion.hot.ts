@@ -77,3 +77,23 @@ export function hopPose(route: HopRoute, t: number, out: HopPose): HopPose {
   }
   return out
 }
+
+/**
+ * Grounded by level 6's sprinklers (#1475): wings shut and no more hops, it crawls a slow loop through the spot
+ * (`u`, `v`) where the rain caught it facing `heading`, `s` game seconds after; `turn` ±1 picks the loop's way round.
+ * Kept on the wall: a loop past half its margin runs along it.
+ */
+export function rainCrawl(u: number, v: number, heading: number, turn: number, wall: { width: number; height: number }, s: number, out: HopPose): HopPose {
+  const r = HOP.rainRadius
+  const a = heading + (turn * HOP.rainSpeed * s) / r
+  const mu = Math.min(HOP.margin, wall.width) / 2
+  const mv = Math.min(HOP.margin, wall.height) / 2
+  // Moving along (-sin a, cos a), the heading's direction, at `rainSpeed`.
+  out.u = clamp(u + turn * r * (Math.cos(a) - Math.cos(heading)), mu, wall.width - mu)
+  out.v = clamp(v + turn * r * (Math.sin(a) - Math.sin(heading)), mv, wall.height - mv)
+  out.off = HOP.standoff
+  out.heading = a
+  out.wings = 0
+  out.phase = 'sit'
+  return out
+}

@@ -29,16 +29,16 @@ export interface EnemyKilledEvent {
   label?: string
 }
 
-/**
- * A set piece's bonus scored (level 5's "Uncorked!", #1379): a big popup at `position` with its label, no kill. `score` is
- * its base points, as `addScore` takes them, and `multiplier` the combo's then.
- */
+/** Points that are no kill (`emitBonus`): a labelled popup and an optional kill timbre, no combo, hitmarker or kick; `score` is what it added, as a kill's. */
 export const BONUS_SCORED_EVENT = 'score:bonus'
 export interface BonusScoredEvent {
   position: { x: number; y: number; z: number }
   score: number
   multiplier: number
   label: string
+  big?: true
+  /** None for a set piece, which plays its own. */
+  sound?: KillSound
 }
 
 /** Muzzle flash lifetime. */

@@ -205,7 +205,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 45 # up to four levels' whole runs in turn
+    timeout-minutes: 45 # a few levels' whole runs in turn: ~32 min at most on a slow runner (ciPlan.cjs PACING_JOB_SECONDS, #1739)
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.changes.outputs.pacingParallel || '2') }}
@@ -226,7 +226,7 @@ jobs:
       - name: Install Chromium
         run: bash scripts/install-chromium.sh
 
-      # A group of levels (ciPlan.cjs `pacingGroups`, at most PACING_JOBS jobs), each played in turn.
+      # A group of levels (ciPlan.cjs `pacingGroups`, sized by each level's measured pacing time), each played in turn.
       - name: Pacing ${{ matrix.level }}
         run: node e2e/smoke.mjs --levels ${{ matrix.level }} --steps pacing
 
