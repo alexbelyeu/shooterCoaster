@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
@@ -11,6 +12,8 @@ import {
   RING_NOTCHES,
   RISE_S,
   SHELL_COUNT,
+  SHELL_ID_PREFIX,
+  STRIKER_PAD_ID,
   STRIKER,
   STRIKER_SIZE,
   apexAt,
@@ -174,5 +177,14 @@ describe('Ring the Bell on level 1\u2019s ride', () => {
     let nearest = Infinity
     for (let k = 0; k < samples; k++) nearest = Math.min(nearest, Math.hypot(table.x[k] - BATTERY.x, table.z[k] - BATTERY.z))
     expect(nearest).toBeGreaterThan(50)
+  })
+})
+
+describe('the test hook (#1682)', () => {
+  it('spells out the pad, shell and notch constants it would otherwise import', () => {
+    const hook = readFileSync('src/testing/hooks/ringTheBell.ts', 'utf8')
+    expect(hook).toContain(`const STRIKER_PAD_ID = '${STRIKER_PAD_ID}'`)
+    expect(hook).toContain(`const SHELL_ID_PREFIX = '${SHELL_ID_PREFIX}'`)
+    expect(hook).toContain(`const RING_NOTCHES = ${RING_NOTCHES}`)
   })
 })
