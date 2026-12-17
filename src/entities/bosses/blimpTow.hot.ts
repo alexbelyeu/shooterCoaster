@@ -47,22 +47,16 @@ export function crippledPitch(since: number): number {
 }
 
 /**
- * The hand-off back onto the rails (#1890), from the second the car touches them at the tow's end: the hook holds it
- * `hold` s more, then opens and its line whips `whipUp` units up and away towards the blimp as it reels in over
- * `whipSeconds`. Beaten, the blimp then drifts `aside` units to the rider's right and `back` towards it as it falls (time
- * constant `driftTau`; back so it lands nearer, inside the view the set-down's descent pitches down), and crashes there: in
- * level 1's finale that is beyond the track's west end, clear of the rails and in the view while the car rides on to its
- * turn home (`blimpMotion.test.ts`). Not beaten, it climbs away at `climb` units a second squared.
+ * The hand-off back onto the rails (#1890). From `lowers` units before the tow's end the carrier swings its hull to `side`
+ * units right of the rider's line of sight and comes down to `clearance` over the ground: the drop off the tow's end pitches
+ * the view about 25° down, and over the hill left of the track, at its flying clearance, it would sit above the frame. From
+ * the second the car touches the rails the hook holds it `hold` s more, then opens and its line whips `whipUp` units up and
+ * away towards the blimp as it reels in over `whipSeconds`. Beaten, the blimp then drifts `back` towards the rider as it
+ * falls (time constant `driftTau`) and crashes there: in level 1's finale, clear of the rails
+ * and in the view while the car rides on to its turn home (`blimpMotion.test.ts`). Not beaten, it climbs away at `climb`
+ * units a second squared.
  */
-export const BLIMP_HANDOFF = { hold: 0.4, whipSeconds: 0.6, whipUp: 60, aside: 160, back: 150, driftTau: 0.7, climb: 50 } as const
-
-export type HandoffStage = 'held' | 'whip' | 'free'
-
-/** Where the hand-off is `since` s after the car touched the rails: still held, the line whipping away, or free. */
-export function handoffStage(since: number): HandoffStage {
-  const { hold, whipSeconds } = BLIMP_HANDOFF
-  return since < hold ? 'held' : since < hold + whipSeconds ? 'whip' : 'free'
-}
+export const BLIMP_HANDOFF = { lowers: 90, side: 150, clearance: 5, hold: 0.4, whipSeconds: 0.6, whipUp: 60, back: 150, driftTau: 0.7, climb: 50 } as const
 
 /** How far through the whip `since` s after the set-down: 0 still held … 1 reeled in. Fast at first, a whip's crack. */
 export function whipProgress(since: number): number {
@@ -70,7 +64,7 @@ export function whipProgress(since: number): number {
   return 1 - (1 - u) * (1 - u)
 }
 
-/** How much of its drift (`aside`, `back`) a crashing blimp has made, `sinceFall` s after it began to fall: 0 … 1. */
+/** How much of its drift (`back`) a crashing blimp has made, `sinceFall` s after it began to fall: 0 … 1. */
 export function crashDrift(sinceFall: number): number {
   return sinceFall <= 0 ? 0 : 1 - Math.exp(-sinceFall / BLIMP_HANDOFF.driftTau)
 }

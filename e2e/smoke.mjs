@@ -3294,11 +3294,8 @@ async function bossCheck(page, check) {
     if ((await stepBoss(page, 0, { event: 'crash' })) === null) problems.push('the beaten blimp never crashed after letting go (blimp:crash)')
     // Past the burst of its dust, deflating.
     await stepBoss(page, 2 * BOSS_STEP, {})
-    const inView = await page.evaluate(() => {
-      const box = window.__SC_TEST__.boss().box
-      return box !== null && box.maxX > 0 && box.minX < innerWidth && box.maxY > 0 && box.minY < innerHeight
-    })
-    if (!inView) problems.push(`the blimp crashed out of the rider's view (${level}-boss-down.png)`)
+    const inView = await page.evaluate(() => window.__SC_TEST__.boss().box?.centreOnScreen === true)
+    if (!inView) problems.push(`the crashed blimp's centre is out of the rider's view (${level}-boss-down.png)`)
   }
   await page.screenshot({ path: path.join(OUT, `${level}-boss-down.png`), timeout: SHOT_TIMEOUT })
   const popup = await page.evaluate(() => [...document.querySelectorAll('.score-popup--big')].map((e) => e.textContent))

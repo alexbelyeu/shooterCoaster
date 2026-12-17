@@ -165,7 +165,10 @@ bullet must hit one (fired with `bulletsHitOnly: 'boss:'`, so no regular enemy c
 `boss:defeated`, one kill per weak point and the big score popup over the confetti (`level1-boss-down.png`). On a level whose `BOSS_CHECKS` entry sets `killCam` (level1) the step then ends the run: its results must show the kill-cam card (#1309) with a clip of at least one frame, its kill frame inside it and the card's canvas not blank (`level1-killcam.png`, the card alone; `killCam` in the boss's `results.json` entry, with the capture's frames and mean ms). The phone run
 resumes after its Pause tap with the boss summoned: the bar must sit inside the viewport and clear of the HUD in portrait and
 landscape (`mobile-level1-boss.png`). Level 1's step first shoots the catch (`towShots`, #1888): summoned in the "Hold on!", the rails' gate ahead and the grapple
-coming down (`level1-tow-approach.png`), then the car just caught on the line (`level1-tow-caught.png`).
+coming down (`level1-tow-approach.png`), then the car just caught on the line (`level1-tow-caught.png`). Once the
+Blimp is beaten its `handoff` (#1890) rides on to the tow's end: the car set down on the rails and the hook letting go
+(`level1-tow-release.png`, `bossEvents.release`), then the crash right of the track (`bossEvents.crash`), with the wreck's centre
+in the view (`boss().box.centreOnScreen`) in `level1-boss-down.png`.
 When level2 is in the run, the same `boss` step summons the Giant Scorpion: after 2 s of game time (it bursts out of the sand)
 ≥ 4 of its claws and tail segments must be on screen (`level2-boss.png`, only those exposed), and once they are broken only the
 stinger on the bare stub (`level2-boss-stinger.png`) before it collapses into the sand (`level2-boss-down.png`).

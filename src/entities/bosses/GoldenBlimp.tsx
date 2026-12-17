@@ -29,6 +29,8 @@ const FALL_PITCH = 0.5
 const EXIT_SECONDS = 3.5
 /** Down on the ground it deflates to `FLAT` of its height over this, behind a burst of dust, and is gone. */
 const DEFLATE_SECONDS = 0.8
+/** A blimp that crashed off the tow lies deflated beside the track this much longer, in the rider's view (#1890). */
+const WRECK_SECONDS = 2
 const FLAT = 0.3
 const LANDING_DUST = scaleDeathStyle(PARK_DUST_DEATH_STYLE, 4)
 /** The crash's burst at the hull's middle, on top of its dust (#1890). */
@@ -93,11 +95,11 @@ export default function GoldenBlimp(props: BossProps) {
     /** Its age as it set the car down on the rails at the tow's end and as it let go (#1890); -1 until then. */
     setDownAt: -1,
     releasedAt: -1,
-    /** Where it began to fall and the rider's right then (x, z), for a towed blimp's crash beside the track. */
+    /** Where it began to fall and the rider's heading then (x, z), for a towed blimp's crash beside the track. */
     fallX: 0,
     fallZ: 0,
-    rightX: 0,
-    rightZ: 0,
+    headX: 0,
+    headZ: 0,
     /** 0 hovering as before the tow, 1 on its anchor. */
     blend: 0,
     /** Local x it centres in the rider's view on the tow. */
@@ -172,6 +174,8 @@ export default function GoldenBlimp(props: BossProps) {
         eventBus.emit(BLIMP_RELEASE_EVENT)
       }
       const onCable = stage === 'carried' || (motion.setDownAt >= 0 && motion.releasedAt < 0)
+      // Coming up to the set-down it swings right of the track and comes down low, in the view the drop pitches down.
+      const settling = tow && motion.towed && (motion.setDownAt >= 0 || t > tow.to - BLIMP_HANDOFF.lowers / track.length)
       // Let go unbeaten, it stays on its tow place and climbs away.
       const escaping = motion.releasedAt >= 0 && sinceDefeat < 0
       const carrying = stage === 'holdOn' || onCable || escaping
@@ -191,7 +195,8 @@ export default function GoldenBlimp(props: BossProps) {
       if (!motion.placed && carrying) motion.blend = 1
       motion.blend += ((carrying ? 1 : 0) - motion.blend) * (1 - Math.exp(-dt / TOW.blendTau))
       if (motion.blend > 0.001) {
-        motion.centre += ((currentPhase(state) === 0 ? BALLOONS_X : hullX + GONDOLA_ASIDE) - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
+        const centre = settling ? hullX - BLIMP_HANDOFF.side : currentPhase(state) === 0 ? BALLOONS_X : hullX + GONDOLA_ASIDE
+        motion.centre += (centre - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), motion.centre)
         if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
         if (escaping) _towAnchor.y += escapeClimb(age - motion.releasedAt)
@@ -220,14 +225,13 @@ export default function GoldenBlimp(props: BossProps) {
         root.position.z = _anchor.z
         motion.fallX = _anchor.x
         motion.fallZ = _anchor.z
-        motion.rightX = -h.z
-        motion.rightZ = h.x
+        motion.headX = h.x
+        motion.headZ = h.z
       } else if (motion.towed) {
-        // Let go of the car, it falls off to the rider's right and back towards it, beside the track (`BLIMP_HANDOFF`).
-        const drift = crashDrift(sinceFall)
-        const { aside, back } = BLIMP_HANDOFF
-        root.position.x = motion.fallX + (motion.rightX * aside - motion.rightZ * back) * drift
-        root.position.z = motion.fallZ + (motion.rightZ * aside + motion.rightX * back) * drift
+        // Let go of the car, it falls back towards the rider, right of the track (`BLIMP_HANDOFF`).
+        const drift = crashDrift(sinceFall) * BLIMP_HANDOFF.back
+        root.position.x = motion.fallX - motion.headX * drift
+        root.position.z = motion.fallZ - motion.headZ * drift
       } else {
         root.position.x += (_anchor.x - root.position.x) * k
         root.position.z += (_anchor.z - root.position.z) * k
@@ -239,7 +243,7 @@ export default function GoldenBlimp(props: BossProps) {
       motion.lastX = pose.x
       motion.lastZ = pose.z
       if (sinceFall < 0) {
-        root.position.y = flyHeight(root.position.y, _anchor.y, k, groundFn, pose, vx, vz)
+        root.position.y = flyHeight(root.position.y, _anchor.y, k, groundFn, pose, vx, vz, settling ? BLIMP_HANDOFF.clearance : undefined)
       } else {
         motion.fallSpeed += FALL_ACCEL * dt
         const ground = hullFloor(groundFn, pose, 0)
@@ -299,7 +303,7 @@ export default function GoldenBlimp(props: BossProps) {
     [groundFn, land, motion, tow, track],
   )
   const exitSeconds = useCallback(
-    () => (motion.fallFrom < 0 ? Infinity : Math.min(motion.fallFrom + EXIT_SECONDS, motion.landedAt < 0 ? Infinity : motion.landedAt + DEFLATE_SECONDS)),
+    () => (motion.fallFrom < 0 ? Infinity : Math.min(motion.fallFrom + EXIT_SECONDS, motion.landedAt < 0 ? Infinity : motion.landedAt + DEFLATE_SECONDS) + (motion.towed ? WRECK_SECONDS : 0)),
     [motion],
   )
 

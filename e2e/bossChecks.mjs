@@ -25,7 +25,7 @@
  * `handoff`: `{ settleAt, at, name }`, level 1's hand-off (#1890): once the boss is beaten, the ride jumped to `settleAt` on
  * the tow's line and the boss stepped onto its place there (a long jump leaves it lagging), then to `at` past the tow's end and
  * the boss stepped until it lets go of the car (`<level>-<name>.png`) and on until it crashes, then `<level>-boss-down.png`,
- * which must have it in the view.
+ * which must have its centre in the view.
  * `lastShot`: `{ at, name }`, the track fraction ridden to after `midShot` for the last phase's hits, shot as `<level>-<name>.png`
  * with the last phase on screen (the Guardian's heart from inside its throat, #1419), so the kill and its burst come there.
  * `breakAt`: track fractions whose breakable span (#1498) the step breaks before its pass shots, as a rock landing there does.

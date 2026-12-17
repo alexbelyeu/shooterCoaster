@@ -40,8 +40,9 @@ export interface E2EBoss {
   phase: number | null
   /** Exposed weak points: id, hp left, CSS px (origin top-left), NDC, whether inside the viewport, and whether open to shots now (not `retracted`). */
   exposed: { id: string; hp: number; x: number; y: number; ndcX: number; ndcY: number; onScreen: boolean; open: boolean }[]
-  /** Projected bounds of the body (CSS px) and its width / height as fractions of the canvas. */
-  box: { minX: number; minY: number; maxX: number; maxY: number; widthFrac: number; heightFrac: number } | null
+  /** Projected bounds of the body (CSS px), its width / height as fractions of the canvas, and its centre (the world box's,
+   *  CSS px) and whether that is inside the viewport. */
+  box: { minX: number; minY: number; maxX: number; maxY: number; widthFrac: number; heightFrac: number; cx: number; cy: number; centreOnScreen: boolean } | null
   /** Its live projectiles (the Yeti's snowballs): NDC and whether inside the viewport. */
   projectiles: { ndcX: number; ndcY: number; onScreen: boolean }[]
   /** The bus event its tell sends (`BossSpec.tell.event`), counted in `bossEvents.tell`; null for none. */
@@ -94,7 +95,11 @@ function readBoss(): E2EBoss {
     minX = Math.min(minX, x); maxX = Math.max(maxX, x)
     minY = Math.min(minY, y); maxY = Math.max(maxY, y)
   }
-  if (minX < maxX) out.box = { minX, minY, maxX, maxY, widthFrac: (maxX - minX) / width, heightFrac: (maxY - minY) / height }
+  _box.getCenter(_corner).project(cam)
+  const centreOnScreen = _corner.z < 1 && Math.abs(_corner.x) <= 1 && Math.abs(_corner.y) <= 1
+  const cx = ((_corner.x + 1) / 2) * width
+  const cy = ((1 - _corner.y) / 2) * height
+  if (minX < maxX) out.box = { minX, minY, maxX, maxY, widthFrac: (maxX - minX) / width, heightFrac: (maxY - minY) / height, cx, cy, centreOnScreen }
   return out
 }
 
