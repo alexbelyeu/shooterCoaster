@@ -16,8 +16,8 @@ import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
-import { BLIMP_TOW as TOW, crippledDrop, crippledPitch, grappleReach, hangGrapple, towAnchor } from './blimpTow.hot'
-import { BLIMP_GRAPPLE_EVENT } from '@/track/towCatch.hot'
+import { BLIMP_TOW as TOW, crashAside, crippledDrop, crippledPitch, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
+import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
  * Its heading leads the rider's turn by the heading's own lag, so through the finale's helix (a turn every six seconds,
@@ -31,6 +31,8 @@ const EXIT_SECONDS = 3.5
 const DEFLATE_SECONDS = 0.8
 const FLAT = 0.3
 const LANDING_DUST = scaleDeathStyle(PARK_DUST_DEATH_STYLE, 4)
+/** The crash's burst at the hull's middle, on top of its dust (#1890). */
+const CRASH_BURST = scaleDeathStyle(BOSS_DEFEAT_DEATH_STYLE, 0.6)
 /** Propeller, radians a second; it winds down as the blimp falls. */
 const PROP_SPIN = 14
 /** A glint runs nose to tail over the envelope every GLINT_EVERY seconds, taking GLINT_SECONDS. */
@@ -88,6 +90,14 @@ export default function GoldenBlimp(props: BossProps) {
     waits: false,
     towed: false,
     heldOn: false,
+    /** Its age as it set the car down on the rails at the tow's end and as it let go (#1890); -1 until then. */
+    setDownAt: -1,
+    releasedAt: -1,
+    /** Where it began to fall and the rider's right then (x, z), for a towed blimp's crash beside the track. */
+    fallX: 0,
+    fallZ: 0,
+    rightX: 0,
+    rightZ: 0,
     /** 0 hovering as before the tow, 1 on its anchor. */
     blend: 0,
     /** Local x it centres in the rider's view on the tow. */
@@ -132,6 +142,8 @@ export default function GoldenBlimp(props: BossProps) {
       motion.fallSpeed = 0
       root.updateMatrixWorld()
       for (const x of DUST_AT) getExplosionPool()?.explode(root.localToWorld(_dust.set(x, -hullR, 0)), LANDING_DUST)
+      getExplosionPool()?.explode(root.localToWorld(_dust.set(hullX, 0, 0)), CRASH_BURST)
+      eventBus.emit(BLIMP_CRASH_EVENT)
     },
     [motion],
   )
@@ -149,8 +161,21 @@ export default function GoldenBlimp(props: BossProps) {
         motion.heldOn = true
         eventBus.emit('wave:incoming', 'Hold on!')
       }
-      const carrying = stage === 'holdOn' || stage === 'carried'
-      if (sinceDefeat >= 0 && motion.fallFrom < 0 && stage !== 'carried') motion.fallFrom = sinceDefeat
+      // At the tow's end it sets the car down on the rails, holds it a moment and lets go, its line whipping away (#1890).
+      if (stage === 'after' && motion.towed && motion.setDownAt < 0) {
+        motion.setDownAt = age
+        eventBus.emit(BLIMP_SET_DOWN_EVENT)
+      }
+      const whip = motion.setDownAt < 0 ? 0 : whipProgress(age - motion.setDownAt)
+      if (whip > 0 && motion.releasedAt < 0) {
+        motion.releasedAt = age
+        eventBus.emit(BLIMP_RELEASE_EVENT)
+      }
+      const onCable = stage === 'carried' || (motion.setDownAt >= 0 && motion.releasedAt < 0)
+      // Let go unbeaten, it stays on its tow place and climbs away.
+      const escaping = motion.releasedAt >= 0 && sinceDefeat < 0
+      const carrying = stage === 'holdOn' || onCable || escaping
+      if (sinceDefeat >= 0 && motion.fallFrom < 0 && !onCable) motion.fallFrom = sinceDefeat
       const sinceFall = motion.fallFrom < 0 ? -1 : sinceDefeat - motion.fallFrom
 
       flatForward(camera, _fwd)
@@ -169,6 +194,7 @@ export default function GoldenBlimp(props: BossProps) {
         motion.centre += ((currentPhase(state) === 0 ? BALLOONS_X : hullX + GONDOLA_ASIDE) - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), motion.centre)
         if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
+        if (escaping) _towAnchor.y += escapeClimb(age - motion.releasedAt)
         _anchor.lerp(_towAnchor, motion.blend)
       }
 
@@ -192,6 +218,15 @@ export default function GoldenBlimp(props: BossProps) {
       if (sinceFall < 0) {
         root.position.x = _anchor.x
         root.position.z = _anchor.z
+        motion.fallX = _anchor.x
+        motion.fallZ = _anchor.z
+        motion.rightX = -h.z
+        motion.rightZ = h.x
+      } else if (motion.towed) {
+        // Let go of the car, it falls off to the rider's right, beside the track (`BLIMP_HANDOFF.aside`).
+        const aside = crashAside(sinceFall)
+        root.position.x = motion.fallX + motion.rightX * aside
+        root.position.z = motion.fallZ + motion.rightZ * aside
       } else {
         root.position.x += (_anchor.x - root.position.x) * k
         root.position.z += (_anchor.z - root.position.z) * k
@@ -212,8 +247,8 @@ export default function GoldenBlimp(props: BossProps) {
       }
 
       // Its line drops to the car through the "Hold on!" and takes it as the rails end (#1888).
-      const reach = tow && carrying ? grappleReach(t, tow.from, TOW.drop / track.length) : 0
-      if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, root, _camPos, h.x, h.z, tow?.cable ?? 0, reach)
+      const reach = tow && (stage === 'holdOn' || stage === 'carried' || motion.setDownAt >= 0) ? grappleReach(t, tow.from, TOW.drop / track.length) : 0
+      if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, root, _camPos, h.x, h.z, tow?.cable ?? 0, reach, whip)
 
       for (let i = 0; i < GOLDEN_BLIMP.weakPoints.length; i++) {
         const w = GOLDEN_BLIMP.weakPoints[i]

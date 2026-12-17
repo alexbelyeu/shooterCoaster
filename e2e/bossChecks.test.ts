@@ -4,6 +4,7 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { towOf } from '@/track/mechanics'
 import { GUARDIAN_DIVE } from '@/entities/bosses/guardianMotion.hot'
 import { guardianThroat } from '@/entities/bosses/guardianThroat'
 import { SINKHOLE } from '@/entities/bosses/scorpionSinkhole'
@@ -49,6 +50,13 @@ describe('the boss step rides to its boss (#769)', () => {
       const at = (check.towShots ?? []).map((s) => s.at)
       at.forEach((f, i) => expect(f).toBeGreaterThan(i ? at[i - 1] : 0))
       if (at.length) expect(at[at.length - 1]).toBeLessThan(check.rideTo!)
+    })
+
+    it(`${check.level}: the hand-off is ridden to just past its tow's end (#1890)`, () => {
+      if (!check.handoff) return
+      const tow = towOf(shippedLevel(check.level).track.mechanics)!
+      expect(check.handoff.at).toBeGreaterThan(tow.to)
+      expect(check.handoff.at).toBeLessThan(tow.to + 0.005)
     })
 
     it(`${check.level}: passShots come after rideTo, in order, before the run ends`, () => {

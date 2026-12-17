@@ -778,9 +778,11 @@ export default function EnemySpawner({
     // is also too far behind to fly back before the run ends (#1124).
     if (cleared.current || !bossBeaten.current || levelTime < nextClearCheck.current) return
     nextClearCheck.current = levelTime + 0.25
+    const t = rideProgress()
+    // Beaten over the tow, the run waits for the car to be set down on the rails, where the blimp lets go and crashes (#1890).
+    if (tow && t >= tow.from && t < tow.to) return
     const targets = getCollisionTargets()
     const eye = getThree().camera.position
-    const t = rideProgress()
     const eyeLift = Math.max(0, eye.y - trackTable.y[indexAtT(trackTable, t)])
     let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current.size)
     for (let i = 0; i < targets.length; i++) {

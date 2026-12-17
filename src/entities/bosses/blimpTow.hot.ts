@@ -9,11 +9,11 @@ import { BLIMP_LAYOUT } from './bossSpecs'
  * It flies `ahead` of the car and `above` it, broadside with the local x it centres in the rider's view. "Hold on!" comes
  * `holdOn` units of track before the tow, and it is on its tow place from then; its line drops towards the car over the
  * last `drop` units of them (`grappleReach`), so the rider sees the hook come down and take the car as the rails end
- * (#1888). Once the car is back on the rails the carrier reels its line up in `grappleSeconds`. The Golden Blimp waits for
+ * (#1888). At the tow's end it sets the car down on the rails and lets go (`BLIMP_HANDOFF`). The Golden Blimp waits for
  * the tow only when it arrives within `reach`. Beaten on the cable it goes down at once (`BLIMP_CRIPPLED`), still holding
- * the car to the tow's end before it lets go and falls.
+ * the car to the tow's end before it lets go and crashes.
  */
-export const BLIMP_TOW = { ahead: 520, above: 150, holdOn: 250, drop: 150, reach: 900, grappleSeconds: 0.6, blendTau: 0.7 } as const
+export const BLIMP_TOW = { ahead: 520, above: 150, holdOn: 250, drop: 150, reach: 900, blendTau: 0.7 } as const
 
 /**
  * Where the hook takes the car, as shares of the tow's cable (the rig's scale): `up` over the rider's eye and `ahead` of
@@ -44,6 +44,39 @@ export function crippledPitch(since: number): number {
   const { pitch, pitchSeconds } = BLIMP_CRIPPLED
   const p = Math.min(1, since / pitchSeconds)
   return pitch * p * (2 - p)
+}
+
+/**
+ * The hand-off back onto the rails (#1890), from the second the car touches them at the tow's end: the hook holds it
+ * `hold` s more, then opens and its line whips `whipUp` units up and away towards the blimp as it reels in over
+ * `whipSeconds`. Beaten, the blimp then drifts `aside` units to the rider's right as it falls (time constant `asideTau`),
+ * and crashes there: in level 1's finale that is beyond the track's west end, clear of the rails and in the view while the
+ * car rides on to its turn home (`blimpMotion.test.ts`). Not beaten, it climbs away at `climb` units a second squared.
+ */
+export const BLIMP_HANDOFF = { hold: 0.4, whipSeconds: 0.6, whipUp: 60, aside: 160, asideTau: 0.7, climb: 50 } as const
+
+export type HandoffStage = 'held' | 'whip' | 'free'
+
+/** Where the hand-off is `since` s after the car touched the rails: still held, the line whipping away, or free. */
+export function handoffStage(since: number): HandoffStage {
+  const { hold, whipSeconds } = BLIMP_HANDOFF
+  return since < hold ? 'held' : since < hold + whipSeconds ? 'whip' : 'free'
+}
+
+/** How far through the whip `since` s after the set-down: 0 still held … 1 reeled in. Fast at first, a whip's crack. */
+export function whipProgress(since: number): number {
+  const u = Math.min(1, Math.max(0, (since - BLIMP_HANDOFF.hold) / BLIMP_HANDOFF.whipSeconds))
+  return 1 - (1 - u) * (1 - u)
+}
+
+/** How far a crashing blimp has drifted to the rider's right, `sinceFall` s after it began to fall. */
+export function crashAside(sinceFall: number): number {
+  return sinceFall <= 0 ? 0 : BLIMP_HANDOFF.aside * (1 - Math.exp(-sinceFall / BLIMP_HANDOFF.asideTau))
+}
+
+/** How far an escaping blimp has climbed, `since` s after it let go. */
+export function escapeClimb(since: number): number {
+  return since <= 0 ? 0 : 0.5 * BLIMP_HANDOFF.climb * since * since
 }
 
 const UP = new THREE.Vector3(0, 1, 0)
@@ -89,11 +122,19 @@ export function stretchGrapple(line: THREE.Object3D, from: THREE.Vector3, to: TH
   hook.quaternion.copy(line.quaternion)
 }
 
-/** Hangs a blimp's (`root`) grapple from under its gondola `share` of the way to the hook's place over the car (#1888). */
-export function hangGrapple(line: THREE.Object3D, hook: THREE.Object3D, root: THREE.Object3D, eye: THREE.Vector3, hx: number, hz: number, cable: number, share: number): void {
-  line.visible = hook.visible = share > 0
+/**
+ * Hangs a blimp's (`root`) grapple from under its gondola `share` of the way to the hook's place over the car (#1888). Let
+ * go (`whip` > 0, `whipProgress`, #1890), the hook flips open and its end is flung up and away as the line reels in.
+ */
+export function hangGrapple(line: THREE.Object3D, hook: THREE.Object3D, root: THREE.Object3D, eye: THREE.Vector3, hx: number, hz: number, cable: number, share: number, whip = 0): void {
+  const reach = share * (1 - whip)
+  line.visible = hook.visible = reach > 0
   if (!line.visible) return
   root.updateMatrixWorld()
   root.localToWorld(_from.set(BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY - 25, 0))
-  stretchGrapple(line, _from, hookPoint(_to, eye, hx, hz, cable), share, hook)
+  hookPoint(_to, eye, hx, hz, cable)
+  const flung = BLIMP_HANDOFF.whipUp * Math.sin(Math.PI * whip)
+  _to.set(_to.x + hx * flung, _to.y + 2 * flung, _to.z + hz * flung)
+  stretchGrapple(line, _from, _to, reach, hook)
+  if (whip > 0) hook.rotateX(Math.PI * whip)
 }
