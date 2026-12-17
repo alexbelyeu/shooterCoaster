@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SHOAL_FLEE, SHOAL_STAGE, createShoalFish, fleeHeading, huntTarget, scareShoal, shoalStep, type ShoalFish } from './shoalFlee.hot'
+import { SHOAL_FLEE, createShoalFish, fleeHeading, huntTarget, scareShoal, shoalStep, type ShoalFish } from './shoalFlee.hot'
 
 /** A swimming shark at (`x`, `z`) heading (`dirX`, `dirZ`). */
 type Shark = [number, number, number, number]
@@ -19,13 +19,13 @@ const frames = (from: number, to: number) => Array.from({ length: Math.round((to
 describe('shoalFlee (#1614, flees-a-predator)', () => {
   it('waits under while no shark is in reach', () => {
     const shoal = line()
-    expect(run(shoal, [shark(-SHOAL_FLEE.reach - 5, 0)], frames(0, 2))).toEqual(Array(7).fill(SHOAL_STAGE.under))
+    expect(run(shoal, [shark(-SHOAL_FLEE.reach - 5, 0)], frames(0, 2))).toEqual(Array(7).fill('wait'))
   })
 
   it('a shark in reach sets off the nearest fish, and the burst ripples out through the whole shoal, nearest first', () => {
     const shoal = line()
     const sharks = [shark(-100, -170)]
-    expect(run(shoal, sharks, frames(0, 1))).toEqual(Array(7).fill(SHOAL_STAGE.burst))
+    expect(run(shoal, sharks, frames(0, 1))).toEqual(Array(7).fill('go'))
     const order = shoal.map((f) => f.burstAt)
     expect(order[0]).toBe(0)
     for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThanOrEqual(order[i - 1])
@@ -38,11 +38,11 @@ describe('shoalFlee (#1614, flees-a-predator)', () => {
     const shoal = line()
     // Its hunter shot out of reach: no shark swims on to it.
     const stages = run(shoal, [], frames(0, SHOAL_FLEE.waitSeconds + 0.1))
-    expect(stages).toEqual(Array(7).fill(SHOAL_STAGE.away))
+    expect(stages).toEqual(Array(7).fill('gone'))
     expect(shoal.every((f) => f.burstAt < 0)).toBe(true)
     const t = SHOAL_FLEE.waitSeconds + 1
     // Gone for good: a shark that comes later sets nothing off.
-    expect(run(shoal, [shark(0, 0)], [t])).toEqual(Array(7).fill(SHOAL_STAGE.away))
+    expect(run(shoal, [shark(0, 0)], [t])).toEqual(Array(7).fill('gone'))
   })
 
   it('leaps in a fan ahead of the shark: straight on along its path, turned out to each side, no wider than the fan', () => {
@@ -57,7 +57,7 @@ describe('shoalFlee (#1614, flees-a-predator)', () => {
     expect(flee(30, 100)).toBeCloseTo(SHOAL_FLEE.fan * (100 / SHOAL_FLEE.fanWidth))
     // Far to one side: the whole fan, never more.
     const f = createShoalFish(0, 500)
-    f.stage = SHOAL_STAGE.burst
+    f.stage = 'go'
     f.dirX = 1
     f.dirZ = 0
     expect(fleeHeading(f)).toBeCloseTo(SHOAL_FLEE.fan)

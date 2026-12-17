@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
@@ -9,7 +8,7 @@ import { SEA_DIVE } from './seaDive.hot'
 import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, FFISH_WING_MAT, SHOAL_SHIMMER_GEO, SHOAL_SHIMMER_MAT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 import { gameTime } from '@/core/gameClock'
-import { SHOAL, SHOAL_FLEE, SHOAL_STAGE, createShoalFish, fleeHeading, shoalStep } from './shoalFlee.hot'
+import { SHOAL, SHOAL_FLEE, createShoalFish, fleeHeading, shoalStep } from './shoalFlee.hot'
 
 const GRAVITY = 0.08
 /**
@@ -31,7 +30,7 @@ export default function FlyingFish(props: EnemyProps) {
   // One speed for the whole school, or it strings out.
   const { heading, moving } = useMarch(props.motion)
   const own = useEnemyRandom(props.id, (rng) => ({
-    angle: rng() * Math.PI * 2, speed: 0.8 + rng() * 0.5, launchSpeed: 1.5 + rng() * 1.0, leap: rng() * 2 - 1, rng,
+    angle: rng() * Math.PI * 2, speed: 0.8 + rng() * 0.5, launchSpeed: 1.5 + rng() * 1.0, rng,
   }))
   const moveAngle = heading ?? own.angle
   const moveSpeed = heading === undefined ? own.speed : 1
@@ -55,20 +54,19 @@ export default function FlyingFish(props: EnemyProps) {
   const flee = useRef<number | null>(null)
   const shimmerRef = useRef<THREE.Mesh>(null)
 
-  const release = useCallback((): 'wait' | 'go' | 'gone' => {
-    const stage = shoalStep(fish!, gameTime())
-    if (stage === SHOAL_STAGE.away) onEscape?.(id)
-    return stage === SHOAL_STAGE.burst ? 'go' : stage === SHOAL_STAGE.away ? 'gone' : 'wait'
-  }, [fish, id, onEscape])
-
-  useFrame(() => {
+  // EnemyBase asks it every playing frame, which also draws the shimmer: shrinking away over its last second, gone at the leap.
+  const release = useCallback(() => {
+    const now = gameTime()
+    const stage = shoalStep(fish!, now)
+    if (stage === 'gone') onEscape?.(id)
+    const left = stage === 'wait' ? Math.min(1, SHOAL_FLEE.waitSeconds - (now - fish!.joinedAt)) : 0
     const shimmer = shimmerRef.current
-    if (!fish || !shimmer) return
-    // Shrinking away over its last second.
-    const left = Math.min(1, SHOAL_FLEE.waitSeconds - (gameTime() - fish.joinedAt))
-    shimmer.visible = fish.stage === SHOAL_STAGE.under && left > 0
-    shimmer.scale.set(SHIMMER_LONG * left, 1, SHIMMER_WIDE * left)
-  })
+    if (shimmer) {
+      shimmer.visible = left > 0
+      shimmer.scale.set(SHIMMER_LONG * left, 1, SHIMMER_WIDE * left)
+    }
+    return stage
+  }, [fish, id, onEscape])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
@@ -76,7 +74,7 @@ export default function FlyingFish(props: EnemyProps) {
       if (fish && flee.current === null) {
         // The burst: off ahead of the shark in a high leap.
         flee.current = fleeHeading(fish)
-        vyRef.current = SHOAL_FLEE.leapRise + SHOAL_FLEE.leapRiseJitter * own.leap
+        vyRef.current = launchSpeed + SHOAL_FLEE.leapLift
         if (bodyRef.current) bodyRef.current.rotation.y = -flee.current + Math.PI / 2
       }
       const angle = flee.current ?? moveAngle
@@ -117,7 +115,7 @@ export default function FlyingFish(props: EnemyProps) {
         bodyRef.current.rotation.x = THREE.MathUtils.clamp(vyRef.current * -0.15, -0.4, 0.4)
       }
     },
-    [moveAngle, moveSpeed, moving, launchSpeed, dive, fish, own.leap, rng],
+    [moveAngle, moveSpeed, moving, launchSpeed, dive, fish, rng],
   )
 
   return (

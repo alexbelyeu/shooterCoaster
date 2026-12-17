@@ -22,13 +22,12 @@ export const SHOAL_FLEE = {
   waitSeconds: 9,
   /** A hunting shark's speed (units a second). */
   huntSpeed: 55,
-  /** The flee's first leap's rise, in `FlyingFish`'s units (a 60th of a second), and its spread either way. */
-  leapRise: 3.2,
-  leapRiseJitter: 0.5,
+  /** The flee's first leap rises this much faster than the fish's own leaps (`FlyingFish`'s units, a 60th of a second). */
+  leapLift: 1.2,
 } as const
 
-export const SHOAL_STAGE = { under: 0, burst: 1, away: 2 } as const
-export type ShoalStage = (typeof SHOAL_STAGE)[keyof typeof SHOAL_STAGE]
+/** Under the water (`wait`), leapt (`go`) or gone unseen (`gone`): `EnemyBase`'s `release` answers. */
+export type ShoalStage = 'wait' | 'go' | 'gone'
 
 export interface ShoalFish {
   x: number
@@ -47,14 +46,14 @@ export interface ShoalFish {
 /** A shoal fish waiting at (`x`, `z`), once as it mounts. */
 export function createShoalFish(x: number, z: number): ShoalFish {
   // eslint-disable-next-line sc/no-hot-path-alloc -- cold: once per fish, as it mounts
-  return { x, z, stage: SHOAL_STAGE.under, joinedAt: -1, burstAt: -1, fromX: 0, fromZ: 0, dirX: 0, dirZ: 1 }
+  return { x, z, stage: 'wait', joinedAt: -1, burstAt: -1, fromX: 0, fromZ: 0, dirX: 0, dirZ: 1 }
 }
 
 /** Every shoal fish on the level. */
 export const SHOAL: ShoalFish[] = []
 
 function burst(f: ShoalFish, time: number, fromX: number, fromZ: number, dirX: number, dirZ: number): ShoalStage {
-  f.stage = SHOAL_STAGE.burst
+  f.stage = 'go'
   f.burstAt = time
   f.fromX = fromX
   f.fromZ = fromZ
@@ -66,7 +65,7 @@ function burst(f: ShoalFish, time: number, fromX: number, fromZ: number, dirX: n
 /** A shark at (`x`, `z`) heading (`dirX`, `dirZ`) at `time`: every waiting fish within `reach` of it bursts. */
 export function scareShoal(x: number, z: number, dirX: number, dirZ: number, time: number, shoal: readonly ShoalFish[] = SHOAL): void {
   for (const f of shoal) {
-    if (f.stage === SHOAL_STAGE.under && (x - f.x) ** 2 + (z - f.z) ** 2 <= SHOAL_FLEE.reach ** 2) burst(f, time, x, z, dirX, dirZ)
+    if (f.stage === 'wait' && (x - f.x) ** 2 + (z - f.z) ** 2 <= SHOAL_FLEE.reach ** 2) burst(f, time, x, z, dirX, dirZ)
   }
 }
 
@@ -75,14 +74,14 @@ export function scareShoal(x: number, z: number, dirX: number, dirZ: number, tim
  * `ripple` ago (`burst`, for good); or, once `waitSeconds` pass with neither, gone (`away`).
  */
 export function shoalStep(f: ShoalFish, time: number, shoal: readonly ShoalFish[] = SHOAL): ShoalStage {
-  if (f.stage !== SHOAL_STAGE.under) return f.stage
+  if (f.stage !== 'wait') return f.stage
   if (f.joinedAt < 0) f.joinedAt = time
   for (const g of shoal) {
-    if (g.stage === SHOAL_STAGE.burst && time - g.burstAt >= SHOAL_FLEE.ripple && (g.x - f.x) ** 2 + (g.z - f.z) ** 2 <= SHOAL_FLEE.neighbour ** 2) {
+    if (g.stage === 'go' && time - g.burstAt >= SHOAL_FLEE.ripple && (g.x - f.x) ** 2 + (g.z - f.z) ** 2 <= SHOAL_FLEE.neighbour ** 2) {
       return burst(f, time, g.fromX, g.fromZ, g.dirX, g.dirZ)
     }
   }
-  if (time - f.joinedAt >= SHOAL_FLEE.waitSeconds) f.stage = SHOAL_STAGE.away
+  if (time - f.joinedAt >= SHOAL_FLEE.waitSeconds) f.stage = 'gone'
   return f.stage
 }
 
@@ -91,7 +90,7 @@ export function huntTarget(x: number, z: number, shoal: readonly ShoalFish[] = S
   let best: ShoalFish | null = null
   let bestD2 = Infinity
   for (const f of shoal) {
-    if (f.stage !== SHOAL_STAGE.under) continue
+    if (f.stage !== 'wait') continue
     const d2 = (f.x - x) ** 2 + (f.z - z) ** 2
     if (d2 < bestD2) {
       best = f
