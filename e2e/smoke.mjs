@@ -2318,6 +2318,9 @@ async function pauseMenuCheck(page, levelId) {
 /** Wind-streak opacity the speed check needs to see at top speed. */
 const STREAK_FLOOR = 0.05
 
+/** Most game time (s) one frame rides in the speed step, well inside level 1's top-speed stretch (0.85+ for over a second). */
+const SPEED_STEP_MAX = 0.25
+
 /** Track fractions the speed check tries for its banked fast section. */
 const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
 
@@ -2328,9 +2331,16 @@ const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
  * (0.90) it was back at 0.71. `bank` is the most roll (degrees, absolute) over the hold's counted readings: every `rideTo`
  * resets the rig, whose bank eases in (`BANK_RESPONSE`), and on a slow runner the fastest reading came a few frames after
  * the jump with level 1's 0.15 at 0.5° where the settled bank is 6.4° (PR #1478's red `level1-steps`).
+ * The fastest frame is the page's own record (`cameraWeight.peak`, reset with the jump in one evaluate so no frame comes
+ * between them), not the polls': polls a second or more apart on a slow runner stepped over level 1's short top-speed
+ * stretch, every reading 0.70 or less (#1929). The hold goes on while that record still climbs.
  */
 async function rideFast(page, fraction) {
-  await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, fraction)
+  await page.evaluate((f) => {
+    const api = window.__SC_TEST__
+    api.rideTo = f
+    Object.assign(api.cameraWeight.peak, { speed: 0, streaks: 0, roll: 0 })
+  }, fraction)
   const start = Date.now()
   const f0 = await getFrames(page)
   let w
@@ -2344,15 +2354,17 @@ async function rideFast(page, fraction) {
     w = now.w
     // Judged over polls with frames drawn in between: on a throttled page a poll can see none.
     if (now.frames - last.frames < 2) continue
-    const climbing = w.speed > last.speed + 0.005
-    last = { frames: now.frames, speed: w.speed }
+    const climbing = w.peak.speed > last.speed + 0.005
+    last = { frames: now.frames, speed: w.peak.speed }
     if (now.frames - f0 < 3) continue
     bank = Math.max(bank, Math.abs(w.roll))
     if (!top || w.speed > top.speed) top = w
     // At most 4 s: a point still speeding up after that is a long climb, and longer holds run the level clock out.
     if (Date.now() - start >= (climbing ? 4000 : 1500)) break
   }
-  return { ...(top ?? w), bank }
+  const best = top ?? w
+  const { peak } = w
+  return { ...best, speed: Math.max(best.speed, peak.speed), streaks: Math.max(best.streaks ?? 0, peak.streaks), bank: Math.max(bank, peak.roll) }
 }
 
 /**
@@ -2441,14 +2453,20 @@ async function speedCheck(page, levelId) {
     .catch(() => {})
   // The level timer held from here to the end of the step: the scan and its re-rides take 75 s or more of wall time on a slow
   // runner, past the run's 60 s, and once the run reached results the camera stopped reporting (streaks 0, tunnel index -1).
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  // Each frame rides at most SPEED_STEP_MAX of game time, so one long frame can't carry the car over the top-speed stretch.
+  const steps = await page.evaluate((cap) => {
+    const api = window.__SC_TEST__
+    const before = { rideRate: api.rideRate, timerStepMax: api.timerStepMax }
+    Object.assign(api, { holdLevelTime: true, rideRate: 1, timerStepMax: cap })
+    return before
+  }, SPEED_STEP_MAX)
   try {
     const result = await speedScan(page, levelId)
     const phase = await page.evaluate(() => window.__SC_TEST__.phase())
     if (phase !== 'playing') result.problems.unshift(`the run left playing (phase ${phase}) during the speed step`)
     return result
   } finally {
-    await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+    await page.evaluate((before) => { Object.assign(window.__SC_TEST__, { holdLevelTime: false, ...before }) }, steps)
   }
 }
 
@@ -2662,8 +2680,10 @@ async function mirrorShatter(page, levelId, rideBack) {
   const before = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
   if (!before.panels) return { problems: [], result: null }
   // The speed step holds the level timer early in the run, before the tube's balloons hang (level 1's `TUNNEL_BALLOONS_AT`,
-  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(4) })
+  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was. The level timer runs on
+  // the frame time, not the time scale, so the speed step's per-frame cap (SPEED_STEP_MAX) comes off for the wait: under it a
+  // page drawing 1-2 frames a second never reached 14.5 s within the 30 s (#1930's red `level1-steps`). speedCheck restores it.
+  await page.evaluate(() => { Object.assign(window.__SC_TEST__, { holdLevelTime: false, timerStepMax: null }); window.__SC_TEST__.setTimeScale(4) })
   await page
     .waitForFunction(() => window.__SC_TEST__.sight().levelTime >= 14.5, null, { timeout: 30000, polling: 100 })
     .catch(() => {})
@@ -2672,7 +2692,10 @@ async function mirrorShatter(page, levelId, rideBack) {
   const shown = await page
     .waitForFunction(() => window.__SC_TEST__.mirrors().reflections > 0, null, { timeout: 10000, polling: 100 })
     .then(() => true, () => false)
-  if (!shown) return { problems: ['mirror maze: no reflection showed in the tunnel'], result: before }
+  if (!shown) {
+    const levelTime = await page.evaluate(() => window.__SC_TEST__.sight().levelTime)
+    return { problems: [`mirror maze: no reflection showed in the tunnel (level time ${levelTime.toFixed(1)} s)`], result: before }
+  }
   Object.assign(before, await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score })))
   const hit = await page.evaluate(() => window.__SC_TEST__.shootReflection())
   await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })

@@ -413,6 +413,11 @@ export default function CoasterCamera({
       w.speed = r.speedNorm
       w.streaks = wind.opacity
       w.maxStreaks = Math.max(w.maxStreaks, wind.opacity)
+      if (w.speed > w.peak.speed) {
+        w.peak.speed = w.speed
+        w.peak.streaks = wind.opacity
+        w.peak.roll = Math.abs(w.roll)
+      }
       const feel = w.feel
       feel.launch = r.launch
       feel.dip = dipAmount(r)

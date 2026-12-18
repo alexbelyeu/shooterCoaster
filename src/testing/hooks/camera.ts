@@ -33,6 +33,9 @@ declare module '../e2eHook' {
       /** The seat's tilt this frame (degrees off world-up: the rails' bank, 180 upside down; #1823). */
       seatTilt: number
       speed: number; streaks: number; maxStreaks: number
+      /** The fastest frame since the smoke last reset it (#1929): its speed, streak opacity and roll, read in the page so a
+       *  slow runner's sparse polls can't step over a short top-speed stretch. */
+      peak: { speed: number; streaks: number; roll: number }
       caps: { roll: number; pitch: number; fovKick: number; streakSpeed: number }
       feel: RideFeel
       feelMax: RideFeel
@@ -183,6 +186,7 @@ export default defineHook({
     cameraTrauma: { current: 0, max: 0 },
     cameraWeight: {
       roll: 0, pitch: 0, fovKick: 0, maxRoll: 0, maxPitch: 0, maxFovKick: 0, seatTilt: 0, speed: 0, streaks: 0, maxStreaks: 0,
+      peak: { speed: 0, streaks: 0, roll: 0 },
       feel: { launch: 0, dip: 0, airtime: 0, lift: 0, rumble: 0 },
       feelMax: { launch: 0, dip: 0, airtime: 0, lift: 0, rumble: 0 },
       caps: { roll: RIG_MAX_ROLL_DEG, pitch: RIG_MAX_PITCH_DEG, fovKick: MAX_FOV_KICK_DEG, streakSpeed: STREAK_SPEED_THRESHOLD },
