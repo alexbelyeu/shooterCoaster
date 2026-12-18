@@ -38,7 +38,7 @@ import { createSeatPose, seatPose } from './seatPose.hot'
 import { comfortLook, createComfortHeading, resetComfortHeading, viewUp } from './comfortView.hot'
 import { offRails, routeCurve, routeSpeedScale } from './mechanics.hot'
 import { towOf } from './mechanics'
-import { TOW_JOLT, towJolt } from './towCatch.hot'
+import { TOW_JOLT, towJolt, towSettle } from './towCatch.hot'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { RideMechanic } from '@/types/level'
 
@@ -309,9 +309,9 @@ export default function CoasterCamera({
     const pose = seatPose(curve, table, t, trackScale, heightOffset, seat.current, mechanics, rideStopShare(ride.current, speeds), route)
     const settings = useSettingsStore.getState()
     const steady = settings.reducedCameraMotion
-    // The tow's catch (#1888): the car drops on the line as it takes its weight and springs back. Reduced camera motion
-    // keeps only the path's own motion.
-    const jolt = tow && !steady ? towJolt((dist - tow.from * table.length) / tow.speed) : 0
+    // The tow's catch (#1888): the car drops on the line as it takes its weight and springs back; at its end it settles
+    // onto the rails (#1890). Reduced camera motion keeps only the path's own motion.
+    const jolt = tow && !steady ? towJolt((dist - tow.from * table.length) / tow.speed) + towSettle((dist - tow.to * table.length) / tow.speed) : 0
     if (jolt !== 0) pose.eye.addScaledVector(pose.up, -jolt * TOW_JOLT.depth * heightOffset)
     cam.position.copy(pose.eye)
     setRideSeat(pose.eye.x, pose.eye.z)

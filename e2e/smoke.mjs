@@ -3101,6 +3101,7 @@ async function stepBoss(page, seconds, ready) {
         && b.projectiles.filter((p) => p.onScreen && Math.abs(p.ndcX) <= inner && Math.abs(p.ndcY) <= inner).length >= need.projectiles
         && (!need.ramHeld || s.whaleRescue()?.ramHeld === true)
         && (!need.open || b.exposed.some((e) => e.id === need.open && e.onScreen))
+        && (!need.event || s.bossEvents[need.event] > 0)
     }
     const stop = (result) => {
       s.bossStep = null
@@ -3154,7 +3155,7 @@ const BOSS_BULLET_STEP = 0.25
 const BOSS_BULLET_FRAMES = 5 / BOSS_BULLET_STEP
 
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, openShot = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [] } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, openShot = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [], handoff = null } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3348,6 +3349,22 @@ async function bossCheck(page, check) {
   await waitFrames(page, 2, { minMs: 600, maxMs: 20000, pollMs: 100 })
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
   await waitFrames(page, 1, { maxMs: 20000, pollMs: 100 })
+  // Level 1's hand-off (#1890): beaten over the tow, the blimp holds the car to its end; jumped there, the car is set down
+  // and let go (`<level>-<name>.png`, the line whipping away), and the blimp crashes beside the track in the view.
+  if (handoff) {
+    for (const t of [handoff.settleAt, handoff.at]) {
+      await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+      await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+      if (t === handoff.settleAt) await stepBoss(page, TOW_SHOT_SETTLE_S, {})
+    }
+    if ((await stepBoss(page, 0, { event: 'release' })) === null) problems.push(`the beaten blimp never let go of the car at the tow's end (blimp:release, ride at ${handoff.at})`)
+    await page.screenshot({ path: path.join(OUT, `${level}-${handoff.name}.png`), timeout: SHOT_TIMEOUT })
+    if ((await stepBoss(page, 0, { event: 'crash' })) === null) problems.push('the beaten blimp never crashed after letting go (blimp:crash)')
+    // Past the burst of its dust, deflating.
+    await stepBoss(page, 2 * BOSS_STEP, {})
+    const inView = await page.evaluate(() => window.__SC_TEST__.boss().box?.centreOnScreen === true)
+    if (!inView) problems.push(`the crashed blimp's centre is out of the rider's view (${level}-boss-down.png)`)
+  }
   await page.screenshot({ path: path.join(OUT, `${level}-boss-down.png`), timeout: SHOT_TIMEOUT })
   const popup = await page.evaluate(() => [...document.querySelectorAll('.score-popup--big')].map((e) => e.textContent))
   const end = await getStats(page)
