@@ -289,6 +289,35 @@ function legHalfAt(td: TowerDims, depth: number) {
   return td.legHalf * (1 + depth * 0.004)
 }
 
+/** Where a tower leg crosses a water surface, and the leg's half-thickness there. */
+export interface WaterlineLeg {
+  x: number
+  z: number
+  half: number
+}
+
+/**
+ * Where each leg whose foot stands under `waterY` crosses that surface (#1748: the sea's foam round the towers).
+ * A leg runs straight from its top corner out to its foot, so at depth d below the top it is `widthAt(d)` wide.
+ */
+export function towerWaterline(td: TowerDims, plan: TowerPlan, waterY: number): WaterlineLeg[] {
+  const out: WaterlineLeg[] = []
+  for (const t of plan.towers) {
+    const depth = t.topY - waterY
+    if (depth <= 0) continue
+    const reach = (widthAt(td, depth) / 2) * Math.SQRT2
+    const half = legHalfAt(td, depth)
+    for (const f of t.feet) {
+      if (f.y >= waterY) continue
+      const dx = f.x - t.x
+      const dz = f.z - t.z
+      const k = reach / Math.hypot(dx, dz)
+      out.push({ x: t.x + dx * k, z: t.z + dz * k, half })
+    }
+  }
+  return out
+}
+
 /**
  * True if any part of the track other than the tower's own section passes
  * through the tower's (splayed) footprint between its top and the ground.

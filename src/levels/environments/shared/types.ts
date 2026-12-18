@@ -19,6 +19,7 @@ import type { RoostSpec } from '@/entities/enemies/batRoost'
 import type { SpillSource } from '@/entities/spawning/spill'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import type { HeroShot } from '@/track/introCamera.hot'
+import type { WaterlineLeg } from '@/track/supportTowers'
 
 /** One stop of a terrain colour ramp. */
 export interface ColorStop {
@@ -185,6 +186,8 @@ export interface BiomeDefinition {
    * one never download it (#1670).
    */
   Water?: ComponentType<BiomeWaterProps>
+  /** Foam where the track's tower legs stand in that sea at y = 0 (Ocean's `TowerFoam`, #1748); `TrackTowers` mounts it with the legs' `towerWaterline`. */
+  TowerFoam?: ComponentType<{ legs: readonly WaterlineLeg[] }>
   /** Ambient air particles around the camera (one draw call). */
   particles?: ParticleFieldPreset
   /** An authored floor in place of the noise terrain (an interior: the gym's hall and its pit; its terrain config is `authoredFloor`); no track suppression. Read through `groundOf` (`worlds.ts`). */

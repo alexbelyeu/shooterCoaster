@@ -23,6 +23,7 @@ import {
   getTowerDims,
   planTowers,
   towerShadowCasters,
+  towerWaterline,
 } from './supportTowers'
 import { useContactShadows } from '@/levels/environments/shared/ContactShadows'
 import TrackTunnels from './TrackTunnels'
@@ -101,7 +102,8 @@ function SupportTowers({
   const td = useMemo(() => getTowerDims(dims), [dims])
   const towersGeom = useMemo(() => buildTowersGeometry(td, plan), [plan, td])
   const footingGeom = useMemo(() => buildFootingGeometry(), [])
-  const haze = useWorld().biome.towerHaze
+  const { towerHaze: haze, TowerFoam } = useWorld().biome
+  const waterline = useMemo(() => (TowerFoam ? towerWaterline(td, plan, 0) : []), [TowerFoam, td, plan])
   const steel = useMemo(() => {
     const hazed = withTrackHaze(
       withMinThickness(
@@ -156,6 +158,7 @@ function SupportTowers({
       <instancedMesh
         name="track-footings"
         key={footingGeom.uuid + footingCount} ref={setFootingRef} args={[footingGeom, concrete, footingCount]} />
+      {TowerFoam && waterline.length > 0 && <TowerFoam legs={waterline} />}
     </>
   )
 }
