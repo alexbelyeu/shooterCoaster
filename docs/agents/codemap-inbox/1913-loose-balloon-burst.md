@@ -1,1 +1,0 @@
-- `src/entities/enemies/`: a balloon animal's loose balloons burst apart across the rider's view from the pop (`balloonSplit.hot.ts` `LOOSE_FLIGHT.burst`, `loosePosition(…, side, …)`, the side set from the camera at the pop in `BalloonAnimal.tsx`), so no two share an aim circle in its first frame (#1913, `balloonSplit.test.ts`).
