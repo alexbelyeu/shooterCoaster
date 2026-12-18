@@ -2,22 +2,14 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
-import { eventBus } from '@/core/EventBus'
-import { sfx } from '@/audio/sfx'
-import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
-import { rideProgress } from '@/track/rideProgress.hot'
 import { DARKNESS } from '@/track/darkSection.hot'
-import { useGameStore } from '@/store/useGameStore'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
-import { CLOUD_HOLE, CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
-import { partingTimes } from '../../shared/partingTimes'
-import { holeRadius, tearsNow } from './cloudParting'
+import { CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
 import FallSpray from './FallSpray'
-import GroundBelow from './GroundBelow'
 import WindTells from './WindTells'
 import { createFlagSwing, withFlagSwing } from './flagSwing'
 import { CLOUD, LIGHTHOUSE } from './config'
@@ -43,26 +35,20 @@ const BEACON = { size: 260, pulse: 0.9 } as const
 /** A carried-off island's instance (#1531): scaled to nothing. */
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0)
 const islandMatrix = (i: Island) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z }, i.yaw, i.radius)
-/** The camera's jolt as the cloud sea tears open (#1400), and how long it shakes. */
-const TEAR_TRAUMA = 0.6
-const TEAR_TRAUMA_MS = 1800
 
 /**
  * Sky Harbour's landmarks (#1172): the floating islands (one draw), their loose rocks (one), what stands on them and hangs
  * off them (one: buildings, docks, rigging, terraces, roots, airships at anchor, `skyDressing.ts`, #1754), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
- * airship at the mast (one, and its lines, shackles and cargo crates on the level with Slip the Moorings: `Moorings`), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
+ * airship at the mast (one, moored; on a run with Slip the Moorings the mechanic draws it, with its lines, shackles and cargo crates: `Moorings`), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
  * spray on the lens (one, only there: `FallSpray`) and the crosswind's streamers (one, only in a gust: `WindTells`, #1468;
  * the harbour's windsocks swing in its own draw, `flagSwing.ts`); and the cloud sea's drift (`CLOUD_TIME`). At night (#1296) the cloud
- * sea, the falls and the veil take the moon's colours and the lighthouse burns with a halo (one more draw). From the
- * jump's landing on a level that asks for it (`environment.cloudParting`, its times in `cloudParting`) the clouds part
- * (#1400, `cloudParting.ts`): the hole's radius follows the ride (`CLOUD_HOLE`), the
- * world below shows through it (`GroundBelow`, one more draw, only then), and the tear roars and shakes the camera.
+ * sea, the falls and the veil take the moon's colours and the lighthouse burns with a halo (one more draw). The clouds
+ * part on a level with that mechanic (#1400, `PartingClouds`), which tears the hole in the cloud sea's shader.
  * The small islands nearest the finale's breakable spans (`breakableSpans`, #1531) are drawn apart (one more draw, on a level
  * with them), each until the Kite Fortress carries it off (`islandCarries.ts`).
  */
-export default function SkyFeatures({ track, atmosphere, moorings = false, cloudParting, breakableSpans }: BiomeFeaturesProps) {
-  const parting = useMemo(() => (cloudParting ? partingTimes(cloudParting, track) : undefined), [cloudParting, track])
+export default function SkyFeatures({ track, atmosphere, breakableSpans, mechanics }: BiomeFeaturesProps) {
   const night = (atmosphere.lampGlow ?? 0) > 0
   const layout = useMemo(() => skyLayout(track), [track])
   const carried = useMemo(() => carriedIslands(layout, track, breakableSpans ?? []), [layout, track, breakableSpans])
@@ -117,33 +103,9 @@ export default function SkyFeatures({ track, atmosphere, moorings = false, cloud
   )), [layout, carried])
 
   const veilRef = useRef<THREE.Mesh>(null)
-  const groundRef = useRef<THREE.Mesh>(null)
-  const lastRadius = useRef(0)
-  useEffect(() => {
-    if (!parting) return
-    const testApi = window.__SC_TEST__
-    if (testApi) testApi.cloudHole = { radius: 0, tear: parting.tear, full: parting.full }
-    return () => {
-      CLOUD_HOLE.value = 0
-      const api = window.__SC_TEST__
-      if (api) api.cloudHole = null
-    }
-  }, [parting])
   useFrame(({ camera }) => {
     const t = gameTime()
     CLOUD_TIME.value = t
-    if (parting) {
-      const radius = holeRadius(parting, rideProgress())
-      CLOUD_HOLE.value = radius
-      if (groundRef.current) groundRef.current.visible = radius > 0
-      if (tearsNow(lastRadius.current, radius, useGameStore.getState().phase === 'playing')) {
-        eventBus.emit(CAMERA_TRAUMA_EVENT, TEAR_TRAUMA, TEAR_TRAUMA_MS)
-        sfx().cloudTear()
-      }
-      lastRadius.current = radius
-      const report = window.__SC_TEST__?.cloudHole
-      if (report) report.radius = radius
-    }
     const carriedMesh = carriedRef.current
     if (carriedMesh && carriedDrawn.current !== carriesVersion()) {
       carriedDrawn.current = carriesVersion()
@@ -180,10 +142,9 @@ export default function SkyFeatures({ track, atmosphere, moorings = false, cloud
       <mesh geometry={assets.harbour} material={assets.harbourMat} />
       <mesh geometry={assets.lamp} material={assets.lampMat} />
       {beacon && <points geometry={beacon.point} material={beacon.material} />}
-      <Moorings active={moorings} airship={assets.airship} material={assets.propMat} />
+      {!mechanics.moorings && <Moorings active={false} airship={assets.airship} material={assets.propMat} />}
       <mesh ref={veilRef} geometry={assets.veil} material={assets.veilMat} visible={false} frustumCulled={false} renderOrder={10} />
       <FallSpray fall={layout.falls[0]} />
-      {parting && <GroundBelow ref={groundRef} night={night} />}
       <WindTells swing={swing} />
     </>
   )

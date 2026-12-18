@@ -73,7 +73,7 @@ draws shares it through a small module (`volcanic/volcanoShared.ts`: the cone's 
 `sluice.ts` `mountedSluice`, which runs the curtain dry). One placed from the track's own mechanics reads `trackParams` (the
 rope bridge closes at the jump's booster). A mechanic's static dressing can stay in its Features' merged mesh, which reads
 the mounted mechanics' configs (`BiomeFeaturesProps.mechanics`: the jungle's stone takes the sluice gate's and the bridge's
-posts), so mounting it adds no draw. Levels 1, 2, 4, 5, 7 and 8 are on the registry; older mechanics still on their own `LevelConfig` fields move over level by level (#1877).
+posts), so mounting it adds no draw. Levels 1, 2, 4, 5, 7, 8, 9 and 10 are on the registry; older mechanics still on their own `LevelConfig` fields move over level by level (#1877).
 
 **Where a world's cast lives** (#1188): a world's enemies and boss keep their geometry and materials in asset
 modules only its own chunk imports, `src/entities/enemies/<world>EnemyAssets.ts` and

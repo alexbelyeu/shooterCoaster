@@ -112,15 +112,15 @@ export function crosswindBonus(gusts: readonly Gust[] | undefined): number {
 // world's chunk (`entities/enemies/puffMerge.ts`), so the code every level loads carries none of them.
 
 /**
- * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
+ * Sky Harbour's Slip the Moorings (#1399, `mechanics.moorings`): the airship's cargo crates (each a target
  * worth `crateScore`) and the kite raiders who bail out of its gondola, all counted in `maxScore` (`mooringsMaxScore`).
  */
 export const SLIP_THE_MOORINGS = { crates: 8, crateScore: 20, raiders: 4 } as const
 
 /** What Slip the Moorings adds to a level's `maxScore`: every crate and bailing raider, on the level that has it. */
-export function mooringsMaxScore(level: Pick<LevelConfig, 'environment'>): number {
+export function mooringsMaxScore(level: Pick<LevelConfig, 'mechanics'>): number {
   const m = SLIP_THE_MOORINGS
-  return level.environment.moorings ? m.crates * m.crateScore + m.raiders * SCORE_VALUES.kiteRaider : 0
+  return level.mechanics?.moorings ? m.crates * m.crateScore + m.raiders * SCORE_VALUES.kiteRaider : 0
 }
 
 /**

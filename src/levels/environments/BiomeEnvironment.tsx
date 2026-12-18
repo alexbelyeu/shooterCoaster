@@ -41,10 +41,6 @@ interface BiomeEnvironmentProps {
   maelstrom?: MaelstromSpec
   rogueWave?: RogueWaveSpec
   seaArch?: SeaArchSpec
-  /** Level 9's Slip the Moorings (#1399, `environment.moorings`), not in Boss Rush (Sky's Features). */
-  moorings?: boolean
-  /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
-  cloudParting?: TrackParams
   /** The track's breakable spans (Sky's Features). */
   breakableSpans?: readonly { from: number; to: number }[]
   /** The level's mechanics this run mounts (`runMechanics`, #1726), after the biome's Features. */
@@ -78,8 +74,6 @@ export default function BiomeEnvironment({
   maelstrom,
   rogueWave,
   seaArch,
-  moorings,
-  cloudParting,
   breakableSpans,
   mechanics,
   trackParams,
@@ -159,7 +153,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} darkSections={darkSections} atmosphere={atmosphere} mechanics={mounted} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} breakableSpans={breakableSpans} darkSections={darkSections} atmosphere={atmosphere} mechanics={mounted} fog={fogMods} />}
 
       {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
       {mechanics.map(({ id, mechanic: { Component }, config }) => (
