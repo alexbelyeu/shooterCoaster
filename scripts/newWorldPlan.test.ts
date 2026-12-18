@@ -47,6 +47,7 @@ describe('npm run new-world (#460)', () => {
       'src/levels/environments/biomes/probeWorld/Features.tsx',
       'src/levels/environments/biomes/probeWorld/index.ts',
       'src/levels/environments/biomes/probeWorld/world.ts',
+      'src/levels/environments/biomes/probeWorld/ambience.ts',
       `src/audio/scores/${id}.scrim`,
     ])
     for (const c of plan.creates) expect(c.content).not.toMatch(/__[A-Za-z]+__/)
@@ -86,7 +87,7 @@ describe('npm run new-world (#460)', () => {
 
   it('gives the level a score slot in the template score’s key', () => {
     expect(edit(EDITED_FILES.scores)).toContain(`import ${id} from './${id}.scrim?raw'`)
-    expect(edit(EDITED_FILES.scores)).toMatch(new RegExp(`export const SCORES[^\\n]* ${id}, 'results-win':`))
+    expect(edit(EDITED_FILES.scores)).toMatch(new RegExp(`Object\\.assign\\(SCORES, \\{[^\\n]* ${id}, 'results-win':`))
     expect(edit(EDITED_FILES.sfx)).toContain(`  ${id}: { tonic: 65, minor: false }, // level1's score`)
   })
 

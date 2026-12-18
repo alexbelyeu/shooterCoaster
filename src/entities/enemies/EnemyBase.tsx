@@ -20,13 +20,15 @@ import type { Squad } from '@/entities/spawning/surveillance'
 import type { Roost } from './batRoost'
 import type { Flock } from './puffFlock'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
-import { DEATH_STYLES, FREEZE_DEATH_LAYERS, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
+import { DEATH_STYLES, FREEZE_DEATH_LAYERS, STONE_SHATTER_DEATH_STYLE, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 import { createStatue, shatter, standing, statueDrop, type Statue } from '@/combat/flashFreeze'
 import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
-import { breakIce, freezeInto, freezesOn, statueGone } from './iceStatue'
+import { breakIce, freezeInto, freezesOn, scoreShatter, statueGone } from './iceStatue'
+import { STONE_GAZE } from '@/combat/stoneGaze'
+import { setStone, stoneAt } from './stonePest'
 import { markDown } from './enemyDown'
 
 export interface EnemyProps {
@@ -45,6 +47,10 @@ export interface EnemyProps {
   orbit?: SwimOrbit
   /** A shark surfing the Rogue Wave (#1375): its mark along the crest (`rogueWave.hot.ts` `surfPoint`). */
   surf?: number
+  /** A shark that hunts the nearest flying-fish shoal (#1614, `EnemyWave.hunts`, `shoalFlee.hot.ts`). */
+  hunts?: boolean
+  /** A flying fish waiting under the water in its shoal till a shark sets it off (#1614, `EnemyWave.shoal`). */
+  shoal?: boolean
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
   /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */
@@ -191,6 +197,9 @@ export default function EnemyBase({
   const heightFn = useContext(TerrainContext)
   const iceId = `${id}:ice`
   const frostStyle = useMemo((): DeathStyle => ({ ...deathStyle, layers: FREEZE_DEATH_LAYERS, flash: 0 }), [deathStyle])
+  // The Medusa's gaze (#1892): stone and still while it holds it.
+  const stone = useRef(false)
+  const shotStone = useRef(false)
 
   const endStatue = useCallback(() => {
     statue.current = null
@@ -210,8 +219,10 @@ export default function EnemyBase({
   }, [endStatue])
 
   const kill = useCallback((hit?: HitInfo) => {
-    if (!aliveRef.current || absorbHit?.()) return
+    // Stone breaks on one hit, whatever its armour.
+    if (!aliveRef.current || (!stone.current && absorbHit?.())) return
     aliveRef.current = false
+    shotStone.current = stone.current
     unregisterCollisionTarget(id)
     if (meshRef.current) markDown(meshRef.current)
     const bonus = killBonus?.()
@@ -238,7 +249,8 @@ export default function EnemyBase({
       return
     }
     if (group) {
-      finishKillPop(pop, group, group.position.clone(), deathStyle, { label: pop.label })
+      finishKillPop(pop, group, group.position.clone(), shotStone.current ? STONE_SHATTER_DEATH_STYLE : deathStyle, { label: pop.label })
+      if (shotStone.current) scoreShatter(group.position, STONE_GAZE.shatterBonus)
       onKill(id)
     }
     setAlive(false)
@@ -335,6 +347,14 @@ export default function EnemyBase({
       entryPoint(meshRef.current.position, entry.from, spawnPosition, entryT.current, entry.spin)
       if (entryT.current === 1) setEntered(true)
     } else if (aliveRef.current) {
+      // It moves on the frame the stone takes it, so a pest caught as it lands stands on the ground, not at its landing spot
+      // (a rat's spot is its feet's height under its body: in the stone it sat sunk into the gym's mats, #1900).
+      const held = stone.current
+      if (!bystander && !bonus && stoneAt(meshRef.current.position) !== stone.current) {
+        stone.current = !stone.current
+        setStone(meshRef.current)
+      }
+      if (held && stone.current) return
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
       const outcome = updatePosition(meshRef.current, spawnPosition, now, moved)
       if (outcome === 'fell') kill()

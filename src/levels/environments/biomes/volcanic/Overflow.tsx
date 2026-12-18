@@ -5,13 +5,14 @@ import { sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
 import { levelTime, useGameStore } from '@/store/useGameStore'
-import type { ArcTable } from '@/track/arcLength'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { getTerrainMeshSize, type HeightFunction } from '@/utils/terrainNoise'
+import { getTerrainMeshSize } from '@/utils/terrainNoise'
 import { hashString } from '@/utils/rng'
 import { VOLCANO_SITE } from '../../volcanoGeometry'
 import { createLavaMaterial } from '../../LavaShader'
-import type { PlacedTree } from '../../shared/treePlacement'
+import type { MechanicProps } from '@/levels/levelMechanics'
+import { useFbmOctaves } from '@/canvas/useRenderBudget'
+import { createFlowMaterial, volcanoBaseY } from './volcanoShared'
 import { OVERFLOW, overflowLevel, skimValleys, treeCatches } from './overflow'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
 
@@ -40,16 +41,10 @@ const _q = new THREE.Quaternion()
 const _s = new THREE.Vector3()
 const _at = new THREE.Vector3()
 
-/** Level 5's Overflow (#1386, `overflow.ts`): one sheet, one flows mesh and one instanced flame set. */
-export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, octaves }: {
-  groundFn: HeightFunction
-  track: ArcTable
-  trees: readonly PlacedTree[]
-  baseY: number
-  /** The volcano's own flows' material (the flanks' streaks). */
-  flowMaterial: THREE.Material
-  octaves: number
-}) {
+/** Level 5's Overflow (#1386, `overflow.ts`, its `mechanics.overflow`): one sheet, one flows mesh and one instanced flame set. */
+export default function Overflow({ heightFn, groundFn, track, trees }: Pick<MechanicProps<true>, 'heightFn' | 'groundFn' | 'track' | 'trees'>) {
+  const baseY = volcanoBaseY(heightFn)
+  const octaves = useFbmOctaves()
   const runId = useGameStore((s) => s.runId)
   const sheet = useRef<THREE.Mesh>(null)
   const flames = useRef<THREE.InstancedMesh>(null)
@@ -60,6 +55,8 @@ export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, 
       sheetGeo: createOverflowSheet(groundFn, getTerrainMeshSize('volcanic')),
       sheetMat: createLavaMaterial(0.05, SHEET_INTENSITY, 'sheet', octaves),
       flowGeo: createOverflowFlows(),
+      // The flanks' streaks, as the volcano's own flows draw them.
+      flowMat: createFlowMaterial(octaves),
       flameGeo,
       flameMat: new THREE.MeshBasicMaterial({ color: FLAME.color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
     }
@@ -68,6 +65,7 @@ export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, 
     assets.sheetGeo.dispose()
     assets.sheetMat.dispose()
     assets.flowGeo.dispose()
+    assets.flowMat.dispose()
     assets.flameGeo.dispose()
     assets.flameMat.dispose()
   }, [assets])
@@ -93,8 +91,9 @@ export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, 
   useFrame(({ clock }) => {
     const t = levelTime()
     const level = overflowLevel(t)
-    const { sheetMat, flowGeo } = assets
+    const { sheetMat, flowGeo, flowMat } = assets
     sheetMat.uniforms.uTime.value = clock.elapsedTime
+    flowMat.uniforms.uTime.value = clock.elapsedTime
     sheetMat.uniforms.uLevel.value = level
     if (sheet.current) sheet.current.position.y = level
 
@@ -132,7 +131,7 @@ export default function Overflow({ groundFn, track, trees, baseY, flowMaterial, 
   return (
     <>
       <mesh ref={sheet} geometry={assets.sheetGeo} material={assets.sheetMat} position-y={OVERFLOW.low} />
-      <mesh geometry={assets.flowGeo} material={flowMaterial} position={[VOLCANO_SITE.x, baseY, VOLCANO_SITE.z]} />
+      <mesh geometry={assets.flowGeo} material={assets.flowMat} position={[VOLCANO_SITE.x, baseY, VOLCANO_SITE.z]} />
       {burning.length > 0 && <instancedMesh ref={flames} args={[assets.flameGeo, assets.flameMat, burning.length]} frustumCulled={false} />}
     </>
   )

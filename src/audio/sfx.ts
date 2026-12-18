@@ -3,8 +3,10 @@ import * as THREE from 'three'
 import type { BiomeType } from '@/types/level'
 import { lazyChunk } from '@/core/staleBuild'
 import type { WeaponId } from '@/combat/weapons/weaponTypes'
+import type { WorldAmbienceDraw } from './arcade/ambience'
 import { dropSound } from './soundGuard'
-import { spatial, type KillSound } from './sfxDesign'
+import type { KillSound } from './sfxDesign'
+import { spatial } from './spatial'
 
 /** Where a sound plays from (`spatial`): its pan, the low-pass of its distance and its reverb send's multiplier. */
 export interface Placement {
@@ -28,8 +30,8 @@ export interface VoiceStats {
 export type UiSound = 'select' | 'back' | 'launch' | 'whoosh'
 
 export interface SfxEngine {
-  /** `level` null: the menus' sounds. */
-  prepare(level: string | null, biome: BiomeType): Promise<void>
+  /** `level` null: the menus' sounds. `ambience`: the level's world's (`World.ambience`, #1446), none without it. */
+  prepare(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void>
   fire(auto: boolean, weapon?: WeaponId): void
   pickup(): void
   hit(combo: number, at: Placement | null): void
@@ -58,6 +60,8 @@ export interface SfxEngine {
   wind(speed: number, rails?: boolean): void
   /** The lift's chain clanking, every frame: 0 off, else the clanks' rate (the game's time scale). */
   chain(rate: number): void
+  /** Every frame of a level: its world's ambience bed while the run is on screen, gone on results (#1446). */
+  ambience(on: boolean): void
   /** The car leaves the station: the launch whoosh. */
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */
@@ -88,6 +92,10 @@ export interface SfxEngine {
   cloudTear(): void
   /** Echo (#1410): a shot in the mine's dark pings, and the dark pings back. */
   echoPing(): void
+  /** The Singing Geode (#1413): its crystal's hum, swelling as the car comes down the straight at it. */
+  geodeHum(at: Placement | null): void
+  /** The Singing Geode shot: its deep note with a long tail, and the cavern's crystals ringing after it. */
+  geodeSing(at: Placement | null): void
   /** Antarctica's ice shelf breaks under the airtime crest (#1384): a boom and the ice splitting. */
   iceBreak(at: Placement | null): void
   /** Ocean's Rogue Wave stands up (#1375): its roar, rising to the crest the car tops, and the lip's crash. */
@@ -124,7 +132,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,
@@ -134,7 +142,7 @@ export const silentSfx: SfxEngine = {
 /** Until the arcade chunk has loaded. */
 const pendingArcade: SfxEngine = {
   ...silentSfx,
-  prepare: (level, biome) => loadArcade().then((m) => m.arcadeSfx.prepare(level, biome)),
+  prepare: (level, biome, ambience) => loadArcade().then((m) => m.arcadeSfx.prepare(level, biome, ambience)),
 }
 
 let active: SfxEngine = pendingArcade
@@ -144,8 +152,8 @@ export function sfx(): SfxEngine {
 }
 
 /** A failed bake drops the level's sounds, never the page; the promise never rejects. */
-export function prepareSfx(level: string | null, biome: BiomeType): Promise<void> {
-  return active.prepare(level, biome).catch((e) => dropSound('sfx prepare', e))
+export function prepareSfx(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void> {
+  return active.prepare(level, biome, ambience).catch((e) => dropSound('sfx prepare', e))
 }
 
 let listener: THREE.Camera | null = null

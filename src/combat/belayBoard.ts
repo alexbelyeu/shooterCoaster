@@ -5,10 +5,8 @@
  */
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
-import {
-  BELAY, BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, approachProgress, arrivalSeconds, distance, floorDistance, inDanger, lostSight, pickClimber,
-  type BelayEvent, type Point,
-} from './belay'
+import { BELAY, approachProgress, arrivalSeconds, distance, floorDistance, inDanger, lostSight, pickClimber, type Point } from './belay'
+import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, type BelayEvent } from './belayEvent'
 import { breakCombo } from './comboRuntime.hot'
 import { belayHunting } from '@/testing/e2eState'
 

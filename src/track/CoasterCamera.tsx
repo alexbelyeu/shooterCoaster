@@ -37,6 +37,8 @@ import { buildIntroTour } from './introTour'
 import { createSeatPose, seatPose } from './seatPose.hot'
 import { comfortLook, createComfortHeading, resetComfortHeading, viewUp } from './comfortView.hot'
 import { offRails, routeCurve, routeSpeedScale } from './mechanics.hot'
+import { towOf } from './mechanics'
+import { TOW_JOLT, towJolt } from './towCatch.hot'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { RideMechanic } from '@/types/level'
 
@@ -115,6 +117,7 @@ export default function CoasterCamera({
   const lastZone = useRef<ReturnType<typeof rideZone>>(null)
   const tunnelRamp = useMemo(() => getTunnelDims(trackScale).ramp, [trackScale])
   const tangentY = useMemo(() => curveTangentY(curve), [curve])
+  const tow = useMemo(() => towOf(mechanics), [mechanics])
   /** The tunnel the car is in (-1: none), for `track:tunnel` enter / exit. */
   const tunnelIndex = useRef(-1)
   useEffect(() => {
@@ -304,6 +307,12 @@ export default function CoasterCamera({
 
     const route = store.route
     const pose = seatPose(curve, table, t, trackScale, heightOffset, seat.current, mechanics, rideStopShare(ride.current, speeds), route)
+    const settings = useSettingsStore.getState()
+    const steady = settings.reducedCameraMotion
+    // The tow's catch (#1888): the car drops on the line as it takes its weight and springs back. Reduced camera motion
+    // keeps only the path's own motion.
+    const jolt = tow && !steady ? towJolt((dist - tow.from * table.length) / tow.speed) : 0
+    if (jolt !== 0) pose.eye.addScaledVector(pose.up, -jolt * TOW_JOLT.depth * heightOffset)
     cam.position.copy(pose.eye)
     setRideSeat(pose.eye.x, pose.eye.z)
     const velocityNorm = rideSpeedNorm(ride.current, speeds)
@@ -334,8 +343,6 @@ export default function CoasterCamera({
     } else {
       dir.lerp(pose.look, smoothingFactor(effectiveDelta, LOOK_RESPONSE)).normalize()
     }
-    const settings = useSettingsStore.getState()
-    const steady = settings.reducedCameraMotion
     // Reset while off too, so turning it on mid-ride starts from this look, not a stale heading.
     if (jumped || !steady) resetComfortHeading(comfortHeading.current)
     _lookAt.current.copy(pose.eye).add(steady ? comfortLook(dir, comfortHeading.current, s.comfortLook) : dir)
@@ -364,6 +371,7 @@ export default function CoasterCamera({
       cam.rotateY(view.yaw * motionScale + rumble.yaw)
       cam.rotateZ(roll + rumble.roll)
     }
+    if (jolt !== 0) cam.rotateX(-jolt * TOW_JOLT.pitch * motionScale)
 
     const k = shake.current
     let traumaDeg = 0
@@ -405,6 +413,11 @@ export default function CoasterCamera({
       w.speed = r.speedNorm
       w.streaks = wind.opacity
       w.maxStreaks = Math.max(w.maxStreaks, wind.opacity)
+      if (w.speed > w.peak.speed) {
+        w.peak.speed = w.speed
+        w.peak.streaks = wind.opacity
+        w.peak.roll = Math.abs(w.roll)
+      }
       const feel = w.feel
       feel.launch = r.launch
       feel.dip = dipAmount(r)

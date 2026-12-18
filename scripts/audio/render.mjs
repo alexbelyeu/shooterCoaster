@@ -7,6 +7,7 @@
  *   npm run audio:render -- --sfx-sheet [--level level1] [--kills]   (--kills: the world's guns, hit, combo tiers and every kill sound, its own sheet)
  *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--theme <name>]   (--theme: a theme option in its slot's place, `?theme=`)
  *   npm run audio:render -- --ride level1   (the ride's sounds: GO's launch whoosh, a chain lift, the drop's wind and rumble to top speed)
+ *   npm run audio:render -- --ambience level2 [--seconds 30]   (the world's ambience bed and details alone, its loop seams marked, then gone with the results)
  *   npm run audio:render -- --resume level1 [--unpaused]   (a paused run's resume Ready / GO, the pause gate opening at GO; --unpaused: the same with no pause, the reference)
  *   npm run audio:render -- --launch level2   (level select's launch blip as that level's bank and room land under it: the click check at the swap)
  *   npm run audio:render -- --score <file.scrim | vendored:1..6> [--engine port|original] [--voicing jukebox|game] [--seconds 20]
@@ -20,7 +21,7 @@
  * Options: --name <file name> (default music-<track> / sfx-sheet-<level>[-kills] / mix-<level> / score-<engine>-<score>)
  *   --out docs/audio/renders  --seed 1  --url <running preview>
  * Writes <out>/<name>.{mp3,json,png}; the float WAV it measured stays in e2e-results/audio/ (a --mix also renders
- * <name>-music.wav, the same mix without SFX, to measure each kill against the music around it).
+ * <name>-music.wav, the same mix without SFX but with the world's ambience bed, to measure each kill against the music and bed around it).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -86,6 +87,11 @@ if (flag('music')) {
   request = { kind: 'ride', level: flag('ride') }
   kind = 'sfx'
   defaultName = `ride-${flag('ride')}`
+} else if (flag('ambience')) {
+  // The world's ambience bed and its details alone (#1446), its loop seams marked, fading out for the results.
+  request = { kind: 'ambience', level: flag('ambience'), seconds: num('seconds') }
+  kind = 'sfx'
+  defaultName = `ambience-${flag('ambience')}`
 } else if (flag('resume')) {
   const unpaused = argv.includes('--unpaused')
   request = { kind: 'resume', level: flag('resume'), unpaused }
@@ -108,7 +114,7 @@ if (flag('music')) {
   kind = 'music'
   defaultName = `score-${chain === 'game' ? 'game' : original ? 'original' : 'port'}-${label}${seam ? '-seam' : sting ? '-sting' : ''}`
 } else {
-  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills] | --mix <level> [--boss] [--theme <name>] | --ride <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--chain game [--seam | --sting]] [--name n] [--out dir] [--seed n]')
+  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills] | --mix <level> [--boss] [--theme <name>] | --ride <level> | --ambience <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--chain game [--seam | --sting]] [--name n] [--out dir] [--seed n]')
   process.exit(2)
 }
 const NAME = flag('name') ?? defaultName

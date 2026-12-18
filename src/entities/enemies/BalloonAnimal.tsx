@@ -20,6 +20,8 @@ interface Bunch {
   /** Set once from the animal's flight, read at the pop. */
   body: THREE.Object3D | null
   origin: THREE.Vector3
+  /** Level unit vector across the rider's view at the pop: the bunch bursts out along it. */
+  side: THREE.Vector3
   popped: boolean
   /** It got away unpopped: its balloons never show. */
   gone: boolean
@@ -41,6 +43,7 @@ export default function BalloonAnimal(props: EnemyProps) {
   const [bunch] = useState((): Bunch => ({
     body: null,
     origin: new THREE.Vector3(),
+    side: new THREE.Vector3(1, 0, 0),
     popped: false,
     gone: false,
     caught: 0,
@@ -64,10 +67,12 @@ export default function BalloonAnimal(props: EnemyProps) {
   )
 
   const onHit = useCallback(() => {
-    bunch.origin.copy(bunch.body?.position ?? props.spawnPosition)
+    const { origin } = bunch
+    origin.copy(bunch.body?.position ?? props.spawnPosition)
+    bunch.side.set(camera.position.z - origin.z, 0, origin.x - camera.position.x).normalize()
     bunch.popped = true
     splitEnemy(bunch.split)
-  }, [bunch, props.spawnPosition])
+  }, [bunch, camera, props.spawnPosition])
 
   return (
     <>
@@ -99,7 +104,7 @@ function LooseBalloon({ id, index, bunch, colour, onKill, onEscape }: LooseBallo
       if (clock.at < 0) clock.at = time
       const age = time - clock.at
       if (looseEscaped(age)) return 'escaped'
-      loosePosition(mesh.position, origin, index, bunch.heading, age)
+      loosePosition(mesh.position, origin, bunch.side, index, bunch.heading, age)
     },
     [clock, index, bunch],
   )

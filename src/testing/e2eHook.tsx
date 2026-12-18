@@ -33,11 +33,12 @@
  * mechanic adds a module and that one line; this file only assembles them and runs the frame probe.
  */
 import { useFrame } from '@react-three/fiber'
+import { useEffect, useState } from 'react'
 import type * as THREE from 'three'
 import { isE2E } from './e2eState'
 import type { E2EHook } from './hooks/defineHook'
 import * as hooks from './hooks'
-import { probe } from './hooks/shared'
+import { probe, settler } from './hooks/shared'
 
 /** `window.__SC_TEST__`: every module in `hooks/index.ts` declares its own members on it. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the hook modules fill it in (declaration merging)
@@ -78,8 +79,18 @@ function waitForGpu(gl: THREE.WebGLRenderer) {
   gl.setRenderTarget(target)
 }
 
-/** Captures the camera and renderer for the hook modules (`probe`), then runs each module's `frame`. */
+/** Captures the camera and renderer for the hook modules (`probe`), then runs each module's `frame`; commits `settle()`'s barrier. */
 export default function E2EFrameProbe() {
+  const [commits, setCommits] = useState(0)
+  useEffect(() => {
+    settler.bump = () => setCommits((n) => n + 1)
+    return () => {
+      settler.bump = null
+    }
+  }, [])
+  useEffect(() => {
+    for (const resolve of settler.waiting.splice(0)) resolve()
+  }, [commits])
   useFrame((state, delta) => {
     const api = window.__SC_TEST__
     if (!api) return

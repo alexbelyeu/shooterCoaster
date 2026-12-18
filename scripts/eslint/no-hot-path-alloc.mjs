@@ -1,6 +1,7 @@
 /**
- * `sc/no-hot-path-alloc`: hard rule 8. Allocation is an error inside a `useFrame(...)` callback and inside any function
- * of a `*.hot.ts` module (its module scope holds the scratch objects); a `throw` is a crash path and never checked.
+ * `sc/no-hot-path-alloc`: hard rule 8. Allocation is an error inside a `useFrame(...)` callback, inside the `frame` of a
+ * `defineHook({ ... })` e2e hook module (it runs every frame of <E2EFrameProbe>) and inside any function of a `*.hot.ts`
+ * module (its module scope holds the scratch objects); a `throw` is a crash path and never checked.
  */
 const COPYING_METHODS = new Set(['map', 'filter', 'slice', 'concat', 'flat', 'clone'])
 const isFunction = (node) =>
@@ -8,13 +9,21 @@ const isFunction = (node) =>
 const isUseFrameCallback = (fn) =>
   fn.parent?.type === 'CallExpression' && fn.parent.arguments[0] === fn &&
   fn.parent.callee.type === 'Identifier' && fn.parent.callee.name === 'useFrame'
+const isHookFrame = (fn) => {
+  const prop = fn.parent
+  if (prop?.type !== 'Property' || prop.value !== fn || prop.computed) return false
+  const key = prop.key.type === 'Identifier' ? prop.key.name : prop.key.value
+  const call = prop.parent.parent
+  return key === 'frame' && call?.type === 'CallExpression' && call.arguments[0] === prop.parent &&
+    call.callee.type === 'Identifier' && call.callee.name === 'defineHook'
+}
 const memberName = (callee) =>
   callee.type === 'MemberExpression' && !callee.computed && callee.property.type === 'Identifier' ? callee.property.name : null
 
 export default {
   meta: {
     type: 'problem',
-    docs: { description: 'No allocations inside useFrame callbacks or *.hot.ts functions (CLAUDE.md hard rule 8)' },
+    docs: { description: 'No allocations inside useFrame callbacks, defineHook frames or *.hot.ts functions (CLAUDE.md hard rule 8)' },
     schema: [],
     messages: {
       alloc:
@@ -29,7 +38,7 @@ export default {
     const isHot = (node) => {
       const ancestors = sourceCode.getAncestors(node)
       return !ancestors.some((a) => a.type === 'ThrowStatement') &&
-        ancestors.some((a) => isFunction(a) && (hotFile || isUseFrameCallback(a)))
+        ancestors.some((a) => isFunction(a) && (hotFile || isUseFrameCallback(a) || isHookFrame(a)))
     }
     const report = (node, what) => {
       if (isHot(node)) context.report({ node, messageId: 'alloc', data: { what } })

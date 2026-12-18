@@ -7,6 +7,8 @@ export interface WeakPointSpec {
   hp: number
   score: number
   phase: number
+  /** Shut for now (`retracted`) in its phase, it still takes a shot nothing else on its path does, which glances off (#1889). */
+  glances?: boolean
 }
 
 export interface BossSpec {
@@ -46,6 +48,18 @@ export const RIDE_ARRIVAL_GRACE_S = 3
 export function stageDue(elapsed: number, at: number, progress: number, rideT?: number): boolean {
   if (rideT === undefined) return elapsed >= at
   return progress >= rideT || elapsed >= at + RIDE_ARRIVAL_GRACE_S
+}
+
+/**
+ * A set piece that calls the boss in (level 10's Singing Geode, #1413) emits `event`: its tell starts then, and it
+ * arrives a tell later, but never more than `earliestS` before its own second (nor after it).
+ */
+export const BOSS_CALL = { event: 'boss:call', earliestS: 2 } as const
+
+/** The level second a boss due at `at`, with a tell of `tellS`, arrives when a set piece called it at `calledAt` (null: never called). */
+export function calledArrival(at: number, tellS: number, calledAt: number | null): number {
+  if (calledAt === null) return at
+  return Math.min(at, Math.max(at - BOSS_CALL.earliestS, calledAt + tellS))
 }
 
 export interface BossState {
