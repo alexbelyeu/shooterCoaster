@@ -2,6 +2,7 @@ import type * as THREE from 'three'
 import { createContext, useContext, type ComponentType } from 'react'
 import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
+import { SCORES } from '@/audio/scores/table'
 import type { EnemyProps } from '@/entities/enemies/EnemyBase'
 import type { BossProps } from '@/entities/bosses/BossBase'
 import type { TowCarrierProps } from '@/entities/bosses/TowCarrier'
@@ -13,6 +14,8 @@ import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import type { LevelMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
 import type { TunnelDims } from '@/track/setPieces'
+import type { TrackCurve } from '@/track/curves/TrackCurve'
+import type { Junction } from '@/track/mechanics'
 import type { SpanIndexRange, buildTrackSpanGeometry } from '@/track/BreakableRails'
 
 /**
@@ -39,6 +42,11 @@ export interface World {
    */
   MirrorMaze?: ComponentType<{ table: ArcTable; dims: TunnelDims; trackScale: number }>
   /**
+   * A junction's switch sign (#702, `track/TrackSwitch.tsx`; `RideMechanics` mounts one per junction): the gym's alone, so
+   * the other worlds never download it (#1682).
+   */
+  TrackSwitch?: ComponentType<{ main: TrackCurve; junction: Junction; eyeHeight: number }>
+  /**
    * A breakable span's rails (#1498, `track/BreakableRails.tsx`; `TrackMesh` builds them with `build` and mounts `Mount`,
    * which hides them once the span breaks): Sky Harbour's alone, so the other worlds never download it.
    */
@@ -57,6 +65,11 @@ export interface World {
   mechanics?: Readonly<Record<string, LevelMechanic>>
   /** Its levels' rides by level id (`levelRide` has them once this chunk is in). */
   rides?: Readonly<Record<string, LevelRide>>
+  /**
+   * Its levels' music scores by level id (`audio/scores`), which `loadWorld` adds to `SCORES`: in its chunk, so the other
+   * worlds' players never download them (#1682). A level without one here has its score in `SCORES` from the start.
+   */
+  scores?: Readonly<Record<string, string>>
 }
 
 /**
@@ -97,6 +110,7 @@ export function loadWorld(biome: BiomeType): Promise<World> {
     load = lazyChunk(() =>
       WORLD_CHUNKS[biome]().then(({ world }) => {
         loadedWorlds.set(biome, world)
+        Object.assign(SCORES, world.scores)
         return world
       }),
     )

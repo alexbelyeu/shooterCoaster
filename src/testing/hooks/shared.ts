@@ -14,6 +14,12 @@ export const probe = {
   dpr: 1,
 }
 
+/**
+ * `settle()`'s barrier (#1938): <E2EFrameProbe> sets `bump` to a state update of its own; an update joins the canvas's queued
+ * ones in one render, so its effect runs once they have committed and resolves `waiting`.
+ */
+export const settler = { bump: null as (() => void) | null, waiting: [] as (() => void)[] }
+
 /** The model player (`autoFire`): whether it fires, and the gust hits this run it aimed upwind for (`sight().windReads`). */
 export const modelPlayer = { autoFire: false, windReads: 0 }
 export const _v = new THREE.Vector3()
