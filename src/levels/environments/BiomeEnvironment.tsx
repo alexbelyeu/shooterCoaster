@@ -3,7 +3,7 @@ import { useMemo, useRef, useEffect, useContext, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { atmosphereFor } from './nightPreset'
-import type { BiomeType, DarkSectionSpec, EnemyWave, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { BiomeType, DarkSectionSpec, EnemyWave } from '@/types/level'
 import type { RunMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
@@ -37,10 +37,6 @@ interface BiomeEnvironmentProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The weather its waves bring (#798): fog and driven streaks with the wave. */
   weather?: LevelWeather
-  whale?: WhaleBreachSpec
-  maelstrom?: MaelstromSpec
-  rogueWave?: RogueWaveSpec
-  seaArch?: SeaArchSpec
   /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`), out of Boss Rush (Jungle's Features). */
   overgrowth?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`), not in Boss Rush (Sky's Features). */
@@ -78,10 +74,6 @@ export default function BiomeEnvironment({
   speeds,
   darkSections,
   weather,
-  whale,
-  maelstrom,
-  rogueWave,
-  seaArch,
   overgrowth,
   moorings,
   sluice,
@@ -164,7 +156,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} overgrowth={overgrowth} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} overgrowth={overgrowth} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
 
       {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
       {mechanics.map(({ id, mechanic: { Component }, config }) => (

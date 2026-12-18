@@ -132,7 +132,7 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget } = ride
+  const { track, walls, goldenTarget } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
@@ -263,16 +263,12 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             speeds={speeds}
             darkSections={track.darkSections}
             weather={weather ?? undefined}
-            seaArch={seaArch}
             overgrowth={!bossOnly && config.overgrowth}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             ropeBridge={bridgeCloses}
-            whale={environment.whale}
-            maelstrom={environment.maelstrom}
             cloudParting={environment.cloudParting ? track : undefined}
             breakableSpans={spans}
-            rogueWave={environment.rogueWave}
             mechanics={mechanics}
             waves={enemies}
             hasWater={environment.hasWater}

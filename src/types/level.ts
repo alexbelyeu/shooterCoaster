@@ -265,7 +265,7 @@ export interface EnemyWave {
    * roll across it), from just above it to its `rise` (`spawning/perch.ts`): a ground walker, no formation.
    */
   perch?: boolean
-  /** Sharks riding the level's Rogue Wave (#1375, `environment.rogueWave`): spread along its crest, in its face until it passes under the car. */
+  /** Sharks riding the level's Rogue Wave (#1375, `mechanics.rogueWave`): spread along its crest, in its face until it passes under the car. */
   surf?: boolean
   /** Flying fish waiting under the water till a shark comes near, then bursting out ahead of it (#1614, `shoalFlee.hot.ts`); followed by a `hunts` wave. */
   shoal?: boolean
@@ -438,12 +438,6 @@ export interface LevelConfig {
     hasWater?: boolean
     hasTrees?: boolean
     treeCount?: number
-    /** Opt-in: an ocean level's whale breach; none when unset. */
-    whale?: WhaleBreachSpec
-    /** Opt-in: an ocean level's Maelstrom; none when unset. */
-    maelstrom?: MaelstromSpec
-    /** Opt-in: an ocean level's Rogue Wave; none when unset. */
-    rogueWave?: RogueWaveSpec
     /**
      * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
      * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
@@ -462,8 +456,6 @@ export interface LevelRide {
   track: TrackParams
   /** Walls its wall enemies (`ENEMY_PLACEMENT` surface `'wall'`) climb; required when it has any. */
   walls?: readonly WallSurface[]
-  /** A sea arch over the rails (Ocean's Features); none when unset. */
-  seaArch?: SeaArchSpec
   /** The world's hidden golden target (#1304, `entities/enemies/GoldenTarget.tsx`); every campaign level has one. */
   goldenTarget?: GoldenTargetSpot
 }

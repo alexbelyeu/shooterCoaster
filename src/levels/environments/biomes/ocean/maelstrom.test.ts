@@ -15,7 +15,7 @@ import { oceanLayout, seaObstacles } from './seaPlacement'
 import { rideHeading } from './whaleBreach'
 
 const level = shippedLevel('level3')
-const spec = level.environment.maelstrom!
+const spec = level.mechanics!.maelstrom!
 const curve = createTrackCurve(level.track)
 // The table the scene rides (`LevelScene`): the curve's, with its tunnels.
 const table = withTunnels(buildArcTable(curve), level.track.tunnels, getTrackDimensions(level.track).trackScale)

@@ -285,8 +285,10 @@ const LEVELS: LevelConfig[] = [
       bossAt: 38,
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: {
-      hasWater: true,
+    environment: { hasWater: true },
+    mechanics: {
+      /** The corkscrew threads it (#865). */
+      seaArch: true,
       /**
        * Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s);
        * then netted beside the glass tunnel, its floats a bonus to shoot (Free the Whale, #1380).
