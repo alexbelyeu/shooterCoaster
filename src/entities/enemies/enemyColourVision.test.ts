@@ -93,7 +93,7 @@ const ENEMIES: Read[] = [
   enemy('scorpion', 'scorpion', 'desert', A.SCORPION_SHELL_MAT, P.SCORPION_BODY_COLOR, P.SCORPION_PINCER_COLOR, P.SCORPION_LEG_COLOR),
   ...P.JELLY_COLORS.map((c, i) => enemy(`jellyfish ${c}`, 'jellyfish', 'ocean', null, A.JELLY_MATS[i], glowColour(hex(c), hex(c), 1.5))),
   enemy('shark', 'shark', 'ocean', A.SHARK_MAT, P.SHARK_TOP, P.SHARK_BELLY),
-  enemy('flyingFish', 'flyingFish', 'ocean', A.FFISH_MAT, P.FFISH_BODY, P.FFISH_BELLY, A.FFISH_WING_MAT),
+  enemy('flyingFish', 'flyingFish', 'ocean', A.FFISH_MAT, P.FFISH_BACK, P.FFISH_BODY, P.FFISH_BELLY, P.FFISH_FIN_EDGE),
   enemy('snowman', 'snowman', 'arctic', A.SNOWMAN_MAT, glowColour(hex(P.SNOW_WHITE), hex(P.SNOW_LIFT), P.SNOW_LIFT_INTENSITY), P.SNOW_SCARF, P.SNOW_HAT, P.SNOW_CARROT),
   enemy('snowmanBrute', 'snowmanBrute', 'arctic', A.SNOWMAN_MAT, glowColour(hex(P.SNOW_WHITE), hex(P.SNOW_LIFT), P.SNOW_LIFT_INTENSITY), P.SNOW_SCARF, P.SNOW_HAT, P.SNOW_HAT_BAND),
   enemy('snowmanScout', 'snowmanScout', 'arctic', A.SNOWMAN_MAT, glowColour(hex(P.SNOW_WHITE), hex(P.SNOW_LIFT), P.SNOW_LIFT_INTENSITY), P.SNOW_SCARF, P.SNOW_BEANIE, P.SNOW_CARROT),
