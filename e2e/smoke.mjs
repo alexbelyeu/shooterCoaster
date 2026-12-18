@@ -2017,6 +2017,9 @@ async function hiddenPauseCheck(page, levelId) {
   const heldBefore = await page.evaluate(() => window.__SC_TEST__.triggerHeld())
   // Primed in the hide's own JS turn (#464): one frame between them longer than the 2 s combo window broke the chain.
   const before = await setHidden(page, true, 3)
+  // An enemy whose fly-in ended (or wave arrived) on the last frame before the hide registers as a target a commit later
+  // (#1938): the frozen world is the one after that commit, else a slow runner's late commit reads as enemies appearing.
+  await page.evaluate(() => window.__SC_TEST__.settle())
   const frozenAt = await frozenState(page)
   const heldAfter = await page.evaluate(() => window.__SC_TEST__.triggerHeld())
   await page.mouse.up()
@@ -2063,7 +2066,8 @@ async function hiddenPauseCheck(page, levelId) {
   const resumed = await getStats(page)
   const resumedFrozen = await frozenState(page)
   const resumedSeconds = (Date.now() - resumedAt) / 1000
-  const waveArrived = (await waveAnnounces(page)) > announcesBefore
+  // Not every wave is announced (level1's second lift ring has no label, #1938): one arrived if the next due one did.
+  const waveArrived = (await waveAnnounces(page)) > announcesBefore || typeof waveArrival?.levelTime === 'number'
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   const blurPhase = await page.evaluate(() => window.__SC_TEST__.phase())
 
@@ -2087,6 +2091,8 @@ async function hiddenPauseCheck(page, levelId) {
   if (!countdownSamples.some((f) => f.counting)) problems.push('Resume showed no Ready / GO countdown')
   const movedInCountdown = countdownSamples.find((f) => f.ride !== frozenAt.ride)
   if (movedInCountdown) problems.push(`the ride moved during the Resume countdown (track ${frozenAt.ride.toFixed(4)} -> ${movedInCountdown.ride.toFixed(4)})`)
+  const changedInCountdown = countdownSamples.find((f) => f.live !== frozenAt.live)
+  if (changedInCountdown) problems.push(`live enemies changed during the Resume countdown (${frozenAt.live} -> ${changedInCountdown.live})`)
   if (resumed.phase !== 'playing') problems.push(`Resume left the phase "${resumed.phase}"`)
   if (resumedFrozen.pauseMix) problems.push('the pause mix stayed on after Resume')
   const advance = rideAdvance(frozenAt.ride, resumedFrozen.ride)
@@ -2098,8 +2104,8 @@ async function hiddenPauseCheck(page, levelId) {
   if (resumed.timeRemaining < before.timeRemaining - resumedSeconds - 1)
     problems.push(`timer jumped by the paused time (${before.timeRemaining.toFixed(2)} -> ${resumed.timeRemaining.toFixed(2)} after ${resumedSeconds.toFixed(1)} s of play)`)
   if (resumed.kills < before.kills) problems.push(`kills reset across the pause (${before.kills} -> ${resumed.kills})`)
-  if (!waveArrived && resumed.liveEnemies > before.liveEnemies)
-    problems.push(`enemies came back across the pause (${before.liveEnemies} -> ${resumed.liveEnemies} live)`)
+  if (!waveArrived && resumed.liveEnemies > frozenAt.live)
+    problems.push(`enemies came back across the pause (${frozenAt.live} -> ${resumed.liveEnemies} live)`)
   if (due === null) problems.push('no wave still due when the tab was hidden (nextWave)')
   else if (!waveArrival) problems.push(`the wave due at ${due} s of level time never arrived after Resume`)
   else if (waveArrival !== 'ended') {
@@ -2122,7 +2128,7 @@ async function hiddenPauseCheck(page, levelId) {
       resumedSeconds,
       resumedMaxFrameMs,
       kills: [before.kills, resumed.kills],
-      liveEnemies: [before.liveEnemies, resumed.liveEnemies],
+      liveEnemies: [before.liveEnemies, frozenAt.live, resumed.liveEnemies],
       combo: [before.combo, whileHidden.combo, pausedStats.combo],
       ride: [frozenAt.ride, frozenAfter.ride, resumedFrozen.ride],
       wave: { due, pausedAt: frozenAt.wave?.levelTime ?? null, arrivedAt: waveArrival?.levelTime ?? waveArrival },
@@ -6064,6 +6070,9 @@ async function run() {
   // 4. Leaving the tab pauses the run and never drains the timer; then 4b. the pause menu on the same page (pause.png)
   if (has('pause') && first) {
     const h = await newPage()
+    // A slow runner's long frames are what let enemies change across the hide (#1938): `--cpu-throttle` reproduces it here too.
+    const cdp = CPU_THROTTLE > 1 ? await h.ctx.newCDPSession(h.page) : null
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE })
     const r = await step(async () => {
       const r = await hiddenPauseCheck(h.page, first)
       r.errors = [...h.errors, ...(await h.page.evaluate(() => window.__SC_TEST__.errors))]
@@ -6071,6 +6080,7 @@ async function run() {
       r.ok = r.problems.length === 0
       return r
     }, 'hidden-pause', first)
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     await step(async () => {
       const m = await pauseMenuCheck(h.page, first)
       m.errors = [...h.errors, ...(await h.page.evaluate(() => window.__SC_TEST__.errors))].slice(r.errors.length)
