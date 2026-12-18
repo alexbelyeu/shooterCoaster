@@ -8,7 +8,7 @@ import type { TrackDimensions } from './trackDimensions'
 import { buildDropPieceGeometry, buildMechanicsGeometry } from './mechanicsGeometry'
 import { dropHeading, dropPiecePosition } from './mechanics.hot'
 import { dropPieceLength, junctionOf } from './mechanics'
-import TrackSwitch from './TrackSwitch'
+import { useWorld } from '@/levels/environments/worlds'
 import { rideProgress } from './rideProgress.hot'
 
 type RGB = [number, number, number]
@@ -48,9 +48,10 @@ function DropPiece({ curve, table, drop, geometry, material, dims }: {
 
 /**
  * The track's special mechanics (#699): the station and its fins, the drop tracks' guides and pieces, the turntables, a
- * junction's switch sign (#702; its branch's rails are `TrackMesh`'s).
+ * junction's switch sign (#702, the world's `TrackSwitch`; its branch's rails are `TrackMesh`'s).
  */
 export default function RideMechanics({ curve, table, mechanics, dims, color1, color2, trackMaterial }: RideMechanicsProps) {
+  const { TrackSwitch } = useWorld()
   const structures = useMemo(() => buildMechanicsGeometry(curve, table, mechanics, dims), [curve, table, mechanics, dims])
   const structureMaterial = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 }), [])
   const drops = mechanics.filter((m) => m.kind === 'dropTrack')
@@ -66,7 +67,7 @@ export default function RideMechanics({ curve, table, mechanics, dims, color1, c
           <DropPiece key={i} curve={curve} table={table} drop={drop} geometry={piece} material={trackMaterial} dims={dims} />
         ))
         : null}
-      {mechanics.map((m, i) =>
+      {TrackSwitch && mechanics.map((m, i) =>
         m.kind === 'junction' ? <TrackSwitch key={`switch-${i}`} main={curve} junction={junctionOf(curve, m)} eyeHeight={dims.eyeHeight} /> : null,
       )}
     </>

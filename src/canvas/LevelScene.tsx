@@ -34,7 +34,7 @@ import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from 
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
-import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belay'
+import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belayEvent'
 import { BONUS_SCORED_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
@@ -314,6 +314,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             slip={slip}
             surf={def.surf}
             squad={def.squad}
+            planWake={def.wake}
           />
         </TerrainContext.Provider>
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}

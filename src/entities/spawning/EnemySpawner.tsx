@@ -45,7 +45,7 @@ import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWa
 import type { HardRoute, TowMechanic } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
-import { planWake, type SandWake } from './sandWake'
+import type { SandWake, planWake } from './sandWake'
 import type { CrashPad } from './padFlight.hot'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
@@ -108,6 +108,8 @@ interface EnemySpawnerProps {
   surf?: SurfSpec
   /** Deals a `spotter` wave's squad from its seeded rng (`BiomeDefinition.squad`: the city's, #1404), so its rules ship in that world's chunk. */
   squad?: (rng: () => number) => Squad
+  /** Plans a `wakes` wave's furrows (`BiomeDefinition.wake`: the desert's, #1361), so its rules ship in that world's chunk. */
+  planWake?: typeof planWake
 }
 
 interface SpawnedEnemy {
@@ -375,6 +377,7 @@ export default function EnemySpawner({
   bridge,
   surf,
   squad: dealSquad,
+  planWake,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -465,13 +468,14 @@ export default function EnemySpawner({
         })
         const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
         if (!pads && members.some((e) => e.seat !== undefined)) throw new Error("a pads wave needs the biome's crash pads")
+        if (!planWake && members.some((e) => e.underSand)) throw new Error("a wakes wave needs the biome's wake")
         return members.map((e, i) => {
           const pad = e.seat === undefined ? undefined : pads![e.seat]
           return [e.id, {
             position: toVector3(pad ? pad.flight.from : placed[i]),
             pad,
             orbit: orbit?.(placed[i], e.id),
-            wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
+            wake: e.underSand ? planWake!(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
           }]
         })
       }
@@ -507,7 +511,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id), scale: wave.scale }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, breakOut, bridge, pads, trackScale, spill, surf],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, breakOut, bridge, pads, trackScale, spill, surf, planWake],
   )
 
   const placeWave = useCallback(
