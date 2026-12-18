@@ -49,7 +49,7 @@ Levels / Replay / Share buttons (inside the viewport, none overlapping, 44 px), 
 on the first level the leaderboard is seeded so the run places 4th: the row must open for initials at the last ones used (AAA),
 all with the Share button focused (#357): ArrowUp must cycle a letter, typing r e s must give RES without leaving or toggling mute (R and S are letters there), and Enter must confirm (not open the share menu), store
 and persist it, with the board's line reading "This device's top 10" during the entry. That run has the online board (#365) on a stubbed API (`page.route` on `/api/leaderboard`, never the real one; `onlineBoard(endpoint)`):
-after Enter it must POST once (level, RES, the shown score, kills, accuracy 0..1, seed, version), fetch nothing, and turn the board to the World board ("The world's top 10") with RES 2nd of 10 (`level1-results-world.png`), and then Copy link must copy `shareText(1)`'s rank line ("I'm #2 in the world on …", #445) and Save image download the card with its `WORLD #2` ribbon (`level1-card-world.png`);
+after Enter it must POST once (level, RES, the shown score, kills, accuracy 0..1, seed, version), fetch nothing, and turn the board to the World board ("The world's top 10") with RES 2nd of 10 (`level1-results-world.png`), and then (each click a mouse click at the button's middle once the page's hit test puts it there, not Playwright's stable wait, which counts animation frames, #1937) Copy link must copy `shareText(1)`'s rank line ("I'm #2 in the world on …", #445) and Save image download the card with its `WORLD #2` ribbon (`level1-card-world.png`);
 its frenzy-end rerun is seeded a full board out of reach and must show the board with no rank and no initials entry: the World board (fetched for that level), with nothing submitted;
 `shareText()` must match the share format with the shown score, stars, level name and the `/go/share` link (`share_copy` campaign); a real Share click must open the share menu (#271) with Save image focused and every target in order (Save image, Copy image, Copy link, X, Reddit, Bluesky, Threads, WhatsApp, Facebook, LinkedIn, Email; items 44 px), inside the viewport and covering no other results button, each link carrying its own `utm_campaign=share_<target>`; Copy image must show "Copied!" and put the 1200×630 PNG on the clipboard, Copy link must show "Copied!" and put `shareText()` on the clipboard, ArrowDown must move focus to Copy image, Esc must close the menu with focus back on Share (network links are never clicked), and Save image must download `shootercoaster-<id>-<score>.png` and close the menu. `scoreCard('feed' | 'story')` must draw a 1200×630 and a 1080×1920 PNG (not blank: ≥ 20 KB) named after the level and score. Every page of a local run fails on a request to another origin
 (not with `--url`). `--dist <dir> --base <path>` previews another build folder under a sub-path (`smoke:portal`: the title and level 1's ride, shot and results, what a sub-path and the no-other-origin rule can break; the rest of the game is the same code the site's shards and nightly cover, #486).
@@ -70,7 +70,9 @@ step fakes a tab hide (`visibilitychange`) on the first level: the run must paus
 held trigger, keep `timeRemaining` still over 5 s hidden, stay paused when shown again, and
 after Resume neither reset nor jump the timer, a combo primed before hiding must survive the pause, and the kills made
 before it must stay (no killed enemy back); the world is frozen while paused (track fraction `rideProgress`, live enemies and
-`nextWave()` unchanged over the 5 s and through Resume's Ready / GO countdown, the pause mix on), then the ride goes on from
+`nextWave()` unchanged over the 5 s and through Resume's Ready / GO countdown, the pause mix on; the frozen world is read after
+`settle()`, the canvas's next commit: an enemy whose fly-in ended (or wave arrived) on the last frame before the hide registers as a target
+a commit later, which on a slow runner landed after the first read, #1938; `--cpu-throttle <rate>` throttles this step too), then the ride goes on from
 the same spot and the next wave arrives at its original level time (slack: 1 s for the whole-second timer store plus two of the longest
 frames since Resume, `maxFrameMs`); a window `blur` must pause too.
 A `pause-menu` step on the same page opens the menu through the hook (`pause.png`): the card inside 1280×720 with the level
@@ -112,7 +114,7 @@ A `grandTour` step (#1299, nightly) saves 3 stars on every level, opens the Gran
 loads the first level with `?e2e=1&countdown=1` (#674): the loading screen must show (`loading.png`) and hold until the shader
 warm-up is done, then the intro must run its fixed length before Ready (`intro.seconds`, `INTRO_HANDOFF_SECONDS` late by at most two
 of its frames; `level1-intro.png` as it runs), then the countdown must show (`countdown.png`; it plays over the tour's last
-`COUNTDOWN_LEAD_SECONDS`, timed on the intro's clock, so GO lands as the camera does),
+`COUNTDOWN_LEAD_SECONDS`, timed on the intro's clock, so GO lands as the camera does; `holdFeedback` is set before the start, so it parks on Ready however long the intro's frames, #1937),
 a press during it must fire nothing (also when held on into `playing`), the timer must hold,
 the intro tour (#328, #675, pinned with `introAt`, which holds the camera on its path in any phase short of the results) must start high
 over the seat (`intro.height`) and end exactly on the ride's start pose, where the countdown
@@ -391,10 +393,16 @@ the level as the runner), capped at 2x; a shard on a normal-speed runner keeps i
 (`ui`, `menus`, `mobile`, `level1-steps`) is scaled the same way by the runner probe (`runnerProbe.mjs`, #1804): a fixed
 WebGL shader drawn 24 times in the run's browser after its steps, its median ms per frame (`msPerFrame`, `source: 'probe'`)
 over a normal runner's, which is level 1's `smokeRideMsPerFrame` times the probe-to-ride ratio measured on one machine
-(`PROBE_PER_LEVEL1_RIDE`, 87 ms today; `… a slow runner (probe 122 ms/frame, 1.4x a normal 87) allows 5.6`). Over the budget is a **warning**, not a
+(`PROBE_PER_LEVEL1_RIDE`, 87 ms today). On CI the runner is also read from how long it took to build the commit
+(ci.yml times `npm run build` into `SC_BUILD_SECONDS`; over `NORMAL_BUILD_SECONDS`, 33 s, the lower quartile of 191 CI
+builds; `buildSeconds` / `build` in the entry), and the slower of render and build counts (#1935: the probe never read a
+slow runner on CI, and the slow runners' rides ran ~1.66x slower while their shards took ~2x). A shard's wall time grows
+faster than the runner's slowness, so the budget scales by that slowness to the power `WALL_PER_RUNNER` (1.5), still
+capped at 2x (`slowness` in the entry): `… a slow runner (ride 1493 ms/frame, 1.7x a normal 900; build 49 s, 1.5x a
+normal 33: 2.0x the time) allows 7.0`. Over the budget is a **warning**, not a
 failure (#487: shared runners swing ±60%, and runs failed by seconds with every check green): a warning annotation and
 the time entry's `level: 'warning'` in `results.json` (`… budget 3.0: over, within what a slow runner (ride 525 ms/frame,
-1.8x a normal 300) allows 5.3`, or `… budget 2.0: over, fails past 3.0`). On CI (`CI` set) a shard fails only past 1.5x its
+1.8x a normal 300: 2.0x the time) allows 6.0`, or `… budget 2.0: over, fails past 3.0`). On CI (`CI` set) a shard fails only past 1.5x its
 allowance (`FAIL_FACTOR`, `failsAt` in the entry); a slow creep under that is the watchdog's `creep:` finding. One still
 running at 3.45x its budget writes `results.json` with what ran and exits (`still running after …: stopped`), inside
 the job's timeout; locally it only warns, since a 2-core session is slower than a CI runner. Budgets, the normal
