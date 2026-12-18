@@ -341,7 +341,8 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
     s.stopAtLevelTime = target
     const f0 = s.frames
     s.rideRun = window.__SC_STEP_SETTLED__(step, (run) => {
-      const levelTime = s.nextWave()?.levelTime
+      // To the frame, not in whole seconds: level 4's blizzard is shot at 24.7 s (#1203).
+      const levelTime = s.rideLevelTime()
       run.frames = s.frames - f0
       // No step until the level's waves are registered (the scene, its timer and ride mount together), but only until the deadline (#535).
       if (levelTime == null && !run.overdue) return 'hold'
@@ -545,7 +546,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       .then(() => true, () => false)
     deaths = await page.evaluate(() => window.__SC_TEST__.deaths())
     if (!live) problems.push(`no death effect live on the kill frame (spawned ${deaths.spawned})`)
-    else if (deaths.lastStyle === 'bossPart' || deaths.lastStyle === 'custom') problems.push(`kill used the ${deaths.lastStyle} death effect, not its enemy type's`)
+    // killStyle, not lastStyle: an ambient burst after the kill (level 7's repair drone welding off-screen) is not the kill's (#1905).
+    else if (deaths.killStyle === 'bossPart' || deaths.killStyle === 'custom') problems.push(`kill used the ${deaths.killStyle} death effect, not its enemy type's`)
   }
   await page.screenshot({ path: path.join(OUT, `${id}-combat.png`), timeout: SHOT_TIMEOUT })
   const combat = await getStats(page)
@@ -1032,6 +1034,9 @@ async function ghostProblems(page, id) {
   return { problems, result: seen }
 }
 
+/** Game seconds `frozenEnemyTarget` plays on, whatever the wall clock says, before it reports no enemy. */
+const SEARCH_GAME_S = 8
+
 /**
  * The nearest on-screen enemy with game time frozen, or null. A slow runner (#919: 21 frames in 8.6 s) can freeze
  * the ride between waves with nothing on screen, so game time runs until an enemy shows (up to 20 s wall clock),
@@ -1046,6 +1051,7 @@ async function frozenEnemyTarget(page, { shootable = false } = {}) {
   const start = Date.now()
   const held = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
   let waitFor = null
+  let firstLevelTime = null
   try {
     for (;;) {
       await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
@@ -1055,7 +1061,11 @@ async function frozenEnemyTarget(page, { shootable = false } = {}) {
       const wave = await page.evaluate(() => window.__SC_TEST__.nextWave())
       waitFor ??= wave?.due ?? null
       const waveDue = waitFor !== null && wave !== null && wave.levelTime < waitFor + 4
-      if (Date.now() - start > (waveDue ? 90000 : 20000)) return null
+      firstLevelTime ??= wave?.levelTime ?? null
+      // Wall time alone gives up too soon on a loaded runner (#1912: 44 frames in 25 s, the first 10 s of level 1 never
+      // showed a shootable balloon): the search also needs `SEARCH_GAME_S` of game time to have passed.
+      const playedS = firstLevelTime !== null && wave !== null ? wave.levelTime - firstLevelTime : Infinity
+      if (Date.now() - start > (waveDue ? 90000 : 20000) && (playedS >= SEARCH_GAME_S || Date.now() - start > 90000)) return null
       await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
       await waitFrames(page, 2, { minMs: 250, maxMs: 4000, pollMs: 40 })
     }
@@ -1347,21 +1357,43 @@ async function onlineSubmitProblems(page, id, online, score) {
   return { problems, result: { submitted: run, board } }
 }
 
+/**
+ * Clicks the middle of `selector` once it is the element there (#1937): a check on the page's state, where Playwright's
+ * own click waits for the element to be stable and scrolled into view, both counted in animation frames, which a slow
+ * runner's long frames (~540 ms, some over 5 s) ran past the click's timeout. Returns the problem, or null.
+ */
+async function clickWhenHit(page, selector, label, timeout) {
+  const at = await page
+    .waitForFunction((sel) => {
+      const el = document.querySelector(sel)
+      const r = el?.getBoundingClientRect()
+      if (!r || r.width === 0) return null
+      const x = r.x + r.width / 2
+      const y = r.y + r.height / 2
+      return document.elementFromPoint(x, y)?.closest(sel) === el && { x, y }
+    }, selector, { timeout, polling: 100 })
+    .then((h) => h.jsonValue(), () => null)
+  if (!at) return `${label}: ${selector} never came up under its own middle in ${timeout / 1000} s`
+  return page.mouse.click(at.x, at.y).then(() => null, (e) => `${label}: ${e.message}`)
+}
+
 /** #445: once the World board places the run, Copy link copies the rank line and Save image saves the card with its ribbon (`<id>-card-world.png`). */
 async function worldShareProblems(page, id, rank) {
   const problems = []
   const want = await page.evaluate((r) => window.__SC_TEST__.shareText(r), rank)
   if (!want?.startsWith(`I'm #${rank + 1} in the world on `)) problems.push(`world share: shareText(${rank}) is ${JSON.stringify(want)}, not the rank line`)
-  await page.locator('.results-share').click({ timeout: 30000 }).catch((e) => problems.push(`world share: click Share: ${e.message}`))
-  await page.locator('.share-copy').click({ timeout: 10000 }).catch((e) => problems.push(`world share: click Copy link: ${e.message}`))
-  const copied = await page
-    .waitForFunction(() => document.querySelector('.share-copy')?.textContent === 'Copied!', null, { timeout: 10000, polling: 100 })
-    .then(() => true, () => false)
+  const share = await clickWhenHit(page, '.results-share', 'world share: click Share', 30000)
+  if (share) return [...problems, share]
+  const linkCopied = await watchCopied(page, 'copy')
+  // Only once the menu is placed (`data-side`).
+  const copy = await clickWhenHit(page, '.share-menu[data-side] .share-copy', 'world share: click Copy link', 10000)
+  if (copy) problems.push(copy)
+  const copied = await linkCopied(10000)
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
   if (!copied || clip !== want) problems.push(`world share: Copy link copied ${JSON.stringify(clip)}, expected ${JSON.stringify(want)}`)
   const [file] = await Promise.all([
     page.waitForEvent('download', { timeout: 20000 }).catch(() => null),
-    page.locator('[data-target="image_download"]').click({ timeout: 10000 }).catch((e) => problems.push(`world share: click Save image: ${e.message}`)),
+    clickWhenHit(page, '.share-menu [data-target="image_download"]', 'world share: click Save image', 10000).then((p) => p && problems.push(p)),
   ])
   if (!file) problems.push('world share: Save image started no download')
   else await file.saveAs(path.join(OUT, `${id}-card-world.png`))
@@ -2007,6 +2039,9 @@ async function hiddenPauseCheck(page, levelId) {
   const heldBefore = await page.evaluate(() => window.__SC_TEST__.triggerHeld())
   // Primed in the hide's own JS turn (#464): one frame between them longer than the 2 s combo window broke the chain.
   const before = await setHidden(page, true, 3)
+  // An enemy whose fly-in ended (or wave arrived) on the last frame before the hide registers as a target a commit later
+  // (#1938): the frozen world is the one after that commit, else a slow runner's late commit reads as enemies appearing.
+  await page.evaluate(() => window.__SC_TEST__.settle())
   const frozenAt = await frozenState(page)
   const heldAfter = await page.evaluate(() => window.__SC_TEST__.triggerHeld())
   await page.mouse.up()
@@ -2053,7 +2088,8 @@ async function hiddenPauseCheck(page, levelId) {
   const resumed = await getStats(page)
   const resumedFrozen = await frozenState(page)
   const resumedSeconds = (Date.now() - resumedAt) / 1000
-  const waveArrived = (await waveAnnounces(page)) > announcesBefore
+  // Not every wave is announced (level1's second lift ring has no label, #1938): one arrived if the next due one did.
+  const waveArrived = (await waveAnnounces(page)) > announcesBefore || typeof waveArrival?.levelTime === 'number'
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   const blurPhase = await page.evaluate(() => window.__SC_TEST__.phase())
 
@@ -2077,6 +2113,8 @@ async function hiddenPauseCheck(page, levelId) {
   if (!countdownSamples.some((f) => f.counting)) problems.push('Resume showed no Ready / GO countdown')
   const movedInCountdown = countdownSamples.find((f) => f.ride !== frozenAt.ride)
   if (movedInCountdown) problems.push(`the ride moved during the Resume countdown (track ${frozenAt.ride.toFixed(4)} -> ${movedInCountdown.ride.toFixed(4)})`)
+  const changedInCountdown = countdownSamples.find((f) => f.live !== frozenAt.live)
+  if (changedInCountdown) problems.push(`live enemies changed during the Resume countdown (${frozenAt.live} -> ${changedInCountdown.live})`)
   if (resumed.phase !== 'playing') problems.push(`Resume left the phase "${resumed.phase}"`)
   if (resumedFrozen.pauseMix) problems.push('the pause mix stayed on after Resume')
   const advance = rideAdvance(frozenAt.ride, resumedFrozen.ride)
@@ -2088,8 +2126,8 @@ async function hiddenPauseCheck(page, levelId) {
   if (resumed.timeRemaining < before.timeRemaining - resumedSeconds - 1)
     problems.push(`timer jumped by the paused time (${before.timeRemaining.toFixed(2)} -> ${resumed.timeRemaining.toFixed(2)} after ${resumedSeconds.toFixed(1)} s of play)`)
   if (resumed.kills < before.kills) problems.push(`kills reset across the pause (${before.kills} -> ${resumed.kills})`)
-  if (!waveArrived && resumed.liveEnemies > before.liveEnemies)
-    problems.push(`enemies came back across the pause (${before.liveEnemies} -> ${resumed.liveEnemies} live)`)
+  if (!waveArrived && resumed.liveEnemies > frozenAt.live)
+    problems.push(`enemies came back across the pause (${frozenAt.live} -> ${resumed.liveEnemies} live)`)
   if (due === null) problems.push('no wave still due when the tab was hidden (nextWave)')
   else if (!waveArrival) problems.push(`the wave due at ${due} s of level time never arrived after Resume`)
   else if (waveArrival !== 'ended') {
@@ -2112,7 +2150,7 @@ async function hiddenPauseCheck(page, levelId) {
       resumedSeconds,
       resumedMaxFrameMs,
       kills: [before.kills, resumed.kills],
-      liveEnemies: [before.liveEnemies, resumed.liveEnemies],
+      liveEnemies: [before.liveEnemies, frozenAt.live, resumed.liveEnemies],
       combo: [before.combo, whileHidden.combo, pausedStats.combo],
       ride: [frozenAt.ride, frozenAfter.ride, resumedFrozen.ride],
       wave: { due, pausedAt: frozenAt.wave?.levelTime ?? null, arrivedAt: waveArrival?.levelTime ?? waveArrival },
@@ -2308,6 +2346,9 @@ async function pauseMenuCheck(page, levelId) {
 /** Wind-streak opacity the speed check needs to see at top speed. */
 const STREAK_FLOOR = 0.05
 
+/** Most game time (s) one frame rides in the speed step, well inside level 1's top-speed stretch (0.85+ for over a second). */
+const SPEED_STEP_MAX = 0.25
+
 /** Track fractions the speed check tries for its banked fast section. */
 const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
 
@@ -2318,9 +2359,16 @@ const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
  * (0.90) it was back at 0.71. `bank` is the most roll (degrees, absolute) over the hold's counted readings: every `rideTo`
  * resets the rig, whose bank eases in (`BANK_RESPONSE`), and on a slow runner the fastest reading came a few frames after
  * the jump with level 1's 0.15 at 0.5° where the settled bank is 6.4° (PR #1478's red `level1-steps`).
+ * The fastest frame is the page's own record (`cameraWeight.peak`, reset with the jump in one evaluate so no frame comes
+ * between them), not the polls': polls a second or more apart on a slow runner stepped over level 1's short top-speed
+ * stretch, every reading 0.70 or less (#1929). The hold goes on while that record still climbs.
  */
 async function rideFast(page, fraction) {
-  await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, fraction)
+  await page.evaluate((f) => {
+    const api = window.__SC_TEST__
+    api.rideTo = f
+    Object.assign(api.cameraWeight.peak, { speed: 0, streaks: 0, roll: 0 })
+  }, fraction)
   const start = Date.now()
   const f0 = await getFrames(page)
   let w
@@ -2334,15 +2382,17 @@ async function rideFast(page, fraction) {
     w = now.w
     // Judged over polls with frames drawn in between: on a throttled page a poll can see none.
     if (now.frames - last.frames < 2) continue
-    const climbing = w.speed > last.speed + 0.005
-    last = { frames: now.frames, speed: w.speed }
+    const climbing = w.peak.speed > last.speed + 0.005
+    last = { frames: now.frames, speed: w.peak.speed }
     if (now.frames - f0 < 3) continue
     bank = Math.max(bank, Math.abs(w.roll))
     if (!top || w.speed > top.speed) top = w
     // At most 4 s: a point still speeding up after that is a long climb, and longer holds run the level clock out.
     if (Date.now() - start >= (climbing ? 4000 : 1500)) break
   }
-  return { ...(top ?? w), bank }
+  const best = top ?? w
+  const { peak } = w
+  return { ...best, speed: Math.max(best.speed, peak.speed), streaks: Math.max(best.streaks ?? 0, peak.streaks), bank: Math.max(bank, peak.roll) }
 }
 
 /**
@@ -2431,14 +2481,20 @@ async function speedCheck(page, levelId) {
     .catch(() => {})
   // The level timer held from here to the end of the step: the scan and its re-rides take 75 s or more of wall time on a slow
   // runner, past the run's 60 s, and once the run reached results the camera stopped reporting (streaks 0, tunnel index -1).
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  // Each frame rides at most SPEED_STEP_MAX of game time, so one long frame can't carry the car over the top-speed stretch.
+  const steps = await page.evaluate((cap) => {
+    const api = window.__SC_TEST__
+    const before = { rideRate: api.rideRate, timerStepMax: api.timerStepMax }
+    Object.assign(api, { holdLevelTime: true, rideRate: 1, timerStepMax: cap })
+    return before
+  }, SPEED_STEP_MAX)
   try {
     const result = await speedScan(page, levelId)
     const phase = await page.evaluate(() => window.__SC_TEST__.phase())
     if (phase !== 'playing') result.problems.unshift(`the run left playing (phase ${phase}) during the speed step`)
     return result
   } finally {
-    await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+    await page.evaluate((before) => { Object.assign(window.__SC_TEST__, { holdLevelTime: false, ...before }) }, steps)
   }
 }
 
@@ -2652,8 +2708,10 @@ async function mirrorShatter(page, levelId, rideBack) {
   const before = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
   if (!before.panels) return { problems: [], result: null }
   // The speed step holds the level timer early in the run, before the tube's balloons hang (level 1's `TUNNEL_BALLOONS_AT`,
-  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(4) })
+  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was. The level timer runs on
+  // the frame time, not the time scale, so the speed step's per-frame cap (SPEED_STEP_MAX) comes off for the wait: under it a
+  // page drawing 1-2 frames a second never reached 14.5 s within the 30 s (#1930's red `level1-steps`). speedCheck restores it.
+  await page.evaluate(() => { Object.assign(window.__SC_TEST__, { holdLevelTime: false, timerStepMax: null }); window.__SC_TEST__.setTimeScale(4) })
   await page
     .waitForFunction(() => window.__SC_TEST__.sight().levelTime >= 14.5, null, { timeout: 30000, polling: 100 })
     .catch(() => {})
@@ -2662,7 +2720,10 @@ async function mirrorShatter(page, levelId, rideBack) {
   const shown = await page
     .waitForFunction(() => window.__SC_TEST__.mirrors().reflections > 0, null, { timeout: 10000, polling: 100 })
     .then(() => true, () => false)
-  if (!shown) return { problems: ['mirror maze: no reflection showed in the tunnel'], result: before }
+  if (!shown) {
+    const levelTime = await page.evaluate(() => window.__SC_TEST__.sight().levelTime)
+    return { problems: [`mirror maze: no reflection showed in the tunnel (level time ${levelTime.toFixed(1)} s)`], result: before }
+  }
   Object.assign(before, await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score })))
   const hit = await page.evaluate(() => window.__SC_TEST__.shootReflection())
   await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
@@ -3039,6 +3100,7 @@ async function stepBoss(page, seconds, ready) {
       return b.exposed.filter((e) => e.onScreen).length >= need.exposed
         && b.projectiles.filter((p) => p.onScreen && Math.abs(p.ndcX) <= inner && Math.abs(p.ndcY) <= inner).length >= need.projectiles
         && (!need.ramHeld || s.whaleRescue()?.ramHeld === true)
+        && (!need.open || b.exposed.some((e) => e.id === need.open && e.onScreen))
     }
     const stop = (result) => {
       s.bossStep = null
@@ -3082,8 +3144,17 @@ async function stepBoss(page, seconds, ready) {
  * `bossHit` (<level>-<midShot>.png), then defeated into its burst + the big popup (<level>-boss-down.png).
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
+/** Boss seconds stepped after each of level 1's tow jumps (`towShots`), so the blimp is on its tow place again. */
+const TOW_SHOT_SETTLE_S = 1.5
+/** Boss seconds stepped before `openShot`, so a blimp that has just lost its balloons has centred its gondola in the view. */
+const OPEN_SHOT_SETTLE_S = 2.2
+/** Game seconds the boss step's real bullet moves a frame, and the frames it is awaited: its 5 s lifetime (`BulletPool`'s
+ *  `BULLET_LIFETIME_MS`, which a fixed step turns off) in those steps, so a bullet that would have expired in play misses. */
+const BOSS_BULLET_STEP = 0.25
+const BOSS_BULLET_FRAMES = 5 / BOSS_BULLET_STEP
+
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, openShot = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [] } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3101,7 +3172,7 @@ async function bossCheck(page, check) {
   await page.evaluate((t) => {
     if (t !== null) window.__SC_TEST__.rideTo = t
     window.__SC_TEST__.setTimeScale(0)
-  }, summonAt ?? rideTo)
+  }, summonAt ?? towShots[0]?.at ?? rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   // The summoned boss stays `incoming` until its tell has run a frame, so the tell and its event are covered too.
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
@@ -3110,8 +3181,16 @@ async function bossCheck(page, check) {
   const tellHeard = tellEvent === null || ((await events()).tell[tellEvent] ?? 0) > (toldBefore[tellEvent] ?? 0)
   // A couple of frames so it is placed and drawn.
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
-  if (summonAt !== null) await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, rideTo)
+  // Level 1's catch (#1888): the car jumped through the tow's start, the boss stepped onto its place at each, then shot.
+  for (const shot of towShots) {
+    await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, shot.at)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    await stepBoss(page, TOW_SHOT_SETTLE_S, {})
+    await page.screenshot({ path: path.join(OUT, `${level}-${shot.name}.png`), timeout: SHOT_TIMEOUT })
+  }
+  if (summonAt !== null || towShots.length) await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  if (towShots.length) await stepBoss(page, TOW_SHOT_SETTLE_S, {})
   const settled = await stepBoss(page, settleS, { exposed: minOnScreen, projectiles: minProjectiles })
   const tell = await page.evaluate(() => window.__SC_TEST__.waveEvents.filter((e) => e.kind === 'incoming').map((e) => e.label))
   const before = await boss()
@@ -3142,23 +3221,36 @@ async function bossCheck(page, check) {
   // One real bullet at an exposed weak point, which only the boss's weak points can take (`bulletsHitOnly`): on the
   // nightly (#1046) the shots at the Golden Blimp and the volcano each killed an enemy crossing the bullet's path from
   // the muzzle instead, most likely a bird flown back round in front of the rider (#1020). Time frozen, bullets stepping
-  // 0.25 s a frame.
+  // `BOSS_BULLET_STEP` a frame, and the hit awaited in the page for the bullet's lifetime in those steps, whatever the
+  // frame rate (#1939: the Magma Titan stands ~10 steps out, and a wall-clock wait of 8 s gave a slow runner too few frames).
   const target = before.exposed.find((e) => e.onScreen)
   let bulletHit = false
   let bulletKills = 0
+  let bulletFlight = null
   if (target) {
     const killsBefore = (await getStats(page)).kills
     await page.waitForTimeout(100) // past the pool's fire delay
-    await page.evaluate(({ x, y }) => {
-      window.__SC_TEST__.bulletStep = 0.25
-      window.__SC_TEST__.bulletsHitOnly = 'boss:'
-      window.__SC_TEST__.fireShot(x, y)
-    }, { x: target.ndcX, y: target.ndcY })
-    bulletHit = await pollUntil(page, async () => (await events()).hit > 0, { ms: 8000, frames: 8, pollMs: 200 })
-    await page.evaluate(() => {
-      window.__SC_TEST__.bulletStep = null
-      window.__SC_TEST__.bulletsHitOnly = null
-    })
+    bulletFlight = await page.evaluate(({ x, y, step, maxFrames, deadlineMs }) => new Promise((resolve) => {
+      const s = window.__SC_TEST__
+      const hitsBefore = s.bossEvents.hit
+      s.bulletStep = step
+      s.bulletsHitOnly = 'boss:'
+      const fired = s.fireShot(x, y)
+      const f0 = s.frames
+      const deadline = Date.now() + deadlineMs
+      const frame = () => {
+        const frames = s.frames - f0
+        const hit = s.bossEvents.hit > hitsBefore
+        if (!fired || hit || frames >= maxFrames || Date.now() > deadline) {
+          s.bulletStep = null
+          s.bulletsHitOnly = null
+          return resolve({ fired, hit, frames, inFlight: s.bullets().drawn })
+        }
+        requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    }), { x: target.ndcX, y: target.ndcY, step: BOSS_BULLET_STEP, maxFrames: BOSS_BULLET_FRAMES, deadlineMs: FRAME_DEADLINE_MS })
+    bulletHit = bulletFlight.hit
     bulletKills = (await getStats(page)).kills - killsBefore
   }
 
@@ -3201,6 +3293,18 @@ async function bossCheck(page, check) {
   // A last phase shut until it has surfaced (the Guardian's heart, open once its head is down across the rails, #1419).
   if (midway.exposed.length === 0) midway = await boss()
   await page.screenshot({ path: path.join(OUT, `${level}-${midShot}.png`), timeout: SHOT_TIMEOUT })
+  if (openShot) {
+    if ((await stepBoss(page, OPEN_SHOT_SETTLE_S, { open: openShot.id })) === null) problems.push(`${openShot.id} never open on screen for ${openShot.name}`)
+    await page.screenshot({ path: path.join(OUT, `${level}-${openShot.name}.png`), timeout: SHOT_TIMEOUT })
+    const viewport = page.viewportSize()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await waitFrames(page, 2, { minMs: 300, maxMs: 5000 })
+    const onPhone = (await boss()).exposed.some((e) => e.id === openShot.id && e.onScreen)
+    await page.screenshot({ path: path.join(OUT, `${level}-${openShot.name}-phone.png`), timeout: SHOT_TIMEOUT })
+    await page.setViewportSize(viewport)
+    await waitFrames(page, 2, { minMs: 300, maxMs: 5000 })
+    if (!onPhone) problems.push(`${openShot.id} off screen in the portrait phone frame (${level}-${openShot.name}-phone.png)`)
+  }
   // Ducked back for her last phase: the ride's last stretch past her, for a look that it stays clear of her bust.
   // A rock that landed there (#1498): its pass shot shows the broken span with the car over it.
   for (const t of breakAt) if (!(await page.evaluate((f) => window.__SC_TEST__.breakTrackAt(f), t))) problems.push(`no breakable span at ${t} to break`)
@@ -3285,7 +3389,7 @@ async function bossCheck(page, check) {
     problems.push(`at arrival the exposed weak points are [${result.exposedAtStart}] (want only ${firstPrefixes.join('* / ')}*)`)
   if (!target) problems.push('no exposed weak point on screen to shoot')
   else if (!bulletHit)
-    problems.push(`a real bullet at an exposed weak point never hit it (boss:hit)${bulletKills ? `: it killed ${bulletKills} other enemy in its way` : ''}`)
+    problems.push(`a real bullet at an exposed weak point never hit it (boss:hit)${bulletFlight.fired ? ` in ${bulletFlight.frames} steps of ${BOSS_BULLET_STEP} s (${bulletFlight.inFlight} still in flight)` : ': fireShot fired nothing'}${bulletKills ? `: it killed ${bulletKills} other enemy in its way` : ''}`)
   if (JSON.stringify(result.exposedMidway) !== JSON.stringify(lastPhase))
     problems.push(`after the first phase the exposed weak points are [${result.exposedMidway}] (want [${lastPhase}])`)
   if (!(midway.hpFraction < before.hpFraction)) problems.push(`hp did not drop (${before.hpFraction} -> ${midway.hpFraction})`)
@@ -4868,6 +4972,10 @@ async function countdownCheck(page, levelId) {
   await page.waitForFunction(() => window.__SC_TEST__.initTimings().titleFrame !== undefined, null, { timeout: 30000, polling: 100 }).catch(() => {})
 
   // 1. The loading screen until the level is warm, then the intro, left to run its length.
+  // Parks the countdown on Ready once it comes (the intro runs its own clock, never held), so at ~1 fps the press check
+  // still finds it. Held from before the start (#1937): set after the intro's screenshot, one 5 s frame there let the
+  // whole countdown run out first.
+  await page.evaluate(() => { window.__SC_TEST__.holdFeedback = true })
   await start()
   const startPhase = await page.evaluate(() => window.__SC_TEST__.phase())
   const loadingShown = await page
@@ -4885,8 +4993,6 @@ async function countdownCheck(page, levelId) {
     await waitFrames(page, 1, { maxMs: 30000 })
     await page.screenshot({ path: path.join(OUT, `${levelId}-intro.png`), timeout: SHOT_TIMEOUT })
   }
-  // Parks the countdown on Ready once it comes (the intro runs its own clock, never held), so at ~1 fps the press check still finds it.
-  await page.evaluate(() => { window.__SC_TEST__.holdFeedback = true })
   const reachedCountdown = await waitPhase('countdown', 30000)
   const introRun = await page.evaluate(() => {
     const api = window.__SC_TEST__
@@ -6005,6 +6111,9 @@ async function run() {
   // 4. Leaving the tab pauses the run and never drains the timer; then 4b. the pause menu on the same page (pause.png)
   if (has('pause') && first) {
     const h = await newPage()
+    // A slow runner's long frames are what let enemies change across the hide (#1938): `--cpu-throttle` reproduces it here too.
+    const cdp = CPU_THROTTLE > 1 ? await h.ctx.newCDPSession(h.page) : null
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE })
     const r = await step(async () => {
       const r = await hiddenPauseCheck(h.page, first)
       r.errors = [...h.errors, ...(await h.page.evaluate(() => window.__SC_TEST__.errors))]
@@ -6012,6 +6121,7 @@ async function run() {
       r.ok = r.problems.length === 0
       return r
     }, 'hidden-pause', first)
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     await step(async () => {
       const m = await pauseMenuCheck(h.page, first)
       m.errors = [...h.errors, ...(await h.page.evaluate(() => window.__SC_TEST__.errors))].slice(r.errors.length)
@@ -6205,7 +6315,7 @@ async function run() {
       : ` levelTime=${r.levelTime?.toFixed(1)}s draws=${r.drawCalls} tris=${r.triangles} avgFrameMs=${r.avgFrameMs?.toFixed(1)}${sceneSummary(r.scene)}${en}` +
         ` particles=${r.particles?.points ?? '-'}${r.particles?.boostPoints ? `+${r.particles.boostPoints}` : ''}` +
         ` kills=${r.kills} (autofire ${r.combat.autofireKills}, shots ${r.combat.shotsFired}, mouse shots ${r.combat.mouseShots}) score=${r.score}` +
-        ` audioBurst=${burstSummary(r.combat.audioBurst)} translationMax=${r.combat.translationMax?.toFixed(2)} traumaMax=${r.combat.traumaMaxDeg?.toFixed(2)}° weight=${weightSummary(r.combat.cameraWeight)} gunAimErr=${r.combat.freshShot?.aimErrorDeg?.toFixed(0)}° aimJump=${r.combat.freshShot?.aimJump?.aimErrorDeg?.toFixed(0)}°(turn ${r.combat.freshShot?.aimJump?.jumpDeg?.toFixed(0)}°) bullets=${bulletSummary(r.combat.freshShot)}${r.combat.gamepad?.shots !== undefined ? ` pad=${r.combat.gamepad.shots}shots/${r.combat.gamepad.hits}hits(aim ${r.combat.gamepad.aimErrorPx?.toFixed(1)} of ${r.combat.gamepad.target?.hitPx?.toFixed(1)}px)` : ''}${r.combat.fireworks ? ` fireworks=${r.combat.fireworks.launched}/${r.combat.fireworks.bursts}` : ''}${r.combat.deaths?.lastStyle ? ` death=${r.combat.deaths.lastStyle}${r.combat.deaths.last?.onScreen ? '' : '(off-screen)'}` : ''}${resultsSummary(r.results)}${r.combat.killCheckSkipped ? ' killEvent=skipped(level timed out)' : ''}${programGrowthSummary(r.shaders)}${throttleSummary(r.throttled)}`
+        ` audioBurst=${burstSummary(r.combat.audioBurst)} translationMax=${r.combat.translationMax?.toFixed(2)} traumaMax=${r.combat.traumaMaxDeg?.toFixed(2)}° weight=${weightSummary(r.combat.cameraWeight)} gunAimErr=${r.combat.freshShot?.aimErrorDeg?.toFixed(0)}° aimJump=${r.combat.freshShot?.aimJump?.aimErrorDeg?.toFixed(0)}°(turn ${r.combat.freshShot?.aimJump?.jumpDeg?.toFixed(0)}°) bullets=${bulletSummary(r.combat.freshShot)}${r.combat.gamepad?.shots !== undefined ? ` pad=${r.combat.gamepad.shots}shots/${r.combat.gamepad.hits}hits(aim ${r.combat.gamepad.aimErrorPx?.toFixed(1)} of ${r.combat.gamepad.target?.hitPx?.toFixed(1)}px)` : ''}${r.combat.fireworks ? ` fireworks=${r.combat.fireworks.launched}/${r.combat.fireworks.bursts}` : ''}${r.combat.deaths?.lastStyle ? ` death=${r.combat.deaths.lastStyle}${r.combat.deaths.last?.onScreen ? '' : '(off-screen)'}${r.combat.deaths.killStyle && r.combat.deaths.killStyle !== r.combat.deaths.lastStyle ? ` kill=${r.combat.deaths.killStyle}` : ''}` : ''}${resultsSummary(r.results)}${r.combat.killCheckSkipped ? ' killEvent=skipped(level timed out)' : ''}${programGrowthSummary(r.shaders)}${throttleSummary(r.throttled)}`
     console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.id.padEnd(10)}${r.frames === undefined ? '' : ` frames=${r.frames} in ${r.frameSeconds.toFixed(1)}s`}${extra}${note ? '' : ` ${r.seconds.toFixed(0)}s`}${r.problems?.length ? ' — ' + r.problems.join('; ') : ''}`)
     if (r.perfGate?.knownOver && r.perfGate.over.length) console.log(`     WARN over budget (known, ${r.perfGate.knownOver}): ${r.perfGate.over.join(', ')}`)
     for (const e of r.errors.slice(0, 5)) console.log(`     ${e}`)
@@ -6239,7 +6349,8 @@ async function redeployedMidRun() {
 
 /**
  * A --shard run's smokeSeconds budget (#353), judged by `shardTime.mjs` (#394: scaled up on a runner whose ride rendered
- * slower than its level's `smokeRideMsPerFrame`, #1148, or in a shard with no ride whose render probe did, #1804; #487: over it warns, past FAIL_FACTOR times it fails): enforced
+ * slower than its level's `smokeRideMsPerFrame`, #1148, or in a shard with no ride whose render probe did, #1804, or that built
+ * the commit slower, SC_BUILD_SECONDS from ci.yml, #1935; #487: over it warns, past FAIL_FACTOR times it fails): enforced
  * on CI only, where WATCHDOG_FACTOR times the budget also stops the run before the job timeout.
  */
 function startTimeBudget(runStarted) {
@@ -6250,6 +6361,8 @@ function startTimeBudget(runStarted) {
   const shardRideNormal = BUDGETS.smokeRideMsPerFrame?.[shard]
   const probeNormal = normalProbeMsPerFrame(BUDGETS.smokeRideMsPerFrame?.level1)
   const enforced = !!process.env.CI
+  // How long CI took to build this commit on this runner (ci.yml), a second reading of its speed (#1935).
+  const buildSeconds = Number(process.env.SC_BUILD_SECONDS) || null
   const annotate = (level, text) => process.env.GITHUB_ACTIONS && console.log(`::${level} title=smoke ${shard}::${text}`)
   if (enforced) {
     const limit = WATCHDOG_FACTOR * budget
@@ -6266,9 +6379,9 @@ function startTimeBudget(runStarted) {
   return {
     result(seconds, probeMs) {
       const { source, msPerFrame, normalMsPerFrame } = runnerMeasure({ results, shardRideNormal, probeMs, probeNormal })
-      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced, source })
+      const { ok, level, text, render, build, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced, source, buildSeconds })
       annotate(level, text)
-      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, source, msPerFrame, normalMsPerFrame, slowness, allowed, failsAt, errors: [] }
+      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, source, msPerFrame, normalMsPerFrame, buildSeconds, render, build, slowness, allowed, failsAt, errors: [] }
     },
   }
 }

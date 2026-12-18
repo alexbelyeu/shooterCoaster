@@ -8,6 +8,7 @@ import { rides } from './rides'
 import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { DESERT_ENEMY_WARMUP } from '@/entities/enemies/desertEnemyAssets'
 import { GIANT_SCORPION_WARMUP } from '@/entities/bosses/giantScorpionAssets'
+import { ambience } from './ambience'
 
 /** The desert world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
@@ -15,6 +16,7 @@ export const world: World = {
   enemies: { crow: Crow, scorpion: Scorpion },
   bosses: { giantScorpion: GiantScorpion },
   warmup: [...BIRD_WARMUP, ...DESERT_ENEMY_WARMUP, ...GIANT_SCORPION_WARMUP],
+  ambience,
   rides,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),

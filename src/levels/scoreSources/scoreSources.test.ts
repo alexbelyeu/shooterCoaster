@@ -21,7 +21,7 @@ describe('score sources', () => {
 
   it('leave a level with no enemies, boss or mechanic its own score and the hidden golden target', () => {
     const level1 = getLevelConfig('level1')!
-    const bare: LevelConfig = { ...level1, enemies: [], boss: undefined, goldenBalloons: 0, ride: undefined, barkerCall: undefined }
+    const bare: LevelConfig = { ...level1, enemies: [], boss: undefined, goldenBalloons: 0, ride: undefined, barkerCall: undefined, mechanics: undefined }
     const multiplier = COMBO_TIERS[TOP_TIER].multiplier
     expect(scoreLimits(bare)).toEqual({
       maxScore: (bare.maxScore + GOLDEN_TARGET.score) * multiplier,
@@ -42,7 +42,7 @@ describe('score sources', () => {
     const litWave = bats.find((w) => !w.echo)!
     expect(echo.killBonus!(level10, litWave)).toBe(ECHO_KILL.score)
 
-    const songless: LevelConfig = { ...level10, id: 'songless' }
+    const songless: LevelConfig = { ...level10, id: 'songless', mechanics: undefined }
     expect(echo.maxScore!(songless)).toBe(0)
     expect(echo.killBonus!(songless, litWave)).toBe(0)
     expect(echo.killBonus!(songless, bats.find((w) => w.echo)!)).toBe(ECHO_KILL.score)

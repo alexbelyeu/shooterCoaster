@@ -10,6 +10,7 @@ import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { BARKER_CALL, CALL_COLOURS, barkerCallBonus } from './barkerCall'
 import { BALLOON_SPLIT } from './balloonSplit'
 import { belayMaxBonus } from '@/combat/belay'
+import { STONE_GAZE } from '@/combat/stoneGaze'
 import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 import { shippedLevels } from './shippedLevels'
@@ -33,12 +34,12 @@ const expectedMaxScore = (l: LevelConfig) =>
   mooringsMaxScore(l) +
   thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
-  // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
-  (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0) +
+  // Level 5's plug (#1379, `mechanics.volcanoPlug`).
+  (l.mechanics?.volcanoPlug ? UNCORKED.score : 0) +
   // The gym's catch (#1393, `biomes/gym/TheCatch.tsx`, on every gym ride).
   (l.biome === 'gym' ? THE_CATCH.score : 0) +
-  // Level 10's Singing Geode, its ride's (#1413, `LevelRide.singingGeode`).
-  (shippedLevel(l.id).singingGeode ? GEODE_SINGS.score : 0)
+  // Level 10's Singing Geode (#1413, `mechanics.singingGeode`).
+  (l.mechanics?.singingGeode ? GEODE_SINGS.score : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -73,7 +74,7 @@ describe('LevelRegistry', () => {
 
   it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
     const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
-    expect(optedIn((l) => !!l.ride?.highStriker)).toEqual(['level1:themePark'])
+    expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
     expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
   })
@@ -95,17 +96,17 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5413, Yeti 3340, Magma Titan 3926, Medusa 3890, Helicopter 3790, Temple Guardian 3635, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3665, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
       ['level2', 'giantScorpion', 3705],
-      ['level3', 'kraken', 5413],
+      ['level3', 'kraken', 5426],
       ['level4', 'yeti', 3340],
       ['level5', 'magmaTitan', 3926],
-      ['level6', 'medusa', 3890],
+      ['level6', 'medusa', 3998],
       ['level7', 'helicopter', 3790],
-      ['level8', 'templeGuardian', 3635],
+      ['level8', 'templeGuardian', 3665],
       ['level9', 'stormRoc', 3650],
       ['level10', 'mineWyrm', 5125],
     ])
@@ -142,11 +143,23 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it("one eruption wave in the Inferno, released by its ride's plug, before the Magma Titan, whose tell is the final eruption", () => {
+  it('only formation waves are drawn at a scale, and only the Medusa stare rats (#1904)', () => {
+    const scaled = levels.flatMap((l) => l.enemies.filter((w) => w.scale !== undefined).map((w) => ({ level: l.id, w })))
+    expect(scaled.length).toBeGreaterThan(0)
+    for (const { level, w } of scaled) {
+      expect(level).toBe('level6')
+      expect(w.releasedBy).toBe(STONE_GAZE.event)
+      // `EnemySpawner` passes `scale` from a formation's placement only.
+      expect(w.formation && w.formation !== 'scatter').toBe(true)
+      expect(w.scale!).toBeGreaterThan(1)
+    }
+  })
+
+  it("one eruption wave in the Inferno, released by its plug, before the Magma Titan, whose tell is the final eruption", () => {
     const level5 = getLevelConfig('level5')!
     const eruptions = level5.enemies.filter((w) => w.releasedBy === UNCORKED.event)
     expect(eruptions).toHaveLength(1)
-    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!shippedLevel(l.id).volcanoPlug)
+    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!l.mechanics?.volcanoPlug)
     expect(eruptions[0].spawnDelay!).toBeLessThan(pacingTimes().bossAt)
     expect(level5.boss?.type).toBe('magmaTitan')
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)
@@ -200,8 +213,17 @@ describe('LevelRegistry', () => {
     }
   })
 
+  it('a dune slip (#1364) is a desert level\'s with one `slip` wave, and every such level has one', () => {
+    const withSlip = levels.filter((l) => l.mechanics?.duneSlip)
+    expect(withSlip.map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.slip)).map((l) => l.id))
+    for (const l of withSlip) {
+      expect(l.biome).toBe('desert')
+      expect(l.enemies.filter((w) => w.slip)).toHaveLength(1)
+    }
+  })
+
   it('a haboob (#1363) is a desert level\'s, timed from its sandstorm wave', () => {
-    const withHaboob = levels.filter((l) => l.environment.haboob)
+    const withHaboob = levels.filter((l) => l.mechanics?.haboob)
     expect(withHaboob.map((l) => l.id)).toEqual(['level2'])
     for (const l of withHaboob) {
       expect(l.biome).toBe('desert')
@@ -241,6 +263,8 @@ describe('computeMaxScore', () => {
       'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 14',
       ...Array(3).fill('level10 bat 8'), 'level10 bat 6', ...Array(2).fill('level10 bat 8'), ...Array(4).fill('level10 bat 7'),
     ])
+    // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
+    expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))
   })
 
   it('flags exactly the bat waves that have flown in inside a dark section, so maxScore counts every Echo! the ride can pay', () => {
@@ -284,6 +308,25 @@ describe('computeMaxScore', () => {
       }
     }
     expect(getLevelConfig('level7')!.enemies.reduce((n, w) => n + (w.repairCrew ?? 0), 0)).toBe(2)
+  })
+
+  it('follows every flying-fish shoal (6-7 fish, one line group) with its hunting shark the same second; maxScore counts the fish the hunter sets off (#1614)', () => {
+    for (const level of levels) {
+      level.enemies.forEach((w, i) => {
+        if (w.shoal) {
+          expect(w.type, level.id).toBe('flyingFish')
+          expect(w.count, level.id).toBeGreaterThanOrEqual(6)
+          expect(w.count, level.id).toBeLessThanOrEqual(7)
+          const next = level.enemies[i + 1]
+          expect(next?.hunts, level.id).toBe(true)
+          expect(next.spawnDelay, level.id).toBe(w.spawnDelay)
+        }
+        if (w.hunts) expect(w.type, level.id).toBe('shark')
+      })
+    }
+    const level3 = getLevelConfig('level3')!.enemies
+    expect(level3.filter((w) => w.shoal).length).toBe(1)
+    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(23)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {

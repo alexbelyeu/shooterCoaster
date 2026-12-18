@@ -39,8 +39,12 @@ export const SNOW_BEANIE = '#d42e3a'
 
 // oceanEnemyAssets.ts
 export const JELLY_COLORS = ['#ff88cc', '#88ccff', '#cc88ff', '#78f0be']
-export const FFISH_BODY = '#7aa8cc'
-export const FFISH_BELLY = '#dce8f0'
+export const FFISH_BACK = '#3f6e96'
+export const FFISH_BODY = '#cfd8e0'
+export const FFISH_BELLY = '#f2f6f8'
+export const FFISH_FIN = '#b8dcef'
+export const FFISH_FIN_EDGE = '#3fd8ec'
+export const FFISH_EYE_RING = '#e6dcb4'
 
 // gymEnemyAssets.ts
 export const CLIMBER_SHIRT = '#1fa898'

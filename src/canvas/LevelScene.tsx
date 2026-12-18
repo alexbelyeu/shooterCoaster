@@ -4,8 +4,8 @@ import * as THREE from 'three'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
-import type { LevelConfig, LevelMechanics, LevelRide } from '@/types/level'
-import { runMechanics } from '@/levels/levelMechanics'
+import type { LevelConfig, LevelRide } from '@/types/level'
+import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import TrackMesh from '@/track/TrackMesh'
 import { getTrackDimensions } from '@/track/trackDimensions'
@@ -34,7 +34,7 @@ import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from 
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
-import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belay'
+import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belayEvent'
 import { BONUS_SCORED_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
@@ -51,7 +51,6 @@ import type { EnemyWave } from '@/types/level'
 
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
-const NO_MECHANICS: LevelMechanics = {}
 
 /** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered and no-kill bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
 function KillProjector() {
@@ -133,7 +132,7 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget, highStriker, volcanoPlug, singingGeode } = ride
+  const { track, walls, seaArch, goldenTarget } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
@@ -196,23 +195,18 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     [heightFn, biome, def],
   )
 
-  // Antarctica's floes (#1384) and the Inferno's Overflow (#1386): the enemies and the boss rise with the floes or the lava
-  // once the twist comes (`BiomeDefinition.standOn` reads the environment as this run has it: no Overflow in Boss Rush).
-  const overflow = !bossOnly && environment.overflow
-  const runEnvironment = useMemo(() => ({ ...environment, overflow }), [environment, overflow])
-  const levelMechanics = config.mechanics ?? NO_MECHANICS
-  const standOn = useMemo(() => {
-    const ground = def.surface ?? heightFn
-    return def.standOn?.(ground, runEnvironment, levelMechanics) ?? ground
-  }, [runEnvironment, levelMechanics, def, heightFn])
-  const bossGround = useMemo(
-    () => def.standOn?.(groundFn, runEnvironment, levelMechanics) ?? groundFn,
-    [runEnvironment, levelMechanics, def, groundFn],
-  )
   const mechanics = useMemo(
     () => runMechanics(levelId, config.mechanics, world.mechanics, { bossOnly, night }),
     [levelId, config, world, bossOnly, night],
   )
+  // Antarctica's floes (#1384) and the Inferno's Overflow (#1386): the enemies and the boss rise with the floes or the lava
+  // once the twist comes (`BiomeDefinition.standOn` reads the mechanics this run mounts: no Overflow in Boss Rush).
+  const runConfigs = useMemo(() => mountedConfigs(mechanics), [mechanics])
+  const standOn = useMemo(() => {
+    const ground = def.surface ?? heightFn
+    return def.standOn?.(ground, runConfigs) ?? ground
+  }, [runConfigs, def, heightFn])
+  const bossGround = useMemo(() => def.standOn?.(groundFn, runConfigs) ?? groundFn, [runConfigs, def, groundFn])
   const weather = useMemo(() => levelWeather(enemies), [enemies])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
@@ -270,26 +264,18 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             darkSections={track.darkSections}
             weather={weather ?? undefined}
             seaArch={seaArch}
-            highStriker={!bossOnly && !night && highStriker}
             overgrowth={!bossOnly && config.overgrowth}
-            echo={!bossOnly && enemies.some((w) => w.echo)}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
             ropeBridge={bridgeCloses}
-            volcanoPlug={volcanoPlug}
-            singingGeode={!bossOnly && singingGeode ? (track.rideV2?.beats ?? []) : undefined}
-            overflow={overflow}
             whale={environment.whale}
             maelstrom={environment.maelstrom}
             cloudParting={environment.cloudParting ? track : undefined}
             breakableSpans={spans}
             rogueWave={environment.rogueWave}
-            lavaBombs={bossOnly ? undefined : config.lavaBombs}
-            haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
-            duneSlip={slip?.site}
             mechanics={mechanics}
-            gridDown={environment.gridDown}
             ghostShift={!bossOnly && environment.ghostShift}
+            waves={enemies}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}
@@ -329,6 +315,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             slip={slip}
             surf={def.surf}
             squad={def.squad}
+            planWake={def.wake}
           />
         </TerrainContext.Provider>
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
