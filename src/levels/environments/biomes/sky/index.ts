@@ -1,6 +1,6 @@
 import type { BiomeDefinition } from '@/levels/environments/shared/types'
 import { PARTICLE_PRESETS } from '@/levels/environments/shared/particlePresets'
-import { COLOR_RAMP, HARBOUR, LANDMARK_SITE, LIGHTHOUSE } from './config'
+import { CLOUD_Y, COLOR_RAMP, HARBOUR, LANDMARK_SITE, LIGHTHOUSE, TOWER_FADE } from './config'
 import { createCloudSeaMaterial } from './cloudSea'
 import Features from './Features'
 import { skyFloor } from './skyLayout'
@@ -15,6 +15,7 @@ export const sky: BiomeDefinition = {
   trees: null,
   floor: skyFloor,
   floorAsDrawn: true,
+  towerHaze: { y: CLOUD_Y, fade: TOWER_FADE },
   createTerrainMaterial: createCloudSeaMaterial,
   Features,
   particles: PARTICLE_PRESETS.skyVapour,

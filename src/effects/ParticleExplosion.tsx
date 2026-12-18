@@ -170,6 +170,7 @@ function styleName(scaled: DeathStyle): string {
   if (style === GOLDEN_BALLOON_DEATH_STYLE) return 'goldenBalloon'
   if (style === GOLDEN_TARGET_DEATH_STYLE) return 'goldenTarget'
   if (style === JELLY_CHARGED_DEATH_STYLE) return 'jellyCharged'
+  if (style.name) return style.name
   if (style === BOSS_DEFEAT_DEATH_STYLE) return 'bossDefeat'
   // Flash Freeze (#1381): a kill's frost puff (its type's style, frost layers) and a statue's shatter.
   if (style.layers === FREEZE_DEATH_LAYERS) return 'frost'
@@ -199,7 +200,7 @@ export default function ParticleExplosionPool() {
 
   useEffect(() => {
     const { slots } = pool
-    const explode = (position: THREE.Vector3, style: DeathStyle) => {
+    const explode = (position: THREE.Vector3, style: DeathStyle, kill = false) => {
       const { index: s, clear } = pickDeathSlot(slots)
       if (clear) {
         zero(pool.glow, s)
@@ -218,12 +219,13 @@ export default function ParticleExplosionPool() {
       if (isE2E) {
         e2eDeaths.spawned += 1
         e2eDeaths.lastStyle = styleName(style)
+        if (kill) e2eDeaths.killStyle = e2eDeaths.lastStyle
         e2eDeaths.hasLast = true
         e2eDeaths.last.copy(slot.origin)
       }
     }
     setExplosionPool({ explode })
-    if (isE2E) Object.assign(e2eDeaths, { mounted: true, spawned: 0, live: 0, lastStyle: '', hasLast: false })
+    if (isE2E) Object.assign(e2eDeaths, { mounted: true, spawned: 0, live: 0, lastStyle: '', killStyle: '', hasLast: false })
     return () => {
       setExplosionPool(null)
       if (isE2E) e2eDeaths.mounted = false

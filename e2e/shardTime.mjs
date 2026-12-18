@@ -6,7 +6,8 @@
  * frame; a slow runner's budget is scaled by how much slower than a normal runner it rendered that level's ride, up to
  * MAX_RUNNER_SLOWNESS. A normal runner's ride is the level's own (budgets.json `smokeRideMsPerFrame`, #1148): the hall
  * of level 6 renders at twice level 1's cost per frame on every runner, so one figure for all read the level as the
- * runner. A shard with no ride (ui, menus, mobile, level1-steps) keeps its plain budget.
+ * runner. A shard with no ride (ui, menus, mobile, level1-steps) reads the runner from a fixed render probe instead
+ * (`runnerProbe.mjs`, #1804).
  *
  * Over that allowance is a warning, not a failure (#487: `ui shard took 2.1 min, budget 2.0` and `mobile 4.0 / 4.0`
  * failed runs with every check green): a shard fails only past FAIL_FACTOR times it. A slow creep is the watchdog's
@@ -35,13 +36,24 @@ export function runnerSlowness(msPerFrame, normalMsPerFrame) {
   return Math.min(MAX_RUNNER_SLOWNESS, Math.max(1, msPerFrame / normalMsPerFrame))
 }
 
+/**
+ * What the run measured the runner by: its rides against the shard's normal ride (`shardRideNormal`), or with no ride the
+ * probe (`probeMs`) against a normal runner's (`probeNormal`). `msPerFrame` is null when it measured neither.
+ */
+export function runnerMeasure({ results, shardRideNormal, probeMs, probeNormal }) {
+  const ride = rideMsPerFrame(results)
+  if (ride !== null) return { source: 'ride', msPerFrame: ride, normalMsPerFrame: shardRideNormal }
+  if (Number.isFinite(probeMs) && probeMs > 0) return { source: 'probe', msPerFrame: probeMs, normalMsPerFrame: probeNormal }
+  return { source: null, msPerFrame: null, normalMsPerFrame: undefined }
+}
+
 const min = (s) => (s / 60).toFixed(1)
 
 /**
  * `ok` is false only when the shard ran past FAIL_FACTOR times its allowance on CI (`enforced`); `level` is its GitHub
  * annotation level. Over the plain budget but within that passes with a warning.
  */
-export function judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced }) {
+export function judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced, source = 'ride' }) {
   const slowness = runnerSlowness(msPerFrame, normalMsPerFrame)
   const allowed = budget * slowness
   const failsAt = allowed * FAIL_FACTOR
@@ -49,7 +61,7 @@ export function judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPer
   const base = `${shard} shard took ${min(seconds)} min, budget ${min(budget)}`
   const runner =
     slowness > 1
-      ? `slow runner (ride ${Math.round(msPerFrame)} ms/frame, ${slowness.toFixed(1)}x a normal ${normalMsPerFrame}) allows ${min(allowed)}`
+      ? `slow runner (${source} ${Math.round(msPerFrame)} ms/frame, ${slowness.toFixed(1)}x a normal ${normalMsPerFrame}) allows ${min(allowed)}`
       : ''
   if (seconds <= budget) return { ok: true, level: 'notice', text: base, ...judged }
   if (seconds <= allowed) return { ok: true, level: 'warning', text: `${base}: over, within what a ${runner}`, ...judged }

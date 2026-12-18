@@ -136,8 +136,9 @@ const slot = (root: V3, out: V3, phase: number, period: number, offset: number, 
 })
 
 /**
- * Four from the sides of her curls first, four more (faster) from below and above them, then the crown snake: it dips
- * forwards over her brow before it rears, so its head stands low enough over hers to stay in the rider's view (#856).
+ * Four from the sides of her curls first, four more (faster) from below and above them, the two of her stare over her
+ * brow (#1752), then the crown snake: it dips forwards over her brow before it rears, so its head stands low enough
+ * over hers to stay in the rider's view (#856).
  */
 export const SNAKE_SLOTS: readonly SnakeSlot[] = [
   slot([95, 75, 15], [0.85, 0.45, 0.35], 0, 3, 0),
@@ -148,14 +149,10 @@ export const SNAKE_SLOTS: readonly SnakeSlot[] = [
   slot([-112, 15, 0], [-0.95, 0.05, 0.35], 1, 2.2, 1.4),
   slot([30, 158, 0], [0.3, 0.9, 0.3], 1, 2.2, 0.85),
   slot([-30, 158, 0], [-0.3, 0.9, 0.3], 1, 2.2, 1.95),
+  slot([46, 106, 48], [0.35, 0.35, 0.87], 2, 2.4, 0.4, 120, 19),
+  slot([-46, 106, 48], [-0.35, 0.35, 0.87], 2, 2.4, 1.6, 120, 19),
   slot([0, 172, -5], [0, -0.26, 0.97], 3, 2.6, 0.6, 130, 25),
 ]
-
-/**
- * The jewel each side of the bridge of her nose (root-local, x by side), on her face (`medusaAssets.ts` places them there,
- * `medusaMotion.test.ts` holds the two together): her stare's weak points (#1395), between the snakes and the crown snake.
- */
-export const MEDUSA_JEWEL = { at: [11.5, 51, 70] as V3, size: 4.2 } as const
 
 // ── The Temple Guardian: `guardianMotion.hot.ts` ──
 
@@ -166,8 +163,10 @@ export const GUARDIAN_BODY = {
   armLength: 280,
   /** The head's centre, on its neck. */
   head: [0, 520, 40] as const,
-  /** Weak points: the two glyphs on its chest, its eyes, the glyph on its brow. */
+  /** Weak points: the two glyphs on its chest, its eyes; its brow, where its heart goes when it rears up (#1419). */
   chestGlyph: [150, 262, 186] as const,
   eye: [95, 515, 186] as const,
   brow: [0, 620, 230] as const,
+  /** Its heart (#1419), set in the back wall of its throat (`GUARDIAN_THROAT`), facing the car riding in. */
+  heart: [0, 430, 42] as const,
 } as const

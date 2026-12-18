@@ -7,6 +7,7 @@ import { distanceAtT } from './arcLength.hot'
 import { TRACK_TUNNEL_EVENT, getTunnelDims } from './setPieces'
 import { tunnelAt, tunnelDepth } from './tunnelRide.hot'
 import { setRideProgress, setRideSeat } from './rideProgress.hot'
+import { draggedFrames } from './rideDrag.hot'
 import { curveTangentY, type RideSpeeds, type RideState } from './ridePhysics'
 import { advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStartingAt, rideStepFrames, rideStopShare, rideTopShare, rideZone } from './ridePhysics.hot'
 import { planFastestLeadT } from './rideV2'
@@ -34,7 +35,10 @@ import {
 import { introStartedAt, setCameraOffSeat } from '@/core/introShot'
 import { buildIntroTour } from './introTour'
 import { createSeatPose, seatPose } from './seatPose.hot'
+import { comfortLook, createComfortHeading, resetComfortHeading, viewUp } from './comfortView.hot'
 import { offRails, routeCurve, routeSpeedScale } from './mechanics.hot'
+import { towOf } from './mechanics'
+import { TOW_JOLT, towJolt } from './towCatch.hot'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { RideMechanic } from '@/types/level'
 
@@ -98,8 +102,11 @@ export default function CoasterCamera({
     rig: { lateral: 0, vertical: 0, speed: 0, speedNorm: 0, descent: 0, lifting: false } as RigInput,
     angles: { pitch: 0, yaw: 0, roll: 0 } as RigAngles,
     rumble: { pitch: 0, yaw: 0, roll: 0 } as ShakeAngles,
+    comfortLook: new THREE.Vector3(),
   })
   const lookDir = useRef(new THREE.Vector3())
+  /** Reduced camera motion's held heading (#1823). */
+  const comfortHeading = useRef(createComfortHeading())
   const lookSnapped = useRef(false)
   const rig = useRef(createRigState())
   const streaks = useRef<StreakDrive>({ opacity: 0, time: 0 })
@@ -110,6 +117,7 @@ export default function CoasterCamera({
   const lastZone = useRef<ReturnType<typeof rideZone>>(null)
   const tunnelRamp = useMemo(() => getTunnelDims(trackScale).ramp, [trackScale])
   const tangentY = useMemo(() => curveTangentY(curve), [curve])
+  const tow = useMemo(() => towOf(mechanics), [mechanics])
   /** The tunnel the car is in (-1: none), for `track:tunnel` enter / exit. */
   const tunnelIndex = useRef(-1)
   useEffect(() => {
@@ -284,7 +292,8 @@ export default function CoasterCamera({
     // turned into a bend late on a fast runner, and saw different enemies there than on a slow one (#469).
     const effectiveDelta = (e2eRide === null ? frameDelta : levelTimeStep(frameDelta)) * (store.timeScale ?? 1)
     const rideFrames = e2eRide === null ? rideStepFrames(speeds, effectiveDelta) : e2eRide * (store.timeScale ?? 1) * 60
-    advanceRide(ride.current, tangentY, speeds, rideFrames)
+    // A snag (level 8's creepers, `snags.hot.ts`) holds the ride back for a moment; the Medusa's broken stare lets it lurch on.
+    advanceRide(ride.current, tangentY, speeds, draggedFrames(rideFrames, ride.current.time))
     const t = ride.current.progress
     setRideProgress(t)
     const dist = distanceAtT(table, t)
@@ -298,6 +307,12 @@ export default function CoasterCamera({
 
     const route = store.route
     const pose = seatPose(curve, table, t, trackScale, heightOffset, seat.current, mechanics, rideStopShare(ride.current, speeds), route)
+    const settings = useSettingsStore.getState()
+    const steady = settings.reducedCameraMotion
+    // The tow's catch (#1888): the car drops on the line as it takes its weight and springs back. Reduced camera motion
+    // keeps only the path's own motion.
+    const jolt = tow && !steady ? towJolt((dist - tow.from * table.length) / tow.speed) : 0
+    if (jolt !== 0) pose.eye.addScaledVector(pose.up, -jolt * TOW_JOLT.depth * heightOffset)
     cam.position.copy(pose.eye)
     setRideSeat(pose.eye.x, pose.eye.z)
     const velocityNorm = rideSpeedNorm(ride.current, speeds)
@@ -328,9 +343,11 @@ export default function CoasterCamera({
     } else {
       dir.lerp(pose.look, smoothingFactor(effectiveDelta, LOOK_RESPONSE)).normalize()
     }
-    _lookAt.current.copy(pose.eye).add(dir)
+    // Reset while off too, so turning it on mid-ride starts from this look, not a stale heading.
+    if (jumped || !steady) resetComfortHeading(comfortHeading.current)
+    _lookAt.current.copy(pose.eye).add(steady ? comfortLook(dir, comfortHeading.current, s.comfortLook) : dir)
     // The view's up follows the rails' roll through an inversion (#698): no flip at the vertical, no gimbal snap.
-    cam.up.copy(pose.up)
+    viewUp(pose.up, steady, cam.up)
     cam.lookAt(_lookAt.current)
 
     // GO, or a v2 ride's launch zone: the car is shoved (FOV kick, view tipped up) with the launch whoosh.
@@ -342,7 +359,7 @@ export default function CoasterCamera({
     atStation.current = beforeGo
     lastZone.current = zone
 
-    const motionScale = effectiveShakeScale(useSettingsStore.getState().screenShake, prefersReducedMotion())
+    const motionScale = effectiveShakeScale(settings.screenShake, prefersReducedMotion(), steady)
     const r = stepRig(rig.current, input, effectiveDelta, trackScale)
     const view = rigAngles(r, s.angles)
     const roll = view.roll * motionScale
@@ -354,6 +371,7 @@ export default function CoasterCamera({
       cam.rotateY(view.yaw * motionScale + rumble.yaw)
       cam.rotateZ(roll + rumble.roll)
     }
+    if (jolt !== 0) cam.rotateX(-jolt * TOW_JOLT.pitch * motionScale)
 
     const k = shake.current
     let traumaDeg = 0
@@ -388,12 +406,18 @@ export default function CoasterCamera({
       w.roll = roll * RAD_TO_DEG
       w.pitch = pitch * RAD_TO_DEG
       w.fovKick = cam.fov - effectiveFov.current
+      w.seatTilt = Math.acos(Math.min(Math.max(pose.up.y, -1), 1)) * RAD_TO_DEG
       w.maxRoll = Math.max(w.maxRoll, Math.abs(w.roll))
       w.maxPitch = Math.max(w.maxPitch, Math.abs(w.pitch))
       w.maxFovKick = Math.max(w.maxFovKick, w.fovKick)
       w.speed = r.speedNorm
       w.streaks = wind.opacity
       w.maxStreaks = Math.max(w.maxStreaks, wind.opacity)
+      if (w.speed > w.peak.speed) {
+        w.peak.speed = w.speed
+        w.peak.streaks = wind.opacity
+        w.peak.roll = Math.abs(w.roll)
+      }
       const feel = w.feel
       feel.launch = r.launch
       feel.dip = dipAmount(r)

@@ -1,7 +1,7 @@
 import { SCORE_VALUES } from '@/levels/scoring'
 import type { BossType } from '@/types/level'
 import type { BossSpec, WeakPointSpec } from './bossModel'
-import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_JEWEL, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
+import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
 
 /** Local frame: +x = nose; the root sits near the middle of hull + tow chain. */
 export const BLIMP_LAYOUT = {
@@ -67,7 +67,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   weakPoints: [
     ...blimpBalloons,
     ...blimpCells,
-    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1 },
+    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1, glances: true },
   ],
 }
 
@@ -118,11 +118,14 @@ export const GIANT_SCORPION: BossSpec = {
   ],
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 11 and chest 6 keep it fighting 12 s now its rise stays in sight (#937: fists 8 fell to 10.5 s); 28 hp is also the most the boss step's 20 s window at 2 hits a second allows. */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 11, score: 60, phase: 0 })
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 9 and chest 10 (#1385): it fights on aboard the train, and at fists 11 the boss step's fight ran 21 s, over its 20 s window. */
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 9, score: 60, phase: 0 })
 
-/** Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. */
-export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65 } as const
+/**
+ * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
+ * unshot it splats over the view and breaks the combo, as a brute's thrown snowman does (#1746).
+ */
+export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65, label: 'Dodged!' } as const
 
 export const YETI: BossSpec = {
   name: 'The Yeti',
@@ -132,7 +135,7 @@ export const YETI: BossSpec = {
   weakPoints: [
     yetiFist('fist-l'),
     yetiFist('fist-r'),
-    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 6, score: 0, phase: 1 },
+    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 10, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
   arriveOnRide: true,
@@ -147,8 +150,9 @@ const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
  * The vents and the heart first, then the crown: the heart open only on the beat and the vents shut while it is (`titanShut`,
  * #1059); the vents outlast the first beat, so something is open from the first beat on, and the heart goes in one window.
  * Then the surge (#1389, `titanSurge.hot.ts`): it rides a wall of lava after the backwards car with the crown always open,
- * and the run ends on its fall. The crown's hp holds the fight to about 15 s at the pacing step's
- * `PLAYER_HITS_PER_SECOND`, so it falls at ~55 s, before the backwards stretch ends.
+ * and the run ends on its fall. The crown's hp holds the fight to about 13 s at the pacing step's
+ * `PLAYER_HITS_PER_SECOND` (the ride review wants 12 or more), so it falls at ~53 s, before the backwards stretch ends, and
+ * the boss step's slower player (2 hits a second, 3 s to settle, 2 for the dive and the crest) clears it inside its 20 s (#1781).
  */
 export const MAGMA_TITAN: BossSpec = {
   name: 'The Magma Titan',
@@ -159,39 +163,27 @@ export const MAGMA_TITAN: BossSpec = {
     titanVent('vent-l', 1),
     titanVent('vent-r', -1),
     { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 4, score: 60, phase: 0 },
-    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 20, score: 0, phase: 1 },
+    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 15, score: 0, phase: 1 },
   ],
   endsRun: true,
 }
 
-/** Placed every frame at the head of its snake (Medusa.tsx), so no offset; the crown snake (the last slot) is bigger. */
-const medusaSnakes: WeakPointSpec[] = SNAKE_SLOTS.map((s, i) =>
-  s.phase === 3
-    ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
-    : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
-)
-
-/** The jewels beside her nose (#1395): lit while her stare turns the hall to stone; both shot break it. */
-const medusaJewels: WeakPointSpec[] = [1, -1].map((side) => ({
-  id: `jewel-${side > 0 ? 'l' : 'r'}`,
-  radius: 11 * MEDUSA_SIZE,
-  offset: [side * MEDUSA_JEWEL.at[0], MEDUSA_JEWEL.at[1], MEDUSA_JEWEL.at[2]],
-  hp: 5,
-  score: 0,
-  phase: 2,
-}))
-
 /**
- * Four snakes, four more, the stone gaze, then the crown snake: shoot every snake in her hair, each only as it strikes
- * (`snakeShut`, #1059); after the first eight her jewels light and her stare turns the hall to stone until both are shot
- * (#1395); then the crown snake. The snakes come first, in `SNAKE_SLOTS`' order (Medusa.tsx lays them by index), the
- * jewels after. Hp for a fight the smoke's boss step clears inside its 20 s at 2 hits a second (#452).
+ * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
+ * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
+ * 20 s at 2 hits a second (#452).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
   tell: { seconds: 2.5, label: 'The Starr Awakens!' },
   reward: 500,
-  weakPoints: [...medusaSnakes, ...medusaJewels],
+  weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
+    s.phase === 3
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
+      : s.phase === 2
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 5, score: 0, phase: 2 }
+        : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
+  ),
 }
 
 /** Local frame: +z = nose, +y up; the root is the cabin's centre. */
@@ -205,7 +197,8 @@ export const HELI_LAYOUT = {
 
 /**
  * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
- * and round the rooftop circuit (#1408): its hp keeps it up into the circuit at the pacing step's hit rate.
+ * and round the rooftop circuit (#1408): its hp and its hub's lunges (`HUB_LUNGE`) keep it up into the circuit at the pacing
+ * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up.
  */
 export const HELICOPTER: BossSpec = {
   name: 'The Helicopter',
@@ -216,27 +209,34 @@ export const HELICOPTER: BossSpec = {
     { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
     { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 30, score: 0, phase: 1 },
   ],
+  endsRun: true,
 }
 
-/** Local frame: +z = beak, +y up; the root is the middle of its body, the wings hinged at its shoulders. */
+/**
+ * The Kite Fortress's layout (#1755; it keeps the Storm Roc's `ROC_` names). Local frame: +z faces the rider, +y up; the
+ * root is the middle of its central cell, a wing sail hinged at each side of it.
+ */
 export const ROC_LAYOUT = {
-  /** The right wing's hinge; the left mirrors it. */
-  shoulder: [64, 24, 4],
-  /** The right wing's tip (its longest primary's end), in the wing's own frame from the hinge. */
-  wingTip: [480, 0, -35],
-  wingGem: [70, 30, 34],
-  chestGem: [0, -14, 96],
+  /** The right wing sail's hinge; the left mirrors it. */
+  shoulder: [130, 0, 0],
+  /** The top of the right wing's outer cell, in the wing's own frame from the hinge: where its arcs strike from. */
+  wingTip: [500, 130, 0],
+  /** A storm lantern, hung in front of the gap between its wing sail's two tiers. */
+  wingGem: [236, 0, 34],
+  /** The storm core, caged in the open middle of its central cell. */
+  chestGem: [0, 0, 40],
 } as const
 
 /** Ball lightning: a 20-point kill each; ~8 fit in its fight, the cap is what the server allows. */
 export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const
 
 /**
- * Sky Harbour's finale (#1174): the two wing-joint gems, then the chest gem, each shut while its wings beat (`gemsShut`,
- * #1059). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND`.
+ * Sky Harbour's finale (#1174, the Kite Fortress since #1755): the two storm lanterns on its wing sails, then its storm
+ * core, each shut while its sails shudder (`gemsShut`, #1059). Hp for a fight of 12 s or more at the pacing step's
+ * `PLAYER_HITS_PER_SECOND`.
  */
 export const STORM_ROC: BossSpec = {
-  name: 'The Storm Roc',
+  name: 'The Kite Fortress',
   tell: { seconds: 2.5, label: 'Thunder Below!' },
   reward: 400,
   weakPoints: [
@@ -256,21 +256,41 @@ const guardianGlyph = (id: string, at: readonly [number, number, number], side: 
 export const GUARDIAN_RUBBLE = { score: 20, max: 16, radius: 70 } as const
 
 /**
- * The chest glyphs, then the eyes, then the brow, each shut while it slams (`guardianShut`, #1059). Hp for a fight of 12 s
- * or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
+ * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
+ * is down across the rails (#1419; 3 hp each before it, so a player's eyes break in time for the throat). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
  */
 export const TEMPLE_GUARDIAN: BossSpec = {
   name: 'The Temple Guardian',
   tell: { seconds: 2.5, label: 'The Temple Wakes!' },
   reward: 500,
   weakPoints: [
-    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 4, 0),
-    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 4, 0),
-    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 4, 1),
-    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 4, 1),
-    guardianGlyph('brow', GUARDIAN_BODY.brow, 1, 75, 10, 2, 0),
+    guardianGlyph('chest-l', GUARDIAN_BODY.chestGlyph, 1, 88, 3, 0),
+    guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 3, 0),
+    guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 3, 1),
+    guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 3, 1),
+    // Radius 30 is `GUARDIAN_HEART_RADIUS.throat` (guardianMotion.test.ts holds them equal).
+    guardianGlyph('heart', GUARDIAN_BODY.heart, 1, 30, 10, 2, 0),
   ],
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
+}
+
+/** Rocks its strikes shake off the cavern roof: a 20-point kill each; the cap is what the server allows. */
+export const WYRM_ROCK = { score: 20, max: 16, radius: 60 } as const
+
+const wyrmCrystal = (i: number): WeakPointSpec => ({ id: `crystal-${i}`, radius: 70, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
+
+/**
+ * The Mine Wyrm (level 10, #1337): its four back crystals, sunk and shut through each dive (`wyrmMotion.hot.ts`
+ * `crystalsShut`, #1059), then the crystal heart in its jaws once it resurfaces. Hp for a fight of 12 s or more at the
+ * pacing step's `PLAYER_HITS_PER_SECOND` with a dive shut each hunt, done before the run's 60 s. Its parts are placed
+ * every frame along its body (`offset` unused).
+ */
+export const MINE_WYRM: BossSpec = {
+  name: 'The Mine Wyrm',
+  tell: { seconds: 2.5, label: 'Something Hears You!' },
+  reward: 500,
+  weakPoints: [0, 1, 2, 3].map(wyrmCrystal).concat({ id: 'heart', radius: 75, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 }),
+  projectiles: { score: WYRM_ROCK.score, max: WYRM_ROCK.max },
 }
 
 export const BOSS_SPECS: Record<BossType, BossSpec> = {
@@ -283,4 +303,5 @@ export const BOSS_SPECS: Record<BossType, BossSpec> = {
   helicopter: HELICOPTER,
   stormRoc: STORM_ROC,
   templeGuardian: TEMPLE_GUARDIAN,
+  mineWyrm: MINE_WYRM,
 }

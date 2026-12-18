@@ -1,36 +1,45 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, ECHO_KILL, FLIPPED, SCORE_VALUES, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
-import { barkerCallBonus } from './barkerCall'
+import { BARKER_CALL, CALL_COLOURS, barkerCallBonus } from './barkerCall'
+import { BALLOON_SPLIT } from './balloonSplit'
 import { belayMaxBonus } from '@/combat/belay'
+import { STONE_GAZE } from '@/combat/stoneGaze'
 import { jellyChargeBonus } from './jellyCharge'
 import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
 import { shippedLevels } from './shippedLevels'
+import { thunderheadBonus } from '@/entities/enemies/puffMerge'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideModel } from '@/track/ridePhysics'
 import { planDistance } from '@/track/rideV2.hot'
+import { partingTimes } from './environments/shared/partingTimes'
 
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), level 5's Uncorked! (#1379) and every climber saved (#1391). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379), level 6's catch (#1393), every climber saved (#1391) and level 10's Singing Geode (#1413). */
 const expectedMaxScore = (l: LevelConfig) =>
   computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
   (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
   (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) +
   crosswindBonus(l.crosswind) +
   mooringsMaxScore(l) +
+  thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
-  // Level 5's plug, its ride's (#1379, `LevelRide.volcanoPlug`).
-  (shippedLevel(l.id).volcanoPlug ? UNCORKED.score : 0)
+  // Level 5's plug (#1379, `mechanics.volcanoPlug`).
+  (l.mechanics?.volcanoPlug ? UNCORKED.score : 0) +
+  // The gym's catch (#1393, `biomes/gym/TheCatch.tsx`, on every gym ride).
+  (l.biome === 'gym' ? THE_CATCH.score : 0) +
+  // Level 10's Singing Geode (#1413, `mechanics.singingGeode`).
+  (l.mechanics?.singingGeode ? GEODE_SINGS.score : 0)
 
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
@@ -65,9 +74,9 @@ describe('LevelRegistry', () => {
 
   it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
     const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
-    expect(optedIn((l) => !!l.ride?.highStriker)).toEqual(['level1:themePark'])
+    expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
     expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
-    expect(optedIn((l) => !!l.mammoth)).toEqual(['level4:arctic'])
+    expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
   })
 
   it('combat overrides are hex colours and positive sizes', () => {
@@ -87,21 +96,22 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3221, Giant Scorpion 3625, Kraken 5413, Yeti 3880, Magma Titan 3926, Medusa 3790, Helicopter 3025, Temple Guardian 3635, Storm Roc 1945, Sky Harbour 3130', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3665, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 3221],
-      ['level2', 'giantScorpion', 3625],
-      ['level3', 'kraken', 5413],
-      ['level4', 'yeti', 3880],
+      ['level1', 'goldenBlimp', 3749],
+      ['level2', 'giantScorpion', 3705],
+      ['level3', 'kraken', 5426],
+      ['level4', 'yeti', 3340],
       ['level5', 'magmaTitan', 3926],
-      ['level6', 'medusa', 3790],
-      ['level7', 'helicopter', 3025],
-      ['level8', 'templeGuardian', 3635],
-      ['level9', 'stormRoc', 3500],
-      ['level10', 'goldenBlimp', 4270],
+      ['level6', 'medusa', 3998],
+      ['level7', 'helicopter', 3790],
+      ['level8', 'templeGuardian', 3665],
+      ['level9', 'stormRoc', 3650],
+      ['level10', 'mineWyrm', 4385],
     ])
-    expect(getLevelConfig('level1')!.maxScore).toBe(160 * 13 * 1.2 + bossMaxScore(BOSS_SPECS.goldenBlimp))
+    // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
+    expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
     expect(levels.filter((l) => l.environment.moorings).map((l) => l.id)).toEqual(['level9'])
   })
@@ -133,11 +143,23 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it("one eruption wave in the Inferno, released by its ride's plug, before the Magma Titan, whose tell is the final eruption", () => {
+  it('only formation waves are drawn at a scale, and only the Medusa stare rats (#1904)', () => {
+    const scaled = levels.flatMap((l) => l.enemies.filter((w) => w.scale !== undefined).map((w) => ({ level: l.id, w })))
+    expect(scaled.length).toBeGreaterThan(0)
+    for (const { level, w } of scaled) {
+      expect(level).toBe('level6')
+      expect(w.releasedBy).toBe(STONE_GAZE.event)
+      // `EnemySpawner` passes `scale` from a formation's placement only.
+      expect(w.formation && w.formation !== 'scatter').toBe(true)
+      expect(w.scale!).toBeGreaterThan(1)
+    }
+  })
+
+  it("one eruption wave in the Inferno, released by its plug, before the Magma Titan, whose tell is the final eruption", () => {
     const level5 = getLevelConfig('level5')!
     const eruptions = level5.enemies.filter((w) => w.releasedBy === UNCORKED.event)
     expect(eruptions).toHaveLength(1)
-    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!shippedLevel(l.id).volcanoPlug)
+    for (const l of levels) expect(l.enemies.some((w) => w.releasedBy === UNCORKED.event)).toBe(!!l.mechanics?.volcanoPlug)
     expect(eruptions[0].spawnDelay!).toBeLessThan(pacingTimes().bossAt)
     expect(level5.boss?.type).toBe('magmaTitan')
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)
@@ -191,12 +213,31 @@ describe('LevelRegistry', () => {
     }
   })
 
+  it('a dune slip (#1364) is a desert level\'s with one `slip` wave, and every such level has one', () => {
+    const withSlip = levels.filter((l) => l.mechanics?.duneSlip)
+    expect(withSlip.map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.slip)).map((l) => l.id))
+    for (const l of withSlip) {
+      expect(l.biome).toBe('desert')
+      expect(l.enemies.filter((w) => w.slip)).toHaveLength(1)
+    }
+  })
+
   it('a haboob (#1363) is a desert level\'s, timed from its sandstorm wave', () => {
-    const withHaboob = levels.filter((l) => l.environment.haboob)
+    const withHaboob = levels.filter((l) => l.mechanics?.haboob)
     expect(withHaboob.map((l) => l.id)).toEqual(['level2'])
     for (const l of withHaboob) {
       expect(l.biome).toBe('desert')
       expect(l.enemies.find((w) => w.weather)?.weather).toBe('sandstorm')
+    }
+  })
+  it("the clouds part (#1400) on a sky level's ride with a jump gap and a beat after its landing", () => {
+    const parting = levels.filter((l) => l.environment.cloudParting)
+    expect(parting.map((l) => l.id)).toEqual(['level9'])
+    for (const l of parting) {
+      expect(l.biome).toBe('sky')
+      const track = shippedLevel(l.id).track
+      const times = partingTimes(track, buildArcTable(createTrackCurve(track)))
+      expect(times && times.full > times.tear).toBe(true)
     }
   })
 })
@@ -219,6 +260,8 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual(['level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 14'])
+    // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
+    expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))
   })
 
   it('flags exactly the bat waves that have flown in inside a dark section, so maxScore counts every Echo! the ride can pay', () => {
@@ -251,7 +294,36 @@ describe('computeMaxScore', () => {
     for (const level of levels) {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
-    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(49)
+    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
+  })
+
+  it('repair drones come only as a billboard bot wave\'s repairCrew, never a wave of their own (#1613)', () => {
+    for (const level of levels) {
+      for (const w of level.enemies) {
+        expect(w.type, level.id).not.toBe(REPAIR.crew)
+        if (w.repairCrew) expect(w.type, level.id).toBe(REPAIR.rebuilds)
+      }
+    }
+    expect(getLevelConfig('level7')!.enemies.reduce((n, w) => n + (w.repairCrew ?? 0), 0)).toBe(2)
+  })
+
+  it('follows every flying-fish shoal (6-7 fish, one line group) with its hunting shark the same second; maxScore counts the fish the hunter sets off (#1614)', () => {
+    for (const level of levels) {
+      level.enemies.forEach((w, i) => {
+        if (w.shoal) {
+          expect(w.type, level.id).toBe('flyingFish')
+          expect(w.count, level.id).toBeGreaterThanOrEqual(6)
+          expect(w.count, level.id).toBeLessThanOrEqual(7)
+          const next = level.enemies[i + 1]
+          expect(next?.hunts, level.id).toBe(true)
+          expect(next.spawnDelay, level.id).toBe(w.spawnDelay)
+        }
+        if (w.hunts) expect(w.type, level.id).toBe('shark')
+      })
+    }
+    const level3 = getLevelConfig('level3')!.enemies
+    expect(level3.filter((w) => w.shoal).length).toBe(1)
+    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(23)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {
@@ -311,6 +383,29 @@ describe('computeStars', () => {
     for (const l of levels) {
       expect(computeStars(l.maxScore, l.maxScore, l.starThresholds), l.id).toBe(3)
     }
+  })
+
+  // #1761: a stranger's first run of level 1 (20 of 22 finishes were 0★ in W50), modelled from its waves: a third of
+  // every wave hit, the combo never past ×1, the Golden Blimp not killed and no bonus. A fifth of the balloons hit pay the
+  // Barker's Call's double (any five balloons of a wave are five colours, `balloonColour`), and a popped animal's loose
+  // balloons are hit as often (its bunch bonus only when all of them are).
+  const firstRunScore = (level: LevelConfig, hit: number) => level.enemies.reduce((n, w) => {
+    const popped = w.count * hit
+    if (w.type === 'balloon') return n + popped * SCORE_VALUES.balloon * (1 + (BARKER_CALL.multiplier - 1) / CALL_COLOURS)
+    if (w.type !== 'balloonAnimal') return n + popped * SCORE_VALUES[w.type]
+    const loose = popped * BALLOON_SPLIT.loose * hit * SCORE_VALUES.balloon * (1 + (BARKER_CALL.multiplier - 1) / CALL_COLOURS)
+    return n + popped * SCORE_VALUES.balloonAnimal + loose + popped * hit ** BALLOON_SPLIT.loose * BALLOON_SPLIT.bunch
+  }, 0)
+
+  it('a first run of level 1 that hits a third of the balloons earns 1 star and points at 2; one that hits nothing earns 0', () => {
+    const level1 = getLevelConfig('level1')!
+    const score = shownScore(firstRunScore(level1, 1 / 3))
+    expect(score / level1.maxScore).toBeCloseTo(0.22, 2)
+    expect(runStars(score, level1)).toBe(1)
+    expect(runNextStar(score, level1)?.stars).toBe(2)
+    expect(runStars(0, level1)).toBe(0)
+    // Only the first star moved: the second and third are as #1058 tuned them.
+    expect(level1.starThresholds.slice(1)).toEqual([0.6, 0.9])
   })
 })
 

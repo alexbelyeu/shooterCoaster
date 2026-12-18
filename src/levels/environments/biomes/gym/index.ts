@@ -4,6 +4,7 @@ import { COLOR_RAMP, HALL_BOUNDS, gymFloor } from './config'
 import Features from './Features'
 import { FLAME_PERCH } from './flameFire'
 import { CRASH_PADS } from './crashPads'
+import { gymSurface } from './surface.hot'
 import { createGymFloorMaterial } from './grimeShader'
 import { STAR, toWorld } from './blockout'
 import { GYM_SCALE } from './scale'
@@ -18,6 +19,7 @@ export const gym: BiomeDefinition = {
   Features,
   particles: PARTICLE_PRESETS.gymChalk,
   floor: gymFloor,
+  surface: gymSurface,
   bounds: HALL_BOUNDS,
   perch: FLAME_PERCH,
   pads: CRASH_PADS,

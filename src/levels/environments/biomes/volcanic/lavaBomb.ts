@@ -39,7 +39,17 @@ export const LAVA_BOMB = {
 } as const
 
 /**
- * Drakes catch the bombs (#1387): a drake swoops on a bomb (`LevelConfig.lavaBombs.caught`) as it slows into its hang,
+ * A level's lava bombs (#1377, its `mechanics.lavaBombs`): the crater throws one at each of `at`'s level seconds (whole
+ * seconds, the stored timer's), to land beside the rails ahead of the rider. `caught` (#1387): those of `at` a drake swoops
+ * on at its hang and carries, to fling at the car unless shot (`DRAKE_CATCH`).
+ */
+export interface LavaBombSpec {
+  at: readonly number[]
+  caught?: readonly number[]
+}
+
+/**
+ * Drakes catch the bombs (#1387): a drake swoops on a bomb (`LavaBombSpec.caught`) as it slows into its hang,
  * takes it in its claws and carries it on a pass to beside the track ahead, then flings it at the car: it bursts short of
  * the rails, a jolt and the combo lost. Shoot the drake on the way and the bomb falls from its claws, bursting where it
  * lands ("Dropped it!", the airburst's bonus); shoot the bomb and both go.
@@ -73,6 +83,8 @@ export const DRAKE_CATCH = {
   leaveS: 2.5,
   /** A drake can still go for its bomb until this share of the climb: later, it can't reach it. */
   claimBy: 0.8,
+  /** A drake further than this from the rider is not sent for a bomb. */
+  claimRange: 2600,
 } as const
 
 /** Seconds a caught bomb is up from its throw to the fling's burst. */

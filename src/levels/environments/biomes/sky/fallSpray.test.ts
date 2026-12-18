@@ -29,7 +29,7 @@ describe("the waterfall near miss's spray on the lens (#1276)", () => {
   })
 
   it('measures the distance to the sheet, not its lip', () => {
-    const fall = { x: 0, z: 0, top: 100, width: 40, length: 300, yaw: 0 }
+    const fall = { x: 0, z: 0, top: 100, width: 40, length: 300, yaw: 0, isle: 1 }
     expect(distanceToFall(0, 50, 30, fall)).toBeCloseTo(30)
     expect(distanceToFall(50, 50, 0, fall)).toBeCloseTo(30)
     expect(distanceToFall(0, 140, 0, fall)).toBeCloseTo(40)

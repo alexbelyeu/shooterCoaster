@@ -18,13 +18,19 @@
  * - **~30 s, the jump gap**: round south down the east valley and boosted over the ravine cut across it (`RAVINE`), the
  *   rails broken over the gorge (#1181).
  * - **~33–40 s, the helix**: on south, then a climbing turn and a quarter out of it as the boss arrives (40 s).
- * - **40–60 s, the finale**: a slow run west over the jungle, one long straight, the boss hovering ahead for the fight.
+ * - **40–60 s, the finale**: a slow run west over the jungle, one long straight, the boss ahead for the fight; with its eyes
+ *   broken it lays its head across the straight's end and the car rides into its mouth (#1419, `guardianThroat.ts`), the
+ *   brake corner straight after its heart.
  * - **After the run, home**: round into the station.
  *
  * `jungleTrack.test.ts` holds it to the beats, the drop's framing, the jump over the ravine and its clearances (the temple,
  * the falls, itself).
  */
-import type { RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams } from '@/types/level'
+import type { DarkSectionSpec, RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams } from '@/types/level'
+import { buildArcTable } from '@/track/arcLength'
+import { tAtDistance } from '@/track/arcLength.hot'
+import { GUARDIAN_DIVE } from '@/entities/bosses/guardianMotion.hot'
+import { guardianThroat } from '@/entities/bosses/guardianThroat'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
 import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
 import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
@@ -46,7 +52,7 @@ const LEFT = Math.PI / 2
 const RIGHT = -Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 200, lift: 110, crest: 70, valley: 170, passage: 115, helix: 190, run: 45, brake: 40 } as const
+const SPEED = { launch: 200, lift: 110, crest: 70, valley: 170, passage: 115, helix: 190, run: 38, brake: 40 } as const
 
 const CORNER = 150
 const STATION = { x: -100, y: 12, z: 650 } as const
@@ -201,6 +207,29 @@ export function buildJungleRide(): JungleRide {
   return { points: b.points, markers: b.markers, mechanics, zones, passage }
 }
 
+/**
+ * The Temple Guardian's throat (#1419), ridden dark: from its lips, its head down across the end of the finale's straight
+ * (`guardianThroat.ts`), to just short of its heart, where it breaks or sinks away; `reach` keeps the trees out of its head.
+ * Gated: the Guardian darkens it only while its head is there (`TempleGuardian.tsx` sets `DARK_GATE`).
+ */
+const THROAT_DARK = { ramp: 30, flashReach: 120, reach: 300 } as const
+
+function guardianThroatDark(curve: ReturnType<typeof createSplineCurve>): DarkSectionSpec {
+  const table = buildArcTable(curve)
+  const throat = guardianThroat(table)
+  if (!throat) throw new Error('jungle ride: no straight for the guardian to lay its head across')
+  const { ramp, flashReach, reach } = THROAT_DARK
+  const at = (s: number) => tAtDistance(table, s)
+  return {
+    from: at(throat.mouthS - ramp),
+    to: at(throat.heartS - GUARDIAN_DIVE.rearAhead),
+    ramp: at(throat.mouthS) - at(throat.mouthS - ramp),
+    flashReach,
+    reach,
+    gated: true,
+  }
+}
+
 /** The ride's v2 spec, mechanics and the storyboard's beats placed on the built track. */
 export function buildJungleTrack(): SplineTrackParams {
   const ride = buildJungleRide()
@@ -215,9 +244,9 @@ export function buildJungleTrack(): SplineTrackParams {
   })
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
   // The passage rides dark (#1238): the light goes over the run in to the west door, dark door to door, and comes back as
-  // far past the east one. Its targets are spiders on its side walls (`walls.ts`): the rails leave no room for walkers on its floor.
+  // far past the east one, then again through the Guardian's throat. Its targets are spiders on its side walls (`walls.ts`): the rails leave no room for walkers on its floor.
   const ramp = share(ride.passage.from) - share(ride.passage.from - 2)
-  const darkSections = [{ from: share(ride.passage.from - 2), to: share(ride.passage.to) + ramp, ramp, flashReach: 400 }]
+  const darkSections = [{ from: share(ride.passage.from - 2), to: share(ride.passage.to) + ramp, ramp, flashReach: 400 }, guardianThroatDark(curve)]
   return {
     curve: 'spline',
     controlPoints: points,

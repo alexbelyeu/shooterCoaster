@@ -4,8 +4,8 @@ import type { Gust } from '@/combat/crosswind'
 /** Every biome id, the one list (#509): anything per biome is a `Record<BiomeType, …>`, so a missing one fails `tsc -b`. */
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky', 'mine'] as const
 export type BiomeType = (typeof BIOME_TYPES)[number]
-export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc'
-export type EnemyType = 'balloon' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern' | 'skeletonMiner'
+export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc' | 'mineWyrm'
+export type EnemyType = 'balloon' | 'balloonAnimal' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern' | 'skeletonMiner'
 
 /**
  * A wall (#453), climbable unless it is a `perch`: from `origin`, its bottom-left corner, along unit `right` and `up`; it
@@ -54,6 +54,8 @@ interface TrackBase {
    * (`setPieces.ts` `withDragUnder`, read by `entities/bosses/Kraken.tsx`); none when unset.
    */
   dragUnder?: { from: number; to: number }
+  /** The Coil (#1414): the track fractions a boss wraps its body round (`setPieces.ts` `withCoil`, read by `entities/bosses/wyrmCoil.ts`). */
+  coil?: { from: number; to: number }
   /** Special ride mechanics (#699, `src/track/mechanics.ts`): they set a v2 ride's zones and stops; only a junction runs on either ride. */
   mechanics?: readonly RideMechanic[]
 }
@@ -106,7 +108,7 @@ export type TrackParams = TrigTrackParams | SplineTrackParams
  * - dropTrack: the car stops at `from` for `seconds`, then its piece of track free-falls with it to the track below at `to`.
  * - jumpGap: no rails from `from` to `to`, a ballistic flight built for `speed`, which a booster from `boostFrom` sets.
  *   A `breakable` one (#1498) has rails over the gap, a hump the car rides over, until something breaks them
- *   (`trackBreaks.hot.ts`: level 9's Storm Roc drops a rock on it); its path is the same either way.
+ *   (`trackBreaks.hot.ts`: level 9's Kite Fortress drops a rock on it); its path is the same either way.
  * - backwards: turntables at `from` and `to` (a stop of `seconds`, then a launch to `speed`); the car faces back between.
  * - junction (#702): a harder way round from the fork at `from` to the merge at `to` through `points` (world units, in ride
  *   order), on a spline track. A switch sign before the fork sets the run's route: shoot it to take this way. One per
@@ -195,6 +197,8 @@ export interface DarkSectionSpec {
   /** A floor it is ridden over (level 2's passage through the Pyramid, #937), `below` the rails and `halfWidth` either side of
    *  them: a `darkFloor` wave's walkers stand on it (`spawning/darkFloor.ts`). */
   floor?: { below: number; halfWidth: number }
+  /** Dark only as far as `DARK_GATE` says, set by what darkens it (level 8's Guardian's throat, #1419, only while its head is there). */
+  gated?: boolean
 }
 
 export type DarkLook = 'blacklight' | 'ice' | 'cloud'
@@ -229,9 +233,14 @@ export interface EnemyWave {
   /** A weather pulse that blows in with the wave (#798): the spawner emits `weather:start`, the look and its rise / hold / fade
    *  are `WEATHER_LOOKS` (`levels/environments/shared/weatherPulse.ts`). A level's waves use one kind. */
   weather?: WeatherKind
+  /** The weather's rise / hold / fade in game seconds from its `weather:start`, where it isn't its look's (level 4's
+   *  blizzard builds to the airtime crest, #1384). Read from the level's first weather wave (`levelWeather`). */
+  weatherPulse?: { riseS: number; holdS: number; fadeS: number }
   formation?: Formation
   /** Overrides the formation's default anchor. */
   formationOrigin?: FormationOrigin
+  /** A formation wave's members drawn (and hit) at this share of their size (default 1): level 6's stare rats, far out on the pit floor in stone (#1904). */
+  scale?: number
   /** Scales the formation's spacing, a trackside wave's far side or a swarm's disc (default 1): a wider spread puts fewer members in one aim-assist circle (#1059). */
   formationSpread?: number
   /**
@@ -258,6 +267,10 @@ export interface EnemyWave {
   perch?: boolean
   /** Sharks riding the level's Rogue Wave (#1375, `environment.rogueWave`): spread along its crest, in its face until it passes under the car. */
   surf?: boolean
+  /** Flying fish waiting under the water till a shark comes near, then bursting out ahead of it (#1614, `shoalFlee.hot.ts`); followed by a `hunts` wave. */
+  shoal?: boolean
+  /** The wave's sharks swim straight at the nearest flying-fish `shoal` (#1614) instead of circling, and on past it once it bursts. Sharks only. */
+  hunts?: boolean
   /**
    * The wave spills from the biome's moving landmark (`BiomeDefinition.spill`, #1372: prize balloons flung from level 1's
    * runaway Ferris wheel), from wherever it is when the wave arrives (`spawning/spill.ts`): no formation.
@@ -287,6 +300,12 @@ export interface EnemyWave {
    */
   wakes?: number
   /**
+   * The wave crosses the run-out of level 2's dune slip (#1364, `biomes/desert/duneSlip.ts`): its members stand at the
+   * dune's foot, placed against the ride from the wave's start, and the cornice's crack over them is a target; shot, the
+   * slide buries them for `BURIED`'s bonus each. Scorpions, no formation; one wave, on level 2 (`duneSlip.test.ts`).
+   */
+  slip?: boolean
+  /**
    * How many of a trackside ground wave's members sit on the biome's crash pads instead (#1394, level 6, `BiomeDefinition.pads`): shoot a
    * pad's buckle and its rats fly, worth `FLIPPED` more each while in the air; `maxScore` counts each one's bonus.
    */
@@ -302,6 +321,18 @@ export interface EnemyWave {
    * blind kill paying `BLIND`. Hover drones only (`LevelRegistry.test.ts`).
    */
   spotter?: boolean
+  /**
+   * Repair drones that come with a billboard bot wave (#1613, level 7, `entities/enemies/botRepair.hot.ts`): placed among its
+   * bots, each rebuilds up to `REPAIR.kits` of them shot down near it; `maxScore` counts the drones and every bot they can
+   * rebuild (`scoring.ts` `addedBy`). Billboard bot waves only (`LevelRegistry.test.ts`).
+   */
+  repairCrew?: number
+  /**
+   * Thunderheads (#1401, level 9): the wave's storm puffs drift together in threes, faster on a gust, and three that touch
+   * merge into a thunderhead that throws bolts past the car (`entities/enemies/puffMerge.ts`); `maxScore` counts each wave's
+   * thunderheads shot (`thunderheadBonus`). Storm puffs only.
+   */
+  merge?: boolean
   /** The wave crosses level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): cut, its riders fall as kills; uncut, they get away. Temple spiders only. */
   bridge?: boolean
 }
@@ -316,6 +347,18 @@ export interface WhaleBreachSpec {
   aim: number
   /** Free the Whale (#1380): it also hangs in a ghost net beside the glass tunnel, its floats shot to free it (`whaleRescue.ts`). */
   rescue?: true
+}
+
+/**
+ * A whirlpool that opens in the sea mid-run (Ocean's Maelstrom, #1378): its eye at (`x`, `z`), off the rails, starting to
+ * open at `openSeconds` and full at `fullSeconds` (level seconds at the ride's own pace), open to the end of the run; the
+ * Kraken's first tentacle rises out of its eye. Its shape is `FUNNEL` in `biomes/ocean/maelstrom.ts`.
+ */
+export interface MaelstromSpec {
+  x: number
+  z: number
+  openSeconds: number
+  fullSeconds: number
 }
 
 /** Ocean's Rogue Wave (#1375): one swell that rolls at the ride and passes under its crest; its shape is `ROGUE_WAVE` in `biomes/ocean/rogueWave.hot.ts`. */
@@ -334,6 +377,16 @@ export interface SeaArchSpec {
   span: number
   crownY: number
 }
+
+/**
+ * Each level mechanic's config by its id (#1726): a mechanic module, `biomes/<biome>/mechanics/<id>.ts`, adds its own entry
+ * by declaration merging (`declare module '@/types/level'`), so a new mechanic never edits this file.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- filled by each mechanic module's declaration merging
+export interface LevelMechanicConfigs {}
+
+/** The mechanics a level opts in to, each with its config (`LevelConfig.mechanics`). */
+export type LevelMechanics = { readonly [K in keyof LevelMechanicConfigs]?: LevelMechanicConfigs[K] }
 
 export interface LevelConfig {
   id: string
@@ -358,28 +411,20 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
+  /** Overgrowth (#1415, `biomes/jungle/overgrowth.ts`): creepers grow across the rails, a cut one a bonus outside `maxScore`; level 8 only. */
+  overgrowth?: boolean
   /** Crosswind (#1398, `combat/crosswind.ts`): the gusts that bend every shot, on the level timer; the bonus share in `maxScore`. */
   crosswind?: readonly Gust[]
   /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
-  /**
-   * Lava bombs (#1377, level 5, `biomes/volcanic/LavaBombs.tsx`): the crater throws one at each of these level seconds (whole
-   * seconds, the stored timer's), to land beside the rails ahead of the rider; shot in the air it airbursts (`scoring.ts`
-   * `AIRBURST`). A volcanic level only. `caught` (#1387): those of `at` a drake swoops on at its hang and carries, to fling at
-   * the car unless shot (`lavaBomb.ts` `DRAKE_CATCH`).
-   */
-  lavaBombs?: { at: readonly number[]; caught?: readonly number[] }
   /**
    * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
    * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
    * `scoreLimits` (built from the registry alone) counts them.
    */
   sluice?: true
-  /**
-   * The Mammoth in the Glacier (#1383, `biomes/arctic/mammoth.ts`): the mammoth frozen in the helix's floor, shot free
-   * on the approach, leads the car through the brutes; on the day ride; level 4 only.
-   */
-  mammoth?: true
+  /** The level's mechanics by id, each a module in its world's `mechanics/` folder (`levels/levelMechanics.ts`, #1726). */
+  mechanics?: LevelMechanics
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
   pickups?: PickupWeaponId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */
@@ -395,33 +440,20 @@ export interface LevelConfig {
     treeCount?: number
     /** Opt-in: an ocean level's whale breach; none when unset. */
     whale?: WhaleBreachSpec
+    /** Opt-in: an ocean level's Maelstrom; none when unset. */
+    maelstrom?: MaelstromSpec
     /** Opt-in: an ocean level's Rogue Wave; none when unset. */
     rogueWave?: RogueWaveSpec
-    /**
-     * Opt-in: a desert level's haboob (#1363, `biomes/desert/haboob.hot.ts`), the dust wall in front of its sandstorm wave
-     * and the dusk it leaves; timed from that wave (the level needs one, `LevelRegistry.test.ts`). None when unset.
-     */
-    haboob?: boolean
-    /**
-     * Opt-in: an arctic level's shelf break (#1384, `biomes/arctic/shelfBreak.ts`): at the airtime crest the ice shelf
-     * cracks into floes and black water for the rest of the run. None when unset.
-     */
-    shelfBreak?: boolean
-    /**
-     * Opt-in: a volcanic level's Overflow (#1386, `biomes/volcanic/overflow.ts`): after its plug blows, the lava rises over
-     * the plain round the rails, the trees catch and the enemies stand in it. Not in Boss Rush. None when unset.
-     */
-    overflow?: boolean
-    /**
-     * Opt-in: a city level's Grid Down (#1406, `biomes/city/grid.ts`), the blackout that rolls across the city from the
-     * airtime crest and comes back on when the boss falls. None when unset.
-     */
-    gridDown?: boolean
     /**
      * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
      * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
      */
     moorings?: boolean
+    /**
+     * Opt-in: a sky level's clouds part (#1400, `biomes/sky/cloudParting.ts`), the cloud sea tearing open under its jump
+     * gap's landing and full by its next beat (`shared/partingTimes.ts`; the ride needs both, `LevelRegistry.test.ts`).
+     */
+    cloudParting?: boolean
   }
 }
 
@@ -434,13 +466,6 @@ export interface LevelRide {
   seaArch?: SeaArchSpec
   /** The world's hidden golden target (#1304, `entities/enemies/GoldenTarget.tsx`); every campaign level has one. */
   goldenTarget?: GoldenTargetSpot
-  /**
-   * Ring the Bell (#1368): the park's High Striker beside the lift and the fireworks battery it fires over the drop
-   * (`biomes/themePark/ringTheBell.ts`, placed on level 1's ride). Its shells are a bonus outside `maxScore`.
-   */
-  highStriker?: true
-  /** Level 5's plug (#1379, `biomes/volcanic/plug.ts`), whose blow-out releases the `UNCORKED.event` wave; needs a track down `INFERNO_TOWER`'s drop. */
-  volcanoPlug?: true
 }
 
 /**

@@ -6,6 +6,8 @@ import type { ColorRamp } from '@/levels/environments/shared/types'
 
 /** The cloud sea's top: the world's floor (`index.ts` `floor`), drawn by the terrain mesh in the cloud shader (`cloudSea.ts`). */
 export const CLOUD_Y = -260
+/** The towers' legs fade out over this much above it (`BiomeDefinition.towerHaze`, #1555). */
+export const TOWER_FADE = 120
 
 /** The cloud sea's colours: lit tops (peach in the low sun), the hollows between billows, and the far sea that fog takes over. */
 export const CLOUD = {
@@ -71,6 +73,14 @@ export const ISLANDS = {
   offTrack: 90,
   /** From the origin: beyond the harbour, out to the fog. */
   ring: [700, 3600] as const,
+} as const
+
+/** The skyline (#1754): islands past the seeded ones out to the fog's far edge (4200), so land shows at several depths. */
+export const FAR_ISLANDS = {
+  count: 22,
+  radius: [180, 420] as const,
+  height: [110, 640] as const,
+  ring: [2600, 4300] as const,
 } as const
 
 /** Island colours: the turf, its sunlit edge, the stone keel lit and in shade. */

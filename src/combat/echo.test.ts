@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ECHO, createEchoMark, createEchoPings, echoBonus, emitPing, resetEchoPings, ringRadius } from './echo'
+import { ECHO, createEchoMark, createEchoPings, echoBonus, emitPing, flareLevel, resetEchoPings, ringRadius } from './echo'
 import { ECHO_KILL } from '@/levels/scoring'
 import { flinchPhase, revealLevel, sweepEcho } from './echo.hot'
 
@@ -16,6 +16,18 @@ describe('echo ring', () => {
   })
 })
 
+describe('flareLevel', () => {
+  it('eases up from 0 over flareRiseSeconds, then fades to 0 at flareSeconds, with no frame-to-frame jump', () => {
+    expect(flareLevel(-0.01)).toBe(0)
+    expect(flareLevel(0)).toBe(0)
+    expect(flareLevel(ECHO.flareSeconds)).toBe(0)
+    expect(flareLevel(ECHO.flareRiseSeconds)).toBeGreaterThan(0.7)
+    for (let t = 0; t < ECHO.flareSeconds + 0.1; t += 1 / 60) {
+      expect(Math.abs(flareLevel(t + 1 / 60) - flareLevel(t))).toBeLessThan(0.35)
+    }
+  })
+})
+
 describe('emitPing', () => {
   it('sends at most one ping per minGapSeconds, into the oldest of its slots', () => {
     const p = createEchoPings()
@@ -28,6 +40,13 @@ describe('emitPing', () => {
     resetEchoPings(p)
     expect(p.list.every((ping) => ping.serial === 0)).toBe(true)
     expect(emitPing(p, 0, 0, 0, 0)).toBe(true)
+  })
+
+  it('flares under 3 times a second however fast a held trigger fires (WCAG 2.3.1)', () => {
+    const p = createEchoPings()
+    const sent: number[] = []
+    for (let f = 0; f < 600; f++) if (emitPing(p, 0, 0, 0, 1 + f / 60)) sent.push(1 + f / 60)
+    for (const at of sent) expect(sent.filter((t) => t >= at && t < at + 1).length).toBeLessThan(3.01)
   })
 
   it("treats a slot sent after now as a previous run's: a Retry restarts the clock, and the next drift still pings", () => {

@@ -98,7 +98,8 @@ import { arg, launchBrowser, startPreview, stopPreview } from '../scripts/headle
 import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDrawsSettled, waitFrames, waitVisible } from './pageChecks.mjs'
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
-import { judgeShardTime, rideMsPerFrame, WATCHDOG_FACTOR } from './shardTime.mjs'
+import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
+import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
 import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
@@ -340,7 +341,8 @@ async function rideToLevelTime(page, id, seconds, minFrames, { started = false, 
     s.stopAtLevelTime = target
     const f0 = s.frames
     s.rideRun = window.__SC_STEP_SETTLED__(step, (run) => {
-      const levelTime = s.nextWave()?.levelTime
+      // To the frame, not in whole seconds: level 4's blizzard is shot at 24.7 s (#1203).
+      const levelTime = s.rideLevelTime()
       run.frames = s.frames - f0
       // No step until the level's waves are registered (the scene, its timer and ride mount together), but only until the deadline (#535).
       if (levelTime == null && !run.overdue) return 'hold'
@@ -544,7 +546,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       .then(() => true, () => false)
     deaths = await page.evaluate(() => window.__SC_TEST__.deaths())
     if (!live) problems.push(`no death effect live on the kill frame (spawned ${deaths.spawned})`)
-    else if (deaths.lastStyle === 'bossPart' || deaths.lastStyle === 'custom') problems.push(`kill used the ${deaths.lastStyle} death effect, not its enemy type's`)
+    // killStyle, not lastStyle: an ambient burst after the kill (level 7's repair drone welding off-screen) is not the kill's (#1905).
+    else if (deaths.killStyle === 'bossPart' || deaths.killStyle === 'custom') problems.push(`kill used the ${deaths.killStyle} death effect, not its enemy type's`)
   }
   await page.screenshot({ path: path.join(OUT, `${id}-combat.png`), timeout: SHOT_TIMEOUT })
   const combat = await getStats(page)
@@ -847,10 +850,18 @@ async function fallsShot(page, id) {
   await freezeAt(FALLS_GATE_AT)
   const shut = await page.evaluate(() => window.__SC_TEST__.shutFalls())
   if (!shut) problems.push(`falls: the gate didn't shut at track ${FALLS_GATE_AT}`)
-  // The sheet dries over level time (`DRY_S`): release the held timer for those ~2 s, then go behind it.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
-  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryFront >= 1, null, { timeout: 30000, polling: 100 }).catch(() => {})
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  // The sheet dries over level time (`DRY_S`): release the held timer, stopped exactly at `dryAt` (the masks' wake), then
+  // go behind it. Waiting on the sheet's front instead held the timer wherever the poll caught it: on a slow runner
+  // that was the first frame past front 1, short of `dryAt` (#1700). The shrine publishes `dryAt` on its next frame.
+  await page.waitForFunction(() => window.__SC_TEST__.sluice().dryAt !== null, null, { timeout: 20000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.stopAtLevelTime = s.sluice().dryAt
+    s.holdLevelTime = false
+    s.setTimeScale(1)
+  })
+  await page.waitForFunction(() => { const f = window.__SC_TEST__.sluice(); return f.dryAt !== null && f.levelTime >= f.dryAt }, null, { timeout: 30000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true; window.__SC_TEST__.stopAtLevelTime = null })
   await freezeAt(FALLS_SHOT_AT)
   const dry = { ...(await page.evaluate(() => window.__SC_TEST__.sluice())), image: await shoot('falls') }
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
@@ -1023,6 +1034,9 @@ async function ghostProblems(page, id) {
   return { problems, result: seen }
 }
 
+/** Game seconds `frozenEnemyTarget` plays on, whatever the wall clock says, before it reports no enemy. */
+const SEARCH_GAME_S = 8
+
 /**
  * The nearest on-screen enemy with game time frozen, or null. A slow runner (#919: 21 frames in 8.6 s) can freeze
  * the ride between waves with nothing on screen, so game time runs until an enemy shows (up to 20 s wall clock),
@@ -1031,21 +1045,27 @@ async function ghostProblems(page, id) {
  * runner it found nothing for 20 s at a held 11 s of level1), and holds it again as it returns. Level 1's balloons slip
  * away a few game seconds after they are seen (#1059), so on a slow runner the screen can be empty until the next wave:
  * past 20 s the search goes on (up to 90 s) while that wave is not yet in and a few seconds old.
+ * `shootable`: only an enemy the rider can shoot (`shootablePoints`: not tiny, not behind the world), with its `hitPx`.
  */
-async function frozenEnemyTarget(page) {
+async function frozenEnemyTarget(page, { shootable = false } = {}) {
   const start = Date.now()
   const held = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
   let waitFor = null
+  let firstLevelTime = null
   try {
     for (;;) {
       await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
       await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
-      const [target] = await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1))
+      const [target] = await page.evaluate((s) => (s ? window.__SC_TEST__.shootablePoints(1) : window.__SC_TEST__.enemyScreenPoints(1)), shootable)
       if (target || (await page.evaluate(() => window.__SC_TEST__.phase())) !== 'playing') return target ?? null
       const wave = await page.evaluate(() => window.__SC_TEST__.nextWave())
       waitFor ??= wave?.due ?? null
       const waveDue = waitFor !== null && wave !== null && wave.levelTime < waitFor + 4
-      if (Date.now() - start > (waveDue ? 90000 : 20000)) return null
+      firstLevelTime ??= wave?.levelTime ?? null
+      // Wall time alone gives up too soon on a loaded runner (#1912: 44 frames in 25 s, the first 10 s of level 1 never
+      // showed a shootable balloon): the search also needs `SEARCH_GAME_S` of game time to have passed.
+      const playedS = firstLevelTime !== null && wave !== null ? wave.levelTime - firstLevelTime : Infinity
+      if (Date.now() - start > (waveDue ? 90000 : 20000) && (playedS >= SEARCH_GAME_S || Date.now() - start > 90000)) return null
       await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
       await waitFrames(page, 2, { minMs: 250, maxMs: 4000, pollMs: 40 })
     }
@@ -1072,14 +1092,18 @@ async function gamepadProblems(page, id) {
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] })
     window.dispatchEvent(new Event('gamepadconnected'))
   })
-  const target = await frozenEnemyTarget(page)
+  // The nearest shootable enemy, not just the nearest on screen: that one can be a far balloon a few px across whose hit
+  // radius is under the stick's 4 px aim error, so every bullet passed it (#1847: 275 shots, 0 hits, aim 4 px).
+  const target = await frozenEnemyTarget(page, { shootable: true })
   const from = await page.evaluate(() => window.__SC_TEST__.aimPoint())
   const result = { target: target ?? null, from, aimErrorPx: null, aimFrames: 0, shots: 0, hits: 0 }
   if (!target) {
     problems.push('gamepad: no enemy on screen to aim at')
   } else {
-    // Steer like a player: deflection eases off as the crosshair closes in, in rAF frames (the pad's poll rate).
+    // Steer like a player: deflection eases off as the crosshair closes in, in rAF frames (the pad's poll rate), until the
+    // crosshair is well inside the enemy's hit radius.
     Object.assign(result, await page.evaluate(async (t) => {
+      const close = Math.min(4, Math.max(1, t.hitPx / 2))
       const api = window.__SC_TEST__
       const pad = window.__scPad
       let frames = 0
@@ -1089,7 +1113,7 @@ async function gamepadProblems(page, id) {
         const dx = t.x - a.x
         const dy = t.y - a.y
         err = Math.hypot(dx, dy)
-        if (err < 4) break
+        if (err < close) break
         const d = 0.15 + 0.85 * Math.sqrt(Math.min(1, err / 400))
         pad.axes[2] = (dx / err) * d
         pad.axes[3] = (dy / err) * d
@@ -1100,10 +1124,16 @@ async function gamepadProblems(page, id) {
       pad.axes[3] = 0
       return { aimErrorPx: err, aimFrames: frames }
     }, target))
-    if (!(result.aimErrorPx < 8)) problems.push(`gamepad: the right stick left the crosshair ${result.aimErrorPx.toFixed(0)} px off the enemy after ${result.aimFrames} frames`)
+    if (!(result.aimErrorPx < target.hitPx)) problems.push(`gamepad: the right stick left the crosshair ${result.aimErrorPx.toFixed(1)} px off the enemy (hit radius ${target.hitPx.toFixed(1)} px) after ${result.aimFrames} frames`)
     const before = await getStats(page)
     const hitsBefore = await page.evaluate(() => window.__SC_TEST__.combat.hits)
-    await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 } })
+    // Bullets step a fixed 0.05 s a frame while RT is held and the hit is awaited, which also turns off their 5 s
+    // wall-clock lifetime: the trigger fires on a timer while a slow runner's screenshot stalls frames for seconds, so
+    // the stream could expire or be clamped short before it reached the enemy (#1812: 269-466 shots, no hit).
+    await page.evaluate(() => {
+      window.__SC_TEST__.bulletStep = 0.05
+      window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 }
+    })
     await waitFrames(page, 3, { minMs: 250, maxMs: 8000, pollMs: 40 })
     await page.screenshot({ path: path.join(OUT, `${id}-gamepad.png`), timeout: SHOT_TIMEOUT })
     await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: false, touched: false, value: 0 } })
@@ -1115,13 +1145,17 @@ async function gamepadProblems(page, id) {
       result.hits = (await page.evaluate(() => window.__SC_TEST__.combat.hits)) - hitsBefore
     }
     if (result.shots === 0) problems.push('gamepad: holding RT fired no shots')
-    else if (result.hits === 0) problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing`)
+    else if (result.hits === 0) {
+      const inFlight = await page.evaluate(() => window.__SC_TEST__.bullets().drawn)
+      problems.push(`gamepad: ${result.shots} RT shots at the enemy under the crosshair hit nothing (${inFlight} bullets in flight, target ${target.x.toFixed(0)},${target.y.toFixed(0)}, hit radius ${target.hitPx.toFixed(1)} px)`)
+    }
   }
   await page.evaluate(() => {
     window.__scPad.connected = false
     window.dispatchEvent(new Event('gamepaddisconnected'))
     delete navigator.getGamepads
     delete window.__scPad
+    window.__SC_TEST__.bulletStep = null
     window.__SC_TEST__.setTimeScale(1)
   })
   if (await page.evaluate(() => window.__SC_TEST__.triggerHeld())) problems.push('gamepad: the trigger is still held after RT was let go')
@@ -1231,7 +1265,9 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   for (const stat of ['hits', 'accuracy', 'combo', 'time']) {
     if (!(stat in screen.rows)) problems.push(`results screen has no "${stat}" line`)
   }
-  if (screen.rows.hits && !screen.rows.hits.startsWith(`${stats.kills} of `)) problems.push(`results hits "${screen.rows.hits}" != ${stats.kills}`)
+  if (screen.rows.hits && screen.rows.hits !== `${stats.targetsHit} of ${stats.totalEnemies} hit`) problems.push(`results hits "${screen.rows.hits}" != ${stats.targetsHit} of ${stats.totalEnemies}`)
+  // #1745: never more hit than the level had.
+  if (stats.targetsHit > stats.totalEnemies) problems.push(`results hits ${stats.targetsHit} over the ${stats.totalEnemies} targets`)
   if (stats.shotsFired > 0 && !/^\d+% /.test(screen.rows.accuracy ?? '')) problems.push(`results accuracy "${screen.rows.accuracy}" with ${stats.shotsFired} shots`)
   for (const label of ['Levels', 'Replay', 'Share']) {
     // #254: the portal zip (--base) has no Share, whose scoaster.com link would take its players off the portal.
@@ -2282,6 +2318,9 @@ async function pauseMenuCheck(page, levelId) {
 /** Wind-streak opacity the speed check needs to see at top speed. */
 const STREAK_FLOOR = 0.05
 
+/** Most game time (s) one frame rides in the speed step, well inside level 1's top-speed stretch (0.85+ for over a second). */
+const SPEED_STEP_MAX = 0.25
+
 /** Track fractions the speed check tries for its banked fast section. */
 const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
 
@@ -2292,9 +2331,16 @@ const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
  * (0.90) it was back at 0.71. `bank` is the most roll (degrees, absolute) over the hold's counted readings: every `rideTo`
  * resets the rig, whose bank eases in (`BANK_RESPONSE`), and on a slow runner the fastest reading came a few frames after
  * the jump with level 1's 0.15 at 0.5° where the settled bank is 6.4° (PR #1478's red `level1-steps`).
+ * The fastest frame is the page's own record (`cameraWeight.peak`, reset with the jump in one evaluate so no frame comes
+ * between them), not the polls': polls a second or more apart on a slow runner stepped over level 1's short top-speed
+ * stretch, every reading 0.70 or less (#1929). The hold goes on while that record still climbs.
  */
 async function rideFast(page, fraction) {
-  await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, fraction)
+  await page.evaluate((f) => {
+    const api = window.__SC_TEST__
+    api.rideTo = f
+    Object.assign(api.cameraWeight.peak, { speed: 0, streaks: 0, roll: 0 })
+  }, fraction)
   const start = Date.now()
   const f0 = await getFrames(page)
   let w
@@ -2308,15 +2354,17 @@ async function rideFast(page, fraction) {
     w = now.w
     // Judged over polls with frames drawn in between: on a throttled page a poll can see none.
     if (now.frames - last.frames < 2) continue
-    const climbing = w.speed > last.speed + 0.005
-    last = { frames: now.frames, speed: w.speed }
+    const climbing = w.peak.speed > last.speed + 0.005
+    last = { frames: now.frames, speed: w.peak.speed }
     if (now.frames - f0 < 3) continue
     bank = Math.max(bank, Math.abs(w.roll))
     if (!top || w.speed > top.speed) top = w
     // At most 4 s: a point still speeding up after that is a long climb, and longer holds run the level clock out.
     if (Date.now() - start >= (climbing ? 4000 : 1500)) break
   }
-  return { ...(top ?? w), bank }
+  const best = top ?? w
+  const { peak } = w
+  return { ...best, speed: Math.max(best.speed, peak.speed), streaks: Math.max(best.streaks ?? 0, peak.streaks), bank: Math.max(bank, peak.roll) }
 }
 
 /**
@@ -2405,14 +2453,20 @@ async function speedCheck(page, levelId) {
     .catch(() => {})
   // The level timer held from here to the end of the step: the scan and its re-rides take 75 s or more of wall time on a slow
   // runner, past the run's 60 s, and once the run reached results the camera stopped reporting (streaks 0, tunnel index -1).
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  // Each frame rides at most SPEED_STEP_MAX of game time, so one long frame can't carry the car over the top-speed stretch.
+  const steps = await page.evaluate((cap) => {
+    const api = window.__SC_TEST__
+    const before = { rideRate: api.rideRate, timerStepMax: api.timerStepMax }
+    Object.assign(api, { holdLevelTime: true, rideRate: 1, timerStepMax: cap })
+    return before
+  }, SPEED_STEP_MAX)
   try {
     const result = await speedScan(page, levelId)
     const phase = await page.evaluate(() => window.__SC_TEST__.phase())
     if (phase !== 'playing') result.problems.unshift(`the run left playing (phase ${phase}) during the speed step`)
     return result
   } finally {
-    await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+    await page.evaluate((before) => { Object.assign(window.__SC_TEST__, { holdLevelTime: false, ...before }) }, steps)
   }
 }
 
@@ -2452,6 +2506,35 @@ async function speedScan(page, levelId) {
   const tunnel = await tunnelShot(page, levelId)
   problems.push(...tunnel.problems)
   return { id: 'speed', problems, speed: { level: levelId, fraction: best.fraction, scan: samples, ...w }, tunnel: tunnel.result }
+}
+
+/** Past the full hole (track fraction) that `<id>-hole.png` is shot from: the corkscrew, over the drop. */
+const HOLE_SHOT_PAST_FULL = 0.02
+
+/**
+ * Level 9's clouds part (#1400, the hook's `cloudHole`): with game time held by the ride step, jump the car past the moment the hole is
+ * full, shoot `<id>-hole.png` (the world below through it; not blank) and check the hole is open, then put the car back
+ * where the ride step left it, the hole shut again.
+ */
+async function cloudHoleShot(page, levelId) {
+  const hole = await page.evaluate(() => window.__SC_TEST__.cloudHole && { ...window.__SC_TEST__.cloudHole })
+  if (!hole) return { problems: [], result: null }
+  const back = await page.evaluate(() => window.__SC_TEST__.rideProgress)
+  const jump = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+  }
+  // Game time is already held by the ride step (its stop at the shot's moment); `rideTo` still moves the car
+  await jump(hole.full + HOLE_SHOT_PAST_FULL)
+  const open = await page.evaluate(() => ({ radius: window.__SC_TEST__.cloudHole.radius, drawCalls: window.__SC_TEST__.drawCalls }))
+  const img = await imageStats(page, await page.screenshot({ path: path.join(OUT, `${levelId}-hole.png`), timeout: SHOT_TIMEOUT }))
+  await jump(back)
+  const shut = await page.evaluate(() => window.__SC_TEST__.cloudHole.radius)
+  const problems = []
+  if (!(open.radius > 0)) problems.push(`the clouds never parted past the corkscrew (hole radius ${open.radius})`)
+  if (looksBlank(img)) problems.push('the frame over the hole looks blank')
+  if (shut !== 0) problems.push(`the hole stayed open (radius ${shut}) with the car back before the jump`)
+  return { problems, result: { tear: hole.tear, full: hole.full, radius: Math.round(open.radius), drawCalls: open.drawCalls } }
 }
 
 /** How far through a tunnel `<id>-tunnel.png` is shot: past the middle, with the exit ahead. */
@@ -2515,6 +2598,80 @@ async function tunnelShot(page, levelId) {
 }
 
 /**
+ * Repair drones (#1613, level 7): runs the level on to the next street with a free repair drone over it and shoots down
+ * the bot it answers (`downRepairableBot()`), then holds the level timer. The drone must take the job and mend over the
+ * wreck, frozen for `<id>-repair.png` (and `<id>-repair-closeup.png`, 3x on the wreck), then the bot must stand again
+ * (`repairs().rebuilt`). Only on a level with a repair crew out (`repairs().crew`).
+ */
+async function repairCheck(page, id) {
+  const before = await page.evaluate(() => window.__SC_TEST__.repairs())
+  if (!before.crew) return { problems: [], result: null }
+  // The ride is held past the first street's bots (their drone has flown off by then): let the level run to the next
+  // street and shoot its first bot on screen the frame it can be, holding the level timer again from there.
+  // The car rides on game time (`rideRate` 1, as at 60 fps) like the drone flies: on the frame's own time a slow runner
+  // (~0.5-1.2 s a frame against game time's 0.25 s cap) carried the car past the wreck before the drone reached it (#1826).
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.holdLevelTime = false
+    s.rideRate = 1
+  })
+  const down = await page
+    .waitForFunction(() => {
+      const s = window.__SC_TEST__
+      const hit = s.downRepairableBot()
+      if (hit) s.holdLevelTime = true
+      return hit
+    }, null, { timeout: 90000, polling: 'raf' })
+    .then((h) => h.jsonValue(), () => null)
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  if (!down) {
+    const now = await page.evaluate(() => {
+      const s = window.__SC_TEST__
+      s.rideRate = null
+      return s.repairs()
+    })
+    return { problems: [`repair drones: no billboard bot in a free drone's reach (${JSON.stringify(now)})`], result: { before, now } }
+  }
+  // Frozen on the frame the mending is first seen, in that same call: a round trip later the car had ridden on (#1826).
+  const mending = await page
+    .waitForFunction(() => {
+      const s = window.__SC_TEST__
+      if (s.repairs().mending === 0) return false
+      s.setTimeScale(0)
+      return true
+    }, null, { timeout: 30000, polling: 'raf' })
+    .then(() => true, () => false)
+  await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  const atShot = await page.evaluate(() => window.__SC_TEST__.repairs())
+  await page.screenshot({ path: path.join(OUT, `${id}-repair.png`), timeout: SHOT_TIMEOUT })
+  // The wreck is small, down in its street: a 3x close-up of it (the drone over it, the welder's sparks).
+  if (atShot.mendingAt) {
+    const vp = page.viewportSize()
+    const w = Math.round(vp.width / 3)
+    const h = Math.round(vp.height / 3)
+    const cx = ((atShot.mendingAt.x + 1) / 2) * vp.width
+    const cy = ((1 - atShot.mendingAt.y) / 2) * vp.height
+    const clip = { x: Math.min(vp.width - w, Math.max(0, Math.round(cx - w / 2))), y: Math.min(vp.height - h, Math.max(0, Math.round(cy - h / 2))), width: w, height: h }
+    await page.screenshot({ path: path.join(OUT, `${id}-repair-closeup.png`), clip, scale: 'css', timeout: SHOT_TIMEOUT })
+  }
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.rideRate = null
+    s.setTimeScale(1)
+  })
+  const rebuilt = await page
+    .waitForFunction((n) => window.__SC_TEST__.repairs().rebuilt > n, before.rebuilt, { timeout: 30000, polling: 100 })
+    .then(() => true, () => false)
+  const after = await page.evaluate(() => window.__SC_TEST__.repairs())
+  const problems = []
+  if (!down.called) problems.push(`repair drones: no drone took the job when bot ${down.id} went down`)
+  else if (!mending) problems.push('repair drones: the drone never reached the wreck to mend it')
+  else if (!atShot.mendingAt) problems.push('repair drones: the wreck being mended is off screen in the repair shot')
+  if (down.called && !rebuilt) problems.push(`repair drones: bot ${down.id} was never rebuilt`)
+  return { problems, result: { down, before, atShot, after } }
+}
+
+/**
  * The Hall of Mirrors (#1369, `TunnelSpec.mirror`): inside the tunnel, shoot one reflection (`shootReflection()`). Its panel
  * must shatter (`mirrors().shattered` 1) and the score must not move: a reflection is a decoy, not an enemy.
  * `<id>-mirror-shattered.png` shows the dark panel. Only on a level whose tunnel has mirrors (`mirrors().panels`).
@@ -2523,8 +2680,10 @@ async function mirrorShatter(page, levelId, rideBack) {
   const before = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
   if (!before.panels) return { problems: [], result: null }
   // The speed step holds the level timer early in the run, before the tube's balloons hang (level 1's `TUNNEL_BALLOONS_AT`,
-  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(4) })
+  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was. The level timer runs on
+  // the frame time, not the time scale, so the speed step's per-frame cap (SPEED_STEP_MAX) comes off for the wait: under it a
+  // page drawing 1-2 frames a second never reached 14.5 s within the 30 s (#1930's red `level1-steps`). speedCheck restores it.
+  await page.evaluate(() => { Object.assign(window.__SC_TEST__, { holdLevelTime: false, timerStepMax: null }); window.__SC_TEST__.setTimeScale(4) })
   await page
     .waitForFunction(() => window.__SC_TEST__.sight().levelTime >= 14.5, null, { timeout: 30000, polling: 100 })
     .catch(() => {})
@@ -2533,7 +2692,10 @@ async function mirrorShatter(page, levelId, rideBack) {
   const shown = await page
     .waitForFunction(() => window.__SC_TEST__.mirrors().reflections > 0, null, { timeout: 10000, polling: 100 })
     .then(() => true, () => false)
-  if (!shown) return { problems: ['mirror maze: no reflection showed in the tunnel'], result: before }
+  if (!shown) {
+    const levelTime = await page.evaluate(() => window.__SC_TEST__.sight().levelTime)
+    return { problems: [`mirror maze: no reflection showed in the tunnel (level time ${levelTime.toFixed(1)} s)`], result: before }
+  }
   Object.assign(before, await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score })))
   const hit = await page.evaluate(() => window.__SC_TEST__.shootReflection())
   await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
@@ -2685,15 +2847,15 @@ async function waveCheck(page) {
 /** The levels with a weather pulse (#798, `EnemyWave.weather`); the step reads each one's wave time and length from `levels()`. */
 const WEATHER_LEVELS = STEP_LEVELS.weather
 /**
- * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`: the sandstorm's 1.5 s), well before it
- * clears. The blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before its height (a ride
- * stopped at 25.3–26.7 s of level time stalled there), as it is still building (`WEATHER_BUILDING_AT`: its wave's storm
- * starts about a second after the wave's level time).
+ * Seconds after the weather's wave arrives to shoot it: past its ramp in (`peak`, its pulse's rise: the sandstorm's 1.5 s),
+ * well before it clears. Level 4's blizzard builds for 7 s to hold over the airtime crest (#1384): it is shot just before
+ * its height (a ride stopped at 25.3–26.7 s of level time stalled there), while it is still building.
  */
 const weatherShotAt = (weather) => Math.max(3, weather.peak - 0.3)
-/** The strength a weather that builds longer than the shot's 3 s must have reached when shot. */
-const WEATHER_BUILDING_AT = 0.75
-const weatherWant = (weather) => (weather.peak > 3 ? WEATHER_BUILDING_AT : 0.9)
+/** Seconds from a weather wave's level time to its storm's start. */
+const WEATHER_START_LAG = 1
+/** The strength the weather must have reached when shot: 0.9 of where its rise has it then. */
+const weatherWant = (weather) => +(0.9 * Math.min(1, (weatherShotAt(weather) - WEATHER_START_LAG) / weather.peak)).toFixed(2)
 const WEATHER_MIN_ON_SCREEN = 3
 
 /** The weather pulse (#798), frozen at its height for `<id>-weather.png` with its wave on screen, then played until the fog is the biome's own again. */
@@ -2726,6 +2888,39 @@ async function weatherCheck(page, id) {
     problems,
     weather: { kind: weather.kind, envelope: +(held.envelope ?? 0).toFixed(2), streaks: held.streaks, fogFar: Math.round(held.fogFar), onScreen, programs },
   }
+}
+
+/** Seconds into level 8's run before the Bloom's shots: the scene in and settled. */
+const BLOOM_START_AT = 2
+
+/**
+ * Level 8's Bloom (#1418): the game frozen, the car put just short of the passage's east door (`<id>-bloom-before.png`,
+ * nothing grown) and then in the grown nave over the helix (`<id>-bloom.png`, all of it), neither frame blank, and no
+ * shader compiled past the warm-up.
+ */
+async function bloomCheck(page, id) {
+  const problems = []
+  const ride = await rideToLevelTime(page, id, BLOOM_START_AT, MIN_FRAMES)
+  if (ride.levelTime == null) return { id: 'bloom', level: id, problems: [NOT_LOADED(id)] }
+  if (ride.stuck) problems.push(ride.stuck)
+  const marks = await page.evaluate(() => window.__SC_TEST__.bloom && { ...window.__SC_TEST__.bloom })
+  if (!marks) return { id: 'bloom', level: id, problems: [`${id} has no Bloom in the test hook`] }
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
+  const at = async (t, name) => {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+    const growth = await page.evaluate(() => window.__SC_TEST__.bloom.growth)
+    const img = await imageStats(page, await page.screenshot({ path: path.join(OUT, `${id}-${name}.png`), timeout: SHOT_TIMEOUT }))
+    if (looksBlank(img)) problems.push(`${name} shot looks blank`)
+    return growth
+  }
+  const before = await at(marks.wake - 0.004, 'bloom-before')
+  const after = await at(marks.nave, 'bloom')
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  if (before !== 0) problems.push(`the jungle has grown ${before.toFixed(2)} before the east door (want 0)`)
+  if (after !== 1) problems.push(`the jungle is grown ${after.toFixed(2)} in the nave (want 1)`)
+  const programs = await programsAfterWarmup(page)
+  return { id: 'bloom', level: id, problems, bloom: { before, after, programs } }
 }
 
 /** Level seconds a pacing step (settled steps, `settledSteps.mjs`: the same run on any runner): 0.5 is 120 steps a run. */
@@ -2812,6 +3007,14 @@ async function pacingCheck(page, id) {
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
+  // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
+  const creepers = await page.evaluate((lid) => ({
+    grows: window.__SC_TEST__.levels().find((l) => l.id === lid)?.overgrowth ?? false,
+    ...window.__SC_TEST__.overgrowth(),
+  }), id)
+  pacing.overgrowth = creepers
+  if (creepers.grows && creepers.cut === 0) problems.push(`overgrowth: ${creepers.grown} creepers grown, none cut`)
+  if (!creepers.grows && creepers.grown > 0) problems.push(`overgrowth: ${creepers.grown} creepers grown on a level without it`)
   if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
   const budget = BUDGETS.pacing?.[id]
   // A placeholder is filled by the caller once the page's errors are counted too (`fillPlaceholderBudget`).
@@ -2869,6 +3072,7 @@ async function stepBoss(page, seconds, ready) {
       return b.exposed.filter((e) => e.onScreen).length >= need.exposed
         && b.projectiles.filter((p) => p.onScreen && Math.abs(p.ndcX) <= inner && Math.abs(p.ndcY) <= inner).length >= need.projectiles
         && (!need.ramHeld || s.whaleRescue()?.ramHeld === true)
+        && (!need.open || b.exposed.some((e) => e.id === need.open && e.onScreen))
     }
     const stop = (result) => {
       s.bossStep = null
@@ -2912,8 +3116,13 @@ async function stepBoss(page, seconds, ready) {
  * `bossHit` (<level>-<midShot>.png), then defeated into its burst + the big popup (<level>-boss-down.png).
  * Game time is frozen while it is hit; if the wall-clock level timer still runs out, the step is skipped.
  */
+/** Boss seconds stepped after each of level 1's tow jumps (`towShots`), so the blimp is on its tow place again. */
+const TOW_SHOT_SETTLE_S = 1.5
+/** Boss seconds stepped before `openShot`, so a blimp that has just lost its balloons has centred its gondola in the view. */
+const OPEN_SHOT_SETTLE_S = 2.2
+
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, rideTo = null, summonAt = null, lastRideTo = null, passShots = [], breakAt = [], killCam = false, holdLevelTime = false, ram = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, openShot = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [] } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -2931,7 +3140,7 @@ async function bossCheck(page, check) {
   await page.evaluate((t) => {
     if (t !== null) window.__SC_TEST__.rideTo = t
     window.__SC_TEST__.setTimeScale(0)
-  }, summonAt ?? rideTo)
+  }, summonAt ?? towShots[0]?.at ?? rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   // The summoned boss stays `incoming` until its tell has run a frame, so the tell and its event are covered too.
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
@@ -2940,8 +3149,16 @@ async function bossCheck(page, check) {
   const tellHeard = tellEvent === null || ((await events()).tell[tellEvent] ?? 0) > (toldBefore[tellEvent] ?? 0)
   // A couple of frames so it is placed and drawn.
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
-  if (summonAt !== null) await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, rideTo)
+  // Level 1's catch (#1888): the car jumped through the tow's start, the boss stepped onto its place at each, then shot.
+  for (const shot of towShots) {
+    await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, shot.at)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    await stepBoss(page, TOW_SHOT_SETTLE_S, {})
+    await page.screenshot({ path: path.join(OUT, `${level}-${shot.name}.png`), timeout: SHOT_TIMEOUT })
+  }
+  if (summonAt !== null || towShots.length) await page.evaluate((t) => { window.__SC_TEST__.rideTo = t }, rideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  if (towShots.length) await stepBoss(page, TOW_SHOT_SETTLE_S, {})
   const settled = await stepBoss(page, settleS, { exposed: minOnScreen, projectiles: minProjectiles })
   const tell = await page.evaluate(() => window.__SC_TEST__.waveEvents.filter((e) => e.kind === 'incoming').map((e) => e.label))
   const before = await boss()
@@ -3009,6 +3226,13 @@ async function bossCheck(page, check) {
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     midSurfaced += (await stepBoss(page, midSettleS, { exposed: 1 })) ?? midSettleS
     const midPhase = (await boss()).phase
+    const shot = midShots[i]
+    if (shot) {
+      const ids = (await boss()).exposed.map((e) => e.id)
+      if (!ids.length || ids.some((id) => !shot.ids.some((p) => id.startsWith(p))))
+        problems.push(`in mid phase ${midPhase} the exposed weak points are [${ids}] (want only ${shot.ids.join('* / ')}*)`)
+      await page.screenshot({ path: path.join(OUT, `${level}-${shot.name}.png`), timeout: SHOT_TIMEOUT })
+    }
     for (let round = 0; round < 8 && (await boss()).phase === midPhase; round++) {
       if (round > 0) await stepBoss(page, 0.5, { exposed: 1 })
       const hp = (await boss()).exposed.reduce((sum, e) => sum + e.hp, 0)
@@ -3016,12 +3240,26 @@ async function bossCheck(page, check) {
       await page.evaluate((n) => window.__SC_TEST__.bossHit(n), hp)
     }
   }
-  const midway = await boss()
+  let midway = await boss()
   // A last phase fought somewhere of its own (the scorpion's sinkhole beside the final lift, #1365): ride there first.
   if (lastRideTo !== null) await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastRideTo)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const surfaced = await stepBoss(page, midSettleS, { exposed: 1 })
+  // A last phase shut until it has surfaced (the Guardian's heart, open once its head is down across the rails, #1419).
+  if (midway.exposed.length === 0) midway = await boss()
   await page.screenshot({ path: path.join(OUT, `${level}-${midShot}.png`), timeout: SHOT_TIMEOUT })
+  if (openShot) {
+    if ((await stepBoss(page, OPEN_SHOT_SETTLE_S, { open: openShot.id })) === null) problems.push(`${openShot.id} never open on screen for ${openShot.name}`)
+    await page.screenshot({ path: path.join(OUT, `${level}-${openShot.name}.png`), timeout: SHOT_TIMEOUT })
+    const viewport = page.viewportSize()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await waitFrames(page, 2, { minMs: 300, maxMs: 5000 })
+    const onPhone = (await boss()).exposed.some((e) => e.id === openShot.id && e.onScreen)
+    await page.screenshot({ path: path.join(OUT, `${level}-${openShot.name}-phone.png`), timeout: SHOT_TIMEOUT })
+    await page.setViewportSize(viewport)
+    await waitFrames(page, 2, { minMs: 300, maxMs: 5000 })
+    if (!onPhone) problems.push(`${openShot.id} off screen in the portrait phone frame (${level}-${openShot.name}-phone.png)`)
+  }
   // Ducked back for her last phase: the ride's last stretch past her, for a look that it stays clear of her bust.
   // A rock that landed there (#1498): its pass shot shows the broken span with the car over it.
   for (const t of breakAt) if (!(await page.evaluate((f) => window.__SC_TEST__.breakTrackAt(f), t))) problems.push(`no breakable span at ${t} to break`)
@@ -3029,6 +3267,15 @@ async function bossCheck(page, check) {
     await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
     await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
     await page.screenshot({ path: path.join(OUT, `${level}-boss-pass-${Math.round(t * 100)}.png`), timeout: SHOT_TIMEOUT })
+  }
+  // The Temple Guardian's head down across the rails (#1419): the car carried into its throat for the last phase, its
+  // heart in the back of it, and beaten there, so the kill's shot is the burst out through its crown.
+  let inside = null
+  if (lastShot) {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, lastShot.at)
+    await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+    inside = await boss()
+    await page.screenshot({ path: path.join(OUT, `${level}-${lastShot.name}.png`), timeout: SHOT_TIMEOUT })
   }
   // Free the Whale's ram (#1486): freed, and under the sea with the head over the rider, until it holds the eye open.
   let ramHeldAfter = null
@@ -3087,6 +3334,8 @@ async function bossCheck(page, check) {
   if (settled === null || result.onScreenAtStart < minOnScreen)
     problems.push(`${result.onScreenAtStart} first-phase weak points on screen after ${settled ?? settleS + BOSS_STEP_EXTRA_S} s (want ≥ ${minOnScreen})`)
   if (surfaced === null) problems.push(`the last phase [${lastPhase}] never came on screen within ${midSettleS} s`)
+  if (inside && !inside.exposed.some((e) => e.onScreen && lastPhase.includes(e.id)))
+    problems.push(`from inside at track ${lastShot.at} the last phase [${lastPhase}] is not on screen ([${inside.exposed.map((e) => `${e.id}${e.onScreen ? '' : ' off'}`)}])`)
   if (ram !== null && ramHeldAfter === null) problems.push(`the freed whale never rammed the Kraken within ${1 + BOSS_STEP_EXTRA_S} s under the sea (${level}-boss-ram.png)`)
   if (!(result.fightSeconds <= BOSS_FIGHT_SECONDS))
     problems.push(`the fight takes ${result.fightSeconds.toFixed(1)} s at ${BOSS_HITS_PER_SECOND} hits a second (${hits} hp, on screen after ${settled} + ${surfaced} s): over its ${BOSS_FIGHT_SECONDS} s window`)
@@ -3291,6 +3540,49 @@ async function pickupCheck(page) {
   if (restarted.weapon.pickup !== null) problems.push(`startRun kept the pickup (${restarted.weapon.pickup})`)
   if (restarted.collected) problems.push(`${restarted.collected} pickup(s) still collected after a restart`)
   return { id: 'pickup', problems, pickup: { ...result, drawCalls, badge: hud.rects.at(-1) } }
+}
+
+/** Balloon animals (#1608): the level, its game-time speed-up until one is in frame, and how long after the pop to freeze. */
+const SPLIT_CHECK = { level: STEP_LEVELS.split[0], timeScale: 3, waitMs: 150000, freezeAfter: 0.5 }
+
+/**
+ * A balloon animal's split (#1608, #1635): runs level 1 on until a balloon animal is shootable well inside the frame, pops
+ * it (`popBalloonAnimal()`), then freezes game time `freezeAfter` s after its loose balloons come out, as they scatter
+ * (`level1-split.png`). All three must come out and be on screen there.
+ */
+async function splitCheck(page) {
+  const { level, timeScale, waitMs, freezeAfter } = SPLIT_CHECK
+  if (!(await startLevelReady(page, level))) return { id: 'split', problems: [NOT_LOADED(level)] }
+  await page.evaluate((k) => window.__SC_TEST__.setTimeScale(k), timeScale)
+  const animal = await page
+    .waitForFunction(() => {
+      const s = window.__SC_TEST__
+      const id = s.popBalloonAnimal()
+      if (id) s.setTimeScale(1)
+      return id
+    }, null, { timeout: waitMs, polling: 'raf' })
+    .then((h) => h.jsonValue(), () => null)
+  if (!animal) return { id: 'split', problems: [`no balloon animal came into frame to shoot within ${waitMs / 1000} s`] }
+  const loose = await page
+    .waitForFunction((after) => {
+      const s = window.__SC_TEST__
+      const l = s.looseBalloons()
+      // They show a render after the pop: time their flight from when all of them are out.
+      if (l.out === l.of) window.__scSplitOut ??= l.since
+      if (window.__scSplitOut == null || l.since < window.__scSplitOut + after) return null
+      s.setTimeScale(0)
+      return { ...l, outAt: window.__scSplitOut }
+    }, freezeAfter, { timeout: 30000, polling: 'raf' })
+    .then((h) => h.jsonValue(), () => null)
+  await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  const png = await page.screenshot({ path: path.join(OUT, `${level}-split.png`), timeout: SHOT_TIMEOUT })
+  const img = await imageStats(page, png)
+  const problems = []
+  if (!loose) problems.push(`balloon animal ${animal} popped, but its loose balloons never all came out and flew ${freezeAfter} s`)
+  else if (loose.out !== loose.of) problems.push(`balloon animal ${animal}'s loose balloons: ${loose.out} of ${loose.of} still out ${(loose.since - loose.outAt).toFixed(2)} s after they came out`)
+  else if (loose.inView !== loose.out) problems.push(`${loose.inView} of ${loose.out} loose balloons on screen ${loose.since.toFixed(2)} s after the pop`)
+  if (looksBlank(img)) problems.push('split shot looks blank')
+  return { id: 'split', problems, split: { animal, ...loose, image: img } }
 }
 
 /**
@@ -4093,9 +4385,9 @@ async function settingsLayout(page, label, { fromTitle = false } = {}) {
   if (r.quality.length !== 4) problems.push(`${r.quality.length} quality options (${r.quality.join('/')}), expected Auto / Low / Med / High`)
   if (r.aimAssist.join('/') !== 'Off/Normal/Strong') problems.push(`aim assist options ${r.aimAssist.join('/') || 'missing'}, expected Off / Normal / Strong (#1286)`)
   if (r.sliders !== 2) problems.push(`${r.sliders} volume sliders, expected music + effects`)
-  const switches = 4 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
+  const switches = 5 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
   if (r.switches !== switches)
-    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
+    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + reduced camera motion + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
   if (r.smallTargets) problems.push(`${r.smallTargets} settings control(s) under the 44 px touch target`)
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
@@ -4142,11 +4434,53 @@ async function controlsProblems(page) {
   return problems
 }
 
+/** The most a Reduced camera motion ride may tilt the horizon (degrees): float error, not a lean. */
+const STEADY_ROLL_MAX = 0.5
+/** The seat tilt (degrees) a scanned point needs to count as banked. */
+const STEADY_BANK_MIN = 5
+
+/**
+ * Reduced camera motion on (#1823): ride level 1, jump through `SPEED_SCAN`'s points and require a level horizon
+ * (`cameraPose().roll`) and no FOV kick at every one, then shoot the most banked (`settings-steady-ride.png`).
+ */
+async function steadyRideCheck(page) {
+  if (!(await startLevelReady(page, 'level1'))) return { problems: [NOT_LOADED('level1')], result: null }
+  await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
+  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  const problems = []
+  const read = async (t) => {
+    await page.evaluate((f) => { window.__SC_TEST__.rideTo = f }, t)
+    await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
+    return page.evaluate(() => {
+      const s = window.__SC_TEST__
+      return { roll: s.cameraPose()?.roll ?? NaN, tilt: s.cameraWeight.seatTilt, fovKick: s.cameraWeight.fovKick }
+    })
+  }
+  try {
+    let best = null
+    let worstRoll = 0
+    for (const t of SPEED_SCAN) {
+      const r = await read(t)
+      if (!(Math.abs(r.roll) <= STEADY_ROLL_MAX)) problems.push(`horizon tilted ${r.roll.toFixed(2)}° at ${t} with Reduced camera motion on (seat ${r.tilt.toFixed(1)}°)`)
+      if (r.fovKick > 0.01) problems.push(`FOV kick ${r.fovKick.toFixed(2)}° at ${t} with Reduced camera motion on`)
+      worstRoll = Math.max(worstRoll, Math.abs(r.roll))
+      if (!best || r.tilt > best.tilt) best = { t, ...r }
+    }
+    if (best.tilt < STEADY_BANK_MIN) problems.push(`no banked stretch in level 1's scan (most ${best.tilt.toFixed(1)}°)`)
+    const shot = await read(best.t)
+    await page.screenshot({ path: path.join(OUT, 'settings-steady-ride.png'), timeout: SHOT_TIMEOUT })
+    return { problems, result: { at: best.t, seatTilt: shot.tilt, roll: shot.roll, worstRoll } }
+  } finally {
+    await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+  }
+}
+
 /**
  * Settings from the title (settings.png): the card's layout, Esc back to the title, and the quality +
  * music volume picked there still set after a reload; the internal-device toggle (#446), last in the card,
  * shows the title's "not tracked" marker after that reload. The Comfort group (settings-comfort.png): Aim assist
- * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger.
+ * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger. Reduced camera
+ * motion (#1823) starts off, survives the reload on, and rides level 1 with a level horizon (`steadyRideCheck`).
  */
 async function settingsCheck(page) {
   const problems = []
@@ -4169,6 +4503,9 @@ async function settingsCheck(page) {
   if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
   await page.getByRole('radio', { name: 'Strong', exact: true }).click({ timeout: 30000 })
   await page.getByRole('switch', { name: /^Large crosshair/ }).click({ timeout: 30000 })
+  const steadySwitch = page.getByRole('switch', { name: /^Reduced camera motion/ })
+  if (await steadySwitch.isChecked({ timeout: 30000 })) problems.push('Reduced camera motion is on in a fresh browser')
+  await steadySwitch.click({ timeout: 30000 })
   const comfort = page.locator('.settings-group', { has: page.locator('h3', { hasText: 'Comfort' }) })
   await comfort.scrollIntoViewIfNeeded()
   await comfort.screenshot({ path: path.join(OUT, 'settings-comfort.png'), timeout: SHOT_TIMEOUT })
@@ -4210,20 +4547,24 @@ async function settingsCheck(page) {
     const reticle = document.querySelector('.crosshair-svg')?.getBoundingClientRect()
     return {
       quality: window.__SC_TEST__.graphics().quality, musicVolume: saved.musicVolume,
-      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, reticleWidth: reticle ? Math.round(reticle.width) : null,
+      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, reducedCameraMotion: saved.reducedCameraMotion, reticleWidth: reticle ? Math.round(reticle.width) : null,
     }
   })
   if (reloaded.quality !== 'low') problems.push(`quality "${reloaded.quality}" after a reload, expected low`)
   if (reloaded.musicVolume !== 0.3) problems.push(`music volume ${reloaded.musicVolume} after a reload, expected 0.3`)
   if (reloaded.aimAssist !== 'strong') problems.push(`aim assist "${reloaded.aimAssist}" after a reload, expected strong`)
   if (reloaded.largeCrosshair !== true) problems.push('Large crosshair off after a reload')
+  if (reloaded.reducedCameraMotion !== true) problems.push('Reduced camera motion off after a reload')
   // 48 px at normal size, ×1.6 large (Crosshair.tsx LARGE_CROSSHAIR_SCALE); null when the title draws none (a touch-first page).
   if (reloaded.reticleWidth !== null && reloaded.reticleWidth < 70) problems.push(`the title's reticle is ${reloaded.reticleWidth} px wide with Large crosshair on, expected ~77`)
   if (!(await waitVisible(page, '.internal-marker', 30000))) problems.push('no "not tracked" marker after turning on the internal-device toggle and reloading')
+  const steady = await steadyRideCheck(page)
+  problems.push(...steady.problems)
   return {
     id: 'settings',
     problems,
     settings: {
+      steady: steady.result,
       card: layout.rect, quality: [before, picked, reloaded.quality], musicVolume: reloaded.musicVolume,
       aimAssist: [aimDefault, reloaded.aimAssist], largeCrosshair: reloaded.largeCrosshair, reticleWidth: reloaded.reticleWidth,
       textures: [texturesAfterOne, texturesAfterThree],
@@ -5640,10 +5981,12 @@ async function run() {
     const png = await page.screenshot({ path: path.join(OUT, `${id}.png`), timeout: SHOT_TIMEOUT })
     const img = await imageStats(page, png)
     const enemyShot = { ...(await captureEnemyCloseup(page, id, png)), levelTime: stats.levelTime }
+    const hole = await cloudHoleShot(page, id)
     const { frames } = ride
     const frameSeconds = ride.ms / 1000
-    const problems = [...tour.problems]
+    const problems = [...tour.problems, ...hole.problems]
     stats.tour = tour.shots
+    if (hole.result) stats.cloudHole = hole.result
     const spawnDigest = await nextSpawnDigest(page, null)
     if (!spawnDigest) problems.push('spawnDigest() never reported the spawns')
 
@@ -5669,6 +6012,9 @@ async function run() {
     const frenzy = has('frenzy') && id === first
     await page.evaluate((cap) => { window.__SC_TEST__.timerStepMax = cap }, COMBAT_STEP_MAX)
     const online = frenzy ? await stubOnlineBoard(page) : null
+    const repair = await repairCheck(page, id)
+    problems.push(...repair.problems)
+    stats.repair = repair.result
     const play = await playLevel(page, id, { frenzy, leaderboard: frenzy, online, shot: has('shot'), results: has('results'), share: has('share') })
       .finally(() => page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false }).catch(() => {}))
     problems.push(...play.problems)
@@ -5772,6 +6118,9 @@ async function run() {
   // 6b'. The weather pulse with its wave: sandstorm, blizzard (<level>-weather.png)
   for (const id of has('weather') ? WEATHER_LEVELS.filter((l) => wanted.includes(l)) : []) await pageStep('weather', id, (page) => weatherCheck(page, id))
 
+  // 6b''. Level 8's Bloom: nothing grown short of the east door, all of it over the helix (level8-bloom-before.png, level8-bloom.png)
+  for (const id of has('bloom') ? STEP_LEVELS.bloom.filter((l) => wanted.includes(l)) : []) await pageStep('bloom', id, (page) => bloomCheck(page, id))
+
   // 6c. The finales: summoned, shot down in phase order (<level>-boss.png, <level>-boss-down.png)
   for (const check of has('boss') ? BOSS_CHECKS.filter((c) => wanted.includes(c.level)) : []) {
     await pageStep('boss', check.level, (page) => bossCheck(page, check))
@@ -5779,6 +6128,9 @@ async function run() {
 
   // 6e. Weapon pickups: one shot with a real bullet, the fan, the badge, expiry (level1-pickup.png)
   if (has('pickup') && wanted.includes(PICKUP_CHECK.level)) await pageStep('pickup', PICKUP_CHECK.level, pickupCheck)
+
+  // 6e. A balloon animal pops into its loose balloons (level1-split.png)
+  if (has('split') && wanted.includes(SPLIT_CHECK.level)) await pageStep('split', SPLIT_CHECK.level, splitCheck)
 
   // 6e'. The Night Rides: dark sky, readable enemies, inside the scene budget (level1-night.png, level2-night.png…)
   for (const id of has('night') ? NIGHT_CHECK.levels.filter((l) => wanted.includes(l)) : []) await pageStep('night', id, (page) => nightCheck(page, id))
@@ -5813,11 +6165,13 @@ async function run() {
   // 7. Touch playtest on a phone viewport (--mobile)
   if (has('mobile')) await step(() => runMobile(browser, base), `mobile-${MOBILE_LEVEL}`)
 
+  // A shard with no ride reads the runner from the probe (#1804); with a ride, the ride says it.
+  const probeMs = budget && !results.some((r) => r.rideMsPerFrame > 0) ? await probeRunner(browser) : null
   await browser.close()
   if (preview) stopPreview(preview.proc)
 
   if (budget) {
-    const r = budget.result((Date.now() - runStarted) / 1000)
+    const r = budget.result((Date.now() - runStarted) / 1000, probeMs)
     failed ||= !r.ok
     results.push(r)
   }
@@ -5874,6 +6228,8 @@ async function run() {
           ` | startup ${startupSummary(r.initTimings)}`
       : r.wave
         ? ` ${r.wave.level} wave at ${r.wave.timing?.due ?? '-'}s: tell at ${r.wave.timing?.tellAt?.toFixed(2) ?? '-'}s (tick before ${r.wave.timing?.tickBefore?.toFixed(2) ?? '-'}s), on screen ${r.wave.onScreen} (largest ${r.wave.largestPx}px, nearest ${r.wave.nearest})`
+      : r.bloom
+        ? ` ${r.level} grown ${r.bloom.before.toFixed(2)} short of the east door, ${r.bloom.after.toFixed(2)} in the nave${programGrowthSummary(r.bloom.programs)}`
       : r.weather
         ? ` ${r.level} ${r.weather.kind} at ${r.weather.envelope}: ${r.weather.streaks} streaks, fog far ${r.weather.fogFar}, on screen ${r.weather.onScreen}${programGrowthSummary(r.weather.programs)}`
       : r.boss
@@ -5881,6 +6237,8 @@ async function run() {
           ? ` ${r.boss.level} skipped (level timed out)`
           : ` ${r.boss.level} tell "${r.boss.tell.at(-1) ?? '-'}" draws=${r.boss.drawCalls} width ${(r.boss.widthFrac * 100).toFixed(0)}% exposed [${r.boss.exposedAtStart.length} ${r.boss.exposedAtStart[0] ?? '-'}…] -> [${r.boss.exposedMidway}]` +
             ` bullet hit ${r.boss.bulletHit} hits ${r.boss.phaseOneHits}+${r.boss.lastHits} kills ${r.boss.kills} score +${r.boss.score} popup ${r.boss.popup[0] ?? '-'} stage ${r.boss.stage} fight ${r.boss.fightSeconds?.toFixed(1)} s`)
+      : r.split
+        ? ` ${r.split.animal} popped: ${r.split.inView ?? 0} of ${r.split.of ?? '-'} loose balloons on screen ${r.split.since == null ? '-' : (r.split.since - r.split.outAt).toFixed(2)} s after they came out`
       : r.pickup
         ? ` ${r.pickup.count} pickups [${r.pickup.ids.join(',')}] draws=${r.pickup.drawCalls} first at ${r.pickup.px ? `${r.pickup.px.x},${r.pickup.px.y} (${r.pickup.px.distance} units, lead ${r.pickup.lead})` : '-'}` +
           ` fan shots=${r.pickup.fan?.shots} drawn=${r.pickup.fan?.drawn}`
@@ -5906,7 +6264,7 @@ async function run() {
       : ` levelTime=${r.levelTime?.toFixed(1)}s draws=${r.drawCalls} tris=${r.triangles} avgFrameMs=${r.avgFrameMs?.toFixed(1)}${sceneSummary(r.scene)}${en}` +
         ` particles=${r.particles?.points ?? '-'}${r.particles?.boostPoints ? `+${r.particles.boostPoints}` : ''}` +
         ` kills=${r.kills} (autofire ${r.combat.autofireKills}, shots ${r.combat.shotsFired}, mouse shots ${r.combat.mouseShots}) score=${r.score}` +
-        ` audioBurst=${burstSummary(r.combat.audioBurst)} translationMax=${r.combat.translationMax?.toFixed(2)} traumaMax=${r.combat.traumaMaxDeg?.toFixed(2)}° weight=${weightSummary(r.combat.cameraWeight)} gunAimErr=${r.combat.freshShot?.aimErrorDeg?.toFixed(0)}° aimJump=${r.combat.freshShot?.aimJump?.aimErrorDeg?.toFixed(0)}°(turn ${r.combat.freshShot?.aimJump?.jumpDeg?.toFixed(0)}°) bullets=${bulletSummary(r.combat.freshShot)}${r.combat.gamepad?.shots !== undefined ? ` pad=${r.combat.gamepad.shots}shots/${r.combat.gamepad.hits}hits(aim ${r.combat.gamepad.aimErrorPx?.toFixed(0)}px)` : ''}${r.combat.fireworks ? ` fireworks=${r.combat.fireworks.launched}/${r.combat.fireworks.bursts}` : ''}${r.combat.deaths?.lastStyle ? ` death=${r.combat.deaths.lastStyle}${r.combat.deaths.last?.onScreen ? '' : '(off-screen)'}` : ''}${resultsSummary(r.results)}${r.combat.killCheckSkipped ? ' killEvent=skipped(level timed out)' : ''}${programGrowthSummary(r.shaders)}${throttleSummary(r.throttled)}`
+        ` audioBurst=${burstSummary(r.combat.audioBurst)} translationMax=${r.combat.translationMax?.toFixed(2)} traumaMax=${r.combat.traumaMaxDeg?.toFixed(2)}° weight=${weightSummary(r.combat.cameraWeight)} gunAimErr=${r.combat.freshShot?.aimErrorDeg?.toFixed(0)}° aimJump=${r.combat.freshShot?.aimJump?.aimErrorDeg?.toFixed(0)}°(turn ${r.combat.freshShot?.aimJump?.jumpDeg?.toFixed(0)}°) bullets=${bulletSummary(r.combat.freshShot)}${r.combat.gamepad?.shots !== undefined ? ` pad=${r.combat.gamepad.shots}shots/${r.combat.gamepad.hits}hits(aim ${r.combat.gamepad.aimErrorPx?.toFixed(1)} of ${r.combat.gamepad.target?.hitPx?.toFixed(1)}px)` : ''}${r.combat.fireworks ? ` fireworks=${r.combat.fireworks.launched}/${r.combat.fireworks.bursts}` : ''}${r.combat.deaths?.lastStyle ? ` death=${r.combat.deaths.lastStyle}${r.combat.deaths.last?.onScreen ? '' : '(off-screen)'}${r.combat.deaths.killStyle && r.combat.deaths.killStyle !== r.combat.deaths.lastStyle ? ` kill=${r.combat.deaths.killStyle}` : ''}` : ''}${resultsSummary(r.results)}${r.combat.killCheckSkipped ? ' killEvent=skipped(level timed out)' : ''}${programGrowthSummary(r.shaders)}${throttleSummary(r.throttled)}`
     console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.id.padEnd(10)}${r.frames === undefined ? '' : ` frames=${r.frames} in ${r.frameSeconds.toFixed(1)}s`}${extra}${note ? '' : ` ${r.seconds.toFixed(0)}s`}${r.problems?.length ? ' — ' + r.problems.join('; ') : ''}`)
     if (r.perfGate?.knownOver && r.perfGate.over.length) console.log(`     WARN over budget (known, ${r.perfGate.knownOver}): ${r.perfGate.over.join(', ')}`)
     for (const e of r.errors.slice(0, 5)) console.log(`     ${e}`)
@@ -5940,7 +6298,7 @@ async function redeployedMidRun() {
 
 /**
  * A --shard run's smokeSeconds budget (#353), judged by `shardTime.mjs` (#394: scaled up on a runner whose ride rendered
- * slower than its level's `smokeRideMsPerFrame`, #1148; #487: over it warns, past FAIL_FACTOR times it fails): enforced
+ * slower than its level's `smokeRideMsPerFrame`, #1148, or in a shard with no ride whose render probe did, #1804; #487: over it warns, past FAIL_FACTOR times it fails): enforced
  * on CI only, where WATCHDOG_FACTOR times the budget also stops the run before the job timeout.
  */
 function startTimeBudget(runStarted) {
@@ -5948,7 +6306,8 @@ function startTimeBudget(runStarted) {
   const shard = arg('shard')
   const budget = BUDGETS.smokeSeconds?.[shard]
   if (!budget) throw new Error(`no smokeSeconds budget for shard ${shard} in budgets.json`)
-  const normalMsPerFrame = BUDGETS.smokeRideMsPerFrame?.[shard]
+  const shardRideNormal = BUDGETS.smokeRideMsPerFrame?.[shard]
+  const probeNormal = normalProbeMsPerFrame(BUDGETS.smokeRideMsPerFrame?.level1)
   const enforced = !!process.env.CI
   const annotate = (level, text) => process.env.GITHUB_ACTIONS && console.log(`::${level} title=smoke ${shard}::${text}`)
   if (enforced) {
@@ -5964,11 +6323,11 @@ function startTimeBudget(runStarted) {
     }, limit * 1000).unref()
   }
   return {
-    result(seconds) {
-      const msPerFrame = rideMsPerFrame(results)
-      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced })
+    result(seconds, probeMs) {
+      const { source, msPerFrame, normalMsPerFrame } = runnerMeasure({ results, shardRideNormal, probeMs, probeNormal })
+      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced, source })
       annotate(level, text)
-      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, msPerFrame, slowness, allowed, failsAt, errors: [] }
+      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, source, msPerFrame, normalMsPerFrame, slowness, allowed, failsAt, errors: [] }
     },
   }
 }

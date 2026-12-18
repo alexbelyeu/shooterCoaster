@@ -14,7 +14,7 @@ Use a file's raw link to play it in the browser. The Sound designer writes these
 the game's music chain (`--music <id>`; `-seam` renders start 10 s before the first loop seam, `--seam`). The
 title ("Neon Marquee") and level1 ("Midway Rush") are Alex's picks (#301), level2 is "Sundown Standoff", its rescore from the
 world sound table (#1437: `music-level2-ramp` climbs its layers, `level2-before` is the "Dune Rider" it replaced), levels 3 and 5 ("Lagoon Run",
-"Hellgate") his picks from #391 (level4 was "Aurora" until #1439 rescored it as "Ice Rink Waltz") level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 was "Stone Idol" (#1198) until #1443 rescored it as "Temple Drums" from the world sound table (`level8-before` is Stone Idol's first 30 s, `music-level8-ramp` the new score climbing through its layers, `--layers ramp`), and level9 is "The Cloud Harbour Set", its rescore from the world sound table (#1444: a 6/8 jig set; `music-level9-before` is the score it replaced, #1230's "Lighthouse Gale", and `music-level9-ramp` climbs its layers, `--layers ramp`): `music-level2…9` are their first 30 s with every layer,
+"Hellgate") his picks from #391 (level4 was "Aurora" until #1439 rescored it as "Ice Rink Waltz") level6 ("Uptown Local") his pick from #565, level7 ("Neon Noir") his pick from #1066, level8 was "Stone Idol" (#1198) until #1443 rescored it as "Temple Drums" from the world sound table (`level8-before` is Stone Idol's first 30 s, `music-level8-ramp` the new score climbing through its layers, `--layers ramp`), and level9 is "Flight Deck at Dawn", its second rescore (#1757, after Alex called #1444's jig set "just OK, boring": liquid drum & bass at 172 with a sky orchestra; `music-level9-before` and `mix-level9-boss-before` are the jig it replaced, `music-level9-drop` the lift and the drop, rendered from the score with `--score <copy starting at L> --chain game`, and `music-level9-ramp` climbs its layers, `--layers ramp`): `music-level2…9` are their first 30 s with every layer,
 `-seam` crosses the loop seam with every layer (`--seam --layers 3`) and `-base` is 20 s of the base layer alone
 (`--layers 0 --seconds 20`), where the hook already plays. level1's has intensity layers, so it
 is rendered per layer: `music-level1` climbs through every layer and loses the combo
@@ -43,9 +43,9 @@ and the re-renders match their old numbers to within 0.1 LU.
 
 Listening rounds ended with #1430: a world's rescore ships as its default, judged keep / redo in #1436, with its old score kept as
 `<level>-before` (`--music <level> --name <level>-before`) and `<level>-before-mix-boss` beside the new renders. Level 10's
-(#1243, "Lullaby for the Last Shift") is the first: `music-level10` (the first 30 s, every layer), `music-level10-seam`,
-`music-level10-base` (30 s of base alone), `music-level10-ramp` (`--layers ramp`) and `mix-level10-boss`; `level10-before*`
-are the placeholder it replaced (level 5's score). A listening round's `theme-<slot>-<name>` renders (#1178's three level 10
+(#1758, "Night Shift Express", the redo of #1243's "Lullaby for the Last Shift") renders as `music-level10` (the first 30 s, every
+layer), `music-level10-seam`, `music-level10-base` (30 s of base alone), `music-level10-ramp` (`--layers ramp`) and
+`mix-level10-boss`; `level10-before*` are #1243's score it replaced. A listening round's `theme-<slot>-<name>` renders (#1178's three level 10
 options) were deleted with their options.
 
 Revisions overwrite the same names, so this folder always holds the current sound.

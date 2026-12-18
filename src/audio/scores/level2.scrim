@@ -20,7 +20,7 @@ voice shaker  shaker   vol=0.35 pan=0.45
 voice cast    castanet vol=0.45 pan=0.35
 voice tom     tomlo    vol=0.5  pan=-0.1 layer=drums
 voice rim     rim      vol=0.4  pan=0.2  layer=drums
-voice whip    snare    vol=0.45 pan=-0.2 layer=drums
+voice whip    whip     vol=0.45 pan=-0.2 layer=drums
 voice wans    whistle  vol=0.5  pan=0.3  rev=0.3 layer=lead
 voice tp1     trumpet  vol=0.45 pan=-0.35 layer=frenzy
 voice tp2     trumpet  vol=0.4  pan=0.35 layer=frenzy

@@ -148,8 +148,18 @@ export const BLIMP_GLINT_MAT = new THREE.MeshBasicMaterial({
   side: THREE.DoubleSide,
 })
 
+/**
+ * The gondola's target (#1889), on its side to the rider (+z: the blimp flies broadside on, ahead of the car): a painted
+ * gallery bullseye on a board ringed with marquee bulbs, under a hatch of two doors. Layers 1 unit apart, the board on the
+ * windows' faces.
+ */
+export const BLIMP_TARGET = { y: -6, radius: 28, board: 37, bulbRing: 33, bulbs: 16, z: 23.4 } as const
+const TAR = '#24140c'
+const OXBLOOD = '#5a1420'
+
 export const BLIMP_GONDOLA_GEO = mergePainted([
   painted(new THREE.BoxGeometry(GONDOLA_HALF * 2, 38, 44), CREAM),
+  painted(new THREE.CircleGeometry(BLIMP_TARGET.board, 28), TAR, [0, BLIMP_TARGET.y, BLIMP_TARGET.z]),
   // A row of windows down each side, cream mullions between.
   ...[-1, 1].flatMap((side) =>
     [-45, -27, -9, 9, 27, 45].map((x) => painted(new THREE.BoxGeometry(13, 12, 2), WINDOW, [x, 4, side * 22.2])),
@@ -178,6 +188,43 @@ export const BLIMP_GONDOLA_EXPOSED_MAT = withRim(
   { color: '#ffd27a', intensity: 0.9, power: 2 },
 )
 
+/** The bullseye on the board: its own unlit mesh, so the open gondola's glow doesn't wash its rings out. */
+export const BLIMP_BULLSEYE_GEO = mergePainted(
+  [BLIMP_TARGET.radius, 22, 15, 8, 3.5].map((r, i) =>
+    painted(new THREE.CircleGeometry(r, 28), i === 4 ? GOLD : i % 2 ? CREAM : CRIMSON, [0, BLIMP_TARGET.y, BLIMP_TARGET.z + 1 + i]),
+  ),
+)
+export const BLIMP_BULLSEYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true })
+
+/**
+ * One hatch door, hinged on its outer edge at the origin and reaching +x over half the target: oxblood with brass straps,
+ * dark whatever the gondola's state, so a shut hatch reads shut. Drawn with `BLIMP_GONDOLA_MAT`.
+ */
+export const BLIMP_HATCH_DOOR_GEO = mergePainted([
+  painted(new THREE.BoxGeometry(BLIMP_TARGET.radius, BLIMP_TARGET.radius * 2, 2), OXBLOOD, [BLIMP_TARGET.radius / 2, 0, 0]),
+  ...[-0.6, 0.6].map((y) => painted(new THREE.BoxGeometry(BLIMP_TARGET.radius * 0.8, 3, 3), BRASS, [BLIMP_TARGET.radius * 0.4, y * BLIMP_TARGET.radius, 0])),
+])
+
+/** The hatch's doors' hinges, either side of the target, in front of it; a door swings out towards the rider. */
+export const BLIMP_HATCH_HINGE_Z = BLIMP_TARGET.z + 7
+
+function bulbsGeo(half: 0 | 1): THREE.BufferGeometry {
+  const { bulbs, bulbRing, y, z } = BLIMP_TARGET
+  return mergePainted(
+    Array.from({ length: bulbs / 2 }, (_, i) => {
+      const a = ((2 * i + half) / bulbs) * Math.PI * 2
+      return painted(new THREE.SphereGeometry(3.6, 8, 6), '#ffffff', [Math.cos(a) * bulbRing, y + Math.sin(a) * bulbRing, z + 2])
+    }),
+  )
+}
+
+/** The target's marquee bulbs, every other one in each, so the two halves chase. */
+export const BLIMP_BULB_GEOS = [bulbsGeo(0), bulbsGeo(1)] as const
+
+/** The bulbs lit (past tone mapping, so they burn), and dark. */
+export const BLIMP_BULB_LIT_MAT = new THREE.MeshBasicMaterial({ color: '#fff0b8', toneMapped: false })
+export const BLIMP_BULB_DARK_MAT = new THREE.MeshBasicMaterial({ color: '#3a2412' })
+
 /** Not GOLDEN_BODY_MAT: its blown-out glow reads as flat discs at this size. */
 export const BLIMP_BALLOON_MAT = withRim(
   new THREE.MeshStandardMaterial({
@@ -205,6 +252,16 @@ export const BLIMP_CABLE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true 
 /** The grapple (#1426): a unit length up +y from the gondola, stretched down to the car each frame; thin at the car's end, near the eye. */
 export const BLIMP_GRAPPLE_GEO = painted(new THREE.CylinderGeometry(0.35, 2.2, 1, 5), '#4a3a20', [0, 0.5, 0])
 
+/**
+ * The grapple's hook (#1888), on the line's end and turned with it: a gold shank down +y and a J bowl past it with its barb,
+ * big enough to read high in the rider's view as it takes the car.
+ */
+export const BLIMP_HOOK_GEO = mergePainted([
+  painted(new THREE.CylinderGeometry(0.3, 0.3, 2, 6), GOLD, [0, 1, 0]),
+  painted(new THREE.TorusGeometry(1.1, 0.3, 6, 10, Math.PI), GOLD, [1.1, 2, 0]),
+  painted(new THREE.ConeGeometry(0.45, 0.9, 5), BRASS, [2.2, 1.6, 0], [Math.PI, 0, 0]),
+])
+
 /** A gas cell bulging under the hull (#1426): crimson fabric under a gold girth band. Lit like the gondola. */
 export const BLIMP_CELL_GEO = mergePainted([
   painted(new THREE.SphereGeometry(1, 14, 10).scale(50, 30, 34), CRIMSON),
@@ -219,4 +276,7 @@ export const BLIMP_WARMUP: readonly Warmable[] = [
   BLIMP_GONDOLA_EXPOSED_MAT,
   BLIMP_BALLOON_MAT,
   BLIMP_CABLE_MAT,
+  BLIMP_BULB_LIT_MAT,
+  BLIMP_BULB_DARK_MAT,
+  BLIMP_BULLSEYE_MAT,
 ]

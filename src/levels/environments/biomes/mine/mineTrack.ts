@@ -182,6 +182,8 @@ export function buildMineTrack(): SplineTrackParams {
     rideV2,
     mechanics: placeMechanics(curve, ride.mechanics),
     darkSections,
+    // The helix's last turns, which the Wyrm's coils wrap (#1414)
+    coil: { from: share(ride.moments.coil), to: share(ride.moments.brake) },
     // Weathered timber ties, rust-red rails
     color1: 0x8a6a48,
     color2: 0xb8432a,

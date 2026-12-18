@@ -5,7 +5,8 @@ import { bystanderCount } from '@/combat/bystanders'
 import { comboMultiplier } from '@/combat/comboTiers'
 import { bendAt, readsTheWind } from '@/combat/crosswind'
 import { windNow } from '@/combat/crosswind.hot'
-import type { EnemyKilledEvent } from '@/combat/hitFeedback'
+import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
 import { eventBus } from '@/core/EventBus'
@@ -14,7 +15,7 @@ import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BYSTANDER_PENALTY } from '@/levels/scoring'
-import { useGameStore } from '@/store/useGameStore'
+import { targetsHit, useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
 import { belayHunting, countsInTally, e2eBullets, e2eFreeze, runTally } from '../e2eState'
 import { _aim, _v, _w, isBonus, isBossTarget, isLive, isMounted, onScreenNDC, probe, modelPlayer } from './shared'
@@ -80,6 +81,9 @@ declare module '../e2eHook' {
 export interface SCTestStats {
   score: number
   kills: number
+  /** The results' and HUD's "N of M hit": `targetsHit` of `totalEnemies` (#1745). */
+  targetsHit: number
+  totalEnemies: number
   combo: number
   timeRemaining: number
   phase: string
@@ -222,6 +226,11 @@ function autoFireTick(camera: THREE.Camera) {
   if (fireAtNDC(_aim.x, _aim.y, camera)) lastAutoFire = now
 }
 
+/** Adds `points` to the run's score from `source` (#1746). */
+function tallyScore(source: string, points: number) {
+  if (points) runTally.scoreBy[source] = (runTally.scoreBy[source] ?? 0) + points
+}
+
 export default defineHook({
   install: (api) => {
     eventBus.on('weapon:fire', () => { api.combat.fired += 1 })
@@ -232,8 +241,15 @@ export default defineHook({
     })
     eventBus.on('enemy:killed', (e: unknown) => {
       api.combat.kills += 1
-      const { score, multiplier } = e as EnemyKilledEvent
+      const { score, multiplier, bossPart, label } = e as EnemyKilledEvent
       runTally.basePoints += score / multiplier
+      tallyScore(bossPart ? 'boss' : label ?? 'kills', score / multiplier)
+      tallyScore('combo', score - score / multiplier)
+    })
+    eventBus.on(STATUE_SHATTERED_EVENT, (e: unknown) => tallyScore('shatter', (e as StatueShatteredEvent).score))
+    eventBus.on(BONUS_SCORED_EVENT, (e: unknown) => {
+      const { score, multiplier } = e as BonusScoredEvent
+      tallyScore('bonus', score * multiplier)
     })
     return {
       combat: { fired: 0, hits: 0, kills: 0, bonuses: {} },
@@ -305,6 +321,8 @@ export default defineHook({
         return {
           score: Math.round(s.score),
           kills: s.kills,
+          targetsHit: targetsHit(s),
+          totalEnemies: s.totalEnemies,
           combo: s.combo.count,
           timeRemaining: s.timeRemaining,
           phase: s.phase,

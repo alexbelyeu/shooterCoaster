@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
-import { BONUS_SCORED_EVENT, type BonusScoredEvent } from '@/combat/hitFeedback'
+import { emitBonus } from '@/combat/bonusScore'
 import { placeSound, sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { DEATH_STYLES } from '@/effects/deathStyles'
@@ -10,8 +10,8 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { UNCORKED } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { ArcTable } from '@/track/arcLength'
-import type { VolcanoFlood } from '../../Volcano'
+import type { MechanicProps } from '@/levels/levelMechanics'
+import { CONE_FLOOD, volcanoBaseY } from './volcanoShared'
 import { PLUG, PLUG_AXIS, SEAM_COUNT, UNCORKED_LABEL, coneEntryT, dropFloorT, plugBlow, plugCentre, seamPoints, seamsOpen, type Uncorked } from './plug'
 
 const seamId = (i: number) => `volcano-seam-${i}`
@@ -48,10 +48,11 @@ interface PlugState {
  * Level 5's plug (#1379, `plug.ts`): a crust dome on the cone's wall across from the drop tower, three glowing seams the
  * rider shoots (`prop` targets once the car is inside the cone). The third blows it ("Uncorked!", `UNCORKED`); left, it blows on its own as the car reaches
  * the drop's floor. Either way the blow-out sends `UNCORKED.event` (the Eruption wave pours out of the hole) and
- * `eruption:start`, and floods the cone with light (`flood`). A run that starts past the floor (a Boss Rush stage) finds it
+ * `eruption:start`, and floods the cone with light (`CONE_FLOOD`). A run that starts past the floor (a Boss Rush stage) finds it
  * blown, with no eruption. Reset each run (`runId`).
  */
-export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; track: ArcTable; flood: VolcanoFlood }) {
+export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true>, 'heightFn' | 'track'>) {
+  const baseY = volcanoBaseY(heightFn)
   const runId = useGameStore((s) => s.runId)
   const dome = useRef<THREE.Group>(null)
   const vent = useRef<THREE.Mesh>(null)
@@ -112,8 +113,8 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
     s.byRider = false
     s.lastT = -1
     s.open = false
-    flood.uFlood.value = 0
-    flood.uFloodAt.value.copy(frame.mouth)
+    CONE_FLOOD.uFlood.value = 0
+    CONE_FLOOD.uFloodAt.value.copy(frame.mouth)
     foundBlown.current = { byRider: false, at: { x: frame.mouth.x, y: frame.mouth.y, z: frame.mouth.z } }
     const blow = (byRider: boolean) => {
       s.age = 0
@@ -123,10 +124,8 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
       const store = useGameStore.getState()
       sfx().kill(store.combo.count, 'crunch', placeSound(frame.mouth))
       if (byRider) {
-        const bonus: BonusScoredEvent = { position: frame.mouth, score: UNCORKED.score, multiplier: store.combo.multiplier, label: UNCORKED_LABEL }
-        store.addScore(UNCORKED.score)
         sfx().starChime(2)
-        eventBus.emit(BONUS_SCORED_EVENT, bonus)
+        emitBonus(frame.mouth, { points: UNCORKED.score, label: UNCORKED_LABEL }, { big: true })
       }
       const uncorked: Uncorked = { byRider, at: foundBlown.current.at }
       eventBus.emit(UNCORKED.event, uncorked)
@@ -152,9 +151,9 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
     })
     return () => {
       for (let i = 0; i < SEAM_COUNT; i++) unregisterCollisionTarget(seamId(i))
-      flood.uFlood.value = 0
+      CONE_FLOOD.uFlood.value = 0
     }
-  }, [frame, floorT, flood, runId])
+  }, [frame, floorT, runId])
 
   useFrame(({ clock }, delta) => {
     const s = state.current
@@ -180,7 +179,7 @@ export default function VolcanoPlug({ baseY, track, flood }: { baseY: number; tr
     const blown = s.age >= 0
     if (dome.current) dome.current.visible = !blown
     if (vent.current) vent.current.visible = blown
-    flood.uFlood.value = blown ? floodAt(s.age) * (s.byRider ? 1 : FLOOD.timerScale) : 0
+    CONE_FLOOD.uFlood.value = blown ? floodAt(s.age) * (s.byRider ? 1 : FLOOD.timerScale) : 0
     if (blown) return
     const time = clock.elapsedTime
     for (let i = 0; i < SEAM_COUNT; i++) {

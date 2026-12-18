@@ -1,10 +1,12 @@
 /** The arcade SFX drawn with the score engine's own instruments; musical ones in scale degrees of the level score's key. */
 import type { BiomeType } from '@/types/level'
 import {
-  keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, type ArcadeSoundId, type KillSound, type MusicKey,
+  keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, DUNE_SLIP_SOUND, type ArcadeSoundId, type KillSound, type MusicKey,
 } from '../sfxDesign'
 import { SFX_COLOUR, type GunVoice, type HitVoice, type KillAccent } from '../sfxColour'
+import { createRng } from '@/utils/rng'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
+import { AMBIENCE_RECIPES, type WorldAmbience } from './ambience'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
 
@@ -17,10 +19,14 @@ export interface BakeSpec {
   fireworks: boolean
   /** The level has the Barker's Call (`LevelConfig.barkerCall`). */
   barker: boolean
+  /** A level's world's ambience bed and details (#1446, `World.ambience`); null in the menus. */
+  ambience: WorldAmbience | null
   /** The level's ice shelf breaks (`LevelConfig.environment.shelfBreak`, #1384). */
   shelfBreak: boolean
-  /** The level's lava overflows (`LevelConfig.environment.overflow`, #1386). */
+  /** The level's lava overflows (`LevelConfig.mechanics.overflow`, #1386). */
   overflow: boolean
+  /** The level has a dune slip (a `slip` wave, #1364). */
+  duneSlip: boolean
 }
 
 export interface Recipe {
@@ -66,6 +72,20 @@ function sweep(S: SynthCore, out: AudioNode, t: number, s: number, fromHz: numbe
   g.gain.setValueAtTime(peak, t + s - 0.04)
   g.gain.linearRampToValueAtTime(0, t + s + 0.04)
   src.connect(bp).connect(g).connect(out)
+}
+
+/** Filtered noise held at `peak` from `t` to `end` (rising over `rise`, then falling with time constant `fadeTau`), its filter gliding `fromHz` to `toHz`; nothing under 50 Hz. */
+function pour(S: SynthCore, out: AudioNode, t: number, end: number, o: { type: BiquadFilterType; fromHz: number; toHz: number; q: number; peak: number; rise: number; fadeTau: number }) {
+  const src = noiseSrc(S, t, end + o.fadeTau * 7)
+  const f = F(S, o.type, o.fromHz, o.q)
+  f.frequency.setValueAtTime(o.fromHz, t)
+  f.frequency.exponentialRampToValueAtTime(o.toHz, end)
+  const g = G(S)
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(o.peak, t + o.rise)
+  g.gain.setValueAtTime(o.peak, end)
+  g.gain.setTargetAtTime(0, end, o.fadeTau)
+  src.connect(F(S, 'highpass', 50, 0.7)).connect(f).connect(g).connect(out)
 }
 
 const fixed = (s: number) => () => s
@@ -601,6 +621,25 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t + 0.09, 1450, { a: 0.0005, tau: 0.015, peak: 0.35 })
     noise(S, out, t + 0.09, { type: 'bandpass', f: 3000, q: 1.2, a: 0.0005, tau: 0.01, peak: 0.45 })
   } },
+  // The dune slip (#1554, level 2's `DUNE_SLIP`): the cornice cracks, then a low pouring rumble with a grain hiss over it runs
+  // the slide's length (`breakS` + `runS`), sinking in pitch and thinning out as the fan settles. Only a level with a slip.
+  { id: 'duneSlip', lengthS: fixed(3.6), when: (b) => b.duneSlip, render(S, out, t) {
+    noise(S, out, t, { type: 'bandpass', f: 1900, q: 0.9, a: 0.0005, tau: 0.025, peak: 0.9 })
+    noise(S, out, t + 0.045, { type: 'bandpass', f: 3200, q: 1.4, a: 0.0005, tau: 0.012, peak: 0.5 })
+    partial(S, out, t, 130, { type: 'triangle', a: 0.002, tau: 0.12, peak: 0.75, bend: 1.7, bendTau: 0.04 })
+    hitDrum(S, out, 'kick', t + 0.02, 0.45)
+    const from = t + 0.2
+    const end = t + DUNE_SLIP_SOUND.breakS + DUNE_SLIP_SOUND.runS
+    pour(S, out, from, end, { type: 'lowpass', fromHz: 280, toHz: 120, q: 0.8, peak: 0.8, rise: 0.45, fadeTau: 0.3 })
+    pour(S, out, from, end, { type: 'bandpass', fromHz: 900, toHz: 420, q: 0.6, peak: 0.75, rise: 0.3, fadeTau: 0.22 })
+    pour(S, out, from + 0.1, end, { type: 'bandpass', fromHz: 3200, toHz: 1700, q: 0.8, peak: 0.3, rise: 0.25, fadeTau: 0.18 })
+    // The grains: a trickle of ticks, thick at the break and thinning as the slide slows.
+    const rng = createRng(1554)
+    for (let i = 0; i < 48; i++) {
+      const u = (i + rng()) / 48
+      noise(S, out, from + (end + 0.3 - from) * u ** 1.6, { type: 'bandpass', f: 4200 + 1800 * rng(), q: 2.2, a: 0.0005, tau: 0.004, peak: 0.28 * (1 - 0.7 * u) })
+    }
+  } },
   // Ring the Bell (#1368): the striker's mallet on its pad, a hollow wooden thunk (pitched up the scale as it plays).
   { id: 'strikerThunk', lengthS: fixed(0.3), when: (b) => b.fireworks, render(S, out, t) {
     partial(S, out, t, 150, { type: 'triangle', a: 0.001, tau: 0.06, peak: 0.8 })
@@ -628,15 +667,105 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t, 70, { type: 'triangle', a: 0.002, tau: 0.35, peak: 0.7, bend: 0.6, bendTau: 0.3 })
     noise(S, out, t, { type: 'lowpass', f: 400, q: 0.8, a: 0.004, tau: 0.25, peak: 0.4 })
   } },
+  // The catch (#1393): the rope bites on the quickdraw, a taut low twang under the carabiner's snap. The gym only.
+  { id: 'ropeBite', lengthS: fixed(0.6), when: (b) => b.biome === 'gym', render(S, out, t) {
+    noise(S, out, t, { type: 'highpass', f: 3200, q: 0.8, a: 0.0004, tau: 0.012, peak: 0.7 })
+    partial(S, out, t + 0.01, 110, { type: 'triangle', a: 0.002, tau: 0.18, peak: 0.8, bend: 0.85, bendTau: 0.12 })
+    partial(S, out, t + 0.01, 220, { a: 0.002, tau: 0.1, peak: 0.3 })
+    noise(S, out, t + 0.01, { type: 'bandpass', f: 500, q: 1.5, a: 0.002, tau: 0.08, peak: 0.5 })
+  } },
+  // The gym cheers the caught climber: a swell of voices (bandpassed noise) under two rising whoops.
+  { id: 'cheer', lengthS: fixed(1.8), when: (b) => b.biome === 'gym', render(S, out, t) {
+    noise(S, out, t + 0.05, { type: 'bandpass', f: 1100, q: 0.9, a: 0.25, tau: 0.5, peak: 0.45 })
+    noise(S, out, t + 0.1, { type: 'bandpass', f: 2300, q: 1.2, a: 0.2, tau: 0.4, peak: 0.25 })
+    partial(S, out, t + 0.1, 520, { a: 0.06, tau: 0.25, peak: 0.12, bend: 1.4, bendTau: 0.2 })
+    partial(S, out, t + 0.35, 640, { a: 0.06, tau: 0.25, peak: 0.1, bend: 1.4, bendTau: 0.2 })
+  } },
+  // The fire alarm (#1475): the building's electric bell, a gong hammered 17 times a second, ringing three seconds, a
+  // breath, then a second ring dying away. One set of inharmonic partials held the whole length, a hammer clatter of
+  // high noise beside it, both swelled by every strike's envelope: a dozen nodes, not one set per strike. The gym only.
+  { id: 'fireBell', lengthS: fixed(6), when: (b) => b.biome === 'gym', render(S, out, t) {
+    const end = t + 5.4
+    const ring = G(S)
+    const clatter = G(S)
+    ring.connect(out)
+    clatter.connect(out)
+    for (const [ratio, peak] of [[1, 0.5], [1.006, 0.25], [2.41, 0.35], [3.98, 0.2], [5.6, 0.1]]) {
+      const o = O(S, 'sine', 980 * ratio, t, end)
+      const g = G(S)
+      g.gain.value = peak
+      o.connect(g).connect(ring)
+    }
+    noiseSrc(S, t, end).connect(F(S, 'highpass', 3800, 0.7)).connect(clatter)
+    ring.gain.setValueAtTime(0, t)
+    clatter.gain.setValueAtTime(0, t)
+    const strike = (at: number, amp: number) => {
+      ring.gain.setTargetAtTime(amp, at, 0.002)
+      ring.gain.setTargetAtTime(amp * 0.3, at + 0.008, 0.03)
+      clatter.gain.setTargetAtTime(amp * 0.18, at, 0.001)
+      clatter.gain.setTargetAtTime(0, at + 0.004, 0.008)
+    }
+    const period = 1 / 17
+    for (let at = t; at < t + 3; at += period) strike(at, 1)
+    for (let at = t + 3.45; at < t + 4.9; at += period) strike(at, 1 - 0.6 * ((at - t - 3.45) / 1.45))
+    // Each ring's last strike rings on, the hammer stopped.
+    ring.gain.setTargetAtTime(0, t + 3, 0.12)
+    ring.gain.setTargetAtTime(0, t + 4.9, 0.15)
+  } },
   // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
   { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
     playInstrument(S, out, 'bell', t + 0.14, 0.35, keyNote(b.key, 4, 2), 0.8)
   } },
+  // The Bloom (#1418): the temple's horn, a conch-like low note two octaves down with a tuba under it, and the jungle's
+  // rustle swelling under it as it grows. Only the jungle.
+  { id: 'templeHorn', lengthS: fixed(5), when: (b) => b.biome === 'jungle', render(S, out, t, b) {
+    playInstrument(S, out, 'horn', t, 2.4, keyNote(b.key, 0, -2), 0.9)
+    playInstrument(S, out, 'tuba', t + 0.05, 2.2, keyNote(b.key, 0, -3), 0.6)
+    playInstrument(S, out, 'horn', t + 1.4, 1.2, keyNote(b.key, 4, -2), 0.5)
+    noise(S, out, t + 0.6, { type: 'bandpass', f: 2400, q: 0.7, a: 1.8, tau: 0.9, peak: 0.22 })
+  } },
+  // The clouds part (#1400): a roar of wind through a band of noise swept up and back down as the cloud sea tears, and a
+  // pressure drop under it, a low sine falling away with a rumble of low noise. Only Sky Harbour's bank.
+  { id: 'cloudTear', lengthS: fixed(3.6), when: (b) => b.biome === 'sky', render(S, out, t) {
+    const roar = F(S, 'bandpass', 280, 0.9)
+    const amp = G(S)
+    roar.connect(amp).connect(out)
+    roar.frequency.setValueAtTime(280, t)
+    roar.frequency.exponentialRampToValueAtTime(1500, t + 1.1)
+    roar.frequency.exponentialRampToValueAtTime(420, t + 3.4)
+    amp.gain.setValueAtTime(0, t)
+    amp.gain.linearRampToValueAtTime(0.8, t + 0.8)
+    amp.gain.setTargetAtTime(0, t + 1.3, 0.6)
+    noiseSrc(S, t, t + 3.6).connect(roar)
+    partial(S, out, t, 34, { a: 0.2, tau: 0.9, peak: 0.7, bend: 2.2, bendTau: 0.7 })
+    noise(S, out, t, { type: 'lowpass', f: 110, q: 0.7, a: 0.35, tau: 0.8, peak: 0.9 })
+  } },
   // Echo (#1410): a sonar ping, a high sine with a quick bloom, and its faint return off the rock. The mine only.
   { id: 'echoPing', lengthS: fixed(1.1), when: (b) => b.biome === 'mine', render(S, out, t) {
     partial(S, out, t, 1660, { a: 0.003, tau: 0.2, peak: 0.7 })
     partial(S, out, t + 0.36, 1620, { a: 0.02, tau: 0.25, peak: 0.16 })
+  } },
+  // The Singing Geode's hum (#1413): a low drone on the crystal's note and its fifth, swelling as the car comes down the straight. The mine only.
+  { id: 'geodeHum', lengthS: fixed(3.4), when: (b) => b.biome === 'mine', render(S, out, t) {
+    partial(S, out, t, 98, { type: 'triangle', a: 2.2, tau: 0.5, peak: 0.6 })
+    partial(S, out, t, 147, { a: 2.4, tau: 0.45, peak: 0.25 })
+    partial(S, out, t + 0.4, 784, { a: 1.8, tau: 0.4, peak: 0.06 })
+  } },
+  // The geode sings (#1413): a deep resonant note with a long tail, then the crystals down the walls ringing after it, high
+  // glassy partials coming in one after another as the wave runs out across the cavern. The mine only.
+  { id: 'geodeSing', lengthS: fixed(5.5), when: (b) => b.biome === 'mine', render(S, out, t) {
+    partial(S, out, t, 49, { type: 'triangle', a: 0.02, tau: 1.8, peak: 0.8 })
+    partial(S, out, t, 98, { a: 0.01, tau: 1.6, peak: 0.55 })
+    partial(S, out, t, 196, { a: 0.01, tau: 1.2, peak: 0.25 })
+    partial(S, out, t, 271, { a: 0.005, tau: 0.7, peak: 0.12 })
+    noise(S, out, t, { type: 'lowpass', f: 180, q: 0.8, a: 0.01, tau: 0.5, peak: 0.3 })
+    const RING = [1568, 2349, 1976, 2637, 1760, 3136, 2093, 2794]
+    for (let i = 0; i < RING.length; i++) {
+      const at = t + 0.25 + i * 0.28
+      partial(S, out, at, RING[i], { a: 0.002, tau: 0.6, peak: 0.12 * (1 - i * 0.07) })
+      partial(S, out, at, RING[i] * 2.76, { a: 0.002, tau: 0.25, peak: 0.03 })
+    }
   } },
   // The shelf breaks (#1384): a deep boom, the ice splitting in a run of sharp cracks, and a long groan falling under it.
   { id: 'iceBreak', lengthS: fixed(2.6), when: (b) => b.shelfBreak, render(S, out, t) {
@@ -697,4 +826,5 @@ export const RECIPES: readonly Recipe[] = [
     chord(S, out, 'chip', t, 0.35, b, [0, 4, 7], 1, 1.4)
     hitDrum(S, out, 'crash', t, 0.4)
   } },
+  ...AMBIENCE_RECIPES,
 ]

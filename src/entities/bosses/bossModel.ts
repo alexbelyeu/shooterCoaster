@@ -7,6 +7,8 @@ export interface WeakPointSpec {
   hp: number
   score: number
   phase: number
+  /** Shut for now (`retracted`) in its phase, it still takes a shot nothing else on its path does, which glances off (#1889). */
+  glances?: boolean
 }
 
 export interface BossSpec {
@@ -29,7 +31,7 @@ export interface BossSpec {
   arriveOnRide?: boolean
   /**
    * Its defeat ends the run (#1498): `run:cleared` goes out at the kill whatever is still up, and the results follow
-   * `BOSS_KILL_HOLD_SECONDS` later (`bossWin.ts`). Level 9's Storm Roc: the run ends on its fall.
+   * `BOSS_KILL_HOLD_SECONDS` later (`bossWin.ts`). Level 9's Kite Fortress: the run ends on its fall.
    */
   endsRun?: boolean
 }
@@ -46,6 +48,18 @@ export const RIDE_ARRIVAL_GRACE_S = 3
 export function stageDue(elapsed: number, at: number, progress: number, rideT?: number): boolean {
   if (rideT === undefined) return elapsed >= at
   return progress >= rideT || elapsed >= at + RIDE_ARRIVAL_GRACE_S
+}
+
+/**
+ * A set piece that calls the boss in (level 10's Singing Geode, #1413) emits `event`: its tell starts then, and it
+ * arrives a tell later, but never more than `earliestS` before its own second (nor after it).
+ */
+export const BOSS_CALL = { event: 'boss:call', earliestS: 2 } as const
+
+/** The level second a boss due at `at`, with a tell of `tellS`, arrives when a set piece called it at `calledAt` (null: never called). */
+export function calledArrival(at: number, tellS: number, calledAt: number | null): number {
+  if (calledAt === null) return at
+  return Math.min(at, Math.max(at - BOSS_CALL.earliestS, calledAt + tellS))
 }
 
 export interface BossState {
@@ -107,6 +121,19 @@ export function applyHit(state: BossState, id: string): BossState {
   const i = state.spec.weakPoints.findIndex((w) => w.id === id)
   const hp = state.hp.slice()
   hp[i] -= 1
+  return { ...state, hp }
+}
+
+/**
+ * `id` given up unhit: down to 0 hp, which scores nothing (`destroyScore` is only asked on a hit), so the fight moves on
+ * to its next phase. The same state back if it is already down or it is the last weak point standing: a forfeit never
+ * defeats the boss.
+ */
+export function forfeitWeakPoint(state: BossState, id: string): BossState {
+  const i = state.spec.weakPoints.findIndex((w) => w.id === id)
+  if (i < 0 || state.hp[i] <= 0 || state.hp.every((h, k) => k === i || h <= 0)) return state
+  const hp = state.hp.slice()
+  hp[i] = 0
   return { ...state, hp }
 }
 

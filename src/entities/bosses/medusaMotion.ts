@@ -52,7 +52,7 @@ export interface Ellipsoid {
 
 /** Her bust's solid shapes, root-local: `MEDUSA_BODY_GEO` draws the first three, the last bounds her curls. */
 export const MEDUSA_BUST = {
-  shoulders: { at: [0, -92, -5], radii: [138, 52, 62] },
+  shoulders: { at: [0, -100, -5], radii: [138, 46, 62] },
   gown: { at: [0, -150, 0], radii: [132, 72, 68] },
   head: { at: [0, 40, 0], radii: [66, 80, 68] },
   curls: { at: [0, 54, -12], radii: [113, 117, 105] },
@@ -139,9 +139,9 @@ export const MEDUSA_ARM = {
 export const MEDUSA_REST_BACK: V3 = norm(0, 0.4, 1)
 
 /**
- * Her stare (#1395), in seconds from when her jewels light and world units out from the hub: her eyes open, then the
- * stone spreads out from her through the hall, over the rails ahead and the car, until both jewels are shot; then it
- * cracks off, out from her the same way. Grey creeps in from the screen's edges once it holds the rider.
+ * Her stare (#1395), in seconds from when it begins and world units out from the hub: her eyes open, then the stone
+ * spreads out from her through the hall, over the rails ahead and the car, until both its snakes are shot (#1752); then
+ * it cracks off, out from her the same way. Grey creeps in from the screen's edges once it holds the rider.
  */
 export const MEDUSA_GAZE = {
   label: "Don't Look!",
@@ -150,7 +150,7 @@ export const MEDUSA_GAZE = {
   /** Seconds for the stone to reach `reach`, the far side of the hall (the car is about halfway). */
   spreadS: 4,
   reach: 60 * GYM_SCALE,
-  /** Seconds for the stone to crack off out to `reach` once both jewels are shot. */
+  /** Seconds for the stone to crack off out to `reach` once both its snakes are shot. */
   breakS: 1.6,
   /** How far past the rider the stone is before the screen's edges are all the grey they get. */
   edgeRamp: 6 * GYM_SCALE,

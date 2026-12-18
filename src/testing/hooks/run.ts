@@ -1,7 +1,7 @@
 /** Levels and the run's flow: start, restart, phase, level time, the title's clock, errors and the run log. */
 import { setTimeScaleOverride } from '@/combat/slowMo.hot'
 import { getAllLevels } from '@/levels/LevelRegistry'
-import { WEATHER_LOOKS, levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
+import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import { tourStages } from '@/levels/grandTour'
 import { useGameStore } from '@/store/useGameStore'
 import type { GamePhase, RideVariant } from '@/types/game'
@@ -14,7 +14,7 @@ import { defineHook } from './defineHook'
 declare module '../e2eHook' {
   interface SCTestApi {
     /** Every level in play order, its `nextLevel` and whether the unlock rule opens it now. */
-    levels: () => { id: string; name: string; maxScore: number; nextLevel: string | null; unlocked: boolean; weather: E2ELevelWeather | null }[]
+    levels: () => { id: string; name: string; maxScore: number; nextLevel: string | null; unlocked: boolean; weather: E2ELevelWeather | null; overgrowth: boolean }[]
     /** Start a level; `seed` pins the run seed (enemy spawns), else `?seed=` or a fresh one; `variant` a Night Ride (#829). */
     startLevel: (id: string, seed?: number, variant?: RideVariant) => void
     /** Start the Grand Tour on stage `stage` (0-based) with `score` carried in, as a stage's end moves it on (#1299). */
@@ -66,7 +66,7 @@ export interface E2ELevelWeather {
 
 function e2eWeather(waves: readonly EnemyWave[]): E2ELevelWeather | null {
   const weather = levelWeather(waves)
-  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.kind), peak: WEATHER_LOOKS[weather.kind].pulse.riseS }
+  return weather && { kind: weather.kind, at: weather.wave.spawnDelay ?? 0, seconds: weatherSeconds(weather.pulse), peak: weather.pulse.riseS }
 }
 
 const RUN_LOG_MAX = 40
@@ -91,7 +91,7 @@ export default defineHook({
         const { isLevelUnlocked } = useGameStore.getState()
         return getAllLevels().map((l) => ({
           id: l.id, name: l.name, maxScore: l.maxScore, nextLevel: l.nextLevel, unlocked: isLevelUnlocked(l.id),
-          weather: e2eWeather(l.enemies),
+          weather: e2eWeather(l.enemies), overgrowth: !!l.overgrowth,
         }))
       },
       startLevel: (id: string, seed?: number, variant?: RideVariant) => {

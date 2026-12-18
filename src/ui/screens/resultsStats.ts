@@ -20,7 +20,8 @@ export function isNewRecord(score: number, previousBest: number): boolean {
 }
 
 export interface RunLineInput {
-  kills: number
+  /** The store's `targetsHit`, never `kills` (#1745). */
+  targetsHit: number
   totalEnemies: number
   hits: number
   shotsFired: number
@@ -41,7 +42,7 @@ export function runLines(run: RunLineInput): RunLine[] {
   const pct = accuracyPercent(run.hits, run.shotsFired)
   const seconds = Math.max(0, Math.ceil(run.timeRemaining - 1e-6))
   const lines: RunLine[] = [
-    { stat: 'hits', text: `${run.kills} of ${run.totalEnemies} hit` },
+    { stat: 'hits', text: `${run.targetsHit} of ${run.totalEnemies} hit` },
     { stat: 'accuracy', text: pct === null ? 'Not a shot fired' : `${pct}% of shots on target` },
     { stat: 'combo', text: run.bestCombo > 0 ? `Best combo ${formatBestCombo(run.bestCombo)}` : 'No combo this time' },
   ]

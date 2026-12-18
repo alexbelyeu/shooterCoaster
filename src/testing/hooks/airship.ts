@@ -1,6 +1,6 @@
 /** The airship's moorings (`biomes/sky/airshipRelease.ts`). */
 import { getCollisionTargets, processHit } from '@/combat/CollisionManager'
-import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipRelease'
+import { SHACKLE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipIds'
 import { e2eMoorings } from '../e2eState'
 import { defineHook } from './defineHook'
 

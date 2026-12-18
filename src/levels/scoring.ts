@@ -5,11 +5,13 @@
  */
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
+import { BALLOON_SPLIT } from '@/levels/balloonSplit'
 import type { Gust } from '@/combat/crosswind'
 
 /** Points awarded per kill, before the combo multiplier (`combat/comboTiers.ts`). */
 export const SCORE_VALUES: Record<EnemyType, number> = {
   balloon: 13,
+  balloonAnimal: 20,
   crow: 15,
   toucan: 15,
   snapjaw: 15,
@@ -19,9 +21,9 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   shark: 25,
   jellyfish: 18,
   flyingFish: 12,
-  snowman: 30,
+  snowman: 20,
   snowmanScout: 15,
-  snowmanBrute: 50,
+  snowmanBrute: 35,
   emberWisp: 12,
   lavaGolem: 35,
   fireImp: 18,
@@ -32,6 +34,7 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   lanternfly: 15,
   hoverDrone: 15,
   billboardBot: 20,
+  repairDrone: 25,
   kiteRaider: 15,
   bat: 15,
   ghostLantern: 20,
@@ -46,10 +49,26 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
  */
 export const FREES: Partial<Record<EnemyType, EnemyType>> = { skeletonMiner: 'ghostLantern' }
 
-/** The enemy each of a wave's kills frees and how many: none, or one per member. */
-export function freedBy(wave: Pick<EnemyWave, 'count' | 'type'>): { type: EnemyType; count: number } | null {
-  const type = FREES[wave.type]
-  return type ? { type, count: wave.count } : null
+/**
+ * Level 7's repair drones (#1613, `entities/enemies/botRepair.hot.ts`): a bot wave's `repairCrew` drones each rebuild up
+ * to `kits` of its bots shot down near them, each bot once, and a rebuilt bot is worth its points again.
+ */
+export const REPAIR = { crew: 'repairDrone', rebuilds: 'billboardBot', kits: 2 } as const
+
+/** Some enemies of one type. */
+export interface EnemyGroup {
+  type: EnemyType
+  count: number
+}
+
+const NONE: readonly EnemyGroup[] = []
+
+/** The enemies a wave adds to the run past its own members, and how many at most: what its kills free, its repair crew and the bots the crew rebuilds. */
+export function addedBy(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew'>): readonly EnemyGroup[] {
+  const freed = FREES[wave.type]
+  if (freed) return [{ type: freed, count: wave.count }]
+  const crew = wave.repairCrew ?? 0
+  return crew > 0 ? [{ type: REPAIR.crew, count: crew }, { type: REPAIR.rebuilds, count: crew * REPAIR.kits }] : NONE
 }
 
 /** What shooting a bystander costs (#518): about one level-6 enemy. */
@@ -71,11 +90,13 @@ export const GOLDEN_TARGET = { score: 100 } as const
 export const UNCORKED = { score: 120, event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
-/** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */
+/** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `mechanics.highStriker`): a bonus outside `maxScore`. */
 export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
 /** Each of Free the Whale's net floats (#1380, level 3, `biomes/ocean/whaleRescue.ts`) and the fourth's rescue: bonuses outside `maxScore`. */
 export const WHALE_FLOAT = { score: 20 } as const
 export const WHALE_FREED = { score: 100 } as const
+/** The catch (#1393, level 6, `biomes/gym/theCatch.ts`): the falling climber caught with a shot on the quickdraw, in `maxScore`, never a kill. */
+export const THE_CATCH = { score: 100 } as const
 
 /** Crosswind (#1398): a kill a gust carried the shot onto (`combat/crosswind.ts` `readsTheWind`) pays this on top of its points. */
 export const READ_THE_WIND = { bonus: 10, label: 'Read the Wind!', readsPerSecond: 2 } as const
@@ -86,6 +107,9 @@ export function crosswindBonus(gusts: readonly Gust[] | undefined): number {
   const seconds = gusts.reduce((n, g) => n + g.end - g.start, 0)
   return Math.round(seconds * READ_THE_WIND.readsPerSecond) * READ_THE_WIND.bonus
 }
+
+// A thunderhead shot down (#1401): `THUNDERHEAD`, `thunderheadCount` and `thunderheadBonus` live with its rules in the sky
+// world's chunk (`entities/enemies/puffMerge.ts`), so the code every level loads carries none of them.
 
 /**
  * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
@@ -107,7 +131,7 @@ export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix:
 export const SLUICE_GLYPH_ID = 'sluice-glyph'
 
 /**
- * A lava bomb's airburst (#1377, level 5, `LevelConfig.lavaBombs`): its blast's kills score as kills, and each past the first
+ * A lava bomb's airburst (#1377, level 5, `mechanics.lavaBombs`): its blast's kills score as kills, and each past the first
  * adds `perExtraKill` (at most `maxExtraKills`) at the combo of the moment, on the bonus side: outside `maxScore`'s base.
  */
 export const AIRBURST = { perExtraKill: 10, maxExtraKills: 5 } as const
@@ -124,6 +148,8 @@ export function airburstBonus(kills: number): number {
  */
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
+/** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut (`CREEPER_CUT.count * CREEPER_CUT.score`, pinned by `overgrowth.test.ts`). Lives here so the shared score bound doesn't pull the jungle's `overgrowth.ts` in (`CREEPER_SECONDS.length` is `count`, pinned by its test). */
+export const OVERGROWTH_BONUS = 125
 /**
  * A snowman a brute threw at the car, shot in flight (#1609, `entities/enemies/bruteThrow.hot.ts`): its kill plus this,
  * with its popup's label. A bonus outside `maxScore` (a brute may find no snowman to throw); each brute throws once, so a
@@ -152,6 +178,15 @@ export function padCount(wave: Pick<EnemyWave, 'count' | 'pads'>): number {
 /** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
 export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
 
+/**
+ * Level 10's Singing Geode (#1413, `mechanics.singingGeode`): the rider's shot on its crystal, base points before the
+ * combo, in its `maxScore`. The bats its cavern-wide echo shows then pay `ECHO_KILL` each: a bonus outside `maxScore`
+ * (which bats are still up at the geode depends on the run), which the leaderboard's bound allows (`scoreSources/echo.ts`).
+ */
+export const GEODE_SINGS = { score: 100 } as const
+/** Its crystal's collision target id: here, not in `singingGeode.ts`, so the e2e hook names it without the mine's chunk. */
+export const GEODE_TARGET_ID = 'singing-geode'
+
 /** How many of a wave's members come in the dark, an "Echo!" each (`EnemyWave.echo`). */
 export function echoCount(wave: Pick<EnemyWave, 'count' | 'echo'>): number {
   return wave.echo ? wave.count : 0
@@ -171,6 +206,23 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
   return wave.spotter ? Math.max(0, wave.count - 1) : 0
 }
 
+/** A wave's balloon animals' loose balloons, every bunch caught (#1608, `balloonSplit.ts`). */
+const splitScore = (w: Pick<EnemyWave, 'type' | 'count'>) =>
+  w.type === 'balloonAnimal' ? w.count * (BALLOON_SPLIT.loose * SCORE_VALUES.balloon + BALLOON_SPLIT.bunch) : 0
+
+/**
+ * A scorpion buried by level 2's dune slip (#1364, `biomes/desert/duneSlip.ts`, which holds its popup's label): its kill plus this.
+ * `maxScore` counts it for every member of a `slip` wave: the way to three stars is to shoot the crack, not the pack.
+ */
+export const BURIED = { score: 20 } as const
+/** The dune slip's crack, the `prop` target that sets the slide off (the e2e hook's `slipDune` hits it). */
+export const DUNE_SLIP_CRACK_ID = 'dune-slip-crack'
+
+/** How many of a wave's members the dune slip can bury: all of a `slip` wave (`EnemyWave.slip`). */
+export function buriedCount(wave: Pick<EnemyWave, 'count' | 'slip'>): number {
+  return wave.slip ? wave.count : 0
+}
+
 /**
  * A roosting bat shot asleep, its roost not woken (#1610, `entities/enemies/batRoost.ts`): its kill plus this, with its
  * popup's label. `maxScore` counts it for every bat of a `roost` wave: picking a roost off one sleeper at a time is the way to three stars.
@@ -184,13 +236,12 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
- * shot blind and each roosting bat shot asleep, each enemy a kill frees (`FREES`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind, each scorpion buried and each roosting bat shot asleep, each balloon animal's loose balloons, each enemy a kill frees (`FREES`), each repair drone of a crew and each bot it rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
-    const freed = freedBy(w)
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score
-      + (freed ? freed.count * SCORE_VALUES[freed.type] : 0)
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + buriedCount(w) * BURIED.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w)
+      + addedBy(w).reduce((n, g) => n + g.count * SCORE_VALUES[g.type], 0)
   }, boss ? bossMaxScore(boss) : 0)
 }
 

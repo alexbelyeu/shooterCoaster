@@ -24,7 +24,7 @@ const index = buildTrackIndex(table)
 const profile = rideProfile(table, rideModel(track, table), RUN_SECONDS)
 const ground = createHeightFunction('volcanic')
 const crater = craterMouth(VOLCANO_BASE_Y)
-const at = level.lavaBombs!.at
+const at = level.mechanics!.lavaBombs!.at
 
 /** Each of level 5's bombs as the ride keeps pace with the timer: thrown at `t`, landing beside the rails. */
 const flights = at.map((t) => ({ t, to: bombLanding(table, index, landingDistance(profile, riddenAt(profile, t), t), ground, VOLCANO_BASE_Y) }))
@@ -122,7 +122,7 @@ describe("level 5's lava bombs (#1377)", () => {
 })
 
 describe("level 5's drakes catch the bombs (#1387)", () => {
-  const caught = level.lavaBombs!.caught!
+  const caught = level.mechanics!.lavaBombs!.caught!
   const catchAt = (t: number) => t + LAVA_BOMB.flightS * LAVA_BOMB.rise
 
   it("catches one or two of the plain's bombs at 24–36 s, each flung and burst before the Titan arrives", () => {
