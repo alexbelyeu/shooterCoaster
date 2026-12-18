@@ -37,15 +37,14 @@ uniform vec3 uDeepColor;
 uniform vec3 uFoamColor;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
-uniform vec3 uHorizon;
 uniform vec3 uHole;
 varying vec3 vWaterPos;
 ${valueNoiseGlsl}
 
 // One swell band's slope (xy) and height (z).
-vec3 swell(vec2 p, vec2 dir, float k, float w, float a) {
-  float phase = dot(dir, p) * k + uTime * w;
-  return vec3(dir * (cos(phase) * k * a), sin(phase) * a);
+vec3 sl(vec2 p, vec2 dir, float k, float w, float a) {
+  float ph = dot(dir, p) * k + uTime * w;
+  return a * vec3(dir * k * cos(ph), sin(ph));
 }
 
 vec2 noiseSlope(vec2 q) {
@@ -60,19 +59,19 @@ vec2 waterXZ = vWaterPos.xz;
 if (distance(waterXZ, uHole.xy) < uHole.z) discard;
 float waterDist = length(cameraPosition - vWaterPos);
 vec2 seabedCell = (waterXZ + uSeabedGrid.x) / uSeabedGrid.y;
-float onSeabed = step(0.0, min(seabedCell.x, seabedCell.y)) * step(max(seabedCell.x, seabedCell.y), uSeabedGrid.z - 1.0);
+float onSeabed = step(0., min(seabedCell.x, seabedCell.y)) * step(max(seabedCell.x, seabedCell.y), uSeabedGrid.z - 1.);
 float seabedY = mix(${SEABED_MIN_Y.toFixed(1)}, ${SEABED_MAX_Y.toFixed(1)}, texture2D(uSeabed, (seabedCell + 0.5) / uSeabedGrid.z).r);
 float waterDepth = mix(${(-SEABED_MIN_Y).toFixed(1)}, -seabedY, onSeabed);
 
-vec3 waterColour = mix(uShallowColor, uMidColor, smoothstep(1.0, 24.0, waterDepth));
-waterColour = mix(waterColour, uDeepColor, smoothstep(42.0, 60.0, waterDepth));
-float farWater = smoothstep(400.0, 3000.0, waterDist);
+vec3 waterColour = mix(uShallowColor, uMidColor, smoothstep(1., 24., waterDepth));
+waterColour = mix(waterColour, uDeepColor, smoothstep(42., 60., waterDepth));
+float farWater = smoothstep(400., 3000., waterDist);
 waterColour = mix(waterColour, uDeepColor, farWater);
-float waterAlpha = mix(0.35, 0.72, smoothstep(1.0, 40.0, waterDepth));
-waterAlpha = mix(waterAlpha, 1.0, farWater);
+float waterAlpha = mix(0.35, 0.72, smoothstep(1., 40., waterDepth));
+waterAlpha = mix(waterAlpha, 1., farWater);
 
 // Lacy foam on the water's edge against the shore.
-float shoreline = (1.0 - smoothstep(0.2, 2.2, waterDepth)) * onSeabed;
+float shoreline = (1. - smoothstep(0.2, 2.2, waterDepth)) * onSeabed;
 float lace = vnoise(waterXZ * 0.12 + vec2(uTime * 0.25, -uTime * 0.18));
 float foam = shoreline * smoothstep(0.25, 0.65, lace);
 diffuseColor.rgb = mix(waterColour, uFoamColor, foam);
@@ -83,34 +82,34 @@ diffuseColor.a = max(waterAlpha, foam);
 const fragmentNormal = /* glsl */ `
 vec3 waterView = (cameraPosition - vWaterPos) / waterDist;
 float waterPx = length(fwidth(waterXZ));
-vec3 swells = swell(waterXZ, vec2(0.8, 0.6), 0.09, 1.7, 0.9)
-            + swell(waterXZ, vec2(-0.5, 0.866), 0.13, 2.3, 0.6)
-            + swell(waterXZ, vec2(0.96, -0.28), 0.21, 3.1, 0.35)
-            + swell(waterXZ, vec2(-0.894, -0.447), 0.33, 3.9, 0.2);
-vec2 slope = swells.xy * (1.0 - smoothstep(6.0, 24.0, waterPx) * 0.85);
-slope += noiseSlope(waterXZ * 0.05 + uTime * vec2(0.12, 0.05)) * 0.2 * (1.0 - smoothstep(2.5, 9.0, waterPx));
+vec3 sw = sl(waterXZ, vec2(0.8, 0.6), 0.09, 1.7, 0.9)
+            + sl(waterXZ, vec2(-0.5, 0.866), 0.13, 2.3, 0.6)
+            + sl(waterXZ, vec2(0.96, -0.28), 0.21, 3.1, 0.35)
+            + sl(waterXZ, vec2(-0.894, -0.447), 0.33, 3.9, 0.2);
+vec2 slope = sw.xy * (1. - smoothstep(6., 24., waterPx) * 0.85);
+slope += noiseSlope(waterXZ * 0.05 + uTime * vec2(0.12, 0.05)) * 0.2 * (1. - smoothstep(2.5, 9., waterPx));
 slope += noiseSlope(mat2(0.8, 0.6, -0.6, 0.8) * waterXZ * 0.13 - uTime * vec2(0.07, 0.17)) * 0.12
-       * (1.0 - smoothstep(1.0, 3.5, waterPx));
-vec3 waterNormal = normalize(vec3(-slope.x, 1.0, -slope.y));
-normal = normalize((viewMatrix * vec4(waterNormal, 0.0)).xyz);
+       * (1. - smoothstep(1., 3.5, waterPx));
+vec3 waterNormal = normalize(vec3(-slope.x, 1., -slope.y));
+normal = normalize((viewMatrix * vec4(waterNormal, 0.)).xyz);
 // Whitecaps where the swells stack into a crest, broken up by the lace, gone before they'd shimmer.
-float whitecap = smoothstep(1.2, 1.75, swells.z) * smoothstep(0.5, 0.8, vnoise(waterXZ * 0.18 - uTime * 0.3))
-               * (1.0 - smoothstep(3.0, 10.0, waterPx));
-diffuseColor.rgb = mix(diffuseColor.rgb, uFoamColor, whitecap);
-diffuseColor.a = max(diffuseColor.a, whitecap);
+float cap = smoothstep(1.9, 2.4, sw.z + lace) * (1. - smoothstep(2.5, 9., waterPx));
+diffuseColor.rgb = mix(diffuseColor.rgb, uFoamColor, cap);
 // Schlick, water's F0: grazing angles turn to mirrored sky, steep ones show the water body.
-float waterFresnel = 0.02 + 0.98 * pow(1.0 - max(dot(waterNormal, waterView), 0.0), 5.0);
-diffuseColor.a = mix(diffuseColor.a, 1.0, waterFresnel);
+float waterFresnel = 0.02 + 0.98 * pow(1. - max(dot(waterNormal, waterView), 0.), 5.);
+diffuseColor.a = mix(diffuseColor.a, 1., max(waterFresnel, cap));
 `
 
 const fragmentGlitter = /* glsl */ `
-// Grazing angles mirror the sky's horizon, so the far sea pales toward it.
-outgoingLight = mix(outgoingLight, uHorizon, waterFresnel * (1.0 - whitecap) * 0.6);
-float sunNH = max(dot(waterNormal, normalize(uSunDir + waterView)), 0.0);
+// Grazing angles mirror the sky's horizon (the fog's colour), so the far sea pales toward it.
+#ifdef USE_FOG
+  outgoingLight = mix(outgoingLight, fogColor, waterFresnel * .6);
+#endif
+float sunNH = max(dot(waterNormal, normalize(uSunDir + waterView)), 0.);
 // Bright enough for bloom, not so bright the sun path out-shines a target in front of it.
-float glint = pow(sunNH, 1500.0) * 3.5 + pow(sunNH, 140.0) * 0.15;
+float glint = pow(sunNH, 1500.) * 3.5 + pow(sunNH, 140.) * 0.15;
 outgoingLight += uSunColor * glint;
-diffuseColor.a = min(1.0, diffuseColor.a + glint);
+diffuseColor.a = min(1., diffuseColor.a + glint);
 `
 
 const fragmentFog = /* glsl */ `
@@ -145,7 +144,6 @@ function createWaterMaterial(atmosphere: AtmosphereConfig, seabed: THREE.Texture
       uFoamColor: { value: new THREE.Color(WATER_COLOURS.foam) },
       uSunDir: { value: new THREE.Vector3(...atmosphere.sunDirection).normalize() },
       uSunColor: { value: new THREE.Color(atmosphere.sunLightColor) },
-      uHorizon: { value: new THREE.Color(atmosphere.sky.horizon) },
       uHole: WATER_HOLE,
     })
     shader.vertexShader = after(shader.vertexShader, '#include <common>', vertexHead)
