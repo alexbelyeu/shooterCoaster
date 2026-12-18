@@ -59,7 +59,7 @@ export const JUMP_ISLES = [
   { x: JUMP_GAP.x, z: JUMP_GAP.z + 330, top: 20, radius: 170 },
 ] as const
 
-/** The floating islands round the ride (`skyLayout.ts`): turf discs on stone keels, none over the rails. */
+/** The floating islands round the ride (`skyLayout.ts`): hills of turf on stone keels, none over the rails. */
 /** The islands' turf is a prism of this many sides (`skyGeometry.ts` `islandGeometry`), a corner at yaw 0 straight along +z. */
 export const ISLAND_SIDES = 14
 
@@ -83,9 +83,12 @@ export const FAR_ISLANDS = {
   ring: [2600, 4300] as const,
 } as const
 
-/** Island colours: the turf, its sunlit edge, the stone keel lit and in shade. */
+/** Island colours: the turf, its sunlit edge, the stone keel lit and in shade; the hills' turf in its hollows and on its crowns, and a worn path (#1839). */
 export const ISLAND_COLORS = {
   turf: 0x6fa046,
+  hollow: 0x4b7a30,
+  crown: 0x9cc45a,
+  path: 0xb4a46e,
   turfEdge: 0x8dbb55,
   stone: 0xb08d74,
   keel: 0x6a5a66,
