@@ -47,6 +47,10 @@ export interface EnemyProps {
   orbit?: SwimOrbit
   /** A shark surfing the Rogue Wave (#1375): its mark along the crest (`rogueWave.hot.ts` `surfPoint`). */
   surf?: number
+  /** A shark that hunts the nearest flying-fish shoal (#1614, `EnemyWave.hunts`, `shoalFlee.hot.ts`). */
+  hunts?: boolean
+  /** A flying fish waiting under the water in its shoal till a shark sets it off (#1614, `EnemyWave.shoal`). */
+  shoal?: boolean
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
   /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */

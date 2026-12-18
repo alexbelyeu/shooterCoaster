@@ -10,12 +10,15 @@ import { mergePainted, paintedAt } from '@/levels/environments/shared/paintedPar
 
 type RGB = [number, number, number]
 
-
 const STEEL = '#9aa3ad'
 const FIN = '#d8893a'
 const CONCRETE = '#b9b2a6'
 const ROOF = '#3d5a80'
 const TURNTABLE = '#3b3f45'
+/** A tow's rails' ends (#1888), in the fair's paint (`docs/art/PERSONALITY.md`): vermilion for the danger, on cream. */
+const VERMILION = '#d9301f'
+const CREAM = '#f6e7c1'
+const PENNANTS = ['#d9301f', '#e9b53d', '#63b7e6'] as const
 /** The station's length in eye heights, and how much of it lies behind the car's start. */
 const STATION_EYES = 9
 const STATION_BEHIND = 0.65
@@ -25,13 +28,19 @@ const forward = new THREE.Vector3()
 const right = new THREE.Vector3()
 const up = new THREE.Vector3()
 const matrix = new THREE.Matrix4()
+const turn = new THREE.Matrix4()
 
-/** A box `size` (right, up, forward) centred `offset` from the track's frame at t. */
-function frameBox(curve: TrackCurve, t: number, size: [number, number, number], offset: [number, number, number], color: string) {
+/** A box `size` (right, up, forward) centred `offset` from the track's frame at t, turned `roll` about the track's forward. */
+function frameBox(curve: TrackCurve, t: number, size: [number, number, number], offset: [number, number, number], color: string, roll = 0) {
+  return framePart(curve, t, new THREE.BoxGeometry(...size), offset, color, roll)
+}
+
+function framePart(curve: TrackCurve, t: number, geometry: THREE.BufferGeometry, offset: [number, number, number], color: string, roll = 0) {
   trackFrame(curve, t, point, forward, right, up)
   point.addScaledVector(right, offset[0]).addScaledVector(up, offset[1]).addScaledVector(forward, offset[2])
   matrix.makeBasis(right, up, forward).setPosition(point)
-  return paintedAt(new THREE.BoxGeometry(...size), color, matrix)
+  if (roll) matrix.multiply(turn.makeRotationZ(roll))
+  return paintedAt(geometry, color, matrix)
 }
 
 function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: TrackDimensions): THREE.BufferGeometry[] {
@@ -77,7 +86,35 @@ function dropGuides(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): 
   return parts
 }
 
-/** The mechanics' structures (#699) as one vertex-coloured geometry: station and fins, drop guides, turntables; null if none. */
+/**
+ * Where a tow's rails end (#1888), at both cuts: a buffer beam across the rails and a fairground gate over them,
+ * vermilion-and-cream posts, a chevron board on top and a string of pennants, so the cut reads from the lift's crest as
+ * the ride's own and not a missing piece of track. The car passes under the board and the pennants.
+ */
+function towEnds(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): THREE.BufferGeometry[] {
+  const eye = dims.eyeHeight
+  const post = dims.railGauge + eye * 0.7
+  const board = eye * 2.25
+  const parts: THREE.BufferGeometry[] = []
+  for (const t of [m.from, m.to]) {
+    const box = (size: [number, number, number], x: number, y: number, color: string, roll = 0) => parts.push(frameBox(curve, t, size, [x, y, 0], color, roll))
+    box([2 * post, eye * 0.25, eye * 0.2], 0, eye * 0.15, VERMILION)
+    box([2 * post + eye * 0.5, eye * 0.7, eye * 0.06], 0, board, VERMILION)
+    for (let i = 0; i < 6; i++) {
+      for (const x of [post, -post]) box([eye * 0.14, eye * 0.5, eye * 0.14], x, dims.spineOffset + eye * (0.25 + 0.5 * i), i % 2 ? CREAM : VERMILION)
+    }
+    // Cream chevrons pointing down at the cut, on both faces, and pennants under them, well over the rider's eye.
+    for (let i = 0; i < 4; i++) {
+      for (const s of [1, -1]) box([eye * 0.42, eye * 0.1, eye * 0.1], (i - 1.5) * (post / 2 + eye * 0.125) + s * eye * 0.15, board, CREAM, (s * Math.PI) / 4)
+    }
+    for (let i = 0; i < 9; i++) {
+      parts.push(framePart(curve, t, new THREE.ConeGeometry(eye * 0.09, eye * 0.22, 3), [post * ((2 * i + 1) / 9 - 1), eye * 1.67, 0], PENNANTS[i % 3], Math.PI))
+    }
+  }
+  return parts
+}
+
+/** The mechanics' structures (#699) as one vertex-coloured geometry: station and fins, drop guides, turntables, a tow's ends; null if none. */
 export function buildMechanicsGeometry(
   curve: TrackCurve,
   table: ArcTable,
@@ -94,6 +131,7 @@ export function buildMechanicsGeometry(
   for (const m of mechanics) {
     if (m.kind === 'station') parts.push(...station(curve, table, m, dims))
     else if (m.kind === 'dropTrack') parts.push(...dropGuides(curve, m, dims))
+    else if (m.kind === 'tow') parts.push(...towEnds(curve, m, dims))
     else if (m.kind === 'backwards') {
       disc(m.from)
       disc(m.to)

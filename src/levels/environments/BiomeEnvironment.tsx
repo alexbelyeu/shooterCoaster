@@ -41,8 +41,6 @@ interface BiomeEnvironmentProps {
   maelstrom?: MaelstromSpec
   rogueWave?: RogueWaveSpec
   seaArch?: SeaArchSpec
-  /** Level 10's Echo (#1410, `EnemyWave.echo`): a level with a wave in the dark pings on every shot there (Mine's Features). */
-  echo?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`), not in Boss Rush (Sky's Features). */
   moorings?: boolean
   /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
@@ -80,7 +78,6 @@ export default function BiomeEnvironment({
   maelstrom,
   rogueWave,
   seaArch,
-  echo,
   moorings,
   cloudParting,
   breakableSpans,
@@ -162,7 +159,7 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} echo={echo} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} darkSections={darkSections} atmosphere={atmosphere} mechanics={mounted} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} darkSections={darkSections} atmosphere={atmosphere} mechanics={mounted} fog={fogMods} />}
 
       {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
       {mechanics.map(({ id, mechanic: { Component }, config }) => (
