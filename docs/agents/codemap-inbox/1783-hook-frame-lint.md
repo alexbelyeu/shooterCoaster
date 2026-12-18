@@ -1,0 +1,1 @@
+- `scripts/`: `sc/no-hot-path-alloc` (`scripts/eslint/no-hot-path-alloc.mjs`) also checks the `frame` of an object passed to `defineHook(...)` (`src/testing/hooks/`, run every `<E2EFrameProbe>` frame), as well as `useFrame` callbacks and `*.hot.ts` functions (#1783); pinned in `scripts/eslint/rules.test.ts`.
