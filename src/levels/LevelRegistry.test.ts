@@ -75,7 +75,7 @@ describe('LevelRegistry', () => {
   it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
     const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
     expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
-    expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
+    expect(optedIn((l) => !!l.mechanics?.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
     expect(optedIn((l) => !!l.mechanics?.seaArch)).toEqual(['level3:ocean'])
   })
@@ -331,6 +331,8 @@ describe('computeMaxScore', () => {
     for (const level of levels) {
       const on = level.enemies.filter((w) => w.bridge)
       expect(on.map((w) => w.type), level.id).toEqual(level.id === 'level8' ? ['templeSpider'] : [])
+      // The bridge itself is the `ropeBridge` mechanic (biomes/jungle/mechanics/ropeBridge.ts): a level with a bridge wave lists it.
+      expect(!!level.mechanics?.ropeBridge, level.id).toBe(on.length > 0)
     }
     expect(computeMaxScore([{ type: 'templeSpider', count: 6, bridge: true }])).toBe(6 * SCORE_VALUES.templeSpider)
   })

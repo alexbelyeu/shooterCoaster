@@ -58,6 +58,13 @@ const FOOT: Partial<Record<PropKind, number>> = {
   cottage: 20, warehouse: 44, customs: 48, tree: 12, pine: 9, lamp: 3, crates: 9, crane: 12, mast: 4,
 }
 
+/** How far round a prop's foot the turf lies flat (`islandTurf.ts`, #1839): a dock's reaches back in from its root on the edge. */
+export function footprint(p: Prop): number {
+  if (p.kind === 'terrace' || p.kind === 'pond' || p.kind === 'crag') return p.scale
+  if (p.kind === 'dock') return (PROP.dock.back + 6) * p.scale
+  return (FOOT[p.kind] ?? 0) * p.scale
+}
+
 /** Kept this far (plus a prop's footprint) off the rails in plan. */
 const TRACK_GAP = 50
 /** An island whose edge is within this of the rails is one the ride passes: dressed in full. */

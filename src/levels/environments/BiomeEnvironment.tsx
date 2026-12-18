@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { atmosphereFor } from './nightPreset'
 import type { BiomeType, DarkSectionSpec, EnemyWave } from '@/types/level'
-import type { RunMechanic } from '@/levels/levelMechanics'
+import { mountedConfigs, type RunMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import {
@@ -37,22 +37,18 @@ interface BiomeEnvironmentProps {
   darkSections?: readonly DarkSectionSpec[]
   /** The weather its waves bring (#798): fog and driven streaks with the wave. */
   weather?: LevelWeather
-  /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`), out of Boss Rush (Jungle's Features). */
-  overgrowth?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`), not in Boss Rush (Sky's Features). */
   moorings?: boolean
-  /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
-  sluice?: boolean
   /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
   cloudParting?: TrackParams
   /** The track's breakable spans (Sky's Features). */
   breakableSpans?: readonly { from: number; to: number }[]
-  /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features): the track fraction its cut closes at. */
-  ropeBridge?: number
   /** The level's mechanics this run mounts (`runMechanics`, #1726), after the biome's Features. */
   mechanics: readonly RunMechanic[]
   /** The level's waves, for a mechanic timed or placed from one (`MechanicProps.waves`). */
   waves: readonly EnemyWave[]
+  /** The level's ride, for a mechanic placed from its track mechanics (`MechanicProps.trackParams`). */
+  trackParams: TrackParams
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -74,19 +70,18 @@ export default function BiomeEnvironment({
   speeds,
   darkSections,
   weather,
-  overgrowth,
   moorings,
-  sluice,
   cloudParting,
   breakableSpans,
-  ropeBridge,
   mechanics,
+  trackParams,
   waves,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
 }: BiomeEnvironmentProps) {
   const atmosphere = atmosphereFor(biome, useGameStore((s) => s.runVariant))
+  const mounted = useMemo(() => mountedConfigs(mechanics), [mechanics])
   const def = useWorld().biome
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
@@ -156,11 +151,11 @@ export default function BiomeEnvironment({
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} overgrowth={overgrowth} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} darkSections={darkSections} atmosphere={atmosphere} mechanics={mounted} fog={fogMods} />}
 
       {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
       {mechanics.map(({ id, mechanic: { Component }, config }) => (
-        <Component key={id} config={config as never} heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} atmosphere={atmosphere} fog={fogMods} waves={waves} trees={trees} />
+        <Component key={id} config={config as never} heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} atmosphere={atmosphere} fog={fogMods} waves={waves} trees={trees} trackParams={trackParams} />
       ))}
 
       {/* Ambient air particles around the camera */}

@@ -91,7 +91,7 @@ export default defineHook({
         const { isLevelUnlocked } = useGameStore.getState()
         return getAllLevels().map((l) => ({
           id: l.id, name: l.name, maxScore: l.maxScore, nextLevel: l.nextLevel, unlocked: isLevelUnlocked(l.id),
-          weather: e2eWeather(l.enemies), overgrowth: !!l.overgrowth,
+          weather: e2eWeather(l.enemies), overgrowth: !!l.mechanics?.overgrowth,
         }))
       },
       startLevel: (id: string, seed?: number, variant?: RideVariant) => {

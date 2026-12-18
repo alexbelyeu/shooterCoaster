@@ -561,7 +561,9 @@ const LEVELS: LevelConfig[] = [
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
-    overgrowth: true,
+    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
+    // The rope bridge (#1417) beside the jump, which its `bridge` wave crosses.
+    mechanics: { overgrowth: true, sluice: true, ropeBridge: true },
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
     // 6 s the lift, 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
@@ -604,8 +606,6 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
-    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
-    sluice: true,
   },
   {
     id: 'level9',
