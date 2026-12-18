@@ -3120,6 +3120,10 @@ async function stepBoss(page, seconds, ready) {
 const TOW_SHOT_SETTLE_S = 1.5
 /** Boss seconds stepped before `openShot`, so a blimp that has just lost its balloons has centred its gondola in the view. */
 const OPEN_SHOT_SETTLE_S = 2.2
+/** Game seconds the boss step's real bullet moves a frame, and the frames it is awaited: its 5 s lifetime (`BulletPool`'s
+ *  `BULLET_LIFETIME_MS`, which a fixed step turns off) in those steps, so a bullet that would have expired in play misses. */
+const BOSS_BULLET_STEP = 0.25
+const BOSS_BULLET_FRAMES = 5 / BOSS_BULLET_STEP
 
 async function bossCheck(page, check) {
   const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, openShot = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [] } = check
@@ -3189,23 +3193,36 @@ async function bossCheck(page, check) {
   // One real bullet at an exposed weak point, which only the boss's weak points can take (`bulletsHitOnly`): on the
   // nightly (#1046) the shots at the Golden Blimp and the volcano each killed an enemy crossing the bullet's path from
   // the muzzle instead, most likely a bird flown back round in front of the rider (#1020). Time frozen, bullets stepping
-  // 0.25 s a frame.
+  // `BOSS_BULLET_STEP` a frame, and the hit awaited in the page for the bullet's lifetime in those steps, whatever the
+  // frame rate (#1939: the Magma Titan stands ~10 steps out, and a wall-clock wait of 8 s gave a slow runner too few frames).
   const target = before.exposed.find((e) => e.onScreen)
   let bulletHit = false
   let bulletKills = 0
+  let bulletFlight = null
   if (target) {
     const killsBefore = (await getStats(page)).kills
     await page.waitForTimeout(100) // past the pool's fire delay
-    await page.evaluate(({ x, y }) => {
-      window.__SC_TEST__.bulletStep = 0.25
-      window.__SC_TEST__.bulletsHitOnly = 'boss:'
-      window.__SC_TEST__.fireShot(x, y)
-    }, { x: target.ndcX, y: target.ndcY })
-    bulletHit = await pollUntil(page, async () => (await events()).hit > 0, { ms: 8000, frames: 8, pollMs: 200 })
-    await page.evaluate(() => {
-      window.__SC_TEST__.bulletStep = null
-      window.__SC_TEST__.bulletsHitOnly = null
-    })
+    bulletFlight = await page.evaluate(({ x, y, step, maxFrames, deadlineMs }) => new Promise((resolve) => {
+      const s = window.__SC_TEST__
+      const hitsBefore = s.bossEvents.hit
+      s.bulletStep = step
+      s.bulletsHitOnly = 'boss:'
+      const fired = s.fireShot(x, y)
+      const f0 = s.frames
+      const deadline = Date.now() + deadlineMs
+      const frame = () => {
+        const frames = s.frames - f0
+        const hit = s.bossEvents.hit > hitsBefore
+        if (!fired || hit || frames >= maxFrames || Date.now() > deadline) {
+          s.bulletStep = null
+          s.bulletsHitOnly = null
+          return resolve({ fired, hit, frames, inFlight: s.bullets().drawn })
+        }
+        requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    }), { x: target.ndcX, y: target.ndcY, step: BOSS_BULLET_STEP, maxFrames: BOSS_BULLET_FRAMES, deadlineMs: FRAME_DEADLINE_MS })
+    bulletHit = bulletFlight.hit
     bulletKills = (await getStats(page)).kills - killsBefore
   }
 
@@ -3344,7 +3361,7 @@ async function bossCheck(page, check) {
     problems.push(`at arrival the exposed weak points are [${result.exposedAtStart}] (want only ${firstPrefixes.join('* / ')}*)`)
   if (!target) problems.push('no exposed weak point on screen to shoot')
   else if (!bulletHit)
-    problems.push(`a real bullet at an exposed weak point never hit it (boss:hit)${bulletKills ? `: it killed ${bulletKills} other enemy in its way` : ''}`)
+    problems.push(`a real bullet at an exposed weak point never hit it (boss:hit)${bulletFlight.fired ? ` in ${bulletFlight.frames} steps of ${BOSS_BULLET_STEP} s (${bulletFlight.inFlight} still in flight)` : ': fireShot fired nothing'}${bulletKills ? `: it killed ${bulletKills} other enemy in its way` : ''}`)
   if (JSON.stringify(result.exposedMidway) !== JSON.stringify(lastPhase))
     problems.push(`after the first phase the exposed weak points are [${result.exposedMidway}] (want [${lastPhase}])`)
   if (!(midway.hpFraction < before.hpFraction)) problems.push(`hp did not drop (${before.hpFraction} -> ${midway.hpFraction})`)
