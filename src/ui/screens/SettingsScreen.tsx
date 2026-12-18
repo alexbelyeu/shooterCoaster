@@ -215,8 +215,10 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
               </span>
               <Segmented labelId="settings-quality-label" options={GRAPHICS_QUALITIES} labels={QUALITY_LABELS} value={s.quality} onChange={s.setQuality} />
             </div>
-            <ToggleRow label="Show FPS" checked={s.showFPS} onChange={s.setShowFPS} />
-            <ToggleRow label="Ghost of your best run" checked={s.ghost} onChange={s.setGhost} />
+            <div className="settings-pair">
+              <ToggleRow label="Show FPS" checked={s.showFPS} onChange={s.setShowFPS} />
+              <ToggleRow label="Ghost of your best run" checked={s.ghost} onChange={s.setGhost} />
+            </div>
           </section>
 
           <section className="settings-group">

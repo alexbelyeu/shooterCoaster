@@ -6,6 +6,7 @@ import BillboardBot from '@/entities/enemies/BillboardBot'
 import RepairDrone from '@/entities/enemies/RepairDrone'
 import Helicopter from '@/entities/bosses/Helicopter'
 import { rides } from './rides'
+import { scores } from './scores'
 import { CITY_ENEMY_WARMUP } from '@/entities/enemies/cityEnemyAssets'
 import { HELICOPTER_WARMUP } from '@/entities/bosses/helicopterAssets'
 import { ambience } from './ambience'
@@ -18,6 +19,7 @@ export const world: World = {
   warmup: [...CITY_ENEMY_WARMUP, ...HELICOPTER_WARMUP],
   ambience,
   rides,
+  scores,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

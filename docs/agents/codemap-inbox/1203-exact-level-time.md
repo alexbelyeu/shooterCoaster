@@ -1,2 +1,0 @@
-- `e2e/`: `rideToLevelTime` stops on `__SC_TEST__.rideLevelTime()`, not `nextWave().levelTime`, which moves in whole seconds because `GameTimer` writes `timeRemaining` only when the whole second changes; a fractional target (level 4's blizzard shot at 24.7 s) never arrived (#1203).
-- `src/testing/`: pure `rideLevelTime.ts` (`rideLevelTime.test.ts`) picks the timer's exact `e2eLevelTime` while it lies in the probe's whole second (it is not reset between levels); the waves hook exposes it as `rideLevelTime()`.

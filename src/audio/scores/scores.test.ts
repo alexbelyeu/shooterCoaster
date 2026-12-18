@@ -8,10 +8,22 @@ import { RESULTS_CUTS } from './resultsCut'
 
 /** The game's scores before any theme option is fetched: the options are lazy chunks only `?theme=` loads (#1229). */
 const EAGER_IDS = Object.keys(SCORES)
+/** The level scores a world carries (`World.scores`, #1682), which `loadWorld` adds to `SCORES` in the game. */
+const WORLD_SCORES = import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })
+const WORLD_IDS = Object.values(WORLD_SCORES).flatMap((s) => Object.keys(s))
+Object.assign(SCORES, ...Object.values(WORLD_SCORES))
 // Every check below covers the theme options too.
 await loadThemes(THEME_OPTIONS)
 
 describe('game scores', () => {
+  it('a world carries only level scores, none the eager scores have too', () => {
+    expect(WORLD_IDS.length).toBeGreaterThan(0)
+    for (const id of WORLD_IDS) {
+      expect(id).toMatch(/^level\d+$/)
+      expect(EAGER_IDS).not.toContain(id)
+    }
+  })
+
   it('theme options are fetched on demand, never part of the eager scores', () => {
     expect(EAGER_IDS.filter((id) => id.includes('.'))).toEqual([])
     expect(THEME_OPTIONS.every((id) => SCORES[id] !== undefined)).toBe(true)
