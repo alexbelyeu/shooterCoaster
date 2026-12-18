@@ -179,7 +179,13 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run build
+      # Timed: how long this runner takes to build the commit is how the smoke tells a slow runner from a slow change
+      # (SC_BUILD_SECONDS, e2e/shardTime.mjs NORMAL_BUILD_SECONDS, #1935).
+      - name: Build (timed)
+        run: |
+          start=$SECONDS
+          npm run build
+          echo "SC_BUILD_SECONDS=$((SECONDS - start))" >> "$GITHUB_ENV"
 
       - name: Install Chromium
         run: bash scripts/install-chromium.sh
