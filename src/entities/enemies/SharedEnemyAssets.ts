@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import { placedParts } from '@/levels/environments/shared/paintedParts'
-import { withRim } from './enemyRim'
+import { withEmissivePatch, withRim } from './enemyRim'
 import { BALLOON_COLORS } from './enemyPalette'
 import type { Warmable } from './warmable'
 
@@ -9,41 +8,68 @@ import type { Warmable } from './warmable'
 // against (colourVision.ts, #838). A new enemy puts its read colours in enemyPalette.ts and adds itself to
 // enemyColourVision.test.ts, which fails for any enemy type it doesn't check.
 
-// ── Balloon geometries (shared by Balloon + GoldenBalloon) ──────────
-export const BALLOON_BODY_GEO = new THREE.SphereGeometry(30, 16, 16)
-export const BALLOON_KNOT_GEO = new THREE.SphereGeometry(4, 8, 8)
-export const BALLOON_STRING_GEO = new THREE.CylinderGeometry(0.5, 0.5, 55, 4)
-/** Teardrop body + knot as one geometry: Theme Park has ~150 balloons, so draw calls add up. */
-export const BALLOON_GEO = placedParts([
-  [new THREE.SphereGeometry(30, 16, 12), [0, 0, 0], [0, 0, 0], [1, 1.3, 1]],
-  [new THREE.SphereGeometry(4, 6, 4), [0, -35, 0]],
-])
+// ── Balloons (#1342) ────────────────────────────────────────────────
+/** [radius, height] from the knot's lip up to the crown. */
+const BALLOON_PROFILE: [number, number][] = [
+  [0, -39], [4.4, -36.5], [2.6, -33], [8, -29.5], [22, -16], [30, 2], [27.5, 21], [17, 33.5], [0, 39],
+]
+/** Body and knot as one smooth lathe: Theme Park has ~150 balloons, so draw calls add up. */
+export const BALLOON_GEO = new THREE.LatheGeometry(BALLOON_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 14)
+export const BALLOON_STRING_TOP: [number, number, number] = [0, -38, 0]
+/** Its top at the origin, so it swings from the knot. */
+export const BALLOON_STRING_GEO = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 10 }, (_, i) => {
+  const t = i / 9
+  const turn = 3 * Math.PI * t
+  const curl = 5.5 * Math.sin(Math.PI * Math.min(1, 1.15 * t))
+  return new THREE.Vector3(curl * Math.sin(turn), -60 * t, 0.6 * curl * (Math.cos(turn) - 1))
+})), 12, 0.6, 3)
 
-// ── Balloon materials (10 color variants) ───────────────────────────
+// View-fixed highlight and the briefs' sun-side gradient, in the shader rather than vertex colours so the balloon
+// animal's uncoloured geometry (same materials) takes it too.
+const GLOSS_PARS = 'uniform float uGloss;'
+const GLOSS_SHADE = /* glsl */ `
+  diffuseColor.rgb *= 0.78 + 0.22 * normal.y;
+  float hl = max(dot(normal, vec3(-0.46, 0.56, 0.69)), 0.0);
+  float bounce = max(dot(normal, vec3(0.5, -0.56, 0.66)), 0.0);
+  totalEmissiveRadiance += uGloss * (smoothstep(0.94, 0.975, hl) + 0.12 * smoothstep(0.93, 1.0, bounce));`
+const GLOSS_APPLY = `{${GLOSS_SHADE}}`
+const BALLOON_RIM = { intensity: 0.5, power: 1.8 }
 
-export const BALLOON_BODY_MATS = BALLOON_COLORS.map(
-  (c) => withRim(new THREE.MeshPhongMaterial({ color: c, specular: '#ffffff', shininess: 60 })),
-)
+export const BALLOON_BODY_MATS = BALLOON_COLORS.map((c) => withEmissivePatch(
+  withRim(new THREE.MeshPhongMaterial({ color: c, specular: '#3a3a3a', shininess: 70 }), BALLOON_RIM),
+  'balloon-gloss', { uGloss: { value: 0.9 } }, GLOSS_PARS, GLOSS_APPLY,
+))
 
-export const BALLOON_STRING_MAT = new THREE.MeshBasicMaterial({ color: '#888888' })
+export const BALLOON_STRING_MAT = new THREE.MeshBasicMaterial({ color: '#ece7dc' })
 
-// ── Golden balloon materials ────────────────────────────────────────
-export const GOLDEN_BODY_MAT = new THREE.MeshStandardMaterial({
-  color: '#ffd700',
-  emissive: '#ffd700',
-  emissiveIntensity: 1.5,
+// ── Golden balloon ──────────────────────────────────────────────────
+/** Game seconds, set by `GoldenBalloon.tsx`'s flight. */
+export const GOLDEN_GLINT_TIME = { value: 0 }
+
+// Glow brighter on top, a glint sweeping across every 2 s and a four-point star in the highlight as it passes.
+const GOLDEN_APPLY = /* glsl */ `{
+  totalEmissiveRadiance *= 0.62 + 0.38 * normal.y;${GLOSS_SHADE}
+  float sweep = fract(uGlintTime * 0.5) * 3.2 - 1.6;
+  float glint = smoothstep(0.16, 0.0, abs(dot(normal.xy, vec2(0.707)) - sweep)) * step(0.0, normal.z);
+  vec2 q = normal.xy - vec2(-0.46, 0.56);
+  float star = max(0.0, 1.0 - abs(q.x) * 30.0) * max(0.0, 1.0 - abs(q.y) * 3.5)
+    + max(0.0, 1.0 - abs(q.y) * 30.0) * max(0.0, 1.0 - abs(q.x) * 3.5);
+  totalEmissiveRadiance += vec3(1.0, 0.97, 0.88) * (1.3 * glint + star * (0.5 + 1.5 * smoothstep(0.4, 0.0, abs(sweep))));
+}`
+
+export const GOLDEN_BODY_MAT = withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
+  color: '#f2b32a',
+  emissive: '#ffc21a',
+  emissiveIntensity: 1.05,
   metalness: 0.6,
-  roughness: 0.2,
+  roughness: 0.4,
   toneMapped: false,
-})
+}), { color: '#fff4c8', intensity: 0.6, power: 1.8 }), 'golden-glint', {
+  uGloss: { value: 0.6 },
+  uGlintTime: GOLDEN_GLINT_TIME,
+}, `${GLOSS_PARS}\nuniform float uGlintTime;`, GOLDEN_APPLY)
 
-export const GOLDEN_KNOT_MAT = withRim(new THREE.MeshStandardMaterial({
-  color: '#cc9900',
-  metalness: 0.5,
-  roughness: 0.3,
-}))
-
-export const GOLDEN_STRING_MAT = new THREE.MeshBasicMaterial({ color: '#cc9900' })
+export const GOLDEN_STRING_MAT = new THREE.MeshBasicMaterial({ color: '#e0b040' })
 
 
 // ── Hit flash (shared by every enemy) ───────────────────────────────
@@ -66,13 +92,22 @@ export const ENEMY_ICE_MAT = withRim(new THREE.MeshPhongMaterial({
   shininess: 90,
 }), { color: '#f2fbff', intensity: 0.9, power: 1.8 })
 
+// A pest in the Medusa's gaze (#1892) wears this until the stone cracks off: a darker grey than the stone she spreads over the
+// hall (`petrifyShader.ts`), with a bright chalk rim, so a statue reads on the pale floor and against her. The ice's program
+// (Phong + rim), so the stare compiles nothing new.
+export const ENEMY_STONE_MAT = withRim(new THREE.MeshPhongMaterial({
+  color: '#5e5a54',
+  emissive: '#2a2825',
+  emissiveIntensity: 0.6,
+}), { color: '#f4f0e6', intensity: 1, power: 1.8 })
+
 /** For ShaderWarmup (`warmable.ts`). */
 export const SHARED_ENEMY_WARMUP: readonly Warmable[] = [
   ENEMY_ICE_MAT,
+  ENEMY_STONE_MAT,
   BALLOON_BODY_MATS,
   BALLOON_STRING_MAT,
   GOLDEN_BODY_MAT,
-  GOLDEN_KNOT_MAT,
   GOLDEN_STRING_MAT,
   ENEMY_HIT_FLASH_MAT,
 ]

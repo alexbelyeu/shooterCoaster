@@ -24,10 +24,10 @@ export const PICKUP_ASSIST_WEIGHT = 0.6
  * A target kind's reach for the snap: 0 never pulls toward it (a bystander, #518; a junction's switch, #702, so a tap meant
  * for an enemy never changes the route; a reflection, #1369: telling it from the balloon is the player's). A bonus (the
  * hidden golden target, #1304) and a prop (the sun mirror, #1362) pull like a pickup: within reach, yet a tie goes to the
- * enemy. An ice statue (#1381) never pulls: a snap meant for the enemy behind one aims at that enemy, and the ice takes the shot.
+ * enemy. An ice statue (#1381) never pulls: a snap meant for the enemy behind one aims at that enemy, and the ice takes the shot. A boss's shut hatch (a shield, #1889) never pulls either.
  */
 export function assistWeight(kind: CollisionTarget['kind']): number {
-  if (kind === 'bystander' || kind === 'switch' || kind === 'statue' || kind === 'decoy') return 0
+  if (kind === 'bystander' || kind === 'switch' || kind === 'statue' || kind === 'decoy' || kind === 'shield') return 0
   return kind === 'pickup' || kind === 'bonus' || kind === 'prop' ? PICKUP_ASSIST_WEIGHT : 1
 }
 

@@ -1309,14 +1309,23 @@ canvas {
   column-gap: 1.1rem;
   flex-shrink: 0;
   width: min(1120px, 100%);
-  min-height: 52px;
+  /* One height whichever ride is focused: a feat's name and two lines of its line. Sized to its content, a ride whose
+     feats wrap grew the ticket and moved every board under it on hover (16 Dec). */
+  box-sizing: border-box;
+  height: calc(1.125rem * 1.05 + 2 * 1rem * 1.1 + 8px);
   margin-bottom: 0.9rem;
   padding: 4px 16px;
 }
 
-/* A feat on one line where the strip is wide enough: it keeps two rows of boards on a 1280x720 screen. */
+/* A feat on one line where the strip is wide enough (it keeps two rows of boards on a 1280x720 screen), never more
+   than two: the ticket's height holds two. */
 .level-prizes .level-feat-line {
   font-size: 1rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .level-prizes:empty {
@@ -2860,6 +2869,11 @@ canvas {
   flex: 1;
 }
 
+/* Two short switches that share a row on a portrait phone; plain rows everywhere else. */
+.settings-pair {
+  display: contents;
+}
+
 .settings-note {
   display: block;
   margin-top: 0.1rem;
@@ -3139,6 +3153,48 @@ canvas {
   /* Graphics and sound, comfort and data, then Controls. */
   .settings-groups:has(.settings-binds) > :is(:nth-child(3), .settings-group--controls) {
     break-before: column;
+  }
+}
+
+/* Phone portrait (#1936): a tighter board, so the whole card fits 390x844 from title to Back. */
+@media (max-width: 759px) and (orientation: portrait) {
+  .fair-board.settings-card {
+    padding: 0.9rem 1rem 0.8rem;
+  }
+
+  .settings-card h2.fair-title {
+    margin-bottom: 0.2rem;
+    font-size: 2rem;
+  }
+
+  .settings-groups {
+    gap: 0.3rem;
+  }
+
+  .settings-group h3 {
+    font-size: 1.2rem;
+  }
+
+  .settings-row--stacked {
+    gap: 0.2rem;
+    padding: 0;
+  }
+
+  /* Show FPS takes its own width, so the ghost's label wraps to two lines, not three. */
+  .settings-pair {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 1.2rem;
+  }
+
+  .settings-pair .settings-row {
+    gap: 0.5rem;
+  }
+
+  .settings-card .settings-back {
+    margin-top: 0.6rem;
+    padding: 0.6rem 1rem 0.45rem;
+    font-size: 1.6rem;
   }
 }
 

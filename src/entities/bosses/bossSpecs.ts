@@ -67,7 +67,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   weakPoints: [
     ...blimpBalloons,
     ...blimpCells,
-    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1 },
+    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1, glances: true },
   ],
 }
 

@@ -5,7 +5,7 @@
  */
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
-import { BALLOON_SPLIT } from '@/entities/enemies/balloonSplit'
+import { BALLOON_SPLIT } from '@/levels/balloonSplit'
 import { CLUTCH, clutchCount } from '@/entities/enemies/toucanCarry'
 import type { Gust } from '@/combat/crosswind'
 
@@ -91,11 +91,13 @@ export const GOLDEN_TARGET = { score: 100 } as const
 export const UNCORKED = { score: 120, event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
-/** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `LevelRide.highStriker`): a bonus outside `maxScore`. */
+/** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `mechanics.highStriker`): a bonus outside `maxScore`. */
 export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
 /** Each of Free the Whale's net floats (#1380, level 3, `biomes/ocean/whaleRescue.ts`) and the fourth's rescue: bonuses outside `maxScore`. */
 export const WHALE_FLOAT = { score: 20 } as const
 export const WHALE_FREED = { score: 100 } as const
+/** The catch (#1393, level 6, `biomes/gym/theCatch.ts`): the falling climber caught with a shot on the quickdraw, in `maxScore`, never a kill. */
+export const THE_CATCH = { score: 100 } as const
 
 /** Crosswind (#1398): a kill a gust carried the shot onto (`combat/crosswind.ts` `readsTheWind`) pays this on top of its points. */
 export const READ_THE_WIND = { bonus: 10, label: 'Read the Wind!', readsPerSecond: 2 } as const
@@ -130,7 +132,7 @@ export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix:
 export const SLUICE_GLYPH_ID = 'sluice-glyph'
 
 /**
- * A lava bomb's airburst (#1377, level 5, `LevelConfig.lavaBombs`): its blast's kills score as kills, and each past the first
+ * A lava bomb's airburst (#1377, level 5, `mechanics.lavaBombs`): its blast's kills score as kills, and each past the first
  * adds `perExtraKill` (at most `maxExtraKills`) at the combo of the moment, on the bonus side: outside `maxScore`'s base.
  */
 export const AIRBURST = { perExtraKill: 10, maxExtraKills: 5 } as const
@@ -176,6 +178,15 @@ export function padCount(wave: Pick<EnemyWave, 'count' | 'pads'>): number {
 
 /** A bat killed while an echo shows it (#1410, `combat/echo.ts`): its kill plus this, with its popup's label. */
 export const ECHO_KILL = { score: 10, label: 'Echo!' } as const
+
+/**
+ * Level 10's Singing Geode (#1413, `mechanics.singingGeode`): the rider's shot on its crystal, base points before the
+ * combo, in its `maxScore`. The bats its cavern-wide echo shows then pay `ECHO_KILL` each: a bonus outside `maxScore`
+ * (which bats are still up at the geode depends on the run), which the leaderboard's bound allows (`scoreSources/echo.ts`).
+ */
+export const GEODE_SINGS = { score: 100 } as const
+/** Its crystal's collision target id: here, not in `singingGeode.ts`, so the e2e hook names it without the mine's chunk. */
+export const GEODE_TARGET_ID = 'singing-geode'
 
 /** How many of a wave's members come in the dark, an "Echo!" each (`EnemyWave.echo`). */
 export function echoCount(wave: Pick<EnemyWave, 'count' | 'echo'>): number {

@@ -264,6 +264,15 @@ export const e2eMoorings = {
   shot: 0,
 }
 
+/** Written by level 6's catch (`biomes/gym/TheCatch.tsx`, #1393) when the e2e flag is on; read through `theCatch()`. */
+export const e2eCatch = {
+  mounted: false,
+  /** The level seconds the climber peeled off and was caught (null until then), and where the catch is now. */
+  fellAt: null as number | null,
+  caughtAt: null as number | null,
+  stage: 'waiting' as 'waiting' | 'falling' | 'caught' | 'lowered',
+}
+
 /** Written by level 8's sluice gate and shrine (`biomes/jungle/SluiceShrine.tsx`, #1416) when the e2e flag is on; read through `sluice()`. */
 export const e2eSluice = {
   mounted: false,
@@ -278,6 +287,13 @@ export const e2eSluice = {
   masksLive: false,
   masksShot: 0,
   splashes: 0,
+}
+
+/** Written by level 10's Singing Geode (`biomes/mine/SingingGeode.tsx`, #1413) when the e2e flag is on; read through `geode()`. */
+export const e2eGeode = {
+  mounted: false,
+  /** The level seconds its crystal sang, or null. */
+  sangAt: null as number | null,
 }
 
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */
@@ -314,6 +330,8 @@ export const e2eDeaths = {
   spawned: 0,
   live: 0,
   lastStyle: '',
+  /** The newest enemy kill's burst (`emitKill`): ambient bursts (a repair drone's weld sparks) don't overwrite it (#1905). */
+  killStyle: '',
   hasLast: false,
   last: new THREE.Vector3(),
 }

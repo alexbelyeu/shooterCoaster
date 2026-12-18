@@ -3,7 +3,7 @@
 export const USAGE =
   'npm run new-world -- <levelId> --name "<Name>" --biome <biome> [--interior] [--score-from <levelId>] [--dry-run]'
 
-export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts']
+export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts', 'ambience.ts']
 
 /** Every file the scaffold edits (`scoring.ts` is only read). */
 export const EDITED_FILES = {
@@ -312,7 +312,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
   if (!lastLevelImport) throw new NewWorldError(`${F.scores}: no level score imports`)
   const at = lastLevelImport.index + lastLevelImport[0].length
   scores = scores.slice(0, at) + `\nimport ${id} from './${id}.scrim?raw'` + scores.slice(at)
-  scores = replaceOnce(scores, /(export const SCORES[^\n]*?)( 'results-win':)/, `$1 ${id},$2`, F.scores)
+  scores = replaceOnce(scores, /(Object\.assign\(SCORES, \{[^\n]*?)( 'results-win':)/, `$1 ${id},$2`, F.scores)
 
   const scrim = templateScore
     .replace(/^title\s+.*$/m, `title    ${name} (placeholder)`)

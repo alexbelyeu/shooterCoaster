@@ -6,6 +6,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE } from './seaDive.hot'
 import { SHARK_BODY_GEO, SHARK_MAT, SHARK_TAIL_GEO, SHARK_TAIL_ROOT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
+import { SHOAL_FLEE, huntTarget, scareShoal } from './shoalFlee.hot'
 import { SURF_RELEASE, rogueWaveNow, surfPoint } from '@/levels/environments/biomes/ocean/rogueWave.hot'
 
 /** Tail beats (radians of swim phase per game second) and the sweep's amplitude; the body yaws against it. */
@@ -22,7 +23,8 @@ const SURF_SWAY_RATE = 0.8
  * A toy shark (brief: docs/art/ENEMIES.md) in two draw calls, body and tail, nose to the rider, circling beside the
  * track: its tail sweeps, the body swaying against it, and it rolls into its turn. Shot, it flinches nose-up; left too
  * long, it dives (`useSeaDive`). One surfing the Rogue Wave (`surf`, #1375) rides in its face at the car instead, and is
- * gone with it once the crest passes under the car.
+ * gone with it once the crest passes under the car. A swimming shark sets off a flying-fish shoal it comes near; one that `hunts`
+ * swims straight at it instead of circling (`shoalFlee.hot.ts`, #1614).
  */
 export default function Shark(props: EnemyProps) {
   // Its circle through the spawn point, placed clear of the rails, the stacks and the shore (`spawning/swimOrbit.ts`, #922);
@@ -44,30 +46,48 @@ export default function Shark(props: EnemyProps) {
   const camera = useThree((s) => s.camera)
   const dive = useSeaDive('shark', props.onEscape !== undefined)
 
+  const hunts = props.hunts
+
   const surf = props.surf
   const updatePosition = useCallback(
-    (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
+    (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number, delta: number) => {
       startTime.current ??= time
       const { radius, rate, phase, swim } = orbit
       const wave = rogueWaveNow.site
+      const h = heading.current
       if (surf !== undefined && wave) {
         if (rogueWaveNow.shape.tau > SURF_RELEASE) return 'escaped' as const
         const sway = Math.sin(time * SURF_SWAY_RATE + swim)
         surfPoint(wave, rogueWaveNow.shape, surf + SURF_SWAY * sway, mesh.position)
-        heading.current.x = wave.dirX - wave.dirZ * 0.3 * sway
-        heading.current.z = wave.dirZ + wave.dirX * 0.3 * sway
+        h.x = wave.dirX - wave.dirZ * 0.3 * sway
+        h.z = wave.dirZ + wave.dirX * 0.3 * sway
         if (tailRef.current) tailRef.current.rotation.y = TAIL_SWEEP * Math.sin(time * SWIM_RATE + swim)
         return
       }
-      const a = phase + rate * (time - startTime.current)
-      mesh.position.x = spawnPos.x + radius * (Math.cos(a) - Math.cos(phase))
-      mesh.position.z = spawnPos.z + radius * (Math.sin(a) - Math.sin(phase))
-      const sunk = dive(mesh, time)
+      const mark = hunts ? huntTarget(mesh.position.x, mesh.position.z) : null
+      if (mark) {
+        const dx = mark.x - mesh.position.x
+        const dz = mark.z - mesh.position.z
+        const d = Math.hypot(dx, dz) || 1
+        h.x = dx / d
+        h.z = dz / d
+      }
+      if (hunts) {
+        // No dive while it has a mark, so a hunter always reaches its shoal.
+        mesh.position.x += h.x * SHOAL_FLEE.huntSpeed * delta
+        mesh.position.z += h.z * SHOAL_FLEE.huntSpeed * delta
+      } else {
+        const a = phase + rate * (time - startTime.current)
+        mesh.position.x = spawnPos.x + radius * (Math.cos(a) - Math.cos(phase))
+        mesh.position.z = spawnPos.z + radius * (Math.sin(a) - Math.sin(phase))
+        const dir = Math.sign(rate)
+        h.x = -Math.sin(a) * dir
+        h.z = Math.cos(a) * dir
+      }
+      const sunk = mark ? 0 : dive(mesh, time)
       if (sunk >= 1) return 'escaped' as const
       mesh.position.y = 2 - sunk * SEA_DIVE.depth
-      const dir = Math.sign(rate)
-      heading.current.x = -Math.sin(a) * dir
-      heading.current.z = Math.cos(a) * dir
+      scareShoal(mesh.position.x, mesh.position.z, h.x, h.z, time)
 
       const beat = Math.sin(time * SWIM_RATE + swim)
       if (tailRef.current) tailRef.current.rotation.y = TAIL_SWEEP * beat
@@ -76,7 +96,7 @@ export default function Shark(props: EnemyProps) {
         rigRef.current.rotation.x = 0.04 * Math.sin(time * SWIM_RATE * 0.5 + swim)
       }
     },
-    [orbit, dive, surf],
+    [orbit, dive, surf, hunts],
   )
 
   const onHit = useCallback(() => {

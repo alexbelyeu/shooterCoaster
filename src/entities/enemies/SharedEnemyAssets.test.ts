@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { BALLOON_GEO } from './SharedEnemyAssets'
+import { BALLOON_GEO, BALLOON_STRING_GEO } from './SharedEnemyAssets'
 import {
   CROW_EYES_GEO, BIRD_FEATHER_MAT, CROW_FLINCH_MAT, CROW_FLINCH_POSE, CROW_GEO, createBirdFeatherMaterial, birdWingPose, patchBirdWingVertex,
 } from './birdEnemyAssets'
-import { FFISH_GEO, FFISH_MAT } from './oceanEnemyAssets'
+import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, JELLY_GEO } from './oceanEnemyAssets'
 import {
   SNOWMAN_ARM_GEO, SNOWMAN_BODY_GEO, SNOWMAN_BRUTE_GEO, SNOWMAN_GEO, SNOWMAN_SCOUT_GEO,
 } from './arcticEnemyAssets'
@@ -87,6 +87,11 @@ describe('merged enemy parts', () => {
     expect(min.y).toBeCloseTo(-39)
   })
 
+  it("keeps the balloon, knot and string under the brief's 300 triangles", () => {
+    const tris = (g: THREE.BufferGeometry) => (g.index ?? g.attributes.position).count / 3
+    expect(tris(BALLOON_GEO) + tris(BALLOON_STRING_GEO)).toBeLessThanOrEqual(300)
+  })
+
   it('paints the flying fish in one geometry: dark eyes in front, the pale belly underneath', () => {
     const { position, color } = FFISH_GEO.attributes
     let eyes = 0
@@ -95,9 +100,15 @@ describe('merged enemy parts', () => {
       if (color.getX(i) < 0.01) eyes++
       else if (color.getX(i) > 0.6 && position.getY(i) < 0) belly++
     }
-    expect(eyes).toBe(2 * new THREE.SphereGeometry(0.3, 6, 6).toNonIndexed().attributes.position.count)
+    expect(eyes).toBe(2 * new THREE.SphereGeometry(0.27, 5, 3).toNonIndexed().attributes.position.count)
     expect(belly).toBeGreaterThan(0)
     expect(FFISH_MAT.vertexColors).toBe(true)
+  })
+
+  it("keeps the jellyfish and the flying fish (body and both wing-fins) under the brief's 500 and 400 triangles", () => {
+    const tris = (g: THREE.BufferGeometry) => g.attributes.position.count / 3
+    expect(tris(JELLY_GEO)).toBeLessThanOrEqual(500)
+    expect(tris(FFISH_GEO) + 2 * tris(FFISH_WING_GEO)).toBeLessThanOrEqual(400)
   })
 })
 

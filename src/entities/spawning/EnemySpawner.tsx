@@ -45,7 +45,7 @@ import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWa
 import type { HardRoute, TowMechanic } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
-import { planWake, type SandWake } from './sandWake'
+import type { SandWake, planWake } from './sandWake'
 import type { CrashPad } from './padFlight.hot'
 import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
@@ -108,6 +108,8 @@ interface EnemySpawnerProps {
   surf?: SurfSpec
   /** Deals a `spotter` wave's squad from its seeded rng (`BiomeDefinition.squad`: the city's, #1404), so its rules ship in that world's chunk. */
   squad?: (rng: () => number) => Squad
+  /** Plans a `wakes` wave's furrows (`BiomeDefinition.wake`: the desert's, #1361), so its rules ship in that world's chunk. */
+  planWake?: typeof planWake
 }
 
 interface SpawnedEnemy {
@@ -165,7 +167,7 @@ interface Placed {
   surf?: number
   /** Seconds after it mounts that it appears (a break-out wave's member waits for the rider). */
   after?: number
-  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube. */
+  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube, or a formation wave's `scale`. */
   scale?: number
   wake?: SandWake
   pad?: CrashPad
@@ -377,6 +379,7 @@ export default function EnemySpawner({
   bridge,
   surf,
   squad: dealSquad,
+  planWake,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
   const components = useWorld().enemies
@@ -467,13 +470,14 @@ export default function EnemySpawner({
         })
         const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
         if (!pads && members.some((e) => e.seat !== undefined)) throw new Error("a pads wave needs the biome's crash pads")
+        if (!planWake && members.some((e) => e.underSand)) throw new Error("a wakes wave needs the biome's wake")
         return members.map((e, i) => {
           const pad = e.seat === undefined ? undefined : pads![e.seat]
           return [e.id, {
             position: toVector3(pad ? pad.flight.from : placed[i]),
             pad,
             orbit: orbit?.(placed[i], e.id),
-            wake: e.underSand ? planWake(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
+            wake: e.underSand ? planWake!(placed[i], camera, wakeWorld, createRng(runSeed ^ hashString(`wake:${e.id}`))) ?? undefined : undefined,
           }]
         })
       }
@@ -506,10 +510,10 @@ export default function EnemySpawner({
       })
       return members.map((e, i) => {
         const p = placed[i]
-        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id) }]
+        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id), scale: wave.scale }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, breakOut, bridge, pads, trackScale, spill, surf],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, breakOut, bridge, pads, trackScale, spill, surf, planWake],
   )
 
   const placeWave = useCallback(
@@ -607,6 +611,8 @@ export default function EnemySpawner({
   const joinedEnemies = useRef(0)
   const [joined, setJoined] = useState<JoinedEnemy[]>([])
   const joinedTypes = useRef(new Map<string, EnemyType>())
+  /** Enemies the spawner itself mounted mid-run (`joinEnemy`): numbers their ids apart from split-off targets'. */
+  const mountedJoins = useRef(0)
 
   const [generation, setGeneration] = useState(0)
   const runRef = useRef(runId)
@@ -653,6 +659,7 @@ export default function EnemySpawner({
     nextClearCheck.current = 0
     joinedEnemies.current = 0
     joinedTypes.current.clear()
+    mountedJoins.current = 0
     setJoined([])
     useGameStore.getState().setEnemyCounts(totalEnemyCount, totalEnemyCount)
     setGeneration((g) => g + 1)
@@ -736,25 +743,19 @@ export default function EnemySpawner({
     return () => offs.forEach((off) => off())
   }, [releaseEvents])
 
-  // An enemy out of another (#1339's ghosts): joins the count, mounted where it came out.
+  // An enemy out of another joins the count; only a `mount` (#1339's ghosts) is mounted here, a `split` came mounted with its parent (#1608).
   useEffect(() => {
     const onJoin = (join: unknown) => {
       const ev = join as EnemyJoinEvent
-      // A shot enemy's split-off targets (#1608's loose balloons) are mounted with it: they only join the count.
-      if (ev.kind === 'split') {
-        for (const id of ev.ids) joinedTypes.current.set(id, ev.type)
-        joinedEnemies.current += ev.ids.length
-        publishCounts()
-        return
-      }
-      const { type, from, to, seconds, rebuilt } = ev
       // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
-      if (!components[type]) return
-      const id = `joined-${joinedTypes.current.size}`
-      joinedTypes.current.set(id, type)
-      joinedEnemies.current += 1
+      if (ev.kind === 'mount' && !components[ev.type]) return
+      const ids = ev.kind === 'split' ? ev.ids : [`joined-${mountedJoins.current++}`]
+      for (const id of ids) joinedTypes.current.set(id, ev.type)
+      joinedEnemies.current += ids.length
       publishCounts()
-      setJoined((prev) => [...prev, { id, type, position: toVector3(to), entry: { from, spin: 0, seconds }, rebuilt }])
+      if (ev.kind === 'split') return
+      const { type, from, to, seconds, rebuilt } = ev
+      setJoined((prev) => [...prev, { id: ids[0], type, position: toVector3(to), entry: { from, spin: 0, seconds }, rebuilt }])
     }
     eventBus.on(ENEMY_JOIN, onJoin)
     return () => eventBus.off(ENEMY_JOIN, onJoin)
@@ -872,6 +873,8 @@ export default function EnemySpawner({
             orbit={placed.orbit}
             floor={placed.floor}
             surf={placed.surf}
+            hunts={waves[enemy.waveIndex].hunts}
+            shoal={waves[enemy.waveIndex].shoal}
             after={placed.after}
             scale={placed.scale}
             wake={placed.wake}

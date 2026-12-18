@@ -9,12 +9,13 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TowMechanic } from '@/track/mechanics'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import {
-  BLIMP_CABLE_MAT, BLIMP_GONDOLA_GEO, BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
+  BLIMP_CABLE_MAT, BLIMP_GONDOLA_GEO, BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
 import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { towStage } from './blimpMotion.hot'
-import { BLIMP_TOW, stretchGrapple, towAnchor } from './blimpTow.hot'
+import { BLIMP_TOW, grappleReach, hangGrapple, towAnchor } from './blimpTow.hot'
+import { BLIMP_GRAPPLE_EVENT } from '@/track/towCatch.hot'
 
 /**
  * It sails in from `ahead` units in front of the rider and `above` it, `track` units of track before the tow, and is on
@@ -34,7 +35,6 @@ const _eye = new THREE.Vector3()
 const _look = new THREE.Vector3()
 const _far = new THREE.Vector3()
 const _anchor = new THREE.Vector3()
-const _gondola = new THREE.Vector3()
 
 export interface TowCarrierProps {
   tow: TowMechanic
@@ -50,11 +50,14 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
   const root = useRef<THREE.Group>(null)
   const prop = useRef<THREE.Mesh>(null)
   const grapple = useRef<THREE.Mesh>(null)
+  const hook = useRef<THREE.Mesh>(null)
   const [step] = useState(gameClockStep)
   const m = useRef({
     placed: false,
     heading: { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 },
     heldOn: false,
+    /** Whether its hook has locked on to the car this run. */
+    caught: false,
     age: 0,
     /** Seconds since the car went back on the rails. */
     left: 0,
@@ -74,7 +77,7 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
       // Before it comes (a restart rides back here) and once it has gone.
       g.visible = false
       if (t < approachFrom) {
-        m.placed = m.heldOn = false
+        m.placed = m.heldOn = m.caught = false
         m.age = m.left = m.grapple = 0
       }
       return
@@ -112,15 +115,14 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
     g.rotation.set(Math.sin(m.age * 0.5) * 0.03, Math.atan2(-h.x, -h.z), Math.sin(m.age * 0.7) * 0.03)
     if (prop.current) prop.current.rotation.x += PROP_SPIN * dt
 
+    if (stage === 'carried' && !m.caught) {
+      m.caught = true
+      eventBus.emit(BLIMP_GRAPPLE_EVENT)
+    }
+    // Its line drops to the car through the "Hold on!" and takes it as the rails end (#1888); reeled up once it is set down.
     const reel = dt / BLIMP_TOW.grappleSeconds
-    m.grapple = stage === 'carried' ? Math.min(1, m.grapple + reel) : stage === 'after' ? Math.max(0, m.grapple - reel) : 0
-    const line = grapple.current
-    if (!line) return
-    line.visible = m.grapple > 0
-    if (!line.visible) return
-    g.updateMatrixWorld()
-    g.localToWorld(_gondola.set(hullX, gondolaY - 25, 0))
-    stretchGrapple(line, _gondola, _eye, tow.cable, m.grapple)
+    m.grapple = stage === 'after' ? Math.max(0, m.grapple - reel) : stage === 'before' ? 0 : grappleReach(t, tow.from, BLIMP_TOW.drop / track.length)
+    if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, g, _eye, h.x, h.z, tow.cable, m.grapple)
   })
 
   return (
@@ -131,6 +133,7 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
         <mesh geometry={BLIMP_GONDOLA_GEO} material={BLIMP_GONDOLA_MAT} position={[hullX, gondolaY, 0]} userData={SEE_THROUGH} />
       </group>
       <mesh ref={grapple} geometry={BLIMP_GRAPPLE_GEO} material={BLIMP_CABLE_MAT} visible={false} userData={SEE_THROUGH} />
+      <mesh ref={hook} geometry={BLIMP_HOOK_GEO} material={BLIMP_CABLE_MAT} visible={false} userData={SEE_THROUGH} />
     </>
   )
 }

@@ -1,10 +1,13 @@
 /** Line of sight (`lineOfSight.ts`): what the rider can shoot now, and the mirror maze's reflections. */
+import { ENEMY_STONE_MAT } from '@/entities/enemies/SharedEnemyAssets'
 import { type CollisionTarget, getCollisionTargets, processHit } from '@/combat/CollisionManager'
 import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import { windNow } from '@/combat/crosswind.hot'
 import { currentPhase } from '@/entities/bosses/bossModel'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
+import { WATER_Y } from '@/entities/spawning/enemyPlacement'
+import { getLevelConfig } from '@/levels/LevelRegistry'
 import { callIndexAt } from '@/levels/barkerCall'
 import { CRATE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipIds'
 import { RUN_SECONDS } from '@/levels/pacing'
@@ -63,7 +66,8 @@ export interface E2ESight extends SightCounts {
   /** Lava golems on screen that fire imps have fed (#1611). */
   fedGolems: number
   /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
-  freeze: { statues: number; shatters: number; blocked: number }
+  /** `stone`: pests the Medusa's gaze holds now (#1892), their shatters in `shatters`. */
+  freeze: { statues: number; shatters: number; blocked: number; stone: number }
 }
 
 /** A boss weak point's sight: `retracted` (shut for now, `BossFrame.retract`), `unregistered` (exposed, yet no live collision target: never registered, or its part unmounted). */
@@ -74,7 +78,7 @@ export interface E2EBossSight {
   parts: { id: string; hp: number; verdict: BossPartVerdict }[]
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0, stone: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -84,6 +88,31 @@ function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
   const colour = calls[i].colour
   const called = shootable.filter((id) => { const e = enemyRegistry.get(id); return e?.type === 'balloon' && e.colour === colour }).length
   return { colour: BALLOON_COLOR_NAMES[colour], called }
+}
+
+/**
+ * The sea's surface, for a rider under it (#1747: the Kraken's pads up on the surface counted shootable through it): its
+ * underside is drawn near opaque, so nothing above it reads from the deep. Things just under it still read from above.
+ */
+const SEA_SURFACE = new THREE.Mesh(new THREE.PlaneGeometry(1e5, 1e5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))
+SEA_SURFACE.position.y = WATER_Y
+SEA_SURFACE.updateMatrixWorld()
+const _eye = new THREE.Vector3()
+
+/** `collectOccluders`, with the sea's surface while the rider is under it on a level with a sea. */
+function occludersFor(scene: THREE.Object3D, cam: THREE.Camera, skip: ReadonlySet<THREE.Object3D>): THREE.Mesh[] {
+  const occluders = collectOccluders(scene, cam, skip)
+  const { currentLevel } = useGameStore.getState()
+  const sea = currentLevel ? getLevelConfig(currentLevel)?.environment?.hasWater : false
+  if (sea && cam.getWorldPosition(_eye).y < WATER_Y) occluders.push(SEA_SURFACE)
+  return occluders
+}
+
+/** Enemies wearing the Medusa's stone this moment (#1892). */
+function stonePests(): number {
+  let n = 0
+  for (const { object } of enemyRegistry.values()) if (object.getObjectByProperty('material', ENEMY_STONE_MAT)) n++
+  return n
 }
 
 export function readSight(): E2ESight {
@@ -99,7 +128,7 @@ export function readSight(): E2ESight {
   }
   const targets = getCollisionTargets().filter((t) => isLive(t) || isSetPieceTarget(t)).map(sightTarget)
   const golden = getCollisionTargets().find(isBonus)
-  const occluders = collectOccluders(scene, cam, skip)
+  const occluders = occludersFor(scene, cam, skip)
   const counts = countSight(targets, cam, occluders)
   const bossFramed = e2eBoss.stage === 'active' && counts.ids.some((id) => isBossId(id))
   const byType: Record<string, number> = {}
@@ -116,7 +145,7 @@ export function readSight(): E2ESight {
     windReads: modelPlayer.windReads,
     chargedJellies: counts.ids.filter((id) => e2eJellies.charge.has(id)).length,
     fedGolems: counts.ids.filter((id) => e2eGolemFeeds.has(id)).length,
-    freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked },
+    freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked, stone: stonePests() },
   }
 }
 
@@ -187,7 +216,7 @@ function shootablePoints(n: number): { x: number; y: number; hitPx: number }[] {
   const skip = new Set<THREE.Object3D>(e2eFreeze.standing)
   for (const { object } of enemyRegistry.values()) skip.add(object)
   if (e2eBoss.handle) skip.add(e2eBoss.handle.body)
-  const occluders = collectOccluders(scene, cam, skip)
+  const occluders = occludersFor(scene, cam, skip)
   const fov = cam instanceof THREE.PerspectiveCamera ? cam.fov : 80
   const found: { x: number; y: number; hitPx: number; d: number }[] = []
   for (const t of getCollisionTargets()) {

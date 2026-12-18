@@ -4,7 +4,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from './curves/createTrackCurve'
 import { buildArcTable } from './arcLength'
 import { getTrackDimensions } from './trackDimensions'
-import { buildTowerGeometry, buildTowersGeometry, getTowerDims, planTowers } from './supportTowers'
+import { buildTowerGeometry, buildTowersGeometry, getTowerDims, planTowers, towerWaterline } from './supportTowers'
 
 describe('buildTowersGeometry', () => {
   const track = shippedLevel('level1').track
@@ -65,5 +65,36 @@ describe('planTowers', () => {
     const at = (p: { x: number; z: number }) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`
     expect(deep.towers.map(at)).toContain(at(t))
     expect(planTowers(curve, table, dims, ring).towers.map(at)).not.toContain(at(t))
+  })
+})
+
+describe('towerWaterline', () => {
+  const track = shippedLevel('level3').track
+  const curve = createTrackCurve(track)
+  const dims = getTrackDimensions(track)
+  const ground = (x: number) => -20 + x * 0.001
+  const plan = planTowers(curve, buildArcTable(curve), dims, ground)
+  const td = getTowerDims(dims)
+
+  it('puts each leg standing in the water on its line from the top corner to its foot, at the surface (#1748)', () => {
+    const legs = towerWaterline(td, plan, 0)
+    const above = plan.towers.filter((t) => t.topY > 0)
+    expect(above.length).toBeGreaterThan(1)
+    expect(legs.length).toBe(above.length * 4)
+    above.forEach((t, i) => {
+      t.feet.forEach((f, j) => {
+        const leg = legs[i * 4 + j]
+        // Collinear with the tower's centre and the foot, between them, at the share of the way down the surface is.
+        const along = Math.hypot(leg.x - t.x, leg.z - t.z) / Math.hypot(f.x - t.x, f.z - t.z)
+        expect(along).toBeGreaterThan(0)
+        expect(along).toBeLessThan(1)
+        expect(Math.abs((leg.x - t.x) * (f.z - t.z) - (leg.z - t.z) * (f.x - t.x))).toBeLessThan(1e-6 * (1 + t.topY ** 2))
+        expect(leg.half).toBeGreaterThan(td.legHalf)
+      })
+    })
+  })
+
+  it('leaves out legs whose foot is above the water', () => {
+    expect(towerWaterline(td, plan, -100)).toEqual([])
   })
 })

@@ -49,6 +49,8 @@ export default function Rat(props: EnemyProps) {
   const dive = useSlipAway(MAT_DIVE)
   const belay = useBelayHunt(props.id, null)
   const { pad } = props
+  /** A wave drawn larger (`EnemyWave.scale`, level 6's stare rats) stands on its own bigger feet. */
+  const size = props.scale ?? 1
   /** Its crash pad's flight: the stage, when its pad opened, and where its run starts once landed (it runs from its spawn without a pad). */
   const flip = useRef({ stage: pad ? SIT : RUN, at: 0, from: new THREE.Vector3() }).current
 
@@ -74,7 +76,7 @@ export default function Rat(props: EnemyProps) {
         mesh.position.z = from.z + pose.z
         // Hunting a climber (#1391), it runs at them instead of diving.
         const hunting = belay.step(mesh.position, time, true) === 'hunting'
-        mesh.position.y = footprintGround(heightFn, mesh.position.x, mesh.position.z, RAT_REACH) + RAT_FEET
+        mesh.position.y = footprintGround(heightFn, mesh.position.x, mesh.position.z, RAT_REACH * size) + RAT_FEET * size
         const under = hunting ? 0 : dive(mesh.position, time)
         if (under < 0) return 'escaped'
         mesh.position.y -= under
@@ -93,7 +95,7 @@ export default function Rat(props: EnemyProps) {
       if (snout.current) snout.current.rotation.x = pose.nose * NOSE_TWITCH
       if (tail.current) tail.current.rotation.y = pose.tail * TAIL_SWISH
     },
-    [base, phase, heightFn, pose, dive, flip, pad, belay],
+    [base, phase, heightFn, pose, dive, flip, pad, belay, size],
   )
   const killBonus = useCallback(() => (flip.stage === FLY ? FLIPPED_BONUS : null), [flip])
 

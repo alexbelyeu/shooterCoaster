@@ -1,0 +1,84 @@
+/**
+ * Each world's ambience (#1446), drawn from noise and the synth's own helpers: the bed, one loop of `AMBIENCE_LOOP_S`
+ * the bake folds over its start through an equal-power crossfade, and `AMBIENCE_DETAILS` one-shots the engine places
+ * around the rider at the levels and on the schedule of its `spec`. Briefs: SOUND-BIBLE.md "World briefs".
+ * The drawings themselves are each world's (`biomes/<biome>/ambience.ts`, on `World.ambience`), so they ship in its chunk;
+ * this module holds the kit they draw with and the recipes that bake them.
+ */
+import { AMBIENCE_DETAILS, AMBIENCE_LOOP_S, AMBIENCE_XFADE_S, type AmbienceSpec } from '../ambience'
+import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
+import type { Recipe } from './recipes'
+
+const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
+
+export type AmbienceDraw = (S: SynthCore, out: AudioNode, t0: number, t1: number) => void
+/** A world's bed, its `AMBIENCE_DETAILS` details, and their levels and schedule. */
+export interface WorldAmbience {
+  spec: AmbienceSpec
+  bed: AmbienceDraw
+  /** Exactly `AMBIENCE_DETAILS` of them: the bake indexes them by variant, and a missing one rejects the whole bank. */
+  details: readonly [AmbienceDraw, AmbienceDraw, AmbienceDraw]
+}
+
+// eslint-disable-next-line sc/no-math-random -- the bake seeds Math.random while a recipe runs (bake.ts `seeded`)
+const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo)
+
+/** Random linear ramps on `param` between `lo` and `hi`, a new target every `minS`–`maxS`, from `t0` to `t1`. */
+function drift(param: AudioParam, t0: number, t1: number, lo: number, hi: number, minS: number, maxS: number) {
+  param.setValueAtTime(rand(lo, hi), t0)
+  for (let t = t0 + rand(minS, maxS); t < t1; t += rand(minS, maxS)) param.linearRampToValueAtTime(rand(lo, hi), t)
+}
+
+/** Noise through one filter into a gain, the bed's building block; the rate keeps layers off the 3 s noise buffer's period. */
+function band(S: SynthCore, out: AudioNode, t0: number, t1: number, type: BiquadFilterType, f: number, q: number, level = 0, rate = 1) {
+  const src = noiseSrc(S, t0, t1)
+  src.playbackRate.value = rate
+  const filter = F(S, type, f, q)
+  const gain = G(S, level)
+  src.connect(filter).connect(gain).connect(out)
+  return { filter, gain }
+}
+
+/** A filter into `out` (q 0.7): by default a low-pass, a sound heard from far off, through a wall or down the street. */
+function muffle(S: SynthCore, out: AudioNode, f: number, type: BiquadFilterType = 'lowpass') {
+  const filter = F(S, type, f, 0.7)
+  filter.connect(out)
+  return filter
+}
+
+/** Reroutes `from` into `to` through a gain pulsing between 0 and 1 at `hz` (a cicada's or a rattle's buzz). */
+function pulsed(S: SynthCore, from: AudioNode, to: AudioNode, type: OscillatorType, hz: number, t0: number, t1: number) {
+  const gate = G(S, 0.5)
+  from.disconnect()
+  from.connect(gate).connect(to)
+  O(S, type, hz, t0, t1).connect(G(S, 0.5)).connect(gate.gain)
+}
+
+/** What a world's drawing gets from the engine: the synth's helpers and the ambience's own. */
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band, muffle, pulsed }
+export type AmbienceKit = typeof AMBIENCE_KIT
+export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
+
+const DETAIL_S = 2.2
+
+/** Faded in, held, and faded out past the loop's end, both equal power (three points, 0, ½ power and full): the bake folds the fade-out over the fade-in. */
+function loopEnvelope(S: SynthCore, out: AudioNode, t: number): GainNode {
+  const env = G(S, 0)
+  env.connect(out)
+  const up = Float32Array.of(0, Math.SQRT1_2, 1)
+  const down = Float32Array.of(1, Math.SQRT1_2, 0)
+  env.gain.setValueCurveAtTime(up, t, AMBIENCE_XFADE_S)
+  env.gain.setValueCurveAtTime(down, t + AMBIENCE_LOOP_S, AMBIENCE_XFADE_S)
+  return env
+}
+
+/** Ambience keeps out of the kick and bass: `muffle(…, 55, 'highpass')`, nothing under ~55 Hz, steeper than the bake's own 32 Hz high-pass. */
+export const AMBIENCE_RECIPES: readonly Recipe[] = [
+  // Silence after the crossfade, past the bake's own fade at the slot's end, so only the envelope shapes the seam.
+  { id: 'ambience', when: (b) => !!b.ambience, lengthS: () => AMBIENCE_LOOP_S + AMBIENCE_XFADE_S + 0.5, loopS: () => AMBIENCE_LOOP_S, render(S, out, t, b) {
+    b.ambience!.bed(S, loopEnvelope(S, muffle(S, out, 55, 'highpass'), t), t, t + AMBIENCE_LOOP_S + AMBIENCE_XFADE_S)
+  } },
+  { id: 'ambience.detail', when: (b) => !!b.ambience, variants: AMBIENCE_DETAILS, lengthS: () => DETAIL_S, render(S, out, t, b, variant) {
+    b.ambience!.details[variant](S, muffle(S, out, 55, 'highpass'), t, t + DETAIL_S)
+  } },
+]

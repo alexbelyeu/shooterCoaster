@@ -1,9 +1,14 @@
 /** Ring the Bell (#1368, `biomes/themePark/ringTheBell.ts`): the striker pad and the shells. */
 import { getCollisionTargets, processHit } from '@/combat/CollisionManager'
-import { RING_NOTCHES, SHELL_ID_PREFIX, STRIKER_PAD_ID } from '@/levels/environments/biomes/themePark/ringTheBell'
 import { e2eStriker } from '../e2eState'
 import { _aim, onScreenNDC, probe } from './shared'
 import { defineHook } from './defineHook'
+
+/** `biomes/themePark/ringTheBell.ts`'s, spelled out: importing them would pull that module into a shared chunk (#1682;
+ * `ringTheBell.test.ts` pins them equal). */
+const STRIKER_PAD_ID = 'striker-pad'
+const SHELL_ID_PREFIX = 'bell-shell-'
+const RING_NOTCHES = 20
 
 declare module '../e2eHook' {
   interface SCTestApi {

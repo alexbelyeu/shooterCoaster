@@ -5,12 +5,13 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
+import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import TrackMesh from '@/track/TrackMesh'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { e2eRide, isE2E } from '@/testing/e2eState'
 import { buildArcTable } from '@/track/arcLength'
-import { withDarkSections, withDragUnder, withTunnels } from '@/track/setPieces'
+import { withCoil, withDarkSections, withDragUnder, withTunnels } from '@/track/setPieces'
 import CoasterCamera from '@/track/CoasterCamera'
 import PhotoCamera from '@/track/PhotoCamera'
 import { rideModel } from '@/track/ridePhysics'
@@ -29,11 +30,11 @@ import Pickups from '@/combat/pickups/Pickups'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
 import type { PlacedSlip } from '@/entities/spawning/slipSpec'
-import { hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
+import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@/combat/bystanders'
-import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belay'
+import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belayEvent'
 import { BONUS_SCORED_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import ShootingController from './ShootingController'
@@ -131,12 +132,12 @@ export default function LevelScene({ levelId }: { levelId: string }) {
 
 function LevelWorld({ levelId, config, ride, world }: { levelId: string; config: LevelConfig; ride: LevelRide; world: World }) {
   const { environment, biome, enemies, combat, boss, pickups, goldenBalloons } = config
-  const { track, walls, seaArch, goldenTarget, highStriker, volcanoPlug } = ride
+  const { track, walls, seaArch, goldenTarget } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
-  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368), the Mammoth in the Glacier (#1383)
-  // and Shut the falls (#1416) are the day ride's.
+  // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416)
+  // are the day ride's (a mechanic says so itself, `LevelMechanic.dayOnly`).
   const night = useGameStore((s) => s.runVariant === 'night')
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
@@ -174,13 +175,17 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
+  const spans = useMemo(() => breakableSpans(track.mechanics), [track])
   const trackTable = useMemo(
     () =>
-      withDragUnder(
-        withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
-        track.dragUnder,
+      withCoil(
+        withDragUnder(
+          withBackwards(withDarkSections(withTunnels(buildArcTable(curve), track.tunnels, trackDims.trackScale), track.darkSections), track.mechanics),
+          track.dragUnder,
+        ),
+        track.coil,
       ),
-    [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, trackDims],
+    [curve, track.tunnels, track.darkSections, track.mechanics, track.dragUnder, track.coil, trackDims],
   )
   const pointAt = useMemo(() => (t: number) => curve.getPointAt(t), [curve])
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])
@@ -190,15 +195,18 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     [heightFn, biome, def],
   )
 
+  const mechanics = useMemo(
+    () => runMechanics(levelId, config.mechanics, world.mechanics, { bossOnly, night }),
+    [levelId, config, world, bossOnly, night],
+  )
   // Antarctica's floes (#1384) and the Inferno's Overflow (#1386): the enemies and the boss rise with the floes or the lava
-  // once the twist comes (`BiomeDefinition.standOn` reads the environment as this run has it: no Overflow in Boss Rush).
-  const overflow = !bossOnly && environment.overflow
-  const runEnvironment = useMemo(() => ({ ...environment, overflow }), [environment, overflow])
+  // once the twist comes (`BiomeDefinition.standOn` reads the mechanics this run mounts: no Overflow in Boss Rush).
+  const runConfigs = useMemo(() => mountedConfigs(mechanics), [mechanics])
   const standOn = useMemo(() => {
     const ground = def.surface ?? heightFn
-    return def.standOn?.(ground, runEnvironment) ?? ground
-  }, [runEnvironment, def, heightFn])
-  const bossGround = useMemo(() => def.standOn?.(groundFn, runEnvironment) ?? groundFn, [runEnvironment, def, groundFn])
+    return def.standOn?.(ground, runConfigs) ?? ground
+  }, [runConfigs, def, heightFn])
+  const bossGround = useMemo(() => def.standOn?.(groundFn, runConfigs) ?? groundFn, [runConfigs, def, groundFn])
   const weather = useMemo(() => levelWeather(enemies), [enemies])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
@@ -256,24 +264,17 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             darkSections={track.darkSections}
             weather={weather ?? undefined}
             seaArch={seaArch}
-            highStriker={!bossOnly && !night && highStriker}
             overgrowth={!bossOnly && config.overgrowth}
-            echo={!bossOnly && enemies.some((w) => w.echo)}
             moorings={!bossOnly && environment.moorings}
             sluice={!bossOnly && !night && !!config.sluice}
-            mammoth={!bossOnly && !night && config.mammoth}
             ropeBridge={bridgeCloses}
-            volcanoPlug={volcanoPlug}
-            overflow={overflow}
             whale={environment.whale}
             maelstrom={environment.maelstrom}
             cloudParting={environment.cloudParting ? track : undefined}
+            breakableSpans={spans}
             rogueWave={environment.rogueWave}
-            lavaBombs={bossOnly ? undefined : config.lavaBombs}
-            haboobAt={environment.haboob ? weather?.wave.spawnDelay : undefined}
-            duneSlip={slip?.site}
-            shelfBreak={environment.shelfBreak}
-            gridDown={environment.gridDown}
+            mechanics={mechanics}
+            waves={enemies}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}
@@ -313,6 +314,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             slip={slip}
             surf={def.surf}
             squad={def.squad}
+            planWake={def.wake}
           />
         </TerrainContext.Provider>
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}

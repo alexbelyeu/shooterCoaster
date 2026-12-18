@@ -4,13 +4,15 @@ import { Vector3, type Vector3 as ThreeVector3 } from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import type { GamePhase } from '@/types/game'
 import { placeSound, prepareSfx, setSfxListener, sfx } from '@/audio/sfx'
+import { dropSound } from '@/audio/soundGuard'
 import { isAudioReady, setMusicDucked, setPauseMix, whenAudioReady } from '@/audio/AudioEngine'
 import { scrimPlayer, withScrim } from '@/audio/musicEngine'
 import { eventBus } from '@/core/EventBus'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushComplete, rushStages } from '@/levels/bossRush'
-import { isInRun } from '@/store/startPhase'
+import { isInRun, isLevelActive } from '@/store/startPhase'
 import { reportLoad } from '@/core/loadProgress'
+import { loadWorld } from '@/levels/environments/worlds'
 import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT } from '@/effects/fireworks'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { RESULTS_CUTS, resultsCut, type ResultsCut } from '@/audio/scores/resultsCut'
@@ -19,7 +21,7 @@ import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from
 import type { BossDefeatedEvent, BossHitEvent, BossSpawnEvent } from '@/entities/bosses/BossBase'
 import { FROST_SMEAR_EVENT, SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import { BYSTANDER_HIT_EVENT, type BystanderHitEvent } from '@/combat/bystanders'
-import { BELAY_SAVED_EVENT } from '@/combat/belay'
+import { BELAY_SAVED_EVENT } from '@/combat/belayEvent'
 
 /**
  * The results score's cut for the run that just ended: a campaign or daily run's from its stars, as the results screen
@@ -109,7 +111,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   [FIREWORK_BURST_EVENT, onFireworkBurst],
 ]
 
-/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework sounds, slow-mo and pause duck, music intensity. */
+/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework sounds, slow-mo and pause duck, music intensity, the world's ambience bed. */
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const camera = useThree((s) => s.camera)
@@ -147,13 +149,22 @@ export default function LevelAudio() {
     ]
     // Audio can unlock after the level mounts (PLAY waits for it only briefly).
     // The loading screen waits for the SFX bake and the score's start (#674).
+    let stale = false
     const cancelStart = whenAudioReady(() => {
-      void Promise.all([followPhase(useGameStore.getState().phase, level), prepareSfx(level, biome)]).then(() =>
-        reportLoad(currentLevel, 'audio', 1),
-      )
+      // The ambience comes from this level's own biome, never the mounted `WorldContext` (it lags a cross-biome level change).
+      // So may the level's score (`World.scores`, #1682): the music starts once the world is in.
+      const world = loadWorld(biome)
+      const bank = world
+        .then((w) => (stale ? undefined : prepareSfx(level, biome, w.ambience)))
+        .catch((e) => dropSound('ambience world', e))
+      const music = world.then(() => (stale ? undefined : followPhase(useGameStore.getState().phase, level)), () => undefined)
+      void Promise.all([music, bank]).then(() => {
+        if (!stale) reportLoad(currentLevel, 'audio', 1)
+      })
     })
     for (const [event, fn] of [...SFX_EVENTS, ...bossEvents]) eventBus.on(event, fn)
     return () => {
+      stale = true
       cancelStart()
       for (const [event, fn] of [...SFX_EVENTS, ...bossEvents]) eventBus.off(event, fn)
       // Still in a run: the next level's track opens once its scene mounts, so fade under it, not before (#168).
@@ -179,6 +190,8 @@ export default function LevelAudio() {
   useFrame(() => {
     const { combo, timeScale, phase } = useGameStore.getState()
     applyCombatMix(COMBAT_MIX, combo.count, timeScale, phase === 'playing')
+    // The world's ambience under the run (silent behind the pause gate while paused), gone on results.
+    sfx().ambience(isLevelActive(phase) || phase === 'paused')
   })
 
   return null

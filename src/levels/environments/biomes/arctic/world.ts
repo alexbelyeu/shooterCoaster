@@ -1,4 +1,5 @@
 import type { World } from '@/levels/environments/worlds'
+import { worldMechanics } from '@/levels/levelMechanics'
 import { arctic } from '.'
 import Snowman from '@/entities/enemies/Snowman'
 import SnowmanScout from '@/entities/enemies/SnowmanScout'
@@ -9,6 +10,7 @@ import { rides } from './rides'
 import { ARCTIC_ENEMY_WARMUP } from '@/entities/enemies/arcticEnemyAssets'
 import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { YETI_WARMUP } from '@/entities/bosses/yetiAssets'
+import { ambience } from './ambience'
 
 /** The arctic world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
@@ -16,5 +18,8 @@ export const world: World = {
   enemies: { snowman: Snowman, snowmanScout: SnowmanScout, snowmanBrute: SnowmanBrute, skua: Skua },
   bosses: { yeti: Yeti },
   warmup: [...ARCTIC_ENEMY_WARMUP, ...BIRD_WARMUP, ...YETI_WARMUP],
+  ambience,
   rides,
+  // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
+  mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }
