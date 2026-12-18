@@ -21,7 +21,7 @@ import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from
 import type { BossDefeatedEvent, BossHitEvent, BossSpawnEvent } from '@/entities/bosses/BossBase'
 import { FROST_SMEAR_EVENT, SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import { BYSTANDER_HIT_EVENT, type BystanderHitEvent } from '@/combat/bystanders'
-import { BELAY_SAVED_EVENT } from '@/combat/belay'
+import { BELAY_SAVED_EVENT } from '@/combat/belayEvent'
 
 /**
  * The results score's cut for the run that just ended: a campaign or daily run's from its stars, as the results screen
@@ -152,10 +152,13 @@ export default function LevelAudio() {
     let stale = false
     const cancelStart = whenAudioReady(() => {
       // The ambience comes from this level's own biome, never the mounted `WorldContext` (it lags a cross-biome level change).
-      const bank = loadWorld(biome)
+      // So may the level's score (`World.scores`, #1682): the music starts once the world is in.
+      const world = loadWorld(biome)
+      const bank = world
         .then((w) => (stale ? undefined : prepareSfx(level, biome, w.ambience)))
         .catch((e) => dropSound('ambience world', e))
-      void Promise.all([followPhase(useGameStore.getState().phase, level), bank]).then(() => {
+      const music = world.then(() => (stale ? undefined : followPhase(useGameStore.getState().phase, level)), () => undefined)
+      void Promise.all([music, bank]).then(() => {
         if (!stale) reportLoad(currentLevel, 'audio', 1)
       })
     })

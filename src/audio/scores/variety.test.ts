@@ -7,6 +7,9 @@ import { varietyIds } from './varietyIds'
 
 const baseline: { twins: string[] } = baselineJson
 
+/** The level scores a world carries (`World.scores`, #1682), which `loadWorld` adds to `SCORES` in the game. */
+const WORLD_SCORES = import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })
+Object.assign(SCORES, ...Object.values(WORLD_SCORES))
 await loadThemes(THEME_OPTIONS)
 
 /**
