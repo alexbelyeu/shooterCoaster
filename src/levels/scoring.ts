@@ -124,7 +124,7 @@ export function mooringsMaxScore(level: Pick<LevelConfig, 'environment'>): numbe
 }
 
 /**
- * Each of the shrine's masks behind level 8's dry falls (#1416, `LevelConfig.sluice`): a bonus outside `maxScore`. Its
+ * Each of the shrine's masks behind level 8's dry falls (#1416, the `sluice` mechanic): a bonus outside `maxScore`. Its
  * targets' ids, and the sluice gate's glyph's, are here so the e2e hook names them without the jungle's chunk.
  */
 export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix: 'shrine-mask-' } as const

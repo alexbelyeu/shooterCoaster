@@ -107,6 +107,12 @@ export function createSluice(): SluiceState {
   return { hits: 0, shutAt: null }
 }
 
+/**
+ * The run's sluice while the `sluice` mechanic is mounted (`SluiceShrine` owns it), else null: the curtain (`Features.tsx`)
+ * and its splash (`CurtainSplash`) run dry from it.
+ */
+export const mountedSluice: { state: SluiceState | null } = { state: null }
+
 export function resetSluice(s: SluiceState): void {
   s.hits = 0
   s.shutAt = null

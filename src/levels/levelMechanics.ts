@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import type { EnemyWave, LevelMechanicConfigs, LevelMechanics } from '@/types/level'
+import type { EnemyWave, LevelMechanicConfigs, LevelMechanics, TrackParams } from '@/types/level'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
@@ -34,6 +34,8 @@ export interface MechanicProps<C> {
   waves: readonly EnemyWave[]
   /** The level's placed trees (`placeTrees`), for a mechanic that reaches them (the Overflow sets them alight). */
   trees: readonly PlacedTree[]
+  /** The level's ride, for a mechanic placed from its track mechanics (the rope bridge's cut closes at the jump's booster). */
+  trackParams: TrackParams
 }
 
 /** A mechanic module's `mechanic` export. */
