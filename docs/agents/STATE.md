@@ -84,12 +84,13 @@ figures in git history (`git log -p docs/agents/STATE.md`).
 1. **PR CI cancelled from outside the repo** (#1829, `needs-alex`): from 11 Dec every PR's `verify` was cancelled
    ("canceled by @alexbelyeu", likely a tool on his token). On 16 Dec #1858's PR run went green (06:36Z), and
    fresh runs for the eight approved or blocked PRs were queued at 06:58Z. If those are cancelled too, it is still on.
-2. **`main` green again** since #1858 (16 Dec 06:45Z, `21c206dd`), which merged #1827 and #1852 together with #1822's
-   budget. #1822, #1827 and #1852 are closed as superseded. Production deployed `21c206dd` (deploy check green). The
-   first nightly on it (16 Dec, run 49851196558) was still red: `weather level4` is a smoke bug (whole-second ride
-   clock, fixed by #1914), and on 17 Dec the Maintainer could not reproduce `hidden-pause`, level1's results or Copy
-   link locally on `main`. Still open: `mobile-level1` (portrait settings card past 390x844) and "results screen not
-   shown" on levels 3, 6 and 7. The 17 Dec nightly is the first on `5f90601d`; what stays red there gets its own issue.
+2. **`main` green; the nightly is down to four issues.** The 17 Dec nightly on `5f90601d` (run 50054259842) was
+   red only in `main` and `deep`, and every pacing, mode, ride and slow part was green. `weather level4` was fixed by
+   #1914, deployed 18 Dec with `0529830a`. Each other red step has its own P1 issue (#1203, 18 Dec): the phone
+   portrait settings card runs 123 px past 390x844 (#1936). It reproduces on `main` with
+   `--steps mobile,mobileMenus --skip-desktop --mobile`, which PR shards never run. The rest pass locally and fail on
+   the slow runner only: level1 share Copy link and `countdown` (#1937), `hidden-pause` enemies (#1938) and
+   `boss level5`'s real bullet (#1939).
 3. **Budgets** this run settles: world-jungle 27 → 29 for the Bloom (#1828) and world-themePark 19 → 21 for the
    Blimp folding into its chunk (#1836), both applied by their PRs. Shared JS stays 530. The world cues (#1764)
    fit once the Mine Wyrm takes the Blimp out of shared JS.
