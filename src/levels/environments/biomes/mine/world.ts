@@ -9,6 +9,7 @@ import { ECHO_FLARE } from './echoFlare'
 import { WYRM_WARMUP } from '@/entities/bosses/wyrmAssets'
 import { mine } from '.'
 import { rides } from './rides'
+import { scores } from './scores'
 import { ambience } from './ambience'
 import { cues } from './cues'
 
@@ -22,6 +23,7 @@ export const world: World = {
   warmup: [...MINE_ENEMY_WARMUP, ...WYRM_WARMUP, ECHO_FLARE],
   ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
   rides,
+  scores,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

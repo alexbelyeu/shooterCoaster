@@ -19,6 +19,13 @@ Read only what picking and claiming needs: this runbook, the runbooks README rul
    agent in it is over 3M (`scripts/studioHealthRules.cjs` `isHeavyRun`, #1481), so the cost to
    cut is a single builder's, in `.claude/agents/builder.md` "Token budget".
 2. Pick up to N assignments, in this order:
+   0. **A red `main` first.** An open `agent:prod-broken` issue titled `CI verify failed on main` (the
+      Maintainer only runs at night: 7–10 and 11–16 Dec main stayed red for days while Builders built
+      features nobody could merge). One builder takes it, with a live claim comment on the issue (it has
+      no `agent:ready` to swap). It reads the failing check on main (check-run annotations, the run's
+      `results.json`), then opens the smallest PR that makes main green, titled `fix(main): …` and
+      linking the issue: a fix, or a revert of the PR that broke it when a fix isn't clear. Over a
+      budget, it never raises one: it trims, or reverts, and files the raise as `agent:needs-director`.
    a. Open, non-draft PRs labelled `agent:changes-requested` with no *live*
       `Builder run … is on it` claim (runbooks README, "Live claims"), oldest first.
    b. Open issues labelled `studio-health` and `agent:ready` (the watchdog's: a red main

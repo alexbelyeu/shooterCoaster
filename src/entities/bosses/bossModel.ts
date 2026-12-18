@@ -7,6 +7,8 @@ export interface WeakPointSpec {
   hp: number
   score: number
   phase: number
+  /** Shut for now (`retracted`) in its phase, it still takes a shot nothing else on its path does, which glances off (#1889). */
+  glances?: boolean
 }
 
 export interface BossSpec {

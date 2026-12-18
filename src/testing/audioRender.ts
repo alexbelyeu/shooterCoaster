@@ -628,6 +628,8 @@ export async function renderAudio(req: AudioRenderRequest, seed = 1): Promise<Au
   if (req.kind === 'score') return req.chain === 'game' ? renderScoreInGame(req, seed) : renderScore(req, seed)
   // A theme option alone (`--music <slot>.<name>`) is a lazy chunk only `?theme=` fetches by itself.
   if (req.kind === 'music' && THEME_OPTIONS.includes(req.track)) await loadThemes([req.track])
+  // A level score its world carries (`World.scores`, #1682) is in `SCORES` once that world is.
+  if (req.kind === 'music' && /^level\d+$/.test(req.track)) await (await loadLevelScene()).loadWorld(biomeOf(req.track))
   scrim = await import('@/audio/scrim/player')
   const arcade = await loadArcade()
   sfx = arcade.arcadeSfx

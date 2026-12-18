@@ -45,6 +45,12 @@ describe('the boss step rides to its boss (#769)', () => {
       expect(secondsAt(lapFractions(check.level), check.summonAt), `summonAt ${check.summonAt}`).toBeLessThanOrEqual(at + FACE_OFF_SECONDS)
     })
 
+    it(`${check.level}: towShots come before rideTo, in order`, () => {
+      const at = (check.towShots ?? []).map((s) => s.at)
+      at.forEach((f, i) => expect(f).toBeGreaterThan(i ? at[i - 1] : 0))
+      if (at.length) expect(at[at.length - 1]).toBeLessThan(check.rideTo!)
+    })
+
     it(`${check.level}: passShots come after rideTo, in order, before the run ends`, () => {
       const fractions = lapFractions(check.level)
       const shots = check.passShots ?? []

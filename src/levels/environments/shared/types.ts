@@ -12,6 +12,7 @@ import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/
 import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { SlipSpec } from '@/entities/spawning/slipSpec'
+import type { planWake } from '@/entities/spawning/sandWake'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { PerchSpec } from '@/entities/spawning/perch'
@@ -19,6 +20,7 @@ import type { RoostSpec } from '@/entities/enemies/batRoost'
 import type { SpillSource } from '@/entities/spawning/spill'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import type { HeroShot } from '@/track/introCamera.hot'
+import type { WaterlineLeg } from '@/track/supportTowers'
 
 /** One stop of a terrain colour ramp. */
 export interface ColorStop {
@@ -185,6 +187,8 @@ export interface BiomeDefinition {
    * one never download it (#1670).
    */
   Water?: ComponentType<BiomeWaterProps>
+  /** Foam where the track's tower legs stand in that sea at y = 0 (Ocean's `TowerFoam`, #1748); `TrackTowers` mounts it with the legs' `towerWaterline`. */
+  TowerFoam?: ComponentType<{ legs: readonly WaterlineLeg[] }>
   /** Ambient air particles around the camera (one draw call). */
   particles?: ParticleFieldPreset
   /** An authored floor in place of the noise terrain (an interior: the gym's hall and its pit; its terrain config is `authoredFloor`); no track suppression. Read through `groundOf` (`worlds.ts`). */
@@ -228,6 +232,8 @@ export interface BiomeDefinition {
   bridge?: BridgeSpec
   /** The dune a `slip` wave's pack stands on (`spawning/slipSpec.ts`): the desert's, #1364. */
   slip?: SlipSpec
+  /** Plans an under-sand scorpion's furrow to its slot (`spawning/sandWake.ts`): the desert's, #1361, so its rules ship in that world's chunk. */
+  wake?: typeof planWake
   /** The Rogue Wave a `surf` wave rides (`spawning/surfSpec.ts`): the ocean's, #1375. */
   surf?: SurfSpec
   /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */

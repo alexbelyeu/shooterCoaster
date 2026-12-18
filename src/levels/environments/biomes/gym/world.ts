@@ -7,6 +7,7 @@ import DustBunny from '@/entities/enemies/DustBunny'
 import Lanternfly from '@/entities/enemies/Lanternfly'
 import Medusa from '@/entities/bosses/Medusa'
 import { rides } from './rides'
+import TrackSwitch from '@/track/TrackSwitch'
 import { withPetrify } from '@/effects/petrifyShader'
 import { GYM_ENEMY_WARMUP } from '@/entities/enemies/gymEnemyAssets'
 import { MEDUSA_WARMUP } from '@/entities/bosses/medusaAssets'
@@ -21,6 +22,7 @@ export const world: World = {
   warmup: [...GYM_ENEMY_WARMUP, ...MEDUSA_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
   railShader: withPetrify,
+  TrackSwitch,
   rides,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
