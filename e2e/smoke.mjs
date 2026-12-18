@@ -2680,8 +2680,10 @@ async function mirrorShatter(page, levelId, rideBack) {
   const before = await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score }))
   if (!before.panels) return { problems: [], result: null }
   // The speed step holds the level timer early in the run, before the tube's balloons hang (level 1's `TUNNEL_BALLOONS_AT`,
-  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was.
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(4) })
+  // 14 s): let it run to then, freeze it again and put the car back where the tunnel shot was. The level timer runs on
+  // the frame time, not the time scale, so the speed step's per-frame cap (SPEED_STEP_MAX) comes off for the wait: under it a
+  // page drawing 1-2 frames a second never reached 14.5 s within the 30 s (#1930's red `level1-steps`). speedCheck restores it.
+  await page.evaluate(() => { Object.assign(window.__SC_TEST__, { holdLevelTime: false, timerStepMax: null }); window.__SC_TEST__.setTimeScale(4) })
   await page
     .waitForFunction(() => window.__SC_TEST__.sight().levelTime >= 14.5, null, { timeout: 30000, polling: 100 })
     .catch(() => {})
@@ -2690,7 +2692,10 @@ async function mirrorShatter(page, levelId, rideBack) {
   const shown = await page
     .waitForFunction(() => window.__SC_TEST__.mirrors().reflections > 0, null, { timeout: 10000, polling: 100 })
     .then(() => true, () => false)
-  if (!shown) return { problems: ['mirror maze: no reflection showed in the tunnel'], result: before }
+  if (!shown) {
+    const levelTime = await page.evaluate(() => window.__SC_TEST__.sight().levelTime)
+    return { problems: [`mirror maze: no reflection showed in the tunnel (level time ${levelTime.toFixed(1)} s)`], result: before }
+  }
   Object.assign(before, await page.evaluate(() => ({ ...window.__SC_TEST__.mirrors(), score: window.__SC_TEST__.stats().score })))
   const hit = await page.evaluate(() => window.__SC_TEST__.shootReflection())
   await waitFrames(page, 3, { maxMs: 20000, pollMs: 100 })
