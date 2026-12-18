@@ -14,16 +14,16 @@ import {
 import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { towStage } from './blimpMotion.hot'
-import { BLIMP_TOW, grappleReach, hangGrapple, towAnchor } from './blimpTow.hot'
-import { BLIMP_GRAPPLE_EVENT } from '@/track/towCatch.hot'
+import { BLIMP_HANDOFF, BLIMP_TOW, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
+import { BLIMP_GRAPPLE_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
  * It sails in from `ahead` units in front of the rider and `above` it, `track` units of track before the tow, and is on
  * its tow place by the "Hold on!" (`BLIMP_TOW.holdOn`); the terrain stays `clearance` under it.
  */
 const APPROACH = { track: 1100, ahead: 1500, above: 320, clearance: 220 } as const
-/** Once the car is back on the rails it reels its line up in `BLIMP_TOW.grappleSeconds` and climbs away, gone after `seconds`. */
-const LEAVE = { climb: 50, seconds: 6 } as const
+/** Once it has set the car down and let go (`BLIMP_HANDOFF`, #1890) it climbs away, gone `leave` s after the set-down. */
+const LEAVE_SECONDS = 6
 const HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0.4 }
 const PROP_SPIN = 14
 const { hullX, gondolaY } = BLIMP_LAYOUT
@@ -61,8 +61,9 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
     age: 0,
     /** Seconds since the car went back on the rails. */
     left: 0,
-    /** The grapple's share of its line. */
-    grapple: 0,
+    /** Whether it has set the car down on the rails, and let it go, this run. */
+    setDown: false,
+    released: false,
   }).current
 
   useFrame(({ camera }) => {
@@ -73,18 +74,24 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
     const approachFrom = tow.from - APPROACH.track / track.length
     const holdOn = BLIMP_TOW.holdOn / track.length
     const stage = towStage(t, tow.from, tow.to, holdOn)
-    if (t < approachFrom || (stage === 'after' && m.left > LEAVE.seconds)) {
+    if (t < approachFrom || (stage === 'after' && m.left > LEAVE_SECONDS)) {
       // Before it comes (a restart rides back here) and once it has gone.
       g.visible = false
       if (t < approachFrom) {
-        m.placed = m.heldOn = m.caught = false
-        m.age = m.left = m.grapple = 0
+        m.placed = m.heldOn = m.caught = m.setDown = m.released = false
+        m.age = m.left = 0
       }
       return
     }
     g.visible = true
     m.age += dt
-    if (stage === 'after') m.left += dt
+    if (stage === 'after') {
+      if (m.caught && !m.setDown) {
+        m.setDown = true
+        eventBus.emit(BLIMP_SET_DOWN_EVENT)
+      }
+      m.left += dt
+    }
     if (stage !== 'before' && !m.heldOn) {
       m.heldOn = true
       eventBus.emit('wave:incoming', 'Hold on!')
@@ -102,7 +109,7 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
       _far.y = Math.max(_eye.y + APPROACH.above, heightFn(_far.x, _far.z) + APPROACH.clearance)
       _anchor.lerpVectors(_far, _anchor, a)
     }
-    _anchor.y += 0.5 * LEAVE.climb * m.left * m.left
+    _anchor.y += escapeClimb(m.left - BLIMP_HANDOFF.hold)
 
     if (!m.placed) {
       g.position.copy(_anchor)
@@ -119,10 +126,15 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
       m.caught = true
       eventBus.emit(BLIMP_GRAPPLE_EVENT)
     }
-    // Its line drops to the car through the "Hold on!" and takes it as the rails end (#1888); reeled up once it is set down.
-    const reel = dt / BLIMP_TOW.grappleSeconds
-    m.grapple = stage === 'after' ? Math.max(0, m.grapple - reel) : stage === 'before' ? 0 : grappleReach(t, tow.from, BLIMP_TOW.drop / track.length)
-    if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, g, _eye, h.x, h.z, tow.cable, m.grapple)
+    // Its line drops to the car through the "Hold on!" and takes it as the rails end (#1888); it holds the car onto the
+    // rails at the tow's end and lets go, the line whipping up as it reels in (#1890).
+    const whip = whipProgress(m.left)
+    if (whip > 0 && m.caught && !m.released) {
+      m.released = true
+      eventBus.emit(BLIMP_RELEASE_EVENT)
+    }
+    const reach = stage === 'before' ? 0 : grappleReach(t, tow.from, BLIMP_TOW.drop / track.length)
+    if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, g, _eye, h.x, h.z, tow.cable, reach, whip)
   })
 
   return (
