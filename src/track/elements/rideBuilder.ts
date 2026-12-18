@@ -70,7 +70,7 @@ export class RideBuilder {
   readonly points: RailPoint[] = []
   readonly markers: RideMarker[] = []
   readonly eyeHeight: number
-  readonly spacing: number
+  spacing: number
   private readonly pos = new THREE.Vector3()
   private readonly q = new THREE.Quaternion()
   private twist = 0
@@ -101,6 +101,15 @@ export class RideBuilder {
   /** The frame's up, without the twist. */
   get up(): THREE.Vector3 {
     return Y.clone().applyQuaternion(this.q)
+  }
+
+  /** Runs `build` with a control point every `spacing` units: a wide, steady stretch needs fewer points (#1407). */
+  spaced(spacing: number, build: () => void): this {
+    const was = this.spacing
+    this.spacing = spacing
+    build()
+    this.spacing = was
+    return this
   }
 
   /** Runs `build` and marks the control points it emitted as `kind`. */

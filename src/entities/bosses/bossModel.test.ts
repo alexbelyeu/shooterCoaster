@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  applyHit, bossMaxScore, createBossState, currentPhase, destroyScore, exposedWeakPoints, hpFraction,
-  isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, type BossSpec, type BossState,
+  applyHit, bossMaxScore, createBossState, currentPhase, destroyScore, exposedWeakPoints, forfeitWeakPoint, hpFraction,
+  BOSS_CALL, calledArrival, isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, type BossSpec, type BossState,
 } from './bossModel'
 import { BLIMP_LAYOUT, BOSS_SPECS, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
 
@@ -85,6 +85,27 @@ describe('bossModel', () => {
     expect(destroyScore(s, next, 'core')).toBe(100)
     expect(bossMaxScore(spec)).toBe(120)
   })
+
+  it('a forfeited weak point goes down unscored and opens the next phase, but never defeats the boss (#1747)', () => {
+    let s = createBossState(spec)
+    s = forfeitWeakPoint(s, 'a')
+    expect(weakPointHp(s, 'a')).toBe(0)
+    expect(forfeitWeakPoint(s, 'a')).toBe(s)
+    expect(forfeitWeakPoint(s, 'nope')).toBe(s)
+    s = forfeitWeakPoint(s, 'b')
+    expect(ids(s)).toEqual(['core'])
+    expect(forfeitWeakPoint(s, 'core')).toBe(s)
+    expect(isDefeated(s)).toBe(false)
+  })
+})
+
+describe('calledArrival', () => {
+  it('brings a called boss in a tell after the call, at most BOSS_CALL.earliestS early, never late', () => {
+    expect(calledArrival(40, 2, null)).toBe(40)
+    expect(calledArrival(40, 2, 35)).toBe(40 - BOSS_CALL.earliestS)
+    expect(calledArrival(40, 2, 37.5)).toBe(39.5)
+    expect(calledArrival(40, 2, 39)).toBe(40)
+  })
 })
 
 describe('stageDue', () => {
@@ -127,15 +148,16 @@ describe('bossSpecs', () => {
     expect(applyHit(setRetracted(createBossState(spec), 'core', true), 'a').retracted.has('core')).toBe(true)
   })
 
-  it('the Golden Blimp: 5 golden balloons of 5 hits, then a 6-hit gondola (#1059)', () => {
+  it('the Golden Blimp: 5 golden balloons of 3 hits, then two 7-hit gas cells and a 6-hit gondola (#1059, #1426)', () => {
     const s = createBossState(GOLDEN_BLIMP)
     expect(ids(s)).toEqual(['balloon-0', 'balloon-1', 'balloon-2', 'balloon-3', 'balloon-4'])
-    expect(exposedWeakPoints(s).map((w) => w.hp)).toEqual([5, 5, 5, 5, 5])
+    expect(exposedWeakPoints(s).map((w) => w.hp)).toEqual([3, 3, 3, 3, 3])
     let t = s
     for (const w of exposedWeakPoints(s)) t = hitAll(t, w.id, w.hp)
-    expect(ids(t)).toEqual(['gondola'])
-    expect(weakPointHp(t, 'gondola')).toBe(6)
-    expect(isDefeated(hitAll(t, 'gondola', 6))).toBe(true)
+    expect(ids(t)).toEqual(['cell-0', 'cell-1', 'gondola'])
+    expect(exposedWeakPoints(t).map((w) => w.hp)).toEqual([7, 7, 6])
+    for (const w of exposedWeakPoints(t)) t = hitAll(t, w.id, w.hp)
+    expect(isDefeated(t)).toBe(true)
   })
 })
 

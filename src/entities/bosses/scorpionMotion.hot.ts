@@ -53,6 +53,28 @@ export const STRIKE_WINDOW: ExposureWindow = {
 }
 
 /**
+ * The strike waits for the rider's aim (#1749): a windup holds while the tail is outside the middle `ndc` of the view or the
+ * view turns faster than `turn` rad/s (`reperchS` off the middle, it burrows into the frame once); `maxS` keeps strikes coming.
+ */
+export const STRIKE_HOLD = { ndc: 0.5, turn: 0.35, reperchS: 0.5, maxS: 2 } as const
+
+/** The view's turn rate (rad/s), eased so one frame's jolt doesn't count. */
+export function easeTurn(turn: number, fromYaw: number, toYaw: number, dt: number): number {
+  if (dt <= 0) return turn
+  return turn + (Math.abs(wrap(toYaw - fromYaw)) / dt - turn) * Math.min(1, dt * 6)
+}
+
+/** The clock `scorpionShut`, `lungeAmount` and `lungeImpactBetween` run on: it stops at a windup the rider can't aim at. */
+export function strikeClock(clock: number, dt: number, aimed: boolean, held: number): number {
+  return aimed || held >= STRIKE_HOLD.maxS || !windupDue(clock, dt) ? clock + dt : clock
+}
+
+/** Whether a strike's windup starts in the strike clock's next `dt`. */
+export function windupDue(clock: number, dt: number): boolean {
+  return !inWindow(STRIKE_WINDOW, clock) && inWindow(STRIKE_WINDOW, clock + dt)
+}
+
+/**
  * It fights back (#1059): its tail takes hits only while it strikes, and its claws only between strikes (raised to guard
  * while it does), so the rider shoots each in its moment and never the whole of it at once. A part never shuts when it is
  * all that is left to shoot (`othersLive` false: the other group is broken; the stinger, alone on the bare stub), or the
@@ -123,6 +145,10 @@ export const SEEN_PERCH: PerchConfig = {
   ...PERCH,
   slots: [...PERCH.slots, [1600, 420], [2000, 560], [2400, 700], [480, 300], [560, 160], [420, 460]],
 }
+
+/** The bare stub tries `SEEN_PERCH`'s near slot closest to the look first (#1864): held on the rider's look as the view
+ * turns, it stays in the middle of the frame. */
+export const STUB_SLOT = PERCH.slots.length + 4
 
 interface Circle {
   x: number

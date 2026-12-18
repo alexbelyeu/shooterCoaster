@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { STREET_GRID } from './config'
+import { addGridUniforms, gridLitGlsl } from './gridLights'
 
 /**
  * Neon Metropolis's two patched materials (#323): the towers' window grid and the wet asphalt with its street grid.
@@ -22,6 +23,8 @@ const towerVertexHead = /* glsl */ `
 varying vec3 vCityPos;
 varying vec3 vCityNormal;
 varying vec3 vCityTower; // x: seed, y: base, z: top
+varying float vGridLit;
+${gridLitGlsl}
 `
 
 // The towers are an axis-aligned unit box scaled per instance, so the object normal names the face.
@@ -33,17 +36,21 @@ vCityTower = vec3(
   instanceMatrix[3].y,
   instanceMatrix[3].y + length(instanceMatrix[1].xyz)
 );
+vGridLit = gridLit((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz);
 `
 
 const towerFragmentHead = /* glsl */ `
 varying vec3 vCityPos;
 varying vec3 vCityNormal;
 varying vec3 vCityTower;
+varying float vGridLit;
 ${HASH}
 `
 
 // Lit windows by storey and bay, a share of them per tower; past a few pixels a window fades to the facade's average
 // glow so the far towers shimmer neither in nor out. Some towers wear a cool rim at the roof line for the dark rule.
+// Grid Down (#1406): the windows and rim go out with the tower's block; on the generator (the hero tower) a few floors
+// and the rim stay lit.
 const towerFragmentBody = /* glsl */ `
 {
   float seed = vCityTower.x;
@@ -63,14 +70,25 @@ const towerFragmentBody = /* glsl */ `
   float ground = step(1.0, cell.y);
   vec3 windows = mix(vec3(1.0, 0.75, 0.55) * litShare * 0.33, tint * pane * lit, aa) * ground * wall;
   float rim = step(0.55, seed) * step(vCityTower.z - 2.5, vCityPos.y) * wall;
+#ifdef CITY_GENERATOR
+  windows *= mix(step(0.78, cityHash(vec2(cell.y, seed * 7.0))), 1.0, vGridLit);
+#else
+  windows *= vGridLit;
+  rim *= vGridLit;
+#endif
   totalEmissiveRadiance += windows * 1.6 + rim * vec3(0.25, 0.85, 1.0) * 1.4;
 }
 `
 
-/** The towers' facade: dark glossy glass that reflects the sky's haze, lit windows on the shared box. */
-export function createTowerMaterial(): THREE.MeshStandardMaterial {
+/**
+ * The towers' facade: dark glossy glass that reflects the sky's haze, lit windows on the shared box, out in Grid Down's
+ * blackout; `generator`: the hero tower's, which keeps a few floors and its rim lit through it.
+ */
+export function createTowerMaterial({ generator = false } = {}): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: 0.55 })
+  if (generator) material.defines = { CITY_GENERATOR: '' }
   material.onBeforeCompile = (shader) => {
+    addGridUniforms(shader)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${towerVertexHead}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${towerVertexBody}`)
@@ -78,7 +96,7 @@ export function createTowerMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <common>', `#include <common>\n${towerFragmentHead}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${towerFragmentBody}`)
   }
-  material.customProgramCacheKey = () => 'city-tower-windows'
+  material.customProgramCacheKey = () => (generator ? 'city-tower-windows-generator' : 'city-tower-windows')
   return material
 }
 

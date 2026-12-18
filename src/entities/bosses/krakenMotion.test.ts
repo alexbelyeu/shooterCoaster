@@ -12,11 +12,11 @@ import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/se
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { GRIP, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
+import { GRIP, RAM, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  dragAlong, eyeShut, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, slamBend, slamImpactBetween, tentacleFrame,
-  UNDER_EYE,
+  armsLetGo, dragAlong, eyeShut, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, ramFrame, ramHitBetween, slamBend, slamImpactBetween,
+  tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE
@@ -227,6 +227,19 @@ describe('Dragged Under (#1376)', () => {
     expect(goesUnder(span, ...at(54))).toBe(false)
   })
 
+  it('lets the arms go once the grip is up over the rails, not while the rider still fights them on the surface (#1747)', () => {
+    const at = (second: number) => {
+      const beat = track.rideV2!.beats!.find((b) => b.second === second)!
+      const i = indexAtT(table, beat.at)
+      return [dragAlong(span, table.x[i], table.z[i]), table.x[i], table.z[i]] as const
+    }
+    expect(armsLetGo(span, ...at(40))).toBe(false)
+    expect(armsLetGo(span, GRIP.riseTo - 1, span.x, span.z)).toBe(false)
+    // From where the rails meet the sea: the head still has room to go under with the rider.
+    expect(armsLetGo(span, 0, span.x, span.z)).toBe(true)
+    expect(armsLetGo(span, ...at(54))).toBe(false)
+  })
+
   it('ignores a later deep stretch: the span is the one the track names', () => {
     const tail = Math.floor(table.count * 0.95)
     const later = { ...table, y: table.y.map((y, i) => (i >= tail ? -50 : y)) }
@@ -256,6 +269,41 @@ describe('Dragged Under (#1376)', () => {
     expect(eyeShut(UNDER.openS + 0.01)).toBe(true)
     expect(eyeShut(UNDER.openS + UNDER.shutS + 0.01)).toBe(false)
     expect(UNDER.openS).toBeGreaterThan(UNDER.shutS)
+  })
+
+  it('holds the eye open RAM.holdS from the freed whale\'s ram, its first shut that much later; unfreed, the cycle is unchanged (#1486)', () => {
+    expect(RAM.at).toBeLessThan(UNDER.openS)
+    const firstShut = (rammed: boolean) => {
+      for (let t = 0; t < 20; t += 0.01) if (eyeShutUnder(t, rammed)) return t
+      return Infinity
+    }
+    expect(firstShut(false)).toBeCloseTo(UNDER.openS, 1)
+    expect(firstShut(true)).toBeCloseTo(UNDER.openS + RAM.holdS, 1)
+    let held = true
+    for (let t = RAM.at; t < RAM.at + RAM.holdS; t += 0.01) held &&= !eyeShutUnder(t, true)
+    expect(held).toBe(true)
+    let same = true
+    for (let t = 0; t < 12; t += 0.01) same &&= eyeShutUnder(t, false) === eyeShut(t)
+    expect(same).toBe(true)
+  })
+
+  it('lands the ram once, at RAM.at, the whale at the head then and gone after it has left', () => {
+    expect(ramHitBetween(RAM.at - 0.01, RAM.at)).toBe(true)
+    expect(ramHitBetween(RAM.at, RAM.at + 0.01)).toBe(false)
+    const f = { show: false, reach: 0, sink: 0 }
+    expect(ramFrame(f, RAM.at - RAM.chargeS - 0.01).show).toBe(false)
+    expect(ramFrame(f, RAM.at - RAM.chargeS + 0.01)).toMatchObject({ show: true, sink: 0 })
+    expect(f.reach).toBeLessThan(0.05)
+    expect(ramFrame(f, RAM.at)).toMatchObject({ show: true, reach: 1, sink: 0 })
+    let closing = true
+    let last = -1
+    for (let t = RAM.at - RAM.chargeS; t <= RAM.at; t += 0.01) {
+      closing &&= ramFrame(f, t).reach >= last
+      last = f.reach
+    }
+    expect(closing).toBe(true)
+    expect(ramFrame(f, RAM.at + RAM.leaveS * 0.5).sink).toBeGreaterThan(0)
+    expect(ramFrame(f, RAM.at + RAM.leaveS + 0.01).show).toBe(false)
   })
 
   it('hangs the head over the run, its eye under the surface and over the rider, facing back at them', () => {

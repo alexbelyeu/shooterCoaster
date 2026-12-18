@@ -1,0 +1,27 @@
+title    Format: wind-down
+composer Claude (ShooterCoaster)
+about    windown= on the sting line (#1532): a cursed music box over a drone and a heartbeat in 7/8, then level 10's sting, the box's spring running out over its last bar while the heartbeat keeps time, then one drip.
+tempo    120
+beats    7
+steps    2
+reverb   0.5
+
+voice box   musicbox  vol=0.92 pan=0.1
+voice dr    drone     vol=0.52
+voice heart heartbeat vol=0.8
+voice drip  drip      vol=0.6 pan=-0.3
+
+pattern A
+box   | D5- F5- A5- .- G5- F5- E5- | D5--- A4--- . . . . . . |
+dr    | D2------------- | = |
+heart | x.......x..... | % |
+
+pattern S
+box   | D5- F5- A5- D6- C6- A5- F5- | E5- D5- A4- F4- E4- D4--- |
+dr    | D2------------- | -------------- |
+heart | x.......x..... | x............. |
+drip  | _ | ............X. |
+
+loop  A
+boss  A
+sting S windown=7

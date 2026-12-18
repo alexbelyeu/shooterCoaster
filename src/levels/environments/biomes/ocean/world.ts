@@ -1,4 +1,5 @@
 import type { World } from '@/levels/environments/worlds'
+import { worldMechanics } from '@/levels/levelMechanics'
 import { ocean } from '.'
 import Shark from '@/entities/enemies/Shark'
 import Jellyfish from '@/entities/enemies/Jellyfish'
@@ -7,6 +8,7 @@ import Kraken from '@/entities/bosses/Kraken'
 import { rides } from './rides'
 import { OCEAN_ENEMY_WARMUP } from '@/entities/enemies/oceanEnemyAssets'
 import { KRAKEN_WARMUP } from '@/entities/bosses/krakenAssets'
+import { ambience } from './ambience'
 
 /** The ocean world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
@@ -14,5 +16,8 @@ export const world: World = {
   enemies: { shark: Shark, jellyfish: Jellyfish, flyingFish: FlyingFish },
   bosses: { kraken: Kraken },
   warmup: [...OCEAN_ENEMY_WARMUP, ...KRAKEN_WARMUP],
+  ambience,
   rides,
+  // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
+  mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

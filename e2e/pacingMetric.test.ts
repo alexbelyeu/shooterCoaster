@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossFraming, bossFramingProblems, bossTail, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossTail, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -128,6 +128,31 @@ describe('pacing summary and budget', () => {
       'no target 13% of the run over budget 10%',
     ])
     expect(pacingBudgetProblems('level9', m, undefined)).toEqual(['no pacing budget for level9 in budgets.json'])
+  })
+})
+
+describe('bossAim (#1749)', () => {
+  it('splits the fight where the open parts change and measures each window centred and shootable', () => {
+    const samples = []
+    for (let t = 40; t < 50; t += 0.5) {
+      const tail = t >= 44 && t < 46
+      samples.push({ t, bossStage: 'active', bossFramed: true, bossOpen: tail ? 'tail-0' : 'claw-l,claw-r', bossCentre: tail && t < 45 ? 0.9 : 0.3 })
+    }
+    const boss = bossFraming(samples, 50)
+    const a = bossAim(samples, boss)
+    expect(a?.windows.map((w) => [w.start, w.seconds, w.open, w.centralShare])).toEqual([
+      [40, 4, 'claw-l,claw-r', 1],
+      [44, 2, 'tail-0', 0.5],
+      [46, 4, 'claw-l,claw-r', 1],
+    ])
+    expect(a?.mostlyCentral).toBe(2)
+    expect(bossAimSummary(a!)).toBe('open part central 90% of the fight; 2 of 3 windows mostly central; worst 50% at 44.0 s (tail-0)')
+  })
+
+  it('counts a centred part only while the boss is shootable, and is null without a fight', () => {
+    const samples = [0, 0.5, 1].map((t) => ({ t: 40 + t, bossStage: 'active', bossFramed: false, bossOpen: 'stinger', bossCentre: 0.1 }))
+    expect(bossAim(samples, bossFraming(samples, 41.5))?.centralShare).toBe(0)
+    expect(bossAim(samples, null)).toBeNull()
   })
 })
 

@@ -23,13 +23,18 @@ export interface MechanicsRide {
   spec: RideV2Spec
 }
 
-/** One of each special mechanic (#699) on a closed v2 circuit, for `rides.html` and `mechanics.test.ts`. */
+/**
+ * One of each special mechanic (#699) on a closed v2 circuit, for `rides.html` and `mechanics.test.ts`, plus a breakable
+ * jump (#1498) after the open one: rails over its gap until something breaks them.
+ */
 export function buildMechanicsRide(): MechanicsRide {
   const b = new RideBuilder({ x: 0, y: START_Y, z: 0, eyeHeight: DEMO_EYE })
   const placed: RideMechanic[] = []
   placed.push(station(b, { speed: MECHANICS_SPEEDS.launch }))
   b.mark('straight', () => b.straight(20))
   placed.push(jumpGap(b, { speed: MECHANICS_SPEEDS.jump }))
+  b.mark('straight', () => b.straight(20))
+  placed.push(jumpGap(b, { speed: MECHANICS_SPEEDS.jump, breakable: true }))
   b.mark('straight', () => b.straight(RUN_UP))
   placed.push(dropTrack(b, { height: DROP }))
   b.mark('straight', () => b.straight(40))

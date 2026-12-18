@@ -131,10 +131,19 @@ interface GameState {
   /** The world's hidden golden target hit this run, for its Hidden Gold medal (#1304). */
   goldenTarget: boolean
   hitGoldenTarget: () => void
+  /** Level 3's netted whale freed this run (#1380): it rams the Kraken under the sea (#1486, `Kraken.tsx`). */
+  whaleFreed: boolean
+  freeWhale: () => void
   /** Ids of the bystanders shot this run (#518). */
   bystandersHit: readonly string[]
   /** Takes `penalty` off the score (floored at 0) once per bystander: the points actually taken, null when `id` was already hit. */
   hitBystander: (id: string, penalty: number) => number | null
+  /** Belay duty (#1391): climbers saved from a pest this run, and the whippers (a pest reached its climber). */
+  climbersSaved: number
+  whippers: number
+  /** Scores a save's `points` at the combo's multiplier, like a kill, and counts it. */
+  saveClimber: (points: number) => void
+  addWhipper: () => void
 
   // Combo (tiers and windows: combat/comboTiers.ts; expiry: combat/comboRuntime.hot.ts)
   combo: ComboState
@@ -251,9 +260,12 @@ const FRESH_RUN = {
   frenzyHits: 0,
   goldens: 0,
   goldenTarget: false,
+  whaleFreed: false,
   bossArrivedAt: null,
   bossSeconds: null,
   bystandersHit: [] as readonly string[],
+  climbersSaved: 0,
+  whippers: 0,
   bestCombo: 0,
   combo: NO_COMBO,
   timeScale: 1,
@@ -297,6 +309,15 @@ export function medalRun(s: GameState): MedalRun | null {
     frenzyHits: s.frenzyHits,
     bossSeconds: s.bossSeconds,
   }
+}
+
+/**
+ * The run's targets hit (#1745): the spawner's tally of its counted enemies, so never more than `totalEnemies`. The HUD,
+ * pause board and results all read it; `kills` counts every kill the combo does (boss weak points, the golden target,
+ * bonus targets), which is no count of the level's targets.
+ */
+export function targetsHit(s: Pick<GameState, 'totalEnemies' | 'enemiesRemaining'>): number {
+  return s.totalEnemies - s.enemiesRemaining
 }
 
 export const useGameStore = create<GameState>()(
@@ -413,6 +434,7 @@ export const useGameStore = create<GameState>()(
       registerHit: (inFrenzy) => set((s) => ({ hits: s.hits + 1, frenzyHits: s.frenzyHits + (inFrenzy ? 1 : 0) })),
       popGolden: () => set((s) => ({ goldens: s.goldens + 1 })),
       hitGoldenTarget: () => set({ goldenTarget: true }),
+      freeWhale: () => set({ whaleFreed: true }),
       hitBystander: (id, penalty) => {
         const s = get()
         if (s.bystandersHit.includes(id)) return null
@@ -420,6 +442,11 @@ export const useGameStore = create<GameState>()(
         set({ score, bystandersHit: [...s.bystandersHit, id] })
         return s.score - score
       },
+      saveClimber: (points) => {
+        get().addScore(points)
+        set((s) => ({ climbersSaved: s.climbersSaved + 1 }))
+      },
+      addWhipper: () => set((s) => ({ whippers: s.whippers + 1 })),
 
       registerKill: () =>
         set((s) => {
@@ -583,3 +610,11 @@ export const useGameStore = create<GameState>()(
     },
   ),
 )
+
+/**
+ * The level second now: the run's game time from its `runStartAt` (a restart starts it again; a Boss Rush stage starts
+ * near its boss). What a level's timed twists step on (the haboob, Grid Down, the shelf break, the Overflow). No allocation.
+ */
+export function levelTime(): number {
+  return gameTime() + useGameStore.getState().runStartAt
+}

@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, bossFraming, bossTail, bossTailSummary, challengeMetrics, challengeSummary, pacingMetrics } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, bossAim, bossAimSummary, bossFraming, bossTail, bossTailSummary, challengeMetrics, challengeSummary, pacingMetrics } from '../e2e/pacingMetric.mjs'
 import { flickerSpikes, pngLuma } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
@@ -33,6 +33,8 @@ const EVERY_S = Number(arg('every', 2))
 const SEED = Number(arg('seed', 1337))
 const QUALITY = arg('quality', 'low')
 const FIRE = !process.argv.includes('--no-fire')
+/** Hits a game second (#1746: `--hits 1.5` plays as a weaker player, to see what the combo pays one); the pacing gate's rate by default. */
+const HITS = Number(arg('hits', PLAYER_HITS_PER_SECOND))
 const CAP_S = Number(arg('seconds', 600))
 const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
 const OUT = path.resolve('e2e-results/review', LEVEL)
@@ -41,6 +43,9 @@ const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
 /** The flicker probe's downscale: a ~1/12 screenshot is enough to see a region light up. */
 const PROBE_SCALE = 1 / 12
+
+/** Hits a second a firing review puts on level 4's ice block while it is on screen (#1383): half the blaster's 16 shots a second, a rider holding the trigger on it. */
+const MAMMOTH_HITS_PER_SECOND = 8
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -97,7 +102,7 @@ async function run(browser, url) {
       'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;' +
       'font:600 15px/1.2 system-ui,sans-serif;color:#fff;padding:3px 10px;border-radius:4px;white-space:nowrap'
     document.body.append(label)
-  }, [FIRE, PLAYER_HITS_PER_SECOND])
+  }, [FIRE, HITS])
 
   const samples = []
   const probes = []
@@ -105,7 +110,7 @@ async function run(browser, url) {
   let nextSheet = 0
   for (let step = 0; ; step++) {
     await frame(STEP_MS)
-    const s = await hook((fire) => {
+    const s = await hook(([fire, crackPerStep]) => {
       const t = window.__SC_TEST__
       const st = t.stats()
       const w = t.nextWave()
@@ -121,17 +126,34 @@ async function run(browser, url) {
         tiny: sight.tiny,
         live: st.liveEnemies,
         kills: st.kills,
+        saved: st.climbersSaved,
+        whippers: st.whippers,
+        bystanders: st.onScreenBystanders,
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
+        bossAboard: sight.bossAboard,
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
+        wind: sight.wind,
+        windReads: sight.windReads,
+        charged: sight.chargedJellies,
+        fed: sight.fedGolems,
         freeze: sight.freeze,
         striker: null,
+        mammoth: null,
+        bridge: t.bridge(),
+        whale: t.whaleRescue(),
         moorings: null,
         sluice: null,
+        catch: t.theCatch(),
         squads: t.runTally().squads,
+        grid: t.grid(),
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
+        // #1749: which weak points are open to shots, and how near the view's centre the nearest of them is (NDC, the larger axis).
+        bossOpen: boss.exposed.filter((e) => e.open).map((e) => e.id).join(','),
+        bossCentre: boss.exposed.reduce((m, e) => (e.open && e.onScreen ? Math.min(m ?? 1, Math.max(Math.abs(e.ndcX), Math.abs(e.ndcY))) : m), null),
+        bossAimAt: boss.exposed.filter((e) => e.open).map((e) => [e.ndcX, e.ndcY].map((v) => Math.round(v * 100) / 100)),
         bossTell: boss.stage === 'incoming',
       }
       // Ring the Bell (#1368): a firing review rings the bell as soon as the pad is in view, so the sheet shows the shells.
@@ -139,6 +161,18 @@ async function run(browser, url) {
       if (striker) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
+      }
+      // Overgrowth (#1415): the run's creepers so far.
+      row.overgrowth = t.overgrowth()
+      // The Mammoth in the Glacier (#1383): a firing review holds the trigger on the block while it is on screen
+      // (`crackPerStep`), so the sheet shows the cracks spread, the burst, then the stampede.
+      const mammoth = t.mammoth()
+      if (mammoth) {
+        if (fire && mammoth.freedAt === null && mammoth.blockOnScreen) {
+          window.__reviewCracks = (window.__reviewCracks ?? 0) + crackPerStep
+          window.__reviewCracks -= t.crackMammoth(Math.floor(window.__reviewCracks))
+        }
+        row.mammoth = { block: mammoth.blockOnScreen, seen: mammoth.onScreen, hits: mammoth.hits, freedAt: mammoth.freedAt, running: mammoth.running, flung: mammoth.flung }
       }
       // Slip the Moorings (#1399): a firing review shoots the shackles as soon as they are up, so the sheet shows the cargo fall.
       const moorings = t.moorings()
@@ -153,16 +187,30 @@ async function run(browser, url) {
         if (fire && sluice.shutAt === null && sight.ids.includes('sluice-glyph')) t.shutFalls()
         row.sluice = { glyph: sluice.glyphOnScreen, masks: sluice.masksOnScreen, shut: sluice.shutAt !== null, dry: sluice.dryFront }
       }
+      // The Singing Geode (#1413): a firing review shoots its crystal once it is in view, so the sheet shows the cavern outlined.
+      const geode = t.geode()
+      if (geode) {
+        if (fire && geode.sangAt === null && geode.crystalOnScreen) t.singGeode()
+        row.geode = { crystal: geode.crystalOnScreen, sangAt: t.geode().sangAt }
+      }
+      // The dune slip (#1364): a firing review shoots the crack once it is shootable, so the sheet shows the slide.
+      if (sight.ids.includes('dune-slip-crack')) row.slip = { crack: true, shot: fire && t.slipDune() }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
         const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
         const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
+        const windText = row.wind ? ` · gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%` : ''
+        const gridText = row.grid ? ` · city ${Math.round(row.grid.litShare * 100)}% lit` : ''
+        const ramText = row.whale?.ramHeld ? ' · WHALE RAM, eye held open' : ''
+        const aboardText = row.bossAboard != null ? ` · YETI ABOARD car ${row.bossAboard + 1}` : ''
+        const jellyText = row.charged ? ` · ${row.charged} jelly charged` : ''
+        const catchText = row.catch && row.catch.stage !== 'waiting' ? ` · climber ${row.catch.stage}` : ''
         label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}`
+          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}${catchText}${ramText}${aboardText}${gridText}`
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
-    }, FIRE)
+    }, [FIRE, (MAMMOTH_HITS_PER_SECOND * STEP_MS) / 1000])
     if (s.phase !== 'playing' || s.t == null) {
       if (samples.length) break
       continue
@@ -188,7 +236,8 @@ async function run(browser, url) {
   // The run's end (#1058): its final score and enemies for the challenge measures.
   const result = await hook((id) => {
     const t = window.__SC_TEST__
-    return { score: t.stats().score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally() }
+    const { score, kills, targetsHit, totalEnemies } = t.stats()
+    return { score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally(), jellies: t.jellies(), golemFeeds: t.golemFeeds(), hits: { hit: targetsHit, of: totalEnemies, kills } }
   }, LEVEL)
   return { samples, probes, sheet, end, result, errors: [...errors, ...pageErrors], renderSeconds: Math.round((Date.now() - started) / 1000) }
 }
@@ -217,11 +266,12 @@ try {
   const pacing = pacingMetrics(r.samples, r.end)
   const boss = bossFraming(r.samples, r.end)
   const tail = bossTail(r.samples, STEP_MS / 1000)
+  const aim = bossAim(r.samples, boss)
   const challenge = challengeMetrics(r.samples, r.result, boss)
   const flicker = flickerSpikes(r.probes)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossTail: tail, challenge, flicker,
+    pacing, boss, bossAim: aim, bossTail: tail, challenge, hits: r.result.hits, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -235,13 +285,43 @@ try {
     console.log(`  boss: arrives ${boss.arrivedAt.toFixed(1)} s, shootable ${boss.framedSeconds.toFixed(1)} of ${boss.fightSeconds.toFixed(0)} s, ` +
       `longest out of sight ${boss.longestUnframed.seconds.toFixed(1)} s from ${boss.longestUnframed.start.toFixed(1)} s`)
   } else console.log('  boss: never reached its fight')
+  if (aim) console.log(`  boss aim: ${bossAimSummary(aim)}`)
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
+  const by = Object.entries(r.result.scoreBy ?? {}).sort((a, b) => b[1] - a[1])
+  const other = r.result.score - by.reduce((n, [, v]) => n + v, 0)
+  if (Math.abs(other) >= 1) by.push(['other', Math.round(other)])
+  console.log(`  score ${r.result.score}: ${by.map(([k, v]) => `${k} ${v}`).join(', ')}`)
+  // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).
+  const { hit, of, kills } = r.result.hits
+  console.log(`  results: ${hit} of ${of} hit (${kills} kills counted)${hit > of ? ', MORE HIT THAN TARGETS' : ''}`)
+  // Belay duty (#1391): the climbers saved from a pest and the whippers, with the level time of each.
+  const belay = { saved: [], whippers: [] }
+  for (let i = 1; i < r.samples.length; i++) {
+    const [a, b] = [r.samples[i - 1], r.samples[i]]
+    for (const k of ['saved', 'whippers']) if (b[k] > a[k] && b.t !== null) belay[k].push(b.t.toFixed(1))
+  }
+  if (r.samples.at(-1).saved + r.samples.at(-1).whippers > 0) {
+    const when = (ts) => (ts.length ? ` (${ts.join(', ')} s)` : '')
+    console.log(`  belay duty: ${belay.saved.length} saved${when(belay.saved)}, ${belay.whippers.length} whippers${when(belay.whippers)}`)
+  }
+  // Level 5's lava bombs (#1377): the kills of each bomb the player burst.
+  if (r.result.airbursts?.length) console.log(`  airbursts: ${r.result.airbursts.length}, kills ${r.result.airbursts.join(', ')}`)
+  if (r.result.drakeCatches?.length) console.log(`  drakes' bombs: ${r.result.drakeCatches.join(', ')}`)
+  const fed = Object.values(r.result.golemFeeds ?? {})
+  if (fed.length) console.log(`  golems fed: ${fed.length}, ${fed.reduce((a, b) => a + b, 0)} imps swallowed (feeds ${fed.join(', ')})`)
   // The hidden golden target (#1304): how long the rider has to spot and hit it.
   const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
   console.log(golden.length
     ? `  golden target: shootable ${((golden.length * STEP_MS) / 1000).toFixed(1)} s, ${golden[0].t.toFixed(1)}-${golden.at(-1).t.toFixed(1)} s`
     : `  golden target: never shootable${r.samples.some((s) => s.golden) ? '' : ' (not out)'}`)
+  // The dune slip (#1364): how long its crack was shootable, and when the review shot it.
+  const crack = r.samples.filter((s) => s.slip && s.t !== null)
+  if (crack.length) {
+    const shot = crack.find((s) => s.slip.shot)
+    console.log(`  dune slip: crack shootable from ${crack[0].t.toFixed(1)} s${shot ? `, shot at ${shot.t.toFixed(1)} s` : ', not shot'}`)
+  }
   // The Barker's Call (#1367): each call's window, and whether a balloon of its colour was ever shootable in it.
   const calls = []
   for (const s of r.samples) {
@@ -254,19 +334,68 @@ try {
     console.log(`  barker's call: a called balloon shootable in ${calls.filter((c) => c.withCalled > 0).length} of ${calls.length} calls; ` +
       calls.map((c) => `${c.colour} ${c.from.toFixed(0)} s ${Math.round((100 * c.withCalled) / c.steps)}%`).join(', '))
   }
+  // Crosswind (#1398): how long the gusts blew, with something to shoot, and the player's reads.
+  const gusty = r.samples.filter((s) => s.wind)
+  if (gusty.length) {
+    console.log(`  crosswind: gusts ${((gusty.length * STEP_MS) / 1000).toFixed(1)} s, shootable in ${Math.round((100 * gusty.filter((s) => s.targets > 0).length) / gusty.length)}%, ` +
+      `${r.samples.at(-1)?.windReads ?? 0} "Read the Wind!" hits`)
+  }
+  // Charge the Jelly (#1374): how often the player charged a jelly, how many it popped at full charge.
+  const { charges, pops } = r.result.jellies
+  if (charges || pops) {
+    const charged = r.samples.filter((s) => s.charged > 0).length
+    console.log(`  charge the jelly: ${charges} charging hits, ${pops} popped at full charge; a charged jelly shootable in ${charged} of ${r.samples.length} steps`)
+  }
   // Flash Freeze (#1381): the run's statues, those shot to pieces and the player's shots ice stopped short of an enemy.
   const freeze = r.samples.at(-1)?.freeze
   if (freeze?.statues) console.log(`  flash freeze: ${freeze.statues} statues, ${freeze.shatters} shattered, ${freeze.blocked} shots stopped by ice`)
+  const stone = Math.max(0, ...r.samples.map((s) => s.freeze?.stone ?? 0))
+  if (stone) console.log(`  stone pests: up to ${stone} at once, ${freeze.shatters} shattered`)
   // Spotted! (#1404): how level 7's spotter squads ended.
   const squads = r.result?.squads
   if (squads?.all) console.log(`  spotted!: ${squads.all} squads, ${squads.spotted} spotted the car (${squads.fled} fled), ${squads.blind} blinded`)
-  // Ring the Bell (#1368): when the striker's pad and the shells were in view.
-  const seen = (key) => {
-    const at = r.samples.filter((s) => s.striker?.[key] && s.t !== null).map((s) => s.t)
+  // Cut the rope bridge (#1417): level 8's, when it let go and how its pack ended.
+  const bridge = r.samples.findLast((s) => s.bridge)?.bridge
+  if (bridge) {
+    console.log(`  rope bridge: ${bridge.cutAt === null ? `not cut (${bridge.cuts} of 2 ropes)` : `cut at ${bridge.cutAt.toFixed(1)} s`}, ${bridge.fell} fell, ${bridge.escaped} got away`)
+  }
+  // A set piece's sample field (`striker`, `sluice`) with `key` set: how long and from when to when.
+  const seen = (field, key) => {
+    const at = r.samples.filter((s) => s[field]?.[key] && s.t !== null).map((s) => s.t)
     return at.length ? `${((at.length * STEP_MS) / 1000).toFixed(1)} s, ${at[0].toFixed(1)}-${at.at(-1).toFixed(1)} s` : 'never'
   }
+  const creepers = r.samples.at(-1)?.overgrowth
+  if (creepers?.grown) {
+    console.log(`  overgrowth: ${creepers.grown} creepers grown, ${creepers.cut} cut, ${creepers.snagged} snagged (${creepers.lostSeconds.toFixed(2)} s of ride lost)`)
+  }
+  // Free the Whale (#1380): the floats shot, and when the fourth freed the whale.
+  const whale = r.samples.filter((s) => s.whale)
+  if (whale.length) {
+    const freed = whale.find((s) => s.whale.freed && s.t !== null)
+    const rammed = whale.find((s) => s.whale.rammed && s.t !== null)
+    const ram = freed ? `; ${rammed ? `rammed the Kraken by ${rammed.t.toFixed(1)} s` : 'no ram'}` : ''
+    console.log(`  free the whale: ${whale.at(-1).whale.shot} of ${whale.at(-1).whale.floats} floats shot; ${freed ? `freed at ${freed.t.toFixed(1)} s` : 'never freed'}${ram}`)
+  }
+  // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   if (r.samples.some((s) => s.striker)) {
-    console.log(`  ring the bell: pad up and on screen ${seen('pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('shells')}`)
+    console.log(`  ring the bell: pad up and on screen ${seen('striker', 'pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('striker', 'shells')}`)
+  }
+  // The Mammoth in the Glacier (#1383): the block in view, when it burst, the snowmen it flung.
+  const mammothRows = r.samples.filter((s) => s.mammoth && s.t !== null)
+  if (mammothRows.length) {
+    const block = mammothRows.filter((s) => s.mammoth.block).map((s) => s.t)
+    const last = mammothRows.at(-1).mammoth
+    const loose = mammothRows.filter((s) => s.mammoth.running && s.mammoth.seen).map((s) => s.t)
+    console.log(`  mammoth: block on screen ${block.length ? `${block[0].toFixed(1)}-${block.at(-1).toFixed(1)} s` : 'never'}; ` +
+      `${last.freedAt === null ? `still frozen (${last.hits} hits)` : `burst free at ${last.freedAt.toFixed(1)} s, flung ${last.flung}`}; ` +
+      `on screen running ${((loose.length * STEP_MS) / 1000).toFixed(1)} s${loose.length ? `, ${loose[0].toFixed(1)}-${loose.at(-1).toFixed(1)} s` : ''}`)
+  }
+  // The catch (#1393): when the climber fell, and whether the quickdraw caught them or the auto-belay lowered them.
+  const caught = r.samples.filter((s) => s.catch && s.t !== null).at(-1)?.catch
+  if (caught) {
+    const fell = caught.fellAt == null ? 'never fell' : `fell at ${caught.fellAt.toFixed(1)} s`
+    const outcome = caught.caughtAt != null ? `caught at ${caught.caughtAt.toFixed(1)} s` : caught.fellAt == null ? '' : 'lowered by the auto-belay'
+    console.log(`  the catch: ${fell}${outcome ? `, ${outcome}` : ''}`)
   }
   // Slip the Moorings (#1399): when the ship was released, how long its crates fell and how many were shot.
   const moored = r.samples.filter((s) => s.moorings && s.t !== null)
@@ -279,11 +408,26 @@ try {
   // Shut the falls (#1416): when the glyph and the shrine's live masks were in view, and when the gate shut.
   if (r.samples.some((s) => s.sluice)) {
     const shut = r.samples.find((s) => s.sluice?.shut && s.t !== null)
-    const at = (key) => {
-      const ts = r.samples.filter((s) => s.sluice?.[key] && s.t !== null).map((s) => s.t)
-      return ts.length ? `${((ts.length * STEP_MS) / 1000).toFixed(1)} s, ${ts[0].toFixed(1)}-${ts.at(-1).toFixed(1)} s` : 'never'
+    console.log(`  shut the falls: glyph up and on screen ${seen('sluice', 'glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${seen('sluice', 'masks')}`)
+  }
+  // The Singing Geode (#1413): when its crystal was a target in view, and when it sang.
+  if (r.samples.some((s) => s.geode)) {
+    const sang = r.samples.find((s) => s.geode?.sangAt != null)
+    console.log(`  singing geode: crystal on screen ${seen('geode', 'crystal')}; ${sang ? `sang at ${sang.geode.sangAt.toFixed(1)} s (level time)` : 'never sang'}`)
+  }
+  // Grid Down (#1406): the city's lit share as the front crosses it, and after the boss falls.
+  const grid = r.samples.filter((s) => s.grid && s.t !== null)
+  if (grid.length) {
+    const at = (sec) => grid.reduce((best, s) => (Math.abs(s.t - sec) < Math.abs(best.t - sec) ? s : best))
+    const marks = [24, 26, 27, 28, 29, 30, 40].map((sec) => `${sec} s ${Math.round(at(sec).grid.litShare * 100)}%`).join(', ')
+    console.log(`  grid down: city lit ${marks}; at the end ${Math.round(grid.at(-1).grid.litShare * 100)}%${grid.some((s) => s.grid.relit) ? ' (relit after the boss)' : ''}`)
+    // The Helicopter's hub hits (#1408): each relights a district, so the lit share climbs hit by hit before the kill.
+    const lit = grid.filter((s) => s.grid.districts > 0 && !s.grid.relit)
+    if (lit.length) {
+      const steps = lit.filter((s, i) => i === 0 || s.grid.districts !== lit[i - 1].grid.districts)
+      const shown = steps.filter((_, i) => i % Math.ceil(steps.length / 8) === 0 || i === steps.length - 1)
+      console.log(`  relit by hub hits: ${shown.map((s) => `${s.t.toFixed(1)} s ${s.grid.districts} → ${Math.round(s.grid.litShare * 100)}%`).join(', ')}; at the kill ${lit.at(-1).grid.districts} districts, ${Math.round(lit.at(-1).grid.litShare * 100)}%`)
     }
-    console.log(`  shut the falls: glyph up and on screen ${at('glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${at('masks')}`)
   }
   for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)

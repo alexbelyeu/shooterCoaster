@@ -1,0 +1,309 @@
+{
+  "name": "sfx-sheet-level7-kills",
+  "kind": "sfx",
+  "request": {
+    "kind": "sfxSheet",
+    "level": "level7",
+    "kills": true
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.3,
+      "name": "fire (single shot)"
+    },
+    {
+      "t": 0.65,
+      "name": "autofire burst (6 shots, 100 ms apart)"
+    },
+    {
+      "t": 1.45,
+      "name": "rapid pickup burst (8 shots, 100 ms apart)"
+    },
+    {
+      "t": 2.35,
+      "name": "fire (spread pickup)"
+    },
+    {
+      "t": 2.7,
+      "name": "fire (piercing pickup)"
+    },
+    {
+      "t": 3.1,
+      "name": "hit tick"
+    },
+    {
+      "t": 3.4,
+      "name": "kill 1x"
+    },
+    {
+      "t": 3.9,
+      "name": "kill 2x (+ thump)"
+    },
+    {
+      "t": 4.6,
+      "name": "kill 3x (+ ring)"
+    },
+    {
+      "t": 5.4,
+      "name": "kill 5x (+ payout)"
+    },
+    {
+      "t": 6.5,
+      "name": "kill 1x (flutter)"
+    },
+    {
+      "t": 6.95,
+      "name": "kill 1x (crunch)"
+    },
+    {
+      "t": 7.4,
+      "name": "kill 1x (splash)"
+    },
+    {
+      "t": 7.85,
+      "name": "kill 1x (hiss)"
+    },
+    {
+      "t": 8.3,
+      "name": "kill 1x (chalk)"
+    },
+    {
+      "t": 8.75,
+      "name": "kill 1x (squeak)"
+    },
+    {
+      "t": 9.2,
+      "name": "kill 1x (snap)"
+    },
+    {
+      "t": 9.65,
+      "name": "kill 1x (shatter)"
+    },
+    {
+      "t": 10.1,
+      "name": "kill 1x (zap)"
+    }
+  ],
+  "seams": [],
+  "bar": null,
+  "metrics": {
+    "seconds": 10.6,
+    "integrated": -24.6,
+    "shortTermMax": -22.5,
+    "lra": 7.5,
+    "truePeak": -3.7,
+    "clipped": 0,
+    "silence": 14.2,
+    "correlation": 0.999,
+    "below30Db": -39.9,
+    "bands": {
+      "sub": {
+        "pct": 16.1,
+        "db": -7.9
+      },
+      "low": {
+        "pct": 53.3,
+        "db": -2.7
+      },
+      "mid": {
+        "pct": 21.2,
+        "db": -6.7
+      },
+      "presence": {
+        "pct": 4.5,
+        "db": -13.5
+      },
+      "air": {
+        "pct": 4.9,
+        "db": -13.1
+      },
+      "below30": {
+        "pct": 0,
+        "db": -39.9
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null,
+    "gunTailMs": 210,
+    "sounds": [
+      {
+        "t": 0.3,
+        "name": "fire (single shot)",
+        "peakDb": -15,
+        "tailMs": 120
+      },
+      {
+        "t": 0.65,
+        "name": "autofire burst (6 shots, 100 ms apart)",
+        "peakDb": -18.4,
+        "tailMs": 411
+      },
+      {
+        "t": 1.45,
+        "name": "rapid pickup burst (8 shots, 100 ms apart)",
+        "peakDb": -23,
+        "tailMs": 466
+      },
+      {
+        "t": 2.35,
+        "name": "fire (spread pickup)",
+        "peakDb": -13.9,
+        "tailMs": 190
+      },
+      {
+        "t": 2.7,
+        "name": "fire (piercing pickup)",
+        "peakDb": -14.1,
+        "tailMs": 210
+      },
+      {
+        "t": 3.1,
+        "name": "hit tick",
+        "peakDb": -17,
+        "tailMs": 45
+      },
+      {
+        "t": 3.4,
+        "name": "kill 1x",
+        "peakDb": -7.4,
+        "tailMs": 391
+      },
+      {
+        "t": 3.9,
+        "name": "kill 2x (+ thump)",
+        "peakDb": -5.4,
+        "tailMs": 506
+      },
+      {
+        "t": 4.6,
+        "name": "kill 3x (+ ring)",
+        "peakDb": -4.7,
+        "tailMs": 797
+      },
+      {
+        "t": 5.4,
+        "name": "kill 5x (+ payout)",
+        "peakDb": -3.8,
+        "tailMs": 937
+      },
+      {
+        "t": 6.5,
+        "name": "kill 1x (flutter)",
+        "peakDb": -7.8,
+        "tailMs": 346
+      },
+      {
+        "t": 6.95,
+        "name": "kill 1x (crunch)",
+        "peakDb": -7,
+        "tailMs": 446
+      },
+      {
+        "t": 7.4,
+        "name": "kill 1x (splash)",
+        "peakDb": -7.7,
+        "tailMs": 446
+      },
+      {
+        "t": 7.85,
+        "name": "kill 1x (hiss)",
+        "peakDb": -8,
+        "tailMs": 446
+      },
+      {
+        "t": 8.3,
+        "name": "kill 1x (chalk)",
+        "peakDb": -8.2,
+        "tailMs": 446
+      },
+      {
+        "t": 8.75,
+        "name": "kill 1x (squeak)",
+        "peakDb": -9.2,
+        "tailMs": 376
+      },
+      {
+        "t": 9.2,
+        "name": "kill 1x (snap)",
+        "peakDb": -10.4,
+        "tailMs": 226
+      },
+      {
+        "t": 9.65,
+        "name": "kill 1x (shatter)",
+        "peakDb": -10.1,
+        "tailMs": 346
+      },
+      {
+        "t": 10.1,
+        "name": "kill 1x (zap)",
+        "peakDb": -9.3,
+        "tailMs": 496
+      }
+    ]
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -24.6,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "Short-term max",
+      "value": -22.5,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -3.7,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -39.9,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.999,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Gun to silence (−60 dB)",
+      "value": 210,
+      "unit": "ms",
+      "max": 150,
+      "status": "fail"
+    },
+    {
+      "label": "Loudness range",
+      "value": 7.5,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 14.2,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

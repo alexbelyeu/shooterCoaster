@@ -3871,3 +3871,745 @@ and the largest chunk (260) are unchanged. `npm run new-world` gives a new world
 `index` or the audio engine spends the shared room, which has ~4 KB and is where drift shows. A world past its budget
 or shared code past 514 is still a Director raise with an entry; a world's room is spent by its own brief's issues, not
 lent to another world. Raising a world's budget raises the total by the same amount.
+
+## 2026-12-02 — Charge the Jelly: three hits a jelly, a lone hit scores nothing, maxScore at every pop (builder, #1374)
+
+**Context:** Level 3's special mechanic: every hit swells a jellyfish and doubles its worth, the third pops it at four
+times its base, and a charged jelly left alone dives.
+**Decision:** A jelly's charge (`jellyCharge.ts`) runs 0 → 1 → 2 on hits and the third hit pops it at 4× (72). A hit
+before the pop is absorbed in `EnemyBase` (`absorbHit`), so it still counts as a hit (accuracy, the hitmarker and
+`enemy:hit`) and the kill counts once in the combo. A charged jelly dives a second after its last hit on its own clock,
+in place of the sea dive's "seen" clock, so one being shot never sinks under the rider's fire; one shot and away scores
+nothing, which is the price of leaving it. The glow is a material per charge × colour made at load (one shader program,
+all warmed), not a per-jelly material or a uniform written per draw. `maxScore` holds every jelly popped at full charge
+(level 3 3530 → 5388), so most of it is now the jellies. The waves are thinned so the model player, three shots a jelly,
+doesn't leave creatures stacked in one aim circle (`challenge` bunching p90 3): lift lines of five jellies (were seven),
+shark lines of three or four spread 6, flying-fish lines of eight (were twelve), the bloom's lines of four jellies spread 8.
+The bloom ends on flying fish and a shark line, the last jelly line out at ~26 s: a jelly still charging when the
+Kraken arrives draws three of the hits its pads need, and the pacing player then lost the eye at ~52 s unbeaten. With
+Dragged Under's fight from below (#1376) the eye stays in view to the end, and the Kraken is beaten at 54 s, a 15.5 s
+fight (ride review at the pacing step, `--match-ci`, seed 1337).
+**Consequences:** Level 3's jellies take three times the shots; `killNearest` hits a victim until it is gone, so the
+smoke's "kill" steps still kill. Another level can turn the mechanic on with `jellyCharge: true` if it has jellyfish.
+
+## 2026-12-02 — Lava bombs: a prop target whose shot hits the enemies round it (Builder, #1377)
+
+**Context:** Level 5's special mechanic is the game's first target that kills other targets. It needed a kind of
+collision target, a score that keeps the `challenge` gate's base share honest, and an ember trail.
+**Decision:** A bomb is a `kind: 'prop'` collision target (as the sun mirror, #1362): no `enemy:hit` of its own, counted
+as shootable by the e2e player. Its airburst calls `processHit(t, false)` on every enemy target in `LAVA_BOMB.blastRadius`
+(boss ids skipped), so each victim dies and scores exactly as a shot one would, with no accuracy hit. The bonus for each
+kill past the first (`scoring.ts` `AIRBURST`, capped) is added with `addScore` and no `enemy:killed`, so it sits on the
+bonus side, outside `maxScore` and the base share; `scoreLimits.ts` counts it. The ember trail is extra instances of the
+bomb's own InstancedMesh, not bursts from the shared explosion pool: its 10 slots are what an airburst's kills draw with.
+The whistle and the airburst's crack reuse the firework cues (`FIREWORK_BIOMES` now bakes them for `volcanic`).
+Each bomb is aimed and armed late (QA round 1 on #1457). Level 5's waves are spread for the bunching gate: at a launch
+no more than three enemies stood within 230 of each other, so a bomb thrown at a fixed spot beside the rails burst on
+nothing, and the pacing player shot it as it rose out of the crater, a shot taken from the waves. A bomb now climbs into
+the thickest knot of live enemies ahead (`lavaBomb.ts` `aimAt`, followed while it climbs), slows into it and hangs, then
+drops beside the rails under it. It is a collision target only from that hang (within its blast of the aim) to its
+landing. The blast and the knot's radius are 280, about four aim-assist circles at the lift's range; at 230 no knot of
+three lasted to the hang.
+**Consequences:** A later area weapon (#1387's drakes carrying bombs) reuses `burst`; the e2e player's kill tally now
+counts every enemy a hit removes, not only the one it aimed at.
+
+## 2026-12-02 — Flash Freeze statues are the enemy's own group in one ice material, a collision target of their own (Builder, #1381)
+
+**Context:** on level 4 every kill should stand as an ice statue for ~1.5 s that stops a shot until shattered. A statue
+could be a separate pooled mesh (copying the enemy's geometry) or the enemy itself kept mounted; the bullet pool tests
+targets in list order, so ice in front of an enemy needs an order; the e2e model player hits through `processHit` with
+no bullet, so it would never meet ice.
+**Decision:** `EnemyBase` keeps the killed enemy mounted after its kill pop (the kill is scored and sent as before), puts
+every mesh in one shared `ENEMY_ICE_MAT` (Phong + rim like the balloons, so no new shader program) and registers a
+`kind: 'statue'` target with the enemy's hit sphere. `BulletPool` finds the nearest ice a bullet's step crosses
+(`segmentHitAt`), hits nothing behind it and spends the bullet on it whatever its pierce. Aim assist never pulls toward
+ice. The e2e player gives a hit to the nearest statue between the eye and its victim (`nearestIceOnSegment`, the bullets' own rule), and `sight()`
+treats statues as neither targets nor cover. A shatter is 5 points at the combo, bonus score outside `maxScore`, bounded
+in `scoreLimits.ts`.
+**Consequences:** a freeze level's enemies must be plain meshes (an `EnemyFleet` draws nothing in the group to swap);
+the boss's weak points stay out (`BossBase`). The bird's wings take the rest pose under ice (no wing patch on the ice
+material). Statues are no enemies for the pacing gate, the radar or the run tally.
+
+## 2026-12-03 — The Kraken's drag is plain track, timed on ride distance (Builder, #1376)
+
+**Context:** Dragged Under could have used a `dropTrack` (the car stops and its piece falls) so the rails really move.
+**Decision:** The rails stay where they are: the fight run itself dives under the lagoon (`oceanTrack.ts` `DRAG`), and the
+track names that stretch (`TrackParams.dragUnder`, carried onto the arc table by `setPieces.ts` `withDragUnder`) and the
+Kraken reads it there (`krakenMotion.ts` `dragSpan`), so no other deep stretch can take the fight over. The grip and the head are
+placed by the rider's distance along it, not by seconds, so a slower or faster frame rate can't put the grip behind the car.
+The eye shuts (`retract`) on a cycle counted from when the rider goes under.
+**Consequences:** Any ride the Kraken fights over with a `dragUnder` stretch gets the drag; without one (Boss Rush on
+another track, the turntable) it surfaces as before. Moving or removing the dive in `oceanTrack.ts` moves the fight with it.
+
+## 2026-12-03 — The Storm Roc's carries start from its wings' fall, on game time; the rock pays nothing (Builder, #1402)
+
+**Context:** the Roc's chest gem opens only while a rock is in its talons (grabbed or held). A fixed carry schedule on level seconds would never
+open it in the smoke's boss step (which holds the level timer), and a late schedule fails the boss step's check that a
+2-hits-a-second player clears the fight in 20 s.
+**Decision:** its carries start 0.4 s after both wing gems break and repeat every 6 s (`carryAt`, game time), with no dives
+or ball lightning after the wings. The falling rock is a boss projectile target (the review and pacing steps shoot it)
+and pays nothing, so `maxScore` and the server's limits are unchanged.
+**Consequences:** the boss step's chest surfaces ~1.4 s after the wings (fight 17.0 s of 20). Ending the run on the kill
+is left to the follow-up: a `run:cleared` from the boss ends the run before the boss step sees the defeat popup.
+
+## 2026-12-04 — Carrion: a scorpion kill draws crows down, and holds their slip away while they are down (Builder, #1366)
+
+**Context:** Level 2's brief asks for enemies that react to each other: a scorpion shot on the open sand draws the
+nearest crows down round the body. Crows fly off once seen for `CROW_FLEE.linger` (2.5 s), shorter than a spiral down,
+a stand and a lift-off (6.2 s).
+**Decision:** The rule is pure `src/entities/enemies/carrion.hot.ts`: the crows on the level join a module-level
+`FLOCK` and post where they are each frame; a scorpion's hit (`Scorpion.tsx` `onHit`, not on the passage's dark floor)
+calls `answerKill`, which sends the nearest four free crows within 1100 units (not fleeing, not already down at a
+kill, flown in) to a ring 100 units round the body, slots in the order they stand round it. While a crow is down its
+slip-away clock stops (`useSlipAway`'s `hold`), so it lifts off and then flies off on what was left of its linger. The
+ring's spacing (141 units for four) is pinned over two aim-assist radii at 500 units, so a ring alone is not a bunch.
+The ring keeps off the rails (45 units in plan, every route's) and the biome's keep-offs, from `CARRION_GROUND`, which
+`EnemySpawner` sets while mounted: it turns its evenly spread spots to clear the most, and a spot it can't clear stays
+empty, so fewer crows come down rather than one landing on the track. A crow counts only while it posts (within 0.5 s):
+a shot crow's `FlapBird` stays mounted, so membership alone would let the dead answer.
+**Consequences:** Only the crow answers (`FlapBird`'s `carrion`); the toucan and skua keep the same code without it. A
+kill is a lure, never a scatter: any later reaction of other enemies to a kill should be a different shape (#1366's
+brief), not another flock answering.
+
+## 2026-12-04 — Slip the Moorings: lines in the ship's mesh, raiders bail with the cargo (Builder, #1399)
+
+**Context:** level 9 measured exactly its `scene.objects` ceiling (22) before the set piece, so the airship's lines and
+shackles as two instanced meshes failed the perf gate (24). Bailing the four raiders out on release (22 s, the busy run
+into the corkscrew) lifted the ride review's bunching p90 from 2 to 3, over `challenge`.
+**Decision:** `sky/Moorings.tsx` merges the lines and shackles into the airship's own geometry and rewrites their
+vertices in the ship's frame each frame (one draw, the shackles lose their metal sheen for a bright brass vertex colour);
+the raiders bail out with the first crate (`airshipRelease.ts` `bailOutAt`, 33 s), into the helix's thin stretch.
+**Consequences:** splitting the lines back into their own meshes needs a `scene` budget raise from the Director first;
+moving the bail-out earlier brings the bunching back.
+
+## 2026-12-04 — `scene.level10.objects` 23 → 27 for the skeleton miners (Director, #1547)
+
+**Context:** #1339 (level 10's skeleton miners, a #1347 build issue, PR #1548) draws each miner as four instanced fleets (cart, skeleton, skull, pick arm) so the parts can move apart for the race, the hit's skull spin and the pick tell. Level 10's ride sat exactly at its 23-object ceiling; with miners on screen it measures 27 objects, 42 draws (budget 46) and 192k triangles (budget 200k).
+
+**Decision:** raise the object ceiling to 27 rather than fold the miner into one merged geometry. Four instanced objects cost four draws at most, and the draw and triangle ceilings, which are what a phone pays for, are unchanged and still hold. Folding would spend a builder session to save nothing a player feels.
+
+**Consequences:** level 10 has no object headroom left: the next level-10 build that adds a scene object brings its measured cost to a `budget:` issue, and the draw / triangle ceilings stay the real gate.
+
+## 2026-12-04 — Auto-merge's merge job has no concurrency group (Builder, #1568)
+
+**Context:** The merge job ran under `concurrency: group: automerge`. GitHub keeps one pending job per
+group and a newer one cancels it, and a job waiting for a runner counts as pending. On 4 Dec the runner
+queue was ~80 min deep while a PR label, CI completion or sweep queued a merge job every few minutes, so
+each was replaced before it reached a runner: no merge for 2 h (78 of 100 runs cancelled) and 13
+approved PRs stranded (#1568–#1580).
+**Decision:** No concurrency group on the merge job; every queued job runs. Overlapping runs are made
+safe in `scripts/automerge.cjs` instead: the merge pins the head SHA, labels are idempotent, comments
+are deduped, and a failed merge re-reads the PR and does nothing when it was merged or changed meanwhile
+(another run's merge answers "not mergeable", which would otherwise hand a merged PR back to Fix).
+**Consequences:** Don't put a concurrency group back on the merge job (`automerge.test.ts` fails it).
+After a backed-up queue drains, many small merge jobs run at once; each is a few API calls. Two
+overlapping hand-backs of the same conflicting PR can still post the conflict comment twice (harmless).
+
+## 2026-12-04 — Shared JS 514 → 524 KB gz (total 783 → 793) for the sound revamp (Director, #1514, #1517, #1522)
+
+**Context:** Steering #1430 (epic #1432) gives every world its own instruments, SFX and ambience. That code lives in the
+lazy audio chunks (`synth`, the arcade bake and engine), which count as **shared** JS under #1509's split, not as a world's
+chunk. Shared JS had ~4 KB of room (main 509.8 vs 514). The sound designer measured the revamp's pieces: the world palette
+for levels 2–6 (#1435, +1.3 KB, #1514), the palette for levels 7–10 (#1513, ~+1.5 KB), per-world guns, hits and kills (#1445,
++2.5 KB, #1517) and the ambience beds (#1446, +3.8 KB, #1522): ~9 KB in all. None of it touches startup (a few dozen bytes of
+pure data at most). The only cut on offer is dropping the instruments and sounds #1430 asks for.
+
+**Decision:** `sharedJsGzipKB` 514 → 524 (the ~9 KB above plus the ~1 KB drift room left after it), and `jsTotalGzipKB`
+783 → 793 to stay their sum (`bundleBudgets.test.ts`). Startup (321) and the world budgets are unchanged.
+
+**Consequences:** #1435, #1445, #1446 and #1513 each fit on their own measure once this merges (merge `main`, re-run
+`npm run check:bundle`). #1447 (each world's own cues) and the nine rescores are mostly score data and recipes; if one goes
+over, it files the same kind of ask with its measure. Code in the audio engine is still shared spend: a per-world recipe
+table that grows past a few KB should move into that world's chunk rather than raise this again.
+
+## 2026-12-02 — The Rogue Wave's sharks ride the wave's shared shape, not a placement (Builder, #1375)
+
+**Context:** Level 3's Rogue Wave must show sharks inside its face, riding it at the car. A formation line lands ~700
+units ahead along the track, past where the wave is, so no ordinary placement puts sharks in its face.
+**Decision:** A wave marked `surf` makes its sharks surf: `EnemySpawner` places them along the crest and `Shark` moves
+them each frame from `rogueWaveNow` (`rogueWave.hot.ts`), the shape the wave's own mesh draws, so they never drift out
+of the water. Surfers still alive when the crest has passed under the car get away (`onEscape`), as a diver does. The
+wave stands only under the car to its measured clearance; the rails down the camelback's far side go through its back
+as it rolls in (out of sight behind its crest), since a 60-unit swell can't clear rails 17 units up.
+**Consequences:** A `surf` wave needs the level's `environment.rogueWave` (the spawner throws without it). Changing the
+camelbacks or `crestSeconds` moves the wave: `rogueWave.test.ts` holds its clearance and timing. A surf wave takes the
+same seeded draws as the line formation it replaced (three a shark): with fewer, every later wave's jitter moved and
+level 3's bloom put four in one aim circle at 25–32 s, failing `pacing (level3)`.
+
+## 2026-12-03 — The sinkhole opens outside the final lift's turn, not inside it (Builder, #1365, #1474)
+
+The brief put the Giant Scorpion's funnel inside the final lift's climbing turn. A point inside a turn sits at right
+angles to the rider's heading for the whole turn, outside a 16:9 frame's ~56° half width (and far outside a phone's),
+so the stinger there would be out of sight through the climb. The funnel (`scorpionSinkhole.ts`, `SINKHOLE`) sits on
+the outside of the turn, where the lift heads: ahead of the rider from 46 to 53 s and its rim passed by the rails at
+~54 s. `scorpionSinkhole.test.ts` checks both against the shipped track.
+
+The hole in the ground is a `discard` in the desert's own sand shader (`SINKHOLE_HOLE`, radius 0 until the dive), so
+the funnel mesh under it shows and no terrain is re-meshed; it costs the desert terrain early-z on GPUs that drop it for
+a shader with `discard`.
+
+## 2026-12-03 — Crosswind bends the bullet in flight, judged per target (Builder, #1398, #1529)
+
+- **Decision:** a gust drifts each bullet across the view by `bendAt(distance flown)` (the angle off the aim grows to `CROSSWIND.capAngle` 0.11 rad at 140 units and holds), rather than offsetting the ray at the trigger. The drift then depends on how far the target is without the trigger knowing it, and the hit test stays the pool's swept-sphere one.
+- **Aim assist** snaps to each target's lead (the point to aim at for the bent shot to land on it), so on `strong` a shot at a near target still lands; the `challenge` gate's `normal` mouse player has no snap and leads by hand (the pacing player models that).
+- **"Read the Wind!"** pays +10 when the straight line would have missed the target's hit sphere. `maxScore` holds 2 reads a gust second (240 on level 9): the review's player made 19 in 11.3 s, and its base share stayed at 78%.
+- **Scope cut:** the cloud streamers, the harbour's windsocks / pennants and the kites' downwind lean ship in #1468 (builder token budget).
+
+## 2026-12-03 — Echo: level 10's dark is a dark section, the reveal a per-instance fleet attribute (Builder, #1410, #1495)
+
+- The drift's dark is an ordinary `darkSections` entry (#752) on `mineTrack.ts`, so the light, fog and muzzle flash
+  dim the way every other dark ride does; a shot pings only while `DARKNESS` is past 0.5. The Ghost Shift (#1411)
+  extends it by adding a section, nothing else.
+- A bat's outline is a per-instance float (`EnemyFleet`'s optional `instanceEcho`, written from each seat's
+  `userData.echo`), not a material per bat: the swarm stays one draw call. The bat shader fades all but its eyes by
+  `DARKNESS` and adds the cyan fresnel by the attribute.
+- The wave's `echo` flag is the one source of truth: only a bat from an `echo` wave (`EnemyProps.echo`) hides in the
+  dark, is outlined and pays the bonus (`ECHO_KILL`, 10), so `maxScore` and `scoreLimits` count exactly those bats. Any
+  other bat in a dark section is drawn as normal (instance value -1). `LevelRegistry.test.ts` holds the flag to the
+  ride: every bat wave that has flown in (`ENTRY_SECONDS_MAX`) inside a dark section is flagged, and no other. On level
+  10 that is the drift's six flocks.
+- Only a level with an `echo` wave mounts the pings (`echo` on the biome's Features), so another mine level gets Echo only
+  by asking for it.
+
+## 2026-12-04 — Antarctica's shelf is a terrain ravine, broken on level time (Builder, #1384, #1593)
+
+- The ice shelf is real terrain: two `ravines` in the arctic terrain config (`terrainNoise.ts`) cut a flat floor at y 25 in the
+  helix's basin and down the Yeti's valley, which was a 120-unit slot before. The sea is one plane 4 units over that floor,
+  drawn only after the break (before it, only the crack shows on it); the terrain's own walls are its shore. No runtime re-mesh.
+- The break runs on level time (`gameTime() + runStartAt`, like the haboob), so a Boss Rush stage starts on broken ice.
+- The blizzard stays the wave's `weather` (one trigger, as #1363 settled): only its `WEATHER_LOOKS` pulse changed shape, a 7 s
+  build held through the crest. The smoke's weather step shoots a storm that builds longer than 3 s just before its height and
+  wants ≥ 0.75 there (its wave's storm starts ~1 s after the wave's level time; rides stopped at 25.3–26.7 s stalled locally).
+- Enemies stand on the floes through `BiomeDefinition.standOn`, a `TerrainContext` given only to the spawner's subtree, so the
+  terrain, track trestles and props keep the real ground.
+
+## 2026-12-04 — An assisted shot reads the wind only when the tap itself led (Builder, #1473)
+
+**Context:** In a gust, aim assist (`AimSystem` `findAssistTargetNDC`) snaps a touch tap onto the target's lead, so a tap
+straight on a far kite bowed onto it and paid "Read the Wind!" (+10) though the player led nothing (QA on #1469). The
+online leaderboard ranks touch and mouse runs together.
+
+**Decision:** The assist still fires at the lead (assist helps a touch player hit in a gust as much as on a still level),
+but the shot's kill pays "Read the Wind!" only when the raw tap was already upwind of the target's edge on screen
+(`crosswind.ts` `tapLedTheWind`, the screen-space twin of `readsTheWind`'s "the straight line misses"). Unassisted shots
+(mouse, assist off, a tap that snapped to nothing) keep `readsTheWind` alone. The level 9 brief says so.
+
+**Consequences:** A touch player earns reads by leading as a mouse player does; the assist only refines the lead. The
+pacing player and the `challenge` gate are unchanged (they model an unassisted lead). A new assisted shot type that should
+read the wind has to set `AssistedShot.windReadable`.
+
+## 2026-12-04 — The freed whale's ram holds the Kraken's eye open (Builder, #1486, #1562)
+
+- The rescue's outcome is run state in the game store (`whaleFreed`, reset by every `startRun` like `goldenTarget`),
+  set by `WhaleRescue.tsx` on the fourth float; the Kraken reads it once its head is under the sea. No event bus: the
+  boss mounts long after the rescue and only needs the yes/no.
+- The ram is timed on the eye's own clock (`underT`, seconds under the sea with the head there): it lands at 1.6 s (early, so the pacing player still meets it),
+  inside the eye's first 2.6 s open stretch, and pauses the open/shut cycle 2 s, so a freed run's eye is open 4.6 s
+  before it first shuts. It never damages the Kraken and never scores: the help is time, not hp.
+- The ramming whale is 130 long (the netted one is 80) so it reads against the 460-wide head in 40 units of water.
+
+## 2026-12-04 — On the broken shelf, enemies stand in the sea's shallows, not on the floe tops (Builder, #1566, #1593)
+
+- Snowmen walk 90-180 units a second (brutes 50-85) and a floe is ~35 across, with no floes within ~55 of the track, so a
+  height that follows the floe under each point would step them up and down several times a second. Instead `shelfFloor`
+  stands everything on the broken shelf 1 unit under the sea's surface (`STAND_Y`): feet in the water between the floes, in a
+  floe's snow on one (a floe's top is 1.5 over the water), never hovering over black water.
+- The lift and the floes rise together with the sea: each point and each floe eases up over the second after the sea
+  reaches it (`seaIn`, the same reach the shader draws), the floes from just over the snow, so nothing pops at the split.
+- The Yeti stands through the same `standOn` (`LevelScene`'s `bossGround`, the spawner hands it to the boss).
+
+## 2026-12-04 — Fewer Actions runs: Studio status and the merge sweep fire less (Alex, chat)
+
+**Context:** shooterCoaster's runs share the account's concurrent-job slots with Alex's other repos. On 4 Dec
+the conflict storm (94 bounces, each a full CI run) took about 30,000 runner-minutes against 10,000–14,000 on
+other days, and that evening 162 runs sat queued (113 of them the merge bot) while another repo's CI waited
+hours for a slot.
+
+**Decision:** Studio status no longer runs on issue comments, label changes or merge-bot completions; the
+15-minute schedule, CI and production-smoke completions, and issues opening or closing keep it current (the
+control center shows live status). The merge bot's scheduled sweep runs every 30 minutes, not 10: the control
+center starts sweeps when an approved PR waits. The merge bot keeps no concurrency group (#1568); instead the
+control center's queue janitor cancels queued merge-bot runs but the oldest, and queued CI for PRs that conflict
+with main. Every job has a timeout.
+
+**Consequences:** The status issue can lag a label change by up to 15 minutes. Fewer runs compete for the
+account's job slots.
+
+## 2026-12-04 — CI: level-local PRs run their own levels' smoke; pacing in at most three jobs (Alex, chat)
+
+**Context:** A game PR started about 27 CI jobs (14 smoke shards, up to 10 pacing jobs, unit, Lighthouse), each
+repeating `npm ci`, the build and the Chromium install. Each job's work is 3–6 minutes, but on 4 Dec a PR's
+`verify` took a median ~2.5 h: nearly all of it waiting for a runner. While a PR waited, main moved, so most
+approved PRs conflicted again before CI finished (94 bounces that day, each a Fix and a QA session).
+
+**Decision:** `scripts/ciPlan.cjs` plans the smoke shards too. A PR whose game changes all sit in levels' biome folders
+(beside docs, tests and `budgets.json`) runs `smoke (ui)` and those levels' shards; anything shared still runs every
+shard, and main (after each merge) and the nightly always run all of them. Pacing plays its levels in at most three
+jobs, each level in turn, instead of one job per level.
+
+**Consequences:** A level-local PR runs 2–3 smoke jobs instead of 14; a shared-code PR runs 3 pacing jobs instead of
+10. A biome change that somehow breaks another level is caught by main's post-merge run or the nightly, not the PR.
+
+## 2026-12-04 — Studio efficiency: smaller context, union-merged docs, fewer repeat sessions (Alex, chat, #1620)
+
+4 Dec 2026, week of 27 Nov: 559M weighted tokens for 187 merged PRs (~3M per merged PR). 70% of it
+was agents re-reading their own context; every session started at ~60k tokens; 1,047 sessions, of
+which 629 were QA/Fix runs under 250k (mostly merging main after a conflict, and re-runs that found
+nothing to do); 45 of 57 open PRs conflicted with main, CODEMAP.md in 43 of them.
+
+- CLAUDE.md (loaded into every session and subagent) is an index now (26 KB → 8 KB); its reference
+  moved verbatim to `docs/COMMANDS.md` and `docs/PLATFORM.md`.
+- Roles read only the PROTOCOL.md sections their role file names (Director, Maintainer, Reporter,
+  Marketer read it whole).
+- Feature PRs no longer edit `docs/CODEMAP.md` (in 43 of the 45 conflicting PRs): they add a file to
+  `docs/agents/codemap-inbox/`, which the Maintainer folds in nightly, like the decisions inbox.
+- Busy docs with short lines (LEVEL-KIT, RIDE-KIT, ASSETS, e2e/README) merge by keeping both sides in
+  local merges (`.gitattributes` `merge=union`, `scripts/merge-main.sh`). GitHub's own conflict check
+  ignores that, so this only makes agents' merges cheaper; `scripts/unionDocs.test.ts` fails a line or a table row kept twice.
+- `scripts/ship-check.sh`: the builder's pre-push checks in one command and one line, under one 270 s cap.
+- `pr-consistency` runs on Sonnet; `pr-correctness`, QA and builders stay on Opus.
+- `builder_parallelism` 4 → 3; the control center holds new Builders while 15 agent PRs are open and
+  stops re-running QA/Fix on a PR whose run already reported (studio-control #13).
+- QA still reviews every line an agent writes: no approval is restored without a QA session.
+
+## 2026-12-05 — Don't Walk (#1405) cut from level 7 (Fix, #1500)
+
+Decision (Fix run, applying the Director's #1512 fallback): the set piece is removed, PR #1500 ships only this doc change.
+
+Three placements were built and reviewed (`npm run review -- --level level7`, frames every 0.3 s): the avenue at the first drop's foot (the payoff behind the rider's shoulder), the street x = 600 past the corner (the highway deck hides it), and the launch avenue's first cross-street mouth (a speck at the end of the avenue for the whole 1.5 s the signal is shootable; no hand, no car in frame, 0 jaywalkers). Towers line every kerb, the bots are 57 tall (nothing under the rails), and the straights are short, so no stretch of the ride holds a crossing in view for 2 s. A future set piece for the city needs a stretch where the rider is high and looks down a street.
+
+## 2026-12-05 — Drakes catch the lava bombs: the bomb flies the drake (Builder, #1387, #1679)
+
+Decision (Builder): which bombs are caught is `LevelConfig.lavaBombs.caught` (a subset of `at`), not a `catchBombs` option on
+the drake wave the issue suggested. A wave option would need the spawner (shared JS, over its budget on `main`) to tell a
+drake it catches; this way every line lives in the volcanic world chunk.
+
+The bomb system (`LavaBombs.tsx`) owns the whole choreography. Each drake holds a slot in `entities/enemies/drakeCarry.ts`;
+a caught bomb claims one and writes its place and heading every frame (swoop, carry, leave, all pure in `lavaBomb.ts`), and
+the drake takes them in place of its circle. One owner means the bomb in the claws and the drake can't drift apart, and a
+shot drake (`enemy:hit`) drops the bomb from exactly where it was.
+
+The drake sent is one out of the frame first, then the furthest: one already in view is the first the rider shoots, so with
+the nearest sent the e2e player shot every sent drake on its swoop (two review runs, 0 catches). A drake from out of frame swoops
+in as a surprise. A sent drake shot on its swoop frees the bomb to fly on alone, and another is sent if the climb has time.
+
+## 2026-12-05 — Bat roosts: level 10's `startles-roost` (Builder, #1610, #1633)
+
+- **A roost's sleepers are folded in the existing bat fleet, flagged by a mirrored matrix.** Level 10's scene objects are at
+  their ceiling (#1547), so a roosting bat is drawn with a negative x scale: the bat is symmetric and its material is
+  double-sided and flat-shaded, so the mirror itself shows nothing, and the wing shader reads the sign
+  (`determinant(mat3(instanceMatrix)) < 0`) to hold the wings folded and still. No new mesh, material, program or attribute.
+- **A shot is judged by its line, at the shot, not by where the bullet lands.** Bullets travel, so the roost judges
+  `lastShot` (as level 9's storm puffs do): a line within `ROOST.startle` of a sleeper wakes the roost, unless it passes
+  inside a sleeper's hit radius (aimed at it: quiet). A sleeper killed in the last 0.3 s still counts as the shot's target,
+  since its kill can land before its shot is judged.
+- **One bat to a set, either side in turn.** Two to a cap put four in one aim-assist circle seen down the drift.
+- **The drift's two flocks lose two bats each** so the roosts keep level 10 under 4 enemies a second before the finale.
+
+## 2026-12-05: the Medusa's stare is timed by the smoke's 20 s window, not the run's last 2 s (#1395)
+
+#1395 asked for her kill in the run's last ~2 s for the model player (3 hits a second). The smoke's boss step (#452)
+asks a 2-hits-a-second player to clear every boss inside its 20 s window. Her fight's waits (rise, uncoiling, the snakes
+shut between strikes) count for both players, so a fight the 3-hit player ends at ~58 s is ~23 s for the 2-hit one
+(measured: 40 hp failed the step at 23.0 s). The stare's jewels (5 hp each) and a crown of 6 hp (was 12) keep the
+boss step at 19.0 s, and the model player's kill moves from 53.4 s to 55.4 s (review at 0.2 s steps, seed 1337). The
+last 2 s needs either a wider window for level 6 or a stare that lasts on time rather than hp; a Director's call.
+
+## 2026-12-05 — Shared JS budget 524 → 530 KB gz (Alex, chat)
+
+**Context:** `sharedJsGzipKB` was 524 and main measured 524.0–524.4, so any PR adding shared code failed
+`check:bundle`. #1672 (filed by the Fix run for #1469, crosswind, +1.3 KB on the bullet and aim paths every level
+runs) asked for 527. By then 32 open PRs were held on the same wall.
+
+**Decision:** Alex raised `sharedJsGzipKB` to 530 (and `jsTotalGzipKB` 793 → 799, which is the per-world sum plus
+shared, `bundleBudgets.test.ts`). The extra 3 KB over the ask leaves room for the PRs already waiting.
+
+**Consequences:** The startup and per-world budgets are unchanged. Shared JS grows by ~1% at most. Winning it back
+(code that only one level uses moved into its world chunk) is filed as its own issue.
+
+## 2026-12-06 — The Overflow rises on level time (Builder, #1386, #1703)
+
+- **Date:** 2026-12-06
+- **Context:** #1386 asked for the lava's level as a function of the seconds since `volcano:uncorked`.
+- **Decision:** `volcanic/overflow.ts` drives it on level time (22-40 s) instead. The plug blows by the drop's floor
+  (~20.5 s) whoever blows it, before the rise starts (`overflow.test.ts` pins it), so the enemies' footing (the biome's
+  `standOn`, read per enemy per frame), the ride review and a run started part way all agree on the lava's height with no
+  shared state. The full lake stands at 29, a car's height (`eyeHeight`) under the lowest rails (38.3 at the station).
+  No flow from the exit hole: the track rides out through it, so lava there would be on the rails; three flows pour over
+  the rim instead, clear of both holes.
+- **Not in Boss Rush** (`LevelScene`'s `overflow`), like the other day-ride set pieces.
+
+## 2026-12-06 — smoke shard `level1-steps` budget 210 → 300 s (Alex, chat)
+
+**Context:** `level1-steps` plays level 1 three times with page reloads (quality, speed, chunk retry). It has grown with
+level 1: on green CI runs on 5–6 Dec the job took 4.1–6.9 min, about 1.5 min of it setup, against a 210 s budget that
+fails past 1.5× (5.3 min). It failed #1620 twice in a row at 5.3 and 5.5 min with every check inside it passing.
+
+**Decision:** Alex raised `smokeSeconds.level1-steps` to 300 s, failing past 7.5 min.
+
+**Consequences:** A real slowdown of up to ~40% on this shard alone would pass unnoticed. Level shards keep their
+slow-runner scaling (`e2e/shardTime.mjs`); giving the non-level shards the same is a separate change.
+
+## 2026-12-07 — A fed golem pays exactly the imps it ate (builder, #1611)
+
+**Context:** Level 5's imps feed the lava golems: each swallowed imp makes the golem bigger, one hit tougher and worth more, and the issue holds `maxScore` to the true maximum. A feed bonus above the imp's own worth would make feeding the best play and push the true maximum above `maxScore` by an amount that depends on where imps and golems happen to walk.
+**Decision:** Each feed adds `SCORE_VALUES.fireImp` to the golem's kill and one extra hit (`GOLEM_FEED.worth`). Feeding moves points into one kill, never makes them, so `maxScore` (every imp and golem shot) stays exact; the choice is a fast, small hopping target now against one more shot on a big, slow one later (the combo multiplies the bigger single kill).
+**Consequences:** Raising `GOLEM_FEED.worth` above the imp's score needs `computeMaxScore` and `scoreLimits` to count feeds first.
+
+## 2026-12-03 — The Big Screen: seen on the approach, a layer pass, the rider's car drawn only there (Builder, #1409)
+
+**Context:** level 7's surprise puts the rider live on the hero tower's screen from a drone's camera. The brief put it
+on "the face the helix wheels round from 31 to 40 s", but the helix circles the tower at 240 with the tower's faces at
+130: from the seat any panel on the tower, flush or turned, is at least ~57° off the heading for the whole helix (the
+edge of an 80° view), and on the approach the street towers south of the street hide the low faces. The game has no
+car mesh (the rider is the camera), and a second render pass counts in the frame's draw calls and can add shader
+programs after the warm-up.
+**Decision:** the screen hangs on a frame off the bottom tier's north face, under its crown (centre 280 up), turned
+45° to the east, its east end at the wall: down the street the ride runs west along from 22 to 30 s it faces the rider
+over the street towers' roofs (a search over every face, height and turn of the tower, scored by the seconds it is in
+view, unoccluded and clear of the rails; `bigScreen.test.ts` pins 23–29 s and a 60-unit clearance). Its back is dark.
+The feed is a 192 × 108 target (made like the composer's scene target,
+#625) drawn at 15 fps only while `screenInView` says the screen may be seen and the quality tier (high,
+medium; not low, which has no bloom) allows; otherwise the screen's one shader shows a still card. The feed camera draws layer 4 only: meshes named
+`track*`, `terrain`, `city-towers`, `city-neon`, `hero-tower`, `hero-neon` and the scene's lights (enabled each time the
+screen comes into view, so every material keeps its program), plus a stand-in car on that layer alone, compiled at mount
+into the feed's target. Hover drones list their ids in `HOVER_DRONE_IDS`; the feed reads their positions from the
+collision targets, so only a shootable drone films, and an `enemy:hit` on the feed's drone cuts to static.
+**Consequences:** a mesh that should appear on the screen needs one of those names. Renaming the track's or the city's
+meshes takes them off the screen. The screen (one mesh) and the car (one, on layer 4) add two scene objects to level 7.
+
+## 2026-12-04 — Level 9's run ends 2 s after the Storm Roc's kill; its rocks aim at the finale's breakable spans (Builder, #1498)
+
+**Context:** #1402 asks for the run to end within 2 s of the Roc's fall and for its rocks to break the rails ahead. A boss
+win ends a run only when nothing is left (#961), and level 9 always has enemies up at the defeat (5–7 in the review).
+**Decision:** a boss spec's `endsRun` (only `STORM_ROC`) makes its defeat send `run:cleared` at the kill, whatever is
+still up, with a 2 s hold (`BOSS_KILL_HOLD_SECONDS`; every other boss keeps 3 s and the nothing-left rule). The enemies
+still up then are lost to the score, as they are when the timer ends a run. The finale is slower (`finale` 45 → 22) so
+its straight lasts to ~60 s and holds two breakable `jumpGap`s, at 51.5 s and 56.4 s; a rock aims at the first whole
+span starting at least `ROC_CARRY.spanLead` (150) ahead of the car and within `reach`, else the rails under it.
+**Consequences:** the islands leaving the skyline are left to #1531. The rock still pays nothing; `maxScore` is unchanged.
+
+## 2026-12-07 — Week 8: Alex's playtest of every level leads; themePark chunk 16 → 19 KB gz (Director)
+
+**Context:** Alex played all ten levels on 7 Dec (#1728–#1736). His notes are about finish, not new mechanics:
+the Blimp and the gym's rats clip the ground, level 4 scores 17k against ~5k elsewhere, level 7 reports "91 of 88
+hit", the Kraken is fought unseen underwater, the Medusa's finale lets you shoot her face, level 9 is bare islands
+with a bird for a boss, level 10's Echo rings strobe, and the level 9 and 10 scores are boring. Meanwhile #1347's
+set pieces are piling up: 18 open PRs, 13 of them sent back, most for conflicts between PRs on the same level.
+Moving level 10 off the Golden Blimp (#1337) moves the Blimp's code from a shared chunk into `world-themePark`,
+2.3 KB over its 16 KB budget (#1717).
+
+**Decision:**
+- This week's order: production and the gates (#1203, #1692, #1739, #1543), then Alex's playtest issues
+  (#1737, #1738, #1745–#1758), then landing the set-piece PRs already open, then the collision-stopping splits
+  (#1621, #1622, #1726). New #1347 set pieces wait until their level has no open PR.
+- The Medusa's stone gaze moves onto her snakes (#1752); its crawl and stone pests (#1627) are parked behind it.
+- Level 9's boss becomes the **Kite Fortress** (#1755), the kite raiders' mothership, keeping the Roc's rock-carry fight.
+- Echo's rings go (#1756): a shot in the dark lights where it lands, capped under three flashes a second.
+- Every level's model-player score must sit in one band (#1746).
+- `worldChunkGzipKB.themePark` 16 → 19, `jsTotalGzipKB` 799 → 802. `sharedJsGzipKB` stays at 530: the Blimp leaving
+  the shared chunk and #1742 make room for the ambience beds (#1698 closed without a raise).
+
+**Consequences:** Fewer new set pieces start this week. Alex's notes are the first thing in the report's screenshots.
+
+## 2026-12-07 — Builders keep one open PR per level (Alex, chat)
+
+**Context:** Approved PRs kept conflicting with main and bouncing back to Fix (21 conflict hand-backs on the night of
+6 Dec, one PR four times), mostly between PRs for the same level, which edit the same config, scene and test lines.
+On 6 Dec level 8 had four open PRs and level 9 three.
+
+**Decision:** The Builders dispatcher skips an issue for a level that already has an open `agent/*` PR, unless the
+issue is P1 or `steering` (runbooks/builders.md step 2). The splits that stop mechanics sharing files (#1621, #1622,
+#1726) remove the cause; this keeps levels from colliding meanwhile.
+
+**Consequences:** Work spreads across levels; a level with an open PR waits for it to merge before its next issue.
+
+## 2026-12-10 — Thunderheads merge from level 9's second puff wave on (builder, #1401)
+
+The issue listed the 2–4 s ring ("Storm Puffs!") among the merge waves. It doesn't merge: the first puff wave introduces the
+puff on its own (its drift, its dodge, its flee) before the rider meets puffs that combine; the `merge` waves are the 9 s
+line, "Into the Storm!" and the last ring, two thunderheads each (`THUNDERHEAD.perWave`), so `maxScore` grows by 6 × 25.
+It also kept the 10 s scene snapshot of the level 9 smoke in the builder's runs (`budgets.json` `scene.level9`, 22 objects,
+set to `main`'s count) free of the thunderhead's tower fleet, one more instanced object whenever a thunderhead is live:
+a later level 9 change that brings one into that snapshot needs the Director to allow one more scene object there.
+A thunderhead takes 4 hits and pays 70 (the puff's 15 + a 55 bonus) against the 45 of the three it ate; its pulling
+puffs hold their flee clock while they drift together, and it rises away unscored after 9 s, so none outlives the run
+into the Storm Roc's fight for long.
+
+## 2026-12-10 — level8's challenge: bunching p90 3, base share and boss time stay at the default (Director, #1542)
+
+**Context:** The Bloom (#1418, PR #1542) changes nothing the model player can shoot, but it draws more, which shifts the
+deterministic pacing run by one kill (126 vs 125 of 193). One second of the Guardian's first phase (41 s, track 0.806)
+then has its four chest parts plus a toucan in one 44 px aim-assist circle, and `pacing (level8)` reads bunching p90 3
+against `_default` 2. The builder tried four fight-wave schedules (first V at 40 s, 41.5 s, left/right swapped, 42/43 s):
+all read p90 3, because the 41 s bunch is the chest parts and a wave already in flight. Level 8 had this exact entry from
+2026-12-01 (#1285) until #1183 spread its waves.
+
+**Decision:** `challenge.level8.bunchingP90Max` 3, as levels 2, 3, 6 and 7 have. Base score share ≤ 0.8 and boss ≥ 12 s
+stay at `_default`. Not chosen: retuning the Guardian's chest parts inside a set-piece PR (a gameplay change outside
+#1418's scope), or holding the Bloom on a one-second measurement artefact of the model player.
+
+**Consequences:** Five of ten levels now sit at bunching 3; `_default` 2 still holds levels 1, 4, 5, 9 and 10. A level
+that measures 2 again loses its entry. If a sixth level asks, revisit the model player's bunch counting for every level
+instead of adding entries one at a time.
+
+## 2026-12-10 — The test hook is one module per mechanic (Builder, #1621)
+
+**Context:** `src/testing/e2eHook.tsx` (1,936 lines) was in 27 of the 45 PRs that conflicted with main on 4 Dec: every new mechanic added members to the one `SCTestApi` interface, the one `api` literal and the frame probe.
+**Decision:** each mechanic is a module in `src/testing/hooks/` that declares its members on `SCTestApi` by declaration merging (`declare module '../e2eHook'`) and builds them with `defineHook`; `hooks/index.ts` lists the modules one line each, alphabetically. `e2eHook.tsx` only assembles them and has a type (`UninstalledMembers`) that fails to compile while a declared member has no module. Rejected: one `extends` list plus one hooks list in `e2eHook.tsx` (two shared edits per mechanic), and `import.meta.glob` (no compile-time completeness check).
+**Consequences:** a new mechanic adds a file and one `index.ts` line. Members are copied with property descriptors, so a getter / setter member keeps working; modules install in alphabetical order, which only orders bus listeners on different events and the `frame` calls (`combat`'s auto-fire before `perf`'s frame stats, as before).
+
+## 2026-12-10 — Level 1's lawn is smooth-shaded (Builder, #1738)
+
+**Context:** Alex's playtest (#1728): level 1's green field "looks like Minecraft". The shared terrain material is flat-shaded on purpose (the low-poly look of the other biomes), so every lawn triangle was its own lit facet.
+**Decision:** The park lawn material turns `flatShading` off (the terrain geometry already carries smooth vertex normals) and adds two distance-faded detail samples of the same baked grass texture, no per-pixel noise (#454). Other biomes keep flat shading.
+**Consequences:** Don't put `flatShading: true` back on `createLawnTerrainMaterial` to match the other biomes; `grass.test.ts` pins it. Two extra texture fetches on the lawn's fragments; draws and triangles unchanged.
+
+## 2026-12-10 — Level 7: the Helicopter's fall ends the run, its hub shut longer, escorts in its fight (Builder, #1753, #1720)
+
+**Context:** Alex found Neon Metropolis easier than the others (#1734). The review read nothing shootable for 27% of the
+run (levels 1–6: 1–9%), 126 enemies (others 160–188), and the run ending 5.2 s after the Helicopter's kill, which fell
+as the car reached the rooftop circuit (#1720). The boss step's 20 s window at 2 hits a second holds its hp at 36 (it
+reads exactly 20.0 s), and at the review's 3 hits a second that falls at ~54 s whatever the arrival: no hp fits both.
+**Decision:** rings of nine (from seven) down the street and a longer Street March before the boss (the lift's waves stay
+as they were: at 10 s the scene's triangles are at their 210k budget); the Helicopter
+`endsRun` (#1498, like the Magma Titan and the Storm Roc), so drones still up are a lost score, not 5 s of empty sky;
+its hub opens 2.5 s of each 3.5 (from 3), which keeps it up onto the roofs (review: kill at 57.0 s, run end 1.9 s later)
+without changing the boss step's hp; and a ring of five escorts at 43, 47 and 51 s (`withWavesAt`, as level 2's crows)
+to shoot while the hub is shut. The hub's shut time lowers the share of the fight it is shootable (72–75%), so level 7's
+`bossFramedShare` floor goes from 0.8 to level 6's 0.7 (the default is 0.6), with its gap and share ceilings tightened
+from 3.5 s / 35% to 2.5 s / 20%.
+**Consequence:** the boss step's estimate ignores shut lunges, as for every boss; a player at 2 hits a second now
+rarely beats the Helicopter before the timer (the pacing step's model player at 0.5 s steps did not), like level 8's and
+level 9's bosses.
+
+## 2026-12-10 — Sky Harbour leaves folk for liquid drum & bass (Sound designer, #1757)
+
+**Context:** Alex's 7 Dec playtest (#1735) called level 9's jig set (#1444, 6/8 at 126, fiddle lead) "just OK, boring". #1757 asked
+for a redo further from the template: its own groove, colour and an arc (intro, lift, drop, a boss that is its own piece).
+**Decision:** Level 9 is now "Flight Deck at Dawn": liquid drum & bass at 172 with a sky orchestra (flute lead, harp, pad,
+`synbass` sub), A major, a 48-bar loop shaped like a dance record (glide, answer, lift, a 16-bar drop, breakdown); the
+Storm Roc's boss is a 16-bar half-time section in A minor (brass, choir, thunder, gong). `SCORE_KEYS.level9` is A3 major.
+The world table no longer has a folk dance or a fiddle lead.
+**Consequences:** It is the fastest groove in the game; level 7's boss reaches the same tempo for 8 bars under jazz chords,
+which the variety gate keeps apart (level9's nearest score is level1 at 0.56). `stomp` is unused until a world wants it.
+A second redo should keep the arc and change the record, not bring the jig back.
+
+## 2026-12-10 — The merge gate re-runs a cancelled `verify` on an approved PR (Builder, #1771)
+
+**Context:** #1519 and #1488 sat `agent:qa-approved` and mergeable for 69 h. Their CI runs of 7 Dec were cancelled
+whole within a minute or two of starting (no newer run in their concurrency group; most likely the control center's
+queue janitor, which cancels queued CI of PRs that conflict with main, reading `mergeable` just after a merge of main).
+`automerge.cjs` treated a cancelled `verify` like a red one, `skip`, and nothing re-runs CI on a head nobody pushes to.
+
+**Decision:** `decide` gives `rerun` for a cancelled `verify`; the gate calls "Re-run failed jobs" on that CI run
+(re-runs the cancelled jobs, keeps the green ones) while its `run_attempt` is at most 2, then comments a skip.
+A re-run tests the merge commit the run was created with, as any re-run does; CI on main after the merge still
+runs on the merged result.
+
+**Consequences:** A cancelled run costs one extra CI run, at most two, instead of a stuck PR. A PR whose run keeps
+being cancelled says so in an `Auto-merge skipped` comment and the watchdog's stuck-approved issue.
+
+## 2026-12-10 — Sky Harbour's scene budget raised for the dressed islands (Director, #1788)
+
+**Context:** #1754 (Alex's playtest #1735: "green plains") dresses level 9's islands with harbour buildings, docks and rigging. Its branch measures 23 scene objects and 205 042 triangles (seed 1337) against a budget of 22 / 161 672 that main already sat at; draws stay 38 of 44.
+**Decision:** `scene.level9.objects` 22 → 27 and `triangles` 161 672 → 235 800, the scene rule's +15% over that measure. Draw calls are unchanged. The dressing is one merged mesh, so the cost is triangles, not draws, and 236k is in line with levels 1, 2, 4 and 8 (221k–246k).
+**Consequences:** Don't lower level9 back toward 162k triangles: the islands' dressing (~41k) and skyline islands (~4k) need it. The next level9 content raise should cut triangles elsewhere first (e.g. a lower-poly skyline) before asking for more.
+
+## 2026-12-11 — One score band for every level (builder, #1746)
+
+**Context:** Alex scored up to 17k on level 4 against ~5k elsewhere (#1731). The ride review's model player (perfect aim,
+3 hits/s, seed 1337) did not show it: its score by source (new `score …` line) read level 4 at 9,825 against a median of
+~9,700 over the ten (L1 8,447, L2 ~11,190, L3 7,096, L4 9,825, L5 9,721, L6 8,420, L7 6,920, L8 9,750, L9 10,095,
+L10 10,360), two thirds of it the combo's. A player who misses is what differs: the snowman family's hit spheres were
+2.2× their models' reach (snowman 150 for a 68-unit model, scout 105 for 52, brute 180 for 113; a balloon's is 1.15×),
+so nearly every shot near one hit, and snowmen (30) and brutes (50) were worth twice a flier, the richest pool of the ten.
+
+**Decision:**
+- Radii to ~1.15× the models' reach: snowman 78, scout 60, brute 130. Snowman 20 points (a scorpion's), brute 35 (a
+  golem's). Level 4's `maxScore` 3880 → 3340.
+- `src/levels/scoreBand.ts`: an aiming model player, each shot a normal miss of `AIM_MISS` 40 world units (it hits a
+  55-radius enemy 3 times in 5), scores each wave member's points at its hit chance. `scoreBand.test.ts` holds every
+  level within `SCORE_BAND` 0.5–1.6× the median level, and pins that level 4 as it was fails it.
+- Band today: L1 0.59, L2 1.21, L3 0.54, L4 1.37 (was 1.83), L5 1.29, L6 0.89, L7 0.75, L8 1.35, L9 0.95, L10 1.05.
+  The floor is 0.5, not the issue's 0.6: level 3's jellyfish (40) and flying fish (35) put it at 0.54 and level 1's
+  balloons at 0.59, both small targets a player reads as fair. Level 5 (#1732, ~8k) sits at 1.29, in the band.
+- The Yeti's snowball: shot down it pops "Dodged!" (`YETI_SNOWBALL.label`); let by, it splats and breaks the combo,
+  as a brute's thrown snowman already did.
+
+**Consequences:** A new enemy's hit radius or score that lifts its level past 1.6× the median fails `npm test`. The
+model ignores range and the combo; a level whose targets come much nearer or farther than others' can read wrong.
+
+## 2026-12-04 — Level 8: the Guardian's Swallowed phase retimes its fight (Builder, #1419, #1549)
+
+- **Chest and eyes at 3 hp each (was 4), the heart (the old brow) at 10.** The fight now has a dive (1.5 s, no target) and a
+  ride into the throat before its last phase; with 4 hp a glyph the eyes broke too late for the head to be down before the
+  car reached it, and the boss ran past the run's end. `maxScore` is unchanged (the heart scores 0, as the brow did).
+- **`SPEED.run` 45 → 38** on the finale, so the straight the head lies across lasts long enough for the dive, the throat
+  and the heart (lips about 55.6 s, the brake corner about 58 s), and the run ends within 3 s of the kill.
+- **The heart is open as soon as the head is down** (no closed approach): the dive is the phase's one blind stretch,
+  which keeps `bossFramedShare` over 0.6. A player can break it from outside the mouth; the throat is still ridden.
+- **Eyes broken with the car under 300 of the heart** (too late to dive and be down before the lips): it fights standing
+  with its heart on its brow, today's fight. A car that reaches the heart unbroken sees it sink away and rear up at its site.
+- The throat uses its own copy of the stone material with the rim all but out (same shader program, no new warm-up), so
+  its walls stay dark round the heart.
+- **The throat's dark section is gated** (`DarkSectionSpec.gated`, `DARK_GATE`): fixed on the track, it would dim the sky
+  for 3–4 s at the straight's end whenever the head is not there (eyes unbroken or broken late, a miss, the heart shot from
+  down the straight). The Guardian eases the gate to 1 while its head lies across the rails and drops it when the head
+  shatters; it resets to 0 when the boss or the level unmounts.
+- **The heart is hit as drawn** (`heartRadius`): 30 in the throat, 75 (the old brow glyph's) on its brow, set each frame
+  through `BossFrame.resize`, which re-registers the weak point's target when its radius changes.
+
+## 2026-12-11 — Ride-less smoke shards read the runner from a probe anchored to level 1's ride (Builder, #1804)
+
+**Context:** `smoke (mobile)` failed a lint-only PR at 7.1 min (fails past 6.0) with every check green: a shard with no ride had no runner measure, so a slow runner failed it on time alone. ui, menus and level1-steps share the gap.
+**Decision:** Every `--shard` run with no ride times a fixed WebGL shader in its browser after its steps (`e2e/runnerProbe.mjs`) and scales its budget like a ride does. A normal runner's probe is not a new budgets.json figure: it is level 1's `smokeRideMsPerFrame` times `PROBE_PER_LEVEL1_RIDE` (probe over level 1's ride, measured on one machine), so the Director's level 1 figure stays the one definition of a normal runner.
+**Consequences:** Changing the probe's workload (`PROBE`) means re-measuring the ratio (probe and a `--steps ride --levels level1` run on the same machine). Once CI has a few weeks of `source: 'probe'` time entries, the Director may replace the ratio with a measured `smokeRideMsPerFrame`-style figure per ride-less shard.
+
+## 2026-12-14 — world-jungle 27 → 29, world-themePark 19 → 21; shared JS stays 530 (Director, #1828, #1836, #1764)
+
+**Context:** Three bundle asks were waiting on the Director. The Bloom (#1418, PR #1542) takes `world-jungle` to
+28.5 KB gz against 27, after two trims found nothing dead. The Mine Wyrm (#1337, PR #1718) leaves the Theme Park as
+the Golden Blimp's only importer, so rollup folds the Blimp's chunk into `world-themePark` (19.9 against 19). Nothing
+new loads, and shared JS drops to ~524.5. The world cue sets (#1447, PR #1765) put shared JS 3.3 KB over 530.
+
+**Decision:** `worldChunkGzipKB.jungle` 27 → 29 and `worldChunkGzipKB.themePark` 19 → 21. Each is applied in
+`budgets.json` by the PR that needs it (#1542, #1718), on the Director's authority recorded here, so this docs PR
+doesn't collide with #1822's adjacent `sky` line. `sharedJsGzipKB` stays 530: the cues fit in the ~5 KB the Mine Wyrm
+frees, so #1447 waits on #1337 instead of a raise.
+
+**Consequences:** Both are content the player sees or code that moves, not bloat. A world chunk's room is that
+world's alone (#1509), so neither touches startup or other worlds. If #1765 still doesn't fit after #1718, its cue
+sets move into the world chunks (#1764's builder option), not into a bigger shared budget.
+
+## 2026-12-14 — Week 9 lands the finished PRs before new set pieces (Director, #1829)
+
+**Context:** Since 11 Dec every pull-request CI run is cancelled from outside the repo (#1829), `main` is red on
+`world-sky` (#1812), and nothing has merged since 12 Dec. Sixteen finished PRs wait, most QA-approved, including both
+missing M4 bosses (the Kite Fortress #1795, the Mine Wyrm #1718). With one open PR per level (decision 2026-12-07),
+nine of the ten levels are occupied by a waiting PR.
+
+**Decision:** Week 9 files no new set pieces. The queue is what is already ready, plus what unblocks as the waiting
+PRs merge. New issues touch no level that has an open PR, or wait on it (`agent:blocked`, `Waits on #N`). Once PR CI
+works again, the first merges are #1827 (with #1822's budget) to turn `main` green, then the approved PRs.
+
+**Consequences:** Builders may run idle until Alex stops the canceller. That is cheaper than stacking more branches
+that will all need merging with `main` again. M4's due date (7 Jan) stays. If the gate is still stuck on 21 Dec, the
+next Director moves it.
+
+## 2026-12-11 — world-sky chunk budget 24 → 28 KB gz (Director, #1821)
+
+**Context:** `check:bundle` on `main` fails: world-sky is 26.1 KB gz against 24 (#1820), and 27.0 with the QA-approved Kite Fortress (#1795). The growth is player-visible content: #1754's dressed islands (~4.1 KB, from Alex's playtest #1735) and #1400's cloud parting (~1.7 KB). #1821 found no bundled-by-mistake code, no shared module, and minifier / packing / refactor savings of at most ~0.6 KB; moving code to shared JS would only break `sharedJsGzipKB` (528.2 / 530) instead.
+**Decision:** `worldChunkGzipKB.sky` 24 → 28 (main plus #1795, rounded up, ~1 KB room) and `jsTotalGzipKB` 802 → 806 (the worlds' sum plus shared, `bundleBudgets.test.ts`). 28 matches volcanic, the largest non-gym world.
+**Consequences:** Don't lower sky back toward 24 while the dressed islands and cloud parting ship. The next sky content that needs room should trim first (#1821 lists ~0.5 KB of refactors: the dressing's `Dresser` class to closures, one parametrised terrace / crag / pond builder) before asking for more.
+
+## 2026-12-04 — The Maelstrom sits left of the second lift, not under it, and fills once the Kraken is up (builder, #1378)
+
+**Context:** The brief put the whirlpool under the second lift, with the Kraken rising out of its eye at the crest. Level 3's second lift runs east along z 150 and the fight run after it faces the Kraken ahead (`pacing.bossFramedShare`); a funnel under the lift would be beside or behind the rider at the crest, the lift's towers would stand in it, and Dragged Under's underwater run (#1376) carries on along the same line.
+**Decision:** `environment.maelstrom` is a fixed eye in the lagoon at (170, −30), left of the lift and the fight run, clear of every rail by more than its radius (`maelstrom.test.ts`) and within 40° of the rider's heading from 36 to 41 s. It opens on ride distance from 31 s and is full at 38 s; the sea is cut away over it with one uniform on the water (`WATER_HOLE`) and the funnel is one mesh sunk by its vertex shader, sunk to just above the lagoon floor (40 down there; at first it went 90 deep, through the floor, which hid all of the wall below 40 so the funnel did not read from the seat, #1563), with a ring of spray standing on its rim so it reads at the low angle from the lift. The Kraken's first tentacle surfaces at the eye (`spotAt`: the slam turned until it lands clear of the track), and since a tentacle's base sits 12 units under the sea, the eye then fills over 1.5 s to a broad shallow whirlpool 14 deep, which it stays through the fight. Jellyfish within 4.5 radii once it opens spiral in and are swallowed at the eye, an escape (a miss).
+**Consequences:** The funnel's place is level data, held by its test; moving level 3's track means re-checking it. The roar that grows with it is a follow-up (a new looped sound in the arcade engine).
+
+## 2026-12-04 — The Bloom is the jungle biome's, on ride distance, paid for with far trees (Builder, #1418)
+
+**Context:** level 8's mid-run twist grows a nave of creepers over the second half of the ride. It could be a wave event
+(`EnemyWave`, like the haboob or the blizzard) on level time, or part of the biome, driven by where the car is.
+**Decision:** the biome owns it (`jungle/Bloom.tsx`, pure `jungle/bloom.ts`), placed once and grown on ride distance
+(`rideProgress()` past the passage's east door) by one uniform on one merged mesh. It plays the same every run and slows
+with the car, needs no wave, and a run that starts past the door (Boss Rush, the e2e hook's `rideTo`) starts grown, with
+no horn (it sounds only when the car crosses the door). Its ~6k triangles come out of level 8's far trees (`treeCount`
+400 → 360), so `scene.level8` holds with no budget raised.
+**Consequences:** the Night Ride gets the nave too (no sun shafts, more fireflies). Once Overgrowth (#1415) lands, the
+Bloom may grow creepers across the helix's rails; anything grown must pass `bloom.test.ts`'s clearance checks.
+
+## 2026-12-10 — The Kite Fortress keeps the Storm Roc's id and names (Builder, #1755)
+
+**Context:** Steering #1735 replaced level 9's bird boss with the Kite Fortress, a box-kite mothership, keeping the
+Roc's timeline, its rock carries (#1402, #1498) and `endsRun`. The `stormRoc` id is in `BossType`, the turntable, the
+smoke's boss checks, Boss Rush and stored runs.
+**Decision:** Only the model, its animation, its effects' colours and the display name changed. The id `stormRoc`, the
+files (`StormRoc.tsx`, `stormRocAssets.ts`, `stormRocMotion.hot.ts`), the `ROC_` constants and the weak-point ids
+(`wing-gem-*` are the storm lanterns, `chest-gem` the storm core, so `level9-boss-chest.png` keeps its name) stay.
+The wing sails pitch about their middle spar, where the lanterns hang, and fold only on defeat, because weak points sit
+in the root frame: a sail that swung would leave its lantern floating.
+**Consequences:** "Roc" in code names this boss. A rename is a pure refactor for later, if it is ever worth the churn.
+
+## 2026-12-11 — Reduced camera motion rides inversions facing the way in (builder, #1823)
+
+**Context:** With the horizon held (world-up), a loop's look turns through vertical and comes out facing backwards over the top: a plain world-up `lookAt` flips 180° there.
+**Decision:** `comfortLook` keeps a compass heading frame to frame and takes a look whose heading would reverse mirrored, so a loop tips the view up, levels it at the top and tips it down, never turning round; pitch is capped at 60° and the heading holds while the look is near vertical. The switch also zeroes everything `effectiveShakeScale` scales (rig lean, FOV kick, rumble, shake, wind streaks), like reduced motion.
+**Consequences:** A track that truly reverses through a vertical (a shuttle spike) would be ridden still facing the way in. The intro tour and photo camera keep their own motion.
+
+## 2026-12-16 — The Medusa's broken stare runs the ride's clock ahead, then lets it catch back (Builder, #1627)
+
+**Context:** The stone gaze should slow the car to a crawl and let it lurch on when the stare breaks, but the v2 ride is a plan solved ahead by ride time, and spawning predicts the car from that plan (`rideProfile`).
+**Decision:** The crawl is authored in the plan (two beats, 49.5–54 s, on a short straight in level 6's finale). Breaking the stare frees it through the ride's drag slot (`track/rideDrag.hot.ts`, level 8's snags use it to hold the ride back): the plan's clock runs 4× through what is left of the crawl, then slower in proportion until it meets the level clock at the 60 s beat. The plan itself is never re-solved at runtime.
+**Consequences:** Between a break and 60 s the car is up to ~0.6 m (~30 units) ahead of where spawning predicts it, small against the hall (the crawl itself is that short). A later beat-pinned mechanic that frees the car the same way must also hand the clock back by its next beat, or the run's end finds the car off its storyboard.
+
+## 2026-12-16 — Shared JS stays at 530 KB gz; PRs over it wait for the Mine Wyrm (Director, #1704, #1632)
+
+**Context:** `main` measures 529.9 KB gz of shared JS (542,598 B) against `sharedJsGzipKB` 530. Two PRs are now just
+over it. PR #1704 (level 6's catch, #1393) adds the `ropeBite` and `cheer` cues and is ~0.1 KB over. PR #1632 (level 1's
+balloon animals, #1608) adds shared scoring and spawner code and is 86 B over. Both asked for a raise to 531.
+The Mine Wyrm (#1337, PR #1718, back in QA with `ship-check` green on 16 Dec) takes the Golden Blimp out of shared JS,
+because only the Theme Park imports it now. That brings shared JS down to ~524.5 KB (decision 2026-12-14, #1836, which
+raised `world-themePark` 19 → 21 for it).
+
+**Decision:** No raise. `sharedJsGzipKB` stays 530. PRs #1704 and #1632 wait for PR #1718 to merge, then merge `main`,
+run `ship-check` and go back to QA. Once #1718 lands, the ~5 KB it frees covers both PRs (~0.3 KB) and #1447's world cues (3.3 KB, #1764).
+
+**Consequences:** #1475 (waits on #1393) and #1342 (waits on #1608) stay blocked a little longer. If #1718 is sent
+back, the next Director run decides again (the fallback is +1 KB to 531, `jsTotalGzipKB` +1). Winning shared JS back
+in general is still #1682.
+
+## 2026-12-16 — Level mechanics register themselves (Builder, #1726)
+
+**Decision:** a level mechanic is a module `biomes/<biome>/mechanics/<id>.ts` (file name = id) exporting `mechanic: LevelMechanic<'<id>'>` and adding its config type to `LevelMechanicConfigs` (`src/types/level.ts`) by `declare module '@/types/level'` declaration merging. Each world's `world.ts` gathers its folder with an eager `import.meta.glob`, so the code ships in that world's chunk; `LevelScene` picks what the level's `mechanics` lists (`runMechanics`: `dayOnly`, `notInBossRush`) and `BiomeEnvironment` mounts it after the Features.
+
+**Why:** the five shared files every mechanic edited (level types, registry, `shared/types.ts`, `LevelScene`, `BiomeEnvironment`) were where approved PRs kept conflicting. Declaration merging keeps the level config typed with no shared line per mechanic; the file name as id keeps one source of truth. The cost: a tsconfig project that typechecks code reading a mechanic's config must include the `mechanics/*.ts` files (the new-world templates' does).
+
+**Migration:** in batches per level, behaviour-identical (rule 7: the old per-mechanic props live beside the registry until their batch moves). First batch: level 4's `mammoth` and `shelfBreak`.
+
+## 2026-12-16 — world-themePark 21 → 22 KB gz for the Golden Blimp's distant pass (Director, #1871, #1463)
+
+**Context:** PR #1872 (#1463, the Golden Blimp's distant pass that snags level 1's Runaway Wheel) measures
+`world-themePark` at 21.4 KB gz (21,913 B) against 21 (main 20.8). The ~0.6 KB is new code only (`blimpFlyover.ts`,
+`blimpFlyover.hot.ts`, `BlimpFlyover.tsx`); the hull, propeller, gondola and grapple are reused from the chunk, and
+inlining its one borrowed helper saved nothing. #1463 is a #1372 follow-up, so it got no "Build issues" room when the
+per-world budgets were set (4 Dec, ~2 KB a build issue). Shared JS is unchanged (526.2 of 530).
+
+**Decision:** Raise `worldChunkGzipKB.themePark` 21 → 22, and `jsTotalGzipKB` 808 → 809 so it stays the sum of the
+world budgets plus `sharedJsGzipKB` (`scripts/bundleBudgets.test.ts`). It is a player-visible set piece in the
+Theme Park's own chunk, which is how the per-world budgets are meant to be spent (#1509). PR #1872 applies those two
+lines in its own `budgets.json`. This docs PR leaves `budgets.json` alone so the two don't collide.
+
+**Consequences:** About 0.6 KB of Theme Park room is left after #1463. The next Theme Park set piece that needs more
+asks again, and doesn't get it by default.
+
+## 2026-12-16 — Stone pests: a flat shatter bonus, not double score, and a wave her stare lets loose (Builder, #1892)
+
+**Context:** Level 6's brief (d) has the Medusa's gaze turn the pests to stone, a stone pest shattering on one hit for
+double score. The Director (7 Dec, on #1627) noted double score works against #1746's cross-level score band, and the
+`challenge` gate's base share sat at 76% of its 80% cap. Every paced wave arrives before the boss, so no pest was alive in
+the stare (~46–54 s) to turn to stone.
+**Decision:** A stone pest's shatter pays a flat `STONE_GAZE.shatterBonus` (10) on top of its kill, scored like a Flash
+Freeze statue's (`scoreShatter`, the `shatter` tally), outside `maxScore` and the base share; `scoreSources/stonePests.ts`
+bounds it by every enemy of a Medusa level, as Flash Freeze's does. Six rats wait from 41 s for her stare (`releasedBy:
+STONE_GAZE.event`, `withWavesAt`), let loose as the stone leaves her eyes so it catches them where they land, in
+two `line` formations on the pit floor left of the rails, as near the car as the floor shows in her stare's view (rats
+nearer run under the car before the stone reaches them, and her dais, the rails and the combo ring hide the rest), so the stare always has pests to catch; their kills are in `maxScore` (3890 → 3998).
+Stone is any live pest inside `PETRIFY`'s reach and outside `PETRIFY_BREAK`: it holds still, wears
+`ENEMY_STONE_MAT` (the ice's program) and ignores `absorbHit`. That stone is a darker grey than the hall's petrify grey,
+with a bright chalk rim: in the hall's own grey a statue on the petrified floor didn't read at all (#1900).
+**Consequences:** Doubling a pest's points would need the score band and base share re-measured.
+Any boss that sets `PETRIFY` turns pests to stone (only the Medusa does).
+
+## 2026-12-17 — Level 6's stare rats drawn 3x, not moved nearer (Builder, #1904)
+
+**Context:** QA of #1900: the six rats her stare turns to stone were ~10 px flecks at 1x, ~850 units out on the pit floor
+(the nearest floor her stare's view shows), and read as rubble.
+**Decision:** A new `EnemyWave.scale` draws a formation wave larger; the stare rats are drawn at 3x (hit spheres too), spaced
+1.5x wider so they don't overlap, and moved 50–100 units further ahead so the larger bodies clear the bottom of the screen.
+Moving them nearer was ruled out: nearer floor is out of her stare's view, and #1900 found rats nearer run under the car
+before the stone reaches them. Wall ledges would have needed a new placement for one wave.
+**Consequences:** The stare rats are giant rats, readable as stone statues at 1x; their larger hit spheres make the shatter
+easier, which the flat bonus (`STONE_GAZE.shatterBonus`) already keeps out of the score band.

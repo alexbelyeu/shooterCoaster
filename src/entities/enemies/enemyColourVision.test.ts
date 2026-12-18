@@ -83,6 +83,7 @@ const emberWisp = (): Read => {
 
 const ENEMIES: Read[] = [
   ...P.BALLOON_COLORS.map((c, i) => enemy(`balloon ${c}`, 'balloon', 'themePark', A.BALLOON_BODY_MATS[i], c)),
+  ...P.BALLOON_COLORS.map((c, i) => enemy(`balloonAnimal ${c}`, 'balloonAnimal', 'themePark', A.BALLOON_BODY_MATS[i], c)),
   enemy('goldenBalloon', 'balloon', 'themePark', null, A.GOLDEN_BODY_MAT),
   enemy('crow', 'crow', 'desert', A.BIRD_FEATHER_MAT, P.CROW_BODY, P.CROW_SHEEN),
   enemy('toucan', 'toucan', 'jungle', A.BIRD_FEATHER_MAT, P.TOUCAN_BODY, P.TOUCAN_BIB, P.TOUCAN_BILL),
@@ -92,10 +93,10 @@ const ENEMIES: Read[] = [
   enemy('scorpion', 'scorpion', 'desert', A.SCORPION_SHELL_MAT, P.SCORPION_BODY_COLOR, P.SCORPION_PINCER_COLOR, P.SCORPION_LEG_COLOR),
   ...P.JELLY_COLORS.map((c, i) => enemy(`jellyfish ${c}`, 'jellyfish', 'ocean', null, A.JELLY_MATS[i], glowColour(hex(c), hex(c), 1.5))),
   enemy('shark', 'shark', 'ocean', A.SHARK_MAT, P.SHARK_TOP, P.SHARK_BELLY),
-  enemy('flyingFish', 'flyingFish', 'ocean', A.FFISH_MAT, P.FFISH_BODY, P.FFISH_BELLY, A.FFISH_WING_MAT),
-  enemy('snowman', 'snowman', 'arctic', null, A.SNOWMAN_MAT, A.SNOWMAN_ARM_MAT, A.SNOWMAN_NOSE_MAT, A.SNOWMAN_COAL_MAT),
-  enemy('snowmanBrute', 'snowmanBrute', 'arctic', null, A.SNOWMAN_MAT, A.SNOWMAN_SCARF_MAT, A.SNOWMAN_HAT_MAT, A.SNOWMAN_COAL_MAT),
-  enemy('snowmanScout', 'snowmanScout', 'arctic', null, A.SNOWMAN_SCOUT_MAT, A.SNOWMAN_SCOUT_SHARD_MAT, A.SNOWMAN_NOSE_MAT, A.SNOWMAN_COAL_MAT),
+  enemy('flyingFish', 'flyingFish', 'ocean', A.FFISH_MAT, P.FFISH_BACK, P.FFISH_BODY, P.FFISH_BELLY, P.FFISH_FIN_EDGE),
+  enemy('snowman', 'snowman', 'arctic', A.SNOWMAN_MAT, glowColour(hex(P.SNOW_WHITE), hex(P.SNOW_LIFT), P.SNOW_LIFT_INTENSITY), P.SNOW_SCARF, P.SNOW_HAT, P.SNOW_CARROT),
+  enemy('snowmanBrute', 'snowmanBrute', 'arctic', A.SNOWMAN_MAT, glowColour(hex(P.SNOW_WHITE), hex(P.SNOW_LIFT), P.SNOW_LIFT_INTENSITY), P.SNOW_SCARF, P.SNOW_HAT, P.SNOW_HAT_BAND),
+  enemy('snowmanScout', 'snowmanScout', 'arctic', A.SNOWMAN_MAT, glowColour(hex(P.SNOW_WHITE), hex(P.SNOW_LIFT), P.SNOW_LIFT_INTENSITY), P.SNOW_SCARF, P.SNOW_BEANIE, P.SNOW_CARROT),
   emberWisp(),
   enemy('fireImp', 'fireImp', 'volcanic', A.FIRE_IMP_MAT, P.IMP_ORANGE, P.IMP_DARK),
   enemy('lavaGolem', 'lavaGolem', 'volcanic', A.LAVA_GOLEM_MAT, ...P.OBSIDIAN, P.LAVA, P.LAVA_HOT),
@@ -106,9 +107,11 @@ const ENEMIES: Read[] = [
   enemy('kiteRaider', 'kiteRaider', 'sky', A.KITE_MAT, P.KITE_SAIL, P.KITE_COAT),
   enemy('bat', 'bat', 'mine', A.BAT_MAT, P.BAT_FUR, P.BAT_WING, glowColour(0, hex(P.BAT_RED), 2)),
   enemy('ghostLantern', 'ghostLantern', 'mine', A.GHOST_MAT, P.GHOST_IRON, glowColour(0, hex(P.GHOST_GLOW), 1.5), P.GHOST_GLOW),
+  enemy('skeletonMiner', 'skeletonMiner', 'mine', A.MINER_MAT, P.MINER_BONE, P.MINER_HELMET, glowColour(0, hex(P.MINER_LAMP), 2)),
   enemy('stormPuff', 'stormPuff', 'sky', A.PUFF_MAT, P.PUFF_BODY, P.PUFF_BELLY, A.PUFF_BOLT_MAT),
   enemy('hoverDrone', 'hoverDrone', 'city', A.DRONE_MAT, P.DRONE_BODY, P.DRONE_DOME, glowColour(0, hex(P.DRONE_GLOW), 1.8)),
   enemy('billboardBot', 'billboardBot', 'city', A.BOT_MAT, P.DRONE_BODY, glowColour(0, hex(P.BOT_FACE), 1.8)),
+  enemy('repairDrone', 'repairDrone', 'city', A.REPAIR_MAT, P.REPAIR_BODY, glowColour(0, hex(P.REPAIR_GLOW), 1.8)),
 ]
 
 const RAMPS: Record<BiomeType, ColorRamp> = {

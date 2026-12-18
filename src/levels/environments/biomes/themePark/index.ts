@@ -4,10 +4,9 @@ import { COLOR_RAMP, TREES } from './config'
 import Decorations from './Decorations'
 import Features from './Features'
 import { createLawnTerrainMaterial } from './grass'
-import { RIDES } from './parkSpec'
+import { ROLL_HUB, RUNAWAY_WHEEL, restSpot, rollPath, runawayRoll } from './runawayWheel'
+import { spillRing, type WheelPose } from './runawayWheel.hot'
 
-/** The park's biggest Ferris wheel. */
-const ferrisWheel = RIDES.filter((r) => r.kind === 'ferrisWheel').reduce((a, b) => (b.radius > a.radius ? b : a))
 
 export const themePark: BiomeDefinition = {
   colorRamp: COLOR_RAMP,
@@ -16,5 +15,19 @@ export const themePark: BiomeDefinition = {
   Decorations,
   Features,
   particles: PARTICLE_PRESETS.parkPollen,
-  hero: { x: ferrisWheel.x, z: ferrisWheel.z, focus: ferrisWheel.radius, orbitRadius: 380, orbitHeight: 220 },
+  // Prize balloons flung from the runaway wheel's gondolas, wherever it has rolled to (#1372).
+  spill: (groundFn, track, speeds) => {
+    const roll = runawayRoll(track, speeds, [])
+    const pose = {} as WheelPose
+    return (ridden, out) => spillRing(roll, ridden, groundFn, pose, out)
+  },
+  // The intro frames the big wheel on its stand; by the results it has rolled to rest against a carousel, so the orbit circles it there.
+  hero: {
+    x: RUNAWAY_WHEEL.x,
+    z: RUNAWAY_WHEEL.z,
+    focus: RUNAWAY_WHEEL.radius,
+    orbitRadius: 380,
+    orbitHeight: 220,
+    results: { ...restSpot(rollPath()), focus: ROLL_HUB },
+  },
 }

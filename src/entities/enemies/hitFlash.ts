@@ -1,10 +1,11 @@
 import type * as THREE from 'three'
-import { ENEMY_HIT_FLASH_MAT, ENEMY_ICE_MAT } from './SharedEnemyAssets'
+import { ENEMY_HIT_FLASH_MAT, ENEMY_ICE_MAT, ENEMY_STONE_MAT } from './SharedEnemyAssets'
 
 // Hit flash: swap every mesh under an enemy to the shared flash material and
 // back. Module-level callbacks so traverse() allocates nothing.
 const ORIGINAL_MATERIAL = '__scOriginalMaterial'
 const FLASH_MATERIAL = '__scFlashMaterial'
+const UNDER_STONE = '__scUnderStone'
 
 /** A mesh its vertex shader moves (the crow's wings) needs a flash material with the same patch, or it snaps to rest. */
 export function setFlashMaterial(mesh: THREE.Mesh, material: THREE.Material) {
@@ -29,4 +30,16 @@ export function restoreMesh(o: THREE.Object3D) {
 export function freezeMesh(o: THREE.Object3D) {
   const m = o as THREE.Mesh
   if (m.isMesh) m.material = ENEMY_ICE_MAT
+}
+
+/**
+ * The Medusa's gaze (#1892): the pest turned to stone, or back to its own material once the stone cracks off. The hit flash
+ * swaps materials too; the two never overlap, since a hit on a stone pest kills it outright.
+ */
+export function toggleStone(o: THREE.Object3D) {
+  const m = o as THREE.Mesh
+  if (!m.isMesh) return
+  const own = m.userData[UNDER_STONE] as THREE.Material | undefined
+  m.userData[UNDER_STONE] = own ? undefined : m.material
+  m.material = own ?? ENEMY_STONE_MAT
 }

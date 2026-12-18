@@ -101,6 +101,14 @@ function signStall(): StallGeometry {
   return { neutral: mergePainted(neutral), accent: mergePainted(accent) }
 }
 
+/** The stalls' two materials: `neutral` for the vertex-coloured parts, `accent` for the instance-coloured ones. */
+export function createStallMaterials() {
+  return {
+    neutral: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, specular: '#222222', shininess: 20 }),
+    accent: new THREE.MeshPhongMaterial({ flatShading: true, side: THREE.DoubleSide, specular: '#333333', shininess: 30 }),
+  }
+}
+
 /** Indexed by `Stall.variant`. */
 export function buildStallGeometries(): StallGeometry[] {
   return [stripedRoofStall(), counterStall(), signStall()]

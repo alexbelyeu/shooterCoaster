@@ -82,26 +82,42 @@ export function createWeaponMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** Tapered quad along +X (0..1): near end width 1, far end TRACER_FAR_WIDTH_RATIO. */
+/** Lengthwise slices of the tracer quad, so a gust's shot (#1398, `uBend`) draws as a curve. */
+const TRACER_SEGMENTS = 10
+
 export function buildTracerGeometry(): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry()
-  const w1 = TRACER_FAR_WIDTH_RATIO * 0.5
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
-    0, -0.5, 0, 1, -w1, 0, 1, w1, 0, 0, 0.5, 0,
-  ]), 3))
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2))
-  g.setIndex([0, 1, 2, 0, 2, 3])
+  const pos: number[] = []
+  const uv: number[] = []
+  const index: number[] = []
+  for (let i = 0; i <= TRACER_SEGMENTS; i++) {
+    const x = i / TRACER_SEGMENTS
+    const w = (1 + (TRACER_FAR_WIDTH_RATIO - 1) * x) * 0.5
+    pos.push(x, -w, 0, x, w, 0)
+    uv.push(x, 0, x, 1)
+    if (i > 0) {
+      const a = (i - 1) * 2
+      index.push(a, a + 2, a + 3, a, a + 3, a + 1)
+    }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(index)
   return g
 }
 
+// x runs 0 → 1 along the streak; `uBend` (in the quad's y units) bows it into the parabola of a shot a gust drifts.
 const tracerVertex = /* glsl */ `
+  uniform float uBend;
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec3 p = position;
+    p.y += uBend * p.x * (1.0 - p.x);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `
 
-// uv.x is linear in 3D; convert to on-screen fraction so the streak head moves evenly.
 const tracerFragment = /* glsl */ `
   uniform float uTime;        // 0 → 1 over the tracer's life
   uniform float uDepthRatio;  // start depth / end depth
@@ -124,7 +140,7 @@ export function createTracerMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: tracerVertex,
     fragmentShader: tracerFragment,
-    uniforms: { uTime: { value: 0 }, uDepthRatio: { value: 0.02 }, uColor: { value: new THREE.Color(...WEAPONS.blaster.tracerColor) } },
+    uniforms: { uTime: { value: 0 }, uDepthRatio: { value: 0.02 }, uBend: { value: 0 }, uColor: { value: new THREE.Color(...WEAPONS.blaster.tracerColor) } },
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,

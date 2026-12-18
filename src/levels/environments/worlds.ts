@@ -1,12 +1,19 @@
+import type * as THREE from 'three'
 import { createContext, useContext, type ComponentType } from 'react'
 import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import type { EnemyProps } from '@/entities/enemies/EnemyBase'
 import type { BossProps } from '@/entities/bosses/BossBase'
+import type { TowCarrierProps } from '@/entities/bosses/TowCarrier'
 import type { Warmable } from '@/entities/enemies/warmable'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
+import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
+import type { LevelMechanic } from '@/levels/levelMechanics'
+import type { ArcTable } from '@/track/arcLength'
+import type { TunnelDims } from '@/track/setPieces'
+import type { SpanIndexRange, buildTrackSpanGeometry } from '@/track/BreakableRails'
 
 /**
  * One world's own code (#862): its biome (decorations, features, terrain), the enemies and boss its levels spawn, and its
@@ -19,11 +26,35 @@ export interface World {
   biome: BiomeDefinition
   enemies: Partial<Record<EnemyType, ComponentType<EnemyProps>>>
   bosses: Partial<Record<BossType, ComponentType<BossProps>>>
+  /** What carries the car over a track's tow when no boss fights over it (#1501: a Grand Tour stage). */
+  towCarrier?: ComponentType<TowCarrierProps>
   /**
    * What `ShaderWarmup` compiles for its enemies and boss besides the core's (`SharedEnemyAssets`): each asset module's
    * `*_WARMUP` (`warmable.ts`, #1188). Only a world's chunk imports those modules, so they load with it.
    */
   warmup: readonly Warmable[]
+  /**
+   * The Hall of Mirrors' maze a `mirror` tunnel draws (#1369, `track/MirrorMaze.tsx`; `TrackTunnels` mounts it): Theme
+   * Park's alone, so the other worlds never download it (#1670).
+   */
+  MirrorMaze?: ComponentType<{ table: ArcTable; dims: TunnelDims; trackScale: number }>
+  /**
+   * A breakable span's rails (#1498, `track/BreakableRails.tsx`; `TrackMesh` builds them with `build` and mounts `Mount`,
+   * which hides them once the span breaks): Sky Harbour's alone, so the other worlds never download it.
+   */
+  breakableRails?: {
+    build: typeof buildTrackSpanGeometry
+    Mount: ComponentType<{ geometry: THREE.BufferGeometry; spans: readonly { from: number; to: number }[]; ranges: readonly SpanIndexRange[] }>
+  }
+  /**
+   * A patch for the track's rail material (`TrackMesh`): the gym's stone shader under the Medusa's stare (#1395), so
+   * only that world compiles it and which rails a level gets never depends on what loaded earlier.
+   */
+  railShader?: <T extends THREE.Material>(material: T) => T
+  /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */
+  ambience: WorldAmbienceDraw
+  /** Its levels' mechanics by id (`levels/levelMechanics.ts`, #1726): `LevelScene` mounts those a level lists. */
+  mechanics?: Readonly<Record<string, LevelMechanic>>
   /** Its levels' rides by level id (`levelRide` has them once this chunk is in). */
   rides?: Readonly<Record<string, LevelRide>>
 }

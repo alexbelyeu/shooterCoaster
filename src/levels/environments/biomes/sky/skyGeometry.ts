@@ -3,6 +3,7 @@ import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/envi
 import { createRng } from '@/utils/rng'
 import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
 import { onHarbourTurf } from './skyLayout'
+import { FLAGS, type Flag } from './gustTells'
 
 // Sky Harbour's props as vertex-coloured geometry (#1172), each one merged mesh: the island (unit radius, turf top at
 // y 0), the harbour's lighthouse, mooring mast and pier, and the moored airship. Callers dispose.
@@ -11,6 +12,11 @@ import { onHarbourTurf } from './skyLayout'
 export const KEEL_DEPTH = HARBOUR.depth / HARBOUR.radius
 
 const lerp = (a: THREE.Color, b: THREE.Color, t: number) => a.clone().lerp(b, Math.min(1, Math.max(0, t)))
+
+/** The material the islands and harbour props are painted in (their vertex colours, flat shaded). Callers dispose. */
+export function islandMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })
+}
 
 /**
  * A floating island of unit radius: a turf disc (its top at y 0) over a stone keel tapering to a point, its rim
@@ -99,7 +105,7 @@ export function harbourGeometry(): THREE.BufferGeometry {
   const top = HARBOUR.top
   const band = (_x: number, y: number) => (Math.floor(((y + h / 2) / h) * 6) % 2 ? '#c8352e' : '#f6f1e6')
   const mast = MAST.height
-  return sunShaded(mergePainted([
+  const parts = [
     // Lighthouse: a stone footing, the banded tower, the gallery, the lamp room's glazing bars and the cap
     painted(new THREE.CylinderGeometry(r * 1.9, r * 2.2, 24, 12), '#a8977f', at(x, top + 12, z)),
     paintedAt(new THREE.CylinderGeometry(r * 0.72, r, h, 12, 6), band, pose(at(x, top + 24 + h / 2, z))),
@@ -114,7 +120,30 @@ export function harbourGeometry(): THREE.BufferGeometry {
     ...[0.25, 0.5, 0.75].map((f) => painted(new THREE.BoxGeometry(34 * (1 - f * 0.7), 3, 3), '#5a525e', at(MAST.x, top + mast * f, MAST.z))),
     painted(new THREE.CylinderGeometry(9, 6, 12, 8), '#c8352e', at(MAST.x, top + mast + 6, MAST.z)),
     ...pierParts(),
-  ]))
+    // The windsocks' and pennants' staffs (#1468, `gustTells.ts`); their cloth follows, swung by `flagSwing.ts`
+    ...FLAGS.map((f) => painted(new THREE.CylinderGeometry(f.length * 0.025, f.length * 0.035, f.y - f.base + 2, 5), '#2c2a30', at(f.x, (f.base + f.y) / 2, f.z))),
+  ]
+  for (const part of parts) tagFlag(part, 0, 0, 0, 0)
+  return sunShaded(mergePainted([...parts, ...FLAGS.map(flagCloth)]))
+}
+
+/**
+ * A windsock's or pennant's cloth (#1468) at rest, streaming along +x from its hoist: an open cone in red and cream
+ * bands (a pennant's flattened, in red and gold), tagged so the harbour's material swings it (`flagSwing.ts`).
+ */
+function flagCloth(f: Flag, i: number): THREE.BufferGeometry {
+  const light = f.flat < 1 ? '#f2b33d' : '#f6f1e6'
+  const band = (_x: number, y: number) => (Math.floor((0.5 - y) * 5) % 2 ? light : '#c8352e')
+  const at = pose([f.x + f.length / 2, f.y, f.z], [0, 0, -Math.PI / 2], [f.length, f.length, f.length * f.flat])
+  return tagFlag(paintedAt(new THREE.ConeGeometry(0.16, 1, 10, 5, true), band, at), f.x, f.y, f.z, i + 1)
+}
+
+/** Every harbour vertex's `aFlag`: its flag's hoist and its number from 1, or 0 for what never moves. */
+function tagFlag(g: THREE.BufferGeometry, x: number, y: number, z: number, flag: number): THREE.BufferGeometry {
+  const tag = new Float32Array(g.attributes.position.count * 4)
+  for (let i = 0; i < tag.length; i += 4) tag.set([x, y, z, flag], i)
+  g.setAttribute('aFlag', new THREE.BufferAttribute(tag, 4))
+  return g
 }
 
 /** The lamp room's light's height, its middle. */
@@ -128,11 +157,12 @@ export function lampGeometry(): THREE.BufferGeometry {
 
 /**
  * The moored airship about its nose (the origin, at the mast head), its tail down the wind along -z: a cream envelope
- * in red bands, four fins, a wooden gondola slung under it and two propeller pods.
+ * in red bands, four fins, a wooden gondola slung under it and two propeller pods. `low`: fewer facets, for the ones at
+ * anchor round the far islands (`skyDressingGeometry.ts`).
  */
-export function airshipGeometry(): THREE.BufferGeometry {
+export function airshipGeometry(low = false): THREE.BufferGeometry {
   const { length: l, radius: r } = AIRSHIP
-  const env = new THREE.SphereGeometry(1, 20, 12).scale(r, r, l / 2).translate(0, 0, -l / 2)
+  const env = new THREE.SphereGeometry(1, low ? 10 : 20, low ? 6 : 12).scale(r, r, l / 2).translate(0, 0, -l / 2)
   const stripe = (_x: number, y: number, zz: number) => (Math.abs(y) < r * 0.18 && zz < -l * 0.15 && zz > -l * 0.85 ? '#c8352e' : '#f2e6cf')
   const fin = (rot: number) => {
     const g = new THREE.BoxGeometry(2, r * 0.9, l * 0.16).translate(0, r * 0.75, 0)
@@ -144,7 +174,7 @@ export function airshipGeometry(): THREE.BufferGeometry {
     painted(new THREE.BoxGeometry(r * 0.5, r * 0.32, l * 0.26), '#6b4a2e', [0, -r * 1.2, -l * 0.45]),
     painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * 0.38]),
     painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * 0.52]),
-    ...[1, -1].map((s) => painted(new THREE.CapsuleGeometry(r * 0.16, r * 0.4, 2, 8).rotateX(Math.PI / 2), '#3b3640', [s * r * 0.95, -r * 0.55, -l * 0.62])),
+    ...[1, -1].map((s) => painted(new THREE.CapsuleGeometry(r * 0.16, r * 0.4, low ? 1 : 2, low ? 5 : 8).rotateX(Math.PI / 2), '#3b3640', [s * r * 0.95, -r * 0.55, -l * 0.62])),
   ]))
 }
 

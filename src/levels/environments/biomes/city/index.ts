@@ -8,9 +8,11 @@ import { DRONE_CLEARANCE } from '@/entities/enemies/hoverDroneMotion'
 import { cityTowers, clearOfTowers, onPavement } from './cityLayout'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import Features from './Features'
+import { createSquad } from '@/entities/spawning/surveillance'
 
 /** Neon Metropolis (level7, #323): a night city on a flat street grid; towers, neon and a hero spire. */
 export const city: BiomeDefinition = {
+  squad: createSquad,
   colorRamp: COLOR_RAMP,
   trees: null,
   createTerrainMaterial: createAsphaltMaterial,

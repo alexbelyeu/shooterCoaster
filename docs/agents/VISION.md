@@ -14,7 +14,11 @@ the first public post**; #703: every ride a thrill through the ride kit, `docs/R
 "Ten worlds, every ride a thrill"; Neon Metropolis returns as level 7; the idea backlog, emptied in week 5,
 is rewritten); v7 on 2026-11-30 (M3 closed: the Neo verdict and Alex's gym replay are in; levels 9 and 10
 designed as **Sky Harbour** (#1170) and the **Haunted Mine** (#1171); each world carries its own cast in its own
-chunk; the idea backlog, emptied again in week 6, is rewritten).
+chunk; the idea backlog, emptied again in week 6, is rewritten); v8 on 2026-12-07 (Alex's playtest of all ten
+levels, #1728–#1736, leads week 8: finish what exists before more set pieces (#1347); level 9's boss becomes the
+Kite Fortress, #1755; every level's score in one band, #1746); v9 on 2026-12-14 (week 8 stalled at the merge
+gate: every PR's CI cancelled from outside the repo since 11 Dec (#1829), so week 9 lands the ~16 finished PRs
+before any new set piece; three world-chunk budgets settled; the idea backlog, all shipped, is rewritten).
 Rewritten or amended weekly; direction changes are logged in DECISIONS.md._
 
 ## Elevator pitch
@@ -162,6 +166,31 @@ slices, levels 7 and 8 on the pacing targets (#1185, #1183), the on-ride photo r
 level select for ten worlds (#1191), the bundle room for the last worlds (#1188, #1189), #848's long-frame
 ceiling, and the phone telemetry (dead until Alex runs `supabase/migrations/0002`/`0003`).
 
+**Status 2026-12-07 (week 7 done, ~4½ weeks left):** week 7 put #1347's set pieces into every world (the
+Runaway Wheel and the Blimp's tow; the scorpion's sinkhole; Free the Whale, Dragged Under and the Rogue Wave; the
+Thaw, the Mammoth and Flash Freeze; the eruption's plug, the Overflow and drakes catching bombs; belay duty, the fire
+alarm and the stone gaze; Spotted!, Grid Down, the Big Screen and the Rooftops; Shut the falls and the rope bridge;
+Slip the Moorings and the Roc breaking the rails; Echo, bat roosts and skeleton miners), an enemy behaviour of its own
+per level (#1607), and a score of its own for every world (#1430, #1437–#1444). Alex played all ten on 7 Dec
+(#1728–#1736): music good on 1–8, scores fine on 1, 2, 6, but the Blimp and rats clip the ground, level 4 scores
+17k, level 7 counts "91 of 88", the Kraken is fought unseen, the Medusa's face is shootable, **level 9 is half
+built** (bare islands, a bird for a boss) and **level 10 is boring** (no boss yet, strobing rings, its score).
+Left: those notes (#1737, #1738, #1745–#1758), the Mine Wyrm (#1337), levels 8–10's queued set pieces, 13 sent-back
+PRs, and the production nightly (#1203). The on-ride photo (#701) and the long-frame ceiling (#848) are on `main`.
+
+**Status 2026-12-14 (week 8 done, ~3½ weeks left):** Alex's 7 Dec notes on levels 1, 4, 6 and 7 are all on `main`
+(the Blimp and rats off the ground, the turf lawn, level 4's score in band, "hits never exceed targets", the Medusa's
+jaw and snakes-only, level 7 as demanding as the rest), and levels 9 and 10 have their new scores and level 9 its
+dressed islands and the clouds parting. Then the gate stuck: since 11 Dec ~10:40 UTC every pull-request CI run is
+cancelled by a request made with Alex's account from outside the repo (#1829), and `main` has been red since 12 Dec
+on `world-sky`'s bundle budget (#1812), whose fix (#1822, carried by #1827) can't get a `verify`. Nothing has
+merged since 12 Dec. Waiting, finished: the Kite Fortress (#1795) and the Mine Wyrm (#1718), level 9's and
+level 10's bosses; the Maelstrom (#1563, which unblocks the visible Kraken #1747), the dune slip, the catch, the
+Bloom, balloon animals, the Ghost Shift, the Titan's weak points, ambience beds, reduced camera motion. **Week 9
+lands those before anything new** (decision 2026-12-14). Left for M4 after that: level 10's Echo without strobes
+(#1756), levels 8–10 on the pacing targets (#1345, #1504), the sea that reads as water (#1748), Alex's theme picks
+for levels 8–10 (#1436), and the phone frame data (telemetry still waits on Alex's migrations).
+
 Exit criteria:
 - **Ten levels**, each at the quality bar above (its own silhouette, palette, sky, landmark, enemies
   drawn to `docs/art/ENEMIES.md`, a set-piece, a boss finale, its own theme Alex picked), all on the
@@ -183,21 +212,13 @@ Exit criteria:
 
 Ranked. Each must still be filed as an issue by whoever picks it up, following the
 issue contract in PROTOCOL.md, with the milestone set. Items filed as issues are not
-repeated here. Week 6 shipped or filed every item of the previous list (medals for new worlds,
-remappable input, the PWA, Boss Rush, the Blender spike (don't adopt), the Daily ghost); spatial
-chunking stays below, unneeded so far.
+repeated here. Rewritten 2026-12-14: the last list had all shipped (comfort options #1286 and reduced camera motion
+#1823, positional kills, the Grand Tour, Hidden Gold #1304). While builders keep one open PR per level (decision
+2026-12-07), prefer items that touch no level's own files.
 
-1. **Comfort and assist options** — in Settings: aim-assist strength (off / normal / strong), reduced
-   camera motion (no launch kick, roll or shake; inversions ridden with the horizon held), a larger
-   crosshair. Saved locally; the smoke's settings step shoots them. Players who get motion-sick are the
-   ones a coaster game loses first.
-2. **Positional kill sounds** — kills panned and distanced from where the enemy dies (epic #212's last
-   piece; `panGain`, #361 for the render).
-3. **The Grand Tour** — once ten worlds exist: every world's ride back to back as one long run (no
-   bosses until the last), one score, a local best; unlocked at 3★ everywhere.
-4. **A golden target per world** — one hidden, hard-to-reach golden target on each ride worth a medal;
-   found once, marked on the board.
-5. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
+1. **Night Rides for levels 8 and 9** — the jungle by moonlight and the harbour at dusk, as levels 1–6 have them
+   (levels 7 and 10 are dark already); each still readable by the quality bar's night rule.
+2. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
    hold 250 draws by batching alone.
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,

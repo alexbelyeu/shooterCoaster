@@ -144,3 +144,66 @@ describe('ledger comments → studio status', () => {
     expect(usage.ledgerComment(entry('qa', '#12', 1000, 'a')).split('\n')[0]).toContain('· `#12` ·')
   })
 })
+
+describe('ledger rollover (#1684)', () => {
+  it('posts to the oldest open ledger with room, closes the full ones, opens one when none has room', () => {
+    expect(usage.ledgerPostPlan([{ number: 151, comments: 2500 }])).toEqual({ post: null, close: [151] })
+    expect(usage.ledgerPostPlan([{ number: 151, comments: 2399 }])).toEqual({ post: 151, close: [] })
+    expect(usage.ledgerPostPlan([{ number: 151, comments: usage.LEDGER_ROLLOVER_AT }])).toEqual({ post: null, close: [151] })
+    expect(usage.ledgerPostPlan([{ number: 1700, comments: 3 }, { number: 151, comments: 2500 }, { number: 1701, comments: 1 }]))
+      .toEqual({ post: 1700, close: [151] })
+    expect(usage.ledgerPostPlan([])).toEqual({ post: null, close: [] })
+    expect(usage.LEDGER_ROLLOVER_AT).toBeLessThan(2500)
+  })
+
+  it('recognises GitHub refusing a comment at the cap, and nothing else', () => {
+    const refused = new Error('Command failed: gh api -X POST repos/a/b/issues/151/comments --input -\n' +
+      'gh: Commenting is disabled on issues with more than 2500 comments (HTTP 403)')
+    expect(usage.isLedgerFullError(refused)).toBe(true)
+    expect(usage.isLedgerFullError(new Error('gh: Not Found (HTTP 404)'))).toBe(false)
+    expect(usage.isLedgerFullError(new Error('Command failed: gh api'))).toBe(false)
+    expect(usage.isLedgerFullError(undefined)).toBe(false)
+  })
+
+  const DAY = 24 * 3600e3
+  const now = Date.parse('2026-12-06T12:00:00Z')
+  const issue = (number: number, created: string, closed: string | null) =>
+    ({ number, state: closed ? 'closed' : 'open', created_at: created, closed_at: closed })
+  const old = issue(12, '2026-01-01T00:00:00Z', '2026-06-01T00:00:00Z')
+  const full = issue(151, '2026-06-01T00:00:00Z', '2026-12-06T08:00:00Z')
+  const fresh = issue(1700, '2026-12-06T08:00:00Z', null)
+
+  it('reads every ledger open during the window, oldest first', () => {
+    expect(status.ledgerIssuesInWindow([fresh, full, old], now - DAY).map((i: { number: number }) => i.number)).toEqual([151, 1700])
+    expect(status.ledgerIssuesInWindow([fresh, full, old], now - 7 * DAY).map((i: { number: number }) => i.number)).toEqual([151, 1700])
+    // a window wholly before the rollover leaves the new one out, one wholly after it the old one
+    expect(status.ledgerIssuesInWindow([fresh, full, old], now - 7 * DAY, now - 2 * DAY).map((i: { number: number }) => i.number)).toEqual([151])
+    expect(status.ledgerIssuesInWindow([fresh, full, old], now - 2 * 3600e3).map((i: { number: number }) => i.number)).toEqual([1700])
+    // a run that picked the full one just before it closed still counts
+    expect(status.ledgerIssuesInWindow([fresh, full], Date.parse('2026-12-06T08:30:00Z')).map((i: { number: number }) => i.number)).toEqual([151, 1700])
+  })
+
+  it('sums the last 24 h across the closed ledger and the new one', async () => {
+    const at = (h: number) => new Date(now - h * 3600e3).toISOString()
+    const comment = (id: number, role: string, weighted: number, hoursAgo: number) => ({
+      id, created_at: at(hoursAgo),
+      body: usage.ledgerComment({ v: 1, role, ref: 'none', at: at(hoursAgo), session: `s${id}`, weighted, turns: 1, subagents: 0, minutes: 1 }),
+    })
+    const comments: Record<number, object[]> = {
+      151: [comment(1, 'qa', 1000, 30), comment(2, 'builders', 2000, 6)],
+      1700: [comment(3, 'fix', 400, 2)],
+    }
+    const calls: string[] = []
+    const api = async (route: string, params: { issue_number?: number; state?: string; page?: number }) => {
+      calls.push(`${route} ${params.issue_number ?? params.state}`)
+      if (route.endsWith('/issues')) return [fresh, full, old]
+      return params.page === 1 ? comments[params.issue_number as number] : []
+    }
+    const l = await status.collectLedger(api, now - DAY)
+    expect(l.number).toBe(1700)
+    expect(l.numbers).toEqual([151, 1700])
+    expect(l.runs).toBe(2)
+    expect(l.total).toBe(2400)
+    expect(calls[0]).toBe('GET /repos/{owner}/{repo}/issues all')
+  })
+})

@@ -11,16 +11,22 @@ import { upmixPanner } from '../scrim/synth'
 import { SCORES, scoreIdFor } from '../scores'
 import {
   ARCADE_SOUNDS, AUTO_FIRE_DB, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
-  CHAIN, ROAR, ROAR_BIOMES, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
+  CHAIN, RAIN, ROAR, ROAR_BIOMES, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
   roarGain, roarHz, roarUpdateDue, rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
   type ArcadeSoundId, type BiomeReverb, type RoarAim, type VoiceState, type WindRamp,
 } from '../sfxDesign'
+import { AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceDetail, type AmbienceSpec, type AmbienceState } from '../ambience'
 import type { Placement, SfxEngine, UiSound, VoiceStats } from '../sfx'
+import { AMBIENCE_KIT, type WorldAmbienceDraw } from './ambience'
 import { bakeBank, type Bank } from './bake'
+import { spatial } from '../spatial'
 import type { BakeSpec } from './recipes'
 
 /** Its loader (`musicEngine.ts` / `sfx.ts`) waits on it: `?theme=` options are lazy chunks of their own. */
 export { themesReady } from '../scores'
+/** For the offline render (`testing/audioRender.ts`): imported there, `sfxDesign.ts` would split out of this chunk into one of its own. */
+export { FIREWORK_BIOMES, KILL_SOUNDS, roarLevel } from '../sfxDesign'
+export { AMBIENCE_LOOP_S } from '../ambience'
 
 interface Voice extends VoiceState {
   gain: GainNode
@@ -45,6 +51,8 @@ interface Graph {
   uiRoom: Room
   /** The FRENZY lift's own voice: a loop, never stolen. */
   lift: Voice
+  /** The world's ambience bed (#1446): one loop on two voices, half a loop apart and panned apart; never stolen. */
+  bed: [Voice, Voice]
   /** The ride wind: looped noise → band-pass → gain, silent until `wind` opens it. */
   windSrc: AudioBufferSourceNode
   windBand: BiquadFilterNode
@@ -52,6 +60,9 @@ interface Graph {
   /** The rail rumble: the same noise → low band-pass → gain, aimed with the wind. */
   rumbleBand: BiquadFilterNode
   rumbleAmp: GainNode
+  /** Level 6's sprinklers (#1475): the same noise → high band-pass → gain, silent until `rain` opens it. */
+  rainBand: BiquadFilterNode
+  rainAmp: GainNode
   /** The Maelstrom's roar, on a `ROAR_BIOMES` graph only. */
   roar: Roar | null
 }
@@ -80,7 +91,7 @@ let graph: Graph | null = null
 let bank: Bank | null = null
 let bankKey: string | null = null
 let bankSpec: BakeSpec | null = null
-/** `score:biome` of the last `prepare`. */
+/** `bankKeyOf` of the last `prepare`. */
 let wanted: string | null = null
 let baking: { key: string; promise: Promise<void> } | null = null
 let liftOn = false
@@ -117,9 +128,9 @@ const UI_VOICES = 2
 const VOICE_NODES = 4
 const ROOM_NODES = 3
 const BUS_NODES = 2 + 2 * ROOM_NODES
-const WIND_NODES = 5
+const WIND_NODES = 7
 const ROAR_NODES = 11
-const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + (g.roar ? ROAR_NODES : 0) + VOICE_NODES * (g.voices.length + g.uiVoices.length + 1)
+const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + (g.roar ? ROAR_NODES : 0) + VOICE_NODES * (g.voices.length + g.uiVoices.length + g.bed.length + 1)
 
 interface Room {
   verb: ConvolverNode
@@ -160,7 +171,8 @@ function ensureGraph(): Graph {
   for (let i = 0; i < UI_VOICES; i++) uiVoices.push(createVoice(ctx, uiOut, uiRoom.verb))
   graph = {
     ctx, channel: arcadeChannel, biome, out, uiOut, room: gameRoom, voices, uiVoices, uiRoom,
-    lift: createVoice(ctx, out, gameRoom.verb), ...createWind(ctx, out),
+    lift: createVoice(ctx, out, gameRoom.verb), bed: [createVoice(ctx, out, gameRoom.verb), createVoice(ctx, out, gameRoom.verb)],
+    ...createWind(ctx, out),
     roar: ROAR_BIOMES.includes(biome) ? createRoar(ctx, out) : null,
   }
   graphNodes += nodesOf(graph)
@@ -199,13 +211,25 @@ function createWind(ctx: BaseAudioContext, out: AudioNode) {
   rumbleBand.frequency.value = RUMBLE.minHz
   rumbleBand.Q.value = RUMBLE.q
   windSrc.connect(rumbleBand).connect(rumbleAmp).connect(out)
+  const rainAmp = ctx.createGain()
+  rainAmp.gain.value = 0
+  const rainBand = ctx.createBiquadFilter()
+  rainBand.type = 'bandpass'
+  rainBand.frequency.value = RAIN.hz
+  rainBand.Q.value = RAIN.q
+  windSrc.connect(rainBand).connect(rainAmp).connect(out)
   windSrc.start()
   windRamp.speed = 0
   windRamp.at = -Infinity
-  return { windSrc, windBand, windAmp, rumbleBand, rumbleAmp }
+  rainRamp.speed = 0
+  rainRamp.at = -Infinity
+  onRails = true
+  return { windSrc, windBand, windAmp, rumbleBand, rumbleAmp, rainBand, rainAmp }
 }
 
 const windRamp: WindRamp = { speed: 0, at: -Infinity }
+/** The rain's last level, on the wind's throttle. */
+const rainRamp: WindRamp = { speed: 0, at: -Infinity }
 
 /** Not a multiple of the wind's loop, nor of the LFOs' periods: no repeat lines up with another. */
 const ROAR_LOOP_S = 4.7
@@ -289,15 +313,29 @@ function setMaelstrom(level: number, pan: number) {
   }
 }
 
-function setWind(speed: number) {
+function setRain(level: number) {
   if (!graph) return
   try {
     const t = clock()
-    if (!windUpdateDue(speed, t, windRamp)) return
+    if (!windUpdateDue(level, t, rainRamp)) return
+    graph.rainAmp.gain.setTargetAtTime(level * RAIN.maxGain, t, RAIN.smoothS)
+  } catch (e) {
+    dropSound('rain', e)
+  }
+}
+let onRails = true
+
+function setWind(speed: number, rails = true) {
+  if (!graph) return
+  try {
+    const t = clock()
+    const railsChanged = rails !== onRails
+    onRails = rails
+    if (!windUpdateDue(speed, t, windRamp) && !railsChanged) return
     graph.windBand.frequency.setTargetAtTime(windHz(speed), t, WIND.smoothS)
     graph.windAmp.gain.setTargetAtTime(windGain(speed), t, WIND.smoothS)
     graph.rumbleBand.frequency.setTargetAtTime(rumbleHz(speed), t, WIND.smoothS)
-    graph.rumbleAmp.gain.setTargetAtTime(rumbleGain(speed), t, WIND.smoothS)
+    graph.rumbleAmp.gain.setTargetAtTime(rails ? rumbleGain(speed) : 0, t, WIND.smoothS)
   } catch (e) {
     dropSound('wind', e)
   }
@@ -320,17 +358,105 @@ function setChain(rate: number) {
   }
 }
 
+const bed: AmbienceState = { on: false, frenzy: false, bossUntil: -Infinity }
+/** The bed's gain last aimed at; -1 while it isn't playing. */
+let bedAimed = -1
+/** The playing bed's world's levels and schedule, from the bank that baked it. */
+let bedSpec: AmbienceSpec | undefined
+/** The bed's fades' time constant: a fade of `fadeS` is three of them. */
+const BED_TAU = AMBIENCE_DUCK.fadeS / 3
+const detail: AmbienceDetail = { at: Infinity, variant: 0, rate: 1, x: 0, z: 0 }
+const detailPlace: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
+let detailRng = createRng(1)
+
+/** False until the level's bank has its bed: `ambience` asks again next frame. */
+function startBed(g: Graph): boolean {
+  const buffer = bank?.get('ambience')?.[0]
+  const spec = bankSpec?.ambience?.spec
+  if (!buffer || !spec) return false
+  const t = clock()
+  bedSpec = spec
+  for (let i = 0; i < g.bed.length; i++) {
+    const v = g.bed[i]
+    // A Retry inside the old bed's fade would otherwise start a second loop on the same voice gain.
+    v.src?.stop()
+    v.src?.disconnect()
+    const src = g.ctx.createBufferSource()
+    src.buffer = buffer
+    src.loop = true
+    src.connect(v.gain)
+    v.gain.gain.setValueAtTime(0, t)
+    v.pan.pan.setValueAtTime(i ? spec.width : -spec.width, t)
+    v.lp.frequency.setValueAtTime(20000, t)
+    v.send.gain.setValueAtTime(ARCADE_SOUNDS.ambience.send, t)
+    src.start(t, (i * buffer.duration) / 2)
+    v.src = src
+  }
+  bedAimed = 0
+  detailRng = createRng(hashString(`ambience:${g.biome}`))
+  nextAmbienceDetail(spec, t, detailRng, detail)
+  return true
+}
+
+function stopBed(g: Graph) {
+  const t = clock()
+  for (let i = 0; i < g.bed.length; i++) {
+    const v = g.bed[i]
+    if (!v.src) continue
+    v.gain.gain.cancelScheduledValues(t)
+    v.gain.gain.setTargetAtTime(0, t, BED_TAU)
+    v.src.stop(t + AMBIENCE_DUCK.fadeS * 3)
+  }
+  bedAimed = -1
+}
+
+/** Every frame of a level (`LevelAudio`): starts the bed once the bank has it, aims its level and places the next detail. */
+function setAmbience(on: boolean) {
+  bed.on = on
+  const g = graph
+  if (!g || (!on && bedAimed < 0)) return
+  try {
+    if (!on) {
+      stopBed(g)
+      return
+    }
+    if (bedAimed < 0 && !startBed(g)) return
+    const spec = bedSpec!
+    const t = clock()
+    const gain = ambienceGain(spec, bed, t)
+    if (gain !== bedAimed) {
+      for (const v of g.bed) v.gain.gain.setTargetAtTime(gain, t, BED_TAU)
+      bedAimed = gain
+    }
+    if (t < detail.at) return
+    // A ducked bed skips its details rather than queue them.
+    if (!bed.frenzy && t >= bed.bossUntil) {
+      // Placed around the rider at a typical 16:9 screen's half-width (`spatial`'s tan of half the horizontal fov, 1): details have no camera.
+      play('ambience.detail', 0, detail.variant, detail.rate, spec.detailDb ?? 0, spatial(detail.x, detail.z, 1, detailPlace))
+    }
+    nextAmbienceDetail(spec, t, detailRng, detail)
+  } catch (e) {
+    dropSound('ambience', e)
+  }
+}
+
+function duckBedForBoss() {
+  if (isAudioReady()) bed.bossUntil = clock() + AMBIENCE_DUCK.bossHoldS
+}
+
 /** Fades out what still rings (a launch blip under a biome swap) instead of cutting it, then disconnects; another or a finished context's graph goes at once. */
 function disposeGraph() {
   const g = graph
   if (!g) return
   graph = null
   liftOn = false
+  bed.frenzy = false
+  bedAimed = -1
   lastClank = -Infinity
   const fade = g.ctx === audioContext() && g.ctx.state !== 'closed'
   const t = fade ? clock() : 0
   const end = t + 2 * STEAL_FADE_S
-  const voices = [...g.voices, ...g.uiVoices, g.lift]
+  const voices = [...g.voices, ...g.uiVoices, g.lift, ...g.bed]
   for (const v of voices) {
     release(v.src)
     try {
@@ -342,7 +468,7 @@ function disposeGraph() {
   const disconnect = () => {
     for (const v of voices) for (const n of [v.src, v.gain, v.lp, v.pan, v.send]) n?.disconnect()
     for (const r of [g.room, g.uiRoom]) for (const n of [r.verb, r.tone, r.ret]) n.disconnect()
-    for (const n of [g.windSrc, g.windBand, g.windAmp, g.rumbleBand, g.rumbleAmp, g.out, g.uiOut]) n.disconnect()
+    for (const n of [g.windSrc, g.windBand, g.windAmp, g.rumbleBand, g.rumbleAmp, g.rainBand, g.rainAmp, g.out, g.uiOut]) n.disconnect()
     if (g.roar) for (const n of Object.values(g.roar)) n.disconnect()
     graphNodes -= nodesOf(g)
   }
@@ -358,7 +484,8 @@ function disposeGraph() {
   }
 }
 
-function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null): BakeSpec {
+/** `ambience`: the level's world's drawing (#1446), from its chunk (`World.ambience`): only that world downloads it. */
+function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null, ambience?: WorldAmbienceDraw): BakeSpec {
   const id = scoreIdFor(scoreId)
   const song = compile(SCORES[id])
   const section = barSection(song)!
@@ -371,8 +498,16 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null):
     boss: !!config?.boss,
     fireworks: FIREWORK_BIOMES.includes(levelBiome),
     barker: !!config?.barkerCall,
+    ambience: config && ambience ? ambience(AMBIENCE_KIT) : null,
+    shelfBreak: !!config?.mechanics?.shelfBreak,
+    overflow: !!config?.mechanics?.overflow,
+    duneSlip: !!config?.enemies.some((w) => w.slip),
   }
 }
+
+/** `score:biome`, plus `:amb` for a level's bank baked with its world's ambience: a bank without it never satisfies a request for it. */
+const bankKeyOf = (level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw) =>
+  `${scoreIdOf(level)}:${levelBiome}${level && ambience ? ':amb' : ''}`
 
 const scoreIdOf = (level: string | null) => (level && SCORES[level] ? level : 'title')
 
@@ -384,9 +519,9 @@ function install(key: string, spec: BakeSpec, baked: Bank) {
 }
 
 /** Offline renders (`npm run audio:render -- --launch`): bakes a level's bank now, to land at a scripted moment of the render. */
-export async function prebake(level: string, levelBiome: BiomeType): Promise<() => void> {
-  const key = `${scoreIdOf(level)}:${levelBiome}`
-  const spec = bakeSpec(scoreIdOf(level), levelBiome, level)
+export async function prebake(level: string, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<() => void> {
+  const key = bankKeyOf(level, levelBiome, ambience)
+  const spec = bakeSpec(scoreIdOf(level), levelBiome, level, ambience)
   const baked = await bakeBank(spec, BAKE_RATE, hashString(key))
   return () => {
     wanted = key
@@ -395,15 +530,15 @@ export async function prebake(level: string, levelBiome: BiomeType): Promise<() 
 }
 
 /** A bake installs only if it is still the one `wanted`: a menu's and a level's prepare can overlap. */
-function prepare(level: string | null, levelBiome: BiomeType): Promise<void> {
-  const key = `${scoreIdOf(level)}:${levelBiome}`
+function prepare(level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void> {
+  const key = bankKeyOf(level, levelBiome, ambience)
   wanted = key
   if (bank && bankKey === key) {
     if (isAudioReady()) ensureGraph()
     return Promise.resolve()
   }
   if (baking?.key === key) return baking.promise
-  const spec = bakeSpec(scoreIdOf(level), levelBiome, level)
+  const spec = bakeSpec(scoreIdOf(level), levelBiome, level, ambience)
   const promise = bakeBank(spec, isAudioReady() ? audioContext().sampleRate : BAKE_RATE, hashString(key))
     .then((baked) => {
       if (wanted === key) install(key, spec, baked)
@@ -494,6 +629,7 @@ function setLift(on: boolean) {
   if (on === liftOn) return
   if (on && !bank?.get('frenzyLift')) return
   liftOn = on
+  bed.frenzy = on
   try {
     if (on) {
       // Starts on a beat, at that beat's place in the one-bar loop, so it stays on the score's bar.
@@ -557,9 +693,15 @@ export const arcadeSfx: SfxEngine = {
   frenzy: () => playOnBeat('frenzy'),
   frenzyLift: setLift,
   waveIncoming: () => playOnBeat('waveTell'),
-  bossArrival: (at) => playOnBeat('bossArrival', at),
+  bossArrival: (at) => {
+    duckBedForBoss()
+    playOnBeat('bossArrival', at)
+  },
   bossHit: (hpFraction, at) => void play('bossHit', 0, 0, bossHitRate(hpFraction), 0, at),
-  bossDefeat: (at) => void play('bossDefeat', 0, 0, 1, 0, at),
+  bossDefeat: (at) => {
+    duckBedForBoss()
+    play('bossDefeat', 0, 0, 1, 0, at)
+  },
   fireworkWhistle(flightS, timeScale) {
     const s = fireworkWhistleS(flightS, timeScale)
     let v = 0
@@ -573,17 +715,37 @@ export const arcadeSfx: SfxEngine = {
   countdown: (go) => void play(go ? 'countGo' : 'countReady'),
   wind: setWind,
   chain: setChain,
+  ambience: setAmbience,
   maelstrom: setMaelstrom,
   rideLaunch: () => void play('rideLaunch'),
   trackSwitch: () => void play('trackSwitch'),
+  duneSlip: (at) => void play('duneSlip', 0, 0, 1, 0, at),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
   bell: (at) => void play('bellClang', 0, 0, 1, 0, at),
+  whaleSong: (at) => void play('whaleSong', 0, 0, 1, 0, at),
+  whaleRam: (at) => void play('whaleRam', 0, 0, 1, 0, at),
+  ropeBite: (at) => void play('ropeBite', 0, 0, 1, 0, at),
+  cheer: (at) => void play('cheer', 0, 0, 1, 0, at),
+  fireBell: () => void play('fireBell'),
+  rain: setRain,
   barkerCall: () => void play('barkerBell'),
+  templeHorn: (at) => void play('templeHorn', 0, 0, 1, 0, at),
+  cloudTear: () => void play('cloudTear'),
+  echoPing: () => void play('echoPing'),
+  geodeHum: (at) => void play('geodeHum', 0, 0, 1, 0, at),
+  geodeSing: (at) => void play('geodeSing', 0, 0, 1, 0, at),
+  iceBreak: (at) => void play('iceBreak', 0, 0, 1, 0, at),
+  rogueWave: () => void play('rogueWave'),
+  overflowRumble: () => void play('overflowRumble'),
+  jellyCharge: (charge: number) => void play('jellyCharge', 0, charge > 1 ? 1 : 0),
+  jellyPop: () => void play('jellyPop'),
   nodeCount: () => graphNodes,
   killsPlayed: () => killsPlayed,
   voices: () => stats,
   dispose(level) {
     setLift(false)
+    setAmbience(false)
+    bed.bossUntil = -Infinity
     // A menu may already have asked for its own sounds: leave those alone, but silence the ride wind.
     if (level !== undefined && !wanted?.startsWith(`${scoreIdOf(level)}:`)) {
       setWind(0)

@@ -3,6 +3,7 @@ import { campaignScoreLimits, scoreLimits } from '@/levels/scoreLimits'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES } from '@/levels/scoring'
 import { SHELL_COUNT } from '@/levels/environments/biomes/themePark/ringTheBell'
+import { stonePests } from '@/levels/scoreSources'
 import { LEVEL_LIMITS } from './levelLimits'
 
 describe('api level limits', () => {
@@ -13,8 +14,9 @@ describe('api level limits', () => {
   it('allow every kill at 5× on Theme Park, its golden balloons, hidden golden target, every balloon called and Ring the Bell\'s shells included', () => {
     const level1 = getLevelConfig('level1')!
     // The shells count only while the striker is the registry's own data: moved into the world chunk, the bound would drop them.
-    expect(level1.ride?.highStriker).toBeTruthy()
-    const balloons = 160 * SCORE_VALUES.balloon
+    expect(level1.mechanics?.highStriker).toBeTruthy()
+    // 135 wave balloons and the balloon animals' 30 loose ones (#1608).
+    const balloons = (135 + 30) * SCORE_VALUES.balloon
     expect(scoreLimits(level1).maxScore).toBe((level1.maxScore + 3 * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + balloons - balloons / 5 + SHELL_COUNT * BELL_SHELL.score) * 5)
   })
 
@@ -25,6 +27,7 @@ describe('api level limits', () => {
     const everyRun = level6.enemies.filter((w) => !w.route).reduce((n, w) => n + w.count, 0)
     const medusa = scoreLimits({ ...level6, enemies: [] }).maxKills
     expect(LEVEL_LIMITS.level6.maxKills).toBe(everyRun + v8[0].count + medusa)
-    expect(LEVEL_LIMITS.level6.maxScore).toBe((level6.maxScore + GOLDEN_TARGET.score) * 5)
+    // Stone pests (#1892): any of its pests shattered in the Medusa's gaze.
+    expect(LEVEL_LIMITS.level6.maxScore).toBe((level6.maxScore + GOLDEN_TARGET.score + stonePests.maxScore!(level6)) * 5)
   })
 })

@@ -1,9 +1,11 @@
 import { useRef, useState, useCallback, useEffect, useContext, useMemo } from 'react'
+import { hitRadiusOf } from './hitRadius'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { gameTime } from '@/core/gameClock'
-import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { registerCollisionTarget, unregisterCollisionTarget, type HitInfo } from '@/combat/CollisionManager'
+import { READ_THE_WIND } from '@/levels/scoring'
 import type { EnemyType } from '@/types/level'
 import { registerE2EEnemy, unregisterE2EEnemy } from '@/testing/e2eState'
 import { PHOTO_SUBJECT } from '@/canvas/ridePhotoPose.hot'
@@ -13,14 +15,20 @@ import type { WallSlot } from '@/entities/spawning/enemyPlacement'
 import type { SwimOrbit } from '@/entities/spawning/swimOrbit'
 import type { EnemyFloor } from '@/entities/spawning/darkFloor'
 import type { SandWake } from '@/entities/spawning/sandWake'
+import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { Squad } from '@/entities/spawning/surveillance'
-import { DEATH_STYLES, FREEZE_DEATH_LAYERS, type DeathStyle } from '@/effects/deathStyles'
+import type { Roost } from './batRoost'
+import type { Flock } from './puffFlock'
+import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
+import { DEATH_STYLES, FREEZE_DEATH_LAYERS, STONE_SHATTER_DEATH_STYLE, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 import { createStatue, shatter, standing, statueDrop, type Statue } from '@/combat/flashFreeze'
 import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
-import { breakIce, freezeInto, freezesOn, statueGone } from './iceStatue'
+import { breakIce, freezeInto, freezesOn, scoreShatter, statueGone } from './iceStatue'
+import { STONE_GAZE } from '@/combat/stoneGaze'
+import { setStone, stoneAt } from './stonePest'
 import { markDown } from './enemyDown'
 
 export interface EnemyProps {
@@ -37,21 +45,46 @@ export interface EnemyProps {
   wall?: WallSlot
   /** A swimmer's circle through `spawnPosition`, placed clear of the world (`spawning/swimOrbit.ts`). */
   orbit?: SwimOrbit
+  /** A shark surfing the Rogue Wave (#1375): its mark along the crest (`rogueWave.hot.ts` `surfPoint`). */
+  surf?: number
+  /** A shark that hunts the nearest flying-fish shoal (#1614, `EnemyWave.hunts`, `shoalFlee.hot.ts`). */
+  hunts?: boolean
+  /** A flying fish waiting under the water in its shoal till a shark sets it off (#1614, `EnemyWave.shoal`). */
+  shoal?: boolean
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
+  /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */
+  after?: number
   /** Travels under the sand to `spawnPosition` first (#1361, `spawning/sandWake.ts`). */
   wake?: SandWake
+  /** Sits on this crash pad until it opens, then flies off it (#1394, `spawning/padFlight.hot.ts`): level 6's rats. */
+  pad?: CrashPad
   /** Hunts with its wave's squad (#1404, level 7's Spotted!, `entities/spawning/surveillance.ts`); `spotter`: it carries the searchlight. */
   squad?: Squad
   spotter?: boolean
+  /** Hangs asleep in its wave's roost (#1610, level 10's bats, `batRoost.ts`); `roostIndex`: its bat there. */
+  roost?: Roost
+  roostIndex?: number
+  /** Drifts together with its wave's storm puffs into thunderheads (#1401, `EnemyWave.merge`, `puffMerge.ts`). */
+  flock?: Flock
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */
   bonus?: boolean
+  /** From a wave in the dark (#1410, `EnemyWave.echo`): hidden there till an echo shows it, and an Echo! on a kill while it does (`Bat.tsx`). */
+  echo?: boolean
+  /** Stands on level 8's rope bridge at this spot (#1417, `biomes/jungle/ropeBridge.ts`) and falls with it when it is cut. */
+  bridge?: BridgeSlot
+  /** Drawn, hit and burst at this size (default 1): level 1's balloons in the Hall of Mirrors' tube (#1369). */
+  scale?: number
+  /** The hit sphere's widening on top of `scale`, which draws too (a thunderhead is hit 2x wider than the puff, #1401). */
+  radiusScale?: number
   /** A balloon's callable colour (the Barker's Call, #1367), dealt by the spawner in wave order (`barkerCall.ts` `balloonColour`). */
   colour?: number
+  /** A billboard bot a repair drone rebuilt (#1613, `botRepair.hot.ts`): it flickers on, and is never rebuilt again. */
+  rebuilt?: boolean
 }
 
 export interface EnemyEntry {
@@ -68,17 +101,29 @@ interface EnemyBaseProps extends EnemyProps {
     spawnPos: THREE.Vector3,
     time: number,
     delta: number,
-  ) => void | 'escaped'
-  /** Its hit reaction (#463): called once as it is shot, to pose it for the kill pop (an imp throws its arms up). */
+  ) => void | 'escaped' | 'fell' | 'doomed'
+  /**
+   * Called once as it is shot, before its kill pop starts: its hit reaction (#463, an imp throws its arms up), or what its
+   * kill sets off in the world (#1613: a billboard bot calls a repair drone, a repair drone drops its job). Its group is
+   * still where it was hit.
+   */
   onHit?: () => void
   /** Points over `scoreValue` the hit earns and its popup's label, asked as it is shot (a sand wake unearthed, #1361). */
   killBonus?: () => KillBonus | null
   /** Its burst instead of its type's (a golden balloon pops in gold). */
   deathStyle?: DeathStyle
-  /** Game seconds after it mounts that it appears (a swarm's later group, #928): hidden, no target and still until then. */
-  after?: number
+  /**
+   * Asked each frame, and answering the same once it leaves 'wait': hidden, still and no target while 'wait', then shown
+   * ('go') or unmounted unseen and uncounted ('gone'). A balloon animal's loose balloons, mounted with it and let go as it pops (#1608).
+   * For targets pre-mounted with a parent; an enemy mounted when it appears goes through `joinEnemy`.
+   */
+  release?: () => 'wait' | 'go' | 'gone'
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
+  /** Called on each hit before the kill: true when it takes the hit and lives on (a jellyfish charging, #1374). */
+  absorbHit?: () => boolean
+  /** Asked as it is shot on a Flash Freeze level: true when its kill leaves no statue (a snowman a brute has picked up, #1609). */
+  noStatue?: () => boolean
 }
 
 /**
@@ -90,7 +135,9 @@ interface EnemyBaseProps extends EnemyProps {
  * Death is the shared kill pop (`killPop.ts`): on hit the enemy is scored immediately, stops moving and
  * flashes white at 1.2x scale for ENEMY_HIT_FLASH_MS (game time); then it emits
  * 'enemy:killed', plays its type's death effect (`effects/deathStyles.ts`) and unmounts.
- * An enemy whose `updatePosition` returns 'escaped' unmounts at once, unscored, through `onEscape`.
+ * An enemy whose `updatePosition` returns 'escaped' unmounts at once, unscored, through `onEscape`; 'fell', it is killed
+ * where it is, scored with its `killBonus` like a shot one (a rider of level 8's cut rope bridge, #1417); 'doomed', it
+ * stops being a target and goes on moving until it falls, so the model player spends no shot on a kill already made.
  * A bystander is shot like an enemy but puffs out at once through `hitBystander`, with no kill pop.
  * On a Flash Freeze level (#1381, `combat/flashFreeze.ts`) the kill pop ends in a breath of frost instead of the burst, and
  * the enemy stays as an ice statue (`kind: 'statue'`, its own hit sphere) that takes any shot from behind it: a flier hangs,
@@ -111,11 +158,18 @@ export default function EnemyBase({
   updatePosition,
   onHit,
   killBonus,
-  deathStyle = DEATH_STYLES[type],
+  deathStyle: style = DEATH_STYLES[type],
   after = 0,
+  release,
+  scale = 1,
+  radiusScale = 1,
   pointsAtHit,
+  absorbHit,
+  noStatue,
   colour,
 }: EnemyBaseProps) {
+  const deathStyle = useMemo(() => scaleDeathStyle(style, scale), [style, scale])
+  const hitRadius = hitRadiusOf(radius, scale, radiusScale)
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
   const aliveRef = useRef(true)
@@ -123,7 +177,8 @@ export default function EnemyBase({
   const clockAt = useRef<number | null>(null)
   const [entered, setEntered] = useState(!entry)
   const waitLeft = useRef(after)
-  const [waiting, setWaiting] = useState(after > 0)
+  const [waiting, setWaiting] = useState(after > 0 || release !== undefined)
+  const waitingRef = useRef(waiting)
   // Mount-time only: a re-render (e.g. `entered` flipping) must not move the enemy back.
   const [startPosition] = useState((): [number, number, number] => {
     const p = entry?.from ?? spawnPosition
@@ -138,9 +193,13 @@ export default function EnemyBase({
   const [frozen, setFrozen] = useState(false)
   const statue = useRef<Statue | null>(null)
   const frozeAtY = useRef(0)
+  const statueless = useRef(false)
   const heightFn = useContext(TerrainContext)
   const iceId = `${id}:ice`
   const frostStyle = useMemo((): DeathStyle => ({ ...deathStyle, layers: FREEZE_DEATH_LAYERS, flash: 0 }), [deathStyle])
+  // The Medusa's gaze (#1892): stone and still while it holds it.
+  const stone = useRef(false)
+  const shotStone = useRef(false)
 
   const endStatue = useCallback(() => {
     statue.current = null
@@ -159,36 +218,43 @@ export default function EnemyBase({
     endStatue()
   }, [endStatue])
 
-  const kill = useCallback(() => {
-    if (!aliveRef.current) return
+  const kill = useCallback((hit?: HitInfo) => {
+    // Stone breaks on one hit, whatever its armour.
+    if (!aliveRef.current || (!stone.current && absorbHit?.())) return
     aliveRef.current = false
+    shotStone.current = stone.current
     unregisterCollisionTarget(id)
     if (meshRef.current) markDown(meshRef.current)
     const bonus = killBonus?.()
+    statueless.current = noStatue?.() ?? false
     onHit?.()
-    pop.label = bonus?.label
-    startKillPop(pop, meshRef.current, (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0))
-  }, [id, scoreValue, pointsAtHit, onHit, killBonus, pop])
+    // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
+    const read = hit?.windRead === true
+    pop.label = read ? READ_THE_WIND.label : bonus?.label
+    const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0)
+    startKillPop(pop, meshRef.current, points)
+  }, [id, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
     const group = meshRef.current
-    if (group && freezes) {
+    if (group && freezes && !statueless.current) {
       finishKillPop(pop, group, group.position.clone(), frostStyle, { label: pop.label })
       onKill(id)
       freezeInto(group)
-      statue.current = createStatue(group.position, radius, ENEMY_PLACEMENT[type].surface === 'air' ? 'drop' : 'sink')
+      statue.current = createStatue(group.position, hitRadius, ENEMY_PLACEMENT[type].surface === 'air' ? 'drop' : 'sink')
       frozeAtY.current = group.position.y
-      registerCollisionTarget({ id: iceId, getPosition: () => group.position, radiusSq: radius * radius, onHit: shatterStatue, kind: 'statue' })
+      registerCollisionTarget({ id: iceId, getPosition: () => group.position, radiusSq: hitRadius * hitRadius, onHit: shatterStatue, kind: 'statue' })
       setFrozen(true)
       return
     }
     if (group) {
-      finishKillPop(pop, group, group.position.clone(), deathStyle, { label: pop.label })
+      finishKillPop(pop, group, group.position.clone(), shotStone.current ? STONE_SHATTER_DEATH_STYLE : deathStyle, { label: pop.label })
+      if (shotStone.current) scoreShatter(group.position, STONE_GAZE.shatterBonus)
       onKill(id)
     }
     setAlive(false)
-  }, [id, deathStyle, onKill, pop, freezes, frostStyle, radius, type, iceId, shatterStatue])
+  }, [id, deathStyle, onKill, pop, freezes, frostStyle, hitRadius, type, iceId, shatterStatue])
 
   /** A statue's game seconds: it drops or sinks, and goes once fallen (a dropped one breaks on the snow, no bonus). */
   const tickStatue = useCallback((s: Statue, group: THREE.Object3D, dt: number) => {
@@ -226,12 +292,12 @@ export default function EnemyBase({
     registerCollisionTarget({
       id,
       getPosition,
-      radiusSq: radius * radius,
+      radiusSq: hitRadius * hitRadius,
       onHit: bystander ? spare : kill,
       ...(bystander ? { kind: 'bystander' as const } : bonus ? { kind: 'bonus' as const } : {}),
     })
     return () => unregisterCollisionTarget(id)
-  }, [id, radius, kill, spare, bystander, bonus, entered, waiting])
+  }, [id, hitRadius, kill, spare, bystander, bonus, entered, waiting])
 
   // Unregister when dead
   useEffect(() => {
@@ -244,9 +310,9 @@ export default function EnemyBase({
   useEffect(() => {
     // A statue is no enemy (#1381): the readability probes and the e2e counts leave it.
     if (!alive || frozen || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, colour)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, scale, colour)
     return () => unregisterE2EEnemy(id)
-  }, [alive, frozen, waiting, id, type, bonus, colour])
+  }, [alive, frozen, waiting, id, type, bonus, scale, colour])
 
   useFrame(() => {
     const { phase, timeScale } = useGameStore.getState()
@@ -258,10 +324,22 @@ export default function EnemyBase({
     const moved = Math.max(0, now - (clockAt.current ?? now))
     clockAt.current = now
 
+    const go = release?.()
+    if (go === 'wait') return
+    if (go === 'gone') {
+      aliveRef.current = false
+      setAlive(false)
+      return
+    }
+    if (go && waitingRef.current) {
+      waitingRef.current = false
+      setWaiting(false)
+    }
     if (waitLeft.current > 0) {
       waitLeft.current -= moved
       if (waitLeft.current > 0) return
       // Its first pose before the frame it shows in.
+      waitingRef.current = false
       setWaiting(false)
     }
     if (entry && entryT.current < 1) {
@@ -269,8 +347,19 @@ export default function EnemyBase({
       entryPoint(meshRef.current.position, entry.from, spawnPosition, entryT.current, entry.spin)
       if (entryT.current === 1) setEntered(true)
     } else if (aliveRef.current) {
+      // It moves on the frame the stone takes it, so a pest caught as it lands stands on the ground, not at its landing spot
+      // (a rat's spot is its feet's height under its body: in the stone it sat sunk into the gym's mats, #1900).
+      const held = stone.current
+      if (!bystander && !bonus && stoneAt(meshRef.current.position) !== stone.current) {
+        stone.current = !stone.current
+        setStone(meshRef.current)
+      }
+      if (held && stone.current) return
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
-      if (updatePosition(meshRef.current, spawnPosition, now, moved) === 'escaped') {
+      const outcome = updatePosition(meshRef.current, spawnPosition, now, moved)
+      if (outcome === 'fell') kill()
+      else if (outcome === 'doomed') unregisterCollisionTarget(id)
+      else if (outcome === 'escaped') {
         aliveRef.current = false
         unregisterCollisionTarget(id)
         setAlive(false)
@@ -288,7 +377,7 @@ export default function EnemyBase({
 
   return (
     <group ref={meshRef} name={PHOTO_SUBJECT} position={startPosition} visible={!waiting}>
-      {children}
+      {scale === 1 ? children : <group scale={scale}>{children}</group>}
     </group>
   )
 }

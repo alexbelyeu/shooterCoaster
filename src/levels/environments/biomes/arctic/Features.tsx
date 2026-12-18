@@ -7,6 +7,7 @@ import IceCave from './IceCave'
 /** How much brighter the aurora burns per unit of the atmosphere's `lampGlow` (the polar night, #994). */
 const NIGHT_AURORA = 0.08
 
+/** The aurora, the ice cave and the Ice Fortress; the shelf break and the mammoth are mechanics (`mechanics/`). */
 export default function ArcticFeatures({ heightFn, groundFn, track, darkSections, atmosphere }: BiomeFeaturesProps) {
   return (
     <>

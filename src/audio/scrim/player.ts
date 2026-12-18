@@ -147,7 +147,7 @@ export function playScore(id: string, from = 0): void {
     bus,
     synth,
     session: synth.session(song, intensity),
-    scheduler: new ScoreScheduler(song, (ev, t) => track.session?.play(ev, t)),
+    scheduler: new ScoreScheduler(song, (ev, t, section) => track.session?.play(ev, t, section)),
     pausedAt: null,
     stopWarm: synth.warm(song),
     layers: layerGrid(song),
@@ -199,7 +199,7 @@ export function playSection(id: string, section: ScoreSection): void {
   if (track.section === section) return
   const song = sectionSong(songFor(id), section)
   if (!song) return
-  const scheduler = new ScoreScheduler(song, (ev, t) => track.session?.play(ev, t))
+  const scheduler = new ScoreScheduler(song, (ev, t, section) => track.session?.play(ev, t, section))
   if (!track.session) {
     track.next = { section, scheduler, at: 0, then: null }
     landSection(track)

@@ -1,101 +1,122 @@
-title    Lagoon Run
+title    Undertow Dub
 composer Claude (ShooterCoaster)
-about    Ocean (level3), Alex's pick (#391): calypso meets arcade in G major. A steel drum carries a 3+3+2 hook over a marimba ostinato, a tumbao FM bass, clave and timbales, with the sea washing in every eight bars. The last eight bars lift a tone. Layers: the steel-drum hook, marimba, bass, clave and the sea wash from the start, then the kit at 2x, horn-section stabs at 3x, straight hats at FRENZY.
-tempo    150
+about    Ocean (level3), rescored from the world sound table (#1438): island dub at 76 BPM, a one-drop riddim on two chords (A minor, D) mixed live the way a dub engineer would. The melodica sings over a round fretless bass, a muted guitar skank through a spring tank and an organ bubble; parts drop out and come back as echo throws. Layers: melodica, bass and skank from the start, the one-drop kit at 2x, the organ bubble and a horn section answering at 3x, a steppers kick and the dub siren at FRENZY. Under the Kraken it dubs out: drums and the riddim an octave down, everything else only as long echo throws, the spring tank kicked.
+tempo    76
 beats    4
-steps    2
-reverb   0.3
+steps    4
+swing    0.12
+reverb   0.22
 
-# untagged voices are the base layer, the hook among them (layers only add); the intro plays every layer
-voice mar    marimba   vol=0.36 pan=0.35
-voice bass   fmbass    vol=0.64 gate=0.8
-voice clave  clave     vol=0.34 pan=-0.4
-voice wash   surf      vol=0.3  pan=0.2
-voice hit    orchhit   vol=0.36 pan=0.1
-voice kick   kick      vol=0.85 layer=drums
-voice rim    rim       vol=0.42 pan=0.1 layer=drums
-voice shake  shaker    vol=0.36 pan=-0.35 layer=drums
-voice timb   timbale   vol=0.4  pan=0.3 layer=drums
-voice crash  crash     vol=0.32 pan=-0.2 layer=drums
-voice steel  steeldrum vol=0.9  pan=-0.05
-voice horns  brass     vol=0.32 pan=-0.35 center=B4 gate=0.5 layer=lead
-voice hat    hat909    vol=0.3  pan=0.4 layer=frenzy
+# untagged voices are the base layer, the melodica tune among them (layers only add); the intro plays every layer
+voice mel    melodica vol=0.8  echo=0.2 delay=3 fb=0.5
+voice bass   fretless vol=0.9  bright=0.7 gate=0.9
+voice skank  guitar   vol=0.5  pan=-0.3 center=E4 spring=0.45 echo=0.12 delay=3 fb=0.4
+voice bub    organ    vol=0.2  pan=0.35 center=E4 gate=0.45 layer=lead
+voice wash   surf     vol=0.22 pan=0.2
+voice tank   tomlo    vol=0.42 pan=-0.1 spring=1
+# the dub-out's throws: only the boss and the sting play them, into long feedback
+voice mthrow melodica vol=0.55 pan=0.15 echo=1 delay=3 fb=0.72
+voice sthrow guitar   vol=0.38 pan=-0.4 center=E4 spring=0.8 echo=1 delay=6 fb=0.68
+voice kick   kick     vol=0.85 layer=drums
+voice rim    rim      vol=0.5  pan=0.1 layer=drums
+voice hat    hat      vol=0.26 pan=0.35 layer=drums
+voice ohat   ohat     vol=0.2  pan=0.4 layer=drums
+voice horns  brass    vol=0.3  pan=-0.2 echo=0.25 delay=3 fb=0.45 layer=lead
+voice step   kick     vol=0.6  layer=frenzy
+voice siren  square   vol=0.12 pan=0.25 glide=0.18 echo=0.6 delay=4 fb=0.6 layer=frenzy
 
 pattern intro
-steel | D5 E5 F#5 A5 B5-- A5 | G5--- . . D5 . |
-wash  | x....... | ........ |
-timb  | ........ | x.x.xxXX |
-kick  | ........ | x...x.x. |
+mel   | .------- . E5 D5 C5 A4>--- |
+bass  | .------- .--- E2--- |
+tank  | X... .... .... .... |
+wash  | x... .... .... .... |
+kick  | .... .... x... .... |
+rim   | .... .... x... o.xX |
+siren | .------- A4- ~E5- ~A4- ~E5- |
 
-pattern A
-steel | G5-- D5-- B4- | C5 E5 G5 E5- C5 E5- | F#5-- A5-- F#5 E5 | D5 B4 G4 B4 D5--- |
-mar   | G4 B4 D5 B4 G4 B4 D5 B4 | C5 E5 G5 E5 C5 E5 G5 E5 | D5 F#5 A5 F#5 D5 F#5 A5 F#5 | G4 B4 D5 B4 G4 B4 D5 B4 |
-bass  | G2-- G2-- D2- | C3-- C3-- G2- | D2-- D2-- A2- | G2-- G2-- D2- |
-clave | x..x..x. | ..x.x... | x..x..x. | ..x.x... |
+# The riddim: Am7 and D, the bass carrying it, the kick and rim dropping together on beat three
+pattern R1
+mel   | .--- E5- D5 C5- A4--- . C5 D5 | E5>----- .------- . D5 | C5- A4- . G4 A4- C5--- D5- . E5 | F#5--- E5- D5>------- .- |
+bass  | .- A2-- C3 E3- . A2- G2 E2-- . | .- D3-- F#3 A3- . D3- C3 A2-- . | .- A2-- C3 E3- . A2- G2 E2-- . | .- D3-- F#3 A3- . A3- G3 E3- C3 . |
+skank | .--- [Am7]' .-- .--- [Am7]' .-- | .--- [D]' .-- .--- [D]' .-- | .--- [Am7]' .-- .--- [Am7]' .-- | .--- [D]' .-- .--- [D]' .-- |
+bub   | .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? | .- [D]?? [D]? .- [D]?? [D]? .- [D]?? [D]? .- [D]?? [D]? | .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? | .- [D]?? [D]? .- [D]?? [D]? .- [D]?? [D]? .- [D]?? [D]? |
+wash  | x... .... .... .... | _ | _ | _ |
+kick  | .... .... x... .... | % | % | % |
+rim   | .... .... x... .... | % | % | .... .... x... o.xX |
+hat   | x.ox x.ox x.ox x.ox | % | % | % |
+ohat  | _ | _ | _ | .... .... .... ..x. |
+horns | _ | .------- . A4 C5 D5- C5 A4- | _ | .------- . F#4 A4 B4- A4 F#4- |
+siren | A4- ~E5- ~A4- ~E5- ~A4- ~E5- ~A4- ~E5- | _ | _ | _ |
+step  | x... x... .... x... | % | % | % |
+
+pattern R2 from R1
+mel   | A5--- G5- E5 . G5- E5 D5- C5>-- | D5----- .----- A4 B4 C5 D5 | . E5- G5- E5- D5 C5- A4--- C5 D5 | E5--- F#5- E5 D5 E5>------- |
+horns | _ | .----- A4 C5 B4 A4 .----- | _ | .------- E4 F#4 A4- .--- |
 wash  | _ | _ | _ | _ |
-kick  | x...x... | % | % | % |
-rim   | ..x...x. | % | % | % |
-shake | xoxoxoxo | % | % | % |
-timb  | ........ | % | % | ....x.xx |
-crash | X....... | _ | _ | _ |
-horns | [G]-- [G]-- [G]- | [C]-- [C]-- [C]- | [D]-- [D]-- [D]- | [G]-- [G]-- [G]- |
-hat   | xxxxxxxx | % | % | % |
+siren | _ | _ | _ | _ |
 
-pattern A2 from A
-steel | G5-- D5-- B4- | C5 E5 G5 E5- C5 E5- | F#5-- A5-- C6 B5 | G5--- . D5 E5 F#5 |
-wash  | x....... | _ | _ | _ |
-crash | _ | _ | _ | _ |
+# Dub: the tune leaves, the skank and the melodica come back only as throws, the bubble drops for two bars
+pattern D1 from R1
+mute  step
+mel   | .------- .--- E5>--- | _ | .------- A5>- .----- | .--- G5>- E5>--- .----- |
+skank | .--- [Am7]'> .-- .--- [Am7]' .-- | .--- [D]' .-- .------- | .--- [Am7]' .-- .--- [Am7]'> .-- | .--- [D]' .-- .--- [D]'> .-- |
+bub   | _ | _ | .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? .- [Am7]?? [Am7]? | .- [D]?? [D]? .- [D]?? [D]? .- [D]?? [D]? .- [D]?? [D]? |
+horns | _ | .--- E5>- .--------- | _ | _ |
+siren | A4- ~E5- ~A4- ~E5- ~A4- ~E5- ~A4- ~E5- | _ | .------- A4- ~E5----- | _ |
 
-pattern B from A
-steel | B5-- G5-- E5- | C6-- G5-- E5 G5 | C#6-- A5-- G5- | F#5 E5 D5 C5 A4- F#4- |
-mar   | E5 G5 B5 G5 E5 G5 B5 G5 | C5 E5 G5 E5 C5 E5 G5 E5 | C#5 E5 A5 E5 C#5 E5 G5 E5 | D5 F#5 A5 F#5 C5 F#5 A5 F#5 |
-bass  | E2-- E2-- B2- | C3-- C3-- G2- | A2-- A2-- E2- | D2-- D2-- F#2- |
-horns | [Em]--- . [Em]-- | [C]--- . [C]-- | [A7]--- . [A7]-- | [D7]--- . [D7]-- |
-crash | X....... | _ | _ | _ |
+pattern R3 from R1
+mel   | A5- C6- B5 A5 G5- E5--- . D5 E5 . | F#5>------- .------- | E5- G5- A5- G5 E5 D5- C5 A4--- . | B4 C5 D5- E5>----- .----- |
+horns | _ | .------- A4- B4 A4 F#4--- | _ | .------- C5- B4 A4- G4 E4- |
+wash  | _ | _ | _ | _ |
+siren | _ | _ | _ | _ |
 
-pattern B2 from B
-steel | B5-- G5-- E5- | C6-- G5-- E5 G5 | C#6-- A5-- G5- | A5 F#5 D5 F#5 A5 B5 C6 A5 |
-timb  | ........ | % | % | x.x.xxXX |
+# The version: the bass and kick drop out for a bar, then the riddim comes back under the throws
+pattern D2 from D1
+mel   | .------- . E5>- .---- | _ | .--- D5>- .------- C5 D5 | E5>----- .------- . . |
+bass  | _ | .- D3-- F#3 A3- . D3- C3 A2-- . | .- A2-- C3 E3- . A2- G2 E2-- . | .- D3-- F#3 A3- . A3- G3 E3- C3 . |
+kick  | _ | .... .... x... .... | % | % |
+horns | _ | _ | .------- . E4 G4 A4>---- | _ |
+siren | _ | .------- A4- ~E5- ~A4- ~E5- | _ | _ |
+
+pattern R4 from R1
+mel   | .--- E5- D5 C5- A4--- . C5 D5 | E5>----- .------- . D5 | C5- A4- . G4 A4- C5--- D5- . E5 | F#5--- E5- D5- C5- B4- A4>-- . |
 
 play intro
-loop A A2 B B2 A A2 A+2 A2+2
+loop R1 R2 D1 R3 R1 R2 D2 R4
 
-# Boss section (#598): the Kraken. The steel-drum hook sinks into G minor over E-flat and F, orchestra hits on the
-# downbeats and a tighter kick; the sting surfaces in G major and the loop comes back.
+# Boss section (#598), the dub-out: drums and bass alone, the riddim an octave down, the melodica, skank and horns
+# only as long echo throws, the spring tank kicked on the Kraken's hits, the siren at FRENZY.
 pattern X
-steel | G5- Bb5- D6- Bb5- | Eb6- D6- Bb5- G5- | F5- A5- C6- A5 F5 | F#5--- D5--- |
-mar   | G4 Bb4 D5 Bb4 G4 Bb4 D5 Bb4 | Eb5 G5 Bb5 G5 Eb5 G5 Bb5 G5 | F4 A4 C5 A4 F4 A4 C5 A4 | D5 F#5 A5 F#5 D5 F#5 A5 F#5 |
-bass  | G2-- G2-- D2- | Eb2-- Eb2-- Bb2- | F2-- F2-- C3- | D2-- D2-- A2- |
-clave | x..x..x. | ..x.x... | x..x..x. | ..x.x... |
-wash  | x....... | _ | _ | _ |
-hit   | [Gm]!- .- .- .- | [Eb]!- .- .- .- | [F]!- .- .- .- | [D]!- .- [D]!- [D]!- |
-kick  | x...x.x. | % | % | x.x.x.xx |
-rim   | ..x...x. | % | % | % |
-shake | xoxoxoxo | % | % | % |
-timb  | ........ | % | % | x.x.xxXX |
-crash | X....... | _ | _ | _ |
-horns | [Gm]-- [Gm]-- [Gm]- | [Eb]-- [Eb]-- [Eb]- | [F]-- [F]-- [F]- | [D]-- [D]-- [D]- |
-hat   | xxxxxxxx | % | % | % |
+bass   | .- A1-- C2 E2- . A1- G1 E1-- . | .- D2-- F#2 A2- . D2- C2 A1-- . | .- A1-- C2 E2- . A1- G1 E1-- . | .- D2-- F#2 A2- . A2- G2 E2- C2 . |
+mthrow | .--- E5>- .--------- | _ | .------- A5>- .----- | _ |
+sthrow | _ | .--- [D]'> .---------- | _ | .------- . [D]'> .----- |
+tank   | X... .... .... .... | _ | X... .... .... .... | _ |
+kick   | x... .... x... .... | % | % | % |
+rim    | .... .... x... .... | % | % | .... .... x... .xXX |
+hat    | x... x.o. x... x.o. | % | % | % |
+horns  | _ | .------- A4>- .----- | _ | _ |
+siren  | A4- ~E5- ~A4- ~E5- ~A4- ~E5- ~A4- ~E5- | _ | _ | _ |
 
 pattern Y from X
-steel | D6- C6 Bb5 A5- G5- | Bb5- G5 Eb5 G5- Bb5- | C6- A5 F5 A5- C6- | D6--- C6- A5- |
-mar   | G4 Bb4 D5 Bb4 G4 Bb4 D5 Bb4 | Eb5 G5 Bb5 G5 Eb5 G5 Bb5 G5 | F4 A4 C5 A4 F4 A4 C5 A4 | D5 F#5 A5 C6 D5 F#5 A5 C6 |
-bass  | G2-- G2-- D2- | Eb2-- Eb2-- Bb2- | F2-- F2-- C3- | D2-- D2-- F#2- |
-hit   | [Gm]!- .- .- .- | [Eb]!- .- .- .- | [F]!- .- .- .- | [D7]!- .- [D7]!- [D7]!- |
-wash  | _ | _ | _ | _ |
-crash | _ | _ | _ | _ |
-horns | [Gm]-- [Gm]-- [Gm]- | [Eb]-- [Eb]-- [Eb]- | [F]-- [F]-- [F]- | [D7]-- [D7]-- [D7]- |
+mthrow | .------- . C6>- .---- | _ | .--- G5>- . E5>--- .---- | _ |
+sthrow | .--- [Am7]'> .---------- | _ | .--- [Am7]'> .---------- | .--- [D]'> .-- .--- [D]'> .-- |
+tank   | X... .... .... .... | X... .... .... .... | _ | X... .... X... .... |
+ohat   | _ | _ | _ | .... .... .... ..x. |
+horns  | _ | _ | _ | .------- F#4>- .----- |
+siren  | _ | _ | .------- A4- ~E5----- | _ |
 
+# The sting: a rimshot and the last melodica phrase thrown into the echo, fading over the bar line
 pattern S
-steel | D5- G5- B5- D6- | G6------- |
-mar   | G4 B4 D5 B4 G4 B4 D5 G5 | G5------- |
-bass  | G2- G2- G2- D2- | G2------- |
-hit   | [G]!- .- [G]!- [C]!- | [G]!------- |
-horns | [G]- [G]- [G]- [C]- | [G]------- |
-wash  | _ | x....... |
-kick  | x.x.x.x. | x....... |
-timb  | x.x.xxXX | x....... |
-crash | X....... | X....... |
+mthrow | E5 D5 C5 A4>------------ | _ |
+horns  | A4+C5+E5!>- .------------- | _ |
+bass   | A1!--------------- | .------- .--- E2--- |
+mel    | _ | .------- . E5 D5 C5 A4>--- |
+sthrow | [Am7]'> .-------------- | .------- [Am7]'> .------ |
+rim    | X... .... .... .... | .... .... x... o.xX |
+kick   | x... .... .... .... | .... .... x... .... |
+hat    | _ | x.ox x.ox x.ox x.ox |
+tank   | X... .... .... .... | _ |
+wash   | x... .... .... .... | x... .... .... .... |
 
 boss  X Y
 sting S

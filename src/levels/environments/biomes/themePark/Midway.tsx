@@ -12,7 +12,7 @@ import {
   paletteColors,
   wirePoint,
 } from './parkSpec'
-import { type StallGeometry, buildStallGeometries } from './stallGeometry'
+import { type StallGeometry, buildStallGeometries, createStallMaterials } from './stallGeometry'
 import StaticInstances from '../../shared/StaticInstances'
 import { buildDotTexture, setLampGlow } from '../../shared/lampGlow'
 
@@ -132,9 +132,10 @@ export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout;
 
   const assets = useMemo(() => {
     const bulbTex = buildDotTexture()
+    const stall = createStallMaterials()
     return {
-      stallNeutral: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, specular: '#222222', shininess: 20 }),
-      stallAccent: new THREE.MeshPhongMaterial({ flatShading: true, side: THREE.DoubleSide, specular: '#333333', shininess: 30 }),
+      stallNeutral: stall.neutral,
+      stallAccent: stall.accent,
       poleMat: new THREE.MeshPhongMaterial({ color: '#f4f0e8', flatShading: true }),
       wireGeo: buildWireGeometry([...lightWires, ...buntingWires]),
       wireMat: new THREE.LineBasicMaterial({ color: '#2a2a2a' }),

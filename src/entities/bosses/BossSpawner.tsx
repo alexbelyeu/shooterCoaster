@@ -5,10 +5,11 @@ import { eventBus } from '@/core/EventBus'
 import type { LevelConfig } from '@/types/level'
 import { e2eBoss, isE2E, levelTimeHeld, type E2EBossStage } from '@/testing/e2eState'
 import { BOSS_SPECS } from './bossSpecs'
-import { stageDue } from './bossModel'
+import { BOSS_CALL, calledArrival, stageDue } from './bossModel'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { useWorld } from '@/levels/environments/worlds'
 import type { ArcTable } from '@/track/arcLength'
+import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { RUN_SECONDS } from '@/levels/pacing'
 
@@ -20,14 +21,15 @@ interface BossSpawnerProps {
   groundFn: HeightFunction
   /** The track parameters its tell and arrival come at, for a boss that `arriveOnRide`. */
   rideAt?: { tell: number; arrive: number }
+  tow?: TowMechanic
 }
 
 /**
  * Tell and arrival run on GameTimer's `timeRemaining`, which holds through pauses and the countdown, or on the ride's
- * progress for a boss that `arriveOnRide` (`stageDue`). The boss's
+ * progress for a boss that `arriveOnRide` (`stageDue`); a set piece's `BOSS_CALL` brings both forward (`calledArrival`). The boss's
  * component comes from the level's world chunk (#862).
  */
-export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawnerProps) {
+export default function BossSpawner({ boss, track, groundFn, rideAt, tow }: BossSpawnerProps) {
   const Boss = useWorld().bosses[boss.type]
   const spec = BOSS_SPECS[boss.type]
   const [stage, setStage] = useState<Stage>('waiting')
@@ -35,6 +37,16 @@ export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawn
   // EnemySpawner remounts this per run, a frame or more after the run starts: only this run's summon is ours.
   const [runId] = useState(() => useGameStore.getState().runId)
   const summonedRef = useRef(false)
+  // The level second a set piece called the boss in (`BOSS_CALL`), while it still waited.
+  const calledRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const onCall = () => {
+      if (stageRef.current === 'waiting') calledRef.current ??= RUN_SECONDS - useGameStore.getState().timeRemaining
+    }
+    eventBus.on(BOSS_CALL.event, onCall)
+    return () => eventBus.off(BOSS_CALL.event, onCall)
+  }, [])
 
   const advance = useCallback((next: Stage) => {
     stageRef.current = next
@@ -65,18 +77,20 @@ export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawn
     }
     // Read live: the first playing frame already has this run's reset timer (GameTimer's layout effect).
     const elapsed = RUN_SECONDS - s.timeRemaining
+    const at = calledArrival(boss.at, spec.tell.seconds, calledRef.current)
     const t = rideProgress()
     // While a test holds the level timer the ride still moves on the frame time, as far as its checks take on that
-    // runner (#1158): a ride-keyed boss then waits on its seconds, which the hold stops, like every other boss.
-    const rideKey = levelTimeHeld() ? undefined : rideAt
-    if (stageRef.current === 'waiting' && (summoned || stageDue(elapsed, boss.at - spec.tell.seconds, t, rideKey?.tell))) {
+    // runner (#1158): a ride-keyed boss then waits on its seconds, which the hold stops, like every other boss. A called
+    // boss comes on the level's seconds.
+    const rideKey = levelTimeHeld() || calledRef.current !== null ? undefined : rideAt
+    if (stageRef.current === 'waiting' && (summoned || stageDue(elapsed, at - spec.tell.seconds, t, rideKey?.tell))) {
       advance('incoming')
       eventBus.emit('wave:incoming', spec.tell.label)
       if (spec.tell.event !== undefined) eventBus.emit(spec.tell.event, spec.tell.eventArg)
       return
     }
     // A summoned boss arrives once its tell has run a frame, so the smoke's boss step covers the tell too.
-    const arrives = summonedRef.current ? e2eBoss.told : stageDue(elapsed, boss.at, t, rideKey?.arrive)
+    const arrives = summonedRef.current ? e2eBoss.told : stageDue(elapsed, at, t, rideKey?.arrive)
     if (stageRef.current === 'incoming' && arrives) advance('active')
   })
 
@@ -92,5 +106,6 @@ export default function BossSpawner({ boss, track, groundFn, rideAt }: BossSpawn
       onDone={onDone}
       track={track}
       groundFn={groundFn}
+      tow={tow}
     />
 }

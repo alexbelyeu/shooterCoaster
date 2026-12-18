@@ -102,3 +102,15 @@ tester.run('sc/one-slow-mo-writer', plugin.rules['one-slow-mo-writer'], {
     { code: "useGameStore.getState().setSlowMo(1, 'off')", errors: [{ messageId: 'setSlowMo' }] },
   ],
 })
+
+tester.run('sc/no-connect-as-arg', plugin.rules['no-connect-as-arg'], {
+  valid: [
+    { code: 'const g = G(S, 0.7)\ng.connect(out)\nplay(S, g, t)' },
+    { code: 'src.connect(bp).connect(g).connect(out)' },
+    { code: 'lp.connect(out)' },
+  ],
+  invalid: [
+    { code: 'play(S, G(S, 0.7).connect(out), t)', errors: [{ messageId: 'banned' }] },
+    { code: 'new Thing(a.connect(b))', errors: [{ messageId: 'banned' }] },
+  ],
+})

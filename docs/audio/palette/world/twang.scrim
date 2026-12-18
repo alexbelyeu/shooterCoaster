@@ -7,7 +7,7 @@ steps    2
 swing    0.33
 reverb   0.15
 
-voice twang twang vol=0.8
+voice twang twang vol=1.0
 
 pattern A
 twang | E2 . B2 E2 G2- A2 B2 | D3--- B2- G2 A2 | E3 . G3 A3 B3- D4 E4 | B3------- |

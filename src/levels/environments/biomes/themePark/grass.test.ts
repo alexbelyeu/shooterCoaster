@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { createLawnTerrainMaterial, grassMean, grassTexels, LAWN_TONE_MAX, lawnTone } from './grass'
+import {
+  createLawnTerrainMaterial,
+  grassMean,
+  grassTexels,
+  LAWN_MID_FADE,
+  LAWN_MID_STRENGTH,
+  LAWN_NEAR_FADE,
+  LAWN_NEAR_STRENGTH,
+  LAWN_TONE_MAX,
+  lawnDetailFade,
+  lawnGrain,
+  lawnTone,
+} from './grass'
 
 const texels = grassTexels(512)
 const mean = grassMean(texels)
@@ -37,7 +49,6 @@ describe('the lawn tone (#1278)', () => {
   const title = toneRange((ratio) => 1 + (ratio - 1) * 1.5)
 
   it('keeps the darkest swathes a dark green, never black or negative, in every channel', () => {
-    // A linear stretch of 2.4 reached r -0.60, g -0.14, b -0.21 and drew black blotches.
     for (let i = 0; i < 3; i++) expect(shipped.lo[i]).toBeCloseTo(texture.lo[i], 9)
     expect(Math.min(...shipped.lo)).toBeGreaterThan(0.25)
     expect(shipped.lo[1]).toBeGreaterThan(shipped.lo[0])
@@ -54,14 +65,68 @@ describe('the lawn tone (#1278)', () => {
   })
 
   it('compiles the same curve the tests pin, not a linear stretch below the mean', () => {
-    const material = createLawnTerrainMaterial()
-    const shader = {
-      uniforms: {} as Record<string, { value: unknown }>,
-      vertexShader: '#include <common>\n#include <begin_vertex>',
-      fragmentShader: '#include <common>\n#include <color_fragment>',
+    expect(compiledLawn().fragmentShader).toMatch(/max\(ratio, 1\.0 \+ \(ratio - 1\.0\) \* [\d.]+\)/)
+  })
+})
+
+function compiledLawn() {
+  const material = createLawnTerrainMaterial()
+  const shader = {
+    uniforms: {} as Record<string, { value: unknown }>,
+    vertexShader: '#include <common>\n#include <begin_vertex>',
+    fragmentShader: '#include <common>\n#include <color_fragment>',
+  }
+  material.onBeforeCompile(shader as never, null as never)
+  const flatShading = material.flatShading
+  material.dispose()
+  return { ...shader, flatShading }
+}
+
+describe('the lawn reads as turf, not facets (#1738)', () => {
+  it('shades the lawn smoothly, so slopes are not one lit facet per triangle', () => {
+    expect(compiledLawn().flatShading).toBe(false)
+  })
+
+  it('shows the blade grain under the rider and fades it out before far terrain can shimmer', () => {
+    expect(lawnDetailFade(8, LAWN_NEAR_FADE)).toBe(1)
+    expect(lawnDetailFade(LAWN_NEAR_FADE[1], LAWN_NEAR_FADE)).toBe(0)
+    expect(lawnDetailFade(500, LAWN_NEAR_FADE)).toBe(0)
+    expect(lawnDetailFade(LAWN_MID_FADE[1], LAWN_MID_FADE)).toBe(0)
+    let last = 1
+    for (let d = 0; d <= LAWN_MID_FADE[1]; d += 10) {
+      const fade = lawnDetailFade(d, LAWN_MID_FADE)
+      expect(fade).toBeLessThanOrEqual(last)
+      last = fade
     }
-    material.onBeforeCompile(shader as never, null as never)
-    expect(shader.fragmentShader).toMatch(/max\(ratio, 1\.0 \+ \(ratio - 1\.0\) \* [\d.]+\)/)
-    material.dispose()
+    expect(LAWN_NEAR_FADE[1]).toBeLessThan(LAWN_MID_FADE[0])
+  })
+
+  it('adds close-range variation without making the lawn darker or lighter overall', () => {
+    let sum = 0
+    let sumSq = 0
+    let n = 0
+    let lo = Infinity
+    const c = new THREE.Color()
+    const meanLuma = luma(mean.r, mean.g, mean.b)
+    for (let o = 0; o < texels.length; o += 4 * 7) {
+      c.setRGB(texels[o] / 255, texels[o + 1] / 255, texels[o + 2] / 255, THREE.SRGBColorSpace)
+      const ratio = luma(c.r, c.g, c.b) / meanLuma
+      const g = lawnGrain(ratio, LAWN_MID_STRENGTH, 1) * lawnGrain(ratio, LAWN_NEAR_STRENGTH, 1)
+      sum += g
+      sumSq += g * g
+      lo = Math.min(lo, g)
+      n++
+    }
+    const m = sum / n
+    expect(Math.abs(m - 1)).toBeLessThan(0.03)
+    expect(Math.sqrt(sumSq / n - m * m)).toBeGreaterThan(0.1)
+    expect(lo).toBeGreaterThan(0.4)
+  })
+
+  it('compiles the detail layers at the faded strengths the tests pin', () => {
+    const { fragmentShader } = compiledLawn()
+    for (const [near, far] of [LAWN_NEAR_FADE, LAWN_MID_FADE]) expect(fragmentShader).toContain(`smoothstep(${near.toFixed(5)}, ${far.toFixed(5)}, dist)`)
+    expect(fragmentShader).toContain(`* ${LAWN_NEAR_STRENGTH.toFixed(5)} *`)
+    expect(fragmentShader).toContain(`* ${LAWN_MID_STRENGTH.toFixed(5)} *`)
   })
 })

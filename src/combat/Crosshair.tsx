@@ -1,14 +1,20 @@
-import { useRef, useEffect, useState } from 'react'
+import { lazy, Suspense, useRef, useEffect, useState } from 'react'
 import { eventBus } from '@/core/EventBus'
 import { getPointerState, subscribePointer, type PointerKind } from '@/input/pointerInput'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { isFeedbackHeld } from './hitFeedback'
+import { loadLevelScene } from '@/canvas/loadLevelScene'
 
 /** On touch the reticle sits this far above the finger so it isn't hidden by it. */
 const TOUCH_OFFSET_PX = 40
 const TOUCH_SCALE = 1.25
 /** Settings › Comfort › Large crosshair (#1286) draws the reticle this much bigger on every pointer. */
 const LARGE_CROSSHAIR_SCALE = 1.6
+
+/** The crosswind's windsock (#1398) rides in the level core; a failed fetch (`SceneManager` handles it) just leaves the ring without one. */
+const WindsockTick = lazy(() =>
+  loadLevelScene().then((core) => ({ default: core.WindsockTick }), () => ({ default: () => null })),
+)
 
 function reticleScale(kind: PointerKind, large: boolean): number {
   return (kind === 'touch' ? TOUCH_SCALE : 1) * (large ? LARGE_CROSSHAIR_SCALE : 1)
@@ -146,6 +152,11 @@ export default function Crosshair() {
         <line x1="16" y1="32" x2="20" y2="28" />
         <line x1="32" y1="32" x2="28" y2="28" />
       </g>
+
+      {/* The crosswind's windsock tick (#1398), only on a level with gusts */}
+      <Suspense fallback={null}>
+        <WindsockTick />
+      </Suspense>
 
       {/* Centre dot */}
       <circle

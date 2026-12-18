@@ -22,7 +22,7 @@ import {
   webMatrix,
   wheelGeometry,
 } from './mineGeometry'
-import { POINT_KIND, crystalMaterial, lakeSurfaceMaterial, minePointsMaterial } from './mineMaterials'
+import { POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, minePointsMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 420, strength: 5 } as const
@@ -84,10 +84,11 @@ function cobwebTexture(): THREE.DataTexture {
 
 /**
  * The Haunted Mine's cave (#1184, #1340): the rock shell lit by what is in it, with the great geode round the spire's
- * foot; the timber (sets, trestle, headframe and its chains, side rails, spilled ore: one instanced draw); the lanterns;
+ * foot; the timber (sets, trestle, headframe and its chains, cart spurs, side rail, spilled ore: one instanced draw); the lanterns;
  * the crystal clusters (unlit, glowing in their own colours: the cavern's cold light) and their mirror in the lake; the
  * lake's misty surface; the sets' cobwebs; one draw of points (the lanterns' glow and its mirror, the drips); the ore
- * carts; the headframe's wheel and its pulleys. Nine draw calls.
+ * carts; the headframe's wheel and its pulleys. Nine draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
+ * On level 10 the geode's crystal sings (the `singingGeode` mechanic, #1413) and lights the crystals through their material's `GEODE_GLOW`.
  */
 export default function MineFeatures({ track }: BiomeFeaturesProps) {
   const layout = useMemo(() => mineLayout(track), [track])
@@ -119,6 +120,8 @@ export default function MineFeatures({ track }: BiomeFeaturesProps) {
     const crystals = [...layout.crystals, ...layout.crystals.map(mirrored)]
     const crystal = unitCrystal()
     crystal.setAttribute('aMirror', new THREE.InstancedBufferAttribute(Float32Array.from(crystals, (_, i) => (i < real ? 0 : 1)), 1))
+    // The singing crystal and its reflection (#1413): they hum and blaze with the geode's song.
+    crystal.setAttribute('aSing', new THREE.InstancedBufferAttribute(Float32Array.from(crystals, (_, i) => (i % real === layout.singing ? 1 : 0)), 1))
     const uTime = { value: 0 }
     const dot = buildDotTexture()
     const web = cobwebTexture()
@@ -132,7 +135,7 @@ export default function MineFeatures({ track }: BiomeFeaturesProps) {
         b.iron ? iron : b.ore ? ORE[rng() < 0.2 ? 1 : 0] : timber.clone().multiplyScalar(0.75 + rng() * 0.5),
       ),
       crystal,
-      crystalMat: crystalMaterial(),
+      crystalMat: crystalMaterial(GEODE_GLOW),
       crystalMatrices: crystals.map(crystalMatrix),
       crystalColors: crystals.map((c, i) => (i % real === layout.singing ? singing : c.violet ? violet : cyan)),
       lantern: lanternGeometry(),

@@ -1,0 +1,139 @@
+{
+  "name": "music-level9-ramp",
+  "kind": "music",
+  "request": {
+    "kind": "music",
+    "track": "level9",
+    "layers": "ramp",
+    "seam": false
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "level9 score"
+    },
+    {
+      "t": 5.73139534883721,
+      "name": "loop starts"
+    },
+    {
+      "t": 9.03139534883721,
+      "name": "intensity 1 asked"
+    },
+    {
+      "t": 12.831395348837209,
+      "name": "intensity 2 asked"
+    },
+    {
+      "t": 17.43139534883721,
+      "name": "intensity 3 asked"
+    },
+    {
+      "t": 25.13139534883721,
+      "name": "intensity 0 asked"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 5.73139534883721,
+    "barS": 1.3953488372093024
+  },
+  "metrics": {
+    "seconds": 30,
+    "integrated": -17.5,
+    "shortTermMax": -17.1,
+    "lra": 0.6,
+    "truePeak": -9.4,
+    "clipped": 0,
+    "silence": 0.5,
+    "correlation": 0.955,
+    "below30Db": -32.8,
+    "bands": {
+      "sub": {
+        "pct": 18.9,
+        "db": -7.2
+      },
+      "low": {
+        "pct": 30.6,
+        "db": -5.1
+      },
+      "mid": {
+        "pct": 47.6,
+        "db": -3.2
+      },
+      "presence": {
+        "pct": 2.3,
+        "db": -16.4
+      },
+      "air": {
+        "pct": 0.7,
+        "db": -21.8
+      },
+      "below30": {
+        "pct": 0.1,
+        "db": -32.8
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -17.5,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -17.1,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -9.4,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -32.8,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.955,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 0.6,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.5,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

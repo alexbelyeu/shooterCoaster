@@ -42,8 +42,9 @@ killed 132 of 182, bunching p90 2):
 ## Signature moments
 
 **(a) Special mechanic: Echo** (#1410, Alex's sonar prompt). In the mine's dark, an enemy is only its glowing eyes. Every
-shot is a sonar ping: where it lands, on rock or bat, a thin cyan ring sweeps out over the rock and every enemy it passes
-is outlined for ~1.5 s. A kill on an outlined enemy pays "Echo!", and a bat caught in a ping flinches out of formation, its
+shot is a sonar ping: where it lands, on rock or bat, a short warm flare lights it, and every enemy its unseen echo
+reaches is outlined for ~1.5 s (no drawn ring since #1756: Alex found the rings strobe-y; a held trigger flares under 3
+times a second). A kill on an outlined enemy pays "Echo!", and a bat caught in a ping flinches out of formation, its
 own sonar jammed. The rider shoots the dark to see it, then shoots what it shows. First in the drift ("Shoot the Dark!"),
 then everywhere in the unlit cavern.
 
@@ -113,13 +114,13 @@ Checked against `main` on 2 Dec 2026 (`docs/LEVEL-KIT.md` has no variety table y
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
 `pacing`, `bossFramedShare` and `challenge` gates.
 
-1. #1410 Echo, the special mechanic.
+1. #1410 Echo, the special mechanic. **Built**: the drift (~9–21 s, the shaft's foot to the cavern) rides dark (`mineTrack.ts` `darkSections`, its lanterns out); `combat/echo.ts`, `biomes/mine/EchoPings.tsx`, `Bat.tsx`.
 2. #1341 (built) The ride from this brief (rewritten): lamp room, shaft plunge, the narrow drift with its side rail, the geode
    straight, the helix and its last turns for the coil, the run ending on the fight.
 3. #1411 The Ghost Shift, the mid-run twist (was the Blackout, #1360) (after #1410, #1338, #1341).
-4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm (after #1410, #1340, #1341).
-5. #1337 The Mine Wyrm, blind, hunting echoes (rewritten; after #1410, #1341).
-6. #1414 The Coil, the boss's ride-changing phase (was Swallowed, #1360) (after #1337, #1341).
+4. #1413 The Singing Geode, shoot to show the cavern and wake the Wyrm. **Built**: `biomes/mine/singingGeode.ts` and `SingingGeode.tsx` (a `prop` target on the geode straight, 34–38 s; its wide echo `GEODE_ECHO` reveals every bat for 3 s, the crystals' wave through `GeodeGlow`, "The Geode Sings!" `GEODE_SINGS` in `maxScore`); the note calls the boss in up to 2 s early (`bossModel.ts` `BOSS_CALL`): the Wyrm bursts out sooner).
+5. #1337 (built) The Mine Wyrm, blind, hunting echoes: `MineWyrm.tsx`, `wyrmMotion.hot.ts`. It bursts out of the floor at 40 s on the helix, each hunt rears to the newest echo not off its own body (every shot pings while it fights, `ECHO_LISTENER`) or, with none for 3 s, the car, strikes there clamped to the frame, and dives (back crystals shut); its crystals broken, it dives and resurfaces on its heart under a rain of rocks. The Coil (#1414) is still to come.
+6. #1414 (built) The Coil, the boss's ride-changing phase (was Swallowed, #1360): `wyrmCoil.ts` / `wyrmCoil.hot.ts` on the track's `coil` span (`mineTrack.ts`).
 
 Kept, with notes from this brief added: #1338 ghost lanterns (the flames the Ghost Shift lights; a spawn hook for #1339), #1339
 skeleton miners (on #1341's drift rail; the ghost leaves the body), #1340 the cave's look (the geode's singing crystal; it

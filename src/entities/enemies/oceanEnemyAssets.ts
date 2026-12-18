@@ -1,8 +1,11 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, placedParts, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
-import { fin, grin, recolor } from './enemyPaint'
+import { mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { bent, fin, grin, recolor } from './enemyPaint'
 import { withEmissivePatch, withRim } from './enemyRim'
-import { SHARK_TOP as SHARK_TOP_HEX, SHARK_BELLY as SHARK_BELLY_HEX, JELLY_COLORS, FFISH_BODY, FFISH_BELLY } from './enemyPalette'
+import {
+  SHARK_TOP as SHARK_TOP_HEX, SHARK_BELLY as SHARK_BELLY_HEX, JELLY_COLORS,
+  FFISH_BACK, FFISH_BODY, FFISH_BELLY, FFISH_FIN, FFISH_FIN_EDGE, FFISH_EYE_RING,
+} from './enemyPalette'
 import type { Warmable } from './warmable'
 
 // The Ocean's shark as a character (#813, brief in docs/art/ENEMIES.md): a toy shark, long nose, big dorsal and a
@@ -86,152 +89,234 @@ export const SHARK_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.38, metalness: 0.12, flatShading: true,
 }), SHARK_RIM)
 
-/** A closed mesh from hand-placed `vertices` and triangle `indices`. */
-function makeWingGeo(
-  vertices: number[][],
-  indices: number[],
-): THREE.BufferGeometry {
-  const pos = new Float32Array(vertices.length * 3)
-  for (let i = 0; i < vertices.length; i++) {
-    pos[i * 3] = vertices[i][0]
-    pos[i * 3 + 1] = vertices[i][1]
-    pos[i * 3 + 2] = vertices[i][2]
+// ── Jellyfish: ribbed bell, glowing core, tentacles that lag (#1861) ──
+/** The bell's margin; everything below it (tentacles, oral arms) sways in the vertex shader, and reads paler. */
+const JELLY_MARGIN_Y = -0.5
+const JELLY_RIBS = 8
+const JELLY_TENTACLES = 6
+const JELLY_TENTACLE_LENGTH = 5.5
+/** The outer bell from the crown down to the margin, and its underside back in to the mouth: (radius, height). */
+const JELLY_BELL_OUTER = [[0, 3], [1.6, 2.7], [2.6, 1.9], [3.1, 0.7], [3.05, -0.25]]
+const JELLY_BELL_UNDER = [[3.05, -0.25], [2.2, 0.35], [0, 1.1]]
+
+const bellLathe = (profile: number[][], shade: number) =>
+  painted(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), JELLY_RIBS * 2), new THREE.Color().setScalar(shade))
+
+/** Ribs standing out between their valleys and painted light, the margin scalloped between them, the underside darker. */
+function jellyBell(): THREE.BufferGeometry {
+  const g = mergePainted([bellLathe(JELLY_BELL_OUTER, 1), bellLathe(JELLY_BELL_UNDER, 0.62)])
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i)
+    const z = p.getZ(i)
+    const rib = Math.cos(JELLY_RIBS * Math.atan2(z, x))
+    const margin = 1 - THREE.MathUtils.smoothstep(p.getY(i), -0.25, 0.7)
+    p.setXYZ(i, x * (1 + 0.05 * rib), p.getY(i) - 0.1 * margin * (1 - rib), z * (1 + 0.05 * rib))
   }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  return geo
+  g.computeVertexNormals()
+  return recolor(g, (x, _y, z, c) => {
+    if (c.g > 0.9) c.setScalar(0.76 + 0.12 * (1 + Math.cos(JELLY_RIBS * Math.atan2(z, x))))
+  })
 }
 
-// ── Jellyfish: bell + glowing core ───────────────────────────────
-const JELLY_TENTACLES = 5
+/** A tentacle hanging from under the margin, kinked a little so it never reads as a stick. */
+function jellyTentacle(a: number): THREE.BufferGeometry {
+  const tube = new THREE.CylinderGeometry(0.14, 0.05, JELLY_TENTACLE_LENGTH, 3, 5, true)
+  const curled = bent(tube.translate(0, -JELLY_TENTACLE_LENGTH / 2, 0), (h) => [0.25 * Math.sin(h * 1.4 + a), 0])
+  return painted(curled, '#fff', [Math.cos(a) * 2.5, JELLY_MARGIN_Y + 0.2, Math.sin(a) * 2.5], [0, -a, 0])
+}
+
+/** A frilled oral arm, a wavy ribbon down from the mouth. */
+function jellyOralArm(a: number): THREE.BufferGeometry {
+  const ribbon = bent(new THREE.PlaneGeometry(0.5, 4, 1, 4).translate(0, -2, 0), (h) => [0.15 * Math.sin(h * 1.7), 0.4 * Math.sin(h * 2.4)])
+  return painted(ribbon, '#fff', [Math.cos(a) * 0.35, 1.1, Math.sin(a) * 0.35], [0, a, 0])
+}
+
 /**
- * The glowing core, the bell and five hanging tentacles as one geometry and one single-pass material: one draw call
- * a jellyfish (#937: level3's lines float a dozen or more in view at once). The core comes first, so it draws under
- * the bell; it is painted black and the material lights it itself, opaque (`JELLY_CORE_APPLY`).
+ * The glowing core, the ribbed bell, four oral arms and six tentacles as one geometry and one single-pass material: one
+ * draw call a jellyfish (#937: level3's lines float a dozen or more in view at once). The core comes first, so it draws
+ * under the bell; it is painted black and the material lights it itself, opaque (`JELLY_CORE_APPLY`).
  */
 export const JELLY_GEO = mergePainted([
-  painted(new THREE.SphereGeometry(1.5, 6, 6), 0, [0, 1, 0]),
-  painted(placedParts([
-    [new THREE.SphereGeometry(3, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), [0, 0, 0]],
-    ...Array.from({ length: JELLY_TENTACLES }, (_, i): [THREE.BufferGeometry, Vec3] => {
-      const a = (i / JELLY_TENTACLES) * Math.PI * 2
-      return [new THREE.CylinderGeometry(0.15, 0.08, 5, 4), [Math.cos(a) * 1.8, -3, Math.sin(a) * 1.8]]
-    }),
-  ]), '#fff'),
+  paintedAt(new THREE.SphereGeometry(1, 6, 4), 0, pose([0, 1.2, 0], [0, 0, 0], [1.25, 0.8, 1.25])),
+  jellyBell(),
+  ...Array.from({ length: 4 }, (_, i) => jellyOralArm((i / 4) * Math.PI * 2 + Math.PI / 4)),
+  ...Array.from({ length: JELLY_TENTACLES }, (_, i) => jellyTentacle((i / JELLY_TENTACLES) * Math.PI * 2)),
 ])
+
+/** The jellies' swim clock (game seconds), set by every live `Jellyfish` each frame: one value for all of them. */
+export const JELLY_SWIM = { value: 0 }
+
+const JELLY_SWIM_PARS = /* glsl */ `
+uniform float uJellySwim;
+varying float vJellyDrop;
+`
+
+// The bell pulses (its margin squeezes in, the crown lifts), and each jelly keeps its own phase from where it floats.
+// Below the margin the squeeze arrives later the further down it goes and a wave runs down to the tips: the tentacles lag.
+const JELLY_SWIM_MOVE = /* glsl */ `
+{
+  float ph = uJellySwim * 2.4 + modelMatrix[3].x * 0.13 + modelMatrix[3].z * 0.17;
+  float drop = clamp((${JELLY_MARGIN_Y.toFixed(1)} - transformed.y) / ${JELLY_TENTACLE_LENGTH.toFixed(1)}, 0.0, 1.0);
+  vJellyDrop = drop;
+  if (drop == 0.0) {
+    float rim = clamp(1.0 - transformed.y / 3.0, 0.0, 1.0);
+    transformed.xz *= 1.0 - 0.1 * sin(ph) * rim;
+    transformed.y += 0.15 * sin(ph) * (1.0 - rim);
+  } else {
+    float lag = sin(ph - drop * 2.6);
+    float a = atan(transformed.z, transformed.x);
+    float sway = 0.7 * drop * drop;
+    transformed.xz *= 1.0 - 0.1 * lag;
+    transformed.x += sin(ph * 0.7 - drop * 5.0 + a) * sway;
+    transformed.z += cos(ph * 0.6 - drop * 4.0 + a) * sway;
+    transformed.y += 0.35 * drop * lag;
+  }
+}
+`
+
+const JELLY_CORE_PARS = 'varying float vJellyDrop;'
+// The core lights itself (black paint marks it); the tentacles and arms read paler than the bell.
 const JELLY_CORE_APPLY = /* glsl */ `{
   float core = step(vColor.g, 0.5);
   diffuseColor = mix(diffuseColor, vec4(diffuse, 1.0), core);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.35 * step(0.001, vJellyDrop));
   totalEmissiveRadiance += diffuse * 1.5 * core;
 }`
 
-export const JELLY_MATS = JELLY_COLORS.map((c) => withEmissivePatch(withRim(
-  new THREE.MeshPhongMaterial({ color: c, vertexColors: true, transparent: true, opacity: 0.5, flatShading: true, side: THREE.DoubleSide, forceSinglePass: true }),
-  { color: c, intensity: 0.8, power: 2 },
-), 'jelly-core', {}, '', JELLY_CORE_APPLY))
+function withJellySwim<T extends THREE.Material>(material: T): T {
+  const base = material.onBeforeCompile
+  const baseKey = material.customProgramCacheKey()
+  material.onBeforeCompile = (shader, renderer) => {
+    base.call(material, shader, renderer)
+    shader.uniforms.uJellySwim = JELLY_SWIM
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${JELLY_SWIM_PARS}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${JELLY_SWIM_MOVE}`)
+  }
+  material.customProgramCacheKey = () => `${baseKey}-jelly-swim`
+  return material
+}
+
+/** Charge the Jelly (#1374): each charge glows the whole jelly a step brighter cyan-white and makes it less see-through. */
+const JELLY_CHARGE_GLOW = '#bff8ff'
+const JELLY_CHARGE_LOOK = [
+  { glow: 0, opacity: 0.55 },
+  { glow: 0.45, opacity: 0.68 },
+  { glow: 1, opacity: 0.8 },
+] as const
+
+function jellyMat(c: string, glow: number, opacity: number) {
+  return withJellySwim(withEmissivePatch(withRim(
+    new THREE.MeshPhongMaterial({
+      color: c, emissive: JELLY_CHARGE_GLOW, emissiveIntensity: glow, vertexColors: true, transparent: true, opacity,
+      flatShading: true, side: THREE.DoubleSide, forceSinglePass: true,
+    }),
+    { color: c, intensity: 0.8, power: 2 },
+  ), 'jelly-core', {}, JELLY_CORE_PARS, JELLY_CORE_APPLY))
+}
+
+/** A jelly's material by its charge (0 at rest, 1 and 2 charged), then its colour: made at load, one program for all. */
+export const JELLY_CHARGE_MATS = JELLY_CHARGE_LOOK.map(({ glow, opacity }) => JELLY_COLORS.map((c) => jellyMat(c, glow, opacity)))
+export const JELLY_MATS = JELLY_CHARGE_MATS[0]
 export const JELLY_COLOR_COUNT = JELLY_COLORS.length
 
-// ── Flying Fish: one painted body, two wing-fins ─────────────────
+// ── Flying fish: a silver dart, two fanned wing-fins (#1861) ──────
+// +z is the nose. The body is a lathe laterally pressed, counter-shaded steel back → silver flank → white belly.
 
-// Body: LatheGeometry — sleek laterally-compressed fish shape
-const ffishBodyProfile = [
-  new THREE.Vector2(0, 0),
-  new THREE.Vector2(0.6, 0.3),
-  new THREE.Vector2(1.2, 1),
-  new THREE.Vector2(1.5, 2),
-  new THREE.Vector2(1.4, 3),
-  new THREE.Vector2(1.1, 4),
-  new THREE.Vector2(0.6, 4.8),
-  new THREE.Vector2(0.2, 5.3),
-  new THREE.Vector2(0, 5.5),
-]
-const ffishBody = () => new THREE.LatheGeometry(ffishBodyProfile, 8)
+/** (radius, distance from the tail's root to the nose) */
+const FFISH_PROFILE = [[0, 0], [0.35, 0.15], [0.55, 0.9], [1, 2.2], [1.3, 3.4], [1.25, 4.4], [0.95, 5.2], [0.5, 5.8], [0, 6.1]]
+const FFISH_TAIL_ROOT = -1.6
+const FFISH_BACK_C = new THREE.Color(FFISH_BACK)
+const FFISH_BODY_C = new THREE.Color(FFISH_BODY)
+const FFISH_BELLY_C = new THREE.Color(FFISH_BELLY)
+const FFISH_FIN_C = new THREE.Color(FFISH_FIN)
+const FFISH_EDGE_C = new THREE.Color(FFISH_FIN_EDGE)
 
-// Wing-fins: swept-back translucent gliding surfaces
-export const FFISH_WING_GEO = makeWingGeo(
-  [
-    // top
-    [0, 0.08, 1],     // 0: leading edge at body
-    [4, 0.08, 0.3],   // 1: mid
-    [5.5, 0.05, -0.2],// 2: tip
-    [2, 0.08, -0.8],  // 3: trailing mid
-    [0, 0.08, -0.5],  // 4: trailing at body
-    // bottom
-    [0, -0.08, 1],    // 5
-    [4, -0.08, 0.3],  // 6
-    [5.5, -0.05, -0.2],// 7
-    [2, -0.08, -0.8], // 8
-    [0, -0.08, -0.5], // 9
-  ],
-  [
-    // top face
-    0, 1, 2, 0, 2, 3, 0, 3, 4,
-    // bottom face
-    5, 7, 6, 5, 8, 7, 5, 9, 8,
-    // edges
-    0, 5, 6, 0, 6, 1, 1, 6, 7, 1, 7, 2,
-    2, 7, 8, 2, 8, 3, 3, 8, 9, 3, 9, 4,
-    0, 4, 9, 0, 9, 5,
-  ],
-)
-
-// Tail: forked (two lobes)
-const ffishTailUpper = () => makeWingGeo(
-  [
-    [0, 0, 0],      [0, 1.5, -1.8],  [0, 0.3, -1],
-    [0.08, 0, 0],   [0.08, 1.5, -1.8], [0.08, 0.3, -1],
-  ],
-  [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 2, 1, 4, 2, 4, 5, 0, 2, 5, 0, 5, 3],
-)
-const ffishTailLower = () => makeWingGeo(
-  [
-    [0, 0, 0],       [0, -1.2, -1.5],  [0, -0.2, -0.8],
-    [0.08, 0, 0],    [0.08, -1.2, -1.5], [0.08, -0.2, -0.8],
-  ],
-  [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 2, 1, 4, 2, 4, 5, 0, 2, 5, 0, 5, 3],
-)
-
-// Dorsal fin — small triangular
-const ffishDorsal = () => makeWingGeo(
-  [
-    [0, 0, 0.5],    [0, 1, -0.2],   [0, 0, -0.5],
-    [0.06, 0, 0.5], [0.06, 1, -0.2], [0.06, 0, -0.5],
-  ],
-  [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 2, 1, 4, 2, 4, 5, 0, 2, 5, 0, 5, 3],
-)
+/** Back to belly by height, and the scales in a checker a shade apart (the brief's scale gradient). */
+function ffishBody(): THREE.BufferGeometry {
+  const lathe = new THREE.LatheGeometry(FFISH_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 8)
+  const g = paintedAt(lathe, FFISH_BODY, pose([0, 0, FFISH_TAIL_ROOT], [Math.PI / 2, 0, 0], [0.75, 1, 1]))
+  return recolor(g, (x, y, z, c) => {
+    const ring = FFISH_PROFILE.findIndex(([, d]) => Math.abs(d - (z - FFISH_TAIL_ROOT)) < 0.01)
+    const facet = Math.round(Math.atan2(y, x / 0.75) / (Math.PI / 4))
+    c.copy(FFISH_BELLY_C).lerp(FFISH_BODY_C, THREE.MathUtils.smoothstep(y, -0.75, -0.15))
+      .lerp(FFISH_BACK_C, THREE.MathUtils.smoothstep(y, 0.35, 1.0))
+    c.multiplyScalar((ring + facet) % 2 ? 1.06 : 0.96)
+  })
+}
 
 /**
- * Body, belly, dorsal fin, forked tail and eyes, placed as their meshes were in the fish's group and painted: one draw
- * call where they were eight (36 fish leap in the Ocean's last wave). Only the wing-fins move on their own.
+ * A fin-membrane as a fan from `centre` to its edge points: ray tips raised, the notches between them lowered, so the
+ * flat-shaded pleats show the rays; pale membrane at the root, the cyan edge at the rim.
  */
-export const FFISH_GEO = mergePainted([
-  paintedAt(ffishBody(), FFISH_BODY, pose([0, 0, -1], [Math.PI / 2, 0, 0], [1, 1, 0.7])),
-  paintedAt(ffishBody(), FFISH_BELLY, pose([0, -0.4, -1], [Math.PI / 2, 0, 0], [0.8, 0.8, 0.4])),
-  painted(ffishDorsal(), '#6a9cc0', [0, 1.2, 0]),
-  painted(ffishTailUpper(), '#6a98c0', [0, 0, -3]),
-  painted(ffishTailLower(), '#6a98c0', [0, 0, -3]),
-  ...[-1, 1].map((s) => painted(new THREE.SphereGeometry(0.3, 6, 6), '#111111', [s * 0.6, 0.4, 2])),
-])
+function finFan(centre: Vec3, edge: Vec3[]): THREE.BufferGeometry {
+  const corners: number[] = []
+  for (let i = 0; i < edge.length - 1; i++) corners.push(...centre, ...edge[i], ...edge[i + 1])
+  const g = paintedPolygon(corners, FFISH_FIN)
+  const reach = Math.max(...edge.map(([x, , z]) => Math.hypot(x - centre[0], z - centre[2])))
+  return recolor(g, (x, _y, z, c) => {
+    c.copy(FFISH_FIN_C).lerp(FFISH_EDGE_C, THREE.MathUtils.smoothstep(Math.hypot(x - centre[0], z - centre[2]) / reach, 0.45, 0.95))
+  })
+}
 
-// Silver-blue with a wet sheen (VISION: flying fish read silver).
+/** Leading edge at the root, out to the tip, then back along the scalloped trailing edge to the root. */
+const FFISH_WING_EDGE: Vec3[] = [
+  [0, 0, 1.05], [2.6, 0.06, 1], [5.4, 0.12, -0.2], [4.9, -0.05, -0.75], [4.9, 0.12, -1.35], [4.1, -0.05, -1.45],
+  [3.8, 0.1, -1.95], [3, -0.05, -1.7], [2.4, 0.08, -1.9], [1.6, -0.04, -1.2], [0.9, 0.05, -1.1], [0, 0, -0.1],
+]
+const FFISH_WING_CENTRE: Vec3 = [0.2, 0, 0.5]
+
+/** A right pectoral wing-fin, root at the origin, spread along +x; the left is the same mirrored. */
+export const FFISH_WING_GEO = finFan(FFISH_WING_CENTRE, FFISH_WING_EDGE)
+
+/** A small pelvic fin under the belly, the wing-fin's shape (a flying fish's second pair). */
+const ffishPelvic = (side: number) => finFan(FFISH_WING_CENTRE, FFISH_WING_EDGE)
+  .applyMatrix4(pose([side * 0.45, -0.55, -0.1], [0, 0, side * -0.5], [side * 0.32, 0.32, 0.32]))
+
+/** The forked tail, its lower lobe the longer (a flying fish's), standing on the tail's root. */
+const ffishTail = () => paintedAt(fin([[0, -0.35], [1.9, -2.5], [2.25, -2.35], [0.9, 0], [1.7, 1.8], [1.35, 1.9], [0, 0.35]], 0.12),
+  FFISH_BACK, pose([0, 0, FFISH_TAIL_ROOT + 0.25], [0, Math.PI / 2, 0]))
+
+const ffishDorsal = () => paintedAt(fin([[0, 0], [0.5, 0.85], [1.1, 0.7], [1.3, 0]], 0.08), FFISH_BACK,
+  pose([0, 0.7, 0.6], [0, Math.PI / 2, 0]))
+
+/** A big round eye high on the head: a pale ring, a dark pupil looking out and forward. */
+const ffishEye = (side: number) => [
+  painted(new THREE.SphereGeometry(0.42, 6, 4), FFISH_EYE_RING, [side * 0.52, 0.18, 3.65]),
+  painted(new THREE.SphereGeometry(0.27, 5, 3), '#0b0e13', [side * 0.74, 0.2, 3.78]),
+]
+
+/**
+ * Body, tail, dorsal and pelvic fins and eyes, painted and merged: one draw call where they were eight (36 fish leap in
+ * the Ocean's last wave). Only the wing-fins move on their own.
+ */
+export const FFISH_GEO = sunShaded(mergePainted([
+  ffishBody(), ffishTail(), ffishDorsal(), ffishPelvic(1), ffishPelvic(-1), ...ffishEye(1), ...ffishEye(-1),
+]))
+
+// Silver with a wet sheen (VISION: flying fish read silver).
 const FFISH_RIM = { color: '#f0faff', intensity: 0.65, power: 2.5 }
 export const FFISH_MAT = withRim(new THREE.MeshPhongMaterial({
   vertexColors: true,
   specular: '#e0f2ff',
   shininess: 55,
   flatShading: true,
+  side: THREE.DoubleSide,
 }), FFISH_RIM)
 export const FFISH_WING_MAT = withRim(new THREE.MeshPhongMaterial({
-  color: '#9cc4e4',
+  vertexColors: true,
   specular: '#e0f2ff',
   shininess: 40,
   transparent: true,
-  opacity: 0.75,
+  opacity: 0.85,
   flatShading: true,
   side: THREE.DoubleSide,
 }), FFISH_RIM)
 
+/** A flying fish waiting in its shoal under the water (#1614): a dark patch over the swell's crests (no z-fight), a unit disc in the xz plane. */
+export const SHOAL_SHIMMER_GEO = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2)
+export const SHOAL_SHIMMER_MAT = new THREE.MeshBasicMaterial({ color: '#031a20', transparent: true, opacity: 0.75, depthWrite: false })
+
 /** For ShaderWarmup (`warmable.ts`). */
-export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, JELLY_MATS, FFISH_MAT, FFISH_WING_MAT]
+export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, ...JELLY_CHARGE_MATS, FFISH_MAT, FFISH_WING_MAT, SHOAL_SHIMMER_MAT]

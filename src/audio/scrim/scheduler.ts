@@ -5,7 +5,7 @@
  * loops, and `start(at, from)` can begin mid-song so a paused track resumes where it stopped.
  */
 
-import { barSection, type CompiledSong, type ScoreEvent, type Timeline } from './score'
+import { barSection, type CompiledSong, type ScoreEvent, type Section, type Timeline } from './score'
 
 export const LOOK_AHEAD_S = 0.3
 /** Timers are throttled to ~1 s in a hidden tab. */
@@ -47,7 +47,8 @@ export class ScoreScheduler {
 
   constructor(
     readonly song: CompiledSong,
-    private readonly play: (ev: ScoreEvent, t: number) => void,
+    /** Plays `ev` at audio time `t`; `section` is the section of its timeline it belongs to. */
+    private readonly play: (ev: ScoreEvent, t: number, section: Section) => void,
   ) {}
 
   /** Song time `from` sounds at audio time `at`. */
@@ -109,7 +110,7 @@ export class ScoreScheduler {
         break
       }
       if (t > horizon) break
-      if (t >= now - LATE_S) this.play(ev, Math.max(t, now + NUDGE_S))
+      if (t >= now - LATE_S) this.play(ev, Math.max(t, now + NUDGE_S), tl.sections[ev.s])
       this.i++
     }
   }

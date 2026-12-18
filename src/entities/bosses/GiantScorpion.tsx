@@ -1,13 +1,16 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
+import { SINKHOLE_HOLE } from '@/levels/environments/biomes/desert/sandRipples'
+import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
@@ -19,16 +22,20 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider } from './bossAim.hot'
+import { smooth } from './bossCycle.hot'
+import { SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const B = SCORPION_BODY
 const T = SCORPION_TAIL
 const LIMB_COUNT = 20
 const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 const FOLLOW_TAU = 1
+/** The bare stub on the sand scuttles after its perch faster, so a turning view doesn't leave it at the frame's edge (#1864). */
+const STUB_FOLLOW_TAU = 0.35
 const TURN_TAU = 0.6
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
@@ -84,19 +91,115 @@ const _wp = new THREE.Vector3()
  * (#937). Not one shut between strikes (#1059): a raised tail over a dune with the open claws behind it is a fight the
  * rider can't touch until the next strike.
  */
-function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: BossFrame): boolean {
-  const { parts, state, age } = frame
+function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: BossFrame, strike: number): boolean {
+  const { parts, state } = frame
   // By index, not `for…of parts`: that allocates an iterator and an entry array per weak point every frame (hard rule 8).
   const wps = state.spec.weakPoints
   const phase = currentPhase(state)
   for (let i = 0; i < wps.length; i++) {
-    if (state.hp[i] <= 0 || wps[i].phase !== phase || scorpionPartShut(wps, state.hp, i, age)) continue
+    if (state.hp[i] <= 0 || wps[i].phase !== phase || scorpionPartShut(wps, state.hp, i, strike)) continue
     const part = parts.get(wps[i].id)
     if (!part) continue
     part.getWorldPosition(_wp)
     if (pointInFrame(camera, groundFn, _wp.x, _wp.y, _wp.z, WEAK_POINT_NDC)) return true
   }
   return false
+}
+
+/** A live tail segment in the middle of the rider's view, no dune between; true when tail and claws no longer take turns. */
+function tailAimed(camera: THREE.Camera, groundFn: HeightFunction, frame: BossFrame): boolean {
+  const { parts, state } = frame
+  const wps = state.spec.weakPoints
+  let claws = false
+  for (let i = 0; i < wps.length && !claws; i++) claws = state.hp[i] > 0 && wps[i].id.startsWith('claw')
+  if (!claws) return true
+  let tail = false
+  for (let i = 0; i < wps.length; i++) {
+    if (state.hp[i] <= 0 || !wps[i].id.startsWith('tail')) continue
+    tail = true
+    const part = parts.get(wps[i].id)
+    if (!part) continue
+    part.getWorldPosition(_wp)
+    if (pointInFrame(camera, groundFn, _wp.x, _wp.y, _wp.z, STRIKE_HOLD.ndc)) return true
+  }
+  return !tail
+}
+
+/**
+ * In the sinkhole its stub stands `STUB_RISE` over the throat's sand, above the ground round the funnel so a sight line
+ * over the near rim reaches it; the body is pitched head down (`FUNNEL_PITCH`, about its own lateral axis) and buried
+ * under the near wall, towards the rider. `FUNNEL_TAIL` is the stub's place on the pitched body: [up, back].
+ */
+const STUB_RISE = 150
+const FUNNEL_PITCH = 0.35
+const FUNNEL_TAIL = [
+  B.tailBase[0] * Math.cos(FUNNEL_PITCH) - B.tailBase[1] * Math.sin(FUNNEL_PITCH),
+  B.tailBase[1] * Math.cos(FUNNEL_PITCH) + B.tailBase[0] * Math.sin(FUNNEL_PITCH),
+] as const
+const POUR_EVERY_S = 0.3
+const FUNNEL_RINGS = 16
+const FUNNEL_SEGMENTS = 40
+
+interface Funnel {
+  geo: THREE.BufferGeometry
+  ground: Float32Array
+  radius: Float32Array
+}
+
+/** The sinkhole's funnel (#1365): rings out to its lip on the drawn ground, laid by `layFunnel`; deeper sand is darker. */
+function buildFunnel(groundFn: HeightFunction): Funnel {
+  const outer = SINKHOLE.radius + SINKHOLE.lip
+  const count = 1 + FUNNEL_RINGS * FUNNEL_SEGMENTS
+  const ground = new Float32Array(count)
+  const radius = new Float32Array(count)
+  const pos = new Float32Array(count * 3)
+  const colors = new Float32Array(count * 3)
+  const rim = new THREE.Color('#b08e54')
+  const throat = new THREE.Color('#5e4526')
+  const c = new THREE.Color()
+  for (let v = 0; v < count; v++) {
+    const ring = v === 0 ? 0 : 1 + Math.floor((v - 1) / FUNNEL_SEGMENTS)
+    const a = ((v - 1) % FUNNEL_SEGMENTS) * ((Math.PI * 2) / FUNNEL_SEGMENTS) + ring * 0.37
+    const r = (outer * ring) / FUNNEL_RINGS
+    const x = SINKHOLE.x + Math.cos(a) * r
+    const z = SINKHOLE.z + Math.sin(a) * r
+    radius[v] = r
+    ground[v] = groundFn(x, z)
+    pos[v * 3] = x
+    pos[v * 3 + 2] = z
+    c.copy(throat).lerp(rim, Math.min(1, r / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
+  }
+  const index: number[] = []
+  for (let ring = 0; ring < FUNNEL_RINGS; ring++) {
+    for (let s = 0; s < FUNNEL_SEGMENTS; s++) {
+      const s1 = (s + 1) % FUNNEL_SEGMENTS
+      const b0 = 1 + ring * FUNNEL_SEGMENTS
+      if (ring === 0) {
+        index.push(0, b0 + s1, b0 + s)
+        continue
+      }
+      const a0 = b0 - FUNNEL_SEGMENTS
+      index.push(a0 + s, a0 + s1, b0 + s, a0 + s1, b0 + s1, b0 + s)
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  geo.setIndex(index)
+  const funnel = { geo, ground, radius }
+  layFunnel(funnel, 1)
+  geo.computeBoundingSphere()
+  return funnel
+}
+
+/** The funnel `open` 0..1; its outer ring tucked just under the ground round the hole. */
+function layFunnel({ geo, ground, radius }: Funnel, open: number) {
+  const pos = geo.attributes.position as THREE.BufferAttribute
+  const outer = SINKHOLE.radius + SINKHOLE.lip
+  for (let v = 0; v < ground.length; v++) {
+    pos.setY(v, ground[v] + (radius[v] >= outer - 1e-3 ? -2 : sinkholeHeight(radius[v], open)))
+  }
+  pos.needsUpdate = true
 }
 
 function layMound(mound: THREE.Mesh, height: number) {
@@ -115,6 +218,10 @@ export default function GiantScorpion(props: BossProps) {
   const camera = useThree((s) => s.camera)
   const limbsRef = useRef<THREE.InstancedMesh>(null)
   const moundRef = useRef<THREE.Mesh>(null)
+  const funnelRef = useRef<THREE.Mesh>(null)
+  const funnel = useMemo(() => buildFunnel(groundFn), [groundFn])
+  useEffect(() => () => funnel.geo.dispose(), [funnel])
+  useEffect(() => () => void SINKHOLE_HOLE.value.set(0, 0, 0), [])
 
   const input = useMemo<PerchInput>(
     () => ({
@@ -144,11 +251,26 @@ export default function GiantScorpion(props: BossProps) {
       gait: 0,
       lastX: 0,
       lastZ: 0,
-      lastAge: 0,
+      /** `strikeClock` (#1749) and how long it has held this windup. */
+      strike: 0,
+      strikeHeld: 0,
+      tailCentral: true,
+      reperched: false,
+      /** It has burst out on the bare stub. */
+      stubbed: false,
+      turn: 0,
+      lookYaw: 0,
       tell: 0,
       nextPuff: 0,
       mound: 0,
       defeatBurst: false,
+      /** Its age when the dive into the sinkhole began (-1: not yet), whether it stands in the throat, and where. */
+      diveFrom: -1,
+      inFunnel: false,
+      /** How open the funnel was last laid (-1: never), so it is uploaded only while it moves. */
+      funnelOpen: -1,
+      throat: { x: 0, z: 0 },
+      nextPour: 0,
       tail: createTailPose(),
       step: { dz: 0, lift: 0 } as FootStep,
       footGround: new Float32Array(2 * B.feet.length),
@@ -171,21 +293,33 @@ export default function GiantScorpion(props: BossProps) {
   const aim = useCallback(
     (dt: number, frame: BossFrame | null): boolean => {
       aimAtRider(camera, _cam, sim, input, dt)
-      sim.unseen = !frame || !sim.placed || weakPointSeen(camera, groundFn, frame) ? 0 : sim.unseen + dt
+      sim.unseen = !frame || !sim.placed || weakPointSeen(camera, groundFn, frame, sim.strike) ? 0 : sim.unseen + dt
       const risen = frame !== null && frame.age - sim.riseFrom > SCORPION_RISE.riseS
-      if (risen && sim.unseen > BURROW_AFTER_S) {
-        sim.top = currentPhase(frame.state) > 0 ? STUB_HEIGHT : STINGER_HEIGHT
+      const offAim = !sim.reperched && !sim.tailCentral && sim.strikeHeld > STRIKE_HOLD.reperchS
+      const stub = frame !== null && currentPhase(frame.state) > 0
+      // The stinger out of the frame as the last claw or tail segment breaks bursts out at once (#1864).
+      if (risen && (sim.unseen > (stub && !sim.stubbed ? 0 : BURROW_AFTER_S) || offAim)) {
+        sim.reperched ||= offAim
+        sim.stubbed ||= stub
+        sim.top = stub ? STUB_HEIGHT : STINGER_HEIGHT
         const lagX = sim.heading.x
         const lagZ = sim.heading.z
         sim.headed = false
         aimAtRider(camera, _cam, sim, input, 0)
         leadLook(sim.lead, lagX, lagZ, input.forwardX, input.forwardZ, sim.perch.sign)
         sim.perch.sign = sim.lead.sign
+        if (stub) sim.perch.slot = STUB_SLOT
         seenInput.camera.x = input.camera.x
         seenInput.camera.z = input.camera.z
         seenInput.forwardX = sim.lead.x
         seenInput.forwardZ = sim.lead.z
         if (pickSeenPerch(sim.perch, seenInput)) return true
+      }
+      // The bare stub keeps its slot on the rider's look as it is now, so it scuttles along as the view turns rather than
+      // standing where the view left it at the frame's edge (#1864).
+      if (stub) {
+        if (pickPerch(sim.perch, input, SEEN_PERCH)) sim.perched = true
+        return false
       }
       // A far slot (`SEEN_PERCH` only) is held: `pickPerch` doesn't know it and would pull the perch back under the frame.
       // Once the ride has passed it, it gives way to `pickPerch` rather than waiting on a seen slot that may not come.
@@ -227,55 +361,102 @@ export default function GiantScorpion(props: BossProps) {
         layMound(moundRef.current, sim.mound)
       }
       const fighting = sinceDefeat < 0
-      if (fighting && aim(dt, frame)) {
+      // The dive (#1365): with the claws and the tail broken and the ride on the final lift, it sinks where it stands, the
+      // sinkhole opens and it bursts out of the throat, where its stinger is fought. Broken sooner, the stinger is fought
+      // on the sand until then.
+      if (fighting && sim.diveFrom < 0 && currentPhase(state) > 0 && rideProgress() >= SINKHOLE.diveFromT) sim.diveFrom = age
+      const sinceDive = sim.diveFrom < 0 ? -1 : age - sim.diveFrom
+      if (!sim.inFunnel && sinceDive >= SINKHOLE.diveS) {
+        sim.inFunnel = true
+        sim.placed = false
+        sim.riseFrom = age
+      }
+      const open = sinkholeOpen(sinceDive, sinceDefeat)
+      const funnelMesh = funnelRef.current
+      const showFunnel = sinceDive >= 0 && (fighting || open > 0)
+      if (funnelMesh && (showFunnel || funnelMesh.visible)) {
+        funnelMesh.visible = showFunnel
+        if (open !== sim.funnelOpen) layFunnel(funnel, open)
+        sim.funnelOpen = open
+        SINKHOLE_HOLE.value.set(SINKHOLE.x, SINKHOLE.z, showFunnel ? SINKHOLE.radius + SINKHOLE.lip / 2 : 0)
+        if (showFunnel && age >= sim.nextPour) {
+          sim.nextPour = age + POUR_EVERY_S
+          const a = age * 2.3
+          const px = SINKHOLE.x + Math.cos(a) * SINKHOLE.radius * 0.85
+          const pz = SINKHOLE.z + Math.sin(a) * SINKHOLE.radius * 0.85
+          getExplosionPool()?.explode(_p.set(px, groundFn(px, pz), pz), SAND_BURST_DEATH_STYLE)
+        }
+      }
+      if (sim.inFunnel) {
+        if (fighting) {
+          aimAtRider(camera, _cam, sim, input, dt)
+          sinkholePerch(sim.perch, input.camera.x, input.camera.z, input.forwardX, input.forwardZ)
+        }
+      } else if (fighting && sinceDive < 0 && aim(dt, frame)) {
         sim.placed = false
         sim.riseFrom = age
         sim.unseen = 0
       }
       const p = sim.perch
+      // In the sinkhole the throat point follows the perch and the body hangs off it; on the sand the body does.
+      const follow = sim.inFunnel ? sim.throat : root.position
       if (!sim.placed) {
-        root.position.set(p.x, 0, p.z)
+        follow.x = p.x
+        follow.z = p.z
         sim.lastX = p.x
         sim.lastZ = p.z
       } else if (fighting) {
-        const k = 1 - Math.exp(-dt / FOLLOW_TAU)
-        root.position.x += (p.x - root.position.x) * k
-        root.position.z += (p.z - root.position.z) * k
+        const k = 1 - Math.exp(-dt / (!sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU))
+        follow.x += (p.x - follow.x) * k
+        follow.z += (p.z - follow.z) * k
       }
-      const x = root.position.x
-      const z = root.position.z
+      const x = follow.x
+      const z = follow.z
       const target = faceYaw(Math.atan2(_cam.x - x, _cam.z - z), Math.atan2(sim.heading.x, sim.heading.z), FACE_BLEND)
       sim.yaw = sim.placed ? approachAngle(sim.yaw, target, 1 - Math.exp(-dt / TURN_TAU)) : target
+      root.rotation.order = 'YXZ'
       root.rotation.y = sim.yaw
+      root.rotation.x = sim.inFunnel ? FUNNEL_PITCH : 0
       const cy = Math.cos(sim.yaw)
       const sy = Math.sin(sim.yaw)
       if (fighting) sim.gait = advanceGait(sim.gait, Math.hypot(x - sim.lastX, z - sim.lastZ), dt)
       sim.lastX = x
       sim.lastZ = z
 
-      // On the sand under its feet, not on a crest under its middle (its belly may brush that).
-      const centre = groundFn(x, z)
-      let sum = centre
-      for (let s = 0; s < 2; s++) {
-        const side = s === 0 ? 1 : -1
-        for (let leg = 0; leg < B.feet.length; leg++) {
-          footStep(sim.step, sim.gait, leg, side)
-          const lx = side * B.feet[leg][0]
-          const lz = B.feet[leg][1] + sim.step.dz
-          const g = groundFn(x + lx * cy + lz * sy, z - lx * sy + lz * cy)
-          sim.footGround[s * B.feet.length + leg] = g
-          sum += g
+      let centre = groundFn(x, z)
+      let ground = centre
+      if (sim.inFunnel) {
+        // The stub stands `STUB_RISE` over the throat's sand; the body and legs are buried under the near wall.
+        centre += sinkholeHeight(Math.hypot(x - SINKHOLE.x, z - SINKHOLE.z), open)
+        ground = centre + STUB_RISE - FUNNEL_TAIL[0]
+        root.position.x = x - sy * FUNNEL_TAIL[1]
+        root.position.z = z - cy * FUNNEL_TAIL[1]
+      } else {
+        // On the sand under its feet, not on a crest under its middle (its belly may brush that).
+        let sum = centre
+        for (let s = 0; s < 2; s++) {
+          const side = s === 0 ? 1 : -1
+          for (let leg = 0; leg < B.feet.length; leg++) {
+            footStep(sim.step, sim.gait, leg, side)
+            const lx = side * B.feet[leg][0]
+            const lz = B.feet[leg][1] + sim.step.dz
+            const g = groundFn(x + lx * cy + lz * sy, z - lx * sy + lz * cy)
+            sim.footGround[s * B.feet.length + leg] = g
+            sum += g
+          }
         }
+        ground = Math.max(sum / (2 * B.feet.length + 1), centre - MAX_BELLY_DIP)
       }
-      const ground = Math.max(sum / (2 * B.feet.length + 1), centre - MAX_BELLY_DIP)
-      root.position.y = ground + riseOffset(age - sim.riseFrom, sinceDefeat)
+      const dive = sinceDive >= 0 && !sim.inFunnel ? -SCORPION_RISE.depth * smooth(sinceDive / SINKHOLE.diveS) : 0
+      root.position.y = ground + riseOffset(age - sim.riseFrom, sinceDefeat) + dive
       if (!sim.placed) {
         sim.placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)
       }
+      limbs.visible = !sim.inFunnel
 
       let n = 0
-      for (let s = 0; s < 2; s++) {
+      for (let s = 0; s < 2 && !sim.inFunnel; s++) {
         const side = s === 0 ? 1 : -1
         for (let leg = 0; leg < B.hips.length; leg++) {
           const [hx, hy, hz] = B.hips[leg]
@@ -292,9 +473,20 @@ export default function GiantScorpion(props: BossProps) {
         }
       }
 
-      const lunge = fighting ? lungeAmount(age) : 0
+      const yaw = Math.atan2(input.forwardX, input.forwardZ)
+      sim.turn = easeTurn(sim.turn, sim.lookYaw, yaw, dt)
+      sim.lookYaw = yaw
+      const lastStrike = sim.strike
+      if (fighting) {
+        sim.tailCentral = !windupDue(lastStrike, dt) || tailAimed(camera, groundFn, frame)
+        sim.strike = strikeClock(lastStrike, dt, sim.tailCentral && sim.turn < STRIKE_HOLD.turn, sim.strikeHeld)
+        sim.strikeHeld = sim.strike === lastStrike ? sim.strikeHeld + dt : 0
+        if (sim.strikeHeld === 0) sim.reperched = false
+      }
+      const strike = sim.strike
+      const lunge = fighting ? lungeAmount(strike) : 0
       const wps = state.spec.weakPoints
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && scorpionPartShut(wps, state.hp, i, age))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && scorpionPartShut(wps, state.hp, i, strike))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'
@@ -339,24 +531,23 @@ export default function GiantScorpion(props: BossProps) {
         stinger.position.set(0, pose.y[live], pose.z[live])
         stinger.rotation.set(th, 0, 0)
       }
-      if (fighting && lungeImpactBetween(sim.lastAge, age)) {
+      if (fighting && lungeImpactBetween(lastStrike, strike)) {
         const tz = pose.z[live] + Math.sin(th) * STINGER_REACH
-        const tx = x + tz * sy
-        const tzw = z + tz * cy
+        const tx = root.position.x + tz * sy
+        const tzw = root.position.z + tz * cy
         sandBurst(tx, groundFn(tx, tzw), tzw, LUNGE_TRAUMA)
       }
-      sim.lastAge = age
       if (isExposed(state, 'stinger')) SCORPION_STINGER_EXPOSED_MAT.emissiveIntensity = 2 + 0.8 * Math.sin(age * 7)
 
       if (!fighting && !sim.defeatBurst) {
         sim.defeatBurst = true
         for (let k = 0; k < 3; k++) {
           const a = (k / 3) * Math.PI * 2
-          sandBurst(x + Math.cos(a) * 220, ground, z + Math.sin(a) * 220, DEFEAT_TRAUMA)
+          sandBurst(x + Math.cos(a) * 220, centre, z + Math.sin(a) * 220, DEFEAT_TRAUMA)
         }
       }
     },
-    [aim, groundFn, sim],
+    [aim, groundFn, sim, camera, input, funnel],
   )
 
   const renderWeakPoint = useCallback(
@@ -408,6 +599,7 @@ export default function GiantScorpion(props: BossProps) {
       deathStyle={SCORPION_SHARD_DEATH_STYLE}
     >
       <mesh ref={moundRef} geometry={SCORPION_MOUND_GEO} material={SCORPION_MOUND_MAT} visible={false} />
+      <mesh ref={funnelRef} geometry={funnel.geo} material={SCORPION_MOUND_MAT} visible={false} />
     </BossBase>
   )
 }

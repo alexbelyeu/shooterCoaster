@@ -6,7 +6,7 @@ Fix (on label) task within minutes, so you only pick those up if they've waited.
 
 Read only what picking and claiming needs: this runbook, the runbooks README rules,
 `builder_parallelism` in STEERING.md, PROTOCOL.md "Labels", "Issue contract" and
-"Claiming work", and each candidate's Scope. The builders read PROTOCOL.md,
+"Claiming work", and each candidate's Scope. The builders read the PROTOCOL.md sections builder.md names,
 `.claude/agents/builder.md` and the skills themselves.
 
 0. **Daily budget.** Read `builder_runs_per_day` from STEERING.md (default 6). Count the
@@ -19,6 +19,13 @@ Read only what picking and claiming needs: this runbook, the runbooks README rul
    agent in it is over 3M (`scripts/studioHealthRules.cjs` `isHeavyRun`, #1481), so the cost to
    cut is a single builder's, in `.claude/agents/builder.md` "Token budget".
 2. Pick up to N assignments, in this order:
+   0. **A red `main` first.** An open `agent:prod-broken` issue titled `CI verify failed on main` (the
+      Maintainer only runs at night: 7–10 and 11–16 Dec main stayed red for days while Builders built
+      features nobody could merge). One builder takes it, with a live claim comment on the issue (it has
+      no `agent:ready` to swap). It reads the failing check on main (check-run annotations, the run's
+      `results.json`), then opens the smallest PR that makes main green, titled `fix(main): …` and
+      linking the issue: a fix, or a revert of the PR that broke it when a fix isn't clear. Over a
+      budget, it never raises one: it trims, or reverts, and files the raise as `agent:needs-director`.
    a. Open, non-draft PRs labelled `agent:changes-requested` with no *live*
       `Builder run … is on it` claim (runbooks README, "Live claims"), oldest first.
    b. Open issues labelled `studio-health` and `agent:ready` (the watchdog's: a red main
@@ -36,6 +43,12 @@ Read only what picking and claiming needs: this runbook, the runbooks README rul
    "Queue empty": the control center flags a Builders run that never reports.
    Don't pair two assignments that will clearly edit the same functions in the same
    files (their issues' Scope sections say so); take the next candidate instead.
+   **One open PR per level.** Skip an issue whose title names a level (`level8: …`,
+   `feat(level8): …`) while an open `agent/*` PR's title names the same level: two PRs
+   for one level edit the same config, scene and test lines and keep handing each other
+   merge conflicts (6 Dec: level 8 had four open PRs, level 9 three, and approved PRs
+   bounced up to four times a night). P1 and `steering` issues are exempt. List the open
+   PRs' titles once (`gh pr list --state open --json title -q '.[].title'`).
    Rank from the listing's numbers, titles and labels; to compare Scopes, print just that
    section of each finalist's body, never whole bodies of several issues in one command
    (#475: one such read was 10.8k characters). Your context waits through the builders'

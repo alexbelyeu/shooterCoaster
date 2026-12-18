@@ -2,11 +2,13 @@ import type { ComponentType } from 'react'
 import type { EnemyType } from '@/types/level'
 import type { EnemyProps } from './EnemyBase'
 import Balloon from './Balloon'
+import BalloonAnimal from './BalloonAnimal'
 import Crow from './Crow'
 import Toucan from './Toucan'
 import KiteRaider from './KiteRaider'
 import Bat from './Bat'
 import GhostLantern from './GhostLantern'
+import SkeletonMiner from './SkeletonMiner'
 import StormPuff from './StormPuff'
 import Snapjaw from './Snapjaw'
 import TempleSpider from './TempleSpider'
@@ -27,11 +29,13 @@ import Rat from './Rat'
 import DustBunny from './DustBunny'
 import Lanternfly from './Lanternfly'
 import HoverDrone from './HoverDrone'
+import RepairDrone from './RepairDrone'
 import BillboardBot from './BillboardBot'
 
 /** Every wave enemy's component, for the turntable (`src/dev/turntable/`); the game mounts an enemy from its world chunk (`levels/environments/worlds.ts`). */
 export const ENEMY_COMPONENTS: Record<EnemyType, ComponentType<EnemyProps>> = {
   balloon: Balloon,
+  balloonAnimal: BalloonAnimal,
   crow: Crow,
   toucan: Toucan,
   snapjaw: Snapjaw,
@@ -54,8 +58,10 @@ export const ENEMY_COMPONENTS: Record<EnemyType, ComponentType<EnemyProps>> = {
   lanternfly: Lanternfly,
   hoverDrone: HoverDrone,
   billboardBot: BillboardBot,
+  repairDrone: RepairDrone,
   kiteRaider: KiteRaider,
   bat: Bat,
   ghostLantern: GhostLantern,
+  skeletonMiner: SkeletonMiner,
   stormPuff: StormPuff,
 }

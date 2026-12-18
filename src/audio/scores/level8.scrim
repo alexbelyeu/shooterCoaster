@@ -1,122 +1,143 @@
-title    Stone Idol
+title    Temple Drums
 composer Claude (ShooterCoaster)
-about    Jungle Ruins (level8), Alex's pick (#1198): a ritual gallop in 12/8, F sharp minor at 138 dotted quarters. A wooden flute carries the hook over rolling triplet marimba, a galloping synth bass and a 12/8 bell pattern on woodblock with tumba, congas and shaker. The A section turns F#m-C#m-D-E; in the B section a heroic horn line answers the flute over Bm-F#m-D-C#7. The last eight bars lift a tone, to G sharp minor. Layers: flute, marimba, bass and hand drums from the start, then a kick, snare and low-tom fills at 2x, brass chord stabs at 3x, open hats, tambourine and a crash at FRENZY. The temple guardian's boss section turns F sharp Phrygian (G natural) under timpani, a low-tom ritual beat, orchestra hits, a gong and a choir; the sting is F sharp major.
-tempo    138
+about    Jungle Ruins (level8), rescored from the world sound table (#1430, #1443): a 12/8 drum ensemble with no kit, F sharp minor at 112 dotted quarters, in the spirit of West African and Afro-Cuban hand-drum music. An iron bell plays the 12/8 timeline under a marimba tune, a second marimba's interlocking pulse and a slit log drum's bass ostinato; there are no chords, only the marimbas' dyads. Form: three 8-bar cycles, each adding a drum (tumba and shaker, then conga, then bongolo and a high log drum), then a break where only the bell and the marimbas play. Layers: base is the marimbas, the log drum and the bell; drums the tumba, congas, bongolo and shaker; lead the chant (a gang of voices and shouts answering the marimba); FRENZY the bongos doubling and the talking drum's calls. The temple guardian's boss section is call and response: a talking drum calls, the whole ensemble answers in unison hits and shouts, the calls get shorter and the answers louder until every drum plays the guardian's steps together. The sting is one unison hit, a shouted HEY and a shaker left fading.
+tempo    112
 beats    4
 steps    3
-reverb   0.26
+reverb   0.38
 
-# untagged voices are the base layer, the flute hook among them (layers only add); the intro plays every layer
-voice flute  flute    vol=0.6 rev=0.22
-voice horn   horn     vol=0.45 pan=-0.2 rev=0.25
-voice mar    marimba  vol=0.4 pan=0.3
-voice bass   synbass  vol=0.6 gate=0.8
-voice block  block    vol=0.28 pan=0.45
-voice tumba  tumba    vol=0.5 pan=-0.25
-voice conga  conga    vol=0.4 pan=0.3
-voice shk    shaker   vol=0.2 pan=-0.45
-voice timp   timpani  vol=0.55
-voice ritual tomlo    vol=0.5 pan=-0.15
-voice gong   gong     vol=0.3
-voice stab   orchhit  vol=0.3 pan=0.1
-voice choir  choir    vol=0.22 pan=0.2 center=A4
-voice kick   kick     vol=0.72 layer=drums
-voice snare  snare    vol=0.48 layer=drums
-voice tom    tomlo    vol=0.45 pan=0.2 layer=drums
-voice stabs  brass    vol=0.26 pan=-0.3 center=F#4 gate=0.5 layer=lead
-voice ohat   ohat     vol=0.16 pan=0.4 layer=frenzy
-voice tamb   tamb     vol=0.18 pan=-0.4 layer=frenzy
-voice crash  crash    vol=0.26 pan=0.2 layer=frenzy
+# base: the tune (mar), the pulse (mar2, slit), the log-drum bass and the bell timeline; call is the boss's talking drum,
+# hey its answering shout. Layers only add: drums the hand drums, lead the chant, frenzy the doubling and the calls.
+voice mar    marimba     vol=1.75 rev=0.2 bright=1.8
+voice mar2   marimba     vol=1.05 pan=0.35 rev=0.25 bright=1.4
+voice log    logdrum     vol=1.05
+voice slit   logdrum     vol=0.70 pan=-0.4 rev=0.3
+voice bell   cowbell     vol=0.70 pan=-0.3 rev=0.2
+voice call   talkingdrum vol=1.05 glide=0.06
+voice hey    shout       vol=0.63 pan=0.2
+voice tumba  tumba       vol=0.70 pan=-0.2 layer=drums
+voice conga  conga       vol=0.67 pan=0.3 layer=drums
+voice bgl    bongolo     vol=0.56 pan=0.45 layer=drums
+voice shk    shaker      vol=0.70 pan=0.5
+voice chant  voices      vol=0.59 pan=0.15 layer=lead
+voice gang   shout       vol=0.49 pan=-0.3 layer=lead
+voice tdrum  talkingdrum vol=0.77 pan=-0.15 glide=0.06 layer=frenzy
+voice bongo  bongo       vol=0.42 pan=-0.45 layer=frenzy
 
+# The talking drum calls; the ensemble answers in unison and shouts.
 pattern intro
-flute | _ | C#5-- F#5-- A5-- C#6-- |
-mar   | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | % |
-bass  | F#2----------- | F#2-- F#2 . F#2 F#2-- F#3 . C#3 |
-timp  | F#2-- F#2-- F#2 F#2 F#2 F#2 F#2 F#2 | C#2-- ... C#2-- C#2 C#2 C#2 |
-gong  | X.. ... ... ... | _ |
-tumba | X.. ..x X.. ..x | X.. ..x X.. xxx |
-snare | _ | ... ... ... xXX |
+call  | F#3- ~A3 ~F#3- . C#3-- ~E3 ~F#3- | F#3!-- F#3!-- F#3! F#3! F#3! .-- |
+bell  | X.x .xx .x. x.x | X.. X.. XXX ... |
+mar2  | F#3+C#4 C#4? A3 C#4+F#4 C#4? A3 F#3+C#4 C#4? A3 C#4+E4 C#4? A3 | F#3+C#4+F#4!-- F#3+C#4+F#4!-- F#3+C#4+F#4! F#3+C#4+F#4! F#3+C#4+F#4! .-- |
+log   | F#2-- C#3 . F#2 F#2 . C#3 E3- C#3 | F#2!-- F#2!-- F#2! F#2! F#2! .-- |
+tumba | ... ... ... ..x | X.. X.. XXX ... |
+conga | _ | X.. X.. XXX ... |
+bgl   | _ | X.. X.. XXX ... |
+shk   | xoo xoo xoo xoo | x.. x.. xxx ... |
+hey   | _ | ... ... ... X.. |
+gang  | _ | ... ... ... X.. |
+tdrum | F#3- ~A3 ~F#3- . C#3-- ~E3 ~F#3- | _ |
+bongo | _ | X.. X.. XXX ... |
 
+# Cycle 1 (F#m E F#m E): the marimba calls and answers itself; the chant answers it; tumba and shaker.
 pattern A
-flute | C#5-- F#5- G#5 A5-- G#5 F#5 E5 | G#5-- E5- F#5 G#5----- | A5-- F#5- A5 B5-- C#6 B5 A5 | G#5----- B5-- G#5- E5 |
-mar   | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | C#3 G#3 E4 C#4 G#3 E3 C#3 G#3 E4 C#4 G#3 E3 | D3 A3 F#4 D4 A3 F#3 D3 A3 F#4 D4 A3 F#3 | E3 B3 G#4 E4 B3 G#3 E3 B3 G#4 E4 B3 G#3 |
-bass  | F#2-- F#2 . F#2 F#2-- F#3 . C#3 | C#2-- C#2 . C#2 C#2-- C#3 . G#2 | D2-- D2 . D2 D2-- D3 . A2 | E2-- E2 . E2 E2-- E3 . B2 |
-block | x.x .xx .x. x.x | % | % | % |
-tumba | X.. ..x X.. ..x | % | % | X.. ..x X.. xxx |
-conga | ..x o.x ..x oxx | % | % | % |
+mar   | C#5-- . B4 C#5 E5- C#5 B4 A4 . | B4- G#4 . E4 G#4 B4-- . E5 . | F#5-- . E5 C#5 E5- C#5 B4 C#5 . | B4- A4 G#4 . E4 F#4-- .-- |
+log   | F#2-- C#3 . F#2 F#2 . C#3 E3- C#3 | E2-- B2 . E2 E2 . B2 D3- B2 | F#2-- C#3 . F#2 F#2 . C#3 E3- C#3 | E2-- B2 . E2 E2 . B2 D3- B2 |
+bell  | X.x .xx .x. x.x | x.x .xx .x. x.x | % | % |
+tumba | X.. ... .x. X.x | % | % | X.. ... .x. XXx |
 shk   | xoo xoo xoo xoo | % | % | % |
-kick  | X.. ..x X.. ... | % | % | X.. ..x X.x ... |
-snare | ... X.. ... X.. | % | % | ... X.. ..x XXX |
-tom   | _ | _ | _ | ... ... x.x ... |
-stabs | .-- [F#m]-- .-- [F#m]-- | .-- [C#m]-- .-- [C#m]-- | .-- [D]-- .-- [D]-- | .-- [E]-- .-- [E]-- |
-ohat  | ..x ..x ..x ..x | % | % | % |
-tamb  | .xx .xx .xx .xx | % | % | % |
-crash | X.. ... ... ... | _ | _ | _ |
+chant | _ | .----- B3-- B3 G#3- | _ | .----- E4-- C#4 B3 G#3 |
+gang  | _ | ... ... ... x.. | _ | ... ... x.. X.. |
+tdrum | .----- F#3- ~A3 ~F#3-- | _ | .----- C#3- ~E3 ~F#3-- | _ |
+bongo | oxo xox oxx oxo | % | % | % |
 
 pattern A2 from A
-flute | C#5-- F#5- G#5 A5-- G#5 F#5 E5 | G#5-- E5- F#5 G#5----- | A5-- F#5- A5 B5-- C#6 B5 A5 | B5----- G#5-- E5 F#5 G#5 |
-crash | _ | _ | _ | _ |
+mar   | C#5-- . B4 C#5 E5- F#5 E5 C#5 . | B4- G#4 . B4 C#5 E5-- . B4 . | A5-- . F#5 E5 C#5- E5 C#5 B4 . | B4- C#5 A4 . G#4 F#4----- |
 
+# Cycle 2 (D E F#m F#m): the second marimba's pulse comes in, and the conga.
 pattern B from A
-flute | D6-- C#6- B5 F#5-- B5- D6 | C#6----- A5-- F#5- A5 | B5-- A5- F#5 D5-- F#5- A5 | G#5----- F5-- G#5- B5 |
-horn  | B3----- D4----- | C#4----- A3----- | D4----- F#4----- | F4----- G#4----- |
-mar   | B2 F#3 D4 B3 F#3 D3 B2 F#3 D4 B3 F#3 D3 | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | D3 A3 F#4 D4 A3 F#3 D3 A3 F#4 D4 A3 F#3 | C#3 G#3 F4 B3 G#3 F3 C#3 G#3 F4 B3 G#3 F3 |
-bass  | B1-- B1 . B1 B1-- B2 . F#2 | F#2-- F#2 . F#2 F#2-- F#3 . C#3 | D2-- D2 . D2 D2-- D3 . A2 | C#2-- C#2 . C#2 C#2-- C#3 . B2 |
-stabs | .-- [Bm]-- .-- [Bm]-- | .-- [F#m]-- .-- [F#m]-- | .-- [D]-- .-- [D]-- | .-- [C#7]-- .-- [C#7]-- |
-crash | X.. ... ... ... | _ | _ | _ |
+mar   | F#5-- . E5 D5 A4- B4 D5 E5 . | E5- B4 . G#4 B4 E5-- . F#5 E5 | C#5-- . A4 C#5 F#5- E5 C#5 B4 . | A4- B4 C#5 . A4 F#4----- |
+mar2  | D3+A3 A3? F#3 A3+D4 A3? F#3 D3+A3 A3? F#3 A3+C#4 A3? F#3 | E3+B3 B3? G#3 B3+E4 B3? G#3 E3+B3 B3? G#3 B3+D4 B3? G#3 | F#3+C#4 C#4? A3 C#4+F#4 C#4? A3 F#3+C#4 C#4? A3 C#4+E4 C#4? A3 | % |
+log   | D2-- A2 . D2 D2 . A2 C#3- A2 | E2-- B2 . E2 E2 . B2 D3- B2 | F#2-- C#3 . F#2 F#2 . C#3 E3- C#3 | % |
+conga | .ox .ox x.o .xx | % | % | .ox .ox x.o xxx |
+chant | _ | .----- B3-- B3 G#3- | _ | .----- C#4-- B3 A3 F#3 |
 
 pattern B2 from B
-flute | D6-- C#6- B5 F#5-- B5- D6 | C#6----- A5-- F#5- A5 | B5-- A5- F#5 D5-- F#5- A5 | G#5----- C#6-- B5- G#5 |
-horn  | B3----- D4----- | C#4----- A3----- | D4----- F#4----- | F4----- C#4----- |
-crash | _ | _ | _ | _ |
+mar   | F#5-- . E5 D5 A5- F#5 E5 D5 . | E5- B4 . G#4 B4 E5-- . G#5 F#5 | C#6-- . B5 A5 F#5- E5 C#5 B4 . | C#5- B4 A4 . B4 C#5----- |
+
+# Cycle 3 (Bm D E F#m): the bongolo and a high log drum join.
+pattern C from B
+mar   | D5-- . C#5 B4 F#4- B4 D5 F#5 . | E5- D5 . A4 D5 F#5-- . E5 D5 | B4-- . G#4 B4 E5- G#5 F#5 E5 . | C#5- E5 F#5 . E5 C#5----- |
+mar2  | B2+F#3 F#3? D3 F#3+B3 F#3? D3 B2+F#3 F#3? D3 F#3+A3 F#3? D3 | D3+A3 A3? F#3 A3+D4 A3? F#3 D3+A3 A3? F#3 A3+C#4 A3? F#3 | E3+B3 B3? G#3 B3+E4 B3? G#3 E3+B3 B3? G#3 B3+D4 B3? G#3 | F#3+C#4 C#4? A3 C#4+F#4 C#4? A3 F#3+C#4 C#4? A3 C#4+E4 C#4? A3 |
+log   | B2-- F#2 . B2 B2 . F#2 A2- F#2 | D2-- A2 . D2 D2 . A2 C#3- A2 | E2-- B2 . E2 E2 . B2 D3- B2 | F#2-- C#3 . F#2 F#2 . C#3 E3- C#3 |
+slit  | . . F#4 . . B3 . . F#4 E4 . . | . . F#4 . . A3 . . F#4 E4 . . | . . E4 . . B3 . . E4 B3 . . | . . F#4 . . C#4 . . F#4 E4 . . |
+bgl   | x.o x.o x.o xxo | % | % | % |
+chant | _ | .----- A3-- A3 F#3- | _ | .----- C#4-- B3 A3 F#3 |
+
+pattern C2 from C
+mar   | F#5-- . E5 D5 B4- D5 F#5 B5 . | A5- F#5 . D5 F#5 A5-- . B5 A5 | G#5-- . E5 G#5 B5- A5 G#5 E5 . | F#5- E5 C#5 . B4 A4----- |
+chant | _ | .----- A3-- A3 F#3- | _ | .----- E4-- C#4 B3 C#4 |
+
+# The break: only the bell timeline and the marimbas; the drums pick the cycle up again in its last bar.
+pattern K
+mar   | F#4-- .-- C#5-- .-- | E4-- .-- B4-- .-- | F#4-- .-- C#5-- E5-- | B4-- .-- G#4-- E4-- |
+mar2  | F#3+C#4 C#4? A3 C#4+F#4 C#4? A3 F#3+C#4 C#4? A3 C#4+E4 C#4? A3 | E3+B3 B3? G#3 B3+E4 B3? G#3 E3+B3 B3? G#3 B3+D4 B3? G#3 | F#3+C#4 C#4? A3 C#4+F#4 C#4? A3 F#3+C#4 C#4? A3 C#4+E4 C#4? A3 | E3+B3 B3? G#3 B3+E4 B3? G#3 E3+B3 B3? G#3 B3+D4 B3? G#3 |
+bell  | X.x .xx .x. x.x | x.x .xx .x. x.x | % | % |
+tumba | _ | _ | _ | ... ... x.x XXX |
+conga | _ | _ | _ | ... ... .x. xxx |
+gang  | _ | _ | _ | ... ... ... X.. |
+tdrum | _ | _ | _ | .----- C#3- ~E3 ~F#3-- |
 
 play intro
-loop A A2 B B2 A A2 A+2 A2+2
+loop A A2 B B2 C C2 K
 
-# Boss section: the temple guardian wakes. The flute turns F sharp Phrygian (G natural) over F#m / G, timpani and a
-# low-tom ritual beat under orchestra hits, a gong and a choir, the horn below; in Y the flute climbs.
+# Boss: call and response. The talking drum calls the guardian; the ensemble answers in unison hits and shouts.
+# X: whole-bar calls, whole-bar answers. Y: the calls halve, then quarter, the answers get louder, and in the
+# last two bars every drum plays the guardian's steps together, quickening.
 pattern X
-flute | C#5-- F#5- G5 A5-- G5 F#5 E5 | B5-- G5- A5 B5----- | A5-- F#5- A5 C#6-- D6 C#6 A5 | G#5----- F5-- G#5- B5 |
-horn  | F#3----- C#4----- | G3----- D4----- | A3----- F#3----- | F3----- G#3----- |
-mar   | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | G3 D4 B4 G4 D4 B3 G3 D4 B4 G4 D4 B3 | F#3 C#4 A4 F#4 C#4 A3 F#3 C#4 A4 F#4 C#4 A3 | C#3 G#3 F4 B3 G#3 F3 C#3 G#3 F4 B3 G#3 F3 |
-bass  | F#2- F#2- F#2- F#2- F#2- F#3- | G2- G2- G2- G2- G2- G3- | F#2- F#2- F#2- F#2- F#2- F#3- | C#2- C#2- C#2- C#2- C#2- C#3- |
-timp  | F#2-- ... F#2-- C#2 C#2 C#2 | G2-- ... G2-- D2 D2 D2 | F#2-- ... F#2-- C#2 C#2 C#2 | C#2-- C#2-- C#2 C#2 C#2 C#2 C#2 C#2 |
-ritual| X.. x.. X.. xxx | % | % | X.. x.x XxX XXX |
-stab  | [F#m]!-- .-------- | [G]!-- .-------- | [F#m]!-- .-------- | [C#7]!-- .----- [C#7]!-- |
-choir | [F#m]----------- | [G]----------- | [F#m]----------- | [C#7]----------- |
-gong  | X.. ... ... ... | _ | _ | _ |
-block | x.x .xx .x. x.x | % | % | % |
-tumba | X.. ..x X.. ..x | % | % | % |
+call  | F#3- ~A3 ~F#3- . C#3-- ~E3 ~F#3- | _ | A3- ~B3 ~A3- . F#3-- ~E3 ~C#3- | _ |
+mar   | _ | F#5!-- E5!-- C#5! . E5! F#5!-- | _ | A5!-- F#5!-- E5! . C#5! F#5!-- |
+mar2  | F#3+C#4 C#4? A3 C#4+F#4 C#4? A3 F#3+C#4 C#4? A3 C#4+E4 C#4? A3 | F#3+C#4+F#4!-- F#3+C#4+F#4!-- F#3+C#4+F#4! A3? F#3+C#4+F#4! F#3+C#4+F#4!-- | E3+B3 B3? G#3 B3+E4 B3? G#3 E3+B3 B3? G#3 B3+D4 B3? G#3 | F#3+C#4+F#4!-- F#3+C#4+F#4!-- F#3+C#4+F#4! A3? F#3+C#4+F#4! F#3+C#4+F#4!-- |
+log   | F#2-- C#3 . F#2 F#2 . C#3 E3- C#3 | F#2!-- F#2!-- F#2! . C#3! F#2!-- | E2-- B2 . E2 E2 . B2 D3- B2 | F#2!-- F#2!-- F#2! . C#3! F#2!-- |
+bell  | X.x .xx .x. x.x | x.x .xx .x. x.x | % | % |
+hey   | _ | ... ... ... X.. | _ | ... ... ... X.. |
+tumba | x.. ... .x. x.. | X.. X.. X.X X.. | x.. ... .x. x.. | X.. X.. X.X X.. |
+conga | .ox .ox .ox .ox | X.. X.. X.X X.. | .ox .ox .ox .ox | X.. X.. X.X X.. |
+bgl   | _ | X.. X.. X.X X.. | _ | X.. X.. X.X X.. |
 shk   | xoo xoo xoo xoo | % | % | % |
-kick  | X.. ..x X.. ..x | % | % | X.. ..x X.x xxx |
-snare | ... X.. ... X.. | % | % | ... X.. X.X XXX |
-stabs | .-- [F#m]-- .-- [F#m]-- | .-- [G]-- .-- [G]-- | .-- [F#m]-- .-- [F#m]-- | .-- [C#7]-- .-- [C#7]-- |
-ohat  | ..x ..x ..x ..x | % | % | % |
-tamb  | .xx .xx .xx .xx | % | % | % |
-crash | X.. ... ... ... | _ | _ | _ |
+chant | _ | F#4-- E4-- C#4 . E4 F#4-- | _ | A4-- F#4-- E4 . C#4 F#4-- |
+gang  | _ | x.. x.. x.x X.. | _ | x.. x.. x.x X.. |
+tdrum | F#3- ~A3 ~F#3- . C#3-- ~E3 ~F#3- | _ | A3- ~B3 ~A3- . F#3-- ~E3 ~C#3- | _ |
+bongo | oxo xox oxo xox | X.. X.. X.X X.. | oxo xox oxo xox | X.. X.. X.X X.. |
 
 pattern Y from X
-flute | F#5-- G5-- A5-- C#6-- | D6----- B5-- G5-- | C#6-- A5-- F#5-- C#5-- | F5----- G#5-- B5-- |
-horn  | C#4----- A3----- | B3----- D4----- | C#4----- F#4----- | F4----- G#4----- |
-gong  | _ | _ | _ | _ |
-crash | _ | _ | _ | _ |
+call  | F#3- ~A3 ~F#3-- .-- .-- | F#3 ~A3 . .-- C#3 ~E3 . .-- | F#3!-- F#3!-- F#3!-- F#3!-- | F#3! . F#3! F#3! . F#3! F#3! F#3! F#3! F#3!! F#3!! F#3!! |
+mar   | .----- F#5!!-- F#5!!-- | .-- E5!!-- .-- F#5!!-- | F#5!!-- F#5!!-- F#5!!-- F#5!!-- | F#5!! . F#5!! F#5!! . F#5!! F#5!! F#5!! F#5!! F#5!! F#5!! F#5!! |
+mar2  | F#3+C#4 C#4? A3 C#4+F#4 C#4? A3 F#3+C#4+F#4!!-- F#3+C#4+F#4!!-- | F#3+C#4 C#4? A3 E3+B3+E4!!-- F#3+C#4 C#4? A3 F#3+C#4+F#4!!-- | F#3+C#4+F#4!-- F#3+C#4+F#4!-- F#3+C#4+F#4!-- F#3+C#4+F#4!-- | F#3+C#4+F#4! A3? F#3+C#4+F#4! F#3+C#4+F#4! A3? F#3+C#4+F#4! F#3+C#4+F#4! F#3+C#4+F#4! F#3+C#4+F#4! F#3+C#4+F#4! F#3+C#4+F#4! F#3+C#4+F#4! |
+log   | F#2-- C#3 . F#2 F#2!-- F#2!-- | F#2-- E2!-- F#2-- F#2!-- | F#2!-- F#2!-- F#2!-- F#2!-- | F#2! . F#2! F#2! . F#2! F#2! F#2! F#2! F#2!! F#2!! F#2!! |
+hey   | ... ... ... X.. | ... X.. ... X.. | X.. X.. X.. X.. | X.X X.X XXX XXX |
+tumba | x.. .x. X.. X.. | x.. X.. x.. X.. | X.. X.. X.. X.. | X.X X.X XXX XXX |
+conga | .ox .ox X.. X.. | .ox X.. .ox X.. | X.. X.. X.. X.. | X.X X.X XXX XXX |
+bgl   | ... ... X.. X.. | ... X.. ... X.. | X.. X.. X.. X.. | X.X X.X XXX XXX |
+chant | .----- F#4-- F#4-- | .-- E4-- .-- F#4-- | F#4-- F#4-- F#4-- F#4-- | F#4- F#4- F#4- F#4- F#4 F#4 F#4 F#4 |
+gang  | ... ... x.. X.. | ... x.. ... X.. | X.. X.. X.. X.. | X.X X.X XXX XXX |
+tdrum | F#3- ~A3 ~F#3-- .-- .-- | F#3 ~A3 . .-- C#3 ~E3 . .-- | F#3!-- F#3!-- F#3!-- F#3!-- | F#3! . F#3! F#3! . F#3! F#3! F#3! F#3! F#3!! F#3!! F#3!! |
+bongo | oxo xox X.. X.. | oxo X.. oxo X.. | X.. X.. X.. X.. | X.X X.X XXX XXX |
 
+# Sting: one unison hit, a shouted HEY and the shaker left fading, until the talking drum calls the band back in.
 pattern S
-flute | C#5 F#5 A#5 C#6-- F#6----- | F#6----------- |
-horn  | F#3-- A#3-- C#4-- F#4-- | F#4----------- |
-mar   | F#3 C#4 A#4 F#4 C#4 A#3 F#3 C#4 A#4 F#4 C#4 A#3 | % |
-bass  | F#2----- C#2----- | F#2-- F#2 . F#2 F#2-- F#3 . C#3 |
-block | x.x .xx .x. x.x | % |
-tumba | X.. ..x X.. ..x | % |
-conga | ..x o.x ..x oxx | % |
-shk   | xoo xoo xoo xoo | % |
-timp  | F#2-- F#2-- C#2-- C#2 C#2 C#2 | F#2 F#2 F#2 F#2 F#2 F#2 F#2!----- |
-stab  | [F#]!-- .-- [B]!-- [C#]!-- | [F#]!----- .----- |
-choir | [F#]----------- | [F#]----------- |
-gong  | _ | X.. ... ... ... |
-kick  | X.. X.. X.. X.. | X.. ..x X.. ... |
-snare | ... ... xxx XXX | ... X.. ... X.. |
-crash | X.. ... ... ... | X.. ... ... ... |
+mar   | F#4+C#5+F#5!!----- .----- | _ |
+mar2  | F#3+C#4+F#4!!----- .----- | _ |
+log   | F#2!!----- .----- | _ |
+call  | F#3!!----- .----- | .----- F#3- ~A3 ~F#3-- |
+bell  | X.. ... ... ... | ... ... .x. x.x |
+tumba | X.. ... ... ... | _ |
+conga | X.. ... ... ... | _ |
+bgl   | X.. ... ... ... | _ |
+bongo | X.. ... ... ... | _ |
+hey   | ... X.. ... ... | _ |
+gang  | ... X.. ... ... | _ |
+shk   | ... .xo xoo xoo | xoo ooo ooo xoo |
 
 boss  X Y
 sting S

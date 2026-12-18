@@ -9,10 +9,11 @@ import { CONE_HOLE, VOLCANO_SITE, coneCrossings } from '../../volcanoGeometry'
 import { createLavaMaterial } from '../../LavaShader'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createLavaRiverGeometries } from './lavaRivers'
+import { CONE_FLOOD, createFlowMaterial, volcanoBaseY } from './volcanoShared'
 
 const ERUPTION_TRAUMA = 0.8
 const ERUPTION_TRAUMA_MS = 3000
-/** How far the fog closes in on an eruption (`eruption:start` may pass its own: the Magma Titan's keeps it in view). */
+/** How far the fog closes in on an eruption (`eruption:start` may pass its own). */
 const ERUPTION_FOG_FAR = 200
 const RIVER_INTENSITY = 1.7
 /** How much hotter the rivers burn per unit of the atmosphere's `lampGlow`: on the Night Ride the lava does the lighting (#994). */
@@ -20,7 +21,11 @@ const NIGHT_RIVER_GAIN = 0.4
 /** A boss defeated (the Magma Titan): the lava rivers flare once and settle. */
 const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
 
-/** Volcano, lava rivers and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's boost). */
+/**
+ * Volcano, lava rivers and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's
+ * boost). Level 5's plug, Overflow and lava bombs are its mechanics (`mechanics/`); the plug's blow-out starts the eruption
+ * and lights the cone (`CONE_FLOOD`).
+ */
 export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere, fog }: BiomeFeaturesProps) {
   const fogPulseRef = useRef({ active: false, startTime: 0, far: ERUPTION_FOG_FAR })
   const riverPulseRef = useRef({ active: false, startTime: 0 })
@@ -29,11 +34,11 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
 
   // Animated molten rock; bright enough that the hot cracks pass the Bloom threshold
   const octaves = useFbmOctaves()
-  const lavaRiverMat = useMemo(() => createLavaMaterial(0.08, RIVER_INTENSITY, true, octaves), [octaves])
-  const lavaFlowMat = useMemo(() => createLavaMaterial(0.12, 1.8, false, octaves), [octaves])
+  const lavaRiverMat = useMemo(() => createLavaMaterial(0.08, RIVER_INTENSITY, 'channel', octaves), [octaves])
+  const lavaFlowMat = useMemo(() => createFlowMaterial(octaves), [octaves])
 
-  const volcanoY = heightFn(VOLCANO_SITE.x, VOLCANO_SITE.z)
-  const holes = useMemo(() => coneCrossings(track, volcanoY).map((p) => ({ ...p, y: p.y + CONE_HOLE.centreUp })), [track, volcanoY])
+  const volcanoY = volcanoBaseY(heightFn)
+  const holes = useMemo(() => coneCrossings(track, volcanoY).map((p) => ({ x: p.x, y: p.y + CONE_HOLE.centreUp, z: p.z })), [track, volcanoY])
   const lavaRiverGeos = useMemo(() => createLavaRiverGeometries(groundFn), [groundFn])
 
   useEffect(() => {
@@ -103,7 +108,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
 
   return (
     <>
-      <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} />
+      <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} flood={CONE_FLOOD} />
       {lavaRiverGeos.map((geo, i) => (
         <mesh
           key={`lava-river-${i}`}

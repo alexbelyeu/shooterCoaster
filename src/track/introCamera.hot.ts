@@ -31,6 +31,11 @@ export interface HeroShot {
    * units × trackScale of the track into the seat, which the track keeps clear, instead of flying over it.
    */
   approach?: number
+  /**
+   * Where the results orbit circles when the landmark has moved by the run's end (Theme Park's runaway wheel, #1372,
+   * at rest against a carousel): its foot and look height, the orbit's radius and height as above.
+   */
+  results?: { x: number; z: number; focus: number }
   /** Hand-picked shots (world positions and look points) for the tour's reveal and landmark pass, in order (#675). */
   tour?: readonly TourShot[]
 }

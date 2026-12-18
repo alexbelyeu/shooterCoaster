@@ -16,12 +16,18 @@ export interface FleetSeat {
  */
 export class EnemyFleet extends THREE.InstancedMesh {
   private readonly seats: FleetSeat[] = []
+  /** Each instance's echo outline (#1410), from its mesh's `userData.echo`: the geometry's `instanceEcho`, on a fleet built with it. */
+  private readonly echo?: THREE.InstancedBufferAttribute
 
-  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number) {
+  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, echo = false) {
     super(geometry, plain, size)
     this.count = 0
     this.frustumCulled = false
     this.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    if (echo) {
+      this.echo = new THREE.InstancedBufferAttribute(new Float32Array(size), 1).setUsage(THREE.DynamicDrawUsage)
+      geometry.setAttribute('instanceEcho', this.echo)
+    }
   }
 
   /** Never in the way of a sight line or a hit: each enemy is judged by its own mesh. */
@@ -57,9 +63,11 @@ export class EnemyFleet extends THREE.InstancedMesh {
       }
       // The scene may reach this mesh after the fleet: bring its world matrix up to date first.
       mesh.updateWorldMatrix(true, false)
+      this.echo?.setX(this.count, mesh.userData.echo ?? 0)
       this.setMatrixAt(this.count++, mesh.matrixWorld)
       mesh.layers.mask = 0
     }
     this.instanceMatrix.needsUpdate = true
+    if (this.echo) this.echo.needsUpdate = true
   }
 }

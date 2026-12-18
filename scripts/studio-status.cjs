@@ -199,23 +199,46 @@ function ledgerSummary(comments, since, until = Infinity) {
 }
 
 /**
- * The open ledger issue's summary for runs logged in [since, until) (ms), or null when
- * there is no ledger issue. Its own label query, since the ledger can fall outside the
- * first 100 open issues; pages through the comments.
+ * Pure: the ledger issues that can hold runs logged in [since, until) (ms), oldest first.
+ * run-usage.cjs closes a full ledger and opens the next (#1684), so a window can span
+ * several: every open one, and each closed one still open at `since` (with an hour's grace
+ * for a run that picked it just before it closed) that was opened before `until`.
+ */
+function ledgerIssuesInWindow(issues, since, until = Infinity) {
+  return issues
+    .filter((i) => i.state === 'open' || !i.closed_at || Date.parse(i.closed_at) + 3600e3 >= since)
+    .filter((i) => !i.created_at || Date.parse(i.created_at) < until)
+    .sort((a, b) => a.number - b.number)
+}
+
+/** The ledger issues for [since, until): the ten newest `token-ledger` issues, open or closed, filtered. */
+async function ledgerIssues(api, since, until = Infinity) {
+  const recent = await api('GET /repos/{owner}/{repo}/issues', {
+    state: 'all', labels: LEDGER_LABEL, sort: 'created', direction: 'desc', per_page: 10,
+  })
+  return ledgerIssuesInWindow(recent, since, until)
+}
+
+/**
+ * The ledger's summary for runs logged in [since, until) (ms), read from every ledger issue
+ * in the window, or null when there is none. `number` is the newest (where runs post now).
+ * Its own label query, since the ledger can fall outside the first 100 open issues; pages
+ * through the comments.
  */
 async function collectLedger(api, since, until = Infinity) {
-  const open = await api('GET /repos/{owner}/{repo}/issues', { state: 'open', labels: LEDGER_LABEL, per_page: 10 })
-  const issue = open.sort((a, b) => a.number - b.number)[0]
-  if (!issue) return null
+  const issues = await ledgerIssues(api, since, until)
+  if (!issues.length) return null
   const comments = []
-  for (let page = 1; page <= 20; page++) {
-    const batch = await api('GET /repos/{owner}/{repo}/issues/{issue_number}/comments', {
-      issue_number: issue.number, since: new Date(since).toISOString(), per_page: 100, page,
-    })
-    comments.push(...batch)
-    if (batch.length < 100) break
+  for (const issue of issues) {
+    for (let page = 1; page <= 30; page++) {
+      const batch = await api('GET /repos/{owner}/{repo}/issues/{issue_number}/comments', {
+        issue_number: issue.number, since: new Date(since).toISOString(), per_page: 100, page,
+      })
+      comments.push(...batch)
+      if (batch.length < 100) break
+    }
   }
-  return { number: issue.number, ...ledgerSummary(comments, since, until) }
+  return { number: issues[issues.length - 1].number, numbers: issues.map((i) => i.number), ...ledgerSummary(comments, since, until) }
 }
 
 // ---------- milestones ----------
@@ -561,6 +584,8 @@ function ghReadApi(repo = process.env.GITHUB_REPOSITORY || REPO) {
 module.exports.render = render
 module.exports.ledgerSummary = ledgerSummary
 module.exports.collectLedger = collectLedger
+module.exports.ledgerIssues = ledgerIssues
+module.exports.ledgerIssuesInWindow = ledgerIssuesInWindow
 module.exports.collectMilestones = collectMilestones
 module.exports.prodSuite = prodSuite
 module.exports.pickProdRuns = pickProdRuns

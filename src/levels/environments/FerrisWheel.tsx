@@ -12,7 +12,7 @@ interface FerrisWheelProps {
   lampGlow?: number
 }
 
-const ROTATION_SPEED = 0.1 // rad/s
+export const ROTATION_SPEED = 0.1 // rad/s
 const GONDOLA_COLORS = ['#ff4444', '#4488ff', '#ffcc00', '#44cc44', '#ff44ff', '#ffffff']
 const Z_GAP = 8 // distance between front and back frames
 
@@ -75,6 +75,29 @@ function buildGondola() {
   }
 }
 
+/** The wheel's parts and materials (level 1's runaway wheel draws the same ones, #1372). */
+export function ferrisWheelAssets(radius: number, angles: number[]) {
+  const gondola = buildGondola()
+  return {
+    frame: buildFrame(radius),
+    wheel: buildWheel(radius, angles),
+    gondolaFrame: gondola.frame,
+    cabin: gondola.cabin,
+    painted: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
+    tinted: new THREE.MeshPhongMaterial({ flatShading: true }),
+  }
+}
+
+export function gondolaAngles(count: number): number[] {
+  return Array.from({ length: count }, (_, i) => (i / count) * Math.PI * 2)
+}
+
+/** Each cabin its colour, in turn round the wheel. */
+export function paintCabins(mesh: THREE.InstancedMesh, count: number) {
+  for (let i = 0; i < count; i++) mesh.setColorAt(i, _c.set(GONDOLA_COLORS[i % GONDOLA_COLORS.length]))
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+}
+
 /** Animated Ferris wheel in four draw calls: frame, wheel, and instanced gondolas that stay upright. */
 export default function FerrisWheel({
   position = [0, 0, 0],
@@ -87,22 +110,8 @@ export default function FerrisWheel({
   const gondolaCabins = useRef<THREE.InstancedMesh>(null)
   const hubY = radius + 10
 
-  const angles = useMemo(
-    () => Array.from({ length: gondolaCount }, (_, i) => (i / gondolaCount) * Math.PI * 2),
-    [gondolaCount],
-  )
-
-  const assets = useMemo(() => {
-    const gondola = buildGondola()
-    return {
-      frame: buildFrame(radius),
-      wheel: buildWheel(radius, angles),
-      gondolaFrame: gondola.frame,
-      cabin: gondola.cabin,
-      painted: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
-      tinted: new THREE.MeshPhongMaterial({ flatShading: true }),
-    }
-  }, [radius, angles])
+  const angles = useMemo(() => gondolaAngles(gondolaCount), [gondolaCount])
+  const assets = useMemo(() => ferrisWheelAssets(radius, angles), [radius, angles])
 
   useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
   useEffect(() => setLampGlow(assets.tinted, 0.45 * lampGlow), [assets, lampGlow])
@@ -128,8 +137,7 @@ export default function FerrisWheel({
     (mesh: THREE.InstancedMesh | null) => {
       gondolaCabins.current = mesh
       if (!mesh) return
-      for (let i = 0; i < angles.length; i++) mesh.setColorAt(i, _c.set(GONDOLA_COLORS[i % GONDOLA_COLORS.length]))
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      paintCabins(mesh, angles.length)
       placeGondolas(wheelRef.current?.rotation.z ?? 0)
       // Gondolas only move around the rim, so this sphere bounds them for good.
       mesh.computeBoundingSphere()

@@ -90,23 +90,48 @@ export const lawnTone = (ratio: number) => Math.min(LAWN_TONE_MAX, Math.max(rati
 
 /** The title's mowing stripes, stronger for the same reason: at 0.14 they barely read in `level1.png`. */
 const STRIPE_WIDTH = 14
-const STRIPE_AMPLITUDE = 0.24
+const STRIPE_AMPLITUDE = 0.2
 /** Mowing stripes stop at the park's boundary hedge (`planScatter`'s ring at 1100) and fade with distance before they alias. */
 const STRIPE_RADIUS = 1050
 const STRIPE_FADE: [number, number] = [220, 650]
+
+/** Finer copies of the texture for tufts and blade grain (the one tile is 4.7 units a texel, #1738), faded before they shimmer. */
+const LAWN_MID_TILE = 260
+const LAWN_NEAR_TILE = 30
+export const LAWN_MID_FADE: [number, number] = [350, 1100]
+export const LAWN_NEAR_FADE: [number, number] = [60, 240]
+export const LAWN_MID_STRENGTH = 0.45
+export const LAWN_NEAR_STRENGTH = 0.6
+
+/** The shader's formulas, so a test can pin them. */
+export const lawnDetailFade = (distance: number, [near, far]: [number, number]) => 1 - smoothstep((distance - near) / (far - near))
+
+export const lawnGrain = (lumaRatio: number, strength: number, fade: number) => 1 + (lumaRatio - 1) * strength * fade
+
+/** On the linear vertex colour's g/r (greens 1.7-2.6, rock and cliffs under 1), broken by the tufts so edges aren't triangle edges. */
+const LAWN_EDGE: [number, number] = [0.85, 1.6]
+const LAWN_EDGE_BREAK = 0.9
 
 const f = (n: number) => n.toFixed(5)
 const vertexHead = 'varying vec2 vLawnXZ;'
 const vertexBody = 'vLawnXZ = (modelMatrix * vec4(transformed, 1.0)).xz;'
 const fragmentHead = 'uniform sampler2D uLawn;\nuniform vec3 uLawnMean;\nvarying vec2 vLawnXZ;'
-// Linear vertex colours: the ramp's greens have g/r 1.7-2.6, its brown and grey rock and the cliffs under 1.
+const LUMA = 'vec3(0.2126, 0.7152, 0.0722)'
+const fade = ([near, far]: [number, number]) => `(1.0 - smoothstep(${f(near)}, ${f(far)}, dist))`
 const fragmentBody = /* glsl */ `
 {
-  float lawn = smoothstep(0.95, 1.4, vColor.g / max(vColor.r, 0.001));
+  float dist = length(vViewPosition);
+  float meanLuma = dot(uLawnMean, ${LUMA});
+  float tuft = dot(texture2D(uLawn, vLawnXZ / ${f(LAWN_MID_TILE)}).rgb, ${LUMA}) / meanLuma;
+  // Rotated so the grain's repeat never lines up with the tufts'.
+  float grain = dot(texture2D(uLawn, mat2(0.8, 0.6, -0.6, 0.8) * vLawnXZ / ${f(LAWN_NEAR_TILE)}).rgb, ${LUMA}) / meanLuma;
+  float lawn = smoothstep(${f(LAWN_EDGE[0])}, ${f(LAWN_EDGE[1])}, vColor.g / max(vColor.r, 0.001) + (tuft - 1.0) * ${f(LAWN_EDGE_BREAK)});
   vec3 ratio = texture2D(uLawn, vLawnXZ / ${f(GRASS_TILE)}).rgb / uLawnMean;
   vec3 tone = min(vec3(${f(LAWN_TONE_MAX)}), max(ratio, 1.0 + (ratio - 1.0) * ${f(LAWN_LIGHT_STRETCH)}));
-  float stripe = smoothstep(-0.3, 0.3, sin(vLawnXZ.x * ${f(Math.PI / STRIPE_WIDTH)})) * 2.0 - 1.0;
-  stripe *= ${f(STRIPE_AMPLITUDE)} * (1.0 - smoothstep(${f(STRIPE_FADE[0])}, ${f(STRIPE_FADE[1])}, length(vViewPosition)));
+  tone *= (1.0 + (tuft - 1.0) * ${f(LAWN_MID_STRENGTH)} * ${fade(LAWN_MID_FADE)});
+  tone *= (1.0 + (grain - 1.0) * ${f(LAWN_NEAR_STRENGTH)} * ${fade(LAWN_NEAR_FADE)});
+  float stripe = smoothstep(-0.6, 0.6, sin(vLawnXZ.x * ${f(Math.PI / STRIPE_WIDTH)})) * 2.0 - 1.0;
+  stripe *= ${f(STRIPE_AMPLITUDE)} * (1.0 - smoothstep(${f(STRIPE_FADE[0])}, ${f(STRIPE_FADE[1])}, dist));
   stripe *= 1.0 - smoothstep(${f(STRIPE_RADIUS - 100)}, ${f(STRIPE_RADIUS)}, length(vLawnXZ));
   diffuseColor.rgb *= mix(vec3(1.0), tone * (1.0 + stripe), lawn);
 }
@@ -114,11 +139,11 @@ const fragmentBody = /* glsl */ `
 
 const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
-/** Level 1's terrain: the flat-shaded vertex-coloured Phong with the title's lawn and mowing stripes on its greens. */
+/** Level 1's terrain: smooth-shaded and matte, unlike the other biomes, whose flat facets made the lawn read as blocks (#1728). */
 export function createLawnTerrainMaterial(): THREE.MeshPhongMaterial {
   const map = createGrassTexture(THREE.MirroredRepeatWrapping)
   const mean = grassMean(map.image.data as Uint8Array)
-  const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true })
+  const material = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x000000 })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uLawn = { value: map }
     shader.uniforms.uLawnMean = { value: mean }

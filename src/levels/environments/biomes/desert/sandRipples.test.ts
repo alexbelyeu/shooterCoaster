@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { patchSandShader } from './sandRipples'
+import { patchSandShader, SINKHOLE_HOLE } from './sandRipples'
 
 describe('patchSandShader', () => {
   it('injects the ripple into Phong after the normal is known and before lighting', () => {
@@ -19,5 +19,12 @@ describe('patchSandShader', () => {
     const f = shader.fragmentShader
     const body = f.slice(f.indexOf('float flatness'), f.indexOf('sandRipples(vSandPos.xz)'))
     expect(body).not.toMatch(/\bif\s*\(/)
+  })
+
+  it("cuts the Giant Scorpion's sinkhole out of the ground (#1365)", () => {
+    const shader = { vertexShader: THREE.ShaderLib.phong.vertexShader, fragmentShader: THREE.ShaderLib.phong.fragmentShader, uniforms: {} }
+    patchSandShader(shader)
+    expect(shader.uniforms).toHaveProperty('uSinkhole', SINKHOLE_HOLE)
+    expect(shader.fragmentShader).toContain('uSinkhole.z) discard')
   })
 })

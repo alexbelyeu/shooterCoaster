@@ -4,20 +4,22 @@ import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
-import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_GLANCE_DEATH_STYLE, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
 import type { ArcTable } from '@/track/arcLength'
+import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import {
-  applyHit, createBossState, destroyScore, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
+  applyHit, createBossState, currentPhase, destroyScore, forfeitWeakPoint, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
   type BossSpec, type BossState, type WeakPointSpec,
 } from './bossModel'
 
 const BOSS_HIT_FLASH_MS = 60
+const GLANCE_EVERY = 0.15
 const _eventAt = new THREE.Vector3()
 const _burstAt = new THREE.Vector3()
 
@@ -32,6 +34,10 @@ export interface BossFrame {
   sinceDefeat: number
   /** Hide a weak point for now or show it again (`BossState.retracted`); its target follows at once. */
   retract: (weakPoint: string, retracted: boolean) => void
+  /** Give a weak point up unhit and unscored (`forfeitWeakPoint`): the fight moves on without it (the Kraken's dive, #1747). */
+  forfeit: (weakPoint: string) => void
+  /** Its weak points are hit at `scale` times their spec radius from now on (the Yeti shrunk aboard the train, #1385). */
+  scaleHits: (scale: number) => void
 }
 
 export interface BossProps {
@@ -44,9 +50,11 @@ export interface BossProps {
   track: ArcTable
   /** Terrain as drawn. */
   groundFn: HeightFunction
+  /** The track's tow (#1426): the Golden Blimp carries the car over it. */
+  tow?: TowMechanic
 }
 
-interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn'> {
+interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn' | 'tow'> {
   spec: BossSpec
   move: (frame: BossFrame) => void
   /** Its tell, each frame while `incoming` (game seconds, gated like `move`); its bus event is `spec.tell.event`, which BossSpawner emits. */
@@ -55,7 +63,8 @@ interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn'> {
   body: ReactNode
   rigging?: ReactNode
   renderWeakPoint: (weakPoint: WeakPointSpec, exposed: boolean) => ReactNode
-  exitSeconds: number
+  /** Seconds from its defeat to its exit; a function is read each frame (the Golden Blimp holds the car to the tow's end). */
+  exitSeconds: number | (() => number)
   /** Each destroyed weak point's burst. */
   deathStyle?: DeathStyle
   /** Burst at each of `BOSS_DEFEAT_BURST_OFFSETS` around the body on its defeat (the fair's confetti shower). */
@@ -68,6 +77,8 @@ interface PartFx {
   flashMs: number
   /** A destroyed part's kill pop, the same as an enemy's. */
   pop: KillPop
+  /** Boss age of its last glance (`WeakPointSpec.glances`). */
+  glancedAt: number
 }
 
 /** `position`s are shared scratch vectors: read them in the listener, don't keep them. */
@@ -116,8 +127,12 @@ export default function BossBase({
   const stateRef = useRef(createBossState(spec))
   const [, setPhaseVersion] = useState(0)
   const parts = useRef(new Map<string, THREE.Group>()).current
-  const fx = useRef<PartFx[]>(spec.weakPoints.map(() => ({ flashMs: 0, pop: createKillPop() }))).current
-  const registered = useRef(new Set<string>()).current
+  const fx = useRef<PartFx[]>(spec.weakPoints.map(() => ({ flashMs: 0, pop: createKillPop(), glancedAt: -Infinity }))).current
+  /** Its registered collision targets by key, so `scaleHits` can resize them. */
+  const registered = useRef(new Map<string, CollisionTarget>()).current
+  const hitScale = useRef(1)
+  /** The weak points `retract` changed during this frame's `move` (e2e only). */
+  const flipped = useRef(new Set<string>()).current
   const clock = useRef({ age: 0, defeatedAt: -1, told: false, placed: false, announced: false })
   const frame = useRef({} as BossFrame).current
   // Two clocks: the fight's starts on the arrival frame (that frame moves 0), whatever the tell already ran.
@@ -161,19 +176,43 @@ export default function BossBase({
     [id, spec, parts, fx, publishHud],
   )
 
+  /** A shot off a shut weak point that `glances` (#1889): sparks at most every `GLANCE_EVERY` s, so held fire can't fill the pool. */
+  const glance = useCallback((wpId: string, i: number) => {
+    const c = clock.current
+    if (c.age - fx[i].glancedAt < GLANCE_EVERY) return
+    fx[i].glancedAt = c.age
+    const part = parts.get(wpId)
+    if (part) getExplosionPool()?.explode(part.getWorldPosition(_eventAt), BOSS_GLANCE_DEATH_STYLE)
+    eventBus.emit('boss:glance', id, wpId)
+  }, [id, fx, parts])
+
   syncRef.current = (state: BossState) => {
     spec.weakPoints.forEach((w, i) => {
+      const shieldKey = `boss-shield:${id}:${w.id}`
+      const shield = !!w.glances && state.retracted.has(w.id) && weakPointHp(state, w.id) > 0 && w.phase === currentPhase(state)
+      if (shield && !registered.has(shieldKey)) {
+        registered.set(shieldKey, registerCollisionTarget({
+          id: shieldKey,
+          kind: 'shield',
+          getPosition: () => parts.get(w.id)?.getWorldPosition(positions[i]) ?? positions[i].set(0, -9999, 0),
+          radiusSq: w.radius ** 2,
+          onHit: () => glance(w.id, i),
+        }))
+      } else if (!shield && registered.has(shieldKey)) {
+        registered.delete(shieldKey)
+        unregisterCollisionTarget(shieldKey)
+      }
       const key = targetId(w.id)
       const want = isExposed(state, w.id)
       if (want && !registered.has(key)) {
-        registered.add(key)
         const position = positions[i]
-        registerCollisionTarget({
+        const target = registerCollisionTarget({
           id: key,
           getPosition: () => parts.get(w.id)?.getWorldPosition(position) ?? position.set(0, -9999, 0),
-          radiusSq: w.radius * w.radius,
+          radiusSq: (w.radius * hitScale.current) ** 2,
           onHit: () => hit(w.id),
         })
+        registered.set(key, target)
       } else if (!want && registered.has(key)) {
         registered.delete(key)
         unregisterCollisionTarget(key)
@@ -181,10 +220,26 @@ export default function BossBase({
     })
   }
 
+  const targetKeys = useMemo(() => spec.weakPoints.map((w) => targetId(w.id)), [spec, targetId])
+
+  const scaleHits = useCallback((scale: number) => {
+    if (scale === hitScale.current) return
+    hitScale.current = scale
+    for (let i = 0; i < spec.weakPoints.length; i++) {
+      const target = registered.get(targetKeys[i])
+      if (target) target.radiusSq = (spec.weakPoints[i].radius * scale) ** 2
+    }
+  }, [registered, spec, targetKeys])
+
   const retract = useCallback((wpId: string, retracted: boolean) => {
     const before = stateRef.current
     const after = setRetracted(before, wpId, retracted)
     if (after === before) return
+    // Two calls a frame that disagree commit a render on every frame (#1502); the smoke fails on this error.
+    if (isE2E) {
+      if (flipped.has(wpId)) console.error(`boss ${spec.name}: ${wpId} retracted and shown again in one frame`)
+      flipped.add(wpId)
+    }
     stateRef.current = after
     syncRef.current(after)
     // A flash in flight would restore the old (exposed) material over the new one.
@@ -194,12 +249,21 @@ export default function BossBase({
     setPhaseVersion((v) => v + 1)
   }, [])
 
+  const forfeit = useCallback((wpId: string) => {
+    const after = forfeitWeakPoint(stateRef.current, wpId)
+    if (after === stateRef.current) return
+    stateRef.current = after
+    syncRef.current(after)
+    publishHud(after, false)
+    setPhaseVersion((v) => v + 1)
+  }, [publishHud])
+
   useEffect(() => {
     if (!active) return
     syncRef.current(stateRef.current)
     publishHud(stateRef.current, false)
     return () => {
-      for (const key of registered) unregisterCollisionTarget(key)
+      for (const key of registered.keys()) unregisterCollisionTarget(key)
       registered.clear()
       useGameStore.getState().setBoss(null)
     }
@@ -277,6 +341,9 @@ export default function BossBase({
     frame.age = c.age
     frame.sinceDefeat = sinceDefeat
     frame.retract = retract
+    frame.forfeit = forfeit
+    frame.scaleHits = scaleHits
+    flipped.clear()
     move(frame)
     // Announced once placed, so the arrival is heard from where the boss is.
     if (!c.announced) {
@@ -286,7 +353,7 @@ export default function BossBase({
       eventBus.emit('boss:spawn', event)
     }
     c.age += dt
-    if (sinceDefeat >= exitSeconds) onDone()
+    if (sinceDefeat >= (typeof exitSeconds === 'number' ? exitSeconds : exitSeconds())) onDone()
   })
 
   const state = stateRef.current

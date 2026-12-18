@@ -19,7 +19,7 @@ Read first: `CLAUDE.md`, `docs/agents/PROTOCOL.md`, `docs/agents/VISION.md`,
   `npm run verify`. Keep `results.json` numbers (per-level draw calls, triangles,
   pass/fail) and the bundle size from `npm run check:bundle`.
 - Token ledger: `node scripts/run-usage.cjs --summary --since <start ISO> --until <end ISO>`
-  prints the week's runs from the `token-ledger` issue as JSON: `total`, `runs`, `roles`
+  prints the week's runs from the `token-ledger` issues (the open one and any closed in the week) as JSON: `total`, `runs`, `roles`
   (runs + weighted per role) and `refs` (weighted per `#<n>`; a run listing several refs is
   split evenly). A merged PR's cost is its own ref plus the issue it closes.
 - Compare with last week's report for trends.

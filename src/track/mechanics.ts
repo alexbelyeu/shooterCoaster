@@ -109,7 +109,15 @@ export function withBackwards(table: ArcTable, mechanics: readonly RideMechanic[
   return spans.length ? { ...table, backwards: spans } : table
 }
 
-/** Arc-distance spans with no rails, ties or towers: a jump's flight or a tow, a drop's shaft plus its piece at both ends. */
+/** The track's tow (#1370), if it has one: the Golden Blimp carries the car over it (#1426). */
+export function towOf(mechanics: readonly RideMechanic[] | undefined): TowMechanic | undefined {
+  return mechanics?.find((m): m is TowMechanic => m.kind === 'tow')
+}
+
+/**
+ * Arc-distance spans with no rails, ties or towers: a jump's flight or a tow, a drop's shaft plus its piece at both ends. A
+ * breakable jump's span (#1498) is one too: its rails are drawn on their own (`breakableSpans`, `BreakableRails.tsx`).
+ */
 export function trackGaps(mechanics: readonly RideMechanic[] | undefined, length: number, pieceLength: number): [number, number][] {
   const gaps: [number, number][] = []
   for (const m of mechanics ?? []) {
@@ -119,6 +127,11 @@ export function trackGaps(mechanics: readonly RideMechanic[] | undefined, length
   return gaps
 }
 
+/** The breakable jumps' spans (#1498), as arc shares in ride order: rails over the gap until a rock breaks them. */
+export function breakableSpans(mechanics: readonly RideMechanic[] | undefined): { from: number; to: number }[] {
+  return (mechanics ?? []).flatMap((m) => (m.kind === 'jumpGap' && m.breakable ? [{ from: m.from, to: m.to }] : [])).sort((a, b) => a.from - b.from)
+}
+
 // ── Shoot-to-switch junctions (#702) ──
 // Both routes share the track's t (an arc share on a spline): on the hard route, t in [from, to] is a point on the branch, so
 // the ride's speed rule, its profile and every timed beat run on the main curve and land on the same second whichever way the
@@ -126,6 +139,7 @@ export function trackGaps(mechanics: readonly RideMechanic[] | undefined, length
 // main track's at the fork and the merge.
 
 export type JunctionMechanic = Extract<RideMechanic, { kind: 'junction' }>
+export type TowMechanic = Extract<RideMechanic, { kind: 'tow' }>
 export type Route = 'easy' | 'hard'
 
 /** Each end of the branch leads in along the main track for this share of the junction's span before it forks. */

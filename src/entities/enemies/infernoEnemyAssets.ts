@@ -301,6 +301,9 @@ const golemMaterial = (glow: { value: number }, rockHeat: number) => withEmissiv
 )
 
 export const LAVA_GOLEM_MAT = golemMaterial(LAVA_GOLEM_GLOW, 0)
+/** A fed golem's seams (#1611), one glow per imp still burning in it (index 0: one imp), each pulsing with `LAVA_GOLEM_GLOW` (same program). */
+export const LAVA_GOLEM_FED_GLOW: readonly { value: number }[] = [{ value: 1.8 }, { value: 1.8 }, { value: 1.8 }]
+export const LAVA_GOLEM_FED_MATS: readonly THREE.Material[] = LAVA_GOLEM_FED_GLOW.map((glow) => golemMaterial(glow, 0.12))
 /** Its hit flash: the seams flare white-hot and the rock glows (same program as `LAVA_GOLEM_MAT`). */
 export const LAVA_GOLEM_FLARE_MAT = golemMaterial({ value: 7 }, 0.9)
 
@@ -549,5 +552,6 @@ export const INFERNO_ENEMY_WARMUP: readonly Warmable[] = [
   FIRE_IMP_EYE_MAT,
   LAVA_GOLEM_MAT,
   LAVA_GOLEM_FLARE_MAT,
+  ...LAVA_GOLEM_FED_MATS,
   DRAKE_MAT,
 ]

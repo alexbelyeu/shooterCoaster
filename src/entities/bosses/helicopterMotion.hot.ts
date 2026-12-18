@@ -1,6 +1,8 @@
 import type { Vector3 } from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow, type FlatDir } from './bossCycle.hot'
+import type { ArcTable } from '@/track/arcLength'
+import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
+import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow, type FlatDir, type LeadTiming } from './bossCycle.hot'
 import { fallDrop, frameAnchor } from './bossAim.hot'
 
 /**
@@ -19,20 +21,26 @@ export const HELI = {
   ahead: 560,
   above: 100,
   minClearance: 60,
-  /** The camera's pitch it follows, as a slope (rise over run), is held within this either way. */
+  /**
+   * The camera's pitch it follows, as a slope (rise over run), is held within this looking down. Looking up it follows
+   * all the way, `ahead` measured along the look so it stays as far off: level 7's climb (#1407) looks ~70° up.
+   */
   maxLookSlope: 0.4,
   /**
    * It weaves across the street ahead, `side` either way, one sweep every `2π / weaveRate` s: within the street canyon,
    * since any further over the blocks puts the towers between it and the rider (#871).
    */
   side: 24,
-  weaveRate: 0.35,
-  followTau: 1,
   /**
-   * It turns with the rider's heading over this many seconds, not the bosses' `HEADING_TAU`: the fight starts coming
-   * out of the helix's turn, and a slower turn leaves it over the blocks beside the avenue, behind their towers (#966).
+   * Looking up, out of the canyon, or with the rail ahead climbing (`railRise`), it leans over to the left, to
+   * `climbLean` at a slope of `maxLookSlope`: on level 7's climb (#1407) the rail runs up the middle of the view, and
+   * straight ahead it hid behind it, from the face-off's end to the climb's top. Any further over and the rooftop
+   * circuit's support towers stand in the line.
    */
-  headingTau: 0.5,
+  climbLean: -120,
+  weaveRate: 0.35,
+  /** It eases to its anchor over this; `HELI_HEADING` leads the turn by about as much, so through a turn it holds in view. */
+  followTau: 0.25,
   /** It drops in from `dropIn` above its anchor over `dropSeconds` (the tell's beam comes from up there). */
   dropIn: 260,
   dropSeconds: 1.6,
@@ -42,6 +50,13 @@ export const HELI = {
   mainRotor: 22,
   tailRotor: 40,
 } as const
+
+/**
+ * Its heading: the rider's, eased over `headingTau` and turned on by the measured turn rate × `lead` (`leadHeading`, the
+ * Golden Blimp's rule). It once only followed, over 0.5 s, and with `followTau` (1 s then) it trailed ~50° round level
+ * 7's rooftop circuit (#1407), off the side of the frame; the lead covers both lags.
+ */
+export const HELI_HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.3, lead: 0.55 }
 
 /** The searchlight's spot on the street, from the camera along the rider's heading: ahead, swept across it. */
 export const BEAM = {
@@ -57,10 +72,10 @@ export const BEAM = {
 
 /**
  * Once its searchlight and tail rotor are gone it lunges at the rider on this beat, `LUNGE_PITCH` nose down, which tips
- * its rotor hub into view: the hub can be shot only then (#1059), 3 s of each 3.5 so the frame is never empty for long
- * (#1185). Seconds since the hub was first exposed.
+ * its rotor hub into view: the hub can be shot only then (#1059), 2.5 s of each 3.5 (#1753: its escorts fill the frame
+ * between, #1185), so at the pacing step's hit rate it falls on the rooftop circuit (#1720). Seconds since the hub was first exposed.
  */
-export const HUB_LUNGE: ExposureWindow = { first: 0, period: 3.5, openS: 3, rampS: 0.4 }
+export const HUB_LUNGE: ExposureWindow = { first: 0, period: 3.5, openS: 2.5, rampS: 0.4 }
 export const LUNGE_PITCH = 0.25
 
 /** Extra nose-down pitch of its lunge, 0 between lunges. */
@@ -155,10 +170,124 @@ export function beamSpot(out: BeamSpot, t: number, tell = 1): BeamSpot {
 
 /**
  * Where it hovers `age` s into its fight: ahead of the camera on the rider's heading `h`, weaving across the street.
- * `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look; the framing is `frameAnchor`'s.
+ * `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look, and `rise` the rail's ahead
+ * (`railRise`); the framing is `frameAnchor`'s.
  */
-export function anchorAt(out: Vector3, cam: Vector3, h: FlatDir, age: number, ground: HeightFunction, slope = 0): Vector3 {
-  return frameAnchor(out, cam, h, HELI.ahead, HELI.side * Math.sin(age * HELI.weaveRate), HELI, ground, slope)
+export function anchorAt(out: Vector3, cam: Vector3, h: FlatDir, age: number, ground: HeightFunction, slope = 0, rise = 0): Vector3 {
+  const up = Math.max(slope, 0)
+  const ahead = HELI.ahead / Math.hypot(1, up)
+  const lean = clamp01(Math.max(up, rise) / HELI.maxLookSlope)
+  const side = HELI.climbLean * lean + HELI.side * Math.sin(age * HELI.weaveRate)
+  frameAnchor(out, cam, h, ahead, side, HELI, ground, Math.min(slope, 0)).y += up * ahead
+  return out
+}
+
+/**
+ * How steeply the rail climbs under where it hovers: the track's rise from track parameter `t` to `HELI.ahead` further
+ * along, over that distance, 0 where it doesn't climb (`anchorAt`'s `rise`).
+ */
+export function railRise(table: ArcTable, t: number): number {
+  const at = indexAtT(table, t)
+  const ahead = indexAtT(table, tAtDistance(table, distanceAtT(table, t) + HELI.ahead))
+  return Math.max(0, (table.y[ahead] - table.y[at]) / HELI.ahead)
+}
+
+/**
+ * It climbs out of the canyon ahead of the car (#1408): never lower than `above` over the rail `lead` further along, so
+ * as a climb comes within `lead` of the car it rises up the tower's face before the car does and is over the top first.
+ */
+export const CLIMB_OUT = { lead: 200, above: 60 } as const
+
+/**
+ * The least height it hovers at with the car at track parameter `t` (`CLIMB_OUT`); none where the rail ahead doesn't
+ * climb, so down a descent it still follows the look down (#1185).
+ */
+export function climbFloor(table: ArcTable, t: number): number {
+  const ahead = table.y[indexAtT(table, tAtDistance(table, distanceAtT(table, t) + CLIMB_OUT.lead))]
+  return ahead > table.y[indexAtT(table, t)] ? ahead + CLIMB_OUT.above : -Infinity
+}
+
+/**
+ * Phase 2 on the roofs (#1408): with its hub the target and the rail turning steadily round (level 7's rooftop circuit),
+ * it circles the turn's middle with the car, `ahead` of it along the rail's tangent and `into` the turn by that angle
+ * (the camera looks a little into a turn), `above` the eye: the same distance from the turn's centre all the way round,
+ * so it holds in the frame, its line from the car over the roofs the circuit rides over. A turn of `full` radius or
+ * tighter orbits it fully, from `none` it doesn't; the turn is read over `sample` either side of the car.
+ */
+export const ROOF_ORBIT = { ahead: 420, into: 0.12, above: 20, sample: 60, full: 320, none: 480 } as const
+
+/** A turn of the rail in plan: its centre, its radius and its tangent at the car (unit, the way the car goes). */
+export interface TurnCircle {
+  x: number
+  z: number
+  radius: number
+  tx: number
+  tz: number
+}
+
+/** The circle through the rail `ROOF_ORBIT.sample` behind the car (at `t`), at it and as far ahead, in plan. */
+export function turnCircle(out: TurnCircle, table: ArcTable, t: number): TurnCircle {
+  const s = distanceAtT(table, t)
+  const a = indexAtT(table, tAtDistance(table, s - ROOF_ORBIT.sample))
+  const b = indexAtT(table, t)
+  const c = indexAtT(table, tAtDistance(table, s + ROOF_ORBIT.sample))
+  const ax = table.x[a] - table.x[b], az = table.z[a] - table.z[b]
+  const cx = table.x[c] - table.x[b], cz = table.z[c] - table.z[b]
+  const tl = Math.hypot(cx - ax, cz - az) || 1
+  out.tx = (cx - ax) / tl
+  out.tz = (cz - az) / tl
+  const d = 2 * (ax * cz - az * cx)
+  if (Math.abs(d) < 1e-6) {
+    out.radius = Infinity
+    out.x = table.x[b]
+    out.z = table.z[b]
+    return out
+  }
+  const a2 = ax * ax + az * az
+  const c2 = cx * cx + cz * cz
+  const ux = (cz * a2 - az * c2) / d
+  const uz = (ax * c2 - cx * a2) / d
+  out.x = table.x[b] + ux
+  out.z = table.z[b] + uz
+  out.radius = Math.hypot(ux, uz)
+  return out
+}
+
+/** How far it has gone over to the orbit for a turn of `radius`: 1 at `full` or tighter, 0 from `none`. */
+export function orbitWeight(radius: number): number {
+  return smooth(clamp01((ROOF_ORBIT.none - radius) / (ROOF_ORBIT.none - ROOF_ORBIT.full)))
+}
+
+/** Its place on the orbit round `turn` for the camera at `cam` (`ROOF_ORBIT`). */
+export function orbitAt(out: Vector3, cam: Vector3, turn: TurnCircle): Vector3 {
+  // The turn's inward side: towards its centre, across the tangent
+  const side = (turn.x - cam.x) * -turn.tz + (turn.z - cam.z) * turn.tx >= 0 ? 1 : -1
+  const { ahead, into, above } = ROOF_ORBIT
+  const along = Math.cos(into) * ahead
+  const across = Math.sin(into) * ahead * side
+  out.set(cam.x + turn.tx * along - turn.tz * across, cam.y + above, cam.z + turn.tz * along + turn.tx * across)
+  return out
+}
+
+/**
+ * Its defeat's fall carries it on out along the rider's heading, `ahead` further by the crash, so it comes down into the
+ * street in front of the rider, under the look rather than under the car (#1408).
+ */
+export const FALL_OUT = { ahead: 380 } as const
+
+/** How far out it has been carried `t` s after its defeat: eased over the fall to `FALL_OUT.ahead`. */
+export function fallOut(t: number): number {
+  return t <= 0 ? 0 : FALL_OUT.ahead * smooth(clamp01(t / 2.2))
+}
+
+/**
+ * Its nose-down tilt towards a rider below it (#1408): the rotor's disc, and the hub on it, turned to the car, up to
+ * `max`. `rise` is how far it is above the camera, `run` how far off in plan.
+ */
+export const FACE_DOWN = { max: 0.9 } as const
+
+export function faceDown(rise: number, run: number): number {
+  return Math.min(FACE_DOWN.max, Math.max(0, Math.atan2(rise, run)))
 }
 
 /** The searchlight's spot on the street for `spot`, on the rider's heading `h` from the camera. */

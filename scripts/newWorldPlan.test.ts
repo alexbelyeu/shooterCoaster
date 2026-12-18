@@ -47,6 +47,7 @@ describe('npm run new-world (#460)', () => {
       'src/levels/environments/biomes/probeWorld/Features.tsx',
       'src/levels/environments/biomes/probeWorld/index.ts',
       'src/levels/environments/biomes/probeWorld/world.ts',
+      'src/levels/environments/biomes/probeWorld/ambience.ts',
       `src/audio/scores/${id}.scrim`,
     ])
     for (const c of plan.creates) expect(c.content).not.toMatch(/__[A-Za-z]+__/)
@@ -101,7 +102,7 @@ describe('npm run new-world (#460)', () => {
     expect(budgets.worldChunkGzipKB.probeWorld).toBe(NEW_WORLD_CHUNK_KB)
     expect(budgets.jsTotalGzipKB).toBe(before.jsTotalGzipKB + NEW_WORLD_CHUNK_KB)
     expect(edit(EDITED_FILES.shards)).toContain(`\n  ${id}: { levels: ['${id}'], steps: ['ride'] },`)
-    expect(edit(EDITED_FILES.ci)).toMatch(new RegExp(`shard: \\[[^\\]]*\\b${last.id}, ${id}, `))
+    expect(edit(EDITED_FILES.ci)).toMatch(new RegExp(`const ALL_SHARDS = \\[[^\\]]*'${last.id}', '${id}', `))
   })
 
   it('gives the level three starter medals its starter roster can win and its Hidden Gold, and asks for them renamed', () => {

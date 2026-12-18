@@ -213,6 +213,5 @@ export function buildTrackGeometry(
   geometry.setAttribute('color', new THREE.BufferAttribute(colors.subarray(0, v * 3), 3))
   geometry.setAttribute('aThick', new THREE.BufferAttribute(thick.subarray(0, v * 4), 4))
   geometry.setIndex(indices)
-  geometry.computeBoundingSphere()
   return geometry
 }

@@ -10,6 +10,9 @@
  */
 import type { Vec3 } from '@/utils/vec3'
 
+/** How many shells the battery fires: the score bound's (`scoreSources/ringTheBell.ts`, so the shared JS needn't import this module). */
+export { SHELL_COUNT } from '@/levels/scoreSources/ringTheBell'
+
 /** The pad's collision target's id, and each shell's (`shellId`). */
 export const STRIKER_PAD_ID = 'striker-pad'
 export const SHELL_ID_PREFIX = 'bell-shell-'
@@ -94,7 +97,6 @@ export function puckFraction(s: StrikerState, t: number): number {
  * the way down (`docs/RIDE-KIT.md` "What the rider must see", rule 3).
  */
 export const BATTERY = { x: 480, z: -540 } as const
-export const SHELL_COUNT = 8
 /** The first launch, the gap between launches and each shell's rise to its apex, level seconds. */
 export const FIRST_LAUNCH = 13
 export const LAUNCH_GAP = 0.22

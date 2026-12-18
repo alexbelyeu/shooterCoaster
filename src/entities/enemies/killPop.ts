@@ -97,5 +97,5 @@ export function emitKill(position: THREE.Vector3, points: number, style: DeathSt
     ...extras,
   }
   eventBus.emit('enemy:killed', event)
-  getExplosionPool()?.explode(position, style)
+  getExplosionPool()?.explode(position, style, true)
 }

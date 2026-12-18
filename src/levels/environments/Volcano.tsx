@@ -10,13 +10,23 @@ interface VolcanoProps {
   lavaMaterial: THREE.Material
   /** World points the track rides through the flank (#867): the rock is cut round each and drawn inside too. */
   holes?: readonly { x: number; y: number; z: number }[]
+  /** The eruption's light on the cone's inside (level 5's plug, #1379): `uFlood` 0..1, out from `uFloodAt` (world). */
+  flood?: VolcanoFlood
 }
+
+export interface VolcanoFlood {
+  uFlood: { value: number }
+  uFloodAt: { value: THREE.Vector3 }
+}
+
+/** The flood's colour (HDR, so Bloom takes the brightest of it) and its reach from the hole, world units. */
+const FLOOD = { color: new THREE.Color(0xff5a18).multiplyScalar(1.6), reach: 2400 } as const
 
 /** Holes the rock's shader cuts; unused slots sit far away. */
 const MAX_HOLES = 4
 
 /** The rock cut round `holes` (a sphere of `CONE_HOLE.radius` each) and two-sided, so the hollow cone is seen from inside. */
-function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number; y: number; z: number }[]): void {
+function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number; y: number; z: number }[], flood?: VolcanoFlood): void {
   if (holes.length > MAX_HOLES) throw new Error(`volcano: at most ${MAX_HOLES} holes`)
   const centres = Array.from({ length: MAX_HOLES }, (_, i) => (holes[i] ? new THREE.Vector3(holes[i].x, holes[i].y, holes[i].z) : new THREE.Vector3(0, -1e9, 0)))
   const glow = material.onBeforeCompile
@@ -24,6 +34,7 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
   material.onBeforeCompile = (shader, renderer) => {
     glow(shader, renderer)
     shader.uniforms.uHoles = { value: centres }
+    if (flood) Object.assign(shader.uniforms, flood, { uFloodColor: { value: FLOOD.color } })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHoleWorld;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvHoleWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;')
@@ -33,8 +44,17 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>\nfor (int i = 0; i < ${MAX_HOLES}; i++) if (distance(vHoleWorld, uHoles[i]) < ${CONE_HOLE.radius.toFixed(1)}) discard;`,
       )
+    // The flood lights the inside only (its back faces), brightest round the hole and over the whole cone further off.
+    if (flood) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uFlood;\nuniform vec3 uFloodAt;\nuniform vec3 uFloodColor;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance += uFloodColor * uFlood * (0.3 + 0.7 * (1.0 - smoothstep(0.0, ${FLOOD.reach.toFixed(1)}, distance(vHoleWorld, uFloodAt))));`,
+        )
+    }
   }
-  material.customProgramCacheKey = () => 'terrain-glow-holes'
+  material.customProgramCacheKey = () => (flood ? 'terrain-glow-holes-flood' : 'terrain-glow-holes')
 }
 
 /** The rock's raycast, minus the hits its shader cuts away: a ray through a hole meets nothing there, as the eye sees (#937). */
@@ -63,14 +83,14 @@ const SMOKE_PUFFS = [
 ]
 
 /** Erupting volcano: glowing rock + rim (one draw), pulsing crater core, lava streaks (one draw), smoke column. */
-export default function Volcano({ position, lavaMaterial, holes }: VolcanoProps) {
+export default function Volcano({ position, lavaMaterial, holes, flood }: VolcanoProps) {
   const coreRef = useRef<THREE.MeshStandardMaterial>(null)
   const rockGeo = useMemo(buildVolcanoRock, [])
   const rockMat = useMemo(() => {
     const material = createTerrainMaterial(ROCK_GLOW)
-    if (holes?.length) cutHoles(material, holes)
+    if (holes?.length) cutHoles(material, holes, flood)
     return material
-  }, [holes])
+  }, [holes, flood])
   const rockRaycast = useMemo(() => (holes?.length ? raycastPastHoles(holes) : undefined), [holes])
   const streakGeo = useMemo(buildLavaStreaks, [])
 

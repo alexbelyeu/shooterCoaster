@@ -1,68 +1,20 @@
-import { useCallback, useRef } from 'react'
-import type * as THREE from 'three'
-import { useThree } from '@react-three/fiber'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
-import { useEnemyRandom } from './enemyRandom'
-import { useGameStore } from '@/store/useGameStore'
-import { RUN_SECONDS } from '@/levels/pacing'
-import { balloonPoints } from '@/levels/barkerCall'
-import { inRiderSight } from './riderSight'
-import { BALLOON_FLIGHT, balloonEscaped, balloonLift, balloonSway } from './balloonMotion.hot'
-import {
-  BALLOON_GEO, BALLOON_STRING_GEO,
-  BALLOON_BODY_MATS, BALLOON_STRING_MAT,
-} from './SharedEnemyAssets'
+import { useBalloonFlight } from './useBalloonFlight'
+import { useCalledBalloonPoints } from './calledBalloonPoints'
+import { BalloonBody, useBalloonSquash } from './balloonBody'
+import { BALLOON_BODY_MATS } from './SharedEnemyAssets'
 
 /**
- * Realistic balloon: teardrop body (scaled sphere), hanging string, one of the five callable colours, slight specular shine.
- * Sways on the wind and floats up; one left too long slips away (`balloonMotion.hot.ts`), unscored.
- * Its colour is the spawner's (`colour`, `barkerCall.ts` `balloonColour`), so on a level the barker calls (#1367) the draw
- * and the double points agree.
+ * A party balloon (brief: docs/art/ENEMIES.md, #1342). Its colour is the spawner's (`barkerCall.ts` `balloonColour`), so
+ * on a level the barker calls (#1367) the draw, the double points and its reflections (`mirrorMaze.ts`) agree.
  */
 export default function Balloon(props: EnemyProps) {
-  // The first draw was the colour once; still drawn, so the phases (and the run's motion) stay what they were.
-  const { bobPhase, swayPhase } = useEnemyRandom(props.id, (rng) => {
-    rng()
-    return { bobPhase: rng() * Math.PI * 2, swayPhase: rng() * Math.PI * 2 }
-  })
-  const colorIndex = props.colour ?? 0
-  const pointsAtHit = useCallback(() => {
-    const { barkerCalls, timeRemaining } = useGameStore.getState()
-    return barkerCalls ? balloonPoints(barkerCalls, colorIndex, RUN_SECONDS - timeRemaining) : props.scoreValue
-  }, [colorIndex, props.scoreValue])
-  const holdSlot = props.motion?.kind === 'hold'
-  const camera = useThree((s) => s.camera)
-  const clock = useRef({ settledAt: -1, nearAt: -1 })
-
-  const updatePosition = useCallback(
-    (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
-      const c = clock.current
-      if (c.settledAt < 0) c.settledAt = time
-      if (c.nearAt < 0 && inRiderSight(mesh.position, camera, BALLOON_FLIGHT.near, BALLOON_FLIGHT.seenCos)) c.nearAt = time
-      const age = time - c.settledAt
-      const near = c.nearAt < 0 ? 0 : time - c.nearAt
-      if (balloonEscaped(near)) return 'escaped'
-      mesh.position.x = spawnPos.x + balloonSway(age, swayPhase)
-      const lift = balloonLift(near)
-      if (holdSlot) {
-        mesh.position.y = spawnPos.y + Math.sin(time * 1.6 + bobPhase) * 6 + lift
-        return
-      }
-      mesh.position.y = spawnPos.y + BALLOON_FLIGHT.rise * age + lift
-      mesh.position.z = spawnPos.z + BALLOON_FLIGHT.drift * age
-    },
-    [holdSlot, bobPhase, swayPhase, camera],
-  )
-
+  const updatePosition = useBalloonFlight(props)
+  const pointsAtHit = useCalledBalloonPoints(props.colour ?? 0, props.scoreValue)
+  const [squashRef, squash] = useBalloonSquash()
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} pointsAtHit={pointsAtHit}>
-      <group>
-        {/* Teardrop body + knot */}
-        <mesh geometry={BALLOON_GEO} material={BALLOON_BODY_MATS[colorIndex]} />
-
-        {/* String hanging below */}
-        <mesh position={[0, -65, 0]} geometry={BALLOON_STRING_GEO} material={BALLOON_STRING_MAT} />
-      </group>
+    <EnemyBase {...props} updatePosition={updatePosition} pointsAtHit={pointsAtHit} onHit={squash}>
+      <BalloonBody id={props.id} squashRef={squashRef} material={BALLOON_BODY_MATS[props.colour ?? 0]} />
     </EnemyBase>
   )
 }

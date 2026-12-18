@@ -4,6 +4,9 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { GUARDIAN_DIVE } from '@/entities/bosses/guardianMotion.hot'
+import { guardianThroat } from '@/entities/bosses/guardianThroat'
+import { SINKHOLE } from '@/entities/bosses/scorpionSinkhole'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
 /** Seconds after the boss's arrival the step may ride to: the face-off her level's track keeps her in view for (gymTrack.test.ts). */
@@ -28,17 +31,24 @@ describe('the boss step rides to its boss (#769)', () => {
 
   for (const check of riding) {
     const at = shippedLevel(check.level).boss!.at
+    const faceOff = check.faceOffS ?? FACE_OFF_SECONDS
 
-    it(`${check.level}: rideTo is in the boss's first ${FACE_OFF_SECONDS} s`, () => {
+    it(`${check.level}: rideTo is in the boss's first ${faceOff} s`, () => {
       const t = secondsAt(lapFractions(check.level), check.rideTo!)
       expect(t, `rideTo ${check.rideTo} is ridden at ${t} s; the boss arrives at ${at} s`).toBeGreaterThanOrEqual(at)
-      expect(t, `rideTo ${check.rideTo} is ridden at ${t} s; the boss arrives at ${at} s`).toBeLessThanOrEqual(at + FACE_OFF_SECONDS)
+      expect(t, `rideTo ${check.rideTo} is ridden at ${t} s; the boss arrives at ${at} s`).toBeLessThanOrEqual(at + faceOff)
     })
 
     it(`${check.level}: summonAt is past rideTo, in the boss's first ${FACE_OFF_SECONDS} s`, () => {
       if (check.summonAt === undefined) return
       expect(check.summonAt).toBeGreaterThan(check.rideTo!)
       expect(secondsAt(lapFractions(check.level), check.summonAt), `summonAt ${check.summonAt}`).toBeLessThanOrEqual(at + FACE_OFF_SECONDS)
+    })
+
+    it(`${check.level}: towShots come before rideTo, in order`, () => {
+      const at = (check.towShots ?? []).map((s) => s.at)
+      at.forEach((f, i) => expect(f).toBeGreaterThan(i ? at[i - 1] : 0))
+      if (at.length) expect(at[at.length - 1]).toBeLessThan(check.rideTo!)
     })
 
     it(`${check.level}: passShots come after rideTo, in order, before the run ends`, () => {
@@ -51,4 +61,19 @@ describe('the boss step rides to its boss (#769)', () => {
       }
     })
   }
+
+  it("level8: lastShot rides into the Guardian's throat, short of where it rears up from a car that reaches its heart", () => {
+    const check = BOSS_CHECKS.find((c) => c.level === 'level8')!
+    const table = buildArcTable(createTrackCurve(shippedLevel('level8').track))
+    const throat = guardianThroat(table)!
+    const s = check.lastShot!.at * table.length
+    expect(s).toBeGreaterThan(throat.mouthS)
+    expect(s).toBeLessThan(throat.heartS - GUARDIAN_DIVE.rearAhead)
+  })
+
+  it("level2: lastRideTo reaches the Giant Scorpion's dive, before the run ends", () => {
+    const check = BOSS_CHECKS.find((c) => c.level === 'level2')!
+    expect(check.lastRideTo).toBeGreaterThanOrEqual(SINKHOLE.diveFromT)
+    expect(secondsAt(lapFractions('level2'), check.lastRideTo!)).toBeLessThanOrEqual(RUN_SECONDS)
+  })
 })

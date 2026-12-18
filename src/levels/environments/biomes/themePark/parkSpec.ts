@@ -7,15 +7,17 @@ interface Ride {
   x: number
   z: number
   radius: number
+  /** Named where other code finds the ride: `runaway`, the big wheel that rolls away, and `restCarousel`, where it stops (#1372). */
+  role?: 'runaway' | 'restCarousel'
 }
 
 /** Placed where no pass of the level 1 track (or its towers) crosses them. */
 export const RIDES: Ride[] = [
-  { kind: 'ferrisWheel', x: 510, z: -90, radius: 80 },
+  { kind: 'ferrisWheel', x: 510, z: -90, radius: 80, role: 'runaway' },
   { kind: 'ferrisWheel', x: -636, z: 130, radius: 60 },
   { kind: 'carousel', x: -450, z: -220, radius: 25 },
   { kind: 'carousel', x: 220, z: 380, radius: 20 },
-  { kind: 'carousel', x: 360, z: 320, radius: 20 },
+  { kind: 'carousel', x: 360, z: 320, radius: 20, role: 'restCarousel' },
   // Off the station straight's left, in the rider's view from the first seconds (#1206); radius: its chairs flung out.
   { kind: 'swingRide', x: -170, z: 40, radius: 20 },
   // Beside the swing ride, nearer the track (#1314).

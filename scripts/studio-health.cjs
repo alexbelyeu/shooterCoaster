@@ -6,7 +6,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { findings: findFindings, staleProdAlerts, waitingProdAlerts, nightlyOverdue, parseTimeouts, runnerTimedOut } = require('./studioHealthRules.cjs')
-const { readPauseState } = require('./studio-status.cjs')
+const { readPauseState, ledgerIssues } = require('./studio-status.cjs')
 const { getAll } = require('./automerge.cjs')
 const { marker: prodAlertMarker } = require('./prod-alert.cjs')
 const { fetchTelemetry, phoneFrameBudget } = require('./playerTelemetry.cjs')
@@ -111,7 +111,7 @@ async function collect(api, now, workflowsDir) {
   const [openPrs, openItems, ledger, pause, watchdogOpen, watchdogClosed, repoEvents, steering] = await Promise.all([
     getAll(api, '/repos/{owner}/{repo}/pulls', { state: 'open' }, 10),
     getAll(api, '/repos/{owner}/{repo}/issues', { state: 'open' }, 10),
-    api('GET /repos/{owner}/{repo}/issues', { state: 'open', labels: 'token-ledger', per_page: 5 }),
+    ledgerIssues(api, now - WINDOW - 24 * HOUR),
     readPauseState(api, now),
     getAll(api, '/repos/{owner}/{repo}/issues', { state: 'open', labels: LABEL }, 10),
     getAll(api, '/repos/{owner}/{repo}/issues', { state: 'closed', labels: LABEL, sort: 'updated', direction: 'desc' }, 2),
@@ -120,11 +120,11 @@ async function collect(api, now, workflowsDir) {
       .then((f) => Buffer.from(f.content, 'base64').toString('utf8'), () => ''),
   ])
 
-  // Builders runs logged per session (the daily budget counts them), from the ledger's `<!-- ledger {json} -->` comments.
-  const ledgerIssue = ledger.sort((a, b) => a.number - b.number)[0]
+  // Builders runs logged per session (the daily budget counts them), from the ledger's `<!-- ledger {json} -->` comments,
+  // in every ledger issue of the window (a full one is closed and the next opened, #1684).
   const builderRuns = new Map()
   const ledgerRuns = []
-  if (ledgerIssue) {
+  for (const ledgerIssue of ledger) {
     const comments = await getAll(api, '/repos/{owner}/{repo}/issues/{issue_number}/comments', {
       issue_number: ledgerIssue.number, since: new Date(now - WINDOW - 24 * HOUR).toISOString(),
     }, 20)

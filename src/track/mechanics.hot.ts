@@ -32,6 +32,15 @@ export function droppingOn(mechanics: readonly RideMechanic[], dist: number, len
   return null
 }
 
+/** Whether the car at arc distance `dist` is off the rails: a jump's flight or a tow (#1426: the rail rumble stops). */
+export function offRails(mechanics: readonly RideMechanic[] | undefined, dist: number, length: number): boolean {
+  if (!mechanics) return false
+  for (const m of mechanics) {
+    if ((m.kind === 'jumpGap' || m.kind === 'tow') && dist >= m.from * length && dist < m.to * length) return true
+  }
+  return false
+}
+
 /** The drop's heading: the track's at its top, level. */
 export function dropHeading(curve: TrackCurve, drop: RideMechanic, out: THREE.Vector3): THREE.Vector3 {
   out.copy(curve.getTangentAt(drop.from))

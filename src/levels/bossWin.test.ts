@@ -114,13 +114,14 @@ describe('outOfReach', () => {
     return reach
   }
 
-  it('walks no further than where the run ends, slow-mo slack or not (#1133)', () => {
-    // 50 s at 18 000, the run ends at 19 000 (x = 1500 on the return leg, heading -x); a quarter more would reach x ~1170.
+  it('walks no further than where the run ends, 2 s behind or ahead of the profile the lag kept (#1133, #1677)', () => {
+    // 50 s at 18 000, the run ends at 19 000 (x = 1500 on the return leg, heading -x).
     const p = { x: -700, y: 0, z: 500 }
     expect(out(p, reachFrom(18000, 100), 18000 / 21000, 50, range)).toBe(true)
     expect(out({ x: -400, y: 0, z: 500 }, reachFrom(18000, 100), 18000 / 21000, 50, range)).toBe(false)
-    // A rider behind its profile still walks to the run's end.
-    expect(out({ x: -400, y: 0, z: 500 }, reachFrom(18000, 100), 17800 / 21000, 50, range)).toBe(false)
+    expect(out({ x: -400, y: 0, z: 500 }, reachFrom(18000, 100), 17800 / 21000, 50, range)).toBe(true)
+    expect(out({ x: -200, y: 0, z: 500 }, reachFrom(18000, 100), 17800 / 21000, 50, range)).toBe(false)
+    expect(out({ x: -600, y: 0, z: 500 }, reachFrom(18000, 100), 18200 / 21000, 50, range)).toBe(false)
   })
 
   it("never wraps past the seam to the track's start on a run that ends before it (#1133)", () => {
@@ -148,9 +149,21 @@ describe('outOfReach', () => {
   })
 
   it('never counts an enemy within range and in view of the rider now, only one overhead or behind', () => {
-    expect(out({ x: 5500, y: 1000, z: 0 }, reachAt(0), t, 60, range)).toBe(false)
+    expect(out({ x: 5500, y: 800, z: 0 }, reachAt(0), t, 60, range)).toBe(false)
     expect(out({ x: 5000, y: 1900, z: 0 }, reachAt(0), t, 60, range)).toBe(true)
     expect(out({ x: 6500, y: 0, z: 500 }, reachAt(0), t, 60, range)).toBe(false)
+  })
+
+  it('counts an enemy high over the track ahead, above any view, as out of reach (#1501)', () => {
+    // 73° up from the rails, then higher still from every point closer to under it.
+    expect(out({ x: 5300, y: 1000, z: 0 }, reachAt(100), t, 59, range)).toBe(true)
+    // The same height far enough ahead to come into view.
+    expect(out({ x: 6500, y: 1000, z: 0 }, reachAt(100), t, 59, range)).toBe(false)
+  })
+
+  it("counts an enemy 60° aside and 42° up, off every frame's corner, as out of reach, and 20° up as in view (#1677)", () => {
+    expect(out({ x: 5500, y: 900, z: 866 }, reachAt(100), t, 60, range)).toBe(true)
+    expect(out({ x: 5500, y: 364, z: 866 }, reachAt(100), t, 60, range)).toBe(false)
   })
 
   it('counts an enemy close behind the seat, which the view never turns back to, as out of reach', () => {

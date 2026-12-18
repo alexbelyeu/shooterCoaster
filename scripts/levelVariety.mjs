@@ -6,7 +6,9 @@
  * (today's collisions). The baseline only shrinks: once a collision is gone the check fails until
  * `node scripts/levelVariety.mjs --update` drops it (it never adds one), so the next PR can't bring it back unnoticed. The
  * "Planned" table below it (the briefs' ideas, #1360) has no baseline: a planned idea another level has, planned or
- * shipped, fails.
+ * shipped, fails. Each level also owns an enemy behaviour no other level has (#1607): a `formation-*` term is shared
+ * by design and never counts; the baseline's "Enemy behaviours: no own" lists today's levels without one, and shrinks
+ * the same way.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -20,6 +22,11 @@ export const BASELINE = join(ROOT, 'scripts/levelVariety.baseline.json')
 export const COLUMNS = ['Ride elements', 'Enemy behaviours', 'Boss mechanic', 'Special mechanic', 'Mid-run event']
 export const CHECKED = ['Boss mechanic', 'Special mechanic', 'Mid-run event']
 const NONE = 'none'
+/** The column every level must own a term in, and the baseline section listing the levels that don't yet. */
+const OWN = 'Enemy behaviours'
+export const NO_OWN = `${OWN}: no own`
+/** Formations are shared on purpose: they never make a level's behaviours its own. */
+const SHAREABLE = /^formation-/
 const SECTION = '## Variety table'
 const PLANNED = 'Planned'
 
@@ -90,6 +97,23 @@ export function collisions(rows) {
   return out
 }
 
+/** The levels whose Enemy behaviours cell has no term (outside the shareable formations) that no other level has. */
+export function withoutOwnBehaviour(rows) {
+  const count = {}
+  for (const row of rows) for (const t of new Set(row[OWN])) count[t] = (count[t] ?? 0) + 1
+  const owns = (t) => t !== NONE && !SHAREABLE.test(t) && count[t] === 1
+  return rows.filter((row) => !row[OWN].some(owns)).map((row) => row.level)
+}
+
+/** Against the baseline's "no own" list: `added`, levels without an own behaviour it doesn't list; `stale`, ones it lists that now have one. */
+export function compareOwnToBaseline(levels, baseline) {
+  const was = baseline[NO_OWN] ?? []
+  return {
+    added: levels.filter((l) => !was.includes(l)).map((l) => `${NO_OWN}: ${l}`),
+    stale: was.filter((l) => !levels.includes(l)).map((l) => `${NO_OWN}: ${l} (now owns one)`),
+  }
+}
+
 const levelNumber = (level) => Number(level.slice('level'.length))
 
 /**
@@ -131,8 +155,8 @@ export function compareToBaseline(found, baseline) {
   return { added, stale }
 }
 
-/** The baseline cut down to what still collides: never adds a collision or a level. */
-export function shrinkBaseline(found, baseline) {
+/** The baseline cut down to what still collides and the levels still without an own behaviour (`noOwn`): never adds one. */
+export function shrinkBaseline(found, baseline, noOwn = []) {
   const out = {}
   for (const c of CHECKED) {
     for (const [t, levels] of Object.entries(baseline[c] ?? {})) {
@@ -140,25 +164,31 @@ export function shrinkBaseline(found, baseline) {
       if (kept.length > 1) (out[c] ??= {})[t] = kept
     }
   }
+  const own = (baseline[NO_OWN] ?? []).filter((l) => noOwn.includes(l))
+  if (own.length) out[NO_OWN] = own
   return out
 }
 
 function main() {
   const { rows, planned } = parseVariety(readFileSync(DOC, 'utf8'))
   const found = collisions(rows)
+  const noOwn = withoutOwnBehaviour(rows)
   const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'))
   if (process.argv.includes('--update')) {
-    const next = shrinkBaseline(found, baseline)
+    const next = shrinkBaseline(found, baseline, noOwn)
     writeFileSync(BASELINE, `${JSON.stringify(next, null, 2)}\n`)
     console.log('levelVariety: baseline shrunk to', JSON.stringify(next))
     return
   }
   const { added, stale } = compareToBaseline(found, baseline)
+  const own = compareOwnToBaseline(noOwn, baseline)
   for (const a of added) console.error(`levelVariety: a new shared ${a}: change one of them (docs/LEVEL-KIT.md "Variety table")`)
+  for (const a of own.added) console.error(`levelVariety: ${a}: give it an enemy behaviour no other level has (docs/LEVEL-KIT.md "Variety table")`)
+  stale.push(...own.stale)
   for (const s of stale) console.error(`levelVariety: gone ${s}: run node scripts/levelVariety.mjs --update`)
   const clash = plannedCollisions(rows, planned)
   for (const p of clash) console.error(`levelVariety: a planned ${p}: change one of them (docs/LEVEL-KIT.md "Variety table")`)
-  if (added.length || stale.length || clash.length) process.exit(1)
+  if (added.length || own.added.length || stale.length || clash.length) process.exit(1)
   console.log('levelVariety: ok')
 }
 

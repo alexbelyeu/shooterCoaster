@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { addGridUniforms, gridLitGlsl } from './gridLights'
 import type { NeonColor, NeonSign, Tower } from './cityLayout'
 
 /** sRGB neon; the material scales them past the bloom threshold. */
@@ -65,12 +66,25 @@ export function useNeonClock(): void {
 const neonVertexHead = /* glsl */ `
 attribute vec4 aNeon;
 varying vec4 vNeon;
+varying float vGridLit;
+${gridLitGlsl}
+`
+
+// On the mains, the sign's lit amount from where it stands (Grid Down, #1406); on the generator, always lit.
+const neonVertexBody = /* glsl */ `
+vNeon = aNeon;
+#ifdef CITY_GENERATOR
+vGridLit = 1.0;
+#else
+vGridLit = gridLit((modelMatrix * vec4(transformed, 1.0)).xz);
+#endif
 `
 
 // The patterns in `NEON_PATTERNS` order
 const neonFragmentHead = /* glsl */ `
 uniform float uNeonTime;
 varying vec4 vNeon;
+varying float vGridLit;
 float neonLevel(vec4 n, float t) {
   float seed = n.z;
   if (n.w < 0.5) return 1.0;
@@ -83,20 +97,25 @@ float neonLevel(vec4 n, float t) {
 }
 `
 
-/** Unlit neon, burning past white, each sign lit by its pattern. Caller disposes. */
-export function createNeonMaterial(): THREE.MeshBasicMaterial {
+/**
+ * Unlit neon, burning past white, each sign lit by its pattern; out where Grid Down's blackout is (a dark sign has no
+ * pattern), unless on the `generator` (the hero tower's crown). Caller disposes.
+ */
+export function createNeonMaterial({ generator = false } = {}): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true })
   material.color.setScalar(NEON_GAIN)
+  if (generator) material.defines = { CITY_GENERATOR: '' }
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uNeonTime = neonTime
+    addGridUniforms(shader)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${neonVertexHead}`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvNeon = aNeon;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${neonVertexBody}`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${neonFragmentHead}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= neonLevel(vNeon, uNeonTime);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= neonLevel(vNeon, uNeonTime) * vGridLit;')
   }
-  material.customProgramCacheKey = () => 'city-neon'
+  material.customProgramCacheKey = () => (generator ? 'city-neon-generator' : 'city-neon')
   return material
 }
 

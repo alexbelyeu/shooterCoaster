@@ -1,8 +1,10 @@
+import type { TrackParams } from '@/types/level'
 import { useMemo, useRef, useEffect, useContext, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { atmosphereFor } from './nightPreset'
-import type { BiomeType, DarkSectionSpec, MaelstromSpec, SeaArchSpec, WeatherKind, WhaleBreachSpec } from '@/types/level'
+import type { BiomeType, DarkSectionSpec, EnemyWave, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { RunMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
 import {
@@ -16,10 +18,11 @@ import { setRimLift } from '@/entities/enemies/enemyRim'
 import { TerrainContext } from './TerrainContext'
 import { useWorld } from './worlds'
 import Atmosphere from './shared/Atmosphere'
-import OceanWater from './shared/OceanWater'
 import TreeField from './shared/TreeField'
+import { placeTrees } from './shared/treePlacement'
 import ParticleField from './shared/ParticleField'
 import Weather from './shared/Weather'
+import type { LevelWeather } from './shared/weatherPulse'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
 import { AERIAL_OFF, resolveAerialFog, setAerialFog } from './shared/aerialFog'
 import { addTerrainGlow, createNoiseTerrain, createTerrainMaterial } from './shared/terrainMesh'
@@ -33,18 +36,27 @@ interface BiomeEnvironmentProps {
   /** The track's dark sections (#752), dimming the atmosphere while the rider is in one. */
   darkSections?: readonly DarkSectionSpec[]
   /** The weather its waves bring (#798): fog and driven streaks with the wave. */
-  weather?: WeatherKind
+  weather?: LevelWeather
   whale?: WhaleBreachSpec
   maelstrom?: MaelstromSpec
-  /** The level second its haboob's storm starts (`environment.haboob`: its weather wave's start). */
-  haboobAt?: number
+  rogueWave?: RogueWaveSpec
   seaArch?: SeaArchSpec
-  /** Level 1's Ring the Bell (#1368, `LevelRide.highStriker`), on the day ride only (Theme Park's Features). */
-  highStriker?: boolean
+  /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`), out of Boss Rush (Jungle's Features). */
+  overgrowth?: boolean
   /** Level 9's Slip the Moorings (#1399, `environment.moorings`), not in Boss Rush (Sky's Features). */
   moorings?: boolean
   /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`), on the day ride only (Jungle Ruins' Features). */
   sluice?: boolean
+  /** When the level's clouds part (`environment.cloudParting`, Sky's Features). */
+  cloudParting?: TrackParams
+  /** The track's breakable spans (Sky's Features). */
+  breakableSpans?: readonly { from: number; to: number }[]
+  /** Level 8's rope bridge (#1417), when a wave rides it (Jungle Ruins' Features): the track fraction its cut closes at. */
+  ropeBridge?: number
+  /** The level's mechanics this run mounts (`runMechanics`, #1726), after the biome's Features. */
+  mechanics: readonly RunMechanic[]
+  /** The level's waves, for a mechanic timed or placed from one (`MechanicProps.waves`). */
+  waves: readonly EnemyWave[]
   hasWater?: boolean
   hasTrees?: boolean
   treeCount?: number
@@ -68,11 +80,16 @@ export default function BiomeEnvironment({
   weather,
   whale,
   maelstrom,
-  haboobAt,
+  rogueWave,
   seaArch,
-  highStriker,
+  overgrowth,
   moorings,
   sluice,
+  cloudParting,
+  breakableSpans,
+  ropeBridge,
+  mechanics,
+  waves,
   hasWater = false,
   hasTrees = false,
   treeCount = 0,
@@ -81,6 +98,10 @@ export default function BiomeEnvironment({
   const def = useWorld().biome
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
+  const trees = useMemo(
+    () => (hasTrees && def.trees ? placeTrees(treeCount, def.trees, heightFn, track, hashString(`trees:${biome}`)) : []),
+    [hasTrees, def.trees, treeCount, heightFn, track, biome],
+  )
   const [fogMods] = useState(createFogModifiers)
   const [fogRange] = useState(() => ({ near: 0, far: 0 }))
   const runId = useGameStore((s) => s.runId)
@@ -124,32 +145,35 @@ export default function BiomeEnvironment({
     return () => groundMat.dispose()
   }, [groundMat])
 
-  const { Decorations, Features, particles } = def
+  const { Decorations, Features, Water, particles } = def
 
   return (
     <>
       <Atmosphere atmosphere={atmosphere} fogRef={fogRef} darkSections={darkSections && { sections: darkSections, fog: fogMods }} />
 
       {/* Terrain mesh */}
-      <mesh geometry={groundGeo} material={groundMat} />
+      <mesh name="terrain" geometry={groundGeo} material={groundMat} />
 
-      {/* Water (ocean level) */}
-      {hasWater && <OceanWater atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
+      {/* Water (the world's sea, on a `hasWater` level) */}
+      {hasWater && Water && <Water atmosphere={atmosphere} groundFn={groundFn} terrainSize={getTerrainMeshSize(biome)} />}
 
       {/* Trees */}
-      {hasTrees && treeCount > 0 && def.trees && (
-        <TreeField count={treeCount} config={def.trees} heightFn={heightFn} track={track} seed={hashString(`trees:${biome}`)} />
-      )}
+      {trees.length > 0 && def.trees && <TreeField trees={trees} config={def.trees} />}
 
       {/* Biome-specific InstancedMesh decorations */}
       {Decorations && <Decorations heightFn={heightFn} groundFn={groundFn} track={track} atmosphere={atmosphere} />}
 
       {/* Biome landmarks, terrain features and events */}
-      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} haboobAt={haboobAt} seaArch={seaArch} highStriker={highStriker} moorings={moorings} sluice={sluice} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+      {Features && <Features heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} whale={whale} maelstrom={maelstrom} rogueWave={rogueWave} seaArch={seaArch} overgrowth={overgrowth} moorings={moorings} cloudParting={cloudParting} breakableSpans={breakableSpans} sluice={sluice} ropeBridge={ropeBridge} darkSections={darkSections} atmosphere={atmosphere} fog={fogMods} />}
+
+      {/* The level's own mechanics, each from its world's mechanics/ folder. The config's type is each module's own. */}
+      {mechanics.map(({ id, mechanic: { Component }, config }) => (
+        <Component key={id} config={config as never} heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} atmosphere={atmosphere} fog={fogMods} waves={waves} trees={trees} />
+      ))}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
-      {weather && <Weather kind={weather} atmosphere={atmosphere} fog={fogMods} />}
+      {weather && <Weather weather={weather} atmosphere={atmosphere} fog={fogMods} />}
     </>
   )
 }

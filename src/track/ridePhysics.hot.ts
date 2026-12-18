@@ -123,3 +123,19 @@ export function riddenAt(profile: Float64Array, time: number): number {
   if (i < 0) return 0
   return profile[i] + (profile[i + 1] - profile[i]) * (x - i)
 }
+
+/** The level time at which the ride has covered `ridden`: `riddenAt`'s inverse, clamped to the profile (the first such time where it stands still). */
+export function secondsAtRidden(profile: Float64Array, ridden: number): number {
+  const last = profile.length - 1
+  if (ridden <= profile[0]) return 0
+  if (ridden >= profile[last]) return last / PROFILE_RATE
+  let lo = 0
+  let hi = last
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (profile[mid] < ridden) lo = mid
+    else hi = mid
+  }
+  const span = profile[hi] - profile[lo]
+  return (lo + (span > 0 ? (ridden - profile[lo]) / span : 1)) / PROFILE_RATE
+}

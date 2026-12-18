@@ -6,7 +6,6 @@
     "track": "level4",
     "layers": 0,
     "seconds": 20,
-    "engine": "scrim",
     "seam": false
   },
   "seed": 1,
@@ -18,7 +17,7 @@
       "name": "level4 score"
     },
     {
-      "t": 3.732089552238806,
+      "t": 4.15,
       "name": "loop starts"
     },
     {
@@ -28,43 +27,43 @@
   ],
   "seams": [],
   "bar": {
-    "startS": 3.732089552238806,
-    "barS": 1.791044776119403
+    "startS": 4.15,
+    "barS": 1
   },
   "metrics": {
     "seconds": 20,
-    "integrated": -17.3,
+    "integrated": -17.7,
     "shortTermMax": -16.8,
-    "lra": 1,
-    "truePeak": -10.3,
+    "lra": 1.4,
+    "truePeak": -10.4,
     "clipped": 0,
     "silence": 0.8,
-    "correlation": 0.968,
-    "below30Db": -43.8,
+    "correlation": 0.944,
+    "below30Db": -55.2,
     "bands": {
       "sub": {
-        "pct": 0.1,
-        "db": -30
+        "pct": 0,
+        "db": -42.6
       },
       "low": {
-        "pct": 50.5,
-        "db": -3
+        "pct": 1.8,
+        "db": -17.6
       },
       "mid": {
-        "pct": 48.7,
-        "db": -3.1
+        "pct": 96.1,
+        "db": -0.2
       },
       "presence": {
-        "pct": 0.6,
-        "db": -22.2
+        "pct": 2.1,
+        "db": -16.9
       },
       "air": {
-        "pct": 0,
-        "db": -47.2
+        "pct": 0.1,
+        "db": -32.3
       },
       "below30": {
         "pct": 0,
-        "db": -43.8
+        "db": -55.2
       }
     },
     "seamJumps": [],
@@ -73,7 +72,7 @@
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -17.3,
+      "value": -17.7,
       "unit": "LUFS",
       "min": -18,
       "max": -16,
@@ -87,7 +86,7 @@
     },
     {
       "label": "True peak",
-      "value": -10.3,
+      "value": -10.4,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -101,21 +100,21 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -43.8,
+      "value": -55.2,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.968,
+      "value": 0.944,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
       "label": "Loudness range",
-      "value": 1,
+      "value": 1.4,
       "unit": "LU",
       "status": "info"
     },

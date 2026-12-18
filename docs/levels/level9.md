@@ -13,8 +13,9 @@ no ground is the one where the ground can be taken away, from under the rider an
 
 ## Today's run, honestly
 
-From the sheet and `review.json` (59 s ridden, 7% with nothing shootable, longest gap 0.7 s, boss down in 12.6 s, killed
-109 of 158; the `challenge` gate's figures are near their limits: base score 77% of 80%, bunching p90 2 of 2):
+From the sheet and `review.json` (#1498, 0.5 s steps: 60 s ridden, 6% with nothing shootable, longest gap 1.5 s on the lift,
+boss down in 18.0 s, killed 122 of 168 (two Vs of five kite raiders fly in the Roc's fight at 44 and 51 s, to fill its carries
+over the slow finale); the `challenge` gate's figures are near their limits: base score 78% of 80%, bunching p90 2 of 2):
 
 - **0–8 s, the station and the lift.** Kite raiders and storm puffs ahead while the chain climbs past the lighthouse:
   well paced (5–10 targets), but it is level 1's lift with kites for balloons and level 2's with crows. At 8 s the
@@ -29,7 +30,7 @@ From the sheet and `review.json` (59 s ridden, 7% with nothing shootable, longes
   islands that all wear the same green turf and brown underside.
 - **30–38 s, the corkscrew at the mast and the helix.** The moored airship is pure scenery; the helix is the thinnest
   stretch of the run (2–4 targets a frame).
-- **40–52 s, the Storm Roc.** It rises out of the cloud sea ("Thunder Below!", 0 shootable at 40 s) and is framed well
+- **40–52 s, the Storm Roc** (the Kite Fortress since #1755, below). It rises out of the cloud sea ("Thunder Below!", 0 shootable at 40 s) and is framed well
   (shootable 11.1 of 13 s), but it is every boss's dance: circle ahead, dive after a tell, throw ball lightning. The ride
   and the world are the same after it as before.
 - **53–59 s, after the boss.** The run rolls on 6.3 s past the kill with nothing to shoot (54–58 s red), against RIDE-KIT's
@@ -40,9 +41,10 @@ From the sheet and `review.json` (59 s ridden, 7% with nothing shootable, longes
 ## Signature moments
 
 **(a) Special mechanic: crosswind.** Three times a run a gust crosses the ride, seen coming: cloud streamers race across
-the sky, the windsocks on the lighthouse and the mast snap round, a windsock tick on the crosshair swings to it. While it
+the sky, the windsocks and pennants on the lighthouse, the mast and the pier snap round, a windsock tick on the crosshair swings to it. While it
 blows every shot bends downwind, more the farther the target: you lead into the wind, and a kill carried onto its target
-by the gust pays "Read the Wind!". Kites surge with it. Alex's idea, kept: no other level changes where a shot goes (#1398).
+by the gust pays "Read the Wind!" (on touch, aim assist snaps a tap onto the lead, so only a tap that itself led
+upwind of the target pays it, #1473). Kites surge with it. Alex's idea, kept: no other level changes where a shot goes (#1398).
 
 **(b) Set pieces.**
 - **Slip the moorings** (shoot to trigger): on the corkscrew round the mast, three brass shackles hold the raiders' prize
@@ -58,11 +60,19 @@ corkscrew the islands hang over nothing, the world two kilometres below (fields,
 hole. The rider was inside that floor ten seconds earlier (the whiteout). Corkscrew, helix and fight are ridden over the
 drop, and the Storm Roc rises up out of the hole instead of out of the clouds (#1400).
 
-**(d) The boss: it breaks the rails.** A roc drops boulders on ships. With both wing gems broken, the Storm Roc tears a
+**(d) The boss: it breaks the rails.** With both storm lanterns broken, the Kite Fortress (#1755; the Storm Roc before) tears a
 small island out of the harbour, carries it over the track ahead and lets it fall: shoot it apart before it lands, or it
 smashes a span of rails and the car jumps the break. Twice on the finale, and each island it takes is gone from the
-skyline. Its chest gem opens only while its talons are full. The kill drops the last rock and the run ends on it, not 6 s
+skyline. Its storm core opens only while its crane claws are full. The kill drops the last rock and the run ends on it, not 6 s
 later (#1402).
+Built in part (#1402's first slice): the carries (a rock torn up from below, its chest gem open only while the rock is in its talons, the
+rock dropped onto the rails ahead, shootable as it falls, smashing onto the track with debris and a camera shake if not).
+Then #1498: the finale's straight has two breakable spans (51.5 s and 56.4 s, short jumps whose rails show until a rock
+breaks them; the car flies the same hump either way), each rock aims at the first whole span far enough ahead, and the
+Roc's defeat ends the run 2 s after the kill. Then #1531: each carry takes a real island, the small one nearest its span
+ahead of the rider (`carriedIslands` in `skyLayout.ts`: islands 11 and 33, east of the finale's straight, left bare of
+props and waterfall), torn off in a puff of dust and flown up into the claws, gone for the rest of the run and back on a
+restart (`islandCarries.ts`). **#1402 is fully built.**
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under
@@ -98,9 +108,10 @@ merged) and the open briefs for levels 3 (#1388) and 6 (#1397):
 All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sheet before and after and holds the
 `pacing`, `bossFramedShare` and `challenge` gates.
 
-1. #1398 Crosswind, the special mechanic.
+1. #1398 Crosswind, the special mechanic: **built** (`combat/crosswind.ts`). Its world tells (#1468): **built**: cloud streamers race across the view downwind for each gust, the windsocks and pennants on the lighthouse, the mast head and the pier stream downwind with it (limp between gusts), and kite raiders drift and lean downwind (`biomes/sky/WindTells.tsx`, `KiteRaider.tsx`).
 2. #1399 Slip the moorings, shoot the airship free (set piece). Shipped.
-3. #1400 The clouds part, the mid-run twist.
-4. #1401 Thunderheads, puffs that merge (after #1398).
-5. #1402 The Storm Roc drops islands on the track, and the run ends on the kill (the boss's ride-changing phase).
+3. #1400 The clouds part, the mid-run twist. **Built** (`cloudParting.ts`, `groundBelow.ts`).
+4. #1401 Thunderheads, puffs that merge: **built** (`entities/enemies/puffMerge.ts`, `StormPuff.tsx`; the `merge` waves from the second puff wave on, two thunderheads each, the first puff wave left to introduce the puff alone).
+5. #1402 The Storm Roc drops islands on the track, and the run ends on the kill (the boss's ride-changing phase). **Built** (#1499, #1534, #1531).
 6. #1344 Sky mantas, changed to rise out of the hole (after #1400).
+7. #1755 The Kite Fortress replaces the Storm Roc (Alex's playtest: a boss bird among the birds felt off): the raiders' box-kite mothership, storm lanterns then storm core, its crane claws carrying the rocks. Same id, timeline and carries. Shipped.

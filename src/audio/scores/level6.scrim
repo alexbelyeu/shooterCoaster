@@ -1,99 +1,142 @@
-title    Uptown Local
+title    Rep Count
 composer Claude (ShooterCoaster)
-about    Climbing Gym (level6), Alex's pick (#565): street funk in E minor at 172. An FM slap bass carries the hook, octave pops and a chromatic run like a rat along the rail, under synth-brass stabs and a guiro scratch; in the B section the brass answers with a line of its own. The last eight bars lift a minor third, to G minor. Layers: bass hook, stabs and scratch from the start, then a broken bigkick beat, snare and clap and hats at 2x, a square wave two octaves over the bass at 3x, sixteenth hats and orchestra hits on the stabs at FRENZY. The Medusa's boss section goes Phrygian, with orchestra hits in base.
-tempo    172
+about    Climbing Gym (level6): 80s workout synth-funk in E dorian at 118, a drum machine in a hard, crowded gym. The FM slap bass is the lead (thumbed roots, popped octaves, dead-note ghosts) over a two-chord Em9 / A13 vamp with synth-brass stabs; the chorus is a run of brass stabs over C, D, Bm and Em, and the last chorus jumps a semitone like an 80s key change. Layers: bass and brass stabs from the start, the drum machine (gated snare, clap on 2 and 4, cowbell, sixteenth hats, synth-tom fills) at 2x, brass answers and doubled pops at 3x, cowbell sixteenths, synth toms and a vocoder count at FRENZY. The Medusa's boss is the final set: a disco-noir octave bass under a chromatic Em line, a cowbell count-off and the coach's "one more!" every 8 bars as the whole groove climbs a tone, like a workout ladder.
+tempo    118
 beats    4
 steps    4
-reverb   0.2
+reverb   0.16
 
-# untagged voices are the base layer, the hook among them (layers only add); the intro plays every layer
-voice bass   fmbass    vol=0.77 gate=0.7 bright=1.3
-voice brass  synbrass  vol=0.60  pan=-0.25 center=B4 gate=0.55 bright=1.3
-voice scrape guiro     vol=0.54 pan=0.45
-voice rise   riser     vol=0.31
-voice kick   bigkick   vol=0.53 layer=drums
-voice snare  snare     vol=0.60  pan=0.05 layer=drums
-voice clap   clap909   vol=0.48  pan=-0.1 layer=drums
-voice hat    hat909    vol=0.41 pan=0.35 layer=drums
-voice crash  crash     vol=0.31 pan=-0.2 layer=drums
-voice chip   square    vol=0.22 pan=0.2 oct=2 gate=0.7 layer=lead
-voice fhat   hat909    vol=0.26 pan=-0.35 layer=frenzy
-voice hit    orchhit   vol=0.36  pan=0.1 layer=frenzy
-voice stab   orchhit   vol=0.34  pan=-0.1
+# base: the slap bass carries the tune, the brass the chords; layers only add. The intro plays every layer.
+voice slap   fmbass    vol=0.64 bright=1.8
+voice brass  synbrass  vol=1.0  pan=-0.2 gate=0.45 bright=2
+voice coach  vocoder   vol=0.5  pan=0.1
+voice kick   kick      vol=0.62 layer=drums
+voice snare  gatesnare vol=0.56 pan=0.05 rev=0.04 layer=drums
+voice clap   clap909   vol=0.62 pan=-0.12 layer=drums
+voice ghost  snare     vol=0.22 pan=0.1 layer=drums
+voice hat    hat909    vol=0.6  pan=0.35 layer=drums
+voice ohat   ohat      vol=0.22 pan=0.4 layer=drums
+voice bell   cowbell   vol=0.34 pan=-0.35 layer=drums
+voice thi    syntomhi  vol=0.34 pan=-0.3 layer=drums
+voice tmid   syntommid vol=0.34 layer=drums
+voice tlo    syntomlo  vol=0.38 pan=0.3 layer=drums
+voice crash  crash     vol=0.28 pan=-0.2 layer=drums
+voice answer synbrass  vol=0.62 pan=0.3 gate=0.8 layer=lead
+voice pop    fmbass    vol=0.22 bright=2.6 layer=lead
+voice fbell  cowbell   vol=0.2  pan=0.4 layer=frenzy
+voice ftom   syntomlo  vol=0.32 pan=-0.25 layer=frenzy
+voice vox    vocoder   vol=0.36 pan=-0.1 layer=frenzy
 
+# Warm-up: the cowbell counts in, the bass slaps the hook's pickup under a synth-tom fill
 pattern intro
-scrape| x.x. x.x. x.x. x.x. | x.x. x.x. xxxx xxxx |
-bass  | .--- .--- .--- B1 C2 C#2 D2 | E2!--- .--- .--- B1 C2 C#2 D2 |
-brass | [Em7]!-- . [Em7]!-- . [Em7]!------- | .--- .--- .--- .--- |
-rise  | _ | E5--------------- |
-snare | .... .... .... .... | x.x. x.x. xxxx XXXX |
+bell  | X... x... x... x... | x... .... .... .... |
+coach | .------- .--- E4!- .- | _ |
+slap  | E2!------- .--- .- B1 D2 | E2! . E2'? E3! . E2'? D3 E3? . G2? B2 D3 E3! . D3 B2 |
+brass | G4+B4+D5+F#5!- .------------- | .----------- G4+B4+D5+F#5!-- . |
+thi   | _ | .... .... .... X... |
+tmid  | _ | .... .... .... .xx. |
+tlo   | _ | .... .... .... ...X |
+snare | _ | .... x... .... .... |
 
-pattern A
-bass  | E2- E3 . D3 E3 . G2- A2 B2- D3 E3- . | E2- E3 . D3 E3 . G2 . A2 Bb2 B2- D3- E3 | A2- A3 . G3 A3 . C#3- B2 A2 G2- E2- . | B2- B3 . A3 B3 . D#3- C3 B2 A2 F#2- D#2- |
-chip  | E2- E3 . D3 E3 . G2- A2 B2- D3 E3- . | E2- E3 . D3 E3 . G2 . A2 Bb2 B2- D3- E3 | A2- A3 . G3 A3 . C#3- B2 A2 G2- E2- . | B2- B3 . A3 B3 . D#3- C3 B2 A2 F#2- D#2- |
-brass | .--- .- [Em7]- .--- [Em7]!- .- | % | .--- .- [A7]- .--- [A7]!- .- | .--- .- [B7]- .--- [B7]!- .- |
-hit   | .--- .- [Em7]- .--- [Em7]!- .- | % | .--- .- [A7]- .--- [A7]!- .- | .--- .- [B7]- .--- [B7]!- .- |
-scrape| .... .x.. .... .x.x | % | % | .... .x.. .... xxxx |
-kick  | x... ..x. ..x. .... | x... ..x. ..x. ..x. | % | x... ..x. x.x. .x.. |
-snare | .... x... .... x..x | % | % | .... x... ..x. x.xx |
+# The vamp: Em9 / A13, one bar each. The bass thumbs the root, pops the octave and ghosts dead notes between
+pattern V
+slap  | E2! . E2'? E3! . E2'? D3 E3 G2! . E2'? A2 B2 E3! D3 B2? | A2! . A2'? A3! . A2'? G3 A3 C#3! . A2'? E3 F#3 A3! G3 E3? | E2! . E2'? E3! . E2'? D3 E3 G2! . E2'? A2 B2 E3! D3 B2? | A2! . A2'? A3! . A2'? G3 A3 B2! . D3 . E3! . G3! . |
+pop   | .-- E3! .-------- E3! .- | .-- A3! .-------- A3! .- | .-- E3! .-------- E3! .- | .-- A3! .------- E3! . G3! . |
+brass | .--- .- G4+B4+D5+F#5- .--- G4+B4+D5+F#5!- .- | .--- .- G4+C#5+F#5- .--- G4+C#5+F#5!- .- | .--- .- G4+B4+D5+F#5- .--- G4+B4+D5+F#5!- .- | .--- .- G4+C#5+F#5- .--- G4+C#5+F#5!- .- |
+answer| _ | .------- .--- C#5- E5!- | _ | .------- .--- B4- D5!- |
+kick  | X... ..x. ..x. .x.. | X... ..x. ..x. ..x. | X... ..x. ..x. .x.. | X... ..x. x.x. .x.. |
+snare | .... X... .... X... | % | % | % |
 clap  | .... x... .... x... | % | % | % |
-hat   | x.x. x.x. x.x. x.x. | % | % | % |
-crash | X... .... .... .... | _ | _ | _ |
-fhat  | xxxx xxxx xxxx xxxx | % | % | % |
+ghost | .... ...o ..o. ...o | % | % | % |
+hat   | xoxo xoxo xoxo xoxo | % | % | % |
+bell  | ..x. ..x. ..x. ..x. | % | % | % |
+fbell | xoxo xoxo xoxo xoxo | % | % | % |
+ftom  | .... ..x. .... ..x. | % | % | .... ..x. .... .... |
+vox   | _ | _ | _ | E4!- .- E4!- .- E4!- .- G4!!- .- |
 
-pattern A2 from A
-bass  | E2- E3 . D3 E3 . G2- A2 B2- D3 E3- . | E2- E3 . D3 E3 . G2 . A2 Bb2 B2- D3- E3 | A2- A3 . G3 A3 . C#3- B2 A2 G2- E2- . | B2- B3 . A3 B3 A3 G3 F#3 E3 D#3 . B2--- |
-chip  | E2- E3 . D3 E3 . G2- A2 B2- D3 E3- . | E2- E3 . D3 E3 . G2 . A2 Bb2 B2- D3- E3 | A2- A3 . G3 A3 . C#3- B2 A2 G2- E2- . | B2- B3 . A3 B3 A3 G3 F#3 E3 D#3 . B2--- |
+# Second half: the bass answers itself on bar 3 and the drum machine fills into the chorus
+pattern V2 from V
+slap  | E2! . E2'? E3! . E2'? D3 E3 G2! . E2'? A2 B2 E3! D3 B2? | A2! . A2'? A3! . A2'? G3 A3 C#3! . A2'? E3 F#3 A3! G3 E3? | E2! . E2'? E3! . E2'? D3 E3 G2! E3 . G2 A2! ~B2- . | A2! . A2'? A3! . A2'? G3 A3 G2! . A2 . B2! . D3! . |
+pop   | .-- E3! .-------- E3! .- | .-- A3! .-------- A3! .- | .-- E3! .---- E3 .--- .- | .-- A3! .------- B2! . D3! . |
+thi   | _ | _ | _ | .... .... X.x. .... |
+tmid  | _ | _ | _ | .... .... ...x x... |
+tlo   | _ | _ | _ | .... .... .... .xxX |
+snare | .... X... .... X... | % | % | .... X... .... .... |
+clap  | .... x... .... x... | % | % | .... x... .... .... |
+
+# Into the last chorus: the bass climbs to C#, the key the chorus jumps to
+pattern V3 from V2
+slap  | E2! . E2'? E3! . E2'? D3 E3 G2! . E2'? A2 B2 E3! D3 B2? | A2! . A2'? A3! . A2'? G3 A3 C#3! . A2'? E3 F#3 A3! G3 E3? | E2! . E2'? E3! . E2'? D3 E3 G2! E3 . G2 A2! ~B2- . | A2! . A2'? A3! . A2'? G3 A3 B2! . C3 . C#3! . C#3! . |
+pop   | .-- E3! .-------- E3! .- | .-- A3! .-------- A3! .- | .-- E3! .---- E3 .--- .- | .-- A3! .------- C#3! . C#3! . |
+
+# The chorus: a line of brass stabs, its top note the tune, over C, D, Bm and Em
+pattern C
+slap  | C2! . C2'? C3! . C2'? B2 C3 C2! . C2'? G2 C3! . B2 G2 | D2! . D2'? D3! . D2'? C3 D3 D2! . D2'? A2 D3! . C3 A2 | B1! . B1'? B2! . B1'? A2 B2 B1! . B1'? F#2 B2! . A2 F#2 | E2! . E2'? E3! . E2'? D3 E3 G2! . E2'? A2 B2! . D3 B2 |
+pop   | .-- C3! .------- C3! .-- | .-- D3! .------- D3! .-- | .-- B2! .------- B2! .-- | .-- E3! .------- B2! .-- |
+brass | G4+B4+E5!-- G4+B4+E5-- B4+E5+G5!--- G4+B4+E5- G4+B4+D5!--- | A4+D5+F#5!-- A4+D5+F#5-- D5+F#5+A5!--- A4+D5+F#5- A4+B4+E5!--- | F#4+A4+D5!-- F#4+A4+D5-- A4+D5+F#5!--- F#4+A4+D5- F#4+A4+B4!--- | G4+B4+E5!-- .-- B4+D5+G5!!--- .- .--- |
+answer| _ | _ | _ | .------- .--- B4- D5!- |
+kick  | X..x ..x. X... ..x. | % | % | X..x ..x. X... .x.. |
+crash | X... .... .... .... | _ | _ | _ |
+ftom  | .... ..x. .... ..x. | % | % | % |
+vox   | _ | _ | _ | _ |
+
+# Its second half turns on B7 and fills back into the vamp
+pattern C2 from C
+slap  | C2! . C2'? C3! . C2'? B2 C3 C2! . C2'? G2 C3! . B2 G2 | D2! . D2'? D3! . D2'? C3 D3 D2! . D2'? A2 D3! . C3 A2 | B1! . B1'? B2! . B1'? A2 B2 B1! . B1'? E2 B2! . A2 E2 | B1! . B1'? B2! . B1'? A2 B2 D#3! . C3 B2 A2 G2 F#2 D#2 |
+pop   | .-- C3! .------- C3! .-- | .-- D3! .------- D3! .-- | .-- B2! .------- B2! .-- | .-- B2! .--- D#3! .------ |
+brass | G4+B4+E5!-- G4+B4+E5-- B4+E5+G5!--- G4+B4+E5- G4+B4+D5!--- | A4+D5+F#5!-- A4+D5+F#5-- D5+F#5+A5!--- A4+D5+F#5- A4+B4+E5!--- | A4+B4+E5!-- A4+B4+E5-- B4+E5+F#5!--- A4+B4+E5- A4+B4+E5!--- | A4+B4+D#5!-- A4+B4+D#5-- B4+D#5+F#5!!--- .- .--- |
+answer| _ | _ | _ | _ |
 crash | _ | _ | _ | _ |
-
-pattern B from A
-bass  | C2- C3 . B2 C3 . E2- G2 C3- B2 C3- . | B1- B2 . A2 B2 . D#2- F#2 B2- A2 B2- . | E2- E3 . D3 E3 . G2- A2 B2- D3 E3- . | A2- A3 . G3 A3 . C#3- B2 A2 G2- E2- . |
-chip  | C2- C3 . B2 C3 . E2- G2 C3- B2 C3- . | B1- B2 . A2 B2 . D#2- F#2 B2- A2 B2- . | E2- E3 . D3 E3 . G2- A2 B2- D3 E3- . | A2- A3 . G3 A3 . C#3- B2 A2 G2- E2- . |
-brass | G4--- E4- G4- B4--- A4- .- | F#4------- .- D#4- F#4- A4- | G4--- E4- G4- B4--- D5- .- | C#5----- B4- A4- G4- E4--- |
-hit   | [Cmaj7]!--- .----------- | [B7]!--- .----------- | [Em7]!--- .----------- | [A7]!--- .----------- |
-crash | X... .... .... .... | _ | _ | _ |
-
-pattern B2 from B
-bass  | C2- C3 . B2 C3 . E2- G2 C3- B2 C3- . | B1- B2 . A2 B2 . D#2- F#2 B2- A2 B2- . | E2- E3 . D3 E3 . G2- A2 B2- D3 E3- . | B2- B3 . A3 B3 A3 G3 F#3 E3 D#3 . B2--- |
-chip  | C2- C3 . B2 C3 . E2- G2 C3- B2 C3- . | B1- B2 . A2 B2 . D#2- F#2 B2- A2 B2- . | E2- E3 . D3 E3 . G2- A2 B2- D3 E3- . | B2- B3 . A3 B3 A3 G3 F#3 E3 D#3 . B2--- |
-brass | G4--- E4- G4- B4--- A4- .- | F#4------- .- D#4- F#4- A4- | G4--- E4- G4- B4--- D5- .- | B4!------- .--- [B7]!--- |
-hit   | [Cmaj7]!--- .----------- | [B7]!--- .----------- | [Em7]!--- .----------- | [B7]!--- .--- .--- [B7]!--- |
-snare | .... x... .... x..x | % | % | ..x. x.x. xxxx XXXX |
+thi   | _ | _ | _ | .... .... X.x. .... |
+tmid  | _ | _ | _ | .... .... ...x x... |
+tlo   | _ | _ | _ | .... .... .... .xxX |
+snare | .... X... .... X... | % | % | .... X... .... .... |
+clap  | .... x... .... x... | % | % | .... x... .... .... |
+vox   | _ | _ | _ | E4!- .- E4!- .- E4!- .- G4!!- .- |
 
 play intro
-loop A A2 B B2 A A2 A+3 A2+3
+loop V V2 C C2 V V3 C+1 C2+1
 
-# Boss section (#566): the Medusa of the Starr. The riff turns E Phrygian (F natural, a B-flat tritone), the brass stabs
-# go E minor to F major, orchestra hits land in base and the guiro hisses like her snakes; in Y the brass takes a line of
-# its own over it. The sting is E major, driving on into the loop's top.
+# Boss: the final set (the Medusa of the Starr). A disco-noir octave bass under a chromatic Em line (E, D#, D, C#),
+# C7 and B7b9, the open hat on the offbeats. Every 8 bars the cowbell counts off, the coach shouts "one more!" and the
+# whole set climbs a tone. The sting is a gated snare and a brass "ta-da" on E6/9.
 pattern X
-bass  | E2- E3 . F3 E3 . G2- F2 E2- F3 E3- . | F2- F3 . E3 F3 . A2- G2 F2- E3 F3- . | E2- E3 . F3 E3 . G2- A2 Bb2- A2 G2- F2 | B1- B2 . C3 B2 . D#2- C2 B1 A1 G1 F#1 .- |
-chip  | E2- E3 . F3 E3 . G2- F2 E2- F3 E3- . | F2- F3 . E3 F3 . A2- G2 F2- E3 F3- . | E2- E3 . F3 E3 . G2- A2 Bb2- A2 G2- F2 | B1- B2 . C3 B2 . D#2- C2 B1 A1 G1 F#1 .- |
-brass | .--- .- [Em]- .--- [Em]!- .- | .--- .- [F]- .--- [F]!- .- | .--- .- [Em]- .--- [Em]!- .- | .--- .- [B7]- .--- [B7]!- .- |
-stab  | [Em]!--- .------- [Em]!--- | [F]!--- .----------- | [Em]!--- .------- [Em]!--- | [B7]!--- [B7]!--- [B7]!------- |
-scrape| x.x. x.x. x.x. xxxx | % | % | x.x. x.x. xxxx xxxx |
-kick  | x..x ..x. x..x ..x. | % | % | x..x ..x. x.x. xxxx |
-snare | .... x... .... x... | % | % | .... x... ..x. x.xx |
+slap  | E2!- E3- E2- E3- E2!- E3- E2- E3- | E2!- E3- E2- E3- G2!- A2- Bb2- B2- | C2!- C3- C2- C3- C2!- C3- Bb2- C3- | B1!- B2- B1- B2- B1!- B2- D#2- F#2- |
+brass | G4+B4+E5!--- .--- G4+B4+D#5--- .--- | G4+B4+D5!--- .--- G4+B4+C#5--- .--- | G4+Bb4+E5!--- .--- G4+Bb4+E5!- .- G4+Bb4+E5- .- | A4+B4+D#5!--- .--- A4+B4+D#5!- .- A4+C5+D#5!- .- |
+answer| _ | .------- .--- B4- C5- | _ | .------- C5- B4- A#4- B4- |
+kick  | X..x ..x. X..x ..x. | % | % | % |
+snare | .... X... .... X... | % | % | % |
 clap  | .... x... .... x... | % | % | % |
-hat   | x.x. x.x. x.x. x.x. | % | % | % |
+hat   | xxxx xxxx xxxx xxxx | % | % | % |
+ohat  | ..x. ..x. ..x. ..x. | % | % | % |
+bell  | x.x. x.x. x.x. x.x. | % | % | % |
 crash | X... .... .... .... | _ | _ | _ |
-fhat  | xxxx xxxx xxxx xxxx | % | % | % |
+fbell | xoxo xoxo xoxo xoxo | % | % | % |
+ftom  | ...x ..x. ...x ..x. | % | % | % |
 
+# The count-off: cowbell quarters, a synth-tom fill and "one more!" into the next rung
 pattern Y from X
-brass | E5--- F5--- E5--- B4--- | C5------- B4--- A4--- | G4--- A4--- Bb4--- B4--- | B4------- C5- B4- A#4- B4- |
-stab  | [Em]!--- .------- [Em]!--- | [F]!--- .----------- | [C]!--- .------- [C]!--- | [B7]!--- [B7]!--- [B7]!------- |
-rise  | _ | _ | _ | E5--------------- |
+brass | G4+B4+E5!--- .--- G4+B4+D#5--- .--- | G4+B4+D5!--- .--- G4+B4+C#5--- .--- | G4+Bb4+E5!--- .--- G4+Bb4+E5!- .- G4+Bb4+E5- .- | A4+B4+D#5!--- .----------- |
+coach | _ | _ | _ | .------- B3!-- E4!!---- |
+bell  | x.x. x.x. x.x. x.x. | % | % | X... X... X... X... |
+ohat  | ..x. ..x. ..x. ..x. | % | % | ..x. ..x. .... .... |
+hat   | xxxx xxxx xxxx xxxx | % | % | xxxx xxxx .... .... |
+thi   | _ | _ | _ | .... .... X.x. .... |
+tmid  | _ | _ | _ | .... .... ...x x... |
+tlo   | _ | _ | _ | .... .... .... .xxX |
 crash | _ | _ | _ | _ |
 
 pattern S
-brass | B4--- E5--- G#5--- B5--- | E5------- [E]!- .- [E]!--- |
-bass  | E2--- E2--- E2--- E2--- | E2- E3- E2- E3- E2- E3- E2- E3- |
-chip  | E2--- E2--- E2--- E2--- | E2- E3- E2- E3- E2- E3- E2- E3- |
-stab  | [E]!--- .--- [E]!--- [A]!--- | [E]!------- .--- [E]!--- |
-kick  | x... x... x... x... | x... x... x... x.xx |
-snare | .... .... xxxx XXXX | .... x... .... xxxx |
-hat   | x.x. x.x. x.x. x.x. | % |
-crash | X............... | X............... |
+slap  | E2!- E3- E2!- E3- B1!- B2- B1!- B2- | E2!!------- . B1 D2 E2 G2 A2 B2 D3 |
+brass | .--- .--- .--- .- B4+D#5+F#5!- | G#4+C#5+F#5+B5!!-------- .--- G#4+C#5+F#5+B5!- . |
+snare | x... x... xxxx XXXX | X... .... .... .... |
+thi   | .... .... X.x. .... | _ |
+tmid  | .... .... ...x x... | _ |
+tlo   | .... .... .... .xxX | _ |
+kick  | X... X... X... X... | X... .... .... .... |
+bell  | _ | .... .... x... x... |
+hat   | _ | .... .... xxxx xxxx |
+crash | _ | X............... |
 
-boss  X Y
+boss  X Y X+2 Y+2 X+4 Y+4 X+6 Y+6
 sting S

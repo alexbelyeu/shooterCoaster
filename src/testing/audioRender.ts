@@ -2,13 +2,16 @@
 import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
 import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
-import { FIREWORK_BIOMES, KILL_SOUNDS, roarLevel, spatial, type KillSound } from '@/audio/sfxDesign'
+import type { KillSound } from '@/audio/sfxDesign'
+import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
+import { spatial } from '@/audio/spatial'
 import { FUNNEL } from '@/levels/environments/biomes/ocean/maelstrom'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import type { BiomeType } from '@/types/level'
+import { loadLevelScene } from '@/canvas/loadLevelScene'
 import { barSection, compile, type CompiledSong } from '@/audio/scrim/score'
 import { renderOffline as renderScoreOffline, type Voicing } from '@/audio/scrim/synth'
 import { loopSeams } from '@/audio/scrim/scheduler'
@@ -23,7 +26,7 @@ export type AudioRenderRequest =
      * `seam`: start `SEAM_LEAD_S` before the first loop seam instead of at the top.
      */
   | { kind: 'music'; track: string; layers?: number | 'ramp'; seconds?: number; seam?: boolean }
-  /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the kill sounds, which the main sheet leaves out. */
+  /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the main sheet leaves out. */
   | { kind: 'sfxSheet'; level?: string; kills?: boolean }
   /**
    * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against; `'bed'`: the music with the beds
@@ -34,11 +37,14 @@ export type AudioRenderRequest =
   | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean }
   /**
    * Score text through the ported engine alone (`synth.renderOffline`, no game chain): parity with the original page.
-   * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`.
+   * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
+   * sting is asked for near the end, as a boss's defeat asks for it, and the loop comes back after it (`withSting`).
    */
-  | { kind: 'score'; text: string; seconds?: number; voicing?: Voicing; chain?: 'game'; seam?: boolean }
+  | { kind: 'score'; text: string; seconds?: number; voicing?: Voicing; chain?: 'game'; seam?: boolean; sting?: boolean }
   /** The ride's own sounds (#697): GO's launch whoosh, a crawl, a chain lift, then the drop's wind and rumble up to top speed. */
   | { kind: 'ride'; level: string }
+  /** The world's ambience bed and its details alone (#1446), as a run plays them: ducked by a boss cue, then gone with the results. */
+  | { kind: 'ambience'; level: string; seconds?: number }
   /** Level select's launch blip for `level`, its bank and room landing under the blip's ring (#246), then the countdown and a kill. */
   | { kind: 'launch'; level: string }
   /**
@@ -71,6 +77,9 @@ interface Plan {
 /** A held trigger's cadence: the blaster's, as `useShooting` auto-fires it. */
 const AUTOFIRE_S = WEAPONS.blaster.fireIntervalMs / 1000
 
+/** The level has a dune slip (#1364): its sheet and mix play the slip's sound (#1554). */
+const hasDuneSlip = (level: string) => !!getLevelConfig(level)?.enemies.some((w) => w.slip)
+
 function biomeOf(level: string): BiomeType {
   const biome = getLevelConfig(level)?.biome
   if (!biome) throw new Error(`unknown level ${level}`)
@@ -82,6 +91,8 @@ type ScrimPlayer = typeof import('@/audio/scrim/player')
 let scrim: ScrimPlayer
 /** The render in progress's SFX engine. */
 let sfx: SfxEngine
+/** The rendered level's world ambience: a plan's `prepare` passes it, or its bank key (`:amb`) misses the baked bank and the bed never starts. */
+let worldAmbience: WorldAmbienceDraw | undefined
 
 function stopAll() {
   sfx.dispose()
@@ -161,16 +172,23 @@ interface SheetEntry {
 const COMBO_SOUND: KillSound = 'pop'
 
 /**
- * Every kill: the combo tiers, then each other kill sound in `KILL_SOUNDS` once, so a new one is in the sheet without
- * an edit here. Its own sheet (`kills`) keeps both under the 30 s render cap as kill sounds are added (#525).
+ * The world's combat set (#1445): its guns and hit tick, the combo tiers, then each other kill sound in `KILL_SOUNDS`
+ * once, so a new one is in the sheet without an edit here. Its own sheet (`kills`) keeps both under the 30 s render cap
+ * as kill sounds are added (#525).
  */
 function killSheet(): SheetEntry[] {
   return [
+    { name: 'fire (single shot)', slotS: 0.35, play: () => sfx.fire(false) },
+    { name: 'autofire burst (6 shots, 100 ms apart)', slotS: 0.8, play: () => sfx.fire(true), repeat: 6 },
+    { name: 'rapid pickup burst (8 shots, 100 ms apart)', slotS: 0.9, play: () => sfx.fire(true, 'rapid'), repeat: 8 },
+    { name: 'fire (spread pickup)', slotS: 0.35, play: () => sfx.fire(false, 'spread') },
+    { name: 'fire (piercing pickup)', slotS: 0.4, play: () => sfx.fire(false, 'piercing') },
+    { name: 'hit tick', slotS: 0.3, play: () => sfx.hit(0, null) },
     { name: 'kill 1x', slotS: 0.5, play: () => sfx.kill(COMBO_TIERS[0].minCount, COMBO_SOUND, null) },
     { name: 'kill 2x (+ thump)', slotS: 0.7, play: () => sfx.kill(COMBO_TIERS[1].minCount, COMBO_SOUND, null) },
     { name: 'kill 3x (+ ring)', slotS: 0.8, play: () => sfx.kill(COMBO_TIERS[2].minCount, COMBO_SOUND, null) },
     { name: 'kill 5x (+ payout)', slotS: 1.1, play: () => sfx.kill(COMBO_TIERS[TOP_TIER].minCount, COMBO_SOUND, null) },
-    ...KILL_SOUNDS.filter((sound) => sound !== COMBO_SOUND).map((sound) => ({
+    ...design.KILL_SOUNDS.filter((sound) => sound !== COMBO_SOUND).map((sound) => ({
       name: `kill 1x (${sound})`,
       slotS: 0.45,
       play: () => sfx.kill(1, sound, null),
@@ -198,12 +216,14 @@ function sfxSheetPlan(level = 'level1', kills = false): Plan {
     { name: 'boss hit (full hp)', slotS: 0.45, play: () => s.bossHit(1, null) },
     { name: 'boss hit (low hp)', slotS: 0.45, play: () => s.bossHit(0.2, null) },
     { name: 'boss defeat', slotS: 2.2, play: () => s.bossDefeat(null) },
-    ...(FIREWORK_BIOMES.includes(biome)
+    ...(design.FIREWORK_BIOMES.includes(biome)
       ? [
           { name: 'firework whistle', slotS: 1.6, play: () => s.fireworkWhistle(1.2, 1) },
           { name: 'firework pop', slotS: 0.8, play: () => s.fireworkPop() },
         ]
       : []),
+    ...(hasDuneSlip(level) ? [{ name: 'dune slip (crack, then the pour)', slotS: 3.6, play: () => s.duneSlip(null) }] : []),
+    ...(biome === 'gym' ? [{ name: 'fire alarm bell', slotS: 6, play: () => s.fireBell() }] : []),
     { name: 'photo shutter', slotS: 0.6, play: () => s.shutter() },
     { name: 'star chime 1', slotS: 0.7, play: () => s.starChime(0) },
     { name: 'star chime 2', slotS: 0.7, play: () => s.starChime(1) },
@@ -230,7 +250,7 @@ function sfxSheetPlan(level = 'level1', kills = false): Plan {
     seams: [],
     bar: null,
     script: ({ at }) => {
-      void s.prepare(level, biome)
+      void s.prepare(level, biome, worldAmbience)
       sheet.forEach((e, i) => {
         for (let k = 0; k < (e.repeat ?? 1); k++) at(events[i].t + k * AUTOFIRE_S, e.play)
         if (e.stop) at(events[i].t + (e.holdS ?? 0), e.stop)
@@ -256,6 +276,11 @@ function killPlacement(n: number, out: Placement): Placement {
   return placeAhead(0.8 * Math.sin(n * 2.1), n % 3 === 2 ? 150 : 25, out)
 }
 
+/** A level with a dune slip: when its crack is shot in the mix, and where the dune stands (`DUNE_SLIP.lead` ahead, right of the ride). */
+const SLIP_MIX = { atS: 9, screenX: 0.45, ahead: 1000 }
+/** Level 6's fire alarm in a mix (#1475): the bell, then the sprinklers' hiss opening as `fireAlarm.hot.ts` opens them. */
+const ALARM_MIX = { atS: 8, rainDelayS: 0.6, rainOpenS: 1.5 }
+
 /** A `boss` mix: when the boss arrives and how long before the end it falls (the sting and the loop after it), and where it is. */
 const BOSS_MIX = { arriveS: 6, defeatBeforeEndS: 9, arrive: { screenX: 0.4, ahead: 120 }, defeat: { screenX: -0.25, ahead: 70 } }
 
@@ -273,7 +298,7 @@ function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: numb
     const swing = 0.5 - 0.5 * Math.cos((2 * Math.PI * Math.max(0, t - m.closeS)) / m.swingS)
     const distance = t < m.closeS ? m.fromM + (m.nearM - m.fromM) * (t / m.closeS) : m.nearM + (m.farM - m.nearM) * swing
     const fill = Math.min(1, Math.max(0, (t - risesAt) / FUNNEL.fillSeconds))
-    const level = roarLevel(u * u * (3 - 2 * u), fill, distance)
+    const level = design.roarLevel(u * u * (3 - 2 * u), fill, distance)
     at(t, () => s.maelstrom(level, 0.6 * Math.sin(t * 0.35)))
   }
 }
@@ -328,9 +353,15 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
       let frenzyAt = Infinity
       const mix: CombatMixTargets = { duck: (on) => setMusicDucked(on), frenzyLift: (on) => s.frenzyLift(on), intensity: (n) => p.setIntensity(n) }
       scrimScript(p, level, seconds)(scope)
-      // LevelAudio's frames: the combo and the slow-mo drive the music by the game's own rule.
-      for (let t = FRAME_S; t < seconds; t += FRAME_S) at(t, () => applyCombatMix(mix, kills, frenzyTimeScale(t - frenzyAt), true))
-      void s.prepare(level, biome)
+      // LevelAudio's frames: the combo and the slow-mo drive the music by the game's own rule, and the world's ambience plays
+      // under it (in the music stem too: the kills are measured against the music and the bed, #1446).
+      for (let t = FRAME_S; t < seconds; t += FRAME_S) {
+        at(t, () => {
+          applyCombatMix(mix, kills, frenzyTimeScale(t - frenzyAt), true)
+          sfx.ambience(true)
+        })
+      }
+      void s.prepare(level, biome, worldAmbience)
       if (maelstrom) maelstromScript(scope, s, seconds, boss ? BOSS_MIX.arriveS : Infinity)
       for (let t = 0.2; t < seconds; t += 0.5) {
         // A share of top speed, around a level's median (CoasterCamera).
@@ -342,6 +373,18 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
       const wave = 4
       events.push({ t: wave, name: 'wave tell' })
       at(wave, () => s.waveIncoming())
+      if (!boss && hasDuneSlip(level)) {
+        events.push({ t: SLIP_MIX.atS, name: 'dune slip: the crack shot, the sand pours' })
+        at(SLIP_MIX.atS, () => s.duneSlip(placeAhead(SLIP_MIX.screenX, SLIP_MIX.ahead, bossAt)))
+      }
+      if (!boss && biome === 'gym') {
+        events.push({ t: ALARM_MIX.atS, name: 'fire alarm: the bell, then the sprinklers' })
+        at(ALARM_MIX.atS, () => s.fireBell())
+        for (let t = ALARM_MIX.atS; t < seconds; t += FRAME_S) {
+          const rain = Math.min(1, Math.max(0, (t - ALARM_MIX.atS - ALARM_MIX.rainDelayS) / ALARM_MIX.rainOpenS))
+          at(t, () => s.rain(rain))
+        }
+      }
       // The 5× tier starts the slow-mo, which ducks the music.
       let combo = 0
       for (let t = 1.6; t < seconds - 0.5; t += KILL_EVERY_S) {
@@ -398,7 +441,7 @@ function ridePlan(level: string): Plan {
     seams: [],
     bar: null,
     script: ({ at }) => {
-      void s.prepare(level, biomeOf(level))
+      void s.prepare(level, biomeOf(level), worldAmbience)
       at(r.readyS, () => s.countdown(false))
       at(r.readyS + 1, () => s.countdown(false))
       at(r.goS, () => {
@@ -412,6 +455,33 @@ function ridePlan(level: string): Plan {
           s.chain(t >= r.liftS && t < r.crestS ? 1 : 0)
         })
       }
+    },
+  }
+}
+
+/** The ambience render's results come in this long before its end: the bed fades out. */
+const AMBIENCE_OFF_BEFORE_END_S = 3
+
+/** The bed and its details as `LevelAudio` plays them every frame, the bed's loop seam every `AMBIENCE_LOOP_S`. */
+function ambiencePlan(level: string, seconds = 30): Plan {
+  const s = sfx
+  const offS = seconds - AMBIENCE_OFF_BEFORE_END_S
+  // The two voices play the loop half a loop apart: one of them wraps every half loop.
+  const seams: number[] = []
+  for (let t = design.AMBIENCE_LOOP_S / 2; t < offS; t += design.AMBIENCE_LOOP_S / 2) seams.push(t)
+  return {
+    seconds,
+    events: [
+      { t: 0, name: `${level} ambience bed + details` },
+      { t: offS, name: 'results: the bed fades out' },
+    ],
+    // A noise bed swells and its details land anywhere: its seams are checked for a click, not a level jump.
+    seams: [],
+    clicks: seams,
+    bar: null,
+    script: ({ at }) => {
+      void s.prepare(level, biomeOf(level), worldAmbience)
+      for (let t = 0; t < seconds; t += FRAME_S) at(t, () => s.ambience(t < offS))
     },
   }
 }
@@ -460,7 +530,7 @@ function resumePlan(level: string, unpaused = false): Plan {
     seams: [],
     bar: null,
     script: ({ at }) => {
-      void s.prepare(level, biomeOf(level))
+      void s.prepare(level, biomeOf(level), worldAmbience)
       if (!unpaused) at(r.pauseS, () => setPauseMix(true, true))
       at(r.readyS, () => s.countdown(false))
       at(r.goS, () => {
@@ -478,6 +548,7 @@ const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, 
   sfxSheet: (r) => sfxSheetPlan(r.level, r.kills),
   mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss),
   ride: (r) => ridePlan(r.level),
+  ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),
 }
 
@@ -521,6 +592,34 @@ async function renderScore(req: Extract<AudioRenderRequest, { kind: 'score' }>, 
   }
 }
 
+/** Render seconds left after a `--sting` render's sting: the loop coming back after it. */
+const STING_TAIL_S = 2.5
+
+/** `plan` asking for the sting a bar, its length and `STING_TAIL_S` before the render ends: it lands on the next bar line. */
+function withSting(p: ScrimPlayer, id: string, song: CompiledSong, plan: Plan): Plan {
+  if (!song.sting.dur || !song.boss.dur) throw new Error('--sting needs a score with a boss and a sting line')
+  const barS = barSection(song)!.barDur
+  const askS = Math.max(p.SCORE_START_DELAY_S + 0.5, plan.seconds - STING_TAIL_S - song.sting.dur - barS)
+  const seams: number[] = []
+  return {
+    ...plan,
+    events: [...plan.events, { t: askS, name: 'sting asked: it plays from the next bar line, then the loop' }],
+    seams,
+    script: (scope) => {
+      plan.script(scope)
+      scope.at(askS, () => {
+        p.playSection(id, 'sting')
+        const { tracks } = p.scrimState()
+        const landsAt = tracks[tracks.length - 1]?.switchAt
+        if (landsAt != null) seams.push(landsAt, landsAt + song.sting.dur)
+      })
+    },
+  }
+}
+
+/** `sfxDesign.ts`'s tables, through the loaded engine: an import of its own here would split it out of the engine's chunk. */
+let design: Pick<Awaited<ReturnType<typeof loadArcade>>, 'AMBIENCE_LOOP_S' | 'FIREWORK_BIOMES' | 'KILL_SOUNDS' | 'roarLevel'>
+
 /** The player plays the text like a game score for the length of one render. */
 async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score' }>, seed: number): Promise<AudioRenderResult> {
   const song = compileOrThrow(req.text)
@@ -529,7 +628,8 @@ async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score
   const id = 'render'
   scrim.registerSong(id, song)
   try {
-    const plan = musicPlan(scrim, id, req.seconds ?? 20, req.seam)
+    const loopPlan = musicPlan(scrim, id, req.seconds ?? 20, req.seam)
+    const plan = req.sting ? withSting(scrim, id, song, loopPlan) : loopPlan
     const buffer = await renderOffline({ seconds: plan.seconds, seed }, plan.script, stopAll)
     return { sampleRate: buffer.sampleRate, seconds: plan.seconds, pcm: toBase64(buffer), events: plan.events, seams: plan.seams, bar: plan.bar }
   } finally {
@@ -544,13 +644,24 @@ export async function renderAudio(req: AudioRenderRequest, seed = 1): Promise<Au
   scrim = await import('@/audio/scrim/player')
   const arcade = await loadArcade()
   sfx = arcade.arcadeSfx
+  design = arcade
   // The arcade bake is async, so it runs before the render.
   let plan: Plan
+  // A level's bank carries its world's ambience, which its world's chunk draws (as `LevelAudio` passes it). Through the
+  // level core's `loadWorld`, as the loading screen fetches it: a dynamic import of `worlds.ts` from this chunk split it
+  // out of the level core, +0.6 KB of shared JS for every player.
+  const ambienceOf = async (level: string) => (await (await loadLevelScene()).loadWorld(biomeOf(level))).ambience
+  worldAmbience = undefined
   if (req.kind === 'launch') {
     await sfx.prepare(null, 'themePark')
-    plan = launchPlan(req.level, await arcade.prebake(req.level, biomeOf(req.level)))
+    worldAmbience = await ambienceOf(req.level)
+    plan = launchPlan(req.level, await arcade.prebake(req.level, biomeOf(req.level), worldAmbience))
   } else {
-    if (req.kind !== 'music') await sfx.prepare(req.level ?? 'level1', biomeOf(req.level ?? 'level1'))
+    if (req.kind !== 'music') {
+      const level = req.level ?? 'level1'
+      worldAmbience = await ambienceOf(level)
+      await sfx.prepare(level, biomeOf(level), worldAmbience)
+    }
     plan = (RENDERS[req.kind] as (r: GamePlanRequest) => Plan)(req)
   }
   const buffer = await renderOffline({ seconds: plan.seconds, seed }, plan.script, stopAll)

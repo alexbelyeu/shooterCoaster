@@ -1,4 +1,4 @@
-import { useCallback, useContext, useRef } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
@@ -8,18 +8,20 @@ import { SNOW_SINK } from './slipAway.hot'
 import { isDown } from './enemyDown'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
-import {
-  SNOWMAN_BODY_GEO, SNOWMAN_MAT,
-  SNOWMAN_COAL_GEO, SNOWMAN_COAL_MAT,
-  SNOWMAN_NOSE_GEO, SNOWMAN_NOSE_MAT,
-  SNOWMAN_LEFT_ARM_GEO, SNOWMAN_RIGHT_ARM_GEO, SNOWMAN_ARM_MAT,
-  SNOWMAN_HAT_GEO, SNOWMAN_HAT_MAT,
-  SNOWMAN_SCARF_GEO, SNOWMAN_SCARF_MAT,
-} from './arcticEnemyAssets'
+import { gameTime } from '@/core/gameClock'
+import { inRiderSight } from './riderSight'
+import { AMMO_STAGE, BRUTE_THROW, createThrower, dropThrow, mayThrow, postThrower, startThrow, windUp } from './bruteThrow.hot'
+import { SNOWMAN_ARM_GEO, SNOWMAN_BRUTE_GEO, SNOWMAN_BRUTE_SHOULDER, SNOWMAN_MAT } from './arcticEnemyAssets'
+import { snowWobble } from './snowFamily'
+
+/** Seconds of the lean forward after the release. */
+const FOLLOW_THROUGH = 0.35
 
 /**
- * Massive snowman brute — 180% scale, top hat, scarf, slow movement.
- * Lumbering orbit with heavy Y bobbing.
+ * The snow family's brute (#1343): 1.8× scale, a broad boulder of a base, top hat and scowl, slow movement.
+ * Lumbering orbit with heavy Y bobbing. Seen by the rider, it picks up a nearby snowman and throws it at the car (#1609,
+ * `bruteThrow.hot.ts`): it stands still, leans back and raises its arms as it lifts it overhead, and lunges as it lets go.
+ * Shot before the release, it drops the snowman.
  */
 export default function SnowmanBrute(props: EnemyProps) {
   const { theta, moveSpeed } = useEnemyRandom(props.id, (rng) => {
@@ -29,26 +31,61 @@ export default function SnowmanBrute(props: EnemyProps) {
   })
   const modelRef = useRef<THREE.Group>(null)
   const bodyRef = useRef<THREE.Group>(null)
-  const leftArmRef = useRef<THREE.Group>(null)
-  const rightArmRef = useRef<THREE.Group>(null)
+  const leftArmRef = useRef<THREE.Mesh>(null)
+  const rightArmRef = useRef<THREE.Mesh>(null)
   const camera = useThree((s) => s.camera)
   const heightFn = useContext(TerrainContext)
   const sink = useSlipAway(SNOW_SINK)
+  const [thrower] = useState(createThrower)
+  useEffect(() => () => dropThrow(thrower, gameTime()), [thrower])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
       const dt = delta * 60
-      orbitStep(mesh.position, time, dt, moveSpeed, theta)
-      const sunk = sink(mesh.position, time)
-      if (sunk < 0) return 'escaped'
+      // Throwing, it stands its ground.
+      const throwing = thrower.ammo !== null
+      if (!throwing) orbitStep(mesh.position, time, dt, moveSpeed, theta)
+      const sunk = sink(mesh.position, time, throwing)
+      if (sunk < 0) {
+        dropThrow(thrower, time)
+        return 'escaped'
+      }
       mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 36 - sunk
+      postThrower(thrower, mesh.position.x, mesh.position.y, mesh.position.z)
+      if (sunk === 0 && mayThrow(thrower, mesh.position.distanceTo(camera.position), inRiderSight(mesh.position, camera, BRUTE_THROW.far, BRUTE_THROW.seenCos))) {
+        startThrow(thrower, time)
+      }
 
-      if (bodyRef.current) bodyRef.current.rotation.z = Math.sin(time * 3) * 0.06
-      if (leftArmRef.current) leftArmRef.current.rotation.x = Math.sin(time * 3) * 0.15
-      if (rightArmRef.current) rightArmRef.current.rotation.x = -Math.sin(time * 3) * 0.15
+      // The wind-up leans it back with its arms up; the release throws it forward.
+      const lift = windUp(thrower, time)
+      const a = thrower.ammo
+      const after = a && a.stage === AMMO_STAGE.flight ? time - a.since : -1
+      const lunge = after >= 0 && after < FOLLOW_THROUGH ? 1 - after / FOLLOW_THROUGH : 0
+      const raise = lift >= 0 ? lift : lunge
+      if (bodyRef.current) {
+        bodyRef.current.rotation.z = Math.sin(time * 3) * 0.06 * (1 - raise)
+        bodyRef.current.rotation.x = lift >= 0 ? -0.3 * lift : 0.25 * lunge
+      }
+      // Arms hanging, swinging as it lumbers, to both up over its hat.
+      const swing = Math.sin(time * 3) * 0.2 * (1 - raise)
+      const armLift = -0.4 + 1.6 * raise
+      const shoulderY = SNOWMAN_BRUTE_SHOULDER[1] + 6 * raise
+      if (leftArmRef.current) {
+        leftArmRef.current.rotation.set(0, swing, -armLift)
+        leftArmRef.current.position.y = shoulderY
+      }
+      if (rightArmRef.current) {
+        rightArmRef.current.rotation.set(0, swing, armLift)
+        rightArmRef.current.position.y = shoulderY
+      }
     },
-    [theta, moveSpeed, heightFn, sink],
+    [theta, moveSpeed, heightFn, sink, thrower, camera],
   )
+  // Shot mid wind-up, it drops the snowman, which lives on.
+  const onHit = useCallback(() => {
+    dropThrow(thrower, gameTime())
+    snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current)
+  }, [thrower])
 
   useFrame(() => {
     const parent = modelRef.current?.parent
@@ -60,22 +97,13 @@ export default function SnowmanBrute(props: EnemyProps) {
   })
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition}>
+    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[1.8, 1.8, 1.8]}>
         <group ref={bodyRef}>
-          <mesh geometry={SNOWMAN_BODY_GEO} material={SNOWMAN_MAT} />
-          <mesh geometry={SNOWMAN_HAT_GEO} material={SNOWMAN_HAT_MAT} />
-          <mesh geometry={SNOWMAN_SCARF_GEO} material={SNOWMAN_SCARF_MAT} />
-          <mesh geometry={SNOWMAN_COAL_GEO} material={SNOWMAN_COAL_MAT} />
-          <mesh geometry={SNOWMAN_NOSE_GEO} material={SNOWMAN_NOSE_MAT} />
-        </group>
-
-        {/* Thick stick arms with branches */}
-        <group ref={leftArmRef} position={[-18, 26, 0]} rotation={[0, 0, -0.5]}>
-          <mesh geometry={SNOWMAN_LEFT_ARM_GEO} material={SNOWMAN_ARM_MAT} />
-        </group>
-        <group ref={rightArmRef} position={[18, 26, 0]} rotation={[0, 0, 0.5]}>
-          <mesh geometry={SNOWMAN_RIGHT_ARM_GEO} material={SNOWMAN_ARM_MAT} />
+          <mesh geometry={SNOWMAN_BRUTE_GEO} material={SNOWMAN_MAT} />
+          {/* Thick twig arms: the family's, stouter. */}
+          <mesh ref={leftArmRef} position={[-SNOWMAN_BRUTE_SHOULDER[0], SNOWMAN_BRUTE_SHOULDER[1], 0]} rotation={[0, 0, 0.4]} scale={[-1, 1.5, 1.5]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
+          <mesh ref={rightArmRef} position={SNOWMAN_BRUTE_SHOULDER} rotation={[0, 0, -0.4]} scale={[1, 1.5, 1.5]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
         </group>
       </group>
     </EnemyBase>

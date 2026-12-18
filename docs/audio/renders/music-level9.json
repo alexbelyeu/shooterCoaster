@@ -15,49 +15,49 @@
       "name": "level9 score"
     },
     {
-      "t": 3.3932432432432433,
+      "t": 5.73139534883721,
       "name": "loop starts"
     }
   ],
   "seams": [],
   "bar": {
-    "startS": 3.3932432432432433,
-    "barS": 1.6216216216216217
+    "startS": 5.73139534883721,
+    "barS": 1.3953488372093024
   },
   "metrics": {
     "seconds": 30,
     "integrated": -17.5,
     "shortTermMax": -17.2,
     "lra": 0.4,
-    "truePeak": -9.5,
+    "truePeak": -9.3,
     "clipped": 0,
     "silence": 0.5,
-    "correlation": 0.975,
-    "below30Db": -31.4,
+    "correlation": 0.957,
+    "below30Db": -32.8,
     "bands": {
       "sub": {
-        "pct": 23.8,
-        "db": -6.2
+        "pct": 19.6,
+        "db": -7.1
       },
       "low": {
-        "pct": 50,
-        "db": -3
+        "pct": 32.3,
+        "db": -4.9
       },
       "mid": {
-        "pct": 19.9,
-        "db": -7
+        "pct": 45,
+        "db": -3.5
       },
       "presence": {
-        "pct": 5.5,
-        "db": -12.6
+        "pct": 2.1,
+        "db": -16.8
       },
       "air": {
-        "pct": 0.7,
-        "db": -21.7
+        "pct": 1.1,
+        "db": -19.7
       },
       "below30": {
         "pct": 0.1,
-        "db": -31.4
+        "db": -32.8
       }
     },
     "seamJumps": [],
@@ -80,7 +80,7 @@
     },
     {
       "label": "True peak",
-      "value": -9.5,
+      "value": -9.3,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -94,14 +94,14 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -31.4,
+      "value": -32.8,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.975,
+      "value": 0.957,
       "unit": "",
       "min": 0,
       "status": "pass"

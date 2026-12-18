@@ -8,13 +8,16 @@ import { RUN_SECONDS } from './pacing'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
-import { riddenAt } from '@/track/ridePhysics.hot'
+import { riddenAt, riddenBetween, secondsAtRidden } from '@/track/ridePhysics.hot'
 import type { EnemyType } from '@/types/level'
 import type { Vec3 } from '@/utils/vec3'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
+import { BASE_VERTICAL_FOV, MAX_FOV_KICK_DEG, MAX_VERTICAL_FOV, MIN_HORIZONTAL_FOV, horizontalFov } from '@/track/cameraFov.hot'
 
 /** Game seconds from the clear to the results: the boss's defeat sting and fireworks. */
 export const BOSS_WIN_HOLD_SECONDS = 3
+/** Game seconds from the kill to the results for a boss whose defeat ends the run (`BossSpec.endsRun`, #1498): its fall. */
+export const BOSS_KILL_HOLD_SECONDS = 2
 
 /**
  * Whether the run has nothing left once its boss is beaten: no enemy left to kill (`enemies`, the spawner's remaining
@@ -25,9 +28,12 @@ export function nothingLeft(bossBeaten: boolean, enemies: number, golden: number
   return bossBeaten && enemies <= 0 && golden <= 0 && waveDue === null
 }
 
-/** Level time a run cleared at `clearedAt` ends at, or null when the timer would end it first (cleared in its last seconds). */
-export function bossWinEndsAt(clearedAt: number, runSeconds = RUN_SECONDS): number | null {
-  const at = clearedAt + BOSS_WIN_HOLD_SECONDS
+/**
+ * Level time a run cleared at `clearedAt` ends at, `hold` later, or null when the timer would end it first (cleared in its
+ * last seconds).
+ */
+export function bossWinEndsAt(clearedAt: number, runSeconds = RUN_SECONDS, hold = BOSS_WIN_HOLD_SECONDS): number | null {
+  const at = clearedAt + hold
   return at < runSeconds ? at : null
 }
 
@@ -85,30 +91,40 @@ export function runReach(table: ArcTable, speeds: RideSpeeds, runSeconds = RUN_S
   return { table, points, facing, profile: rideProfile(table, speeds, runSeconds) }
 }
 
+/** Tangents of the half-views of the camera's widest frames, a 21:9 screen and the narrowest phone upright, with the whole FOV kick and some slack. */
+const VIEW_LEAD = 5
+const RAD = Math.PI / 180
+const tanHalf = (fovDeg: number) => Math.tan((fovDeg / 2 + VIEW_LEAD) * RAD)
+const TALL_ASPECT = Math.tan((MIN_HORIZONTAL_FOV / 2) * RAD) / Math.tan((MAX_VERTICAL_FOV / 2) * RAD)
+const WIDE_V = tanHalf(BASE_VERTICAL_FOV + MAX_FOV_KICK_DEG)
+const WIDE_H = tanHalf(horizontalFov(BASE_VERTICAL_FOV + MAX_FOV_KICK_DEG, 21 / 9))
+const TALL_V = tanHalf(MAX_VERTICAL_FOV + MAX_FOV_KICK_DEG)
+const TALL_H = tanHalf(horizontalFov(MAX_VERTICAL_FOV + MAX_FOV_KICK_DEG, TALL_ASPECT))
+
 /**
  * Whether an enemy at `p` is out of the rider's reach for the rest of the run once the boss is beaten (#983): from no
  * point of the track the rest of the run rides (from the rider's track parameter `t` at `levelTime` to the run's end,
  * wrapping round the loop) is it within `range` (its kind's shootable distance, `maxReadableDistance`), in view and in
- * sight. In view: less than ~78° off the track's heading (cosine 0.2; the view looks along the track, never back, but
- * leads it into a turn), back along it where the seat rides backwards (#1124: level 5 rides out its boss fight facing
- * back, and an enemy ahead of the rails is behind the rider), either way where the seat turns round. In sight: no `ground` over the line from the eye
+ * sight. In view: inside one of the camera's widest frames (`WIDE_*`, `TALL_*`) looking along the track, never back,
+ * back along it where the seat rides backwards (#1124: level 5 rides out its boss fight facing back, and an enemy ahead
+ * of the rails is behind the rider), either way where the seat turns round, and tipped to the track's own pitch there.
+ * Corners count, not just the sides (#1677: level 1's last balloon sits 60° aside and 42° up, in no frame). In sight: no `ground` over the line from the eye
  * (`eyeLift` over the rails) to the enemy's top (`top` over `p`). The rider's own spot is the first point. The walk
- * ends at the run's real end (#1133): the point the profile reaches at `runSeconds`, from GO at the track's start, so it
- * goes round past the seam only on a run that laps. Within that, the ride left is the profile's with a quarter more, as
- * a run that fell behind its profile (slow-mo) has further to its end. Such an enemy could never be shot: it counts as
- * gone for the boss win. Called a few times a second, it allocates nothing.
+ * ends where the rider gets to by `runSeconds` (#1133), going round past the seam only on a run that laps: a rider behind
+ * its profile keeps the lag, as the pace follows the spot on the track and a fixed-speed tow never catches up (#1677). Such an enemy could never be shot: it counts as gone for the boss win. Called a few times a second, it allocates nothing.
  */
 export function outOfReach(
   p: Vec3, top: number, reach: RunReach, ground: HeightFunction, eyeLift: number, t: number, levelTime: number, range: number, runSeconds = RUN_SECONDS,
 ): boolean {
-  const { table, points, facing } = reach
+  const { table, points, facing, profile } = reach
   const step = table.length / REACH_SAMPLES
   const from = Math.floor(distanceAtT(table, ((t % 1) + 1) % 1) / step)
-  const now = riddenAt(reach.profile, levelTime) / step
-  const left = Math.max(0, riddenAt(reach.profile, runSeconds) / step - now)
-  // How far behind its profile the rider is, in samples (0 when on it or ahead).
-  const behind = Math.max(0, now - from - REACH_SAMPLES * Math.round((now - from) / REACH_SAMPLES))
-  const steps = Math.max(1, Math.min(REACH_SAMPLES, Math.ceil(1.25 * left) + 2, Math.floor(left + behind) + 1))
+  const now = riddenAt(profile, levelTime) / step
+  // The rider's spot on the lap the profile is on.
+  const ridden = from + REACH_SAMPLES * Math.round((now - from) / REACH_SAMPLES)
+  const since = Math.min(levelTime, secondsAtRidden(profile, ridden * step))
+  const left = riddenBetween(profile, since, since + Math.max(0, runSeconds - levelTime)) / step
+  const steps = Math.max(1, Math.min(REACH_SAMPLES, Math.floor(left) + 2))
   for (let n = 0; n < steps; n++) {
     const s = (from + n) % REACH_SAMPLES
     const i = s * 6
@@ -116,9 +132,22 @@ export function outOfReach(
     const y = points[i + 1] + eyeLift
     const z = points[i + 2]
     const d = Math.hypot(p.x - x, p.y - y, p.z - z)
+    if (d > range) continue
     const along = (p.x - x) * points[i + 3] + (p.y - y) * points[i + 4] + (p.z - z) * points[i + 5]
-    const ahead = facing[s] === 0 ? Math.abs(along) : facing[s] * along
-    if (d <= range && ahead >= 0.2 * d && sightClear(ground, x, y, z, p.x, p.y + top, p.z)) return false
+    const way = facing[s] === 0 ? (along < 0 ? -1 : 1) : facing[s]
+    const fx = way * points[i + 3]
+    const fz = way * points[i + 5]
+    const flat = Math.hypot(fx, fz) || 1
+    const forward = ((p.x - x) * fx + (p.z - z) * fz) / flat
+    const side = Math.abs((p.x - x) * fz - (p.z - z) * fx) / flat
+    if (forward <= 0) continue
+    const tilt = Math.abs(Math.asin((p.y - y) / d) - (facing[s] === 0 ? 0 : Math.asin(way * points[i + 4])))
+    if (tilt >= Math.PI / 2) continue
+    // Projected, an enemy far to the side sits higher in the frame than its tilt alone.
+    const across = side / forward
+    const up = (Math.tan(tilt) * Math.hypot(forward, side)) / forward
+    const inView = (across <= WIDE_H && up <= WIDE_V) || (across <= TALL_H && up <= TALL_V)
+    if (inView && sightClear(ground, x, y, z, p.x, p.y + top, p.z)) return false
   }
   return true
 }

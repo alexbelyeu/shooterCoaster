@@ -1,8 +1,8 @@
 /**
- * A desert level's haboob (`environment.haboob`, #1363: level 2's), pure: a wall of dust on the horizon beyond the Pyramid
+ * A desert level's haboob (`mechanics.haboob`, #1363: level 2's), pure: a wall of dust on the horizon beyond the Pyramid
  * from the station that rolls in up the lift hill, swallows the Pyramid while the rider is in its passage, and leaves the
  * rest of the run in its dusk. Every function takes `insideAt`, the level second the rider goes into the dust (the level's
- * sandstorm wave's start, `LevelScene` `haboobAt`), and `t`, the level second now (`gameTime() + runStartAt`: a Boss Rush stage
+ * sandstorm wave's start, `Haboob.tsx`), and `t`, the level second now (`levelTime()`: a Boss Rush stage
  * starts past the storm, in its dusk with no wall). Called every frame, so nothing here allocates.
  *
  * - The wall's front stands `wallDistance` along the ride's frame (+x from the middle of the level toward the Pyramid,
@@ -61,4 +61,12 @@ export function duskBlend(insideAt: number, t: number): number {
 /** How much of the sun's flare the storm hides at level second `t`: the wall while it stands, its dust inside, half in the dusk. */
 export function sunVeil(insideAt: number, t: number): number {
   return Math.max(wallOpacity(insideAt, t), insideEnvelope(insideAt, t), 0.5 * duskBlend(insideAt, t))
+}
+
+/** The run's haboob: its `insideAt` while `Haboob` is mounted (NaN with none), for the sun flare's veil in Desert's Features. */
+export const HABOOB = { insideAt: NaN }
+
+/** How much of the sun the run's haboob (`HABOOB`) hides at level second `t`: none on a run without one. */
+export function haboobVeil(t: number): number {
+  return Number.isNaN(HABOOB.insideAt) ? 0 : sunVeil(HABOOB.insideAt, t)
 }
