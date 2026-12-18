@@ -1357,21 +1357,43 @@ async function onlineSubmitProblems(page, id, online, score) {
   return { problems, result: { submitted: run, board } }
 }
 
+/**
+ * Clicks the middle of `selector` once it is the element there (#1937): a check on the page's state, where Playwright's
+ * own click waits for the element to be stable and scrolled into view, both counted in animation frames, which a slow
+ * runner's long frames (~540 ms, some over 5 s) ran past the click's timeout. Returns the problem, or null.
+ */
+async function clickWhenHit(page, selector, label, timeout) {
+  const at = await page
+    .waitForFunction((sel) => {
+      const el = document.querySelector(sel)
+      const r = el?.getBoundingClientRect()
+      if (!r || r.width === 0) return null
+      const x = r.x + r.width / 2
+      const y = r.y + r.height / 2
+      return document.elementFromPoint(x, y)?.closest(sel) === el && { x, y }
+    }, selector, { timeout, polling: 100 })
+    .then((h) => h.jsonValue(), () => null)
+  if (!at) return `${label}: ${selector} never came up under its own middle in ${timeout / 1000} s`
+  return page.mouse.click(at.x, at.y).then(() => null, (e) => `${label}: ${e.message}`)
+}
+
 /** #445: once the World board places the run, Copy link copies the rank line and Save image saves the card with its ribbon (`<id>-card-world.png`). */
 async function worldShareProblems(page, id, rank) {
   const problems = []
   const want = await page.evaluate((r) => window.__SC_TEST__.shareText(r), rank)
   if (!want?.startsWith(`I'm #${rank + 1} in the world on `)) problems.push(`world share: shareText(${rank}) is ${JSON.stringify(want)}, not the rank line`)
-  await page.locator('.results-share').click({ timeout: 30000 }).catch((e) => problems.push(`world share: click Share: ${e.message}`))
-  await page.locator('.share-copy').click({ timeout: 10000 }).catch((e) => problems.push(`world share: click Copy link: ${e.message}`))
-  const copied = await page
-    .waitForFunction(() => document.querySelector('.share-copy')?.textContent === 'Copied!', null, { timeout: 10000, polling: 100 })
-    .then(() => true, () => false)
+  const share = await clickWhenHit(page, '.results-share', 'world share: click Share', 30000)
+  if (share) return [...problems, share]
+  const linkCopied = await watchCopied(page, 'copy')
+  // Only once the menu is placed (`data-side`).
+  const copy = await clickWhenHit(page, '.share-menu[data-side] .share-copy', 'world share: click Copy link', 10000)
+  if (copy) problems.push(copy)
+  const copied = await linkCopied(10000)
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
   if (!copied || clip !== want) problems.push(`world share: Copy link copied ${JSON.stringify(clip)}, expected ${JSON.stringify(want)}`)
   const [file] = await Promise.all([
     page.waitForEvent('download', { timeout: 20000 }).catch(() => null),
-    page.locator('[data-target="image_download"]').click({ timeout: 10000 }).catch((e) => problems.push(`world share: click Save image: ${e.message}`)),
+    clickWhenHit(page, '.share-menu [data-target="image_download"]', 'world share: click Save image', 10000).then((p) => p && problems.push(p)),
   ])
   if (!file) problems.push('world share: Save image started no download')
   else await file.saveAs(path.join(OUT, `${id}-card-world.png`))
@@ -4944,6 +4966,10 @@ async function countdownCheck(page, levelId) {
   await page.waitForFunction(() => window.__SC_TEST__.initTimings().titleFrame !== undefined, null, { timeout: 30000, polling: 100 }).catch(() => {})
 
   // 1. The loading screen until the level is warm, then the intro, left to run its length.
+  // Parks the countdown on Ready once it comes (the intro runs its own clock, never held), so at ~1 fps the press check
+  // still finds it. Held from before the start (#1937): set after the intro's screenshot, one 5 s frame there let the
+  // whole countdown run out first.
+  await page.evaluate(() => { window.__SC_TEST__.holdFeedback = true })
   await start()
   const startPhase = await page.evaluate(() => window.__SC_TEST__.phase())
   const loadingShown = await page
@@ -4961,8 +4987,6 @@ async function countdownCheck(page, levelId) {
     await waitFrames(page, 1, { maxMs: 30000 })
     await page.screenshot({ path: path.join(OUT, `${levelId}-intro.png`), timeout: SHOT_TIMEOUT })
   }
-  // Parks the countdown on Ready once it comes (the intro runs its own clock, never held), so at ~1 fps the press check still finds it.
-  await page.evaluate(() => { window.__SC_TEST__.holdFeedback = true })
   const reachedCountdown = await waitPhase('countdown', 30000)
   const introRun = await page.evaluate(() => {
     const api = window.__SC_TEST__
