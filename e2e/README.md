@@ -70,7 +70,9 @@ step fakes a tab hide (`visibilitychange`) on the first level: the run must paus
 held trigger, keep `timeRemaining` still over 5 s hidden, stay paused when shown again, and
 after Resume neither reset nor jump the timer, a combo primed before hiding must survive the pause, and the kills made
 before it must stay (no killed enemy back); the world is frozen while paused (track fraction `rideProgress`, live enemies and
-`nextWave()` unchanged over the 5 s and through Resume's Ready / GO countdown, the pause mix on), then the ride goes on from
+`nextWave()` unchanged over the 5 s and through Resume's Ready / GO countdown, the pause mix on; the frozen world is read after
+`settle()`, the canvas's next commit: an enemy whose fly-in ended (or wave arrived) on the last frame before the hide registers as a target
+a commit later, which on a slow runner landed after the first read, #1938; `--cpu-throttle <rate>` throttles this step too), then the ride goes on from
 the same spot and the next wave arrives at its original level time (slack: 1 s for the whole-second timer store plus two of the longest
 frames since Resume, `maxFrameMs`); a window `blur` must pause too.
 A `pause-menu` step on the same page opens the menu through the hook (`pause.png`): the card inside 1280×720 with the level
