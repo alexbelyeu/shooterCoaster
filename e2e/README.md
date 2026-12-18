@@ -393,10 +393,16 @@ the level as the runner), capped at 2x; a shard on a normal-speed runner keeps i
 (`ui`, `menus`, `mobile`, `level1-steps`) is scaled the same way by the runner probe (`runnerProbe.mjs`, #1804): a fixed
 WebGL shader drawn 24 times in the run's browser after its steps, its median ms per frame (`msPerFrame`, `source: 'probe'`)
 over a normal runner's, which is level 1's `smokeRideMsPerFrame` times the probe-to-ride ratio measured on one machine
-(`PROBE_PER_LEVEL1_RIDE`, 87 ms today; `… a slow runner (probe 122 ms/frame, 1.4x a normal 87) allows 5.6`). Over the budget is a **warning**, not a
+(`PROBE_PER_LEVEL1_RIDE`, 87 ms today). On CI the runner is also read from how long it took to build the commit
+(ci.yml times `npm run build` into `SC_BUILD_SECONDS`; over `NORMAL_BUILD_SECONDS`, 33 s, the lower quartile of 191 CI
+builds; `buildSeconds` / `build` in the entry), and the slower of render and build counts (#1935: the probe never read a
+slow runner on CI, and the slow runners' rides ran ~1.66x slower while their shards took ~2x). A shard's wall time grows
+faster than the runner's slowness, so the budget scales by that slowness to the power `WALL_PER_RUNNER` (1.5), still
+capped at 2x (`slowness` in the entry): `… a slow runner (ride 1493 ms/frame, 1.7x a normal 900; build 49 s, 1.5x a
+normal 33: 2.0x the time) allows 7.0`. Over the budget is a **warning**, not a
 failure (#487: shared runners swing ±60%, and runs failed by seconds with every check green): a warning annotation and
 the time entry's `level: 'warning'` in `results.json` (`… budget 3.0: over, within what a slow runner (ride 525 ms/frame,
-1.8x a normal 300) allows 5.3`, or `… budget 2.0: over, fails past 3.0`). On CI (`CI` set) a shard fails only past 1.5x its
+1.8x a normal 300: 2.0x the time) allows 6.0`, or `… budget 2.0: over, fails past 3.0`). On CI (`CI` set) a shard fails only past 1.5x its
 allowance (`FAIL_FACTOR`, `failsAt` in the entry); a slow creep under that is the watchdog's `creep:` finding. One still
 running at 3.45x its budget writes `results.json` with what ran and exits (`still running after …: stopped`), inside
 the job's timeout; locally it only warns, since a 2-core session is slower than a CI runner. Budgets, the normal

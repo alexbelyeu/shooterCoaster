@@ -1,2 +1,0 @@
-- `src/testing/`: `cameraWeight.peak` (`hooks/camera.ts`, written by `CoasterCamera.tsx`) is the fastest frame's speed, streak opacity and roll since the smoke last reset it.
-- `e2e/`: the speed step's `rideFast` resets `cameraWeight.peak` with each jump and reads it, and the step caps each frame at `SPEED_STEP_MAX` (0.25 s) of game time, so a slow runner can't step over level 1's top-speed stretch (#1929).
