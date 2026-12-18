@@ -6315,7 +6315,8 @@ async function redeployedMidRun() {
 
 /**
  * A --shard run's smokeSeconds budget (#353), judged by `shardTime.mjs` (#394: scaled up on a runner whose ride rendered
- * slower than its level's `smokeRideMsPerFrame`, #1148, or in a shard with no ride whose render probe did, #1804; #487: over it warns, past FAIL_FACTOR times it fails): enforced
+ * slower than its level's `smokeRideMsPerFrame`, #1148, or in a shard with no ride whose render probe did, #1804, or that built
+ * the commit slower, SC_BUILD_SECONDS from ci.yml, #1935; #487: over it warns, past FAIL_FACTOR times it fails): enforced
  * on CI only, where WATCHDOG_FACTOR times the budget also stops the run before the job timeout.
  */
 function startTimeBudget(runStarted) {
@@ -6326,6 +6327,8 @@ function startTimeBudget(runStarted) {
   const shardRideNormal = BUDGETS.smokeRideMsPerFrame?.[shard]
   const probeNormal = normalProbeMsPerFrame(BUDGETS.smokeRideMsPerFrame?.level1)
   const enforced = !!process.env.CI
+  // How long CI took to build this commit on this runner (ci.yml), a second reading of its speed (#1935).
+  const buildSeconds = Number(process.env.SC_BUILD_SECONDS) || null
   const annotate = (level, text) => process.env.GITHUB_ACTIONS && console.log(`::${level} title=smoke ${shard}::${text}`)
   if (enforced) {
     const limit = WATCHDOG_FACTOR * budget
@@ -6342,9 +6345,9 @@ function startTimeBudget(runStarted) {
   return {
     result(seconds, probeMs) {
       const { source, msPerFrame, normalMsPerFrame } = runnerMeasure({ results, shardRideNormal, probeMs, probeNormal })
-      const { ok, level, text, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced, source })
+      const { ok, level, text, render, build, slowness, allowed, failsAt } = judgeShardTime({ shard, seconds, budget, msPerFrame, normalMsPerFrame, enforced, source, buildSeconds })
       annotate(level, text)
-      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, source, msPerFrame, normalMsPerFrame, slowness, allowed, failsAt, errors: [] }
+      return { id: 'time', ok, level, problems: ok ? [] : [text], text, shard, seconds, budget, source, msPerFrame, normalMsPerFrame, buildSeconds, render, build, slowness, allowed, failsAt, errors: [] }
     },
   }
 }
