@@ -335,6 +335,12 @@ export interface EnemyWave {
   merge?: boolean
   /** The wave crosses level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): cut, its riders fall as kills; uncut, they get away. Temple spiders only. */
   bridge?: boolean
+  /**
+   * Its first `carriers` toucans each carry a spider clutch (#1612, level 8, `entities/enemies/toucanCarry.ts`): flown across
+   * the view and dropped on the rails ahead, it hatches a swarm of temple spiders; `maxScore` counts each clutch burst in
+   * the air (`CLUTCH`), worth the swarm. Formation toucan waves only (`LevelRegistry.test.ts`).
+   */
+  carriers?: number
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */
