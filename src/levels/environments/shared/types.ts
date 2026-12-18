@@ -12,6 +12,7 @@ import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/
 import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { SlipSpec } from '@/entities/spawning/slipSpec'
+import type { planWake } from '@/entities/spawning/sandWake'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { PerchSpec } from '@/entities/spawning/perch'
@@ -231,6 +232,8 @@ export interface BiomeDefinition {
   bridge?: BridgeSpec
   /** The dune a `slip` wave's pack stands on (`spawning/slipSpec.ts`): the desert's, #1364. */
   slip?: SlipSpec
+  /** Plans an under-sand scorpion's furrow to its slot (`spawning/sandWake.ts`): the desert's, #1361, so its rules ship in that world's chunk. */
+  wake?: typeof planWake
   /** The Rogue Wave a `surf` wave rides (`spawning/surfSpec.ts`): the ocean's, #1375. */
   surf?: SurfSpec
   /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */

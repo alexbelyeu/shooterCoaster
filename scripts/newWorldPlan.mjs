@@ -312,7 +312,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
   if (!lastLevelImport) throw new NewWorldError(`${F.scores}: no level score imports`)
   const at = lastLevelImport.index + lastLevelImport[0].length
   scores = scores.slice(0, at) + `\nimport ${id} from './${id}.scrim?raw'` + scores.slice(at)
-  scores = replaceOnce(scores, /(export const SCORES[^\n]*?)( 'results-win':)/, `$1 ${id},$2`, F.scores)
+  scores = replaceOnce(scores, /(Object\.assign\(SCORES, \{[^\n]*?)( 'results-win':)/, `$1 ${id},$2`, F.scores)
 
   const scrim = templateScore
     .replace(/^title\s+.*$/m, `title    ${name} (placeholder)`)
