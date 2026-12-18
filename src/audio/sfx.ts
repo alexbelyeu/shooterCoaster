@@ -62,8 +62,12 @@ export interface SfxEngine {
   chain(rate: number): void
   /** Every frame of a level: its world's ambience bed while the run is on screen, gone on results (#1446). */
   ambience(on: boolean): void
-  /** The Maelstrom's roar (#1564), every frame: its level (`roarLevel`, 0 silences it) and the eye's pan; silent off an ocean graph. */
-  maelstrom(level: number, pan: number): void
+  /**
+   * The Maelstrom's roar (#1564), every frame: the funnel's open share (0 silences it), its fill round the risen Kraken,
+   * the rider's distance to the eye (m) and the eye's pan; the engine turns them into a level (`roarLevel`). Silent off an
+   * ocean graph. Passing the inputs, not the level, keeps `sfxDesign.ts` out of the ocean world's imports.
+   */
+  maelstrom(open: number, fill: number, distance: number, pan: number): void
   /** The car leaves the station: the launch whoosh. */
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */

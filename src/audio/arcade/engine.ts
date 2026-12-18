@@ -12,7 +12,7 @@ import { SCORES, scoreIdFor } from '../scores'
 import {
   ARCADE_SOUNDS, AUTO_FIRE_DB, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
   CHAIN, RAIN, ROAR, ROAR_BIOMES, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
-  roarGain, roarHz, roarUpdateDue, rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
+  roarGain, roarHz, roarLevel, roarUpdateDue, rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
   type ArcadeSoundId, type BiomeReverb, type RoarAim, type VoiceState, type WindRamp,
 } from '../sfxDesign'
 import { AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceDetail, type AmbienceSpec, type AmbienceState } from '../ambience'
@@ -25,7 +25,7 @@ import type { BakeSpec } from './recipes'
 /** Its loader (`musicEngine.ts` / `sfx.ts`) waits on it: `?theme=` options are lazy chunks of their own. */
 export { themesReady } from '../scores'
 /** For the offline render (`testing/audioRender.ts`): imported there, `sfxDesign.ts` would split out of this chunk into one of its own. */
-export { FIREWORK_BIOMES, KILL_SOUNDS, roarLevel } from '../sfxDesign'
+export { FIREWORK_BIOMES, KILL_SOUNDS } from '../sfxDesign'
 export { AMBIENCE_LOOP_S } from '../ambience'
 
 interface Voice extends VoiceState {
@@ -67,19 +67,16 @@ interface Graph {
   roar: Roar | null
 }
 
-/** Brown noise → low-pass body + band-passed wash → churn (swelled by one LFO) → gain → pan; another LFO sweeps the body. */
+/**
+ * Brown noise (the wind's loop, integrated) → low-pass body + band-passed wash → churn (swelled by one LFO) → gain → pan; another LFO sweeps the body.
+ * `setMaelstrom` aims `body`, `amp` and `pan`; `sources` stop and `nodes` (all of them) disconnect with the graph.
+ */
 interface Roar {
-  src: AudioBufferSourceNode
   body: BiquadFilterNode
-  wash: BiquadFilterNode
-  washGain: GainNode
-  churn: GainNode
-  churnLfo: OscillatorNode
-  churnDepth: GainNode
-  swirlLfo: OscillatorNode
-  swirlDepth: GainNode
   amp: GainNode
   pan: StereoPannerNode
+  sources: AudioScheduledSourceNode[]
+  nodes: AudioNode[]
 }
 
 const LIFT_FADE_S = 0.12
@@ -113,12 +110,9 @@ function onSourceEnded(this: AudioScheduledSourceNode) {
 
 function createVoice(ctx: BaseAudioContext, out: AudioNode, verbIn: AudioNode): Voice {
   const gain = ctx.createGain()
-  const lp = ctx.createBiquadFilter()
-  lp.type = 'lowpass'
-  lp.Q.value = 0.5
+  const lp = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.5 })
   const pan = upmixPanner(ctx)
-  const send = ctx.createGain()
-  send.gain.value = 0
+  const send = new GainNode(ctx, { gain: 0 })
   gain.connect(lp).connect(pan).connect(out)
   lp.connect(send).connect(verbIn)
   return { gain, lp, pan, send, src: null, prio: 0, startedAt: 0, endsAt: 0 }
@@ -129,8 +123,7 @@ const VOICE_NODES = 4
 const ROOM_NODES = 3
 const BUS_NODES = 2 + 2 * ROOM_NODES
 const WIND_NODES = 7
-const ROAR_NODES = 11
-const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + (g.roar ? ROAR_NODES : 0) + VOICE_NODES * (g.voices.length + g.uiVoices.length + g.bed.length + 1)
+const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + (g.roar?.nodes.length ?? 0) + VOICE_NODES * (g.voices.length + g.uiVoices.length + g.bed.length + 1)
 
 interface Room {
   verb: ConvolverNode
@@ -140,13 +133,9 @@ interface Room {
 
 /** The biome's convolver → tone → return into `out`. */
 function createRoom(ctx: BaseAudioContext, ir: AudioBuffer, room: BiomeReverb, out: AudioNode): Room {
-  const verb = ctx.createConvolver()
-  verb.buffer = ir
-  const tone = ctx.createBiquadFilter()
-  tone.type = 'lowpass'
-  tone.frequency.value = room.toneHz
-  const ret = ctx.createGain()
-  ret.gain.value = room.level
+  const verb = new ConvolverNode(ctx, { buffer: ir })
+  const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: room.toneHz })
+  const ret = new GainNode(ctx, { gain: room.level })
   verb.connect(tone).connect(ret).connect(out)
   return { verb, tone, ret }
 }
@@ -169,11 +158,12 @@ function ensureGraph(): Graph {
   for (let i = 0; i < VOICE_BUDGET; i++) voices.push(createVoice(ctx, out, gameRoom.verb))
   const uiVoices: Voice[] = []
   for (let i = 0; i < UI_VOICES; i++) uiVoices.push(createVoice(ctx, uiOut, uiRoom.verb))
+  const wind = createWind(ctx, out)
   graph = {
     ctx, channel: arcadeChannel, biome, out, uiOut, room: gameRoom, voices, uiVoices, uiRoom,
     lift: createVoice(ctx, out, gameRoom.verb), bed: [createVoice(ctx, out, gameRoom.verb), createVoice(ctx, out, gameRoom.verb)],
-    ...createWind(ctx, out),
-    roar: ROAR_BIOMES.includes(biome) ? createRoar(ctx, out) : null,
+    ...wind,
+    roar: ROAR_BIOMES.includes(biome) ? createRoar(ctx, wind.windSrc, out) : null,
   }
   graphNodes += nodesOf(graph)
   return graph
@@ -194,29 +184,15 @@ function createWind(ctx: BaseAudioContext, out: AudioNode) {
   const data = buffer.getChannelData(0)
   const rng = createRng(hashString('wind'))
   for (let i = 0; i < data.length; i++) data[i] = rng() * 2 - 1
-  const windAmp = ctx.createGain()
-  windAmp.gain.value = 0
-  const windBand = ctx.createBiquadFilter()
-  windBand.type = 'bandpass'
-  windBand.frequency.value = WIND.minHz
-  windBand.Q.value = WIND.q
-  const windSrc = ctx.createBufferSource()
-  windSrc.buffer = buffer
-  windSrc.loop = true
+  const windAmp = new GainNode(ctx, { gain: 0 })
+  const windBand = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: WIND.minHz, Q: WIND.q })
+  const windSrc = new AudioBufferSourceNode(ctx, { buffer, loop: true })
   windSrc.connect(windBand).connect(windAmp).connect(out)
-  const rumbleAmp = ctx.createGain()
-  rumbleAmp.gain.value = 0
-  const rumbleBand = ctx.createBiquadFilter()
-  rumbleBand.type = 'bandpass'
-  rumbleBand.frequency.value = RUMBLE.minHz
-  rumbleBand.Q.value = RUMBLE.q
+  const rumbleAmp = new GainNode(ctx, { gain: 0 })
+  const rumbleBand = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: RUMBLE.minHz, Q: RUMBLE.q })
   windSrc.connect(rumbleBand).connect(rumbleAmp).connect(out)
-  const rainAmp = ctx.createGain()
-  rainAmp.gain.value = 0
-  const rainBand = ctx.createBiquadFilter()
-  rainBand.type = 'bandpass'
-  rainBand.frequency.value = RAIN.hz
-  rainBand.Q.value = RAIN.q
+  const rainAmp = new GainNode(ctx, { gain: 0 })
+  const rainBand = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: RAIN.hz, Q: RAIN.q })
   windSrc.connect(rainBand).connect(rainAmp).connect(out)
   windSrc.start()
   windRamp.speed = 0
@@ -231,79 +207,45 @@ const windRamp: WindRamp = { speed: 0, at: -Infinity }
 /** The rain's last level, on the wind's throttle. */
 const rainRamp: WindRamp = { speed: 0, at: -Infinity }
 
-/** Not a multiple of the wind's loop, nor of the LFOs' periods: no repeat lines up with another. */
-const ROAR_LOOP_S = 4.7
+/**
+ * The roar's brown noise: the wind's white loop through the leaky integrator `b = (b + 0.02·x) / 1.02` (a one-pole
+ * low-pass near 150 Hz, -6 dB an octave above it), times `ROAR_BROWN_GAIN`, which brings its peak to about 1.
+ */
+const ROAR_BROWN_GAIN = 4
 
-/** A loop of brown noise, its drift tilted out so the end meets the start (no click at the seam), zero-mean, peak 1. */
-function roarBuffer(ctx: BaseAudioContext): AudioBuffer {
-  const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * ROAR_LOOP_S), ctx.sampleRate)
-  const data = buffer.getChannelData(0)
-  const rng = createRng(hashString('maelstrom'))
-  let b = 0
-  for (let i = 0; i < data.length; i++) {
-    b = (b + 0.02 * (rng() * 2 - 1)) / 1.02
-    data[i] = b
-  }
-  const last = data.length - 1
-  const tilt = data[last] - data[0]
-  let mean = 0
-  for (let i = 0; i <= last; i++) {
-    data[i] -= (tilt * i) / last
-    mean += data[i] / data.length
-  }
-  let peak = 0
-  for (let i = 0; i <= last; i++) {
-    data[i] -= mean
-    peak = Math.max(peak, Math.abs(data[i]))
-  }
-  for (let i = 0; i <= last; i++) data[i] /= peak
-  return buffer
-}
-
-function createRoar(ctx: BaseAudioContext, out: AudioNode): Roar {
-  const src = ctx.createBufferSource()
-  src.buffer = roarBuffer(ctx)
-  src.loop = true
-  const body = ctx.createBiquadFilter()
-  body.type = 'lowpass'
-  body.frequency.value = ROAR.bodyMinHz
-  body.Q.value = 0.7
-  const wash = ctx.createBiquadFilter()
-  wash.type = 'bandpass'
-  wash.frequency.value = ROAR.washHz
-  wash.Q.value = ROAR.washQ
-  const washGain = ctx.createGain()
-  washGain.gain.value = ROAR.washShare
-  const churn = ctx.createGain()
-  const amp = ctx.createGain()
-  amp.gain.value = 0
+function createRoar(ctx: BaseAudioContext, noise: AudioNode, out: AudioNode): Roar {
+  const brown = new IIRFilterNode(ctx, { feedforward: [(ROAR_BROWN_GAIN * 0.02) / 1.02], feedback: [1, -1 / 1.02] })
+  noise.connect(brown)
+  const body = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: ROAR.bodyMinHz, Q: 0.7 })
+  const wash = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: ROAR.washHz, Q: ROAR.washQ })
+  const washGain = new GainNode(ctx, { gain: ROAR.washShare })
+  const churn = new GainNode(ctx)
+  const amp = new GainNode(ctx, { gain: 0 })
   const pan = upmixPanner(ctx)
-  src.connect(body).connect(churn)
-  src.connect(wash).connect(washGain).connect(churn)
+  brown.connect(body).connect(churn)
+  brown.connect(wash).connect(washGain).connect(churn)
   churn.connect(amp).connect(pan).connect(out)
-  const churnLfo = ctx.createOscillator()
-  churnLfo.frequency.value = ROAR.churnHz
-  const churnDepth = ctx.createGain()
-  churnDepth.gain.value = ROAR.churnDepth
+  const churnLfo = new OscillatorNode(ctx, { frequency: ROAR.churnHz })
+  const churnDepth = new GainNode(ctx, { gain: ROAR.churnDepth })
   churnLfo.connect(churnDepth).connect(churn.gain)
-  const swirlLfo = ctx.createOscillator()
-  swirlLfo.frequency.value = ROAR.swirlHz
-  const swirlDepth = ctx.createGain()
-  swirlDepth.gain.value = ROAR.swirlDepthHz
+  const swirlLfo = new OscillatorNode(ctx, { frequency: ROAR.swirlHz })
+  const swirlDepth = new GainNode(ctx, { gain: ROAR.swirlDepthHz })
   swirlLfo.connect(swirlDepth).connect(body.frequency)
-  for (const s of [src, churnLfo, swirlLfo]) s.start()
+  const sources = [churnLfo, swirlLfo]
+  for (const s of sources) s.start()
   roarAim.level = roarAim.pan = 0
   roarAim.at = -Infinity
-  return { src, body, wash, washGain, churn, churnLfo, churnDepth, swirlLfo, swirlDepth, amp, pan }
+  return { body, amp, pan, sources, nodes: [...sources, brown, body, wash, washGain, churn, churnDepth, swirlDepth, amp, pan] }
 }
 
 const roarAim: RoarAim = { level: 0, pan: 0, at: -Infinity }
 
-function setMaelstrom(level: number, pan: number) {
+function setMaelstrom(open: number, fill: number, distance: number, pan: number) {
   const roar = graph?.roar
   if (!roar) return
   try {
     const t = clock()
+    const level = roarLevel(open, fill, distance)
     if (!roarUpdateDue(level, pan, t, roarAim)) return
     roar.amp.gain.setTargetAtTime(roarGain(level), t, ROAR.smoothS)
     roar.body.frequency.setTargetAtTime(roarHz(level), t, ROAR.smoothS)
@@ -381,9 +323,7 @@ function startBed(g: Graph): boolean {
     // A Retry inside the old bed's fade would otherwise start a second loop on the same voice gain.
     v.src?.stop()
     v.src?.disconnect()
-    const src = g.ctx.createBufferSource()
-    src.buffer = buffer
-    src.loop = true
+    const src = new AudioBufferSourceNode(g.ctx, { buffer, loop: true })
     src.connect(v.gain)
     v.gain.gain.setValueAtTime(0, t)
     v.pan.pan.setValueAtTime(i ? spec.width : -spec.width, t)
@@ -469,10 +409,10 @@ function disposeGraph() {
     for (const v of voices) for (const n of [v.src, v.gain, v.lp, v.pan, v.send]) n?.disconnect()
     for (const r of [g.room, g.uiRoom]) for (const n of [r.verb, r.tone, r.ret]) n.disconnect()
     for (const n of [g.windSrc, g.windBand, g.windAmp, g.rumbleBand, g.rumbleAmp, g.rainBand, g.rainAmp, g.out, g.uiOut]) n.disconnect()
-    if (g.roar) for (const n of Object.values(g.roar)) n.disconnect()
+    for (const n of g.roar?.nodes ?? []) n.disconnect()
     graphNodes -= nodesOf(g)
   }
-  const roarSources = g.roar ? [g.roar.src, g.roar.churnLfo, g.roar.swirlLfo] : []
+  const roarSources = g.roar?.sources ?? []
   if (fade) {
     for (const out of [g.out, g.uiOut]) out.gain.setTargetAtTime(0, t, STEAL_FADE_S / 3)
     for (const s of roarSources) s.stop(end)
@@ -587,9 +527,7 @@ function play(id: ArcadeSoundId, at = 0, variant = 0, rate = 1, db = 0, place: P
     v.lp.frequency.setValueAtTime(p.cutoffHz, t)
     v.pan.pan.setValueAtTime(p.pan, t)
     v.send.gain.setValueAtTime(placedSend(def.send, p.wet), t)
-    const src = g.ctx.createBufferSource()
-    src.buffer = buffer
-    src.playbackRate.value = rate
+    const src = new AudioBufferSourceNode(g.ctx, { buffer, playbackRate: rate })
     src.connect(v.gain)
     if (loop) {
       src.loop = true
@@ -750,7 +688,7 @@ export const arcadeSfx: SfxEngine = {
     if (level !== undefined && !wanted?.startsWith(`${scoreIdOf(level)}:`)) {
       setWind(0)
       setChain(0)
-      setMaelstrom(0, 0)
+      setMaelstrom(0, 0, 0, 0)
       return
     }
     wanted = null

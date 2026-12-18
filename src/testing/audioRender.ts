@@ -5,7 +5,6 @@ import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/s
 import type { KillSound } from '@/audio/sfxDesign'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import { spatial } from '@/audio/spatial'
-import { FUNNEL } from '@/levels/environments/biomes/ocean/maelstrom'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
@@ -289,7 +288,11 @@ const BOSS_MIX = { arriveS: 6, defeatBeforeEndS: 9, arrive: { screenX: 0.4, ahea
  * the rider swings between `nearM` and `farM` with the eye panning across; with `--boss` the Kraken rises out of it on
  * arrival and the eye fills round it, settling the roar under the fight.
  */
-const MAELSTROM_MIX = { openS: [0.5, 4.5], fromM: 700, nearM: 230, farM: 420, closeS: 8, swingS: 9 } as const
+const MAELSTROM_MIX = {
+  openS: [0.5, 4.5], fromM: 700, nearM: 230, farM: 420, closeS: 8, swingS: 9,
+  /** `FUNNEL.fillSeconds`: imported here, `ocean/maelstrom.ts` would split out of the ocean world's chunk. */
+  fillS: 1.5,
+} as const
 
 function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: number, risesAt: number) {
   const m = MAELSTROM_MIX
@@ -297,9 +300,8 @@ function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: numb
     const u = Math.min(1, Math.max(0, (t - m.openS[0]) / (m.openS[1] - m.openS[0])))
     const swing = 0.5 - 0.5 * Math.cos((2 * Math.PI * Math.max(0, t - m.closeS)) / m.swingS)
     const distance = t < m.closeS ? m.fromM + (m.nearM - m.fromM) * (t / m.closeS) : m.nearM + (m.farM - m.nearM) * swing
-    const fill = Math.min(1, Math.max(0, (t - risesAt) / FUNNEL.fillSeconds))
-    const level = design.roarLevel(u * u * (3 - 2 * u), fill, distance)
-    at(t, () => s.maelstrom(level, 0.6 * Math.sin(t * 0.35)))
+    const fill = Math.min(1, Math.max(0, (t - risesAt) / m.fillS))
+    at(t, () => s.maelstrom(u * u * (3 - 2 * u), fill, distance, 0.6 * Math.sin(t * 0.35)))
   }
 }
 
@@ -309,7 +311,7 @@ function bedOf(engine: SfxEngine): SfxEngine {
     ...silentSfx,
     prepare: (level, biome) => engine.prepare(level, biome),
     wind: (speed) => engine.wind(speed),
-    maelstrom: (level, pan) => engine.maelstrom(level, pan),
+    maelstrom: (open, fill, distance, pan) => engine.maelstrom(open, fill, distance, pan),
   }
 }
 
@@ -618,7 +620,7 @@ function withSting(p: ScrimPlayer, id: string, song: CompiledSong, plan: Plan): 
 }
 
 /** `sfxDesign.ts`'s tables, through the loaded engine: an import of its own here would split it out of the engine's chunk. */
-let design: Pick<Awaited<ReturnType<typeof loadArcade>>, 'AMBIENCE_LOOP_S' | 'FIREWORK_BIOMES' | 'KILL_SOUNDS' | 'roarLevel'>
+let design: Pick<Awaited<ReturnType<typeof loadArcade>>, 'AMBIENCE_LOOP_S' | 'FIREWORK_BIOMES' | 'KILL_SOUNDS'>
 
 /** The player plays the text like a game score for the length of one render. */
 async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score' }>, seed: number): Promise<AudioRenderResult> {
