@@ -10,6 +10,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import type { TrackParams } from '@/types/level'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { buildOceanRide, OCEAN_SEA_ARCH, OCEAN_TRACK } from './oceanTrack'
+import { OCEAN_SEA_ARCH as SHIPPED_ARCH } from './oceanLevel'
 import { ARCH_LEG_ANGLE, seaArchClearance, seaArchShape } from './seaArch'
 
 // The authored ride and the one the game ships (`oceanLevel.ts`, rounded by `gen-ride-levels.mjs`).
@@ -102,7 +103,7 @@ describe("level 3's sea arch (#865)", () => {
   const track = shippedLevel('level3').track
   const table = buildArcTable(createTrackCurve(track))
   const { eyeHeight } = getTrackDimensions(track)
-  const arch = shippedLevel('level3').seaArch!
+  const arch = SHIPPED_ARCH
 
   it('stands across the corkscrew, the rails threading it with the crown a near miss over the car', () => {
     let nearest = Infinity

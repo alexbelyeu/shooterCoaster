@@ -31,7 +31,7 @@ function nearestTrack(p: { x: number; z: number }) {
 
 describe('Free the Whale (#1380)', () => {
   it('is level 3\'s, beside its glass tunnel: none on a track without one', () => {
-    expect(level.environment.whale?.rescue).toBe(true)
+    expect(level.mechanics?.whale?.rescue).toBe(true)
     expect(site).not.toBeNull()
     expect(rescueSite({ ...table, tunnels: undefined })).toBeNull()
     expect(rescueSite(table)).toEqual(site)

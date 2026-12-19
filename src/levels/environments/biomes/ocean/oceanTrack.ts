@@ -6,7 +6,7 @@
  * - **0 s, the station** on the lagoon's north side: GO launches it east.
  * - **3–10 s, the lift hill**: a chain straight east along the north side, the lagoon and the islands opening up.
  * - **10–12 s, over the top**: round onto the east side and a crawl south along the crest, the whale breaching dead
- *   ahead out in the south channel (`environment.whale`).
+ *   ahead out in the south channel (`mechanics.whale`).
  * - **12–13 s, the first drop** straight down at the sea, and **the splashdown**: its foot skims the surface (spray, a
  *   kick, the splash) and dives on into…
  * - **13–18 s, the glass tunnel**: under the water round the south-east corner and west along the south side, the
