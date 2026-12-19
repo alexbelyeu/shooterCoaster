@@ -5,7 +5,7 @@ import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { GLIDE, LEAN, SHUDDER, TELL, tellAt, turnToward, wingBeat } from './mantaGlide.hot'
 import {
-  MANTA, MANTA_BODY_GEO, MANTA_FLEET, MANTA_GLOW_FLEET, MANTA_GLOW_GEO, MANTA_GLOW_MAT, MANTA_MAT, MANTA_TIP_FLEET,
+  MANTA, MANTA_BODY_GEO, MANTA_FLEET, MANTA_MAT, MANTA_TIP_FLEET,
   MANTA_TIP_GEO, MANTA_WING_FLEET, MANTA_WING_GEO,
 } from './skyEnemyAssets'
 import { MANTA_SINK } from './slipAway.hot'
@@ -18,14 +18,13 @@ const _toCar = new THREE.Vector3()
 const _lean = new THREE.Quaternion()
 const _unturn = new THREE.Quaternion()
 
-/** One wing: its hinge on the body, the tip's hinge on it, and its four meshes' fleet seats. */
+/** One wing: its hinge on the body, the tip's hinge on it, and its two meshes' fleet seats. */
 function useWing() {
   return {
     flap: useRef<THREE.Group>(null),
     tip: useRef<THREE.Group>(null),
     inner: useFleetSeat(MANTA_WING_FLEET),
     outer: useFleetSeat(MANTA_TIP_FLEET),
-    glow: useFleetSeat(MANTA_GLOW_FLEET),
   }
 }
 type Wing = ReturnType<typeof useWing>
@@ -38,7 +37,6 @@ function Wing({ wing, side }: { wing: Wing; side: 1 | -1 }) {
         <mesh ref={wing.inner} geometry={MANTA_WING_GEO} material={MANTA_MAT} />
         <group ref={wing.tip} position={[MANTA.mid, 0, 0]}>
           <mesh ref={wing.outer} geometry={MANTA_TIP_GEO} material={MANTA_MAT} />
-          <mesh ref={wing.glow} geometry={MANTA_GLOW_GEO} material={MANTA_GLOW_MAT} />
         </group>
       </group>
     </group>

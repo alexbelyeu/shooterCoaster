@@ -202,7 +202,7 @@ export const THUNDER_FLEET = new EnemyFleet(THUNDER_GEO, PUFF_MAT, 8)
 /**
  * The sky manta (#1344): a wide flat diamond, its body a flattened lozenge with curled cephalic fins at the front, two
  * dark eyes and a whip tail, and two wings, each in two hinged parts (inner, tip) so the beat ripples out along them, the
- * tip's last third an unlit gold glow. Each wing reaches +x from its root; it is symmetric fore and aft, so the left
+ * tip ending in a gold point. Each wing reaches +x from its root; it is symmetric fore and aft, so the left
  * wing is the same wing turned half round (never mirrored, which would turn its lit faces inside out in the fleet).
  */
 export const MANTA = {
@@ -240,13 +240,11 @@ export const MANTA_BODY_GEO = sunShaded(mergePainted([
 ]))
 /** The inner wing, from its root to the tip's hinge, and the tip to its glowing end. */
 export const MANTA_WING_GEO = sunShaded(wingPart(0, -0.4, MANTA.mid + 0.1, 0.34))
-export const MANTA_TIP_GEO = sunShaded(wingPart(MANTA.mid, 0, MANTA.tip + 0.05, 0.24))
-/** The tip's end, glowing gold for the bloom: what reads first from above against the cloud sea and the world below. */
-export const MANTA_GLOW_GEO = (() => {
-  const from = MANTA.mid + MANTA.tip
-  const a = chordAt(from)
-  return fin([[0, -a], [MANTA.glow, 0], [0, a]], 0.2).rotateX(-Math.PI / 2).translate(MANTA.tip, 0, 0)
-})()
+/** The tip ends in a gold point: what reads first from above against the cloud sea and the world below. */
+export const MANTA_TIP_GEO = sunShaded(mergePainted([
+  wingPart(MANTA.mid, 0, MANTA.tip + 0.05, 0.24),
+  painted(fin([[0, -chordAt(MANTA.mid + MANTA.tip)], [MANTA.glow, 0], [0, chordAt(MANTA.mid + MANTA.tip)]], 0.2), MANTA_EDGE, [MANTA.tip, 0, 0], [-Math.PI / 2, 0, 0]),
+]))
 
 /** Painted skin under a warm gold rim, so its edge lifts it off the cloud sea's shade and the hazed ground below. */
 export const MANTA_MAT = withRim(new THREE.MeshStandardMaterial({
@@ -256,16 +254,14 @@ export const MANTA_MAT = withRim(new THREE.MeshStandardMaterial({
   flatShading: true,
   side: THREE.DoubleSide,
 }), { color: '#ffe2a0', intensity: 0.3, power: 3 })
-export const MANTA_GLOW_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(MANTA_EDGE).multiplyScalar(1.6), side: THREE.DoubleSide })
 
-/** Every live manta's body, inner wings, tips and glowing ends: four draw calls for the lot (two wings each). */
+/** Every live manta's body, inner wings and tips: three draw calls for the lot (two wings each). */
 const MANTA_FLEET_SIZE = 16
 export const MANTA_FLEET = new EnemyFleet(MANTA_BODY_GEO, MANTA_MAT, MANTA_FLEET_SIZE)
 export const MANTA_WING_FLEET = new EnemyFleet(MANTA_WING_GEO, MANTA_MAT, 2 * MANTA_FLEET_SIZE)
 export const MANTA_TIP_FLEET = new EnemyFleet(MANTA_TIP_GEO, MANTA_MAT, 2 * MANTA_FLEET_SIZE)
-export const MANTA_GLOW_FLEET = new EnemyFleet(MANTA_GLOW_GEO, MANTA_GLOW_MAT, 2 * MANTA_FLEET_SIZE)
 
 export const SKY_ENEMY_WARMUP: readonly Warmable[] = [
   KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET, THUNDER_FLEET,
-  MANTA_MAT, MANTA_GLOW_MAT, MANTA_FLEET, MANTA_WING_FLEET, MANTA_TIP_FLEET, MANTA_GLOW_FLEET,
+  MANTA_MAT, MANTA_FLEET, MANTA_WING_FLEET, MANTA_TIP_FLEET,
 ]
