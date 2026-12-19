@@ -309,7 +309,7 @@ function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: numb
 function bedOf(engine: SfxEngine): SfxEngine {
   return {
     ...silentSfx,
-    prepare: (level, biome) => engine.prepare(level, biome),
+    prepare: (level, biome, ambience) => engine.prepare(level, biome, ambience),
     wind: (speed) => engine.wind(speed),
     maelstrom: (open, fill, distance, pan) => engine.maelstrom(open, fill, distance, pan),
   }
