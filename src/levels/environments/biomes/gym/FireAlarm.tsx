@@ -10,7 +10,7 @@ import { createRng, hashString } from '@/utils/rng'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { scaleStreaks } from '../../shared/weatherPulse'
 import { FLAME, HALL, PIT, floorAt, toWorld } from './blockout'
-import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, fireAlarm, newAlarmState } from './fireAlarm.hot'
+import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, FIRE_RAIN, fireAlarm, newAlarmState } from './fireAlarm.hot'
 import { HOUSE_LIGHTS } from './grimeShader'
 import { GYM_SCALE } from './scale'
 
@@ -18,6 +18,8 @@ import { GYM_SCALE } from './scale'
 const SMOKE_SHEETS = [19.6, 20.8, 22] as const
 /** The sprinklers: their pipes along the trusses' bottom, raining over the pit and the hall's north half (metres). */
 const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.05, near: [4, 12] } as const
+/** A drop's splash on the floor as it lands (#1881): its ring's widest (metres) and its life (s). */
+const SPLASH = { radius: 0.5, life: 0.45 } as const
 /** The Flame in world units: the smoke's `vWorld` is world / `GYM_SCALE`, hall-centred, not the blockout's corner frame. */
 const FLAME_AT = toWorld({ ...FLAME.centre, y: 0 })
 /** Amber beacons high on the long walls and the Starr's, under the windows (metres). */
@@ -79,6 +81,12 @@ const smokeFragment = /* glsl */ `
   }
 `
 
+/** How far a drop has fallen (world units): to the floor under it, then again from the top. */
+const dropFall = /* glsl */ `
+  float range = ${(RAIN.top * GYM_SCALE).toFixed(1)} - aDrop.z;
+  float fallen = mod(uTime * ${(RAIN.speed * GYM_SCALE).toFixed(1)} + aDrop.w * range, range);
+`
+
 const rainVertex = /* glsl */ `
   #include <fog_pars_vertex>
   attribute vec4 aDrop; // x, z, the floor under it (world units), and its phase
@@ -87,16 +95,14 @@ const rainVertex = /* glsl */ `
   varying float vAlong;
   varying float vNear;
   void main() {
-    float top = ${(RAIN.top * GYM_SCALE).toFixed(1)};
-    float range = top - aDrop.z;
-    float y = top - mod(uTime * ${(RAIN.speed * GYM_SCALE).toFixed(1)} + aDrop.w * range, range);
-    vec3 head = vec3(aDrop.x, y, aDrop.y);
+    ${dropFall}
+    vec3 head = vec3(aDrop.x, ${(RAIN.top * GYM_SCALE).toFixed(1)} - fallen, aDrop.y);
     // Upright, turned to face the camera round y; a drop whose share of the rain isn't on yet has no width
     vec3 toCam = cameraPosition - head;
     vec3 across = normalize(vec3(toCam.z, 0.0, -toCam.x) + 1e-4);
     float on = step(fract(aDrop.w * 7.31), uRain);
     vec3 pos = head + across * position.x * ${(RAIN.width * GYM_SCALE).toFixed(2)} * on
-      + vec3(0.0, position.y * min(${(RAIN.length * GYM_SCALE).toFixed(1)}, top - y), 0.0);
+      + vec3(0.0, position.y * min(${(RAIN.length * GYM_SCALE).toFixed(1)}, fallen), 0.0);
     vAlong = position.y;
     vec4 mvPosition = viewMatrix * vec4(pos, 1.0);
     // A drop passing the lens would fill a patch of the screen for one frame: fade the near ones out (RIDE-KIT rule 8)
@@ -118,6 +124,41 @@ const rainFragment = /* glsl */ `
       a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
     #endif
     gl_FragColor = vec4(vec3(0.38, 0.6, 0.92) * a, a);
+  }
+`
+
+/** The rain's own drops again, each a ring flat on the floor where it just landed (#1881). */
+const splashVertex = /* glsl */ `
+  #include <fog_pars_vertex>
+  attribute vec4 aDrop;
+  uniform float uTime;
+  uniform float uRain;
+  varying vec2 vUv;
+  varying float vAge;
+  void main() {
+    ${dropFall}
+    vAge = fallen / ${(RAIN.speed * GYM_SCALE * SPLASH.life).toFixed(1)};
+    float on = step(fract(aDrop.w * 7.31), uRain) * step(vAge, 1.0);
+    vUv = vec2(position.x, position.y * 2.0 - 1.0);
+    float r = ${(SPLASH.radius * GYM_SCALE).toFixed(1)} * sqrt(vAge) * on;
+    // A few cm off the floor, so it never z-fights
+    vec4 mvPosition = viewMatrix * vec4(aDrop.x + vUv.x * r, aDrop.z + 3.0, aDrop.y + vUv.y * r, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }
+`
+
+const splashFragment = /* glsl */ `
+  #include <fog_pars_fragment>
+  varying vec2 vUv;
+  varying float vAge;
+  void main() {
+    float d = length(vUv);
+    float a = smoothstep(0.5, 0.85, d) * smoothstep(1.0, 0.85, d) * (1.0 - vAge);
+    #ifdef USE_FOG
+      a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+    #endif
+    gl_FragColor = vec4(vec3(0.5, 0.7, 0.95) * a, a);
   }
 `
 
@@ -172,8 +213,8 @@ interface FireAlarmProps {
 /**
  * Level 6's fire alarm (#1392, timeline in pure `fireAlarm.hot.ts`): the Flame's smoke in sheets under the trusses from
  * the start, then at the auto-belay drop the house lights down, amber beacons pulsing, the exit signs lit and the
- * sprinklers' rain over the pit and the north hall, in four draw calls; the banner as it sounds. It owns the strip
- * lights' level (`HOUSE_LIGHTS`) and the fittings' glow while mounted.
+ * sprinklers' rain over the pit and the north hall, splashing where it lands, in five draw calls; the banner as it
+ * sounds. It owns the strip lights' level (`HOUSE_LIGHTS`) and the fittings' glow while mounted.
  */
 export default function FireAlarm({ houseLights, fittings, fittingsLevel }: FireAlarmProps) {
   const smoke = useMemo(smokeGeometry, [])
@@ -202,7 +243,17 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
       rain: new THREE.ShaderMaterial({
         vertexShader: rainVertex,
         fragmentShader: rainFragment,
-        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uRain: { value: 0 }, uLight: { value: 1 } },
+        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uRain: FIRE_RAIN, uLight: { value: 1 } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        fog: true,
+      }),
+      splash: new THREE.ShaderMaterial({
+        vertexShader: splashVertex,
+        fragmentShader: splashFragment,
+        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uRain: FIRE_RAIN },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -218,6 +269,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     FIRE_ALARM.at = ALARM_AT
     return () => {
       FIRE_ALARM.at = Number.POSITIVE_INFINITY
+      FIRE_RAIN.value = 0
       HOUSE_LIGHTS.value = 1
       sfx().rain(0)
     }
@@ -253,7 +305,8 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     u.uDensity.value = s.smoke
     u.uLight.value = light
     materials.rain.uniforms.uTime.value = t
-    materials.rain.uniforms.uRain.value = s.rain
+    materials.splash.uniforms.uTime.value = t
+    FIRE_RAIN.value = s.rain
     materials.rain.uniforms.uLight.value = light
     materials.beacon.color.copy(BEACON_COLOUR).multiplyScalar(GLOW.beacon[0] + (GLOW.beacon[1] - GLOW.beacon[0]) * s.beacon)
     materials.sign.color.copy(EXIT_COLOUR).multiplyScalar(GLOW.sign * s.signs)
@@ -264,6 +317,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
       <mesh geometry={smoke} material={materials.smoke} />
       {/* Drawn from the start, its drops without width until they fall, so its program is warmed with the rest */}
       <mesh geometry={rain} material={materials.rain} frustumCulled={false} />
+      <mesh geometry={rain} material={materials.splash} frustumCulled={false} />
       <mesh geometry={beacons} material={materials.beacon} />
       <mesh geometry={signs} material={materials.sign} />
     </>
