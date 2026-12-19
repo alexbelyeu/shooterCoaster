@@ -10,6 +10,7 @@ import { rides } from './rides'
 import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 import { ambience } from './ambience'
+import { cues } from './cues'
 
 /**
  * Sky Harbour's chunk (#862): its biome, its kite raiders, storm puffs and sky mantas (#1344), its boss (the Kite Fortress, #1755) and
@@ -20,7 +21,7 @@ export const world: World = {
   enemies: { kiteRaider: KiteRaider, stormPuff: StormPuff, skyManta: SkyManta },
   bosses: { stormRoc: StormRoc },
   warmup: [...SKY_ENEMY_WARMUP, ...STORM_ROC_WARMUP],
-  ambience,
+  ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
   rides,
   breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.

@@ -11,6 +11,7 @@ import { INFERNO_ENEMY_WARMUP } from '@/entities/enemies/infernoEnemyAssets'
 import { DRAKE_ROAR_WARMUP } from '@/entities/enemies/drakeRoar'
 import { TITAN_WARMUP } from '@/entities/bosses/titanAssets'
 import { ambience } from './ambience'
+import { cues } from './cues'
 
 /** The volcanic world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
@@ -18,7 +19,7 @@ export const world: World = {
   enemies: { emberWisp: EmberWisp, lavaGolem: LavaGolem, fireImp: FireImp, infernalDrake: InfernalDrake },
   bosses: { magmaTitan: MagmaTitan },
   warmup: [...INFERNO_ENEMY_WARMUP, ...DRAKE_ROAR_WARMUP, ...TITAN_WARMUP],
-  ambience,
+  ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
   rides,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),

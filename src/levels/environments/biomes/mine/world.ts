@@ -11,6 +11,7 @@ import { mine } from '.'
 import { rides } from './rides'
 import { scores } from './scores'
 import { ambience } from './ambience'
+import { cues } from './cues'
 
 /**
  * The Haunted Mine's chunk (#862): its biome, its bats, ghost lanterns and skeleton miners, its boss (the Mine Wyrm, #1337) and level 10's ride (#1184).
@@ -20,7 +21,7 @@ export const world: World = {
   enemies: { bat: Bat, ghostLantern: GhostLantern, skeletonMiner: SkeletonMiner },
   bosses: { mineWyrm: MineWyrm },
   warmup: [...MINE_ENEMY_WARMUP, ...WYRM_WARMUP, ECHO_FLARE],
-  ambience,
+  ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
   rides,
   scores,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
