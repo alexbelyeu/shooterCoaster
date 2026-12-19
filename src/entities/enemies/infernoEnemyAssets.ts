@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { bent, darkUnder, grin, recolor } from './enemyPaint'
 import { withEmissivePatch, withRim } from './enemyRim'
+import { setFlashMaterial } from './hitFlash'
 import { IMP_ORANGE, IMP_DARK, OBSIDIAN as OBSIDIAN_HEX, LAVA, LAVA_HOT, DRAKE_CHARCOAL, DRAKE_MEMBRANE, DRAKE_GLOW, WISP_EMBER, WISP_FLAME, WISP_WHITE, WISP_RIM, WISP_RIBBON_ROOT, WISP_RIBBON_TIP } from './enemyPalette'
 import type { Warmable } from './warmable'
 
@@ -191,6 +192,24 @@ export const FIRE_IMP_MAT = withRim(new THREE.MeshStandardMaterial({
 }), IMP_RIM)
 export const FIRE_IMP_EYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
 
+// ── Hit flash (#2007) ──
+// The shared flash is flat unlit white: on the ash sky a drake or an imp read as a white cut-out for a review step.
+// Here a hit lights the body warm instead: a pale diffuse the scene's light still shades, an orange glow so its shadow
+// side never goes black, and a hot rim round its edge.
+
+/** One volcanic hit flash; the drake's needs its own (its pose uniforms). */
+export function createHotFlashMaterial(): THREE.MeshStandardMaterial {
+  return withRim(new THREE.MeshStandardMaterial({
+    color: '#ffc890', roughness: 0.5, metalness: 0, flatShading: true, emissive: '#ff6a20', emissiveIntensity: 0.45,
+  }), { color: '#fff0c0', intensity: 1.4, power: 2 })
+}
+export const HOT_FLASH_MAT = createHotFlashMaterial()
+
+/** `traverse` callback: every mesh under it flashes `HOT_FLASH_MAT` on a hit. */
+export function tagHotFlash(o: THREE.Object3D) {
+  if ((o as THREE.Mesh).isMesh) setFlashMaterial(o as THREE.Mesh, HOT_FLASH_MAT)
+}
+
 // ── Lava Golem: cracked obsidian plates over a lava core, boulder shoulders, a low head, legs ──
 // Every rock is an icosahedron whose faces are grouped into plates shrunk apart, with the same shape a little
 // smaller painted lava inside: the gaps between the plates are its seams. One material for every part; the shader makes
@@ -304,8 +323,8 @@ export const LAVA_GOLEM_MAT = golemMaterial(LAVA_GOLEM_GLOW, 0)
 /** A fed golem's seams (#1611), one glow per imp still burning in it (index 0: one imp), each pulsing with `LAVA_GOLEM_GLOW` (same program). */
 export const LAVA_GOLEM_FED_GLOW: readonly { value: number }[] = [{ value: 1.8 }, { value: 1.8 }, { value: 1.8 }]
 export const LAVA_GOLEM_FED_MATS: readonly THREE.Material[] = LAVA_GOLEM_FED_GLOW.map((glow) => golemMaterial(glow, 0.12))
-/** Its hit flash: the seams flare white-hot and the rock glows (same program as `LAVA_GOLEM_MAT`). */
-export const LAVA_GOLEM_FLARE_MAT = golemMaterial({ value: 7 }, 0.9)
+/** Its hit flash: the seams flare and the rock warms (same program as `LAVA_GOLEM_MAT`); a hotter rock washed it to a pale cut-out (#2007). */
+export const LAVA_GOLEM_FLARE_MAT = golemMaterial({ value: 4 }, 0.12)
 
 // ── Infernal Drake: a long-necked dragon on bat wings, a spade tail, horns and glowing eyes ──
 // One material for every part: a charcoal body and membrane wings whose scalloped trailing edges glow, as do the
@@ -550,6 +569,7 @@ export const INFERNO_ENEMY_WARMUP: readonly Warmable[] = [
   EMBER_WISP_RIBBON_MAT,
   FIRE_IMP_MAT,
   FIRE_IMP_EYE_MAT,
+  HOT_FLASH_MAT,
   LAVA_GOLEM_MAT,
   LAVA_GOLEM_FLARE_MAT,
   ...LAVA_GOLEM_FED_MATS,

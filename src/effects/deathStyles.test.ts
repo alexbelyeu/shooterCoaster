@@ -6,6 +6,9 @@ import {
   BOSS_PART_DEATH_STYLE,
   DEATH_SLOTS,
   drawnSlots,
+  flashIntensity,
+  FLASH_FALL,
+  FLASH_RISE,
   GOLDEN_BALLOON_DEATH_STYLE,
   GOLDEN_TARGET_DEATH_STYLE,
   CHUNKS_PER_SLOT,
@@ -231,5 +234,19 @@ describe('scaleDeathStyle', () => {
     const big = scaleDeathStyle(base, 1.5)
     expect(scaleDeathStyle(base, 1)).toBe(base)
     expect([big.scale, unscaledDeathStyle(big) === base]).toEqual([base.scale * 1.5, true])
+  })
+})
+
+describe('flashIntensity', () => {
+  it('peaks after the rise and fades out over a few 100 ms steps, never popping off in one (#2007)', () => {
+    expect(flashIntensity(0, 8)).toBe(0)
+    expect(flashIntensity(FLASH_RISE, 8)).toBeCloseTo(8)
+    const steps = [0.05, 0.15, 0.25].map((t) => flashIntensity(t, 1))
+    for (let i = 1; i < steps.length; i++) {
+      expect(steps[i]).toBeLessThan(steps[i - 1])
+      expect(steps[i]).toBeGreaterThan(0.1 * steps[i - 1])
+    }
+    expect(flashIntensity(FLASH_RISE + FLASH_FALL, 8)).toBe(0)
+    expect(flashIntensity(1, 8)).toBe(0)
   })
 })

@@ -6,7 +6,7 @@ import { buildArcTable } from './arcLength'
 import { getTrackDimensions } from './trackDimensions'
 import { trackFrame } from './trackGeometry'
 import { getTunnelDims, withTunnels } from './setPieces'
-import { buildTunnelGeometry, tunnelColours, tunnelShadowCasters } from './tunnelGeometry'
+import { buildTunnelGeometry, ribFade, tunnelColours, tunnelShadowCasters } from './tunnelGeometry'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -41,6 +41,21 @@ describe('tunnel geometry', () => {
     }
     expect(finite).toBe(true)
     expect(misWound).toBe(0)
+  })
+
+  it('marks the ribs and the wall they light to dim near the eye (#2007), not the strip lights, and fades them before they fill the screen', () => {
+    const fade = geometry.getAttribute('aNearFade')
+    let ribs = 0
+    for (let i = 0; i < fade.count; i++) {
+      expect([0, 1]).toContain(fade.getX(i))
+      ribs += fade.getX(i)
+    }
+    expect(ribs).toBeGreaterThan(0)
+    expect(ribs).toBeLessThan(fade.count)
+    const { near, far } = ribFade(tunnel, tunnelColours([0.95, 0.93, 0.88], [1, 1, 0]))
+    // A rib right beside the eye is at least its radius away: it must already be dark there, and lit a few ribs ahead.
+    expect(near).toBeGreaterThan(tunnel.radius)
+    expect(far).toBeLessThan(4 * tunnel.ribSpacing)
   })
 
   it('lights the inside: emissive past 1 for Bloom, never NaN', () => {

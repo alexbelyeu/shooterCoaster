@@ -5,8 +5,9 @@ import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import {
   EMBER_WISP_CORE_GEO, EMBER_WISP_CORE_MAT, EMBER_WISP_FLICKER, EMBER_WISP_HEAT,
-  EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBON_ROOT, EMBER_WISP_RIBBONS_GEO,
+  EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBON_ROOT, EMBER_WISP_RIBBONS_GEO, tagHotFlash,
 } from './infernoEnemyAssets'
+import { setFlashMaterial } from './hitFlash'
 import { EMBER_RISE } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
 
@@ -27,6 +28,12 @@ export default function EmberWisp(props: EnemyProps) {
   const modelRef = useRef<THREE.Group>(null)
   const leanRef = useRef<THREE.Group>(null)
   const ribbonsRef = useRef<THREE.Mesh>(null)
+  /** Its hit flash is the warm one (#2007); the ribbons keep their own glow (a flash material would snap their sway still). */
+  const tagModel = useCallback((model: THREE.Group | null) => {
+    modelRef.current = model
+    model?.traverse(tagHotFlash)
+    if (ribbonsRef.current) setFlashMaterial(ribbonsRef.current, EMBER_WISP_RIBBON_MAT)
+  }, [])
   const camera = useThree((s) => s.camera)
   // The velocity the ribbons trail, in the model's frame, eased so they lag behind a turn.
   const trail = useRef({ x: 0, z: 0, px: NaN, pz: NaN })
@@ -82,7 +89,7 @@ export default function EmberWisp(props: EnemyProps) {
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition}>
-      <group ref={modelRef} scale={[8, 8, 8]}>
+      <group ref={tagModel} scale={[8, 8, 8]}>
         <group ref={leanRef}>
           <mesh geometry={EMBER_WISP_CORE_GEO} material={EMBER_WISP_CORE_MAT} />
           <mesh ref={ribbonsRef} position={EMBER_WISP_RIBBON_ROOT} geometry={EMBER_WISP_RIBBONS_GEO} material={EMBER_WISP_RIBBON_MAT} />
