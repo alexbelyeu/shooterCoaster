@@ -123,8 +123,11 @@ function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
 const TUNNEL_BALLOONS_AT = 14
-/** Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. */
-const ROOSTS_AT = [9, 19]
+/**
+ * Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. The
+ * second comes by 13 s so its six sets are still ahead of the car (#1636: from 19 s it fell back onto sets behind it).
+ */
+const ROOSTS_AT = [9, 13]
 /**
  * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor left of the rails, as near the car
  * as the floor shows while she holds the view, clear of the combo ring (her dais hides the floor behind it, #1900). The stone
