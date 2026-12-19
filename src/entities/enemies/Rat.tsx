@@ -7,8 +7,7 @@ import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { flipAt } from '../spawning/padFlight.hot'
 import { FLIPPED } from '@/levels/scoring'
 import { RAT_BODY_GEO, RAT_FEET_Y, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
-import { newRatPose, RAT_CYCLE, ratPose } from './ratMotion.hot'
-import type { SlipAway } from './slipAway.hot'
+import { MAT_DIVE, newRatPose, RAT_CYCLE, ratPose } from './ratMotion.hot'
 import { useSlipAway } from './useSlipAway'
 import { footprintGround } from './footprintGround.hot'
 import { useBelayHunt } from './useBelayHunt'
@@ -22,8 +21,6 @@ const RAT_REACH = 2.5 * RAT_SCALE
 const HOP = 2
 const NOSE_TWITCH = 0.14
 const TAIL_SWISH = 0.45
-/** Level 6's rats dive under the mats 4 s after the rider first sees them (#1059), deeper than the rat stands. */
-export const MAT_DIVE: SlipAway = { near: 1300, seenCos: 0.7, linger: 4.5, goS: 0.5, distance: 40 }
 /** Radians a second a flipped rat turns head over heels in the air. */
 const TUMBLE = 7
 const FLIPPED_BONUS: KillBonus = { points: FLIPPED.score, label: FLIPPED.label }
@@ -46,6 +43,8 @@ export default function Rat(props: EnemyProps) {
   const body = useRef<THREE.Group>(null)
   const snout = useRef<THREE.Group>(null)
   const tail = useRef<THREE.Group>(null)
+  // Two clocks (#1552): one for sitting on its pad, and its run's own, so a rat flipped late lands with a whole `MAT_DIVE` to go.
+  const sitDive = useSlipAway(MAT_DIVE)
   const dive = useSlipAway(MAT_DIVE)
   const belay = useBelayHunt(props.id, null)
   const { pad } = props
@@ -83,7 +82,7 @@ export default function Rat(props: EnemyProps) {
       } else if (flip.stage === SIT) {
         // Sat on a pad no one opens, it slips away as the pit's other rats do (`MAT_DIVE`), not waiting out the boss.
         mesh.position.copy(spawnPos)
-        const under = dive(mesh.position, time)
+        const under = sitDive(mesh.position, time)
         if (under < 0) return 'escaped'
         mesh.position.y -= under
       }
@@ -95,7 +94,7 @@ export default function Rat(props: EnemyProps) {
       if (snout.current) snout.current.rotation.x = pose.nose * NOSE_TWITCH
       if (tail.current) tail.current.rotation.y = pose.tail * TAIL_SWISH
     },
-    [base, phase, heightFn, pose, dive, flip, pad, belay, size],
+    [base, phase, heightFn, pose, sitDive, dive, flip, pad, belay, size],
   )
   const killBonus = useCallback(() => (flip.stage === FLY ? FLIPPED_BONUS : null), [flip])
 
