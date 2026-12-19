@@ -476,6 +476,7 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
         at(t + 0.08, () => {
           kills = n
           s.kill(n, 'pop', killPlacement(n, place))
+          duckBed?.kill()
         })
         at(t + KILL_EVERY_S / 2, () => s.hit(n, killPlacement(n + 1, place)))
         if (n === COMBO_TIERS[TOP_TIER].minCount) {

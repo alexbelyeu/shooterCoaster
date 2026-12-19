@@ -1,0 +1,1 @@
+- `src/audio/`: the Maelstrom's roar (`arcade/engine.ts` `createRoar`) is high-passed at `ROAR.floorHz` (brown noise is loudest at DC; nothing below 30 Hz) and dips by `ROAR.killDuck` on every kill (`duckRoarForKill`, also `bedDuckOnly.kill` so `audio:render --mix … --kills-over-bed`'s bed stem keeps the duck the mix hears); both pinned in `sfxDesign.test.ts` (#1968).

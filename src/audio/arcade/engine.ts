@@ -70,12 +70,14 @@ interface Graph {
 }
 
 /**
- * Brown noise (the wind's loop, integrated) → low-pass body + band-passed wash → churn (swelled by one LFO) → gain → pan; another LFO sweeps the body.
- * `setMaelstrom` aims `body`, `amp` and `pan`; `sources` stop and `nodes` (all of them) disconnect with the graph.
+ * Brown noise (the wind's loop, integrated) → high-pass floor → low-pass body + band-passed wash → churn (swelled by one LFO)
+ * → gain → kill duck → pan; another LFO sweeps the body. `setMaelstrom` aims `body`, `amp` and `pan`, each kill dips `duck`;
+ * `sources` stop and `nodes` (all of them) disconnect with the graph.
  */
 interface Roar {
   body: BiquadFilterNode
   amp: GainNode
+  duck: GainNode
   pan: StereoPannerNode
   sources: AudioScheduledSourceNode[]
   nodes: AudioNode[]
@@ -220,16 +222,19 @@ const ROAR_BROWN_GAIN = 4
 
 function createRoar(ctx: BaseAudioContext, noise: AudioNode, out: AudioNode): Roar {
   const brown = new IIRFilterNode(ctx, { feedforward: [(ROAR_BROWN_GAIN * 0.02) / 1.02], feedback: [1, -1 / 1.02] })
-  noise.connect(brown)
+  // Brown noise is loudest at DC: the floor keeps the roar off the sub below 30 Hz, as the rumble is.
+  const floor = new BiquadFilterNode(ctx, { type: 'highpass', frequency: ROAR.floorHz, Q: 0.7 })
+  noise.connect(brown).connect(floor)
   const body = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: ROAR.bodyMinHz, Q: 0.7 })
   const wash = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: ROAR.washHz, Q: ROAR.washQ })
   const washGain = new GainNode(ctx, { gain: ROAR.washShare })
   const churn = new GainNode(ctx)
   const amp = new GainNode(ctx, { gain: 0 })
+  const duck = new GainNode(ctx)
   const pan = upmixPanner(ctx)
-  brown.connect(body).connect(churn)
-  brown.connect(wash).connect(washGain).connect(churn)
-  churn.connect(amp).connect(pan).connect(out)
+  floor.connect(body).connect(churn)
+  floor.connect(wash).connect(washGain).connect(churn)
+  churn.connect(amp).connect(duck).connect(pan).connect(out)
   const churnLfo = new OscillatorNode(ctx, { frequency: ROAR.churnHz })
   const churnDepth = new GainNode(ctx, { gain: ROAR.churnDepth })
   churnLfo.connect(churnDepth).connect(churn.gain)
@@ -240,7 +245,7 @@ function createRoar(ctx: BaseAudioContext, noise: AudioNode, out: AudioNode): Ro
   for (const s of sources) s.start()
   roarAim.level = roarAim.pan = 0
   roarAim.at = -Infinity
-  return { body, amp, pan, sources, nodes: [...sources, brown, body, wash, washGain, churn, churnDepth, swirlDepth, amp, pan] }
+  return { body, amp, duck, pan, sources, nodes: [...sources, brown, floor, body, wash, washGain, churn, churnDepth, swirlDepth, amp, duck, pan] }
 }
 
 const roarAim: RoarAim = { level: 0, pan: 0, at: -Infinity }
@@ -255,6 +260,21 @@ function setMaelstrom(open: number, fill: number, distance: number, pan: number)
     roar.amp.gain.setTargetAtTime(roarGain(level), t, ROAR.smoothS)
     roar.body.frequency.setTargetAtTime(roarHz(level), t, ROAR.smoothS)
     roar.pan.pan.setTargetAtTime(Math.max(-ROAR.panWidth, Math.min(ROAR.panWidth, pan)), t, ROAR.smoothS)
+  } catch (e) {
+    dropSound('maelstrom', e)
+  }
+}
+
+/** A kill dips the roar (#1968): it is noise across the kill's low and mid, and only the music is ducked otherwise. */
+function duckRoarForKill() {
+  const roar = graph?.roar
+  if (!roar) return
+  try {
+    const t = clock()
+    const { gain, attackS, holdS, releaseS } = ROAR.killDuck
+    roar.duck.gain.cancelScheduledValues(t)
+    roar.duck.gain.setTargetAtTime(gain, t, attackS)
+    roar.duck.gain.setTargetAtTime(1, t + holdS, releaseS)
   } catch (e) {
     dropSound('maelstrom', e)
   }
@@ -391,13 +411,14 @@ function duckBedForBoss() {
 
 /**
  * The bed's ducks without the sounds that set them (#1978): an offline render's music and bed stems leave out the FRENZY
- * lift and the boss cues but keep the duck they put on the bed, so each kill is measured against the bed the mix hears.
+ * lift, the boss cues and the kills but keep the duck they put on the beds, so each kill is measured against the bed the mix hears.
  */
 export const bedDuckOnly = {
   frenzy(on: boolean) {
     bed.frenzy = on
   },
   boss: duckBedForBoss,
+  kill: duckRoarForKill,
 }
 
 /** Fades out what still rings (a launch blip under a biome swap) instead of cutting it, then disconnects; another or a finished context's graph goes at once. */
@@ -646,6 +667,7 @@ let killsPlayed = 0
 function playKill(body: ArcadeSoundId, combo: number, at: Placement | null) {
   const db = bankSpec ? killKeyTrimDb(bankSpec.key) : 0
   if (play(body, 0, 0, killRate(combo), db, at)) killsPlayed++
+  duckRoarForKill()
   // The combo tier: 0 = the body (1×), 1 = + thump (2×), 2 = + ring (3×), 3 = + payout (5×).
   const tier = comboTierIndex(combo)
   if (tier >= 1) play('kill.thump', 0, 0, 1, db, at)
