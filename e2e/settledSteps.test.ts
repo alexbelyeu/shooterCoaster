@@ -159,6 +159,17 @@ describe('installSettledStepper', () => {
     expect(framesUntil(() => calls, 1)).toBe(1)
   })
 
+  it("a number settled() returns is that step's size; the run's own step comes back after (#1917)", () => {
+    let calls = 0
+    const run: Run = win.__SC_STEP_SETTLED__(0.1, () => (++calls === 1 ? 2 : calls === 2 ? undefined : false))
+    framesUntil(() => calls, 1)
+    expect(win.__SC_TEST__.timerStep).toBe(2)
+    frame()
+    framesUntil(() => calls, 2)
+    expect(win.__SC_TEST__.timerStep).toBe(0.1)
+    expect(run.steps).toBe(2)
+  })
+
   it("'hold' takes no step; a passed deadline settles a busy page", () => {
     let calls = 0
     const run: Run = win.__SC_STEP_SETTLED__(0.5, () => { calls++; return 'hold' })
