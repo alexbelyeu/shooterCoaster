@@ -5,7 +5,7 @@
  * loops, and `start(at, from)` can begin mid-song so a paused track resumes where it stopped.
  */
 
-import { barSection, type CompiledSong, type ScoreEvent, type Section, type Timeline } from './score'
+import { type CompiledSong, type ScoreEvent, type Section, type Timeline } from './score'
 
 export const LOOK_AHEAD_S = 0.3
 /** Timers are throttled to ~1 s in a hidden tab. */
@@ -24,14 +24,6 @@ function firstAtOrAfter(tl: Timeline, t: number): number {
     else hi = mid
   }
   return lo
-}
-
-/** Song times of the loop seams before `until`, the intro's end, and the loop's bar length (offline renders). */
-export function loopSeams(song: CompiledSong, until: number): { seams: number[]; introS: number; barS: number | null } {
-  const { intro, loop } = song
-  const seams: number[] = []
-  if (loop.dur > 0) for (let t = intro.dur + loop.dur; t < until; t += loop.dur) seams.push(t)
-  return { seams, introS: intro.dur, barS: barSection(song)?.barDur ?? null }
 }
 
 export class ScoreScheduler {
