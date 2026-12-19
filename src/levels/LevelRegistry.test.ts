@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -314,19 +314,14 @@ describe('computeMaxScore', () => {
     expect(getLevelConfig('level7')!.enemies.reduce((n, w) => n + (w.repairCrew ?? 0), 0)).toBe(2)
   })
 
-  it('follows every flying-fish shoal (6-7 fish, one line group) with its hunting shark the same second; maxScore counts the fish the hunter sets off (#1614)', () => {
+  it('a flying-fish shoal (6-7 fish in one line) brings its hunting shark as its own, never a wave of its own; maxScore counts it and the fish it sets off (#1614, #1921)', () => {
     for (const level of levels) {
-      level.enemies.forEach((w, i) => {
-        if (w.shoal) {
-          expect(w.type, level.id).toBe('flyingFish')
-          expect(w.count, level.id).toBeGreaterThanOrEqual(6)
-          expect(w.count, level.id).toBeLessThanOrEqual(7)
-          const next = level.enemies[i + 1]
-          expect(next?.hunts, level.id).toBe(true)
-          expect(next.spawnDelay, level.id).toBe(w.spawnDelay)
-        }
-        if (w.hunts) expect(w.type, level.id).toBe('shark')
-      })
+      for (const w of level.enemies.filter((e) => e.shoal)) {
+        expect([w.type, w.formation], level.id).toEqual(['flyingFish', 'line'])
+        expect(w.count, level.id).toBeGreaterThanOrEqual(6)
+        expect(w.count, level.id).toBeLessThanOrEqual(7)
+        expect(addedBy(w), level.id).toEqual([{ type: 'shark', count: 1 }])
+      }
     }
     const level3 = getLevelConfig('level3')!.enemies
     expect(level3.filter((w) => w.shoal).length).toBe(1)

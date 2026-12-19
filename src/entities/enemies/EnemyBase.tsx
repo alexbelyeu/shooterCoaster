@@ -30,6 +30,7 @@ import { breakIce, freezeInto, freezesOn, scoreShatter, statueGone } from './ice
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import { setStone, stoneAt } from './stonePest'
 import { markDown } from './enemyDown'
+import type { Shoal } from './shoalFlee.hot'
 
 export interface EnemyProps {
   id: string
@@ -47,10 +48,13 @@ export interface EnemyProps {
   orbit?: SwimOrbit
   /** A shark surfing the Rogue Wave (#1375): its mark along the crest (`rogueWave.hot.ts` `surfPoint`). */
   surf?: number
-  /** A shark that hunts the nearest flying-fish shoal (#1614, `EnemyWave.hunts`, `shoalFlee.hot.ts`). */
-  hunts?: boolean
-  /** A flying fish waiting under the water in its shoal till a shark sets it off (#1614, `EnemyWave.shoal`). */
-  shoal?: boolean
+  /**
+   * Its wave's flying-fish shoal (#1614, #1921, `EnemyWave.shoal`, `shoalFlee.hot.ts`): a fish waits under the water in it till
+   * a shark sets it off; the shark that comes with the fish hunts its nearest waiting fish.
+   */
+  shoal?: Shoal
+  /** Every shoal of the run (#1921): a swimming shark sets off any it comes near. */
+  shoals?: readonly Shoal[]
   /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
   floor?: EnemyFloor
   /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */

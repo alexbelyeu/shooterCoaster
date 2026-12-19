@@ -85,16 +85,12 @@ function flyingFish(count: number, weight: number, waveLabel?: string): PacedWav
 }
 
 /**
- * Level 3's flying-fish shoal and the shark that hunts it (#1614). Both arrive the same second: each is placed from where the rider
- * is as it arrives, so a second apart the shark would start a ride's second down the track.
+ * Level 3's flying-fish shoal and the shark that hunts it (#1614): one wave, so both arrive the same second (each is placed
+ * from where the rider is as it arrives, so a second apart the shark would start a ride's second down the track).
  */
-const SHOAL_LINE = FLYING_FISH_LINE
 const HUNTER_LINE = { ahead: 900, side: -470, up: 0 }
 function fishShoal(count: number, waveLabel: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, shoal: true, formation: 'line', formationOrigin: SHOAL_LINE, formationSpread: 0.5, weight: 0.01 }
-}
-function hunter(weight: number): PacedWave {
-  return { type: 'shark', count: 1, hunts: true, formation: 'line', formationOrigin: HUNTER_LINE, weight }
+  return { type: 'flyingFish', count, waveLabel, shoal: { hunter: HUNTER_LINE }, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 0.5 }
 }
 
 /**
@@ -276,7 +272,7 @@ const LEVELS: LevelConfig[] = [
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
         jellyfishLine(5, 7, 1, 2, 'Into the Deep!'), jellyfishLine(5, 7, -1), jellyfishLine(5, 7), jellyfishLine(5, 7, -1),
         jellyfishLine(5, 7), jellyfishLine(5, 7, -1, 1),
-        shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'), hunter(0.99),
+        shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'),
         jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
         jellyfishLine(4, 8), shoal(3, 1, 10, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
         flyingFish(8, 5), shoal(4, 1, 10, 14.5),

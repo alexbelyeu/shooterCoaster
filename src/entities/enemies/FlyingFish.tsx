@@ -5,10 +5,10 @@ import { useEnemyRandom } from './enemyRandom'
 import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { useMarch } from './useMarch'
 import { SEA_DIVE } from './seaDive.hot'
-import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, FFISH_WING_MAT, SHOAL_SHIMMER_GEO, SHOAL_SHIMMER_MAT } from './oceanEnemyAssets'
+import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, FFISH_WING_MAT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 import { gameTime } from '@/core/gameClock'
-import { SHOAL, SHOAL_FLEE, createShoalFish, fleeHeading, shoalStep } from './shoalFlee.hot'
+import { SHOAL_FLEE, createShoalFish, fleeHeading, shoalStep } from './shoalFlee.hot'
 
 const GRAVITY = 0.08
 /** Falling, it glides on its wing-fins: gravity at this share. */
@@ -19,16 +19,12 @@ const SKIP_LIFT = 0.55
 /** Wing-fins swept back along the body under the water (radians about y), and lifted a little in a glide. */
 const WING_FOLD = 1.2
 const WING_DIHEDRAL = 0.12
-/** A waiting fish's shimmer patch (half-length, half-width) and its height, just over the swell's highest crest (`waterWaves.ts`, ±6.5). */
-const SHIMMER_LONG = 60
-const SHIMMER_WIDE = 44
-const SHIMMER_Y = WATER_Y + 7
 
 /**
  * A flying fish in three draw calls (brief: docs/art/ENEMIES.md, #1861): its painted body (counter-shaded lathe, dorsal and
  * pelvic fins, forked tail, eyes) and two fanned wing-fins. Leaps, then glides down on its spread wing-fins; touching the
  * water it often skips straight off again, otherwise it folds them back and waits a moment under the surface. Shot, it
- * flips belly-up. Left too long, it leaps no more and swims away under the surface (`useSeaDive`). One of a `shoal` waits as a dark shimmer till a shark sets it off (`shoalFlee.hot.ts`).
+ * flips belly-up. Left too long, it leaps no more and swims away under the surface (`useSeaDive`). One of a `shoal` waits under the water till a shark sets it off (`shoalFlee.hot.ts`; `ShoalShimmer` draws the shoal).
  */
 export default function FlyingFish(props: EnemyProps) {
   // One speed for the whole school, or it strings out.
@@ -47,29 +43,20 @@ export default function FlyingFish(props: EnemyProps) {
   const dive = useSeaDive('flyingFish', props.onEscape !== undefined)
   const underFor = useRef(0)
 
-  const { id, onEscape, spawnPosition } = props
-  const [fish] = useState(() => (props.shoal ? createShoalFish(spawnPosition.x, spawnPosition.z) : null))
+  const { id, onEscape, spawnPosition, shoal } = props
+  const [fish] = useState(() => (shoal ? createShoalFish(spawnPosition.x, spawnPosition.z) : null))
   useEffect(() => {
-    if (!fish) return
-    SHOAL.push(fish)
-    return () => void SHOAL.splice(SHOAL.indexOf(fish), 1)
-  }, [fish])
+    if (!fish || !shoal) return
+    shoal.push(fish)
+    return () => void shoal.splice(shoal.indexOf(fish), 1)
+  }, [fish, shoal])
   const flee = useRef<number | null>(null)
-  const shimmerRef = useRef<THREE.Mesh>(null)
 
-  // EnemyBase calls this every playing frame, so it also draws the shimmer.
   const release = useCallback(() => {
-    const now = gameTime()
-    const stage = shoalStep(fish!, now)
+    const stage = shoalStep(fish!, gameTime(), shoal!)
     if (stage === 'gone') onEscape?.(id)
-    const left = stage === 'wait' ? Math.min(1, SHOAL_FLEE.waitSeconds - (now - fish!.joinedAt)) : 0
-    const shimmer = shimmerRef.current
-    if (shimmer) {
-      shimmer.visible = left > 0
-      shimmer.scale.set(SHIMMER_LONG * left, 1, SHIMMER_WIDE * left)
-    }
     return stage
-  }, [fish, id, onEscape])
+  }, [fish, shoal, id, onEscape])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
@@ -127,21 +114,18 @@ export default function FlyingFish(props: EnemyProps) {
   const flip = useCallback(() => void bodyRef.current?.rotation.set(0, bodyRef.current.rotation.y, Math.PI), [])
 
   return (
-    <>
-      {fish && <mesh ref={shimmerRef} geometry={SHOAL_SHIMMER_GEO} material={SHOAL_SHIMMER_MAT} position={[spawnPosition.x, SHIMMER_Y, spawnPosition.z]} rotation={[0, -moveAngle, 0]} />}
-      <EnemyBase {...props} entry={fish ? undefined : props.entry} release={fish ? release : undefined} updatePosition={updatePosition} onHit={flip}>
-        <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle + Math.PI / 2, 0]}>
-          <mesh geometry={FFISH_GEO} material={FFISH_MAT} />
+    <EnemyBase {...props} entry={fish ? undefined : props.entry} release={fish ? release : undefined} updatePosition={updatePosition} onHit={flip}>
+      <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle + Math.PI / 2, 0]}>
+        <mesh geometry={FFISH_GEO} material={FFISH_MAT} />
 
-          <group ref={leftWingRef} position={[-0.75, 0.35, 2.3]}>
-            <mesh geometry={FFISH_WING_GEO} material={FFISH_WING_MAT} scale={[-1, 1, 1]} />
-          </group>
-
-          <group ref={rightWingRef} position={[0.75, 0.35, 2.3]}>
-            <mesh geometry={FFISH_WING_GEO} material={FFISH_WING_MAT} />
-          </group>
+        <group ref={leftWingRef} position={[-0.75, 0.35, 2.3]}>
+          <mesh geometry={FFISH_WING_GEO} material={FFISH_WING_MAT} scale={[-1, 1, 1]} />
         </group>
-      </EnemyBase>
-    </>
+
+        <group ref={rightWingRef} position={[0.75, 0.35, 2.3]}>
+          <mesh geometry={FFISH_WING_GEO} material={FFISH_WING_MAT} />
+        </group>
+      </group>
+    </EnemyBase>
   )
 }

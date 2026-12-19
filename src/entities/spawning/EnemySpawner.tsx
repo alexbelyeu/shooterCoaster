@@ -28,6 +28,7 @@ import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
 import type { Squad } from '@/entities/spawning/surveillance'
 import { createFlock } from '@/entities/enemies/puffFlock'
+import type { Shoal } from '@/entities/enemies/shoalFlee.hot'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { ENEMY_RADII } from './enemyRadii'
@@ -155,6 +156,8 @@ interface SpawnedEnemy {
   spotter?: boolean
   /** One of its wave's `carriers` (#1612): carries a spider clutch. */
   carries?: boolean
+  /** Its `shoal` wave's hunting shark (#1921): placed at the wave's `shoal.hunter`, apart from the fish. */
+  hunter?: boolean
 }
 
 interface Placed {
@@ -301,6 +304,12 @@ function generateEnemies(
         // A spotter wave's first member carries the searchlight (#1404): the V's point drone; a toucan wave's first `carriers`, spider clutches (#1612).
         enemies.push({ ...next(), position: null, slot, trackside: null, ...base, spotter: wave.spotter && i === 0, carries: i < (wave.carriers ?? 0) })
       })
+      // A shoal's hunter (#1921): a line of one of its own, placed apart from the fish when the wave activates.
+      if (wave.shoal) {
+        for (const slot of formationSlots('line', 1, rng)) {
+          enemies.push({ ...next(), position: null, slot, trackside: null, ...base, type: 'shark', scoreValue: SCORE_VALUES.shark, radius: ENEMY_RADII.shark, hunter: true })
+        }
+      }
       continue
     }
     if (scatter === 'trackside') {
@@ -382,7 +391,7 @@ export default function EnemySpawner({
   planWake,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
-  const components = useWorld().enemies
+  const { enemies: components, ShoalShimmer } = useWorld()
   const getThree = useThree((s) => s.get)
   const runSeed = useGameStore((s) => s.runSeed)
   // One stream per run: the same seed gives the same enemies and golden balloons.
@@ -523,9 +532,14 @@ export default function EnemySpawner({
       const table = wave.route ? hardRoute!.table : trackTable
       const ride = wave.route ? rideToMerge(hardRoute!, riderIndex, rideAhead[waveIdx]) : rideAhead[waveIdx]
       const inWave = enemies.filter((e) => e.waveIndex === waveIdx)
-      const members = inWave.filter((e) => !e.bystander)
+      const members = inWave.filter((e) => !e.bystander && !e.hunter)
       const bystanders = inWave.filter((e) => e.bystander)
       const placedMembers = placeMembers(table, wave, ride, members, riderIndex, camera)
+      if (wave.shoal) {
+        const hunters = inWave.filter((e) => e.hunter)
+        const hunterWave: EnemyWave = { type: 'shark', count: hunters.length, formation: 'line', formationOrigin: wave.shoal.hunter }
+        placedMembers.push(...placeMembers(table, hunterWave, ride, hunters, riderIndex, camera))
+      }
       if (bystanders.length === 0) return placedMembers
       // Floor pests: the climbers go on the wall beside them, for belay duty (#1391).
       let near: Vec3 | undefined
@@ -640,6 +654,9 @@ export default function EnemySpawner({
 
   // Each merge wave's flock (#1401, thunderheads), fresh for every run as its puffs remount.
   const flocks = useMemo(() => waves.map((w) => (w.merge ? createFlock() : undefined)), [waves, runSeed, generation])
+  // Each shoal wave's shoal (#1921), fresh for every run as its fish remount; every swimming shark can set one off.
+  const shoals = useMemo(() => waves.map((w): Shoal | undefined => (w.shoal ? [] : undefined)), [waves, runSeed, generation])
+  const liveShoals = useMemo(() => shoals.filter((s) => s !== undefined), [shoals])
 
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.
   useEffect(() => {
@@ -856,6 +873,7 @@ export default function EnemySpawner({
 
   return (
     <>
+      {ShoalShimmer && liveShoals.map((shoal, i) => <ShoalShimmer key={`${i}-${generation}-${runSeed}`} shoal={shoal} />)}
       {enemies.map((enemy) => {
         const placed = enemy.waveIndex <= activeWaveIndex ? placements.get(enemy.id) : undefined
         const type = enemy.type as EnemyType
@@ -876,8 +894,8 @@ export default function EnemySpawner({
             orbit={placed.orbit}
             floor={placed.floor}
             surf={placed.surf}
-            hunts={waves[enemy.waveIndex].hunts}
-            shoal={waves[enemy.waveIndex].shoal}
+            shoal={shoals[enemy.waveIndex]}
+            shoals={liveShoals}
             after={placed.after}
             scale={placed.scale}
             wake={placed.wake}
