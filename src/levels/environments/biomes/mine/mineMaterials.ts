@@ -44,33 +44,31 @@ float surfaceDepth(vec3 surface) {
 
 const after = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
-/** The Ghost Shift's flame (#1411): the ghost lanterns' own green, flaring to `flare` times as a lantern catches and settling over `flareS` of the ride. */
-export const SHIFT_FLAME = { color: GHOST_GLOW, flare: 2.5, flareS: 120 } as const
-
-// `shiftGlow(aCatch)`: how lit a lantern is by the Ghost Shift with the rider `uShift` along the track: -1 a lantern that
-// was never out (`aCatch` < 0), 0 still cold, a flare as the shift's front reaches it, then 1.
+// `shiftGlow(aCatch)`: how lit a lantern is by the Ghost Shift (#1411) with the rider `uShift` along the track: -1 a lantern
+// that was never out (`aCatch` < 0), 0 still cold, a 2.5x flare as the shift's front reaches it settling over 120 units, then 1.
 const SHIFT_GLSL = /* glsl */ `
 uniform float uShift;
 float shiftGlow(float c) {
   if (c < 0.0) return -1.0;
   if (uShift < c) return 0.0;
-  return 1.0 + ${(SHIFT_FLAME.flare - 1).toFixed(2)} * max(0.0, 1.0 - (uShift - c) / ${SHIFT_FLAME.flareS.toFixed(1)});
+  return 1.0 + 1.5 * max(0.0, 1.0 - (uShift - c) / 120.0);
 }
 `
 
-/** The lanterns' bodies: a cold one (`aCatch` ≥ 0) is dead iron and dark glass until the Ghost Shift reaches it, then burns ghost green. */
+/** The lanterns' bodies: a cold one (`aCatch` ≥ 0) is dead iron and dark glass until the Ghost Shift reaches it, then burns the ghost lanterns' green. */
 export function lanternMaterial(uShift: { value: number }): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) })
-  const flame = new THREE.Color(SHIFT_FLAME.color)
+  const flame = new THREE.Color(GHOST_GLOW)
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uShift, uFlame: { value: flame } })
-    shader.vertexShader = after(shader.vertexShader, '#include <common>', `attribute float aCatch;\nvarying float vShift;\n${SHIFT_GLSL}`)
-    shader.vertexShader = after(shader.vertexShader, '#include <begin_vertex>', 'vShift = shiftGlow(aCatch);')
-    shader.fragmentShader = after(shader.fragmentShader, '#include <common>', 'uniform vec3 uFlame;\nvarying float vShift;')
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', /* glsl */ `attribute float aCatch;\nvarying float vShift;\n${SHIFT_GLSL}`)
+    shader.vertexShader = after(shader.vertexShader, '#include <begin_vertex>', /* glsl */ `vShift = shiftGlow(aCatch);`)
+    shader.fragmentShader = after(shader.fragmentShader, '#include <common>', /* glsl */ `uniform vec3 uFlame;
+varying float vShift;`)
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <color_fragment>',
-      `if (vShift >= 0.0) {
+      /* glsl */ `if (vShift >= 0.0) {
   float glass = smoothstep(0.25, 0.6, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
   diffuseColor.rgb = mix(diffuseColor.rgb * 0.1, uFlame * vShift * 1.4, glass * min(vShift, 1.0));
 }`,
@@ -111,11 +109,15 @@ export function crystalMaterial(glow: GeodeGlow): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5) })
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, lakeUniforms(), glow)
-    shader.vertexShader = after(shader.vertexShader, '#include <common>', 'attribute float aMirror;\nattribute float aSing;\nvarying float vMirror;\nvarying float vSing;\nvarying vec3 vMirrorWorld;')
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', /* glsl */ `attribute float aMirror;
+attribute float aSing;
+varying float vMirror;
+varying float vSing;
+varying vec3 vMirrorWorld;`)
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <project_vertex>',
-      `vMirror = aMirror;
+      /* glsl */ `vMirror = aMirror;
 vSing = aSing;
 vec4 mirrorWorld = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
@@ -126,12 +128,12 @@ vMirrorWorld = (modelMatrix * mirrorWorld).xyz;`,
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <common>',
-      `uniform mat4 projectionMatrix;\nuniform vec4 uSing;\nuniform float uSingGlow;\nuniform float uHum;\nvarying float vMirror;\nvarying float vSing;\nvarying vec3 vMirrorWorld;\n${MIRROR_GLSL}`,
+      /* glsl */ `uniform mat4 projectionMatrix;\nuniform vec4 uSing;\nuniform float uSingGlow;\nuniform float uHum;\nvarying float vMirror;\nvarying float vSing;\nvarying vec3 vMirrorWorld;\n${MIRROR_GLSL}`,
     )
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <clipping_planes_fragment>',
-      `float mirrorShow = 1.0;
+      /* glsl */ `float mirrorShow = 1.0;
 gl_FragDepth = gl_FragCoord.z;
 if (vMirror > 0.5) {
   vec4 lake = lakeMirror(vMirrorWorld);
@@ -140,7 +142,7 @@ if (vMirror > 0.5) {
   gl_FragDepth = 0.5 * surfaceDepth(lake.xyz) + 0.5;
 }`,
     )
-    shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', `${SING_GLSL}\ndiffuseColor.rgb *= mirrorShow;`)
+    shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', /* glsl */ `${SING_GLSL}\ndiffuseColor.rgb *= mirrorShow;`)
   }
   material.customProgramCacheKey = () => 'mine-crystal'
   return material
@@ -179,12 +181,12 @@ export function minePointsMaterial(
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <common>',
-      `attribute float aKind;\nattribute float aSize;\nattribute vec3 aDrip;\nattribute float aCatch;\nuniform float uTime;\nvarying float vShow;\n${MIRROR_GLSL}${SHIFT_GLSL}`,
+      /* glsl */ `attribute float aKind;\nattribute float aSize;\nattribute vec3 aDrip;\nattribute float aCatch;\nuniform float uTime;\nvarying float vShow;\n${MIRROR_GLSL}${SHIFT_GLSL}`,
     )
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <begin_vertex>',
-      `vShow = 1.0;
+      /* glsl */ `vShow = 1.0;
 if (aKind > 1.5) {
   float cycle = fract(uTime / aDrip.y + aDrip.z);
   float fall = max(0.0, cycle - ${DRIP_HANG.toFixed(2)}) / ${(1 - DRIP_HANG).toFixed(2)};
@@ -196,7 +198,7 @@ if (aKind > 1.5) {
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <fog_vertex>',
-      `if (aKind < 0.5) vShow = smoothstep(${GLOW_NEAR.gone.toFixed(1)}, ${GLOW_NEAR.full.toFixed(1)}, length(mvPosition.xyz));
+      /* glsl */ `if (aKind < 0.5) vShow = smoothstep(${GLOW_NEAR.gone.toFixed(1)}, ${GLOW_NEAR.full.toFixed(1)}, length(mvPosition.xyz));
 if (aKind > 0.5 && aKind < 1.5) {
   vec4 lake = lakeMirror((modelMatrix * vec4(transformed, 1.0)).xyz);
   vShow = lake.w;
@@ -205,29 +207,36 @@ if (aKind > 0.5 && aKind < 1.5) {
 }
 vShow *= abs(shiftGlow(aCatch));`,
     )
-    shader.fragmentShader = after(shader.fragmentShader, '#include <common>', 'varying float vShow;')
-    shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', 'diffuseColor *= vShow;')
+    shader.fragmentShader = after(shader.fragmentShader, '#include <common>', /* glsl */ `varying float vShow;`)
+    shader.fragmentShader = after(shader.fragmentShader, '#include <color_fragment>', /* glsl */ `diffuseColor *= vShow;`)
   }
   material.customProgramCacheKey = () => 'mine-points'
   return material
 }
 
-/** Set each frame: how far round its loop the first cart is, and each stamp head's lift. */
-export type MachineUniforms = { uAround: { value: number }; uLift: { value: number[] } }
+/**
+ * Set each frame: how far round its loop the first cart is, and the stamp's clock in bars (-1 held up, rusted, till the
+ * shift reaches it). Its heads land a quarter of a bar apart (level 10's 2 + 2 + 3 eighths) and each rests, rises, holds and drops.
+ */
+export type MachineUniforms = { uAround: { value: number }; uStamp: { value: number } }
 
 const f = (n: number) => n.toFixed(2)
+/** The stamp's bar in eighths (level 10's seven-eight), and how many eighths apart its heads land. */
+export const STAMP_BEATS = 7
+const STAMP_LAND = 2
 
 /**
  * The Ghost Shift's carts and stamp heads in one draw (#1411), each vertex moved by its `aPiece` so the scene keeps its
  * object budget; flat shaded, so its normals come from the moved positions and need no turning.
  */
-export function machinesMaterial(glow: THREE.ColorRepresentation, glowIntensity: number, uniforms: MachineUniforms) {
+export function machinesMaterial(uniforms: MachineUniforms) {
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.8,
     flatShading: true,
-    emissive: glow,
-    emissiveIntensity: glowIntensity,
+    // Lit by their own ghost glow, which carries them in the cavern's dark
+    emissive: GHOST_GLOW,
+    emissiveIntensity: 0.3,
   })
   const { x, z, rx, rz, carts } = CART_LOOP
   material.onBeforeCompile = (shader) => {
@@ -235,19 +244,20 @@ export function machinesMaterial(glow: THREE.ColorRepresentation, glowIntensity:
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <common>',
-      `attribute float aPiece;\nuniform float uAround;\nuniform float uLift[${ORE_STAMP.heads}];`,
+      /* glsl */ `attribute float aPiece;\nuniform float uAround;\nuniform float uStamp;`,
     )
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <begin_vertex>',
-      `if (aPiece < ${f(carts - 0.5)}) {
+      /* glsl */ `if (aPiece < ${f(carts - 0.5)}) {
   float a = aPiece * ${(Math.PI * 2 / carts).toFixed(5)} + uAround;
   float yaw = atan(-${f(rx)} * sin(a), ${f(rz)} * cos(a));
   float c = cos(yaw), s = sin(yaw);
   transformed = vec3(c * transformed.x + s * transformed.z, transformed.y, c * transformed.z - s * transformed.x)
     + vec3(${f(x)} + ${f(rx)} * cos(a), ${f(FLOOR_Y + 2)}, ${f(z)} + ${f(rz)} * sin(a));
 } else {
-  transformed.y += uLift[int(aPiece - ${f(carts - 0.5)})];
+  float u = fract(uStamp - (aPiece - ${f(carts)}) * ${(STAMP_LAND / STAMP_BEATS).toFixed(4)});
+  transformed.y += ${f(ORE_STAMP.drop)} * (uStamp < 0.0 ? 1.0 : u < 0.92 ? smoothstep(0.1, 0.6, u) : 1.0 - pow((u - 0.92) / 0.08, 2.0));
 }`,
     )
   }
@@ -263,12 +273,12 @@ export function lakeSurfaceMaterial(uTime: { value: number }): THREE.MeshBasicMa
   const material = new THREE.MeshBasicMaterial({ color: LAKE_LOOK.water, transparent: true, depthWrite: false })
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uTime, uMist: { value: new THREE.Color(LAKE_LOOK.mist) } })
-    shader.vertexShader = after(shader.vertexShader, '#include <common>', 'varying vec2 vLakeXZ;')
-    shader.vertexShader = after(shader.vertexShader, '#include <project_vertex>', 'vLakeXZ = (modelMatrix * vec4(transformed, 1.0)).xz;')
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', /* glsl */ `varying vec2 vLakeXZ;`)
+    shader.vertexShader = after(shader.vertexShader, '#include <project_vertex>', /* glsl */ `vLakeXZ = (modelMatrix * vec4(transformed, 1.0)).xz;`)
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <common>',
-      `uniform float uTime;
+      /* glsl */ `uniform float uTime;
 uniform vec3 uMist;
 varying vec2 vLakeXZ;
 float lakeHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -282,7 +292,7 @@ float lakeNoise(vec2 p) {
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <color_fragment>',
-      `float mist = lakeNoise(vLakeXZ * 0.006 + uTime * vec2(0.03, 0.012)) * lakeNoise(vLakeXZ * 0.015 - uTime * vec2(0.02, 0.045));
+      /* glsl */ `float mist = lakeNoise(vLakeXZ * 0.006 + uTime * vec2(0.03, 0.012)) * lakeNoise(vLakeXZ * 0.015 - uTime * vec2(0.02, 0.045));
 mist = smoothstep(0.12, 0.6, mist);
 diffuseColor.rgb = mix(diffuseColor.rgb, uMist, mist);
 diffuseColor.a = ${LAKE_LOOK.opacity.toFixed(2)} + mist * ${LAKE_LOOK.mistOpacity.toFixed(2)};`,

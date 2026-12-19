@@ -1,4 +1,5 @@
 import type { ArcTable } from '@/track/arcLength'
+import { tAtDistance } from '@/track/arcLength.hot'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import { GHOST_RISE } from '@/entities/spawning/joinEnemy'
 
@@ -29,16 +30,8 @@ export function catchArc(bellS: number, s: number): number {
   return bellS + Math.max(0, s - bellS) / GHOST_SHIFT.lead
 }
 
-function sampleAt(t: ArcTable, s: number): number {
-  let lo = 0
-  let hi = t.count - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (t.s[mid] < s) lo = mid
-    else hi = mid
-  }
-  return hi
-}
+/** The arc sample nearest arc distance `s` (the table samples the curve parameter evenly). */
+const sampleAt = (t: ArcTable, s: number) => Math.round(tAtDistance(t, s) * (t.count - 1))
 
 /** The cavern's cold lanterns down the line from the bell, each on a post beside the rails, in the order they catch. */
 export function shiftLanterns(t: ArcTable, bellS: number): ShiftLantern[] {

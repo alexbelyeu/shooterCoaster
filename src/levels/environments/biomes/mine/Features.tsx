@@ -33,7 +33,7 @@ import {
   webMatrix,
   wheelGeometry,
 } from './mineGeometry'
-import { type MachineUniforms, POINT_KIND, SHIFT_FLAME, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
+import { type MachineUniforms, POINT_KIND, STAMP_BEATS, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 420, strength: 5 } as const
@@ -49,10 +49,8 @@ const DRIP = { size: 0.07, color: new THREE.Color(0.55, 0.75, 0.85), cycle: 1.6,
 const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
 /** The cobwebs: dusty grey, half see-through. */
 const WEB = { color: 0xa8a4b4, opacity: 0.6, texels: 64 } as const
-/** The Ghost Shift's machines (#1411): lit by their own ghost-green glow, which carries them in the cavern's dark. */
-const HAUNT = { glow: 0.3 } as const
-/** The score's beat when no score plays (level 10's: seven eighths a bar at 176), and the stamp heads' landing eighths (its 2 + 2 + 3). */
-const STAMP_BEAT = { beatS: 60 / 176, beats: 7, lands: [0, 2, 4] } as const
+/** The score's eighth when no score plays (level 10's, at 176). */
+const STAMP_EIGHTH_S = 60 / 176
 const STAMP_HEARD = 1600
 
 /**
@@ -83,7 +81,7 @@ function minePoints(layout: MineLayout, warm: THREE.Color): THREE.BufferGeometry
     })
   }
   lanterns(layout.lanterns, warm.clone().multiplyScalar(GLOW_BRIGHTNESS))
-  lanterns(layout.shift.map((l) => l.at), new THREE.Color(SHIFT_FLAME.color).multiplyScalar(GLOW_BRIGHTNESS), layout.shift.map((l) => l.catchS))
+  lanterns(layout.shift.map((l) => l.at), new THREE.Color(GHOST_GLOW).multiplyScalar(GLOW_BRIGHTNESS), layout.shift.map((l) => l.catchS))
   for (const d of layout.drips) push(d.at[0], d.at[1], d.at[2], DRIP.color, POINT_KIND.drip, DRIP.size, d.fall)
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
@@ -144,17 +142,6 @@ function stampHeadGeometry(): THREE.BufferGeometry {
     painted(new THREE.CylinderGeometry(5, 5.5, 12, 8), 0x2a2624, [0, 8, 0]),
     painted(new THREE.BoxGeometry(6, 3, 6), 0x6b4a2e, [0, ORE_STAMP.height - 24, 0]),
   ])
-}
-
-/** A stamp head's lift (0 down on the ore, 1 at the cam's top) a share `u` of its bar past landing: it rests, rises, holds and drops. */
-function stampLift(u: number): number {
-  if (u < 0.1) return 0
-  if (u < 0.92) {
-    const k = Math.min(1, (u - 0.1) / 0.5)
-    return k * k * (3 - 2 * k)
-  }
-  const f = (u - 0.92) / 0.08
-  return 1 - f * f
 }
 
 function cobwebTexture(): THREE.DataTexture {
@@ -218,7 +205,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       'aCatch',
       new THREE.InstancedBufferAttribute(Float32Array.from([...layout.lanterns.map(() => -1), ...layout.shift.map((l) => l.catchS)]), 1),
     )
-    const machineUniforms: MachineUniforms = { uAround: { value: 0 }, uLift: { value: new Array<number>(ORE_STAMP.heads).fill(ORE_STAMP.drop) } }
+    const machineUniforms: MachineUniforms = { uAround: { value: 0 }, uStamp: { value: -1 } }
     const dot = buildDotTexture()
     const web = cobwebTexture()
     return {
@@ -257,7 +244,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       uShift,
       machines: machinesGeometry(),
       machineUniforms,
-      machinesMat: machinesMaterial(GHOST_GLOW, HAUNT.glow, machineUniforms),
+      machinesMat: machinesMaterial(machineUniforms),
       props: baked([
         [cartGeometry(), layout.carts.map((c) => yawScaleMatrix(c, c.yaw, 1))],
         [
@@ -284,36 +271,27 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     [assets],
   )
 
-  const clock = useRef({ ridden: -1, cartsAt: -1, stampBar: -1 })
+  const clock = useRef({ ridden: -1, stampBar: -1 })
 
   useFrame(({ clock: frame, camera }) => {
     assets.uTime.value = frame.elapsedTime
     const ridden = ghostShift ? distanceAtT(track, rideProgress()) : -1
     assets.uShift.value = ridden
     const c = clock.current
-    const now = gameTime()
     const playing = useGameStore.getState().phase === 'playing'
     if (playing && c.ridden < shift.bell && ridden >= shift.bell) sfx().shiftBell()
     c.ridden = ridden
-    if (ridden < shift.carts) c.cartsAt = -1
-    else if (c.cartsAt < 0) c.cartsAt = now
-    const { uAround, uLift } = assets.machineUniforms
-    uAround.value = c.cartsAt < 0 ? 0 : ((now - c.cartsAt) * CART_LOOP.speed) / ((CART_LOOP.rx + CART_LOOP.rz) / 2)
-    // On the score's beat while it plays (the audio clock), on level 10's own beat otherwise; held up, rusted, till the shift reaches it.
+    const { uAround, uStamp } = assets.machineUniforms
+    uAround.value = Math.max(0, ridden - shift.carts) * CART_LOOP.pace
+    // On the score's beat while it plays (the audio clock), on level 10's own beat otherwise.
     const grid = isAudioReady() ? scrimPlayer()?.musicGrid() : null
-    const beatS = grid?.beatS || STAMP_BEAT.beatS
-    const beats = grid?.beats ?? STAMP_BEAT.beats
-    const eighths = (grid ? audioNow() - grid.origin : now) / beatS
-    const running = ridden >= shift.stamp
-    const bar = Math.floor(eighths / beats)
-    if (running && playing && bar !== c.stampBar && c.stampBar >= 0) {
-      if (Math.hypot(camera.position.x - ORE_STAMP.x, camera.position.z - ORE_STAMP.z) < STAMP_HEARD) sfx().stampPound()
+    const bars = (grid ? audioNow() - grid.origin : gameTime()) / (grid?.beatS || STAMP_EIGHTH_S) / STAMP_BEATS
+    const bar = ridden < shift.stamp ? -1 : Math.floor(bars)
+    if (playing && bar !== c.stampBar && c.stampBar >= 0 && Math.hypot(camera.position.x - ORE_STAMP.x, camera.position.z - ORE_STAMP.z) < STAMP_HEARD) {
+      sfx().stampPound()
     }
-    c.stampBar = running ? bar : -1
-    for (let i = 0; i < ORE_STAMP.heads; i++) {
-      const u = (((eighths - STAMP_BEAT.lands[i % STAMP_BEAT.lands.length]) % beats) + beats) % beats / beats
-      uLift.value[i] = (running ? stampLift(u) : 1) * ORE_STAMP.drop
-    }
+    c.stampBar = bar
+    uStamp.value = bar < 0 ? -1 : bars
   })
 
   return (
