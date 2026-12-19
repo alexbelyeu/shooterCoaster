@@ -1,6 +1,6 @@
 /** Free the Whale's per-frame pose (#1380), called every frame by `NettedWhale.tsx`; the site and floats are `whaleRescue.ts`. */
 import { smoothstep } from '@/utils/ease'
-import { RESCUE, type RescueSite } from './whaleRescue'
+import type { RescueSite } from './whaleRescue'
 
 /** After the fourth float: the net falls away, then the whale turns from the track and swims up toward the light. */
 export const SWIM = { seconds: 6, travel: 320, rise: 6, turn: 0.9, pitch: 0.35, netFall: 30, netS: 1.6 } as const
@@ -42,7 +42,7 @@ export function rescuePose(site: RescueSite, age: number, time: number, out: Wha
   }
   const u = age / SWIM.seconds
   // Away from the track: its nose swings toward -in.
-  const turn = RESCUE.side * SWIM.turn * smoothstep(Math.min(u * 2, 1))
+  const turn = site.side * SWIM.turn * smoothstep(Math.min(u * 2, 1))
   const along = SWIM.travel * u * u
   const c = Math.cos(turn)
   const s = Math.sin(turn)

@@ -29,9 +29,17 @@ export interface EnemySplit {
 /** What `ENEMY_JOIN` carries: an enemy to mount (`joinEnemy`, for ones mounted when they appear) or targets already mounted with their parent (`splitEnemy`, released by `EnemyBase`'s `release`). */
 export type EnemyJoinEvent = ({ kind: 'mount' } & EnemyJoin) | ({ kind: 'split' } & EnemySplit)
 
-/** Counts `split`'s targets into the run as they show: counted and scored like a wave's, never before. */
+/** Counts `split`'s targets into the run as they show: counted and scored like a wave's, never before. Each id counts once a run (`unjoinedIds`). */
 export function splitEnemy(split: EnemySplit): void {
   eventBus.emit(ENEMY_JOIN, { kind: 'split', ...split } satisfies EnemyJoinEvent)
+}
+
+/**
+ * The ids of a split not yet in the run's count. A split sent twice (a mount effect React StrictMode runs twice in dev,
+ * #1955: a toucan's clutch counted 2 and resolved 1, so level 8 never cleared) counts its targets once.
+ */
+export function unjoinedIds(joined: ReadonlyMap<string, unknown>, ids: readonly string[]): string[] {
+  return ids.filter((id) => !joined.has(id))
 }
 
 /** How high a freed ghost lantern lifts out of where it was freed, and how long it takes. */

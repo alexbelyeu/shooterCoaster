@@ -7,16 +7,17 @@ import { riddenBetween } from '@/track/ridePhysics.hot'
 import { getTunnelDims, withTunnels } from '@/track/setPieces'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
-import { FLOAT, FLOAT_COUNT, RESCUE, isFreed, rescueSite, type Point3 } from './whaleRescue'
+import { FLOAT, FLOAT_COUNT, RESCUE_LENGTH, isFreed, rescueSite, type Point3 } from './whaleRescue'
 import { SWIM, floatsOpen, rescuePose, type WhaleRescuePose } from './whaleRescue.hot'
 
 const level = shippedLevels().find((l) => l.id === 'level3')!
 const curve = createTrackCurve(level.track)
 const { trackScale } = getTrackDimensions(level.track)
 const table = withTunnels(buildArcTable(curve), level.track.tunnels, trackScale)
-const site = rescueSite(table)!
+const spec = level.mechanics!.whaleRescue!
+const site = rescueSite(table, spec)!
 const pose: WhaleRescuePose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, netDrop: 0, visible: false }
-const L = RESCUE.length
+const L = RESCUE_LENGTH
 
 /** Plan distance from `p` to the nearest track sample, and that sample's height. */
 function nearestTrack(p: { x: number; z: number }) {
@@ -31,17 +32,17 @@ function nearestTrack(p: { x: number; z: number }) {
 
 describe('Free the Whale (#1380)', () => {
   it('is level 3\'s, beside its glass tunnel: none on a track without one', () => {
-    expect(level.mechanics?.whale?.rescue).toBe(true)
+    expect(spec).toBeDefined()
     expect(site).not.toBeNull()
-    expect(rescueSite({ ...table, tunnels: undefined })).toBeNull()
-    expect(rescueSite(table)).toEqual(site)
+    expect(rescueSite({ ...table, tunnels: undefined }, spec)).toBeNull()
+    expect(rescueSite(table, spec)).toEqual(site)
   })
 
   it('hangs in the tunnel\'s 13-18 s, clear of the glass, under the sea and over the seabed', () => {
     const speeds = rideModel(level.track, table)
     const profile = rideProfile(table, speeds, 20)
     const span = table.tunnels!.find((t) => t.glass)!
-    const atS = span.fromS + RESCUE.at * (span.toS - span.fromS)
+    const atS = span.fromS + spec.at * (span.toS - span.fromS)
     expect(riddenBetween(profile, 0, 13)).toBeLessThan(atS)
     expect(riddenBetween(profile, 0, 18)).toBeGreaterThan(atS)
     const reach = getTunnelDims(trackScale).radius + getTunnelDims(trackScale).wall
