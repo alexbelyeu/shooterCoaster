@@ -225,7 +225,15 @@ export const ROC_LAYOUT = {
   wingGem: [236, 0, 34],
   /** The storm core, caged in the open middle of its central cell. */
   chestGem: [0, 0, 40],
+  /** The front of its central cell's open middle, under the core: its kite raiders launch out of there. */
+  hangar: [0, -30, 130],
 } as const
+
+/**
+ * Its fight's kite raiders (#1796) are `releasedBy` `event`, sent from its `hangar` every `everyS` s while it fights; `flyOutS`
+ * is half as long again as a formation's entry so the rider sees them leave it, and short enough to keep the pacing gap under 1.5 s.
+ */
+export const ROC_LAUNCH = { event: 'fortress:launch', everyS: 0.25, flyOutS: 1.8 } as const
 
 /** Ball lightning: a 20-point kill each; ~8 fit in its fight, the cap is what the server allows. */
 export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const

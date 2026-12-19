@@ -1,0 +1,2 @@
+- `src/entities/bosses/`: the Kite Fortress launches level 9's fight raiders (#1796): `StormRoc.tsx` sends `ROC_LAUNCH.event` (`bossSpecs.ts`) every `everyS` while it fights, a `WaveRelease` from its `ROC_LAYOUT.hangar` with `flyOutS` seconds, and the two fight Vs in `LevelRegistry.ts` are `releasedBy` it (`LevelRegistry.test.ts`).
+- `src/entities/`: a `WaveRelease` may carry `seconds`, how long its members fly out from `at` (the formation's stagger on top): pure `spawning/waveRelease.ts` `releasedEntry` (`waveRelease.test.ts`), applied by `EnemySpawner` `activateWave`.

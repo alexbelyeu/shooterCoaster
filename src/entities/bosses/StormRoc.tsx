@@ -21,7 +21,8 @@ import { carriedIsland, putIslandsBack, takeIsland } from '@/levels/environments
 import type { Island } from '@/levels/environments/biomes/sky/skyLayout'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
-import { ROC_BOLT, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
+import type { WaveRelease } from '@/entities/spawning/waveRelease'
+import { ROC_BOLT, ROC_LAUNCH, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
   ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_TAIL_GLOW_GEO, ROC_GEM_MAT,
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
@@ -70,6 +71,9 @@ const _dive: DiveState = { k: 0, tell: false, diving: false }
 const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
 const TALON = new THREE.Vector3(...ROC_CARRY.talon)
+const HANGAR = new THREE.Vector3(...ROC_LAYOUT.hangar)
+const _hangar = new THREE.Vector3()
+const LAUNCH: WaveRelease = { at: _hangar, seconds: ROC_LAUNCH.flyOutS }
 
 interface Bolt {
   id: string
@@ -145,6 +149,8 @@ export default function StormRoc(props: BossProps) {
       fallFrom: 0,
       under: false,
       thundered: false,
+      /** Its age when it next sends where its hangar is, for the fight's kite raiders to launch from (#1796). */
+      nextLaunch: 0,
       /** Its age when both storm lanterns were broken, -1 before. */
       wingsAt: -1,
       rock: {
@@ -342,6 +348,11 @@ export default function StormRoc(props: BossProps) {
       wingL.current?.rotation.set(SAIL_SHUDDER * _pose.flap, -_pose.fold, 0)
       ROC_GEM_MAT.emissiveIntensity = 1.4 + 0.6 * Math.sin(age * 8)
       root.updateMatrixWorld(true)
+      if (fighting && age >= sim.nextLaunch) {
+        sim.nextLaunch = age + ROC_LAUNCH.everyS
+        root.localToWorld(_hangar.copy(HANGAR))
+        eventBus.emit(ROC_LAUNCH.event, LAUNCH)
+      }
 
       if (fighting && _dive.tell && !sim.wasTell) flash(0, BOLT_TRAUMA)
       sim.wasTell = fighting && _dive.tell
