@@ -102,9 +102,12 @@ export function hoverAnchor(p: BlimpPose, ex: number, ey: number, ez: number, hx
   return Math.max(ey + above, hullFloor(ground, p, BLIMP_FLOOR.air)) + weaveUp(age)
 }
 
-/** Its y eased towards `target`, then floored where it is and `lead` s along its way: easing towards the floor would lag into a rise. */
-export function flyHeight(y: number, target: number, k: number, ground: Ground, p: BlimpPose, vx: number, vz: number): number {
-  const { clearance, lead } = BLIMP_FLOOR
+/**
+ * Its y eased towards `target`, then floored `clearance` over the ground where it is and `lead` s along its way: easing
+ * towards the floor would lag into a rise.
+ */
+export function flyHeight(y: number, target: number, k: number, ground: Ground, p: BlimpPose, vx: number, vz: number, clearance: number = BLIMP_FLOOR.clearance): number {
+  const { lead } = BLIMP_FLOOR
   const eased = y + (target - y) * k
   return Math.max(eased, hullFloor(ground, p, clearance), hullFloor(ground, p, clearance, vx * lead, vz * lead))
 }

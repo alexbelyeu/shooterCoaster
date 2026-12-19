@@ -75,7 +75,7 @@ describe('LevelRegistry', () => {
   it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
     const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
     expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
-    expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
+    expect(optedIn((l) => !!l.mechanics?.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
   })
 
@@ -96,7 +96,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3665, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
@@ -106,7 +106,7 @@ describe('LevelRegistry', () => {
       ['level5', 'magmaTitan', 3926],
       ['level6', 'medusa', 3998],
       ['level7', 'helicopter', 3790],
-      ['level8', 'templeGuardian', 3665],
+      ['level8', 'templeGuardian', 3755],
       ['level9', 'stormRoc', 3650],
       ['level10', 'mineWyrm', 4385],
     ])
@@ -297,6 +297,12 @@ describe('computeMaxScore', () => {
     expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
   })
 
+  it('spider clutches come only with a formation toucan wave (#1612): its first `carriers` toucans', () => {
+    for (const level of levels) {
+      for (const w of level.enemies.filter((e) => e.carriers)) expect([w.type, !!w.formation && w.formation !== 'scatter'], level.id).toEqual(['toucan', true])
+    }
+  })
+
   it('repair drones come only as a billboard bot wave\'s repairCrew, never a wave of their own (#1613)', () => {
     for (const level of levels) {
       for (const w of level.enemies) {
@@ -330,6 +336,8 @@ describe('computeMaxScore', () => {
     for (const level of levels) {
       const on = level.enemies.filter((w) => w.bridge)
       expect(on.map((w) => w.type), level.id).toEqual(level.id === 'level8' ? ['templeSpider'] : [])
+      // The bridge itself is the `ropeBridge` mechanic (biomes/jungle/mechanics/ropeBridge.ts): a level with a bridge wave lists it.
+      expect(!!level.mechanics?.ropeBridge, level.id).toBe(on.length > 0)
     }
     expect(computeMaxScore([{ type: 'templeSpider', count: 6, bridge: true }])).toBe(6 * SCORE_VALUES.templeSpider)
   })

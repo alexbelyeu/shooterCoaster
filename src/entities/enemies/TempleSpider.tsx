@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { TEMPLE_SPIDER_DROP, TEMPLE_SPIDER_FEET, TEMPLE_SPIDER_GEO, TEMPLE_SPIDER_MAT, TEMPLE_SPIDER_THREAD_GEO } from './jungleEnemyAssets'
@@ -14,6 +14,13 @@ import {
   CUT_LOOSE, RIDERS, ROPE_BRIDGE, crossedTo, deckPoint, deckSlope, letGo, restPose, swingBridge,
 } from '@/levels/environments/biomes/jungle/ropeBridge'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
+import { CLUTCH_STAGE, type Carry } from './toucanCarry'
+import { CARRY, swarmPassed, swarmPoint } from './toucanCarry.hot'
+import { SCORE_VALUES } from '@/levels/scoring'
+import { ENEMY_RADII } from '@/entities/spawning/enemyRadii'
+import { TrackTableContext } from '@/track/TrackTableContext'
+import { distanceAtT } from '@/track/arcLength.hot'
+import { rideProgress } from '@/track/rideProgress.hot'
 
 /** Its feet on the face: the model's reach behind its origin, scaled to its standoff (~100 across its legs). */
 const TEMPLE_SPIDER_SCALE = CRAWL.standoff / TEMPLE_SPIDER_FEET
@@ -156,6 +163,59 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
   return (
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit} killBonus={killBonus} after={RIDERS.boardS}>
       <group scale={TEMPLE_SPIDER_SCALE * ROPE_BRIDGE.riderScale}>
+        <mesh geometry={TEMPLE_SPIDER_GEO} material={TEMPLE_SPIDER_MAT} />
+      </group>
+    </EnemyBase>
+  )
+}
+
+/** A hatchling's size against a wall spider's: its feet `CARRY.rest` under its origin, lying back up on the rails. */
+const HATCHLING_SCALE = CARRY.rest / TEMPLE_SPIDER_FEET
+
+interface HatchedSpiderProps {
+  id: string
+  index: number
+  carry: Carry
+  onKill: EnemyProps['onKill']
+  onEscape: EnemyProps['onEscape']
+}
+
+/**
+ * One of a toucan's spider clutch's swarm (#1612, `toucanCarry.hot.ts`): mounted with the toucan, hidden until the
+ * clutch lands and hatches (never, if it was shot first), then out across the rails in quick dashes, facing the car,
+ * until the car has gone by. An ordinary temple spider kill.
+ */
+export function HatchedSpider({ id, index, carry, onKill, onEscape }: HatchedSpiderProps) {
+  const table = useContext(TrackTableContext)
+  const [at] = useState(() => new THREE.Vector3())
+  const [clock] = useState(() => ({ at: -1 }))
+  const release = useCallback((): 'wait' | 'go' | 'gone' => {
+    if (carry.stage === CLUTCH_STAGE.held || carry.stage === CLUTCH_STAGE.falling) return 'wait'
+    if (carry.stage !== CLUTCH_STAGE.hatched) return 'gone'
+    at.set(carry.px, carry.py + CARRY.rest, carry.pz)
+    return 'go'
+  }, [carry, at])
+  const updatePosition = useCallback(
+    (mesh: THREE.Object3D, _at: THREE.Vector3, time: number) => {
+      if (clock.at < 0) clock.at = time
+      if (table && swarmPassed(carry, distanceAtT(table, rideProgress()))) return 'escaped'
+      mesh.rotation.y = swarmPoint(carry, index, time - clock.at, mesh.position)
+    },
+    [table, carry, index, clock],
+  )
+  return (
+    <EnemyBase
+      id={id}
+      type="templeSpider"
+      spawnPosition={at}
+      scoreValue={SCORE_VALUES.templeSpider}
+      radius={ENEMY_RADII.templeSpider}
+      onKill={onKill}
+      onEscape={onEscape}
+      release={release}
+      updatePosition={updatePosition}
+    >
+      <group scale={HATCHLING_SCALE} rotation-x={-Math.PI / 2}>
         <mesh geometry={TEMPLE_SPIDER_GEO} material={TEMPLE_SPIDER_MAT} />
       </group>
     </EnemyBase>

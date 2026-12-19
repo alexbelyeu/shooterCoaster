@@ -69,6 +69,8 @@ export interface EnemyProps {
   flock?: Flock
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
+  /** Carries a spider clutch to drop on the rails ahead (#1612, level 8's toucans, `toucanCarry.ts`). */
+  carries?: boolean
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
   bystander?: boolean
   /** A bonus, no enemy (the hidden golden target, #1304): hit and scored like one, but the radar, aim assist and e2e counts treat it apart (`kind: 'bonus'`). */

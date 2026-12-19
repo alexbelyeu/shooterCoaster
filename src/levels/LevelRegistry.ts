@@ -555,11 +555,13 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 195 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3665
+    maxScore: 195 * 15 + 2 * 45 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3755
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
-    overgrowth: true,
+    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
+    // The rope bridge (#1417) beside the jump, which its `bridge` wave crosses.
+    mechanics: { overgrowth: true, sluice: true, ropeBridge: true },
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
     // 6 s the lift, 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
@@ -575,11 +577,13 @@ const LEVELS: LevelConfig[] = [
     // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
     // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
+    // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
+    // rails ahead, each hatches three temple spiders unless it is shot in the air.
     ...withWavesAt(withWavesAt(withWavesAt(paceLevel({
       waves: [
         { type: 'toucan', count: 12, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
-        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5 },
+        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5, carriers: 2 },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
@@ -602,8 +606,6 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
-    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
-    sluice: true,
   },
   {
     id: 'level9',

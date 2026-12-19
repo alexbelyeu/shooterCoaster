@@ -6,7 +6,7 @@ import TentsAndFlags from '@/levels/environments/biomes/themePark/TentsAndFlags'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { createGrassTexture } from '@/levels/environments/biomes/themePark/grass'
+import { createGrassTexture } from '@/levels/environments/shared/grass'
 import { FLOWERS, SHIRTS, SKINS, buildPersonGeometry, buildPlanterGeometry } from '@/levels/environments/biomes/themePark/crowd'
 import { FOUNTAIN_RADIUS, GROUND_SIZE, GROUND_Y, HEDGE_LENGTH, POND, type Tree, buildTitlePark } from './titlePark'
 

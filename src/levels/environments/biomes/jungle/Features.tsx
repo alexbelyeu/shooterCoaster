@@ -17,10 +17,7 @@ import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
 import JungleNight from './JungleNight'
-import Creepers from './Creepers'
-import RopeBridge from './RopeBridge'
-import { createSluice, dryFront } from './sluice'
-import SluiceShrine from './SluiceShrine'
+import { dryFront, mountedSluice } from './sluice'
 import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { bridgePostsGeometry, raysGeometry, sluiceStoneGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
@@ -88,13 +85,15 @@ function curtainGeometry(): THREE.BufferGeometry {
  * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop, its dark passage's
  * torches (#1238), and the waterfall beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224)
  * and its splash, its pool and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and
- * the god rays slanting into the clearings (#1193), and level 8's creepers across the rails (#1415, `Creepers`). At night (#1296) no god rays, the curtain and the mist darkened, the
- * stone warm under the temple's torches, and the fireflies (`JungleNight`). By day, the sluice gate on the falls' lip and the
- * shrine behind them (#1416, `SluiceShrine`): shut, the curtain runs dry. The Bloom (#1418): the temple's glyphs flare as
- * the car leaves its passage and the jungle grows in over the rest of the ride (`Bloom`).
+ * the god rays slanting into the clearings (#1193). At night (#1296) no god rays, the curtain and the mist darkened, the
+ * stone warm under the temple's torches, and the fireflies (`JungleNight`). The Bloom (#1418): the temple's glyphs flare as
+ * the car leaves its passage and the jungle grows in over the rest of the ride (`Bloom`). Level 8's Overgrowth, sluice and
+ * rope bridge are its mechanics (`mechanics/`): the sluice's and the bridge's static stone joins the temple's mesh when they
+ * are mounted, and once the sluice is shut (`mountedSluice`) the curtain runs dry.
  */
-export default function JungleFeatures({ groundFn, track, speeds, atmosphere, overgrowth, sluice: withSluice, ropeBridge }: BiomeFeaturesProps) {
-  const withBridge = ropeBridge !== undefined
+export default function JungleFeatures({ groundFn, track, speeds, atmosphere, mechanics }: BiomeFeaturesProps) {
+  const withSluice = !!mechanics.sluice
+  const withBridge = !!mechanics.ropeBridge
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
   const stone = useMemo(() => {
@@ -114,8 +113,6 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, ov
     () => createWaterfallMaterial({ ...CURTAIN_LOOK[night ? 'night' : 'day'], streaks: 38, spray: false, across: CURTAIN_ACROSS }),
     [night],
   )
-
-  const sluice = useMemo(() => (withSluice ? createSluice() : null), [withSluice])
 
   const water = useMemo(() => waterGeometry(), [])
   const poolMat = useMemo(
@@ -144,6 +141,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, ov
   useFrame(({ clock, camera }) => {
     sheetMat.uniforms.uTime.value = clock.elapsedTime
     sheetMat.uniforms.uRider.value.copy(camera.position)
+    const sluice = mountedSluice.state
     sheetMat.uniforms.uDry.value = sluice ? dryFront(sluice, levelSeconds()) : 0
     mistMat.uniforms.uTime.value = clock.elapsedTime
   })
@@ -163,12 +161,9 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, ov
       <mesh geometry={sheet} material={sheetMat} renderOrder={1} />
       <mesh geometry={mist} material={mistMat} renderOrder={2} />
       {!night && <mesh geometry={rays} material={rayMat} renderOrder={3} />}
-      <CurtainSplash track={track} sluice={sluice} />
-      {sluice && <SluiceShrine sluice={sluice} />}
+      <CurtainSplash track={track} />
       <TemplePassage track={track} span={span} />
       <Bloom track={track} groundFn={groundFn} span={span} atmosphere={atmosphere} night={night} />
-      {overgrowth && <Creepers track={track} speeds={speeds} groundFn={groundFn} />}
-      {ropeBridge !== undefined && <RopeBridge closeT={ropeBridge} />}
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
   )

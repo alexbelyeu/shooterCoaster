@@ -8,6 +8,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { e2eBridge, e2eLevelTime, isE2E } from '@/testing/e2eState'
 import type { Vec3 } from '@/utils/vec3'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import { BRIDGE_WOOD } from './jungleProps'
 import {
   ANCHOR_ROPES, ROPE_BRIDGE, SWING, deckPoint, deckSlope, restPose, ropeWrap, swingBridge,
@@ -55,13 +56,18 @@ function setSegment(mesh: THREE.InstancedMesh, i: number, a: Vec3, b: Vec3, hidd
 }
 
 /**
- * Level 8's rope bridge (#1417, `ropeBridge.ts`): the planks and the ropes across the ravine beside the jump, one instanced
- * box with a colour each (the posts are static, in the temple's stone mesh: `bridgePostsGeometry`).
+ * Level 8's rope bridge (#1417, `ropeBridge.ts`, the `ropeBridge` mechanic): the planks and the ropes across the ravine beside
+ * the jump, one instanced box with a colour each (the posts are static, in the temple's stone mesh: `bridgePostsGeometry`).
  * While a pack is on it and the jump is still ahead, each near post's frayed wrap is a target (glinting); shoot both and the
  * bridge lets go, "Cut Loose!", and swings down into the gorge from the far rim, its riders (`TempleSpider`) falling off it.
- * `closeT` is the jump's booster (track fraction): the cut's window closes as the car is launched over the gap beside the bridge.
+ * The cut's window closes at the jump's booster (track fraction), as the car is launched over the gap beside the bridge.
  */
-export default function RopeBridge({ closeT }: { closeT: number }) {
+export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 'trackParams'>) {
+  const closeT = useMemo(() => {
+    const jump = trackParams.mechanics?.find((m) => m.kind === 'jumpGap')
+    if (!jump) throw new Error("the rope bridge needs the track's jump, whose booster closes the cut")
+    return jump.boostFrom
+  }, [trackParams])
   const runId = useGameStore((s) => s.runId)
   const parts = useRef<THREE.InstancedMesh>(null)
   const cut = useRef([false, false])

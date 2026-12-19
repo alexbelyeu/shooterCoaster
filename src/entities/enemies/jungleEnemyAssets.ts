@@ -130,6 +130,27 @@ export const TEMPLE_SPIDER_THREAD_GEO = limb(
   [0, 4, 0.3], [0, 6 + TEMPLE_SPIDER_DROP.down, 0.3 - TEMPLE_SPIDER_DROP.out - TEMPLE_SPIDER_FEET], 0.3, TEMPLE_SPIDER_SILK,
 )
 
+/**
+ * A toucan's spider clutch (#1612, docs/art/ENEMIES.md): a pale silk sack, a little taller than wide, bound in greyer
+ * web strands, the dark of the spiders inside showing through in a few places, hung on a short thread up to the beak.
+ * Model units, its centre at the origin, the thread's top `CLUTCH_THREAD` above it. Same material as the spider.
+ */
+export const CLUTCH_THREAD = 4.3
+const WEB = '#b4ad9c'
+export const CLUTCH_GEO = (() => {
+  const web = (x: number, y: number, z: number) => {
+    const around = Math.atan2(z, x)
+    if (Math.abs(Math.sin(around * 3 + y * 0.9)) > 0.93 || Math.abs(Math.sin(y * 3.1)) > 0.9) return WEB
+    return Math.sin(x * 4.1) * Math.sin(y * 3.3) * Math.sin(z * 4.7) > 0.45 ? TEMPLE_SPIDER_BODY : TEMPLE_SPIDER_SILK
+  }
+  return sunShaded(mergePainted([
+    paintedAt(new THREE.SphereGeometry(2.2, 16, 12), web, pose([0, 0, 0], [0, 0, 0], [1, 1.2, 1])),
+    // The knot it is tied off at, and its thread.
+    paintedAt(new THREE.ConeGeometry(0.7, 1, 8), WEB, pose([0, 2.8, 0])),
+    limb([0, 3.1, 0], [0, CLUTCH_THREAD, 0], 0.16, TEMPLE_SPIDER_SILK),
+  ]))
+})()
+
 export const TEMPLE_SPIDER_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.45,
