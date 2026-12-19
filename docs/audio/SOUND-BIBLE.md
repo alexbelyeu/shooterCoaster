@@ -331,6 +331,10 @@ These are measured on offline renders, at default settings, with nothing else pl
    loop-seam level jump, and band energy (sub / low / mid / high). Compare against the
    targets above and against the previous render; `BASELINE.md` has the starting point.
    The targets live in code too (`scripts/audio/metrics.mjs`): change both together.
+   A `--mix` measures each kill against its music stem, which keeps the world's bed **and the ducks the mix puts on it**
+   (the FRENZY lift's −8 dB, a boss cue's −9 dB; `bedDuckOnly` in `src/audio/arcade/engine.ts`). Before #1978 the stem
+   left them out, so it heard the Theme Park's crowd at full level under every FRENZY kill: the "−7.8 dBFS crest" at
+   18.18 s in level 1's boss mix was the bed, not the score.
 3. **Look** at the spectrogram PNG: masking, mud, harsh highs, dead air.
 4. **Lint** every score: it compiles, every bar adds up, and every note is inside its
    instrument's useful range.

@@ -322,8 +322,9 @@ const BOSS_MIX = { arriveS: 6, defeatBeforeEndS: 9, arrive: { screenX: 0.4, ahea
  * A boss mix on a level with a tow (#1891), as level 1 plays it: the hook catches after the boss arrives, the gondola's hatch
  * opens and shuts on its beat (a boss hit on each opening), the beaten blimp holds the car to the tow's end, sets it down
  * and lets go, then crashes off to the side. Each clear of a section switch's seam window, which is judged on the stem.
+ * No wave is in the air while the beaten blimp comes down, so no kill lands in the crash's first `crashQuietS` (#1978).
  */
-const TOW_MIX = { grappleS: 8.6, hatchS: [10, 12.5, 14.5, 17, 19] as const, setDownS: 22.3, releaseS: 22.9, crashS: 25.5, crash: { screenX: -0.35, ahead: 220 } }
+const TOW_MIX = { grappleS: 8.6, hatchS: [10, 12.5, 14.5, 17, 19] as const, setDownS: 22.3, releaseS: 22.9, crashS: 25.5, crashQuietS: 1, crash: { screenX: -0.35, ahead: 220 } }
 
 /**
  * A mix on a level with a Maelstrom (#1564): it opens over `openS` while the rider closes from `fromM` to `nearM`, then
@@ -363,6 +364,8 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
   const maelstrom = getLevelConfig(level)?.mechanics?.maelstrom != null
   const events: Plan['events'] = [{ t: p.SCORE_START_DELAY_S, name: `${level} music + wind${maelstrom ? ' + the Maelstrom opening' : ''}` }]
   const s = stem === 'music' ? silentSfx : stem === 'bed' ? bedOf(sfx) : sfx
+  // A stem leaves out the FRENZY lift and the boss cues, not the duck they put on the bed (#1978).
+  const duckBed = stem ? design.bedDuckOnly : null
   const place: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
   const bossAt: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
   const seams: number[] = []
@@ -388,14 +391,27 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
     bar: boss ? { startS: p.SCORE_START_DELAY_S, barS } : null,
     script: (scope) => {
       if (boss) {
-        switchAt(scope, BOSS_MIX.arriveS, 'boss', () => s.bossArrival(placeAhead(BOSS_MIX.arrive.screenX, BOSS_MIX.arrive.ahead, bossAt)), 'boss:spawn: boss arrival + the boss section on the next bar')
-        switchAt(scope, seconds - BOSS_MIX.defeatBeforeEndS, 'sting', () => s.bossDefeat(placeAhead(BOSS_MIX.defeat.screenX, BOSS_MIX.defeat.ahead, bossAt)), 'boss:defeated: boss defeat + the sting on the next bar, then the loop')
+        switchAt(scope, BOSS_MIX.arriveS, 'boss', () => {
+          s.bossArrival(placeAhead(BOSS_MIX.arrive.screenX, BOSS_MIX.arrive.ahead, bossAt))
+          duckBed?.boss()
+        }, 'boss:spawn: boss arrival + the boss section on the next bar')
+        switchAt(scope, seconds - BOSS_MIX.defeatBeforeEndS, 'sting', () => {
+          s.bossDefeat(placeAhead(BOSS_MIX.defeat.screenX, BOSS_MIX.defeat.ahead, bossAt))
+          duckBed?.boss()
+        }, 'boss:defeated: boss defeat + the sting on the next bar, then the loop')
       }
       const { at } = scope
       let kills = 0
       /** Render time the FRENZY slow-mo starts. */
       let frenzyAt = Infinity
-      const mix: CombatMixTargets = { duck: (on) => setMusicDucked(on), frenzyLift: (on) => s.frenzyLift(on), intensity: (n) => p.setIntensity(n) }
+      const mix: CombatMixTargets = {
+        duck: (on) => setMusicDucked(on),
+        frenzyLift: (on) => {
+          s.frenzyLift(on)
+          duckBed?.frenzy(on)
+        },
+        intensity: (n) => p.setIntensity(n),
+      }
       scrimScript(p, level, seconds)(scope)
       // LevelAudio's frames: the combo and the slow-mo drive the music by the game's own rule, and the world's ambience plays
       // under it (in the music stem too: the kills are measured against the music and the bed, #1446).
@@ -449,7 +465,9 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
       }
       // The 5× tier starts the slow-mo, which ducks the music.
       let combo = 0
+      const towCrash = boss && hasTow(level)
       for (let t = 1.6; t < seconds - 0.5; t += KILL_EVERY_S) {
+        if (towCrash && t + 0.08 >= TOW_MIX.crashS && t + 0.08 < TOW_MIX.crashS + TOW_MIX.crashQuietS) continue
         const n = ++combo
         // Hits are placed at the enemy they strike, as `LevelAudio` places them: the killing shot on kill n's, the
         // mid-gap one on the next target's.
@@ -679,8 +697,8 @@ function withSting(p: ScrimPlayer, id: string, song: CompiledSong, plan: Plan): 
   }
 }
 
-/** `sfxDesign.ts`'s tables, through the loaded engine: an import of its own here would split it out of the engine's chunk. */
-let design: Pick<Awaited<ReturnType<typeof loadArcade>>, 'AMBIENCE_LOOP_S' | 'FIREWORK_BIOMES' | 'KILL_SOUNDS'>
+/** `sfxDesign.ts`'s tables and the bed's ducks, through the loaded engine: an import of its own here would split it out of the engine's chunk. */
+let design: Pick<Awaited<ReturnType<typeof loadArcade>>, 'AMBIENCE_LOOP_S' | 'FIREWORK_BIOMES' | 'KILL_SOUNDS' | 'bedDuckOnly'>
 
 /** The player plays the text like a game score for the length of one render. */
 async function renderScoreInGame(req: Extract<AudioRenderRequest, { kind: 'score' }>, seed: number): Promise<AudioRenderResult> {
