@@ -5,6 +5,10 @@ import {
 } from '../sfxDesign'
 import { spatial, SPATIAL } from '../spatial'
 import { RECIPES } from './recipes'
+import { AMBIENCE_KIT } from './ambience'
+import { ambience as gymAmbience } from '@/levels/environments/biomes/gym/ambience'
+import { ambience as mineAmbience } from '@/levels/environments/biomes/mine/ambience'
+import { ambience as skyAmbience } from '@/levels/environments/biomes/sky/ambience'
 import { SFX_COLOUR, SFX_COLOUR_PLACEHOLDER, type SfxColour } from '../sfxColour'
 import { foldLoop, normalise, trimTail } from './bake'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from '../scrim/synth'
@@ -143,8 +147,9 @@ describe('rates', () => {
 })
 
 describe('recipes', () => {
-  it('every arcade sound has exactly one recipe, and every kill timbre a body', () => {
-    const ids = RECIPES.map((r) => r.id).sort()
+  it('every arcade sound has exactly one recipe (the shared ones or a world\'s own), and every kill timbre a body', () => {
+    const worlds = [gymAmbience, mineAmbience, skyAmbience].flatMap((draw) => draw(AMBIENCE_KIT).sounds ?? [])
+    const ids = [...RECIPES, ...worlds].map((r) => r.id).sort()
     expect(ids).toEqual((Object.keys(ARCADE_SOUNDS) as ArcadeSoundId[]).sort())
     for (const sound of KILL_SOUNDS) expect(ids).toContain(`kill.${sound}`)
   })

@@ -53,6 +53,20 @@ function zap(S: SynthCore, out: AudioNode, t: number, type: OscillatorType, from
   o.connect(lp)
 }
 
+const onTow = (b: BakeSpec) => b.biome === 'themePark'
+
+/** A sawtooth gliding `from`→`to` over `len`, through parallel bandpasses, its gain ramping through `env` (share of `len`, level). */
+function saw(S: SynthCore, out: AudioNode, t: number, len: number, from: number, to: number, env: readonly (readonly [number, number])[], bands: readonly (readonly [number, number])[]) {
+  const o = O(S, 'sawtooth', from, t, t + len + 0.05)
+  o.frequency.setValueAtTime(from, t)
+  o.frequency.linearRampToValueAtTime(to, t + len)
+  const g = G(S)
+  g.gain.setValueAtTime(0, t)
+  for (const [k, v] of env) g.gain.linearRampToValueAtTime(v, t + len * k)
+  g.connect(out)
+  for (const [hz, q] of bands) o.connect(F(S, 'bandpass', hz, q)).connect(g)
+}
+
 function sweep(S: SynthCore, out: AudioNode, t: number, s: number, fromHz: number, toHz: number, q: number, peak: number) {
   const src = noiseSrc(S, t, t + s + 0.1)
   const bp = F(S, 'bandpass', fromHz, q)
@@ -621,51 +635,6 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t, 70, { type: 'triangle', a: 0.002, tau: 0.35, peak: 0.7, bend: 0.6, bendTau: 0.3 })
     noise(S, out, t, { type: 'lowpass', f: 400, q: 0.8, a: 0.004, tau: 0.25, peak: 0.4 })
   } },
-  // The catch (#1393): the rope bites on the quickdraw, a taut low twang under the carabiner's snap. The gym only.
-  { id: 'ropeBite', lengthS: fixed(0.6), when: (b) => b.biome === 'gym', render(S, out, t) {
-    noise(S, out, t, { type: 'highpass', f: 3200, q: 0.8, a: 0.0004, tau: 0.012, peak: 0.7 })
-    partial(S, out, t + 0.01, 110, { type: 'triangle', a: 0.002, tau: 0.18, peak: 0.8, bend: 0.85, bendTau: 0.12 })
-    partial(S, out, t + 0.01, 220, { a: 0.002, tau: 0.1, peak: 0.3 })
-    noise(S, out, t + 0.01, { type: 'bandpass', f: 500, q: 1.5, a: 0.002, tau: 0.08, peak: 0.5 })
-  } },
-  // The gym cheers the caught climber: a swell of voices (bandpassed noise) under two rising whoops.
-  { id: 'cheer', lengthS: fixed(1.8), when: (b) => b.biome === 'gym', render(S, out, t) {
-    noise(S, out, t + 0.05, { type: 'bandpass', f: 1100, q: 0.9, a: 0.25, tau: 0.5, peak: 0.45 })
-    noise(S, out, t + 0.1, { type: 'bandpass', f: 2300, q: 1.2, a: 0.2, tau: 0.4, peak: 0.25 })
-    partial(S, out, t + 0.1, 520, { a: 0.06, tau: 0.25, peak: 0.12, bend: 1.4, bendTau: 0.2 })
-    partial(S, out, t + 0.35, 640, { a: 0.06, tau: 0.25, peak: 0.1, bend: 1.4, bendTau: 0.2 })
-  } },
-  // The fire alarm (#1475): the building's electric bell, a gong hammered 17 times a second, ringing three seconds, a
-  // breath, then a second ring dying away. One set of inharmonic partials held the whole length, a hammer clatter of
-  // high noise beside it, both swelled by every strike's envelope: a dozen nodes, not one set per strike. The gym only.
-  { id: 'fireBell', lengthS: fixed(6), when: (b) => b.biome === 'gym', render(S, out, t) {
-    const end = t + 5.4
-    const ring = G(S)
-    const clatter = G(S)
-    ring.connect(out)
-    clatter.connect(out)
-    for (const [ratio, peak] of [[1, 0.5], [1.006, 0.25], [2.41, 0.35], [3.98, 0.2], [5.6, 0.1]]) {
-      const o = O(S, 'sine', 980 * ratio, t, end)
-      const g = G(S)
-      g.gain.value = peak
-      o.connect(g).connect(ring)
-    }
-    noiseSrc(S, t, end).connect(F(S, 'highpass', 3800, 0.7)).connect(clatter)
-    ring.gain.setValueAtTime(0, t)
-    clatter.gain.setValueAtTime(0, t)
-    const strike = (at: number, amp: number) => {
-      ring.gain.setTargetAtTime(amp, at, 0.002)
-      ring.gain.setTargetAtTime(amp * 0.3, at + 0.008, 0.03)
-      clatter.gain.setTargetAtTime(amp * 0.18, at, 0.001)
-      clatter.gain.setTargetAtTime(0, at + 0.004, 0.008)
-    }
-    const period = 1 / 17
-    for (let at = t; at < t + 3; at += period) strike(at, 1)
-    for (let at = t + 3.45; at < t + 4.9; at += period) strike(at, 1 - 0.6 * ((at - t - 3.45) / 1.45))
-    // Each ring's last strike rings on, the hammer stopped.
-    ring.gain.setTargetAtTime(0, t + 3, 0.12)
-    ring.gain.setTargetAtTime(0, t + 4.9, 0.15)
-  } },
   // The Barker's Call (#1367): the showman's hand bell, rung twice, the octave then the fifth over it. Only a level the barker calls.
   { id: 'barkerBell', lengthS: fixed(1.1), when: (b) => b.barker, render(S, out, t, b) {
     playInstrument(S, out, 'bell', t, 0.25, keyNote(b.key, 0, 2), 0.9)
@@ -678,48 +647,6 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'tuba', t + 0.05, 2.2, keyNote(b.key, 0, -3), 0.6)
     playInstrument(S, out, 'horn', t + 1.4, 1.2, keyNote(b.key, 4, -2), 0.5)
     noise(S, out, t + 0.6, { type: 'bandpass', f: 2400, q: 0.7, a: 1.8, tau: 0.9, peak: 0.22 })
-  } },
-  // The clouds part (#1400): a roar of wind through a band of noise swept up and back down as the cloud sea tears, and a
-  // pressure drop under it, a low sine falling away with a rumble of low noise. Only Sky Harbour's bank.
-  { id: 'cloudTear', lengthS: fixed(3.6), when: (b) => b.biome === 'sky', render(S, out, t) {
-    const roar = F(S, 'bandpass', 280, 0.9)
-    const amp = G(S)
-    roar.connect(amp).connect(out)
-    roar.frequency.setValueAtTime(280, t)
-    roar.frequency.exponentialRampToValueAtTime(1500, t + 1.1)
-    roar.frequency.exponentialRampToValueAtTime(420, t + 3.4)
-    amp.gain.setValueAtTime(0, t)
-    amp.gain.linearRampToValueAtTime(0.8, t + 0.8)
-    amp.gain.setTargetAtTime(0, t + 1.3, 0.6)
-    noiseSrc(S, t, t + 3.6).connect(roar)
-    partial(S, out, t, 34, { a: 0.2, tau: 0.9, peak: 0.7, bend: 2.2, bendTau: 0.7 })
-    noise(S, out, t, { type: 'lowpass', f: 110, q: 0.7, a: 0.35, tau: 0.8, peak: 0.9 })
-  } },
-  // Echo (#1410): a sonar ping, a high sine with a quick bloom, and its faint return off the rock. The mine only.
-  { id: 'echoPing', lengthS: fixed(1.1), when: (b) => b.biome === 'mine', render(S, out, t) {
-    partial(S, out, t, 1660, { a: 0.003, tau: 0.2, peak: 0.7 })
-    partial(S, out, t + 0.36, 1620, { a: 0.02, tau: 0.25, peak: 0.16 })
-  } },
-  // The Singing Geode's hum (#1413): a low drone on the crystal's note and its fifth, swelling as the car comes down the straight. The mine only.
-  { id: 'geodeHum', lengthS: fixed(3.4), when: (b) => b.biome === 'mine', render(S, out, t) {
-    partial(S, out, t, 98, { type: 'triangle', a: 2.2, tau: 0.5, peak: 0.6 })
-    partial(S, out, t, 147, { a: 2.4, tau: 0.45, peak: 0.25 })
-    partial(S, out, t + 0.4, 784, { a: 1.8, tau: 0.4, peak: 0.06 })
-  } },
-  // The geode sings (#1413): a deep resonant note with a long tail, then the crystals down the walls ringing after it, high
-  // glassy partials coming in one after another as the wave runs out across the cavern. The mine only.
-  { id: 'geodeSing', lengthS: fixed(5.5), when: (b) => b.biome === 'mine', render(S, out, t) {
-    partial(S, out, t, 49, { type: 'triangle', a: 0.02, tau: 1.8, peak: 0.8 })
-    partial(S, out, t, 98, { a: 0.01, tau: 1.6, peak: 0.55 })
-    partial(S, out, t, 196, { a: 0.01, tau: 1.2, peak: 0.25 })
-    partial(S, out, t, 271, { a: 0.005, tau: 0.7, peak: 0.12 })
-    noise(S, out, t, { type: 'lowpass', f: 180, q: 0.8, a: 0.01, tau: 0.5, peak: 0.3 })
-    const RING = [1568, 2349, 1976, 2637, 1760, 3136, 2093, 2794]
-    for (let i = 0; i < RING.length; i++) {
-      const at = t + 0.25 + i * 0.28
-      partial(S, out, at, RING[i], { a: 0.002, tau: 0.6, peak: 0.12 * (1 - i * 0.07) })
-      partial(S, out, at, RING[i] * 2.76, { a: 0.002, tau: 0.25, peak: 0.03 })
-    }
   } },
   // The shelf breaks (#1384): a deep boom, the ice splitting in a run of sharp cracks, and a long groan falling under it.
   { id: 'iceBreak', lengthS: fixed(2.6), when: (b) => b.shelfBreak, render(S, out, t) {
@@ -771,6 +698,71 @@ export const RECIPES: readonly Recipe[] = [
     run(S, out, 'glock', t, 0.04, 0.1, b, [7, 9, 11, 14], 2, 0.7)
     playInstrument(S, out, 'bell', t + 0.14, 0.3, keyNote(b.key, 14, 2), 0.6)
     noise(S, out, t, { type: 'bandpass', f: 5000, q: 0.8, a: 0.001, tau: 0.12, peak: 0.35 })
+  } },
+  // The tow (#1891), in the Golden Blimp's fairground metal: the Theme Park's (its world's tow, the blimp's or its carrier's). The catch: the hook's clank on the car (an anvil over a low
+  // thud and the hook's own inharmonic ring), then the cable twanging taut, settling down onto its note, a thin zing over it.
+  { id: 'towGrapple', lengthS: fixed(1.1), when: onTow, render(S, out, t) {
+    hitDrum(S, out, 'anvil', t, 1)
+    partial(S, out, t, 70, { type: 'triangle', a: 0.002, tau: 0.12, peak: 0.5, bend: 1.4, bendTau: 0.04 })
+    for (const [f, tau, peak] of [[340, 0.05, 0.3], [910, 0.09, 0.22], [1530, 0.06, 0.14]]) partial(S, out, t, f, { type: f < 400 ? 'square' : 'sine', a: 0.001, tau, peak })
+    noise(S, out, t, { type: 'bandpass', f: 2200, q: 2, a: 0.0005, tau: 0.015, peak: 0.6 })
+    for (const [n, peak] of [[1, 0.55], [2, 0.3], [3, 0.16]]) partial(S, out, t + 0.03, 98 * n, { type: 'triangle', a: 0.003, tau: 0.42 / n, peak, bend: 1.12, bendTau: 0.06 })
+    partial(S, out, t + 0.03, 2400, { a: 0.004, tau: 0.22, peak: 0.05, bend: 1.25, bendTau: 0.1 })
+  } },
+  // The car hanging on the line: two stick-slip creaks of the hook in its eye (a slow pulse train through a narrow band,
+  // its pulses speeding or slowing as the load shifts) over the cable's low strain. Folded into a loop the tow holds.
+  { id: 'towStrain', lengthS: fixed(3), loopS: fixed(2.4), when: onTow, render(S, out, t) {
+    pour(S, out, t, t + 2.4, { type: 'bandpass', fromHz: 120, toHz: 150, q: 1.2, peak: 0.35, rise: 0.25, fadeTau: 0.08 })
+    for (const [at, len, from, to, bandHz, peak] of [[0.15, 0.6, 38, 52, 640, 1], [1.35, 0.45, 47, 40, 900, 0.7]] as const) {
+      saw(S, out, t + at, len, from, to, [[0.3, peak], [0.8, peak * 0.6], [1, 0]], [[bandHz, 5], [bandHz * 2.1, 7]])
+    }
+  } },
+  // The gondola's hatch: the prize wheel's ratchet as its doors swing, then the stall's bell on the fifth with a glint on
+  // the sixth over it (variant 0, open); shut, three clicks and the latch's thunk (variant 1).
+  { id: 'towHatch', variants: 2, lengthS: fixed(0.8), when: onTow, render(S, out, t, b, v) {
+    const clicks = v ? 3 : 7
+    for (let i = 0; i < clicks; i++) noise(S, out, t + i * 0.035, { type: 'highpass', f: 3000, q: 0.8, a: 0.0003, tau: 0.006, peak: 0.6 * (1 - i * 0.07) })
+    if (v) {
+      const at = t + clicks * 0.035
+      partial(S, out, at, 180, { type: 'triangle', a: 0.001, tau: 0.04, peak: 0.6 })
+      noise(S, out, at, { type: 'bandpass', f: 900, q: 1.5, a: 0.0005, tau: 0.02, peak: 0.4 })
+      return
+    }
+    playInstrument(S, out, 'bell', t + 0.26, 0.3, keyNote(b.key, 7, 1), 0.8)
+    playInstrument(S, out, 'glock', t + 0.3, 0.1, keyNote(b.key, 9, 2), 0.35)
+  } },
+  // The car set down: both bogies' wheels landing on the rails a beat apart, a thump and the rail's ring, a rattle after.
+  { id: 'towSetDown', lengthS: fixed(0.9), when: onTow, render(S, out, t) {
+    for (const [at, amp] of [[0, 1], [0.07, 0.7]]) {
+      hitDrum(S, out, 'tomlo', t + at, amp)
+      for (const [f, tau, peak] of [[620, 0.12, 0.25], [1475, 0.08, 0.15], [2310, 0.05, 0.1]]) partial(S, out, t + at, f, { a: 0.001, tau, peak: peak * amp })
+      noise(S, out, t + at, { type: 'lowpass', f: 300, q: 0.7, a: 0.002, tau: 0.08, peak: 0.6 * amp })
+    }
+    for (let i = 0; i < 4; i++) noise(S, out, t + 0.12 + i * 0.045 + (i % 2) * 0.012, { type: 'highpass', f: 2600, q: 0.8, a: 0.0003, tau: 0.008, peak: 0.25 * (1 - i * 0.18) })
+  } },
+  // The hook let go: its latch clicks, its spring sproings up, and the line whips up and away.
+  { id: 'towRelease', lengthS: fixed(0.8), when: onTow, render(S, out, t) {
+    noise(S, out, t, { type: 'highpass', f: 4000, q: 0.7, a: 0.0003, tau: 0.006, peak: 0.6 })
+    partial(S, out, t + 0.01, 260, { type: 'triangle', a: 0.002, tau: 0.22, peak: 0.45, bend: 0.6, bendTau: 0.07 })
+    partial(S, out, t + 0.01, 520, { a: 0.002, tau: 0.12, peak: 0.18, bend: 0.6, bendTau: 0.07 })
+    hitDrum(S, out, 'whip', t + 0.05, 0.8)
+    sweep(S, out, t + 0.05, 0.35, 900, 4200, 2, 0.3)
+  } },
+  // The Golden Blimp down (#1890): the gondola's thump into the ground, the gasbag's frame crumpling in a run of crinkles
+  // over a falling groan, and its propeller's engine coughing out.
+  { id: 'blimpCrash', lengthS: fixed(2.8), when: (b) => b.biome === 'themePark' && b.boss, render(S, out, t) {
+    hitDrum(S, out, 'kick', t, 1)
+    hitDrum(S, out, 'tomlo', t + 0.02, 0.9)
+    noise(S, out, t, { type: 'lowpass', f: 220, q: 0.7, a: 0.004, tau: 0.45, peak: 0.8 })
+    const rng = createRng(1891)
+    for (let at = 0.02; at < 1.1; at += 0.025 + rng() * 0.06) {
+      noise(S, out, t + at, { type: 'bandpass', f: 1400 + rng() * 3600, q: 2, a: 0.0005, tau: 0.01 + rng() * 0.02, peak: 0.45 * (1 - at / 1.3) })
+    }
+    saw(S, out, t + 0.05, 1.4, 34, 22, [[0.18, 0.5], [1, 0]], [[420, 4]])
+    for (const [at, peak] of [[0.5, 0.7], [0.78, 0.55], [1.15, 0.45], [1.7, 0.3], [2.2, 0.2]]) {
+      noise(S, out, t + at, { type: 'lowpass', f: 380, q: 1.2, a: 0.003, tau: 0.05, peak })
+      partial(S, out, t + at, 62, { type: 'square', a: 0.002, tau: 0.04, peak: peak * 0.25 })
+    }
   } },
   // Countdown: Ready / Set on the tonic, GO an octave up with the fifth and a crash.
   { id: 'countReady', lengthS: fixed(0.35), render(S, out, t, b) {

@@ -16,7 +16,7 @@ import {
   type ArcadeSoundId, type BiomeReverb, type RoarAim, type VoiceState, type WindRamp,
 } from '../sfxDesign'
 import { AMBIENCE_DUCK, ambienceGain, nextAmbienceDetail, type AmbienceDetail, type AmbienceSpec, type AmbienceState } from '../ambience'
-import type { Placement, SfxEngine, UiSound, VoiceStats } from '../sfx'
+import type { Placement, SfxEngine, TowCue, UiSound, VoiceStats } from '../sfx'
 import { AMBIENCE_KIT, type WorldAmbienceDraw } from './ambience'
 import { bakeBank, type Bank } from './bake'
 import { spatial } from '../spatial'
@@ -51,6 +51,8 @@ interface Graph {
   uiRoom: Room
   /** The FRENZY lift's own voice: a loop, never stolen. */
   lift: Voice
+  /** The tow cable's strain (#1891): a loop on its own voice, never stolen. */
+  strain: Voice
   /** The world's ambience bed (#1446): one loop on two voices, half a loop apart and panned apart; never stolen. */
   bed: [Voice, Voice]
   /** The ride wind: looped noise → band-pass → gain, silent until `wind` opens it. */
@@ -92,6 +94,7 @@ let bankSpec: BakeSpec | null = null
 let wanted: string | null = null
 let baking: { key: string; promise: Promise<void> } | null = null
 let liftOn = false
+let strainOn = false
 
 const stats: VoiceStats = { budget: VOICE_BUDGET, live: 0, peak: 0, played: 0, stolen: 0, rejected: 0, ui: 0 }
 /** Every graph's long-lived nodes until disconnected, a fading one's included. */
@@ -123,7 +126,7 @@ const VOICE_NODES = 4
 const ROOM_NODES = 3
 const BUS_NODES = 2 + 2 * ROOM_NODES
 const WIND_NODES = 7
-const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + (g.roar?.nodes.length ?? 0) + VOICE_NODES * (g.voices.length + g.uiVoices.length + g.bed.length + 1)
+const nodesOf = (g: Graph) => BUS_NODES + WIND_NODES + (g.roar?.nodes.length ?? 0) + VOICE_NODES * (g.voices.length + g.uiVoices.length + g.bed.length + 2)
 
 interface Room {
   verb: ConvolverNode
@@ -161,7 +164,7 @@ function ensureGraph(): Graph {
   const wind = createWind(ctx, out)
   graph = {
     ctx, channel: arcadeChannel, biome, out, uiOut, room: gameRoom, voices, uiVoices, uiRoom,
-    lift: createVoice(ctx, out, gameRoom.verb), bed: [createVoice(ctx, out, gameRoom.verb), createVoice(ctx, out, gameRoom.verb)],
+    lift: createVoice(ctx, out, gameRoom.verb), strain: createVoice(ctx, out, gameRoom.verb), bed: [createVoice(ctx, out, gameRoom.verb), createVoice(ctx, out, gameRoom.verb)],
     ...wind,
     roar: ROAR_BIOMES.includes(biome) ? createRoar(ctx, wind.windSrc, out) : null,
   }
@@ -390,13 +393,14 @@ function disposeGraph() {
   if (!g) return
   graph = null
   liftOn = false
+  strainOn = false
   bed.frenzy = false
   bedAimed = -1
   lastClank = -Infinity
   const fade = g.ctx === audioContext() && g.ctx.state !== 'closed'
   const t = fade ? clock() : 0
   const end = t + 2 * STEAL_FADE_S
-  const voices = [...g.voices, ...g.uiVoices, g.lift, ...g.bed]
+  const voices = [...g.voices, ...g.uiVoices, g.lift, g.strain, ...g.bed]
   for (const v of voices) {
     release(v.src)
     try {
@@ -504,7 +508,7 @@ function play(id: ArcadeSoundId, at = 0, variant = 0, rate = 1, db = 0, place: P
     const ui = def.bus === 'ui'
     let t = Math.max(at, now)
     let v: Voice
-    if (loop) v = g.lift
+    if (loop) v = id === 'towStrain' ? g.strain : g.lift
     else {
       const pool = ui ? g.uiVoices : g.voices
       const i = pickVoice(pool, def.prio, t)
@@ -578,18 +582,50 @@ function setLift(on: boolean) {
       const t = v.startedAt
       level.setValueAtTime(0, t)
       level.setTargetAtTime(Math.pow(10, ARCADE_SOUNDS.frenzyLift.db / 20), t, LIFT_FADE_S)
-    } else if (graph?.lift.src) {
-      const { lift } = graph
-      const t = clock()
-      lift.gain.gain.cancelScheduledValues(t)
-      lift.gain.gain.setTargetAtTime(0, t, LIFT_FADE_S)
-      lift.src!.stop(t + LIFT_FADE_S * 8)
-      lift.src = null
-      lift.endsAt = 0
-    }
+    } else if (graph) fadeOutLoop(graph.lift)
   } catch (e) {
     dropSound('frenzy lift', e)
   }
+}
+
+/** A held loop's voice (the lift's, the strain's) fades out and stops. */
+function fadeOutLoop(v: Voice) {
+  if (!v.src) return
+  const t = clock()
+  v.gain.gain.cancelScheduledValues(t)
+  v.gain.gain.setTargetAtTime(0, t, LIFT_FADE_S)
+  v.src.stop(t + LIFT_FADE_S * 8)
+  v.src = null
+  v.endsAt = 0
+}
+
+/** The tow cable's strain (#1891), every frame of a level: on while the car hangs on the line. */
+function setStrain(on: boolean) {
+  if (on === strainOn) return
+  if (on && !bank?.get('towStrain')) return
+  try {
+    if (on) {
+      const v = play('towStrain', 0, 0, 1, 0, null, 0)
+      if (!v) return
+      strainOn = true
+      v.gain.gain.setValueAtTime(0, v.startedAt)
+      v.gain.gain.setTargetAtTime(Math.pow(10, ARCADE_SOUNDS.towStrain.db / 20), v.startedAt, LIFT_FADE_S)
+    } else {
+      strainOn = false
+      if (graph) fadeOutLoop(graph.strain)
+    }
+  } catch (e) {
+    dropSound('tow strain', e)
+  }
+}
+
+const TOW_SOUNDS: Record<TowCue, [ArcadeSoundId, number]> = {
+  grapple: ['towGrapple', 0],
+  hatchOpen: ['towHatch', 0],
+  hatchShut: ['towHatch', 1],
+  setDown: ['towSetDown', 0],
+  release: ['towRelease', 0],
+  crash: ['blimpCrash', 0],
 }
 
 let killsPlayed = 0
@@ -677,11 +713,14 @@ export const arcadeSfx: SfxEngine = {
   overflowRumble: () => void play('overflowRumble'),
   jellyCharge: (charge: number) => void play('jellyCharge', 0, charge > 1 ? 1 : 0),
   jellyPop: () => void play('jellyPop'),
+  tow: (cue, at) => void play(TOW_SOUNDS[cue][0], 0, TOW_SOUNDS[cue][1], 1, 0, at),
+  towStrain: setStrain,
   nodeCount: () => graphNodes,
   killsPlayed: () => killsPlayed,
   voices: () => stats,
   dispose(level) {
     setLift(false)
+    setStrain(false)
     setAmbience(false)
     bed.bossUntil = -Infinity
     // A menu may already have asked for its own sounds: leave those alone, but silence the ride wind.

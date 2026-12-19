@@ -19,6 +19,8 @@ export interface WorldAmbience {
   bed: AmbienceDraw
   /** Exactly `AMBIENCE_DETAILS` of them: the bake indexes them by variant, and a missing one rejects the whole bank. */
   details: readonly [AmbienceDraw, AmbienceDraw, AmbienceDraw]
+  /** The world's own SFX (the gym's catch and fire bell, the mine's echo and geode, the sky's cloud tear): baked into its levels' banks after the shared `RECIPES`, drawn in its chunk, off the shared JS. */
+  sounds?: readonly Recipe[]
   /** The world's cue set (#1447, `biomes/<biome>/cues.ts`), drawn with the same kit; level 1's (`FANFARE`) when left out. */
   cues?: CueSet
 }
@@ -58,7 +60,7 @@ function pulsed(S: SynthCore, from: AudioNode, to: AudioNode, type: OscillatorTy
 }
 
 /** What a world's drawing gets from the engine: the synth's helpers, the ambience's own and the cues' (`cues.ts`). */
-export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, chord, run, note, major, DOMINANT }
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, noiseSrc, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, chord, run, note, major, DOMINANT }
 export type AmbienceKit = typeof AMBIENCE_KIT
 export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 

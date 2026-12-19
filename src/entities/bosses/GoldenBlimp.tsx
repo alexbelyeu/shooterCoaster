@@ -17,7 +17,7 @@ import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
 import { BLIMP_TOW as TOW, BLIMP_HANDOFF, crashDrift, crippledDrop, crippledPitch, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
-import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
+import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
  * Its heading leads the rider's turn by the heading's own lag, so through the finale's helix (a turn every six seconds,
@@ -61,8 +61,6 @@ const BALLOONS_X = -150
 const GONDOLA_ASIDE = 80
 const _dust = new THREE.Vector3()
 
-/** Its gondola's hatch opened or shut (#1889), with `'open'` or `'shut'`. */
-export const BLIMP_HATCH_EVENT = 'blimp:hatch'
 /** Radians the hatch's doors swing out to. */
 const DOOR_OPEN = 1.9
 /** The marquee bulbs' chase in the tell, steps a second. */
@@ -145,7 +143,7 @@ export default function GoldenBlimp(props: BossProps) {
       root.updateMatrixWorld()
       for (const x of DUST_AT) getExplosionPool()?.explode(root.localToWorld(_dust.set(x, -hullR, 0)), LANDING_DUST)
       getExplosionPool()?.explode(root.localToWorld(_dust.set(hullX, 0, 0)), CRASH_BURST)
-      eventBus.emit(BLIMP_CRASH_EVENT)
+      eventBus.emit(BLIMP_CRASH_EVENT, _dust)
     },
     [motion],
   )

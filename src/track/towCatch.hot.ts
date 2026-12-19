@@ -7,7 +7,9 @@ export const BLIMP_GRAPPLE_EVENT = 'blimp:grapple'
 /** The hand-off at the tow's end (#1890), each once by the carrying blimp: the car set down on the rails, the hook let go. */
 export const BLIMP_SET_DOWN_EVENT = 'blimp:setDown'
 export const BLIMP_RELEASE_EVENT = 'blimp:release'
-/** The Golden Blimp, beaten, hitting the ground. */
+/** The Golden Blimp's gondola hatch opened or shut (#1889), with `'open'` or `'shut'`. */
+export const BLIMP_HATCH_EVENT = 'blimp:hatch'
+/** The Golden Blimp, beaten, hitting the ground, with where (a `Vector3`, read at once: it is reused). */
 export const BLIMP_CRASH_EVENT = 'blimp:crash'
 
 /**
