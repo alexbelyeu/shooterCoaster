@@ -63,6 +63,8 @@ export const ROAR = {
   farFloor: 0.3,
   settled: 0.5,
   maxGain: 0.17,
+  /** High-pass under the body: nothing below 30 Hz (the mix target). */
+  floorHz: 45,
   bodyMinHz: 110,
   bodySpanHz: 190,
   washHz: 520,
@@ -72,6 +74,8 @@ export const ROAR = {
   churnDepth: 0.3,
   swirlHz: 0.07,
   swirlDepthHz: 30,
+  /** Each kill dips the roar to `gain` (setTargetAtTime constants, s), holds it `holdS`, then lets it back: the kill reads over the eye. */
+  killDuck: { gain: 0.4, attackS: 0.01, holdS: 0.4, releaseS: 0.3 },
   /** Pan at most this far from the eye's side: a roar that size is never a point. */
   panWidth: 0.5,
   smoothS: 0.3 / 3,
