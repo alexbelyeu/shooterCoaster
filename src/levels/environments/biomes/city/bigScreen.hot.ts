@@ -120,32 +120,23 @@ export function blocksScreen(sight: ScreenSight, d: Vec3Like): boolean {
   return Math.abs(hx * n.z - hz * n.x) <= BIG_SCREEN.width / 2 + margin && Math.abs(hy) <= BIG_SCREEN.height / 2 + margin
 }
 
+/** Added to a drone's distance while it hides the screen: past any `FEED_RANGE`, so it loses to every clear drone. */
+const BLOCKED = 1e4
+
 /** The nearest drone in `drones[0..count)` that can film the car, or -1; one hiding the screen in view (`sight`) only as a last resort. */
 export function pickDrone(car: CarFrame, drones: readonly DroneSample[], count: number, sight: ScreenSight | null = null): number {
   let best = -1
   let bestR = Infinity
-  let blocked = -1
-  let blockedR = Infinity
   for (let i = 0; i < count; i++) {
     const d = drones[i]
     if (!canFilm(car, d)) continue
-    const r = distance(car.position, d)
-    if (sight !== null && blocksScreen(sight, d)) {
-      if (r < blockedR) {
-        blocked = i
-        blockedR = r
-      }
-    } else if (r < bestR) {
+    const r = distance(car.position, d) + (sight !== null && blocksScreen(sight, d) ? BLOCKED : 0)
+    if (r < bestR) {
       best = i
       bestR = r
     }
   }
-  return best >= 0 ? best : blocked
-}
-
-function clearPick(car: CarFrame, drones: readonly DroneSample[], count: number, sight: ScreenSight): boolean {
-  const i = pickDrone(car, drones, count, sight)
-  return i >= 0 && !blocksScreen(sight, drones[i])
+  return best
 }
 
 function indexOf(drones: readonly DroneSample[], count: number, id: string): number {
@@ -168,7 +159,7 @@ export function stepFeed(
     const shot = shotId === feed.droneId
     const at = shot ? -1 : indexOf(drones, count, feed.droneId)
     const held = at >= 0 && now - feed.since >= HOLD_SECONDS
-    const tired = held && (!canFilm(car, drones[at]) || (sight !== null && blocksScreen(sight, drones[at]) && clearPick(car, drones, count, sight)))
+    const tired = held && (!canFilm(car, drones[at]) || (sight !== null && blocksScreen(sight, drones[at]) && !blocksScreen(sight, drones[pickDrone(car, drones, count, sight)])))
     if (at < 0 || tired) {
       feed.droneId = null
       feed.cuts += 1
