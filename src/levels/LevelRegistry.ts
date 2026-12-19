@@ -673,8 +673,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats, ghost lanterns and skeletons in a haunted mine',
     order: 10,
     biome: 'mine',
-    // 178 bats (12 of them roosting, each shot asleep for QUIET; 124 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4285) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)
-    maxScore: 178 * 15 + 12 * 10 + 124 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
+    // 192 bats (12 of them roosting, each shot asleep for QUIET; 138 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4635) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)
+    maxScore: 192 * 15 + 12 * 10 + 138 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines
@@ -687,7 +687,7 @@ const LEVELS: LevelConfig[] = [
     // Wyrm (#1337), blind, striking at the rider's echoes round the helix.
     // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
-    // circle, and a few more through the Wyrm's fight; more than the player can shoot (#1058). The miners and the ghosts
+    // circle, and a ring every three seconds through the Wyrm's fight to its end (#1345); more than the player can shoot (#1058). The miners and the ghosts
     // they free leave more alive in the drift and over the lake, so those flocks fly wider (`challenge` bunching, #1339). Two roosts (#1610) hang
     // under the drift's sets ahead as the car runs it (9 and 19 s; at 11 and 15 s their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
     ...withWavesAt(withWavesAt(paceLevel({
@@ -720,7 +720,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12, echo: true },
       ],
       boss: 'mineWyrm',
-    }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1, echo: true }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
+    }), [41, 44, 47, 50, 53, 56], { type: 'bat', count: 7, formation: 'ring', formationSpread: 6, weight: 1, echo: true }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
     starThresholds: [0.25, 0.55, 0.85],
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
     environment: { hasTrees: false, hasWater: false },
