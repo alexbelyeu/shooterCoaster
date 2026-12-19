@@ -22,7 +22,7 @@ import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perc
 import { aimAtRider, flatForward } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
-  YETI_PERCH, YETI_RISE, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
+  YETI_PERCH, YETI_RISE, YETI_WADE, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
   openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
@@ -87,19 +87,19 @@ function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS:
 }
 
 /**
- * Its chest in sight of the rider's eye and its head at most `top` up the frame (1 is the top edge) for the rider's look
+ * Its fists at rest in sight of the rider's eye (the lowest it is shot at; wading, #2005) and its head at most `top` up the frame (1 is the top edge) for the rider's look
  * and FOV now: a ridge behind a valley wall, or one up a wall over the rider, is passed over for one in view (#937).
  */
 function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, top: number, nearer = 0): boolean {
   const ground = groundFn(x, z)
   camera.getWorldDirection(_look)
   const tanHalfFov = Math.tan(((camera as THREE.PerspectiveCamera).fov ?? 60) * (Math.PI / 360))
-  const rise = ground + YETI_BODY.head[1] - _cam.y
+  const rise = ground - YETI_WADE + YETI_BODY.head[1] - _cam.y
   const pitch = Math.asin(_look.y)
   const away = Math.hypot(x - _cam.x, z - _cam.z)
   return underFrameTop(rise / away, pitch, tanHalfFov * top)
     && (nearer <= 0 || underFrameTop(rise / Math.max(away - nearer, 1), pitch, tanHalfFov * YETI_ROAM.holdTop))
-    && sightClear(groundFn, _cam.x, _cam.y, _cam.z, x, ground + YETI_BODY.chest[1], z)
+    && sightClear(groundFn, _cam.x, _cam.y, _cam.z, x, ground - YETI_WADE + YETI_BODY.fistRest[1], z)
 }
 
 /** Its spot within `YETI_ROAM.viewAngle` of where the rider looks, and its head at most `top` up the frame. */
@@ -416,7 +416,7 @@ export default function Yeti(props: BossProps) {
       // On the snow under its feet, not on a crest under its middle.
       const centre = groundFn(x, z)
       const ground = Math.max((centre + groundFn(x + 112 * cy, z - 112 * sy) + groundFn(x - 112 * cy, z + 112 * sy)) / 3, centre - 60)
-      if (!boarding) y = ground + riseOffset(age) + lift + toppleSink(sinceDefeat)
+      if (!boarding) y = ground - YETI_WADE + riseOffset(age) + lift + toppleSink(sinceDefeat)
       root.scale.setScalar(scale)
       root.rotation.order = 'YXZ'
       root.rotation.y = sim.yaw

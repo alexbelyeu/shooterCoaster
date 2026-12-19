@@ -155,6 +155,8 @@ async function run(browser, url) {
         bossCentre: boss.exposed.reduce((m, e) => (e.open && e.onScreen ? Math.min(m ?? 1, Math.max(Math.abs(e.ndcX), Math.abs(e.ndcY))) : m), null),
         bossAimAt: boss.exposed.filter((e) => e.open).map((e) => [e.ndcX, e.ndcY].map((v) => Math.round(v * 100) / 100)),
         bossTell: boss.stage === 'incoming',
+        // #2005: how tall the boss's body stands on screen (CSS px, its projected box clipped to the viewport).
+        bossPx: boss.box ? Math.round(Math.max(0, Math.min(boss.box.maxY, innerHeight) - Math.max(boss.box.minY, 0))) : null,
       }
       // Ring the Bell (#1368): a firing review rings the bell as soon as the pad is in view, so the sheet shows the shells.
       const striker = t.striker()

@@ -154,6 +154,13 @@ describe('bossAim (#1749)', () => {
     expect(bossAim(samples, bossFraming(samples, 41.5))?.centralShare).toBe(0)
     expect(bossAim(samples, null)).toBeNull()
   })
+
+  it('keeps the tallest the body stood in each window and the fight (#2005)', () => {
+    const samples = [0, 0.5, 1, 1.5].map((t, i) => ({ t: 40 + t, bossStage: 'active', bossFramed: true, bossOpen: i < 2 ? 'fist-l' : 'chest', bossCentre: 0.2, bossPx: [120, 180, 260, 90][i] }))
+    const a = bossAim(samples, bossFraming(samples, 42))
+    expect(a?.windows.map((w) => w.largestPx)).toEqual([180, 260])
+    expect(bossAimSummary(a!)).toBe('open part central 100% of the fight; 2 of 2 windows mostly central; worst 100% at 40.0 s (fist-l); largest 260 px tall')
+  })
 })
 
 describe('bossFraming', () => {

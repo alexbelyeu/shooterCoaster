@@ -131,9 +131,15 @@ export const YETI_BODY_GEO = mergePainted([
   ...tuftCoat(18, [0, 645, 110], [146, 48, 58], 44, { from: 0.35, to: 0.7, droop: 0.7, split: -2 }),
 ])
 
+/**
+ * Its fog: a tenth of the scene's (#2005). It fights 1,000+ ahead through level 4's snow haze, which faded it to a pale
+ * ghost against the pale sky at the enemies' 0.6; nearly clear of it, its navy shading and blue face read solid.
+ */
+const YETI_FOG = 0.1
+
 export const YETI_FUR_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.9, flatShading: true }),
-  { color: '#bfe6ff', intensity: 0.7, power: 2.4 },
+  { color: '#bfe6ff', intensity: 0.7, power: 2.4, fog: YETI_FOG },
 )
 
 /** Head about its neck; +z its face. */
@@ -177,12 +183,12 @@ export const YETI_CHEST_GEO = mergePainted([
 
 export const YETI_CHEST_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: '#1a5a88', emissiveIntensity: 0.4 }),
-  { color: '#bfe6ff', intensity: 0.5, power: 2.2 },
+  { color: '#bfe6ff', intensity: 0.5, power: 2.2, fog: YETI_FOG },
 )
 
 export const YETI_CHEST_EXPOSED_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, emissive: '#5fd8ff', emissiveIntensity: 2 }),
-  { color: '#e0f6ff', intensity: 1, power: 2 },
+  { color: '#e0f6ff', intensity: 1, power: 2, fog: YETI_FOG },
 )
 
 export const SNOWBALL_GEO = new THREE.IcosahedronGeometry(44, 1).deleteAttribute('uv')

@@ -75,11 +75,15 @@ export const SCORPION_TAIL = {
 
 export const YETI_BODY = {
   shoulder: [215, 680, 0] as const,
-  /** +x side (mirrored): hanging, raised in a roar, wound up behind its head, thrown forward. */
+  /**
+   * +x side (mirrored): hanging, raised before its chest in a roar, wound up behind its shoulder, thrown forward. The roar
+   * holds them at its chest and the wind-up at its shoulder, not over its head (#2005): raised overhead they stood at the
+   * top of the rider's frame for half of each first-phase window, so the open fists were off the middle of the view.
+   */
   fistRest: [300, 330, 90] as const,
-  fistRoar: [360, 860, 40] as const,
-  fistBack: [170, 900, -150] as const,
-  fistForward: [180, 640, 300] as const,
+  fistRoar: [330, 560, 170] as const,
+  fistBack: [220, 720, -170] as const,
+  fistForward: [180, 560, 300] as const,
   elbowOut: 70,
   elbowBack: 50,
   upperArmRadius: 62,

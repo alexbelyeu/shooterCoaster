@@ -46,6 +46,12 @@ export const YETI_RISE = {
   sinkDepth: 260,
 } as const
 
+/**
+ * How deep it stands in the drifts (#2005): level 4's fight puts it on the valley floor at the rider's eye height, so its
+ * fists stood in the top third of the frame; thigh-deep, the open fists are in its middle.
+ */
+export const YETI_WADE = 170
+
 /** Holds a ridge until the rider is about to pass it, loses sight of it (`unseenS`) or `holdS` is up, then lopes to the next. */
 export const YETI_ROAM = {
   holdS: 10,
