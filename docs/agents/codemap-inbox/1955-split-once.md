@@ -1,1 +1,0 @@
-- `src/entities/enemies/`: `EnemySpawner.tsx` counts a `split` (`joinEnemy.ts` `splitEnemy`) only for ids not already joined this run (`unjoinedIds`, `joinEnemy.test.ts`), so a split sent twice (a mount effect under React StrictMode in dev, #1955: the toucan clutch) counts once.
