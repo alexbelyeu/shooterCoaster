@@ -5,6 +5,7 @@ import Crow from '@/entities/enemies/Crow'
 import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { __BIOME__ } from '.'
 import { ambience } from './ambience'
+import { cues } from './cues'
 
 /**
  * __NAME__'s chunk (#862): its biome, the starter roster's enemies and what ShaderWarmup compiles for them (#1188). Each enemy and the
@@ -15,7 +16,7 @@ export const world: World = {
   enemies: { balloon: Balloon, crow: Crow },
   bosses: {},
   warmup: [...BIRD_WARMUP],
-  ambience,
+  ambience: (kit) => ({ ...ambience(kit), cues: cues() }),
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }
