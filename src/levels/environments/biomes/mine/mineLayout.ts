@@ -1,5 +1,5 @@
 import type { ArcTable } from '@/track/arcLength'
-import { roostSpec, type RoostSpec } from '@/entities/enemies/batRoost'
+import { roostSpec, type RoostSpec } from '@/entities/spawning/roost'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import { sampleAtOrAfter } from '@/track/setPieces'

@@ -1,0 +1,1 @@
+- `src/entities/enemies/`: an enemy's slip-away clock is pure `slipStep` / `SlipClock` in `slipAway.hot.ts` (`useSlipAway` only supplies the rider's sight and the boss state); `MAT_DIVE` is in `ratMotion.hot.ts`. Level 6's crash-pad `Rat` keeps two clocks, one while it sits and its run's own, so a rat flipped late lands with a whole dive window (#1552, `slipAway.test.ts`).

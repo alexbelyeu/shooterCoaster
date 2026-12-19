@@ -211,9 +211,11 @@ When level1 is in the run, a `pickup` step checks its 2–4 weapon pickups (`pic
 (spread) with time frozen and shoots it with a real bullet: `weaponState()` must report the spread gun, the next pull must
 count 3 shots and draw 3 bullets, and `level1-pickup.png` holds the tinted tracer with the `.hud-weapon` badge clear of the HUD;
 the pickup must hold through a pause, expire on game time, and a restart must bring back the blaster and every pickup.
-A `split` step (nightly, level1; #1608, #1635) runs the level on until a balloon animal is shootable well inside the frame, pops it
-(`popBalloonAnimal()`) and freezes game time 0.5 s after its loose balloons come out (`looseBalloons()`): all three must be out
-and on screen in `level1-split.png`.
+A `split` step (nightly, level1; #1608, #1635) rides the level in settled steps (`rideRate` 1; 1 s steps until a balloon animal is on
+screen, then 0.1 s) until one is shootable well inside the frame, pops it (`popBalloonAnimal()`) on a settled frame, holds game time
+until its loose balloons are all out (`looseBalloons()`) and freezes 0.5 game seconds after the pop: all three must be out and on screen
+in `level1-split.png`. On the settled grid every run pops the same animal at the same level time (16.3 s) and freezes at the same
+moment; its earlier wall-time polling at a 3× clock drifted by up to a second and lost the bunch off screen in 2 of 5 runs (#1917).
 For each level with a Night Ride in the run (`STEP_LEVELS.night`: level1 to level6, level8 and level9; #829, #880, #994, #1296), a `night` step (nightly)
 rides it (`startLevel(id, seed, 'night')`, `variant()`) to the ride step's moment: the run must be `night`, the sky band (top 30%)
 dark (`NIGHT_CHECK.maxSkyLuma`), the enemies as readable as the ride's probe asks (`<id>-night-enemy.png`) and the scene inside

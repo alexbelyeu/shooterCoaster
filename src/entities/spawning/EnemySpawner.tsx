@@ -52,7 +52,8 @@ import { CARRION_GROUND } from '../enemies/carrion.hot'
 import { darkFloorSlots, placeOnDarkFloor, type EnemyFloor, type FloorSlot } from './darkFloor'
 import { perchSlots, placeOnPerch, type PerchSlot, type PerchSpec } from './perch'
 import type { PlacedSlip, SlipSlot } from './slipSpec'
-import type { Roost, RoostSpec } from '../enemies/batRoost'
+import type { Roost } from '../enemies/batRoost'
+import type { RoostSpec } from './roost'
 import { lastShot } from '@/combat/hitFeedback'
 import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type SpillSlot, type SpillSource } from './spill'
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
@@ -424,6 +425,16 @@ export default function EnemySpawner({
     [trackTable, rideSpeeds, waves, boss?.at, trackScale],
   )
 
+  const [generation, setGeneration] = useState(0)
+  // Each roost wave's roost (#1610), fresh for every run as its bats remount, hung as its wave comes (`placeMembers`).
+  const roosts = useMemo(() => {
+    const byWave = new Map<number, Roost>()
+    waves.forEach((w, i) => {
+      if (w.roost && roost) byWave.set(i, roost.create(w.count))
+    })
+    return byWave
+  }, [waves, roost, runSeed, generation])
+
   const placeMembers = useCallback(
     (table: ArcTable, wave: EnemyWave, ride: RideAhead, members: SpawnedEnemy[], riderIndex: number, camera: Vec3): [string, Placed][] => {
       // A shark's circle, clear of the rails, the stacks and the shore (#922), for a trackside shoal or a formation line (#1186):
@@ -437,7 +448,7 @@ export default function EnemySpawner({
       }
       if (members[0]?.roostSlot !== undefined) {
         if (!roost) throw new Error("a roost wave needs the biome's roost")
-        const placed = roost.place(table, riderIndex, members.length)
+        const placed = roost.hang(roosts.get(members[0].waveIndex)!, table, riderIndex, roosts.values(), lastShot.serial)
         return members.map((e, i) => [e.id, { position: toVector3(placed[e.roostSlot!] ?? placed[i]), scale: roost.scale }])
       }
       if (members[0]?.floorSlot) {
@@ -522,7 +533,7 @@ export default function EnemySpawner({
         return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id), scale: wave.scale }]
       })
     },
-    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, breakOut, bridge, pads, trackScale, spill, surf, planWake],
+    [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, roosts, breakOut, bridge, pads, trackScale, spill, surf, planWake],
   )
 
   const placeWave = useCallback(
@@ -628,7 +639,6 @@ export default function EnemySpawner({
   /** Enemies the spawner itself mounted mid-run (`joinEnemy`): numbers their ids apart from split-off targets'. */
   const mountedJoins = useRef(0)
 
-  const [generation, setGeneration] = useState(0)
   const runRef = useRef(runId)
   const firstWaveAnnounced = useRef(phase === 'playing')
   // Each spotter wave's squad (#1404), fresh for every run (a restart too) as its drones remount, its sweep seeded from the run and the wave.
@@ -643,14 +653,6 @@ export default function EnemySpawner({
     return byWave
   }, [waves, runSeed, generation, dealSquad])
   useEffect(() => recordE2ESquads(squads), [squads])
-  // Each roost wave's roost (#1610), fresh for every run as its bats remount; shots already fired never wake it.
-  const roosts = useMemo(() => {
-    const byWave = new Map<number, Roost>()
-    waves.forEach((w, i) => {
-      if (w.roost && roost) byWave.set(i, roost.create(w.count, lastShot.serial))
-    })
-    return byWave
-  }, [waves, roost, runSeed, generation])
 
   // Each merge wave's flock (#1401, thunderheads), fresh for every run as its puffs remount.
   const flocks = useMemo(() => waves.map((w) => (w.merge ? createFlock() : undefined)), [waves, runSeed, generation])
