@@ -7,10 +7,7 @@ import type { KillSound } from '@/audio/sfxDesign'
 import type { Vec3 } from '@/utils/vec3'
 import { DUST_CHALK, DUST_DARK, DUST_GREY, DUST_LIGHT, REPAIR_BODY, REPAIR_GLOW } from '@/entities/enemies/enemyPalette'
 
-/**
- * `chunk` layers draw in the lit chunk mesh, `dust` as soft round puffs that face the camera, grow and thin out (sand,
- * smoke: never a hard edge, #2006); every other shape is a stretched unlit box.
- */
+/** `chunk` layers draw in the lit chunk mesh, `dust` as soft camera-facing puffs (#2006); every other shape is a stretched unlit box. */
 export type ParticleShape = 'spark' | 'mote' | 'confetti' | 'feather' | 'drop' | 'chunk' | 'dust'
 
 export interface DeathLayer {

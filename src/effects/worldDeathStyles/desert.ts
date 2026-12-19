@@ -21,10 +21,7 @@ export const SAND_BURST_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
-/**
- * The dune slip's front (#2006): billows of dust rolling off the pouring sand and streams of grains falling back into
- * it, at the slide's scale. No clods: nothing flat or hard-edged the size of the slide (`DuneSlip.tsx`).
- */
+/** The dune slip's front (`DuneSlip.tsx`): dust billows and falling grains at the slide's scale, no clods (#2006). */
 export const DUNE_SLIDE_DUST_STYLE: DeathStyle = {
   layers: [
     layer({ shape: 'dust', count: 16, colors: ['#e9cf98', '#d4b36a', '#c9a46a', '#b8915c'], speed: [6, 26], up: 12, drag: 1.4, gravity: -3, size: 10, spin: 0.8, hold: 0.4 }),

@@ -36,10 +36,7 @@ import {
 const GLOW_GEO = new THREE.BoxGeometry(1, 1, 1)
 const CHUNK_GEO = new THREE.DodecahedronGeometry(0.6, 0)
 
-/**
- * The dust puffs (#2006): one quad each, turned to face the camera in the vertex shader (never seen edge-on), a soft
- * lobed disc with no hard edge, lit from above, in the scene's fog. `aDust` is each puff's opacity and its turn.
- */
+/** Dust puffs (#2006): a quad turned to face the camera in the vertex shader (never edge-on); `aDust` is its opacity and turn. */
 const dustVertex = /* glsl */ `
   attribute vec2 aDust;
   varying vec2 vUv;
