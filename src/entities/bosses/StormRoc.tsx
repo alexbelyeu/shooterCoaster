@@ -72,9 +72,8 @@ const _dive: DiveState = { k: 0, tell: false, diving: false }
 const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
 const TALON = new THREE.Vector3(...ROC_CARRY.talon)
-const HANGAR = new THREE.Vector3(...ROC_LAYOUT.hangar)
 const _hangar = new THREE.Vector3()
-const LAUNCH: WaveRelease = { at: _hangar, seconds: ROC_LAUNCH.flyOutS }
+const LAUNCH: WaveRelease = { at: _hangar, extra: ROC_LAUNCH.extra }
 
 interface Bolt {
   id: string
@@ -351,7 +350,7 @@ export default function StormRoc(props: BossProps) {
       root.updateMatrixWorld(true)
       if (fighting && age >= sim.nextLaunch) {
         sim.nextLaunch = age + ROC_LAUNCH.everyS
-        root.localToWorld(_hangar.copy(HANGAR))
+        root.localToWorld(_hangar.fromArray(ROC_LAUNCH.hangar))
         eventBus.emit(ROC_LAUNCH.event, LAUNCH)
       }
 

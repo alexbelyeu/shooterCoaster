@@ -753,8 +753,8 @@ export default function EnemySpawner({
     if (!releaseEvents) return
     const offs = releaseEvents.split('|').map((event) => {
       const onRelease = (e: unknown) => {
-        const { at, seconds } = e as WaveRelease
-        released.current.set(event, { at: { x: at.x, y: at.y, z: at.z }, seconds })
+        const { at, extra } = e as WaveRelease
+        released.current.set(event, { at: { ...at }, extra })
       }
       eventBus.on(event, onRelease)
       return () => eventBus.off(event, onRelease)

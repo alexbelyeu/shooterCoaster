@@ -10,7 +10,7 @@ describe('releasedEntry', () => {
     expect(releasedEntry(entry, { at })).toEqual({ from: at, spin: 0.5, seconds: ENTRY_SECONDS + ENTRY_STAGGER })
   })
 
-  it("flies out over the release's seconds, the member's stagger kept on top", () => {
-    expect(releasedEntry(entry, { at, seconds: 3 }).seconds).toBeCloseTo(3 + ENTRY_STAGGER)
+  it("flies out the release's extra seconds longer, the member's stagger kept", () => {
+    expect(releasedEntry(entry, { at, extra: 0.6 }).seconds).toBeCloseTo(ENTRY_SECONDS + 0.6 + ENTRY_STAGGER)
   })
 })

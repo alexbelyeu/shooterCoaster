@@ -225,8 +225,6 @@ export const ROC_LAYOUT = {
   wingGem: [236, 0, 34],
   /** The storm core, caged in the open middle of its central cell. */
   chestGem: [0, 0, 40],
-  /** The front of its central cell's open middle, under the core: its kite raiders launch out of there. */
-  hangar: [0, -30, 130],
 } as const
 
 /** Ball lightning: a 20-point kill each; ~8 fit in its fight, the cap is what the server allows. */
