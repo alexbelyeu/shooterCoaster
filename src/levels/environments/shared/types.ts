@@ -1,10 +1,9 @@
-import type { TrackParams } from '@/types/level'
 import type { ComponentType } from 'react'
 import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import type { DarkSectionSpec, LevelMechanics, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { DarkSectionSpec, LevelMechanics } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
@@ -71,33 +70,15 @@ export interface BiomeFeaturesProps {
   heightFn: HeightFunction
   groundFn: HeightFunction
   track: ArcTable
-  /** The ride's speeds (`rideModel`), for biome events timed on the ride (Ocean's whale). */
+  /** The ride's speeds (`rideModel`), for biome events timed on the ride. */
   speeds: RideSpeeds
-  /** The level's whale breach (`environment.whale`), when it asks for one (Ocean's Features). */
-  whale?: WhaleBreachSpec
-  /** The level's Maelstrom (`environment.maelstrom`), when it has one (Ocean's Features). */
-  maelstrom?: MaelstromSpec
-  /** The level's Rogue Wave (`environment.rogueWave`), when it asks for one (Ocean's Features). */
-  rogueWave?: RogueWaveSpec
-  /** Level 10's Ghost Shift (#1411, `environment.ghostShift`): the cavern's dead lanterns and machines start as the car enters it, not in Boss Rush (Mine's Features). */
-  ghostShift?: boolean
-  /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
-  seaArch?: SeaArchSpec
-  /** Level 8's Overgrowth (#1415, `LevelConfig.overgrowth`): creepers across the rails (Jungle's Features). */
-  overgrowth?: boolean
-  /** Level 9's Slip the Moorings (#1399, `environment.moorings`): the airship's shackles and cargo, not in Boss Rush (Sky's Features). */
-  moorings?: boolean
-  /** Level 8's Shut the falls (#1416, `LevelConfig.sluice`): the sluice gate on the falls' lip and the shrine behind them, on the day ride only (Jungle Ruins' Features). */
-  sluice?: boolean
-  /** When the level's clouds part (`environment.cloudParting`), when it asks for it (Sky's Features). */
-  cloudParting?: TrackParams
   /** The track's breakable spans (`breakableSpans`, #1498): the sky's Features leaves the islands the Kite Fortress carries off to it (#1531). */
   breakableSpans?: readonly { from: number; to: number }[]
-  /** Level 8's rope bridge (#1417), mounted when a wave rides it, never in Boss Rush (Jungle Ruins' Features): the track fraction its cut closes at, the jump's booster. */
-  ropeBridge?: number
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */
   darkSections?: readonly DarkSectionSpec[]
   atmosphere: AtmosphereConfig
+  /** The configs of the mechanics this run mounts (`mountedConfigs`), for Features that draw a mechanic's static dressing in their own mesh. */
+  mechanics: LevelMechanics
   /** The scene fog's modifiers, for biome events that pull it in (the volcanic eruption publishes `fog.eruption`). */
   fog: FogModifiers
 }

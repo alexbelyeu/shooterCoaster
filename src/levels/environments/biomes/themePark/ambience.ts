@@ -1,5 +1,6 @@
 import type { AmbienceKit, WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import type { SynthCore } from '@/audio/scrim/synth'
+import { sounds } from './sounds'
 
 /** Iron wheels over rail joints, far off. Drawn here, not in the engine's kit, so only the worlds that use it download it (the shared JS budget). */
 function railClatter({ noise }: AmbienceKit, S: SynthCore, out: AudioNode, t: number, d: number, peak: number) {
@@ -36,5 +37,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
       // A knot of talk by a queue.
       (S, out, t) => babble(kit, S, out, t, t + 1.4, 0.7, 0.13),
     ],
+    sounds: sounds(kit),
   }
 }

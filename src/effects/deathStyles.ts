@@ -375,6 +375,16 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 1.9, scale: 1.3, lift: 0, flash: 6, flashColor: '#ffe27a', sound: 'zap',
   },
+  // A sky manta shot down (#1344): it folds and drops into the clouds, a white puff where it was, teal and gold scraps falling
+  // through the hole and its glowing wingtips sparking out.
+  skyManta: {
+    layers: [
+      layer({ shape: 'mote', count: 22, colors: ['#ffffff', '#fff0e2', '#e8e2f0'], glow: 1.15, speed: [15, 60], up: 8, drag: 2.6, gravity: -3, size: 8, hold: 0.5 }),
+      layer({ shape: 'chunk', count: 8, colors: ['#14606a', '#1d7a84', '#f2d68a'], speed: [15, 50], up: 5, drag: 0.5, gravity: 200, size: 7, spin: 5, hold: 0.8 }),
+      layer({ shape: 'spark', count: 12, colors: ['#ffc93a', '#fff0b0'], glow: 2.6, speed: [40, 110], drag: 3, gravity: 60, size: 1.8 }),
+    ],
+    lifetime: 2.2, scale: 1.4, lift: 0, flash: 4, flashColor: '#ffd77a', sound: 'flutter',
+  },
   toucan: {
     layers: [
       layer({ shape: 'feather', count: 24, colors: ['#141216', '#26222c', '#f7d43a'], glow: 1, speed: [25, 80], up: 10, drag: 3.2, gravity: 14, size: 7, spin: 7, hold: 0.65 }),

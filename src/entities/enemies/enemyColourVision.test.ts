@@ -109,6 +109,7 @@ const ENEMIES: Read[] = [
   enemy('ghostLantern', 'ghostLantern', 'mine', A.GHOST_MAT, P.GHOST_IRON, glowColour(0, hex(P.GHOST_GLOW), 1.5), P.GHOST_GLOW),
   enemy('skeletonMiner', 'skeletonMiner', 'mine', A.MINER_MAT, P.MINER_BONE, P.MINER_HELMET, glowColour(0, hex(P.MINER_LAMP), 2)),
   enemy('stormPuff', 'stormPuff', 'sky', A.PUFF_MAT, P.PUFF_BODY, P.PUFF_BELLY, A.PUFF_BOLT_MAT),
+  enemy('skyManta', 'skyManta', 'sky', A.KITE_MAT, P.MANTA_BACK, P.MANTA_BELLY, P.MANTA_EDGE),
   enemy('hoverDrone', 'hoverDrone', 'city', A.DRONE_MAT, P.DRONE_BODY, P.DRONE_DOME, glowColour(0, hex(P.DRONE_GLOW), 1.8)),
   enemy('billboardBot', 'billboardBot', 'city', A.BOT_MAT, P.DRONE_BODY, glowColour(0, hex(P.BOT_FACE), 1.8)),
   enemy('repairDrone', 'repairDrone', 'city', A.REPAIR_MAT, P.REPAIR_BODY, glowColour(0, hex(P.REPAIR_GLOW), 1.8)),

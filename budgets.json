@@ -1,22 +1,22 @@
 {
   "_comment": "Guardrail budgets enforced by CI. Only the Director may raise these, with a DECISIONS.md entry explaining why.",
-  "jsTotalGzipKB": 817,
+  "jsTotalGzipKB": 825,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 321,
   "worldChunkGzipKB": {
-    "_comment": "Each world's own chunk (world-<biome>-*.js, #862), held on its own (#1509): a set piece that stays in its world passes on its world's room. Set 4 Dec 2026 from main's measure rounded up, plus ~2 KB for each open #1347 build issue of that world's level (docs/levels/<id>.md 'Build issues'). jsTotalGzipKB is their sum plus sharedJsGzipKB (bundleBudgets.test.ts).",
-    "themePark": 23,
+    "_comment": "Each world's own chunk (world-<biome>-*.js, #862), held on its own (#1509): a set piece that stays in its world passes on its world's room. Set 4 Dec 2026 from main's measure rounded up, plus ~2 KB for each open #1347 build issue of that world's level (docs/levels/<id>.md 'Build issues'). jsTotalGzipKB is their sum plus sharedJsGzipKB (bundleBudgets.test.ts). Raised by the Director on 2026-12-18 (#1951) for the finished PRs waiting on them, from main's measure (b6cce197+, after #1682) plus each PR's own: themePark 24 (#1922, +0.4), jungle 32 (#1875 +1.9, #1909 +0.25, #1765 +0.7), sky 31 (#1897 +1.5, #1765 +0.6), volcanic 29 (#1765 +0.5), mine 29 (#1817, +1.7 on main's 26.3); sharedJsGzipKB lowered 531 -> 528 (main 526.3 after #1682, plus #1594's ~0.5). Raised again on 2026-12-18 (#1953) for #1765's world cues: gym 51 (main 49.5 after #1950, +0.6), ocean 27 (main 26.0, +0.6).",
+    "themePark": 24,
     "desert": 26,
-    "ocean": 26,
+    "ocean": 27,
     "arctic": 24,
-    "volcanic": 28,
-    "gym": 50,
+    "volcanic": 29,
+    "gym": 51,
     "city": 24,
-    "jungle": 29,
-    "sky": 28,
-    "mine": 28
+    "jungle": 32,
+    "sky": 31,
+    "mine": 29
   },
-  "sharedJsGzipKB": 531,
+  "sharedJsGzipKB": 528,
   "playerFrameMs": {
     "_comment": "Real players' frame times from telemetry (#373), held by the studio-health watchdog (scripts/playerTelemetry.cjs): a level whose median phone-session p95 frame time over 24 h (3+ sessions) is above touchP95 gets a studio-health issue. 33.4 ms: the VISION bar is 60 fps on a mid-range phone, and a p95 past two vsyncs means visible stutter.",
     "touchP95": 33.4
@@ -62,7 +62,7 @@
     }
   },
   "scene": {
-    "_comment": "Per-level ceilings checked by the smoke (#188): drawCalls at the ride screenshot (camera-dependent: +20% over the higher of two runs on 2026-10-31; level4 and level5 hold the VISION bar of 250, #260), scene and track (objects named track*) objects and triangles from sceneStats() (camera-independent: +15%). knownOver: \"#<open issue>\" turns a failure into a warning until that issue lands. Since #925 a target counts only when the rider can shoot it (`sight()`: in view, readable, in sight) on a run played as a player (3 hits a game second), and `bossFramedShare` is the least share of the boss fight with a shootable weak point. Levels 1–5 re-set on 2026-11-23 from their first CI run under that count (seed 1337): the longest gap +1 s and the share +2 points up to the next 5% (both a little more where two runs differed), the boss floor 5 points under, down to the next 5%, so nothing gets worse; the targets are 3 s, 10% and 0.6 (#937). title (#376): the title scene, its drawCalls at the two title screenshots, objects and triangles; raised by the Director on 2026-11-09 for the title world (#436 → #454 / #459, DECISIONS \"Week 4\"): 140 / 130 / 60 000 are ceilings for a dense instanced park, not targets (was 114 / 89 / 11 356 = the 7 Nov scene +20% / +15%). level1 (200: the lift hill's balloon rings in the 10 s shot, #955) and level3 (98: the Ocean ride's first lift looks over the lagoon, #895) raised by the Director on 2026-11-24. level6 raised by the Director on 2026-11-16 (DECISIONS \"Week 5\"): 130 draws / 160 objects (was 60 / 110, its first smoke before climbers, the Medusa on screen and the fire; #554, #557, #583), still under the VISION bar of 250. level8 (114: 95 draws +20%) set by the Director on 2026-11-26 from the stopped ride frame #1014 samples, where \"The Flock!\" arrives (#1017; its first ceiling, 93, came from a frame read one early, #959). level9 scene objects 22 → 27 and triangles 161 672 → 235 800 raised by the Director on 2026-12-10 for Sky Harbour's dressed islands (#1754, #1788): the +15% rule over the branch's measure (23 objects, 205 042 triangles, seed 1337), draws unchanged at 44 (measured 38).",
+    "_comment": "Per-level ceilings checked by the smoke (#188): drawCalls at the ride screenshot (camera-dependent: +20% over the higher of two runs on 2026-10-31; level4 and level5 hold the VISION bar of 250, #260), scene and track (objects named track*) objects and triangles from sceneStats() (camera-independent: +15%). knownOver: \"#<open issue>\" turns a failure into a warning until that issue lands. Since #925 a target counts only when the rider can shoot it (`sight()`: in view, readable, in sight) on a run played as a player (3 hits a game second), and `bossFramedShare` is the least share of the boss fight with a shootable weak point. Levels 1–5 re-set on 2026-11-23 from their first CI run under that count (seed 1337): the longest gap +1 s and the share +2 points up to the next 5% (both a little more where two runs differed), the boss floor 5 points under, down to the next 5%, so nothing gets worse; the targets are 3 s, 10% and 0.6 (#937). title (#376): the title scene, its drawCalls at the two title screenshots, objects and triangles; raised by the Director on 2026-11-09 for the title world (#436 → #454 / #459, DECISIONS \"Week 4\"): 140 / 130 / 60 000 are ceilings for a dense instanced park, not targets (was 114 / 89 / 11 356 = the 7 Nov scene +20% / +15%). level1 (200: the lift hill's balloon rings in the 10 s shot, #955) and level3 (98: the Ocean ride's first lift looks over the lagoon, #895) raised by the Director on 2026-11-24. level6 raised by the Director on 2026-11-16 (DECISIONS \"Week 5\"): 130 draws / 160 objects (was 60 / 110, its first smoke before climbers, the Medusa on screen and the fire; #554, #557, #583), still under the VISION bar of 250. level8 (114: 95 draws +20%) set by the Director on 2026-11-26 from the stopped ride frame #1014 samples, where \"The Flock!\" arrives (#1017; its first ceiling, 93, came from a frame read one early, #959). level9 scene objects 22 → 27 and triangles 161 672 → 235 800 raised by the Director on 2026-12-10 for Sky Harbour's dressed islands (#1754, #1788): the +15% rule over the branch's measure (23 objects, 205 042 triangles, seed 1337), draws unchanged at 44 (measured 38). level8 objects 90 -> 95 raised by the Director on 2026-12-18 (#1880): #1875's toucan clutches add two small meshes (92 at 10 s, seed 1337; main exactly 90, draws 61 of 114).",
     "title": {
       "drawCalls": 140,
       "objects": 130,
@@ -119,7 +119,7 @@
     },
     "level8": {
       "drawCalls": 114,
-      "objects": 90,
+      "objects": 95,
       "triangles": 222907,
       "trackObjects": 4,
       "trackTriangles": 95869

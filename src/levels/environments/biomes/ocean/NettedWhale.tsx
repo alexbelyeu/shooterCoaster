@@ -9,14 +9,15 @@ import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { WHALE_FLOAT, WHALE_FREED } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eWhale, isE2E } from '@/testing/e2eState'
-import type { ArcTable } from '@/track/arcLength'
+import type { MechanicProps } from '@/levels/levelMechanics'
+import type { WhaleRescueSpec } from '@/types/level'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { createWhaleGeometry } from './seaProps'
-import { FLOAT, FLOAT_COUNT, FREED_LABEL, RESCUE, isFreed, rescueSite } from './whaleRescue'
+import { FLOAT, FLOAT_COUNT, FREED_LABEL, RESCUE_LENGTH, isFreed, rescueSite } from './whaleRescue'
 import { SWIM, floatsOpen, rescuePose, type WhaleRescuePose } from './whaleRescue.hot'
 
-const L = RESCUE.length
+const L = RESCUE_LENGTH
 /** The net round the body's near side and top, its ends open: a lattice of dull, weathered rope. */
 const NET = { radius: 0.19 * L, length: 0.75 * L, from: Math.PI / 2 - 0.3, sweep: Math.PI + 0.9, colour: '#8a937a' } as const
 /** The floats' orange, pulsing brighter every ~2 s so they read as something to shoot from the seat. */
@@ -34,8 +35,8 @@ const _p = new THREE.Vector3()
  */
 type FloatTarget = Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>
 
-export default function NettedWhale({ track }: { track: ArcTable }) {
-  const site = useMemo(() => rescueSite(track), [track])
+export default function NettedWhale({ config: spec, track }: MechanicProps<WhaleRescueSpec>) {
+  const site = useMemo(() => rescueSite(track, spec), [track, spec])
   const runId = useGameStore((s) => s.runId)
   const assets = useMemo(() => {
     const net = new THREE.CylinderGeometry(NET.radius, NET.radius, NET.length, 14, 6, true, NET.from, NET.sweep).rotateX(Math.PI / 2)
@@ -155,7 +156,7 @@ export default function NettedWhale({ track }: { track: ArcTable }) {
         material={assets.netMaterial}
         position={[site.x, site.y, site.z]}
         rotation-y={yaw}
-        scale-x={RESCUE.side}
+        scale-x={site.side}
       />
       <instancedMesh ref={floats} args={[assets.float, assets.floatMaterial, FLOAT_COUNT]} />
     </>

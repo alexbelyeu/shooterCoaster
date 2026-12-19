@@ -93,6 +93,7 @@ export const ENEMY_PLACEMENT: Record<EnemyType, EnemyPlacementRule> = {
   skeletonMiner: { surface: 'ground', scatter: 'trackside' },
   // Drifting between the islands at the ride's height, a little lower than the kites
   stormPuff: { surface: 'air', scatter: band(200, 1800, 260, 220) },
+  skyManta: { surface: 'air', scatter: band(200, 1800, 60, 120) },
 }
 
 export const GOLDEN_BALLOON_SCATTER = band(0, 3000, 50, 100)

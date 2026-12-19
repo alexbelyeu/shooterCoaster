@@ -25,14 +25,19 @@ export type AudioRenderRequest =
      * `seam`: start `SEAM_LEAD_S` before the first loop seam instead of at the top.
      */
   | { kind: 'music'; track: string; layers?: number | 'ramp'; seconds?: number; seam?: boolean }
-  /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the main sheet leaves out. */
-  | { kind: 'sfxSheet'; level?: string; kills?: boolean }
   /**
-   * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against. `boss`: the boss arrives at
+   * Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the
+   * main sheet leaves out; `tow`: the blimp tow's sounds (#1891), in the order a tow plays them; `cues`: the world's cue set (#1447)
+   * alone, each with room to ring out.
+   */
+  | { kind: 'sfxSheet'; level?: string; kills?: boolean; tow?: boolean; cues?: boolean }
+  /**
+   * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against; `'bed'`: the music with the beds
+   * a kill must still read over, the ride wind and (level 3) the Maelstrom's roar. `boss`: the boss arrives at
    * `BOSS_MIX.arriveS` and falls `BOSS_MIX.defeatBeforeEndS` before the end, as `LevelAudio` plays them (#598); the
    * section switches are the render's seams.
    */
-  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music'; boss?: boolean }
+  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean }
   /**
    * Score text through the ported engine alone (`synth.renderOffline`, no game chain): parity with the original page.
    * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
@@ -77,6 +82,8 @@ const AUTOFIRE_S = WEAPONS.blaster.fireIntervalMs / 1000
 
 /** The level has a dune slip (#1364): its sheet and mix play the slip's sound (#1554). */
 const hasDuneSlip = (level: string) => !!getLevelConfig(level)?.enemies.some((w) => w.slip)
+/** The Theme Park's tow (#1891): its sounds bake for its levels (`recipes.ts`). */
+const hasTow = (level: string) => biomeOf(level) === 'themePark'
 
 function biomeOf(level: string): BiomeType {
   const biome = getLevelConfig(level)?.biome
@@ -194,11 +201,41 @@ function killSheet(): SheetEntry[] {
   ]
 }
 
-function sfxSheetPlan(level = 'level1', kills = false): Plan {
+/** The tow's sounds (#1891) in the order a tow plays them, the cable's strain held 3 s (one loop seam in it). */
+function towSheet(): SheetEntry[] {
+  return [
+    { name: 'tow: the hook catches (clank, cable twang)', slotS: 1.2, play: () => sfx.tow('grapple', null) },
+    { name: 'tow: the cable strains (held 3 s)', slotS: 3.4, play: () => sfx.towStrain(true), holdS: 3, stop: () => sfx.towStrain(false) },
+    { name: 'tow: the hatch opens (ratchet, bell)', slotS: 0.9, play: () => sfx.tow('hatchOpen', null) },
+    { name: 'tow: the hatch shuts (ratchet, latch)', slotS: 0.5, play: () => sfx.tow('hatchShut', null) },
+    { name: 'tow: the car set down on the rails', slotS: 0.9, play: () => sfx.tow('setDown', null) },
+    { name: 'tow: the hook let go (spring, line whip)', slotS: 0.9, play: () => sfx.tow('release', null) },
+    { name: 'tow: the Golden Blimp crashes', slotS: 2.9, play: () => sfx.tow('crash', null) },
+  ]
+}
+
+/** The moments that punctuate a run, in the world's own voice (#1447): wave tell, FRENZY and its lift, the boss, pickup, stars. */
+function cueSheet(): SheetEntry[] {
+  return [
+    { name: 'wave tell', slotS: 2.2, play: () => sfx.waveIncoming() },
+    { name: 'FRENZY sting', slotS: 2.4, play: () => sfx.frenzy() },
+    { name: 'FRENZY lift (held 3.6 s)', slotS: 4.2, play: () => sfx.frenzyLift(true), holdS: 3.6, stop: () => sfx.frenzyLift(false) },
+    { name: 'boss arrival', slotS: 3.2, play: () => sfx.bossArrival(null) },
+    { name: 'boss hit (full hp)', slotS: 0.5, play: () => sfx.bossHit(1, null) },
+    { name: 'boss hit (low hp)', slotS: 0.5, play: () => sfx.bossHit(0.2, null) },
+    { name: 'boss defeat', slotS: 3.3, play: () => sfx.bossDefeat(null) },
+    { name: 'pickup chime', slotS: 1.2, play: () => sfx.pickup() },
+    { name: 'star chime 1', slotS: 0.8, play: () => sfx.starChime(0) },
+    { name: 'star chime 2', slotS: 0.8, play: () => sfx.starChime(1) },
+    { name: 'star chime 3', slotS: 1.7, play: () => sfx.starChime(2) },
+  ]
+}
+
+function sfxSheetPlan(level = 'level1', kills = false, tow = false, cues = false): Plan {
   const biome = biomeOf(level)
   const s = sfx
   // Each sound alone in its own slot.
-  const sheet: SheetEntry[] = kills ? killSheet() : [
+  const sheet: SheetEntry[] = tow ? towSheet() : kills ? killSheet() : cues ? cueSheet() : [
     { name: 'fire (single shot)', slotS: 0.35, play: () => s.fire(false) },
     { name: 'fire (auto, held trigger)', slotS: 0.35, play: () => s.fire(true) },
     { name: 'autofire burst (6 shots, 100 ms apart)', slotS: 0.8, play: () => s.fire(true), repeat: 6 },
@@ -281,12 +318,51 @@ const ALARM_MIX = { atS: 8, rainDelayS: 0.6, rainOpenS: 1.5 }
 
 /** A `boss` mix: when the boss arrives and how long before the end it falls (the sting and the loop after it), and where it is. */
 const BOSS_MIX = { arriveS: 6, defeatBeforeEndS: 9, arrive: { screenX: 0.4, ahead: 120 }, defeat: { screenX: -0.25, ahead: 70 } }
+/**
+ * A boss mix on a level with a tow (#1891), as level 1 plays it: the hook catches after the boss arrives, the gondola's hatch
+ * opens and shuts on its beat (a boss hit on each opening), the beaten blimp holds the car to the tow's end, sets it down
+ * and lets go, then crashes off to the side. Each clear of a section switch's seam window, which is judged on the stem.
+ */
+const TOW_MIX = { grappleS: 8.6, hatchS: [10, 12.5, 14.5, 17, 19] as const, setDownS: 22.3, releaseS: 22.9, crashS: 25.5, crash: { screenX: -0.35, ahead: 220 } }
 
-function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): Plan {
+/**
+ * A mix on a level with a Maelstrom (#1564): it opens over `openS` while the rider closes from `fromM` to `nearM`, then
+ * the rider swings between `nearM` and `farM` with the eye panning across; with `--boss` the Kraken rises out of it on
+ * arrival and the eye fills round it, settling the roar under the fight.
+ */
+const MAELSTROM_MIX = {
+  openS: [0.5, 4.5], fromM: 700, nearM: 230, farM: 420, closeS: 8, swingS: 9,
+  /** `FUNNEL.fillSeconds`: imported here, `ocean/maelstrom.ts` would split out of the ocean world's chunk. */
+  fillS: 1.5,
+} as const
+
+function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: number, risesAt: number) {
+  const m = MAELSTROM_MIX
+  for (let t = 0.1; t < seconds; t += 0.1) {
+    const u = Math.min(1, Math.max(0, (t - m.openS[0]) / (m.openS[1] - m.openS[0])))
+    const swing = 0.5 - 0.5 * Math.cos((2 * Math.PI * Math.max(0, t - m.closeS)) / m.swingS)
+    const distance = t < m.closeS ? m.fromM + (m.nearM - m.fromM) * (t / m.closeS) : m.nearM + (m.farM - m.nearM) * swing
+    const fill = Math.min(1, Math.max(0, (t - risesAt) / m.fillS))
+    at(t, () => s.maelstrom(u * u * (3 - 2 * u), fill, distance, 0.6 * Math.sin(t * 0.35)))
+  }
+}
+
+/** Only the beds of `engine`: what a kill must read over besides the music. */
+function bedOf(engine: SfxEngine): SfxEngine {
+  return {
+    ...silentSfx,
+    prepare: (level, biome, ambience) => engine.prepare(level, biome, ambience),
+    wind: (speed) => engine.wind(speed),
+    maelstrom: (open, fill, distance, pan) => engine.maelstrom(open, fill, distance, pan),
+  }
+}
+
+function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false): Plan {
   const biome = biomeOf(level)
   const p = scrim
-  const events: Plan['events'] = [{ t: p.SCORE_START_DELAY_S, name: `${level} music + wind` }]
-  const s = musicOnly ? silentSfx : sfx
+  const maelstrom = getLevelConfig(level)?.mechanics?.maelstrom != null
+  const events: Plan['events'] = [{ t: p.SCORE_START_DELAY_S, name: `${level} music + wind${maelstrom ? ' + the Maelstrom opening' : ''}` }]
+  const s = stem === 'music' ? silentSfx : stem === 'bed' ? bedOf(sfx) : sfx
   const place: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
   const bossAt: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
   const seams: number[] = []
@@ -330,10 +406,29 @@ function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): 
         })
       }
       void s.prepare(level, biome, worldAmbience)
+      if (maelstrom) maelstromScript(scope, s, seconds, boss ? BOSS_MIX.arriveS : Infinity)
       for (let t = 0.2; t < seconds; t += 0.5) {
         // A share of top speed, around a level's median (CoasterCamera).
         const speed = 0.45 + 0.15 * Math.sin(t * 0.8)
         at(t, () => s.wind(speed))
+      }
+      if (boss && hasTow(level)) {
+        // The tow plays in the music stem too (`sfx`, not `s`), so each kill is measured over it.
+        const { grappleS, hatchS, setDownS, releaseS, crashS, crash } = TOW_MIX
+        const towAt = (t: number, name: string, play: () => void) => {
+          events.push({ t, name })
+          at(t, play)
+        }
+        towAt(grappleS, 'tow: the hook catches, the cable strains', () => sfx.tow('grapple', null))
+        for (let t = grappleS; t < seconds; t += FRAME_S) at(t, () => sfx.towStrain(t < setDownS))
+        hatchS.forEach((t, i) => {
+          const open = i % 2 === 0
+          towAt(t, `tow: the hatch ${open ? 'opens' : 'shuts'}`, () => sfx.tow(open ? 'hatchOpen' : 'hatchShut', null))
+          if (open) for (const dt of [0.5, 1.1]) at(t + dt, () => s.bossHit(0.5, placeAhead(BOSS_MIX.arrive.screenX, BOSS_MIX.arrive.ahead, bossAt)))
+        })
+        towAt(setDownS, 'tow: the car set down', () => sfx.tow('setDown', null))
+        towAt(releaseS, 'tow: the hook let go', () => sfx.tow('release', null))
+        towAt(crashS, 'tow: the Golden Blimp crashes', () => sfx.tow('crash', placeAhead(crash.screenX, crash.ahead, bossAt)))
       }
       events.push({ t: 1, name: 'autofire starts (held trigger)' })
       for (let t = 1; t < seconds - 0.5; t += AUTOFIRE_S) at(t, () => s.fire(true))
@@ -512,8 +607,8 @@ type GamePlanRequest = Exclude<AudioRenderRequest, { kind: 'score' | 'launch' }>
 
 const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, { kind: K }>) => Plan } = {
   music: (r) => musicPlan(scrim, r.track, r.seconds, r.seam, r.layers),
-  sfxSheet: (r) => sfxSheetPlan(r.level, r.kills),
-  mix: (r) => mixPlan(r.level, r.seconds, r.stem === 'music', r.boss),
+  sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.tow, r.cues),
+  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss),
   ride: (r) => ridePlan(r.level),
   ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),

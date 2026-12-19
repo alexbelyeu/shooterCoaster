@@ -125,6 +125,11 @@ export const PUFF_BOLT = '#ffd23a'
 export const THUNDER_BODY = '#3b3770'
 export const THUNDER_BELLY = '#26234a'
 export const THUNDER_TOP = '#d9cdf2'
+/** The sky manta (#1344): a deep teal back read from above against the cloud sea and the world below, a pale gold belly it
+ *  shows rearing up at the car, its wingtips gold. */
+export const MANTA_BACK = '#14606a'
+export const MANTA_BELLY = '#f2d68a'
+export const MANTA_EDGE = '#ffc93a'
 
 // mineEnemyAssets.ts
 export const BAT_FUR = '#4a2244'

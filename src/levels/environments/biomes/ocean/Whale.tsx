@@ -6,9 +6,8 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
-import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
-import type { RideSpeeds } from '@/track/ridePhysics'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import type { WhaleBreachSpec } from '@/types/level'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { createWhaleGeometry } from './seaProps'
@@ -23,7 +22,7 @@ const CRASH_TRAUMA_MS = 600
 const MAX_PHASE_STEP = 0.2
 
 /** Scenery, not a target: one mesh, hidden but for the breach, and nothing raycasts it (shots only test enemies). */
-export default function Whale({ track, speeds, spec }: { track: ArcTable; speeds: RideSpeeds; spec: WhaleBreachSpec }) {
+export default function Whale({ config: spec, track, speeds }: MechanicProps<WhaleBreachSpec>) {
   const site = useMemo(() => breachSite(track, speeds, spec), [track, speeds, spec])
   const geometry = useMemo(() => createWhaleGeometry(WHALE_LENGTH), [])
   const material = useMemo(

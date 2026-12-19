@@ -4,12 +4,14 @@ import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/envi
 import { EnemyFleet } from './enemyFleet'
 import { withRim } from './enemyRim'
 import type { Warmable } from './warmable'
+import { fin } from './enemyPaint'
 import {
-  KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR,
+  KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR, MANTA_BACK, MANTA_BELLY, MANTA_EDGE,
   PUFF_BELLY, PUFF_BODY, PUFF_BOLT, PUFF_BROW, PUFF_EYE, PUFF_PUPIL, THUNDER_BELLY, THUNDER_BODY, THUNDER_TOP,
 } from './enemyPalette'
 
-// Sky Harbour's enemies (briefs in docs/art/ENEMIES.md): the kite raider (#1172) and the storm puff (#1173). +z faces the rider, +y is up.
+// Sky Harbour's enemies (briefs in docs/art/ENEMIES.md): the kite raider (#1172), the storm puff (#1173) and the sky manta
+// (#1344). +z faces the rider (the manta: its heading), +y is up.
 // The sky world's `warmup` lists them (`SKY_ENEMY_WARMUP`), so ShaderWarmup compiles every material here.
 
 /** Live enemies of one kind a fleet draws at once; any past it draw themselves. */
@@ -197,4 +199,30 @@ export const THUNDERHEAD_DEATH_STYLE: DeathStyle = {
 /** Every thunderhead's tower in one draw call (its lightning rides the puffs' bolt fleet). */
 export const THUNDER_FLEET = new EnemyFleet(THUNDER_GEO, PUFF_MAT, 8)
 
-export const SKY_ENEMY_WARMUP: readonly Warmable[] = [KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET, THUNDER_FLEET]
+/**
+ * The sky manta (#1344): a wide flat diamond, its body a flattened lozenge with a whip tail, and two wings hinged on it,
+ * each tapering straight to a gold point. A wing reaches +x from its root; it is symmetric fore and aft, so the left wing
+ * is the same wing turned half round (never mirrored, which would turn its lit faces inside out in the fleet). It wears
+ * the kite raider's painted material: one shader for Sky Harbour's cloth and skin. Its eyes and head fins were cut to fit
+ * the world-sky chunk's budget: at 11× in the game they were a few pixels.
+ */
+const backBelly = (x: number, y: number) => (y >= 0 ? MANTA_BACK : MANTA_BELLY)
+
+export const MANTA_BODY_GEO = sunShaded(mergePainted([
+  paintedAt(new THREE.SphereGeometry(1, 12, 8), backBelly, pose([0, 0, 0.1], [0, 0, 0], [1.45, 0.5, 2.3])),
+  painted(new THREE.ConeGeometry(0.16, 6.5, 4), MANTA_BACK, [0, 0, -5.2], [-Math.PI / 2, 0, 0]),
+]))
+/** One wing from just inside its root (1.2 out from the body's middle): its point is what reads first from above. */
+export const MANTA_WING_GEO = sunShaded(paintedAt(
+  fin([[-0.4, 2.03], [4.85, 0.34], [5.95, 0], [4.85, -0.34], [-0.4, -2.03]], 0.3).rotateX(-Math.PI / 2),
+  (x, y) => (x > 5 ? MANTA_EDGE : backBelly(x, y)),
+  pose([0, 0, 0]),
+))
+
+/** Every live manta's body and wings: two draw calls for the lot. */
+export const MANTA_FLEET = new EnemyFleet(MANTA_BODY_GEO, KITE_MAT, 16)
+export const MANTA_WING_FLEET = new EnemyFleet(MANTA_WING_GEO, KITE_MAT, 32)
+
+export const SKY_ENEMY_WARMUP: readonly Warmable[] = [
+  KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET, THUNDER_FLEET, MANTA_FLEET, MANTA_WING_FLEET,
+]

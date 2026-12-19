@@ -6,6 +6,7 @@
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { bossMaxScore, type BossSpec } from '@/entities/bosses/bossModel'
 import { BALLOON_SPLIT } from '@/levels/balloonSplit'
+import { CLUTCH, clutchCount } from '@/entities/enemies/toucanCarry'
 import type { Gust } from '@/combat/crosswind'
 
 /** Points awarded per kill, before the combo multiplier (`combat/comboTiers.ts`). */
@@ -40,6 +41,7 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   ghostLantern: 20,
   skeletonMiner: 25,
   stormPuff: 15,
+  skyManta: 20,
 }
 
 /**
@@ -63,10 +65,14 @@ export interface EnemyGroup {
 
 const NONE: readonly EnemyGroup[] = []
 
-/** The enemies a wave adds to the run past its own members, and how many at most: what its kills free, its repair crew and the bots the crew rebuilds. */
-export function addedBy(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew'>): readonly EnemyGroup[] {
+/** A flying-fish shoal's hunting shark (#1921, `EnemyWave.shoal`). */
+export const SHOAL_HUNTER: readonly EnemyGroup[] = [{ type: 'shark', count: 1 }]
+
+/** The enemies a wave adds to the run past its own members, and how many at most: what its kills free, a shoal's hunter, its repair crew and the bots the crew rebuilds. */
+export function addedBy(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew' | 'shoal'>): readonly EnemyGroup[] {
   const freed = FREES[wave.type]
   if (freed) return [{ type: freed, count: wave.count }]
+  if (wave.shoal) return SHOAL_HUNTER
   const crew = wave.repairCrew ?? 0
   return crew > 0 ? [{ type: REPAIR.crew, count: crew }, { type: REPAIR.rebuilds, count: crew * REPAIR.kits }] : NONE
 }
@@ -112,19 +118,19 @@ export function crosswindBonus(gusts: readonly Gust[] | undefined): number {
 // world's chunk (`entities/enemies/puffMerge.ts`), so the code every level loads carries none of them.
 
 /**
- * Sky Harbour's Slip the Moorings (#1399, `LevelConfig.environment.moorings`): the airship's cargo crates (each a target
+ * Sky Harbour's Slip the Moorings (#1399, `mechanics.moorings`): the airship's cargo crates (each a target
  * worth `crateScore`) and the kite raiders who bail out of its gondola, all counted in `maxScore` (`mooringsMaxScore`).
  */
 export const SLIP_THE_MOORINGS = { crates: 8, crateScore: 20, raiders: 4 } as const
 
 /** What Slip the Moorings adds to a level's `maxScore`: every crate and bailing raider, on the level that has it. */
-export function mooringsMaxScore(level: Pick<LevelConfig, 'environment'>): number {
+export function mooringsMaxScore(level: Pick<LevelConfig, 'mechanics'>): number {
   const m = SLIP_THE_MOORINGS
-  return level.environment.moorings ? m.crates * m.crateScore + m.raiders * SCORE_VALUES.kiteRaider : 0
+  return level.mechanics?.moorings ? m.crates * m.crateScore + m.raiders * SCORE_VALUES.kiteRaider : 0
 }
 
 /**
- * Each of the shrine's masks behind level 8's dry falls (#1416, `LevelConfig.sluice`): a bonus outside `maxScore`. Its
+ * Each of the shrine's masks behind level 8's dry falls (#1416, the `sluice` mechanic): a bonus outside `maxScore`. Its
  * targets' ids, and the sluice gate's glyph's, are here so the e2e hook names them without the jungle's chunk.
  */
 export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix: 'shrine-mask-' } as const
@@ -207,6 +213,11 @@ export function blindCount(wave: Pick<EnemyWave, 'count' | 'spotter'>): number {
 }
 
 /** A wave's balloon animals' loose balloons, every bunch caught (#1608, `balloonSplit.ts`). */
+/** A wave's spider clutches each burst in the air (#1612): a temple spider's points and `CLUTCH.burst`, the swarm's worth. */
+export function clutchScore(wave: Pick<EnemyWave, 'type' | 'count' | 'carriers'>): number {
+  return clutchCount(wave) * (SCORE_VALUES.templeSpider + CLUTCH.burst)
+}
+
 const splitScore = (w: Pick<EnemyWave, 'type' | 'count'>) =>
   w.type === 'balloonAnimal' ? w.count * (BALLOON_SPLIT.loose * SCORE_VALUES.balloon + BALLOON_SPLIT.bunch) : 0
 
@@ -236,11 +247,11 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
- * shot blind, each scorpion buried and each roosting bat shot asleep, each balloon animal's loose balloons, each enemy a kill frees (`FREES`), each repair drone of a crew and each bot it rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind, each scorpion buried and each roosting bat shot asleep, each balloon animal's loose balloons, each spider clutch burst in the air, each enemy a kill frees (`FREES`), each shoal's hunting shark (`SHOAL_HUNTER`), each repair drone of a crew and each bot it rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {
-    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + buriedCount(w) * BURIED.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w)
+    return sum + w.count * SCORE_VALUES[w.type] + wakeCount(w) * UNEARTHED.score + blindCount(w) * BLIND.score + buriedCount(w) * BURIED.score + padCount(w) * FLIPPED.score + quietCount(w) * QUIET.score + echoCount(w) * ECHO_KILL.score + splitScore(w) + clutchScore(w)
       + addedBy(w).reduce((n, g) => n + g.count * SCORE_VALUES[g.type], 0)
   }, boss ? bossMaxScore(boss) : 0)
 }

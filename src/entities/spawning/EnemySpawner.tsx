@@ -28,6 +28,7 @@ import { createRng, hashString, type Rng } from '@/utils/rng'
 import { recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
 import type { Squad } from '@/entities/spawning/surveillance'
 import { createFlock } from '@/entities/enemies/puffFlock'
+import type { Shoal } from '@/entities/enemies/shoalFlee.hot'
 import { requestSlowMo } from '@/combat/slowMo.hot'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import { ENEMY_RADII } from './enemyRadii'
@@ -57,7 +58,7 @@ import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type Spill
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import type { SurfSpec } from './surfSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
-import { ENEMY_JOIN, type EnemyJoinEvent } from './joinEnemy'
+import { ENEMY_JOIN, type EnemyJoinEvent, unjoinedIds } from './joinEnemy'
 import { BREAK_OUT_SECONDS, placeBreakOut, type BreakOutSlot } from './breakOut'
 
 interface EnemySpawnerProps {
@@ -153,6 +154,10 @@ interface SpawnedEnemy {
   seat?: number
   /** Its wave's spotter (#1404, `EnemyWave.spotter`): carries the squad's searchlight. */
   spotter?: boolean
+  /** One of its wave's `carriers` (#1612): carries a spider clutch. */
+  carries?: boolean
+  /** Its `shoal` wave's hunting shark (#1921): placed at the wave's `shoal.hunter`, apart from the fish. */
+  hunter?: boolean
 }
 
 interface Placed {
@@ -296,9 +301,15 @@ function generateEnemies(
     }
     if (wave.formation && wave.formation !== 'scatter') {
       formationSlots(wave.formation, wave.count, rng, wave.formationSpread).forEach((slot, i) => {
-        // A spotter wave's first member carries the searchlight (#1404): the V's point drone.
-        enemies.push({ ...next(), position: null, slot, trackside: null, ...base, spotter: wave.spotter && i === 0 })
+        // A spotter wave's first member carries the searchlight (#1404): the V's point drone; a toucan wave's first `carriers`, spider clutches (#1612).
+        enemies.push({ ...next(), position: null, slot, trackside: null, ...base, spotter: wave.spotter && i === 0, carries: i < (wave.carriers ?? 0) })
       })
+      // A shoal's hunter (#1921): a line of one of its own, placed apart from the fish when the wave activates.
+      if (wave.shoal) {
+        for (const slot of formationSlots('line', 1, rng)) {
+          enemies.push({ ...next(), position: null, slot, trackside: null, ...base, type: 'shark', scoreValue: SCORE_VALUES.shark, radius: ENEMY_RADII.shark, hunter: true })
+        }
+      }
       continue
     }
     if (scatter === 'trackside') {
@@ -380,7 +391,7 @@ export default function EnemySpawner({
   planWake,
 }: EnemySpawnerProps) {
   const heightFn = useContext(TerrainContext)
-  const components = useWorld().enemies
+  const { enemies: components, ShoalShimmer } = useWorld()
   const getThree = useThree((s) => s.get)
   const runSeed = useGameStore((s) => s.runSeed)
   // One stream per run: the same seed gives the same enemies and golden balloons.
@@ -521,9 +532,14 @@ export default function EnemySpawner({
       const table = wave.route ? hardRoute!.table : trackTable
       const ride = wave.route ? rideToMerge(hardRoute!, riderIndex, rideAhead[waveIdx]) : rideAhead[waveIdx]
       const inWave = enemies.filter((e) => e.waveIndex === waveIdx)
-      const members = inWave.filter((e) => !e.bystander)
+      const members = inWave.filter((e) => !e.bystander && !e.hunter)
       const bystanders = inWave.filter((e) => e.bystander)
       const placedMembers = placeMembers(table, wave, ride, members, riderIndex, camera)
+      if (wave.shoal) {
+        const hunters = inWave.filter((e) => e.hunter)
+        const hunterWave: EnemyWave = { type: 'shark', count: hunters.length, formation: 'line', formationOrigin: wave.shoal.hunter }
+        placedMembers.push(...placeMembers(table, hunterWave, ride, hunters, riderIndex, camera))
+      }
       if (bystanders.length === 0) return placedMembers
       // Floor pests: the climbers go on the wall beside them, for belay duty (#1391).
       let near: Vec3 | undefined
@@ -638,6 +654,9 @@ export default function EnemySpawner({
 
   // Each merge wave's flock (#1401, thunderheads), fresh for every run as its puffs remount.
   const flocks = useMemo(() => waves.map((w) => (w.merge ? createFlock() : undefined)), [waves, runSeed, generation])
+  // Each shoal wave's shoal (#1921), fresh for every run as its fish remount; every swimming shark can set one off.
+  const shoals = useMemo(() => waves.map((w): Shoal | undefined => (w.shoal ? [] : undefined)), [waves, runSeed, generation])
+  const liveShoals = useMemo(() => shoals.filter((s) => s !== undefined), [shoals])
 
   // A new run (Restart from pause included) resets the waves and remounts the enemies and the boss.
   useEffect(() => {
@@ -747,7 +766,8 @@ export default function EnemySpawner({
       const ev = join as EnemyJoinEvent
       // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
       if (ev.kind === 'mount' && !components[ev.type]) return
-      const ids = ev.kind === 'split' ? ev.ids : [`joined-${mountedJoins.current++}`]
+      const ids = ev.kind === 'split' ? unjoinedIds(joinedTypes.current, ev.ids) : [`joined-${mountedJoins.current++}`]
+      if (ids.length === 0) return
       for (const id of ids) joinedTypes.current.set(id, ev.type)
       joinedEnemies.current += ids.length
       publishCounts()
@@ -782,9 +802,11 @@ export default function EnemySpawner({
     // is also too far behind to fly back before the run ends (#1124).
     if (cleared.current || !bossBeaten.current || levelTime < nextClearCheck.current) return
     nextClearCheck.current = levelTime + 0.25
+    const t = rideProgress()
+    // Beaten over the tow, the run waits for the car to be set down on the rails, where the blimp lets go and crashes (#1890).
+    if (tow && t >= tow.from && t < tow.to) return
     const targets = getCollisionTargets()
     const eye = getThree().camera.position
-    const t = rideProgress()
     const eyeLift = Math.max(0, eye.y - trackTable.y[indexAtT(trackTable, t)])
     let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current.size)
     for (let i = 0; i < targets.length; i++) {
@@ -851,6 +873,7 @@ export default function EnemySpawner({
 
   return (
     <>
+      {ShoalShimmer && liveShoals.map((shoal, i) => <ShoalShimmer key={`${i}-${generation}-${runSeed}`} shoal={shoal} />)}
       {enemies.map((enemy) => {
         const placed = enemy.waveIndex <= activeWaveIndex ? placements.get(enemy.id) : undefined
         const type = enemy.type as EnemyType
@@ -871,8 +894,8 @@ export default function EnemySpawner({
             orbit={placed.orbit}
             floor={placed.floor}
             surf={placed.surf}
-            hunts={waves[enemy.waveIndex].hunts}
-            shoal={waves[enemy.waveIndex].shoal}
+            shoal={shoals[enemy.waveIndex]}
+            shoals={liveShoals}
             after={placed.after}
             scale={placed.scale}
             wake={placed.wake}
@@ -880,6 +903,7 @@ export default function EnemySpawner({
             bridge={placed.bridge}
             squad={squads.get(enemy.waveIndex)}
             spotter={enemy.spotter}
+            carries={enemy.carries}
             roost={roosts.get(enemy.waveIndex)}
             roostIndex={enemy.roostSlot}
             flock={flocks[enemy.waveIndex]}

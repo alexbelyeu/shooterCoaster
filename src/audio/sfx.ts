@@ -28,6 +28,8 @@ export interface VoiceStats {
 
 /** `whoosh`: PLAY on the title, under its fade to black. */
 export type UiSound = 'select' | 'back' | 'launch' | 'whoosh'
+/** The tow's moments (#1891): the hook's catch, the gondola's hatch, the hand-off at the tow's end and the beaten blimp's crash. */
+export type TowCue = 'grapple' | 'hatchOpen' | 'hatchShut' | 'setDown' | 'release' | 'crash'
 
 export interface SfxEngine {
   /** `level` null: the menus' sounds. `ambience`: the level's world's (`World.ambience`, #1446), none without it. */
@@ -62,6 +64,12 @@ export interface SfxEngine {
   chain(rate: number): void
   /** Every frame of a level: its world's ambience bed while the run is on screen, gone on results (#1446). */
   ambience(on: boolean): void
+  /**
+   * The Maelstrom's roar (#1564), every frame: the funnel's open share (0 silences it), its fill round the risen Kraken,
+   * the rider's distance to the eye (m) and the eye's pan; the engine turns them into a level (`roarLevel`). Silent off an
+   * ocean graph. Passing the inputs, not the level, keeps `sfxDesign.ts` out of the ocean world's imports.
+   */
+  maelstrom(open: number, fill: number, distance: number, pan: number): void
   /** The car leaves the station: the launch whoosh. */
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */
@@ -108,7 +116,11 @@ export interface SfxEngine {
   jellyCharge(charge: number): void
   /** A jellyfish popped at full charge (#1374). */
   jellyPop(): void
-  /** Long-lived nodes, the wind's and rumble's included: must not grow while playing. */
+  /** The Golden Blimp's tow (#1891): the catch, the hatch, the set-down, the hook let go, the crash. */
+  tow(cue: TowCue, at: Placement | null): void
+  /** Every frame of a level: the cable's creak and strain while the car hangs on it (false stops it). */
+  towStrain(on: boolean): void
+  /** Long-lived nodes, the wind's, rumble's and roar's included: must not grow while playing. */
   nodeCount(): number
   /** e2e: kills since load that reached the audio engine (not throttled, not refused a voice). */
   killsPlayed(): number
@@ -134,7 +146,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, shiftBell: silent, stampPound: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, maelstrom: silent, shiftBell: silent, stampPound: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent, tow: silent, towStrain: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

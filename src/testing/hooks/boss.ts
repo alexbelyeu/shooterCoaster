@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { BOSS_PROJECTILE_PREFIX, type E2EBossStage, e2eBoss } from '../e2eState'
 import { _v, isBossTarget, probe } from './shared'
 import { defineHook } from './defineHook'
+import { BLIMP_CRASH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 declare module '../e2eHook' {
   interface SCTestApi {
@@ -25,8 +26,9 @@ declare module '../e2eHook' {
     /** Seconds the boss moves per frame instead of the frame's game time, also with game time frozen (the level timer
      *  holds while it rises into place); null is normal play. */
     bossStep: number | null
-    /** Counts of 'boss:spawn' / 'boss:hit' / 'boss:defeated' since load, and of each boss's tell event (`BossSpec.tell.event`) by name. */
-    bossEvents: { spawn: number; hit: number; defeated: number; tell: Record<string, number> }
+    /** Counts of 'boss:spawn' / 'boss:hit' / 'boss:defeated' since load, of each boss's tell event (`BossSpec.tell.event`)
+     *  by name, and of the tow's hand-off (#1890): 'blimp:setDown', 'blimp:release' and 'blimp:crash'. */
+    bossEvents: { spawn: number; hit: number; defeated: number; tell: Record<string, number>; setDown: number; release: number; crash: number }
   }
 }
 
@@ -38,8 +40,9 @@ export interface E2EBoss {
   phase: number | null
   /** Exposed weak points: id, hp left, CSS px (origin top-left), NDC, whether inside the viewport, and whether open to shots now (not `retracted`). */
   exposed: { id: string; hp: number; x: number; y: number; ndcX: number; ndcY: number; onScreen: boolean; open: boolean }[]
-  /** Projected bounds of the body (CSS px) and its width / height as fractions of the canvas. */
-  box: { minX: number; minY: number; maxX: number; maxY: number; widthFrac: number; heightFrac: number } | null
+  /** Projected bounds of the body (CSS px), its width / height as fractions of the canvas, and its centre (the world box's,
+   *  CSS px) and whether that is inside the viewport. */
+  box: { minX: number; minY: number; maxX: number; maxY: number; widthFrac: number; heightFrac: number; cx: number; cy: number; centreOnScreen: boolean } | null
   /** Its live projectiles (the Yeti's snowballs): NDC and whether inside the viewport. */
   projectiles: { ndcX: number; ndcY: number; onScreen: boolean }[]
   /** The bus event its tell sends (`BossSpec.tell.event`), counted in `bossEvents.tell`; null for none. */
@@ -92,7 +95,11 @@ function readBoss(): E2EBoss {
     minX = Math.min(minX, x); maxX = Math.max(maxX, x)
     minY = Math.min(minY, y); maxY = Math.max(maxY, y)
   }
-  if (minX < maxX) out.box = { minX, minY, maxX, maxY, widthFrac: (maxX - minX) / width, heightFrac: (maxY - minY) / height }
+  _box.getCenter(_corner).project(cam)
+  const centreOnScreen = _corner.z < 1 && Math.abs(_corner.x) <= 1 && Math.abs(_corner.y) <= 1
+  const cx = ((_corner.x + 1) / 2) * width
+  const cy = ((1 - _corner.y) / 2) * height
+  if (minX < maxX) out.box = { minX, minY, maxX, maxY, widthFrac: (maxX - minX) / width, heightFrac: (maxY - minY) / height, cx, cy, centreOnScreen }
   return out
 }
 
@@ -127,6 +134,9 @@ export default defineHook({
     eventBus.on('boss:spawn', () => { api.bossEvents.spawn += 1 })
     eventBus.on('boss:hit', () => { api.bossEvents.hit += 1 })
     eventBus.on('boss:defeated', () => { api.bossEvents.defeated += 1 })
+    eventBus.on(BLIMP_SET_DOWN_EVENT, () => { api.bossEvents.setDown += 1 })
+    eventBus.on(BLIMP_RELEASE_EVENT, () => { api.bossEvents.release += 1 })
+    eventBus.on(BLIMP_CRASH_EVENT, () => { api.bossEvents.crash += 1 })
     for (const event of new Set(Object.values(BOSS_SPECS).map((s) => s.tell.event))) {
       if (event !== undefined) eventBus.on(event, () => { api.bossEvents.tell[event] = (api.bossEvents.tell[event] ?? 0) + 1 })
     }
@@ -136,7 +146,7 @@ export default defineHook({
       bossHit,
       projectileHit,
       bossStep: null,
-      bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {} },
+      bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {}, setDown: 0, release: 0, crash: 0 },
     }
   },
 })

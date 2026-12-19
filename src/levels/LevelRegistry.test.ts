@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
@@ -67,7 +67,7 @@ describe('LevelRegistry', () => {
     for (const l of levels) {
       for (const w of l.enemies.filter((e) => e.surf)) {
         expect(w.type, l.id).toBe('shark')
-        expect(l.environment.rogueWave, l.id).toBeDefined()
+        expect(l.mechanics?.rogueWave, l.id).toBeDefined()
       }
     }
   })
@@ -75,8 +75,9 @@ describe('LevelRegistry', () => {
   it("each world's set piece is opted into by its own level, in its own biome (#1383: the Mammoth mounted on every arctic run)", () => {
     const optedIn = (has: (l: LevelConfig) => boolean) => levels.filter(has).map((l) => `${l.id}:${l.biome}`)
     expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
-    expect(optedIn((l) => !!l.sluice)).toEqual(['level8:jungle'])
+    expect(optedIn((l) => !!l.mechanics?.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
+    expect(optedIn((l) => !!l.mechanics?.seaArch)).toEqual(['level3:ocean'])
   })
 
   it('combat overrides are hex colours and positive sizes', () => {
@@ -96,7 +97,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3665, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
@@ -106,14 +107,14 @@ describe('LevelRegistry', () => {
       ['level5', 'magmaTitan', 3926],
       ['level6', 'medusa', 3998],
       ['level7', 'helicopter', 3790],
-      ['level8', 'templeGuardian', 3665],
-      ['level9', 'stormRoc', 3650],
+      ['level8', 'templeGuardian', 3755],
+      ['level9', 'stormRoc', 3700],
       ['level10', 'mineWyrm', 5125],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
-    expect(levels.filter((l) => l.environment.moorings).map((l) => l.id)).toEqual(['level9'])
+    expect(levels.filter((l) => l.mechanics?.moorings).map((l) => l.id)).toEqual(['level9'])
   })
 
   it("counts the hard route's wave in maxScore (#720): every wave and the boss, the gym's V8 rats included", () => {
@@ -231,7 +232,7 @@ describe('LevelRegistry', () => {
     }
   })
   it("the clouds part (#1400) on a sky level's ride with a jump gap and a beat after its landing", () => {
-    const parting = levels.filter((l) => l.environment.cloudParting)
+    const parting = levels.filter((l) => l.mechanics?.cloudParting)
     expect(parting.map((l) => l.id)).toEqual(['level9'])
     for (const l of parting) {
       expect(l.biome).toBe('sky')
@@ -300,6 +301,12 @@ describe('computeMaxScore', () => {
     expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
   })
 
+  it('spider clutches come only with a formation toucan wave (#1612): its first `carriers` toucans', () => {
+    for (const level of levels) {
+      for (const w of level.enemies.filter((e) => e.carriers)) expect([w.type, !!w.formation && w.formation !== 'scatter'], level.id).toEqual(['toucan', true])
+    }
+  })
+
   it('repair drones come only as a billboard bot wave\'s repairCrew, never a wave of their own (#1613)', () => {
     for (const level of levels) {
       for (const w of level.enemies) {
@@ -310,19 +317,14 @@ describe('computeMaxScore', () => {
     expect(getLevelConfig('level7')!.enemies.reduce((n, w) => n + (w.repairCrew ?? 0), 0)).toBe(2)
   })
 
-  it('follows every flying-fish shoal (6-7 fish, one line group) with its hunting shark the same second; maxScore counts the fish the hunter sets off (#1614)', () => {
+  it('a flying-fish shoal (6-7 fish in one line) brings its hunting shark as its own, never a wave of its own; maxScore counts it and the fish it sets off (#1614, #1921)', () => {
     for (const level of levels) {
-      level.enemies.forEach((w, i) => {
-        if (w.shoal) {
-          expect(w.type, level.id).toBe('flyingFish')
-          expect(w.count, level.id).toBeGreaterThanOrEqual(6)
-          expect(w.count, level.id).toBeLessThanOrEqual(7)
-          const next = level.enemies[i + 1]
-          expect(next?.hunts, level.id).toBe(true)
-          expect(next.spawnDelay, level.id).toBe(w.spawnDelay)
-        }
-        if (w.hunts) expect(w.type, level.id).toBe('shark')
-      })
+      for (const w of level.enemies.filter((e) => e.shoal)) {
+        expect([w.type, w.formation], level.id).toEqual(['flyingFish', 'line'])
+        expect(w.count, level.id).toBeGreaterThanOrEqual(6)
+        expect(w.count, level.id).toBeLessThanOrEqual(7)
+        expect(addedBy(w), level.id).toEqual([{ type: 'shark', count: 1 }])
+      }
     }
     const level3 = getLevelConfig('level3')!.enemies
     expect(level3.filter((w) => w.shoal).length).toBe(1)
@@ -333,6 +335,8 @@ describe('computeMaxScore', () => {
     for (const level of levels) {
       const on = level.enemies.filter((w) => w.bridge)
       expect(on.map((w) => w.type), level.id).toEqual(level.id === 'level8' ? ['templeSpider'] : [])
+      // The bridge itself is the `ropeBridge` mechanic (biomes/jungle/mechanics/ropeBridge.ts): a level with a bridge wave lists it.
+      expect(!!level.mechanics?.ropeBridge, level.id).toBe(on.length > 0)
     }
     expect(computeMaxScore([{ type: 'templeSpider', count: 6, bridge: true }])).toBe(6 * SCORE_VALUES.templeSpider)
   })

@@ -174,7 +174,8 @@ function cobwebTexture(): THREE.DataTexture {
  * carts; the headframe's wheel and its pulleys. Nine draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
  * On level 10 the geode's crystal sings (the `singingGeode` mechanic, #1413) and lights the crystals through their material's `GEODE_GLOW`.
  */
-export default function MineFeatures({ track, ghostShift }: BiomeFeaturesProps) {
+export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
+  const ghostShift = !!mechanics.ghostShift
   const layout = useMemo(() => mineLayout(track), [track])
   const shift = useMemo(() => {
     const bell = shiftBell(track)

@@ -17,6 +17,9 @@ export interface SfxColour {
   thump: readonly [string, string]
 }
 
+/** What a world `npm run new-world` scaffolds plays until its sound brief: themePark's colour, which `arcade.test.ts` lets it share. */
+export const SFX_COLOUR_PLACEHOLDER: SfxColour = { gun: 'blaster', hit: 'tink', kill: 'prize', tier: { inst: 'glock', octave: 1 }, thump: ['kick', 'tomlo'] }
+
 /** Each world's guns, hits and kills take the SFX colour of its brief in `docs/audio/SOUND-BIBLE.md` (#1430). */
 export const SFX_COLOUR: Record<BiomeType, SfxColour> = {
   // Carnival bells and a prize-counter ding.

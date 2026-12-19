@@ -314,7 +314,7 @@ export const FFISH_WING_MAT = withRim(new THREE.MeshPhongMaterial({
   side: THREE.DoubleSide,
 }), FFISH_RIM)
 
-/** A flying fish waiting in its shoal under the water (#1614): a dark patch over the swell's crests (no z-fight), a unit disc in the xz plane. */
+/** A flying-fish shoal waiting under the water (#1614, `ShoalShimmer`): one dark patch over the swell's crests (no z-fight), a unit disc in the xz plane. */
 export const SHOAL_SHIMMER_GEO = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2)
 export const SHOAL_SHIMMER_MAT = new THREE.MeshBasicMaterial({ color: '#031a20', transparent: true, opacity: 0.75, depthWrite: false })
 

@@ -5,7 +5,7 @@ import type { Gust } from '@/combat/crosswind'
 export const BIOME_TYPES = ['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'sky', 'mine'] as const
 export type BiomeType = (typeof BIOME_TYPES)[number]
 export type BossType = 'goldenBlimp' | 'kraken' | 'giantScorpion' | 'yeti' | 'magmaTitan' | 'medusa' | 'helicopter' | 'templeGuardian' | 'stormRoc' | 'mineWyrm'
-export type EnemyType = 'balloon' | 'balloonAnimal' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'bat' | 'ghostLantern' | 'skeletonMiner'
+export type EnemyType = 'balloon' | 'balloonAnimal' | 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'snowman' | 'snowmanScout' | 'snowmanBrute' | 'emberWisp' | 'lavaGolem' | 'fireImp' | 'infernalDrake' | 'climber' | 'rat' | 'dustBunny' | 'lanternfly' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'toucan' | 'skua' | 'snapjaw' | 'templeSpider' | 'kiteRaider' | 'stormPuff' | 'skyManta' | 'bat' | 'ghostLantern' | 'skeletonMiner'
 
 /**
  * A wall (#453), climbable unless it is a `perch`: from `origin`, its bottom-left corner, along unit `right` and `up`; it
@@ -265,12 +265,15 @@ export interface EnemyWave {
    * roll across it), from just above it to its `rise` (`spawning/perch.ts`): a ground walker, no formation.
    */
   perch?: boolean
-  /** Sharks riding the level's Rogue Wave (#1375, `environment.rogueWave`): spread along its crest, in its face until it passes under the car. */
+  /** Sharks riding the level's Rogue Wave (#1375, `mechanics.rogueWave`): spread along its crest, in its face until it passes under the car. */
   surf?: boolean
-  /** Flying fish waiting under the water till a shark comes near, then bursting out ahead of it (#1614, `shoalFlee.hot.ts`); followed by a `hunts` wave. */
-  shoal?: boolean
-  /** The wave's sharks swim straight at the nearest flying-fish `shoal` (#1614) instead of circling, and on past it once it bursts. Sharks only. */
-  hunts?: boolean
+  /**
+   * Flying fish waiting under the water as one shoal till a shark comes near, then bursting out ahead of it (#1614,
+   * `shoalFlee.hot.ts`). One shark comes with them (#1921, like a `repairCrew`), arriving in a line at `hunter`, and swims
+   * straight at the nearest waiting fish instead of circling, then on past once they burst; `maxScore` counts it
+   * (`scoring.ts` `addedBy`). Flying fish in a line only (`LevelRegistry.test.ts`).
+   */
+  shoal?: { hunter: FormationOrigin }
   /**
    * The wave spills from the biome's moving landmark (`BiomeDefinition.spill`, #1372: prize balloons flung from level 1's
    * runaway Ferris wheel), from wherever it is when the wave arrives (`spawning/spill.ts`): no formation.
@@ -279,7 +282,7 @@ export interface EnemyWave {
   /**
    * The wave breaks out of the biome's slots (`BiomeDefinition.breakOut`, #1382: level 4's snowmen frozen in the ice cave's
    * walls), each member leaping to the floor ahead as the rider comes to its slot (`spawning/breakOut.ts`): a ground walker,
-   * no formation. Level 10's ghost lanterns lift out of the cavern's cold lanterns this way as the Ghost Shift lights them (#1411).
+   * no formation.
    */
   breakOut?: boolean
   /**
@@ -335,6 +338,12 @@ export interface EnemyWave {
   merge?: boolean
   /** The wave crosses level 8's rope bridge (#1417, `biomes/jungle/ropeBridge.ts`): cut, its riders fall as kills; uncut, they get away. Temple spiders only. */
   bridge?: boolean
+  /**
+   * Its first `carriers` toucans each carry a spider clutch (#1612, level 8, `entities/enemies/toucanCarry.ts`): flown across
+   * the view and dropped on the rails ahead, it hatches a swarm of temple spiders; `maxScore` counts each clutch burst in
+   * the air (`CLUTCH`), worth the swarm. Formation toucan waves only (`LevelRegistry.test.ts`).
+   */
+  carriers?: number
 }
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */
@@ -345,8 +354,21 @@ export interface WhaleBreachSpec {
   lead: number
   /** Turned off that heading (radians, toward the ride's left). */
   aim: number
-  /** Free the Whale (#1380): it also hangs in a ghost net beside the glass tunnel, its floats shot to free it (`whaleRescue.ts`). */
-  rescue?: true
+}
+
+/**
+ * Where Free the Whale's netted whale hangs (#1380, #1521, `biomes/ocean/whaleRescue.ts`): beside the track's first glass
+ * tunnel, so it is the same every run. Its size and floats are the whale's own (`RESCUE_LENGTH`, `FLOATS`).
+ */
+export interface WhaleRescueSpec {
+  /** Its place along the tunnel (0 entry, 1 exit). */
+  at: number
+  /** Which side of the ride: 1 right, -1 left. */
+  side: 1 | -1
+  /** Its centre this far from the rails, in plan. */
+  offset: number
+  /** Its centre this far above the rails. */
+  up: number
 }
 
 /**
@@ -411,18 +433,10 @@ export interface LevelConfig {
   goldenBalloons?: number
   /** The Barker's Call (#1367, `levels/barkerCall.ts`): a called balloon colour pays double, its bonus share in `maxScore`; level 1 only. */
   barkerCall?: boolean
-  /** Overgrowth (#1415, `biomes/jungle/overgrowth.ts`): creepers grow across the rails, a cut one a bonus outside `maxScore`; level 8 only. */
-  overgrowth?: boolean
   /** Crosswind (#1398, `combat/crosswind.ts`): the gusts that bend every shot, on the level timer; the bonus share in `maxScore`. */
   crosswind?: readonly Gust[]
   /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
-  /**
-   * Shut the falls (#1416, `biomes/jungle/sluice.ts`): the sluice gate on the waterfall's lip and the shrine behind its
-   * curtain, on the day ride; level 8 only. Its masks are a bonus outside `maxScore`. Here, not on the ride, so
-   * `scoreLimits` (built from the registry alone) counts them.
-   */
-  sluice?: true
   /** The level's mechanics by id, each a module in its world's `mechanics/` folder (`levels/levelMechanics.ts`, #1726). */
   mechanics?: LevelMechanics
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
@@ -438,24 +452,6 @@ export interface LevelConfig {
     hasWater?: boolean
     hasTrees?: boolean
     treeCount?: number
-    /** Opt-in: an ocean level's whale breach; none when unset. */
-    whale?: WhaleBreachSpec
-    /** Opt-in: an ocean level's Maelstrom; none when unset. */
-    maelstrom?: MaelstromSpec
-    /** Opt-in: an ocean level's Rogue Wave; none when unset. */
-    rogueWave?: RogueWaveSpec
-    /** Opt-in: the Haunted Mine's Ghost Shift (#1411, `biomes/mine/ghostShift.ts`). */
-    ghostShift?: boolean
-    /**
-     * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
-     * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
-     */
-    moorings?: boolean
-    /**
-     * Opt-in: a sky level's clouds part (#1400, `biomes/sky/cloudParting.ts`), the cloud sea tearing open under its jump
-     * gap's landing and full by its next beat (`shared/partingTimes.ts`; the ride needs both, `LevelRegistry.test.ts`).
-     */
-    cloudParting?: boolean
   }
 }
 
@@ -464,8 +460,6 @@ export interface LevelRide {
   track: TrackParams
   /** Walls its wall enemies (`ENEMY_PLACEMENT` surface `'wall'`) climb; required when it has any. */
   walls?: readonly WallSurface[]
-  /** A sea arch over the rails (Ocean's Features); none when unset. */
-  seaArch?: SeaArchSpec
   /** The world's hidden golden target (#1304, `entities/enemies/GoldenTarget.tsx`); every campaign level has one. */
   goldenTarget?: GoldenTargetSpot
 }

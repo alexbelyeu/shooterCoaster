@@ -33,4 +33,5 @@ export const ENEMY_RADII: Record<EnemyType, number> = {
   ghostLantern: 50,
   skeletonMiner: 45,
   stormPuff: 50,
+  skyManta: 76,
 }

@@ -22,6 +22,7 @@ import type { BossDefeatedEvent, BossHitEvent, BossSpawnEvent } from '@/entities
 import { FROST_SMEAR_EVENT, SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import { BYSTANDER_HIT_EVENT, type BystanderHitEvent } from '@/combat/bystanders'
 import { BELAY_SAVED_EVENT } from '@/combat/belayEvent'
+import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
  * The results score's cut for the run that just ended: a campaign or daily run's from its stars, as the results screen
@@ -88,6 +89,23 @@ const onFireworkBurst = () => sfx().fireworkPop()
 /** An unshot snowball thumps past: the snow crunch, unplaced (it is at the camera; the event carries only its side). */
 const onSnowSplat = () => sfx().kill(0, 'crunch', null)
 
+/** The car hangs on a blimp's cable (#1891): from the hook's catch to the set-down; a new run or level starts off it. */
+let onCable = false
+const onGrapple = () => {
+  onCable = true
+  sfx().tow('grapple', null)
+}
+const onSetDown = () => {
+  onCable = false
+  sfx().tow('setDown', null)
+}
+const onRelease = () => sfx().tow('release', null)
+const onHatch = (e: unknown) => sfx().tow(e === 'shut' ? 'hatchShut' : 'hatchOpen', null)
+const onBlimpCrash = (e: unknown) => {
+  onCable = false
+  sfx().tow('crash', placeSound(e as ThreeVector3 | undefined))
+}
+
 const COMBAT_MIX: CombatMixTargets = {
   duck: (on) => setMusicDucked(on),
   frenzyLift: (on) => sfx().frenzyLift(on),
@@ -109,9 +127,14 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   [FROST_SMEAR_EVENT, onSnowSplat],
   [FIREWORK_LAUNCH_EVENT, onFireworkLaunch],
   [FIREWORK_BURST_EVENT, onFireworkBurst],
+  [BLIMP_GRAPPLE_EVENT, onGrapple],
+  [BLIMP_HATCH_EVENT, onHatch],
+  [BLIMP_SET_DOWN_EVENT, onSetDown],
+  [BLIMP_RELEASE_EVENT, onRelease],
+  [BLIMP_CRASH_EVENT, onBlimpCrash],
 ]
 
-/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework sounds, slow-mo and pause duck, music intensity, the world's ambience bed. */
+/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework / blimp tow sounds (the cable's strain while the car hangs on it), slow-mo and pause duck, music intensity, the world's ambience bed. */
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const camera = useThree((s) => s.camera)
@@ -125,6 +148,7 @@ export default function LevelAudio() {
     const biome = (currentLevel ? getLevelConfig(currentLevel)?.biome : undefined) ?? 'themePark'
     const level = currentLevel ?? 'level1'
     const unfollow = useGameStore.subscribe((s, prev) => {
+      if (s.runId !== prev.runId) onCable = false
       if (!isAudioReady()) return
       // A restart mid-boss takes the score back to its loop (from the pause menu: in place, before it resumes).
       if (s.runId !== prev.runId) withScrim((p) => p.playSection(level, 'main'))
@@ -150,6 +174,7 @@ export default function LevelAudio() {
     // Audio can unlock after the level mounts (PLAY waits for it only briefly).
     // The loading screen waits for the SFX bake and the score's start (#674).
     let stale = false
+    onCable = false
     const cancelStart = whenAudioReady(() => {
       // The ambience comes from this level's own biome, never the mounted `WorldContext` (it lags a cross-biome level change).
       // So may the level's score (`World.scores`, #1682): the music starts once the world is in.
@@ -192,6 +217,8 @@ export default function LevelAudio() {
     applyCombatMix(COMBAT_MIX, combo.count, timeScale, phase === 'playing')
     // The world's ambience under the run (silent behind the pause gate while paused), gone on results.
     sfx().ambience(isLevelActive(phase) || phase === 'paused')
+    // The tow's cable strains only while the run plays: off for the pause, the results and a restart.
+    sfx().towStrain(onCable && phase === 'playing')
   })
 
   return null

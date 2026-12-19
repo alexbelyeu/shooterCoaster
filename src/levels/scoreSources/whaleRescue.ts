@@ -4,7 +4,7 @@ import type { LevelConfig } from '@/types/level'
 import type { ScoreSource } from './types'
 
 // Free the Whale's floats (#1380), the fourth with the rescue's bonus.
-const floats = (level: LevelConfig) => (level.environment.whale?.rescue ? FLOAT_COUNT : 0)
+const floats = (level: LevelConfig) => (level.mechanics?.whaleRescue ? FLOAT_COUNT : 0)
 
 export const whaleRescue: ScoreSource = {
   maxScore: (level) => (floats(level) > 0 ? floats(level) * WHALE_FLOAT.score + WHALE_FREED.score : 0),

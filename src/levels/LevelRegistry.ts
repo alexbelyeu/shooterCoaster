@@ -42,6 +42,9 @@ const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSprea
 const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -350, up: 80 } } as const
 const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
 const FIGHT_LAST = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -420, up: 120 }, formationSpread: 9 } as const
+/** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
+ *  well under the track, over the drop, gliding there spread wide. */
+const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 600, side: -180, up: -150 }, formationSpread: 3 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -85,16 +88,12 @@ function flyingFish(count: number, weight: number, waveLabel?: string): PacedWav
 }
 
 /**
- * Level 3's flying-fish shoal and the shark that hunts it (#1614). Both arrive the same second: each is placed from where the rider
- * is as it arrives, so a second apart the shark would start a ride's second down the track.
+ * Level 3's flying-fish shoal and the shark that hunts it (#1614): one wave, so both arrive the same second (each is placed
+ * from where the rider is as it arrives, so a second apart the shark would start a ride's second down the track).
  */
-const SHOAL_LINE = FLYING_FISH_LINE
 const HUNTER_LINE = { ahead: 900, side: -470, up: 0 }
 function fishShoal(count: number, waveLabel: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, shoal: true, formation: 'line', formationOrigin: SHOAL_LINE, formationSpread: 0.5, weight: 0.01 }
-}
-function hunter(weight: number): PacedWave {
-  return { type: 'shark', count: 1, hunts: true, formation: 'line', formationOrigin: HUNTER_LINE, weight }
+  return { type: 'flyingFish', count, waveLabel, shoal: { hunter: HUNTER_LINE }, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 0.5 }
 }
 
 /**
@@ -276,7 +275,7 @@ const LEVELS: LevelConfig[] = [
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
         jellyfishLine(5, 7, 1, 2, 'Into the Deep!'), jellyfishLine(5, 7, -1), jellyfishLine(5, 7), jellyfishLine(5, 7, -1),
         jellyfishLine(5, 7), jellyfishLine(5, 7, -1, 1),
-        shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'), hunter(0.99),
+        shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'),
         jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
         jellyfishLine(4, 8), shoal(3, 1, 10, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
         flyingFish(8, 5), shoal(4, 1, 10, 14.5),
@@ -285,13 +284,18 @@ const LEVELS: LevelConfig[] = [
       bossAt: 38,
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: {
-      hasWater: true,
+    environment: { hasWater: true },
+    mechanics: {
+      /** The corkscrew threads it (#865). */
+      seaArch: true,
+      /** Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s). */
+      whale: { startSeconds: 11, lead: 4000, aim: 0.2 },
       /**
-       * Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s);
-       * then netted beside the glass tunnel, its floats a bonus to shoot (Free the Whale, #1380).
+       * Free the Whale (#1380): netted beside the glass tunnel, its floats a bonus to shoot. At the tunnel's corner, seen
+       * dead ahead from the splashdown, on its outside (where the track turns away), its centre 2 over the rails (the
+       * tunnel's floor is ~20 under the sea, the seabed ~20 under that).
        */
-      whale: { startSeconds: 11, lead: 4000, aim: 0.2, rescue: true },
+      whaleRescue: { at: 0.55, side: 1, offset: 45, up: 2 },
       /**
        * The Maelstrom (#1378): it opens as the car rolls through the sea arch, out in the lagoon to the left of the second
        * lift, in front of the rider from the lift to the fight run, and the Kraken's first tentacle rises out of its eye.
@@ -555,11 +559,13 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans, snapjaws and spiders in the ruins',
     order: 8,
     biome: 'jungle',
-    maxScore: 195 * 15 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3665
+    maxScore: 195 * 15 + 2 * 45 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3755
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
-    overgrowth: true,
+    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
+    // The rope bridge (#1417) beside the jump, which its `bridge` wave crosses.
+    mechanics: { overgrowth: true, sluice: true, ropeBridge: true },
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
     // 6 s the lift, 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
@@ -575,11 +581,13 @@ const LEVELS: LevelConfig[] = [
     // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
     // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
+    // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
+    // rails ahead, each hatches three temple spiders unless it is shot in the air.
     ...withWavesAt(withWavesAt(withWavesAt(paceLevel({
       waves: [
         { type: 'toucan', count: 12, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
-        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5 },
+        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5, carriers: 2 },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
@@ -602,8 +610,6 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
-    // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
-    sluice: true,
   },
   {
     id: 'level9',
@@ -611,11 +617,11 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    // 158 paced and 10 in the fight (2520) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Kite Fortress's
-    // two storm lanterns and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills
-    // over its 12 s of gusts) = 3500, + six thunderheads (#1401, two in each `merge` wave, `thunderheadBonus`: 25 each over
-    // the three puffs it ate) = 3650
-    maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25,
+    // 148 kites and puffs paced and 10 in the fight (2370) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
+    // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3310, + the crosswind's
+    // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3550, + six thunderheads (#1401, two in each
+    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3700
+    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -623,11 +629,12 @@ const LEVELS: LevelConfig[] = [
     // ahead of the rider, then the Kite Fortress (#1755) rising out of the cloud sea ahead of the finale's run home. Both
     // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
     // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
-    // at 32 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
+    // at 33 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
     // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
     // (the first puff wave introduces the puff alone, before its gust).
     // Two Vs of kite raiders in the Fortress's fight (#1498): the finale's slow straight and its jumps outlast the Fortress's
     // carries, and the rider had nothing to shoot while it flew off with a rock.
+    // Sky mantas (#1344) rise out of the hole once the clouds have parted, under the corkscrew (31 s) and the helix (33 s).
     ...withWavesAt(paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
@@ -637,11 +644,13 @@ const LEVELS: LevelConfig[] = [
         { type: 'kiteRaider', count: 30, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
         { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'kiteRaider', count: 22, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 12, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
         { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
-        { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13, merge: true },
+        { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 2 },
+        { ...SKY_MANTAS, waveLabel: 'Sky Mantas!', weight: 1 },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 1, merge: true },
+        { ...SKY_MANTAS, weight: 12 },
       ],
       boss: 'stormRoc',
     }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, weight: 1 }),
@@ -655,7 +664,8 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
     // jump gap (#1400): the rest of the ride hangs over the world below.
-    environment: { hasTrees: false, moorings: true, cloudParting: true },
+    mechanics: { moorings: true, cloudParting: true },
+    environment: { hasTrees: false },
   },
   {
     id: 'level10',
@@ -668,7 +678,7 @@ const LEVELS: LevelConfig[] = [
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // The geode's crystal sings when shot on the geode straight (#1413): the cavern echoes and the boss is called.
-    mechanics: { singingGeode: true, echo: true },
+    mechanics: { singingGeode: true, echo: true, ghostShift: true },
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
     // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the Mine
@@ -711,7 +721,7 @@ const LEVELS: LevelConfig[] = [
     }), [41, 44, 47, 50], { type: 'bat', count: 7, formation: 'ring', formationSpread: 5, weight: 1, echo: true }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
     starThresholds: [0.25, 0.55, 0.85],
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
-    environment: { hasTrees: false, hasWater: false, ghostShift: true },
+    environment: { hasTrees: false, hasWater: false },
   },
 ]
 

@@ -1,0 +1,182 @@
+{
+  "name": "sfx-sheet-level1-tow",
+  "kind": "sfx",
+  "request": {
+    "kind": "sfxSheet",
+    "kills": false,
+    "tow": true,
+    "cues": false
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.3,
+      "name": "tow: the hook catches (clank, cable twang)"
+    },
+    {
+      "t": 1.5,
+      "name": "tow: the cable strains (held 3 s)"
+    },
+    {
+      "t": 4.9,
+      "name": "tow: the hatch opens (ratchet, bell)"
+    },
+    {
+      "t": 5.8,
+      "name": "tow: the hatch shuts (ratchet, latch)"
+    },
+    {
+      "t": 6.3,
+      "name": "tow: the car set down on the rails"
+    },
+    {
+      "t": 7.2,
+      "name": "tow: the hook let go (spring, line whip)"
+    },
+    {
+      "t": 8.1,
+      "name": "tow: the Golden Blimp crashes"
+    }
+  ],
+  "seams": [],
+  "bar": null,
+  "metrics": {
+    "seconds": 11,
+    "integrated": -32.8,
+    "shortTermMax": -33.2,
+    "lra": 15.6,
+    "truePeak": -16,
+    "clipped": 0,
+    "silence": 3.1,
+    "correlation": 0.997,
+    "below30Db": -41,
+    "bands": {
+      "sub": {
+        "pct": 2.5,
+        "db": -16
+      },
+      "low": {
+        "pct": 71.2,
+        "db": -1.5
+      },
+      "mid": {
+        "pct": 18.9,
+        "db": -7.2
+      },
+      "presence": {
+        "pct": 5.9,
+        "db": -12.3
+      },
+      "air": {
+        "pct": 1.5,
+        "db": -18.4
+      },
+      "below30": {
+        "pct": 0,
+        "db": -41
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null,
+    "sounds": [
+      {
+        "t": 0.3,
+        "name": "tow: the hook catches (clank, cable twang)",
+        "peakDb": -16.1,
+        "tailMs": 1052
+      },
+      {
+        "t": 1.5,
+        "name": "tow: the cable strains (held 3 s)",
+        "peakDb": -29.9,
+        "tailMs": 3127
+      },
+      {
+        "t": 4.9,
+        "name": "tow: the hatch opens (ratchet, bell)",
+        "peakDb": -22.9,
+        "tailMs": 792
+      },
+      {
+        "t": 5.8,
+        "name": "tow: the hatch shuts (ratchet, latch)",
+        "peakDb": -22.9,
+        "tailMs": 301
+      },
+      {
+        "t": 6.3,
+        "name": "tow: the car set down on the rails",
+        "peakDb": -19,
+        "tailMs": 717
+      },
+      {
+        "t": 7.2,
+        "name": "tow: the hook let go (spring, line whip)",
+        "peakDb": -17,
+        "tailMs": 717
+      },
+      {
+        "t": 8.1,
+        "name": "tow: the Golden Blimp crashes",
+        "peakDb": -23.6,
+        "tailMs": 2255
+      }
+    ]
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -32.8,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "Short-term max",
+      "value": -33.2,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -16,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -41,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.997,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 15.6,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 3.1,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}
