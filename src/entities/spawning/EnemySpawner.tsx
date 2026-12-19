@@ -57,7 +57,7 @@ import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type Spill
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import type { SurfSpec } from './surfSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
-import { ENEMY_JOIN, type EnemyJoinEvent } from './joinEnemy'
+import { ENEMY_JOIN, type EnemyJoinEvent, unjoinedIds } from './joinEnemy'
 import { BREAK_OUT_SECONDS, placeBreakOut, type BreakOutSlot } from './breakOut'
 
 interface EnemySpawnerProps {
@@ -749,7 +749,8 @@ export default function EnemySpawner({
       const ev = join as EnemyJoinEvent
       // A type this world's chunk doesn't have would be counted and never mounted, so the run would never clear.
       if (ev.kind === 'mount' && !components[ev.type]) return
-      const ids = ev.kind === 'split' ? ev.ids : [`joined-${mountedJoins.current++}`]
+      const ids = ev.kind === 'split' ? unjoinedIds(joinedTypes.current, ev.ids) : [`joined-${mountedJoins.current++}`]
+      if (ids.length === 0) return
       for (const id of ids) joinedTypes.current.set(id, ev.type)
       joinedEnemies.current += ids.length
       publishCounts()
