@@ -1,10 +1,10 @@
 {
   "_comment": "Guardrail budgets enforced by CI. Only the Director may raise these, with a DECISIONS.md entry explaining why.",
-  "jsTotalGzipKB": 825,
+  "jsTotalGzipKB": 826,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 321,
   "worldChunkGzipKB": {
-    "_comment": "Each world's own chunk (world-<biome>-*.js, #862), held on its own (#1509): a set piece that stays in its world passes on its world's room. Set 4 Dec 2026 from main's measure rounded up, plus ~2 KB for each open #1347 build issue of that world's level (docs/levels/<id>.md 'Build issues'). jsTotalGzipKB is their sum plus sharedJsGzipKB (bundleBudgets.test.ts). Raised by the Director on 2026-12-18 (#1951) for the finished PRs waiting on them, from main's measure (b6cce197+, after #1682) plus each PR's own: themePark 24 (#1922, +0.4), jungle 32 (#1875 +1.9, #1909 +0.25, #1765 +0.7), sky 31 (#1897 +1.5, #1765 +0.6), volcanic 29 (#1765 +0.5), mine 29 (#1817, +1.7 on main's 26.3); sharedJsGzipKB lowered 531 -> 528 (main 526.3 after #1682, plus #1594's ~0.5). Raised again on 2026-12-18 (#1953) for #1765's world cues: gym 51 (main 49.5 after #1950, +0.6), ocean 27 (main 26.0, +0.6).",
+    "_comment": "Each world's own chunk (world-<biome>-*.js, #862), held on its own (#1509): a set piece that stays in its world passes on its world's room. Set 4 Dec 2026 from main's measure rounded up, plus ~2 KB for each open #1347 build issue of that world's level (docs/levels/<id>.md 'Build issues'). jsTotalGzipKB is their sum plus sharedJsGzipKB (bundleBudgets.test.ts). Raised by the Director on 2026-12-18 (#1951) for the finished PRs waiting on them, from main's measure (b6cce197+, after #1682) plus each PR's own: themePark 24 (#1922, +0.4), jungle 32 (#1875 +1.9, #1909 +0.25, #1765 +0.7), sky 31 (#1897 +1.5, #1765 +0.6), volcanic 29 (#1765 +0.5), mine 29 (#1817, +1.7 on main's 26.3); sharedJsGzipKB lowered 531 -> 528 (main 526.3 after #1682, plus #1594's ~0.5). Raised again on 2026-12-18 (#1953) for #1765's world cues: gym 51 (main 49.5 after #1950, +0.6), ocean 27 (main 26.0, +0.6). Raised on 2026-12-19 (#1982) for #1817's Ghost Shift after its trims: mine 30 (main 27.2 after the Mine Wyrm #1718, +2.2).",
     "themePark": 24,
     "desert": 26,
     "ocean": 27,
@@ -14,7 +14,7 @@
     "city": 24,
     "jungle": 32,
     "sky": 31,
-    "mine": 29
+    "mine": 30
   },
   "sharedJsGzipKB": 528,
   "playerFrameMs": {
