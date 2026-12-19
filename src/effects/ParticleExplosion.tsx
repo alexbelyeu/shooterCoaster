@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { e2eDeaths, isE2E } from '@/testing/e2eState'
+import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { setExplosionPool } from './explosionPoolHandle'
 import {
   CHUNKS_PER_SLOT,
@@ -21,7 +22,7 @@ import {
   KRAKEN_SPLASH_DEATH_STYLE,
   GLOW_PER_SLOT,
   SHAPE_STRETCH,
-  dustAt,
+  dustSize,
   nextAge,
   particleOffset,
   pickDeathSlot,
@@ -36,57 +37,6 @@ import {
 const GLOW_GEO = new THREE.BoxGeometry(1, 1, 1)
 const CHUNK_GEO = new THREE.DodecahedronGeometry(0.6, 0)
 
-/** Dust puffs (#2006): a quad turned to face the camera in the vertex shader (never edge-on); `aDust` is its opacity and turn. */
-const dustVertex = /* glsl */ `
-  attribute vec2 aDust;
-  varying vec2 vUv;
-  varying vec3 vColor;
-  varying float vFade;
-  varying float vLit;
-  #include <fog_pars_vertex>
-  void main() {
-    vUv = uv - 0.5;
-    vColor = instanceColor;
-    vFade = aDust.x;
-    float c = cos(aDust.y);
-    float s = sin(aDust.y);
-    vec2 corner = mat2(c, s, -s, c) * position.xy;
-    vLit = corner.y;
-    vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
-    mvPosition.xy += corner * length(instanceMatrix[0].xyz);
-    gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
-  }
-`
-const dustFragment = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vColor;
-  varying float vFade;
-  varying float vLit;
-  #include <fog_pars_fragment>
-  void main() {
-    // A gently lumpy edge, so overlapping puffs build a billow, not a stack of discs
-    float angle = atan(vUv.y, vUv.x);
-    float lobes = 0.88 + 0.07 * sin(angle * 3.0) + 0.05 * sin(angle * 5.0 + 1.3);
-    float r = length(vUv) * 2.0 / lobes;
-    float alpha = exp(-3.0 * r * r) * (1.0 - smoothstep(0.75, 1.0, r));
-    gl_FragColor = vec4(vColor * (0.82 + 0.36 * vLit), alpha * vFade * 0.85);
-    #include <fog_fragment>
-    #include <colorspace_fragment>
-  }
-`
-
-function createDustMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: dustVertex,
-    fragmentShader: dustFragment,
-    uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-    transparent: true,
-    depthWrite: false,
-    fog: true,
-  })
-}
-
 /** Slot s owns instances [s * perSlot, s * perSlot + count). */
 interface ParticleSet {
   perSlot: number
@@ -97,8 +47,6 @@ interface ParticleSet {
   spin: Float32Array
   size: Float32Array
   layer: Uint8Array
-  /** The dust set's per-puff opacity and turn (`aDust`); null for the box and chunk sets. */
-  dust: THREE.InstancedBufferAttribute | null
 }
 
 interface Slot extends SlotState {
@@ -122,11 +70,6 @@ function createSet(name: string, perSlot: number, geometry: THREE.BufferGeometry
   mesh.userData.seeThrough = true
   const zero = new THREE.Matrix4().makeScale(0, 0, 0)
   for (let i = 0; i < cap; i++) mesh.setMatrixAt(i, zero)
-  const dust = name === 'death-dust' ? new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2) : null
-  if (dust) {
-    dust.setUsage(THREE.DynamicDrawUsage)
-    geometry.setAttribute('aDust', dust)
-  }
   return {
     perSlot,
     mesh,
@@ -136,7 +79,6 @@ function createSet(name: string, perSlot: number, geometry: THREE.BufferGeometry
     spin: new Float32Array(cap),
     size: new Float32Array(cap),
     layer: new Uint8Array(cap),
-    dust,
   }
 }
 
@@ -193,9 +135,10 @@ const _pos = new THREE.Vector3()
 const _scale = new THREE.Vector3()
 const _off = { x: 0, y: 0, z: 0 }
 const ZERO_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0)
-const IDENTITY = new THREE.Quaternion()
+const VIEW_AXIS = new THREE.Vector3(0, 0, 1)
 
-function place(set: ParticleSet, s: number, count: number, slot: Slot, life: number): void {
+/** `face`, the camera's turn, is given for the dust: each puff faces the camera (never seen edge-on), rolling about the view. */
+function place(set: ParticleSet, s: number, count: number, slot: Slot, life: number, face?: THREE.Quaternion): void {
   const base = s * set.perSlot
   const { style, age, origin } = slot
   for (let n = 0; n < count; n++) {
@@ -204,11 +147,10 @@ function place(set: ParticleSet, s: number, count: number, slot: Slot, life: num
     _axis.set(set.vel[i * 3], set.vel[i * 3 + 1], set.vel[i * 3 + 2])
     particleOffset(_off, _axis, l.drag, l.gravity * style.scale, age)
     _pos.set(origin.x + _off.x, origin.y + _off.y, origin.z + _off.z)
-    if (set.dust) {
-      const { grow, fade } = dustAt(life, l.hold)
-      _scale.setScalar(set.size[i] * grow)
-      set.mesh.setMatrixAt(i, _m.compose(_pos, IDENTITY, _scale))
-      set.dust.setXY(i, fade, set.phase[i] + set.spin[i] * age)
+    if (face) {
+      _q.setFromAxisAngle(VIEW_AXIS, set.phase[i] + set.spin[i] * age).premultiply(face)
+      _scale.setScalar(set.size[i] * dustSize(life, l.hold))
+      set.mesh.setMatrixAt(i, _m.compose(_pos, _q, _scale))
       continue
     }
     _axis.set(set.axis[i * 3], set.axis[i * 3 + 1], set.axis[i * 3 + 2])
@@ -262,7 +204,8 @@ export default function ParticleExplosionPool() {
   const pool = useMemo(() => {
     const glowMat = new THREE.MeshBasicMaterial({ toneMapped: false })
     const chunkMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, flatShading: true })
-    const dustMat = createDustMaterial()
+    const dustMap = buildDotTexture()
+    const dustMat = new THREE.MeshBasicMaterial({ map: dustMap, transparent: true, opacity: 0.6, depthWrite: false })
     const dustGeo = new THREE.PlaneGeometry(1, 1)
     const slots: Slot[] = Array.from({ length: DEATH_SLOTS }, () => ({
       active: false, needsZero: false, age: 0, serial: 0,
@@ -274,6 +217,7 @@ export default function ParticleExplosionPool() {
     return {
       materials: [glowMat, chunkMat, dustMat],
       dustGeo,
+      dustMap,
       sets: {
         glow: createSet('death-glow', GLOW_PER_SLOT, GLOW_GEO, glowMat),
         chunks: createSet('death-chunks', CHUNKS_PER_SLOT, CHUNK_GEO, chunkMat),
@@ -317,10 +261,11 @@ export default function ParticleExplosionPool() {
       for (const set of Object.values(sets)) set.mesh.dispose()
       for (const material of pool.materials) material.dispose()
       pool.dustGeo.dispose()
+      pool.dustMap.dispose()
     }
   }, [pool])
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const { phase, timeScale } = useGameStore.getState()
     const dt = phase === 'paused' ? 0 : delta * timeScale
     const held = isFeedbackHeld()
@@ -349,7 +294,7 @@ export default function ParticleExplosionPool() {
       const life = slot.age / slot.style.lifetime
       place(sets.glow, s, slot.counts.glow, slot, life)
       place(sets.chunks, s, slot.counts.chunks, slot, life)
-      place(sets.dust, s, slot.counts.dust, slot, life)
+      place(sets.dust, s, slot.counts.dust, slot, life, camera.quaternion)
       dirty = true
       if (slot.style.flash > 0 && (!flash || slot.serial > flash.serial)) flash = slot
     }
@@ -358,7 +303,6 @@ export default function ParticleExplosionPool() {
       sets.glow.mesh.instanceMatrix.needsUpdate = true
       sets.chunks.mesh.instanceMatrix.needsUpdate = true
       sets.dust.mesh.instanceMatrix.needsUpdate = true
-      if (sets.dust.dust) sets.dust.dust.needsUpdate = true
       setDrawn(sets, slots)
     }
     if (isE2E) e2eDeaths.live = live

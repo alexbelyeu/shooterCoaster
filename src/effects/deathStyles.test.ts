@@ -26,7 +26,7 @@ import {
   particleOffset,
   pickDeathSlot,
   sizeAt,
-  dustAt,
+  dustSize,
   styleCounts,
   type DeathStyle,
 } from './deathStyles'
@@ -181,13 +181,11 @@ describe('particle kinematics', () => {
     expect(sizeAt(0.5, 0)).toBeCloseTo(0.5)
   })
 
-  it('a dust puff fades in, swells as it drifts and thins to nothing (#2006)', () => {
-    expect(dustAt(0, 0.4).fade).toBe(0)
-    expect(dustAt(0.2, 0.4).fade).toBe(1)
-    expect(dustAt(0.7, 0.4).fade).toBeCloseTo(0.5)
-    expect(dustAt(1, 0.4).fade).toBe(0)
-    const early = dustAt(0.1, 0.4).grow
-    expect(dustAt(0.9, 0.4).grow).toBeGreaterThan(early)
+  it('a dust puff pops in, swells as it drifts and shrinks to nothing (#2006)', () => {
+    expect(dustSize(0, 0.4)).toBe(0)
+    expect(dustSize(0.4, 0.4)).toBeGreaterThan(dustSize(0.1, 0.4))
+    expect(dustSize(0.4, 0.4)).toBeGreaterThan(1)
+    expect(dustSize(1, 0.4)).toBe(0)
   })
 })
 

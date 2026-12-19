@@ -108,13 +108,9 @@ export function sizeAt(life: number, hold: number): number {
   return 1 - (life - hold) / (1 - hold)
 }
 
-const _dust = { grow: 1, fade: 1 }
-
-/** A dust puff's size (× its own) and opacity at `life` (0–1): it swells as it drifts, fades in fast and thins away after `hold`. */
-export function dustAt(life: number, hold: number): { grow: number; fade: number } {
-  _dust.grow = 0.55 + 0.9 * Math.sqrt(Math.max(life, 0))
-  _dust.fade = Math.min(1, life * 12) * sizeAt(life, hold)
-  return _dust
+/** A dust puff's size (× its own) at `life` (0–1): it pops in, swells as it drifts and shrinks away after `hold`. */
+export function dustSize(life: number, hold: number): number {
+  return Math.min(1, life * 12) * (0.55 + 0.9 * Math.sqrt(Math.max(life, 0))) * sizeAt(life, hold)
 }
 
 /** While e2e holds feedback, ageing stops at `HOLD_LIFE` (never rewinds). */
