@@ -210,10 +210,18 @@ export const ENTRY_SECONDS_MAX = ENTRY_SECONDS + ENTRY_STAGGER
 export const RIDE_PACE_SLACK = 0.85
 
 /**
+ * A wave every run meets that spreads along the ride over its window: not a hard-route wave (timed by its junction), a
+ * tunnel wave (#1369, hung in its tube) or a roost (#1610, hung under the drift's sets).
+ */
+export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost'>): boolean {
+  return !w.route && !w.tunnel && !w.roost
+}
+
+/**
  * Each wave's `RideAhead`: the ride a run takes from GO, over the wave's fly-in and its window (`waveWindows` of the waves
  * every run meets: a hard-route wave never cuts another's window short). A hard-route wave's window is where it arrives
- * to its junction's merge, known only then (`rideToMerge`). A tunnel wave (#1369) hangs in its tube (a roost, #1610, under its sets) rather than spreading
- * along the ride, so it takes no window and cuts none short either.
+ * to its junction's merge, known only then (`rideToMerge`). A tunnel or roost wave hangs where it is
+ * (`spreadsAlongRide`), so it takes no window and cuts none short either.
  */
 export function rideAheadOfWaves(
   table: ArcTable,
@@ -223,11 +231,10 @@ export function rideAheadOfWaves(
   trackScale: number,
 ): RideAhead[] {
   const profile = rideProfile(table, speeds, RUN_SECONDS)
-  const spread = (w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost'>) => !w.route && !w.tunnel && !w.roost
-  const windows = waveWindows(waves.filter(spread).map((w) => w.spawnDelay ?? 0), bossAt, RUN_SECONDS)
+  const windows = waveWindows(waves.filter(spreadsAlongRide).map((w) => w.spawnDelay ?? 0), bossAt, RUN_SECONDS)
   let everyRun = 0
   return waves.map((wave) => {
-    const [from, to] = spread(wave) ? windows[everyRun++] : [wave.spawnDelay ?? 0, wave.spawnDelay ?? 0]
+    const [from, to] = spreadsAlongRide(wave) ? windows[everyRun++] : [wave.spawnDelay ?? 0, wave.spawnDelay ?? 0]
     return {
       entry: riddenBetween(profile, from, from + ENTRY_SECONDS_MAX),
       window: RIDE_PACE_SLACK * riddenBetween(profile, from, to),

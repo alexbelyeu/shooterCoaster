@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import type { KillBonus } from './killPop'
-import { ROOST, asleep } from './batRoost'
+import { BAT_MODEL_SCALE, ROOST, asleep } from './batRoost'
 import { judgeShot, roostPose, type RoostPose } from './batRoost.hot'
 import { lastShot } from '@/combat/hitFeedback'
 import { gameTime } from '@/core/gameClock'
@@ -22,8 +22,6 @@ const FLUTTER_RATE = 1.3
 const FLINCH = { aside: 34, drop: 26, roll: 1.4 } as const
 /** The fleet's `instanceEcho` for a bat from no wave in the dark (`EnemyProps.echo`): never hidden there, never outlined. */
 const NOT_ECHO = -1
-/** The model's size; drawn mirrored (a negative x), the wing shader folds the wings (`mineEnemyAssets.ts`). */
-const MODEL_SCALE = 8
 /** A roosting bat's shot is aimed at it inside its hit radius with this margin (a touch shot's wider hit). */
 const AIMED_MARGIN = 1.25
 
@@ -70,8 +68,8 @@ export default function Bat(props: EnemyProps) {
         bat.z = _pose.z
         if (model) {
           model.rotation.z = Math.PI * _pose.flip
-          // Folded it is drawn mirrored (the shader tucks its wings); opening, its wings spread from half width.
-          model.scale.x = _pose.fold >= 0.5 ? -MODEL_SCALE : MODEL_SCALE * (1 - _pose.fold)
+          // Folded it is drawn mirrored (the shader tucks its wings, `mineEnemyAssets.ts`); opening, its wings spread from half width.
+          model.scale.x = _pose.fold >= 0.5 ? -BAT_MODEL_SCALE : BAT_MODEL_SCALE * (1 - _pose.fold)
         }
         return
       }
@@ -107,7 +105,7 @@ export default function Bat(props: EnemyProps) {
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus}>
-      <group ref={modelRef} scale={MODEL_SCALE}>
+      <group ref={modelRef} scale={BAT_MODEL_SCALE}>
         <mesh ref={meshRef} geometry={BAT_GEO} material={BAT_MAT} />
       </group>
     </EnemyBase>

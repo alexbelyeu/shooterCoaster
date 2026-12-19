@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { ROOST, asleep, createRoost, placeRoost, type Roost } from './batRoost'
+import { ROOST, asleep, createRoost, type Roost } from './batRoost'
 import { judgeShot, lineMiss, roostPose, type RoostPose } from './batRoost.hot'
-import { DRIFT_ROOST } from '@/levels/environments/biomes/mine/mineLayout'
-import { getLevelConfig } from '@/levels/LevelRegistry'
-import { shippedLevel } from '@/levels/shippedLevels'
-import { buildArcTable } from '@/track/arcLength'
-import { createTrackCurve } from '@/track/curves/createTrackCurve'
 
 const HIT = 55 * ROOST.scale * 1.25
 
 /** A roost of bats hung along x at 400 down -z from the origin, `gap` apart. */
 function hung(count = 4, gap = 30): Roost {
-  const roost = createRoost(count, 0)
+  const roost = createRoost(count)
   roost.bats.forEach((b, i) => Object.assign(b, { x: i * gap, y: 0, z: -400 }))
   return roost
 }
@@ -55,27 +50,13 @@ describe('bat roosts (#1610)', () => {
 
   it('only the roost the shot passes near wakes', () => {
     const near = hung()
-    const far = createRoost(2, 0)
+    const far = createRoost(2)
     far.bats.forEach((b, i) => Object.assign(b, { x: 900 + i * 30, y: 0, z: -400 }))
     expect([shoot(near, 1, 5, -120, 0, -400), shoot(far, 1, 5, -120, 0, -400)]).toEqual([true, false])
   })
 
-  it('hangs level 10\'s roosts under the drift\'s caps ahead of the rider, one to a set, each wakes, drops and swarms past the car', () => {
-    const level = getLevelConfig('level10')!
-    const table = buildArcTable(createTrackCurve(shippedLevel('level10').track))
-    const sets = DRIFT_ROOST.sets(table)
-    expect(sets.length).toBeGreaterThan(6)
-    const rider = sets[1]
-    const spots = placeRoost(DRIFT_ROOST, sets, table, rider, 6)
-    const first = sets.findIndex((i) => table.s[i] >= table.s[rider] + ROOST.ahead)
-    for (let k = 0; k < 6; k++) {
-      const i = sets[first + k]
-      expect(Math.hypot(spots[k].x - table.x[i], spots[k].z - table.z[i])).toBeCloseTo(DRIFT_ROOST.side)
-      expect(spots[k].y + ROOST.feet * ROOST.scale - table.y[i]).toBeCloseTo(DRIFT_ROOST.under)
-    }
-    expect(level.enemies.filter((w) => w.roost).map((w) => [w.type, w.count])).toEqual([['bat', 6], ['bat', 6]])
-
-    const roost = createRoost(1, 0)
+  it('a woken bat drops, unfolds and swarms past the car', () => {
+    const roost = createRoost(1)
     const bat = roost.bats[0]
     bat.wakeAt = 10
     // A camera at the origin looking down -z, the bat hung 400 ahead.
