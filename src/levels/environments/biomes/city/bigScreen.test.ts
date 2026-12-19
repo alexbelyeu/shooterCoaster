@@ -7,13 +7,20 @@ import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { LANDMARK_SITE } from './config'
 import {
   BIG_SCREEN, FEED_FOV, FEED_RANGE, HOLD_SECONDS, LOST_SECONDS, STATIC_SECONDS,
-  createFeed, feedFov, feedMode, pickDrone, screenInView, stepFeed,
-  type CarFrame, type DroneSample, type RiderView,
+  blocksScreen, createFeed, feedFov, feedMode, pickDrone, screenInView, stepFeed,
+  type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 
 // The car at the origin heading +z.
 const car: CarFrame = { position: { x: 0, y: 0, z: 0 }, forward: { x: 0, y: 0, z: 1 } }
 const drone = (id: string, x: number, y: number, z: number): DroneSample => ({ id, x, y, z })
+
+// The rider above the car, the screen 400 off facing it.
+const sight: ScreenSight = {
+  eye: { x: 0, y: 10, z: 0 },
+  centre: { x: -400 * BIG_SCREEN.normal.x, y: 10, z: -400 * BIG_SCREEN.normal.z },
+}
+const screenAcross = { x: BIG_SCREEN.normal.z, z: -BIG_SCREEN.normal.x }
 
 describe("the Big Screen's feed (#1409)", () => {
   it('picks the nearest drone in front of the car within range', () => {
@@ -82,6 +89,26 @@ describe("the Big Screen's feed (#1409)", () => {
     expect(feed).toMatchObject({ droneId: 'b', cuts: 1, kills: 0, staticUntil: 0 })
   })
 
+  it('skips a drone that hides the screen in view when another can film, else takes it (#1520)', () => {
+    const drones = [drone('blocker', -100, 10, 100), drone('clear', 120, 30, 150)]
+    expect(pickDrone(car, drones, 2)).toBe(0)
+    expect(pickDrone(car, drones, 2, sight)).toBe(1)
+    expect(pickDrone(car, drones, 1, sight)).toBe(0)
+  })
+
+  it('lets a held drone that drifts onto the line give way once held and in view, only to one off it (#1520)', () => {
+    const feed = createFeed()
+    stepFeed(feed, 0, car, [drone('a', 120, 30, 150)], 1, null, sight)
+    const drifted = [drone('a', -100, 10, 100), drone('b', 150, 40, 200)]
+    expect(stepFeed(feed, HOLD_SECONDS / 2, car, drifted, 2, null, sight)).toBe(0)
+    expect(stepFeed(feed, HOLD_SECONDS, car, drifted, 2, null)).toBe(0)
+    expect(stepFeed(feed, HOLD_SECONDS, car, drifted, 2, null, sight)).toBe(1)
+    expect(feed).toMatchObject({ droneId: 'b', cuts: 1, staticUntil: 0 })
+    const bothOnIt = [drone('b', -100, 10, 100), drone('c', -60, 10, 60)]
+    expect(stepFeed(feed, 2 * HOLD_SECONDS, car, bothOnIt, 2, null, sight)).toBe(0)
+    expect(feed.cuts).toBe(1)
+  })
+
   it('shows the still card with no drone, or with no live picture (the low preset, out of view)', () => {
     const feed = createFeed()
     expect(feedMode(feed, 0, true)).toBe('card')
@@ -124,6 +151,24 @@ describe("the Big Screen's in-view test (#1409)", () => {
   it('passing close by, the screen still counts while any of it can be in view', () => {
     // Beside it, looking along it: the centre is 90° off but the near half fills the side of the view
     expect(screenInView(view(60, 0, 0, 1), centre, normal, width, height)).toBe(true)
+  })
+})
+
+describe("the Big Screen's line of sight (#1520)", () => {
+  const mid = { x: sight.centre.x / 2, y: 10, z: sight.centre.z / 2 }
+  const at = (u: number, v: number) => ({ x: mid.x + u * screenAcross.x, y: mid.y + v, z: mid.z + u * screenAcross.z })
+
+  it('a drone on the line, or near enough that its body covers the edge, hides the screen', () => {
+    expect(blocksScreen(sight, mid)).toBe(true)
+    expect(blocksScreen(sight, at(BIG_SCREEN.width / 4 + 15, 0))).toBe(true)
+    expect(blocksScreen(sight, at(0, -(BIG_SCREEN.height / 4 + 15)))).toBe(true)
+  })
+
+  it('one to the side, above, behind the screen or behind the rider does not', () => {
+    expect(blocksScreen(sight, at(BIG_SCREEN.width / 4 + 25, 0))).toBe(false)
+    expect(blocksScreen(sight, at(0, BIG_SCREEN.height / 4 + 25))).toBe(false)
+    expect(blocksScreen(sight, { x: sight.centre.x * 1.2, y: 10, z: sight.centre.z * 1.2 })).toBe(false)
+    expect(blocksScreen(sight, { x: -mid.x, y: 10, z: -mid.z })).toBe(false)
   })
 })
 

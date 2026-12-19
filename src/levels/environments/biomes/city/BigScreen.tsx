@@ -16,7 +16,7 @@ import { FAIR } from '@/ui/theme'
 import { mergePainted, painted } from '../../shared/paintedParts'
 import {
   BIG_SCREEN, FEED_FPS, FEED_SIZE, createFeed, feedFov, feedMode, resetFeed, screenInView, stepFeed,
-  type CarFrame, type DroneSample, type RiderView,
+  type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 import { LANDMARK_SITE } from './config'
 
@@ -178,24 +178,26 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     const geometry = new THREE.PlaneGeometry(BIG_SCREEN.width, BIG_SCREEN.height)
     return { target, canvas, card, camera, car, material, geometry, uniforms }
   })
-  const run = useMemo(
-    () => ({
+  const run = useMemo(() => {
+    const view = { eye: new THREE.Vector3(), forward: new THREE.Vector3(), tanHalfFov: 1, aspect: 1 } satisfies RiderView
+    const centre = new THREE.Vector3(LANDMARK_SITE.x + BIG_SCREEN.x, ground + BIG_SCREEN.y, LANDMARK_SITE.z + BIG_SCREEN.z)
+    return {
       runId: -1,
       feed: createFeed(),
       drones: Array.from({ length: MAX_DRONES }, (): DroneSample => ({ id: '', x: 0, y: 0, z: 0 })),
       carFrame: { position: new THREE.Vector3(), forward: new THREE.Vector3() } satisfies CarFrame,
       up: new THREE.Vector3(),
       look: new THREE.Vector3(),
-      view: { eye: new THREE.Vector3(), forward: new THREE.Vector3(), tanHalfFov: 1, aspect: 1 } satisfies RiderView,
-      centre: new THREE.Vector3(LANDMARK_SITE.x + BIG_SCREEN.x, ground + BIG_SCREEN.y, LANDMARK_SITE.z + BIG_SCREEN.z),
+      view,
+      centre,
+      sight: { eye: view.eye, centre } satisfies ScreenSight,
       shotId: null as string | null,
       lastDraw: -Infinity,
       inView: false,
       mode: 'card' as ReturnType<typeof feedMode>,
       renders: 0,
-    }),
-    [ground],
-  )
+    }
+  }, [ground])
 
   useEffect(() => {
     const { target, card, car, material, geometry } = parts
@@ -291,8 +293,6 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       d.y = p.y
       d.z = p.z
     }
-    const on = stepFeed(feed, now, carFrame, drones, count, run.shotId)
-    run.shotId = null
 
     const cam = state.camera as THREE.PerspectiveCamera
     view.eye.copy(cam.position)
@@ -300,6 +300,8 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     view.tanHalfFov = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     view.aspect = cam.aspect
     const inView = screenInView(view, centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height)
+    const on = stepFeed(feed, now, carFrame, drones, count, run.shotId, inView ? run.sight : null)
+    run.shotId = null
     const mode = feedMode(feed, now, liveScreen && inView && on >= 0)
     run.mode = mode
     parts.uniforms.mode.value = MODE[mode]
