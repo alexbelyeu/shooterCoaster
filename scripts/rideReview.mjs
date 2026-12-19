@@ -162,7 +162,7 @@ async function run(browser, url) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
       }
-      // Level 7's Big Screen (#1409, #1520): whether it is in the rider's view, and the feed's pictures and cuts.
+      // Level 7's Big Screen (#1520).
       const screen = t.bigScreen()
       if (screen) row.screen = { inView: screen.inView, mode: screen.mode, renders: screen.renders, cuts: screen.cuts }
       // Overgrowth (#1415): the run's creepers so far.
@@ -383,8 +383,7 @@ try {
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('striker', 'pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('striker', 'shells')}`)
   }
-  // The Big Screen (#1520): it faces the rider down the street before the helix, 23-29 s; never in view there is a dead
-  // feed (at the low preset it shows the still card, so the view is what this checks; `--quality high` adds the pictures).
+  // The Big Screen (#1520) faces the rider 23-29 s; the low preset shows only the still card, so this checks the view.
   const screenRows = r.samples.filter((s) => s.screen && s.t !== null)
   if (screenRows.length) {
     const street = screenRows.filter((s) => s.t >= 23 && s.t <= 29)

@@ -105,17 +105,12 @@ export interface ScreenSight {
   centre: Vec3Like
 }
 
-/**
- * Whether drone `d` hides part of the screen from the rider (#1520): between the eye and the screen, its projection
- * from the eye onto the screen's plane falls on the screen widened by the drone's body (`PUCK_HALF` at the drone,
- * scaled out to the plane). The screen stands upright, so its across axis is the horizontal perpendicular to its normal.
- */
+/** Whether drone `d`, between the eye and the screen, projects onto the screen widened by its body (#1520). */
 export function blocksScreen(sight: ScreenSight, d: Vec3Like): boolean {
   const { eye, centre } = sight
   const n = BIG_SCREEN.normal
   const toDrone = (d.x - eye.x) * n.x + (d.y - eye.y) * n.y + (d.z - eye.z) * n.z
   const toPlane = (centre.x - eye.x) * n.x + (centre.y - eye.y) * n.y + (centre.z - eye.z) * n.z
-  // The drone must lie on the eye's side of the plane, nearer than it along the same ray
   if (toDrone * toPlane <= 0 || Math.abs(toDrone) >= Math.abs(toPlane)) return false
   const t = toPlane / toDrone
   const hx = eye.x + (d.x - eye.x) * t - centre.x
@@ -125,10 +120,7 @@ export function blocksScreen(sight: ScreenSight, d: Vec3Like): boolean {
   return Math.abs(hx * n.z - hz * n.x) <= BIG_SCREEN.width / 2 + margin && Math.abs(hy) <= BIG_SCREEN.height / 2 + margin
 }
 
-/**
- * The nearest drone in `drones[0..count)` that can film the car, or -1. With the screen in view (`sight`), a drone
- * that hides it is taken only when every drone that can film does.
- */
+/** The nearest drone in `drones[0..count)` that can film the car, or -1; one hiding the screen in view (`sight`) only as a last resort. */
 export function pickDrone(car: CarFrame, drones: readonly DroneSample[], count: number, sight: ScreenSight | null = null): number {
   let best = -1
   let bestR = Infinity
@@ -151,7 +143,6 @@ export function pickDrone(car: CarFrame, drones: readonly DroneSample[], count: 
   return best >= 0 ? best : blocked
 }
 
-/** Whether some drone that can film the car keeps off the screen. */
 function clearPick(car: CarFrame, drones: readonly DroneSample[], count: number, sight: ScreenSight): boolean {
   const i = pickDrone(car, drones, count, sight)
   return i >= 0 && !blocksScreen(sight, drones[i])
