@@ -28,11 +28,12 @@ export type AudioRenderRequest =
   /** Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the main sheet leaves out. */
   | { kind: 'sfxSheet'; level?: string; kills?: boolean }
   /**
-   * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against. `boss`: the boss arrives at
+   * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against; `'bed'`: the music with the beds
+   * a kill must still read over, the ride wind and (level 3) the Maelstrom's roar. `boss`: the boss arrives at
    * `BOSS_MIX.arriveS` and falls `BOSS_MIX.defeatBeforeEndS` before the end, as `LevelAudio` plays them (#598); the
    * section switches are the render's seams.
    */
-  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music'; boss?: boolean }
+  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean }
   /**
    * Score text through the ported engine alone (`synth.renderOffline`, no game chain): parity with the original page.
    * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
@@ -282,11 +283,44 @@ const ALARM_MIX = { atS: 8, rainDelayS: 0.6, rainOpenS: 1.5 }
 /** A `boss` mix: when the boss arrives and how long before the end it falls (the sting and the loop after it), and where it is. */
 const BOSS_MIX = { arriveS: 6, defeatBeforeEndS: 9, arrive: { screenX: 0.4, ahead: 120 }, defeat: { screenX: -0.25, ahead: 70 } }
 
-function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): Plan {
+/**
+ * A mix on a level with a Maelstrom (#1564): it opens over `openS` while the rider closes from `fromM` to `nearM`, then
+ * the rider swings between `nearM` and `farM` with the eye panning across; with `--boss` the Kraken rises out of it on
+ * arrival and the eye fills round it, settling the roar under the fight.
+ */
+const MAELSTROM_MIX = {
+  openS: [0.5, 4.5], fromM: 700, nearM: 230, farM: 420, closeS: 8, swingS: 9,
+  /** `FUNNEL.fillSeconds`: imported here, `ocean/maelstrom.ts` would split out of the ocean world's chunk. */
+  fillS: 1.5,
+} as const
+
+function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: number, risesAt: number) {
+  const m = MAELSTROM_MIX
+  for (let t = 0.1; t < seconds; t += 0.1) {
+    const u = Math.min(1, Math.max(0, (t - m.openS[0]) / (m.openS[1] - m.openS[0])))
+    const swing = 0.5 - 0.5 * Math.cos((2 * Math.PI * Math.max(0, t - m.closeS)) / m.swingS)
+    const distance = t < m.closeS ? m.fromM + (m.nearM - m.fromM) * (t / m.closeS) : m.nearM + (m.farM - m.nearM) * swing
+    const fill = Math.min(1, Math.max(0, (t - risesAt) / m.fillS))
+    at(t, () => s.maelstrom(u * u * (3 - 2 * u), fill, distance, 0.6 * Math.sin(t * 0.35)))
+  }
+}
+
+/** Only the beds of `engine`: what a kill must read over besides the music. */
+function bedOf(engine: SfxEngine): SfxEngine {
+  return {
+    ...silentSfx,
+    prepare: (level, biome) => engine.prepare(level, biome),
+    wind: (speed) => engine.wind(speed),
+    maelstrom: (open, fill, distance, pan) => engine.maelstrom(open, fill, distance, pan),
+  }
+}
+
+function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false): Plan {
   const biome = biomeOf(level)
   const p = scrim
-  const events: Plan['events'] = [{ t: p.SCORE_START_DELAY_S, name: `${level} music + wind` }]
-  const s = musicOnly ? silentSfx : sfx
+  const maelstrom = getLevelConfig(level)?.environment.maelstrom != null
+  const events: Plan['events'] = [{ t: p.SCORE_START_DELAY_S, name: `${level} music + wind${maelstrom ? ' + the Maelstrom opening' : ''}` }]
+  const s = stem === 'music' ? silentSfx : stem === 'bed' ? bedOf(sfx) : sfx
   const place: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
   const bossAt: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
   const seams: number[] = []
@@ -330,6 +364,7 @@ function mixPlan(level: string, seconds = 20, musicOnly = false, boss = false): 
         })
       }
       void s.prepare(level, biome, worldAmbience)
+      if (maelstrom) maelstromScript(scope, s, seconds, boss ? BOSS_MIX.arriveS : Infinity)
       for (let t = 0.2; t < seconds; t += 0.5) {
         // A share of top speed, around a level's median (CoasterCamera).
         const speed = 0.45 + 0.15 * Math.sin(t * 0.8)
@@ -513,7 +548,7 @@ type GamePlanRequest = Exclude<AudioRenderRequest, { kind: 'score' | 'launch' }>
 const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, { kind: K }>) => Plan } = {
   music: (r) => musicPlan(scrim, r.track, r.seconds, r.seam, r.layers),
   sfxSheet: (r) => sfxSheetPlan(r.level, r.kills),
-  mix: (r) => mixPlan(r.level, r.seconds, r.stem === 'music', r.boss),
+  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss),
   ride: (r) => ridePlan(r.level),
   ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),
