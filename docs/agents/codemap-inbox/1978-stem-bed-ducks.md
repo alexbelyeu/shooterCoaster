@@ -1,0 +1,2 @@
+- `src/audio/`: `arcade/engine.ts` exports `bedDuckOnly` (`frenzy(on)`, `boss()`): the ambience bed's FRENZY and boss-cue ducks without the sounds that set them, for an offline render's music and bed stems (#1978).
+- `src/testing/`: `audioRender.ts` `mixPlan` mirrors the mix's bed ducks on its `music` / `bed` stems through `bedDuckOnly`, so each kill is measured against the bed the mix hears; a tow boss mix scripts no kill in the crash's first `TOW_MIX.crashQuietS` (1 s: no wave is in the air while the beaten blimp comes down) (#1978).

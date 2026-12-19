@@ -282,7 +282,7 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   // Placed at the boss (#802): 3 dB under their unplaced level, which `panGain` gives back at the centre.
   bossArrival: { prio: PRIO.event, db: -9, send: 0.35 },
   bossHit: { prio: PRIO.cue, db: -11, send: 0.1 },
-  bossDefeat: { prio: PRIO.event, db: -10, send: 0.35 },
+  bossDefeat: { prio: PRIO.event, db: -12.5, send: 0.35 },
   fireworkWhistle: { prio: PRIO.hit, db: -22, send: 0.3 },
   fireworkPop: { prio: PRIO.cue, db: -12, send: 0.35 },
   shutter: { prio: PRIO.event, db: -10, send: 0.1 },

@@ -389,6 +389,17 @@ function duckBedForBoss() {
   if (isAudioReady()) bed.bossUntil = clock() + AMBIENCE_DUCK.bossHoldS
 }
 
+/**
+ * The bed's ducks without the sounds that set them (#1978): an offline render's music and bed stems leave out the FRENZY
+ * lift and the boss cues but keep the duck they put on the bed, so each kill is measured against the bed the mix hears.
+ */
+export const bedDuckOnly = {
+  frenzy(on: boolean) {
+    bed.frenzy = on
+  },
+  boss: duckBedForBoss,
+}
+
 /** Fades out what still rings (a launch blip under a biome swap) instead of cutting it, then disconnects; another or a finished context's graph goes at once. */
 function disposeGraph() {
   const g = graph
