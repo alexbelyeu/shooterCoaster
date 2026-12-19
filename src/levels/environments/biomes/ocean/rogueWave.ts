@@ -1,4 +1,4 @@
-/** Ocean's Rogue Wave (#1375): where it plays from the level's `environment.rogueWave`, on ride distance like the whale's breach. */
+/** Ocean's Rogue Wave (#1375): where it plays from the level's `mechanics.rogueWave`, on ride distance like the whale's breach. */
 import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'

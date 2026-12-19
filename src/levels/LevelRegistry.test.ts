@@ -67,7 +67,7 @@ describe('LevelRegistry', () => {
     for (const l of levels) {
       for (const w of l.enemies.filter((e) => e.surf)) {
         expect(w.type, l.id).toBe('shark')
-        expect(l.environment.rogueWave, l.id).toBeDefined()
+        expect(l.mechanics?.rogueWave, l.id).toBeDefined()
       }
     }
   })
@@ -77,6 +77,7 @@ describe('LevelRegistry', () => {
     expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
     expect(optedIn((l) => !!l.mechanics?.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
+    expect(optedIn((l) => !!l.mechanics?.seaArch)).toEqual(['level3:ocean'])
   })
 
   it('combat overrides are hex colours and positive sizes', () => {

@@ -4,10 +4,9 @@ import * as THREE from 'three'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { WATER_HOLE } from '../../shared/OceanWater'
 import { WATER_COLOURS } from '../../shared/waterSurface'
-import type { ArcTable } from '@/track/arcLength'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { RideSpeeds } from '@/track/ridePhysics'
 import type { MaelstromSpec } from '@/types/level'
 import { placeSound, sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
@@ -135,15 +134,7 @@ diffuseColor.a *= smoothstep(0.25, 0.65, plume) * (1.0 - smoothstep(top * 0.5, t
  * `spec.fullSeconds` (`maelstrom.ts`, on ride distance), the sea cut away over it (`WATER_HOLE`). One mesh, sunk by its
  * vertex shader; it publishes where it stands to `MAELSTROM_NOW` for the Kraken and the jellyfish.
  */
-export default function Maelstrom({
-  track,
-  speeds,
-  spec,
-}: {
-  track: ArcTable
-  speeds: RideSpeeds
-  spec: MaelstromSpec
-}) {
+export default function Maelstrom({ config: spec, track, speeds }: MechanicProps<MaelstromSpec>) {
   const site = useMemo(() => maelstromSite(track, speeds, spec), [track, speeds, spec])
   const geometry = useMemo(createFunnelGeometry, [])
   const { material, uniforms } = useMemo(() => {

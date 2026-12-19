@@ -17,7 +17,7 @@ import {
 import { rogueWaveSite, surfSlots, waveSurfaceAt } from './rogueWave'
 import { rideHeading } from './whaleBreach'
 
-const WAVE_LEVELS = shippedLevels().filter((l): l is RiddenLevel & { environment: { rogueWave: RogueWaveSpec } } => !!l.environment.rogueWave)
+const WAVE_LEVELS = shippedLevels().filter((l): l is RiddenLevel & { mechanics: { rogueWave: RogueWaveSpec } } => !!l.mechanics?.rogueWave)
 /** The sea arch the corkscrew threads, ~28 s into level 3's run: the sea is calm again by then. */
 const SEA_ARCH_SECONDS = 28
 
@@ -35,7 +35,7 @@ it("draws a line formation's seeded numbers for its surfers, so the waves after 
 })
 
 describe.each(WAVE_LEVELS.map((l) => [l.id, l] as const))('the Rogue Wave on %s', (_id, level) => {
-  const spec = level.environment.rogueWave
+  const spec = level.mechanics.rogueWave
   const curve = createTrackCurve(level.track)
   const table = withTunnels(buildArcTable(curve), level.track.tunnels, getTrackDimensions(level.track).trackScale)
   const speeds = rideModel(level.track, table)

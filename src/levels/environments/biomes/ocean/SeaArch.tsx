@@ -1,12 +1,12 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import type { SeaArchSpec } from '@/types/level'
+import { OCEAN_SEA_ARCH as spec } from './oceanLevel'
 import { seaArchShape } from './seaArch'
 import { createSeaArchGeometry } from './seaProps'
 
-/** The sea arch the ride threads (#865, `environment.seaArch`): one static mesh of stack rock across the rails. */
-export default function SeaArch({ spec }: { spec: SeaArchSpec }) {
-  const geometry = useMemo(() => createSeaArchGeometry(spec), [spec])
+/** The sea arch level 3's ride threads (#865, the `seaArch` mechanic): one static mesh of stack rock across the rails. */
+export default function SeaArch() {
+  const geometry = useMemo(() => createSeaArchGeometry(spec), [])
   const material = useMemo(
     () => new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x333333, shininess: 18 }),
     [],
