@@ -1,2 +1,0 @@
-- `src/levels/environments/`: level 9's lighthouse cap (`CAP_BASE_Y`, `CAP_TIP_Y`, `CAP_RADIUS`) lives in `biomes/sky/gustTells.ts`, which `skyGeometry.ts` builds it from; `gustTells.test.ts` pins every windsock near the lighthouse clear of the cap and the pennant staff on its tip at any heading and gust strength (#1530).
-- `src/levels/environments/`: `WindTells.tsx` holds the streamers and flag poses while the run is paused (and in photo mode), since `windNow()` reads 0 off play (#1530).

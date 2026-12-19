@@ -69,14 +69,11 @@ world's folder, `biomes/<biome>/mechanics/<id>.ts` (its file name is its id). It
 `BiomeEnvironment` mount what the level lists, so a new mechanic touches only its world's folder, its level's config and
 its own tests. Its pure rules stay in plain modules beside it (`mammoth.ts`, `shelfBreak.ts`), as before. A mechanic timed
 or placed from a wave reads the level's `waves` (the haboob, the dune slip); one that needs what its biome's Features
-draws shares it through a small module (`volcanic/volcanoShared.ts`: the cone's flood light, the flows' material). Levels
-1, 2, 3, 4, 5, 7 and 10 are on the registry; older mechanics still on their own `LevelConfig` fields move over level by level (#1877).
 draws shares it through a small module (`volcanic/volcanoShared.ts`: the cone's flood light, the flows' material; the jungle's
 `sluice.ts` `mountedSluice`, which runs the curtain dry). One placed from the track's own mechanics reads `trackParams` (the
 rope bridge closes at the jump's booster). A mechanic's static dressing can stay in its Features' merged mesh, which reads
 the mounted mechanics' configs (`BiomeFeaturesProps.mechanics`: the jungle's stone takes the sluice gate's and the bridge's
-posts), so mounting it adds no draw. Levels 1, 2, 4, 5, 7, 8, 9 and 10 are on the registry; older mechanics still on their own `LevelConfig` fields move over level by level (#1877).
-posts), so mounting it adds no draw. Levels 1, 2, 4, 5, 7 and 8 are on the registry; older mechanics still on their own `LevelConfig` fields move over level by level (#1877).
+posts), so mounting it adds no draw. Levels 1, 2, 3, 4, 5, 7, 8, 9 and 10 are on the registry; older mechanics still on their own `LevelConfig` fields move over level by level (#1877).
 
 **Where a world's cast lives** (#1188): a world's enemies and boss keep their geometry and materials in asset
 modules only its own chunk imports, `src/entities/enemies/<world>EnemyAssets.ts` and
@@ -194,8 +191,7 @@ Vocabulary:
   a swarm at the car; a sleeper shot alone pays a bonus: level 10's bats under the drift's timber, #1610),
   `carries-another` (flies another enemy in and drops it ahead of the car, a shootable in flight: level 8's toucans drop
   spider clutches on the rails, #1612), `splits-on-kill` (popped, it lets go of smaller targets that scatter: level 1's
-  balloon animals, three loose balloons each, #1608).
-  a swarm at the car; a sleeper shot alone pays a bonus: level 10's bats under the drift's timber, #1610), `feeds-another` (goes to another enemy
+  balloon animals, three loose balloons each, #1608), `feeds-another` (goes to another enemy
   and is swallowed, making it bigger, tougher and worth what it ate: level 5's imps feed the lava golems, #1611),
   `repairs-others` (flies to an ally shot down and rebuilds it unless shot first: level 7's repair drones and the
   billboard bots, #1613).
