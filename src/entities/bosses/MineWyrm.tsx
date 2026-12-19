@@ -338,6 +338,9 @@ export default function MineWyrm(props: BossProps) {
       _c.y += 60
       _b.copy(_a)
       _b.y += Math.max(320, (_d.y - _a.y) * 0.95)
+      // Its tail goes into the cavern's floor, not its wall: past the wall its back crystals were hidden in the rock (#1345).
+      CAVE_BOUNDS.shell?.pullIn(_b)
+      _a.set(_b.x, groundFn(_b.x, _b.z) - WYRM.tailUnder, _b.z)
       const seg = segRef.current
       const ridge = ridgeRef.current
       _prev.copy(_d)
