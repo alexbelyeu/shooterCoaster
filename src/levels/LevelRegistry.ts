@@ -44,7 +44,7 @@ const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350
 const FIGHT_LAST = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -420, up: 120 }, formationSpread: 9 } as const
 /** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
  *  well under the track, over the drop, gliding there spread wide. */
-const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 650, side: -300, up: -180 }, formationSpread: 3 } as const
+const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 600, side: -180, up: -150 }, formationSpread: 3 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }

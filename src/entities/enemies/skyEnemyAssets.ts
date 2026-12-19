@@ -204,7 +204,7 @@ export const THUNDER_FLEET = new EnemyFleet(THUNDER_GEO, PUFF_MAT, 8)
  * each tapering straight to a gold point. A wing reaches +x from its root; it is symmetric fore and aft, so the left wing
  * is the same wing turned half round (never mirrored, which would turn its lit faces inside out in the fleet). It wears
  * the kite raider's painted material: one shader for Sky Harbour's cloth and skin. Its eyes and head fins were cut to fit
- * the world-sky chunk's budget: at 8× in the game they were under a pixel or two.
+ * the world-sky chunk's budget: at 11× in the game they were a few pixels.
  */
 const backBelly = (x: number, y: number) => (y >= 0 ? MANTA_BACK : MANTA_BELLY)
 

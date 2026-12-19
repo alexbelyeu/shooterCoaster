@@ -69,7 +69,7 @@ export default function SkyManta(props: EnemyProps) {
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
-      <group ref={modelRef} scale={8} rotation-order="YXZ">
+      <group ref={modelRef} scale={11} rotation-order="YXZ">
         <mesh ref={seats[0]} geometry={MANTA_BODY_GEO} material={KITE_MAT} />
         {[0, 1].map((i) => (
           // Hinged on the body; the left wing is the right one turned half round (symmetric fore and aft).
