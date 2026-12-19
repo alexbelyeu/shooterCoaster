@@ -48,6 +48,7 @@ describe('npm run new-world (#460)', () => {
       'src/levels/environments/biomes/probeWorld/index.ts',
       'src/levels/environments/biomes/probeWorld/world.ts',
       'src/levels/environments/biomes/probeWorld/ambience.ts',
+      'src/levels/environments/biomes/probeWorld/cues.ts',
       `src/audio/scores/${id}.scrim`,
     ])
     for (const c of plan.creates) expect(c.content).not.toMatch(/__[A-Za-z]+__/)

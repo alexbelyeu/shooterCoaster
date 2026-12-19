@@ -3,7 +3,7 @@
 export const USAGE =
   'npm run new-world -- <levelId> --name "<Name>" --biome <biome> [--interior] [--score-from <levelId>] [--dry-run]'
 
-export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts', 'ambience.ts']
+export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts', 'ambience.ts', 'cues.ts']
 
 /** Every file the scaffold edits (`scoring.ts` is only read). */
 export const EDITED_FILES = {
@@ -401,6 +401,7 @@ function checklist({ id, biome, kind }, previous) {
     `Roster: swap the starter waves for the world's own enemies; a boss goes in LevelConfig.boss. maxScore and the finales row in LevelRegistry.test.ts follow, then node scripts/gen-level-limits.mjs.`,
     `New enemies: their geometry and materials in an asset module only this world imports (\`src/entities/enemies/<world>EnemyAssets.ts\`, a boss's \`src/entities/bosses/<boss>Assets.ts\`; SharedEnemyAssets.ts is the core's, for what every world shares), ${dir}/world.ts (its chunk: the components, a boss too, and their \`*_WARMUP\` lists in \`warmup\`, #1188), enemyComponents.ts (the turntable's), ENEMY_PLACEMENT, SCORE_VALUES, deathStyles.ts, sfxDesign.ts, the turntable subjects.ts, a brief in docs/art/ENEMIES.md.`,
     `Music: src/audio/scores/${id}.scrim is a copy; a theme round for Alex (Listen: issue) replaces it, with its SCORE_KEYS row.`,
+    `Sound: ${dir}/ambience.ts (a wind) and ${dir}/cues.ts (level 1's FANFARE) are placeholders; draw both from the world's brief in docs/audio/SOUND-BIBLE.md "World briefs", the cues in the score's instruments with no other world's voicing (cues.test.ts).`,
     `Medals: rename LEVEL_MEDALS.${id}'s starter three (medals.ts) for the world, a boss / golden / hard-route feat once it has one, and give Hidden Gold's line the world's name; medals.test.ts checks the roster can win each.`,
     `Golden target: the scaffold hides it at ${GOLDEN_TARGET_PLACEHOLDER} (the ride's goldenTarget; a kit ride's in its rides.ts); place it with npm run review -- --level ${id} until \`golden target: shootable\` is at least 0.8 s, after 5 s and before any boss's tell.`,
     `Variety: ${id}'s rows in docs/LEVEL-KIT.md's Variety table and its Planned table (none until a brief plans one; levelVariety.test.ts fails without them), with no boss mechanic, special mechanic or mid-run event another level has.`,

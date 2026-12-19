@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BIOME_TYPES, type BiomeType } from '@/types/level'
+import { getAllLevels } from '@/levels/LevelRegistry'
+import { SCORES } from '../scores'
+import { barSection, compile } from '../scrim/score'
 import { SCORE_KEYS } from '../sfxDesign'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS, type SynthCore } from '../scrim/synth'
 import { AMBIENCE_KIT, type AmbienceKit } from './ambience'
@@ -20,29 +23,26 @@ vi.mock('../scrim/synth', async (original) => {
   }
 })
 
-/** Each world's score key and bar, as its bake sees them (`SCORE_KEYS`, the score's tempo and meter). */
-const WORLD: Record<BiomeType, { level: string; beatS: number; beats: number }> = {
-  themePark: { level: 'level1', beatS: 60 / 156, beats: 4 },
-  desert: { level: 'level2', beatS: 0.6, beats: 4 },
-  ocean: { level: 'level3', beatS: 60 / 76, beats: 4 },
-  arctic: { level: 'level4', beatS: 60 / 180, beats: 3 },
-  volcanic: { level: 'level5', beatS: 60 / 128, beats: 4 },
-  gym: { level: 'level6', beatS: 60 / 118, beats: 4 },
-  city: { level: 'level7', beatS: 60 / 88, beats: 4 },
-  jungle: { level: 'level8', beatS: 60 / 112 * 1.5, beats: 4 },
-  sky: { level: 'level9', beatS: 60 / 126 * 1.5, beats: 2 },
-  mine: { level: 'level10', beatS: 0.5, beats: 7 },
+/** Each world's bake as its first level's sees it (`engine.ts` `bakeSpec`): that score's `SCORE_KEYS` key and its `barSection` bar. */
+Object.assign(SCORES, ...Object.values(import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })))
+const SPECS = new Map<BiomeType, BakeSpec>()
+for (const { id, biome } of getAllLevels()) {
+  if (SPECS.has(biome)) continue
+  const bar = barSection(compile(SCORES[id]))!
+  SPECS.set(biome, {
+    key: SCORE_KEYS[id], beatS: bar.barDur / bar.beats, beats: bar.beats, biome,
+    boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false,
+  })
 }
-
-const spec = (biome: BiomeType): BakeSpec => ({
-  key: SCORE_KEYS[WORLD[biome].level], beatS: WORLD[biome].beatS, beats: WORLD[biome].beats, biome,
-  boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false,
-})
+const spec = (biome: BiomeType) => SPECS.get(biome)!
 
 /** Each world's own set, drawn in its chunk (`biomes/<biome>/cues.ts`); level 1's is the shared `FANFARE`. */
 const drawn = import.meta.glob<{ cues: (kit: AmbienceKit) => CueSet }>('../../levels/environments/biomes/*/cues.ts', { eager: true })
 const SETS = new Map<string, CueSet>([['themePark', FANFARE]])
 for (const [file, mod] of Object.entries(drawn)) SETS.set(file.split('/').slice(-2)[0], mod.cues(AMBIENCE_KIT))
+
+/** The worlds whose set is drawn: a new world's scaffold (`scripts/new-world/<kind>/cues.ts`) plays level 1's `FANFARE` until its brief is. */
+const DRAWN = BIOME_TYPES.filter((biome) => biome === 'themePark' || SETS.get(biome) !== FANFARE)
 
 type CueId = keyof CueSet
 const CUES: CueId[] = ['tell', 'frenzy', 'lift', 'arrival', 'hit', 'defeat', 'pickup', 'star']
@@ -102,8 +102,8 @@ describe('world cue sets (#1447)', () => {
 
   it('no two worlds voice a cue with the same instruments', () => {
     for (const cue of CUES) {
-      const voicings = BIOME_TYPES.map((biome) => [...new Set(strike(biome, cue).map((n) => n.name))].sort().join('+'))
-      expect(new Set(voicings).size, cue).toBe(BIOME_TYPES.length)
+      const voicings = DRAWN.map((biome) => [...new Set(strike(biome, cue).map((n) => n.name))].sort().join('+'))
+      expect(new Set(voicings).size, cue).toBe(DRAWN.length)
     }
   })
 })
