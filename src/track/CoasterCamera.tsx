@@ -291,6 +291,7 @@ export default function CoasterCamera({
     // Under it the look, the rig and the shake follow the level time too: on the frame's own time the camera
     // turned into a bend late on a fast runner, and saw different enemies there than on a slow one (#469).
     const effectiveDelta = (e2eRide === null ? frameDelta : levelTimeStep(frameDelta)) * (store.timeScale ?? 1)
+    if (testApi) testApi.rideClock += effectiveDelta
     const rideFrames = e2eRide === null ? rideStepFrames(speeds, effectiveDelta) : e2eRide * (store.timeScale ?? 1) * 60
     // A snag (level 8's creepers, `snags.hot.ts`) holds the ride back for a moment; the Medusa's broken stare lets it lurch on.
     advanceRide(ride.current, tangentY, speeds, draggedFrames(rideFrames, ride.current.time))

@@ -1,0 +1,1 @@
+- `src/testing/`: the ride hook's `rideClock` counts the game seconds the camera has ridden (`CoasterCamera` adds each playing frame's level-time step); the smoke's `speed` step holds each scan point by it (`SPEED_HOLD_MIN` / `SPEED_HOLD_MAX` in `e2e/smoke.mjs`), not by wall time (#1985).
