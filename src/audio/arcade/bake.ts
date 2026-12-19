@@ -41,7 +41,7 @@ async function inTasks<T>(items: readonly T[], step: (item: T) => void): Promise
 export async function bakeBank(spec: BakeSpec, sampleRate: number, seed: number): Promise<Bank> {
   const slots: Slot[] = []
   let t = GAP_S
-  for (const recipe of RECIPES) {
+  for (const recipe of [...RECIPES, ...(spec.ambience?.sounds ?? [])]) {
     if (recipe.when && !recipe.when(spec)) continue
     for (let variant = 0; variant < (recipe.variants ?? 1); variant++) {
       const length = recipe.lengthS(spec, variant)

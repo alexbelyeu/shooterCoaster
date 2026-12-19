@@ -1,5 +1,6 @@
 import type { AmbienceKit, WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import type { SynthCore } from '@/audio/scrim/synth'
+import { sounds } from './sounds'
 
 /** Voices babbling: noise through the vowel formants, each band's level flickering at syllable rate. */
 function babble({ band, drift }: AmbienceKit, S: SynthCore, out: AudioNode, t0: number, t1: number, level: number, syllableS: number) {
@@ -72,5 +73,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
         })
       },
     ],
+    sounds: sounds(kit),
   }
 }
