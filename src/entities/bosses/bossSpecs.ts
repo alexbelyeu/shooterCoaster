@@ -258,7 +258,7 @@ export const GUARDIAN_RUBBLE = { score: 20, max: 16, radius: 70 } as const
 /**
  * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
  * is down across the rails (#1419; 3 hp each before it, so a player's eyes break in time for the throat). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a quarter of each slam cycle shut, done before the run's 60 s.
- * The run ends on its fall (#2004): its head pulled back off the rails and toppling, not the brake corner's empty jungle.
+ * The run ends on its fall (#2004).
  */
 export const TEMPLE_GUARDIAN: BossSpec = {
   name: 'The Temple Guardian',

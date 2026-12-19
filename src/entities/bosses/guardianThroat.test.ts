@@ -67,8 +67,7 @@ describe("the Temple Guardian's throat (#1419)", () => {
   })
 
   it('beaten head down, pulls its head back from round the car before it falls, never burying the rider’s eye (#2004)', () => {
-    // The fronts of its nose and brow, the face's furthest reach past its lips (`guardianAssets.ts`), model units.
-    const FACE_Z = 244
+    const NOSE_AND_BROW_FRONT_Z = 244
     const profile = rideProfile(table, rideModel(track, table), 60)
     const root = new THREE.Object3D()
     root.rotation.order = 'YXZ'
@@ -78,7 +77,6 @@ describe("the Temple Guardian's throat (#1419)", () => {
     const { halfWidth, floorY, roofY, heartZ } = GUARDIAN_THROAT
     const { tilt, sinkDepth } = GUARDIAN_THROAT_DEFEAT
     let kills = 0
-    // Shot anywhere its heart is open: down the straight before the car reaches its lips, or with the car in its throat.
     for (let k = 0; k < profile.length && profile[k] < throat.heartS - GUARDIAN_DIVE.rearAhead; k++) {
       if (profile[k] < throat.mouthS - 200) continue
       kills++
@@ -97,9 +95,8 @@ describe("the Temple Guardian's throat (#1419)", () => {
         const s = Math.min(profile[k + f] ?? Infinity, table.length)
         const i = Math.min(table.count - 1, Math.round((s / table.length) * (table.count - 1)))
         p.set(table.x[i], table.y[i] + eye, table.z[i]).applyMatrix4(toLocal)
-        // In its throat or its mouth, under its nose, while it is only pulling back; once it falls, out in front of its face.
         const inThroat = fall === 0 && Math.abs(p.x) < halfWidth && p.y > floorY && p.y < roofY && p.z > heartZ
-        const inFront = p.z > FACE_Z
+        const inFront = p.z > NOSE_AND_BROW_FRONT_Z
         expect(inThroat || inFront, `killed at arc ${profile[k].toFixed(0)}, ${since.toFixed(2)} s on: eye at ${p.toArray().map((v) => v.toFixed(0))}`).toBe(true)
       }
     }

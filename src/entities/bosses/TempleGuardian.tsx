@@ -192,7 +192,6 @@ export default function TempleGuardian(props: BossProps) {
       root.rotation.order = 'YXZ'
       const lift = riseOffset(age) + stanceOffset(stance, since)
       if (down && throat) {
-        // Beaten head down, it pulls its head back off the rails from round the car before it topples and sinks (#2004).
         const { pose, along } = throat
         const back = throatRecoil(sinceDefeat)
         const fall = throatFall(sinceDefeat)
@@ -205,7 +204,7 @@ export default function TempleGuardian(props: BossProps) {
         root.position.set(x, sim.ground + lift + crumbleSink(sinceDefeat), z)
       }
       if (mouthRef.current) mouthRef.current.visible = !down
-      // Its throat stays whole as it pulls back and falls: hidden, the head would be hollow round the rails.
+      // Hidden, the head would be hollow round the rails as it falls.
       if (throatRef.current) throatRef.current.visible = down
       // The throat's dark section (`jungleTrack.ts`) only while its head lies across the rails, whole: not where it stands
       // on (eyes unbroken or broken late), sank away (a miss) or crumbled ahead of the car (its heart shot from down the straight).
@@ -245,8 +244,7 @@ export default function TempleGuardian(props: BossProps) {
 
       rubble.step(dt, camera)
 
-      // Defeat: it cracks into blocks and moss (head down, once it has pulled its head back off the rails), then the dust of
-      // its fall rolls out (over the ride, or behind its head where it fell from the rails).
+      // Defeat: it cracks into blocks and moss, then the dust of its fall rolls out.
       if (!fighting && !sim.broke && sinceDefeat >= (sim.downAtDefeat ? GUARDIAN_THROAT_DEFEAT.recoilS : GUARDIAN_DEFEAT.breakS)) {
         sim.broke = true
         const points = sim.downAtDefeat ? GUARDIAN_THROAT_BREAK_POINTS : GUARDIAN_BREAK_POINTS

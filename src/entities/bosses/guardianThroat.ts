@@ -41,7 +41,7 @@ export interface GuardianThroat {
   mouthS: number
   heartS: number
   pose: ThroatPose
-  /** The unit heading down its throat, lips to heart, in the world: the way its head pulls back off the rails when beaten. */
+  /** Unit heading down its throat, lips to heart, in the world. */
   along: readonly [number, number, number]
 }
 
