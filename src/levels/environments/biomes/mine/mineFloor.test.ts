@@ -3,7 +3,8 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { mineLayout } from './mineLayout'
+import { type Beam, mineLayout } from './mineLayout'
+import { floorDressing } from './mineFloor'
 import { FLOOR_Y, RUBBLE, lakeDepthShare, rubble } from './config'
 
 describe("level 10's floor (#1840)", () => {
@@ -30,14 +31,16 @@ describe("level 10's floor (#1840)", () => {
     for (const c of layout.carts) expect(rubble(c.x, c.z)).toBeLessThan(1)
   })
 
-  it('dresses the floor beside the ride with heaps, puddles and timber, off the rails and out of the lake', () => {
-    expect(layout.heaps.length).toBeGreaterThan(10)
-    expect(layout.puddles.length).toBeGreaterThan(6)
-    for (const m of [...layout.heaps, ...layout.puddles]) {
-      expect(index.near(m.x, m.z, 50 + m.r), `mound at ${Math.round(m.x)}, ${Math.round(m.z)}`).toBe(false)
-      expect(lakeDepthShare(m.x, m.z)).toBeLessThan(0)
+  it('dresses the floor beside the ride with rubble, old rails and timber, off the rails and out of the lake', () => {
+    const dressing: Beam[] = []
+    floorDressing(table, dressing, [])
+    expect(dressing.length).toBeGreaterThan(200)
+    expect(dressing.some((b) => b.iron) && dressing.some((b) => b.ore)).toBe(true)
+    for (const { a, b } of dressing) {
+      for (const [x, , z] of [a, b]) {
+        expect(index.near(x, z, 40), `beam at ${Math.round(x)}, ${Math.round(z)}`).toBe(false)
+        expect(lakeDepthShare(x, z)).toBeLessThan(0)
+      }
     }
-    // A puddle lies on level rock, just over it
-    for (const p of layout.puddles) expect([rubble(p.x, p.z), p.y]).toEqual([0, FLOOR_Y + 0.6])
   })
 })

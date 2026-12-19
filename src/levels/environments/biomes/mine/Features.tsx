@@ -18,7 +18,7 @@ import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
 import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE } from './config'
-import { type BakedLight, buildCaveShell, buildFloorPieces, buildGeode } from './caveShell'
+import { type BakedLight, buildCaveShell, buildGeode } from './caveShell'
 import { type MineLayout, mineLayout, mirrorY, mirrored, shiftBell } from './mineLayout'
 import { machineStart, scoreMeter } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
@@ -214,7 +214,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const dot = buildDotTexture()
     const web = cobwebTexture()
     return {
-      shell: mergeGeometries([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing), buildFloorPieces(layout.heaps, layout.puddles, lights)]),
+      shell: mergeGeometries([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
       shellMat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }),
       beam: unitBeam(),
       beamMat: new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }),

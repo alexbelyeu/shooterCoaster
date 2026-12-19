@@ -6,7 +6,7 @@ import { sampleAtOrAfter } from '@/track/setPieces'
 import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
-import { type Mound, floorDressing } from './mineFloor'
+import { floorDressing, oreLumps } from './mineFloor'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
 // the rails.
@@ -78,9 +78,6 @@ export interface MineLayout {
   geodeFacing: number
   /** The Ghost Shift (#1411): the cavern's cold lanterns on their posts, which catch as its front passes (`ghostShift.ts`). */
   shift: ShiftLantern[]
-  /** The floor's spoil heaps and puddles (#1840, `mineFloor.ts`); its rails, timbers and rubble are in `beams`. */
-  heaps: Mound[]
-  puddles: Mound[]
 }
 
 /** The timber sets round the track in the shaft and the drift: half their width, their cap over the rails, their spacing. */
@@ -297,21 +294,6 @@ function headframeChains(beams: Beam[], pulleys: V3[], drips: Drip[]) {
   }
 }
 
-/** Ore spilled round the side rails' carts: lumps on the floor beside each. */
-function spilledOre(rng: () => number, carts: readonly Cart[], beams: Beam[]) {
-  for (const c of carts) {
-    for (let k = 0; k < 6; k++) {
-      const a = rng() * Math.PI * 2
-      const r = 14 + rng() * 16
-      const lx = c.x + Math.cos(a) * r
-      const lz = c.z + Math.sin(a) * r
-      const size = 2.5 + rng() * 3
-      const tilt = rng() * Math.PI
-      beams.push({ a: [lx, FLOOR_Y - size * 0.3, lz], b: [lx + Math.cos(tilt) * size, FLOOR_Y + size * 0.4, lz + Math.sin(tilt) * size], thick: size, ore: true })
-    }
-  }
-}
-
 /** Crystals in a cluster round `at`: a tall one and smaller ones leaning out from it. */
 function cluster(rng: () => number, at: V3, up: V3, size: number, out: Crystal[]) {
   const violet = rng() < 0.4
@@ -507,7 +489,7 @@ export function mineLayout(t: ArcTable): MineLayout {
   headframe(beams, lanterns)
   headframeChains(beams, pulleys, air.drips)
   const carts = cartSpurs(t, beams, lanterns)
-  spilledOre(rng, carts, beams)
+  for (const c of carts) oreLumps(rng, c.x, c.z, 14, 16, 6, beams)
   const shift = shiftLanterns(t, shiftBell(t))
   lanternPosts(shift, beams)
   cartLoopTrack(beams)
@@ -517,7 +499,6 @@ export function mineLayout(t: ArcTable): MineLayout {
   const facing = geodeFacing(t)
   const all = crystals(t)
   const singing = geodeCrystals(rng, facing, all)
-  const { beams: dressing, heaps, puddles } = floorDressing(t, beams, all.filter((c) => c.at[1] < FLOOR_Y + 10).map((c) => c.at))
-  beams.push(...dressing)
-  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys, shift, heaps, puddles }
+  floorDressing(t, beams, all.filter((c) => c.at[1] < FLOOR_Y + 10).map((c) => c.at))
+  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys, shift }
 }

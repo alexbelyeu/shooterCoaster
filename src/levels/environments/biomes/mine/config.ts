@@ -123,7 +123,7 @@ export const RUBBLE = {
     [472, -60],
     [854, -88],
     [1130, -348],
-  ],
+  ] as [number, number][],
   flat: [
     [CART_LOOP.x, CART_LOOP.z, 260],
     [ORE_STAMP.x, ORE_STAMP.z, 150],
@@ -133,17 +133,13 @@ export const RUBBLE = {
 
 /** The rubble's height over `FLOOR_Y` at (x, z): two crossed swells, only their crests above the floor. */
 export function rubble(x: number, z: number): number {
+  const { lane, flat, clear, rise, shift, height } = RUBBLE
   let k = 1
-  for (const [fx, fz, r] of RUBBLE.flat) k = Math.min(k, Math.max(0, Math.hypot(x - fx, z - fz) / r - 1))
-  const { lane, clear, rise } = RUBBLE
-  for (let i = 1; i < lane.length; i++) {
-    k = Math.min(k, Math.max(0, (segmentDistance(x, z, ...lane[i - 1], ...lane[i]) - clear) / rise))
-  }
-  x += RUBBLE.shift[0]
-  z += RUBBLE.shift[1]
-  const swell = Math.sin(x * 0.009 + 1.7 * Math.sin(z * 0.004)) * Math.sin(z * 0.008 + 1.3 * Math.sin(x * 0.005))
-  const grit = Math.sin(x * 0.031 + z * 0.017) * Math.sin(z * 0.027 - x * 0.011)
-  return RUBBLE.height * k * Math.max(0, swell + 0.3 * grit - 0.3)
+  for (const [fx, fz, r] of flat) k = Math.min(k, Math.max(0, (Math.hypot(x - fx, z - fz) - r) / r))
+  for (let i = 1; i < lane.length; i++) k = Math.min(k, Math.max(0, (segmentDistance(x, z, ...lane[i - 1], ...lane[i]) - clear) / rise))
+  x += shift[0]
+  z += shift[1]
+  return height * k * Math.max(0, Math.sin(x * 0.009 + 1.7 * Math.sin(z * 0.004)) * Math.sin(z * 0.008 + 1.3 * Math.sin(x * 0.005)) - 0.3)
 }
 
 export const HALL_COLORS = {

@@ -4,7 +4,6 @@ import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
 import { FLOOR_Y, GEODE, GEODE_CENTRE, HALL, HALL_BOUNDS, HALL_COLORS, geodeRim } from './config'
-import type { Mound } from './mineFloor'
 
 // The Haunted Mine's rock shell (#1184): a lumpy superellipsoid seen from inside, its light baked once into its vertex
 // colours, so the whole cave is one unlit draw call with no runtime light.
@@ -131,12 +130,6 @@ function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLigh
   // Strata: darker bands with height, a lighter streak here and there
   const strata = 0.5 + 0.5 * Math.sin(cy * 0.02 + Math.sin(cx * 0.004) * 2 + Math.cos(cz * 0.003))
   _rock.copy(ROCK_DARK).lerp(ROCK, 0.35 + 0.65 * strata)
-  bakeLight(cx, cy, cz, lights)
-  _rock.multiply(_lit)
-}
-
-/** The light falling at (cx, cy, cz) on a face with normal `_n` from the key and `lights`, into `_lit`. */
-function bakeLight(cx: number, cy: number, cz: number, lights: readonly BakedLight[]): void {
   _lit.copy(AMBIENT).add(_tmp.copy(KEY_COLOR).multiplyScalar(Math.max(0, _n.dot(KEY))))
   for (const l of lights) {
     const lx = l.x - cx
@@ -148,19 +141,20 @@ function bakeLight(cx: number, cy: number, cz: number, lights: readonly BakedLig
     const fall = 1 - d / l.reach
     _lit.add(_tmp.copy(l.color).multiplyScalar(l.strength * facing * fall * fall))
   }
+  _rock.multiply(_lit)
 }
 
 /** The shell's geometry, flat shaded (non-indexed), its colours lit by the key and `lights`. */
 export function buildCaveShell(lights: readonly BakedLight[], segments = 96): THREE.BufferGeometry {
-  const unit = new THREE.SphereGeometry(1, segments, segments / 2).toNonIndexed().attributes.position
-  // Only the faces with a corner above the floor: the skirt under it never shows (#1840)
+  const unit = new THREE.SphereGeometry(1, segments, segments / 2).toNonIndexed().attributes.position.array
   const kept: number[] = []
-  for (let i = 0; i < unit.count; i += 3) {
-    const face: number[] = []
-    for (let k = i; k < i + 3; k++) {
-      const r = shellRadius(unit.getX(k), unit.getY(k), unit.getZ(k))
-      face.push(SHELL.x + unit.getX(k) * r, SHELL.y + unit.getY(k) * r, SHELL.z + unit.getZ(k) * r)
+  for (let i = 0; i < unit.length; i += 9) {
+    const face = unit.slice(i, i + 9)
+    for (let k = 0; k < 9; k += 3) {
+      const r = shellRadius(face[k], face[k + 1], face[k + 2])
+      face.set([SHELL.x + face[k] * r, SHELL.y + face[k + 1] * r, SHELL.z + face[k + 2] * r], k)
     }
+    // Only the faces with a corner above the floor: the skirt under it never shows (#1840)
     if (Math.max(face[1], face[4], face[7]) > FLOOR_Y - 10) kept.push(...face)
   }
   const sphere = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(kept, 3))
@@ -181,54 +175,6 @@ export function buildCaveShell(lights: readonly BakedLight[], segments = 96): TH
   sphere.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   sphere.computeBoundingSphere()
   return sphere
-}
-
-/** The spoil heaps' rock against the cave's: paler, the waste tipped out of the drifts. */
-const SPOIL = 1.6
-/** A puddle: its water's share of the rock's colour at its rim, and how much of the light on it (past the ambient) it gives back at its middle. */
-const PUDDLE = { rim: 0.35, glint: 0.06 } as const
-
-/**
- * The floor's spoil heaps and puddles (#1840) for the shell's draw, lit the same way: a heap is a lumpy cone of pale rock
- * (wound reversed, like the geode's outside); a puddle is black water, the lanterns' and the key's light glinting in its
- * middle, its rim the wet rock round it (wound face down, so the back side is its top).
- */
-export function buildFloorPieces(heaps: readonly Mound[], puddles: readonly Mound[], lights: readonly BakedLight[]): THREE.BufferGeometry {
-  const out: number[] = []
-  const colors: number[] = []
-  const unit = new THREE.ConeGeometry(1, 1, 7, 2, true).toNonIndexed().attributes.position
-  for (const h of heaps) {
-    for (let i = 0; i < unit.count; i += 3) {
-      for (const k of [i, i + 2, i + 1]) {
-        const bump = 1 + 0.22 * Math.sin(unit.getX(k) * 5 + h.x) * Math.cos(unit.getZ(k) * 4 + unit.getY(k) * 3)
-        out.push(h.x + unit.getX(k) * h.r * bump, h.y + (unit.getY(k) + 0.5) * h.h * bump, h.z + unit.getZ(k) * h.r * bump)
-      }
-      const dx = (unit.getX(i) + unit.getX(i + 1) + unit.getX(i + 2)) / 3
-      const dz = (unit.getZ(i) + unit.getZ(i + 1) + unit.getZ(i + 2)) / 3
-      _n.set(dx, 0.7, dz).normalize()
-      bakeRock(h.x + dx * h.r, h.y + h.h / 2, h.z + dz * h.r, lights)
-      _rock.multiplyScalar(SPOIL)
-      for (let k = 0; k < 3; k++) colors.push(_rock.r, _rock.g, _rock.b)
-    }
-  }
-  const disc = new THREE.CircleGeometry(1, 10).toNonIndexed().rotateX(Math.PI / 2).attributes.position
-  _n.set(0, 1, 0)
-  for (const p of puddles) {
-    bakeLight(p.x, p.y, p.z, lights)
-    _rock.copy(ROCK_DARK).multiply(_lit).multiplyScalar(PUDDLE.rim)
-    _tmp.copy(_lit).sub(AMBIENT).multiplyScalar(PUDDLE.glint).add(_rock)
-    for (let k = 0; k < disc.count; k++) {
-      const x = disc.getX(k)
-      const z = disc.getZ(k)
-      out.push(p.x + x * p.r, p.y, p.z + z * p.r * 0.7)
-      const c = x * x + z * z > 0.5 ? _rock : _tmp
-      colors.push(c.r, c.g, c.b)
-    }
-  }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  return g
 }
 
 /** The geode's outside: a dark husk, darker than the cave's rock, so its violet inside is what reads. */
