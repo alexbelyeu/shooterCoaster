@@ -68,8 +68,7 @@ export default function Bat(props: EnemyProps) {
         bat.z = _pose.z
         if (model) {
           model.rotation.z = Math.PI * _pose.flip
-          // Folded it is drawn mirrored (the shader tucks its wings); opening, its wings spread from half width.
-          // Drawn mirrored (a negative x), the wing shader folds the wings (`mineEnemyAssets.ts`).
+          // Folded it is drawn mirrored (the shader tucks its wings, `mineEnemyAssets.ts`); opening, its wings spread from half width.
           model.scale.x = _pose.fold >= 0.5 ? -BAT_MODEL_SCALE : BAT_MODEL_SCALE * (1 - _pose.fold)
         }
         return
