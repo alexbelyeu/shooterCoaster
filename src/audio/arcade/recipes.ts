@@ -1,13 +1,13 @@
 /** The arcade SFX drawn with the score engine's own instruments; musical ones in scale degrees of the level score's key. */
 import type { BiomeType } from '@/types/level'
 import {
-  keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, DUNE_SLIP_SOUND, type ArcadeSoundId, type KillSound, type MusicKey,
+  keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, type ArcadeSoundId, type KillSound, type MusicKey,
 } from '../sfxDesign'
 import { SFX_COLOUR, type GunVoice, type HitVoice, type KillAccent } from '../sfxColour'
 import { createRng } from '@/utils/rng'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
 import { FANFARE, chord, run, type CueSet } from './cues'
-import { AMBIENCE_RECIPES, type WorldAmbience } from './ambience'
+import { AMBIENCE_RECIPES, pour, type WorldAmbience } from './ambience'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
 
@@ -78,20 +78,6 @@ function sweep(S: SynthCore, out: AudioNode, t: number, s: number, fromHz: numbe
   g.gain.setValueAtTime(peak, t + s - 0.04)
   g.gain.linearRampToValueAtTime(0, t + s + 0.04)
   src.connect(bp).connect(g).connect(out)
-}
-
-/** Filtered noise held at `peak` from `t` to `end` (rising over `rise`, then falling with time constant `fadeTau`), its filter gliding `fromHz` to `toHz`; nothing under 50 Hz. */
-function pour(S: SynthCore, out: AudioNode, t: number, end: number, o: { type: BiquadFilterType; fromHz: number; toHz: number; q: number; peak: number; rise: number; fadeTau: number }) {
-  const src = noiseSrc(S, t, end + o.fadeTau * 7)
-  const f = F(S, o.type, o.fromHz, o.q)
-  f.frequency.setValueAtTime(o.fromHz, t)
-  f.frequency.exponentialRampToValueAtTime(o.toHz, end)
-  const g = G(S)
-  g.gain.setValueAtTime(0, t)
-  g.gain.linearRampToValueAtTime(o.peak, t + o.rise)
-  g.gain.setValueAtTime(o.peak, end)
-  g.gain.setTargetAtTime(0, end, o.fadeTau)
-  src.connect(F(S, 'highpass', 50, 0.7)).connect(f).connect(g).connect(out)
 }
 
 const fixed = (s: number) => () => s
@@ -589,25 +575,6 @@ export const RECIPES: readonly Recipe[] = [
     partial(S, out, t + 0.09, 1450, { a: 0.0005, tau: 0.015, peak: 0.35 })
     noise(S, out, t + 0.09, { type: 'bandpass', f: 3000, q: 1.2, a: 0.0005, tau: 0.01, peak: 0.45 })
   } },
-  // The dune slip (#1554, level 2's `DUNE_SLIP`): the cornice cracks, then a low pouring rumble with a grain hiss over it runs
-  // the slide's length (`breakS` + `runS`), sinking in pitch and thinning out as the fan settles. Only a level with a slip.
-  { id: 'duneSlip', lengthS: fixed(3.6), when: (b) => b.duneSlip, render(S, out, t) {
-    noise(S, out, t, { type: 'bandpass', f: 1900, q: 0.9, a: 0.0005, tau: 0.025, peak: 0.9 })
-    noise(S, out, t + 0.045, { type: 'bandpass', f: 3200, q: 1.4, a: 0.0005, tau: 0.012, peak: 0.5 })
-    partial(S, out, t, 130, { type: 'triangle', a: 0.002, tau: 0.12, peak: 0.75, bend: 1.7, bendTau: 0.04 })
-    hitDrum(S, out, 'kick', t + 0.02, 0.45)
-    const from = t + 0.2
-    const end = t + DUNE_SLIP_SOUND.breakS + DUNE_SLIP_SOUND.runS
-    pour(S, out, from, end, { type: 'lowpass', fromHz: 280, toHz: 120, q: 0.8, peak: 0.8, rise: 0.45, fadeTau: 0.3 })
-    pour(S, out, from, end, { type: 'bandpass', fromHz: 900, toHz: 420, q: 0.6, peak: 0.75, rise: 0.3, fadeTau: 0.22 })
-    pour(S, out, from + 0.1, end, { type: 'bandpass', fromHz: 3200, toHz: 1700, q: 0.8, peak: 0.3, rise: 0.25, fadeTau: 0.18 })
-    // The grains: a trickle of ticks, thick at the break and thinning as the slide slows.
-    const rng = createRng(1554)
-    for (let i = 0; i < 48; i++) {
-      const u = (i + rng()) / 48
-      noise(S, out, from + (end + 0.3 - from) * u ** 1.6, { type: 'bandpass', f: 4200 + 1800 * rng(), q: 2.2, a: 0.0005, tau: 0.004, peak: 0.28 * (1 - 0.7 * u) })
-    }
-  } },
   // Ring the Bell (#1368): the striker's mallet on its pad, a hollow wooden thunk (pitched up the scale as it plays).
   { id: 'strikerThunk', lengthS: fixed(0.3), when: (b) => b.fireworks, render(S, out, t) {
     partial(S, out, t, 150, { type: 'triangle', a: 0.001, tau: 0.06, peak: 0.8 })
@@ -655,6 +622,22 @@ export const RECIPES: readonly Recipe[] = [
     for (let i = 0; i < 6; i++) noise(S, out, t + 0.02 + i * 0.07 + (i % 2) * 0.025, { type: 'highpass', f: 2400 + i * 260, q: 0.7, a: 0.0004, tau: 0.02, peak: 0.7 * (1 - i * 0.1) })
     partial(S, out, t + 0.15, 62, { type: 'triangle', a: 0.12, tau: 0.9, peak: 0.55, bend: 1.5, bendTau: 0.6 })
   } },
+  // The clouds part (#1400): a roar of wind through a band of noise swept up and back down as the cloud sea tears, and a
+  // pressure drop under it, a low sine falling away with a rumble of low noise. Only Sky Harbour's bank.
+  { id: 'cloudTear', lengthS: fixed(3.6), when: (b) => b.biome === 'sky', render(S, out, t) {
+    const roar = F(S, 'bandpass', 280, 0.9)
+    const amp = G(S)
+    roar.connect(amp).connect(out)
+    roar.frequency.setValueAtTime(280, t)
+    roar.frequency.exponentialRampToValueAtTime(1500, t + 1.1)
+    roar.frequency.exponentialRampToValueAtTime(420, t + 3.4)
+    amp.gain.setValueAtTime(0, t)
+    amp.gain.linearRampToValueAtTime(0.8, t + 0.8)
+    amp.gain.setTargetAtTime(0, t + 1.3, 0.6)
+    noiseSrc(S, t, t + 3.6).connect(roar)
+    partial(S, out, t, 34, { a: 0.2, tau: 0.9, peak: 0.7, bend: 2.2, bendTau: 0.7 })
+    noise(S, out, t, { type: 'lowpass', f: 110, q: 0.7, a: 0.35, tau: 0.8, peak: 0.9 })
+  } },
   // Ocean's Rogue Wave (#1375): a roar of surf swelling and brightening for the 5.5 s it takes to reach the crest the car
   // tops, then the lip's crash. The ocean only.
   { id: 'rogueWave', lengthS: fixed(7.5), when: (b) => b.biome === 'ocean', render(S, out, t) {
@@ -673,21 +656,6 @@ export const RECIPES: readonly Recipe[] = [
     noise(S, out, crest, { type: 'bandpass', f: 1400, q: 0.6, a: 0.01, tau: 0.45, peak: 0.8 })
     hitDrum(S, out, 'kick', crest, 0.6)
   } },
-  // The Overflow (#1386): the lava starting to rise over the plain, a deep rumble under the music, swelling for 4 s, rolling
-  // with a slow pulse and dying away as the lake slows. Only a level that overflows.
-  { id: 'overflowRumble', lengthS: fixed(11), when: (b) => b.overflow, render(S, out, t) {
-    const lp = F(S, 'lowpass', 110, 0.9)
-    lp.frequency.setValueAtTime(70, t)
-    lp.frequency.exponentialRampToValueAtTime(160, t + 4)
-    lp.frequency.exponentialRampToValueAtTime(80, t + 10.5)
-    const g = G(S)
-    g.gain.setValueAtTime(0, t)
-    g.gain.linearRampToValueAtTime(0.8, t + 4)
-    for (let i = 1; i <= 6; i++) g.gain.linearRampToValueAtTime(i % 2 ? 0.55 : 0.75, t + 4 + i)
-    g.gain.exponentialRampToValueAtTime(0.001, t + 10.8)
-    noiseSrc(S, t, t + 11).connect(lp).connect(g).connect(out)
-    partial(S, out, t, 41, { type: 'sine', a: 3, tau: 3, peak: 0.45 })
-  } },
   // Charge the Jelly (#1374): a jellyfish charged, a glassy rising chime, the fifth then the octave over the tonic.
   { id: 'jellyCharge', variants: 2, lengthS: fixed(0.45), when: (b) => b.biome === 'ocean', render(S, out, t, b, v) {
     playInstrument(S, out, 'glock', t, 0.12, keyNote(b.key, v ? 7 : 4, 2), 0.7)
@@ -699,16 +667,8 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'bell', t + 0.14, 0.3, keyNote(b.key, 14, 2), 0.6)
     noise(S, out, t, { type: 'bandpass', f: 5000, q: 0.8, a: 0.001, tau: 0.12, peak: 0.35 })
   } },
-  // The tow (#1891), in the Golden Blimp's fairground metal: the Theme Park's (its world's tow, the blimp's or its carrier's). The catch: the hook's clank on the car (an anvil over a low
-  // thud and the hook's own inharmonic ring), then the cable twanging taut, settling down onto its note, a thin zing over it.
-  { id: 'towGrapple', lengthS: fixed(1.1), when: onTow, render(S, out, t) {
-    hitDrum(S, out, 'anvil', t, 1)
-    partial(S, out, t, 70, { type: 'triangle', a: 0.002, tau: 0.12, peak: 0.5, bend: 1.4, bendTau: 0.04 })
-    for (const [f, tau, peak] of [[340, 0.05, 0.3], [910, 0.09, 0.22], [1530, 0.06, 0.14]]) partial(S, out, t, f, { type: f < 400 ? 'square' : 'sine', a: 0.001, tau, peak })
-    noise(S, out, t, { type: 'bandpass', f: 2200, q: 2, a: 0.0005, tau: 0.015, peak: 0.6 })
-    for (const [n, peak] of [[1, 0.55], [2, 0.3], [3, 0.16]]) partial(S, out, t + 0.03, 98 * n, { type: 'triangle', a: 0.003, tau: 0.42 / n, peak, bend: 1.12, bendTau: 0.06 })
-    partial(S, out, t + 0.03, 2400, { a: 0.004, tau: 0.22, peak: 0.05, bend: 1.25, bendTau: 0.1 })
-  } },
+  // The tow (#1891), in the Golden Blimp's fairground metal: the Theme Park's (its world's tow, the blimp's or its carrier's);
+  // the catch and the set-down are drawn in its world's chunk (`themePark/sounds.ts`).
   // The car hanging on the line: two stick-slip creaks of the hook in its eye (a slow pulse train through a narrow band,
   // its pulses speeding or slowing as the load shifts) over the cable's low strain. Folded into a loop the tow holds.
   { id: 'towStrain', lengthS: fixed(3), loopS: fixed(2.4), when: onTow, render(S, out, t) {
@@ -730,15 +690,6 @@ export const RECIPES: readonly Recipe[] = [
     }
     playInstrument(S, out, 'bell', t + 0.26, 0.3, keyNote(b.key, 7, 1), 0.8)
     playInstrument(S, out, 'glock', t + 0.3, 0.1, keyNote(b.key, 9, 2), 0.35)
-  } },
-  // The car set down: both bogies' wheels landing on the rails a beat apart, a thump and the rail's ring, a rattle after.
-  { id: 'towSetDown', lengthS: fixed(0.9), when: onTow, render(S, out, t) {
-    for (const [at, amp] of [[0, 1], [0.07, 0.7]]) {
-      hitDrum(S, out, 'tomlo', t + at, amp)
-      for (const [f, tau, peak] of [[620, 0.12, 0.25], [1475, 0.08, 0.15], [2310, 0.05, 0.1]]) partial(S, out, t + at, f, { a: 0.001, tau, peak: peak * amp })
-      noise(S, out, t + at, { type: 'lowpass', f: 300, q: 0.7, a: 0.002, tau: 0.08, peak: 0.6 * amp })
-    }
-    for (let i = 0; i < 4; i++) noise(S, out, t + 0.12 + i * 0.045 + (i % 2) * 0.012, { type: 'highpass', f: 2600, q: 0.8, a: 0.0003, tau: 0.008, peak: 0.25 * (1 - i * 0.18) })
   } },
   // The hook let go: its latch clicks, its spring sproings up, and the line whips up and away.
   { id: 'towRelease', lengthS: fixed(0.8), when: onTow, render(S, out, t) {

@@ -1,4 +1,5 @@
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
+import { sounds } from './sounds'
 
 /** The desert's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = (kit) => {
@@ -35,5 +36,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
         gain.gain.setTargetAtTime(0, t + 0.9, 0.12)
       },
     ],
+    sounds: sounds(kit),
   }
 }
