@@ -5,6 +5,8 @@
  * so nothing here allocates.
  */
 
+import { PUCK_HALF } from '@/entities/enemies/hoverDroneMotion'
+
 export interface Vec3Like {
   x: number
   y: number
@@ -97,20 +99,62 @@ export function canFilm(car: CarFrame, d: Vec3Like): boolean {
   return r >= FEED_RANGE.min && r <= FEED_RANGE.max && ahead(car, d) > 0
 }
 
-/** The nearest drone in `drones[0..count)` that can film the car, or -1. */
-export function pickDrone(car: CarFrame, drones: readonly DroneSample[], count: number): number {
+/** Where the rider sees the screen from: the eye and the screen's centre, given only while the screen is in view. */
+export interface ScreenSight {
+  eye: Vec3Like
+  centre: Vec3Like
+}
+
+/**
+ * Whether drone `d` hides part of the screen from the rider (#1520): between the eye and the screen, its projection
+ * from the eye onto the screen's plane falls on the screen widened by the drone's body (`PUCK_HALF` at the drone,
+ * scaled out to the plane). The screen stands upright, so its across axis is the horizontal perpendicular to its normal.
+ */
+export function blocksScreen(sight: ScreenSight, d: Vec3Like): boolean {
+  const { eye, centre } = sight
+  const n = BIG_SCREEN.normal
+  const toDrone = (d.x - eye.x) * n.x + (d.y - eye.y) * n.y + (d.z - eye.z) * n.z
+  const toPlane = (centre.x - eye.x) * n.x + (centre.y - eye.y) * n.y + (centre.z - eye.z) * n.z
+  // The drone must lie on the eye's side of the plane, nearer than it along the same ray
+  if (toDrone * toPlane <= 0 || Math.abs(toDrone) >= Math.abs(toPlane)) return false
+  const t = toPlane / toDrone
+  const hx = eye.x + (d.x - eye.x) * t - centre.x
+  const hy = eye.y + (d.y - eye.y) * t - centre.y
+  const hz = eye.z + (d.z - eye.z) * t - centre.z
+  const margin = PUCK_HALF * t
+  return Math.abs(hx * n.z - hz * n.x) <= BIG_SCREEN.width / 2 + margin && Math.abs(hy) <= BIG_SCREEN.height / 2 + margin
+}
+
+/**
+ * The nearest drone in `drones[0..count)` that can film the car, or -1. With the screen in view (`sight`), a drone
+ * that hides it is taken only when every drone that can film does.
+ */
+export function pickDrone(car: CarFrame, drones: readonly DroneSample[], count: number, sight: ScreenSight | null = null): number {
   let best = -1
   let bestR = Infinity
+  let blocked = -1
+  let blockedR = Infinity
   for (let i = 0; i < count; i++) {
     const d = drones[i]
     if (!canFilm(car, d)) continue
     const r = distance(car.position, d)
-    if (r < bestR) {
+    if (sight !== null && blocksScreen(sight, d)) {
+      if (r < blockedR) {
+        blocked = i
+        blockedR = r
+      }
+    } else if (r < bestR) {
       best = i
       bestR = r
     }
   }
-  return best
+  return best >= 0 ? best : blocked
+}
+
+/** Whether some drone that can film the car keeps off the screen. */
+function clearPick(car: CarFrame, drones: readonly DroneSample[], count: number, sight: ScreenSight): boolean {
+  const i = pickDrone(car, drones, count, sight)
+  return i >= 0 && !blocksScreen(sight, drones[i])
 }
 
 function indexOf(drones: readonly DroneSample[], count: number, id: string): number {
@@ -121,14 +165,19 @@ function indexOf(drones: readonly DroneSample[], count: number, id: string): num
 /**
  * One step of the feed at level second `now`. `shotId` is a drone hit since the last step: when it is the feed's, the
  * screen cuts to static for `STATIC_SECONDS`. A feed drone gone otherwise (it flew off) cuts with a short glitch; one
- * that has been on air `HOLD_SECONDS` and can no longer film the car (behind it, out of range) gives way to the next.
- * Returns the index in `drones` of the drone on air, or -1.
+ * that has been on air `HOLD_SECONDS` and can no longer film the car (behind it, out of range), or that hides the screen
+ * in view (`sight`) while another drone does not, gives way to the next. Returns the index in `drones` of the drone on
+ * air, or -1.
  */
-export function stepFeed(feed: Feed, now: number, car: CarFrame, drones: readonly DroneSample[], count: number, shotId: string | null): number {
+export function stepFeed(
+  feed: Feed, now: number, car: CarFrame, drones: readonly DroneSample[], count: number, shotId: string | null,
+  sight: ScreenSight | null = null,
+): number {
   if (feed.droneId !== null) {
     const shot = shotId === feed.droneId
     const at = shot ? -1 : indexOf(drones, count, feed.droneId)
-    const tired = at >= 0 && now - feed.since >= HOLD_SECONDS && !canFilm(car, drones[at])
+    const held = at >= 0 && now - feed.since >= HOLD_SECONDS
+    const tired = held && (!canFilm(car, drones[at]) || (sight !== null && blocksScreen(sight, drones[at]) && clearPick(car, drones, count, sight)))
     if (at < 0 || tired) {
       feed.droneId = null
       feed.cuts += 1
@@ -139,7 +188,7 @@ export function stepFeed(feed: Feed, now: number, car: CarFrame, drones: readonl
     }
   }
   if (now < feed.staticUntil) return -1
-  const next = pickDrone(car, drones, count)
+  const next = pickDrone(car, drones, count, sight)
   if (next >= 0) {
     feed.droneId = drones[next].id
     feed.since = now

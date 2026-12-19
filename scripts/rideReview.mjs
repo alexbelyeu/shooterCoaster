@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, #1368; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -162,6 +162,9 @@ async function run(browser, url) {
         if (fire && striker.rungAt === null && striker.padOnScreen) t.ringBell()
         row.striker = { pad: striker.padOnScreen, shells: striker.shellsOnScreen, rung: striker.rungAt !== null }
       }
+      // Level 7's Big Screen (#1409, #1520): whether it is in the rider's view, and the feed's pictures and cuts.
+      const screen = t.bigScreen()
+      if (screen) row.screen = { inView: screen.inView, mode: screen.mode, renders: screen.renders, cuts: screen.cuts }
       // Overgrowth (#1415): the run's creepers so far.
       row.overgrowth = t.overgrowth()
       // The Mammoth in the Glacier (#1383): a firing review holds the trigger on the block while it is on screen
@@ -379,6 +382,18 @@ try {
   // Ring the Bell (#1368): when the striker's pad and the shells were in view.
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('striker', 'pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('striker', 'shells')}`)
+  }
+  // The Big Screen (#1520): it faces the rider down the street before the helix, 23-29 s; never in view there is a dead
+  // feed (at the low preset it shows the still card, so the view is what this checks; `--quality high` adds the pictures).
+  const screenRows = r.samples.filter((s) => s.screen && s.t !== null)
+  if (screenRows.length) {
+    const street = screenRows.filter((s) => s.t >= 23 && s.t <= 29)
+    const inView = street.filter((s) => s.screen.inView).map((s) => s.t)
+    const last = screenRows.at(-1).screen
+    const span = inView.length ? `${((inView.length * STEP_MS) / 1000).toFixed(1)} s, ${inView[0].toFixed(1)}-${inView.at(-1).toFixed(1)} s` : 'NEVER, A DEAD FEED'
+    console.log(`  big screen: in view 23-29 s ${span}; live ${((screenRows.filter((s) => s.screen.mode === 'live').length * STEP_MS) / 1000).toFixed(1)} s, ` +
+      `${last.renders} feed pictures, ${last.cuts} cuts`)
+    if (!inView.length) process.exitCode = 1
   }
   // The Mammoth in the Glacier (#1383): the block in view, when it burst, the snowmen it flung.
   const mammothRows = r.samples.filter((s) => s.mammoth && s.t !== null)
