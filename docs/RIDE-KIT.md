@@ -133,7 +133,7 @@ frame for the last 16 s); the Tree stays as scenery.
   hill's crest, where the view is pitched at the sky (#925's pacing gate).
 - **Ocean (3):** built (#865, `ocean/oceanTrack.ts`, its storyboard and seconds at the top): a lift east, a crawl
   south along its crest with the whale breaching ahead, the drop's splashdown into a glass tunnel under the sea, camelbacks,
-  a slow corkscrew through a sea arch (`environment.seaArch`), the second lift cresting as the Kraken rises, the fight run
+  a slow corkscrew through a sea arch (the `seaArch` mechanic), the second lift cresting as the Kraken rises, the fight run
   east across the open lagoon facing it (40–46 s), Dragged Under (#1376: the run dives under the lagoon at 46.5 s, runs on
   at depth under the Kraken's head to 54 s and climbs out), and a quarter helix home along the north shore. No U-turns after the corkscrew: a hairpin or a half helix puts trackside
   waves behind the rider on their approach (`spawnPlacement.test.ts`).

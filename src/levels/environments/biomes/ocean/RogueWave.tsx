@@ -6,11 +6,10 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
-import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
-import type { RideSpeeds } from '@/track/ridePhysics'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { RogueWaveSpec } from '@/types/level'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import type { Vec3 } from '@/utils/vec3'
 import { WATER_COLOURS } from '../../shared/waterSurface'
 import { rogueWaveSite } from './rogueWave'
@@ -103,7 +102,7 @@ function rowV(r: number): number {
  * Scenery, not a target: one translucent mesh, hidden but for its few seconds. It shares its shape with the sharks riding
  * its face (`rogueWaveNow`), drawn after the sea so they show through its glass.
  */
-export default function RogueWave({ track, speeds, spec }: { track: ArcTable; speeds: RideSpeeds; spec: RogueWaveSpec }) {
+export default function RogueWave({ config: spec, track, speeds }: MechanicProps<RogueWaveSpec>) {
   const site = useMemo(() => rogueWaveSite(track, speeds, spec), [track, speeds, spec])
   const geometry = useMemo(createWaveGeometry, [])
   const material = useMemo(

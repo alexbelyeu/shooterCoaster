@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import type { RideSpeeds } from '@/track/ridePhysics'
-import type { DarkSectionSpec, LevelMechanics, MaelstromSpec, RogueWaveSpec, SeaArchSpec, WhaleBreachSpec } from '@/types/level'
+import type { DarkSectionSpec, LevelMechanics } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
@@ -70,16 +70,8 @@ export interface BiomeFeaturesProps {
   heightFn: HeightFunction
   groundFn: HeightFunction
   track: ArcTable
-  /** The ride's speeds (`rideModel`), for biome events timed on the ride (Ocean's whale). */
+  /** The ride's speeds (`rideModel`), for biome events timed on the ride. */
   speeds: RideSpeeds
-  /** The level's whale breach (`environment.whale`), when it asks for one (Ocean's Features). */
-  whale?: WhaleBreachSpec
-  /** The level's Maelstrom (`environment.maelstrom`), when it has one (Ocean's Features). */
-  maelstrom?: MaelstromSpec
-  /** The level's Rogue Wave (`environment.rogueWave`), when it asks for one (Ocean's Features). */
-  rogueWave?: RogueWaveSpec
-  /** The level's sea arch over the rails (`environment.seaArch`), when it has one (Ocean's Features). */
-  seaArch?: SeaArchSpec
   /** The track's breakable spans (`breakableSpans`, #1498): the sky's Features leaves the islands the Kite Fortress carries off to it (#1531). */
   breakableSpans?: readonly { from: number; to: number }[]
   /** The track's dark sections (#752), for a biome that builds round one (Arctic's ice cave). */

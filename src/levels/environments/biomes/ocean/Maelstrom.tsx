@@ -4,11 +4,12 @@ import * as THREE from 'three'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { WATER_HOLE } from '../../shared/OceanWater'
 import { WATER_COLOURS } from '../../shared/waterSurface'
-import type { ArcTable } from '@/track/arcLength'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { RideSpeeds } from '@/track/ridePhysics'
 import type { MaelstromSpec } from '@/types/level'
+import { placeSound, sfx } from '@/audio/sfx'
+import { useGameStore } from '@/store/useGameStore'
 import { FUNNEL, funnelDepth, funnelRadius, maelstromOpen, maelstromSite } from './maelstrom'
 import { MAELSTROM_NOW } from './maelstromNow'
 
@@ -17,6 +18,8 @@ const RINGS = 24
 const SEGMENTS = 72
 const REEF = 0xd8735a
 const WRECK = 0x3a2a1c
+/** The eye, for the roar: one vector, set every frame. */
+const _eye = new THREE.Vector3()
 
 /** A unit disc in x / z, its rings bunched toward the centre; the shader sinks it into the funnel. */
 function createFunnelGeometry(): THREE.BufferGeometry {
@@ -131,15 +134,7 @@ diffuseColor.a *= smoothstep(0.25, 0.65, plume) * (1.0 - smoothstep(top * 0.5, t
  * `spec.fullSeconds` (`maelstrom.ts`, on ride distance), the sea cut away over it (`WATER_HOLE`). One mesh, sunk by its
  * vertex shader; it publishes where it stands to `MAELSTROM_NOW` for the Kraken and the jellyfish.
  */
-export default function Maelstrom({
-  track,
-  speeds,
-  spec,
-}: {
-  track: ArcTable
-  speeds: RideSpeeds
-  spec: MaelstromSpec
-}) {
+export default function Maelstrom({ config: spec, track, speeds }: MechanicProps<MaelstromSpec>) {
   const site = useMemo(() => maelstromSite(track, speeds, spec), [track, speeds, spec])
   const geometry = useMemo(createFunnelGeometry, [])
   const { material, uniforms } = useMemo(() => {
@@ -204,11 +199,12 @@ export default function Maelstrom({
       MAELSTROM_NOW.radius = 0
       MAELSTROM_NOW.depth = 0
       MAELSTROM_NOW.risen = false
+      sfx().maelstrom(0, 0, 0, 0)
     },
     [],
   )
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
     const mesh = meshRef.current
     const spray = sprayRef.current
     if (!mesh || !spray) return
@@ -222,6 +218,10 @@ export default function Maelstrom({
     MAELSTROM_NOW.z = site.z
     MAELSTROM_NOW.radius = radius
     MAELSTROM_NOW.depth = depth
+    // The roar (#1564) comes from the eye, grows as it opens and the rider nears it, and settles as it fills; never behind the results.
+    _eye.set(site.x, -depth, site.z)
+    const roarOpen = useGameStore.getState().phase === 'results' ? 0 : open
+    sfx().maelstrom(roarOpen, fill.current, camera.position.distanceTo(_eye), roarOpen > 0 ? placeSound(_eye)?.pan ?? 0 : 0)
     WATER_HOLE.value.set(site.x, site.z, radius * FUNNEL.hole)
     mesh.visible = radius > 0
     spray.visible = mesh.visible

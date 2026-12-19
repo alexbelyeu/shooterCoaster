@@ -67,7 +67,7 @@ describe('LevelRegistry', () => {
     for (const l of levels) {
       for (const w of l.enemies.filter((e) => e.surf)) {
         expect(w.type, l.id).toBe('shark')
-        expect(l.environment.rogueWave, l.id).toBeDefined()
+        expect(l.mechanics?.rogueWave, l.id).toBeDefined()
       }
     }
   })
@@ -77,6 +77,7 @@ describe('LevelRegistry', () => {
     expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
     expect(optedIn((l) => !!l.mechanics?.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
+    expect(optedIn((l) => !!l.mechanics?.seaArch)).toEqual(['level3:ocean'])
   })
 
   it('combat overrides are hex colours and positive sizes', () => {
@@ -96,7 +97,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3665, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
@@ -106,7 +107,7 @@ describe('LevelRegistry', () => {
       ['level5', 'magmaTitan', 3926],
       ['level6', 'medusa', 3998],
       ['level7', 'helicopter', 3790],
-      ['level8', 'templeGuardian', 3665],
+      ['level8', 'templeGuardian', 3755],
       ['level9', 'stormRoc', 3650],
       ['level10', 'mineWyrm', 4385],
     ])
@@ -295,6 +296,12 @@ describe('computeMaxScore', () => {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
     expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
+  })
+
+  it('spider clutches come only with a formation toucan wave (#1612): its first `carriers` toucans', () => {
+    for (const level of levels) {
+      for (const w of level.enemies.filter((e) => e.carriers)) expect([w.type, !!w.formation && w.formation !== 'scatter'], level.id).toEqual(['toucan', true])
+    }
   })
 
   it('repair drones come only as a billboard bot wave\'s repairCrew, never a wave of their own (#1613)', () => {

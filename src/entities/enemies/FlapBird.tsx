@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
+import type { KillBonus } from './killPop'
 import { useEnemyRandom } from './enemyRandom'
 import { flyBack } from './leftBehind.hot'
 import { useGameStore } from '@/store/useGameStore'
@@ -33,6 +34,13 @@ type FlapBirdProps = EnemyProps & {
   flee?: SlipAway
   /** Answers a scorpion's kill nearby (the crow, #1366, `carrion.hot.ts`): spirals down to it, stands, lifts off. */
   carrion?: boolean
+  /**
+   * Flies it this frame instead of its own flight when it answers a heading in plan (radians, atan2 of z over x): a
+   * toucan's run with a spider clutch (#1612, `toucanCarry.hot.ts`). Its slip away waits while it does.
+   */
+  steer?: (position: THREE.Vector3, delta: number) => number | null
+  onHit?: () => void
+  killBonus?: () => KillBonus | null
 } & (
   | {
       /** Its feathers, painted, with the crow's wings (`aWing`), and its unlit eyes. */
@@ -43,7 +51,6 @@ type FlapBirdProps = EnemyProps & {
       /** A rigged model in their place (the Blender crow, `BlenderCrow.tsx`), posed by `pose` from the flap phase each frame. */
       model: ReactNode
       pose: (phase: number) => void
-      onHit?: () => void
     }
 )
 
@@ -56,6 +63,7 @@ type FlapBirdProps = EnemyProps & {
  */
 export default function FlapBird(props: FlapBirdProps) {
   const pose = 'model' in props ? props.pose : undefined
+  const { steer } = props
   // One speed for the whole flock, or its V stretches apart.
   const { heading, moving } = useMarch(props.motion)
   const own = useEnemyRandom(props.id, (rng) => ({
@@ -89,6 +97,21 @@ export default function FlapBird(props: FlapBirdProps) {
       const rode = back.lastEye.distanceTo(camera.position)
       back.lastEye.copy(camera.position)
       const rig = rigRef.current
+      const steered = steer ? steer(mesh.position, delta) : null
+      if (steered !== null) {
+        flee(mesh.position, time, true)
+        back.flying = false
+        mesh.rotation.y = moveAngle - steered
+        phase.current += delta * CROW_FLAP_DIVE
+        if (pose) pose(phase.current)
+        else birdWingPose(phase.current, flap.value)
+        if (rig) {
+          rig.rotation.x = 0.2
+          rig.rotation.z = 0
+          rig.position.y = 0
+        }
+        return
+      }
       const stage = carrion ? carrionPose(carrion, time, CARRION_POSE) : CARRION_STAGE.none
       if (stage !== CARRION_STAGE.none) {
         // Down at a kill: its slip away waits, and it flies back from wherever it lifts off.
@@ -140,11 +163,11 @@ export default function FlapBird(props: FlapBirdProps) {
         rig.position.y = -0.35 * (1 - dive) * Math.cos(phase.current)
       }
     },
-    [moveAngle, moveSpeed, moving, flapOffset, flap, sway, camera, back, pose, flee, carrion],
+    [moveAngle, moveSpeed, moving, flapOffset, flap, sway, camera, back, pose, flee, carrion, steer],
   )
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={'model' in props ? props.onHit : undefined}>
+    <EnemyBase {...props} updatePosition={updatePosition}>
       <group scale={[8, 8, 8]} rotation={[0, -moveAngle + Math.PI / 2, 0]}>
         <group ref={rigRef}>
           {'model' in props ? props.model : (
