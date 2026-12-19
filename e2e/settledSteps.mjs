@@ -12,7 +12,8 @@
  * the step, with no commit since the last one, a message posted on that frame answered (so the tasks React queued
  * before it have run) and no render work pending on any React root (`renderPending`). Then it calls
  * `settled()`, which samples, holds on (`'hold'`: no step yet, e.g. while the level scene loads) or stops the run
- * (`false`, handing level time back to the frame time), and takes the next step. Every step is thus taken from the same
+ * (`false`, handing level time back to the frame time), and takes the next step (`step` seconds, or the number
+ * `settled()` returned: a coarser step to ride quickly up to what is sampled, #1917). Every step is thus taken from the same
  * settled state whatever the frame rate; only the number of held frames between steps varies.
  *
  * React reports commits, with their root, to the devtools hook, which `installSettledStepper` defines before the page's
@@ -91,7 +92,7 @@ export function installSettledStepper() {
         return
       }
       if (next !== 'hold') {
-        s.timerStep = step
+        s.timerStep = typeof next === 'number' ? next : step
         stepped = true
         run.steps++
       }
