@@ -677,7 +677,9 @@ const LEVELS: LevelConfig[] = [
     maxScore: 178 * 15 + 12 * 10 + 124 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
-    // The geode's crystal sings when shot on the geode straight (#1413): the cavern echoes and the boss is called.
+    // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines
+    // (the Ghost Shift, #1411, `biomes/mine/ghostShift.ts`); the geode's crystal sings when shot on the geode straight (#1413):
+    // the cavern echoes and the boss is called. None of them runs in Boss Rush.
     mechanics: { singingGeode: true, echo: true, ghostShift: true },
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix

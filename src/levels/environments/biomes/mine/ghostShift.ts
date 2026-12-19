@@ -1,7 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
-import { tAtDistance } from '@/track/arcLength.hot'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import { GHOST_RISE } from '@/entities/spawning/joinEnemy'
+import { sampleAtOrAfter } from '@/track/setPieces'
 
 type V3 = [number, number, number]
 
@@ -30,16 +30,13 @@ export function catchArc(bellS: number, s: number): number {
   return bellS + Math.max(0, s - bellS) / GHOST_SHIFT.lead
 }
 
-/** The arc sample nearest arc distance `s` (the table samples the curve parameter evenly). */
-const sampleAt = (t: ArcTable, s: number) => Math.round(tAtDistance(t, s) * (t.count - 1))
-
 /** The cavern's cold lanterns down the line from the bell, each on a post beside the rails, in the order they catch. */
 export function shiftLanterns(t: ArcTable, bellS: number): ShiftLantern[] {
   const { first, every, count, side, height } = GHOST_SHIFT.lanterns
   const out: ShiftLantern[] = []
   for (let k = 0; k < count; k++) {
     const s = bellS + first + k * every
-    const i = Math.min(sampleAt(t, s), t.count - 2)
+    const i = Math.min(sampleAtOrAfter(t, s), t.count - 2)
     const dx = t.x[i + 1] - t.x[i]
     const dz = t.z[i + 1] - t.z[i]
     const l = Math.hypot(dx, dz) || 1
@@ -63,7 +60,7 @@ export function shiftGhosts(lanterns: readonly ShiftLantern[]): BreakOutSlot[] {
 export function machineStart(t: ArcTable, bellS: number, x: number, z: number): number {
   let best = Infinity
   let at = bellS
-  for (let i = sampleAt(t, bellS); i < t.count; i++) {
+  for (let i = sampleAtOrAfter(t, bellS); i < t.count; i++) {
     const d = Math.hypot(t.x[i] - x, t.z[i] - z)
     if (d < best) {
       best = d
@@ -73,3 +70,16 @@ export function machineStart(t: ArcTable, bellS: number, x: number, z: number): 
   return catchArc(bellS, at)
 }
 
+
+/**
+ * A score's bar (docs/audio/SCORE-FORMAT.md): its beat in seconds and beats to the bar, from its header's `tempo` (beats
+ * a minute) and `beats`. The stamp keeps it when the score isn't playing (`Features.tsx`); `ghostShift.test.ts` pins it to
+ * the compiled score's own bar.
+ */
+export function scoreMeter(text: string): { beatS: number; beats: number } {
+  const header = (key: string) => Number(new RegExp(`^${key}\\s+(\\d+)`, 'm').exec(text)?.[1])
+  const tempo = header('tempo')
+  const beats = header('beats')
+  if (!(tempo > 0 && beats > 0)) throw new Error('score has no tempo or beats')
+  return { beatS: 60 / tempo, beats }
+}
