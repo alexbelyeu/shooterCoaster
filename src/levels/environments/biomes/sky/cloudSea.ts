@@ -13,7 +13,7 @@ import { EDGE, EDGE_FRAY, PARTING } from './cloudParting'
 /** Game seconds, written by `Features.tsx` each frame: the billows drift with it. */
 export const CLOUD_TIME = { value: 0 }
 
-/** The hole torn in it (#1400): its mean radius, written by `Features.tsx` each frame from the ride (`cloudParting.ts`), 0 while it is whole. */
+/** The hole torn in it (#1400): its mean radius, written by `PartingClouds` each frame from the ride (`cloudParting.ts`), 0 while it is whole. */
 export const CLOUD_HOLE = { value: 0 }
 
 /** The sea under the moon (#1296): silver-blue where a billow rises towards it, deep blue in its shade. */

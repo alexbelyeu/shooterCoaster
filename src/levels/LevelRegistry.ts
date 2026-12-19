@@ -285,8 +285,10 @@ const LEVELS: LevelConfig[] = [
       bossAt: 38,
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: {
-      hasWater: true,
+    environment: { hasWater: true },
+    mechanics: {
+      /** The corkscrew threads it (#865). */
+      seaArch: true,
       /**
        * Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s);
        * then netted beside the glass tunnel, its floats a bonus to shoot (Free the Whale, #1380).
@@ -657,7 +659,8 @@ const LEVELS: LevelConfig[] = [
     starThresholds: [0.25, 0.55, 0.85],
     // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
     // jump gap (#1400): the rest of the ride hangs over the world below.
-    environment: { hasTrees: false, moorings: true, cloudParting: true },
+    mechanics: { moorings: true, cloudParting: true },
+    environment: { hasTrees: false },
   },
   {
     id: 'level10',

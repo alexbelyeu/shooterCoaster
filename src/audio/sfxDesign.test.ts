@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createRng, hashString } from '@/utils/rng'
 import {
   BIOME_REVERB, roomImpulse, roomLength,
+  ROAR, roarGain, roarHz, roarLevel, roarUpdateDue,
   CHAIN, FIREWORK_BIOMES, FIREWORK_SFX, KILL_KEY_TRIM_DB_PER_SEMITONE, RUMBLE, SCORE_KEYS, keyNote, killKeyTrimDb, fireworkWhistleS, nextClankAt, rumbleGain, rumbleHz, WIND, windGain, windHz, windUpdateDue,
 } from './sfxDesign'
 
@@ -66,6 +67,39 @@ describe('ride sounds (#697)', () => {
     expect(nextClankAt(5, 5, 1)).toBeCloseTo(5 + CHAIN.periodS)
     expect(nextClankAt(5, 5, 0.5)).toBeCloseTo(5 + 2 * CHAIN.periodS)
     expect(nextClankAt(1, 5, 1)).toBe(5)
+  })
+})
+
+describe("the Maelstrom's roar (#1564)", () => {
+  it('is silent while the funnel is shut and grows as it opens', () => {
+    expect(roarLevel(0, 0, ROAR.nearM)).toBe(0)
+    expect(roarLevel(0.3, 0, ROAR.nearM)).toBeLessThan(roarLevel(0.8, 0, ROAR.nearM))
+    expect(roarLevel(1, 0, ROAR.nearM)).toBe(1)
+  })
+
+  it('grows as the rider nears the eye, still a murmur from across the lagoon', () => {
+    expect(roarLevel(1, 0, 2 * ROAR.farM)).toBeCloseTo(ROAR.farFloor)
+    expect(roarLevel(1, 0, (ROAR.nearM + ROAR.farM) / 2)).toBeGreaterThan(roarLevel(1, 0, ROAR.farM))
+    expect(roarLevel(1, 0, 0)).toBe(1)
+    expect(roarGain(roarLevel(1, 0, ROAR.farM))).toBeLessThan(roarGain(1) / 5)
+    expect(roarHz(1)).toBeGreaterThan(roarHz(ROAR.farFloor))
+    expect(roarHz(1)).toBeLessThan(350)
+  })
+
+  it('settles under the fight once the eye has filled round the Kraken', () => {
+    expect(roarLevel(1, 1, ROAR.nearM)).toBeCloseTo(ROAR.settled)
+    expect(roarLevel(1, 0.5, ROAR.nearM)).toBeGreaterThan(ROAR.settled)
+  })
+
+  it('is re-aimed at most every interval, never held back from a stop, and never while silent', () => {
+    const last = { level: 0, pan: 0, at: -Infinity }
+    expect(roarUpdateDue(0, 0.4, 0, last)).toBe(false)
+    expect(roarUpdateDue(0.5, 0, 0, last)).toBe(true)
+    expect(roarUpdateDue(0.9, 0, 0.05, last)).toBe(false)
+    expect(roarUpdateDue(0.5, ROAR.minStep / 2, 0.2, last)).toBe(false)
+    expect(roarUpdateDue(0.5, 0.3, 0.2, last)).toBe(true)
+    expect(roarUpdateDue(0, 0.3, 0.21, last)).toBe(true)
+    expect(roarUpdateDue(0, -0.3, 0.5, last)).toBe(false)
   })
 })
 

@@ -62,6 +62,12 @@ export interface SfxEngine {
   chain(rate: number): void
   /** Every frame of a level: its world's ambience bed while the run is on screen, gone on results (#1446). */
   ambience(on: boolean): void
+  /**
+   * The Maelstrom's roar (#1564), every frame: the funnel's open share (0 silences it), its fill round the risen Kraken,
+   * the rider's distance to the eye (m) and the eye's pan; the engine turns them into a level (`roarLevel`). Silent off an
+   * ocean graph. Passing the inputs, not the level, keeps `sfxDesign.ts` out of the ocean world's imports.
+   */
+  maelstrom(open: number, fill: number, distance: number, pan: number): void
   /** The car leaves the station: the launch whoosh. */
   rideLaunch(): void
   /** A junction's switch thrown (#702): the points clunk over. */
@@ -106,7 +112,7 @@ export interface SfxEngine {
   jellyCharge(charge: number): void
   /** A jellyfish popped at full charge (#1374). */
   jellyPop(): void
-  /** Long-lived nodes, the wind's and rumble's included: must not grow while playing. */
+  /** Long-lived nodes, the wind's, rumble's and roar's included: must not grow while playing. */
   nodeCount(): number
   /** e2e: kills since load that reached the audio engine (not throttled, not refused a voice). */
   killsPlayed(): number
@@ -132,7 +138,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, maelstrom: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

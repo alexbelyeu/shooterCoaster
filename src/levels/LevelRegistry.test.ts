@@ -67,7 +67,7 @@ describe('LevelRegistry', () => {
     for (const l of levels) {
       for (const w of l.enemies.filter((e) => e.surf)) {
         expect(w.type, l.id).toBe('shark')
-        expect(l.environment.rogueWave, l.id).toBeDefined()
+        expect(l.mechanics?.rogueWave, l.id).toBeDefined()
       }
     }
   })
@@ -77,6 +77,7 @@ describe('LevelRegistry', () => {
     expect(optedIn((l) => !!l.mechanics?.highStriker)).toEqual(['level1:themePark'])
     expect(optedIn((l) => !!l.mechanics?.sluice)).toEqual(['level8:jungle'])
     expect(optedIn((l) => !!l.mechanics?.mammoth)).toEqual(['level4:arctic'])
+    expect(optedIn((l) => !!l.mechanics?.seaArch)).toEqual(['level3:ocean'])
   })
 
   it('combat overrides are hex colours and positive sizes', () => {
@@ -113,7 +114,7 @@ describe('LevelRegistry', () => {
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
-    expect(levels.filter((l) => l.environment.moorings).map((l) => l.id)).toEqual(['level9'])
+    expect(levels.filter((l) => l.mechanics?.moorings).map((l) => l.id)).toEqual(['level9'])
   })
 
   it("counts the hard route's wave in maxScore (#720): every wave and the boss, the gym's V8 rats included", () => {
@@ -231,7 +232,7 @@ describe('LevelRegistry', () => {
     }
   })
   it("the clouds part (#1400) on a sky level's ride with a jump gap and a beat after its landing", () => {
-    const parting = levels.filter((l) => l.environment.cloudParting)
+    const parting = levels.filter((l) => l.mechanics?.cloudParting)
     expect(parting.map((l) => l.id)).toEqual(['level9'])
     for (const l of parting) {
       expect(l.biome).toBe('sky')

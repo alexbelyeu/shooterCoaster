@@ -14,7 +14,7 @@ import type { RiddenLevel, WhaleBreachSpec } from '@/types/level'
 import { maxGroundUnder } from './seaPlacement'
 import { BREACH, WHALE_LENGTH, breachPhase, breachSite, rideHeading, whalePose, type WhalePose } from './whaleBreach'
 
-const WHALE_LEVELS = shippedLevels().filter((l): l is RiddenLevel & { environment: { whale: WhaleBreachSpec } } => !!l.environment.whale)
+const WHALE_LEVELS = shippedLevels().filter((l): l is RiddenLevel & { mechanics: { whale: WhaleBreachSpec } } => !!l.mechanics?.whale)
 const HALF = WHALE_LENGTH / 2
 const STEPS = 24
 const pose: WhalePose = { x: 0, y: 0, z: 0, pitch: 0, roll: 0 }
@@ -22,14 +22,14 @@ const pose: WhalePose = { x: 0, y: 0, z: 0, pitch: 0, roll: 0 }
 it('a whale breaches only where a level asks for one, only at sea, and on level 3 off the top of the first drop (#865)', () => {
   expect(WHALE_LEVELS.map((l) => l.id)).toContain('level3')
   for (const level of WHALE_LEVELS) expect(level.biome).toBe('ocean')
-  const ocean = WHALE_LEVELS.find((l) => l.id === 'level3')!.environment.whale
+  const ocean = WHALE_LEVELS.find((l) => l.id === 'level3')!.mechanics.whale
   const mid = ocean.startSeconds + BREACH.seconds / 2
   expect(mid).toBeGreaterThan(10)
   expect(mid).toBeLessThan(14)
 })
 
 describe.each(WHALE_LEVELS.map((l) => [l.id, l] as const))('the whale breach on %s', (_id, level) => {
-  const spec = level.environment.whale
+  const spec = level.mechanics.whale
   const curve = createTrackCurve(level.track)
   // The table the scene rides (`LevelScene`): the curve's, with its tunnels.
   const table = withTunnels(buildArcTable(curve), level.track.tunnels, getTrackDimensions(level.track).trackScale)
