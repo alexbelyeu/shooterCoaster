@@ -25,7 +25,7 @@ import { RIDE_ARRIVAL_LEAD_S } from '../bosses/bossModel'
 import { GOLDEN_BALLOON, REPAIR, SCORE_VALUES, padCount, wakeCount } from '@/levels/scoring'
 import { balloonColour } from '@/levels/barkerCall'
 import { createRng, hashString, type Rng } from '@/utils/rng'
-import { e2eRoosts, isE2E, recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
+import { isE2E, recordE2EEscape, recordE2ESpawns, recordE2ESquads, registerE2EWaves } from '@/testing/e2eState'
 import type { Squad } from '@/entities/spawning/surveillance'
 import { createFlock } from '@/entities/enemies/puffFlock'
 import type { Shoal } from '@/entities/enemies/shoalFlee.hot'
@@ -435,12 +435,7 @@ export default function EnemySpawner({
     return byWave
   }, [waves, roost, runSeed, generation])
   useEffect(() => {
-    if (!isE2E || roosts.size === 0) return
-    e2eRoosts.byWave = roosts
-    e2eRoosts.table = trackTable
-    return () => {
-      if (e2eRoosts.byWave === roosts) e2eRoosts.byWave = null
-    }
+    if (isE2E) window.__SC_ROOSTS__ = { ...window.__SC_ROOSTS__, byWave: roosts, table: trackTable }
   }, [roosts, trackTable])
 
   const placeMembers = useCallback(

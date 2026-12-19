@@ -2,12 +2,30 @@
 import * as THREE from 'three'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { gameTime } from '@/core/gameClock'
-import { ROOST, asleep, type Roost } from '@/entities/enemies/batRoost'
-import { lineMiss } from '@/entities/enemies/batRoost.hot'
-import { e2eLevelTime, e2eRoosts } from '../e2eState'
+import type { Roost } from '@/entities/enemies/batRoost'
+import { e2eLevelTime } from '../e2eState'
 import { _aim, _camDir, _fwd, _v, probe } from './shared'
 import { defineHook } from './defineHook'
 import type { SCTestApi } from '../e2eHook'
+
+/**
+ * `batRoost.hot.ts`'s `lineMiss`, restated: importing it would hoist that module (the roosting bat's, in the mine chunk) into
+ * the shared chunks the bundle budget counts, because the e2e hook chunk (not counted) would share it with the mine's.
+ */
+function lineMiss(px: number, py: number, pz: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number): number {
+  const vx = px - ox
+  const vy = py - oy
+  const vz = pz - oz
+  const along = vx * dx + vy * dy + vz * dz
+  return along <= 0 ? Infinity : Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along))
+}
+
+const roostRegistry = () => window.__SC_ROOSTS__ ?? {}
+/**
+ * The roosting bat's rules (`ROOST`, `asleep`), published by `Bat.tsx` once a bat mounts: a static import here would hoist `batRoost.ts`
+ * out of the mine chunk into the shared chunks the bundle budget counts (the e2e hook chunk, which isn't counted, would share it).
+ */
+const rules = () => roostRegistry().rules
 
 declare module '../e2eHook' {
   interface SCTestApi {
@@ -70,13 +88,13 @@ function readRoost(wave: number, roost: Roost, time: number): E2ERoost {
     wave,
     hung: roost.caps.length > 0,
     bats: roost.bats.map((b) => {
-      const seat = e2eRoosts.seats.get(b)
+      const seat = roostRegistry().seats?.get(b)
       if (seat) _up.setFromMatrixColumn(seat.matrixWorld, 1)
       return {
-        asleep: asleep(b, time),
+        asleep: rules()?.asleep(b, time) ?? false,
         dead: b.diedAt >= 0,
         woken: b.wakeAt >= 0 && time >= b.wakeAt,
-        open: b.wakeAt >= 0 && time >= b.wakeAt + ROOST.unfold,
+        open: b.wakeAt >= 0 && time >= b.wakeAt + (rules()?.ROOST.unfold ?? 0),
         swarming: b.swarming,
         folded: !!seat && _m.setFromMatrix4(seat.matrixWorld).determinant() < 0,
         hanging: !!seat && _up.y < 0,
@@ -100,9 +118,11 @@ const NEAR_MISS_DIRS = [[1, 0], [-1, 0], [0, -1], [0, 1], [0.7, 0.7], [-0.7, 0.7
 const CLEAR = 1.5
 
 function nearMissRoost(api: SCTestApi, wave: number): { x: number; y: number; miss: number } | null {
-  const roost = e2eRoosts.byWave?.get(wave)
+  const roost = roostRegistry().byWave?.get(wave)
   const camera = probe.camera
-  if (!roost || !camera) return null
+  const r = rules()
+  if (!roost || !camera || !r) return null
+  const { ROOST, asleep } = r
   const time = gameTime()
   const sleepers = roost.bats.filter((b) => asleep(b, time))
   const targets = getCollisionTargets()
@@ -132,8 +152,8 @@ function nearMissRoost(api: SCTestApi, wave: number): { x: number; y: number; mi
 }
 
 function roostView(wave: number, back: number): number | null {
-  const roost = e2eRoosts.byWave?.get(wave)
-  const table = e2eRoosts.table
+  const roost = roostRegistry().byWave?.get(wave)
+  const table = roostRegistry().table ?? null
   if (!roost?.caps.length || !table) return null
   const at = table.s[roost.caps[0]] - back
   let i = roost.caps[0]
@@ -146,7 +166,7 @@ export default defineHook({
     roosts: () => {
       const time = gameTime()
       const roosts: E2ERoost[] = []
-      e2eRoosts.byWave?.forEach((roost, wave) => roosts.push(readRoost(wave, roost, time)))
+      roostRegistry().byWave?.forEach((roost, wave) => roosts.push(readRoost(wave, roost, time)))
       return { levelTime: e2eLevelTime, roosts }
     },
     nearMissRoost: (wave: number) => nearMissRoost(api, wave),

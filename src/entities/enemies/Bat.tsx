@@ -13,7 +13,7 @@ import { BAT_FLEET, BAT_GEO, BAT_MAT, BAT_TIME } from './mineEnemyAssets'
 import { useFleetSeat } from './useFleetSeat'
 import { createEchoMark, echoBonus } from '@/combat/echo'
 import { ECHO_PINGS, flinchPhase, revealLevel, sweepEcho } from '@/combat/echo.hot'
-import { e2eRoosts, isE2E } from '@/testing/e2eState'
+import { isE2E } from '@/testing/e2eState'
 
 /** The bat's flutter round its spot: a loose loop with a jinking bob, in world units. */
 const FLUTTER = { x: 34, y: 14, z: 22, jink: 6 } as const
@@ -54,9 +54,12 @@ export default function Bat(props: EnemyProps) {
   useEffect(() => {
     const seat = meshRef.current
     if (!isE2E || !bat || !seat) return
-    e2eRoosts.seats.set(bat, seat)
+    const registry = (window.__SC_ROOSTS__ ??= {})
+    registry.rules = { ROOST, asleep }
+    const seats = (registry.seats ??= new Map())
+    seats.set(bat, seat)
     return () => {
-      e2eRoosts.seats.delete(bat)
+      seats.delete(bat)
     }
   }, [bat, meshRef])
 
