@@ -15,6 +15,8 @@ declare module '../e2eHook' {
 export interface E2EBigScreen {
   droneId: string | null
   mode: 'live' | 'static' | 'card'
+  /** A drone films the car with the screen in view: `mode` is live then, but on the low tier, which shows the card (#2008). */
+  onAir: boolean
   inView: boolean
   renders: number
   cuts: number

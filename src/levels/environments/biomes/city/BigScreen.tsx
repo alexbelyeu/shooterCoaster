@@ -195,6 +195,8 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       lastDraw: -Infinity,
       inView: false,
       mode: 'card' as ReturnType<typeof feedMode>,
+      /** A drone films the car while the screen is in view: live on a tier that draws the feed, the card on low. */
+      onAir: false,
       renders: 0,
     }
   }, [ground])
@@ -248,7 +250,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     eventBus.on('enemy:hit', onHit)
     if (isE2E) {
       e2eBigScreen.read = () => ({
-        droneId: run.feed.droneId, mode: run.mode, inView: run.inView, renders: run.renders, cuts: run.feed.cuts, kills: run.feed.kills,
+        droneId: run.feed.droneId, mode: run.mode, onAir: run.onAir, inView: run.inView, renders: run.renders, cuts: run.feed.cuts, kills: run.feed.kills,
       })
     }
     return () => {
@@ -300,10 +302,11 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     view.tanHalfFov = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     view.aspect = cam.aspect
     const inView = screenInView(view, centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height)
-    const on = stepFeed(feed, now, carFrame, drones, count, run.shotId, inView ? run.sight : null)
+    const on = stepFeed(feed, now, carFrame, drones, count, run.shotId, inView ? run.sight : null, view)
     run.shotId = null
     const mode = feedMode(feed, now, liveScreen && inView && on >= 0)
     run.mode = mode
+    run.onAir = feedMode(feed, now, inView && on >= 0) === 'live'
     parts.uniforms.mode.value = MODE[mode]
 
     if (inView && !run.inView) {

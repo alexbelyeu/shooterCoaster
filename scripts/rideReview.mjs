@@ -164,7 +164,7 @@ async function run(browser, url) {
       }
       // Level 7's Big Screen (#1520).
       const screen = t.bigScreen()
-      if (screen) row.screen = { inView: screen.inView, mode: screen.mode, renders: screen.renders, cuts: screen.cuts }
+      if (screen) row.screen = { inView: screen.inView, mode: screen.mode, onAir: screen.onAir, renders: screen.renders, cuts: screen.cuts, kills: screen.kills }
       // Overgrowth (#1415): the run's creepers so far.
       row.overgrowth = t.overgrowth()
       // The Mammoth in the Glacier (#1383): a firing review holds the trigger on the block while it is on screen
@@ -383,15 +383,16 @@ try {
   if (r.samples.some((s) => s.striker)) {
     console.log(`  ring the bell: pad up and on screen ${seen('striker', 'pad')}; ${r.samples.some((s) => s.striker?.rung) ? '' : 'never rung; '}shells on screen ${seen('striker', 'shells')}`)
   }
-  // The Big Screen (#1520) faces the rider 23-29 s; the low preset shows only the still card, so this checks the view.
+  // The Big Screen (#1520) faces the rider 23-29 s. Live: a drone films the car with the screen in view (#2008); the
+  // low preset shows the still card for it and draws no feed pictures, so this counts the feed on air, not its pictures.
   const screenRows = r.samples.filter((s) => s.screen && s.t !== null)
   if (screenRows.length) {
     const street = screenRows.filter((s) => s.t >= 23 && s.t <= 29)
     const inView = street.filter((s) => s.screen.inView).map((s) => s.t)
     const last = screenRows.at(-1).screen
     const span = inView.length ? `${((inView.length * STEP_MS) / 1000).toFixed(1)} s, ${inView[0].toFixed(1)}-${inView.at(-1).toFixed(1)} s` : 'NEVER, A DEAD FEED'
-    console.log(`  big screen: in view 23-29 s ${span}; live ${((screenRows.filter((s) => s.screen.mode === 'live').length * STEP_MS) / 1000).toFixed(1)} s, ` +
-      `${last.renders} feed pictures, ${last.cuts} cuts`)
+    console.log(`  big screen: in view 23-29 s ${span}; live ${((screenRows.filter((s) => s.screen.onAir).length * STEP_MS) / 1000).toFixed(1)} s, ` +
+      `${last.renders} feed pictures, ${last.cuts} cuts (${last.kills} drones shot)`)
     if (!inView.length) process.exitCode = 1
   }
   // The Mammoth in the Glacier (#1383): the block in view, when it burst, the snowmen it flung.

@@ -55,7 +55,9 @@ sees, where Sky Harbour's formations fly through open sky.
   the kerb for the light instead of escaping. The rider throws the city's own traffic at a pack by changing one light.
 - **The Big Screen** (#1409, the surprise; built: on a frame off the hero tower's north face, turned to the street the ride runs west along from 22 to 30 s; from the helix no panel on the tower can be framed, every one is at least ~57° off the heading): the hero tower's giant screen shows the rider live, the car on the
   rails from a real drone's camera, "LIVE · NEON 7 NEWS" and the score under it. Shoot that drone and the screen cuts to
-  static, then picks up the next drone's feed. In the blackout it is the one big light still on.
+  static, then picks up the next drone's feed. In the blackout it is the one big light still on. The feed goes to a drone
+  the rider can't see first (off the view, or passed and filming the car's tail, #2008), so it is on air a while before
+  its drone is a target.
 
 **(c) Mid-run twist: Grid Down** (#1406, 26 s on; **built**: `biomes/city/grid.ts`, `GridDown.tsx`, each hub hit relighting a district and the kill the rest since #1408). At the airtime crest a substation far ahead arcs blue-white and the power
 fails in a front that rolls block by block across the city and past the car: windows, signs, lamps and traffic lights go
