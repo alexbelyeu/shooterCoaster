@@ -9,7 +9,7 @@ import { AMBIENCE_KIT } from './ambience'
 import { ambience as gymAmbience } from '@/levels/environments/biomes/gym/ambience'
 import { ambience as mineAmbience } from '@/levels/environments/biomes/mine/ambience'
 import { ambience as skyAmbience } from '@/levels/environments/biomes/sky/ambience'
-import { SFX_COLOUR, type SfxColour } from '../sfxColour'
+import { SFX_COLOUR, SFX_COLOUR_PLACEHOLDER, type SfxColour } from '../sfxColour'
 import { foldLoop, normalise, trimTail } from './bake'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from '../scrim/synth'
 import { BIOME_TYPES, type BiomeType } from '@/types/level'
@@ -186,7 +186,8 @@ describe('world colours (#1445)', () => {
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
     for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
-      expect(new Set(colours.map(pick)).size).toBe(BIOME_TYPES.length)
+      const own = colours.filter((c) => c !== SFX_COLOUR_PLACEHOLDER)
+      expect(new Set(own.map(pick)).size).toBe(own.length)
     }
   })
 

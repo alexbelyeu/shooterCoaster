@@ -95,6 +95,7 @@ function pour(S: SynthCore, out: AudioNode, t: number, end: number, o: { type: B
 }
 
 const fixed = (s: number) => () => s
+/** The world's set, or level 1's `FANFARE` for a bank baked without its ambience (the title, the results, a world not loaded yet). */
 const cues = (b: BakeSpec): CueSet => b.ambience?.cues ?? FANFARE
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
 type Strike = (S: SynthCore, out: AudioNode, t: number) => void

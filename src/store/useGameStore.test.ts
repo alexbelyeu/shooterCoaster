@@ -886,7 +886,7 @@ describe('hits never exceed targets (#1745)', () => {
     expect(hitsLine()).toEqual({ hit: 4, total: 9 })
   })
 
-  it('covers all ten levels', () => {
-    expect(getAllLevels()).toHaveLength(10)
+  it('covers every level, the ten shipped at least', () => {
+    expect(getAllLevels().length).toBeGreaterThanOrEqual(10)
   })
 })

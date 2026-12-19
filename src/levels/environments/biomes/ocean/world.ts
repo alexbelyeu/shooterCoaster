@@ -4,6 +4,7 @@ import { ocean } from '.'
 import Shark from '@/entities/enemies/Shark'
 import Jellyfish from '@/entities/enemies/Jellyfish'
 import FlyingFish from '@/entities/enemies/FlyingFish'
+import ShoalShimmer from '@/entities/enemies/ShoalShimmer'
 import Kraken from '@/entities/bosses/Kraken'
 import { rides } from './rides'
 import { OCEAN_ENEMY_WARMUP } from '@/entities/enemies/oceanEnemyAssets'
@@ -16,6 +17,7 @@ export const world: World = {
   biome: ocean,
   enemies: { shark: Shark, jellyfish: Jellyfish, flyingFish: FlyingFish },
   bosses: { kraken: Kraken },
+  ShoalShimmer,
   warmup: [...OCEAN_ENEMY_WARMUP, ...KRAKEN_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
   rides,

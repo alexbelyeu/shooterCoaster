@@ -93,6 +93,7 @@ motion module loads with its world. A Boss Rush loads the next stage's world whi
 every step marked **(script)** and prints the rest. `--dry-run` prints the plan and writes nothing; an id,
 biome or score that already exists is refused, so a second run changes nothing. The plan is pure in
 `scripts/newWorldPlan.mjs` (unit-tested); the templates are `scripts/new-world/`: the biome files in `{outdoor,interior}/`, the atmosphere / terrain / reverb entries in `<kind>/registrations.ts`, the postcard stub in `postcard.tsx`, all real TS that the build typechecks and lint checks.
+A fresh scaffold leaves `npm run build` green and every unit test but the ones its printed list names (#1972: the Variety rows, the `#about` length, the score twin, and for an interior the track corridor until the hall fits the ride).
 
 1. Read `.claude/skills/shooter-coaster-level-design` (track extent formula, enemy scaling,
    z-fighting, terrain-following) and `docs/art/ENEMIES.md` (style).
@@ -132,6 +133,10 @@ biome or score that already exists is refused, so a second run changes nothing. 
    `scores/index.ts`, with that score's key in `SCORE_KEYS`. **(by hand)** A new row in the sound bible's
    world sound table (a genre, groove and lead no other world has, #1430), then a score from it that
    replaces the copy and its `SCORE_KEYS` row, with before / after renders on a `Listen:` issue.
+   **(script)** `biomes/<biome>/ambience.ts` (a placeholder wind) and `biomes/<biome>/cues.ts` (level 1's `FANFARE`), both on
+   `World.ambience` in `world.ts`. **(by hand)** Draw both from the world's brief (sound bible "World briefs"): the cue set in the
+   score's instruments and key, no cue voiced with another world's instruments (`cues.test.ts`, which skips a set still on `FANFARE`).
+   A bank baked without the world's ambience (the title, the results, a world not loaded yet) plays `FANFARE` too.
 6. Gates. **(script)** A shard in `e2e/shards.mjs` and `ALL_SHARDS` in `scripts/ciPlan.cjs` (the smoke matrix); `budgets.json`
    `smokeSeconds.<id>` and `smokeRideMsPerFrame.<id>` (the previous level's), `scene.<id>` and `pacing.<id>` as `placeholder`s that
    two clean local smokes of the level fill from the higher of what they measured (CI fails on a placeholder); `#about` in `index.html` (a line naming the world and its enemies, the world count in the

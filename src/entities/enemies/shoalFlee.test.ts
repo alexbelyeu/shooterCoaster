@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SHOAL_FLEE, createShoalFish, fleeHeading, huntTarget, scareShoal, shoalStep, type ShoalFish } from './shoalFlee.hot'
+import { SHOAL_FLEE, SHOAL_PATCH, createShoalFish, createShoalPatch, fleeHeading, huntTarget, scareShoal, shoalPatch, shoalStep, type ShoalFish } from './shoalFlee.hot'
 
 /** A swimming shark at (`x`, `z`) heading (`dirX`, `dirZ`). */
 type Shark = [number, number, number, number]
@@ -64,5 +64,28 @@ describe('shoalFlee (#1614, flees-a-predator)', () => {
     expect(huntTarget(-200, 140, shoal)).toBe(shoal[6])
     run(shoal, [shark(0, 0)], frames(0, 1))
     expect(huntTarget(-200, 140, shoal)).toBeNull()
+  })
+
+  it('one shimmer per shoal: round the waiting fish, along their line, shrinking as they burst and over their last second, gone with them (#1921)', () => {
+    const shoal = line()
+    const patch = createShoalPatch()
+    expect(shoalPatch(shoal, 0, patch).long).toBe(0)
+    run(shoal, [], [0])
+    shoalPatch(shoal, 1, patch)
+    expect([patch.x, patch.z]).toEqual([0, 0])
+    expect(Math.abs(Math.cos(patch.angle))).toBeCloseTo(0)
+    expect(patch.long).toBeCloseTo(150 + SHOAL_PATCH.pad)
+    expect(patch.wide).toBe(SHOAL_PATCH.wide)
+    run(shoal, [], [SHOAL_FLEE.waitSeconds - 0.5])
+    expect(shoalPatch(shoal, SHOAL_FLEE.waitSeconds - 0.5, patch).wide).toBeCloseTo(SHOAL_PATCH.wide / 2)
+    run(shoal, [], [SHOAL_FLEE.waitSeconds])
+    expect(shoalPatch(shoal, SHOAL_FLEE.waitSeconds, patch).long).toBe(0)
+
+    const scared = line()
+    run(scared, [], [0])
+    scareShoal(0, -200, 1, 0, 1, scared)
+    shoalPatch(scared, 1, patch)
+    expect([patch.x, patch.z]).toEqual([0, 50])
+    expect(patch.long).toBeCloseTo(100 + SHOAL_PATCH.pad)
   })
 })

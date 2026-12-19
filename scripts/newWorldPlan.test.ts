@@ -48,6 +48,7 @@ describe('npm run new-world (#460)', () => {
       'src/levels/environments/biomes/probeWorld/index.ts',
       'src/levels/environments/biomes/probeWorld/world.ts',
       'src/levels/environments/biomes/probeWorld/ambience.ts',
+      'src/levels/environments/biomes/probeWorld/cues.ts',
       `src/audio/scores/${id}.scrim`,
     ])
     for (const c of plan.creates) expect(c.content).not.toMatch(/__[A-Za-z]+__/)
@@ -123,9 +124,29 @@ describe('npm run new-world (#460)', () => {
     const html = edit(EDITED_FILES.indexHtml)
     const count = (h: string) => h.match(/<h2>(\w+) worlds<\/h2>/)![1]
     expect(html).toContain('<li>Probe World: balloons and crows.</li>\n      </ul>')
-    expect(count(read(EDITED_FILES.indexHtml))).toBe(['Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][levels.length - 5])
-    expect(count(html)).toBe(['Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven'][levels.length - 5])
+    const words = ['Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen']
+    expect(count(read(EDITED_FILES.indexHtml))).toBe(words[levels.length - 5])
+    expect(count(html)).toBe(words[levels.length - 4])
     expect(html).not.toMatch(new RegExp(`\\b${count(read(EDITED_FILES.indexHtml))} (themed\\s+)?worlds`, 'i'))
+  })
+
+  // #1972: what `tsc -b` and the unit tests need of a new biome, so a fresh scaffold leaves them green.
+  it('registers the biome everywhere a Record<BiomeType> or a biome table needs it', () => {
+    expect(edit(EDITED_FILES.sfxColour)).toMatch(/\n {2}probeWorld: SFX_COLOUR_PLACEHOLDER, \/\/[^\n]*\n\}/)
+    const vision = edit(EDITED_FILES.colourVisionTest)
+    expect(vision).toContain("import { COLOR_RAMP as PROBE_WORLD_RAMP } from '@/levels/environments/biomes/probeWorld/config'")
+    expect(vision).toMatch(/const RAMPS[^]*?\n {2}probeWorld: PROBE_WORLD_RAMP,\n\}/)
+    expect(edit(EDITED_FILES.ci)).toMatch(new RegExp(`const BIOME_LEVEL = \\{[^\\n]*, probeWorld: '${id}' \\}\\n`))
+    for (const kind of ['outdoor', 'interior'] as const) {
+      const sfx = planNewWorld(parseNewWorldArgs(kind === 'interior' ? [...args, '--interior'] : args), repo(kind)).edits.find((e: { path: string }) => e.path === EDITED_FILES.sfx)!.content as string
+      const reverb = sfx.slice(sfx.indexOf('export const BIOME_REVERB'), sfx.indexOf('\n}', sfx.indexOf('export const BIOME_REVERB')))
+      const preDelays = [...reverb.matchAll(/preDelayMs: (\d+)/g)].map((m) => Number(m[1]))
+      expect(reverb, kind).toMatch(/\n {2}probeWorld: \{/)
+      expect(new Set(preDelays).size, kind).toBe(preDelays.length)
+    }
+    for (const step of ['scores/variety.test.ts', 'SFX_COLOUR.probeWorld', 'indexHtml.test.ts', 'levelVariety.test.ts']) {
+      expect(plan.checklist.some((c: string) => c.includes(step)), step).toBe(true)
+    }
   })
 
   it('an interior world gets the hall template, a floor and bounds', () => {
