@@ -64,6 +64,32 @@ export function slipped(s: SlipAway, seen: number): boolean {
   return seen >= s.linger + s.goS
 }
 
+/** One enemy's slip-away clock: when the rider first had it in sight (-1: not yet) and the last frame it was stepped. */
+export interface SlipClock {
+  seenAt: number
+  lastAt: number
+}
+
+/**
+ * Steps `c` to `time` and returns how far it has gone, or -1 once it is gone. `sighted`: the rider has it in sight now
+ * (only read while it is unseen). While `hold` its clock stops and it stays; a `scatters` one goes once `bossDown`.
+ */
+export function slipStep(s: SlipAway, c: SlipClock, time: number, sighted: boolean, bossDown: boolean, hold: boolean): number {
+  const held = time - c.lastAt
+  c.lastAt = time
+  if (hold) {
+    if (c.seenAt >= 0) c.seenAt += held
+    return 0
+  }
+  c.seenAt = scatterSeenAt(s, c.seenAt, time, bossDown)
+  if (c.seenAt < 0) {
+    if (!sighted) return 0
+    c.seenAt = time
+  }
+  const seen = time - c.seenAt
+  return slipped(s, seen) ? -1 : slipOffset(s, seen)
+}
+
 /** Level 9's kite raiders catch the wind and climb out of the top of the frame. */
 export const KITE_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 2.5, goS: 1.2, distance: 900 }
 
