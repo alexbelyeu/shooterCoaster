@@ -112,7 +112,9 @@ function onSourceEnded(this: AudioScheduledSourceNode) {
 }
 
 function createVoice(ctx: BaseAudioContext, out: AudioNode, verbIn: AudioNode): Voice {
-  const gain = ctx.createGain()
+  // Silent until a sound sets its level: at 1, a loop started mid-waveform (the tow's strain) let one sample through at
+  // full gain before its first gain event, a −2.5 dBFS click (#1962).
+  const gain = new GainNode(ctx, { gain: 0 })
   const lp = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.5 })
   const pan = upmixPanner(ctx)
   const send = new GainNode(ctx, { gain: 0 })

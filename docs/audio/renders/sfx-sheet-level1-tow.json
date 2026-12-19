@@ -3,9 +3,9 @@
   "kind": "sfx",
   "request": {
     "kind": "sfxSheet",
-    "level": "level1",
     "kills": false,
-    "tow": true
+    "tow": true,
+    "cues": false
   },
   "seed": 1,
   "sampleRate": 44100,
@@ -44,38 +44,38 @@
   "bar": null,
   "metrics": {
     "seconds": 11,
-    "integrated": -30.3,
-    "shortTermMax": -29.8,
-    "lra": 14.6,
-    "truePeak": -12.9,
+    "integrated": -32.8,
+    "shortTermMax": -33.2,
+    "lra": 15.6,
+    "truePeak": -16,
     "clipped": 0,
-    "silence": 2.7,
-    "correlation": 0.995,
-    "below30Db": -36.7,
+    "silence": 3.1,
+    "correlation": 0.997,
+    "below30Db": -41,
     "bands": {
       "sub": {
-        "pct": 9.3,
-        "db": -10.3
+        "pct": 2.5,
+        "db": -16
       },
       "low": {
-        "pct": 67.3,
-        "db": -1.7
+        "pct": 71.2,
+        "db": -1.5
       },
       "mid": {
-        "pct": 16.6,
-        "db": -7.8
+        "pct": 18.9,
+        "db": -7.2
       },
       "presence": {
-        "pct": 5.6,
-        "db": -12.5
+        "pct": 5.9,
+        "db": -12.3
       },
       "air": {
-        "pct": 1.2,
-        "db": -19.1
+        "pct": 1.5,
+        "db": -18.4
       },
       "below30": {
         "pct": 0,
-        "db": -36.7
+        "db": -41
       }
     },
     "seamJumps": [],
@@ -84,63 +84,63 @@
       {
         "t": 0.3,
         "name": "tow: the hook catches (clank, cable twang)",
-        "peakDb": -12.9,
-        "tailMs": 1057
+        "peakDb": -16.1,
+        "tailMs": 1052
       },
       {
         "t": 1.5,
         "name": "tow: the cable strains (held 3 s)",
-        "peakDb": -25.9,
+        "peakDb": -29.9,
         "tailMs": 3127
       },
       {
         "t": 4.9,
         "name": "tow: the hatch opens (ratchet, bell)",
-        "peakDb": -20.1,
-        "tailMs": 882
+        "peakDb": -22.9,
+        "tailMs": 792
       },
       {
         "t": 5.8,
         "name": "tow: the hatch shuts (ratchet, latch)",
-        "peakDb": -19.9,
-        "tailMs": 396
+        "peakDb": -22.9,
+        "tailMs": 301
       },
       {
         "t": 6.3,
         "name": "tow: the car set down on the rails",
-        "peakDb": -15,
-        "tailMs": 757
+        "peakDb": -19,
+        "tailMs": 717
       },
       {
         "t": 7.2,
         "name": "tow: the hook let go (spring, line whip)",
-        "peakDb": -14.3,
-        "tailMs": 737
+        "peakDb": -17,
+        "tailMs": 717
       },
       {
         "t": 8.1,
         "name": "tow: the Golden Blimp crashes",
-        "peakDb": -15.6,
-        "tailMs": 2300
+        "peakDb": -23.6,
+        "tailMs": 2255
       }
     ]
   },
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -30.3,
+      "value": -32.8,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "Short-term max",
-      "value": -29.8,
+      "value": -33.2,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -12.9,
+      "value": -16,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -154,27 +154,27 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -36.7,
+      "value": -41,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.995,
+      "value": 0.997,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
       "label": "Loudness range",
-      "value": 14.6,
+      "value": 15.6,
       "unit": "LU",
       "status": "info"
     },
     {
       "label": "Digital silence",
-      "value": 2.7,
+      "value": 3.1,
       "unit": "%",
       "status": "info"
     }

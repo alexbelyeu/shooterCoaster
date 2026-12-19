@@ -327,12 +327,13 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   jellyPop: { prio: PRIO.cue, db: -11, send: 0.35 },
   // The tow (#1891): the catch and the hand-off at the car, close and fairly dry; the cable's strain a loop on a voice of
   // its own, under the guns; the hatch under a boss hit (it opens and shuts on a beat all fight); the crash far off, wet.
-  towGrapple: { prio: PRIO.event, db: -11, send: 0.15 },
-  towStrain: { prio: PRIO.event, db: -24, send: 0.1 },
-  towHatch: { prio: PRIO.cue, db: -18, send: 0.25 },
-  towSetDown: { prio: PRIO.event, db: -13, send: 0.15 },
-  towRelease: { prio: PRIO.cue, db: -12, send: 0.2 },
-  blimpCrash: { prio: PRIO.event, db: -14, send: 0.4 },
+  // All of it sits under the kills: in the level 1 boss mix a kill beside a tow sound still clears the music by 6 dB (#1962).
+  towGrapple: { prio: PRIO.event, db: -14, send: 0.15 },
+  towStrain: { prio: PRIO.event, db: -28, send: 0.1 },
+  towHatch: { prio: PRIO.cue, db: -21, send: 0.25 },
+  towSetDown: { prio: PRIO.event, db: -17, send: 0.15 },
+  towRelease: { prio: PRIO.cue, db: -15, send: 0.2 },
+  blimpCrash: { prio: PRIO.event, db: -22, send: 0.4 },
   countReady: { prio: PRIO.ui, db: -14, send: 0.15, bus: 'ui' },
   countGo: { prio: PRIO.ui, db: -11, send: 0.2, bus: 'ui' },
   // The world's ambience (#1446): the bed on two voices of its own, the details at the bottom of the pool with the
