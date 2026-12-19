@@ -83,12 +83,6 @@ export interface CarFrame {
   forward: Vec3Like
 }
 
-/** How far ahead of the car a drone is along its heading; negative behind. */
-function ahead(car: CarFrame, d: Vec3Like): number {
-  const f = car.forward
-  return (d.x - car.position.x) * f.x + (d.y - car.position.y) * f.y + (d.z - car.position.z) * f.z
-}
-
 function distance(a: Vec3Like, b: Vec3Like): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 }
@@ -121,23 +115,21 @@ export function blocksScreen(sight: ScreenSight, d: Vec3Like): boolean {
 }
 
 /**
- * Added to a drone's distance, each past any `FEED_RANGE` so it outranks distance: behind the car (it films the tail,
- * not the nose), in the rider's view (the rider shoots it at once, #2008), hiding the screen in view (#1520).
+ * Added to a drone's distance, each past any `FEED_RANGE` so it outranks distance: in the rider's view (the rider shoots
+ * it at once, #2008), hiding the screen in view (#1520).
  */
-const BEHIND = 1e3
-const SEEN = 1e4
-const BLOCKED = 1e5
+const SEEN = 1e3
+const BLOCKED = 1e4
 
-/** How much worse than its distance a filming drone is: `BEHIND`, `SEEN` and `BLOCKED` summed. */
-function penalty(car: CarFrame, d: Vec3Like, sight: ScreenSight | null, view: RiderView | null): number {
-  return (ahead(car, d) > 0 ? 0 : BEHIND) + (view !== null && riderSees(view, d, PUCK_HALF) ? SEEN : 0) +
-    (sight !== null && blocksScreen(sight, d) ? BLOCKED : 0)
+/** How much worse than its distance a filming drone is: `SEEN` and `BLOCKED` summed. */
+function penalty(d: Vec3Like, sight: ScreenSight | null, view: RiderView | null): number {
+  return (view !== null && riderSees(view, d, PUCK_HALF) ? SEEN : 0) + (sight !== null && blocksScreen(sight, d) ? BLOCKED : 0)
 }
 
 /**
- * The best drone in `drones[0..count)` that can film the car, or -1: the nearest one the rider can't see (`view`), in
- * front of the car before behind it, so the feed is on air a while before its drone is a target (#2008); one in view
- * next, and one hiding the screen in view (`sight`) only as a last resort.
+ * The best drone in `drones[0..count)` that can film the car, or -1: the nearest one the rider can't see (`view`), so
+ * the feed is on air a while before its drone is a target (#2008); one in view next, and one hiding the screen in view
+ * (`sight`) only as a last resort.
  */
 export function pickDrone(
   car: CarFrame, drones: readonly DroneSample[], count: number, sight: ScreenSight | null = null, view: RiderView | null = null,
@@ -147,7 +139,7 @@ export function pickDrone(
   for (let i = 0; i < count; i++) {
     const d = drones[i]
     if (!canFilm(car, d)) continue
-    const r = distance(car.position, d) + penalty(car, d, sight, view)
+    const r = distance(car.position, d) + penalty(d, sight, view)
     if (r < bestR) {
       best = i
       bestR = r
@@ -165,8 +157,7 @@ function indexOf(drones: readonly DroneSample[], count: number, id: string): num
  * One step of the feed at level second `now`. `shotId` is a drone hit since the last step: when it is the feed's, the
  * screen cuts to static for `STATIC_SECONDS`. A feed drone gone otherwise (it flew off) cuts with a short glitch; one
  * that has been on air `HOLD_SECONDS` and can no longer film the car (out of range), or that another drone beats on
- * `penalty` (it went behind the car, came into the rider's `view`, or hides the screen in view, `sight`), gives way to the
- * next. Returns the index in `drones` of the drone on air, or -1.
+ * `penalty` (it came into the rider's `view`, or hides the screen in view, `sight`), gives way to the next. Returns the index in `drones` of the drone on air, or -1.
  */
 export function stepFeed(
   feed: Feed, now: number, car: CarFrame, drones: readonly DroneSample[], count: number, shotId: string | null,
@@ -177,7 +168,7 @@ export function stepFeed(
     const at = shot ? -1 : indexOf(drones, count, feed.droneId)
     const held = at >= 0 && now - feed.since >= HOLD_SECONDS
     const tired = held && (!canFilm(car, drones[at]) ||
-      penalty(car, drones[at], sight, view) > penalty(car, drones[pickDrone(car, drones, count, sight, view)], sight, view))
+      penalty(drones[at], sight, view) > penalty(drones[pickDrone(car, drones, count, sight, view)], sight, view))
     if (at < 0 || tired) {
       feed.droneId = null
       feed.cuts += 1
@@ -239,7 +230,6 @@ export function riderSees(view: RiderView, p: Vec3Like, half: number): boolean {
   const dy = p.y - view.eye.y
   const dz = p.z - view.eye.z
   const r = Math.hypot(dx, dy, dz)
-  if (r <= half) return true
   const along = dx * view.forward.x + dy * view.forward.y + dz * view.forward.z
   if (along <= -half) return false
   const off = Math.acos(Math.max(-1, Math.min(1, along / r)))

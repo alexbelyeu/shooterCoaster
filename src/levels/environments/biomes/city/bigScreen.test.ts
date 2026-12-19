@@ -24,18 +24,17 @@ const sight: ScreenSight = {
 const screenAcross = { x: BIG_SCREEN.normal.z, z: -BIG_SCREEN.normal.x }
 
 describe("the Big Screen's feed (#1409)", () => {
-  it('picks the nearest drone in front of the car within range, one behind it only when none is', () => {
+  it('picks the nearest drone within range, on any side of the car', () => {
     const drones = [
-      drone('behind', 0, 20, -60), // nearest, but behind the car: it films the car's tail
       drone('far', 0, 40, FEED_RANGE.max + 50),
       drone('ahead', 30, 30, 150),
       drone('nearer', -20, 25, 90),
+      drone('behind', 0, 20, -60), // nearest: it films the car's tail
       drone('too-close', 0, 5, FEED_RANGE.min - 10),
     ]
     expect(pickDrone(car, drones, drones.length)).toBe(3)
     expect(pickDrone(car, drones, 3)).toBe(2) // only the first three listed
-    expect(pickDrone(car, drones.slice(0, 2), 2)).toBe(0)
-    expect(pickDrone(car, drones.slice(1, 2), 1)).toBe(-1)
+    expect(pickDrone(car, drones.slice(0, 1), 1)).toBe(-1)
   })
 
   it('holds a drone while it lives, even when a nearer one turns up', () => {
@@ -82,10 +81,10 @@ describe("the Big Screen's feed (#1409)", () => {
     expect(stepFeed(feed, 6 + LOST_SECONDS, car, rest, 1, null)).toBe(0)
   })
 
-  it('lets a held drone the car has passed give way to one ahead', () => {
+  it('lets a held drone the car has left out of range give way to one in range', () => {
     const feed = createFeed()
     stepFeed(feed, 0, car, [drone('a', 0, 30, 100)], 1, null)
-    const passed = [drone('a', 0, 30, -40), drone('b', 0, 30, 150)]
+    const passed = [drone('a', 0, 30, -FEED_RANGE.max - 40), drone('b', 0, 30, 150)]
     expect(stepFeed(feed, HOLD_SECONDS / 2, car, passed, 2, null)).toBe(0) // not held long enough yet
     expect(stepFeed(feed, HOLD_SECONDS, car, passed, 2, null)).toBe(1)
     expect(feed).toMatchObject({ droneId: 'b', cuts: 1, kills: 0, staticUntil: 0 })
@@ -123,11 +122,11 @@ describe("the Big Screen's feed (#1409)", () => {
   })
 
   it('puts a drone the rider cannot see on air before one in view, so it films a while before it is a target (#2008)', () => {
-    const drones = [drone('seen', 0, 30, 150), drone('chase', 0, 120, -200), drone('beside', 260, 20, 60)]
-    expect(pickDrone(car, drones, 3, null, view)).toBe(2) // unseen and in front of the car
-    expect(pickDrone(car, drones, 2, null, view)).toBe(1) // unseen behind it beats seen in front
+    const drones = [drone('seen', 0, 30, 150), drone('chase', 0, 120, -260), drone('beside', 260, 20, 60)]
+    expect(pickDrone(car, drones, 3, null, view)).toBe(2) // the nearest unseen
+    expect(pickDrone(car, drones, 2, null, view)).toBe(1) // unseen behind the car beats seen in front
     expect(pickDrone(car, drones, 1, null, view)).toBe(0) // in view only when nothing else can film
-    expect(pickDrone(car, drones, 3)).toBe(0) // no view given: the nearest in front
+    expect(pickDrone(car, drones, 3)).toBe(0) // no view given: the nearest
   })
 
   it('lets a held drone that comes into view give way to an unseen one, only once held (#2008)', () => {
