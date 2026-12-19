@@ -11,7 +11,6 @@ import type { MechanicProps } from '@/levels/levelMechanics'
 import type { WhaleBreachSpec } from '@/types/level'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { createWhaleGeometry } from './seaProps'
-import NettedWhale from './NettedWhale'
 import {
   SPLASH_FALL, WHALE_LENGTH, breachPhase, breachSite, whalePose, type WhalePose,
 } from './whaleBreach'
@@ -22,10 +21,7 @@ const CRASH_TRAUMA_MS = 600
 /** A phase step this big is a jump (the smoke's `rideTo`), not the ride: no splash. */
 const MAX_PHASE_STEP = 0.2
 
-/**
- * Scenery, not a target: one mesh, hidden but for the breach, and nothing raycasts it (shots only test enemies). With
- * `rescue`, the netted whale beside the glass tunnel too (Free the Whale, #1380).
- */
+/** Scenery, not a target: one mesh, hidden but for the breach, and nothing raycasts it (shots only test enemies). */
 export default function Whale({ config: spec, track, speeds }: MechanicProps<WhaleBreachSpec>) {
   const site = useMemo(() => breachSite(track, speeds, spec), [track, speeds, spec])
   const geometry = useMemo(() => createWhaleGeometry(WHALE_LENGTH), [])
@@ -65,10 +61,5 @@ export default function Whale({ config: spec, track, speeds }: MechanicProps<Wha
     }
   })
 
-  return (
-    <>
-      <mesh ref={meshRef} geometry={geometry} material={material} rotation-order="YXZ" visible={false} />
-      {spec.rescue && <NettedWhale track={track} />}
-    </>
-  )
+  return <mesh ref={meshRef} geometry={geometry} material={material} rotation-order="YXZ" visible={false} />
 }
