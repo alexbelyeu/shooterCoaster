@@ -121,22 +121,6 @@ export function blocksScreen(sight: ScreenSight, d: Vec3Like): boolean {
 }
 
 /**
- * Whether drone `d` may be in the rider's view, so the rider can shoot it (#2008): in front of the eye and inside the
- * cone round the view's diagonal, widened by its body. Generous: a drone outside it is off the screen for sure.
- */
-export function riderSees(view: RiderView, d: Vec3Like): boolean {
-  const dx = d.x - view.eye.x
-  const dy = d.y - view.eye.y
-  const dz = d.z - view.eye.z
-  const r = Math.hypot(dx, dy, dz)
-  if (r <= PUCK_HALF) return true
-  const along = dx * view.forward.x + dy * view.forward.y + dz * view.forward.z
-  if (along <= -PUCK_HALF) return false
-  const off = Math.acos(Math.max(-1, Math.min(1, along / r)))
-  return off <= Math.atan(view.tanHalfFov * Math.hypot(1, view.aspect)) + Math.atan(PUCK_HALF / r)
-}
-
-/**
  * Added to a drone's distance, each past any `FEED_RANGE` so it outranks distance: behind the car (it films the tail,
  * not the nose), in the rider's view (the rider shoots it at once, #2008), hiding the screen in view (#1520).
  */
@@ -146,7 +130,7 @@ const BLOCKED = 1e5
 
 /** How much worse than its distance a filming drone is: `BEHIND`, `SEEN` and `BLOCKED` summed. */
 function penalty(car: CarFrame, d: Vec3Like, sight: ScreenSight | null, view: RiderView | null): number {
-  return (ahead(car, d) > 0 ? 0 : BEHIND) + (view !== null && riderSees(view, d) ? SEEN : 0) +
+  return (ahead(car, d) > 0 ? 0 : BEHIND) + (view !== null && riderSees(view, d, PUCK_HALF) ? SEEN : 0) +
     (sight !== null && blocksScreen(sight, d) ? BLOCKED : 0)
 }
 
@@ -239,17 +223,25 @@ export interface RiderView {
  * angular size (generous at the corners; a frame it is in view is never missed).
  */
 export function screenInView(view: RiderView, centre: Vec3Like, normal: Vec3Like, width: number, height: number): boolean {
-  const dx = centre.x - view.eye.x
-  const dy = centre.y - view.eye.y
-  const dz = centre.z - view.eye.z
-  const r = Math.hypot(dx, dy, dz)
+  const r = distance(view.eye, centre)
   if (r > SCREEN_SIGHT || r < 1e-6) return false
-  if (-(dx * normal.x + dy * normal.y + dz * normal.z) / r < MIN_FACING) return false
+  if (-((centre.x - view.eye.x) * normal.x + (centre.y - view.eye.y) * normal.y + (centre.z - view.eye.z) * normal.z) / r < MIN_FACING) return false
+  return riderSees(view, centre, Math.hypot(width, height) / 2)
+}
+
+/**
+ * Whether something of radius `half` at `p` may be in the rider's view: in front of the eye and inside the cone round
+ * the view's diagonal, widened by its angular size. Generous at the corners: outside it, it is off the screen for sure.
+ * A drone the rider may see is one the rider can shoot (#2008).
+ */
+export function riderSees(view: RiderView, p: Vec3Like, half: number): boolean {
+  const dx = p.x - view.eye.x
+  const dy = p.y - view.eye.y
+  const dz = p.z - view.eye.z
+  const r = Math.hypot(dx, dy, dz)
+  if (r <= half) return true
   const along = dx * view.forward.x + dy * view.forward.y + dz * view.forward.z
-  const halfDiagonal = Math.hypot(width, height) / 2
-  if (along <= -halfDiagonal) return false
-  const viewHalf = Math.atan(view.tanHalfFov * Math.hypot(1, view.aspect))
-  const screenHalf = Math.atan(halfDiagonal / r)
+  if (along <= -half) return false
   const off = Math.acos(Math.max(-1, Math.min(1, along / r)))
-  return off <= viewHalf + screenHalf
+  return off <= Math.atan(view.tanHalfFov * Math.hypot(1, view.aspect)) + Math.atan(half / r)
 }

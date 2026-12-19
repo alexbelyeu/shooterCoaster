@@ -4,6 +4,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { PROFILE_RATE } from '@/track/ridePhysics.hot'
+import { PUCK_HALF } from '@/entities/enemies/hoverDroneMotion'
 import { LANDMARK_SITE } from './config'
 import {
   BIG_SCREEN, FEED_FOV, FEED_RANGE, HOLD_SECONDS, LOST_SECONDS, STATIC_SECONDS,
@@ -114,11 +115,11 @@ describe("the Big Screen's feed (#1409)", () => {
   const view: RiderView = { eye: { x: 0, y: 10, z: 0 }, forward: { x: 0, y: 0, z: 1 }, tanHalfFov: Math.tan(Math.PI / 6), aspect: 16 / 9 }
 
   it('knows which drones the rider may see: in front and inside the view, widened by the body (#2008)', () => {
-    expect(riderSees(view, drone('ahead', 30, 30, 300))).toBe(true)
-    expect(riderSees(view, drone('edge', 300, 10, 300))).toBe(true) // 45° off, inside the diagonal
-    expect(riderSees(view, drone('beside', 300, 10, 20))).toBe(false)
-    expect(riderSees(view, drone('above', 0, 400, 40))).toBe(false)
-    expect(riderSees(view, drone('behind', 0, 30, -150))).toBe(false)
+    expect(riderSees(view, drone('ahead', 30, 30, 300), PUCK_HALF)).toBe(true)
+    expect(riderSees(view, drone('edge', 300, 10, 300), PUCK_HALF)).toBe(true) // 45° off, inside the diagonal
+    expect(riderSees(view, drone('beside', 300, 10, 20), PUCK_HALF)).toBe(false)
+    expect(riderSees(view, drone('above', 0, 400, 40), PUCK_HALF)).toBe(false)
+    expect(riderSees(view, drone('behind', 0, 30, -150), PUCK_HALF)).toBe(false)
   })
 
   it('puts a drone the rider cannot see on air before one in view, so it films a while before it is a target (#2008)', () => {
