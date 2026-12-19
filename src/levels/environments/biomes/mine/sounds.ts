@@ -1,11 +1,10 @@
 import type { AmbienceKit } from '@/audio/arcade/ambience'
 import type { Recipe } from '@/audio/arcade/recipes'
-import { keyNote } from '@/audio/sfxDesign'
 
 const fixed = (s: number) => () => s
 
 /** The mine's own SFX (`WorldAmbience.sounds`): drawn in its world's chunk, not the engine's `recipes.ts`, so the shared JS doesn't carry them. */
-export function sounds({ partial, noise, hitDrum, playInstrument }: AmbienceKit): readonly Recipe[] {
+export function sounds({ partial, noise, hitDrum, playInstrument, note }: AmbienceKit): readonly Recipe[] {
   return [
     // Echo (#1410): a sonar ping, a high sine with a quick bloom, and its faint return off the rock.
     { id: 'echoPing', lengthS: fixed(1.1), render(S, out, t) {
@@ -37,7 +36,7 @@ export function sounds({ partial, noise, hitDrum, playInstrument }: AmbienceKit)
     { id: 'shiftBell', lengthS: fixed(4.4), render(S, out, t, b) {
       for (let i = 0; i < 3; i++) {
         const at = t + i * 1.15
-        playInstrument(S, out, 'bell', at, 0.9, keyNote(b.key, 0, -1), 0.9 - i * 0.1)
+        playInstrument(S, out, 'bell', at, 0.9, note(b, 0, -1), 0.9 - i * 0.1)
         partial(S, out, at, 196, { a: 0.002, tau: 1.1, peak: 0.45 })
         partial(S, out, at, 523, { a: 0.001, tau: 0.5, peak: 0.2 })
         noise(S, out, at, { type: 'bandpass', f: 1800, q: 2, a: 0.0005, tau: 0.02, peak: 0.25 })
