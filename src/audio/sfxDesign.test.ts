@@ -91,6 +91,14 @@ describe("the Maelstrom's roar (#1564)", () => {
     expect(roarLevel(1, 0.5, ROAR.nearM)).toBeGreaterThan(ROAR.settled)
   })
 
+  it('stays off the sub and steps back for each kill (#1968)', () => {
+    expect(ROAR.floorHz).toBeGreaterThan(30)
+    expect(ROAR.floorHz).toBeLessThan(ROAR.bodyMinHz)
+    // At least 6 dB down, and back before a steady stream of kills would hold it down for good.
+    expect(ROAR.killDuck.gain).toBeLessThanOrEqual(0.5)
+    expect(ROAR.killDuck.holdS + 3 * ROAR.killDuck.releaseS).toBeLessThan(1.5)
+  })
+
   it('is re-aimed at most every interval, never held back from a stop, and never while silent', () => {
     const last = { level: 0, pan: 0, at: -Infinity }
     expect(roarUpdateDue(0, 0.4, 0, last)).toBe(false)
