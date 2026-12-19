@@ -4639,3 +4639,101 @@ from 13:22Z with nobody assigned to fix it. Trimming found 2–3 bytes, which th
 **Decision:** Alex raised `worldChunkGzipKB.ocean` to 26 KB, and `jsTotalGzipKB` by the same 1 KB (it is their sum).
 **Consequences:** Ocean has about 1 KB of room: the level 3 work still open has to fit in it. Builders now take a red
 main before anything else (`runbooks/builders.md` step 2.0).
+
+## 2026-12-16 — Sky Harbour's turf is one mesh of per-island hills, not relief in the shared island geometry (Builder, #1839)
+
+**Context:** Every island is an instance of one unit `islandGeometry()`, but what stands on each one (`skyDressing.ts`) is
+seeded per island, so a height field in the shared geometry can't keep a flat spot under each prop.
+**Decision:** The instanced islands draw only the keel and the turf band (`islandGeometry(false)`); their tops are one
+merged mesh built per island from the layout and the dressing (`islandTurf.ts` `skyTurf`), in the lawn shader
+(`shared/lawn.ts` `createIslandTurfMaterial`, one more draw). The turf only rises over the island's top, never dips, and
+falls flat over every prop's footprint, the lighthouse, the mast and the rails' strip, so nothing on it can float or sink.
+The Kite Fortress's carried islands and the Storm Roc's rocks keep the flat-topped `islandGeometry()`.
+**Consequences:** Anything new standing on an island's turf must be in the dressing (with a `footprint`) or a spot in
+`skyTurf`, or a hill can bury its foot. The lawn shader lives in `shared/lawn.ts`, out of the title's startup chunk.
+
+## 2026-12-18 — A world may carry its levels' music scores (#1682)
+
+**Context:** shared JS sat at 530.8 of 531 KB gz with PRs waiting on it. The level score texts (`audio/scores/<level>.scrim`) were all in the shared synth chunk, so every player downloaded every level's music.
+
+**Decision:** `World.scores` holds a level's score in its world chunk; `loadWorld` adds it to `SCORES` (`audio/scores/table.ts`, a module with no imports so the level core does not pull in every score). Only levels 7 (city) and 10 (mine) moved: the other worlds have no room under their `worldChunkGzipKB` (ocean, sky, Theme Park, volcanic, jungle are within 0.1 KB). The `.scrim` files stay in `src/audio/scores/` for the sound designer. A level's music now starts once its world is loaded (it always was before the level could start).
+
+**Consequences:** shared JS 530.8 → 526.3 KB gz with the other moves in #1682 (gym's junction sign and belay rules, the desert's wake planner). Moving another level's score into its world is a one-line `scores.ts` once that world has room. City is 23.1/24 KB and mine 26.3/28 KB afterwards.
+
+## 2026-12-18 — The Mine world's chunk gets 28 KB (Director, #1736, PR #1817)
+
+**Context:** Alex's level 10 playtest (#1736) asked for more going on along the ride. The Ghost Shift (#1411, PR #1817)
+is one of the set pieces that answer it. Its PR was QA-approved and then blocked on `check:bundle`: `world-mine` measures
+26.0 KB gz against a 25 KB budget (main alone is 24.3 KB). The 4 Dec rule for `worldChunkGzipKB` gives each world
+main's measure plus about 2 KB for each open #1347 build issue of its level. The Mine Wyrm, the Coil, Echo and the
+Singing Geode have since used that room. Two of level 10's build issues are still open: the Ghost Shift (#1411) and
+the mine floor (#1840).
+**Decision:** raise `worldChunkGzipKB.mine` from 25 to 28 KB, which is the Ghost Shift's measured 26.0 KB plus ~2 KB
+for #1840. Raise `jsTotalGzipKB` by the same 3 KB (it is their sum). The world chunk is lazy, so startup JS is
+unchanged and `sharedJsGzipKB` stays where it is.
+**Consequences:** the Mine has about 2 KB of room left after the Ghost Shift, and #1840 has to fit in it. Any later
+level 10 work comes back to the Director for a budget decision instead of trimming the Ghost Shift.
+
+## 2026-12-18 — The smoke's time gate reads the runner from its build, and scales time past the runner (Builder, #1935)
+
+**Context:** Two QA-approved PRs (#1933, #1934) sat red on the shard wall-time gate with every check green. Over 191 CI
+shard runs (17-18 Dec) the runners split into normal (`npm run build` ~33 s) and slow (48-54 s) ones; on the slow ones
+every shard took ~2x its normal time while level rides rendered only ~1.66x slower, and the ride-less shards' render
+probe (#1804) never once read a slow runner (its normal, 87 ms, came from a 4-core session's ratio, not from CI).
+
+**Decision:** ci.yml times the smoke job's build into `SC_BUILD_SECONDS`; `e2e/shardTime.mjs` takes the slower of
+render (ride / probe) and build (`NORMAL_BUILD_SECONDS` 33, the lower quartile of those builds) and scales the budget by
+that slowness to the power 1.5 (`WALL_PER_RUNNER`), still capped at 2x. On a normal runner nothing changes, and the
+latest any run may pass is still 2 x 1.5 = 3x its budget, so no regression passes that could not pass before; a slow
+runner just reaches the cap sooner. Under the new rule none of the 191 runs fails; under the old, 3 did.
+
+**Consequences:** `NORMAL_BUILD_SECONDS` drifts up as the code grows (a slower build reads as a slower runner, so a much
+heavier build loosens the gate a little): re-measure it from CI's build steps if normal-runner builds move past ~38 s.
+Lowering it, or raising `WALL_PER_RUNNER`, loosens every shard. The probe stays, but on CI the build is what reads a
+slow runner for ride-less shards today. level7's `smokeSeconds` (210) is below its normal-runner time (~266 s), so it
+warns on every run: a budget question for the Director, not this gate.
+
+## 2026-12-18 — No shared JS raise for the Maelstrom roar; #1682 first (Director, #1948, #1564, PR #1594)
+
+**Context:** PR #1594 (#1564, level 3's Maelstrom roar) measures shared JS 531.2 KB gz against `sharedJsGzipKB` 531,
+after its builder cut the overage from 2.2 KB to 0.2 KB. The rest is ~0.5 KB of new voice code in the audio engine
+chunk; cutting further would drop part of the roar. The Ocean world chunk is full (26,589 / 26,624 B), so the code
+can't move there either. The 2026-12-17 decision (#1888) raised shared JS 530 → 531 and said the next ask over 531
+gets no raise: #1682 (move one-level code out of the shared chunks) comes before more shared growth.
+
+**Decision:** No raise. `sharedJsGzipKB` stays 531. #1682 becomes P1 and `agent:ready` (M4) so it is built next.
+#1564 stays `agent:blocked` with `Waits on #1682`. Once #1682 merges, PR #1594 merges `main`, runs `ship-check` and goes
+back to `agent:needs-qa` unchanged.
+
+**Consequences:** The roar (P3, sound polish) ships a day or two later. Every shared raise since 5 Dec has been a
+fallback; the budget only holds if it is won back before it is spent. When #1682 lands, the next Director run lowers
+`sharedJsGzipKB` toward main's new measure plus the roar's ~0.5 KB.
+
+## 2026-12-18 — World chunk raises for six finished PRs; shared JS lowered 531 → 528 (Director, #1951)
+
+**Context:** Six finished PRs sat in draft or `agent:blocked` on budgets (#1926, #1880, #1896, #1764, PR #1817, PR #1594).
+`main` after #1682 measures shared JS 526.3 KB gz and themePark 23.0 / 23, jungle 28.9 / 29, sky 28.0 / 28, volcanic 28.0 / 28,
+mine 26.3 / 28. Each PR's builder measured its own cost and found no dead code to cut; the costs are set pieces from the
+level build issues (#1347 rule: ~2 KB per open build issue of a world), not drift.
+
+**Decision:** `worldChunkGzipKB`: themePark 23 → 24 (#1922, Blimp hand-off, +0.4), jungle 29 → 32 (#1875 toucan clutches +1.9,
+#1909 registry +0.25, #1765 world cues +0.7), sky 28 → 31 (#1897 island turf +1.5, #1765 +0.6), volcanic 28 → 29 (#1765 +0.5),
+mine 28 → 29 (#1817 Ghost Shift +1.7 on main's 26.3). `scene.level8.objects` 90 → 95 (#1875: the clutches are two small meshes;
+draws 61 of 114). `sharedJsGzipKB` **lowered** 531 → 528: main's 526.3 plus the Maelstrom roar's ~0.5 (#1594), as the #1948
+decision promised once #1682 landed. `jsTotalGzipKB` 817 → 823, the sum.
+
+**Consequences:** Total JS ceiling +6 KB for five player-facing features, paid for in part by taking back 3 KB of shared room.
+Shared JS growth stays the thing to resist: per-world code goes to world chunks. A world that fills again gets a trim issue
+before another raise.
+
+## 2026-12-18 — world-gym 50 → 51, world-ocean 26 → 27 for #1765's world cues (Director, #1953)
+
+**Context:** #1952 sized its raise for PR #1765 (#1447, P1, each world's own cues) from the three worlds over when #1764 was
+filed. Since then #1950 (#1682) moved the gym's junction sign and belay rules into world-gym (main 49.5 / 50), and world-ocean
+sits at 26.0 / 26. Each world's nine cues cost ~0.6 KB in its own chunk; there is no shared boilerplate left to move, and
+cutting ocean's 0.6 KB would mean dropping cues from its set.
+
+**Decision:** `worldChunkGzipKB` gym 50 → 51, ocean 26 → 27; `jsTotalGzipKB` 823 → 825, the sum (`sharedJsGzipKB` stays 528).
+
+**Consequences:** +2 KB total ceiling for a P1 audio feature that ships in every world. Gym and ocean are now full again
+(50.1 / 51, 26.6 / 27): the next set piece in either gets a trim issue before another raise.
