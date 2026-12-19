@@ -103,7 +103,7 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   bat: { front: 0, holdHeading: 'model', motion: at(cycle(15)), animated: true },
   // Turns to the rider; the strip is one flash period (stormPuffMotion.hot.ts FLASH), its bolt cracking out.
   stormPuff: { front: 0, holdHeading: 'model', motion: at(FLASH.period), animated: true },
-  // Its heading is held; the strip is one tell period (mantaGlide.hot.ts TELL): wings rippling, then rearing, belly up.
+  // Its heading is held; the strip is one tell period (mantaGlide.hot.ts TELL): wings beating, then rearing, belly up.
   skyManta: { front: 0, holdHeading: 'model', motion: at(TELL.period), animated: true },
   // Turns to the rider; the strip is one lunge cycle (ghostLanternMotion.hot.ts LUNGE), its flame flickering and flaring.
   ghostLantern: { front: 0, holdHeading: 'model', motion: at(LUNGE.period), animated: true },

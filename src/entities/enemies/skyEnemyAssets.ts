@@ -6,7 +6,7 @@ import { withRim } from './enemyRim'
 import type { Warmable } from './warmable'
 import { fin } from './enemyPaint'
 import {
-  KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR, MANTA_BACK, MANTA_BELLY, MANTA_EDGE, MANTA_EYE,
+  KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR, MANTA_BACK, MANTA_BELLY, MANTA_EDGE,
   PUFF_BELLY, PUFF_BODY, PUFF_BOLT, PUFF_BROW, PUFF_EYE, PUFF_PUPIL, THUNDER_BELLY, THUNDER_BODY, THUNDER_TOP,
 } from './enemyPalette'
 
@@ -200,68 +200,29 @@ export const THUNDERHEAD_DEATH_STYLE: DeathStyle = {
 export const THUNDER_FLEET = new EnemyFleet(THUNDER_GEO, PUFF_MAT, 8)
 
 /**
- * The sky manta (#1344): a wide flat diamond, its body a flattened lozenge with curled cephalic fins at the front, two
- * dark eyes and a whip tail, and two wings, each in two hinged parts (inner, tip) so the beat ripples out along them, the
- * tip ending in a gold point. Each wing reaches +x from its root; it is symmetric fore and aft, so the left
- * wing is the same wing turned half round (never mirrored, which would turn its lit faces inside out in the fleet).
+ * The sky manta (#1344): a wide flat diamond, its body a flattened lozenge with a whip tail, and two wings hinged on it,
+ * each tapering straight to a gold point. A wing reaches +x from its root; it is symmetric fore and aft, so the left wing
+ * is the same wing turned half round (never mirrored, which would turn its lit faces inside out in the fleet). It wears
+ * the kite raider's painted material: one shader for Sky Harbour's cloth and skin. Its eyes and head fins were cut to fit
+ * the world-sky chunk's budget: at 8× in the game they were under a pixel or two.
  */
-export const MANTA = {
-  /** Where each wing hinges on the body, and where its tip hinges on the inner wing (from the root). */
-  root: 1.2,
-  mid: 2.6,
-  /** The tip's lit part and its glowing end, from the tip's hinge; the wing's chord at its root (half). */
-  tip: 2.2,
-  glow: 1.1,
-  chord: 1.9,
-} as const
+const backBelly = (x: number, y: number) => (y >= 0 ? MANTA_BACK : MANTA_BELLY)
 
-/** Half the wing's chord at `x` out from its root: a straight taper to the point. */
-const chordAt = (x: number) => MANTA.chord * (1 - x / (MANTA.mid + MANTA.tip + MANTA.glow))
-
-/** A flat plate in the x-z plane from its outline ([x, z] round it), `thickness` deep: teal back, gold belly. */
-function plate(outline: [number, number][], thickness: number, back: string = MANTA_BACK): THREE.BufferGeometry {
-  const g = fin(outline.map(([x, z]) => [x, -z]), thickness).rotateX(-Math.PI / 2)
-  return paintedAt(g, (_x, y) => (y >= 0 ? back : MANTA_BELLY), pose([0, 0, 0]))
-}
-
-/** A quad of the wing from `x0` to `x1` out from its hinge, which is `from` out from the wing's root. */
-function wingPart(from: number, x0: number, x1: number, thickness: number): THREE.BufferGeometry {
-  const a = chordAt(from + x0)
-  const b = chordAt(from + x1)
-  return plate([[x0, -a], [x1, -b], [x1, b], [x0, a]], thickness)
-}
-
-/** The body: a flattened lozenge, the cephalic fins curling forward and in off its head, eyes and the whip tail. */
 export const MANTA_BODY_GEO = sunShaded(mergePainted([
-  paintedAt(new THREE.SphereGeometry(1, 12, 8), (_x, y) => (y >= 0 ? MANTA_BACK : MANTA_BELLY), pose([0, 0, 0.1], [0, 0, 0], [1.45, 0.5, 2.3])),
-  ...[1, -1].map((s) => painted(new THREE.TorusGeometry(0.42, 0.16, 4, 8, Math.PI * 1.2), MANTA_BACK, [0.75 * s, -0.05, 2.15], [Math.PI / 2, 0, s > 0 ? 0.2 : Math.PI - 0.2])),
-  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.2, 6, 4), MANTA_EYE, [0.95 * s, 0.22, 1.55])),
+  paintedAt(new THREE.SphereGeometry(1, 12, 8), backBelly, pose([0, 0, 0.1], [0, 0, 0], [1.45, 0.5, 2.3])),
   painted(new THREE.ConeGeometry(0.16, 6.5, 4), MANTA_BACK, [0, 0, -5.2], [-Math.PI / 2, 0, 0]),
 ]))
-/** The inner wing, from its root to the tip's hinge, and the tip to its glowing end. */
-export const MANTA_WING_GEO = sunShaded(wingPart(0, -0.4, MANTA.mid + 0.1, 0.34))
-/** The tip ends in a gold point: what reads first from above against the cloud sea and the world below. */
-export const MANTA_TIP_GEO = sunShaded(mergePainted([
-  wingPart(MANTA.mid, 0, MANTA.tip + 0.05, 0.24),
-  painted(fin([[0, -chordAt(MANTA.mid + MANTA.tip)], [MANTA.glow, 0], [0, chordAt(MANTA.mid + MANTA.tip)]], 0.2), MANTA_EDGE, [MANTA.tip, 0, 0], [-Math.PI / 2, 0, 0]),
-]))
+/** One wing from just inside its root (1.2 out from the body's middle): its point is what reads first from above. */
+export const MANTA_WING_GEO = sunShaded(paintedAt(
+  fin([[-0.4, 2.03], [4.85, 0.34], [5.95, 0], [4.85, -0.34], [-0.4, -2.03]], 0.3).rotateX(-Math.PI / 2),
+  (x, y) => (x > 5 ? MANTA_EDGE : backBelly(x, y)),
+  pose([0, 0, 0]),
+))
 
-/** Painted skin under a warm gold rim, so its edge lifts it off the cloud sea's shade and the hazed ground below. */
-export const MANTA_MAT = withRim(new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.55,
-  metalness: 0,
-  flatShading: true,
-  side: THREE.DoubleSide,
-}), { color: '#ffe2a0', intensity: 0.3, power: 3 })
-
-/** Every live manta's body, inner wings and tips: three draw calls for the lot (two wings each). */
-const MANTA_FLEET_SIZE = 16
-export const MANTA_FLEET = new EnemyFleet(MANTA_BODY_GEO, MANTA_MAT, MANTA_FLEET_SIZE)
-export const MANTA_WING_FLEET = new EnemyFleet(MANTA_WING_GEO, MANTA_MAT, 2 * MANTA_FLEET_SIZE)
-export const MANTA_TIP_FLEET = new EnemyFleet(MANTA_TIP_GEO, MANTA_MAT, 2 * MANTA_FLEET_SIZE)
+/** Every live manta's body and wings: two draw calls for the lot. */
+export const MANTA_FLEET = new EnemyFleet(MANTA_BODY_GEO, KITE_MAT, 16)
+export const MANTA_WING_FLEET = new EnemyFleet(MANTA_WING_GEO, KITE_MAT, 32)
 
 export const SKY_ENEMY_WARMUP: readonly Warmable[] = [
-  KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET, THUNDER_FLEET,
-  MANTA_MAT, MANTA_FLEET, MANTA_WING_FLEET, MANTA_TIP_FLEET,
+  KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET, THUNDER_FLEET, MANTA_FLEET, MANTA_WING_FLEET,
 ]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RIPPLE, TELL, tellAt, turnToward, wingBeat } from './mantaGlide.hot'
+import { BEAT, TELL, tellAt, turnToward, wingBeat } from './mantaGlide.hot'
 
 describe('sky manta motion (#1344)', () => {
   it('rears once a period, smoothly, and glides the rest of it', () => {
@@ -15,21 +15,10 @@ describe('sky manta motion (#1344)', () => {
     expect(tellAt(-TELL.period + TELL.show / 2, 0)).toBeCloseTo(1)
   })
 
-  it('ripples: the tip swings wider than the inner wing and lags it', () => {
-    const out = { inner: 0, tip: 0 }
-    let inner = 0
-    let tip = 0
-    for (let t = 0; t < 1 / RIPPLE.rate; t += 0.005) {
-      wingBeat(t, 0, out)
-      inner = Math.max(inner, out.inner)
-      tip = Math.max(tip, out.tip)
-    }
-    expect(tip).toBeGreaterThan(inner)
-    // At the inner wing's top the tip is still on its way up.
-    wingBeat(0.25 / RIPPLE.rate, 0, out)
-    expect(out.inner).toBeCloseTo(RIPPLE.inner)
-    expect(out.tip).toBeLessThan(RIPPLE.tip)
-    expect(out.tip).toBeGreaterThan(0)
+  it('beats both ways by its swing, a beat every 1 / rate seconds', () => {
+    expect(wingBeat(0.25 / BEAT.rate, 0)).toBeCloseTo(BEAT.swing)
+    expect(wingBeat(0.75 / BEAT.rate, 0)).toBeCloseTo(-BEAT.swing)
+    expect(wingBeat(1 / BEAT.rate + 0.3, 0.7)).toBeCloseTo(wingBeat(0.3, 0.7))
   })
 
   it('turns the short way round', () => {
