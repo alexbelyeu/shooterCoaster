@@ -84,13 +84,11 @@ figures in git history (`git log -p docs/agents/STATE.md`).
 1. **PR CI cancelled from outside the repo** (#1829, `needs-alex`): from 11 Dec every PR's `verify` was cancelled
    ("canceled by @alexbelyeu", likely a tool on his token). On 16 Dec #1858's PR run went green (06:36Z), and
    fresh runs for the eight approved or blocked PRs were queued at 06:58Z. If those are cancelled too, it is still on.
-2. **`main` green; the nightly is down to four issues.** The 17 Dec nightly on `5f90601d` (run 50054259842) was
-   red only in `main` and `deep`, and every pacing, mode, ride and slow part was green. `weather level4` was fixed by
-   #1914, deployed 18 Dec with `0529830a`. Each other red step has its own P1 issue (#1203, 18 Dec): the phone
-   portrait settings card runs 123 px past 390x844 (#1936). It reproduces on `main` with
-   `--steps mobile,mobileMenus --skip-desktop --mobile`, which PR shards never run. The rest pass locally and fail on
-   the slow runner only: level1 share Copy link and `countdown` (#1937), `hidden-pause` enemies (#1938) and
-   `boss level5`'s real bullet (#1939).
+2. **`main` green; the nightly is down to one open fix.** The 18 Dec nightly on `0529830a` (run 50292525847) was
+   red only in `main` and `rides`. Its `main` failures (level1 world share, `hidden-pause`, the portrait settings
+   card) were fixed by #1947, #1946 and #1943 and deployed 19 Dec with `d1711004`; #1939 (`boss level5`) passed.
+   level7's results share ("Copy link did not show Copied!") was the same frame-counted Playwright click #1947 fixed
+   for the world share; #1980 moves the results share menu onto `clickWhenHit`. #1203 closes on the next green nightly.
 3. **Budgets** this run settles: world-jungle 27 → 29 for the Bloom (#1828) and world-themePark 19 → 21 for the
    Blimp folding into its chunk (#1836), both applied by their PRs. Shared JS stays 530. The world cues (#1764)
    fit once the Mine Wyrm takes the Blimp out of shared JS.

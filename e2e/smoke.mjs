@@ -1602,7 +1602,10 @@ async function watchCopied(page, target) {
  *  checks Copy image), `download` (the expected file name) to click Save image. */
 async function shareMenuProblems(page, label, { shot, expectClipboard, download }) {
   const problems = []
-  await page.locator('.results-share').click({ timeout: 30000 }).catch((e) => problems.push(`${label}: click Share: ${e.message}`))
+  // Clicks on page state, not Playwright's frame-counted actionability waits (#1937): a slow runner's long frames let a
+  // results-screen Copy link click land without "Copied!" (nightly level7, 18 Dec).
+  const share = await clickWhenHit(page, '.results-share', `${label}: click Share`, 30000)
+  if (share) return { problems: [...problems, share], targets: null }
   const opened = await page
     .waitForFunction(() => document.querySelector('.share-menu')?.getAttribute('data-side'), null, { timeout: 10000, polling: 100 })
     .then(() => true, () => false)
@@ -1643,7 +1646,8 @@ async function shareMenuProblems(page, label, { shot, expectClipboard, download 
   if (shot) await page.screenshot({ path: path.join(OUT, shot), timeout: SHOT_TIMEOUT })
   if (expectClipboard !== undefined) {
     const imageCopied = await watchCopied(page, 'image_copy')
-    await page.locator('[data-target="image_copy"]').click({ timeout: 10000, noWaitAfter: true }).catch((e) => problems.push(`${label}: click Copy image: ${e.message}`))
+    const imageClick = await clickWhenHit(page, '.share-menu[data-side] [data-target="image_copy"]', `${label}: click Copy image`, 10000)
+    if (imageClick) problems.push(imageClick)
     const imageShown = await imageCopied(20000)
     const image = await page.evaluate(async () => {
       const item = (await navigator.clipboard.read()).find((i) => i.types.includes('image/png'))
@@ -1654,7 +1658,8 @@ async function shareMenuProblems(page, label, { shot, expectClipboard, download 
     if (!imageShown) problems.push(`${label}: Copy image did not show "Copied!"`)
     else if (image !== '1200x630') problems.push(`${label}: Copy image put ${image} on the clipboard, not the 1200x630 card`)
     const linkCopied = await watchCopied(page, 'copy')
-    await page.locator('.share-copy').click({ timeout: 10000, noWaitAfter: true }).catch((e) => problems.push(`${label}: click Copy link: ${e.message}`))
+    const linkClick = await clickWhenHit(page, '.share-menu[data-side] .share-copy', `${label}: click Copy link`, 10000)
+    if (linkClick) problems.push(linkClick)
     const copied = await linkCopied(10000)
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
     if (!copied) problems.push(`${label}: Copy link did not show "Copied!"`)
@@ -1676,10 +1681,11 @@ async function shareMenuProblems(page, label, { shot, expectClipboard, download 
   if (!closed.focusOnShare) problems.push(`${label}: Esc did not return focus to Share`)
   if (closed.phase !== 'results') problems.push(`${label}: the share menu keys left the results screen (${closed.phase})`)
   if (download) {
-    await page.locator('.results-share').click({ timeout: 30000 }).catch((e) => problems.push(`${label}: reopen Share: ${e.message}`))
+    const reopen = await clickWhenHit(page, '.results-share', `${label}: reopen Share`, 30000)
+    if (reopen) problems.push(reopen)
     const [file] = await Promise.all([
       page.waitForEvent('download', { timeout: 20000 }).catch(() => null),
-      page.locator('[data-target="image_download"]').click({ timeout: 10000, noWaitAfter: true }).catch((e) => problems.push(`${label}: click Save image: ${e.message}`)),
+      clickWhenHit(page, '.share-menu[data-side] [data-target="image_download"]', `${label}: click Save image`, 10000).then((p) => p && problems.push(p)),
     ])
     if (!file) problems.push(`${label}: Save image started no download`)
     else if (file.suggestedFilename() !== download) problems.push(`${label}: Save image saved ${file.suggestedFilename()}, not ${download}`)
