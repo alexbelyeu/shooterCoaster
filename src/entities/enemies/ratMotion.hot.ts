@@ -4,6 +4,11 @@
  * seconds since it started, so a pause freezes it and the turntable can show any instant.
  */
 
+import type { SlipAway } from './slipAway.hot'
+
+/** Level 6's rats dive under the mats 4 s after the rider first sees them (#1059), deeper than the rat stands. */
+export const MAT_DIVE: SlipAway = { near: 1300, seenCos: 0.7, linger: 4.5, goS: 0.5, distance: 40 }
+
 export const RAT = {
   /** Seconds of one dash. */
   run: 0.32,

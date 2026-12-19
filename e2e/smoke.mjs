@@ -3618,47 +3618,75 @@ async function pickupCheck(page) {
   return { id: 'pickup', problems, pickup: { ...result, drawCalls, badge: hud.rects.at(-1) } }
 }
 
-/** Balloon animals (#1608): the level, its game-time speed-up until one is in frame, and how long after the pop to freeze. */
-const SPLIT_CHECK = { level: STEP_LEVELS.split[0], timeScale: 3, waitMs: 150000, freezeAfter: 0.5 }
+/**
+ * Balloon animals (#1608): the level; its settled steps (level seconds, `rideRate` 1: as a player rides it), `search` until
+ * a balloon animal is on screen, then `step` until one is shootable well inside the frame and through its loose balloons'
+ * flight; the deadline for that; and how many game seconds after the pop to freeze.
+ */
+const SPLIT_CHECK = { level: STEP_LEVELS.split[0], search: 1, step: 0.1, waitMs: 180000, freezeAfter: 0.5 }
 
 /**
- * A balloon animal's split (#1608, #1635): runs level 1 on until a balloon animal is shootable well inside the frame, pops
- * it (`popBalloonAnimal()`), then freezes game time `freezeAfter` s after its loose balloons come out, as they scatter
- * (`level1-split.png`). All three must come out and be on screen there.
+ * A balloon animal's split (#1608, #1635): rides level 1 in settled steps (`settledSteps.mjs`, #1917) until a balloon
+ * animal is shootable well inside the frame, pops it (`popBalloonAnimal()`) on a settled frame, holds game time until its
+ * loose balloons are all out, then steps on and freezes `freezeAfter` game seconds after the pop, as they scatter
+ * (`level1-split.png`). All three must be out and on screen there. Every step lands on the same level time on any runner,
+ * so the same animal pops and the freeze falls at the same game time on every run (on wall-time polling at a sped-up
+ * clock, the pop and the freeze drifted by up to a second and the bunch had sometimes left the frame).
  */
 async function splitCheck(page) {
-  const { level, timeScale, waitMs, freezeAfter } = SPLIT_CHECK
-  if (!(await startLevelReady(page, level))) return { id: 'split', problems: [NOT_LOADED(level)] }
-  await page.evaluate((k) => window.__SC_TEST__.setTimeScale(k), timeScale)
-  const animal = await page
-    .waitForFunction(() => {
-      const s = window.__SC_TEST__
-      const id = s.popBalloonAnimal()
-      if (id) s.setTimeScale(1)
-      return id
-    }, null, { timeout: waitMs, polling: 'raf' })
-    .then((h) => h.jsonValue(), () => null)
-  if (!animal) return { id: 'split', problems: [`no balloon animal came into frame to shoot within ${waitMs / 1000} s`] }
-  const loose = await page
-    .waitForFunction((after) => {
-      const s = window.__SC_TEST__
+  const { level, search, step, waitMs, freezeAfter } = SPLIT_CHECK
+  await page.evaluate(([lid, seed, search, step, after]) => {
+    const s = window.__SC_TEST__
+    s.rideRate = 1
+    const run = { animal: null, levelTime: null, heldFor: 0, loose: null, done: false }
+    s.splitRun = run
+    run.stepper = window.__SC_STEP_SETTLED__(step, () => {
+      if (run.abort) return false
+      if (!s.levelReady() || s.rideLevelTime() == null) return 'hold'
+      if (!run.animal) {
+        run.animal = s.popBalloonAnimal()
+        if (!run.animal) return s.enemies().some((e) => e.type === 'balloonAnimal') ? step : search
+        run.levelTime = s.rideLevelTime()
+        return 'hold'
+      }
       const l = s.looseBalloons()
-      // They show a render after the pop: time their flight from when all of them are out.
-      if (l.out === l.of) window.__scSplitOut ??= l.since
-      if (window.__scSplitOut == null || l.since < window.__scSplitOut + after) return null
+      // They mount on a render after the pop: their flight starts on the first step once they are all out.
+      if (l.since === 0 && l.out < l.of) {
+        run.heldFor++
+        return 'hold'
+      }
+      // A hair under, against float drift in the summed steps.
+      if (l.since < after - 1e-6) return
+      run.loose = l
       s.setTimeScale(0)
-      return { ...l, outAt: window.__scSplitOut }
-    }, freezeAfter, { timeout: 30000, polling: 'raf' })
-    .then((h) => h.jsonValue(), () => null)
+      s.rideRate = null
+      run.done = true
+      return false
+    })
+    s.startLevel(lid, seed)
+  }, [level, SEED, search, step, freezeAfter])
+  const finished = await page
+    .waitForFunction(() => window.__SC_TEST__.splitRun.done, null, { timeout: waitMs, polling: 250 })
+    .then(() => true, () => false)
+  const run = await page.evaluate(() => {
+    const r = window.__SC_TEST__.splitRun
+    // Past the deadline: stop on the next frame, settled or not.
+    r.abort = true
+    r.stepper.overdue = true
+    return { animal: r.animal, levelTime: r.levelTime, heldFor: r.heldFor, loose: r.loose, levelReady: window.__SC_TEST__.levelReady(), steps: r.stepper.steps }
+  })
+  if (!finished && !run.levelReady) return { id: 'split', problems: [NOT_LOADED(level)] }
+  if (!run.animal) return { id: 'split', problems: [`no balloon animal came into frame to shoot within ${waitMs / 1000} s (${run.steps} steps)`] }
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const png = await page.screenshot({ path: path.join(OUT, `${level}-split.png`), timeout: SHOT_TIMEOUT })
   const img = await imageStats(page, png)
+  const { animal, levelTime, heldFor, steps, loose } = run
   const problems = []
-  if (!loose) problems.push(`balloon animal ${animal} popped, but its loose balloons never all came out and flew ${freezeAfter} s`)
-  else if (loose.out !== loose.of) problems.push(`balloon animal ${animal}'s loose balloons: ${loose.out} of ${loose.of} still out ${(loose.since - loose.outAt).toFixed(2)} s after they came out`)
+  if (!loose) problems.push(`balloon animal ${animal} popped at ${levelTime.toFixed(2)} s, but its loose balloons never all came out and flew ${freezeAfter} s`)
+  else if (loose.out !== loose.of) problems.push(`balloon animal ${animal}'s loose balloons: ${loose.out} of ${loose.of} still out ${loose.since.toFixed(2)} s after the pop`)
   else if (loose.inView !== loose.out) problems.push(`${loose.inView} of ${loose.out} loose balloons on screen ${loose.since.toFixed(2)} s after the pop`)
   if (looksBlank(img)) problems.push('split shot looks blank')
-  return { id: 'split', problems, split: { animal, ...loose, image: img } }
+  return { id: 'split', problems, split: { animal, levelTime, heldFor, steps, ...loose, image: img } }
 }
 
 /**
@@ -6320,7 +6348,7 @@ async function run() {
           : ` ${r.boss.level} tell "${r.boss.tell.at(-1) ?? '-'}" draws=${r.boss.drawCalls} width ${(r.boss.widthFrac * 100).toFixed(0)}% exposed [${r.boss.exposedAtStart.length} ${r.boss.exposedAtStart[0] ?? '-'}…] -> [${r.boss.exposedMidway}]` +
             ` bullet hit ${r.boss.bulletHit} hits ${r.boss.phaseOneHits}+${r.boss.lastHits} kills ${r.boss.kills} score +${r.boss.score} popup ${r.boss.popup[0] ?? '-'} stage ${r.boss.stage} fight ${r.boss.fightSeconds?.toFixed(1)} s`)
       : r.split
-        ? ` ${r.split.animal} popped: ${r.split.inView ?? 0} of ${r.split.of ?? '-'} loose balloons on screen ${r.split.since == null ? '-' : (r.split.since - r.split.outAt).toFixed(2)} s after they came out`
+        ? ` ${r.split.animal} popped at ${r.split.levelTime?.toFixed(2)} s: ${r.split.inView ?? 0} of ${r.split.of ?? '-'} loose balloons on screen ${r.split.since?.toFixed(2) ?? '-'} s after the pop`
       : r.pickup
         ? ` ${r.pickup.count} pickups [${r.pickup.ids.join(',')}] draws=${r.pickup.drawCalls} first at ${r.pickup.px ? `${r.pickup.px.x},${r.pickup.px.y} (${r.pickup.px.distance} units, lead ${r.pickup.lead})` : '-'}` +
           ` fan shots=${r.pickup.fan?.shots} drawn=${r.pickup.fan?.drawn}`

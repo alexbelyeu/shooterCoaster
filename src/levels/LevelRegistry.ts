@@ -123,8 +123,11 @@ function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
 const TUNNEL_BALLOONS_AT = 14
-/** Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. */
-const ROOSTS_AT = [9, 19]
+/**
+ * Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. The
+ * second comes at 15 s, while six free sets are still ahead of the car (#1636: from 19 s it fell back onto sets behind it).
+ */
+const ROOSTS_AT = [9, 15]
 /**
  * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor left of the rails, as near the car
  * as the floor shows while she holds the view, clear of the combo ring (her dais hides the floor behind it, #1900). The stone
@@ -689,7 +692,7 @@ const LEVELS: LevelConfig[] = [
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
     // circle, and a ring every three seconds through the Wyrm's fight to its end (#1345); more than the player can shoot (#1058). The miners and the ghosts
     // they free leave more alive in the drift and over the lake, so those flocks fly wider (`challenge` bunching, #1339). Two roosts (#1610) hang
-    // under the drift's sets ahead as the car runs it (9 and 19 s; at 11 and 15 s their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
+    // under the drift's sets ahead as the car runs it (9 and 15 s, the second on free sets past the first's, #1636; at 11 and 15 s, before it kept off them, their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
     ...withWavesAt(withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
