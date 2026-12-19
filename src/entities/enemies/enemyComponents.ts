@@ -10,6 +10,7 @@ import Bat from './Bat'
 import GhostLantern from './GhostLantern'
 import SkeletonMiner from './SkeletonMiner'
 import StormPuff from './StormPuff'
+import SkyManta from './SkyManta'
 import Snapjaw from './Snapjaw'
 import TempleSpider from './TempleSpider'
 import Skua from './Skua'
@@ -64,4 +65,5 @@ export const ENEMY_COMPONENTS: Record<EnemyType, ComponentType<EnemyProps>> = {
   ghostLantern: GhostLantern,
   skeletonMiner: SkeletonMiner,
   stormPuff: StormPuff,
+  skyManta: SkyManta,
 }
