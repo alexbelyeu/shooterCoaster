@@ -301,3 +301,29 @@ diffuseColor.a = ${LAKE_LOOK.opacity.toFixed(2)} + mist * ${LAKE_LOOK.mistOpacit
   material.customProgramCacheKey = () => 'mine-lake'
   return material
 }
+
+/**
+ * The cave floor (#1840): the terrain's flat-shaded Phong, its rock darker and glossy in wet patches, lighter where spoil
+ * lies and up the rubble's swells (`rubble`), darker down the lake's bowl. Caller disposes.
+ */
+export function floorMaterial(): THREE.MeshPhongMaterial {
+  const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 50 })
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFloor;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloor = (modelMatrix * vec4(position, 1.0)).xyz;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFloor;')
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `#include <color_fragment>
+        vec2 p = vFloor.xz;
+        float wet = smoothstep(0.35, 0.7, sin(p.x * 0.011 + 2.0 * sin(p.y * 0.006)) * sin(p.y * 0.013 + 2.0 * sin(p.x * 0.007)));
+        float spoil = smoothstep(0.2, 0.8, sin(p.x * 0.023 + 1.5 * sin(p.y * 0.017)) * * sin(p.y * 0.029 - p.x * 0.009));
+        diffuseColor.rgb *= mix(mix(1.0, 1.6, spoil), 0.4, wet) * clamp(1.0 + 0.05 * (vFloor.y - ${f(FLOOR_Y)}), 0.5, 1.5);`,
+      )
+      .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength *= 1.0 + 6.0 * wet;')
+  }
+  material.customProgramCacheKey = () => 'mine-floor'
+  return material
+}

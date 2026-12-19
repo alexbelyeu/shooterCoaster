@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { ColorRamp } from '@/levels/environments/shared/types'
-import type { HeightFunction } from '@/utils/terrainNoise'
+import { type HeightFunction, segmentDistance } from '@/utils/terrainNoise'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 
 // Haunted Mine (#1184), north being -z: every place the ride and the props agree on; `mineTrack.test.ts` holds the
@@ -41,11 +41,11 @@ export function lakeDepthShare(x: number, z: number): number {
   return 1 - Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz)
 }
 
-/** The floor: flat rock at `FLOOR_Y`, shelving into the lake's bowl over its outer quarter. */
+/** The floor: rock at `FLOOR_Y` heaved into `rubble`, shelving into the lake's bowl over its outer quarter. */
 export const hallFloor: HeightFunction = (x, z) => {
   const t = Math.min(1, Math.max(0, lakeDepthShare(x, z) / 0.25))
   const s = t * t * (3 - 2 * t)
-  return FLOOR_Y - s * (FLOOR_Y + LAKE.depth)
+  return FLOOR_Y - s * (FLOOR_Y + LAKE.depth) + (1 - s) * rubble(x, z)
 }
 
 /** The crystal spire the helix circles: the cavern's hero, the cold key light. */
@@ -100,6 +100,51 @@ export const COIL_CLEARANCE = 90
  */
 export const CART_LOOP = { x: -620, z: -820, rx: 150, rz: 100, carts: 2, pace: 0.0024 } as const
 export const ORE_STAMP = { x: 740, z: -600, yaw: -0.6, heads: 3, gap: 16, height: 70, drop: 22 } as const
+
+/**
+ * The floor's low rubble (#1840): up to `height` over `FLOOR_Y`, none within `flat` of the machines and the spire's foot,
+ * nor within `clear` of the drift's `lane` (the ride's line along the floor, from the shaft's foot to the helix), rising
+ * to full over the next `rise`; its swells `shift`ed so none lies on the cart spurs' rails (`mineFloor.test.ts`).
+ */
+export const RUBBLE = {
+  height: 10,
+  shift: [350, 210],
+  clear: 40,
+  rise: 120,
+  lane: [
+    [-1100, 350],
+    [-1170, -60],
+    [-1100, -560],
+    [-1045, -932],
+    [-1059, -1300],
+    [-729, -1441],
+    [-469, -1176],
+    [120, -181],
+    [472, -60],
+    [854, -88],
+    [1130, -348],
+  ],
+  flat: [
+    [CART_LOOP.x, CART_LOOP.z, 260],
+    [ORE_STAMP.x, ORE_STAMP.z, 150],
+    [SPIRE.x, SPIRE.z, 330],
+  ],
+} as const
+
+/** The rubble's height over `FLOOR_Y` at (x, z): two crossed swells, only their crests above the floor. */
+export function rubble(x: number, z: number): number {
+  let k = 1
+  for (const [fx, fz, r] of RUBBLE.flat) k = Math.min(k, Math.max(0, Math.hypot(x - fx, z - fz) / r - 1))
+  const { lane, clear, rise } = RUBBLE
+  for (let i = 1; i < lane.length; i++) {
+    k = Math.min(k, Math.max(0, (segmentDistance(x, z, ...lane[i - 1], ...lane[i]) - clear) / rise))
+  }
+  x += RUBBLE.shift[0]
+  z += RUBBLE.shift[1]
+  const swell = Math.sin(x * 0.009 + 1.7 * Math.sin(z * 0.004)) * Math.sin(z * 0.008 + 1.3 * Math.sin(x * 0.005))
+  const grit = Math.sin(x * 0.031 + z * 0.017) * Math.sin(z * 0.027 - x * 0.011)
+  return RUBBLE.height * k * Math.max(0, swell + 0.3 * grit - 0.3)
+}
 
 export const HALL_COLORS = {
   rock: 0x4a3c3a,
