@@ -5,7 +5,7 @@ import type { WeatherLook } from './weatherPulse'
 /**
  * Streaks driven across the view (#798): one instanced quad each, placed and moved in the vertex shader in view space,
  * so a single draw sweeps them past the rider whichever way the camera faces. A weather pulse's sand and snow
- * (`Weather.tsx`) and the crosswind's cloud streamers (#1468, `biomes/sky/CloudStreamers.tsx`) draw with it.
+ * (`Weather.tsx`) and the crosswind's cloud streamers (#1468, `biomes/sky/WindTells.tsx`) draw with it.
  */
 export type StreakLook = Pick<WeatherLook, 'color' | 'opacity' | 'dir' | 'speed' | 'length' | 'width' | 'gust'>
 

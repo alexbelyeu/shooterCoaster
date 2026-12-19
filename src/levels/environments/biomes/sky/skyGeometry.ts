@@ -5,7 +5,7 @@ import { createRng } from '@/utils/rng'
 import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
 import { onHarbourTurf } from './skyLayout'
 import type { TurfMesh } from './islandTurf'
-import { FLAGS, type Flag } from './gustTells'
+import { CAP_BASE_Y, CAP_RADIUS, CAP_TIP_Y, FLAGS, type Flag } from './gustTells'
 
 // Sky Harbour's props as vertex-coloured geometry (#1172), each one merged mesh: the island (unit radius, turf top at
 // y 0), the harbour's lighthouse, mooring mast and pier, and the moored airship. Callers dispose.
@@ -167,7 +167,7 @@ export function harbourGeometry(): THREE.BufferGeometry {
       const a = (k / 6) * Math.PI * 2
       return painted(new THREE.BoxGeometry(2.5, 30, 2.5), '#2c2a30', at(x + Math.sin(a) * r * 0.6, top + 24 + h + 23, z + Math.cos(a) * r * 0.6))
     }),
-    painted(new THREE.ConeGeometry(r * 0.85, 34, 12), '#c8352e', at(x, top + 24 + h + 55, z)),
+    painted(new THREE.ConeGeometry(CAP_RADIUS, CAP_TIP_Y - CAP_BASE_Y, 12), '#c8352e', at(x, (CAP_BASE_Y + CAP_TIP_Y) / 2, z)),
     // Mooring mast: a tapered dark iron tower, cross braces, and a head cap the airship's nose is tied to
     painted(new THREE.CylinderGeometry(4, 14, mast, 4), '#3b3640', at(MAST.x, top + mast / 2, MAST.z)),
     ...[0.25, 0.5, 0.75].map((f) => painted(new THREE.BoxGeometry(34 * (1 - f * 0.7), 3, 3), '#5a525e', at(MAST.x, top + mast * f, MAST.z))),
