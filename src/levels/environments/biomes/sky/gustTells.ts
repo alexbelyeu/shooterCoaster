@@ -20,18 +20,20 @@ export interface Flag {
 
 const SOCK = 1
 const PENNANT = 0.08
-/** The lighthouse's gallery deck and its cap's tip (`skyGeometry.ts` `harbourGeometry`). */
+/** The lighthouse's gallery deck and its cap, a cone of `CAP_RADIUS` at its base up to its tip (`skyGeometry.ts` `harbourGeometry`). */
 const GALLERY_Y = HARBOUR.top + 24 + LIGHTHOUSE.height + 8
-const CAP_TIP_Y = HARBOUR.top + 24 + LIGHTHOUSE.height + 72
+export const CAP_BASE_Y = HARBOUR.top + 24 + LIGHTHOUSE.height + 38
+export const CAP_TIP_Y = HARBOUR.top + 24 + LIGHTHOUSE.height + 72
+export const CAP_RADIUS = LIGHTHOUSE.radius * 0.85
 const MAST_HEAD_Y = HARBOUR.top + MAST.height + 12
 /** The pier's deck and its west end on the turf, ahead of the car leaving the station (`skyGeometry.ts` `PIER`). */
 const PIER_DECK = HARBOUR.top + 8.6
 const PIER_WEST = STATION.x - 46
 
 export const FLAGS: readonly Flag[] = [
-  // A pennant on a staff from the lighthouse cap's tip, a windsock on the gallery rail facing the ride
+  // A pennant on a staff from the lighthouse cap's tip, and a windsock on the gallery rail hoisted over the cap so it can't stream through it (#1530)
   { x: LIGHTHOUSE.x, z: LIGHTHOUSE.z, base: CAP_TIP_Y - 6, y: CAP_TIP_Y + 52, length: 46, flat: PENNANT, phase: 0 },
-  { x: LIGHTHOUSE.x - LIGHTHOUSE.radius * 1.15, z: LIGHTHOUSE.z, base: GALLERY_Y, y: GALLERY_Y + 44, length: 40, flat: SOCK, phase: 1.3 },
+  { x: LIGHTHOUSE.x - LIGHTHOUSE.radius * 1.15, z: LIGHTHOUSE.z, base: GALLERY_Y, y: CAP_TIP_Y + 12, length: 32, flat: SOCK, phase: 1.3 },
   // A windsock on the mooring mast's head, over the airship's nose
   { x: MAST.x, z: MAST.z, base: MAST_HEAD_Y, y: MAST_HEAD_Y + 40, length: 34, flat: SOCK, phase: 2.1 },
   // Pennants on both rails of the pier's west end
@@ -92,6 +94,3 @@ export const STREAMERS = {
   width: 1.1,
   gust: 0.35,
 } as const
-
-/** How far (world units) a kite raider drifts downwind in a full gust, and how far it leans (radians), #1468. */
-export const KITE_GUST = { drift: 16, lean: 0.4 } as const

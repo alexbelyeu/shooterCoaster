@@ -4,6 +4,7 @@ import type * as THREE from 'three'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { windNow } from '@/combat/crosswind.hot'
 import { gameTime } from '@/core/gameClock'
+import { useGameStore } from '@/store/useGameStore'
 import { createStreakGeometry, createStreakMaterial, stepStreaks } from '@/levels/environments/shared/viewStreaks'
 import { stepFlagSwing, type FlagSwing } from './flagSwing'
 import { STREAMERS } from './gustTells'
@@ -27,12 +28,14 @@ export default function WindTells({ swing }: { swing: FlagSwing }) {
 
   useFrame(({ camera }) => {
     const t = gameTime()
+    stepStreaks(streamers.material, camera, t)
+    // `windNow()` reads 0 off play: paused (and in photo mode) hold the gust's last look, as the kites do (#1530)
+    if (useGameStore.getState().phase === 'paused') return
     const wind = windNow()
     streamers.geometry.instanceCount = Math.round(count * Math.abs(wind))
     if (meshRef.current) meshRef.current.visible = streamers.geometry.instanceCount > 0
     const { uDir } = streamers.material.uniforms
     uDir.value.x = Math.sign(wind || 1) * Math.abs(uDir.value.x)
-    stepStreaks(streamers.material, camera, t)
     stepFlagSwing(swing, wind, camera, t)
   })
 
