@@ -70,6 +70,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uColor[2];
   uniform vec2 uLook[2]; // opacity, additive
   uniform float uBoost;
+  uniform float uDim;
 
   varying float vSecondary;
   varying float vAlpha;
@@ -80,7 +81,7 @@ const fragmentShader = /* glsl */ `
     if (r2 > 1.0) discard;
     int layer = int(vSecondary + 0.5);
     vec2 look = uLook[layer];
-    float a = look.x * vAlpha * (1.0 - r2);
+    float a = look.x * vAlpha * (1.0 - r2) * uDim;
     vec3 col = uColor[layer] * (1.0 + uBoost * vSecondary);
     // Premultiplied output: additive layers write alpha 0, so they only add light
     gl_FragColor = vec4(col * a, a * (1.0 - look.y));
@@ -109,7 +110,7 @@ function createSeeds(base: number, boost: number): THREE.BufferGeometry {
   return geo
 }
 
-function createMaterial(preset: ParticleFieldPreset, anchor?: Anchor): THREE.ShaderMaterial {
+function createMaterial(preset: ParticleFieldPreset, anchor?: Anchor, dim?: Dim): THREE.ShaderMaterial {
   const layers = [preset.primary, preset.secondary]
   return new THREE.ShaderMaterial({
     vertexShader,
@@ -122,6 +123,7 @@ function createMaterial(preset: ParticleFieldPreset, anchor?: Anchor): THREE.Sha
       uBox: { value: new THREE.Vector3(...preset.box) },
       uSecondaryShare: { value: preset.secondaryShare },
       uBoost: { value: 0 },
+      uDim: dim ?? { value: 1 },
       uVelocity: { value: layers.map(l => new THREE.Vector3(...l.velocity)) },
       uShape: { value: layers.map(l => new THREE.Vector4(l.size, l.maxPixels, l.sway, l.flicker)) },
       uColor: { value: layers.map(l => new THREE.Color(l.color)) },
@@ -136,15 +138,17 @@ function createMaterial(preset: ParticleFieldPreset, anchor?: Anchor): THREE.Sha
 }
 
 type Anchor = readonly [number, number, number]
+type Dim = { value: number }
 
 /**
  * Particles wrapping in a box around the camera (a biome's ambient air) or, given an `anchor` (a stable
- * array), round that world point: one draw call, no per-frame CPU work but uniforms.
+ * array), round that world point, faded by a `dim` uniform when its owner passes one: one draw call, no per-frame
+ * CPU work but uniforms.
  */
-export default function ParticleField({ preset, anchor }: { preset: ParticleFieldPreset; anchor?: Anchor }) {
+export default function ParticleField({ preset, anchor, dim }: { preset: ParticleFieldPreset; anchor?: Anchor; dim?: Dim }) {
   const { base, boost: boostCount } = particleCounts(preset, isCoarsePointer, useQualityProfile().particleScale)
   const geometry = useMemo(() => createSeeds(base, boostCount), [base, boostCount])
-  const material = useMemo(() => createMaterial(preset, anchor), [preset, anchor])
+  const material = useMemo(() => createMaterial(preset, anchor, dim), [preset, anchor, dim])
   const halfHeightPx = useThree(s => s.size.height * s.viewport.dpr * 0.5)
   const [boostTrack] = useState(newBoostTrack)
   const runId = useGameStore((s) => s.runId)
