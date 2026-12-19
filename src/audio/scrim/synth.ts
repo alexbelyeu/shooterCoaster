@@ -1707,36 +1707,3 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
     },
   }
 }
-
-/** Renders a compiled song offline, scheduling in small chunks like the live player (the original's `renderOffline`). */
-export async function renderOffline(
-  song: CompiledSong,
-  seconds: number,
-  sampleRate = 44100,
-  opts: { raw?: boolean; chunk?: number; voicing?: Voicing } = {},
-): Promise<AudioBuffer> {
-  const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate)
-  const syn = createSynth(createCore(ctx), ctx.destination, opts)
-  const sess = syn.session(song)
-  const all: [ScoreEvent, number, Section][] = song.intro.events.map((e) => [e, e.t + 0.05, song.intro.sections[e.s]])
-  let off = song.intro.dur
-  while (song.loop.dur > 0 && off < seconds) {
-    for (const e of song.loop.events) all.push([e, e.t + off + 0.05, song.loop.sections[e.s]])
-    off += song.loop.dur
-  }
-  all.sort((a, b) => a[1] - b[1])
-  const chunk = opts.chunk || 0.25
-  let idx = 0
-  const feed = (until: number) => {
-    while (idx < all.length && all[idx][1] < until) {
-      if (all[idx][1] < seconds) sess.play(all[idx][0], all[idx][1], all[idx][2])
-      idx++
-    }
-  }
-  feed(chunk * 2)
-  for (let t = chunk; t < seconds - chunk; t += chunk) {
-    const tt = t
-    ctx.suspend(tt).then(() => { feed(tt + chunk * 2); ctx.resume() })
-  }
-  return ctx.startRendering()
-}

@@ -11,11 +11,51 @@ import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import type { BiomeType } from '@/types/level'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
-import { barSection, compile, type CompiledSong } from '@/audio/scrim/score'
-import { renderOffline as renderScoreOffline, type Voicing } from '@/audio/scrim/synth'
-import { loopSeams } from '@/audio/scrim/scheduler'
+import { barSection, compile, type CompiledSong, type ScoreEvent, type Section } from '@/audio/scrim/score'
+import { createCore, createSynth, type Voicing } from '@/audio/scrim/synth'
 import { createRng } from '@/utils/rng'
 import { THEME_OPTIONS, loadThemes } from '@/audio/scores'
+
+/** Renders a compiled song offline, scheduling in small chunks like the live player (the original's `renderOffline`; here, not in `synth.ts`, so players never download it). */
+async function renderScoreOffline(
+  song: CompiledSong,
+  seconds: number,
+  sampleRate = 44100,
+  opts: { raw?: boolean; chunk?: number; voicing?: Voicing } = {},
+): Promise<AudioBuffer> {
+  const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate)
+  const syn = createSynth(createCore(ctx), ctx.destination, opts)
+  const sess = syn.session(song)
+  const all: [ScoreEvent, number, Section][] = song.intro.events.map((e) => [e, e.t + 0.05, song.intro.sections[e.s]])
+  let off = song.intro.dur
+  while (song.loop.dur > 0 && off < seconds) {
+    for (const e of song.loop.events) all.push([e, e.t + off + 0.05, song.loop.sections[e.s]])
+    off += song.loop.dur
+  }
+  all.sort((a, b) => a[1] - b[1])
+  const chunk = opts.chunk || 0.25
+  let idx = 0
+  const feed = (until: number) => {
+    while (idx < all.length && all[idx][1] < until) {
+      if (all[idx][1] < seconds) sess.play(all[idx][0], all[idx][1], all[idx][2])
+      idx++
+    }
+  }
+  feed(chunk * 2)
+  for (let t = chunk; t < seconds - chunk; t += chunk) {
+    const tt = t
+    ctx.suspend(tt).then(() => { feed(tt + chunk * 2); ctx.resume() })
+  }
+  return ctx.startRendering()
+}
+
+/** Song times of the loop seams before `until`, the intro's end, and the loop's bar length (offline renders). */
+function loopSeams(song: CompiledSong, until: number): { seams: number[]; introS: number; barS: number | null } {
+  const { intro, loop } = song
+  const seams: number[] = []
+  if (loop.dur > 0) for (let t = intro.dur + loop.dur; t < until; t += loop.dur) seams.push(t)
+  return { seams, introS: intro.dur, barS: barSection(song)?.barDur ?? null }
+}
 
 export type AudioRenderRequest =
   /**
@@ -39,7 +79,7 @@ export type AudioRenderRequest =
    */
   | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean }
   /**
-   * Score text through the ported engine alone (`synth.renderOffline`, no game chain): parity with the original page.
+   * Score text through the ported engine alone (`renderScoreOffline`, no game chain): parity with the original page.
    * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
    * sting is asked for near the end, as a boss's defeat asks for it, and the loop comes back after it (`withSting`).
    */
