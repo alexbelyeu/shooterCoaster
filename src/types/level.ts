@@ -449,16 +449,6 @@ export interface LevelConfig {
     hasWater?: boolean
     hasTrees?: boolean
     treeCount?: number
-    /**
-     * Opt-in: Sky Harbour's Slip the Moorings (#1399, `biomes/sky/airshipRelease.ts`): three shackles tie the airship to its
-     * mast; shot, it drifts over the helix and drops its cargo crates, and its raiders bail out (`mooringsMaxScore`).
-     */
-    moorings?: boolean
-    /**
-     * Opt-in: a sky level's clouds part (#1400, `biomes/sky/cloudParting.ts`), the cloud sea tearing open under its jump
-     * gap's landing and full by its next beat (`shared/partingTimes.ts`; the ride needs both, `LevelRegistry.test.ts`).
-     */
-    cloudParting?: boolean
   }
 }
 
