@@ -61,6 +61,20 @@ function zap(S: SynthCore, out: AudioNode, t: number, type: OscillatorType, from
   o.connect(lp)
 }
 
+const onTow = (b: BakeSpec) => b.biome === 'themePark'
+
+/** A sawtooth gliding `from`→`to` over `len`, through parallel bandpasses, its gain ramping through `env` (share of `len`, level). */
+function saw(S: SynthCore, out: AudioNode, t: number, len: number, from: number, to: number, env: readonly (readonly [number, number])[], bands: readonly (readonly [number, number])[]) {
+  const o = O(S, 'sawtooth', from, t, t + len + 0.05)
+  o.frequency.setValueAtTime(from, t)
+  o.frequency.linearRampToValueAtTime(to, t + len)
+  const g = G(S)
+  g.gain.setValueAtTime(0, t)
+  for (const [k, v] of env) g.gain.linearRampToValueAtTime(v, t + len * k)
+  g.connect(out)
+  for (const [hz, q] of bands) o.connect(F(S, 'bandpass', hz, q)).connect(g)
+}
+
 function sweep(S: SynthCore, out: AudioNode, t: number, s: number, fromHz: number, toHz: number, q: number, peak: number) {
   const src = noiseSrc(S, t, t + s + 0.1)
   const bp = F(S, 'bandpass', fromHz, q)
@@ -820,7 +834,7 @@ export const RECIPES: readonly Recipe[] = [
   } },
   // The tow (#1891), in the Golden Blimp's fairground metal: the Theme Park's (its world's tow, the blimp's or its carrier's). The catch: the hook's clank on the car (an anvil over a low
   // thud and the hook's own inharmonic ring), then the cable twanging taut, settling down onto its note, a thin zing over it.
-  { id: 'towGrapple', lengthS: fixed(1.1), when: (b) => b.biome === 'themePark', render(S, out, t) {
+  { id: 'towGrapple', lengthS: fixed(1.1), when: onTow, render(S, out, t) {
     hitDrum(S, out, 'anvil', t, 1)
     partial(S, out, t, 70, { type: 'triangle', a: 0.002, tau: 0.12, peak: 0.5, bend: 1.4, bendTau: 0.04 })
     for (const [f, tau, peak] of [[340, 0.05, 0.3], [910, 0.09, 0.22], [1530, 0.06, 0.14]]) partial(S, out, t, f, { type: f < 400 ? 'square' : 'sine', a: 0.001, tau, peak })
@@ -830,25 +844,15 @@ export const RECIPES: readonly Recipe[] = [
   } },
   // The car hanging on the line: two stick-slip creaks of the hook in its eye (a slow pulse train through a narrow band,
   // its pulses speeding or slowing as the load shifts) over the cable's low strain. Folded into a loop the tow holds.
-  { id: 'towStrain', lengthS: fixed(3), loopS: fixed(2.4), when: (b) => b.biome === 'themePark', render(S, out, t) {
+  { id: 'towStrain', lengthS: fixed(3), loopS: fixed(2.4), when: onTow, render(S, out, t) {
     pour(S, out, t, t + 2.4, { type: 'bandpass', fromHz: 120, toHz: 150, q: 1.2, peak: 0.35, rise: 0.25, fadeTau: 0.08 })
-    const creaks = [[0.15, 0.6, 38, 52, 640, 1], [1.35, 0.45, 47, 40, 900, 0.7]] as const
-    for (const [at, s, fromHz, toHz, bandHz, peak] of creaks) {
-      const pulses = O(S, 'sawtooth', fromHz, t + at, t + at + s + 0.05)
-      pulses.frequency.setValueAtTime(fromHz, t + at)
-      pulses.frequency.linearRampToValueAtTime(toHz, t + at + s)
-      const g = G(S)
-      g.gain.setValueAtTime(0, t + at)
-      g.gain.linearRampToValueAtTime(peak, t + at + s * 0.3)
-      g.gain.linearRampToValueAtTime(peak * 0.6, t + at + s * 0.8)
-      g.gain.linearRampToValueAtTime(0, t + at + s)
-      pulses.connect(F(S, 'bandpass', bandHz, 5)).connect(g).connect(out)
-      pulses.connect(F(S, 'bandpass', bandHz * 2.1, 7)).connect(g)
+    for (const [at, len, from, to, bandHz, peak] of [[0.15, 0.6, 38, 52, 640, 1], [1.35, 0.45, 47, 40, 900, 0.7]] as const) {
+      saw(S, out, t + at, len, from, to, [[0.3, peak], [0.8, peak * 0.6], [1, 0]], [[bandHz, 5], [bandHz * 2.1, 7]])
     }
   } },
   // The gondola's hatch: the prize wheel's ratchet as its doors swing, then the stall's bell on the fifth with a glint on
   // the sixth over it (variant 0, open); shut, three clicks and the latch's thunk (variant 1).
-  { id: 'towHatch', variants: 2, lengthS: fixed(0.8), when: (b) => b.biome === 'themePark', render(S, out, t, b, v) {
+  { id: 'towHatch', variants: 2, lengthS: fixed(0.8), when: onTow, render(S, out, t, b, v) {
     const clicks = v ? 3 : 7
     for (let i = 0; i < clicks; i++) noise(S, out, t + i * 0.035, { type: 'highpass', f: 3000, q: 0.8, a: 0.0003, tau: 0.006, peak: 0.6 * (1 - i * 0.07) })
     if (v) {
@@ -861,7 +865,7 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'glock', t + 0.3, 0.1, keyNote(b.key, 9, 2), 0.35)
   } },
   // The car set down: both bogies' wheels landing on the rails a beat apart, a thump and the rail's ring, a rattle after.
-  { id: 'towSetDown', lengthS: fixed(0.9), when: (b) => b.biome === 'themePark', render(S, out, t) {
+  { id: 'towSetDown', lengthS: fixed(0.9), when: onTow, render(S, out, t) {
     for (const [at, amp] of [[0, 1], [0.07, 0.7]]) {
       hitDrum(S, out, 'tomlo', t + at, amp)
       for (const [f, tau, peak] of [[620, 0.12, 0.25], [1475, 0.08, 0.15], [2310, 0.05, 0.1]]) partial(S, out, t + at, f, { a: 0.001, tau, peak: peak * amp })
@@ -870,7 +874,7 @@ export const RECIPES: readonly Recipe[] = [
     for (let i = 0; i < 4; i++) noise(S, out, t + 0.12 + i * 0.045 + (i % 2) * 0.012, { type: 'highpass', f: 2600, q: 0.8, a: 0.0003, tau: 0.008, peak: 0.25 * (1 - i * 0.18) })
   } },
   // The hook let go: its latch clicks, its spring sproings up, and the line whips up and away.
-  { id: 'towRelease', lengthS: fixed(0.8), when: (b) => b.biome === 'themePark', render(S, out, t) {
+  { id: 'towRelease', lengthS: fixed(0.8), when: onTow, render(S, out, t) {
     noise(S, out, t, { type: 'highpass', f: 4000, q: 0.7, a: 0.0003, tau: 0.006, peak: 0.6 })
     partial(S, out, t + 0.01, 260, { type: 'triangle', a: 0.002, tau: 0.22, peak: 0.45, bend: 0.6, bendTau: 0.07 })
     partial(S, out, t + 0.01, 520, { a: 0.002, tau: 0.12, peak: 0.18, bend: 0.6, bendTau: 0.07 })
@@ -887,14 +891,7 @@ export const RECIPES: readonly Recipe[] = [
     for (let at = 0.02; at < 1.1; at += 0.025 + rng() * 0.06) {
       noise(S, out, t + at, { type: 'bandpass', f: 1400 + rng() * 3600, q: 2, a: 0.0005, tau: 0.01 + rng() * 0.02, peak: 0.45 * (1 - at / 1.3) })
     }
-    const groan = O(S, 'sawtooth', 34, t + 0.05, t + 1.5)
-    groan.frequency.setValueAtTime(34, t + 0.05)
-    groan.frequency.linearRampToValueAtTime(22, t + 1.4)
-    const g = G(S)
-    g.gain.setValueAtTime(0, t + 0.05)
-    g.gain.linearRampToValueAtTime(0.5, t + 0.3)
-    g.gain.linearRampToValueAtTime(0, t + 1.45)
-    groan.connect(F(S, 'bandpass', 420, 4)).connect(g).connect(out)
+    saw(S, out, t + 0.05, 1.4, 34, 22, [[0.18, 0.5], [1, 0]], [[420, 4]])
     for (const [at, peak] of [[0.5, 0.7], [0.78, 0.55], [1.15, 0.45], [1.7, 0.3], [2.2, 0.2]]) {
       noise(S, out, t + at, { type: 'lowpass', f: 380, q: 1.2, a: 0.003, tau: 0.05, peak })
       partial(S, out, t + at, 62, { type: 'square', a: 0.002, tau: 0.04, peak: peak * 0.25 })
