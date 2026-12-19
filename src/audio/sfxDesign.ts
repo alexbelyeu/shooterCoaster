@@ -386,9 +386,6 @@ export function hitRate(combo: number): number {
   return Math.pow(2, (2 * comboTierIndex(combo)) / 12)
 }
 
-/** The dune slip's sound (#1554) runs with the slide: `DUNE_SLIP.breakS` + `runS` (`biomes/desert/duneSlip.ts`, pinned by its test). */
-export const DUNE_SLIP_SOUND = { breakS: 0.35, runS: 1.9 } as const
-
 /** The High Striker's thunk (#1368) rises with its puck: `puck` 0 (rest) to 1 (the bell) plays it up to an octave higher. */
 export function strikerRate(puck: number): number {
   return Math.pow(2, Math.min(Math.max(puck, 0), 1))
