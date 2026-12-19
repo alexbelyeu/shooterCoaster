@@ -41,6 +41,7 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   ghostLantern: 20,
   skeletonMiner: 25,
   stormPuff: 15,
+  skyManta: 20,
 }
 
 /**

@@ -69,3 +69,6 @@ export const KITE_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 2.5, goS:
 
 /** Level 9's storm puffs drift a little longer than the kites, then billow up out of the top of the frame. */
 export const PUFF_FLEE: SlipAway = { near: 1500, seenCos: 0.7, linger: 3, goS: 1.4, distance: 900 }
+
+/** Level 9's sky mantas glide a while once seen, then sink back down through the hole in the clouds, out of the bottom of the frame. */
+export const MANTA_SINK: SlipAway = { near: 1600, seenCos: 0.7, linger: 4, goS: 1.6, distance: 700 }

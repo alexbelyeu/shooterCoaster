@@ -42,6 +42,9 @@ const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSprea
 const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -350, up: 80 } } as const
 const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
 const FIGHT_LAST = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -420, up: 120 }, formationSpread: 9 } as const
+/** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
+ *  well under the track, over the drop, gliding there spread wide. */
+const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 650, side: 300, up: -200 }, formationSpread: 3 } as const
 
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
@@ -618,11 +621,11 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    // 158 paced and 10 in the fight (2520) + Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Kite Fortress's
-    // two storm lanterns and reward (bossSpecs.ts) = 3260, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills
-    // over its 12 s of gusts) = 3500, + six thunderheads (#1401, two in each `merge` wave, `thunderheadBonus`: 25 each over
-    // the three puffs it ate) = 3650
-    maxScore: 168 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25,
+    // 148 kites and puffs paced and 10 in the fight (2370) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
+    // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3310, + the crosswind's
+    // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3550, + six thunderheads (#1401, two in each
+    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3700
+    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -630,11 +633,12 @@ const LEVELS: LevelConfig[] = [
     // ahead of the rider, then the Kite Fortress (#1755) rising out of the cloud sea ahead of the finale's run home. Both
     // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
     // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
-    // at 32 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
+    // at 33 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
     // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
     // (the first puff wave introduces the puff alone, before its gust).
     // Two Vs of kite raiders in the Fortress's fight (#1498): the finale's slow straight and its jumps outlast the Fortress's
     // carries, and the rider had nothing to shoot while it flew off with a rock.
+    // Sky mantas (#1344) rise out of the hole once the clouds have parted, under the corkscrew (31 s) and the helix (33 s).
     ...withWavesAt(paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
@@ -644,11 +648,13 @@ const LEVELS: LevelConfig[] = [
         { type: 'kiteRaider', count: 30, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
         { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'kiteRaider', count: 22, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 12, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
         { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
-        { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 13, merge: true },
+        { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 2 },
+        { ...SKY_MANTAS, waveLabel: 'Sky Mantas!', weight: 1 },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 1, merge: true },
+        { ...SKY_MANTAS, weight: 12 },
       ],
       boss: 'stormRoc',
     }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, weight: 1 }),

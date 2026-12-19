@@ -32,6 +32,7 @@ export const ENEMY_SILHOUETTE: Record<EnemyType | 'goldenBalloon', number> = {
   bat: 60, // x8: wings ~93 across, a body ~30 tall
   ghostLantern: 44, // x10: ~24 wide, ~58 tall from its wisp's tip to the flame's
   skeletonMiner: 40, // a cart ~22 long x17 tall, the skeleton to ~40 over the rail
+  skyManta: 112, // x8: wings ~114 across, a body ~37 long and its tail ~50 behind
   stormPuff: 64, // x8: a cloud ~80 across, ~50 tall, its bolt below
   lanternfly: 52, // x7: a ~67-long wedge ~25 wide on its wall, ~105 across with its wings open
 }

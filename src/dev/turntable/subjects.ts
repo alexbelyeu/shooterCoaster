@@ -8,6 +8,7 @@ import { WYRM_HUNT } from '@/entities/bosses/wyrmMotion.hot'
 import { CRAWL, crawlRoute } from '@/entities/enemies/templeSpiderMotion'
 import { HOP, hopRoute } from '@/entities/enemies/hopGlideMotion'
 import { FLASH } from '@/entities/enemies/stormPuffMotion.hot'
+import { TELL } from '@/entities/enemies/mantaGlide.hot'
 import { LUNGE } from '@/entities/enemies/ghostLanternMotion.hot'
 import { PICK } from '@/entities/enemies/minerRace.hot'
 import { freeWallSlot } from '@/entities/spawning/enemyPlacement'
@@ -102,6 +103,8 @@ const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> 
   bat: { front: 0, holdHeading: 'model', motion: at(cycle(15)), animated: true },
   // Turns to the rider; the strip is one flash period (stormPuffMotion.hot.ts FLASH), its bolt cracking out.
   stormPuff: { front: 0, holdHeading: 'model', motion: at(FLASH.period), animated: true },
+  // Its heading is held; the strip is one tell period (mantaGlide.hot.ts TELL): wings rippling, then rearing, belly up.
+  skyManta: { front: 0, holdHeading: 'model', motion: at(TELL.period), animated: true },
   // Turns to the rider; the strip is one lunge cycle (ghostLanternMotion.hot.ts LUNGE), its flame flickering and flaring.
   ghostLantern: { front: 0, holdHeading: 'model', motion: at(LUNGE.period), animated: true },
   // Turns to the rider, its cart side-on; off a ride the strip is one raise and swing of its pick (minerRace.hot.ts PICK).
