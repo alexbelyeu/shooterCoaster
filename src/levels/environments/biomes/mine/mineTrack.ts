@@ -7,9 +7,9 @@
  *   room), GO launches it west and round north onto the chain.
  * - **5 s, the lift** up the trestle, under the headframe's wheel.
  * - **8 s, the shaft**: over the crest and 70° down the shaft between the headframe's legs, into the dark.
- * - **~11–20 s, the drift**: runaway swerves north through a narrow drift, riding dark (`darkSections`, Echo, #1410), its timber sets close round the car, with a
+ * - **~11–20 s, the drift**: runaway swerves north through a narrow drift, riding dark (`darkSections`, Echo, #1410, dark from here to the run's end), its timber sets close round the car, with a
  *   side rail beside the track for ~6 s (`config.ts` `SIDE_RAIL`, the skeleton miners' race, #1339).
- * - **21 s, the cavern**: the drift opens east into the unlit cavern (the Ghost Shift's moment, #1411), and the car crosses
+ * - **21 s, the cavern**: the drift opens east into the unlit cavern, where the Ghost Shift clocks on (#1411, `ghostShift.ts`), and the car crosses
  *   it low over the lake on a trestle, south-east, in under 15 s.
  * - **34 s, the geode straight**: round east onto a straight at the Singing Geode on the spire (`SPIRE`, #1413), framed in
  *   the windscreen, the straight running tangent to the helix round it.
@@ -170,10 +170,10 @@ export function buildMineTrack(): SplineTrackParams {
   const zones: SpeedZone[] = ride.zones.map((z) => ({ ...z, from: share(z.from), to: share(z.to) }))
   const beats: RideBeat[] = BEATS.map((m) => ({ at: share(ride.moments[m]), second: STORYBOARD[m] }))
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
-  // The drift rides dark (#1410, Echo: a shot pings and shows the bats), the light going over its first and last eighths.
+  // Dark from the drift's foot to the run's end (#1410, Echo: a shot pings and shows the bats; the cavern beyond is unlit,
+  // the Ghost Shift's, #1411), the light going over the drift's first eighth and coming back on the way home to the station.
   const from = share(ride.drift.from)
-  const to = share(ride.drift.to)
-  const darkSections = [{ from, to, ramp: (to - from) / 8, flashReach: 300 }]
+  const darkSections = [{ from, to: 1, ramp: (share(ride.drift.to) - from) / 8, flashReach: 300 }]
   return {
     curve: 'spline',
     controlPoints: points,

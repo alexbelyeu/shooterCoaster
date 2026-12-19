@@ -100,6 +100,8 @@ export interface SfxEngine {
   cloudTear(): void
   /** Echo (#1410): a shot in the mine's dark pings, and the dark pings back. */
   echoPing(): void
+  shiftBell(): void
+  stampPound(): void
   /** The Singing Geode (#1413): its crystal's hum, swelling as the car comes down the straight at it. */
   geodeHum(at: Placement | null): void
   /** The Singing Geode shot: its deep note with a long tail, and the cavern's crystals ringing after it. */
@@ -144,7 +146,7 @@ export const silentSfx: SfxEngine = {
   prepare: () => Promise.resolve(),
   fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
   waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, maelstrom: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent, tow: silent, towStrain: silent,
+  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, maelstrom: silent, shiftBell: silent, stampPound: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent, tow: silent, towStrain: silent,
   nodeCount: () => 0,
   killsPlayed: () => 0,
   voices: () => null,

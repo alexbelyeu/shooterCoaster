@@ -2,8 +2,9 @@ import type { ArcTable } from '@/track/arcLength'
 import { roostSpec, type RoostSpec } from '@/entities/enemies/batRoost'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
-import { CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
+import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
+import { type ShiftLantern, shiftLanterns } from './ghostShift'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
 // the rails.
@@ -73,6 +74,8 @@ export interface MineLayout {
   pulleys: V3[]
   /** The azimuth (from the spire) of the geode's notch, towards the ride's straight. */
   geodeFacing: number
+  /** The Ghost Shift (#1411): the cavern's cold lanterns on their posts, which catch as its front passes (`ghostShift.ts`). */
+  shift: ShiftLantern[]
 }
 
 /** The timber sets round the track in the shaft and the drift: half their width, their cap over the rails, their spacing. */
@@ -117,6 +120,13 @@ export const DRIFT_ROOST: RoostSpec = roostSpec({
   under: SET.cap - SET.thick / 2,
   side: SET.half - 9,
 })
+
+/** The arc distance where the drift opens into the cavern (its last sample): the Ghost Shift's bell (#1411). */
+export function shiftBell(t: ArcTable): number {
+  let bell = 0
+  for (let i = 0; i < t.count; i++) if (inDrift(t, i)) bell = t.s[i]
+  return bell
+}
 
 /** Is arc sample `i` on the lift up the trestle (the climb north to the headframe)? */
 function onLift(t: ArcTable, i: number): boolean {
@@ -443,6 +453,40 @@ function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
   return carts
 }
 
+/** A cold lantern's post: from the floor (or the lake's bed) up to the lantern sat on it. */
+function lanternPosts(lanterns: readonly ShiftLantern[], beams: Beam[]) {
+  for (const { at: [x, y, z] } of lanterns) beams.push({ a: [x, hallFloor(x, z), z], b: [x, y - 6, z], thick: 4 })
+}
+
+/** The cart loop's old track (`CART_LOOP`): two iron rails round the ellipse on timber sleepers. */
+function cartLoopTrack(beams: Beam[]) {
+  const { x, z, rx, rz } = CART_LOOP
+  const n = 36
+  const y = FLOOR_Y + 1
+  const at = (k: number, g: number): V3 => {
+    const a = (k / n) * Math.PI * 2
+    return [x + (rx + g) * Math.cos(a), y, z + (rz + g) * Math.sin(a)]
+  }
+  for (let k = 0; k < n; k++) {
+    for (const g of [-7, 7]) beams.push({ a: at(k, g), b: at(k + 1, g), thick: 1.6, iron: true })
+    const [ax, , az] = at(k + 0.5, -11)
+    const [bx, , bz] = at(k + 0.5, 11)
+    beams.push({ a: [ax, y - 1.5, az], b: [bx, y - 1.5, bz], thick: 2.4 })
+  }
+}
+
+/** The ore stamp's frame (`ORE_STAMP`): a timber mortar box on the floor, two posts and a cam beam across the top. */
+function stampFrame(beams: Beam[]) {
+  const { x, z, yaw, heads, gap, height } = ORE_STAMP
+  const half = (heads / 2) * gap + 6
+  const ax = Math.cos(yaw)
+  const az = -Math.sin(yaw)
+  const p = (k: number, y: number): V3 => [x + ax * k, y, z + az * k]
+  beams.push({ a: p(-half, FLOOR_Y + 6), b: p(half, FLOOR_Y + 6), thick: 14 })
+  for (const k of [-half, half]) beams.push({ a: p(k, FLOOR_Y), b: p(k, FLOOR_Y + height + 8), thick: 6 })
+  beams.push({ a: p(-half, FLOOR_Y + height), b: p(half, FLOOR_Y + height), thick: 7 })
+}
+
 export function mineLayout(t: ArcTable): MineLayout {
   const beams: Beam[] = []
   const lanterns: V3[] = []
@@ -470,10 +514,14 @@ export function mineLayout(t: ArcTable): MineLayout {
   headframeChains(beams, pulleys, air.drips)
   const carts = cartSpurs(t, beams, lanterns)
   spilledOre(rng, carts, beams)
+  const shift = shiftLanterns(t, shiftBell(t))
+  lanternPosts(shift, beams)
+  cartLoopTrack(beams)
+  stampFrame(beams)
   const rail = sideRailLine(t)
   sideRailBeams(rail, beams)
   const facing = geodeFacing(t)
   const all = crystals(t)
   const singing = geodeCrystals(rng, facing, all)
-  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys }
+  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys, shift }
 }

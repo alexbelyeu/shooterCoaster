@@ -94,6 +94,13 @@ export const SIDE_RAIL = { offset: 64, gauge: 7, start: 200, length: 900 } as co
 /** Room round the rails on the helix's last turns for the Wyrm's coils (#1414): no prop inside it (`mineTrack.test.ts`). */
 export const COIL_CLEARANCE = 90
 
+/**
+ * The Ghost Shift's machines (#1411), on the cavern's floor clear of the line (`ghostShift.test.ts`): the cart loop and the
+ * ore stamp. The carts go `pace` radians round their loop for each unit the car rides (~55 units a second at its ~190).
+ */
+export const CART_LOOP = { x: -620, z: -820, rx: 150, rz: 100, carts: 2, pace: 0.0024 } as const
+export const ORE_STAMP = { x: 740, z: -600, yaw: -0.6, heads: 3, gap: 16, height: 70, drop: 22 } as const
+
 export const HALL_COLORS = {
   rock: 0x4a3c3a,
   rockDark: 0x1c1720,

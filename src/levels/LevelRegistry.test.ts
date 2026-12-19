@@ -109,7 +109,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 3790],
       ['level8', 'templeGuardian', 3755],
       ['level9', 'stormRoc', 3700],
-      ['level10', 'mineWyrm', 4385],
+      ['level10', 'mineWyrm', 5125],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))
@@ -260,7 +260,10 @@ describe('computeMaxScore', () => {
   it('counts an Echo! (#1410) on each bat of a wave in the dark, and only bats come in it', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
-    expect(dark).toEqual(['level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 14'])
+    expect(dark).toEqual([
+      'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 14',
+      ...Array(3).fill('level10 bat 8'), 'level10 bat 6', ...Array(2).fill('level10 bat 8'), ...Array(4).fill('level10 bat 7'),
+    ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
     expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))
   })
