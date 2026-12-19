@@ -269,15 +269,9 @@ function setMaelstrom(open: number, fill: number, distance: number, pan: number)
 function duckRoarForKill() {
   const roar = graph?.roar
   if (!roar) return
-  try {
-    const t = clock()
-    const { gain, attackS, holdS, releaseS } = ROAR.killDuck
-    roar.duck.gain.cancelScheduledValues(t)
-    roar.duck.gain.setTargetAtTime(gain, t, attackS)
-    roar.duck.gain.setTargetAtTime(1, t + holdS, releaseS)
-  } catch (e) {
-    dropSound('maelstrom', e)
-  }
+  const t = clock()
+  const { gain, attackS, holdS, releaseS } = ROAR.killDuck
+  roar.duck.gain.cancelScheduledValues(t).setTargetAtTime(gain, t, attackS).setTargetAtTime(1, t + holdS, releaseS)
 }
 
 function setRain(level: number) {
