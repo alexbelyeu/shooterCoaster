@@ -23,19 +23,18 @@ vi.mock('../scrim/synth', async (original) => {
   }
 })
 
-/** Each world's first level, whose score's key and bar its bake sees (`engine.ts` `bakeSpec`: `SCORE_KEYS` and the score's `barSection`). */
-const LEVEL = new Map<BiomeType, string>()
-for (const level of getAllLevels()) if (!LEVEL.has(level.biome)) LEVEL.set(level.biome, level.id)
+/** Each world's bake as its first level's sees it (`engine.ts` `bakeSpec`): that score's `SCORE_KEYS` key and its `barSection` bar. */
 Object.assign(SCORES, ...Object.values(import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })))
-
-const spec = (biome: BiomeType): BakeSpec => {
-  const level = LEVEL.get(biome)!
-  const bar = barSection(compile(SCORES[level]))!
-  return {
-    key: SCORE_KEYS[level], beatS: bar.barDur / bar.beats, beats: bar.beats, biome,
+const SPECS = new Map<BiomeType, BakeSpec>()
+for (const { id, biome } of getAllLevels()) {
+  if (SPECS.has(biome)) continue
+  const bar = barSection(compile(SCORES[id]))!
+  SPECS.set(biome, {
+    key: SCORE_KEYS[id], beatS: bar.barDur / bar.beats, beats: bar.beats, biome,
     boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false,
-  }
+  })
 }
+const spec = (biome: BiomeType) => SPECS.get(biome)!
 
 /** Each world's own set, drawn in its chunk (`biomes/<biome>/cues.ts`); level 1's is the shared `FANFARE`. */
 const drawn = import.meta.glob<{ cues: (kit: AmbienceKit) => CueSet }>('../../levels/environments/biomes/*/cues.ts', { eager: true })
