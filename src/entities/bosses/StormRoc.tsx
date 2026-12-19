@@ -22,7 +22,8 @@ import type { Island } from '@/levels/environments/biomes/sky/skyLayout'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
-import { ROC_BOLT, ROC_LAUNCH, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
+import { ROC_BOLT, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
+import { ROC_LAUNCH } from './rocLaunch'
 import {
   ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_TAIL_GLOW_GEO, ROC_GEM_MAT,
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,

@@ -2,7 +2,7 @@ import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
 import { GEODE_SINGS, REPAIR, THE_CATCH, UNCORKED } from './scoring'
 import { STONE_GAZE } from '@/combat/stoneGaze'
-import { ROC_LAUNCH } from '@/entities/bosses/bossSpecs'
+import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'

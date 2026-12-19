@@ -229,12 +229,6 @@ export const ROC_LAYOUT = {
   hangar: [0, -30, 130],
 } as const
 
-/**
- * Its fight's kite raiders (#1796) are `releasedBy` `event`, sent from its `hangar` every `everyS` s while it fights; `flyOutS`
- * is half as long again as a formation's entry so the rider sees them leave it, and short enough to keep the pacing gap under 1.5 s.
- */
-export const ROC_LAUNCH = { event: 'fortress:launch', everyS: 0.25, flyOutS: 1.8 } as const
-
 /** Ball lightning: a 20-point kill each; ~8 fit in its fight, the cap is what the server allows. */
 export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const
 
