@@ -3,7 +3,8 @@
  * start; the alarm goes as the car stops on the Shield for the auto-belay drop (`ALARM_AT`, the ride plan's stop,
  * pinned by `fireAlarm.test.ts`): the house lights go down, the beacons pulse, the exit signs light up and the
  * sprinklers open as the car falls into the pit. `FireAlarm` draws it and sounds the bell and the rain's hiss; the
- * climbers read `FIRE_ALARM` to lower off and leave (`Climber`), the lanternflies to crawl, grounded (`Lanternfly`).
+ * Flame reads `FIRE_RAIN`; the climbers read `FIRE_ALARM` to lower off and leave (`Climber`), the
+ * lanternflies to crawl, grounded (`Lanternfly`).
  */
 
 /** The level second the car stops on the Shield's top (the drop track's stop in the ride's plan). */
@@ -15,6 +16,9 @@ export const ALARM_LABEL = 'Everybody Out!'
  * dev pages draw climbers with no hall round them.
  */
 export const FIRE_ALARM = { at: Number.POSITIVE_INFINITY }
+
+/** The sprinklers' rain (`AlarmState.rain`) as a shared shader uniform: `FireAlarm` sets it each frame, 0 when unmounted. */
+export const FIRE_RAIN = { value: 0 }
 
 /** The smoke's share at GO and the second it is all gathered; once the rain is on it thins to `rained` over `clear` s. */
 const SMOKE = { start: 0.35, full: 24, rained: 0.5, clear: 6 } as const
