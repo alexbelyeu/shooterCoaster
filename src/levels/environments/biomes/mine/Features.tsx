@@ -266,12 +266,8 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
 
   useEffect(
     () => () => {
-      const { shell, beam, crystal, lantern, lake, webs, points, props, machines } = assets
-      for (const g of [shell, beam, crystal, lantern, lake, webs, points, props, machines]) g.dispose()
-      const { shellMat, beamMat, crystalMat, lanternMat, lakeMat, webMat, pointsMat, paintMat, machinesMat } = assets
-      for (const m of [shellMat, beamMat, crystalMat, lanternMat, lakeMat, webMat, pointsMat, paintMat, machinesMat]) m.dispose()
-      assets.dot.dispose()
-      assets.web.dispose()
+      // Every geometry, material and texture here, and nothing else, has a `dispose`
+      for (const a of Object.values(assets)) (a as { dispose?: () => void }).dispose?.()
     },
     [assets],
   )

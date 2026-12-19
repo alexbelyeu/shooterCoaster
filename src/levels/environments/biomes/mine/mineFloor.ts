@@ -3,16 +3,16 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { segmentDistance } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import { CAVE_BOUNDS } from './caveShell'
-import { FLOOR_Y, RUBBLE, hallFloor, lakeDepthShare } from './config'
+import { FLOOR_Y, HALL, hallFloor, lakeDepthShare, rubble } from './config'
 import type { Beam } from './mineLayout'
 
-// What lies on level 10's floor beside the ride (#1840), pure, from the arc table: rubble, old rails on their sleepers
-// and fallen timber, clear of the track, the lake and whatever already stands there. All of it is beams.
+// What lies on level 10's floor (#1840), pure: rubble, old rails on their sleepers and fallen timber on the floor's
+// swells, clear of the track, the lake and whatever already stands there. All of it is beams.
 
 type V3 = [number, number, number]
 
-/** A site each side of the ride every `every` units, `near` to `far` out from the rails, `clear` from any standing prop; `r` each kind's reach. */
-const SITE = { every: 70, near: 60, far: 300, clear: 30, r: [22, 45, 34] } as const
+/** A site in each `every`-unit square of the floor, `near` off the rails and `clear` of any standing prop; `r` each kind's reach. */
+const SITE = { every: 70, near: 60, clear: 30, r: [22, 45, 34] } as const
 
 /** `n` lumps of ore spilled on the floor round (x, z), `r0` to `r0 + dr` out (the carts' spilled ore shares it). */
 export function oreLumps(rng: () => number, x: number, z: number, r0: number, dr: number, n: number, beams: Beam[]): void {
@@ -41,7 +41,6 @@ export function floorDressing(t: ArcTable, beams: Beam[], feet: readonly V3[]): 
     !index.near(x, z, SITE.near - 10 + r) &&
     lakeDepthShare(x, z) < -0.06 &&
     CAVE_BOUNDS.shell!.inside(x, FLOOR_Y + 40, z) &&
-    RUBBLE.flat.every(([fx, fz, fr]) => Math.hypot(x - fx, z - fz) > fr + r) &&
     low.every(({ a, b, thick }) => segmentDistance(x, z, a[0], a[2], b[0], b[2]) > SITE.clear + r + thick / 2) &&
     feet.every(([fx, , fz]) => Math.hypot(x - fx, z - fz) > SITE.clear + 20 + r) &&
     taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > tr + r + 15)
@@ -49,20 +48,14 @@ export function floorDressing(t: ArcTable, beams: Beam[], feet: readonly V3[]): 
   const lay = (ax: number, az: number, bx: number, bz: number, lift: number, lift2: number, thick: number, iron?: boolean) =>
     beams.push({ a: [ax, hallFloor(ax, az) + lift, az], b: [bx, hallFloor(bx, bz) + lift2, bz], thick, iron })
 
-  let next = 0
-  for (let i = 1; i < t.count; i++) {
-    if (t.s[i] < next) continue
-    next = t.s[i] + SITE.every
-    const fl = Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1]) || 1
-    const fx = (t.x[i] - t.x[i - 1]) / fl
-    const fz = (t.z[i] - t.z[i - 1]) / fl
-    for (const side of [1, -1]) {
-      const d = SITE.near + rng() * (SITE.far - SITE.near)
-      const x = t.x[i] - fz * d * side + fx * (rng() - 0.5) * SITE.every
-      const z = t.z[i] + fx * d * side + fz * (rng() - 0.5) * SITE.every
+  // Only on the rubble's swells (`rubble` 3+), which already keep off the drift's lane, the machines and the spire
+  for (let gx = -HALL.halfWidth; gx < HALL.halfWidth; gx += SITE.every) {
+    for (let gz = -HALL.halfDepth; gz < HALL.halfDepth; gz += SITE.every) {
+      const x = gx + rng() * SITE.every
+      const z = gz + rng() * SITE.every
       const kind = Math.floor(rng() * 3)
       const r = SITE.r[kind]
-      if (!free(x, z, r)) continue
+      if (rubble(x, z) < 3 || !free(x, z, r)) continue
       taken.push([x, z, r])
       const ux = Math.cos(rng() * Math.PI * 2)
       const uz = Math.sqrt(1 - ux * ux) * (rng() < 0.5 ? 1 : -1)

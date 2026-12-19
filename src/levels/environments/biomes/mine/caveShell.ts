@@ -3,7 +3,7 @@ import { createRng } from '@/utils/rng'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
-import { FLOOR_Y, GEODE, GEODE_CENTRE, HALL, HALL_BOUNDS, HALL_COLORS, geodeRim } from './config'
+import { GEODE, GEODE_CENTRE, HALL, HALL_BOUNDS, HALL_COLORS, geodeRim } from './config'
 
 // The Haunted Mine's rock shell (#1184): a lumpy superellipsoid seen from inside, its light baked once into its vertex
 // colours, so the whole cave is one unlit draw call with no runtime light.
@@ -146,19 +146,15 @@ function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLigh
 
 /** The shell's geometry, flat shaded (non-indexed), its colours lit by the key and `lights`. */
 export function buildCaveShell(lights: readonly BakedLight[], segments = 96): THREE.BufferGeometry {
-  const unit = new THREE.SphereGeometry(1, segments, segments / 2).toNonIndexed().attributes.position.array
-  const kept: number[] = []
-  for (let i = 0; i < unit.length; i += 9) {
-    const face = unit.slice(i, i + 9)
-    for (let k = 0; k < 9; k += 3) {
-      const r = shellRadius(face[k], face[k + 1], face[k + 2])
-      face.set([SHELL.x + face[k] * r, SHELL.y + face[k + 1] * r, SHELL.z + face[k + 2] * r], k)
-    }
-    // Only the faces with a corner above the floor: the skirt under it never shows (#1840)
-    if (Math.max(face[1], face[4], face[7]) > FLOOR_Y - 10) kept.push(...face)
-  }
-  const sphere = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(kept, 3))
+  const sphere = new THREE.SphereGeometry(1, segments, segments / 2).toNonIndexed()
   const pos = sphere.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const dx = pos.getX(i)
+    const dy = pos.getY(i)
+    const dz = pos.getZ(i)
+    const r = shellRadius(dx, dy, dz)
+    pos.setXYZ(i, SHELL.x + dx * r, SHELL.y + dy * r, SHELL.z + dz * r)
+  }
   const colors = new Float32Array(pos.count * 3)
   for (let i = 0; i < pos.count; i += 3) {
     // The face's normal, turned to face into the cave
@@ -173,6 +169,8 @@ export function buildCaveShell(lights: readonly BakedLight[], segments = 96): TH
     for (let k = 0; k < 3; k++) _rock.toArray(colors, (i + k) * 3)
   }
   sphere.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  sphere.deleteAttribute('uv')
+  sphere.deleteAttribute('normal')
   sphere.computeBoundingSphere()
   return sphere
 }
