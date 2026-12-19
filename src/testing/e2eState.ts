@@ -13,7 +13,7 @@ import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { E2EBigScreen } from './hooks/bigScreen'
 import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
-import type { ROOST, Roost, RoostBat, asleep } from '@/entities/enemies/batRoost'
+import type { Roost, RoostBat } from '@/entities/enemies/batRoost'
 import type { ArcTable } from '@/track/arcLength'
 import { hashString } from '@/utils/rng'
 import type { SCTestApi } from './e2eHook'
@@ -21,7 +21,6 @@ import type { SCTestApi } from './e2eHook'
 declare global {
   interface Window {
     __SC_TEST__?: SCTestApi
-    __SC_ROOSTS__?: E2ERoostRegistry
   }
 }
 
@@ -302,13 +301,15 @@ export const e2eGeode = {
 /**
  * Level 10's roosts (#1610, #1994), written under the e2e flag: `byWave` by `EnemySpawner` (each `roost` wave's roost, by wave index)
  * with the track `table` its caps index, `seats` by `Bat.tsx` (the mesh each roosting bat is drawn through, whose world matrix the wing
- * shader reads the fold from). A window property, not an export, so the shared chunk carries no registry: read through `roosts()`.
+ * shader reads the fold from). Read through `roosts()`.
  */
-export interface E2ERoostRegistry {
-  byWave?: ReadonlyMap<number, Roost>
-  table?: ArcTable
-  seats?: Map<RoostBat, THREE.Object3D>
-  rules?: { ROOST: typeof ROOST; asleep: typeof asleep }
+export const e2eRoosts = {
+  byWave: new Map<number, Roost>(),
+  table: null as ArcTable | null,
+  seats: new Map<RoostBat, THREE.Object3D>(),
+  /** `ROOST.unfold` and `ROOST.startle`, written by `Bat.tsx` (the e2e hook can't import `batRoost.ts` without hoisting it into the shared chunks). */
+  unfold: 0,
+  startle: 0,
 }
 
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */

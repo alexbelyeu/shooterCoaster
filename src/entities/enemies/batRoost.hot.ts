@@ -15,6 +15,7 @@ export function lineMiss(px: number, py: number, pz: number, ox: number, oy: num
   return Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along))
 }
 
+
 /**
  * A shot from `o` along unit `d` at `time`, judged once (`serial`): aimed at a sleeper (inside `hitRadius` of one, or of
  * one shot within `ROOST.recent`), it wakes nobody; otherwise within `ROOST.startle` of a sleeper, it wakes the roost, its
