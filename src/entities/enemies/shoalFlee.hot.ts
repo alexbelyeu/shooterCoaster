@@ -1,6 +1,7 @@
 /**
  * Flees a predator (#1614, level 3): a shoal fish waits under the water till a shark comes within `reach` of it or a neighbour
  * leapt `ripple` s ago, so the burst runs out through the shoal from the shark's side; one no shark reaches is gone unseen.
+ * Each shoal wave has its own `Shoal` (`EnemySpawner`, #1921), hunted by the shark that comes with it.
  */
 export const SHOAL_FLEE = {
   reach: 110,
@@ -39,7 +40,8 @@ export function createShoalFish(x: number, z: number): ShoalFish {
   return { x, z, stage: 'wait', joinedAt: -1, burstAt: -1, fromX: 0, fromZ: 0, dirX: 0, dirZ: 1 }
 }
 
-export const SHOAL: ShoalFish[] = []
+/** One shoal wave's waiting fish, fresh for every run (`EnemySpawner`): each fish joins as it mounts and leaves as it unmounts. */
+export type Shoal = ShoalFish[]
 
 function burst(f: ShoalFish, time: number, fromX: number, fromZ: number, dirX: number, dirZ: number): ShoalStage {
   f.stage = 'go'
@@ -52,14 +54,14 @@ function burst(f: ShoalFish, time: number, fromX: number, fromZ: number, dirX: n
 }
 
 /** A shark at (`x`, `z`) heading (`dirX`, `dirZ`) at `time`: every waiting fish within `reach` of it bursts. */
-export function scareShoal(x: number, z: number, dirX: number, dirZ: number, time: number, shoal: readonly ShoalFish[] = SHOAL): void {
+export function scareShoal(x: number, z: number, dirX: number, dirZ: number, time: number, shoal: readonly ShoalFish[]): void {
   for (const f of shoal) {
     if (f.stage === 'wait' && (x - f.x) ** 2 + (z - f.z) ** 2 <= SHOAL_FLEE.reach ** 2) burst(f, time, x, z, dirX, dirZ)
   }
 }
 
 /** Where a shoal fish stands at `time`; a burst or a going is for good. */
-export function shoalStep(f: ShoalFish, time: number, shoal: readonly ShoalFish[] = SHOAL): ShoalStage {
+export function shoalStep(f: ShoalFish, time: number, shoal: readonly ShoalFish[]): ShoalStage {
   if (f.stage !== 'wait') return f.stage
   if (f.joinedAt < 0) f.joinedAt = time
   for (const g of shoal) {
@@ -72,7 +74,7 @@ export function shoalStep(f: ShoalFish, time: number, shoal: readonly ShoalFish[
 }
 
 /** A hunting shark's mark. */
-export function huntTarget(x: number, z: number, shoal: readonly ShoalFish[] = SHOAL): ShoalFish | null {
+export function huntTarget(x: number, z: number, shoal: readonly ShoalFish[]): ShoalFish | null {
   let best: ShoalFish | null = null
   let bestD2 = Infinity
   for (const f of shoal) {
@@ -90,4 +92,56 @@ export function huntTarget(x: number, z: number, shoal: readonly ShoalFish[] = S
 export function fleeHeading(f: ShoalFish): number {
   const side = f.dirX * (f.z - f.fromZ) - f.dirZ * (f.x - f.fromX)
   return Math.atan2(f.dirZ, f.dirX) + SHOAL_FLEE.fan * Math.max(-1, Math.min(1, side / SHOAL_FLEE.fanWidth))
+}
+
+/** A waiting shoal's shimmer (#1921): it reaches `pad` past its end fish along the line and `wide` to either side of it. */
+export const SHOAL_PATCH = { pad: 44, wide: 60 } as const
+
+/** Where a shoal's one shimmer lies: its middle, the line's heading (`atan2(dz, dx)`) and half-sizes; `long` 0 when no fish waits. */
+export interface ShoalPatch {
+  x: number
+  z: number
+  angle: number
+  long: number
+  wide: number
+}
+
+export function createShoalPatch(): ShoalPatch {
+  // eslint-disable-next-line sc/no-hot-path-alloc -- cold: once per shoal shimmer, as it mounts
+  return { x: 0, z: 0, angle: 0, long: 0, wide: 0 }
+}
+
+/**
+ * The shimmer over the fish still waiting at `time`, into `out`: round their middle, along their line to the furthest of them,
+ * shrinking away over their last second of waiting.
+ */
+export function shoalPatch(shoal: readonly ShoalFish[], time: number, out: ShoalPatch): ShoalPatch {
+  let n = 0
+  let x = 0
+  let z = 0
+  let left = 0
+  for (const f of shoal) {
+    if (f.stage !== 'wait' || f.joinedAt < 0) continue
+    n++
+    x += f.x
+    z += f.z
+    left = Math.max(left, Math.min(1, SHOAL_FLEE.waitSeconds - (time - f.joinedAt)))
+  }
+  out.long = 0
+  out.wide = 0
+  if (n === 0 || left <= 0) return out
+  out.x = x / n
+  out.z = z / n
+  let reach2 = 0
+  for (const f of shoal) {
+    if (f.stage !== 'wait' || f.joinedAt < 0) continue
+    const d2 = (f.x - out.x) ** 2 + (f.z - out.z) ** 2
+    if (d2 > reach2) {
+      reach2 = d2
+      out.angle = Math.atan2(f.z - out.z, f.x - out.x)
+    }
+  }
+  out.long = (Math.sqrt(reach2) + SHOAL_PATCH.pad) * left
+  out.wide = SHOAL_PATCH.wide * left
+  return out
 }

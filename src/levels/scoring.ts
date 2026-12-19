@@ -64,10 +64,14 @@ export interface EnemyGroup {
 
 const NONE: readonly EnemyGroup[] = []
 
-/** The enemies a wave adds to the run past its own members, and how many at most: what its kills free, its repair crew and the bots the crew rebuilds. */
-export function addedBy(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew'>): readonly EnemyGroup[] {
+/** A flying-fish shoal's hunting shark (#1921, `EnemyWave.shoal`). */
+export const SHOAL_HUNTER: readonly EnemyGroup[] = [{ type: 'shark', count: 1 }]
+
+/** The enemies a wave adds to the run past its own members, and how many at most: what its kills free, a shoal's hunter, its repair crew and the bots the crew rebuilds. */
+export function addedBy(wave: Pick<EnemyWave, 'count' | 'type' | 'repairCrew' | 'shoal'>): readonly EnemyGroup[] {
   const freed = FREES[wave.type]
   if (freed) return [{ type: freed, count: wave.count }]
+  if (wave.shoal) return SHOAL_HUNTER
   const crew = wave.repairCrew ?? 0
   return crew > 0 ? [{ type: REPAIR.crew, count: crew }, { type: REPAIR.rebuilds, count: crew * REPAIR.kits }] : NONE
 }
@@ -242,7 +246,7 @@ export function quietCount(wave: Pick<EnemyWave, 'count' | 'roost'>): number {
 
 /**
  * Σ(count × SCORE_VALUES[type]) over every wave (its bystanders score nothing), each sand wake unearthed, each bat shown by an echo, each crash pad rat flipped, each drone
- * shot blind, each scorpion buried and each roosting bat shot asleep, each balloon animal's loose balloons, each spider clutch burst in the air, each enemy a kill frees (`FREES`), each repair drone of a crew and each bot it rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
+ * shot blind, each scorpion buried and each roosting bat shot asleep, each balloon animal's loose balloons, each spider clutch burst in the air, each enemy a kill frees (`FREES`), each shoal's hunting shark (`SHOAL_HUNTER`), each repair drone of a crew and each bot it rebuilds (`REPAIR`), plus the boss's weak points and reward: the no-combo, kill-everything score.
  */
 export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): number {
   return waves.reduce((sum, w) => {

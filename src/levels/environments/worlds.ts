@@ -7,6 +7,7 @@ import type { EnemyProps } from '@/entities/enemies/EnemyBase'
 import type { BossProps } from '@/entities/bosses/BossBase'
 import type { TowCarrierProps } from '@/entities/bosses/TowCarrier'
 import type { Warmable } from '@/entities/enemies/warmable'
+import type { Shoal } from '@/entities/enemies/shoalFlee.hot'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
@@ -41,6 +42,8 @@ export interface World {
    * Park's alone, so the other worlds never download it (#1670).
    */
   MirrorMaze?: ComponentType<{ table: ArcTable; dims: TunnelDims; trackScale: number }>
+  /** One shimmer over each flying-fish shoal waiting under the water (#1921, `EnemySpawner` mounts one per `shoal` wave): the ocean's alone. */
+  ShoalShimmer?: ComponentType<{ shoal: Shoal }>
   /**
    * A junction's switch sign (#702, `track/TrackSwitch.tsx`; `RideMechanics` mounts one per junction): the gym's alone, so
    * the other worlds never download it (#1682).
