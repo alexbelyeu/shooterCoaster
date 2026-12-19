@@ -106,7 +106,8 @@ describe('ciPlan', () => {
 
   it('splits the pacing levels into jobs that each fit the 45-minute cap on a slow runner (#1739)', () => {
     const all = Object.values(BIOME_LEVEL)
-    expect(pacingGroups(all)).toEqual(['level1,level6', 'level2,level3', 'level4,level9', 'level5,level7', 'level8,level10'])
+    // The ten shipped levels' pairing (a world npm run new-world adds after them costs the heaviest until PACING_SECONDS has it).
+    expect(pacingGroups(all.slice(0, 10))).toEqual(['level1,level6', 'level2,level3', 'level4,level9', 'level5,level7', 'level8,level10'])
     expect(pacingGroups(['level5', 'level6', 'level7', 'level8'])).toEqual(['level5,level8', 'level6', 'level7'])
     expect(pacingGroups(['level6'])).toEqual(['level6'])
     expect(pacingGroups(['level2', 'level3'])).toEqual(['level2', 'level3'])
@@ -118,9 +119,9 @@ describe('ciPlan', () => {
   it('runs pacing for the levels a PR touches: its biome folder, or every level for shared ride / spawn / enemy code', () => {
     expect(levelsOf(pr('src/levels/environments/biomes/gym/gymTrack.ts', 'src/levels/environments/biomes/gym/gymTrack.test.ts'))).toEqual(['level6'])
     expect(levelsOf(pr('src/levels/environments/biomes/desert/Desert.tsx', 'src/levels/environments/biomes/ocean/x.ts'))).toEqual(['level2', 'level3'])
-    expect(levelsOf(pr('src/track/rideV2.ts'))).toHaveLength(10)
-    expect(levelsOf(pr('src/levels/LevelRegistry.ts'))).toHaveLength(10)
-    expect(levelsOf(pr('src/testing/e2eHook.tsx'))).toHaveLength(10)
+    expect(levelsOf(pr('src/track/rideV2.ts'))).toEqual(Object.values(BIOME_LEVEL))
+    expect(levelsOf(pr('src/levels/LevelRegistry.ts'))).toEqual(Object.values(BIOME_LEVEL))
+    expect(levelsOf(pr('src/testing/e2eHook.tsx'))).toEqual(Object.values(BIOME_LEVEL))
     for (const f of ['src/entities/enemies/FlapBird.tsx', 'src/entities/enemies/ratMotion.hot.ts', 'src/entities/bosses/Kraken.tsx', 'src/entities/spawning/x.ts']) {
       expect(levelsOf(pr(f)), f).toEqual(Object.values(BIOME_LEVEL))
     }

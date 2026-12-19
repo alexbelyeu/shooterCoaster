@@ -19,6 +19,8 @@ export const EDITED_FILES = {
   theme: 'src/ui/theme.ts',
   postcard: 'src/ui/screens/LevelPostcard.tsx',
   sfx: 'src/audio/sfxDesign.ts',
+  sfxColour: 'src/audio/sfxColour.ts',
+  colourVisionTest: 'src/entities/enemies/enemyColourVision.test.ts',
   scores: 'src/audio/scores/index.ts',
   medals: 'src/levels/medals.ts',
   budgets: 'budgets.json',
@@ -296,7 +298,16 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
   }),
 `
 
-  let sfx = insertInObject(text(F.sfx), /export const BIOME_REVERB\b/, fill(entryOf(templates, registrations, 'BIOME_REVERB'), v), F.sfx)
+  // sfxDesign.test.ts wants every room its own shape: the template's pre-delay, moved up to the first one no world has.
+  const sfxDesign = text(F.sfx)
+  const reverbAt = sfxDesign.search(/export const BIOME_REVERB\b/)
+  const reverbs = sfxDesign.slice(reverbAt, sfxDesign.indexOf('\n}', reverbAt))
+  const preDelays = new Set([...reverbs.matchAll(/preDelayMs: (\d+)/g)].map((m) => Number(m[1])))
+  let reverb = fill(entryOf(templates, registrations, 'BIOME_REVERB'), v)
+  let preDelay = Number(reverb.match(/preDelayMs: (\d+)/)[1])
+  while (preDelays.has(preDelay)) preDelay++
+  reverb = reverb.replace(/preDelayMs: \d+/, `preDelayMs: ${preDelay}`)
+  let sfx = insertInObject(sfxDesign, /export const BIOME_REVERB\b/, reverb, F.sfx)
   const keysAt = sfx.indexOf('export const SCORE_KEYS')
   const keysEnd = sfx.indexOf('\n}', keysAt)
   if (keysAt < 0 || keysEnd < 0) throw new NewWorldError(`${F.sfx}: SCORE_KEYS not found`)
@@ -336,7 +347,16 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     `$1\n  ${id}: { levels: ['${id}'], steps: ['ride'] },`,
     F.shards,
   )
-  const ci = replaceOnce(text(F.ci), new RegExp(`(const ALL_SHARDS = \\[[^\\]]*'${previous}'), `), `$1, '${id}', `, F.ci)
+  let ci = replaceOnce(text(F.ci), new RegExp(`(const ALL_SHARDS = \\[[^\\]]*'${previous}'), `), `$1, '${id}', `, F.ci)
+  ci = replaceOnce(ci, /(const BIOME_LEVEL = \{[^\n]*?) \}\n/, `$1, ${biome}: '${id}' }\n`, F.ci)
+
+  const ramp = `${biome.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}_RAMP`
+  let vision = text(F.colourVisionTest)
+  const rampImports = [...vision.matchAll(/^import \{[^}\n]*\bCOLOR_RAMP as \w+[^}\n]*\} from '@\/levels\/environments\/biomes\/\w+\/config'$/gm)]
+  if (!rampImports.length) throw new NewWorldError(`${F.colourVisionTest}: no COLOR_RAMP imports`)
+  const afterRamps = rampImports.at(-1).index + rampImports.at(-1)[0].length
+  vision = vision.slice(0, afterRamps) + `\nimport { COLOR_RAMP as ${ramp} } from '@/levels/environments/biomes/${biome}/config'` + vision.slice(afterRamps)
+  vision = insertInObject(vision, /const RAMPS\b/, `  ${biome}: ${ramp},\n`, F.colourVisionTest)
 
   const worlds = orders.length
   const enemies = [...new Set([...roster.waves, roster.finale].map((w) => `${w.type}s`))]
@@ -365,12 +385,14 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     { path: F.terrain, content: insertInObject(text(F.terrain), /export const BIOME_TERRAIN_CONFIGS\b/, fill(entryOf(templates, registrations, 'BIOME_TERRAIN_CONFIGS'), v), F.terrain), what: `BIOME_TERRAIN_CONFIGS.${biome}` },
     { path: F.theme, content: insertInObject(text(F.theme), /export const BIOME_UI\b/, themeEntry, F.theme), what: `BIOME_UI.${biome} accent + postcard sky` },
     { path: F.postcard, content: insertInObject(text(F.postcard), /const SCENES\b/, fill(entryOf(templates, 'postcard.tsx', 'SCENES'), v), F.postcard), what: `the level-select postcard stub` },
-    { path: F.sfx, content: sfx, what: `BIOME_REVERB.${biome}, SCORE_KEYS.${id} (${scoreFrom}'s key)` },
+    { path: F.sfx, content: sfx, what: `BIOME_REVERB.${biome} (pre-delay ${preDelay} ms, no other world's), SCORE_KEYS.${id} (${scoreFrom}'s key)` },
+    { path: F.sfxColour, content: insertInObject(text(F.sfxColour), /export const SFX_COLOUR\b/, `  ${biome}: SFX_COLOUR_PLACEHOLDER, // npm run new-world: themePark's until ${name}'s sound brief\n`, F.sfxColour), what: `SFX_COLOUR.${biome}: the placeholder (themePark's guns, hits and kills)` },
+    { path: F.colourVisionTest, content: vision, what: `RAMPS.${biome}: the world's ground ramp` },
     { path: F.scores, content: scores, what: `SCORES.${id}` },
     { path: F.medals, content: insertInObject(text(F.medals), /export const LEVEL_MEDALS\b/, medalsEntry(id), F.medals), what: `LEVEL_MEDALS.${id}: starter medals (${STARTER_MEDALS.map((m) => m.name).join(', ')}, Hidden Gold)` },
     { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} and smokeRideMsPerFrame.${id} = ${rideMs} (${previous}'s), scene.${id} + pacing.${id} placeholders, worldChunkGzipKB.${biome} = ${NEW_WORLD_CHUNK_KB} (jsTotalGzipKB with it)` },
     { path: F.shards, content: shards, what: `the ${id} shard (ride)` },
-    { path: F.ci, content: ci, what: `the smoke shards (ALL_SHARDS) + ${id}` },
+    { path: F.ci, content: ci, what: `the smoke shards (ALL_SHARDS) + ${id}, BIOME_LEVEL.${biome}` },
     { path: F.indexHtml, content: html, what: `#about: ${name}, ${NUMBER_WORDS[worlds + 1]} worlds` },
   ]
   return {
@@ -395,17 +417,17 @@ function checklist({ id, biome, kind }, previous) {
   const dir = biomeDir(biome)
   return [
     'Read .claude/skills/shooter-coaster-level-design and docs/art/ENEMIES.md.',
-    `Track: tune ${id}'s curve in LevelRegistry.ts inside the extent formula (or author a ride from the ride kit: a scripts/gen-ride-levels.mjs row, its generated ride in a ${dir}/rides.ts that world.ts hands on as \`rides\`, and no \`ride\` in the registry, docs/LEVEL-KIT.md)${kind === 'interior' ? `, and size HALL in ${dir}/config.ts around it` : ''}.`,
+    `Track: tune ${id}'s curve in LevelRegistry.ts inside the extent formula (or author a ride from the ride kit: a scripts/gen-ride-levels.mjs row, its generated ride in a ${dir}/rides.ts that world.ts hands on as \`rides\`, and no \`ride\` in the registry, docs/LEVEL-KIT.md)${kind === 'interior' ? `, and size HALL in ${dir}/config.ts around it (terrainNoise.test.ts "track corridor for ${id}" fails until the ride clears the hall floor)` : ''}.`,
     `Look: ${dir}/config.ts palette, ATMOSPHERES.${biome} (atmosphere.ts), the hero landmark in Features.tsx and its hero shot in index.ts, props in Decorations.tsx (seeded, off the track), contact shadows.`,
     `Level select: draw the landmark in LevelPostcard.tsx SCENES.${biome}, pick the BIOME_UI.${biome} accent (theme.ts).`,
     `Roster: swap the starter waves for the world's own enemies; a boss goes in LevelConfig.boss. maxScore and the finales row in LevelRegistry.test.ts follow, then node scripts/gen-level-limits.mjs.`,
     `New enemies: their geometry and materials in an asset module only this world imports (\`src/entities/enemies/<world>EnemyAssets.ts\`, a boss's \`src/entities/bosses/<boss>Assets.ts\`; SharedEnemyAssets.ts is the core's, for what every world shares), ${dir}/world.ts (its chunk: the components, a boss too, and their \`*_WARMUP\` lists in \`warmup\`, #1188), enemyComponents.ts (the turntable's), ENEMY_PLACEMENT, SCORE_VALUES, deathStyles.ts, sfxDesign.ts, the turntable subjects.ts, a brief in docs/art/ENEMIES.md.`,
-    `Music: src/audio/scores/${id}.scrim is a copy; a theme round for Alex (Listen: issue) replaces it, with its SCORE_KEYS row.`,
-    `Sound: ${dir}/ambience.ts (a wind) and ${dir}/cues.ts (level 1's FANFARE) are placeholders; draw both from the world's brief in docs/audio/SOUND-BIBLE.md "World briefs", the cues in the score's instruments with no other world's voicing (cues.test.ts).`,
+    `Music: src/audio/scores/${id}.scrim is a copy, so scores/variety.test.ts "no new twins" fails until a theme round for Alex (Listen: issue) replaces it, with its SCORE_KEYS row.`,
+    `Sound: ${dir}/ambience.ts (a wind), ${dir}/cues.ts (level 1's FANFARE) and SFX_COLOUR.${biome} (sfxColour.ts: SFX_COLOUR_PLACEHOLDER, themePark's) are placeholders; draw all three from the world's brief in docs/audio/SOUND-BIBLE.md "World briefs": the cues in the score's instruments with no other world's voicing (cues.test.ts), a gun, hit, kill accent, tier instrument and thump no other world has (arcade.test.ts "world colours"), and BIOME_REVERB.${biome}'s room (sfxDesign.ts).`,
     `Medals: rename LEVEL_MEDALS.${id}'s starter three (medals.ts) for the world, a boss / golden / hard-route feat once it has one, and give Hidden Gold's line the world's name; medals.test.ts checks the roster can win each.`,
     `Golden target: the scaffold hides it at ${GOLDEN_TARGET_PLACEHOLDER} (the ride's goldenTarget; a kit ride's in its rides.ts); place it with npm run review -- --level ${id} until \`golden target: shootable\` is at least 0.8 s, after 5 s and before any boss's tell.`,
     `Variety: ${id}'s rows in docs/LEVEL-KIT.md's Variety table and its Planned table (none until a brief plans one; levelVariety.test.ts fails without them), with no boss mechanic, special mechanic or mid-run event another level has.`,
-    `#about: rewrite ${id}'s line in index.html once the world has its enemies and landmark.`,
+    `#about: rewrite ${id}'s line in index.html once the world has its enemies and landmark, and trim the section back under indexHtml.test.ts's 250 words.`,
     `docs/agents/STATE.md: a row for ${id}.`,
     `Prove it: node e2e/smoke.mjs --shard ${id}, twice (two clean runs set scene.${id} in budgets.json), then --steps pacing --levels ${id}, twice (sets pacing.${id}); look at the ride, enemy and combat shots. ${previous} now unlocks ${id}.`,
   ]
