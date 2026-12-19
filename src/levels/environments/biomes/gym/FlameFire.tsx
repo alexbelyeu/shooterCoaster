@@ -7,6 +7,7 @@ import { isCoarsePointer, useFbmOctaves, useHeatShimmer, useQualityProfile } fro
 import ParticleField from '../../shared/ParticleField'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { FLAME_EMBERS, buildFlameTongues, buildSmokePuffs, emberAnchor, fireFlicker, fireFootprint, fireHeights, shimmerColumn, smokeCount, tongueCount } from './flameFire'
+import { FIRE_RAIN } from './fireAlarm.hot'
 import { FIRE_FLICKER } from './grimeShader'
 
 const tongueVertex = /* glsl */ `
@@ -17,6 +18,7 @@ const tongueVertex = /* glsl */ `
   attribute vec4 aTongue; // phase, life (s), width, seed
   uniform float uTime;
   uniform float uFlicker;
+  uniform float uDouse;
   varying vec2 vUv;
   varying float vHeat;
   varying float vSeed;
@@ -39,9 +41,9 @@ const tongueVertex = /* glsl */ `
     vec3 centre = u * u * aStart.xyz + 2.0 * u * t * c + t * t * aEnd;
 
     // Grows from its root, then stretches thinner and taller as it rises and breaks off; the whole fire
-    // leaps and sinks with the light it throws (fireFlicker)
+    // leaps and sinks with the light it throws (fireFlicker); the sprinklers' rain beats it down (uDouse)
     float width = aTongue.z * (0.75 + 0.5 * seed) * smoothstep(0.0, 0.25, age) * (1.0 - 0.4 * age);
-    float height = width * (1.9 + 2.1 * age) * (0.7 + 0.35 * uFlicker);
+    float height = width * (1.9 + 2.1 * age) * (0.7 + 0.35 * uFlicker) * (1.0 - 0.7 * uDouse);
 
     // Facing the camera on every axis (#927), as long as the camera sees its vertical: upright from the side,
     // foreshortened to a round lick of fire as the coaster rolls over it and looks down into it
@@ -82,6 +84,7 @@ const tongueFragment = /* glsl */ `
   #include <fog_pars_fragment>
   uniform float uTime;
   uniform float uFlicker;
+  uniform float uDouse;
   varying vec2 vUv;
   varying float vHeat;
   varying float vSeed;
@@ -133,8 +136,8 @@ const tongueFragment = /* glsl */ `
     float density = smoothstep(0.0, 0.8, body) * (1.0 - smoothstep(0.5, 1.0, up - n * 0.3));
     // Tears apart higher up into separate wisps, softly
     density *= smoothstep(-soft, soft, n + fine * 0.5 + 0.6 - 0.6 * up * (0.5 + vAge));
-    // Fades in at its root, out as it burns away
-    density *= smoothstep(0.0, 0.15, vAge) * (1.0 - smoothstep(0.7, 1.0, vAge)) * vNear;
+    // Fades in at its root, out as it burns away or the rain puts it out
+    density *= smoothstep(0.0, 0.15, vAge) * (1.0 - smoothstep(0.7, 1.0, vAge)) * vNear * (1.0 - uDouse);
     // Nothing reaches the quad's edges; from the side its root grows out of a glow rather than starting on a line
     density *= smoothstep(1.0, 0.8, abs(x)) * smoothstep(1.0, 0.85, y) * smoothstep(0.0, mix(0.05, 0.2, vSide), y);
 
@@ -197,6 +200,7 @@ const smokeFragment = /* glsl */ `
   #include <fog_pars_fragment>
   uniform float uTime;
   uniform float uFlicker;
+  uniform float uDouse;
   varying vec2 vUv;
   varying float vAge;
   varying float vDark;
@@ -212,10 +216,10 @@ const smokeFragment = /* glsl */ `
     float density = clamp(1.0 - length(p) + n * 0.45, 0.0, 1.0);
     density = smoothstep(0.0, 0.7, density);
     density *= smoothstep(0.0, 0.15, vAge) * (1.0 - smoothstep(0.55, 1.0, vAge)) * vNear;
-    float alpha = density * 0.7 * vDark;
-    // Soot black, its underside lit orange by the fire while it is still low over it
+    float alpha = density * 0.7 * mix(vDark, 0.9, uDouse);
+    // Soot black, its underside lit orange by the fire while it is still low over it; doused, white steam
     vec3 lit = vec3(0.7, 0.25, 0.06) * uFlicker * (1.0 - smoothstep(0.0, 0.35, vAge)) * smoothstep(0.2, -0.6, p.y);
-    vec3 rgb = (vec3(0.1, 0.092, 0.085) + lit) * alpha;
+    vec3 rgb = (mix(vec3(0.1, 0.092, 0.085), vec3(0.6, 0.62, 0.64), uDouse) + lit) * alpha;
     #ifdef USE_FOG
       float fade = 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
       rgb *= fade;
@@ -231,6 +235,7 @@ const EMBER_ANCHOR = emberAnchor()
 const SHIMMER_COLUMN = shimmerColumn()
 const viewProjection = new THREE.Matrix4()
 const shimmerBounds = new Float32Array(5)
+const EMBER_GLOW = { value: 1 }
 const fogUniforms = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog)
 
 /** A unit quad to instance: the vertex shader places and sizes each copy. */
@@ -286,13 +291,15 @@ function smokeGeometry(): THREE.InstancedBufferGeometry {
  * The Flame burns (#520, #595, #599, #927): a few hundred soft tongues of flame rising off its top and the bevel up to it,
  * smoke rising off the crest, and embers (an anchored `ParticleField`), in three draw calls; its light on the hall
  * is the grime shader's, flickering with the `FIRE_FLICKER` this sets each frame; the air over it wavers through
- * the composer's `HeatShimmerEffect` (#627), which this aims each frame.
+ * the composer's `HeatShimmerEffect` (#627), which this aims each frame. The fire alarm's sprinklers douse it
+ * (`FIRE_RAIN`, #1881): the tongues die down, the smoke turns to steam, and the embers, the light and the shimmer go out.
  */
 export default function FlameFire() {
   const octaves = useFbmOctaves()
   const { particleScale } = useQualityProfile()
   const shimmer = useHeatShimmer()
   const shimmerStrength = useRef(0)
+  const flames = useRef<THREE.Group>(null)
   const tongues = useMemo(tongueGeometry, [])
   const smoke = useMemo(smokeGeometry, [])
   const tongueMaterial = useMemo(
@@ -302,7 +309,7 @@ export default function FlameFire() {
         fragmentShader: tongueFragment,
         // The cheaper path (low quality, touch): fewer octaves and no fine turbulence over them
         defines: octaves >= FULL_OCTAVES ? { FBM_OCTAVES: octaves, FINE_TURBULENCE: '' } : { FBM_OCTAVES: octaves },
-        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uFlicker: FIRE_FLICKER },
+        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uFlicker: FIRE_FLICKER, uDouse: FIRE_RAIN },
         transparent: true,
         depthWrite: false,
         // Premultiplied: the flame adds its light and dims what's behind it by its alpha
@@ -320,7 +327,7 @@ export default function FlameFire() {
         vertexShader: smokeVertex,
         fragmentShader: smokeFragment,
         defines: { FBM_OCTAVES: octaves },
-        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uFlicker: FIRE_FLICKER },
+        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uFlicker: FIRE_FLICKER, uDouse: FIRE_RAIN },
         transparent: true,
         depthWrite: false,
         blending: THREE.CustomBlending,
@@ -350,7 +357,10 @@ export default function FlameFire() {
     const t = clock.elapsedTime
     tongueMaterial.uniforms.uTime.value = t
     smokeMaterial.uniforms.uTime.value = t
-    FIRE_FLICKER.value = fireFlicker(t)
+    const fire = 1 - FIRE_RAIN.value
+    FIRE_FLICKER.value = fireFlicker(t) * fire
+    EMBER_GLOW.value = fire
+    if (flames.current) flames.current.visible = fire > 0
     // Low quality and touch: no shimmer in the composer, so nothing to aim
     if (!shimmer) return
 
@@ -365,7 +375,7 @@ export default function FlameFire() {
       HEAT_SHIMMER.shimmerRect.value.fromArray(shimmerBounds)
       HEAT_SHIMMER.shimmerNear.value = shimmerBounds[4]
     }
-    HEAT_SHIMMER.shimmerAmp.value = shimmerAmplitude(shimmerBounds[3] - shimmerBounds[1], strength)
+    HEAT_SHIMMER.shimmerAmp.value = shimmerAmplitude(shimmerBounds[3] - shimmerBounds[1], strength) * fire
     HEAT_SHIMMER.shimmerTime.value = t
   })
 
@@ -373,8 +383,10 @@ export default function FlameFire() {
     <>
       {/* Under the flames: the tongues' light adds over the smoke where they meet */}
       <mesh geometry={smoke} material={smokeMaterial} renderOrder={-1} />
-      <mesh geometry={tongues} material={tongueMaterial} />
-      <ParticleField preset={FLAME_EMBERS} anchor={EMBER_ANCHOR} />
+      <group ref={flames}>
+        <mesh geometry={tongues} material={tongueMaterial} />
+        <ParticleField preset={FLAME_EMBERS} anchor={EMBER_ANCHOR} dim={EMBER_GLOW} />
+      </group>
     </>
   )
 }
