@@ -2714,6 +2714,100 @@ async function repairCheck(page, id) {
 }
 
 /**
+ * The roost shot looks from this far (arc units) short of the roost's first cap, and this many of its bats must be on
+ * screen: the first two sleepers hang large under their caps there. From further back the drift's pitch and its sets'
+ * lanterns hide them, bunched in one aim circle.
+ */
+const ROOST_VIEW_BACK = 100
+const ROOST_ON_SCREEN = 2
+
+/**
+ * Bat roosts (#1610, #1994, level 10): runs the level on until a roost hangs, then puts the car `ROOST_VIEW_BACK` short of
+ * it, frozen for `<id>-roost.png`: every bat must hang asleep, drawn folded (mirrored, so the wing shader tucks its wings)
+ * and upside down, `ROOST_ON_SCREEN` or more on screen. Then a near miss (`nearMissRoost()`: a real shot past a sleeper,
+ * aimed at no bat) must wake the roost: every bat still alive drops, unfolds and swarms at the car (`<id>-roost-woken.png`).
+ * Only on a level with roosts.
+ */
+async function roostCheck(page, id) {
+  const before = await page.evaluate(() => window.__SC_TEST__.roosts())
+  if (before.roosts.length === 0) return { problems: [], result: null }
+  const problems = []
+  // On game time (`rideRate` 1, as the repair check), held the frame a roost hangs, in that same call (#1826); each bat
+  // must have posed once (drawn folded) so its spot is posted.
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.holdLevelTime = false
+    s.rideRate = 1
+  })
+  const hung = await page
+    .waitForFunction(() => {
+      const s = window.__SC_TEST__
+      const roost = s.roosts().roosts.find((r) => r.hung && r.bats.every((b) => b.folded))
+      if (!roost) return null
+      s.holdLevelTime = true
+      s.setTimeScale(0)
+      return { wave: roost.wave }
+    }, null, { timeout: 60000, polling: 'raf' })
+    .then((h) => h.jsonValue(), () => null)
+  const restore = () => page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.holdLevelTime = true
+    s.rideRate = null
+    s.setTimeScale(1)
+  })
+  if (!hung) {
+    const now = await page.evaluate(() => window.__SC_TEST__.roosts())
+    await restore()
+    return { problems: [`roost: no roost hung (${JSON.stringify(now)})`], result: { before, now } }
+  }
+  const { wave } = hung
+  await page.evaluate(([w, back]) => {
+    const s = window.__SC_TEST__
+    s.rideTo = s.roostView(w, back)
+  }, [wave, ROOST_VIEW_BACK])
+  await waitFrames(page, 4, { maxMs: 20000, pollMs: 100 })
+  const pick = (all, w) => all.roosts.find((r) => r.wave === w)
+  const asleepAt = pick(await page.evaluate(() => window.__SC_TEST__.roosts()), wave)
+  const image = await imageStats(page, await page.screenshot({ path: path.join(OUT, `${id}-roost.png`), timeout: SHOT_TIMEOUT }))
+  if (looksBlank(image)) problems.push('roost: the roost shot looks blank')
+  const unfolded = asleepAt.bats.filter((b) => !b.asleep || !b.folded || !b.hanging).length
+  if (unfolded) problems.push(`roost: ${unfolded} of wave ${wave}'s ${asleepAt.bats.length} bats not hanging asleep and folded in the roost shot`)
+  const seen = asleepAt.bats.filter((b) => b.ndc).length
+  if (seen < ROOST_ON_SCREEN) problems.push(`roost: ${seen} of wave ${wave}'s bats on screen in the roost shot (need ${ROOST_ON_SCREEN})`)
+  // The car holds still (`rideRate` 0) as game time runs on: each bat judges the shot on its next frame, from the camera it was aimed from.
+  const shot = await page.evaluate((w) => window.__SC_TEST__.nearMissRoost(w), wave)
+  await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.rideRate = 0
+    s.setTimeScale(1)
+  })
+  if (!shot) {
+    await restore()
+    problems.push(`roost: no near miss past wave ${wave}'s sleepers clear of every target`)
+    return { problems, result: { wave, asleepAt } }
+  }
+  // The wake runs `ROOST.wakeGap` apart nearest the shot first, then `ROOST.unfold` each: well inside 10 s of game time.
+  const woke = await page
+    .waitForFunction((w) => {
+      const s = window.__SC_TEST__
+      const roost = s.roosts().roosts.find((r) => r.wave === w)
+      if (!roost.bats.every((b) => b.dead || (b.woken && b.open && b.swarming && !b.folded && !b.hanging))) return false
+      s.setTimeScale(0)
+      return true
+    }, wave, { timeout: 30000, polling: 'raf' })
+    .then(() => true, () => false)
+  await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
+  const after = pick(await page.evaluate(() => window.__SC_TEST__.roosts()), wave)
+  if (woke) await page.screenshot({ path: path.join(OUT, `${id}-roost-woken.png`), timeout: SHOT_TIMEOUT })
+  await restore()
+  if (!woke) {
+    const still = after.bats.filter((b) => !b.dead && !(b.woken && b.open && b.swarming && !b.folded && !b.hanging)).length
+    problems.push(`roost: a near miss (${shot.miss.toFixed(0)} from a sleeper) left ${still} of wave ${wave}'s bats asleep, folded or not swarming (${JSON.stringify(after.bats)})`)
+  }
+  return { problems, result: { wave, shot, asleepAt, after } }
+}
+
+/**
  * The Hall of Mirrors (#1369, `TunnelSpec.mirror`): inside the tunnel, shoot one reflection (`shootReflection()`). Its panel
  * must shatter (`mirrors().shattered` 1) and the score must not move: a reflection is a decoy, not an enemy.
  * `<id>-mirror-shattered.png` shows the dark panel. Only on a level whose tunnel has mirrors (`mirrors().panels`).
@@ -6121,6 +6215,9 @@ async function run() {
     const repair = await repairCheck(page, id)
     problems.push(...repair.problems)
     stats.repair = repair.result
+    const roost = await roostCheck(page, id)
+    problems.push(...roost.problems)
+    stats.roost = roost.result
     const play = await playLevel(page, id, { frenzy, leaderboard: frenzy, online, shot: has('shot'), results: has('results'), share: has('share') })
       .finally(() => page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false }).catch(() => {}))
     problems.push(...play.problems)

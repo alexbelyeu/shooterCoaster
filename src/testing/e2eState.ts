@@ -13,6 +13,8 @@ import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { E2EBigScreen } from './hooks/bigScreen'
 import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
+import type { Roost, RoostBat } from '@/entities/enemies/batRoost'
+import type { ArcTable } from '@/track/arcLength'
 import { hashString } from '@/utils/rng'
 import type { SCTestApi } from './e2eHook'
 
@@ -294,6 +296,17 @@ export const e2eGeode = {
   mounted: false,
   /** The level seconds its crystal sang, or null. */
   sangAt: null as number | null,
+}
+
+/**
+ * Written by level 10's roosts (#1610, #1994) when the e2e flag is on; read through `roosts()`: each `roost` wave's roost
+ * (`EnemySpawner`, by wave index) with the track table its caps index, and the mesh each roosting bat is drawn through (`Bat.tsx`), whose world matrix the
+ * wing shader reads the fold from (mirrored: folded).
+ */
+export const e2eRoosts = {
+  byWave: null as ReadonlyMap<number, Roost> | null,
+  table: null as ArcTable | null,
+  seats: new Map<RoostBat, THREE.Object3D>(),
 }
 
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */
