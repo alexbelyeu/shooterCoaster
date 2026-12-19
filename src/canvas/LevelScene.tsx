@@ -164,14 +164,6 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     }
   }, [track])
 
-  // Level 8's rope bridge (#1417) stands only where a wave rides it, never in Boss Rush; its cut closes at the jump's booster.
-  const bridgeCloses = useMemo(() => {
-    if (bossOnly || !enemies.some((w) => w.bridge)) return undefined
-    const jump = track.mechanics?.find((m) => m.kind === 'jumpGap')
-    if (!jump) throw new Error(`${levelId}: a bridge wave needs the track's jump, whose booster closes the cut`)
-    return jump.boostFrom
-  }, [bossOnly, enemies, track, levelId])
-
   const curve = useMemo(() => createTrackCurve(track), [track])
 
   const trackDims = useMemo(() => getTrackDimensions(track), [track])
@@ -264,10 +256,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             darkSections={track.darkSections}
             weather={weather ?? undefined}
             seaArch={seaArch}
-            overgrowth={!bossOnly && config.overgrowth}
             moorings={!bossOnly && environment.moorings}
-            sluice={!bossOnly && !night && !!config.sluice}
-            ropeBridge={bridgeCloses}
             whale={environment.whale}
             maelstrom={environment.maelstrom}
             cloudParting={environment.cloudParting ? track : undefined}
@@ -275,6 +264,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             rogueWave={environment.rogueWave}
             mechanics={mechanics}
             waves={enemies}
+            trackParams={track}
             hasWater={environment.hasWater}
             hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}

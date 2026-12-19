@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { grassMean, grassTexels } from './grass'
 import {
   createLawnTerrainMaterial,
-  grassMean,
-  grassTexels,
   LAWN_MID_FADE,
   LAWN_MID_STRENGTH,
   LAWN_NEAR_FADE,
@@ -12,7 +11,7 @@ import {
   lawnDetailFade,
   lawnGrain,
   lawnTone,
-} from './grass'
+} from './lawn'
 
 const texels = grassTexels(512)
 const mean = grassMean(texels)

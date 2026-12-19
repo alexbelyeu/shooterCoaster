@@ -21,13 +21,14 @@ import {
   MASK_COUNT,
   MASK_SIZE,
   SHRINE,
-  type SluiceState,
+  createSluice,
   dryFront,
   gateOpen,
   glyphCentre,
   hitGate,
   maskCentre,
   maskId,
+  mountedSluice,
   resetSluice,
   shrineLive,
   shrinePoint,
@@ -83,10 +84,18 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
  * curtain. The gate's gold glyph is a bonus target (`kind: 'bonus'`, like Ring the Bell's pad) from the drop to the run in to
  * the falls; at `HITS_TO_SHUT` its slab grinds down, and `Features.tsx` runs the curtain dry from the lip (`dryFront`) and
  * `CurtainSplash` keeps its spray for water. Once the sheet is dry the shrine's wall lights gold and its masks are bonus
- * targets (`SHRINE_MASK`). It owns the run's `SluiceState`, which it resets on each run. Four draw calls: the slab, its
- * glyph, the shrine's wall and the masks (instanced); the static stone is in `Features.tsx`'s stone mesh (`sluiceStoneGeometry`).
+ * targets (`SHRINE_MASK`). It owns the run's `SluiceState`, which it resets on each run and publishes as `mountedSluice`.
+ * Four draw calls: the slab, its glyph, the shrine's wall and the masks (instanced); the static stone is in `Features.tsx`'s
+ * stone mesh (`sluiceStoneGeometry`). The `sluice` mechanic (`mechanics/sluice.ts`): the day ride only, not in Boss Rush.
  */
-export default function SluiceShrine({ sluice }: { sluice: SluiceState }) {
+export default function SluiceShrine() {
+  const sluice = useMemo(createSluice, [])
+  useEffect(() => {
+    mountedSluice.state = sluice
+    return () => {
+      mountedSluice.state = null
+    }
+  }, [sluice])
   const run = useMemo(() => {
     return {
       gateFoot: sluiceGateFoot(),

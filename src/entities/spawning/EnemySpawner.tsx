@@ -153,6 +153,8 @@ interface SpawnedEnemy {
   seat?: number
   /** Its wave's spotter (#1404, `EnemyWave.spotter`): carries the squad's searchlight. */
   spotter?: boolean
+  /** One of its wave's `carriers` (#1612): carries a spider clutch. */
+  carries?: boolean
 }
 
 interface Placed {
@@ -296,8 +298,8 @@ function generateEnemies(
     }
     if (wave.formation && wave.formation !== 'scatter') {
       formationSlots(wave.formation, wave.count, rng, wave.formationSpread).forEach((slot, i) => {
-        // A spotter wave's first member carries the searchlight (#1404): the V's point drone.
-        enemies.push({ ...next(), position: null, slot, trackside: null, ...base, spotter: wave.spotter && i === 0 })
+        // A spotter wave's first member carries the searchlight (#1404): the V's point drone; a toucan wave's first `carriers`, spider clutches (#1612).
+        enemies.push({ ...next(), position: null, slot, trackside: null, ...base, spotter: wave.spotter && i === 0, carries: i < (wave.carriers ?? 0) })
       })
       continue
     }
@@ -782,9 +784,11 @@ export default function EnemySpawner({
     // is also too far behind to fly back before the run ends (#1124).
     if (cleared.current || !bossBeaten.current || levelTime < nextClearCheck.current) return
     nextClearCheck.current = levelTime + 0.25
+    const t = rideProgress()
+    // Beaten over the tow, the run waits for the car to be set down on the rails, where the blimp lets go and crashes (#1890).
+    if (tow && t >= tow.from && t < tow.to) return
     const targets = getCollisionTargets()
     const eye = getThree().camera.position
-    const t = rideProgress()
     const eyeLift = Math.max(0, eye.y - trackTable.y[indexAtT(trackTable, t)])
     let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current.size)
     for (let i = 0; i < targets.length; i++) {
@@ -880,6 +884,7 @@ export default function EnemySpawner({
             bridge={placed.bridge}
             squad={squads.get(enemy.waveIndex)}
             spotter={enemy.spotter}
+            carries={enemy.carries}
             roost={roosts.get(enemy.waveIndex)}
             roostIndex={enemy.roostSlot}
             flock={flocks[enemy.waveIndex]}
