@@ -255,7 +255,7 @@ export const MANTA_MAT = withRim(new THREE.MeshStandardMaterial({
   metalness: 0,
   flatShading: true,
   side: THREE.DoubleSide,
-}), { color: '#ffe2a0', intensity: 0.55, power: 2.5 })
+}), { color: '#ffe2a0', intensity: 0.3, power: 3 })
 export const MANTA_GLOW_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(MANTA_EDGE).multiplyScalar(1.6), side: THREE.DoubleSide })
 
 /** Every live manta's body, inner wings, tips and glowing ends: four draw calls for the lot (two wings each). */

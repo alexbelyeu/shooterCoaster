@@ -10,6 +10,9 @@ export const RIPPLE = { rate: 0.55, inner: 0.24, tip: 0.42, lag: 1.1 } as const
 /** The tell: every `period` it rears up at the car for `show`, turning to it, nose up `pitch` so its gold belly faces it, `climb` higher. */
 export const TELL = { period: 4.2, show: 1.6, pitch: 1.25, climb: 45 } as const
 
+/** How far it leans its back toward the car while it glides (share of the turn that would face it square on). */
+export const LEAN = 0.6
+
 /** Its wings snapped down as it is shot (the shudder that starts its fold). */
 export const SHUDDER = { inner: -0.75, tip: -0.9 } as const
 

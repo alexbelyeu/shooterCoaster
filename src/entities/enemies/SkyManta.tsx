@@ -1,9 +1,9 @@
 import { useCallback, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
-import { GLIDE, SHUDDER, TELL, tellAt, turnToward, wingBeat } from './mantaGlide.hot'
+import { GLIDE, LEAN, SHUDDER, TELL, tellAt, turnToward, wingBeat } from './mantaGlide.hot'
 import {
   MANTA, MANTA_BODY_GEO, MANTA_FLEET, MANTA_GLOW_FLEET, MANTA_GLOW_GEO, MANTA_GLOW_MAT, MANTA_MAT, MANTA_TIP_FLEET,
   MANTA_TIP_GEO, MANTA_WING_FLEET, MANTA_WING_GEO,
@@ -13,6 +13,10 @@ import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
 
 const SCALE = 8
+const UP = new THREE.Vector3(0, 1, 0)
+const _toCar = new THREE.Vector3()
+const _lean = new THREE.Quaternion()
+const _unturn = new THREE.Quaternion()
 
 /** One wing: its hinge on the body, the tip's hinge on it, and its four meshes' fleet seats. */
 function useWing() {
@@ -57,6 +61,7 @@ export default function SkyManta(props: EnemyProps) {
     phase: rng(),
     hand: rng() < 0.5 ? -1 : 1,
   }))
+  const leanRef = useRef<THREE.Group>(null)
   const modelRef = useRef<THREE.Group>(null)
   const camera = useThree((s) => s.camera)
   const flee = useSlipAway(MANTA_SINK)
@@ -86,6 +91,12 @@ export default function SkyManta(props: EnemyProps) {
         model.rotation.y = turnToward(heading, toCar, tell)
         model.rotation.x = -TELL.pitch * tell
         model.rotation.z = GLIDE.bank * hand * (1 - tell)
+        // Seen from a little above, a flat manta is a sliver: it leans its back toward the car, less as it rears.
+        const lean = leanRef.current
+        if (lean) {
+          _toCar.subVectors(camera.position, mesh.position).normalize().applyQuaternion(_unturn.copy(model.quaternion).invert())
+          lean.quaternion.identity().slerp(_lean.setFromUnitVectors(UP, _toCar), LEAN * (1 - tell))
+        }
       }
       const w = wingBeat(time, phase * 2 * Math.PI, beat.current)
       pose(right, w.inner, w.tip)
@@ -102,9 +113,11 @@ export default function SkyManta(props: EnemyProps) {
   return (
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={SCALE} rotation-order="YXZ">
-        <mesh ref={bodyRef} geometry={MANTA_BODY_GEO} material={MANTA_MAT} />
-        <Wing wing={right} side={1} />
-        <Wing wing={left} side={-1} />
+        <group ref={leanRef}>
+          <mesh ref={bodyRef} geometry={MANTA_BODY_GEO} material={MANTA_MAT} />
+          <Wing wing={right} side={1} />
+          <Wing wing={left} side={-1} />
+        </group>
       </group>
     </EnemyBase>
   )
