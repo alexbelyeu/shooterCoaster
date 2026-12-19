@@ -7,7 +7,10 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { CART_LOOP, ORE_STAMP, hallFloor, lakeDepthShare } from './config'
-import { GHOST_SHIFT, catchArc, machineStart, shiftGhosts, shiftLanterns } from './ghostShift'
+import { barSection, compile } from '@/audio/scrim/score'
+import { GHOST_SHIFT, catchArc, machineStart, scoreMeter, shiftGhosts, shiftLanterns } from './ghostShift'
+import { STAMP_CLOCK, type StampClock, cartAngle, cartPlaces, cartYaw, headPhase, stampLift, stampLifts, tickStampClock } from './ghostShift.hot'
+import { scores } from './scores'
 import { shiftBell } from './mineLayout'
 import { STORYBOARD } from './mineTrack'
 
@@ -75,5 +78,74 @@ describe("level 10's Ghost Shift (#1411)", () => {
     }
     expect(offRails(ORE_STAMP.x, ORE_STAMP.z)).toBeGreaterThan(300)
     expect(lakeDepthShare(ORE_STAMP.x, ORE_STAMP.z)).toBeLessThan(0)
+  })
+})
+
+describe("the Ghost Shift's machines (#1825)", () => {
+  const meter = scoreMeter(scores.level10)
+
+  it("keeps level 10's own bar when no score plays, read from its score: a seven-eight at 176", () => {
+    const bar = barSection(compile(scores.level10))!
+    expect(meter.beats).toBe(bar.beats)
+    expect(meter.beatS).toBeCloseTo(bar.barDur / bar.beats, 9)
+    expect(meter).toEqual({ beatS: 60 / 176, beats: 7 })
+  })
+
+  it('rests each head on the ore, lifts it, holds it up and drops it back by the end of its bar', () => {
+    expect(stampLift(0)).toBe(0)
+    expect(stampLift(0.1)).toBe(0)
+    expect(stampLift(0.35)).toBeCloseTo(0.5, 9)
+    expect(stampLift(0.6)).toBe(1)
+    expect(stampLift(0.9)).toBe(1)
+    expect(stampLift(0.92)).toBe(1)
+    expect(stampLift(0.999)).toBeCloseTo(0, 1)
+    for (let u = 0; u < 1; u += 0.01) expect(stampLift(u)).toBeGreaterThanOrEqual(0)
+  })
+
+  it('lands the heads two eighths apart (2 + 2 + 3), all held up till the shift reaches the stamp', () => {
+    const out = new Float32Array(3)
+    stampLifts(-1, meter.beats, out)
+    expect([...out]).toEqual([1, 1, 1])
+    // Head k's bar starts (it drops onto the ore) 2k eighths into the stamp's bar
+    for (let head = 0; head < 3; head++) {
+      expect(headPhase(2 + (head * 2) / 7 + 0.001, head, 7)).toBeCloseTo(0.001, 9)
+      expect(headPhase(2 + (head * 2) / 7 - 0.001, head, 7)).toBeCloseTo(0.999, 9)
+    }
+    stampLifts(3, meter.beats, out)
+    expect(out[0]).toBe(0)
+  })
+
+  it('spaces the carts evenly round the loop, each heading along it', () => {
+    expect(cartAngle(0.3, 1) - cartAngle(0.3, 0)).toBeCloseTo(Math.PI, 9)
+    const out = new Float32Array(8)
+    for (let a = 0; a < Math.PI * 2; a += 0.37) {
+      cartPlaces(a, out)
+      const [x, z, c, s] = out
+      expect(((x - CART_LOOP.x) / CART_LOOP.rx) ** 2 + ((z - CART_LOOP.z) / CART_LOOP.rz) ** 2).toBeCloseTo(1, 5)
+      expect(c * c + s * s).toBeCloseTo(1, 5)
+      // A cart's +z (its nose) turned by its yaw lies along the ellipse's tangent
+      const yaw = cartYaw(a)
+      const tangent = [-CART_LOOP.rx * Math.sin(a), CART_LOOP.rz * Math.cos(a)]
+      expect(Math.sin(yaw) * tangent[1] - Math.cos(yaw) * tangent[0]).toBeCloseTo(0, 3)
+    }
+  })
+
+  it("pounds once a bar on one clock, never on the frame its clock switches, and carries on from the score's bar", () => {
+    const c: StampClock = { source: STAMP_CLOCK.none, offset: 0, bars: 0, bar: -1 }
+    expect(tickStampClock(c, STAMP_CLOCK.score, 4.9, false)).toBe(false)
+    expect(c.bar).toBe(-1)
+    expect(tickStampClock(c, STAMP_CLOCK.score, 4.95, true)).toBe(false)
+    expect(tickStampClock(c, STAMP_CLOCK.score, 5.02, true)).toBe(true)
+    expect(tickStampClock(c, STAMP_CLOCK.score, 5.5, true)).toBe(false)
+    // The score drops out (a pause, the boss's crossfade): the game's clock is elsewhere, but the stamp carries on
+    expect(tickStampClock(c, STAMP_CLOCK.game, 31.2, true)).toBe(false)
+    expect(c.bars).toBeCloseTo(5.5, 9)
+    expect(tickStampClock(c, STAMP_CLOCK.game, 31.6, true)).toBe(false)
+    expect(tickStampClock(c, STAMP_CLOCK.game, 31.75, true)).toBe(true)
+    expect(c.bars).toBeCloseTo(6.05, 9)
+    // The score comes back on another bar: snap to it, silently
+    expect(tickStampClock(c, STAMP_CLOCK.score, 90.4, true)).toBe(false)
+    expect(c.bars).toBe(90.4)
+    expect(tickStampClock(c, STAMP_CLOCK.score, 91.01, true)).toBe(true)
   })
 })

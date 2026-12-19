@@ -215,15 +215,12 @@ vShow *= abs(shiftGlow(aCatch));`,
 }
 
 /**
- * Set each frame: how far round its loop the first cart is, and the stamp's clock in bars (-1 held up, rusted, till the
- * shift reaches it). Its heads land a quarter of a bar apart (level 10's 2 + 2 + 3 eighths) and each rests, rises, holds and drops.
+ * Set each frame (`ghostShift.hot.ts`): each ghost cart's place on its loop, four floats a cart (x, z, its heading's
+ * cosine and sine, `cartPlaces`), and each stamp head's lift as a share of its drop (`stampLifts`).
  */
-export type MachineUniforms = { uAround: { value: number }; uStamp: { value: number } }
+export type MachineUniforms = { uCart: { value: Float32Array }; uLift: { value: Float32Array } }
 
 const f = (n: number) => n.toFixed(2)
-/** The stamp's bar in eighths (level 10's seven-eight), and how many eighths apart its heads land. */
-export const STAMP_BEATS = 7
-const STAMP_LAND = 2
 
 /**
  * The Ghost Shift's carts and stamp heads in one draw (#1411), each vertex moved by its `aPiece` so the scene keeps its
@@ -238,26 +235,23 @@ export function machinesMaterial(uniforms: MachineUniforms) {
     emissive: GHOST_GLOW,
     emissiveIntensity: 0.3,
   })
-  const { x, z, rx, rz, carts } = CART_LOOP
+  const { carts } = CART_LOOP
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <common>',
-      /* glsl */ `attribute float aPiece;\nuniform float uAround;\nuniform float uStamp;`,
+      /* glsl */ `attribute float aPiece;\nuniform vec4 uCart[${carts}];\nuniform float uLift[${ORE_STAMP.heads}];`,
     )
     shader.vertexShader = after(
       shader.vertexShader,
       '#include <begin_vertex>',
       /* glsl */ `if (aPiece < ${f(carts - 0.5)}) {
-  float a = aPiece * ${(Math.PI * 2 / carts).toFixed(5)} + uAround;
-  float yaw = atan(-${f(rx)} * sin(a), ${f(rz)} * cos(a));
-  float c = cos(yaw), s = sin(yaw);
-  transformed = vec3(c * transformed.x + s * transformed.z, transformed.y, c * transformed.z - s * transformed.x)
-    + vec3(${f(x)} + ${f(rx)} * cos(a), ${f(FLOOR_Y + 2)}, ${f(z)} + ${f(rz)} * sin(a));
+  vec4 p = uCart[int(aPiece + 0.5)];
+  transformed = vec3(p.z * transformed.x + p.w * transformed.z, transformed.y, p.z * transformed.z - p.w * transformed.x)
+    + vec3(p.x, ${f(FLOOR_Y + 2)}, p.y);
 } else {
-  float u = fract(uStamp - (aPiece - ${f(carts)}) * ${(STAMP_LAND / STAMP_BEATS).toFixed(4)});
-  transformed.y += ${f(ORE_STAMP.drop)} * (uStamp < 0.0 ? 1.0 : u < 0.92 ? smoothstep(0.1, 0.6, u) : 1.0 - pow((u - 0.92) / 0.08, 2.0));
+  transformed.y += ${f(ORE_STAMP.drop)} * uLift[int(aPiece - ${f(carts - 0.5)})];
 }`,
     )
   }

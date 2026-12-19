@@ -2,6 +2,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { roostSpec, type RoostSpec } from '@/entities/enemies/batRoost'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
+import { sampleAtOrAfter } from '@/track/setPieces'
 import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
@@ -133,17 +134,6 @@ function onLift(t: ArcTable, i: number): boolean {
   return Math.abs(t.x[i] - HEADFRAME.x) < 30 && t.z[i] >= HEADFRAME.z + 60 && t.y[i] > FLOOR_Y + 40
 }
 
-/** Arc sample at or after distance `s`. */
-function sampleAt(t: ArcTable, s: number): number {
-  let lo = 0
-  let hi = t.count - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (t.s[mid] < s) lo = mid
-    else hi = mid
-  }
-  return hi
-}
 
 /** The track's unit tangent at sample `i`, from its neighbours. */
 function tangent(t: ArcTable, i: number): V3 {
@@ -216,7 +206,7 @@ export function sideRailLine(t: ArcTable): SideRail {
   const line: V3[] = []
   const side: V3[] = []
   for (let s = from; s <= from + SIDE_RAIL.length; s += RAIL_STEP) {
-    const i = sampleAt(t, s)
+    const i = sampleAtOrAfter(t, s)
     const { right } = frameAt(t, i)
     const flat = Math.hypot(right[0], right[2]) || 1
     const r: V3 = [right[0] / flat, 0, right[2] / flat]
@@ -336,7 +326,7 @@ function cluster(rng: () => number, at: V3, up: V3, size: number, out: Crystal[]
 function geodeFacing(t: ArcTable): number {
   let i = 0
   while (i < t.count - 1 && Math.hypot(t.x[i] - SPIRE.x, t.z[i] - SPIRE.z) > 280) i++
-  const j = sampleAt(t, Math.max(0, t.s[i] - 450))
+  const j = sampleAtOrAfter(t, Math.max(0, t.s[i] - 450))
   return Math.atan2(t.z[j] - SPIRE.z, t.x[j] - SPIRE.x)
 }
 
@@ -420,7 +410,7 @@ function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
   const SPUR = { length: 320, offset: 90, gauge: 7 } as const
   for (const share of [0.02, 0.2, 0.24, 0.3, 0.84, 0.9, 0.96]) {
     if (carts.length >= 8) break
-    const i = sampleAt(t, share * t.length)
+    const i = sampleAtOrAfter(t, share * t.length)
     if (t.y[i] > FLOOR_Y + 60) continue
     const f = tangent(t, i)
     const fl = Math.hypot(f[0], f[2]) || 1

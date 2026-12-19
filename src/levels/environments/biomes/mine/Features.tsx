@@ -20,7 +20,9 @@ import { createRng } from '@/utils/rng'
 import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE } from './config'
 import { type BakedLight, buildCaveShell, buildGeode } from './caveShell'
 import { type MineLayout, mineLayout, mirrorY, mirrored, shiftBell } from './mineLayout'
-import { machineStart } from './ghostShift'
+import { machineStart, scoreMeter } from './ghostShift'
+import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
+import { scores } from './scores'
 import {
   beamMatrix,
   cartGeometry,
@@ -33,7 +35,7 @@ import {
   webMatrix,
   wheelGeometry,
 } from './mineGeometry'
-import { type MachineUniforms, POINT_KIND, STAMP_BEATS, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
+import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 420, strength: 5 } as const
@@ -49,8 +51,8 @@ const DRIP = { size: 0.07, color: new THREE.Color(0.55, 0.75, 0.85), cycle: 1.6,
 const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
 /** The cobwebs: dusty grey, half see-through. */
 const WEB = { color: 0xa8a4b4, opacity: 0.6, texels: 64 } as const
-/** The score's eighth when no score plays (level 10's, at 176). */
-const STAMP_EIGHTH_S = 60 / 176
+/** The stamp's beat when no score plays: level 10's own bar, from its score. */
+const STAMP_METER = scoreMeter(scores.level10)
 const STAMP_HEARD = 1600
 
 /**
@@ -158,7 +160,8 @@ function cobwebTexture(): THREE.DataTexture {
  * foot; the timber (sets, trestle, headframe and its chains, cart spurs, side rail, spilled ore: one instanced draw); the lanterns;
  * the crystal clusters (unlit, glowing in their own colours: the cavern's cold light) and their mirror in the lake; the
  * lake's misty surface; the sets' cobwebs; one draw of points (the lanterns' glow and its mirror, the drips); the ore
- * carts; the headframe's wheel and its pulleys. Nine draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
+ * carts, the headframe's wheel and its pulleys (one painted draw); the Ghost Shift's ghost carts and stamp heads, moved in
+ * their shader (`machinesMaterial`, `ghostShift.hot.ts`). Nine draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
  * On level 10 the geode's crystal sings (the `singingGeode` mechanic, #1413) and lights the crystals through their material's `GEODE_GLOW`.
  */
 export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
@@ -205,7 +208,9 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       'aCatch',
       new THREE.InstancedBufferAttribute(Float32Array.from([...layout.lanterns.map(() => -1), ...layout.shift.map((l) => l.catchS)]), 1),
     )
-    const machineUniforms: MachineUniforms = { uAround: { value: 0 }, uStamp: { value: -1 } }
+    const machineUniforms: MachineUniforms = { uCart: { value: new Float32Array(CART_LOOP.carts * 4) }, uLift: { value: new Float32Array(ORE_STAMP.heads) } }
+    cartPlaces(0, machineUniforms.uCart.value)
+    stampLifts(-1, STAMP_METER.beats, machineUniforms.uLift.value)
     const dot = buildDotTexture()
     const web = cobwebTexture()
     return {
@@ -271,7 +276,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     [assets],
   )
 
-  const clock = useRef({ ridden: -1, stampBar: -1 })
+  const clock = useRef({ ridden: -1, stamp: { source: STAMP_CLOCK.none, offset: 0, bars: 0, bar: -1 } as StampClock })
 
   useFrame(({ clock: frame, camera }) => {
     assets.uTime.value = frame.elapsedTime
@@ -281,17 +286,17 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const playing = useGameStore.getState().phase === 'playing'
     if (playing && c.ridden < shift.bell && ridden >= shift.bell) sfx().shiftBell()
     c.ridden = ridden
-    const { uAround, uStamp } = assets.machineUniforms
-    uAround.value = Math.max(0, ridden - shift.carts) * CART_LOOP.pace
-    // On the score's beat while it plays (the audio clock), on level 10's own beat otherwise.
+    const { uCart, uLift } = assets.machineUniforms
+    cartPlaces(Math.max(0, ridden - shift.carts) * CART_LOOP.pace, uCart.value)
+    // On the score's beat while it plays (the audio clock), on level 10's own beat otherwise (`tickStampClock`).
     const grid = isAudioReady() ? scrimPlayer()?.musicGrid() : null
-    const bars = (grid ? audioNow() - grid.origin : gameTime()) / (grid?.beatS || STAMP_EIGHTH_S) / STAMP_BEATS
-    const bar = ridden < shift.stamp ? -1 : Math.floor(bars)
-    if (playing && bar !== c.stampBar && c.stampBar >= 0 && Math.hypot(camera.position.x - ORE_STAMP.x, camera.position.z - ORE_STAMP.z) < STAMP_HEARD) {
+    const beats = grid?.beats ?? STAMP_METER.beats
+    const bars = grid ? (audioNow() - grid.origin) / grid.beatS / beats : gameTime() / STAMP_METER.beatS / beats
+    const lands = tickStampClock(c.stamp, grid ? STAMP_CLOCK.score : STAMP_CLOCK.game, bars, ridden >= shift.stamp)
+    if (playing && lands && Math.hypot(camera.position.x - ORE_STAMP.x, camera.position.z - ORE_STAMP.z) < STAMP_HEARD) {
       sfx().stampPound()
     }
-    c.stampBar = bar
-    uStamp.value = bar < 0 ? -1 : bars
+    stampLifts(c.stamp.bar < 0 ? -1 : c.stamp.bars, beats, uLift.value)
   })
 
   return (

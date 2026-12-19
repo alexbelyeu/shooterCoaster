@@ -100,7 +100,9 @@ export interface SfxEngine {
   cloudTear(): void
   /** Echo (#1410): a shot in the mine's dark pings, and the dark pings back. */
   echoPing(): void
+  /** The Ghost Shift (#1411): the shift bell as the drift opens into the cavern and the dead lanterns start catching. */
   shiftBell(): void
+  /** The ore stamp's heads pounding the ore once a bar on the score's beat, heard near the stamp (`ghostShift.hot.ts`). */
   stampPound(): void
   /** The Singing Geode (#1413): its crystal's hum, swelling as the car comes down the straight at it. */
   geodeHum(at: Placement | null): void
