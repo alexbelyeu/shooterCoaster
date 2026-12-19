@@ -289,11 +289,14 @@ const LEVELS: LevelConfig[] = [
     mechanics: {
       /** The corkscrew threads it (#865). */
       seaArch: true,
+      /** Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s). */
+      whale: { startSeconds: 11, lead: 4000, aim: 0.2 },
       /**
-       * Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s);
-       * then netted beside the glass tunnel, its floats a bonus to shoot (Free the Whale, #1380).
+       * Free the Whale (#1380): netted beside the glass tunnel, its floats a bonus to shoot. At the tunnel's corner, seen
+       * dead ahead from the splashdown, on its outside (where the track turns away), its centre 2 over the rails (the
+       * tunnel's floor is ~20 under the sea, the seabed ~20 under that).
        */
-      whale: { startSeconds: 11, lead: 4000, aim: 0.2, rescue: true },
+      whaleRescue: { at: 0.55, side: 1, offset: 45, up: 2 },
       /**
        * The Maelstrom (#1378): it opens as the car rolls through the sea arch, out in the lagoon to the left of the second
        * lift, in front of the rider from the lift to the fight run, and the Kraken's first tentacle rises out of its eye.

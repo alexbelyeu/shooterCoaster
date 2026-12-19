@@ -351,8 +351,21 @@ export interface WhaleBreachSpec {
   lead: number
   /** Turned off that heading (radians, toward the ride's left). */
   aim: number
-  /** Free the Whale (#1380): it also hangs in a ghost net beside the glass tunnel, its floats shot to free it (`whaleRescue.ts`). */
-  rescue?: true
+}
+
+/**
+ * Where Free the Whale's netted whale hangs (#1380, #1521, `biomes/ocean/whaleRescue.ts`): beside the track's first glass
+ * tunnel, so it is the same every run. Its size and floats are the whale's own (`RESCUE_LENGTH`, `FLOATS`).
+ */
+export interface WhaleRescueSpec {
+  /** Its place along the tunnel (0 entry, 1 exit). */
+  at: number
+  /** Which side of the ride: 1 right, -1 left. */
+  side: 1 | -1
+  /** Its centre this far from the rails, in plan. */
+  offset: number
+  /** Its centre this far above the rails. */
+  up: number
 }
 
 /**
