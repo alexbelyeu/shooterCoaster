@@ -65,6 +65,36 @@ export const GUARDIAN_DEFEAT = {
   tilt: 0.3,
 } as const
 
+/**
+ * Beaten with its head down across the rails (#2004): sinking or tipping forward there would bury the car riding in its
+ * throat, so it wrenches its head back along the rails, out from round the car, then topples back, away from the rider, and
+ * sinks, in view to the results (`BossSpec.endsRun`, `BOSS_KILL_HOLD_SECONDS` after the kill).
+ */
+export const GUARDIAN_THROAT_DEFEAT = {
+  /**
+   * World units it pulls its head back along the rails over `recoilS`: the throat's length, the car's ride on to the results
+   * and its face's overhang past its lips, with room over (`guardianThroat.test.ts` holds the rider's eye out of its stone).
+   */
+  recoil: 460,
+  recoilS: 0.6,
+  /** Then it topples back (radians, about its buried base) and sinks over `fallS`. */
+  tilt: 0.8,
+  sinkDepth: 600,
+  fallS: 1.6,
+} as const
+
+/** How far back along the rails its head has pulled, world units, `sinceDefeat` s after it was beaten head down. */
+export function throatRecoil(sinceDefeat: number): number {
+  if (sinceDefeat < 0) return 0
+  return GUARDIAN_THROAT_DEFEAT.recoil * smooth(clamp01(sinceDefeat / GUARDIAN_THROAT_DEFEAT.recoilS))
+}
+
+/** Its topple back and sink once its head is clear of the car, 0 to 1. */
+export function throatFall(sinceDefeat: number): number {
+  const { recoilS, fallS } = GUARDIAN_THROAT_DEFEAT
+  return smooth(clamp01((sinceDefeat - recoilS) / fallS))
+}
+
 /** Where it breaks, in its local frame: its head and its chest, each a burst of blocks and moss. */
 export const GUARDIAN_BREAK_POINTS: readonly (readonly [number, number, number])[] = [
   [0, GUARDIAN_BODY.head[1], 120],
@@ -73,6 +103,13 @@ export const GUARDIAN_BREAK_POINTS: readonly (readonly [number, number, number])
 
 /** Where the dust clouds burst, as shares of the way from it to the rider: the last one on the ride. */
 export const GUARDIAN_DUST_ALONG: readonly number[] = [0.55, 0.92]
+
+/**
+ * The same with its head pulled back off the rails, a few hundred units ahead (#2004): behind it (negative, past it from the
+ * rider), so it falls against the dust; a cloud between it and the rider that near would fill the view and hide it. As
+ * many as `GUARDIAN_DUST_ALONG` (the pool's count).
+ */
+export const GUARDIAN_THROAT_DUST_ALONG: readonly number[] = [-0.3, -0.7]
 
 /** Its own bursts at once on defeat, for the effects pool (`deathStyles.test.ts`). */
 export const GUARDIAN_DEFEAT_BURSTS = GUARDIAN_BREAK_POINTS.length + GUARDIAN_DUST_ALONG.length
@@ -214,8 +251,11 @@ export function stanceOffset(stance: GuardianStance, since: number): number {
   return -depth * (1 - smooth(t)) + (t < 1 ? Math.sin(since * 47) * shudder * (1 - t) : 0)
 }
 
-/** Where it breaks with its head down: round the car in its throat and out through its crown. */
+/**
+ * Where it breaks with its head down, as it has pulled it back off the rails (`GUARDIAN_THROAT_DEFEAT.recoilS`, #2004): out
+ * through the sides of its head, by its ear spools, so the bursts frame its face rather than hide it.
+ */
 export const GUARDIAN_THROAT_BREAK_POINTS: readonly (readonly [number, number, number])[] = [
-  [0, 430, 120],
-  [0, 760, 40],
+  [-230, 560, 60],
+  [230, 560, 60],
 ]

@@ -22,9 +22,9 @@ import {
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_THROAT_BREAK_POINTS, crumbleSink, crumbleTilt, guardianShut, heartOnBrow,
+  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, crumbleSink, crumbleTilt, guardianShut, heartOnBrow,
   heartRadius, jawAngle, leanTarget, nextStance, riseOffset,
-  slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, type GuardianStance,
+  slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, throatFall, throatRecoil, type GuardianStance,
 } from './guardianMotion.hot'
 import { guardianThroat } from './guardianThroat'
 
@@ -77,9 +77,10 @@ const RUBBLE: BossProjectileKind = {
  * Jungle Ruins finale (#1180): a carved stone colossus tears out of a buried temple dead ahead of the finale's straight
  * (`GUARDIAN_SITE`) and leans over the track. Shoot its gold glyphs, chest then eyes, each open only between its slams; the
  * rubble each slam hurls is a bonus kill. Swallowed (#1419): with its eyes broken it drops its head across the rails at the
- * straight's end (`guardianThroat.ts`) and the car rides into its mouth, its heart glowing in the back of its throat. Broken,
- * the head crumbles round the car; missed, it sinks away and rears up at its site, its heart on its brow. On defeat it
- * crumbles into the ground in a cloud of dust.
+ * straight's end (`guardianThroat.ts`) and the car rides into its mouth, its heart glowing in the back of its throat. Beaten
+ * there, it cracks round the car, wrenches its head back off the rails and topples back into the ground (#2004); missed, it
+ * sinks away and rears up at its site, its heart on its brow. Beaten standing, it crumbles into the ground. A cloud of dust
+ * rolls out over the ride either way, and the run ends on its fall (`endsRun`).
  */
 export default function TempleGuardian(props: BossProps) {
   const { id, groundFn, active, track } = props
@@ -189,19 +190,23 @@ export default function TempleGuardian(props: BossProps) {
       sim.lean += ((fighting && standing ? leanTarget(age, raise) : 0) - sim.lean) * (1 - Math.exp(-dt / GUARDIAN_LEAN.tau))
       root.scale.setScalar(GUARDIAN_SCALE)
       root.rotation.order = 'YXZ'
-      const lift = riseOffset(age) + stanceOffset(stance, since) + crumbleSink(sinceDefeat)
+      const lift = riseOffset(age) + stanceOffset(stance, since)
       if (down && throat) {
-        const pose = throat.pose
+        // Beaten head down, it pulls its head back off the rails from round the car before it topples and sinks (#2004).
+        const { pose, along } = throat
+        const back = throatRecoil(sinceDefeat)
+        const fall = throatFall(sinceDefeat)
         root.rotation.y = pose.yaw
-        root.rotation.x = pose.pitch
-        root.position.set(pose.x, pose.y + lift, pose.z)
+        root.rotation.x = pose.pitch - GUARDIAN_THROAT_DEFEAT.tilt * fall
+        root.position.set(pose.x + along[0] * back, pose.y + along[1] * back + lift - GUARDIAN_THROAT_DEFEAT.sinkDepth * fall, pose.z + along[2] * back)
       } else {
         root.rotation.y = sim.yaw
         root.rotation.x = sim.lean + crumbleTilt(sinceDefeat)
-        root.position.set(x, sim.ground + lift, z)
+        root.position.set(x, sim.ground + lift + crumbleSink(sinceDefeat), z)
       }
       if (mouthRef.current) mouthRef.current.visible = !down
-      if (throatRef.current) throatRef.current.visible = down && !sim.broke
+      // Its throat stays whole as it pulls back and falls: hidden, the head would be hollow round the rails.
+      if (throatRef.current) throatRef.current.visible = down
       // The throat's dark section (`jungleTrack.ts`) only while its head lies across the rails, whole: not where it stands
       // on (eyes unbroken or broken late), sank away (a miss) or crumbled ahead of the car (its heart shot from down the straight).
       DARK_GATE.value = sim.broke ? 0 : DARK_GATE.value + ((down ? 1 : 0) - DARK_GATE.value) * (1 - Math.exp(-dt / THROAT_DARK_TAU))
@@ -240,9 +245,9 @@ export default function TempleGuardian(props: BossProps) {
 
       rubble.step(dt, camera)
 
-      // Defeat: it cracks into blocks and moss (round the car in its throat, with its head down), then the dust of its fall
-      // rolls out over the ride.
-      if (!fighting && !sim.broke && sinceDefeat >= GUARDIAN_DEFEAT.breakS) {
+      // Defeat: it cracks into blocks and moss (head down, once it has pulled its head back off the rails), then the dust of
+      // its fall rolls out (over the ride, or behind its head where it fell from the rails).
+      if (!fighting && !sim.broke && sinceDefeat >= (sim.downAtDefeat ? GUARDIAN_THROAT_DEFEAT.recoilS : GUARDIAN_DEFEAT.breakS)) {
         sim.broke = true
         const points = sim.downAtDefeat ? GUARDIAN_THROAT_BREAK_POINTS : GUARDIAN_BREAK_POINTS
         for (const p of points) burst(_p.set(p[0], p[1], p[2]).applyMatrix4(root.matrixWorld), GUARDIAN_BREAK_DEATH_STYLE)
@@ -252,7 +257,7 @@ export default function TempleGuardian(props: BossProps) {
         sim.dusted = true
         if (sim.downAtDefeat) _from.set(B.head[0], B.head[1], B.head[2]).applyMatrix4(root.matrixWorld)
         else _from.set(x, sim.ground + 200, z)
-        for (const f of GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+        for (const f of sim.downAtDefeat ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
     },
     [camera, groundFn, heartKey, sim, rubble, throat, track],
