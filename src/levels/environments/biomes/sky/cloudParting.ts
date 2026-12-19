@@ -1,7 +1,7 @@
 import type { PartingTimes } from '@/levels/environments/shared/partingTimes'
 import { JUMP_GAP } from './config'
 
-// The clouds part (#1400), pure: level 9's mid-run twist (`environment.cloudParting`, timed by `shared/partingTimes.ts`).
+// The clouds part (#1400), pure: level 9's mid-run twist (`mechanics.cloudParting`, timed by `shared/partingTimes.ts`).
 // As the car lands the jump gap the wind tears the cloud sea open under the jump isles; the hole races outward and keeps widening until, by the corkscrew, every island the rest of the
 // run passes hangs over the drop. The cloud shader (`cloudSea.ts`) cuts it by `holeEdge`, the world below shows through
 // it (`GroundBelow.tsx`), and the test hook reports its radius.

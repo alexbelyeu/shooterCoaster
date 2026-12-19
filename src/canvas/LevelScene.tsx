@@ -255,8 +255,6 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             speeds={speeds}
             darkSections={track.darkSections}
             weather={weather ?? undefined}
-            moorings={!bossOnly && environment.moorings}
-            cloudParting={environment.cloudParting ? track : undefined}
             breakableSpans={spans}
             mechanics={mechanics}
             waves={enemies}

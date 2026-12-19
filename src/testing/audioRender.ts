@@ -318,7 +318,7 @@ function bedOf(engine: SfxEngine): SfxEngine {
 function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false): Plan {
   const biome = biomeOf(level)
   const p = scrim
-  const maelstrom = getLevelConfig(level)?.environment.maelstrom != null
+  const maelstrom = getLevelConfig(level)?.mechanics?.maelstrom != null
   const events: Plan['events'] = [{ t: p.SCORE_START_DELAY_S, name: `${level} music + wind${maelstrom ? ' + the Maelstrom opening' : ''}` }]
   const s = stem === 'music' ? silentSfx : stem === 'bed' ? bedOf(sfx) : sfx
   const place: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }

@@ -34,6 +34,7 @@ import {
   shipPose,
 } from './airshipRelease'
 import { crateId, shackleId } from './airshipIds'
+import { airshipGeometry, islandMaterial } from './skyGeometry'
 
 /** The fair's sign as the crates start falling. */
 const CARGO_LABEL = 'Cargo Away!'
@@ -70,8 +71,8 @@ function buildCrate(): THREE.BufferGeometry {
  * Slip the Moorings (#1399, `airshipRelease.ts`): the airship at the mooring mast on its three lines, each a brass shackle
  * the rider can shoot (`kind: 'prop'`) on the run into the corkscrew. With all three cut the ship swings free over the helix;
  * as its hold opens four raiders bail out on their kites (`joinEnemy`, `bailOutAt`) and eight crates fall on striped chutes
- * past the car, each a bonus target (`kind: 'bonus'`, hit like an enemy) in `maxScore` (`SLIP_THE_MOORINGS`). Without `active` (Boss Rush) it is the moored ship
- * alone. Two draws: the ship, whose geometry also carries the lines and shackles (rewritten in the ship's frame each frame,
+ * past the car, each a bonus target (`kind: 'bonus'`, hit like an enemy) in `maxScore` (`SLIP_THE_MOORINGS`). Without `active` it is the moored ship alone: Sky's
+ * Features moors it so on a run without the mechanic (Boss Rush). Two draws: the ship, whose geometry also carries the lines and shackles (rewritten in the ship's frame each frame,
  * so level 9's `scene` budget pays no extra object for them), and the crates (instanced).
  */
 export default function Moorings({ active, airship, material }: { active: boolean; airship: THREE.BufferGeometry; material: THREE.Material }) {
@@ -273,4 +274,11 @@ export default function Moorings({ active, airship, material }: { active: boolea
       {active && <instancedMesh ref={cratesRef} args={[assets.crate, assets.crateMat, CRATE_COUNT]} frustumCulled={false} visible={false} />}
     </>
   )
+}
+
+/** Slip the Moorings as level 9's mechanic (`mechanics/moorings.ts`): the rigged ship, with its own hull and paint. */
+export function SlipTheMoorings() {
+  const parts = useMemo(() => ({ airship: airshipGeometry(), material: islandMaterial() }), [])
+  useEffect(() => () => Object.values(parts).forEach((a) => a.dispose()), [parts])
+  return <Moorings active airship={parts.airship} material={parts.material} />
 }
