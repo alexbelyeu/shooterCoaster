@@ -93,6 +93,7 @@ motion module loads with its world. A Boss Rush loads the next stage's world whi
 every step marked **(script)** and prints the rest. `--dry-run` prints the plan and writes nothing; an id,
 biome or score that already exists is refused, so a second run changes nothing. The plan is pure in
 `scripts/newWorldPlan.mjs` (unit-tested); the templates are `scripts/new-world/`: the biome files in `{outdoor,interior}/`, the atmosphere / terrain / reverb entries in `<kind>/registrations.ts`, the postcard stub in `postcard.tsx`, all real TS that the build typechecks and lint checks.
+A fresh scaffold leaves `npm run build` green and every unit test but the ones its printed list names (#1972: the Variety rows, the `#about` length, the score twin, and for an interior the track corridor until the hall fits the ride).
 
 1. Read `.claude/skills/shooter-coaster-level-design` (track extent formula, enemy scaling,
    z-fighting, terrain-following) and `docs/art/ENEMIES.md` (style).
