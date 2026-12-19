@@ -3,10 +3,14 @@ import * as THREE from 'three'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { gameTime } from '@/core/gameClock'
 import type { Roost } from '@/entities/enemies/batRoost'
-import { e2eLevelTime, e2eRoosts } from '../e2eState'
+import { e2eLevelTime, e2eRoosts, waveProbe } from '../e2eState'
 import { _aim, _camDir, _fwd, _v, probe } from './shared'
 import { defineHook } from './defineHook'
 import type { SCTestApi } from '../e2eHook'
+
+/** `ROOST.unfold` and `ROOST.startle`, restated for the same reason as `lineMiss` (`roosts.test.ts` pins them to `batRoost.ts`). */
+export const ROOST_UNFOLD = 0.4
+export const ROOST_STARTLE = 170
 
 /**
  * `batRoost.hot.ts`'s `lineMiss`, restated: importing it would hoist that module (the roosting bat's, in the mine chunk) into
@@ -90,7 +94,7 @@ function readRoost(wave: number, roost: Roost, time: number): E2ERoost {
         asleep: isAsleep(b, time),
         dead: b.diedAt >= 0,
         woken: b.wakeAt >= 0 && time >= b.wakeAt,
-        open: b.wakeAt >= 0 && time >= b.wakeAt + e2eRoosts.unfold,
+        open: b.wakeAt >= 0 && time >= b.wakeAt + ROOST_UNFOLD,
         swarming: b.swarming,
         folded: !!seat && _m.setFromMatrix4(seat.matrixWorld).determinant() < 0,
         hanging: !!seat && _up.y < 0,
@@ -114,7 +118,7 @@ const NEAR_MISS_DIRS = [[1, 0], [-1, 0], [0, -1], [0, 1], [0.7, 0.7], [-0.7, 0.7
 const CLEAR = 1.5
 
 function nearMissRoost(api: SCTestApi, wave: number): { x: number; y: number; miss: number } | null {
-  const roost = e2eRoosts.byWave.get(wave)
+  const roost = waveProbe?.().roosts.get(wave)
   const camera = probe.camera
   if (!roost || !camera) return null
   const time = gameTime()
@@ -137,7 +141,7 @@ function nearMissRoost(api: SCTestApi, wave: number): { x: number; y: number; mi
         })
         if (!clear) continue
         const miss = Math.min(...sleepers.map((b) => lineMiss(b.x, b.y, b.z, ox, oy, oz, dx, dy, dz)))
-        if (miss >= e2eRoosts.startle / 2) continue
+        if (miss >= ROOST_STARTLE / 2) continue
         return api.fireShot(ndc[0], ndc[1]) ? { x: ndc[0], y: ndc[1], miss } : null
       }
     }
@@ -146,8 +150,8 @@ function nearMissRoost(api: SCTestApi, wave: number): { x: number; y: number; mi
 }
 
 function roostView(wave: number, back: number): number | null {
-  const roost = e2eRoosts.byWave.get(wave)
-  const table = e2eRoosts.table
+  const roost = waveProbe?.().roosts.get(wave)
+  const table = waveProbe?.().table
   if (!roost?.caps.length || !table) return null
   const at = table.s[roost.caps[0]] - back
   let i = roost.caps[0]
@@ -160,7 +164,7 @@ export default defineHook({
     roosts: () => {
       const time = gameTime()
       const roosts: E2ERoost[] = []
-      e2eRoosts.byWave.forEach((roost, wave) => roosts.push(readRoost(wave, roost, time)))
+      waveProbe?.().roosts.forEach((roost, wave) => roosts.push(readRoost(wave, roost, time)))
       return { levelTime: e2eLevelTime, roosts }
     },
     nearMissRoost: (wave: number) => nearMissRoost(api, wave),

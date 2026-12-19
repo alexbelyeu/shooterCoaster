@@ -183,6 +183,9 @@ export interface WaveProbe {
   levelTime: number
   due: number | null
   lastTick: number | null
+  /** Level 10's roosts by wave index, and the track table their caps index (#1994). */
+  roosts: Map<number, Roost>
+  table: ArcTable | null
 }
 export let waveProbe: (() => WaveProbe) | null = null
 export function registerE2EWaves(probe: typeof waveProbe) {
@@ -299,17 +302,11 @@ export const e2eGeode = {
 }
 
 /**
- * Level 10's roosts (#1610, #1994), written under the e2e flag: `byWave` by `EnemySpawner` (each `roost` wave's roost, by wave index)
- * with the track `table` its caps index, `seats` by `Bat.tsx` (the mesh each roosting bat is drawn through, whose world matrix the wing
+ * Level 10's roosts (#1610, #1994), written under the e2e flag: `seats` by `Bat.tsx` (the mesh each roosting bat is drawn through, whose world matrix the wing
  * shader reads the fold from). Read through `roosts()`.
  */
 export const e2eRoosts = {
-  byWave: new Map<number, Roost>(),
-  table: null as ArcTable | null,
   seats: new Map<RoostBat, THREE.Object3D>(),
-  /** `ROOST.unfold` and `ROOST.startle`, written by `Bat.tsx` (the e2e hook can't import `batRoost.ts` without hoisting it into the shared chunks). */
-  unfold: 0,
-  startle: 0,
 }
 
 /** Written by `shared/ParticleField.tsx` when the e2e flag is on; read through `particles()`. */

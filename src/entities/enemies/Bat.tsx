@@ -55,8 +55,6 @@ export default function Bat(props: EnemyProps) {
     const seat = meshRef.current
     if (!isE2E || !bat || !seat) return
     e2eRoosts.seats.set(bat, seat)
-    e2eRoosts.unfold = ROOST.unfold
-    e2eRoosts.startle = ROOST.startle
     return () => {
       e2eRoosts.seats.delete(bat)
     }

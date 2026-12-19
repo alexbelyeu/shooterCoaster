@@ -6,8 +6,6 @@
  * `batRoost.hot.ts`; this half makes a roost; `entities/spawning/roost.ts` hangs it. Pure: no React, three.js or DOM.
  */
 
-
-
 /** `Bat.tsx` draws its model at this size, before an `EnemyProps.scale`. */
 export const BAT_MODEL_SCALE = 8
 
