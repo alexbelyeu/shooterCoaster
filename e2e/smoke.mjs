@@ -2355,6 +2355,10 @@ const STREAK_FLOOR = 0.05
 /** Most game time (s) one frame rides in the speed step, well inside level 1's top-speed stretch (0.85+ for over a second). */
 const SPEED_STEP_MAX = 0.25
 
+/** Game seconds `rideFast` holds a point for: past `rideFastest`'s 1.5 s lead and the rig's ease-in, and at most while it still speeds up. */
+const SPEED_HOLD_MIN = 2.5
+const SPEED_HOLD_MAX = 4
+
 /** Track fractions the speed check tries for its banked fast section. */
 const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
 
@@ -2368,12 +2372,16 @@ const SPEED_SCAN = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]
  * The fastest frame is the page's own record (`cameraWeight.peak`, reset with the jump in one evaluate so no frame comes
  * between them), not the polls': polls a second or more apart on a slow runner stepped over level 1's short top-speed
  * stretch, every reading 0.70 or less (#1929). The hold goes on while that record still climbs.
+ * The hold is measured in game time (`rideClock`), not wall time: `rideFastest` starts 1.5 s of game time before the top
+ * speed, and a wall-clock hold on a runner drawing a few frames a second stopped short of it, the whole scan at 0.76 or
+ * less (#1985).
  */
 async function rideFast(page, fraction) {
-  await page.evaluate((f) => {
+  const clock0 = await page.evaluate((f) => {
     const api = window.__SC_TEST__
     api.rideTo = f
     Object.assign(api.cameraWeight.peak, { speed: 0, streaks: 0, roll: 0 })
+    return api.rideClock
   }, fraction)
   const start = Date.now()
   const f0 = await getFrames(page)
@@ -2384,7 +2392,7 @@ async function rideFast(page, fraction) {
   while (Date.now() - start < 20000) {
     await page.evaluate(() => { window.__SC_TEST__.rideSpeed = 1 })
     await page.waitForTimeout(250)
-    const now = await page.evaluate(() => ({ frames: window.__SC_TEST__.frames, w: window.__SC_TEST__.cameraWeight }))
+    const now = await page.evaluate(() => ({ frames: window.__SC_TEST__.frames, clock: window.__SC_TEST__.rideClock, w: window.__SC_TEST__.cameraWeight }))
     w = now.w
     // Judged over polls with frames drawn in between: on a throttled page a poll can see none.
     if (now.frames - last.frames < 2) continue
@@ -2393,8 +2401,8 @@ async function rideFast(page, fraction) {
     if (now.frames - f0 < 3) continue
     bank = Math.max(bank, Math.abs(w.roll))
     if (!top || w.speed > top.speed) top = w
-    // At most 4 s: a point still speeding up after that is a long climb, and longer holds run the level clock out.
-    if (Date.now() - start >= (climbing ? 4000 : 1500)) break
+    // At most 4 s: a point still speeding up after that is a long climb.
+    if (now.clock - clock0 >= (climbing ? SPEED_HOLD_MAX : SPEED_HOLD_MIN)) break
   }
   const best = top ?? w
   const { peak } = w
