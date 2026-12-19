@@ -2,8 +2,8 @@ import type { ArcTable } from '@/track/arcLength'
 import { tAtDistance } from '@/track/arcLength.hot'
 import type { TrackParams } from '@/types/level'
 
-// When a level's clouds part (#1400, `environment.cloudParting`), pure and biome-free: the sky's Features work it out from the
-// running level's own ride (`LevelScene` hands them its track) and open the hole (`biomes/sky/cloudParting.ts`).
+// When a level's clouds part (#1400, `mechanics.cloudParting`), pure and biome-free: the sky's `PartingClouds` works it out from the
+// running level's own ride (`MechanicProps.trackParams`) and opens the hole (`biomes/sky/cloudParting.ts`).
 
 /** When it tears and when it is full, as the ride's track parameter (`rideProgress`). */
 export interface PartingTimes {

@@ -95,7 +95,7 @@ describe('Slip the Moorings on level 9’s ride', () => {
   }
 
   it('has the moorings', () => {
-    expect(level.environment.moorings).toBe(true)
+    expect(level.mechanics?.moorings).toBe(true)
   })
 
   it('centres the helix where the ship drifts', () => {
