@@ -209,7 +209,8 @@ with no span to break fails the step) and rides onto it, `level9-boss-pass-84.pn
 kill ends the run (`endsRun`, #1498: the results come up 2 s of level time after it), so through the defeat the step holds
 the level timer (`holdLevelTime`, put back as it found it), so `level9-boss-down.png` and the defeat's checks still see the run.
 Every boss must fit its fight window (#452: the boss arrives at 40 s of the 60 s run): the game seconds it moved before
-each phase was on screen plus every weak point's hp at 2 hits a second must be ≤ 20 s (`fight` on the summary line).
+each phase was on screen plus every weak point's hp at 2 hits a second must be ≤ 20 s (`fight` on the summary line), or
+the check's `fightSeconds` when its level brings the boss earlier (level3's Kraken at 38 s: 22 s; `bossChecks.test.ts` holds it to `bossAt`).
 When level1 is in the run, a `pickup` step checks its 2–4 weapon pickups (`pickups()`), parks the coaster behind the first
 (spread) with time frozen and shoots it with a real bullet: `weaponState()` must report the spread gun, the next pull must
 count 3 shots and draw 3 bullets, and `level1-pickup.png` holds the tinted tracer with the `.hud-weapon` badge clear of the HUD;

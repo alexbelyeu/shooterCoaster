@@ -3237,18 +3237,12 @@ async function pacingCheck(page, id) {
 }
 
 /**
- * #452: a boss fight lasts from its arrival to the end of the run (`pacing.ts`: 20 s of 60). The boss step proves a
+ * #452: a boss fight lasts from its arrival to the end of the run (`pacing.ts`: 20 s of 60; a check's `fightSeconds` when its
+ * level brings the boss earlier). The boss step proves a
  * player hitting `BOSS_HITS_PER_SECOND` (a 60 ms blaster fires ~16 shots a second) clears it in that window: the game
  * seconds the boss moved before each phase was on screen, plus every weak point's hp at that rate.
  */
 const BOSS_HITS_PER_SECOND = 2
-/**
- * Levels whose boss step may take longer than `BOSS_FIGHT_SECONDS` (#2075): the Kraken's eye holds 15 hp so the review's
- * player needs the 12 s a fight is held to (`bossSecondsMin`); with its four pads that is 31 hp, 21.5 s in this step
- * (6 s of settling + 31 hp at 2 hits a second). Lowering the eye to 12 hp fits the 20 s but the review then beats it in 11.3 s.
- * Its real run is 60 s with the boss arriving at 38 s, so the fight is not cut short at 20 s the way the step's rule assumes.
- */
-const BOSS_FIGHT_SECONDS_BY_LEVEL = { level3: 22 }
 /** Game seconds a `stepBoss` step moves the boss, and how far past its `seconds` it may go looking for `ready`. */
 const BOSS_STEP = 0.25
 const BOSS_STEP_EXTRA_S = 20
@@ -3330,7 +3324,7 @@ const BOSS_BULLET_STEP = 0.25
 const BOSS_BULLET_FRAMES = 5 / BOSS_BULLET_STEP
 
 async function bossCheck(page, check) {
-  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, openShot = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [], handoff = null } = check
+  const { level, minWidthFrac, weakPoints, firstPhase, lastPhase, midShot, minOnScreen, settleS, midSettleS, minProjectiles = 0, midPhases = 0, midShots = [], rideTo = null, summonAt = null, lastRideTo = null, openShot = null, passShots = [], breakAt = [], lastShot = null, killCam = false, holdLevelTime = false, ram = null, towShots = [], handoff = null, fightSeconds = BOSS_FIGHT_SECONDS } = check
   const problems = []
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
@@ -3574,9 +3568,8 @@ async function bossCheck(page, check) {
   if (inside && !inside.exposed.some((e) => e.onScreen && lastPhase.includes(e.id)))
     problems.push(`from inside at track ${lastShot.at} the last phase [${lastPhase}] is not on screen ([${inside.exposed.map((e) => `${e.id}${e.onScreen ? '' : ' off'}`)}])`)
   if (ram !== null && ramHeldAfter === null) problems.push(`the freed whale never rammed the Kraken within ${1 + BOSS_STEP_EXTRA_S} s under the sea (${level}-boss-ram.png)`)
-  const fightWindow = BOSS_FIGHT_SECONDS_BY_LEVEL[level] ?? BOSS_FIGHT_SECONDS
-  if (!(result.fightSeconds <= fightWindow))
-    problems.push(`the fight takes ${result.fightSeconds.toFixed(1)} s at ${BOSS_HITS_PER_SECOND} hits a second (${hits} hp, on screen after ${settled} + ${surfaced} s): over its ${fightWindow} s window`)
+  if (!(result.fightSeconds <= fightSeconds))
+    problems.push(`the fight takes ${result.fightSeconds.toFixed(1)} s at ${BOSS_HITS_PER_SECOND} hits a second (${hits} hp, on screen after ${settled} + ${surfaced} s): over its ${fightSeconds} s window`)
   const firstPrefixes = [firstPhase].flat()
   if (!result.exposedAtStart.length || result.exposedAtStart.some((id) => !firstPrefixes.some((p) => id.startsWith(p))))
     problems.push(`at arrival the exposed weak points are [${result.exposedAtStart}] (want only ${firstPrefixes.join('* / ')}*)`)

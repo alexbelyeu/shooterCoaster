@@ -9,6 +9,7 @@ import { GUARDIAN_DIVE } from '@/entities/bosses/guardianMotion.hot'
 import { guardianThroat } from '@/entities/bosses/guardianThroat'
 import { SINKHOLE } from '@/entities/bosses/scorpionSinkhole'
 import { BOSS_CHECKS } from './bossChecks.mjs'
+import { BOSS_FIGHT_SECONDS } from './pacingMetric.mjs'
 
 /** Seconds after the boss's arrival the step may ride to: the face-off her level's track keeps her in view for (gymTrack.test.ts). */
 const FACE_OFF_SECONDS = 4
@@ -86,4 +87,15 @@ describe('the boss step rides to its boss (#769)', () => {
     expect(check.lastRideTo).toBeGreaterThanOrEqual(SINKHOLE.diveFromT)
     expect(secondsAt(lapFractions('level2'), check.lastRideTo!)).toBeLessThanOrEqual(RUN_SECONDS)
   })
+})
+
+describe("the boss step's fight window (#2082)", () => {
+  it.each(BOSS_CHECKS.map((c) => [c.level, (c as { fightSeconds?: number }).fightSeconds ?? BOSS_FIGHT_SECONDS] as const))(
+    '%s: a fight of %d s fits between its boss arriving and the run ending',
+    (level, seconds) => {
+      const boss = shippedLevel(level).boss
+      expect(boss).toBeDefined()
+      expect(seconds).toBeLessThanOrEqual(RUN_SECONDS - boss!.at)
+    },
+  )
 })

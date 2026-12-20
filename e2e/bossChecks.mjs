@@ -26,6 +26,8 @@
  * the tow's line and the boss stepped onto its place there (a long jump leaves it lagging), then to `at` past the tow's end and
  * the boss stepped until it lets go of the car (`<level>-<name>.png`) and on until it crashes, then `<level>-boss-down.png`,
  * which must have its centre in the view.
+ * `fightSeconds`: the seconds from the boss's arrival to the run's end (`RUN_SECONDS` less its level's `bossAt`) the step's
+ * fight must fit, when not `BOSS_FIGHT_SECONDS` (the Kraken comes at 38 s of 60, #2082). `bossChecks.test.ts` holds it to the level.
  * `lastShot`: `{ at, name }`, the track fraction ridden to after `midShot` for the last phase's hits, shot as `<level>-<name>.png`
  * with the last phase on screen (the Guardian's heart from inside its throat, #1419), so the kill and its burst come there.
  * `breakAt`: track fractions whose breakable span (#1498) the step breaks before its pass shots, as a rock landing there does.
@@ -50,7 +52,7 @@ export const BOSS_CHECKS = [
     // go, and the crash beside the track.
     handoff: { settleAt: 0.931, at: 0.937, name: 'tow-release' } },
   { level: 'level2', minWidthFrac: 0.15, weakPoints: 7, firstPhase: ['claw-', 'tail-'], lastPhase: ['stinger'], midShot: 'boss-stinger', minOnScreen: 4, settleS: 2, midSettleS: 4, lastRideTo: 0.886 },
-  { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622 },
+  { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622, fightSeconds: 22 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },
   // The Titan's midSettleS covers his dive (`SURGE.diveS`, 0.8 s) and the crest rearing (`riseS`, 1 s), #1781.
   { level: 'level5', minWidthFrac: 0.15, weakPoints: 4, firstPhase: ['vent-', 'heart'], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 3, settleS: 3, midSettleS: 2, rideTo: 0.795 },
