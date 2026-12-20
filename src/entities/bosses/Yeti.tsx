@@ -29,7 +29,7 @@ import type { Point3 } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
-  YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, carLoad, climbing, createBoard, pointAtLoopDistance, seatOf, stagger,
+  YETI_BOARD, boardClimb, boardHit, boardLand, boundAt, carAhead, carLoad, climbing, createBoard, landJolt, pointAtLoopDistance, seatOf, stagger,
   toppleAside, type Bound, type Topple,
 } from './yetiBoard.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -54,7 +54,7 @@ const _ndc = new THREE.Vector3()
 const _car = new THREE.Object3D()
 const _at: Point3 = { x: 0, y: 0, z: 0 }
 const _ahead: Point3 = { x: 0, y: 0, z: 0 }
-const BOARD_TRAUMA = [0.35, 400] as const
+const BOARD_TRAUMA = [0.5, 450] as const
 const KNOCK_TRAUMA = [0.15, 200] as const
 const _heading = { yaw: 0, pitch: 0 }
 
@@ -72,13 +72,13 @@ function placeOnTrain(track: BossProps['track'], rideS: number, car: number): { 
 
 /**
  * The train's cars ahead of the rider's seat, on the track by ride distance; the one the Yeti stands on (`seat`, -1 off the
- * train) sinks under its weight and rocks.
+ * train) sinks under its weight and rocks; the front car slams down `jolt` more as it lands there.
  */
-function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS: number, seat: number, age: number): void {
+function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS: number, seat: number, jolt: number, age: number): void {
   for (let c = 0; c < YETI_BOARD.cars; c++) {
     const h = placeOnTrain(track, rideS, c)
     const load = seat < 0 ? 0 : carLoad(seat, c)
-    _car.position.set(_at.x, _at.y - YETI_BOARD.dip * load, _at.z)
+    _car.position.set(_at.x, _at.y - YETI_BOARD.dip * load - (c === 0 ? jolt : 0), _at.z)
     _car.rotation.set(h.pitch, h.yaw, YETI_BOARD.rock * load * Math.sin(age * 6), 'YXZ')
     _car.updateMatrix()
     cars.setMatrixAt(c, _car.matrix)
@@ -193,6 +193,7 @@ export default function Yeti(props: BossProps) {
       boardAt: -1,
       fromY: 0,
       landed: false,
+      landedAt: -1,
       board: createBoard(),
       bound: { t: 0, lift: 0, scale: 1 } as Bound,
       /** Its roar windows aboard, counted as they open. */
@@ -272,7 +273,7 @@ export default function Yeti(props: BossProps) {
   )
 
   const move = useCallback(
-    ({ root, parts, state, dt, age, sinceDefeat, retract, scaleHits }: BossFrame) => {
+    ({ root, parts, state, dt, age, sinceDefeat, retract, scaleHits, scaleDefeatBurst }: BossFrame) => {
       const limbs = limbsRef.current
       const cars = carsRef.current
       const head = headRef.current
@@ -297,9 +298,11 @@ export default function Yeti(props: BossProps) {
       const boarding = sim.boardAt >= 0
       if (boarding && !sim.landed && age - sim.boardAt >= YETI_BOARD.boundS) {
         sim.landed = true
+        sim.landedAt = age
         boardLand(sim.board, age)
         eventBus.emit(CAMERA_TRAUMA_EVENT, BOARD_TRAUMA[0], BOARD_TRAUMA[1])
       }
+      if (sim.landed && fighting) boardClimb(sim.board, age)
       const chestHp = weakPointHp(state, 'chest')
       if (chestHp < sim.chestHp) {
         sim.chestHitAt = age
@@ -313,9 +316,8 @@ export default function Yeti(props: BossProps) {
       if (roaring !== sim.roaring) {
         sim.roaring = roaring
         eventBus.emit(AURORA_INTENSITY_EVENT, roaring ? AURORA_ROAR : AURORA_DEFAULT_INTENSITY)
-        // Aboard, a roar it got through untouched lets it climb a car closer.
+        // Aboard, each roar window knocks it back once (`boardHit`).
         if (boarding && roaring) sim.window += 1
-        else if (sim.landed && fighting) boardWindowEnd(sim.board, sim.window, age)
       }
       retract('chest', chestRetracted(lastPhase, roarT))
 
@@ -378,6 +380,7 @@ export default function Yeti(props: BossProps) {
       let lean = 0
       let climb = 0
       let seat = -1
+      let jolt = 0
       if (boarding && !fighting) {
         if (!sim.toppling) {
           sim.toppling = true
@@ -390,25 +393,26 @@ export default function Yeti(props: BossProps) {
         z = _at.z - Math.sin(h.yaw) * tp.out
         const baseY = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip
         y = baseY + (groundFn(x, z) - 2 - baseY) * tp.drop
-        scale = sim.landed ? YETI_BOARD.scale : sim.bound.scale * YETI_STAND.scale ** (1 - sim.bound.t)
+        scale = sim.landed ? YETI_BOARD.scale : sim.bound.scale
       } else if (boarding && !sim.landed) {
-        const b = boundAt(sim.bound, age - sim.boardAt)
+        const b = boundAt(sim.bound, age - sim.boardAt, YETI_STAND.scale)
         placeOnTrain(track, rideS, 0)
         x = sim.fromX + (_at.x - sim.fromX) * b.t
         z = sim.fromZ + (_at.z - sim.fromZ) * b.t
         y = Math.max(sim.fromY + (_at.y + YETI_BOARD.carTop - sim.fromY) * b.t, groundFn(x, z)) + b.lift
-        // It shrinks from its size on the ridge to the brute on the car.
-        scale = b.scale * YETI_STAND.scale ** (1 - b.t)
+        scale = b.scale
         // Its chest is hit at its true size on the ridge, growing to `hitScale` times it as it lands.
         scaleHits(scale * (1 + (YETI_BOARD.hitScale - 1) * b.t))
       } else if (boarding) {
         seat = seatOf(sim.board, age)
+        jolt = landJolt(age - sim.landedAt)
         placeOnTrain(track, rideS, seat)
         x = _at.x
         z = _at.z
-        y = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip
+        y = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip - jolt * carLoad(seat, 0)
         scale = YETI_BOARD.scale
         scaleHits(scale * YETI_BOARD.hitScale)
+        scaleDefeatBurst(scale)
         climb = climbing(sim.board, age)
         lean = 0.5 * climb - 0.45 * stagger(sim.board, age)
       } else scaleHits(scale)
@@ -430,7 +434,7 @@ export default function Yeti(props: BossProps) {
       sim.x = x
       sim.y = y
       sim.z = z
-      placeTrain(cars, track, rideS, seat, age)
+      placeTrain(cars, track, rideS, seat, jolt, age)
       if (isE2E) e2eBoss.aboard = sim.landed && fighting ? Math.round(seatOf(sim.board, age)) : null
       if (!sim.placed) {
         sim.placed = true

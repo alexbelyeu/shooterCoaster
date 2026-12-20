@@ -138,7 +138,7 @@ export const YETI: BossSpec = {
   weakPoints: [
     yetiFist('fist-l'),
     yetiFist('fist-r'),
-    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 9, score: 0, phase: 1 },
+    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 10, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
   arriveOnRide: true,

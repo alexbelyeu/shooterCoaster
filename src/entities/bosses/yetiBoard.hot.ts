@@ -3,38 +3,51 @@ import { clamp01, smooth } from './bossCycle.hot'
 
 /**
  * The Yeti Boards (#1385): its fists broken, it bounds off its ridge across the floes and leaps onto the front car of the
- * train, then hauls itself back along the cars at the rider. Pure and allocation-free per frame. Everything aboard is
+ * train, then hauls itself back along the cars at the rider; a chest hit knocks it back a car, once a roar window. Pure and allocation-free per frame. Everything aboard is
  * placed by ride distance ahead of the rider's seat, so the moving car frames it with no new ride mechanic.
  *
  * Sizes are world units on level 4's track (`trackScale` 1.32: the rider's eye 7.9 over the rails, the rails 2.6 apart).
  */
 export const YETI_BOARD = {
-  /** Cars drawn ahead of the rider's seat; the front car is car 0, the one ahead of the rider's is `cars - 1`. */
-  cars: 4,
+  /**
+   * Cars drawn ahead of the rider's seat; the front car is car 0, the one ahead of the rider's is `cars - 1`. Two (#2122): on
+   * the front of four, 52 ahead, it stood ~40 px tall in the 540 px review frame, smaller than the HUD's score.
+   */
+  cars: 2,
   carLength: 13,
   carWidth: 4.2,
   /** Its floor (where the Yeti stands) and the top of each car's seat back, over the rails. */
   carTop: 2.25,
   seatBack: 3.2,
-  /** Its scale aboard, from 1 on its ridge: ~7 units standing, a head under the rider's eye at the nearest car. */
-  scale: 0.007,
-  /** Its chest is hit at this many times its drawn size aboard: drawn true it is a speck at the front car. */
-  hitScale: 3.5,
+  /**
+   * Its scale aboard, from 1 on its ridge: ~14 units standing, ~180 px tall on the front car and twice that on the next, where
+   * it towers over the rider with its chest under the centre third's top (#2122).
+   */
+  scale: 0.016,
+  /** Its chest is hit at this many times its drawn size aboard: as wide in the world as it was at 0.007 × 3.5. */
+  hitScale: 1.6,
   /** The bound from its ridge to the front car: hops across the floes, landing on the car as it rolls. */
   boundS: 1.4,
   hops: 3,
   hopHeight: 160,
-  /** A car's length hand over hand; a knock-back's stagger. */
+  /** The first hop grows over this share of the bound: off the ridge at full size, a full hop put its head over the frame. */
+  hopEaseIn: 0.3,
+  /** See `boundAt`. */
+  shrinkLinear: 0.6,
+  /** A car's length hand over hand; a knock-back's stagger; the breath it takes before it climbs again. */
   climbS: 0.9,
   knockS: 0.6,
-  /** The car it stands on sinks under its weight and rocks. */
-  dip: 0.35,
-  rock: 0.05,
+  restS: 0.3,
+  /** The car it stands on sinks under its weight and rocks; the one it lands on slams down `jolt` more and springs back over `joltS`. */
+  dip: 0.45,
+  rock: 0.06,
+  jolt: 1.6,
+  joltS: 0.5,
   /** Toppled off the side: it rolls over `toppleS`, then drops into the water between the floes over `sinkS`. */
-  toppleS: 1.1,
-  sinkS: 0.9,
-  /** How far out past the car's side it falls. */
-  toppleOut: 9,
+  toppleS: 1.3,
+  sinkS: 1.5,
+  /** How far out past the car's side it falls: clear of the car at its size aboard. */
+  toppleOut: 16,
 } as const
 
 /** The car ahead of the rider's: the nearest the Yeti comes. */
@@ -53,15 +66,19 @@ export interface Bound {
 }
 
 /**
- * `u` seconds into the bound. It shrinks on a log curve as it closes on the rider, so it holds about its size in the
- * frame all the way in instead of swelling over the screen: a 900-unit giant on the ridge, a brute on the car.
+ * `u` seconds into the bound, from scale `from` on its ridge. It shrinks as it closes on the rider, so it holds about its
+ * size in the frame all the way in instead of swelling over the screen: a 900-unit giant on the ridge, a brute on the car.
+ * Its scale falls in step with its distance near the car (`shrinkLinear` of it linear in what is left of the bound) and the
+ * rest on a cubic, so its head stays in the frame early on: on a log curve it shrank faster than it came in, a ~55 px
+ * speck mid-air between ~220 px on the ridge and on the car (#2122).
  */
-export function boundAt(out: Bound, u: number): Bound {
+export function boundAt(out: Bound, u: number, from: number): Bound {
   const B = YETI_BOARD
   const s = clamp01(u / B.boundS)
   out.t = smooth(s)
-  out.scale = Math.exp(Math.log(B.scale) * out.t)
-  out.lift = Math.abs(Math.sin(s * Math.PI * B.hops)) * B.hopHeight * (1 - out.t)
+  const k = 1 - out.t
+  out.scale = B.scale + (from - B.scale) * (B.shrinkLinear * k + (1 - B.shrinkLinear) * k ** 3)
+  out.lift = Math.abs(Math.sin(s * Math.PI * B.hops)) * B.hopHeight * k * Math.min(1, s / B.hopEaseIn)
   return out
 }
 
@@ -92,12 +109,13 @@ function moveTo(b: Board, car: number, age: number, knocked: boolean): void {
   b.knocked = knocked
 }
 
-/** Landed on the front car: it starts at once on the climb to the next. */
+/** Landed on the front car: as if a climb had just ended there, it climbs on for the next after `restS`. */
 export function boardLand(b: Board, age: number): void {
   b.car = 0
   b.from = 0
+  b.knocked = false
+  b.movedAt = age - YETI_BOARD.climbS
   b.hitWindow = NO_WINDOW
-  moveTo(b, 1, age, false)
 }
 
 /** A chest hit in roar window `window`: the first knocks it back a car (on the front car it staggers where it is). True if it did. */
@@ -108,10 +126,21 @@ export function boardHit(b: Board, window: number, age: number): boolean {
   return true
 }
 
-/** Roar window `window` closed: untouched, it climbs a car closer, never past the car ahead of the rider's. */
-export function boardWindowEnd(b: Board, window: number, age: number): void {
-  if (b.hitWindow === window) return
-  moveTo(b, Math.min(NEAREST_CAR, b.car + 1), age, false)
+/**
+ * Each frame aboard: its last move done and a breath taken, it climbs a car closer, never past the car ahead of the rider's.
+ * It climbs on whether or not it is hit (#2122): climbing only on a window that took no hit, the review's player (who hits every
+ * window) held it on the front car for the whole fight. A hit still knocks it back a car, once a window (`boardHit`).
+ */
+export function boardClimb(b: Board, age: number): void {
+  if (b.car >= NEAREST_CAR) return
+  const dur = b.knocked ? YETI_BOARD.knockS : YETI_BOARD.climbS
+  if (age - b.movedAt >= dur + YETI_BOARD.restS) moveTo(b, b.car + 1, age, false)
+}
+
+/** How far the car it landed on is slammed down `u` seconds after it lands: all of `jolt` at once, springing back over `joltS`. */
+export function landJolt(u: number): number {
+  const k = u / YETI_BOARD.joltS
+  return k < 0 || k >= 1 ? 0 : YETI_BOARD.jolt * (1 - k) * (1 - k) * Math.cos(k * Math.PI * 1.5)
 }
 
 /** Its car as a continuous position (0 the front car), easing from the last move. */

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ArcTable } from '@/track/arcLength'
 import { YETI_BODY } from './bossBodies'
-import { YETI_LAST_ROAR } from './yetiMotion.hot'
+import { YETI_STAND } from './yetiMotion.hot'
 import {
-  NEAREST_CAR, YETI_BOARD, boardHit, boardLand, boardWindowEnd, boundAt, carAhead, createBoard, pointAtLoopDistance, seatOf, toppleAside,
+  NEAREST_CAR, YETI_BOARD, boardClimb, boardHit, boardLand, boundAt, carAhead, createBoard, landJolt, pointAtLoopDistance, seatOf, toppleAside,
   type Board, type Bound, type Topple,
 } from './yetiBoard.hot'
 
@@ -26,6 +26,8 @@ const EYE = 7.9
 const V_HALF = (40 * Math.PI) / 180
 const H_HALF = Math.atan(Math.tan(V_HALF) * (16 / 9))
 const SPEED = 150
+/** Pixels a unit at distance 1 stands in the review's 540 px tall frame. */
+const PX_PER_UNIT = 270 / Math.tan(V_HALF)
 
 /** The angles off the rider's look (looking -z) to a point. */
 function offLook(seatZ: number, px: number, py: number, pz: number) {
@@ -44,12 +46,13 @@ describe('the Yeti boards the train (#1385)', () => {
   it('its bound from the ridge lands on the front car as it rolls, in frame from the moving seat all the way', () => {
     const track = straightTrack(4000)
     const seat0 = 500
-    // A slot it holds in the frame (`YETI_PERCH`: its head under `YETI_ROAM.pickTops`), up the valley floor beside the track.
-    const from = { x: 420, y: 60, z: -(seat0 + 1400) }
+    // `YETI_PERCH`'s first slot, held in the frame (its head under `YETI_ROAM.pickTops`), up the valley floor beside the track,
+    // its feet `YETI_STAND.underEye` under the rider's eye as the perch caps them.
+    const from = { x: 420, y: EYE - YETI_STAND.underEye, z: -(seat0 + 1440) }
     const out: Bound = { t: 0, lift: 0, scale: 1 }
     for (let u = 0; u <= YETI_BOARD.boundS + 1e-9; u += 0.05) {
       const rideS = seat0 + SPEED * u
-      const b = boundAt(out, u)
+      const b = boundAt(out, u, YETI_STAND.scale)
       pointAtLoopDistance(track, rideS + carAhead(0), at)
       const x = from.x + (at.x - from.x) * b.t
       const z = from.z + (at.z - from.z) * b.t
@@ -61,8 +64,11 @@ describe('the Yeti boards the train (#1385)', () => {
         expect(a.side).toBeLessThan(H_HALF * 0.9)
         expect(Math.abs(a.up)).toBeLessThan(V_HALF * 0.9)
       }
+      // No speck mid-air (#2122): ~150 px tall or more in the review's 540 px frame all the way to the car.
+      const tall = ((YETI_BODY.head[1] + 100) * b.scale) / Math.hypot(-rideS - z, x)
+      expect(tall * PX_PER_UNIT).toBeGreaterThan(150)
     }
-    const end = boundAt(out, YETI_BOARD.boundS)
+    const end = boundAt(out, YETI_BOARD.boundS, YETI_STAND.scale)
     expect(end.t).toBe(1)
     expect(end.lift).toBeCloseTo(0, 6)
     expect(end.scale).toBeCloseTo(YETI_BOARD.scale, 6)
@@ -72,66 +78,77 @@ describe('the Yeti boards the train (#1385)', () => {
     const out: Bound = { t: 0, lift: 0, scale: 1 }
     let last = Infinity
     for (let u = 0; u <= YETI_BOARD.boundS; u += 0.1) {
-      const s = boundAt(out, u).scale
+      const s = boundAt(out, u, YETI_STAND.scale).scale
       expect(s).toBeLessThanOrEqual(last)
       last = s
     }
   })
 
-  it('a missed window lets it climb a car closer, never past the car ahead of the rider', () => {
+  it('it climbs a car closer after each breath, hit or not, never past the car ahead of the rider', () => {
     const b: Board = createBoard()
     boardLand(b, 0)
-    expect(b.car).toBe(1)
-    for (let w = 0; w < 6; w++) boardWindowEnd(b, w, 1 + w * YETI_LAST_ROAR.period)
+    expect(b.car).toBe(0)
+    boardClimb(b, YETI_BOARD.restS - 0.01)
+    expect(b.car).toBe(0)
+    boardClimb(b, YETI_BOARD.restS)
+    expect(b.car).toBe(Math.min(1, NEAREST_CAR))
+    for (let age = 1; age < 20; age += 0.1) boardClimb(b, age)
     expect(b.car).toBe(NEAREST_CAR)
     expect(seatOf(b, 100)).toBe(NEAREST_CAR)
   })
 
-  it("a window's hits knock it back one car, once, never off the front car", () => {
+  it("a window's hits knock it back one car, once, never off the front car, and it climbs on after its stagger", () => {
     const b = createBoard()
     boardLand(b, 0)
-    boardWindowEnd(b, 0, 2)
-    expect(b.car).toBe(2)
-    expect(boardHit(b, 1, 5)).toBe(true)
-    expect(boardHit(b, 1, 5.5)).toBe(false)
+    boardClimb(b, 1)
     expect(b.car).toBe(1)
-    // The window it was hit in closes: no climb.
-    boardWindowEnd(b, 1, 7)
-    expect(b.car).toBe(1)
-    boardHit(b, 2, 9)
-    boardHit(b, 3, 13)
+    expect(boardHit(b, 0, 3)).toBe(true)
+    expect(boardHit(b, 0, 3.5)).toBe(false)
     expect(b.car).toBe(0)
+    expect(boardHit(b, 1, 3.6)).toBe(true)
+    expect(b.car).toBe(0)
+    boardClimb(b, 3.6 + YETI_BOARD.knockS + YETI_BOARD.restS - 0.01)
+    expect(b.car).toBe(0)
+    boardClimb(b, 3.6 + YETI_BOARD.knockS + YETI_BOARD.restS)
+    expect(b.car).toBe(1)
   })
 
-  it('the first roar aboard counts: window -1 takes a hit and closes untouched or not', () => {
+  it('the first roar aboard counts: window -1 takes a hit once', () => {
     // The last fist broke mid-roar, so the window counter never left -1.
     const b = createBoard()
     boardLand(b, 0)
-    boardWindowEnd(b, -1, 1)
-    expect(b.car).toBe(2)
-    boardWindowEnd(b, 0, 3)
-    expect(b.car).toBe(3)
-    expect(boardHit(b, -1, 4)).toBe(true)
-    expect(b.car).toBe(2)
-    boardWindowEnd(b, -1, 5)
-    expect(b.car).toBe(2)
+    boardClimb(b, 1)
+    expect(boardHit(b, -1, 2)).toBe(true)
+    expect(b.car).toBe(0)
+    expect(boardHit(b, -1, 2.5)).toBe(false)
   })
 
   it('it climbs smoothly between cars', () => {
     const b = createBoard()
     boardLand(b, 10)
-    const mid = seatOf(b, 10 + YETI_BOARD.climbS / 2)
+    const go = 10 + YETI_BOARD.restS
+    boardClimb(b, go)
+    const mid = seatOf(b, go + YETI_BOARD.climbS / 2)
     expect(mid).toBeGreaterThan(0)
     expect(mid).toBeLessThan(1)
-    expect(seatOf(b, 10 + YETI_BOARD.climbS)).toBe(1)
+    expect(seatOf(b, go + YETI_BOARD.climbS)).toBe(1)
   })
 
-  it('at the car ahead of the rider, its head stays under the crosshair while it crouches and climbs', () => {
-    const top = YETI_BOARD.carTop - YETI_BOARD.dip + (YETI_BODY.head[1] + 100) * YETI_BOARD.scale * Math.cos(0.5)
-    expect(top).toBeLessThan(EYE)
-    // Reared up it stands a little over the eye line, under the centre third's top.
-    const reared = YETI_BOARD.carTop + (YETI_BODY.fistRoar[1] + 60) * YETI_BOARD.scale
-    expect(Math.atan2(reared - EYE, carAhead(NEAREST_CAR))).toBeLessThan(V_HALF / 3)
+  it('its landing slams the car down and it springs back', () => {
+    expect(landJolt(-0.1)).toBe(0)
+    expect(landJolt(0)).toBe(YETI_BOARD.jolt)
+    expect(landJolt(YETI_BOARD.joltS)).toBe(0)
+    for (let u = 0; u < YETI_BOARD.joltS; u += 0.02) expect(Math.abs(landJolt(u))).toBeLessThanOrEqual(YETI_BOARD.jolt)
+  })
+
+  it('aboard it stands big in the frame on the front car and towers over the rider at the next, its chest in the centre third (#2122)', () => {
+    const tall = (YETI_BODY.head[1] + 100) * YETI_BOARD.scale
+    expect((tall / carAhead(0)) * PX_PER_UNIT).toBeGreaterThan(160)
+    expect(carAhead(NEAREST_CAR)).toBeLessThan(carAhead(0))
+    const floor = YETI_BOARD.carTop - YETI_BOARD.dip
+    for (const h of [YETI_BODY.chest[1], YETI_BODY.fistRoar[1] + 60]) {
+      expect(Math.atan2(floor + h * YETI_BOARD.scale - EYE, carAhead(NEAREST_CAR))).toBeLessThan(V_HALF / 3)
+    }
   })
 
   it('beaten, it topples off the side into the water', () => {
