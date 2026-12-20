@@ -172,7 +172,8 @@ export const MAGMA_TITAN: BossSpec = {
 /**
  * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
  * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
- * 20 s at 2 hits a second (#452). Her fall ends the run (#2032).
+ * 20 s at 2 hits a second (#452); the stare's and crown's few hits because a player lands one per target per shot (#2046).
+ * Her fall ends the run (#2032).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
@@ -180,9 +181,9 @@ export const MEDUSA: BossSpec = {
   reward: 500,
   weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
     s.phase === 3
-      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 4, score: 0, phase: 3 }
       : s.phase === 2
-        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 5, score: 0, phase: 2 }
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 3, score: 0, phase: 2 }
         : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
   ),
   endsRun: true,
@@ -200,7 +201,8 @@ export const HELI_LAYOUT = {
 /**
  * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
  * and round the rooftop circuit (#1408): its hp and its hub's lunges (`HUB_LUNGE`) keep it up into the circuit at the pacing
- * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up.
+ * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up. The hub's 18 hp (#2047): the pacing step
+ * lands one hit a 0.5 s step on it, open 5 steps of each 7, so it falls at ~56 s of the 60; at 30 the timer ended the run first.
  */
 export const HELICOPTER: BossSpec = {
   name: 'The Helicopter',
@@ -209,7 +211,7 @@ export const HELICOPTER: BossSpec = {
   weakPoints: [
     { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 3, score: 60, phase: 0 },
     { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
-    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 30, score: 0, phase: 1 },
+    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 18, score: 0, phase: 1 },
   ],
   endsRun: true,
 }
