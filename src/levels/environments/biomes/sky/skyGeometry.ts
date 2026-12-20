@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
+import { keelGeometry } from './islandKeel'
 import { onHarbourTurf } from './skyLayout'
 import type { TurfMesh } from './islandTurf'
 import { CAP_BASE_Y, CAP_RADIUS, CAP_TIP_Y, FLAGS, type Flag } from './gustTells'
@@ -12,8 +13,6 @@ import { CAP_BASE_Y, CAP_RADIUS, CAP_TIP_Y, FLAGS, type Flag } from './gustTells
 
 /** A keel's depth under its turf, in island radii. */
 export const KEEL_DEPTH = HARBOUR.depth / HARBOUR.radius
-
-const lerp = (a: THREE.Color, b: THREE.Color, t: number) => a.clone().lerp(b, Math.min(1, Math.max(0, t)))
 
 /** The material the islands and harbour props are painted in (their vertex colours, flat shaded). Callers dispose. */
 export function islandMaterial(): THREE.MeshStandardMaterial {
@@ -26,26 +25,30 @@ const HEM = [0.05, 0.15] as const
 const HEM_SIDES = ISLAND_SIDES * 3
 
 /**
- * A floating island of unit radius: a turf band (its top at y 0, its hem ragged) over a stone keel tapering to a point,
- * the keel knobbled so no two edges read as a perfect circle (seeded, the same every load). `turfTop`: false leaves the
- * band open on top for `turfGeometry`'s hills; the Kite Fortress's carried islands and the Storm Roc's rocks keep a flat top.
+ * A floating island of unit radius: a turf band (its top at y 0, its hem ragged) over `keelGeometry`'s rock, seeded by
+ * `seed`. `turfTop`: false leaves the band open on top for `turfGeometry`'s hills; the Kite Fortress's carried islands
+ * and the Storm Roc's rocks keep a flat top.
  */
-export function islandGeometry(turfTop = true): THREE.BufferGeometry {
+export function islandGeometry(turfTop = true, seed = 0): THREE.BufferGeometry {
+  return sunShaded(mergePainted([hemGeometry(turfTop), keelGeometry(seed, HEM[0], KEEL_DEPTH)]))
+}
+
+/**
+ * Every island in `islands` (each placed by its matrix) as one mesh, its turf band open on top for `turfGeometry`'s hills,
+ * each over its own keel, so no two hang on the same rock (#2078). Callers dispose.
+ */
+export function islandsGeometry(islands: readonly { matrix: THREE.Matrix4; seed: number }[]): THREE.BufferGeometry {
+  const hem = hemGeometry(false)
+  const parts = islands.map(({ matrix, seed }) => mergePainted([hem.clone(), keelGeometry(seed, HEM[0], KEEL_DEPTH)]).applyMatrix4(matrix))
+  hem.dispose()
+  return sunShaded(mergePainted(parts))
+}
+
+/** The turf band (its top at y 0, its hem's teeth alternately deep and shallow), painted; `turfTop` false leaves it open on top. */
+function hemGeometry(turfTop: boolean): THREE.BufferGeometry {
   const rng = createRng(1172)
   const sides = ISLAND_SIDES
   const turf = new THREE.CylinderGeometry(1, 0.975, HEM[1], HEM_SIDES, 1).translate(0, -HEM[1] / 2, 0)
-  const keel = new THREE.ConeGeometry(0.97, KEEL_DEPTH, sides, 4).rotateX(Math.PI).translate(0, -HEM[0] - KEEL_DEPTH / 2, 0)
-  // Knobble the keel: each ring's vertices pushed in or out, more towards the point
-  const kp = keel.attributes.position
-  const bumps = Array.from({ length: sides + 1 }, () => 0.78 + rng() * 0.2)
-  bumps[sides] = bumps[0]
-  for (let i = 0; i < kp.count; i++) {
-    const x = kp.getX(i)
-    const z = kp.getZ(i)
-    if (Math.hypot(x, z) < 1e-4) continue
-    const k = Math.round(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * sides)
-    kp.setXYZ(i, x * bumps[k], kp.getY(i), z * bumps[k])
-  }
   // The band onto the 14-gon's edges, its hem's teeth alternately deep and shallow
   const hem = Array.from({ length: HEM_SIDES + 1 }, (_, k) => HEM[0] + (HEM[1] - HEM[0]) * (k % 2 ? 0.15 + rng() * 0.3 : 0.6 + rng() * 0.4))
   hem[HEM_SIDES] = hem[0]
@@ -69,12 +72,7 @@ export function islandGeometry(turfTop = true): THREE.BufferGeometry {
   }
   const turfTopColor = new THREE.Color(ISLAND_COLORS.turf)
   const turfEdge = new THREE.Color(ISLAND_COLORS.turfEdge)
-  const stone = new THREE.Color(ISLAND_COLORS.stone)
-  const deep = new THREE.Color(ISLAND_COLORS.keel)
-  return sunShaded(mergePainted([
-    paintedAt(turf, (_x, y) => (y > -0.01 ? turfTopColor : turfEdge), pose([0, 0, 0])),
-    paintedAt(keel, (_x, y) => lerp(stone, deep, -y / KEEL_DEPTH * 1.6), pose([0, 0, 0])),
-  ]))
+  return paintedAt(turf, (_x, y) => (y > -0.01 ? turfTopColor : turfEdge), pose([0, 0, 0]))
 }
 
 /**

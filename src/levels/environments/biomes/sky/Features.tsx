@@ -16,7 +16,7 @@ import WindTells from './WindTells'
 import { createFlagSwing, withFlagSwing } from './flagSwing'
 import { CLOUD, LIGHTHOUSE } from './config'
 import Moorings from './Moorings'
-import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, lampGeometry, LAMP_ROOM_Y, turfGeometry } from './skyGeometry'
+import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, islandsGeometry, lampGeometry, LAMP_ROOM_Y, turfGeometry } from './skyGeometry'
 import { carriedIslands, skyLayout, type Island } from './skyLayout'
 import { carriesVersion, islandTaken, setCarriedIslands } from './islandCarries'
 import { skyDressing } from './skyDressing'
@@ -40,7 +40,7 @@ const GONE = new THREE.Matrix4().makeScale(0, 0, 0)
 const islandMatrix = (i: Island) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z }, i.yaw, i.radius)
 
 /**
- * Sky Harbour's landmarks (#1172): the floating islands' keels (one draw) and their hills of turf (one, `islandTurf.ts`, #1839), their loose rocks (one), what stands on them and hangs
+ * Sky Harbour's landmarks (#1172): the floating islands, each on its own rock keel (one draw, `islandKeel.ts`, #2078) and their hills of turf (one, `islandTurf.ts`, #1839), their loose rocks (one), what stands on them and hangs
  * off them (one: buildings, docks, rigging, terraces, roots, airships at anchor, `skyDressing.ts`, #1754), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
  * airship at the mast (one, moored; on a run with Slip the Moorings the mechanic draws it, with its lines, shackles and cargo crates: `Moorings`), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
@@ -62,7 +62,6 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   const swing = useMemo(createFlagSwing, [])
   const assets = useMemo(() => ({
     island: islandGeometry(),
-    keel: islandGeometry(false),
     rock: new THREE.DodecahedronGeometry(1, 0),
     fall: fallGeometry(),
     harbour: harbourGeometry(),
@@ -99,7 +98,8 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   const turf = useMemo(() => turfGeometry(skyTurf(layout, dressed, buildTrackIndex(track), carried)), [layout, dressed, track, carried])
   useEffect(() => () => turf.dispose(), [turf])
 
-  const islands = useMemo(() => layout.islands.filter((_, n) => !carried.includes(n)).map(islandMatrix), [layout, carried])
+  const islands = useMemo(() => islandsGeometry(layout.islands.flatMap((isle, n) => (carried.includes(n) ? [] : [{ matrix: islandMatrix(isle), seed: n }]))), [layout, carried])
+  useEffect(() => () => islands.dispose(), [islands])
   const carriedMatrices = useMemo(() => carried.map((n) => islandMatrix(layout.islands[n])), [layout, carried])
   const carriedRef = useRef<THREE.InstancedMesh | null>(null)
   const carriedDrawn = useRef(-1)
@@ -132,7 +132,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
 
   return (
     <>
-      <StaticInstances matrices={islands} geometry={assets.keel} material={assets.propMat} />
+      <mesh geometry={islands} material={assets.propMat} />
       <mesh geometry={turf} material={assets.turfMat} />
       {carried.length > 0 && (
         <instancedMesh
