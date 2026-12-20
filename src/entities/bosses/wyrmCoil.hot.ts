@@ -6,10 +6,17 @@ import { COIL_STEP, WYRM_COIL, type WyrmCoil } from './wyrmCoil'
 
 /**
  * It bursts out of the rock in loops `burst` wider than it ends, `under` below, drawing in over `riseS`: they widen by more
- * than they sink, so the loops never come nearer the car than the coil does. Its heart opens `heartOpenS` in, half way
- * through the rise (#2038: shut through all of it, the dive and the rise left nothing to shoot for 2 s).
+ * than they sink, so the loops never come nearer the car than the coil does. Its heart opens `heartOpenS` in, as its head
+ * comes up behind it (#2038: shut through all of the rise, the dive and the rise left nothing to shoot for 2 s; #2074: half
+ * way through, still 1.4 s out of sight).
  */
-export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250, heartOpenS: 0.6 } as const
+export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250, heartOpenS: 0.1 } as const
+
+/**
+ * Its head in the coil (#2074): `behind` the heart along the rider's look, so the heart sits in its jaws, rising from `under`
+ * below over `riseS`. Off the rails' frame at the span's end it was out of the view the whole fight, the heart a lone blob.
+ */
+export const COIL_HEAD = { behind: 2.1 * 95 * WYRM_COIL.headGirth, under: 220, riseS: 0.45 } as const
 
 /** The heart pulses every `every` s from `first` s after the coil closes; the coils clench through the `tellS` before each. */
 export const COIL_PULSE = { first: COIL_RISE.riseS, every: 2.6, tellS: 0.8 } as const
@@ -58,6 +65,11 @@ export function coilPose(out: CoilPose, sinceCoil: number, sinceDefeat: number, 
     out.down += COIL_SLACK.sink * k * k
   }
   return out
+}
+
+/** How far under its place its head is `sinceCoil` s after it closed, rising behind the heart (it sinks with the coil's slack). */
+export function headDrop(sinceCoil: number): number {
+  return COIL_HEAD.under * (1 - smooth(clamp01(sinceCoil / COIL_HEAD.riseS)))
 }
 
 /** The spiral's angle at track distance `s`, sliding back along the rails as it turns. */
