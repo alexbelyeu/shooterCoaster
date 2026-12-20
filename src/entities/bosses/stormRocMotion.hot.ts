@@ -17,7 +17,7 @@ export const ROC = {
    * Far enough that its whole silhouette, wing tips, cupola and crane claws, stands in the view with sky round it (#2081):
    * at 640 one sail panel filled the frame.
    */
-  ahead: 1000,
+  ahead: 800,
   above: 90,
   minClearance: 160,
   maxLookSlope: 0.4,
