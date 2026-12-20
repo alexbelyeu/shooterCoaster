@@ -3,11 +3,12 @@ import { mergePainted, painted, paintedAt, paintedPolygon, pose } from '@/levels
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Prop, Shaft, VineGate } from './jungleLayout'
 import { CLIFF } from './config'
+import { withFronds, wrapNormals } from './foliageGeometry'
 import { ROPE_BRIDGE, postFoot } from './ropeBridge'
 import { GATE, SHRINE, SHRINE_FRAME } from './sluice'
 
-// Jungle Ruins' undergrowth, giants, vines and carved stone (#1193): vertex-coloured, flat-shaded, a few dozen
-// triangles each so a thousand of them stay one cheap draw.
+// Jungle Ruins' undergrowth, giants, vines and carved stone (#1193): vertex-coloured, a few dozen triangles each so a
+// thousand of them stay one cheap draw; the stone flat-shaded, the leaves soft (`foliageGeometry.ts`, #2014).
 
 export const STONE = '#8a8468'
 export const STONE_DARK = '#5f5d4a'
@@ -18,7 +19,10 @@ export const BRIDGE_WOOD = '#7a5432'
 const VINE = '#3a4a1e'
 const LEAF = '#3c8a2a'
 
-/** A fern, unit reach and about half that high: five fronds arching out and drooping at their tips, two triangles each. */
+/**
+ * A fern, unit reach and about half that high: five fronds arching out and drooping at their tips, two triangles each,
+ * lit as one plant and cut into leaflets by its material (`withFronds`, #2014).
+ */
 export function fernGeometry(): THREE.BufferGeometry {
   const corners: number[] = []
   for (let k = 0; k < 5; k++) {
@@ -37,12 +41,13 @@ export function fernGeometry(): THREE.BufferGeometry {
   g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3))
   g.computeVertexNormals()
   // Alternate fronds lighter, so the fan reads as leaves, not a disc
-  return paintedAt(g, (x, _y, z) => (Math.round(Math.atan2(z, x) * 0.8) % 2 === 0 ? '#3f9a2c' : '#2f7a24'), new THREE.Matrix4())
+  const fern = paintedAt(g, (x, _y, z) => (Math.round(Math.atan2(z, x) * 0.8) % 2 === 0 ? '#3f9a2c' : '#2f7a24'), new THREE.Matrix4())
+  return withFronds(wrapNormals(fern, 1, 0.8), 5)
 }
 
-/** A broadleaf clump, unit radius on the ground: darker underneath. */
+/** A broadleaf clump, unit radius on the ground, one soft mass of leaves (#2014). */
 export function shrubGeometry(): THREE.BufferGeometry {
-  return paintedAt(new THREE.IcosahedronGeometry(1, 0), (_x, y) => (y > 0.2 ? '#2f7426' : '#1f4f1a'), pose([0, 0.55, 0], [0, 0, 0], [1, 0.75, 1]))
+  return wrapNormals(paintedAt(new THREE.IcosahedronGeometry(1, 0), '#2c6a24', pose([0, 0.55, 0], [0, 0, 0], [1, 0.75, 1])), 0.75)
 }
 
 /** A buttress-rooted giant, unit height: a slim trunk on four root fins, two layers of crown. */
@@ -59,9 +64,8 @@ export function giantGeometry(): THREE.BufferGeometry {
     [0.16, 0.8, 0.08, 0.2, '#357a26'],
     [-0.14, 0.68, -0.1, 0.18, '#24581d'],
   ]
-  for (const [x, y, z, r, color] of crowns) {
-    parts.push(paintedAt(new THREE.IcosahedronGeometry(1, 0), color, pose([x, y, z], [0, x * 4, 0], [r, r * 0.42, r])))
-  }
+  const crown = crowns.map(([x, y, z, r, color]) => paintedAt(new THREE.IcosahedronGeometry(1, 0), color, pose([x, y, z], [0, x * 4, 0], [r, r * 0.42, r])))
+  parts.push(wrapNormals(mergePainted(crown), 0.6))
   return mergePainted(parts)
 }
 

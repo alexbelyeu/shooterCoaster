@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { BiomeTreeConfig, ColorRamp } from '@/levels/environments/shared/types'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { BIOME_TERRAIN_CONFIGS, type NoiseTerrainConfig } from '@/utils/terrainNoise'
+import { wrapNormals } from './foliageGeometry'
+import { leafCanopy } from './jungleShaders'
 
 // Jungle Ruins (level8, #870): wooded hills steaming under a hazy sun, the ride in the valleys between them, a stepped
 // temple and a waterfall on terraces cut into the hills ahead of the first drop.
@@ -33,7 +35,7 @@ function umbrellaCrown(): THREE.BufferGeometry {
   ].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 0).scale(1, 0.45, 1).translate(x, y, z))
   const crown = mergeGeometries(clumps)
   clumps.forEach((g) => g.dispose())
-  return crown.scale(0.75, 1, 0.75)
+  return wrapNormals(crown.scale(0.75, 1, 0.75), 0.4)
 }
 
 export const TREES: BiomeTreeConfig = {
@@ -43,13 +45,15 @@ export const TREES: BiomeTreeConfig = {
       trunkColor: '#6b5a44',
       canopyColors: (rng) => `hsl(${rng.range(92, 118)}, ${rng.range(55, 72)}%, ${rng.range(22, 31)}%)`,
       canopyGeoFactory: umbrellaCrown,
+      canopyShading: leafCanopy,
       heightRange: [65, 95],
     },
     // The canopy layer: dense round crowns, darker and bluer
     {
       trunkColor: '#4a3a28',
       canopyColors: (rng) => `hsl(${rng.range(112, 140)}, ${rng.range(50, 68)}%, ${rng.range(16, 24)}%)`,
-      canopyGeoFactory: () => new THREE.DodecahedronGeometry(1, 0),
+      canopyGeoFactory: () => wrapNormals(new THREE.DodecahedronGeometry(1, 0)),
+      canopyShading: leafCanopy,
       heightRange: [38, 62],
     },
   ],

@@ -262,12 +262,22 @@ export function bossTail(samples, step) {
 
 /**
  * The run ends on its boss (#2010, RIDE-KIT rule 4): a level whose run goes on more than `afterBossSecondsMax` after the boss
- * falls fails. A boss left standing is the framing and challenge gates' to judge, so it passes here.
+ * falls fails. A boss left standing is `bossStandingProblems`' to judge, so it passes here.
  */
 export function bossTailProblems(level, tail, budget) {
   const max = budget?.afterBossSecondsMax
   if (max == null || !tail || tail.seconds <= max) return []
   return [`${level} run ends ${tail.seconds.toFixed(1)} s after the boss falls at ${tail.beatenAt.toFixed(1)} s, over its ${max} s afterBossSecondsMax`]
+}
+
+/**
+ * The fight ends the run, never the timer (#2033, RIDE-KIT rule 4): a boss that arrived and never fell fails, with its arrival
+ * and the seconds it was shootable. A run with no boss fight passes.
+ * @param {ReturnType<typeof bossFraming>} boss
+ */
+export function bossStandingProblems(level, boss) {
+  if (!boss || boss.beatenAt != null) return []
+  return [`${level} boss arrived at ${boss.arrivedAt.toFixed(1)} s and never fell, shootable ${boss.framedSeconds.toFixed(1)} s of its ${boss.fightSeconds.toFixed(0)} s fight`]
 }
 
 export function bossTailSummary(tail) {
@@ -278,10 +288,11 @@ export function bossTailSummary(tail) {
 
 /**
  * Which of a level's pacing problems fail and which only warn. `knownOver: "#<open issue>"` turns them into warnings until that
- * issue lands; with `knownOverOnly: "boss"` only the boss framing floor is excused, so the gap and share still hold the level.
+ * issue lands; with `knownOverOnly: "boss"` only the boss's own problems are excused (its framing floor, a boss left standing),
+ * so the gap and share still hold the level.
  * @param {{ knownOver?: string, knownOverOnly?: 'boss' } | undefined} budget
  * @param {string[]} ride `pacingBudgetProblems`
- * @param {string[]} boss `bossFramingProblems`
+ * @param {string[]} boss `bossStandingProblems` and `bossFramingProblems`
  */
 export function pacingGate(budget, ride, boss) {
   if (!budget?.knownOver) return { fail: [...ride, ...boss], warn: [] }
