@@ -38,7 +38,7 @@ import {
   type FormationMotion, type FormationSlot, type SpotClearer, type KeepOff, type PlacementBounds, type RideAhead, type TracksideSlot,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
-import type { WaveRelease } from './waveRelease'
+import { releasedEntry, type WaveRelease } from './waveRelease'
 import {
   ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
@@ -603,8 +603,8 @@ export default function EnemySpawner({
   const waveProgress = useRef(newWaveProgress(waves.length))
   /** Level time of the last wave tick, for the e2e probe. */
   const lastWaveTick = useRef<number | null>(null)
-  /** The `releasedBy` events heard this run, and where each came from. */
-  const released = useRef(new Map<string, Vec3>())
+  /** The latest of each `releasedBy` event heard this run. */
+  const released = useRef(new Map<string, WaveRelease>())
   /** Those events, `|`-joined: a stable effect dependency. */
   const releaseEvents = useMemo(() => [...new Set(waves.flatMap((w) => (w.releasedBy ? [w.releasedBy] : [])))].join('|'), [waves])
   const goneEnemies = useRef(new Set<string>())
@@ -723,8 +723,8 @@ export default function EnemySpawner({
         return t - Math.floor(t) >= hardRoute!.signT
       }
       const releasedBy = waves[i].releasedBy
-      const from = releasedBy ? released.current.get(releasedBy) : undefined
-      if (releasedBy && !from) return false
+      const release = releasedBy ? released.current.get(releasedBy) : undefined
+      if (releasedBy && !release) return false
       const p = getThree().camera.position
       const camera = { x: p.x, y: p.y, z: p.z }
       const riderIndex = indexAtT(trackTable, rideProgress())
@@ -733,7 +733,7 @@ export default function EnemySpawner({
         if (!first || prev.has(first.id)) return prev
         const next = new Map(prev)
         for (const [id, placed] of placeWave(i, riderIndex, camera)) {
-          next.set(id, from && placed.entry ? { ...placed, entry: { ...placed.entry, from } } : placed)
+          next.set(id, release && placed.entry ? { ...placed, entry: releasedEntry(placed.entry, release) } : placed)
         }
         return next
       })
@@ -753,8 +753,8 @@ export default function EnemySpawner({
     if (!releaseEvents) return
     const offs = releaseEvents.split('|').map((event) => {
       const onRelease = (e: unknown) => {
-        const { at } = e as WaveRelease
-        released.current.set(event, { x: at.x, y: at.y, z: at.z })
+        const { at, extra } = e as WaveRelease
+        released.current.set(event, { at: { ...at }, extra })
       }
       eventBus.on(event, onRelease)
       return () => eventBus.off(event, onRelease)

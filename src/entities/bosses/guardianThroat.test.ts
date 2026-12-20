@@ -8,7 +8,8 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { GUARDIAN_BODY } from './bossBodies'
-import { GUARDIAN_DIVE, GUARDIAN_SCALE, nextStance } from './guardianMotion.hot'
+import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
+import { GUARDIAN_DIVE, GUARDIAN_SCALE, GUARDIAN_THROAT_DEFEAT, nextStance, throatFall, throatRecoil } from './guardianMotion.hot'
 import { GUARDIAN_THROAT, guardianThroat } from './guardianThroat'
 
 const track = shippedLevel('level8').track
@@ -63,5 +64,42 @@ describe("the Temple Guardian's throat (#1419)", () => {
     expect(lastDive).toBeGreaterThan(0)
     expect(profile[lastDive + Math.ceil((sinkS + riseS) * PROFILE_RATE)]).toBeLessThan(mouthS)
     expect(distanceAtT(table, 1)).toBeGreaterThan(heartS)
+  })
+
+  it('beaten head down, pulls its head back from round the car before it falls, never burying the rider’s eye (#2004)', () => {
+    const NOSE_AND_BROW_FRONT_Z = 244
+    const profile = rideProfile(table, rideModel(track, table), 60)
+    const root = new THREE.Object3D()
+    root.rotation.order = 'YXZ'
+    root.scale.setScalar(GUARDIAN_SCALE)
+    const toLocal = new THREE.Matrix4()
+    const p = new THREE.Vector3()
+    const { halfWidth, floorY, roofY, heartZ } = GUARDIAN_THROAT
+    const { tilt, sinkDepth } = GUARDIAN_THROAT_DEFEAT
+    let kills = 0
+    for (let k = 0; k < profile.length && profile[k] < throat.heartS - GUARDIAN_DIVE.rearAhead; k++) {
+      if (profile[k] < throat.mouthS - 200) continue
+      kills++
+      for (let f = 0; f <= BOSS_KILL_HOLD_SECONDS * PROFILE_RATE; f++) {
+        const since = f / PROFILE_RATE
+        const back = throatRecoil(since)
+        const fall = throatFall(since)
+        root.rotation.set(throat.pose.pitch - tilt * fall, throat.pose.yaw, 0)
+        root.position.set(
+          throat.pose.x + throat.along[0] * back,
+          throat.pose.y + throat.along[1] * back - sinkDepth * fall,
+          throat.pose.z + throat.along[2] * back,
+        )
+        root.updateMatrixWorld()
+        toLocal.copy(root.matrixWorld).invert()
+        const s = Math.min(profile[k + f] ?? Infinity, table.length)
+        const i = Math.min(table.count - 1, Math.round((s / table.length) * (table.count - 1)))
+        p.set(table.x[i], table.y[i] + eye, table.z[i]).applyMatrix4(toLocal)
+        const inThroat = fall === 0 && Math.abs(p.x) < halfWidth && p.y > floorY && p.y < roofY && p.z > heartZ
+        const inFront = p.z > NOSE_AND_BROW_FRONT_Z
+        expect(inThroat || inFront, `killed at arc ${profile[k].toFixed(0)}, ${since.toFixed(2)} s on: eye at ${p.toArray().map((v) => v.toFixed(0))}`).toBe(true)
+      }
+    }
+    expect(kills).toBeGreaterThan(5)
   })
 })
