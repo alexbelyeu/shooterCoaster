@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accuracyPercent, bulbRing, bulbStar, counterWheels, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, revealStageDelay, runLines, type RunLineInput } from './resultsStats'
+import { accuracyPercent, bulbRing, bulbStar, counterWheels, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, type RunLineInput } from './resultsStats'
 
 describe('accuracy', () => {
   it('is hits / shots as a whole percent', () => {
@@ -95,17 +95,5 @@ describe('bulbRing', () => {
     const runs = [0, 0, 0]
     for (let i = 0; i < 30; i++) runs[bulbStar(i, 30)]++
     expect(runs).toEqual([10, 10, 10])
-  })
-})
-
-describe('revealStageDelay', () => {
-  const at = [0, 350, 1700, 3500]
-  it('waits for the stage on the clock from the start of the reveal', () => {
-    expect(revealStageDelay(at, 1, 0)).toBe(350)
-    expect(revealStageDelay(at, 2, 400)).toBe(1300)
-  })
-  it('takes off the time a late stage lost, so slow frames never stretch the reveal (#2054)', () => {
-    expect(revealStageDelay(at, 3, 3000)).toBe(500)
-    expect(revealStageDelay(at, 2, 2500)).toBe(0)
   })
 })

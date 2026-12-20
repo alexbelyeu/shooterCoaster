@@ -1,2 +1,2 @@
-- `src/ui/`: `ResultsScreen`'s reveal stages are timed from the start of the reveal (`resultsStats.ts` `revealStageDelay`, `resultsStats.test.ts`), not as chained gaps, so ~1 s frames no longer stretch the 3.5 s reveal (#2054).
+- `src/ui/`: `ResultsScreen`'s reveal stages are timed from the start of the reveal (`revealStart`), not as chained gaps (a late stage takes its lateness off the next gap; `setTimeout` treats a negative delay as 0), so ~1 s frames no longer stretch the 3.5 s reveal (#2054).
 - `e2e/`: the ride step's results summary prints `reveal=<s>` (end of the level to the reveal done and faded in), and a missed reveal says whether the screen, its sequence or its fade-in was missing.
