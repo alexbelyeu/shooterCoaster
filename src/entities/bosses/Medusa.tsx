@@ -98,7 +98,8 @@ function layBone(arms: THREE.InstancedMesh, i: number, from: readonly number[], 
 
 /**
  * Climbing Gym finale: she rises out of the Starr; shoot the snakes in her curls, four and four more, then her stare turns
- * the hall to stone until both snakes rearing over her brow are shot (#1395, #1752), then the crown snake.
+ * the hall to stone until both snakes framing her face are shot (#1395, #1752, #2032), then the crown snake; her fall
+ * ends the run.
  */
 export default function Medusa(props: BossProps) {
   const spineRef = useRef<THREE.InstancedMesh>(null)
@@ -272,7 +273,7 @@ export default function Medusa(props: BossProps) {
         eventBus.emit(CAMERA_TRAUMA_EVENT, DEFEAT_TRAUMA[0], DEFEAT_TRAUMA[1])
       }
 
-      // Her stare (#1395): two snakes rear over her brow, her jewels light and her eyes open, the stone spreads out from her
+      // Her stare (#1395): two snakes rear either side of her face, her jewels light and her eyes open, the stone spreads out from her
       // over the hall, the rails and the car, grey closing in from the screen's edges, until both snakes are shot (#1752)
       // and it cracks off out from her again.
       const stareAt = sim.phaseAt[STARE]
