@@ -172,8 +172,8 @@ export const MAGMA_TITAN: BossSpec = {
 /**
  * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
  * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
- * 20 s at 2 hits a second (#452), and the pacing step's player inside the ride's: her stare's snakes and the crown snake
- * are one-at-a-time phases, where a player lands one hit per shot, so they take 3 and 4 (#2046). Her fall ends the run (#2032).
+ * 20 s at 2 hits a second (#452); the stare's and crown's few hits because a player lands one per target per shot (#2046).
+ * Her fall ends the run (#2032).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
