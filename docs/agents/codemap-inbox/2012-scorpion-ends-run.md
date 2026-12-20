@@ -1,1 +1,0 @@
-- `src/entities/bosses/`: the Giant Scorpion's kill ends the run (`GIANT_SCORPION.endsRun`, #2012): the results follow 2 s after it (`BOSS_KILL_HOLD_SECONDS`), over its 1.5 s collapse into the sinkhole and the sand burst; level 2's `afterBossSecondsMax` is 2.
