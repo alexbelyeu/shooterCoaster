@@ -18,14 +18,16 @@ export interface Vec3Like {
  * the street the ride runs west along before the helix (22–30 s) it faces the rider, high over the street towers' roofs.
  * No face of the tower can be framed from the helix itself: circling 240 out round faces 130 out, the rider sees each
  * at least ~57° off the heading, at the edge of the view. Its centre's offset from the tower's foot (its east end at
- * the wall), its size, the yaw that turns a plane (+z) to face `normal`, and that normal.
+ * the wall, its foot 233 up), its size, the yaw that turns a plane (+z) to face `normal`, and that normal. 294 wide
+ * (#2019): from 900–1300 down the street it is still 8–10° tall, and its top clears the wave banner and the street's
+ * far towers, which hide its lower part.
  */
 export const BIG_SCREEN = {
-  x: 36,
-  y: 280,
-  z: -191,
-  width: 168,
-  height: 94.5,
+  x: -8.5,
+  y: 315.4,
+  z: -235.5,
+  width: 294,
+  height: 165.4,
   yaw: (3 * Math.PI) / 4,
   normal: { x: Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 },
 } as const
@@ -40,9 +42,12 @@ export const LOST_SECONDS = 0.25
 export const HOLD_SECONDS = 3
 /** A drone carries the feed from this far from the car (closer, the car would fill the screen) to this far. */
 export const FEED_RANGE = { min: 30, max: 520 } as const
-/** The lens frames this much round the car (world units each side), between these field-of-view limits (degrees). */
-export const FRAME_HALF = 26
-export const FEED_FOV = { min: 8, max: 50 } as const
+/**
+ * The lens frames this much round the car (world units each side), between these field-of-view limits (degrees): the
+ * car fills about a third of the picture's height, so it reads on the screen from down the street (#2019).
+ */
+export const FRAME_HALF = 9
+export const FEED_FOV = { min: 3, max: 50 } as const
 /** Past this the screen is too small in the rider's view to be worth drawing; beyond this grazing (cosine) it is edge-on. */
 export const SCREEN_SIGHT = 1400
 export const MIN_FACING = 0.2
@@ -198,6 +203,14 @@ export function feedFov(drone: Vec3Like, car: Vec3Like): number {
   const r = Math.max(1, distance(drone, car))
   const fov = (2 * Math.atan(FRAME_HALF / r) * 180) / Math.PI
   return Math.min(FEED_FOV.max, Math.max(FEED_FOV.min, fov))
+}
+
+/** The lens cuts away everything nearer the drone than this short of the car: the towers between never hide it (#2019). */
+export const FEED_CLEAR = 40
+
+/** The feed camera's near plane: `FEED_CLEAR` short of the car, so the picture is the car on its rails, not a tower's wall. */
+export function feedNear(drone: Vec3Like, car: Vec3Like): number {
+  return Math.max(2, distance(drone, car) - FEED_CLEAR)
 }
 
 /** The rider's view: the eye, its unit forward, the vertical half-angle's tangent and the aspect. */
