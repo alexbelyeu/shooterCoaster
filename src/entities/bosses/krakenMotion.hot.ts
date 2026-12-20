@@ -2,7 +2,7 @@
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
 import {
-  GRIP, RAM, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
+  GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
   type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
@@ -75,6 +75,19 @@ export function padShut(tau: number, sinkAt: number, seed: number): boolean {
   }
   return false
 }
+
+/**
+ * How far an arm stands lowered (in arm lengths, off its `emerge`) `dt` s after `drop`: moving at `PAD_LOW.rate` toward
+ * where its pad sits `PAD_LOW.ndc` up the view, given where its spot's waterline (`waterY`) and its pad at full height
+ * (`topY`) project, in NDC y (none when the pad is low enough).
+ */
+export function padDrop(drop: number, waterY: number, topY: number, dt: number): number {
+  const want = topY > PAD_LOW.ndc && topY > waterY ? (PAD_LOW.top / ARM_LENGTH) * Math.min(PAD_LOW.maxDrop, (topY - PAD_LOW.ndc) / (topY - waterY)) : 0
+  const step = PAD_LOW.rate * dt
+  return drop + Math.max(-step, Math.min(step, want - drop))
+}
+
+const ARM_LENGTH = KRAKEN_TENTACLE.segments * KRAKEN_TENTACLE.segLen
 
 export function segmentRadius(k: number): number {
   const T = KRAKEN_TENTACLE
