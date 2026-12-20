@@ -246,9 +246,9 @@ export const STORM_ROC: BossSpec = {
   tell: { seconds: 2.5, label: 'Thunder Below!' },
   reward: 400,
   weakPoints: [
-    { id: 'wing-gem-r', radius: 55, offset: [...ROC_LAYOUT.wingGem], hp: 7, score: 60, phase: 0 },
-    { id: 'wing-gem-l', radius: 55, offset: [-ROC_LAYOUT.wingGem[0], ROC_LAYOUT.wingGem[1], ROC_LAYOUT.wingGem[2]], hp: 7, score: 60, phase: 0 },
-    { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 16, score: 0, phase: 1 },
+    { id: 'wing-gem-r', radius: 55, offset: [...ROC_LAYOUT.wingGem], hp: 5, score: 60, phase: 0 },
+    { id: 'wing-gem-l', radius: 55, offset: [-ROC_LAYOUT.wingGem[0], ROC_LAYOUT.wingGem[1], ROC_LAYOUT.wingGem[2]], hp: 5, score: 60, phase: 0 },
+    { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 10, score: 0, phase: 1 },
   ],
   projectiles: { score: ROC_BOLT.score, max: ROC_BOLT.max },
   endsRun: true,
