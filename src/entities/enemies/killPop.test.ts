@@ -51,16 +51,18 @@ describe('kill pop', () => {
     expect(tickKillPop(createKillPop(), 1)).toBe(false)
   })
 
-  it('ends in one enemy:killed with the combo multiplier, then the style burst', () => {
+  it('ends in one enemy:killed with the points the hit paid, then the style burst', () => {
     const pop = createKillPop()
     const target = new THREE.Group()
     startKillPop(pop, target, 100)
-    startKillPop(createKillPop(), null, 100) // a second kill raises the multiplier
+    const paid = useGameStore.getState().score
+    // The combo climbs a tier before the pop ends: the event still reports what the hit scored, so the
+    // ride review's score by source adds up to the score (#2011: level 4's `other -70`).
+    useGameStore.setState((s) => ({ combo: { ...s.combo, count: 15, multiplier: 5 } }))
     const at = new THREE.Vector3(1, 2, 3)
     finishKillPop(pop, target, at, DEATH_STYLES.crow)
-    const { combo } = useGameStore.getState()
     const event = killed.mock.calls[0][0] as EnemyKilledEvent
-    expect(event).toEqual({ position: at, combo: combo.count, multiplier: combo.multiplier, score: Math.round(100 * combo.multiplier), sound: 'flutter' })
+    expect(event).toEqual({ position: at, combo: 15, multiplier: 1, score: paid, sound: 'flutter' })
     expect(explode).toHaveBeenCalledWith(at, DEATH_STYLES.crow, true)
     expect(target.scale.x).toBe(1)
     expect(pop.active).toBe(false)

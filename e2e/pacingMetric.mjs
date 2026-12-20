@@ -126,10 +126,13 @@ export function pacingSummary(level, m) {
   return `${level} pacing: no target ${(m.noTargetShare * 100).toFixed(0)}% of ${m.runSeconds.toFixed(0)} s, ${gap}${boss}`
 }
 
-/** Problems against the level's `budgets.json` `pacing` ceilings (`longestGapSeconds`, `noTargetShare`). */
+/**
+ * Problems against the level's `budgets.json` `pacing` ceilings (`longestGapSeconds`, `noTargetShare`, and `afterBossSecondsMax`
+ * on `m.bossTail`).
+ */
 export function pacingBudgetProblems(level, m, budget) {
   if (!budget) return [`no pacing budget for ${level} in budgets.json`]
-  const problems = []
+  const problems = bossTailProblems(level, m.bossTail, budget)
   if (m.longestGapSeconds > budget.longestGapSeconds) {
     const g = m.longestGap
     problems.push(`longest gap ${g.seconds.toFixed(1)} s at ${g.start.toFixed(1)} s (track ${g.track.toFixed(2)}) over budget ${budget.longestGapSeconds} s`)
@@ -194,8 +197,9 @@ const AIM_MIN_WINDOW_S = 0.5
 
 /**
  * The boss's exposed windows against the rider's aim (#1749): the fight split where its open weak points (`bossOpen`) change,
- * and per window the share shootable with the nearest open part within `AIM_CENTRAL`.
- * @param {{ t: number, bossStage?: string, bossOpen?: string, bossCentre?: number | null }[]} samples
+ * and per window the share shootable with the nearest open part within `AIM_CENTRAL`, and the tallest its body stood on
+ * screen (`bossPx`, #2005; null when the samples carry none).
+ * @param {{ t: number, bossStage?: string, bossOpen?: string, bossCentre?: number | null, bossPx?: number | null }[]} samples
  * @param {ReturnType<typeof bossFraming>} boss
  */
 export function bossAim(samples, boss) {
@@ -212,24 +216,27 @@ export function bossAim(samples, boss) {
       cur = null
       continue
     }
-    if (cur?.open !== s.bossOpen) windows.push((cur = { start: s.t, seconds: 0, central: 0, open: s.bossOpen }))
+    if (cur?.open !== s.bossOpen) windows.push((cur = { start: s.t, seconds: 0, central: 0, open: s.bossOpen, px: null }))
     cur.seconds += dt
+    if (s.bossPx != null && s.bossPx > (cur.px ?? -1)) cur.px = s.bossPx
     if (s.bossFramed && s.bossCentre != null && s.bossCentre <= AIM_CENTRAL) cur.central += dt
   }
   const timed = windows.filter((w) => w.seconds >= AIM_MIN_WINDOW_S)
   const seconds = timed.reduce((n, w) => n + w.seconds, 0)
   return {
-    windows: timed.map((w) => ({ start: round(w.start, 2), seconds: round(w.seconds, 2), open: w.open, centralShare: round(w.central / w.seconds, 3) })),
+    windows: timed.map((w) => ({ start: round(w.start, 2), seconds: round(w.seconds, 2), open: w.open, centralShare: round(w.central / w.seconds, 3), largestPx: w.px })),
+    largestPx: timed.reduce((m, w) => (w.px != null && w.px > (m ?? -1) ? w.px : m), null),
     centralShare: seconds > 0 ? round(timed.reduce((n, w) => n + w.central, 0) / seconds, 3) : 0,
     mostlyCentral: timed.filter((w) => w.central / w.seconds > 0.5).length,
   }
 }
 
-/** `open part central 72% of the fight; 9 of 11 windows mostly central; worst 20% at 41.2 s (tail-0,tail-1)` */
+/** `open part central 72% of the fight; 9 of 11 windows mostly central; worst 20% at 41.2 s (tail-0,tail-1); largest 310 px tall` */
 export function bossAimSummary(a) {
   const worst = a.windows.reduce((w, x) => (!w || x.centralShare < w.centralShare ? x : w), null)
   const tail = worst ? `; worst ${(worst.centralShare * 100).toFixed(0)}% at ${worst.start.toFixed(1)} s (${worst.open})` : ''
-  return `open part central ${(a.centralShare * 100).toFixed(0)}% of the fight; ${a.mostlyCentral} of ${a.windows.length} windows mostly central${tail}`
+  const size = a.largestPx != null ? `; largest ${a.largestPx} px tall` : ''
+  return `open part central ${(a.centralShare * 100).toFixed(0)}% of the fight; ${a.mostlyCentral} of ${a.windows.length} windows mostly central${tail}${size}`
 }
 
 /**
@@ -251,6 +258,16 @@ export function bossTail(samples, step) {
     liveAtDefeat: samples[beaten].live ?? null,
     liveAtEnd: last.live ?? null,
   }
+}
+
+/**
+ * The run ends on its boss (#2010, RIDE-KIT rule 4): a level whose run goes on more than `afterBossSecondsMax` after the boss
+ * falls fails. A boss left standing is the framing and challenge gates' to judge, so it passes here.
+ */
+export function bossTailProblems(level, tail, budget) {
+  const max = budget?.afterBossSecondsMax
+  if (max == null || !tail || tail.seconds <= max) return []
+  return [`${level} run ends ${tail.seconds.toFixed(1)} s after the boss falls at ${tail.beatenAt.toFixed(1)} s, over its ${max} s afterBossSecondsMax`]
 }
 
 export function bossTailSummary(tail) {
@@ -363,3 +380,18 @@ export function challengeGate(c, budget) {
   }
   return budget.knownOver ? { fail: [], warn: problems } : { fail: problems, warn: [] }
 }
+
+/**
+ * The run's score by where it came from (#1746, #2011): `scoreBy`'s sources, largest first, and `other` for what none
+ * of them tallied (absent when every point is named, as it should be: a nonzero `other` is a source the e2e hook misses).
+ */
+export function scoreBySource(score, scoreBy) {
+  // A source back at 0 (`kills mid-pop` once every pop has ended) is left out.
+  const by = Object.entries(scoreBy).filter(([, v]) => v !== 0).sort((a, b) => b[1] - a[1])
+  const other = Math.round(score - by.reduce((n, [, v]) => n + v, 0))
+  if (other !== 0) by.push(['other', other])
+  return by
+}
+
+/** `scoreBySource` as the review prints it: `score 1200: kills 800, combo 400`. */
+export const scoreBySummary = (score, scoreBy) => `score ${score}: ${scoreBySource(score, scoreBy).map(([k, v]) => `${k} ${v}`).join(', ')}`

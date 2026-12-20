@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossTail, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossTail, bossTailProblems, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -154,6 +154,13 @@ describe('bossAim (#1749)', () => {
     expect(bossAim(samples, bossFraming(samples, 41.5))?.centralShare).toBe(0)
     expect(bossAim(samples, null)).toBeNull()
   })
+
+  it('keeps the tallest the body stood in each window and the fight (#2005)', () => {
+    const samples = [0, 0.5, 1, 1.5].map((t, i) => ({ t: 40 + t, bossStage: 'active', bossFramed: true, bossOpen: i < 2 ? 'fist-l' : 'chest', bossCentre: 0.2, bossPx: [120, 180, 260, 90][i] }))
+    const a = bossAim(samples, bossFraming(samples, 42))
+    expect(a?.windows.map((w) => w.largestPx)).toEqual([180, 260])
+    expect(bossAimSummary(a!)).toBe('open part central 100% of the fight; 2 of 2 windows mostly central; worst 100% at 40.0 s (fist-l); largest 260 px tall')
+  })
 })
 
 describe('bossFraming', () => {
@@ -217,6 +224,21 @@ describe('bossTail', () => {
     expect(bossTailSummary(null)).toBe('boss never beaten')
   })
 
+  it('fails a run that goes on past its afterBossSecondsMax, naming the level, the measured and the allowed seconds (#2010)', () => {
+    const tail = bossTail(run(51.5, 56.5), 0.5)
+    expect(bossTailProblems('level2', tail, { afterBossSecondsMax: 4.5 })).toEqual([
+      'level2 run ends 5.0 s after the boss falls at 51.5 s, over its 4.5 s afterBossSecondsMax',
+    ])
+    expect(bossTailProblems('level2', tail, { afterBossSecondsMax: 5 })).toEqual([])
+    expect(bossTailProblems('level2', tail, {})).toEqual([])
+    expect(bossTailProblems('level2', null, { afterBossSecondsMax: 2 })).toEqual([])
+    const samples = run(51.5, 56.5)
+    const m = { ...pacingMetrics(samples, 60), bossTail: tail }
+    expect(pacingBudgetProblems('level2', m, { longestGapSeconds: 60, noTargetShare: 1, afterBossSecondsMax: 3 })).toEqual([
+      'level2 run ends 5.0 s after the boss falls at 51.5 s, over its 3 s afterBossSecondsMax',
+    ])
+  })
+
   it('reaches the pacing line', () => {
     const samples = run(44, 60)
     const m = { ...pacingMetrics(samples, 60), boss: bossFraming(samples, 60), bossTail: bossTail(samples, 0.5) }
@@ -260,5 +282,16 @@ describe('challengeMetrics', () => {
     expect(challengeGate(c, challengeBudget(budgets, 'level2'))).toEqual({ fail: [], warn: fail })
     expect(challengeGate(c, challengeBudget(budgets, 'level3')).fail).toHaveLength(2)
     expect(challengeSummary(c)).toBe('score 90% of max (base 70%), killed 80% (40 of 50), bunching p90 5 (4+ for 4 s from 10 s), boss down in 7.5 s')
+  })
+})
+
+describe('scoreBySource', () => {
+  it('names every point when the sources add up to the score, largest first', () => {
+    expect(scoreBySource(1300, { kills: 800, combo: 400, bonus: 118, bystanders: -18 })).toEqual([['kills', 800], ['combo', 400], ['bonus', 118], ['bystanders', -18]])
+  })
+  it('puts what no source tallied in `other`, so a missed or double-counted source shows (#2011)', () => {
+    // A bonus tallied at its multiplier twice: the tally runs over the score and `other` goes negative.
+    expect(scoreBySummary(4000, { kills: 3222, bonus: 3000 })).toBe('score 4000: kills 3222, bonus 3000, other -2222')
+    expect(scoreBySummary(950, { kills: 900, 'kills mid-pop': 0 })).toBe('score 950: kills 900, other 50')
   })
 })

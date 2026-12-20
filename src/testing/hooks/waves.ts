@@ -81,7 +81,7 @@ export default defineHook({
     eventBus.on('wave:incoming', onWave('incoming'))
     eventBus.on('wave:announce', onWave('announce'))
     return {
-      runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], scoreBy: Object.fromEntries(Object.entries(runTally.scoreBy).map(([k, v]) => [k, Math.round(v)])), squads: squadTally() }),
+      runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], scoreBy: Object.fromEntries(Object.entries({ ...runTally.scoreBy, 'kills mid-pop': runTally.midPop }).map(([k, v]) => [k, Math.round(v)])), squads: squadTally() }),
       spawnDigest: () => spawnDigest,
       nextWave: () => waveProbe?.() ?? null,
       rideLevelTime: () => rideLevelTime(waveProbe?.()?.levelTime, e2eLevelTime),

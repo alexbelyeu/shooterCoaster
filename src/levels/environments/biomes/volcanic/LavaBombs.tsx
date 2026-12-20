@@ -206,7 +206,10 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       getExplosionPool()?.explode(b.pos, LAVA_BOMB_AIRBURST_DEATH_STYLE)
       sfx().fireworkPop()
       sfx().kill(1, 'crunch', placeSound(b.pos))
-      if (isE2E) runTally.airbursts.push(kills)
+      if (isE2E) {
+        runTally.airbursts.push(kills)
+        runTally.scoreBy.airbursts = (runTally.scoreBy.airbursts ?? 0) + bonus * store.combo.multiplier
+      }
     }
 
     /** The live enemies ahead of the rider within the aim's range: where a bomb can aim. */

@@ -1,7 +1,8 @@
 /** Shooting: the counters, bullets, the auto-fire and model player, kills on demand and the run's stats. */
 import { projectLead } from '@/combat/AimSystem'
 import { type CollisionTarget, getCollisionTargets, isEnemyTarget, processHit } from '@/combat/CollisionManager'
-import { bystanderCount } from '@/combat/bystanders'
+import { BELAY_SAVED_EVENT, type BelayEvent } from '@/combat/belayEvent'
+import { BYSTANDER_HIT_EVENT, bystanderCount, type BystanderHitEvent } from '@/combat/bystanders'
 import { comboMultiplier } from '@/combat/comboTiers'
 import { bendAt, readsTheWind } from '@/combat/crosswind'
 import { windNow } from '@/combat/crosswind.hot'
@@ -226,7 +227,7 @@ function autoFireTick(camera: THREE.Camera) {
   if (fireAtNDC(_aim.x, _aim.y, camera)) lastAutoFire = now
 }
 
-/** Adds `points` to the run's score from `source` (#1746). */
+/** Adds `points` to the run's score from `source` (#1746): every `addScore` and penalty has one, or the review shows `other` (#2011). */
 function tallyScore(source: string, points: number) {
   if (points) runTally.scoreBy[source] = (runTally.scoreBy[source] ?? 0) + points
 }
@@ -247,10 +248,10 @@ export default defineHook({
       tallyScore('combo', score - score / multiplier)
     })
     eventBus.on(STATUE_SHATTERED_EVENT, (e: unknown) => tallyScore('shatter', (e as StatueShatteredEvent).score))
-    eventBus.on(BONUS_SCORED_EVENT, (e: unknown) => {
-      const { score, multiplier } = e as BonusScoredEvent
-      tallyScore('bonus', score * multiplier)
-    })
+    // A bonus's `score` is what it added, already at the multiplier (#2011: tallied at it twice, levels 5 and 8 showed `other -2222`).
+    eventBus.on(BONUS_SCORED_EVENT, (e: unknown) => tallyScore('bonus', (e as BonusScoredEvent).score))
+    eventBus.on(BYSTANDER_HIT_EVENT, (e: unknown) => tallyScore('bystanders', -(e as BystanderHitEvent).penalty))
+    eventBus.on(BELAY_SAVED_EVENT, (e: unknown) => tallyScore('saves', (e as BelayEvent).points * useGameStore.getState().combo.multiplier))
     return {
       combat: { fired: 0, hits: 0, kills: 0, bonuses: {} },
       holdFeedback: false,

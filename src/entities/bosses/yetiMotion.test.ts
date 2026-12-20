@@ -8,8 +8,8 @@ import {
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { inWindow, timeToWindow } from './bossCycle.hot'
 import {
-  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, underFrameTop,
+  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
+  YETI_LAST_FIST_IN, openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -82,6 +82,13 @@ describe('yetiMotion', () => {
     expect(YETI_LAST_ROAR.period - YETI_LAST_ROAR.openS).toBeLessThanOrEqual(1)
   })
 
+  it('reels at most a second from its last broken fist before the chest opens (#2005)', () => {
+    expect(YETI_REEL_S).toBeGreaterThan(0)
+    expect(YETI_REEL_S).toBeLessThanOrEqual(1)
+    expect(chestRetracted(true, YETI_LAST_ROAR.first - YETI_REEL_S)).toBe(true)
+    expect(chestRetracted(true, YETI_LAST_ROAR.first)).toBe(false)
+  })
+
   it('throws with the preferred arm, the other when that fist is gone, none with no fists', () => {
     expect(throwArmAlive(0, true, true)).toBe(0)
     expect(throwArmAlive(1, true, true)).toBe(1)
@@ -120,14 +127,11 @@ describe('yetiMotion', () => {
     expect(lopeAt(lope, YETI_ROAM.lopeS / (2 * YETI_ROAM.hops)).lift).toBeCloseTo(YETI_ROAM.hopHeight)
   })
 
-  it('holds its head under the frame top for the rider\'s pitch', () => {
-    const top = 0.5 * Math.tan(Math.PI / 4)
-    expect(underFrameTop(0, 0, top)).toBe(true)
-    expect(underFrameTop(0.49, 0, top)).toBe(true)
-    expect(underFrameTop(0.51, 0, top)).toBe(false)
-    // Looking up a lift, the same ridge sits lower in the frame; looking down a drop, higher.
-    expect(underFrameTop(0.7, 0.3, top)).toBe(true)
-    expect(underFrameTop(0.3, -0.3, top)).toBe(false)
+  it('draws its last fist in towards its midline (#2005)', () => {
+    const out = fistPose({ x: 0, y: 0, z: 0 }, -1, 0, 0, 0).x
+    const last = fistPose({ x: 0, y: 0, z: 0 }, -1, 0, 0, 0, 1)
+    expect(last.x).toBeCloseTo(out * (1 - YETI_LAST_FIST_IN))
+    expect(last.x).toBeLessThan(0)
   })
 })
 

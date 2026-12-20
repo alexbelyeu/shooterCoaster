@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, bossAim, bossAimSummary, bossFraming, bossTail, bossTailSummary, challengeMetrics, challengeSummary, pacingMetrics } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, bossAim, bossAimSummary, bossFraming, bossTail, bossTailSummary, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
 import { flickerSpikes, pngLuma } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
@@ -155,6 +155,8 @@ async function run(browser, url) {
         bossCentre: boss.exposed.reduce((m, e) => (e.open && e.onScreen ? Math.min(m ?? 1, Math.max(Math.abs(e.ndcX), Math.abs(e.ndcY))) : m), null),
         bossAimAt: boss.exposed.filter((e) => e.open).map((e) => [e.ndcX, e.ndcY].map((v) => Math.round(v * 100) / 100)),
         bossTell: boss.stage === 'incoming',
+        // #2005: how tall the boss's body stands on screen (CSS px, its projected box clipped to the viewport).
+        bossPx: boss.box ? Math.round(Math.max(0, Math.min(boss.box.maxY, innerHeight) - Math.max(boss.box.minY, 0))) : null,
       }
       // Ring the Bell (#1368): a firing review hits the pad at the model player's rate (`strikesPerStep`, #2009) while it is
       // in view, so the sheet shows the puck climb, the ring, then the shells.
@@ -296,10 +298,7 @@ try {
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
   // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
-  const by = Object.entries(r.result.scoreBy ?? {}).sort((a, b) => b[1] - a[1])
-  const other = r.result.score - by.reduce((n, [, v]) => n + v, 0)
-  if (Math.abs(other) >= 1) by.push(['other', Math.round(other)])
-  console.log(`  score ${r.result.score}: ${by.map(([k, v]) => `${k} ${v}`).join(', ')}`)
+  console.log(`  ${scoreBySummary(r.result.score, r.result.scoreBy ?? {})}`)
   // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).
   const { hit, of, kills } = r.result.hits
   console.log(`  results: ${hit} of ${of} hit (${kills} kills counted)${hit > of ? ', MORE HIT THAN TARGETS' : ''}`)

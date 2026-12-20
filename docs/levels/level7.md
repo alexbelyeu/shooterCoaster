@@ -57,7 +57,9 @@ sees, where Sky Harbour's formations fly through open sky.
   rails from a real drone's camera, "LIVE · NEON 7 NEWS" and the score under it. Shoot that drone and the screen cuts to
   static, then picks up the next drone's feed. In the blackout it is the one big light still on. The feed goes to a drone
   the rider can't see first (off the view, or one the car has passed, filming its tail, #2008), so it is on air a while before
-  its drone is a target.
+  its drone is a target. Since #2019 it is 294 × 165 (its east end at the wall and its foot where they were), so its top
+  clears the street's far towers and the wave banner from about 27 s; the lens frames 9 units round the car and its near
+  plane sits 40 short of the car, so the towers between the drone and the car never fill the picture.
 
 **(c) Mid-run twist: Grid Down** (#1406, 26 s on; **built**: `biomes/city/grid.ts`, `GridDown.tsx`, each hub hit relighting a district and the kill the rest since #1408). At the airtime crest a substation far ahead arcs blue-white and the power
 fails in a front that rolls block by block across the city and past the car: windows, signs, lamps and traffic lights go

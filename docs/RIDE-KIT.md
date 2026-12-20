@@ -215,7 +215,8 @@ across the hall all counted. These rules come from that playtest; each says how 
 4. **The boss fight is framed** (checked: `pacing.bossFramedShare`, `bossFraming` in `e2e/pacingMetric.mjs`): from
    the boss's arrival, one of its weak points is shootable for at least that share of the fight (60% unless the level's
    budget says more). The ride turns round the boss, not away from it, and the run ends on the fight: the finale is the
-   climax, never a slow crawl past empty scenery.
+   climax, never a slow crawl past empty scenery (checked: `pacing.afterBossSecondsMax`, `bossTailProblems`: the run ends
+   at most that long after the boss falls; ~2.5 s is the target).
 5. **Waves last** (seen in the review): a wave's enemies spread along the stretch they belong to and stay there (on
    walls, perches, slow orbits), so it is a stretch of shooting, not one cluster killed in a one-second burst at its tell.
 6. **Storyboard beats are contracts** (checked in each ride's track test): every beat of a level's storyboard lands

@@ -7,8 +7,8 @@ import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { PUCK_HALF } from '@/entities/enemies/hoverDroneMotion'
 import { LANDMARK_SITE } from './config'
 import {
-  BIG_SCREEN, FEED_FOV, FEED_RANGE, HOLD_SECONDS, LOST_SECONDS, STATIC_SECONDS,
-  blocksScreen, createFeed, feedFov, feedMode, pickDrone, riderSees, screenInView, stepFeed,
+  BIG_SCREEN, FEED_CLEAR, FEED_FOV, FEED_RANGE, HOLD_SECONDS, LOST_SECONDS, STATIC_SECONDS,
+  blocksScreen, createFeed, feedFov, feedNear, feedMode, pickDrone, riderSees, screenInView, stepFeed,
   type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 
@@ -157,6 +157,11 @@ describe("the Big Screen's feed (#1409)", () => {
     expect(feedFov({ x: 0, y: 0, z: 2 }, car.position)).toBe(FEED_FOV.max)
     expect(feedFov({ x: 0, y: 0, z: 5000 }, car.position)).toBe(FEED_FOV.min)
   })
+
+  it('puts the near plane FEED_CLEAR short of the car, cutting away the towers between (#2019)', () => {
+    expect(feedNear({ x: 0, y: 0, z: 500 }, car.position)).toBe(500 - FEED_CLEAR)
+    expect(feedNear({ x: 0, y: 0, z: 35 }, car.position)).toBe(2)
+  })
 })
 
 describe("the Big Screen's in-view test (#1409)", () => {
@@ -175,7 +180,7 @@ describe("the Big Screen's in-view test (#1409)", () => {
 
   it('not behind the rider, out of the side of the view, edge-on, from behind or out of sight', () => {
     expect(screenInView(view(400, 0, 1, 0), centre, normal, width, height)).toBe(false)
-    expect(screenInView(view(300, -800, -1, 0), centre, normal, width, height)).toBe(false) // ~70° off
+    expect(screenInView(view(200, -800, -1, 0), centre, normal, width, height)).toBe(false) // ~76° off
     expect(screenInView(view(50, -600, 0, 1), centre, normal, width, height)).toBe(false) // nearly edge-on
     expect(screenInView(view(-400, 0, 1, 0), centre, normal, width, height)).toBe(false) // its back
     expect(screenInView(view(3000, 0, -1, 0), centre, normal, width, height)).toBe(false)
