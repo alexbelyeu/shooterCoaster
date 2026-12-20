@@ -2,30 +2,29 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { getTrackDimensions } from './trackDimensions'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
-import { SIGN_BOTTOM, STATION_BEHIND, STATION_EYES, stationParts, stationTint } from './stationGeometry'
+import { EAVE, STATION_BEHIND, STATION_EYES, stationParts, stationTint } from './stationGeometry'
 
 const dims = getTrackDimensions({ scalar: 20 })
-const eye = dims.eyeHeight
 const tint = stationTint([0.25, 0.44, 0.63], [0.19, 1, 0.84])
 const station = mergePainted(stationParts(dims, tint))
 const position = station.attributes.position
 const color = station.attributes.color
 
 describe('station at GO (#2034)', () => {
-  it('stays where it was: its platforms run STATION_EYES eyes, most of them behind the car', () => {
+  it('stays where it was: its platforms run STATION_EYES eye heights, most of them behind the car', () => {
     station.computeBoundingBox()
     const box = station.boundingBox!
-    const length = eye * STATION_EYES
+    const length = STATION_EYES
     expect(box.max.z - box.min.z).toBeGreaterThanOrEqual(length)
     expect(box.min.z).toBeLessThanOrEqual(-length * STATION_BEHIND)
-    expect(box.min.z).toBeGreaterThan(-length * STATION_BEHIND - eye * 0.4)
-    expect(box.max.z).toBeLessThan(length * (1 - STATION_BEHIND) + eye * 0.4)
+    expect(box.min.z).toBeGreaterThan(-length * STATION_BEHIND - 0.4)
+    expect(box.max.z).toBeLessThan(length * (1 - STATION_BEHIND) + 0.4)
   })
 
-  it('keeps the car’s lane clear: over the rails nothing hangs lower than the sign', () => {
-    const lane = dims.railGauge + eye * 0.2
+  it('keeps the car’s lane clear: over the rails nothing hangs lower than the eaves', () => {
+    const lane = dims.railGauge / dims.eyeHeight + 0.2
     for (let i = 0; i < position.count; i++) {
-      if (Math.abs(position.getX(i)) < lane) expect(position.getY(i)).toBeGreaterThan(eye * SIGN_BOTTOM - eye * 0.1)
+      if (Math.abs(position.getX(i)) < lane) expect(position.getY(i)).toBeGreaterThan(EAVE - 0.1)
     }
   })
 

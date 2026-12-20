@@ -42,7 +42,7 @@ function framePart(curve: TrackCurve, t: number, geometry: THREE.BufferGeometry,
 /** The station (`stationGeometry.ts`) placed in the track's frame at the car's start, and its launch fins. */
 function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: TrackDimensions, tint: THREE.Color): THREE.BufferGeometry[] {
   trackFrame(curve, m.from, point, forward, right, up)
-  matrix.makeBasis(right, up, forward).setPosition(point)
+  matrix.makeBasis(right, up, forward).scale(up.setScalar(dims.eyeHeight)).setPosition(point)
   const parts = stationParts(dims, tint).map((g) => g.applyMatrix4(matrix))
   // Launch fins down the middle, one per tie, from the car's start to the launch's end.
   const fin: [number, number, number] = [dims.railRadius * 0.8, dims.railRadius * 3, dims.tieSpacing * 0.55]
@@ -109,7 +109,7 @@ export function buildMechanicsGeometry(
   table: ArcTable,
   mechanics: readonly RideMechanic[],
   dims: TrackDimensions,
-  tint = new THREE.Color(VERMILION),
+  tint: THREE.Color,
 ): THREE.BufferGeometry | null {
   const parts: THREE.BufferGeometry[] = []
   const disc = (t: number) => {

@@ -57,7 +57,7 @@ export default function RideMechanics({ curve, table, mechanics, dims, color1, c
     () => buildMechanicsGeometry(curve, table, mechanics, dims, stationTint(color1, color2)),
     [curve, table, mechanics, dims, color1, color2],
   )
-  const structureMaterial = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 }), [])
+  const structureMaterial = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), [])
   const drops = mechanics.filter((m) => m.kind === 'dropTrack')
   const piece = useMemo(() => (drops.length ? buildDropPieceGeometry(dims, color1, color2) : null), [drops.length, dims, color1, color2])
   useEffect(() => () => structures?.dispose(), [structures])
