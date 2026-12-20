@@ -18,16 +18,19 @@ const head = () => [pts[N * 3], pts[N * 3 + 1], pts[N * 3 + 2]]
 const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 describe('Medusa spec', () => {
-  it('four snakes, four more, the two of her stare, then the crown snake, and nothing else; 900 points; a 32 hp fight', () => {
+  it('four snakes, four more, the two of her stare, then the crown snake, and nothing else; 900 points; a 26 hp fight', () => {
     expect(MEDUSA.weakPoints.map((w) => w.phase)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3])
     expect(MEDUSA.weakPoints).toHaveLength(SNAKE_SLOTS.length)
     SNAKE_SLOTS.forEach((s, i) => expect(MEDUSA.weakPoints[i].phase).toBe(s.phase))
     expect(MEDUSA.weakPoints.slice(8).map((w) => w.id)).toEqual(['stare-l', 'stare-r', 'crown'])
     for (const w of MEDUSA.weakPoints) expect(w.offset).toEqual([0, 0, 0])
     expect(bossMaxScore(MEDUSA)).toBe(900)
-    // The pacing step's 3 hits a second plus her rise and each phase uncoiling: 12 s or more, inside the 20 s fight (#1059, #1395).
+    // The pacing step's 3 hits a second plus her rise and each phase uncoiling: over 11 s. Her first four coiling in turn
+    // (`snakeShut`) and the one-snake phases (a player lands one hit per target per shot) hold the step's fight to ~16 s,
+    // inside its 20 s (#1059, #1395, #2046).
+    expect(maxHp(MEDUSA)).toBe(26)
     const seconds = maxHp(MEDUSA) / 3 + MEDUSA_RISE.riseS + 2 * SNAKE.emergeS
-    expect(seconds).toBeGreaterThan(12)
+    expect(seconds).toBeGreaterThan(11)
     expect(seconds).toBeLessThan(15)
   })
 
