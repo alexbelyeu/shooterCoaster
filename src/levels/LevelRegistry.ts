@@ -217,7 +217,7 @@ const LEVELS: LevelConfig[] = [
       // face, #1130), More Crows over the airtime crest (22 s);
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
       // at 32 s: its claws and tail across the flats' slalom, then it dives and its stinger is fought from the sinkhole
-      // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), the run ending a few seconds after the kill; a
+      // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), the run ending 2 s after the kill (`endsRun`, #2012); a
       // small V of crows every 3 s of it.
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
