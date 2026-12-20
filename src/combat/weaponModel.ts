@@ -72,7 +72,7 @@ export function createWeaponMaterial(): THREE.MeshStandardMaterial {
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
-      `#include <project_vertex>
+      /* glsl */ `#include <project_vertex>
       // Front of the depth range: draws over the world, still self-occludes.
       gl_Position.z = (gl_Position.z + gl_Position.w) * ${VIEWMODEL_DEPTH_RANGE.toFixed(3)} - gl_Position.w;`,
     )
