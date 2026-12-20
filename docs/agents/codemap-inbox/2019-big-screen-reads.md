@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 7's Big Screen feed camera cuts away what stands between its drone and the car: pure `biomes/city/bigScreen.hot.ts` `feedNear` puts the near plane `FEED_CLEAR` short of the car (`BigScreen.tsx` sets it with `feedFov` on each feed picture); `BIG_SCREEN` is 294 × 165 and `FRAME_HALF` 9 (`bigScreen.test.ts`, #2019).
