@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossTail, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossTail, bossTailProblems, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -215,6 +215,21 @@ describe('bossTail', () => {
   it('is null while the boss stands', () => {
     expect(bossTail(run(null, 60), 0.5)).toBeNull()
     expect(bossTailSummary(null)).toBe('boss never beaten')
+  })
+
+  it('fails a run that goes on past its afterBossSecondsMax, naming the level, the measured and the allowed seconds (#2010)', () => {
+    const tail = bossTail(run(51.5, 56.5), 0.5)
+    expect(bossTailProblems('level2', tail, { afterBossSecondsMax: 4.5 })).toEqual([
+      'level2 run ends 5.0 s after the boss falls at 51.5 s, over its 4.5 s afterBossSecondsMax',
+    ])
+    expect(bossTailProblems('level2', tail, { afterBossSecondsMax: 5 })).toEqual([])
+    expect(bossTailProblems('level2', tail, {})).toEqual([])
+    expect(bossTailProblems('level2', null, { afterBossSecondsMax: 2 })).toEqual([])
+    const samples = run(51.5, 56.5)
+    const m = { ...pacingMetrics(samples, 60), bossTail: tail }
+    expect(pacingBudgetProblems('level2', m, { longestGapSeconds: 60, noTargetShare: 1, afterBossSecondsMax: 3 })).toEqual([
+      'level2 run ends 5.0 s after the boss falls at 51.5 s, over its 3 s afterBossSecondsMax',
+    ])
   })
 
   it('reaches the pacing line', () => {
