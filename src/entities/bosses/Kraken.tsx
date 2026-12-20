@@ -25,12 +25,12 @@ import {
   KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
 } from './krakenAssets'
 import {
-  createChain, dragSpan, GRIP, PAD_LOW, RAM, UNDER, type Chain, type HeadFrame, type RamFrame, type Spot, type TentacleFrame,
+  createChain, dragSpan, GRIP, PAD_LOW, RAM, SURFACE, UNDER, type Chain, type HeadFrame, type RamFrame, type Spot, type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
   armsLetGo, behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
-  segmentRadius, slamImpactBetween, spotAt, tentacleFrame, UNDER_EYE,
+  segmentRadius, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
 } from './krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE
@@ -76,6 +76,7 @@ const _fwd = new THREE.Vector3()
 const _p = new THREE.Vector3()
 const _camXZ = { x: 0, y: 0, z: 0 }
 const _under = { x: 0, y: 0, z: 0 }
+const _eyeOff = { y: 0, out: 0 }
 const _ramFrom = new THREE.Vector3()
 const _ramTo = new THREE.Vector3()
 /** The eye squashed this flat while it is shut under the sea. */
@@ -189,6 +190,8 @@ export default function Kraken(props: BossProps) {
       /** The head is over the stretch under the sea; `underDone` once it has left it. */
       under: false,
       underDone: false,
+      /** How far it has surfaced at the climb out (`surfacing`). */
+      rise: 0,
       /** Seconds the rider has been under the sea with the head there: the eye's open / shut cycle. */
       underT: 0,
       /** Free the Whale (#1380): the freed whale's ram has set off (#1486), `ramT` its own clock on the eye's. */
@@ -300,7 +303,8 @@ export default function Kraken(props: BossProps) {
             headRun.mode = 'up'
             headRun.tau = 0
             headRun.sinkAt = Infinity
-            headUnder(_under, span, Math.max(along + UNDER.lead, UNDER.lead / 2))
+            sim.rise = surfacing(span, along)
+            headUnder(_under, span, Math.max(along + UNDER.lead, UNDER.lead / 2), sim.rise)
             headRun.spot.x = _under.x
             headRun.spot.z = _under.z
             root.position.set(_under.x, 0, _under.z)
@@ -312,15 +316,21 @@ export default function Kraken(props: BossProps) {
         }
       } else if (sim.under && span) {
         headRun.tau += dt
+        // It keeps its lead as it falls too, still stepping off the rails' line if the rider is climbing out (#2075).
+        sim.rise = surfacing(span, along)
+        headUnder(_under, span, Math.max(along + UNDER.lead, UNDER.lead / 2), sim.rise)
+        headRun.spot.x = _under.x
+        headRun.spot.z = _under.z
+        root.position.set(_under.x, 0, _under.z)
         if (eyeAlive) {
-          headUnder(_under, span, Math.min(Math.max(along + UNDER.lead, UNDER.lead / 2), span.length))
-          headRun.spot.x = _under.x
-          headRun.spot.z = _under.z
-          root.position.set(_under.x, 0, _under.z)
           if (_cam.y < WATER_Y) sim.underT += dt
-          // Near the stretch's end with the eye still open: it sinks before the rider reaches it (never nearer than half
-          // its lead), and surfaces the old way once they are out.
-          if (along + UNDER.lead / 2 > span.length) headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
+          // Out of the sea with the eye still open (#2075): it has surfaced beside the rails and fights on there the surface
+          // way, sinking once the rider is past it.
+          if (along > span.length + SURFACE.follow) {
+            sim.under = false
+            sim.underDone = true
+            headRun.sinkAt = headRun.tau + H.upS
+          }
         } else headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
         if (headRun.tau >= headRun.sinkAt + headRun.sinkS) {
           sim.under = false
@@ -444,9 +454,10 @@ export default function Kraken(props: BossProps) {
       const hz = headRun.spot.z - root.position.z
       const pose = headFrame(sim.headPose, headRun.mode === 'up' ? headRun.tau : -1, headRun.sinkAt, headRun.sinkS)
       const under = sim.under && span !== null
-      const yaw = under ? Math.atan2(-span.dirX, -span.dirZ) : Math.atan2(_cam.x - headRun.spot.x, _cam.z - headRun.spot.z)
+      const facing = Math.atan2(_cam.x - headRun.spot.x, _cam.z - headRun.spot.z)
+      const yaw = under ? turnToward(Math.atan2(-span.dirX, -span.dirZ), facing, sim.rise) : facing
       const headY = (under ? _under.y : 0) + pose.y
-      const tilt = under ? UNDER.tilt : 0
+      const tilt = under ? UNDER.tilt * (1 - sim.rise) : 0
       head.visible = headRun.mode === 'up'
       head.position.set(hx, headY, hz)
       head.rotation.set(tilt, yaw, 0, 'YXZ')
@@ -454,8 +465,8 @@ export default function Kraken(props: BossProps) {
       if (eye) {
         if (eyeAlive) eye.visible = headRun.mode === 'up'
         if (headRun.mode === 'up' && pose.emerge > 0.3) {
-          const out = under ? UNDER_EYE.out : H.eyeOut
-          eye.position.set(hx + Math.sin(yaw) * out, headY + (under ? UNDER_EYE.y : H.eyeUp), hz + Math.cos(yaw) * out)
+          const off = tippedEye(_eyeOff, tilt)
+          eye.position.set(hx + Math.sin(yaw) * off.out, headY + off.y, hz + Math.cos(yaw) * off.out)
           eye.rotation.set(tilt, yaw, 0, 'YXZ')
         } else eye.position.set(0, PARKED_Y, 0)
         eye.scale.y = eyeShutNow ? EYE_SHUT_SCALE : 1

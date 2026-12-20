@@ -16,6 +16,12 @@ import { GYM_SCALE } from './scale'
 
 /** The smoke's sheets under the trusses (their bottom chord is at 22.5 m): metres up; the wall ride rolls through them. */
 const SMOKE_SHEETS = [19.6, 20.8, 22] as const
+/**
+ * The smoke thins out round the rider (metres from the camera, #2085): clear within `from`, its full density past `to`. The sheets
+ * are flat planes standing in for a layer, so seen from inside it (the wall ride's top, 26–30 s) they stack edge-on into a flat
+ * grey wall; thinned near the camera, the rider sees the trusses, lights and walls round them through a haze further off.
+ */
+const SMOKE_CLEAR = { from: 4, to: 20 } as const
 /** The sprinklers: their pipes along the trusses' bottom, raining over the pit and the hall's north half (metres). */
 const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.05, near: [4, 12] } as const
 /** A drop's splash on the floor as it lands (#1881): its ring's widest (metres) and its life (s). */
@@ -71,6 +77,7 @@ const smokeFragment = /* glsl */ `
     vec2 off = (vWorld.xz - vec2(${(FLAME_AT.x / GYM_SCALE).toFixed(1)}, ${(FLAME_AT.z / GYM_SCALE).toFixed(1)})) / vec2(26.0, 14.0);
     float over = exp(-dot(off, off));
     float density = smoothstep(-0.25, 0.45, n + uDensity - 1.0 + over * 0.5) * (0.5 + 0.3 * over) * uDensity;
+    density *= smoothstep(${SMOKE_CLEAR.from.toFixed(1)}, ${SMOKE_CLEAR.to.toFixed(1)}, distance(vWorld, cameraPosition / ${GYM_SCALE.toFixed(1)}));
     vec3 rgb = vec3(0.52, 0.5, 0.47) * uLight * density;
     #ifdef USE_FOG
       float fade = 1.0 - smoothstep(fogNear, fogFar, vFogDepth);

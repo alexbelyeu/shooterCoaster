@@ -89,11 +89,12 @@ function flyingFish(count: number, weight: number, waveLabel?: string): PacedWav
 
 /**
  * Level 3's flying-fish shoal and the shark that hunts it (#1614): one wave, so both arrive the same second (each is placed
- * from where the rider is as it arrives, so a second apart the shark would start a ride's second down the track).
+ * from where the rider is as it arrives, so a second apart the shark would start a ride's second down the track). Spread 3,
+ * not 0.5 (#2075): packed tighter, the burst's seven leapt in one aim circle from 19.5 s for five seconds (`challenge` bunching).
  */
 const HUNTER_LINE = { ahead: 900, side: -470, up: 0 }
 function fishShoal(count: number, waveLabel: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, shoal: { hunter: HUNTER_LINE }, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 0.5 }
+  return { type: 'flyingFish', count, waveLabel, shoal: { hunter: HUNTER_LINE }, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 3 }
 }
 
 /**

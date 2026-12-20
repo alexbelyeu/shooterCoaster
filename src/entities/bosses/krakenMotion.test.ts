@@ -12,10 +12,10 @@ import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/se
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
+import { GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, dragAlong, eyeShut, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, slamBend, slamImpactBetween,
+  armsLetGo, dragAlong, eyeShut, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -112,10 +112,11 @@ describe('Kraken spec', () => {
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['pad-0', 'pad-1', 'pad-2', 'pad-3', 'pad-4'])
     for (const w of KRAKEN.weakPoints.filter((p) => p.phase === 0)) for (let h = 0; h < w.hp; h++) state = applyHit(state, w.id)
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['eye'])
-    // 9, not 12 (#1376): under the sea the eye is shut a fifth of the time, and at 12 the pacing step's player (CI's
-    // Chromium, seed 1337) still had it at 2 hp as the car left the sea; it sank, rose again and fell 4 s later, 17% of the
-    // run with nothing to shoot. At 9 it falls under the sea, as the fight is built to end.
-    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(9)
+    // 15 (#2075): at 9 the review's player had it down in 10.3 s, under the 12 s a fight is held to. #1376 cut it from 12
+    // to 9 when the eye phase began under the sea and the pacing player left the sea with it still up; since #1747 the
+    // eye opens on the fight run before the dive, and at 15 that player shoots it under the sea at ~50.4 s, ahead of the
+    // head's sink before the climb out.
+    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(15)
     expect(BOSS_SPECS.kraken).toBe(KRAKEN)
   })
 })
@@ -200,7 +201,9 @@ describe('Dragged Under (#1376)', () => {
     // The fight run heads east under the lagoon's north half; the glass tunnel runs west along the south side.
     expect(span.dirX).toBeGreaterThan(0.95)
     expect(span.z).toBeGreaterThan(0)
-    expect(span.length).toBeGreaterThan(UNDER.lead)
+    // A short dive (#2075): the rider is out again before the head's lead runs past its end.
+    expect(span.length).toBeGreaterThan(-SURFACE.from + 100)
+    expect(span.length).toBeLessThan(UNDER.lead)
     // It starts where the rails meet the sea, on or after where the track names the plunge.
     const start = table.x.findIndex((x, i) => x === span.x && table.z[i] === span.z)
     expect(start).toBeGreaterThanOrEqual(table.dragUnder!.from)
@@ -215,6 +218,9 @@ describe('Dragged Under (#1376)', () => {
     expect(dragSpan(deeper)).toBeNull()
   })
 
+  /** The rider as the head starts surfacing at the climb out. */
+  const out = [span.length + SURFACE.from, span.x + span.dirX * span.length, span.z + span.dirZ * span.length] as const
+
   it('goes under only with the rider near the sea\'s edge: at the boss\'s arrival, not from the station or past the stretch', () => {
     const at = (second: number) => {
       const beat = track.rideV2!.beats!.find((b) => b.second === second)!
@@ -224,7 +230,8 @@ describe('Dragged Under (#1376)', () => {
     expect(goesUnder(span, ...at(40))).toBe(true)
     expect(goesUnder(span, ...at(46.5))).toBe(true)
     expect(goesUnder(span, dragAlong(span, table.x[0], table.z[0]), table.x[0], table.z[0])).toBe(false)
-    expect(goesUnder(span, ...at(54))).toBe(false)
+    expect(goesUnder(span, ...at(48.5))).toBe(true)
+    expect(goesUnder(span, ...out)).toBe(false)
   })
 
   it('lets the arms go once the grip is up over the rails, not while the rider still fights them on the surface (#1747)', () => {
@@ -237,7 +244,7 @@ describe('Dragged Under (#1376)', () => {
     expect(armsLetGo(span, GRIP.riseTo - 1, span.x, span.z)).toBe(false)
     // From where the rails meet the sea: the head still has room to go under with the rider.
     expect(armsLetGo(span, 0, span.x, span.z)).toBe(true)
-    expect(armsLetGo(span, ...at(54))).toBe(false)
+    expect(armsLetGo(span, ...out)).toBe(false)
   })
 
   it('ignores a later deep stretch: the span is the one the track names', () => {
@@ -318,6 +325,24 @@ describe('Dragged Under (#1376)', () => {
     }
     expect(eyeY).toBeGreaterThan(deepest + 2 * 6)
     expect(dragAlong(span, head.x, head.z)).toBeCloseTo(UNDER.lead + UNDER_EYE.out)
+  })
+
+  it('surfaces beside the rails as the rider climbs out, upright at the sea, so its fall is seen from above it (#2075)', () => {
+    expect(surfacing(span, span.length + SURFACE.from)).toBe(0)
+    expect(surfacing(span, span.length + SURFACE.to)).toBe(1)
+    const head = headUnder({ x: 0, y: 0, z: 0 }, span, span.length + SURFACE.to + UNDER.lead, 1)
+    expect(head.y).toBeCloseTo(0)
+    // Off the rails' line by more than its half width, so the climb out passes beside it.
+    expect(Math.abs((head.x - span.x) * span.dirZ - (head.z - span.z) * span.dirX)).toBeGreaterThan(KRAKEN_HEAD.rx)
+    const upright = tippedEye({ y: 0, out: 0 }, 0)
+    expect(upright.y).toBeCloseTo(KRAKEN_HEAD.eyeUp)
+    expect(upright.out).toBeCloseTo(KRAKEN_HEAD.eyeOut)
+  })
+
+  it('turns the short way round', () => {
+    expect(turnToward(3, -3, 1)).toBeCloseTo(-3 + 2 * Math.PI)
+    expect(turnToward(3, -3, 0.5)).toBeCloseTo(Math.PI)
+    expect(turnToward(0, 1, 0.5)).toBeCloseTo(0.5)
   })
 })
 
