@@ -30,7 +30,10 @@ run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same m
 and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
 `level7-repair.png` and `level7-repair-closeup.png` (#1613: the level timer runs on to the next street whose repair drone is free, `downRepairableBot()`
 shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen the frame the mending is first seen (the car rides on game time meanwhile, `rideRate` 1, so a slow runner sees the same moment, #1826), then the bot must stand again, `repairs().rebuilt`;
-any level with a repair crew out, `repairs().crew`, gets it), `<id>-combat.png`
+any level with a repair crew out, `repairs().crew`, gets it), on level10 `level10-roost.png` and `level10-roost-woken.png` (#1994: the level runs on
+until a roost hangs, the car is put 100 arc units short of its first cap (`roostView()`), time frozen: every bat must hang asleep, drawn folded (its mesh
+mirrored, which the wing shader folds on) and upside down, 2+ on screen; then `nearMissRoost()` fires a real shot past a sleeper, aimed at no bat, and with
+the car held (`rideRate` 0) every bat still alive must wake, unfold and swarm, `roosts()`; any level with a `roost` wave gets it), `<id>-combat.png`
 (after 4 s of autofire + `killNearest(5)`, with the weapon's muzzle flash + tracer and the
 gold hitmarker held on the kill frame via `holdFeedback`; on the first level a primed 14-kill chain makes
 that kill enter the 5× combo tier, and the shot must show the "×5 FRENZY" flash with its slow-mo held and, on the Theme Park,
