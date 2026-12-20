@@ -1,10 +1,8 @@
 import * as THREE from 'three'
 import type { TrackDimensions } from './trackDimensions'
-import { paintedAt, type Paint } from '@/levels/environments/shared/paintedParts'
+import { paintedAt } from '@/levels/environments/shared/paintedParts'
 
 type RGB = [number, number, number]
-/** A box's width, height and depth, then its segments along each. */
-type Size = [number, number, number, number?, number?, number?]
 
 /** The station's length in eye heights, and how much of it lies behind the car's start. */
 export const STATION_EYES = 9
