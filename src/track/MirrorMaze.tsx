@@ -13,8 +13,9 @@ import { BALLOON_COLORS } from '@/entities/enemies/enemyPalette'
 import { e2eMirrors, isE2E } from '@/testing/e2eState'
 import type { ArcTable } from './arcLength'
 import type { TunnelDims } from './setPieces'
-import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, panelWarp, reflectionInPanel, spawnNumber, type MirrorPanel } from './mirrorMaze'
+import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, reflectionInPanel, spawnNumber, type MirrorPanel } from './mirrorMaze'
 import { MIRROR_PANEL_ATTRIBUTE, createMirrorGlassMaterial } from './mirrorGlass'
+import { panelWarp } from './mirrorWarp'
 
 /** Reflections drawn at once: each tube balloon shows in a panel or two either side. */
 const MAX_REFLECTIONS = 24
@@ -38,7 +39,6 @@ const CANOPY_STRIPE_COUNT = 12
 const CANOPY_HALF_ARC = Math.PI / 3
 /** The canopy stands this far (× `trackScale`) inside the light rings. */
 const CANOPY_CLEAR = 0.3
-const RING_LIGHT = new THREE.Color(0.55, 0.48, 0.36)
 
 /** The panel's own axes as a rotation: x along the glass (mirrored on the left wall), y up it, z out of it into the tube. */
 function panelBasis(p: MirrorPanel, out: THREE.Matrix4): THREE.Matrix4 {
@@ -54,30 +54,16 @@ function panelBasis(p: MirrorPanel, out: THREE.Matrix4): THREE.Matrix4 {
  * down, brightest at its edges where the bulbs light it. Vertex-coloured, unlit.
  */
 function canopyGeometry(): THREE.BufferGeometry {
-  const steps = 3
-  const positions: number[] = []
-  const colours: number[] = []
-  const index: number[] = []
-  for (let j = 0; j < CANOPY_STRIPE_COUNT; j++) {
-    const stripe = CANOPY_STRIPES[j % 2]
-    const base = positions.length / 3
-    for (let k = 0; k <= steps; k++) {
-      const a = -CANOPY_HALF_ARC + ((j + k / steps) / CANOPY_STRIPE_COUNT) * 2 * CANOPY_HALF_ARC
-      const lit = 0.55 + 0.45 * (Math.abs(a) / CANOPY_HALF_ARC)
-      for (const z of [-0.5, 0.5]) {
-        positions.push(Math.sin(a), Math.cos(a), z)
-        colours.push(stripe.r * lit, stripe.g * lit, stripe.b * lit)
-      }
-    }
-    for (let k = 0; k < steps; k++) {
-      const v = base + 2 * k
-      index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2)
-    }
+  const g = new THREE.CylinderGeometry(1, 1, 1, CANOPY_STRIPE_COUNT, 1, true, -CANOPY_HALF_ARC, 2 * CANOPY_HALF_ARC).rotateX(-Math.PI / 2).toNonIndexed()
+  const pos = g.attributes.position
+  const colours = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    // Six corners (two triangles) to a stripe.
+    const stripe = CANOPY_STRIPES[Math.floor(i / 6) % 2]
+    const lit = 0.55 + (0.45 * Math.abs(pos.getX(i))) / Math.sin(CANOPY_HALF_ARC)
+    colours.set([stripe.r * lit, stripe.g * lit, stripe.b * lit], i * 3)
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3))
-  g.setIndex(index)
+  g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
   return g
 }
 
@@ -113,7 +99,6 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
       ring: dims.ribLength / 2,
       paints: FRAME_PAINT,
       stripes: CANOPY_STRIPES,
-      ringLight: RING_LIGHT,
     })
     return new THREE.InstancedMesh(geometry, material, panels.length)
   }, [panels, warps, dims, trackScale])

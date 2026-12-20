@@ -6,7 +6,8 @@ import { createTrackCurve } from './curves/createTrackCurve'
 import { buildArcTable } from './arcLength'
 import { getTrackDimensions } from './trackDimensions'
 import { getTunnelDims, withTunnels } from './setPieces'
-import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, panelWarp, placeInTube, reflectAcross, reflectionInPanel, spawnNumber, tableFrame, tubeSlots, type MirrorPanel } from './mirrorMaze'
+import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, placeInTube, reflectAcross, reflectionInPanel, spawnNumber, tableFrame, tubeSlots, type MirrorPanel } from './mirrorMaze'
+import { panelWarp } from './mirrorWarp'
 
 const level = shippedLevel('level1')
 const { trackScale } = getTrackDimensions(level.track)

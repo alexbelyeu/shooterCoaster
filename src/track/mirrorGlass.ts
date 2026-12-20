@@ -17,9 +17,8 @@ export interface MirrorHall {
   /** The light ring's half length along the track. */
   ring: number
   paints: readonly THREE.Color[]
-  /** The canopy's two stripes and the light rings, as `MirrorMaze.tsx` draws them. */
+  /** The canopy's two stripes, as `MirrorMaze.tsx` draws them. */
   stripes: readonly [THREE.Color, THREE.Color]
-  ringLight: THREE.Color
 }
 
 /** Per instance: its frame's paint index, its wall (+1 right, -1 left: the glass's x runs backwards on the left), its warp. */
@@ -50,7 +49,6 @@ const FRAGMENT_PARS = /* glsl */ `
 uniform vec4 uHall;
 uniform vec3 uPaint[4];
 uniform vec3 uStripe[2];
-uniform vec3 uRingLight;
 varying vec4 vPanel;
 varying vec2 vGlass;
 varying vec2 vHalf;
@@ -99,7 +97,7 @@ vec3 hallOfMirrors() {
     }
     float ring = 1.0 - smoothstep(uHall.w, uHall.w * 2.0, abs(a.x - 0.5 * pitch));
     vec3 wall = q.y > rim.y ? uStripe[int(mod(floor(q.x / (0.25 * pitch)), 2.0))] * 0.7 : vec3(0.03, 0.025, 0.04);
-    colour += keep * mix(wall, uRingLight, ring);
+    colour += keep * mix(wall, vec3(0.55, 0.48, 0.36), ring);
     keep = 0.0;
     break;
   }
@@ -118,7 +116,6 @@ export function createMirrorGlassMaterial(hall: MirrorHall): THREE.MeshBasicMate
     shader.uniforms.uHall = { value: new THREE.Vector4(hall.pitch, hall.gap, hall.frame, hall.ring) }
     shader.uniforms.uPaint = { value: hall.paints.slice(0, 4) }
     shader.uniforms.uStripe = { value: [...hall.stripes] }
-    shader.uniforms.uRingLight = { value: hall.ringLight }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${VERTEX_MAIN}`)
