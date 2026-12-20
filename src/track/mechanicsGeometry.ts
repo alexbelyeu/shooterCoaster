@@ -7,21 +7,17 @@ import { tAtDistance } from './arcLength.hot'
 import { buildTrackGeometry, trackFrame } from './trackGeometry'
 import { dropPieceLength } from './mechanics'
 import { mergePainted, paintedAt } from '@/levels/environments/shared/paintedParts'
+import { stationParts } from './stationGeometry'
 
 type RGB = [number, number, number]
 
 const STEEL = '#9aa3ad'
 const FIN = '#d8893a'
-const CONCRETE = '#b9b2a6'
-const ROOF = '#3d5a80'
 const TURNTABLE = '#3b3f45'
 /** A tow's rails' ends (#1888), in the fair's paint (`docs/art/PERSONALITY.md`): vermilion for the danger, on cream. */
 const VERMILION = '#d9301f'
 const CREAM = '#f6e7c1'
 const PENNANTS = ['#d9301f', '#e9b53d', '#63b7e6'] as const
-/** The station's length in eye heights, and how much of it lies behind the car's start. */
-const STATION_EYES = 9
-const STATION_BEHIND = 0.65
 
 const point = new THREE.Vector3()
 const forward = new THREE.Vector3()
@@ -43,21 +39,11 @@ function framePart(curve: TrackCurve, t: number, geometry: THREE.BufferGeometry,
   return paintedAt(geometry, color, matrix)
 }
 
-function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: TrackDimensions): THREE.BufferGeometry[] {
-  const eye = dims.eyeHeight
-  const length = eye * STATION_EYES
-  const t0 = m.from
-  const along = length * (0.5 - STATION_BEHIND)
-  const side = dims.railGauge + eye * 0.9
-  const deck = dims.spineOffset
-  const parts = [
-    frameBox(curve, t0, [eye * 1.4, eye * 0.35, length], [side, deck, along], CONCRETE),
-    frameBox(curve, t0, [eye * 1.4, eye * 0.35, length], [-side, deck, along], CONCRETE),
-    frameBox(curve, t0, [side * 2 + eye * 1.6, eye * 0.2, length * 1.05], [0, eye * 2.4, along], ROOF),
-  ]
-  for (const z of [-0.45, 0, 0.45]) {
-    for (const x of [side + eye * 0.5, -side - eye * 0.5]) parts.push(frameBox(curve, t0, [eye * 0.18, eye * 2.4, eye * 0.18], [x, eye * 1.2, along + z * length], STEEL))
-  }
+/** The station (`stationGeometry.ts`) placed in the track's frame at the car's start, and its launch fins. */
+function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: TrackDimensions, tint: THREE.Color): THREE.BufferGeometry[] {
+  trackFrame(curve, m.from, point, forward, right, up)
+  matrix.makeBasis(right, up, forward).scale(up.setScalar(dims.eyeHeight)).setPosition(point)
+  const parts = stationParts(dims, tint).map((g) => g.applyMatrix4(matrix))
   // Launch fins down the middle, one per tie, from the car's start to the launch's end.
   const fin: [number, number, number] = [dims.railRadius * 0.8, dims.railRadius * 3, dims.tieSpacing * 0.55]
   for (let d = m.from * table.length; d < m.to * table.length; d += dims.tieSpacing) {
@@ -114,12 +100,16 @@ function towEnds(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): THR
   return parts
 }
 
-/** The mechanics' structures (#699) as one vertex-coloured geometry: station and fins, drop guides, turntables, a tow's ends; null if none. */
+/**
+ * The mechanics' structures (#699) as one vertex-coloured geometry: station and fins, drop guides, turntables, a tow's
+ * ends; null if none. `tint` is the world's colour on the station (`stationTint`).
+ */
 export function buildMechanicsGeometry(
   curve: TrackCurve,
   table: ArcTable,
   mechanics: readonly RideMechanic[],
   dims: TrackDimensions,
+  tint: THREE.Color,
 ): THREE.BufferGeometry | null {
   const parts: THREE.BufferGeometry[] = []
   const disc = (t: number) => {
@@ -129,7 +119,7 @@ export function buildMechanicsGeometry(
     parts.push(paintedAt(new THREE.CylinderGeometry(dims.eyeHeight * 1.4, dims.eyeHeight * 1.4, dims.eyeHeight * 0.15, 24), TURNTABLE, matrix))
   }
   for (const m of mechanics) {
-    if (m.kind === 'station') parts.push(...station(curve, table, m, dims))
+    if (m.kind === 'station') parts.push(...station(curve, table, m, dims, tint))
     else if (m.kind === 'dropTrack') parts.push(...dropGuides(curve, m, dims))
     else if (m.kind === 'tow') parts.push(...towEnds(curve, m, dims))
     else if (m.kind === 'backwards') {
