@@ -117,7 +117,9 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
     unregisterCollisionTarget(QUICKDRAW_ID)
     const store = useGameStore.getState()
     store.addScore(THE_CATCH.score)
-    const bonus: BonusScoredEvent = { position: state.position, score: THE_CATCH.score, multiplier: store.combo.multiplier, label: CAUGHT_WORD }
+    const { multiplier } = store.combo
+    // `score` is what the catch added, as every bonus's (#2011): the popup and the ride review's score by source read it.
+    const bonus: BonusScoredEvent = { position: state.position, score: Math.round(THE_CATCH.score * multiplier), multiplier, label: CAUGHT_WORD }
     eventBus.emit(BONUS_SCORED_EVENT, bonus)
     const at = placeSound(state.draw)
     sfx().ropeBite(at)

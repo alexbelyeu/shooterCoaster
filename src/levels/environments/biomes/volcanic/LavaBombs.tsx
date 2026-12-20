@@ -14,7 +14,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
-import { isE2E, runTally } from '@/testing/e2eState'
+import { isE2E, runTally, tallyScore } from '@/testing/e2eState'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProfile } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
@@ -206,7 +206,10 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       getExplosionPool()?.explode(b.pos, LAVA_BOMB_AIRBURST_DEATH_STYLE)
       sfx().fireworkPop()
       sfx().kill(1, 'crunch', placeSound(b.pos))
-      if (isE2E) runTally.airbursts.push(kills)
+      if (isE2E) {
+        runTally.airbursts.push(kills)
+        tallyScore('airbursts', bonus * store.combo.multiplier)
+      }
     }
 
     /** The live enemies ahead of the rider within the aim's range: where a bomb can aim. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossTail, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossTail, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -260,5 +260,16 @@ describe('challengeMetrics', () => {
     expect(challengeGate(c, challengeBudget(budgets, 'level2'))).toEqual({ fail: [], warn: fail })
     expect(challengeGate(c, challengeBudget(budgets, 'level3')).fail).toHaveLength(2)
     expect(challengeSummary(c)).toBe('score 90% of max (base 70%), killed 80% (40 of 50), bunching p90 5 (4+ for 4 s from 10 s), boss down in 7.5 s')
+  })
+})
+
+describe('scoreBySource', () => {
+  it('names every point when the sources add up to the score, largest first', () => {
+    expect(scoreBySource(1300, { kills: 800, combo: 400, bonus: 118, bystanders: -18 })).toEqual([['kills', 800], ['combo', 400], ['bonus', 118], ['bystanders', -18]])
+  })
+  it('puts what no source tallied in `other`, so a missed or double-counted source shows (#2011)', () => {
+    // A bonus tallied at its multiplier twice: the tally runs over the score and `other` goes negative.
+    expect(scoreBySummary(4000, { kills: 3222, bonus: 3000 })).toBe('score 4000: kills 3222, bonus 3000, other -2222')
+    expect(scoreBySummary(950, { kills: 900 })).toBe('score 950: kills 900, other 50')
   })
 })

@@ -3,6 +3,7 @@ import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { isE2E, KILLS_MID_POP, tallyScore } from '@/testing/e2eState'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from './hitFlash'
 
@@ -16,6 +17,8 @@ export interface KillPop {
   ms: number
   frames: number
   points: number
+  /** The combo multiplier `points` were scored at on the hit, which the kill's `enemy:killed` reports (#2011). */
+  multiplier: number
   /** Its popup's label (a bonus's, `KillBonus`). */
   label?: string
 }
@@ -34,23 +37,26 @@ export interface KillExtras {
 }
 
 export function createKillPop(): KillPop {
-  return { active: false, ms: 0, frames: 0, points: 0 }
+  return { active: false, ms: 0, frames: 0, points: 0, multiplier: 1 }
 }
 
-/** Counts the kill for the combo and adds its base points. */
-export function scoreKill(points: number): void {
+/** Counts the kill for the combo and adds its base points; the multiplier they were scored at. */
+export function scoreKill(points: number): number {
   const store = useGameStore.getState()
   store.registerKill()
   store.addScore(points)
+  return useGameStore.getState().combo.multiplier
 }
 
 /** The hit: scored at once, `target` flashed white and popped. */
 export function startKillPop(pop: KillPop, target: THREE.Object3D | null | undefined, points: number): void {
-  scoreKill(points)
+  pop.multiplier = scoreKill(points)
   pop.active = true
   pop.ms = ENEMY_HIT_FLASH_MS
   pop.frames = 0
   pop.points = points
+  // Held until `enemy:killed` tallies it: a pop the run's end cuts short still names its points (#2011).
+  if (isE2E) tallyScore(KILLS_MID_POP, points * pop.multiplier)
   if (target) {
     target.traverse(flashMesh)
     target.scale.setScalar(KILL_POP_SCALE)
@@ -78,21 +84,25 @@ export function finishKillPop(
   extras?: KillExtras,
 ): void {
   pop.active = false
+  if (isE2E) tallyScore(KILLS_MID_POP, -pop.points * pop.multiplier)
   if (target) {
     target.traverse(restoreMesh)
     target.scale.setScalar(1)
   }
-  emitKill(position, pop.points, style, extras)
+  emitKill(position, pop.points, style, extras, pop.multiplier)
 }
 
-/** `enemy:killed` at the combo of the moment, and `style`'s burst; for a kill already scored (`scoreKill`). */
-export function emitKill(position: THREE.Vector3, points: number, style: DeathStyle, extras?: KillExtras): void {
+/**
+ * `enemy:killed` and `style`'s burst, for a kill already scored (`scoreKill`) at `multiplier` (the combo's of the moment
+ * by default): the event reports the points the kill paid, even when the combo has moved on since the hit (#2011).
+ */
+export function emitKill(position: THREE.Vector3, points: number, style: DeathStyle, extras?: KillExtras, multiplier = useGameStore.getState().combo.multiplier): void {
   const { combo } = useGameStore.getState()
   const event: EnemyKilledEvent = {
     position,
     combo: combo.count,
-    multiplier: combo.multiplier,
-    score: Math.round(points * combo.multiplier),
+    multiplier,
+    score: Math.round(points * multiplier),
     sound: style.sound,
     ...extras,
   }
