@@ -25,6 +25,9 @@ import {
   dryFront,
   gateOpen,
   glyphCentre,
+  GLYPH_GLOW,
+  glyphGlow,
+  glyphHalo,
   hitGate,
   maskCentre,
   maskId,
@@ -38,8 +41,6 @@ import {
 /** The fair's sign when the water stops. */
 const DRY_LABEL = 'The Falls Run Dry!'
 const GOLD = '#ffc21a'
-/** The glyph's brightness: waiting (a glint every ~2.5 s), the kick of a hit, and dulled once the gate is shut. */
-const GLYPH = { glint: 0.35, hitKick: 0.8, shut: 0.4 } as const
 /** The shrine's back wall: dark stone, lit gold from behind the dry falls over `LIGHT_S` once its masks are live. */
 const SHRINE_WALL = '#3b2f22'
 const SHRINE_GLOW = new THREE.Color('#ffb347')
@@ -85,7 +86,7 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
  * the falls; at `HITS_TO_SHUT` its slab grinds down, and `Features.tsx` runs the curtain dry from the lip (`dryFront`) and
  * `CurtainSplash` keeps its spray for water. Once the sheet is dry the shrine's wall lights gold and its masks are bonus
  * targets (`SHRINE_MASK`). It owns the run's `SluiceState`, which it resets on each run and publishes as `mountedSluice`.
- * Four draw calls: the slab, its glyph, the shrine's wall and the masks (instanced); the static stone is in `Features.tsx`'s
+ * Five draw calls: the slab, its glyph and the glyph's halo while it waits (`glyphHalo`), the shrine's wall and the masks (instanced); the static stone is in `Features.tsx`'s
  * stone mesh (`sluiceStoneGeometry`). The `sluice` mechanic (`mechanics/sluice.ts`): the day ride only, not in Boss Rush.
  */
 export default function SluiceShrine() {
@@ -114,10 +115,18 @@ export default function SluiceShrine() {
     return {
       slab: painted(new THREE.BoxGeometry(GATE.width, GATE.slabHeight, 10), STONE),
       glyph: buildGlyph(),
+      halo: new THREE.RingGeometry(GATE.glyphRadius + 2, GLYPH_GLOW.haloRadius, 40),
       wall: painted(new THREE.BoxGeometry(2 * SHRINE.halfWidth, SHRINE.height, 4), SHRINE_WALL),
       mask: buildMask(),
       stoneMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
-      glyphMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+      glyphMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }),
+      haloMaterial: new THREE.MeshBasicMaterial({
+        color: GOLD,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false,
+      }),
       wallMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: SHRINE_GLOW, emissiveIntensity: 0 }),
       maskMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, flatShading: true, emissive: SHRINE_GLOW, emissiveIntensity: 0 }),
       yaw,
@@ -127,14 +136,15 @@ export default function SluiceShrine() {
   }, [run])
   useEffect(
     () => () => {
-      for (const g of [assets.slab, assets.glyph, assets.wall, assets.mask]) g.dispose()
-      for (const m of [assets.stoneMaterial, assets.glyphMaterial, assets.wallMaterial, assets.maskMaterial]) m.dispose()
+      for (const g of [assets.slab, assets.glyph, assets.halo, assets.wall, assets.mask]) g.dispose()
+      for (const m of [assets.stoneMaterial, assets.glyphMaterial, assets.haloMaterial, assets.wallMaterial, assets.maskMaterial]) m.dispose()
     },
     [assets],
   )
 
   const slabRef = useRef<THREE.Group>(null)
   const masksRef = useRef<THREE.InstancedMesh>(null)
+  const haloRef = useRef<THREE.Mesh>(null)
 
   const targets = useMemo(() => {
     const glyph = {
@@ -174,19 +184,19 @@ export default function SluiceShrine() {
   }, [run, sluice])
 
   useEffect(() => {
-    if (isE2E) Object.assign(e2eSluice, { mounted: true, hitsToShut: HITS_TO_SHUT })
+    if (isE2E) Object.assign(e2eSluice, { mounted: true, hitsToShut: HITS_TO_SHUT, glyph: run.glyph })
     return () => {
       unregisterCollisionTarget(SLUICE_GLYPH_ID)
       targets.masks.forEach((m) => unregisterCollisionTarget(m.id))
       if (isE2E) e2eSluice.mounted = false
     }
-  }, [targets])
+  }, [run, targets])
 
   useFrame((_, delta) => {
     const masks = masksRef.current
     const slab = slabRef.current
     if (!masks || !slab) return
-    const { phase, runId, timeRemaining } = useGameStore.getState()
+    const { phase, runId } = useGameStore.getState()
     if (runId !== run.runId) {
       run.runId = runId
       resetSluice(sluice)
@@ -212,8 +222,10 @@ export default function SluiceShrine() {
     slab.position.set(run.gateFoot.x, run.gateFoot.y + GATE.slabHeight / 2 + GATE.lift * (1 - drop), run.gateFoot.z)
     run.flash = Math.max(0, run.flash - delta * 4)
     const shut = sluice.shutAt !== null
-    const glint = shut ? GLYPH.shut : 1 + GLYPH.glint * Math.max(0, Math.sin(timeRemaining * 2.5)) ** 12 + GLYPH.hitKick * run.flash
-    assets.glyphMaterial.color.setScalar(glint)
+    assets.glyphMaterial.color.setScalar(glyphGlow(sluice, t, run.flash))
+    const halo = glyphHalo(sluice, t)
+    assets.haloMaterial.opacity = halo
+    if (haloRef.current) haloRef.current.visible = halo > 0
 
     const live = playing && shrineLive(sluice, t, rideProgress())
     const light = shut ? Math.min(1, Math.max(0, (t - sluice.shutAt! - DRY_S) / LIGHT_S)) : 0
@@ -247,6 +259,7 @@ export default function SluiceShrine() {
       <group ref={slabRef} rotation={[0, GATE.bearing, 0]}>
         <mesh geometry={assets.slab} material={assets.stoneMaterial} />
         <mesh geometry={assets.glyph} material={assets.glyphMaterial} position={[0, 0, 7]} />
+        <mesh ref={haloRef} geometry={assets.halo} material={assets.haloMaterial} position={[0, 0, 6]} />
       </group>
       <mesh geometry={assets.wall} material={assets.wallMaterial} position={assets.wallAt} quaternion={assets.yaw} />
       <instancedMesh ref={masksRef} args={[assets.mask, assets.maskMaterial, MASK_COUNT]} frustumCulled={false} />

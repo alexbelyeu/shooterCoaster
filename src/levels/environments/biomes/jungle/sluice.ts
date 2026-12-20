@@ -171,3 +171,24 @@ export function slabDrop(s: SluiceState, t: number): number {
   const u = Math.min(1, Math.max(0, (t - s.shutAt) / SLAB_S))
   return u * u
 }
+
+/**
+ * The glyph's tell while it waits, from the first sight of the falls through the gate's window (#2080): a beat `rate`
+ * times a second, 0 to 1, that brightens its unlit gold by up to `depth` and swells a halo `haloRadius` across behind it
+ * to `haloOpacity`, so a first-time rider has something to aim at from the approach. A hit kicks the gold by `hitKick`;
+ * once shut the gold dulls to `shut` and the halo goes out.
+ */
+export const GLYPH_GLOW = { rate: 1.2, depth: 0.9, hitKick: 0.8, shut: 0.4, haloRadius: 70, haloOpacity: 0.7 } as const
+function glyphBeat(t: number): number {
+  const b = 0.5 - 0.5 * Math.cos(t * GLYPH_GLOW.rate * 2 * Math.PI)
+  return b * b
+}
+/** The glyph's brightness (its gold scaled) at `t`, `flash` 1 at a hit and fading. */
+export function glyphGlow(s: SluiceState, t: number, flash: number): number {
+  if (s.shutAt !== null) return GLYPH_GLOW.shut
+  return 1 + GLYPH_GLOW.depth * glyphBeat(t) + GLYPH_GLOW.hitKick * flash
+}
+/** The halo's opacity at `t`: 0 once shut. */
+export function glyphHalo(s: SluiceState, t: number): number {
+  return s.shutAt !== null ? 0 : GLYPH_GLOW.haloOpacity * (0.35 + 0.65 * glyphBeat(t))
+}

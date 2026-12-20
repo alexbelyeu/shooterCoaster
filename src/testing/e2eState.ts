@@ -295,6 +295,8 @@ export const e2eSluice = {
   masksLive: false,
   masksShot: 0,
   splashes: 0,
+  /** The glyph's centre (where it is shot), set on mount and moved as the slab drops (#2080). */
+  glyph: null as THREE.Vector3 | null,
 }
 
 /** Written by level 10's Singing Geode (`biomes/mine/SingingGeode.tsx`, #1413) when the e2e flag is on; read through `geode()`. */
