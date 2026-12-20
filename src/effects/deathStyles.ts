@@ -7,8 +7,8 @@ import type { KillSound } from '@/audio/sfxDesign'
 import type { Vec3 } from '@/utils/vec3'
 import { DUST_CHALK, DUST_DARK, DUST_GREY, DUST_LIGHT, REPAIR_BODY, REPAIR_GLOW } from '@/entities/enemies/enemyPalette'
 
-/** `chunk` layers draw in the lit chunk mesh; every other shape is a stretched unlit box. */
-export type ParticleShape = 'spark' | 'mote' | 'confetti' | 'feather' | 'drop' | 'chunk'
+/** `chunk` layers draw in the lit chunk mesh, `dust` as soft camera-facing puffs (#2006); every other shape is a stretched unlit box. */
+export type ParticleShape = 'spark' | 'mote' | 'confetti' | 'feather' | 'drop' | 'chunk' | 'dust'
 
 export interface DeathLayer {
   shape: ParticleShape
@@ -49,7 +49,7 @@ export interface DeathStyle {
 }
 
 /**
- * Concurrent explosions; unlit particles and chunks per explosion. The Magma Titan's defeat, the busiest moment,
+ * Concurrent explosions; unlit particles, chunks and dust puffs per explosion. The Magma Titan's defeat, the busiest moment,
  * takes 9 (its crown, 4 confetti, 4 break bursts): 10 leaves one for a kill alongside (`deathStyles.test.ts`).
  */
 const scaledFrom = new WeakMap<DeathStyle, DeathStyle>()
@@ -70,6 +70,7 @@ export function unscaledDeathStyle(style: DeathStyle): DeathStyle {
 export const DEATH_SLOTS = 10
 export const GLOW_PER_SLOT = 48
 export const CHUNKS_PER_SLOT = 12
+export const DUST_PER_SLOT = 16
 
 /** e2e `holdFeedback`: an explosion stops ageing at this fraction of its lifetime (spread out, still full size). */
 export const HOLD_LIFE = 0.22
@@ -81,10 +82,14 @@ export const SHAPE_STRETCH: Record<ParticleShape, readonly [number, number, numb
   feather: [0.3, 1.4, 0.06],
   drop: [0.5, 1.3, 0.5],
   chunk: [1, 0.8, 0.9],
+  dust: [1, 1, 1],
 }
 
-export function isChunk(layer: DeathLayer): boolean {
-  return layer.shape === 'chunk'
+/** The pool's mesh a layer draws in. */
+export type ParticleSetName = 'glow' | 'chunks' | 'dust'
+
+export function particleSet(layer: DeathLayer): ParticleSetName {
+  return layer.shape === 'chunk' ? 'chunks' : layer.shape === 'dust' ? 'dust' : 'glow'
 }
 
 /** Offset from the origin after `t` s: exponential drag on the launch velocity, plus gravity (ignoring drag). */
@@ -101,6 +106,11 @@ export function sizeAt(life: number, hold: number): number {
   if (life <= hold) return life < 0 ? 0 : 1
   if (life >= 1) return 0
   return 1 - (life - hold) / (1 - hold)
+}
+
+/** A dust puff's size (× its own) at `life` (0–1): it pops in, swells as it drifts and shrinks away after `hold`. */
+export function dustSize(life: number, hold: number): number {
+  return Math.min(1, life * 12) * (0.55 + 0.9 * Math.sqrt(Math.max(life, 0))) * sizeAt(life, hold)
 }
 
 /** While e2e holds feedback, ageing stops at `HOLD_LIFE` (never rewinds). */
@@ -418,8 +428,9 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
   },
   scorpion: {
     layers: [
-      layer({ shape: 'chunk', count: 10, colors: ['#3a2416', '#7a4a22', '#c08a3a'], speed: [30, 80], up: 45, drag: 0.6, gravity: 160, size: 5, spin: 10, hold: 0.7 }),
-      layer({ shape: 'mote', count: 26, colors: ['#e2c58f', '#c9a46a'], glow: 1.2, speed: [10, 55], up: 10, drag: 2.5, gravity: -3, size: 4, hold: 0.15 }),
+      layer({ shape: 'chunk', count: 8, colors: ['#3a2416', '#7a4a22', '#c08a3a'], speed: [30, 80], up: 45, drag: 0.6, gravity: 160, size: 4, spin: 10, hold: 0.7 }),
+      layer({ shape: 'dust', count: 8, colors: ['#e2c58f', '#c9a46a'], speed: [8, 35], up: 12, drag: 2, gravity: -3, size: 6, spin: 1, hold: 0.3 }),
+      layer({ shape: 'drop', count: 14, colors: ['#d4ae74', '#c9a46a'], speed: [15, 50], up: 40, drag: 1, gravity: 140, size: 0.8, hold: 0.5 }),
     ],
     lifetime: 1.6, scale: 1, lift: 4, flash: 2, flashColor: '#ffc070', sound: 'crunch',
   },
@@ -569,13 +580,9 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
   },
 }
 
-/** Particles a style puts in each of the pool's two meshes. */
-export function styleCounts(style: DeathStyle): { glow: number; chunks: number } {
-  let glow = 0
-  let chunks = 0
-  for (const l of style.layers) {
-    if (isChunk(l)) chunks += l.count
-    else glow += l.count
-  }
-  return { glow, chunks }
+/** Particles a style puts in each of the pool's meshes. */
+export function styleCounts(style: DeathStyle): Record<ParticleSetName, number> {
+  const counts = { glow: 0, chunks: 0, dust: 0 }
+  for (const l of style.layers) counts[particleSet(l)] += l.count
+  return counts
 }
