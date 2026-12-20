@@ -59,10 +59,11 @@ function TreeTypeInstances({
     () => withTreeWind(new THREE.MeshPhongMaterial({ color: treeType.trunkColor, flatShading: true }), TRUNK_PART, fill),
     [treeType, fill],
   )
-  const canopyMat = useMemo(
-    () => withTreeWind(new THREE.MeshPhongMaterial({ flatShading: true, vertexColors: true }), CANOPY_PART, fill),
-    [fill],
-  )
+  const canopyMat = useMemo(() => {
+    const material = withTreeWind(new THREE.MeshPhongMaterial({ flatShading: true, vertexColors: true }), CANOPY_PART, fill)
+    treeType.canopyShading?.(material)
+    return material
+  }, [treeType, fill])
 
   const instanceColorAttr = useMemo(() => {
     const n = trees.length
@@ -99,7 +100,8 @@ function TreeTypeInstances({
       for (let i = 0; i < trees.length; i++) {
         const t = trees[i]
         _mat.makeTranslation(t.x, t.y + t.height * CANOPY_PART.base, t.z)
-        _scale.set(t.height * 0.4, t.height * CANOPY_PART.span, t.height * 0.4)
+        const width = t.height * 0.4
+        _scale.set(width, t.height * CANOPY_PART.span, width)
         _mat.scale(_scale)
         mesh.setMatrixAt(i, _mat)
       }
