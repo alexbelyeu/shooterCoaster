@@ -151,7 +151,7 @@
       "longestGapSeconds": 3,
       "noTargetShare": 0.1,
       "bossFramedShare": 0.6,
-      "afterBossSecondsMax": 5
+      "afterBossSecondsMax": 2
     },
     "level3": {
       "longestGapSeconds": 3,

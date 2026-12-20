@@ -102,7 +102,7 @@ const scorpionTail: WeakPointSpec[] = Array.from({ length: SCORPION_TAIL.segment
   phase: 0,
 }))
 
-/** Claws 5 and the stinger 9 (#1365), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger the final lift beside the sinkhole. */
+/** Claws 5 and the stinger 9 (#1365), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger the final lift beside the sinkhole. The run ends on its fall (#2012). */
 const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
 
 export const GIANT_SCORPION: BossSpec = {
@@ -116,6 +116,7 @@ export const GIANT_SCORPION: BossSpec = {
     ...scorpionTail,
     { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 },
   ],
+  endsRun: true,
 }
 
 /** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 10 and chest 10 (#1385, #2005): it fights on aboard the train; the boss step's fight is 5 s plus hp at 2 hits a second, so 30 hp fills its 20 s window, and the review's fight reaches `bossSecondsMin` through the reel before its last roar (`YETI_REEL_S`), not hp. */
