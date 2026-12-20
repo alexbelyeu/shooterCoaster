@@ -1,15 +1,15 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
-import { withRim } from '@/entities/enemies/enemyRim'
+import { withKeyLight, withRim } from '@/entities/enemies/enemyRim'
 import { buildCarGeometry } from '@/track/coasterCar'
 import { createRng } from '@/utils/rng'
 import type { Warmable } from '@/entities/enemies/warmable'
 
 // ── The Yeti (Antarctica) ──
-// Blue-grey fur, never white on the snow; a blue face and palms, navy claws and feet so it reads from the ridge.
+// White fur over blue-grey shade; a blue face and palms, navy claws and feet so it reads from the ridge.
 
 const FUR_LIGHT = ['#dbe4f0', '#cdd8e8', '#e6edf6']
-const FUR_SHADE = ['#8ea2bf', '#7f94b3', '#9aaecb']
+const FUR_SHADE = ['#6f84a8', '#647a9e', '#7a8eb2']
 const FACE_BLUE = '#2f4f8f'
 const NAVY = '#1d2a4a'
 const NAVY_DEEP = '#121a30'
@@ -137,10 +137,13 @@ export const YETI_BODY_GEO = mergePainted([
  */
 const YETI_FOG = 0.1
 
-export const YETI_FUR_MAT = withRim(
+/** Level 4's low sun backlights it through the fight, which left a glassy ghost in violet shade (#2097). */
+const YETI_KEY = { color: '#fff4e6', intensity: 3.6, direction: [-0.4, 0.3, 0.85] as [number, number, number] }
+
+export const YETI_FUR_MAT = withKeyLight(withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.9, flatShading: true }),
-  { color: '#bfe6ff', intensity: 0.7, power: 2.4, fog: YETI_FOG },
-)
+  { color: '#e6f2ff', intensity: 0.35, power: 3, fog: YETI_FOG },
+), 'yeti-key', YETI_KEY)
 
 /** Head about its neck; +z its face. */
 export const YETI_HEAD_GEO = mergePainted([
@@ -181,10 +184,10 @@ export const YETI_CHEST_GEO = mergePainted([
   paintedAt(new THREE.OctahedronGeometry(1, 0), ICE, pose([0, 0, 14], [0, 0, 0], [46, 60, 22])),
 ])
 
-export const YETI_CHEST_MAT = withRim(
+export const YETI_CHEST_MAT = withKeyLight(withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: '#1a5a88', emissiveIntensity: 0.4 }),
   { color: '#bfe6ff', intensity: 0.5, power: 2.2, fog: YETI_FOG },
-)
+), 'yeti-key', YETI_KEY)
 
 export const YETI_CHEST_EXPOSED_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, emissive: '#5fd8ff', emissiveIntensity: 2 }),

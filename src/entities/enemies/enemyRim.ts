@@ -117,6 +117,39 @@ export function withRim<T extends LitMaterial>(material: T, options: RimOptions 
   return material
 }
 
+export interface KeyLightOptions {
+  color: THREE.ColorRepresentation
+  /** Irradiance at normal incidence, in the scene lights' units (a directional light's `intensity`). */
+  intensity: number
+  /** Towards the light, in view space (+z towards the camera); normalised here. */
+  direction: [number, number, number]
+}
+
+/**
+ * Chains a view-space key light after `material`'s rim, for a boss the sun backlights (#2097); a scene light instead
+ * would change every program's light count and recompile them all mid-ride.
+ */
+export function withKeyLight<T extends LitMaterial>(material: T, key: string, options: KeyLightOptions): T {
+  const base = material.onBeforeCompile
+  const baseKey = material.customProgramCacheKey()
+  const uniforms = {
+    uKeyColor: { value: new THREE.Color(options.color).multiplyScalar(options.intensity) },
+    uKeyDir: { value: new THREE.Vector3(...options.direction).normalize() },
+  }
+  material.onBeforeCompile = (shader, renderer) => {
+    base.call(material, shader, renderer)
+    Object.assign(shader.uniforms, uniforms)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uKeyColor;\nuniform vec3 uKeyDir;')
+      .replace(
+        '#include <lights_fragment_end>',
+        '#include <lights_fragment_end>\nreflectedLight.directDiffuse += uKeyColor * saturate(dot(normal, uKeyDir)) * BRDF_Lambert(material.diffuseColor);',
+      )
+  }
+  material.customProgramCacheKey = () => `${baseKey}-${key}`
+  return material
+}
+
 /** Chains a fragment patch after `material`'s rim, with its own uniforms and program key. */
 export function withEmissivePatch<T extends THREE.Material>(
   material: T,
