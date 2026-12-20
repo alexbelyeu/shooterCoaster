@@ -24,7 +24,7 @@ import {
   SNAKE,
   bustClearance,
 } from '@/entities/bosses/medusaMotion'
-import { MEDUSA_SIZE, SNAKE_SLOTS } from '@/entities/bosses/bossBodies'
+import { MEDUSA_SIZE, SNAKE_SLOTS, type SnakeSlot } from '@/entities/bosses/bossBodies'
 import { bodyPlacement, laySnake, yawToward } from '@/entities/bosses/medusaMotion.hot'
 import {
   ARCH,
@@ -57,6 +57,11 @@ const CAVE = { minX: caveRoof.x - caveRoof.w / 2, maxX: caveRoof.x + caveRoof.w 
 const VERTICAL_HALF_FOV = BASE_VERTICAL_FOV / 2
 /** Seconds from the Medusa's arrival that her crown snake stays in the rider's view (#856). */
 const CROWN_IN_VIEW_SECONDS = 2.5
+/** Level seconds of her stare, a little inside the ride review's 49.4–52.8 s (#2032, seed 1337). */
+const STARE_SECONDS = [49.5, 52.5] as const
+/** The ride review's `boss aim` (`e2e/pacingMetric.mjs` `AIM_CENTRAL`): a weak point in the middle 60% of its 16:9 view each way. */
+const AIM_CENTRAL = 0.6
+const REVIEW_ASPECT = 16 / 9
 const N = 4000
 const DEG = 180 / Math.PI
 
@@ -271,6 +276,37 @@ describe('the gym track', () => {
     expect(to).toBeLessThan(20)
   })
 
+  /** The Medusa placed as `Medusa.tsx` does; `head(slot, f)` is a snake's head (world) at `f` of its strike, struck at the eye. */
+  const medusaAt = (lean: number, duck: number) => {
+    const hub = new THREE.Vector3(...MEDUSA_HUB)
+    const facing = new THREE.Vector3(STAR.facing.x, 0, STAR.facing.z).normalize()
+    const place = { y: 0, z: 0, scale: 1, pitch: 0 }
+    bodyPlacement(10, lean, duck, -1, place)
+    const root = new THREE.Object3D()
+    root.rotation.order = 'YXZ'
+    root.scale.setScalar(place.scale * MEDUSA_SIZE)
+    root.position.copy(hub).addScaledVector(facing, place.z * MEDUSA_SIZE)
+    root.position.y += place.y * MEDUSA_SIZE
+    const eyeLocal = new THREE.Vector3()
+    const toEye = new THREE.Vector3()
+    const head = new THREE.Vector3()
+    const points = new Float32Array((SNAKE.segments + 1) * 3)
+    const n = SNAKE.segments * 3
+    return {
+      face(eye: THREE.Vector3) {
+        toEye.subVectors(eye, hub)
+        root.rotation.set(place.pitch, Math.atan2(facing.x, facing.z) + yawToward(toEye.x * facing.z - toEye.z * facing.x, toEye.x * facing.x + toEye.z * facing.z), 0)
+        root.updateMatrixWorld()
+        root.worldToLocal(eyeLocal.copy(eye))
+      },
+      head(s: SnakeSlot, f: number) {
+        toEye.set(eyeLocal.x - s.root[0], eyeLocal.y - s.root[1], eyeLocal.z - s.root[2]).normalize()
+        laySnake(s, f * s.period - s.offset, 1, true, [toEye.x, toEye.y, toEye.z], points)
+        return head.set(points[n], points[n + 1], points[n + 2]).applyMatrix4(root.matrixWorld)
+      },
+    }
+  }
+
   it('climbs Alaska to just under the roof trusses, jumps to the Shield and drops into the pit (#700)', () => {
     const top = Math.max(...track.map((p) => p.y))
     expect(top + dims.eyeHeight / GYM_SCALE).toBeLessThan(TRUSS_UNDERSIDE - RAIL_CLEARANCE)
@@ -307,6 +343,13 @@ describe('the gym track', () => {
         const vertical = Math.atan2(to.dot(v.up), depth) * DEG
         return depth > 0 && Math.abs(across) <= MIN_HORIZONTAL_FOV / 2 && Math.abs(vertical) <= VERTICAL_HALF_FOV
       },
+      /** How far off the middle of the ride review's 16:9 view (NDC, the larger axis): what its `boss aim` counts as central. */
+      centre(p: { x: number; y: number; z: number }) {
+        to.set(p.x, p.y, p.z).sub(v.eye)
+        const depth = to.dot(v.forward)
+        const half = Math.tan((VERTICAL_HALF_FOV * Math.PI) / 180)
+        return depth > 0 ? Math.max(Math.abs(to.dot(v.right) / depth / (half * REVIEW_ASPECT)), Math.abs(to.dot(v.up) / depth / half)) : Infinity
+      },
     }
   })()
 
@@ -334,37 +377,32 @@ describe('the gym track', () => {
   it("holds the Medusa's crown snake, her last phase ducked, in view for the run at her (#856)", () => {
     const at = getLevelConfig('level6')!.boss!.at
     const crown = SNAKE_SLOTS[SNAKE_SLOTS.length - 1]
-    const hub = new THREE.Vector3(...MEDUSA_HUB)
-    const facing = new THREE.Vector3(STAR.facing.x, 0, STAR.facing.z).normalize()
-    const place = { y: 0, z: 0, scale: 1, pitch: 0 }
-    bodyPlacement(10, 0, 1, -1, place)
-    // Her root as `Medusa.tsx` places it, turned towards the rider each step.
-    const root = new THREE.Object3D()
-    root.rotation.order = 'YXZ'
-    root.scale.setScalar(place.scale * MEDUSA_SIZE)
-    root.position.copy(hub).addScaledVector(facing, place.z * MEDUSA_SIZE)
-    root.position.y += place.y * MEDUSA_SIZE
-    const toEye = new THREE.Vector3()
-    const head = new THREE.Vector3()
-    const points = new Float32Array((SNAKE.segments + 1) * 3)
-    const n = SNAKE.segments * 3
+    const medusa = medusaAt(0, 1)
     const unseen: string[] = []
     for (let k = at * 10; k <= (at + CROWN_IN_VIEW_SECONDS) * 10; k++) {
-      const eye = view.at(k)
-      toEye.subVectors(eye, hub)
-      root.rotation.set(place.pitch, Math.atan2(facing.x, facing.z) + yawToward(toEye.x * facing.z - toEye.z * facing.x, toEye.x * facing.x + toEye.z * facing.z), 0)
-      root.updateMatrixWorld()
-      toEye.copy(eye)
-      root.worldToLocal(toEye)
-      toEye.set(toEye.x - crown.root[0], toEye.y - crown.root[1], toEye.z - crown.root[2]).normalize()
+      medusa.face(view.at(k))
       // Swaying and rearing back, the strike cycle up to its lunge (struck at the rider it fills the view for a moment).
       for (let f = 0; f < SNAKE.strikeAt; f += 0.05) {
-        laySnake(crown, f * crown.period - crown.offset, 1, true, [toEye.x, toEye.y, toEye.z], points)
-        head.set(points[n], points[n + 1], points[n + 2]).applyMatrix4(root.matrixWorld)
-        if (!view.sees(head)) unseen.push(`${k / 10} s, ${f.toFixed(2)} of its strike`)
+        if (!view.sees(medusa.head(crown, f))) unseen.push(`${k / 10} s, ${f.toFixed(2)} of its strike`)
       }
     }
     expect(unseen, 'moments the crown snake is off screen').toEqual([])
+  })
+
+  it("holds the Medusa's stare snakes, leant out, in the middle of the view through her stare (#2032)", () => {
+    const stare = SNAKE_SLOTS.filter((s) => s.phase === 2)
+    const medusa = medusaAt(1, 0)
+    const off: string[] = []
+    for (let k = STARE_SECONDS[0] * 10; k <= STARE_SECONDS[1] * 10; k++) {
+      medusa.face(view.at(k))
+      for (let f = 0; f < SNAKE.strikeAt; f += 0.05) {
+        for (const s of stare) {
+          const c = view.centre(medusa.head(s, f))
+          if (c > AIM_CENTRAL) off.push(`${k / 10} s, ${f.toFixed(2)} of its strike: ${c.toFixed(2)}`)
+        }
+      }
+    }
+    expect(off, 'moments a stare snake is out of the middle of the view').toEqual([])
   })
 
   it("keeps the rails and the camera clear of the Medusa's bust from her rise to the run's end, leant out, ducked or not", () => {
