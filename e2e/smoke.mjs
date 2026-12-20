@@ -2420,18 +2420,29 @@ async function chunkRetryCheck(page, base, levelId) {
     requests.push(route.request().url())
     return requests.length === 1 ? route.abort() : route.continue()
   })
+  // #2053: hold `staleReload`'s check of the page (a no-store fetch of it) until the failed page asks for the chunk
+  // again, or 10 s, so every runner takes the slow nightly's order: a same-page re-fetch first, the reload after it.
+  await page.route((url) => url.pathname === '/', async (route) => {
+    if (route.request().resourceType() === 'fetch') {
+      const until = Date.now() + 10000
+      while (requests.length < 2 && Date.now() < until) await new Promise((r) => setTimeout(r, 100))
+    }
+    return route.continue()
+  })
   let loads = 0
   page.on('load', () => loads++)
   await page.goto(`${base}/?e2e=1`)
   const problems = []
+  // Wait on the reload itself, not on a second request (#2053): `lazyChunk` forgets a failure, so on a slow runner the
+  // failed page's next `loadLevelScene()` can fetch the chunk again before `staleReload` reloads it.
   const deadline = Date.now() + 30000
-  while (requests.length < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 250))
+  while ((loads < 2 || requests.length < 2) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 250))
   if (!requests.length) problems.push('the level chunk was never requested')
-  else if (requests.length === 1) problems.push('the failed level chunk was never fetched again (the page never reloaded)')
+  else if (loads < 2) problems.push(`the page never reloaded after its level chunk failed (${requests.length} request(s), ${loads} page load)`)
+  else if (requests.length === 1) problems.push('the reloaded page never fetched the level chunk again')
   else {
     await page.waitForLoadState('load')
     await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
-    if (loads < 2) problems.push(`the chunk was fetched again without a reload (${loads} page load)`)
     if (!(await startLevelReady(page, levelId))) problems.push(`${NOT_LOADED(levelId)} after its chunk failed once`)
   }
   return { id: 'chunkRetry', level: levelId, requests: requests.length, loads, problems }
