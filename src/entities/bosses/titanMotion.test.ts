@@ -117,7 +117,7 @@ describe('crack glow', () => {
 })
 
 describe('rise, sink and wade', () => {
-  it('climbs out of the lava to knee-deep, and sinks after its break', () => {
+  it('climbs out of the lava to waist-deep, and sinks after its break', () => {
     expect(riseOffset(0)).toBe(-TITAN_RISE.depth - TITAN_RISE.wadeDepth)
     expect(riseOffset(TITAN_RISE.riseS)).toBe(-TITAN_RISE.wadeDepth)
     expect(riseOffset(TITAN_RISE.resurfaceS, TITAN_RISE.resurfaceS)).toBe(-TITAN_RISE.wadeDepth)
@@ -144,15 +144,15 @@ describe('pickRiverSpot', () => {
   it('picks the river point nearest the ideal distance ahead, in view', () => {
     const river = [
       { x: 0, z: 500 }, // behind
-      { x: 0, z: -600 }, // too near
-      { x: 1500, z: -1200 }, // off to the side
-      { x: 100, z: -1700 },
-      { x: 0, z: -2400 }, // too far
-      { x: 50, z: -1450 },
+      { x: 0, z: -1200 }, // too near
+      { x: 1500, z: -1800 }, // off to the side
+      { x: 100, z: -2150 },
+      { x: 0, z: -3000 }, // too far
+      { x: 50, z: -1800 },
     ]
     const out = { x: 0, z: 0 }
     expect(pickRiverSpot(out, input(), river)).toBe(true)
-    expect(out).toEqual({ x: 100, z: -1700 })
+    expect(out).toEqual({ x: 100, z: -2150 })
   })
 
   it('skips spots on the track and reports none when nothing fits', () => {

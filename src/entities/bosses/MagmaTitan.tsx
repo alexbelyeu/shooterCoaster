@@ -267,10 +267,11 @@ export default function MagmaTitan(props: BossProps) {
         }
       }
 
-      // Each weak point opens and shuts on the beat (`titanShut`).
+      // Each weak point opens and shuts on the beat (`titanShut`), shut while it climbs out of the lava that hides it (#2013).
+      const climbing = age - sim.riseFrom < sim.riseS
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const w = WEAK_POINTS[i].id
-        shutOnBeat(frame, sim.shut, i, fighting && weakPointHp(state, w) > 0 && titanShut(w, age, heartLive), fighting)
+        shutOnBeat(frame, sim.shut, i, fighting && weakPointHp(state, w) > 0 && (climbing || titanShut(w, age, heartLive)), fighting)
       }
       const pound = fighting ? poundAmount(age) : 0
       const open = fighting ? windowAmount(TITAN_BEAT, age) : 0
