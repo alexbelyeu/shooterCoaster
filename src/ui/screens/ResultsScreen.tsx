@@ -85,6 +85,11 @@ export default function ResultsScreen() {
   const submitOnline = useRef<((letters: string) => void) | null>(null)
   const lettersRef = useRef('')
   const left = useRef(false)
+  /**
+   * When the reveal began (`performance.now()`). Each stage is timed from it, not from the last stage: every stage's
+   * render waits for a frame, which at ~1 s a frame would add to each gap and stretch the 3.5 s reveal to ~30 s (#2054).
+   */
+  const revealStart = useRef<number | null>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   /** Only once the submission placed the run (#445): never block Share on it. */
   const worldRank = world?.rank ?? null
@@ -177,11 +182,12 @@ export default function ResultsScreen() {
 
   useEffect(() => {
     if (done) return
+    revealStart.current ??= performance.now()
     const timer = setTimeout(() => {
       if (left.current) return
       if (stage + 1 === STAGE.star) setChase(true)
       setStage(stage + 1)
-    }, STAGE_AT_MS[stage + 1] - STAGE_AT_MS[stage])
+    }, STAGE_AT_MS[stage + 1] - (performance.now() - revealStart.current))
     return () => clearTimeout(timer)
   }, [stage, done])
 
