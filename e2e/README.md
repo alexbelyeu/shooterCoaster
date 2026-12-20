@@ -295,8 +295,9 @@ the review as `after the boss:` with the enemies alive at the defeat and at the 
 goes on longer than its `pacing.afterBossSecondsMax` after the boss falls (`bossTailProblems`, #2010), and one whose boss arrived and never fell (`bossStandingProblems`, #2033: a boss problem, so
 `knownOverOnly: "boss"` warns it while the gap and share still hold).
 **Flicker** (#2035, `docs/RIDE-KIT.md` rule 8): on each sampled step the run also draws the scene canvas (no HUD) down to 96×54 in
-the frame that rendered it and counts the review's spikes on it (pure `scripts/flicker.mjs` `flickerSpikes`, `flicker.test.ts`):
-a region of the 8×6 grid whose brightness jumps for one step and comes straight back. The line ends `level3 flicker: worst low-mid 4/8 6 spikes (first at 12.5 s), ceiling 9`,
+the frame that rendered it and counts spikes on one probe every 0.5 s of level time (pure `scripts/flicker.mjs` `sceneFlicker`, `flicker.test.ts`;
+the ride review counts its own run the same way, #2079): a region of the 8×6 grid whose brightness jumps for one step and comes straight back.
+The line ends `level8 flicker: worst 9 / ceiling 9 (bottom 4/8, first at 14.1 s)` (`— over` past it),
 `pacing.json` keeps each level's `flicker` regions, and a level with a region over its `pacing.flickerSpikesMax` fails naming the
 region and its first three spike times (`flickerProblems`); `flickerKnownOver: "#<open issue>"` warns instead (`flickerGate`).
 On a level with belay duty (#1391, level 6) the review prints `belay duty:`, the climbers saved and the whippers with their

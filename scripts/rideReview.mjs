@@ -10,7 +10,7 @@
  * boss is framed. Writes to e2e-results/review/<level>/:
  *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
- *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes (a screen region that
+ *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes on the pacing gate's measure (`flicker.mjs` `sceneFlicker`, #2079: a scene region that
  *     jumps in brightness for one step and comes back, the next step);
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each labelled with its time, track and counts (a red
  *     label: nothing shootable), the first thing to look at;
@@ -24,7 +24,7 @@ import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
 import { PLAYER_HITS_PER_SECOND, bossAim, bossAimSummary, bossFraming, bossTail, bossTailSummary, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
-import { flickerSpikes, pngLuma } from './flicker.mjs'
+import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
 const SIZE = arg('size', '960x540')
@@ -41,8 +41,7 @@ const OUT = path.resolve('e2e-results/review', LEVEL)
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
-/** The flicker probe's downscale: a ~1/12 screenshot is enough to see a region light up. */
-const PROBE_SCALE = 1 / 12
+const BUDGETS = JSON.parse(fs.readFileSync(new URL('../budgets.json', import.meta.url), 'utf8'))
 
 /** Hits a second a firing review puts on level 4's ice block while it is on screen (#1383): half the blaster's 16 shots a second, a rider holding the trigger on it. */
 const MAMMOTH_HITS_PER_SECOND = 8
@@ -91,18 +90,19 @@ async function run(browser, url) {
     const t = window.__SC_TEST__
     return t.phase() === 'playing' && t.levelReady() && t.rideTo === null
   })
-  await hook(([fire, rate]) => {
+  await hook(([fire, rate, probe]) => {
     const t = window.__SC_TEST__
     t.timerStep = null
     t.rideRate = null
     t.autoFire(fire, rate)
+    t.probeScene(probe)
     const label = document.createElement('div')
     label.id = 'review-label'
     label.style.cssText =
       'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;' +
       'font:600 15px/1.2 system-ui,sans-serif;color:#fff;padding:3px 10px;border-radius:4px;white-space:nowrap'
     document.body.append(label)
-  }, [FIRE, HITS])
+  }, [FIRE, HITS, FLICKER_PROBE])
 
   const samples = []
   const probes = []
@@ -225,11 +225,7 @@ async function run(browser, url) {
       continue
     }
     samples.push(s)
-    const probe = await cdp.send('Page.captureScreenshot', {
-      format: 'png',
-      clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT, scale: PROBE_SCALE },
-    })
-    probes.push({ t: s.t, ...pngLuma(Buffer.from(probe.data, 'base64')) })
+    probes.push({ t: s.t, luma: await hook(() => window.__SC_TEST__.sceneLuma()) })
     if (s.t >= nextSheet) {
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 })
       const file = path.join(FRAMES, `${String(sheet.length + 1).padStart(3, '0')}.jpg`)
@@ -277,10 +273,12 @@ try {
   const tail = bossTail(r.samples, STEP_MS / 1000)
   const aim = bossAim(r.samples, boss)
   const challenge = challengeMetrics(r.samples, r.result, boss)
-  const flicker = flickerSpikes(r.probes)
+  const flicker = sceneFlicker(r.probes)
+  // Not gated: a strobe faster than the gate's 0.5 s (#2029).
+  const flickerEveryStep = sceneFlicker(r.probes, STEP_MS / 1000).slice(0, 5)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossAim: aim, bossTail: tail, challenge, hits: r.result.hits, flicker, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
+    pacing, boss, bossAim: aim, bossTail: tail, challenge, hits: r.result.hits, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -450,7 +448,10 @@ try {
       console.log(`  relit by hub hits: ${shown.map((s) => `${s.t.toFixed(1)} s ${s.grid.districts} → ${Math.round(s.grid.litShare * 100)}%`).join(', ')}; at the kill ${lit.at(-1).grid.districts} districts, ${Math.round(lit.at(-1).grid.litShare * 100)}%`)
     }
   }
-  for (const f of flicker.slice(0, 5)) console.log(`  flicker: ${f.region} ${f.count} spikes, first at ${f.first.toFixed(1)} s (Δ${f.peak.toFixed(0)})`)
+  console.log(`  ${flickerSummary(LEVEL, flicker, BUDGETS.pacing?.[LEVEL])}`)
+  for (const f of flicker.slice(0, 5)) console.log(`    ${f.region} ${f.count} spikes at ${f.times.slice(0, 6).map((t) => `${t} s`).join(', ')} (Δ${f.peak.toFixed(0)})`)
+  const fast = flickerEveryStep[0]
+  if (fast) console.log(`    every ${STEP_MS} ms step (not gated, a faster strobe): worst ${fast.count} (${fast.region}, first at ${fast.first.toFixed(1)} s)`)
   if (r.errors.length) console.log(`  page errors:\n    ${r.errors.join('\n    ')}`)
   console.log(`  ${path.relative('.', sheetFile)}, ${path.relative('.', path.join(OUT, 'review.json'))}`)
 } finally {

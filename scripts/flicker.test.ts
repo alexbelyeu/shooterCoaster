@@ -1,6 +1,5 @@
-import zlib from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { flickerGate, flickerProblems, flickerSpikes, flickerSummary, pngLuma, regionMeans } from './flicker.mjs'
+import { flickerGate, flickerProblems, flickerSpikes, flickerSummary, regionMeans, sceneFlicker, FLICKER_PROBE } from './flicker.mjs'
 
 const frame = (t: number, value: (x: number, y: number) => number) => {
   const width = 16
@@ -43,69 +42,48 @@ describe('flicker ceiling (#2035)', () => {
     const problems = flickerProblems('level3', spikes, { flickerSpikesMax: 3 })
     expect(problems).toEqual(['level3 flicker: bottom 8/8 4 spikes over budget 3 (at 1 s, 2.5 s, 4 s)'])
     expect(flickerGate({ flickerSpikesMax: 3 }, problems)).toEqual({ fail: problems, warn: [] })
-    expect(flickerSummary('level3', spikes, { flickerSpikesMax: 3 })).toBe('level3 flicker: worst bottom 8/8 4 spikes (first at 1.0 s), ceiling 3')
+    expect(flickerSummary('level3', spikes, { flickerSpikesMax: 3 })).toBe('level3 flicker: worst 4 / ceiling 3 — over (bottom 8/8, first at 1.0 s)')
   })
 
   it('passes a region at its ceiling, and a level without one', () => {
     const spikes = flickerSpikes(blinking)
     expect(flickerProblems('level3', spikes, { flickerSpikesMax: 4 })).toEqual([])
     expect(flickerProblems('level3', spikes, {})).toEqual([])
-    expect(flickerSummary('level3', [], { flickerSpikesMax: 4 })).toBe('level3 flicker: no spike, ceiling 4')
+    expect(flickerSummary('level3', spikes, { flickerSpikesMax: 4 })).toBe('level3 flicker: worst 4 / ceiling 4 (bottom 8/8, first at 1.0 s)')
+    expect(flickerSummary('level3', [], { flickerSpikesMax: 4 })).toBe('level3 flicker: worst 0 / ceiling 4')
+    expect(flickerSummary('level6', spikes, undefined)).toBe('level6 flicker: worst 4, no ceiling (bottom 8/8, first at 1.0 s)')
   })
 
   it('flickerKnownOver only warns, until its issue lands', () => {
     const problems = flickerProblems('level10', flickerSpikes(blinking), { flickerSpikesMax: 1 })
     expect(flickerGate({ flickerSpikesMax: 1, flickerKnownOver: '#2029' }, problems)).toEqual({ fail: [], warn: problems })
+    expect(flickerSummary('level10', flickerSpikes(blinking), { flickerSpikesMax: 1, flickerKnownOver: '#2029' })).toMatch(/worst 4 \/ ceiling 1 — over \(known, #2029\)/)
   })
 })
 
-/** A 3x2 RGB PNG, each row under its own filter (Sub, then Paeth), to exercise the unfiltering. */
-function png(rows: number[][][], filters: number[]): Buffer {
-  const chunk = (type: string, data: Buffer) => {
-    const len = Buffer.alloc(4)
-    len.writeUInt32BE(data.length)
-    return Buffer.concat([len, Buffer.from(type, 'ascii'), data, Buffer.alloc(4)])
+describe('one measure: the pacing step and the review count the same scene probes (#2079)', () => {
+  const probe = (t: number, corner: number) => {
+    const { width, height } = FLICKER_PROBE
+    const bytes = Buffer.alloc(width * height, 50)
+    for (let y = height - 9; y < height; y++) for (let x = width - 12; x < width; x++) bytes[y * width + x] = corner
+    return { t, luma: bytes.toString('base64') }
   }
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(rows[0].length, 0)
-  ihdr.writeUInt32BE(rows.length, 4)
-  ihdr[8] = 8
-  ihdr[9] = 2
-  const raw: number[] = []
-  let prev: number[] = new Array(rows[0].length * 3).fill(0)
-  rows.forEach((r, y) => {
-    const line = r.flat()
-    raw.push(filters[y])
-    line.forEach((v, i) => {
-      const a = i >= 3 ? line[i - 3] : 0
-      const b = prev[i]
-      const c = i >= 3 ? prev[i - 3] : 0
-      const p = a + b - c
-      const pa = Math.abs(p - a)
-      const pb = Math.abs(p - b)
-      const pc = Math.abs(p - c)
-      const pred = filters[y] === 1 ? a : filters[y] === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? b : c) : 0
-      raw.push((v - pred) & 255)
-    })
-    prev = line
-  })
-  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
-  return Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.from(raw))), chunk('IEND', Buffer.alloc(0))])
-}
+  const blink = (t: number) => ([0.7, 1.5, 2.2, 3].some((b) => Math.abs(t - b) < 1e-6) ? 200 : 50)
+  const levelTime = (i: number, step: number) => Number((i * step).toFixed(2))
+  const pacing = Array.from({ length: 9 }, (_, i) => probe(levelTime(i, 0.5), blink(levelTime(i, 0.5))))
+  const review = [{ t: 0, luma: '' }, ...Array.from({ length: 41 }, (_, i) => {
+    let t = 0
+    for (let k = 0; k < i; k++) t += 0.1
+    return probe(t, blink(Number(t.toFixed(6))))
+  })]
 
-describe('pngLuma', () => {
-  it('decodes filtered RGB rows to luma', () => {
-    const white = [255, 255, 255]
-    const black = [0, 0, 0]
-    const red = [255, 0, 0]
-    const { width, height, luma } = pngLuma(png([[white, black, red], [red, white, black]], [1, 4]))
-    expect([width, height]).toEqual([3, 2])
-    expect(Array.from(luma).map((v) => Math.round(v))).toEqual([255, 0, 54, 54, 255, 0])
+  it('counts the review on the pacing step\'s frames, so both see the same spikes', () => {
+    const gate = sceneFlicker(pacing)
+    expect(gate).toEqual([expect.objectContaining({ region: 'bottom 8/8', count: 2, first: 1.5 })])
+    expect(sceneFlicker(review).map(({ region, count }) => ({ region, count }))).toEqual(gate.map(({ region, count }) => ({ region, count })))
   })
 
-  it('refuses a PNG it cannot read', () => {
-    const buf = png([[[0, 0, 0]]], [0])
-    buf[24] = 16
-    expect(() => pngLuma(buf)).toThrow(/unsupported/)
+  it('counted every 0.1 s step, the blinks between pacing steps show too', () => {
+    expect(sceneFlicker(review, 0.1)[0]).toMatchObject({ region: 'bottom 8/8', count: 4 })
   })
 })
