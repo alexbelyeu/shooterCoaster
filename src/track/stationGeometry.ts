@@ -48,7 +48,8 @@ export function stationParts(dims: TrackDimensions, tint: THREE.Color): THREE.Bu
     box([1.4, 0.35, STATION_EYES], s * side, deck, along, tint)
     // Three posts a side, each four bands from the ground to the eaves.
     for (let i = 0; i < 12; i++) box([0.18, 0.6, 0.18], s * (side + 0.5), 0.3 + 0.6 * (i % 4), along + ((i >> 2) - 1) * 0.45 * STATION_EYES, i % 2 ? CREAM : tint)
-    for (let i = 0; i < STRIPES; i++) box([0.16, 0.16, 0.16], s * half, EAVE - 0.1, along + stripe * (i + 0.5 - STRIPES / 2), BULB)
+    // A bulb on every other stripe: the level 7 smoke holds the scene to its triangle budget.
+    for (let i = 0; i < STRIPES; i += 2) box([0.16, 0.16, 0.16], s * half, EAVE - 0.1, along + stripe * (i + 0.5 - STRIPES / 2), BULB)
   }
   for (let i = 0; i < STRIPES; i++) box([2 * half, 0.07, stripe], 0, EAVE, along + stripe * (i + 0.5 - STRIPES / 2), i % 2 ? CREAM : tint)
   return parts
