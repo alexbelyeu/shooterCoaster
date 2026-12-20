@@ -5,6 +5,7 @@
  * shot aimed at a sleeper wakes nobody, and its kill pays `QUIET`. The shot rule and the swarm's path are
  * `batRoost.hot.ts`; this half makes a roost; `entities/spawning/roost.ts` hangs it. Pure: no React, three.js or DOM.
  */
+
 /** `Bat.tsx` draws its model at this size, before an `EnemyProps.scale`. */
 export const BAT_MODEL_SCALE = 8
 

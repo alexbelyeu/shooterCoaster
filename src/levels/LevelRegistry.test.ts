@@ -4,6 +4,7 @@ import { shippedLevel } from './shippedLevels'
 import { BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
+import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX, spreadsAlongRide } from '@/entities/spawning/spawnPlacement'
@@ -164,6 +165,16 @@ describe('LevelRegistry', () => {
     expect(eruptions[0].spawnDelay!).toBeLessThan(pacingTimes().bossAt)
     expect(level5.boss?.type).toBe('magmaTitan')
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)
+  })
+
+  it("the Kite Fortress launches its fight's two Vs of kite raiders once it is up", () => {
+    const launched = levels.flatMap((l) => l.enemies.filter((w) => w.releasedBy === ROC_LAUNCH.event).map((w) => ({ l, w })))
+    expect(launched).toHaveLength(2)
+    for (const { l, w } of launched) {
+      expect(l.boss?.type).toBe('stormRoc')
+      expect(w.type).toBe('kiteRaider')
+      expect(w.spawnDelay!).toBeGreaterThan(l.boss!.at)
+    }
   })
 
   it('every level comes at 2–4 enemies a second of the waves before the finale', () => {

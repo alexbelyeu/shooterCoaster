@@ -636,7 +636,8 @@ const LEVELS: LevelConfig[] = [
     // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
     // (the first puff wave introduces the puff alone, before its gust).
     // Two Vs of kite raiders in the Fortress's fight (#1498): the finale's slow straight and its jumps outlast the Fortress's
-    // carries, and the rider had nothing to shoot while it flew off with a rock.
+    // carries, and the rider had nothing to shoot while it flew off with a rock. It launches them out of its central cell
+    // (#1796, `ROC_LAUNCH.event`).
     // Sky mantas (#1344) rise out of the hole once the clouds have parted, under the corkscrew (31 s) and the helix (33 s).
     ...withWavesAt(paceLevel({
       waves: [
@@ -656,7 +657,7 @@ const LEVELS: LevelConfig[] = [
         { ...SKY_MANTAS, weight: 12 },
       ],
       boss: 'stormRoc',
-    }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, weight: 1 }),
+    }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, releasedBy: 'fortress:launch', weight: 1 }),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
     // the whiteout (16–17 s) or the Kite Fortress's fight.
     crosswind: [

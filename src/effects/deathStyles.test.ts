@@ -12,6 +12,7 @@ import {
   GOLDEN_BALLOON_DEATH_STYLE,
   GOLDEN_TARGET_DEATH_STYLE,
   CHUNKS_PER_SLOT,
+  DUST_PER_SLOT,
   DEATH_STYLES,
   GLOW_PER_SLOT,
   HOLD_LIFE,
@@ -28,11 +29,12 @@ import {
   particleOffset,
   pickDeathSlot,
   sizeAt,
+  dustSize,
   styleCounts,
   type DeathStyle,
 } from './deathStyles'
 import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
-import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
+import { DUNE_SLIDE_DUST_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { TITAN_PART_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
 import { MEDUSA_SNAKE_DEATH_STYLE, MEDUSA_CHALK_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/gym'
 import { HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE, HELI_CRASH_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
@@ -61,6 +63,7 @@ const ALL: [string, DeathStyle][] = [
   ['whaleSplash', WHALE_SPLASH_DEATH_STYLE],
   ['scorpionShard', SCORPION_SHARD_DEATH_STYLE],
   ['sandBurst', SAND_BURST_DEATH_STYLE],
+  ['duneSlideDust', DUNE_SLIDE_DUST_STYLE],
   ['parkDust', PARK_DUST_DEATH_STYLE],
   ['axleSteam', AXLE_STEAM_DEATH_STYLE],
   ['yetiPart', YETI_PART_DEATH_STYLE],
@@ -115,10 +118,11 @@ describe('death styles', () => {
   })
 
   it.each(ALL)('%s fits one pool slot and is well formed', (_, style) => {
-    const { glow, chunks } = styleCounts(style)
+    const { glow, chunks, dust } = styleCounts(style)
     expect(glow).toBeLessThanOrEqual(GLOW_PER_SLOT)
     expect(chunks).toBeLessThanOrEqual(CHUNKS_PER_SLOT)
-    expect(glow + chunks).toBeGreaterThan(0)
+    expect(dust).toBeLessThanOrEqual(DUST_PER_SLOT)
+    expect(glow + chunks + dust).toBeGreaterThan(0)
     expect(style.lifetime).toBeGreaterThan(0)
     expect(style.scale).toBeGreaterThan(0)
     for (const l of style.layers) {
@@ -178,6 +182,13 @@ describe('particle kinematics', () => {
     expect(sizeAt(0.8, 0.6)).toBeCloseTo(0.5)
     expect(sizeAt(1, 0.6)).toBe(0)
     expect(sizeAt(0.5, 0)).toBeCloseTo(0.5)
+  })
+
+  it('a dust puff pops in, swells as it drifts and shrinks to nothing (#2006)', () => {
+    expect(dustSize(0, 0.4)).toBe(0)
+    expect(dustSize(0.4, 0.4)).toBeGreaterThan(dustSize(0.1, 0.4))
+    expect(dustSize(0.4, 0.4)).toBeGreaterThan(1)
+    expect(dustSize(1, 0.4)).toBe(0)
   })
 })
 

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
@@ -13,6 +13,7 @@ import { BAT_FLEET, BAT_GEO, BAT_MAT, BAT_TIME } from './mineEnemyAssets'
 import { useFleetSeat } from './useFleetSeat'
 import { createEchoMark, echoBonus } from '@/combat/echo'
 import { ECHO_PINGS, flinchPhase, revealLevel, sweepEcho } from '@/combat/echo.hot'
+import { e2eRoosts, isE2E } from '@/testing/e2eState'
 
 /** The bat's flutter round its spot: a loose loop with a jinking bob, in world units. */
 const FLUTTER = { x: 34, y: 14, z: 22, jink: 6 } as const
@@ -50,6 +51,14 @@ export default function Bat(props: EnemyProps) {
   const meshRef = useFleetSeat(BAT_FLEET)
   const { roost, roostIndex, radius } = props
   const bat = roost && roostIndex !== undefined ? roost.bats[roostIndex] : undefined
+  useEffect(() => {
+    const seat = meshRef.current
+    if (!isE2E || !bat || !seat) return
+    e2eRoosts.seats.set(bat, seat)
+    return () => {
+      e2eRoosts.seats.delete(bat)
+    }
+  }, [bat, meshRef])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {

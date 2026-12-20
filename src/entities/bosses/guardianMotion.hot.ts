@@ -65,6 +65,29 @@ export const GUARDIAN_DEFEAT = {
   tilt: 0.3,
 } as const
 
+/** Beaten head down (#2004): sinking round the car would bury the rider's eye, so it pulls its head back first, then falls. */
+export const GUARDIAN_THROAT_DEFEAT = {
+  /** World units back along the rails: past the car's ride to the results and its face's overhang (`guardianThroat.test.ts`). */
+  recoil: 460,
+  recoilS: 0.6,
+  /** Then it topples back (radians, about its buried base) and sinks over `fallS`. */
+  tilt: 0.8,
+  sinkDepth: 600,
+  fallS: 1.6,
+} as const
+
+/** World units. */
+export function throatRecoil(sinceDefeat: number): number {
+  if (sinceDefeat < 0) return 0
+  return GUARDIAN_THROAT_DEFEAT.recoil * smooth(clamp01(sinceDefeat / GUARDIAN_THROAT_DEFEAT.recoilS))
+}
+
+/** 0 to 1, from the end of the recoil. */
+export function throatFall(sinceDefeat: number): number {
+  const { recoilS, fallS } = GUARDIAN_THROAT_DEFEAT
+  return smooth(clamp01((sinceDefeat - recoilS) / fallS))
+}
+
 /** Where it breaks, in its local frame: its head and its chest, each a burst of blocks and moss. */
 export const GUARDIAN_BREAK_POINTS: readonly (readonly [number, number, number])[] = [
   [0, GUARDIAN_BODY.head[1], 120],
@@ -73,6 +96,9 @@ export const GUARDIAN_BREAK_POINTS: readonly (readonly [number, number, number])
 
 /** Where the dust clouds burst, as shares of the way from it to the rider: the last one on the ride. */
 export const GUARDIAN_DUST_ALONG: readonly number[] = [0.55, 0.92]
+
+/** Head down, behind it (negative): it lands a few hundred units ahead, so a cloud short of it would fill the view. */
+export const GUARDIAN_THROAT_DUST_ALONG: readonly number[] = [-0.3, -0.7]
 
 /** Its own bursts at once on defeat, for the effects pool (`deathStyles.test.ts`). */
 export const GUARDIAN_DEFEAT_BURSTS = GUARDIAN_BREAK_POINTS.length + GUARDIAN_DUST_ALONG.length
@@ -214,8 +240,8 @@ export function stanceOffset(stance: GuardianStance, since: number): number {
   return -depth * (1 - smooth(t)) + (t < 1 ? Math.sin(since * 47) * shudder * (1 - t) : 0)
 }
 
-/** Where it breaks with its head down: round the car in its throat and out through its crown. */
+/** Where it breaks with its head down, once pulled back: by its ear spools, framing its face rather than hiding it. */
 export const GUARDIAN_THROAT_BREAK_POINTS: readonly (readonly [number, number, number])[] = [
-  [0, 430, 120],
-  [0, 760, 40],
+  [-230, 560, 60],
+  [230, 560, 60],
 ]
