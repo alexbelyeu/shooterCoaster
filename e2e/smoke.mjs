@@ -1384,13 +1384,13 @@ async function worldShareProblems(page, id, rank) {
   if (!want?.startsWith(`I'm #${rank + 1} in the world on `)) problems.push(`world share: shareText(${rank}) is ${JSON.stringify(want)}, not the rank line`)
   const share = await clickWhenHit(page, '.results-share', 'world share: click Share', 30000)
   if (share) return [...problems, share]
-  const linkCopied = await watchCopied(page, 'copy')
+  const linkAnswer = await watchAnswer(page, 'copy')
   // Only once the menu is placed (`data-side`).
   const copy = await clickWhenHit(page, '.share-menu[data-side] .share-copy', 'world share: click Copy link', 10000)
   if (copy) problems.push(copy)
-  const copied = await linkCopied(10000)
+  const answer = await linkAnswer(10000)
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
-  if (!copied || clip !== want) problems.push(`world share: Copy link copied ${JSON.stringify(clip)}, expected ${JSON.stringify(want)}`)
+  problems.push(...copyProblems('world share: Copy link', answer, 10000, clip, want))
   const [file] = await Promise.all([
     page.waitForEvent('download', { timeout: 20000 }).catch(() => null),
     clickWhenHit(page, '.share-menu [data-target="image_download"]', 'world share: click Save image', 10000).then((p) => p && problems.push(p)),
@@ -1581,20 +1581,38 @@ async function scoreCardProblems(page, prefix, fileName, { photo = false } = {})
   return { problems, sizes }
 }
 
-/** Watches share item `target` for "Copied!" from before its click (#464): a poll started after a slow click missed its 2 s. */
-async function watchCopied(page, target) {
+/** Watches the share menu for share item `target`'s answer to its next click, from before the click (#464): the share
+ *  anchor's `data-answer` (`<target> copied|failed <n>`), which stays after the plate's 2 s "Copied!", and the plate's
+ *  label in that same commit (#2055: a slow runner's look for the 2 s label missed it while the copy had worked).
+ *  The returned wait gives `{ ok, label }`, or null when the click got no answer in `timeout` ms. */
+async function watchAnswer(page, target) {
   await page.evaluate((t) => {
-    const seen = (window.__SC_COPIED__ ??= {})
-    seen[t] = false
+    const anchor = document.querySelector('.share-anchor')
+    const answers = (window.__SC_SHARE_ANSWER__ ??= {})
+    answers[t] = null
+    if (!anchor) return
+    const before = anchor.dataset.answer
     const observer = new MutationObserver(() => {
-      if (document.querySelector(`[data-target="${t}"]`)?.textContent !== 'Copied!') return
-      seen[t] = true
+      const a = anchor.dataset.answer
+      if (a === before || !a?.startsWith(`${t} `)) return
+      answers[t] = { ok: a.split(' ')[1] === 'copied', label: document.querySelector(`.share-menu [data-target="${t}"]`)?.textContent ?? null }
       observer.disconnect()
     })
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    observer.observe(anchor, { attributes: true, attributeFilter: ['data-answer'] })
   }, target)
   return (timeout) =>
-    page.waitForFunction((t) => window.__SC_COPIED__[t], target, { timeout, polling: 100 }).then(() => true, () => false)
+    page.waitForFunction((t) => window.__SC_SHARE_ANSWER__[t], target, { timeout, polling: 100 }).then((h) => h.jsonValue(), () => null)
+}
+
+/** Which half of a watched copy went wrong (#2055): no answer, a failed copy, a plate not reading "Copied!", or (with
+ *  `want`) the clipboard. */
+function copyProblems(label, answer, timeout, clip, want) {
+  const clipboard = want === undefined ? '' : ` (clipboard ${clip === want ? 'right' : JSON.stringify(clip)})`
+  if (!answer) return [`${label}: the click got no answer in ${timeout / 1000} s${clipboard}`]
+  if (!answer.ok) return [`${label}: the copy failed, its plate read ${JSON.stringify(answer.label)}${clipboard}`]
+  if (answer.label !== 'Copied!') return [`${label}: copied, but its plate read ${JSON.stringify(answer.label)}, not "Copied!"`]
+  if (want !== undefined && clip !== want) return [`${label}: clipboard ${JSON.stringify(clip)}, expected ${JSON.stringify(want)}`]
+  return []
 }
 
 /** #271: the share menu (every target, in the viewport, off the other buttons, keyboard); never clicks a network link,
@@ -1645,25 +1663,25 @@ async function shareMenuProblems(page, label, { shot, expectClipboard, download 
   }
   if (shot) await page.screenshot({ path: path.join(OUT, shot), timeout: SHOT_TIMEOUT })
   if (expectClipboard !== undefined) {
-    const imageCopied = await watchCopied(page, 'image_copy')
+    const imageAnswer = await watchAnswer(page, 'image_copy')
     const imageClick = await clickWhenHit(page, '.share-menu[data-side] [data-target="image_copy"]', `${label}: click Copy image`, 10000)
     if (imageClick) problems.push(imageClick)
-    const imageShown = await imageCopied(20000)
+    const imageShown = await imageAnswer(20000)
     const image = await page.evaluate(async () => {
       const item = (await navigator.clipboard.read()).find((i) => i.types.includes('image/png'))
       if (!item) return null
       const bitmap = await createImageBitmap(await item.getType('image/png'))
       return `${bitmap.width}x${bitmap.height}`
     }).catch((e) => `error ${e.message}`)
-    if (!imageShown) problems.push(`${label}: Copy image did not show "Copied!"`)
+    const imageProblems = copyProblems(`${label}: Copy image`, imageShown, 20000)
+    if (imageProblems.length) problems.push(...imageProblems)
     else if (image !== '1200x630') problems.push(`${label}: Copy image put ${image} on the clipboard, not the 1200x630 card`)
-    const linkCopied = await watchCopied(page, 'copy')
+    const linkAnswer = await watchAnswer(page, 'copy')
     const linkClick = await clickWhenHit(page, '.share-menu[data-side] .share-copy', `${label}: click Copy link`, 10000)
     if (linkClick) problems.push(linkClick)
-    const copied = await linkCopied(10000)
+    const linkShown = await linkAnswer(10000)
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
-    if (!copied) problems.push(`${label}: Copy link did not show "Copied!"`)
-    else if (clip !== expectClipboard) problems.push(`${label}: clipboard ${JSON.stringify(clip)} != ${JSON.stringify(expectClipboard)}`)
+    problems.push(...copyProblems(`${label}: Copy link`, linkShown, 10000, clip, expectClipboard))
   }
   // The copy clicks leave focus on Copy link.
   const from = await page.evaluate(() => document.activeElement?.getAttribute('data-target'))
