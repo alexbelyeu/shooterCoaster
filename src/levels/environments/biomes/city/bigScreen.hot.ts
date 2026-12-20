@@ -18,9 +18,8 @@ export interface Vec3Like {
  * the street the ride runs west along before the helix (22–30 s) it faces the rider, high over the street towers' roofs.
  * No face of the tower can be framed from the helix itself: circling 240 out round faces 130 out, the rider sees each
  * at least ~57° off the heading, at the edge of the view. Its centre's offset from the tower's foot (its east end at
- * the wall, its foot 233 up), its size, the yaw that turns a plane (+z) to face `normal`, and that normal. 294 wide
- * (#2019): from 900–1300 down the street it is still 8–10° tall, and its top clears the wave banner and the street's
- * far towers, which hide its lower part.
+ * the wall, its foot 233 up), its size (big enough that its top clears the street's far towers, #2019), the yaw that
+ * turns a plane (+z) to face `normal`, and that normal.
  */
 export const BIG_SCREEN = {
   x: -8.5,
@@ -42,10 +41,7 @@ export const LOST_SECONDS = 0.25
 export const HOLD_SECONDS = 3
 /** A drone carries the feed from this far from the car (closer, the car would fill the screen) to this far. */
 export const FEED_RANGE = { min: 30, max: 520 } as const
-/**
- * The lens frames this much round the car (world units each side), between these field-of-view limits (degrees): the
- * car fills about a third of the picture's height, so it reads on the screen from down the street (#2019).
- */
+/** The lens frames this much round the car (world units each side), between these field-of-view limits (degrees). */
 export const FRAME_HALF = 9
 export const FEED_FOV = { min: 3, max: 50 } as const
 /** Past this the screen is too small in the rider's view to be worth drawing; beyond this grazing (cosine) it is edge-on. */
@@ -205,10 +201,9 @@ export function feedFov(drone: Vec3Like, car: Vec3Like): number {
   return Math.min(FEED_FOV.max, Math.max(FEED_FOV.min, fov))
 }
 
-/** The lens cuts away everything nearer the drone than this short of the car: the towers between never hide it (#2019). */
 export const FEED_CLEAR = 40
 
-/** The feed camera's near plane: `FEED_CLEAR` short of the car, so the picture is the car on its rails, not a tower's wall. */
+/** The feed camera's near plane, `FEED_CLEAR` short of the car: the towers between the drone and the car never hide it (#2019). */
 export function feedNear(drone: Vec3Like, car: Vec3Like): number {
   return Math.max(2, distance(drone, car) - FEED_CLEAR)
 }

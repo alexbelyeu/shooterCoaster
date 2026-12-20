@@ -158,7 +158,7 @@ describe("the Big Screen's feed (#1409)", () => {
     expect(feedFov({ x: 0, y: 0, z: 5000 }, car.position)).toBe(FEED_FOV.min)
   })
 
-  it('cuts away what stands between the drone and the car, never the car (#2019)', () => {
+  it('puts the near plane FEED_CLEAR short of the car, cutting away the towers between (#2019)', () => {
     expect(feedNear({ x: 0, y: 0, z: 500 }, car.position)).toBe(500 - FEED_CLEAR)
     expect(feedNear({ x: 0, y: 0, z: 35 }, car.position)).toBe(2)
   })
