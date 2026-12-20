@@ -91,11 +91,13 @@ describe('mine wyrm motion', () => {
     expect(sinkDepth(10, idle, 5, 0)).toBeGreaterThan(WYRM_HUNT.sink)
   })
 
-  it('lasts 12 s or more at 3 hits a second with its dives shut, and is done in 20 s at 2 a second', () => {
+  // 10.5 s, not #2038's 12: the second its crystals were open in the rock and the half second its heart stayed shut in
+  // the Coil's rise were seconds out of sight, not fight (#2074).
+  it('lasts 10.5 s or more at 3 hits a second with its dives shut, and is done in 20 s at 2 a second', () => {
     const fight = (hitsPerSecond: number) => {
       const crystals = MINE_WYRM.weakPoints.filter((w) => w.phase === 0).reduce((n, w) => n + w.hp, 0)
       const heart = MINE_WYRM.weakPoints.find((w) => w.id === 'heart')!.hp
-      let t = WYRM_RISE.riseS
+      let t = WYRM_RISE.openS
       let hits = 0
       while (hits < crystals) {
         if (!crystalsShut(hunt(t))) hits += hitsPerSecond / 60
@@ -103,7 +105,7 @@ describe('mine wyrm motion', () => {
       }
       return t + WYRM_HEART.diveS / 2 + COIL_RISE.heartOpenS + heart / hitsPerSecond
     }
-    expect(fight(3)).toBeGreaterThanOrEqual(12)
+    expect(fight(3)).toBeGreaterThanOrEqual(10.5)
     expect(fight(2)).toBeLessThanOrEqual(20)
   })
 })

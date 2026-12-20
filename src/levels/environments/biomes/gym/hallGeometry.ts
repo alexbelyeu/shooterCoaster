@@ -189,7 +189,9 @@ function arch(p: PieceOf<'arch'>, out: Parts): void {
   shape.lineTo(-p.length / 2, p.height)
   const depth = p.d + 2 * p.flare
   const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 16 }).translate(0, 0, -depth / 2)
-  const g = paint(geo, (_x, y) => (y < 0.8 ? '#1d1d1f' : y > p.height - 1.2 ? '#f4f4f6' : (p.color ?? BUILDING.wall)), frame(p))
+  // The opening's soffit and jambs in the white of its top band (#2077): in its blue they caught so little of the strip
+  // lights that riding through it, the frame was black with holds floating in it.
+  const g = paint(geo, (x, y, z) => ((Math.abs(z) < depth / 2 && Math.abs(x) <= o) || y > p.height - 1.2 ? '#f4f4f6' : y < 0.8 ? '#1d1d1f' : (p.color ?? BUILDING.wall)), frame(p))
   out.solid.push(g)
   out.climb.push({ positions: g.attributes.position.array, accept: anySide, density: 0.7, volumes: 0.05 })
 }
@@ -264,11 +266,19 @@ function star(p: PieceOf<'star'>, out: Parts): void {
   )
 }
 
+/** The Training Area's cave roof (`blockout.json`). */
+const TRAINING_ROOF = 'ewsmmqw'
+
 function slab(p: PieceOf<'floor'>, out: Parts): void {
   // A floor at the main floor's level is the terrain itself.
   if (p.base <= 0) return
-  const color = p.id === 'floor-glassgym' ? '#2d2f33' : p.id.startsWith('roof') ? BUILDING.ceiling : BUILDING.concrete
-  out.solid.push(paint(box(-p.w / 2, p.w / 2, -SLAB, 0, -p.d / 2, p.d / 2), color, frame(p)))
+  // The Training Area's roof is its cave's (#2077): bouldering on its underside, white like its walls, so in the cave's
+  // dark it glows with holds instead of hanging over the car as a black void.
+  const cave = p.id === TRAINING_ROOF
+  const color = cave ? '#e3e6ee' : p.id === 'floor-glassgym' ? '#2d2f33' : p.id.startsWith('roof') ? BUILDING.ceiling : BUILDING.concrete
+  const g = paint(box(-p.w / 2, p.w / 2, -SLAB, 0, -p.d / 2, p.d / 2), color, frame(p))
+  out.solid.push(g)
+  if (cave) out.climb.push({ positions: g.attributes.position.array, accept: (_x, ny) => ny < -0.7, density: 0.6, volumes: 0.03 })
 }
 
 /** Mats in ~2.5 m tiles over a black underlay that shows as the seams; rope zones black with a red edge stripe. */
@@ -416,7 +426,7 @@ function building(out: Parts): void {
   const { w: W, d: D, h: H } = HALL
   const t = 0.5
   const low = PIT.floorY
-  const training = piece('floor', 'ewsmmqw')
+  const training = piece('floor', TRAINING_ROOF)
   const tx0 = training.x - training.w / 2
   const tx1 = training.x + training.w / 2
   const tz0 = training.z - training.d / 2
