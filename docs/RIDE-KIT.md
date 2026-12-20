@@ -228,8 +228,10 @@ across the hall all counted. These rules come from that playtest; each says how 
    pixelated sprite edges, and an effect fades before the camera goes into it.
 8. **No flicker** (seen in the review's `flicker` list): a region of the screen that jumps in brightness for one step and
    comes straight back is a light popping, z-fighting or a blinking sprite. Find each spike's cause; explained ones (a
-   muzzle flash, a kill) go in the PR. Checked (#2035): the pacing step counts the same spikes on the scene canvas and
+   muzzle flash, a kill) go in the PR. Checked (#2035): the pacing step counts the spikes on the scene canvas every 0.5 s and
    fails a level with a region over its `budgets.json` `pacing.flickerSpikesMax` (`flickerKnownOver: "#<open issue>"` warns).
+   The review counts the same way and prints `flicker: worst N / ceiling M` (#2079); its `every 100 ms step` line, not
+   gated, shows a strobe faster than 0.5 s.
 9. **Something to shoot is not something easy to shoot** (checked: budgets.json `challenge`, `challengeMetrics` in
    `e2e/pacingMetric.mjs`, #1058): rules 1 and 2 are cheapest met by a cluster parked in front of the camera, and that
    makes the run easy (Alex, 25 Nov: "perhaps too easy"). Spread, movement and escape keep a run a skill. The model player

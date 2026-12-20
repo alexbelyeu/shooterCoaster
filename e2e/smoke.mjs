@@ -102,7 +102,7 @@ import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
 import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
-import { flickerGate, flickerProblems, flickerSpikes, flickerSummary } from '../scripts/flicker.mjs'
+import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlicker } from '../scripts/flicker.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
@@ -3106,8 +3106,6 @@ async function bloomCheck(page, id) {
 
 /** Level seconds a pacing step (settled steps, `settledSteps.mjs`: the same run on any runner): 0.5 is 120 steps a run. */
 const PACING_STEP = Number(arg('pacing-step', 0.5))
-/** The pacing step's flicker probe (#2035): the scene canvas drawn down to this many pixels, enough to see a region of the grid light up. */
-const FLICKER_PROBE = { width: 96, height: 54 }
 
 /** Pacing (#450): the whole run played (#925: `PLAYER_HITS_PER_SECOND` on what the rider can shoot), sampled once a settled step; `rideRate` 1 rides as at 60 fps, so the rider meets each wave where a player would. */
 async function pacingCheck(page, id) {
@@ -3196,7 +3194,7 @@ async function pacingCheck(page, id) {
   pacing.boss = bossFraming(samples, end)
   pacing.bossTail = bossTail(samples, PACING_STEP)
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
-  pacing.flicker = flickerSpikes(probes.filter((p) => p.luma).map(({ t, luma }) => ({ t, ...FLICKER_PROBE, luma: Buffer.from(luma, 'base64') })))
+  pacing.flicker = sceneFlicker(probes)
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
   // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
