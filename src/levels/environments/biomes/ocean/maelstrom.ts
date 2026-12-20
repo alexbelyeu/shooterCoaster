@@ -7,7 +7,18 @@
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
-import type { MaelstromSpec } from '@/types/level'
+
+/**
+ * A whirlpool that opens in the sea mid-run (Ocean's Maelstrom, #1378): its eye at (`x`, `z`), off the rails, starting to
+ * open at `openSeconds` and full at `fullSeconds` (level seconds at the ride's own pace), open to the end of the run; the
+ * Kraken's first tentacle rises out of its eye. Its shape is `FUNNEL`.
+ */
+export interface MaelstromSpec {
+  x: number
+  z: number
+  openSeconds: number
+  fullSeconds: number
+}
 
 /**
  * The funnel: `radius` across the rim when full (from `openRadius` of it as it starts), sunk `depth` at the eye (to just

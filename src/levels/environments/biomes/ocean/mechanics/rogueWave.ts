@@ -1,5 +1,5 @@
 import type { LevelMechanic } from '@/levels/levelMechanics'
-import type { RogueWaveSpec } from '@/types/level'
+import type { RogueWaveSpec } from '../rogueWave'
 import RogueWave from '../RogueWave'
 
 declare module '@/types/level' {

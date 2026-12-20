@@ -7,10 +7,9 @@ import { WATER_COLOURS } from '../../shared/waterSurface'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { MaelstromSpec } from '@/types/level'
 import { placeSound, sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
-import { FUNNEL, funnelDepth, funnelRadius, maelstromOpen, maelstromSite } from './maelstrom'
+import { FUNNEL, funnelDepth, funnelRadius, maelstromOpen, maelstromSite, type MaelstromSpec } from './maelstrom'
 import { MAELSTROM_NOW } from './maelstromNow'
 
 /** Rings from the eye to the rim (closer together at the eye, where the wall is steep) and segments round it. */

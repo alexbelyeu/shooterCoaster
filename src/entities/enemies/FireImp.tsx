@@ -6,7 +6,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import {
   FIRE_IMP_ARMS_GEO, FIRE_IMP_BODY_GEO, FIRE_IMP_EYE_MAT, FIRE_IMP_EYES_GEO, FIRE_IMP_MAT,
-  FIRE_IMP_RUMP, FIRE_IMP_SHOULDER, FIRE_IMP_TAIL_GEO,
+  FIRE_IMP_RUMP, FIRE_IMP_SHOULDER, FIRE_IMP_TAIL_GEO, tagHotFlash,
 } from './infernoEnemyAssets'
 import { FIRE_IMP_LIFT, FIRE_IMP_SCALE, HOP_HEIGHT, HOP_RATE, fireImpHop, hopScaleXZ, hopScaleY, type HopPose } from './fireImpHop.hot'
 import { leashedHeading } from './wanderLeash.hot'
@@ -31,6 +31,11 @@ export default function FireImp(props: EnemyProps) {
   const dirRef = useRef(heading)
   const lastDirChange = useRef(0)
   const modelRef = useRef<THREE.Group>(null)
+  /** Its hit flash is the warm one (#2007), not the flat white. */
+  const tagModel = useCallback((model: THREE.Group | null) => {
+    modelRef.current = model
+    model?.traverse(tagHotFlash)
+  }, [])
   const hopRef = useRef<THREE.Group>(null)
   const armsRef = useRef<THREE.Mesh>(null)
   const tailRef = useRef<THREE.Mesh>(null)
@@ -98,7 +103,7 @@ export default function FireImp(props: EnemyProps) {
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
-      <group ref={modelRef} position-y={-FIRE_IMP_LIFT} scale={FIRE_IMP_SCALE}>
+      <group ref={tagModel} position-y={-FIRE_IMP_LIFT} scale={FIRE_IMP_SCALE}>
         <group ref={hopRef}>
           <mesh geometry={FIRE_IMP_BODY_GEO} material={FIRE_IMP_MAT} />
           <mesh geometry={FIRE_IMP_EYES_GEO} material={FIRE_IMP_EYE_MAT} />

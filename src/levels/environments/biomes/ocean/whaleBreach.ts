@@ -4,7 +4,16 @@ import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
-import type { WhaleBreachSpec } from '@/types/level'
+
+/** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH`. */
+export interface WhaleBreachSpec {
+  /** Level seconds at the ride's own pace (`rideProfile`): it runs on ride distance, so slow-mo slows it with the car. */
+  startSeconds: number
+  /** Out along the rider's heading at mid-breach, past the drawn terrain's edge. */
+  lead: number
+  /** Turned off that heading (radians, toward the ride's left). */
+  aim: number
+}
 
 export const WHALE_LENGTH = 700
 

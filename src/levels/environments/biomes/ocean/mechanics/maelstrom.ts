@@ -1,5 +1,5 @@
 import type { LevelMechanic } from '@/levels/levelMechanics'
-import type { MaelstromSpec } from '@/types/level'
+import type { MaelstromSpec } from '../maelstrom'
 import Maelstrom from '../Maelstrom'
 
 declare module '@/types/level' {

@@ -1,5 +1,5 @@
 import type { LevelMechanic } from '@/levels/levelMechanics'
-import type { WhaleBreachSpec } from '@/types/level'
+import type { WhaleBreachSpec } from '../whaleBreach'
 import Whale from '../Whale'
 
 declare module '@/types/level' {

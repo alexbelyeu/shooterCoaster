@@ -3,11 +3,16 @@ import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
-import type { RogueWaveSpec } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import { MARK_STEP, ROGUE_WAVE, createWaveShape, crestBow, crestTaper, rogueWaveNow, shapeWave, surfPoint, waveSeconds, type RogueWaveSite, type WaveShape } from './rogueWave.hot'
 import { rideHeading } from './whaleBreach'
+
+/** Ocean's Rogue Wave (#1375): one swell that rolls at the ride and passes under its crest; its shape is `ROGUE_WAVE` in `rogueWave.hot.ts`. */
+export interface RogueWaveSpec {
+  /** Level seconds at the ride's own pace when the car tops the crest the wave passes under (it runs on ride distance, like the whale). */
+  crestSeconds: number
+}
 
 export function rogueWaveSite(table: ArcTable, speeds: RideSpeeds, spec: RogueWaveSpec): RogueWaveSite {
   const start = spec.crestSeconds - ROGUE_WAVE.riseSeconds

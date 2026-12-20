@@ -60,7 +60,7 @@ stopped by ice; nothing shootable 5% of 53 s, no gap of 1 s, boss framed 9.1 of 
   freed, it breaks out under the helix's upper turn (29–32 s) and leads the car round the helix's outer floor, ~40°
   ahead, dead ahead from the seat (32–40 s), and flings the snowmen in its path: the brutes' 33 s wave
   (`formationOrigin` `ahead: 220`) rises in its way at ~35 s and walks into it again at ~38.5 s (a firing review flings
-  4; the rider shoots the rest first). It is the day ride's (`LevelConfig.mammoth`, masked on the Night Ride and in
+  4; the rider shoots the rest first). It is the day ride's (`mechanics.mammoth`, masked on the Night Ride and in
   Boss Rush like the sluice; a Grand Tour stage keeps it). The brutes' placement is meant for both outcomes: the Night
   Ride shares the wave list, and a block never shot leaves them where they rise, ahead of the car round the helix.
 

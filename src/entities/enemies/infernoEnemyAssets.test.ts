@@ -3,11 +3,10 @@ import * as THREE from 'three'
 import {
   DRAKE_ELBOW, DRAKE_GEO, DRAKE_JAW_HINGE, DRAKE_MAT, DRAKE_NECK_ROOT, DRAKE_PART, DRAKE_PARTS, DRAKE_SHOULDER, createDrakeMaterial, drakeRestPose,
   EMBER_WISP_CORE_GEO, EMBER_WISP_CORE_MAT, EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBONS_GEO,
-  FIRE_IMP_ARMS_GEO, FIRE_IMP_BODY_GEO, FIRE_IMP_EYES_GEO, FIRE_IMP_TAIL_GEO,
+  FIRE_IMP_ARMS_GEO, FIRE_IMP_BODY_GEO, FIRE_IMP_EYES_GEO, FIRE_IMP_TAIL_GEO, HOT_FLASH_MAT,
   LAVA_GOLEM_BODY_GEO, LAVA_GOLEM_FLARE_MAT, LAVA_GOLEM_LEFT_ARM_GEO, LAVA_GOLEM_LEG_GEO, LAVA_GOLEM_MAT,
   LAVA_GOLEM_RIGHT_ARM_GEO,
 } from './infernoEnemyAssets'
-import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import { DRAKE_ROAR_MAT } from './drakeRoar'
 import { DRAKE_ROAR, poseDrake } from './drakePose.hot'
 
@@ -204,6 +203,7 @@ describe('infernal drake in one draw call (#922)', () => {
     const own = createDrakeMaterial(drakeRestPose())
     expect(own.customProgramCacheKey()).toBe(DRAKE_MAT.customProgramCacheKey())
     own.dispose()
-    expect(DRAKE_ROAR_MAT.customProgramCacheKey()).toBe(`${ENEMY_HIT_FLASH_MAT.customProgramCacheKey()}-drake-pose`)
+    // Its flash is the warm one the other volcanic enemies wear (#2007), posed: never the flat white.
+    expect(DRAKE_ROAR_MAT.customProgramCacheKey()).toBe(`${HOT_FLASH_MAT.customProgramCacheKey()}-drake-pose`)
   })
 })

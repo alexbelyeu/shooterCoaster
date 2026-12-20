@@ -1,5 +1,5 @@
 /**
- * Antarctica's mid-run twist (#1384, `environment.shelfBreak` on level 4), the cold half, pure: the ice shelf is the flat
+ * Antarctica's mid-run twist (#1384, `mechanics.shelfBreak` on level 4), the cold half, pure: the ice shelf is the flat
  * floor the arctic terrain's ravines cut (`terrainNoise.ts` `BIOME_TERRAIN_CONFIGS.arctic.ravines`: the helix's basin and
  * the Yeti's valley), and at the airtime crest it breaks. The timeline, on level time (`levelTime()`, so a Boss
  * Rush stage starts on broken ice):
