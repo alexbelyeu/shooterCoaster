@@ -127,5 +127,5 @@ export function swellAt(three: Three, t: number): number {
 
 /** Bolt `k`'s side of the camera: right (+1) first, then alternating. */
 export function boltSide(k: number): 1 | -1 {
-  return k % 2 === 0 ? 1 : -1
+  return k % 2 ? -1 : 1
 }
