@@ -122,6 +122,8 @@ describe('ciPlan', () => {
     expect(levelsOf(pr('src/track/rideV2.ts'))).toEqual(Object.values(BIOME_LEVEL))
     expect(levelsOf(pr('src/levels/LevelRegistry.ts'))).toEqual(Object.values(BIOME_LEVEL))
     expect(levelsOf(pr('src/testing/e2eHook.tsx'))).toEqual(Object.values(BIOME_LEVEL))
+    // The flicker spike count the pacing step gates (#2035).
+    expect(levelsOf(pr('scripts/flicker.mjs'))).toEqual(Object.values(BIOME_LEVEL))
     for (const f of ['src/entities/enemies/FlapBird.tsx', 'src/entities/enemies/ratMotion.hot.ts', 'src/entities/bosses/Kraken.tsx', 'src/entities/spawning/x.ts']) {
       expect(levelsOf(pr(f)), f).toEqual(Object.values(BIOME_LEVEL))
     }

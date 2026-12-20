@@ -1,6 +1,6 @@
 import zlib from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { flickerSpikes, pngLuma, regionMeans } from './flicker.mjs'
+import { flickerGate, flickerProblems, flickerSpikes, flickerSummary, pngLuma, regionMeans } from './flicker.mjs'
 
 const frame = (t: number, value: (x: number, y: number) => number) => {
   const width = 16
@@ -30,6 +30,32 @@ describe('flicker', () => {
     const change = [0, 1, 2, 3].map((i) => frame(i / 10, () => (i >= 2 ? 160 : 40)))
     expect(flickerSpikes(fade)).toEqual([])
     expect(flickerSpikes(change)).toEqual([])
+  })
+})
+
+describe('flicker ceiling (#2035)', () => {
+  // A region that blinks for one step every third, from 1 s: four spikes, at 1, 2.5, 4 and 5.5 s.
+  const blinking = Array.from({ length: 14 }, (_, i) => frame(i / 2, (x, y) => (i % 3 === 2 && y >= 10 && x >= 14 ? 200 : 50)))
+
+  it('fails a region over its level ceiling, naming the level, the region and its first three spike times', () => {
+    const spikes = flickerSpikes(blinking)
+    expect(spikes[0]).toMatchObject({ region: 'bottom 8/8', count: 4 })
+    const problems = flickerProblems('level3', spikes, { flickerSpikesMax: 3 })
+    expect(problems).toEqual(['level3 flicker: bottom 8/8 4 spikes over budget 3 (at 1 s, 2.5 s, 4 s)'])
+    expect(flickerGate({ flickerSpikesMax: 3 }, problems)).toEqual({ fail: problems, warn: [] })
+    expect(flickerSummary('level3', spikes, { flickerSpikesMax: 3 })).toBe('level3 flicker: worst bottom 8/8 4 spikes (first at 1.0 s), ceiling 3')
+  })
+
+  it('passes a region at its ceiling, and a level without one', () => {
+    const spikes = flickerSpikes(blinking)
+    expect(flickerProblems('level3', spikes, { flickerSpikesMax: 4 })).toEqual([])
+    expect(flickerProblems('level3', spikes, {})).toEqual([])
+    expect(flickerSummary('level3', [], { flickerSpikesMax: 4 })).toBe('level3 flicker: no spike, ceiling 4')
+  })
+
+  it('flickerKnownOver only warns, until its issue lands', () => {
+    const problems = flickerProblems('level10', flickerSpikes(blinking), { flickerSpikesMax: 1 })
+    expect(flickerGate({ flickerSpikesMax: 1, flickerKnownOver: '#2029' }, problems)).toEqual({ fail: [], warn: problems })
   })
 })
 
