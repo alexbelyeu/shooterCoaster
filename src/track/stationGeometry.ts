@@ -56,7 +56,7 @@ const box = (size: [number, number, number], at: [number, number, number], color
 
 /**
  * The station at GO (#2034), a fairground ride's loading platform in the track's frame at the car's start (x right, y up,
- * z forward, the rails' centre at the origin): painted timber platforms with cream edges, barber-striped posts, a
+ * z forward, the rails' centre at the origin): platforms in the world's colour with cream edges, barber-striped posts, a
  * striped awning with a scalloped valance and marquee bulbs on its eaves, and the fair's sign board over the exit,
  * gilt-lined, with bulbs along its foot. The awning and posts take the world's `tint`; the sign is the fair's own.
  */
@@ -70,7 +70,7 @@ export function stationParts(dims: TrackDimensions, tint: THREE.Color): THREE.Bu
   const parts: THREE.BufferGeometry[] = []
 
   for (const s of [1, -1]) {
-    parts.push(box([eye * 1.4, eye * 0.35, length], [s * side, deck, along], timber))
+    parts.push(box([eye * 1.4, eye * 0.35, length], [s * side, deck, along], tint))
     parts.push(box([eye * 0.16, eye * 0.06, length], [s * (side - eye * 0.62), deck + eye * 0.2, along], CREAM))
     for (const z of [-0.45, 0, 0.45]) {
       for (let i = 0; i < 4; i++) {
