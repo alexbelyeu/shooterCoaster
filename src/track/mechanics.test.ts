@@ -45,7 +45,7 @@ describe('station + launch (#699)', () => {
   })
 
   it('builds the station and its fins', () => {
-    const geometry = buildMechanicsGeometry(ride.curve, table, [station], dims)
+    const geometry = buildMechanicsGeometry(ride.curve, table, [station], dims, new THREE.Color(1, 0, 0))
     expect(geometry?.attributes.position.count).toBeGreaterThan(0)
     geometry?.dispose()
   })
@@ -158,7 +158,7 @@ describe('drop track (#699)', () => {
     const [[from, to]] = trackGaps([drop], length, dropPieceLength(DEMO_EYE))
     expect(from).toBeLessThan(drop.from * length)
     expect(to).toBeGreaterThan(drop.to * length)
-    const geometry = buildMechanicsGeometry(ride.curve, table, [drop], dims)
+    const geometry = buildMechanicsGeometry(ride.curve, table, [drop], dims, new THREE.Color(1, 0, 0))
     expect(geometry?.attributes.position.count).toBeGreaterThan(0)
     geometry?.dispose()
   })
