@@ -86,8 +86,9 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
  * the falls; at `HITS_TO_SHUT` its slab grinds down, and `Features.tsx` runs the curtain dry from the lip (`dryFront`) and
  * `CurtainSplash` keeps its spray for water. Once the sheet is dry the shrine's wall lights gold and its masks are bonus
  * targets (`SHRINE_MASK`). It owns the run's `SluiceState`, which it resets on each run and publishes as `mountedSluice`.
- * Five draw calls: the slab, its glyph and the glyph's halo while it waits (`glyphHalo`), the shrine's wall and the masks (instanced); the static stone is in `Features.tsx`'s
- * stone mesh (`sluiceStoneGeometry`). The `sluice` mechanic (`mechanics/sluice.ts`): the day ride only, not in Boss Rush.
+ * Five draw calls: the slab, its glyph, the glyph's halo while it waits (`glyphHalo`, #2080), the shrine's wall and the
+ * masks (instanced); the static stone is in `Features.tsx`'s stone mesh (`sluiceStoneGeometry`). The `sluice` mechanic
+ * (`mechanics/sluice.ts`): the day ride only, not in Boss Rush.
  */
 export default function SluiceShrine() {
   const sluice = useMemo(createSluice, [])
