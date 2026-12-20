@@ -100,7 +100,8 @@ function TreeTypeInstances({
       for (let i = 0; i < trees.length; i++) {
         const t = trees[i]
         _mat.makeTranslation(t.x, t.y + t.height * CANOPY_PART.base, t.z)
-        _scale.set(t.height * 0.4, t.height * CANOPY_PART.span, t.height * 0.4)
+        const width = t.height * 0.4
+        _scale.set(width, t.height * CANOPY_PART.span, width)
         _mat.scale(_scale)
         mesh.setMatrixAt(i, _mat)
       }
