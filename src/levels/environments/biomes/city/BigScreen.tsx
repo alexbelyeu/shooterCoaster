@@ -15,7 +15,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { FAIR } from '@/ui/theme'
 import { mergePainted, painted } from '../../shared/paintedParts'
 import {
-  BIG_SCREEN, FEED_FPS, FEED_SIZE, createFeed, feedFov, feedMode, resetFeed, screenInView, stepFeed,
+  BIG_SCREEN, FEED_FPS, FEED_SIZE, createFeed, feedFov, feedMode, feedNear, resetFeed, screenInView, stepFeed,
   type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 import { LANDMARK_SITE } from './config'
@@ -324,11 +324,9 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       camera.position.set(drone.x, drone.y, drone.z)
       camera.up.copy(run.up)
       camera.lookAt(run.look.copy(carFrame.position).addScaledVector(run.up, 3))
-      const fov = feedFov(drone, carFrame.position)
-      if (fov !== camera.fov) {
-        camera.fov = fov
-        camera.updateProjectionMatrix()
-      }
+      camera.fov = feedFov(drone, carFrame.position)
+      camera.near = feedNear(drone, carFrame.position)
+      camera.updateProjectionMatrix()
       const prev = gl.getRenderTarget()
       const autoClear = gl.autoClear
       gl.autoClear = true
