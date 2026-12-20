@@ -20,7 +20,7 @@ export const GRID_UNIFORMS = {
 export function writeGridUniforms(): void {
   const { down, up } = LIVE_GRID
   GRID_UNIFORMS.uGridDown.value.set(down.x, down.z, down.radius, fadeWidth(GRID_DOWN.speed))
-  GRID_UNIFORMS.uGridUp.value.set(up.x, up.z, up.radius, fadeWidth(RELIGHT.speed))
+  GRID_UNIFORMS.uGridUp.value.set(up.x, up.z, up.radius, fadeWidth(RELIGHT.speed, RELIGHT.fade))
   const districts = GRID_UNIFORMS.uGridDistricts.value
   for (let i = 0; i < DISTRICT.max; i++) {
     const d = LIVE_GRID.districts[i]
