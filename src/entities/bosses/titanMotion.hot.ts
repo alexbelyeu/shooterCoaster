@@ -16,23 +16,29 @@ export const TITAN_BEAT = {
 export const TITAN_RISE = {
   /** More than its ~1400 height: it climbs out of the lava from below. */
   depth: 1500,
-  riseS: 2.2,
+  riseS: 1.7,
   /**
    * Climbing out again mid-fight after the rider's view left it (level 5's turntable, #1101): quicker, so its weak points are
    * back in the frame about a second after it went.
    */
   resurfaceS: 1.1,
-  /** Knee-deep in the lava, and on the rock once it wades out. */
-  wadeDepth: 150,
+  /**
+   * Waist-deep in the lava, and on the rock once it wades out: deep enough that its shoulder vents stand inside the middle
+   * half of the rider's view at `RIVER_SPOT.ideal` (#2013; knee-deep, they sat at the top of the frame).
+   */
+  wadeDepth: 430,
 } as const
 
-/** Wades after the rider once it has fallen behind, too far off to the side or held `holdS`. */
+/**
+ * Wades after the rider once it has fallen behind, too far off to the side or held `holdS`. Off to the side is past 0.5 rad
+ * (#2013: at 0.95 it stood a third of the frame off centre with its vents open), still wider than every perch slot.
+ */
 export const TITAN_WADE = {
   holdS: 8,
   speed: 650,
   stride: 260,
-  minAhead: 1000,
-  maxOffAngle: 0.95,
+  minAhead: 1400,
+  maxOffAngle: 0.5,
   /** Sideways sway and bob per stride. */
   sway: 0.06,
   bob: 30,
@@ -49,27 +55,31 @@ export const TITAN_DEFEAT = {
 /** Where its break bursts on defeat, in its local frame: chest, shoulders, head. One explosion slot each. */
 export const TITAN_BREAK_POINTS: readonly (readonly [number, number, number])[] = [[0, 820, 60], [300, 1050, 0], [-300, 1050, 0], [0, 1200, 30]]
 
+/** Where it stands when no lava river is in view: `[ahead, side]` of the rider, as far and as central as `RIVER_SPOT` (#2013). */
 export const TITAN_PERCH: PerchConfig = {
   slots: [
-    [1650, 450],
-    [1800, 380],
-    [1550, 600],
-    [1950, 500],
-    [1450, 450],
-    [1750, 750],
-    [2100, 400],
-    [1600, 850],
+    [2100, 250],
+    [2250, 200],
+    [2000, 400],
+    [2400, 300],
+    [1900, 250],
+    [2200, 550],
+    [2550, 250],
+    [2050, 650],
   ],
   footprint: 300,
   clearance: 50,
 }
 
-/** Rise spots on the lava rivers: this far ahead of the rider, at most `maxOff` radians off its heading. */
+/**
+ * Rise spots on the lava rivers: this far ahead of the rider, at most `maxOff` radians off its heading. Far and narrow enough
+ * that the open weak points stand in the middle of the frame (#2013: 1650 ahead and 0.6 rad put them off its top and side).
+ */
 export const RIVER_SPOT = {
-  minAhead: 1250,
-  maxAhead: 2300,
-  ideal: 1650,
-  maxOff: 0.6,
+  minAhead: 1700,
+  maxAhead: 2700,
+  ideal: 2100,
+  maxOff: 0.4,
 } as const
 
 /** 0 at rest … 1 fist on its chest: two pounds at the start of the window. */
