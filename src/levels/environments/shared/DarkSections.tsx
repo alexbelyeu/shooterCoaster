@@ -26,12 +26,14 @@ interface Look {
  * How each look (`DarkSectionSpec.look`) dims: the hemisphere and sun keep `light` of their intensity, the fog closes to
  * `fogFar` of its far in `fogColor`. The ice cave (#866) keeps more light, turned blue, so its white snowmen still read.
  * Level 9's cloud deck (#1175) keeps all of it and closes the fog in white: a whiteout, not a dark (its veil over the sky
- * dome, which no fog reaches, is the sky biome's, `sky/Features.tsx`).
+ * dome, which no fog reaches, is the sky biome's, `sky/Features.tsx`). Level 10's cave (#2030) keeps a little more light
+ * than the blacklight and closes its fog less and in dim violet, so its lit rock fades into the dark, not into black.
  */
 const LOOKS: Record<DarkLook, Look> = {
   blacklight: { light: 0.12, envIntensity: 0.15, fogFar: 0.35, fogColor: 0x0b0814 },
   ice: { light: 0.45, envIntensity: 0.25, fogFar: 0.5, fogColor: 0x0a2240, glow: 0x5fb4ff },
   cloud: { light: 1, envIntensity: 1, fogFar: 0.03, fogColor: 0xfff0e2, glow: 0xfff0e2, flash: false },
+  cave: { light: 0.3, envIntensity: 0.2, fogFar: 0.6, fogColor: 0x1c1530 },
 }
 
 /**

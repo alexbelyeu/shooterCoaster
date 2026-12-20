@@ -488,8 +488,8 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     hemiSkyColor: 0x9a88c4,
     hemiGroundColor: 0x7a4c2c,
     hemiIntensity: 1.5,
-    fogNear: 700,
-    fogFar: 5600,
+    fogNear: 1200,
+    fogFar: 7000,
     envIntensity: 0.3,
     grade: {
       exposure: 1.1,

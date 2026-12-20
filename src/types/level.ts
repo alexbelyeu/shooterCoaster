@@ -203,7 +203,7 @@ export interface DarkSectionSpec {
   gated?: boolean
 }
 
-export type DarkLook = 'blacklight' | 'ice' | 'cloud'
+export type DarkLook = 'blacklight' | 'ice' | 'cloud' | 'cave'
 
 /**
  * How a wave arrives; anything but `scatter` (the default) is laid out ahead of the rider by `spawnPlacement.ts`. A `column`

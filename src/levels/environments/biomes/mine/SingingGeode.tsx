@@ -69,7 +69,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
     glow.uSing.value.set(centre.x, centre.y, centre.z, -1)
     glow.uSingGlow.value = 0
     glow.uHum.value = 0
-    if (isE2E) Object.assign(e2eGeode, { mounted: true, sangAt: null })
+    if (isE2E) Object.assign(e2eGeode, { mounted: true, sangAt: null, at: centre })
     return () => {
       unregisterCollisionTarget(GEODE_TARGET_ID)
       if (isE2E) e2eGeode.mounted = false

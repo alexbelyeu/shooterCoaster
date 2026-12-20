@@ -259,22 +259,26 @@ export function machinesMaterial(uniforms: MachineUniforms) {
   return material
 }
 
-/** The lake's surface: near black, see-through enough for its mirror, a thin mist drifting over it. */
-const LAKE_LOOK = { water: 0x03060a, mist: 0x5a6478, opacity: 0.5, mistOpacity: 0.32 } as const
+/**
+ * The lake's surface: near black, see-through enough for its mirror, a thin mist drifting over it; looked at low across
+ * it, it takes the lit roof's violet (`sheen`, a Fresnel stand-in for the rock's reflection, #2030), so it reads as water.
+ */
+const LAKE_LOOK = { water: 0x03060a, mist: 0x5a6478, sheen: 0x3a3266, opacity: 0.5, mistOpacity: 0.32 } as const
 
 /** The lake's surface material, its mist drifting on `uTime`'s clock. */
 export function lakeSurfaceMaterial(uTime: { value: number }): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ color: LAKE_LOOK.water, transparent: true, depthWrite: false })
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uTime, uMist: { value: new THREE.Color(LAKE_LOOK.mist) } })
-    shader.vertexShader = after(shader.vertexShader, '#include <common>', /* glsl */ `varying vec2 vLakeXZ;`)
-    shader.vertexShader = after(shader.vertexShader, '#include <project_vertex>', /* glsl */ `vLakeXZ = (modelMatrix * vec4(transformed, 1.0)).xz;`)
+    Object.assign(shader.uniforms, { uTime, uMist: { value: new THREE.Color(LAKE_LOOK.mist) }, uSheen: { value: new THREE.Color(LAKE_LOOK.sheen) } })
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', /* glsl */ `varying vec3 vLakeWorld;`)
+    shader.vertexShader = after(shader.vertexShader, '#include <project_vertex>', /* glsl */ `vLakeWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`)
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <common>',
       /* glsl */ `uniform float uTime;
 uniform vec3 uMist;
-varying vec2 vLakeXZ;
+uniform vec3 uSheen;
+varying vec3 vLakeWorld;
 float lakeHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float lakeNoise(vec2 p) {
   vec2 i = floor(p);
@@ -286,10 +290,13 @@ float lakeNoise(vec2 p) {
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <color_fragment>',
-      /* glsl */ `float mist = lakeNoise(vLakeXZ * 0.006 + uTime * vec2(0.03, 0.012)) * lakeNoise(vLakeXZ * 0.015 - uTime * vec2(0.02, 0.045));
+      /* glsl */ `vec2 vLakeXZ = vLakeWorld.xz;
+float mist = lakeNoise(vLakeXZ * 0.006 + uTime * vec2(0.03, 0.012)) * lakeNoise(vLakeXZ * 0.015 - uTime * vec2(0.02, 0.045));
 mist = smoothstep(0.12, 0.6, mist);
-diffuseColor.rgb = mix(diffuseColor.rgb, uMist, mist);
-diffuseColor.a = ${LAKE_LOOK.opacity.toFixed(2)} + mist * ${LAKE_LOOK.mistOpacity.toFixed(2)};`,
+float grazing = 1.0 - normalize(cameraPosition - vLakeWorld).y;
+float sheen = grazing * grazing * grazing;
+diffuseColor.rgb = mix(mix(diffuseColor.rgb, uSheen, sheen), uMist, mist);
+diffuseColor.a = ${LAKE_LOOK.opacity.toFixed(2)} + sheen * ${(1 - LAKE_LOOK.opacity).toFixed(2)} * 0.6 + mist * ${LAKE_LOOK.mistOpacity.toFixed(2)};`,
     )
   }
   material.customProgramCacheKey = () => 'mine-lake'
