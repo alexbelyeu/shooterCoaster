@@ -50,7 +50,7 @@ const EAST = Math.PI / 2
 
 /** Speeds, world units a second. */
 const SPEED = {
-  launch: 130, lift: 70, crest: 45, tunnel: 80, relaunch: 220, cork: 90, lift2: 75, helix: 90, home: 90, brake: 50, fight: 50, drag: 50, climb: 150,
+  launch: 130, lift: 70, crest: 45, tunnel: 80, relaunch: 220, cork: 90, lift2: 75, helix: 90, home: 90, brake: 50, fight: 50, drag: 50, rise: 60,
 } as const
 
 const STATION = { x: -480, y: 12, z: 350 } as const
@@ -74,7 +74,7 @@ const LIFT2 = { from: -450, to: -150, topY: 120 } as const
  * Dragged Under (#1376): the fight run reaches the sea at `lipX` (`lipY` over it, the second `diveSecond`), plunges to `y`
  * by `deepX`, runs on at depth and climbs out from `outX` (`outSecond`).
  */
-const DRAG = { lipX: 170, lipY: 6, deepX: 260, y: -24, outX: 530, diveSecond: 46.5, outSecond: 54 } as const
+const DRAG = { lipX: 170, lipY: 6, deepX: 260, y: -24, outX: 300, surfaceX: 400, surfaceY: 8, diveSecond: 46.5, outSecond: 48.5 } as const
 /** The finale: up out of the sea to `fightY`, a quarter helix round to the north and back west along the north shore. */
 const FINALE = { helixFrom: 630, fightY: 40, helixRadius: 90, helixDrop: 20, northZ: 560, corner: 90, brakeFrom: -300 } as const
 /** Home: round the station's west end (`radius`) and east into it. */
@@ -146,7 +146,10 @@ export function buildOceanRide(): OceanRide {
     b.mark('straight', () => straightTo(b, 'x', DRAG.outX))
   })
   const dragTo = b.points.length - 1
-  zone('launch', SPEED.climb, () => b.mark('straight', () => straightTo(b, 'x', FINALE.helixFrom, { rise: FINALE.fightY - y(), ease: 4 * EYE })), 4 * SPEED.climb)
+  zone('launch', SPEED.rise, () => {
+    b.mark('straight', () => straightTo(b, 'x', DRAG.surfaceX, { rise: DRAG.surfaceY - y(), ease: 4 * EYE }))
+    b.mark('straight', () => straightTo(b, 'x', FINALE.helixFrom, { rise: FINALE.fightY - y(), ease: 4 * EYE }))
+  }, 4 * SPEED.rise)
   zone('brake', SPEED.helix, () =>
     helix(b, { radius: FINALE.helixRadius, turns: 0.25, drop: FINALE.helixDrop, bank: 30 * DEG, hand: -1 }),
   )

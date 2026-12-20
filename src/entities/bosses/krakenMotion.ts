@@ -115,7 +115,16 @@ export const PAD_LOW = {
   rate: 0.75,
 } as const
 
-export const UNDER = { reach: 400, lead: 200, eyeY: -4, tilt: 0.9, openS: 2.6, shutS: 0.4 } as const
+export const UNDER = { reach: 400, lead: 200, side: 60, eyeY: -4, tilt: 0.9, openS: 2.6, shutS: 0.4 } as const
+
+/**
+ * The head surfacing as the rider climbs out of the drag (#2075): from `from` before the span's end (the rider's distance
+ * along it) to `to` past it, it tips back up to its surface pose (no tilt, its centre at the sea) and side-steps out to `side`
+ * left of the run (away from the finale's turn), off the rails' line, its eye still `UNDER.lead` ahead of the rider. From the sea a sinking head is
+ * cut off by the surface (a dark disc), so its fall has to be seen from above it. `follow` past the end it stops keeping
+ * pace and fights on where it stands, the surface way.
+ */
+export const SURFACE = { from: -20, to: 60, side: 250, follow: 120 } as const
 
 /**
  * The freed whale's ram (#1486, Free the Whale #1380), timed on the same clock as the eye: it sets off `chargeS` before
