@@ -270,6 +270,6 @@ describe('scoreBySource', () => {
   it('puts what no source tallied in `other`, so a missed or double-counted source shows (#2011)', () => {
     // A bonus tallied at its multiplier twice: the tally runs over the score and `other` goes negative.
     expect(scoreBySummary(4000, { kills: 3222, bonus: 3000 })).toBe('score 4000: kills 3222, bonus 3000, other -2222')
-    expect(scoreBySummary(950, { kills: 900 })).toBe('score 950: kills 900, other 50')
+    expect(scoreBySummary(950, { kills: 900, 'kills mid-pop': 0 })).toBe('score 950: kills 900, other 50')
   })
 })

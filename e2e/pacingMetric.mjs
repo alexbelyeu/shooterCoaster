@@ -369,7 +369,8 @@ export function challengeGate(c, budget) {
  * of them tallied (absent when every point is named, as it should be: a nonzero `other` is a source the e2e hook misses).
  */
 export function scoreBySource(score, scoreBy) {
-  const by = Object.entries(scoreBy).sort((a, b) => b[1] - a[1])
+  // A source back at 0 (`kills mid-pop` once every pop has ended) is left out.
+  const by = Object.entries(scoreBy).filter(([, v]) => v !== 0).sort((a, b) => b[1] - a[1])
   const other = Math.round(score - by.reduce((n, [, v]) => n + v, 0))
   if (other !== 0) by.push(['other', other])
   return by

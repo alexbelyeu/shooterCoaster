@@ -3,7 +3,7 @@ import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { isE2E, KILLS_MID_POP, tallyScore } from '@/testing/e2eState'
+import { isE2E, runTally } from '@/testing/e2eState'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from './hitFlash'
 
@@ -55,8 +55,7 @@ export function startKillPop(pop: KillPop, target: THREE.Object3D | null | undef
   pop.ms = ENEMY_HIT_FLASH_MS
   pop.frames = 0
   pop.points = points
-  // Held until `enemy:killed` tallies it: a pop the run's end cuts short still names its points (#2011).
-  if (isE2E) tallyScore(KILLS_MID_POP, points * pop.multiplier)
+  if (isE2E) runTally.midPop += points * pop.multiplier
   if (target) {
     target.traverse(flashMesh)
     target.scale.setScalar(KILL_POP_SCALE)
@@ -84,7 +83,7 @@ export function finishKillPop(
   extras?: KillExtras,
 ): void {
   pop.active = false
-  if (isE2E) tallyScore(KILLS_MID_POP, -pop.points * pop.multiplier)
+  if (isE2E) runTally.midPop -= pop.points * pop.multiplier
   if (target) {
     target.traverse(restoreMesh)
     target.scale.setScalar(1)

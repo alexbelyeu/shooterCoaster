@@ -48,19 +48,11 @@ export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.O
  * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. `airbursts`:
  * the kills of each lava bomb shot in the air (#1377). `drakeCatches`: each drake's catch of a bomb and how it ended (#1387). `scoreBy`:
  * the run's score by where it came from (#1746): kills' base points, the combo's share of them, boss parts, each kill label, bonuses, shatters,
- * airbursts, belay saves and bystander penalties.
+ * airbursts, belay saves and bystander penalties (#2011). `midPop`: the points of kills scored on the hit whose pop has not yet ended in
+ * `enemy:killed` (one the run's end cuts short never does).
  * Reset by `startLevel` and `restartLevel`.
  */
-export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, airbursts: [] as number[], drakeCatches: [] as string[], scoreBy: {} as Record<string, number> }
-/** Adds `points` to the run's score from `source` (#1746): every `addScore` and penalty has one, or the review shows `other` (#2011). */
-export function tallyScore(source: string, points: number) {
-  if (!points) return
-  const sum = (runTally.scoreBy[source] ?? 0) + points
-  if (sum) runTally.scoreBy[source] = sum
-  else delete runTally.scoreBy[source]
-}
-/** `scoreBy`'s source for kills scored on the hit whose pop never ended in `enemy:killed` (the run ended, or the enemy went, mid-pop). */
-export const KILLS_MID_POP = 'kills mid-pop'
+export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, midPop: 0, airbursts: [] as number[], drakeCatches: [] as string[], scoreBy: {} as Record<string, number> }
 export const countsInTally = (id: string) => {
   const type = enemyRegistry.get(id)?.type
   return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
@@ -76,6 +68,7 @@ export function resetRunTally() {
   runTally.killed.clear()
   runTally.escaped.clear()
   runTally.basePoints = 0
+  runTally.midPop = 0
   for (const k of Object.keys(runTally.scoreBy)) delete runTally.scoreBy[k]
   runTally.airbursts.length = 0
   runTally.drakeCatches.length = 0

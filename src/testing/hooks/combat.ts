@@ -18,7 +18,7 @@ import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BYSTANDER_PENALTY } from '@/levels/scoring'
 import { targetsHit, useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
-import { belayHunting, countsInTally, e2eBullets, e2eFreeze, runTally, tallyScore } from '../e2eState'
+import { belayHunting, countsInTally, e2eBullets, e2eFreeze, runTally } from '../e2eState'
 import { _aim, _v, _w, isBonus, isBossTarget, isLive, isMounted, onScreenNDC, probe, modelPlayer } from './shared'
 import { readSight } from './sight'
 import { defineHook } from './defineHook'
@@ -225,6 +225,11 @@ function autoFireTick(camera: THREE.Camera) {
   if (!best) return
   onScreenNDC(best, camera, _aim)
   if (fireAtNDC(_aim.x, _aim.y, camera)) lastAutoFire = now
+}
+
+/** Adds `points` to the run's score from `source` (#1746): every `addScore` and penalty has one, or the review shows `other` (#2011). */
+function tallyScore(source: string, points: number) {
+  if (points) runTally.scoreBy[source] = (runTally.scoreBy[source] ?? 0) + points
 }
 
 export default defineHook({

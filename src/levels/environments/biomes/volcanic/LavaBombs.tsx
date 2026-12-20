@@ -14,7 +14,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
-import { isE2E, runTally, tallyScore } from '@/testing/e2eState'
+import { isE2E, runTally } from '@/testing/e2eState'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProfile } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
@@ -208,7 +208,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       sfx().kill(1, 'crunch', placeSound(b.pos))
       if (isE2E) {
         runTally.airbursts.push(kills)
-        tallyScore('airbursts', bonus * store.combo.multiplier)
+        runTally.scoreBy.airbursts = (runTally.scoreBy.airbursts ?? 0) + bonus * store.combo.multiplier
       }
     }
 
