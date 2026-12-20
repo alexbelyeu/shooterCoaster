@@ -172,7 +172,6 @@ export function buildMineTrack(): SplineTrackParams {
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
   // Dark from the drift's foot to the run's end (#1410, Echo: a shot pings and shows the bats; the cavern beyond is unlit,
   // the Ghost Shift's, #1411), the light going over the drift's first eighth and coming back on the way home to the station.
-  // Dark for most of the run, so the muzzle flash's light fades over 0.8 s, not the default pop that strobed the floor (#2029).
   const from = share(ride.drift.from)
   const darkSections = [{ from, to: 1, ramp: (share(ride.drift.to) - from) / 8, flashReach: 300, flashFade: 0.8 }]
   return {

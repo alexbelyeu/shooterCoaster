@@ -192,8 +192,7 @@ export interface DarkSectionSpec {
   to: number
   ramp: number
   flashReach: number
-  /** Seconds the muzzle flash's light takes to fade after a shot, easing up rather than popping (`stepFlash`, #2029: the mine's
-   *  long dark drift, where the default 0.11 s pop strobed the floor ahead at the blaster's rate). Unset, it pops. */
+  /** Seconds the muzzle flash's light fades over (`stepFlash`, #2029); unset, it pops. */
   flashFade?: number
   look?: DarkLook
   reach?: number

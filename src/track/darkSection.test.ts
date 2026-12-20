@@ -58,19 +58,18 @@ describe('stepFlash, the muzzle flash in the dark (#2029)', () => {
     expect(stepFlash(1, 0.12, 1 / 60)).toBe(0)
   })
 
-  it('with a fade, a held trigger holds a glow that swells with each shot, never dropping to dark between them', () => {
+  it('with a fade, a trigger held at 3 shots a second never lets the light drop below half, and the first shot eases up', () => {
     const dt = 1 / 60
     let level = 0
     let since = Infinity
     let low = 1
     for (let frame = 0; frame < 600; frame++) {
-      if (frame % 20 === 0) since = 0 // a shot every 1/3 s
+      if (frame % 20 === 0) since = 0
       level = stepFlash(level, since, dt, 0.8)
       since += dt
       if (frame > 60) low = Math.min(low, level)
     }
     expect(low).toBeGreaterThan(0.5)
-    // The first shot eases up rather than popping: one frame in, it is a sixth of the way.
     expect(stepFlash(0, 0, dt, 0.8)).toBeCloseTo(dt / FLASH_RISE_SECONDS)
   })
 

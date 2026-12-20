@@ -40,7 +40,6 @@ const LOOKS: Record<DarkLook, Look> = {
  */
 const SUNLIT = { light: 0.8, envIntensity: 0.6, fogFar: 0.85, fogColor: 0x6b4518, glow: 0xffc061 } as const
 
-/** The muzzle flash's light at its peak (`stepFlash` shapes it after each shot). */
 const FLASH_INTENSITY = 2.2
 /**
  * The flash is a spot from the rider's eye, its axis `pitch` radians below the view's forward and its cone `angle` wide
