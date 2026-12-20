@@ -5,8 +5,11 @@ import { defineHook } from './defineHook'
 
 declare module '../e2eHook' {
   interface SCTestApi {
-    /** Level 7's Big Screen: null unless mounted; the drone on air, what the screen shows, feed pictures drawn and cuts. */
-    bigScreen: () => E2EBigScreen | null
+    /**
+     * Level 7's Big Screen: null unless mounted; the drone on air, what the screen shows, feed pictures drawn and cuts.
+     * `onAir`: a drone films the car with the screen in view, live on a tier that draws the feed, the card on low (#2008).
+     */
+    bigScreen: () => (E2EBigScreen & { onAir: boolean }) | null
     /** Hit the drone on air through processHit, as a bullet would; false when no drone carries the feed. */
     shootFeedDrone: () => boolean
   }
@@ -24,7 +27,8 @@ export interface E2EBigScreen {
 export default defineHook({
   install: () => ({
     bigScreen: () => {
-      return e2eBigScreen.read?.() ?? null
+      const screen = e2eBigScreen.read?.()
+      return screen ? { ...screen, onAir: screen.inView && screen.droneId !== null && screen.mode !== 'static' } : null
     },
     shootFeedDrone: () => {
       const drone = getCollisionTargets().find((t) => t.id === e2eBigScreen.read?.().droneId)
