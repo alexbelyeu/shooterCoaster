@@ -6,22 +6,31 @@ import type { TrackCurve } from './curves/TrackCurve'
 import type { ArcTable } from './arcLength'
 import { getTunnelDims, type TunnelDims } from './setPieces'
 import { useWorld } from '@/levels/environments/worlds'
-import { buildTunnelGeometry, tunnelColours, tunnelShadowCasters, type TunnelColours } from './tunnelGeometry'
+import { buildTunnelGeometry, ribFade, tunnelColours, tunnelShadowCasters, type TunnelColours } from './tunnelGeometry'
 
-/** Vertex-coloured, plus the per-vertex `aEmissive` the tunnel's lights glow with; `glass`: see-through. Caller disposes. */
-function createTunnelMaterial(glass: boolean): THREE.MeshStandardMaterial {
+/**
+ * Vertex-coloured, plus the per-vertex `aEmissive` the tunnel's lights glow with; `glass`: see-through. A rib's fragments
+ * and the wall's glow round them (`aNearFade`) dim into the bare wall as they near the eye (`ribFade`). Caller disposes.
+ */
+function createTunnelMaterial(glass: boolean, fade: ReturnType<typeof ribFade>): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial(
     glass
       ? { vertexColors: true, roughness: 0.15, metalness: 0.3, transparent: true, opacity: GLASS_OPACITY, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }
       : { vertexColors: true, roughness: 0.8, metalness: 0.1 },
   )
+  const uniforms = {
+    uRibFade: { value: new THREE.Vector2(fade.near, fade.far) },
+    uRibWall: { value: fade.wall },
+  }
   material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aEmissive;\nvarying vec3 vTunnelEmissive;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTunnelEmissive = aEmissive;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aEmissive;\nattribute float aNearFade;\nvarying vec3 vTunnelEmissive;\nvarying float vNearFade;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTunnelEmissive = aEmissive;\nvNearFade = aNearFade;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vTunnelEmissive;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vTunnelEmissive;')
+      .replace('#include <common>', '#include <common>\nuniform vec2 uRibFade;\nuniform vec3 uRibWall;\nvarying vec3 vTunnelEmissive;\nvarying float vNearFade;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat ribLit = 1.0 - vNearFade * (1.0 - smoothstep(uRibFade.x, uRibFade.y, length(vViewPosition)));\ndiffuseColor.rgb = mix(uRibWall, diffuseColor.rgb, ribLit);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vTunnelEmissive * ribLit;')
   }
   material.customProgramCacheKey = () => (glass ? 'track-tunnel-glass' : 'track-tunnel')
   return material
@@ -68,7 +77,7 @@ function TunnelMesh({ curve, table, dims, colours, glass }: {
   glass: boolean
 }) {
   const geometry = useMemo(() => buildTunnelGeometry(curve, table, dims, colours, glass), [curve, table, dims, colours, glass])
-  const material = useMemo(() => createTunnelMaterial(glass), [glass])
+  const material = useMemo(() => createTunnelMaterial(glass, ribFade(dims, colours)), [glass, dims, colours])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material.dispose(), [material])
   return <mesh name={glass ? 'tunnel-glass' : 'tunnel'} geometry={geometry} material={material} />

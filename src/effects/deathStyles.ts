@@ -108,6 +108,19 @@ export function sizeAt(life: number, hold: number): number {
   return 1 - (life - hold) / (1 - hold)
 }
 
+/** The flash light's rise and fall (s). It used to be gone 0.15 s after the kill: a light popping on and off within a frame
+ *  or two, which lit the ground round a kill for one step and read as flicker (#2007). Now it fades out over ~0.3 s. */
+export const FLASH_RISE = 0.04
+export const FLASH_FALL = 0.3
+
+/** The flash light's intensity `age` s into a burst whose peak is `peak`: up over `FLASH_RISE`, then easing out over `FLASH_FALL`. */
+export function flashIntensity(age: number, peak: number): number {
+  if (age <= 0) return 0
+  if (age < FLASH_RISE) return peak * (age / FLASH_RISE)
+  const left = 1 - (age - FLASH_RISE) / FLASH_FALL
+  return left > 0 ? peak * left * left : 0
+}
+
 /** A dust puff's size (× its own) at `life` (0–1): it pops in, swells as it drifts and shrinks away after `hold`. */
 export function dustSize(life: number, hold: number): number {
   return Math.min(1, life * 12) * (0.55 + 0.9 * Math.sqrt(Math.max(life, 0))) * sizeAt(life, hold)

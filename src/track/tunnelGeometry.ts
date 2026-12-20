@@ -9,8 +9,9 @@ import { trackFrame } from './trackGeometry'
 
 /**
  * Tunnel meshes (#332): every tunnel `setPieces.ts` placed on a level's arc table as one merged mesh: a dark inner
- * wall, light rings on ribs that strobe past, two strip lights along the sides, an outer shell and a portal framed
- * in bulbs at each end. The darkness is the geometry's: fog and exposure stay the level's own.
+ * wall, light rings on ribs, two strip lights along the sides, an outer shell and a portal framed in bulbs at each end.
+ * The darkness is the geometry's: fog and exposure stay the level's own. A rib and its glow on the wall dim into the
+ * bare wall as the rider closes on them (`ribFade`): at launch speed a lit ring rushing past filled the screen for one step and was gone the next (#2007).
  */
 
 /** Sides of the tube's cross-section. */
@@ -29,6 +30,13 @@ const BULB_GLOW = 3
 /** Light the ribs spill on the wall round them, and how far along it (× `ribSpacing`). */
 const SPILL_GLOW = 0.06
 const SPILL_REACH = 0.18
+/** A rib and its spill on the wall are bare wall nearer the eye than `near` and all lit from `far` (× `ribSpacing`, the fragment's distance from the eye). */
+export const RIB_FADE = { near: 1.1, far: 2.6 } as const
+
+/** The tunnel material's rib fade: its distances from the eye in world units, and the wall colour it dims into. */
+export function ribFade(dims: TunnelDims, colours: TunnelColours): { near: number; far: number; wall: THREE.Color } {
+  return { near: RIB_FADE.near * dims.ribSpacing, far: RIB_FADE.far * dims.ribSpacing, wall: colours.inner.clone() }
+}
 
 export interface TunnelColours {
   /** The shell's outside. */
@@ -69,17 +77,18 @@ class MeshBuilder {
   normals: number[] = []
   colours: number[] = []
   emissive: number[] = []
+  nearFade: number[] = []
   private readonly e1 = new THREE.Vector3()
   private readonly e2 = new THREE.Vector3()
   private readonly want = new THREE.Vector3()
 
-  /** Quad a-b-c-d (in order round its edge) with a normal per corner, one colour, an emissive per corner. */
-  quad(p: THREE.Vector3[], n: THREE.Vector3[], colour: THREE.Color, emissive: THREE.Color[]) {
-    this.tri(p, n, colour, emissive, 0, 1, 2)
-    this.tri(p, n, colour, emissive, 0, 2, 3)
+  /** Quad a-b-c-d (in order round its edge) with a normal per corner, one colour, an emissive per corner; `nearFade` 1: dims near the eye (`RIB_FADE`). */
+  quad(p: THREE.Vector3[], n: THREE.Vector3[], colour: THREE.Color, emissive: THREE.Color[], nearFade = 0) {
+    this.tri(p, n, colour, emissive, nearFade, 0, 1, 2)
+    this.tri(p, n, colour, emissive, nearFade, 0, 2, 3)
   }
 
-  private tri(p: THREE.Vector3[], n: THREE.Vector3[], colour: THREE.Color, emissive: THREE.Color[], a: number, b: number, c: number) {
+  private tri(p: THREE.Vector3[], n: THREE.Vector3[], colour: THREE.Color, emissive: THREE.Color[], nearFade: number, a: number, b: number, c: number) {
     this.e1.subVectors(p[b], p[a])
     this.e2.subVectors(p[c], p[a])
     this.want.copy(n[a]).add(n[b]).add(n[c])
@@ -89,6 +98,7 @@ class MeshBuilder {
       this.normals.push(n[i].x, n[i].y, n[i].z)
       this.colours.push(colour.r, colour.g, colour.b)
       this.emissive.push(emissive[i].r, emissive[i].g, emissive[i].b)
+      this.nearFade.push(nearFade)
     }
   }
 
@@ -98,6 +108,7 @@ class MeshBuilder {
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3))
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colours, 3))
     geometry.setAttribute('aEmissive', new THREE.Float32BufferAttribute(this.emissive, 3))
+    geometry.setAttribute('aNearFade', new THREE.Float32BufferAttribute(this.nearFade, 1))
     geometry.computeBoundingSphere()
     return geometry
   }
@@ -110,7 +121,7 @@ function onRing(fr: Frame, angle: number, radius: number, normal?: THREE.Vector3
   return fr.c.clone().addScaledVector(dir, radius)
 }
 
-/** Every tunnel on `table` (the glass ones, or the rest) as one geometry (attributes position, normal, color, aEmissive). Caller disposes. */
+/** Every tunnel on `table` (the glass ones, or the rest) as one geometry (attributes position, normal, color, aEmissive, aNearFade). Caller disposes. */
 export function buildTunnelGeometry(
   curve: TrackCurve,
   table: ArcTable,
@@ -157,7 +168,7 @@ export function buildTunnelGeometry(
         const n = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
         const p = [onRing(prev, a0, dims.radius, n[0]), onRing(prev, a1, dims.radius, n[1]), onRing(next, a1, dims.radius, n[2]), onRing(next, a0, dims.radius, n[3])]
         for (const v of n) v.negate()
-        mesh.quad(p, n, colours.inner, [prevSpill, prevSpill, spill, spill])
+        mesh.quad(p, n, colours.inner, [prevSpill, prevSpill, spill, spill], 1)
       }
       for (const side of [-1, 1]) {
         const a0 = side * STRIP_ANGLE - STRIP_HALF_WIDTH
@@ -186,11 +197,11 @@ export function buildTunnelGeometry(
         const n = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
         const p = [onRing(a, a0, ribRadius, n[0]), onRing(a, a1, ribRadius, n[1]), onRing(b, a1, ribRadius, n[2]), onRing(b, a0, ribRadius, n[3])]
         for (const v of n) v.negate()
-        mesh.quad(p, n, colours.light, [ribGlow, ribGlow, ribGlow, ribGlow])
+        mesh.quad(p, n, colours.light, [ribGlow, ribGlow, ribGlow, ribGlow], 1)
         const back = a.f.clone().negate()
         mesh.quad(
           [onRing(a, a0, dims.radius), onRing(a, a1, dims.radius), onRing(a, a1, ribRadius), onRing(a, a0, ribRadius)],
-          [back, back, back, back], colours.rib, blacks,
+          [back, back, back, back], colours.rib, blacks, 1,
         )
       }
     }

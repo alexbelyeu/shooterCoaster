@@ -11,6 +11,7 @@ import {
   DEATH_SLOTS,
   DUST_PER_SLOT,
   drawnSlots,
+  flashIntensity,
   BOSS_DEFEAT_DEATH_STYLE,
   FREEZE_DEATH_LAYERS,
   ICE_SHATTER_DEATH_STYLE,
@@ -310,11 +311,9 @@ export default function ParticleExplosionPool() {
     const light = lightRef.current
     if (light) {
       if (flash) {
-        const t = flash.age
-        const peak = flash.style.flash
         light.position.copy(flash.origin)
         light.color.copy(colorOf(flash.style.flashColor))
-        light.intensity = t < 0.04 ? peak * (t / 0.04) : t < 0.15 ? peak * (1 - (t - 0.04) / 0.11) : 0
+        light.intensity = flashIntensity(flash.age, flash.style.flash)
       } else {
         light.intensity = 0
       }
