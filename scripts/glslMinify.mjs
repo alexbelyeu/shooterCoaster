@@ -14,7 +14,7 @@ const TAG = /\/\*\s*glsl\s*\*\/\s*`/g
 /**
  * Splits the template literal whose body starts at `start` (just past its opening backtick) into
  * its static parts and the `${…}` expressions between them. Returns null when it can't be sure
- * where an expression ends (a backtick or quote inside one) or the literal never closes.
+ * where an expression ends (a backtick inside one) or the literal never closes.
  * @param {string} code
  * @param {number} start
  * @returns {{ quasis: string[], exprs: string[], end: number } | null}
@@ -37,8 +37,12 @@ function splitTemplate(code, start) {
       let j = i + 2
       while (j < code.length && depth > 0) {
         const d = code[j]
-        if (d === '`' || d === '"' || d === "'") return null
-        if (d === '{') depth++
+        if (d === '`') return null
+        if (d === '"' || d === "'") {
+          // A quoted string (three-stdlib's Sky picks its `#include` by version): skip to its closing quote.
+          j++
+          while (j < code.length && code[j] !== d) j += code[j] === '\\' ? 2 : 1
+        } else if (d === '{') depth++
         else if (d === '}') depth--
         j++
       }
