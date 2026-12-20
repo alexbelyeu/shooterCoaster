@@ -25,11 +25,11 @@ import {
   KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
 } from './krakenAssets'
 import {
-  createChain, dragSpan, GRIP, RAM, UNDER, type Chain, type HeadFrame, type RamFrame, type Spot, type TentacleFrame,
+  createChain, dragSpan, GRIP, PAD_LOW, RAM, UNDER, type Chain, type HeadFrame, type RamFrame, type Spot, type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, ramFrame, ramHitBetween,
+  armsLetGo, behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
   segmentRadius, slamImpactBetween, spotAt, tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -61,10 +61,12 @@ interface Run {
   sinkS: number
   wait: number
   spot: Spot
+  /** Arm lengths it stands lowered so its pad stays in the aim (#2031). */
+  drop: number
 }
 
 const newRun = (wait: number, sinkS: number): Run => ({
-  mode: 'waiting', tau: 0, sinkAt: Infinity, sinkS, wait, spot: { x: 0, z: 0, outX: 1, outZ: 0 },
+  mode: 'waiting', tau: 0, sinkAt: Infinity, sinkS, wait, spot: { x: 0, z: 0, outX: 1, outZ: 0 }, drop: 0,
 })
 
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
@@ -227,6 +229,7 @@ export default function Kraken(props: BossProps) {
       else if (!pickSpot(run.spot, input)) return false
       run.mode = 'up'
       run.tau = 0
+      run.drop = 0
       run.sinkAt = (kind === 'head' ? H.riseS + H.upS : T.riseS + T.upS)
       return true
     },
@@ -376,7 +379,12 @@ export default function Kraken(props: BossProps) {
         }
 
         const f = tentacleFrame(sim.tentacle, run.tau, run.sinkAt, i)
-        const chain = layChain(sim.chain, f.emerge, f.bend)
+        // Where its waterline and its pad at full height fall in the view: on the run in to the Maelstrom the pad stood
+        // over the aim, so the arm stands lower in the water (#2031).
+        const waterY = _p.set(run.spot.x, 0, run.spot.z).project(camera).y
+        _p.set(run.spot.x, PAD_LOW.top, run.spot.z).project(camera)
+        run.drop = padDrop(run.drop, waterY, _p.z < 1 ? _p.y : 0, dt)
+        const chain = layChain(sim.chain, f.emerge - run.drop, f.bend)
         const cy = Math.cos(f.yaw)
         const sy = Math.sin(f.yaw)
         const dx = run.spot.outX * cy - run.spot.outZ * sy
