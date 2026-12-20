@@ -4003,9 +4003,8 @@ async function switchCheck(page, { darkShots = false } = {}) {
     const before = await branchArrivals()
     await toLevelTime(branchWave.at)
     if ((await branchArrivals()) === before) problems.push(`the hard route's wave (${branchWave.label}) never arrived at ${branchWave.at} s`)
-    // The total leaves out the ones that slipped away (#1059), which differ run to run: counted back in.
-    const hardCount = await read()
-    result.totals.hard = hardCount.totalEnemies + hardCount.escaped
+    // The total keeps the ones that slipped away as misses (#2101).
+    result.totals.hard = (await read()).totalEnemies
     await rideTo(mid)
     sw = await read()
     result.hard = sw.riding
@@ -4031,8 +4030,7 @@ async function switchCheck(page, { darkShots = false } = {}) {
   const before = await branchArrivals()
   await toLevelTime(branchWave.at)
   if ((await branchArrivals()) !== before) problems.push(`the easy route met the hard route's wave (${branchWave.label})`)
-  const easyCount = await read()
-  result.totals.easy = easyCount.totalEnemies + easyCount.escaped
+  result.totals.easy = (await read()).totalEnemies
   if (result.totals.hard != null && result.totals.hard - result.totals.easy !== branchWave.count)
     problems.push(`the hard run's kill count has ${result.totals.hard} enemies, the easy run's ${result.totals.easy}: not ${branchWave.count} apart`)
   return { id: 'switch', problems, trackSwitch: result, darkSection: dark.result }
