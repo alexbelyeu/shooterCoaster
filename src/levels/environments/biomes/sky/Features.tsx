@@ -30,9 +30,9 @@ const FALL_LOOK = {
   day: { deep: [0.62, 0.78, 0.88], foam: [1, 1, 1] },
   night: { deep: [0.12, 0.18, 0.3], foam: [0.42, 0.48, 0.62] },
 } as const
-/** The lighthouse lamp's halo at night (world units across), its slow pulse as the lens turns. */
 /** How far a lightning strike at full lifts the storm's light (`DARKNESS.lightning`). */
 const STORM_LIFT = 2.5
+/** The lighthouse lamp's halo at night (world units across), its slow pulse as the lens turns. */
 const BEACON = { size: 260, pulse: 0.9 } as const
 /** A carried-off island's instance (#1531): scaled to nothing. */
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0)

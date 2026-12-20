@@ -113,6 +113,7 @@ export default function DarkSections({
     return () => {
       eventBus.off('weapon:fire', onFire)
       DARKNESS.value = 0
+      DARKNESS.lightning = 0
       fog.dark.far = 1
       if (testApi) testApi.darkSection = { spans: [], depth: 0, flash: 0 }
     }
