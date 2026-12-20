@@ -48,10 +48,12 @@ export const YETI_RISE = {
 
 /**
  * How big it stands on its ridge and how deep in the drifts (#2005): 1.4 times its true size, so it looms over level 4's
- * valley as a boss, and `wade` (world units) deep so its resting fists stand ~240 over the snow it stands on. Deeper, a
- * crest between it and the rider hid them; shallower, its raised fists went over the top of the frame.
+ * valley as a boss, and `wade` (world units) deep so its resting fists stand ~350 over the snow it stands on. Deeper, a
+ * crest between it and the rider hid them; shallower, its raised fists went over the top of the frame. On a ridge over
+ * the valley its feet stand no higher than `underEye` under the rider's eye as it rises: feet at the eye, its raised
+ * fists stood over 0.6 of the way up the frame.
  */
-export const YETI_STAND = { scale: 1.4, wade: 220 } as const
+export const YETI_STAND = { scale: 1.4, wade: 220, underEye: 160 } as const
 
 /** Holds a ridge until the rider is about to pass it, loses sight of it (`unseenS`) or `holdS` is up, then lopes to the next. */
 export const YETI_ROAM = {
@@ -61,40 +63,42 @@ export const YETI_ROAM = {
   hopHeight: 70,
   minAhead: 520,
   maxOffAngle: 1.05,
-  /** Out of the rider's look (`viewAngle` either side) or hidden by the snow this long, it lopes to a ridge in sight (#937). 2 s until level 4's snowmen stood in lines (#1059): then its fight ran into the blind turn at track 0.63 (beaten at 58 s, shootable half of it); at 1 s it is down at 53 s, shootable 73%. */
+  /** Out of the rider's frame (`holdTop`, `holdSide`) or hidden by the snow this long, it lopes to a ridge in sight (#937). 2 s until level 4's snowmen stood in lines (#1059): then its fight ran into the blind turn at track 0.63 (beaten at 58 s, shootable half of it); at 1 s it is down at 53 s, shootable 73%. */
   unseenS: 1,
-  viewAngle: 0.7,
-  /** How far up the frame from its middle (1 is the top edge) its head may stand on the ridge it picks: the first of these
-   * any slot meets. Its raised fists stand ~0.3 of the frame above its head, and the rider closes in on it (#937). */
-  pickTops: [0.6, 0.8, 1],
+  /**
+   * How far up the frame from its middle (NDC, 1 is the top edge) its raised fists may stand on the ridge it picks: the
+   * first of these any slot meets. Its fists, not its head (#2005): 1.4 times its size its head looms over the top, and
+   * measured on its head a slot that kept it in frame put its roaring fists over the top edge as the rider closed in.
+   */
+  pickTops: [0.4, 0.55, 0.7],
+  /** … and how far across (NDC) its spot may stand from the middle when it picks: wider, its outer fist wound up off the edge (#2005). */
+  pickSide: 0.4,
   /** … and while it holds one (or as high as it picked): past it the rider closing in has its fists over the top of
    * the frame, and once it has been there `unseenS` it lopes on. */
-  holdTop: 0.75,
-  /** A ridge it picks keeps its head under `holdTop` until the rider is this much nearer when one does (#1145): level 4's
+  holdTop: 0.65,
+  /** … and across: past it the rider has turned away from it (#937 held it within 0.7 rad of the look). */
+  holdSide: 0.75,
+  /** A ridge it picks keeps its raised fists under `holdTop` until the rider is this much nearer when one does (#1145): level 4's
    * valley rides at ~150 a second under ridges ~850 above the eye, so the nearest seen slot went over the top of the frame
    * in a second or two, and it lost the rider mid-roar. */
   closeIn: 450,
 } as const
 
-/** Whether a point `rise` above the eye per unit away sits at most `topTan` (tan of the angle to the frame's top edge × how far up it) up a frame looking `pitch` up (radians). */
-export function underFrameTop(rise: number, pitch: number, topTan: number): boolean {
-  return Math.tan(Math.atan(rise) - pitch) <= topTan
-}
-
+/** Its ridges, [ahead, across] of the rider: 1.25 times as far ahead and 0.8 as far across as they were before it stood 1.4 times its size (#2005), so its raised fists fit the frame and its outer fist stays off the edge. */
 export const YETI_PERCH: PerchConfig = {
   slots: [
-    [1150, 520],
-    [1300, 460],
-    [1050, 640],
-    [1450, 560],
-    [980, 500],
-    [1250, 760],
-    [1600, 480],
-    [1100, 860],
+    [1440, 420],
+    [1620, 370],
+    [1310, 510],
+    [1810, 450],
+    [1220, 400],
+    [1560, 610],
+    [2000, 380],
+    [1380, 690],
     // Down the valley floor ahead, for when the walls hide every ridge (level 4 from 40 s, #937).
-    [1400, 300],
-    [1600, 320],
-    [1750, 330],
+    [1750, 240],
+    [2000, 260],
+    [2190, 260],
   ],
   footprint: 230,
   clearance: 45,
@@ -151,7 +155,11 @@ export function throwSwing(u: number): number {
 }
 
 /** Root-local; `side` +1 is its left. */
-export function fistPose(out: Point3, side: 1 | -1, roar: number, swing: number, age: number): Point3 {
+/** How far towards its midline it draws its last fist (`fistPose`'s `guard` at 1, #2005): out at its side, that fist stood off the edge of the rider's banked view while the other was central. */
+export const YETI_LAST_FIST_IN = 0.6
+
+/** `guard` (0–1) draws the fist in towards its midline, `YETI_LAST_FIST_IN` of the way: its last fist, held before its chest. */
+export function fistPose(out: Point3, side: 1 | -1, roar: number, swing: number, age: number, guard = 0): Point3 {
   const B = YETI_BODY
   const sway = Math.sin(age * 1.4 + (side > 0 ? 0 : 1.7))
   let x = B.fistRest[0] + sway * 12
@@ -165,7 +173,7 @@ export function fistPose(out: Point3, side: 1 | -1, roar: number, swing: number,
   x += (B.fistRoar[0] - x) * roar
   y += (B.fistRoar[1] - y) * roar
   z += (B.fistRoar[2] - z) * roar
-  out.x = side * x
+  out.x = side * x * (1 - YETI_LAST_FIST_IN * guard)
   out.y = y
   out.z = z
   return out

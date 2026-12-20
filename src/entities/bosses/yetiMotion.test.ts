@@ -9,7 +9,7 @@ import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { inWindow, timeToWindow } from './bossCycle.hot'
 import {
   CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, underFrameTop,
+  YETI_LAST_FIST_IN, openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -120,14 +120,11 @@ describe('yetiMotion', () => {
     expect(lopeAt(lope, YETI_ROAM.lopeS / (2 * YETI_ROAM.hops)).lift).toBeCloseTo(YETI_ROAM.hopHeight)
   })
 
-  it('holds its head under the frame top for the rider\'s pitch', () => {
-    const top = 0.5 * Math.tan(Math.PI / 4)
-    expect(underFrameTop(0, 0, top)).toBe(true)
-    expect(underFrameTop(0.49, 0, top)).toBe(true)
-    expect(underFrameTop(0.51, 0, top)).toBe(false)
-    // Looking up a lift, the same ridge sits lower in the frame; looking down a drop, higher.
-    expect(underFrameTop(0.7, 0.3, top)).toBe(true)
-    expect(underFrameTop(0.3, -0.3, top)).toBe(false)
+  it('draws its last fist in towards its midline (#2005)', () => {
+    const out = fistPose({ x: 0, y: 0, z: 0 }, -1, 0, 0, 0).x
+    const last = fistPose({ x: 0, y: 0, z: 0 }, -1, 0, 0, 0, 1)
+    expect(last.x).toBeCloseTo(out * (1 - YETI_LAST_FIST_IN))
+    expect(last.x).toBeLessThan(0)
   })
 })
 

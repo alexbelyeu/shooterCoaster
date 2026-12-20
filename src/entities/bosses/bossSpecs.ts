@@ -118,8 +118,8 @@ export const GIANT_SCORPION: BossSpec = {
   ],
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 9 and chest 10 (#1385): it fights on aboard the train, and at fists 11 the boss step's fight ran 21 s, over its 20 s window. */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 9, score: 60, phase: 0 })
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 10 and chest 13 (#1385, #2005): it fights on aboard the train, and at fists 11 the boss step's fight ran 21 s, over its 20 s window; at 9 and 10, once its fists stood central (#2005), the review beat it in 11 s, under `bossSecondsMin` (12.0 s at fists 10 and chest 12). */
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 10, score: 60, phase: 0 })
 
 /**
  * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
@@ -135,7 +135,7 @@ export const YETI: BossSpec = {
   weakPoints: [
     yetiFist('fist-l'),
     yetiFist('fist-r'),
-    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 10, score: 0, phase: 1 },
+    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 13, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
   arriveOnRide: true,
