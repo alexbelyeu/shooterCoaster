@@ -254,10 +254,10 @@ export function freeFrames(frames: readonly { width: number; height: number }[])
 const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
 
 /** The chain one more link long (or restarted, if it lapsed), and the best chain of the run. */
-function chained({ combo, bestCombo }: Pick<GameState, 'combo' | 'bestCombo'>): Pick<GameState, 'combo' | 'bestCombo'> {
+function chained({ combo: { count, lastKillTime }, bestCombo }: Pick<GameState, 'combo' | 'bestCombo'>): Pick<GameState, 'combo' | 'bestCombo'> {
   const now = gameTime()
-  const count = comboExpired(combo.count, combo.lastKillTime, now) ? 1 : combo.count + 1
-  return { bestCombo: Math.max(bestCombo, count), combo: { count, multiplier: comboMultiplier(count), lastKillTime: now } }
+  const next = comboExpired(count, lastKillTime, now) ? 1 : count + 1
+  return { bestCombo: Math.max(bestCombo, next), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
 }
 
 /** The per-run state a fresh store and every `startRun` begin from. */
