@@ -49,7 +49,9 @@ describe('score parity with the original Scrimshaw compiler', () => {
       expect(port.intro.events.length + port.loop.events.length).toBeGreaterThan(100)
       expectSameTimeline(port.intro, orig.intro)
       expectSameTimeline(port.loop, orig.loop)
-      expect({ ...port, intro: null, loop: null, boss: undefined, sting: undefined }).toEqual({ ...orig, intro: null, loop: null })
+      // The port drops what nothing in the game reads: the credits, the prose and the pattern count (#2050)
+      const unread = { composer: undefined, about: undefined, patternCount: undefined }
+      expect({ ...port, intro: null, loop: null, boss: undefined, sting: undefined }).toEqual({ ...orig, intro: null, loop: null, ...unread })
     })
   }
 
