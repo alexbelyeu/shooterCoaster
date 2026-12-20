@@ -18,8 +18,12 @@ export function darkSectionAt(sections: readonly DarkSectionSpec[] | undefined, 
   return undefined
 }
 
-/** The ride's darkness this frame, 0..1: a shader uniform `DarkSections` sets and lit surfaces read (the gym's blacklight holds). */
-export const DARKNESS = { value: 0 }
+/**
+ * The ride's darkness this frame, 0..1: a shader uniform `DarkSections` sets and lit surfaces read (the gym's blacklight holds).
+ * `lightning` is how far lightning lifts the dark this frame, set by what throws it (level 9's storm, #2100, `sky/stormLightning.ts`):
+ * `DarkSections` lifts the light by 1 + it and eases the fog a fifth of it toward the hemisphere's dark glow. 0 changes nothing.
+ */
+export const DARKNESS = { value: 0, lightning: 0 }
 
 /**
  * How lit the dark is this frame, 0..1, by a light the rider lets in (level 2's sun mirror, #1362, which sets it): `DarkSections`

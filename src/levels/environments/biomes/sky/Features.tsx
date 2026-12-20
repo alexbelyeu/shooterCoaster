@@ -10,11 +10,11 @@ import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createIslandTurfMaterial } from '@/levels/environments/shared/lawn'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { CLOUD_TIME, NIGHT_CLOUD } from './cloudSea'
+import { CLOUD_TIME } from './cloudSea'
 import FallSpray from './FallSpray'
 import WindTells from './WindTells'
 import { createFlagSwing, withFlagSwing } from './flagSwing'
-import { CLOUD, LIGHTHOUSE } from './config'
+import { LIGHTHOUSE } from './config'
 import Moorings from './Moorings'
 import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandMaterial, islandsGeometry, lampGeometry, LAMP_ROOM_Y, turfGeometry } from './skyGeometry'
 import { carriedIslands, skyLayout, type Island } from './skyLayout'
@@ -22,18 +22,17 @@ import { carriesVersion, islandTaken, setCarriedIslands } from './islandCarries'
 import { skyDressing } from './skyDressing'
 import { skyDressingGeometry } from './skyDressingGeometry'
 import { skyTurf } from './islandTurf'
+import { lightningAt } from './stormLightning'
+import { createStormVeilMaterial, STORM_VEIL_RADIUS } from './stormVeil'
 
-/**
- * The whiteout's veil (#1175): a white sphere this far round the camera, as opaque as the cloud deck's dark section is deep
- * (`DARKNESS`), over the sky dome, which no fog reaches, and everything past the white fog.
- */
-const VEIL_RADIUS = 150
 /** The waterfalls by day and under the moon (#1296): unlit, so the night's are painted darker and bluer. */
 const FALL_LOOK = {
   day: { deep: [0.62, 0.78, 0.88], foam: [1, 1, 1] },
   night: { deep: [0.12, 0.18, 0.3], foam: [0.42, 0.48, 0.62] },
 } as const
 /** The lighthouse lamp's halo at night (world units across), its slow pulse as the lens turns. */
+/** How far a lightning strike at full lifts the storm's light (`DARKNESS.lightning`). */
+const STORM_LIFT = 2.5
 const BEACON = { size: 260, pulse: 0.9 } as const
 /** A carried-off island's instance (#1531): scaled to nothing. */
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0)
@@ -43,10 +42,10 @@ const islandMatrix = (i: Island) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z },
  * Sky Harbour's landmarks (#1172): the floating islands, each on its own rock keel (one draw, `islandKeel.ts`, #2078) and their hills of turf (one, `islandTurf.ts`, #1839), their loose rocks (one), what stands on them and hangs
  * off them (one: buildings, docks, rigging, terraces, roots, airships at anchor, `skyDressing.ts`, #1754), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
- * airship at the mast (one, moored; on a run with Slip the Moorings the mechanic draws it, with its lines, shackles and cargo crates: `Moorings`), the whiteout's veil in the cloud deck (one, only there), the waterfall near miss's
+ * airship at the mast (one, moored; on a run with Slip the Moorings the mechanic draws it, with its lines, shackles and cargo crates: `Moorings`), the storm's clouds in the cloud deck (one, only there, `stormVeil.ts`, #2100: its lightning, `stormLightning.ts`, lights them and the scene), the waterfall near miss's
  * spray on the lens (one, only there: `FallSpray`) and the crosswind's streamers (one, only in a gust: `WindTells`, #1468;
  * the harbour's windsocks swing in its own draw, `flagSwing.ts`); and the cloud sea's drift (`CLOUD_TIME`). At night (#1296) the cloud
- * sea, the falls and the veil take the moon's colours and the lighthouse burns with a halo (one more draw). The clouds
+ * sea and the falls take the moon's colours and the lighthouse burns with a halo (one more draw). The clouds
  * part on a level with that mechanic (#1400, `PartingClouds`), which tears the hole in the cloud sea's shader.
  * The small islands nearest the finale's breakable spans (`breakableSpans`, #1531) are drawn apart (one more draw, on a level
  * with them), each until the Kite Fortress carries it off (`islandCarries.ts`).
@@ -73,8 +72,8 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
     harbourMat: withFlagSwing(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide }), swing),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),
     lampMat: new THREE.MeshBasicMaterial({ color: 0xfff1c0, toneMapped: false }),
-    veil: new THREE.SphereGeometry(VEIL_RADIUS, 16, 8),
-    veilMat: new THREE.MeshBasicMaterial({ color: night ? NIGHT_CLOUD.lit : CLOUD.lit, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false }),
+    veil: new THREE.SphereGeometry(STORM_VEIL_RADIUS, 32, 16),
+    veilMat: createStormVeilMaterial(),
     fallMat: createWaterfallMaterial({ ...FALL_LOOK[night ? 'night' : 'day'], streaks: 12, spray: true }),
   }), [night, swing])
   const beacon = useMemo(() => {
@@ -111,7 +110,8 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   )), [layout, carried])
 
   const veilRef = useRef<THREE.Mesh>(null)
-  useFrame(({ camera }) => {
+  const strike = useMemo(() => ({ level: 0, bearing: 0 }), [])
+  useFrame(({ camera, scene }) => {
     const t = gameTime()
     CLOUD_TIME.value = t
     const carriedMesh = carriedRef.current
@@ -123,10 +123,15 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
     if (beacon) beacon.material.opacity = 0.75 + 0.25 * Math.sin(t * BEACON.pulse)
     assets.fallMat.uniforms.uTime.value = t
     const veil = veilRef.current
+    const depth = DARKNESS.value
+    DARKNESS.lightning = depth > 0 ? STORM_LIFT * depth * lightningAt(t, strike).level : 0
     if (veil) {
-      veil.visible = DARKNESS.value > 0
+      veil.visible = depth > 0
       veil.position.copy(camera.position)
-      assets.veilMat.opacity = DARKNESS.value
+      const u = assets.veilMat.uniforms
+      u.uBolt.value = DARKNESS.lightning
+      u.uBearing.value = strike.bearing
+      if (scene.fog) u.uFog.value.copy(scene.fog.color)
     }
   })
 
