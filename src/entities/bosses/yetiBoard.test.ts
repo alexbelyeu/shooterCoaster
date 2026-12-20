@@ -134,7 +134,7 @@ describe('the Yeti boards the train (#1385)', () => {
     expect(seatOf(b, go + YETI_BOARD.climbS)).toBe(1)
   })
 
-  it('its landing slams the car down and it springs back', () => {
+  it('its landing slams the car down and it eases back', () => {
     expect(landJolt(-0.1)).toBe(0)
     expect(landJolt(0)).toBe(YETI_BOARD.jolt)
     expect(landJolt(YETI_BOARD.joltS)).toBe(0)

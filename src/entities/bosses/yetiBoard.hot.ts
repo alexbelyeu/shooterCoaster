@@ -38,7 +38,7 @@ export const YETI_BOARD = {
   climbS: 0.9,
   knockS: 0.6,
   restS: 0.3,
-  /** The car it stands on sinks under its weight and rocks; the one it lands on slams down `jolt` more and springs back over `joltS`. */
+  /** The car it stands on sinks under its weight and rocks; the one it lands on slams down `jolt` more and eases back over `joltS`. */
   dip: 0.45,
   rock: 0.06,
   jolt: 1.6,
@@ -137,10 +137,10 @@ export function boardClimb(b: Board, age: number): void {
   if (age - b.movedAt >= dur + YETI_BOARD.restS) moveTo(b, b.car + 1, age, false)
 }
 
-/** How far the car it landed on is slammed down `u` seconds after it lands: all of `jolt` at once, springing back over `joltS`. */
+/** How far the car it landed on is slammed down `u` seconds after it lands: all of `jolt` at once, easing back over `joltS`. */
 export function landJolt(u: number): number {
   const k = u / YETI_BOARD.joltS
-  return k < 0 || k >= 1 ? 0 : YETI_BOARD.jolt * (1 - k) * (1 - k) * Math.cos(k * Math.PI * 1.5)
+  return k < 0 || k >= 1 ? 0 : YETI_BOARD.jolt * (1 - k) * (1 - k)
 }
 
 /** Its car as a continuous position (0 the front car), easing from the last move. */
