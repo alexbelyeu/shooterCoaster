@@ -2,7 +2,7 @@
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
 import {
-  GRIP, RAM, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
+  GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
   type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
@@ -74,6 +74,21 @@ export function padShut(tau: number, sinkAt: number, seed: number): boolean {
     if (start < sinkAt && tau >= start && tau < start + SLAM_IMPACT_S + T.holdS) return true
   }
   return false
+}
+
+/**
+ * How far an arm stands lowered (world units) for its pad to sit `PAD_LOW.ndc` up the view, given where its spot's waterline
+ * (`waterY`) and its pad at full height (`topY`) project, in NDC y; 0 when the pad is low enough or either is off the view.
+ */
+export function padDrop(waterY: number, topY: number): number {
+  if (topY <= PAD_LOW.ndc || topY <= waterY) return 0
+  return PAD_LOW.top * Math.min(PAD_LOW.maxDrop, (topY - PAD_LOW.ndc) / (topY - waterY))
+}
+
+/** `current` moved toward `target` by at most `PAD_LOW.rate × dt`. */
+export function easeDrop(current: number, target: number, dt: number): number {
+  const step = PAD_LOW.rate * dt
+  return current + Math.max(-step, Math.min(step, target - current))
 }
 
 export function segmentRadius(k: number): number {

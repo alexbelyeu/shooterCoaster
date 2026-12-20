@@ -12,10 +12,10 @@ import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/se
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { GRIP, RAM, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
+import { GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, dragAlong, eyeShut, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padShut, pickSpot, ramFrame, ramHitBetween, slamBend, slamImpactBetween,
+  armsLetGo, dragAlong, easeDrop, eyeShut, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, slamBend, slamImpactBetween,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -318,5 +318,37 @@ describe('Dragged Under (#1376)', () => {
     }
     expect(eyeY).toBeGreaterThan(deepest + 2 * 6)
     expect(dragAlong(span, head.x, head.z)).toBeCloseTo(UNDER.lead + UNDER_EYE.out)
+  })
+})
+
+describe('an arm stands lower while its pad is high in the view (#2031)', () => {
+  it('stays up while its pad is low enough, or the view has it below its waterline', () => {
+    expect(padDrop(-0.2, PAD_LOW.ndc)).toBe(0)
+    expect(padDrop(0.3, 0.1)).toBe(0)
+  })
+
+  it('lowers so the pad, linear between waterline and full height, sits at PAD_LOW.ndc', () => {
+    const water = 0.3
+    const top = 0.6
+    const drop = padDrop(water, top)
+    expect(drop).toBeLessThan(PAD_LOW.top * PAD_LOW.maxDrop)
+    expect(water + ((top - water) * (PAD_LOW.top - drop)) / PAD_LOW.top).toBeCloseTo(PAD_LOW.ndc)
+  })
+
+  it('keeps the pad over the water: at most maxDrop of its height', () => {
+    expect(padDrop(0.44, 0.9)).toBeCloseTo(PAD_LOW.top * PAD_LOW.maxDrop)
+  })
+
+  it('moves at PAD_LOW.rate', () => {
+    expect(easeDrop(0, 1000, 0.1)).toBeCloseTo(PAD_LOW.rate * 0.1)
+    expect(easeDrop(100, 0, 0.1)).toBeCloseTo(100 - PAD_LOW.rate * 0.1)
+    expect(easeDrop(10, 12, 0.1)).toBe(12)
+  })
+
+  it('lowering emerge by drop / length lowers the pad segment by drop', () => {
+    const drop = 120
+    const up = layChain(createChain(), 1, 0.2).y[T.padSegment]
+    const low = layChain(createChain(), 1 - drop / LENGTH, 0.2).y[T.padSegment]
+    expect(up - low).toBeCloseTo(drop)
   })
 })
