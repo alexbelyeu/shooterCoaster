@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ENEMY_RADII } from '@/entities/spawning/enemyRadii'
 import { getAllLevels } from './LevelRegistry'
 import { SCORE_VALUES } from './scoring'
-import { SCORE_BAND, bandShares, hitChance, modelScore } from './scoreBand'
+import { FINAL_BAND, SCORE_BAND, bandShares, chainLinks, finalBandProblems, hitChance, modelScore, type ReviewedRun } from './scoreBand'
 
 const shares = () => bandShares(Object.fromEntries(getAllLevels().map((l) => [l.id, modelScore(l.enemies, ENEMY_RADII)])))
 
@@ -28,5 +28,38 @@ describe('score band (#1746)', () => {
     const points = { ...SCORE_VALUES, snowman: 30, snowmanBrute: 50 }
     const scores = Object.fromEntries(getAllLevels().map((l) => [l.id, modelScore(l.enemies, radii, points)]))
     expect(bandShares(scores).level4).toBeGreaterThan(SCORE_BAND.max)
+  })
+})
+
+/** Ride reviews (`npm run review`, seed 1337) as `{ score, maxScore }`. */
+const runs = (rows: Record<string, [number, number]>): Record<string, ReviewedRun> =>
+  Object.fromEntries(Object.entries(rows).map(([id, [score, maxScore]]) => [id, { score, maxScore }]))
+
+describe('final score band (#2073)', () => {
+  it.each(getAllLevels().map((l) => l.id))('%s puts as many links in the combo as the median level, within the band', (id) => {
+    const share = bandShares(Object.fromEntries(getAllLevels().map((l) => [l.id, chainLinks(l)])))[id]
+    expect(share).toBeGreaterThanOrEqual(FINAL_BAND.min)
+    expect(share).toBeLessThanOrEqual(FINAL_BAND.max)
+  })
+
+  it('catches the ocean as it was: a jelly one link for its three shots', () => {
+    const links = Object.fromEntries(getAllLevels().map((l) => [l.id, chainLinks(l, 1)]))
+    expect(bandShares(links).level3).toBeLessThan(FINAL_BAND.min)
+  })
+
+  it("fails the issue's reviews (20 Dec): level 3 at half the others' score and a third of their share", () => {
+    const before = runs({ level3: [5937, 5426], level9: [9940, 3700], level8: [10290, 3755], level10: [10445, 4725], level6: [12057, 3998] })
+    expect(finalBandProblems(before)).toEqual([
+      "level3: score 0.58x the median level's",
+      "level3: score / maxScore 0.41x the median level's",
+    ])
+  })
+
+  it('passes all ten reviews once a jelly charging is a link', () => {
+    const after = runs({
+      level1: [8541, 3749], level2: [9965, 3705], level3: [9742, 5426], level4: [7670, 3340], level5: [9721, 3926],
+      level6: [12057, 3998], level7: [7885, 3790], level8: [10290, 3755], level9: [9940, 3700], level10: [10445, 4725],
+    })
+    expect(finalBandProblems(after)).toEqual([])
   })
 })

@@ -368,8 +368,9 @@ export function challengeSummary(c) {
 /**
  * A level's challenge limits: budgets.json `challenge._default` under its own `challenge.<level>` (#1058). A separate section
  * from `pacing`, with its own `knownOver`, so excusing an easy level never excuses a gap.
- * The share gate is on `baseScoreShare`: with the combo multiplier the final score runs 1.7 to 4.3 times `maxScore`, so a
- * ceiling on it would say nothing a level's tuning can change.
+ * The share gate is on `baseScoreShare`: with the combo multiplier the final score runs 1.8 to 3.0 times `maxScore` in the
+ * ride review, so a ceiling on it would say nothing a level's tuning can change. The final score's band across levels is
+ * `src/levels/scoreBand.ts` `finalBandProblems` (#2073), which needs all ten reviews at once.
  * @returns {{ baseScoreShareMax?: number, bunchingP90Max?: number, bossSecondsMin?: number, knownOver?: string }}
  */
 export function challengeBudget(budgets, level) {

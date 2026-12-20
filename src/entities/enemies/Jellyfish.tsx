@@ -49,6 +49,8 @@ export default function Jellyfish(props: EnemyProps) {
       sfx().jellyPop()
       return false
     }
+    // A charging hit is a link in the chain (#2073): a jelly takes three shots, so the combo counts each, not only the pop.
+    useGameStore.getState().registerChainHit()
     sfx().jellyCharge(jelly.charge)
     if (meshRef.current) meshRef.current.material = JELLY_CHARGE_MATS[jelly.charge][colorIdx]
     return true
