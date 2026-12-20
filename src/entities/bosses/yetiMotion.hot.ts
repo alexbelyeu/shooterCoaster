@@ -21,6 +21,13 @@ export const YETI_ROAR = {
  */
 export const YETI_LAST_ROAR = { ...YETI_ROAR, period: 4 } as const
 
+/**
+ * Seconds it reels from its last broken fist before the last phase's first roar bares its chest (#2005). Roaring at
+ * once, the chest was open on the hit that broke the fist and the review beat it in 11.4 s, under `bossSecondsMin` (12.0 s at 0.8); the
+ * boss step already waits a second for the chest (`midSettleS`), so this keeps its fight inside 20 s.
+ */
+export const YETI_REEL_S = 1
+
 export const YETI_THROW = {
   windupS: 0.55,
   followS: 0.6,

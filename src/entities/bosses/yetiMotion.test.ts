@@ -8,7 +8,7 @@ import {
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { inWindow, timeToWindow } from './bossCycle.hot'
 import {
-  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
+  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
   YETI_LAST_FIST_IN, openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
 } from './yetiMotion.hot'
 
@@ -80,6 +80,13 @@ describe('yetiMotion', () => {
 
   it('shuts the last phase chest at most a second between roars, its fists gone and nothing else to shoot (#1288)', () => {
     expect(YETI_LAST_ROAR.period - YETI_LAST_ROAR.openS).toBeLessThanOrEqual(1)
+  })
+
+  it('reels at most a second from its last broken fist before the chest opens (#2005)', () => {
+    expect(YETI_REEL_S).toBeGreaterThan(0)
+    expect(YETI_REEL_S).toBeLessThanOrEqual(1)
+    expect(chestRetracted(true, YETI_LAST_ROAR.first - YETI_REEL_S)).toBe(true)
+    expect(chestRetracted(true, YETI_LAST_ROAR.first)).toBe(false)
   })
 
   it('throws with the preferred arm, the other when that fist is gone, none with no fists', () => {

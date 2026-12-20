@@ -22,7 +22,7 @@ import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perc
 import { aimAtRider } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
-  YETI_PERCH, YETI_RISE, YETI_STAND, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
+  YETI_PERCH, YETI_RISE, YETI_STAND, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
   openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
@@ -282,7 +282,7 @@ export default function Yeti(props: BossProps) {
       aim(dt, false)
 
       const lastPhase = currentPhase(state) === 1
-      // Its fists broken, it bounds off its ridge for the front car (#1385), roaring with its chest open as it comes.
+      // Its fists broken, it bounds off its ridge for the front car (#1385), and roars with its chest open once it has reeled (`YETI_REEL_S`).
       if (lastPhase && !sim.lastPhase) {
         sim.lastPhase = true
         sim.throwArm = -1
@@ -291,7 +291,7 @@ export default function Yeti(props: BossProps) {
         sim.fromX = sim.x
         sim.fromY = sim.y
         sim.fromZ = sim.z
-        sim.roarEpoch = age - YETI_LAST_ROAR.first
+        sim.roarEpoch = age - YETI_LAST_ROAR.first + YETI_REEL_S
         eventBus.emit(CAMERA_TRAUMA_EVENT, RISE_TRAUMA[0], RISE_TRAUMA[1])
       }
       const boarding = sim.boardAt >= 0

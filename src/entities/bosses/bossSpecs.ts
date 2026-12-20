@@ -118,7 +118,7 @@ export const GIANT_SCORPION: BossSpec = {
   ],
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 10 and chest 13 (#1385, #2005): it fights on aboard the train, and at fists 11 the boss step's fight ran 21 s, over its 20 s window; at 9 and 10, once its fists stood central (#2005), the review beat it in 11 s, under `bossSecondsMin` (12.0 s at fists 10 and chest 12). */
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 10 and chest 10 (#1385, #2005): it fights on aboard the train; the boss step's fight is 5 s plus hp at 2 hits a second, so 30 hp fills its 20 s window, and the review's fight reaches `bossSecondsMin` through the reel before its last roar (`YETI_REEL_S`), not hp. */
 const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 10, score: 60, phase: 0 })
 
 /**
@@ -135,7 +135,7 @@ export const YETI: BossSpec = {
   weakPoints: [
     yetiFist('fist-l'),
     yetiFist('fist-r'),
-    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 13, score: 0, phase: 1 },
+    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 9, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
   arriveOnRide: true,
