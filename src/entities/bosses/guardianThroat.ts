@@ -41,6 +41,8 @@ export interface GuardianThroat {
   mouthS: number
   heartS: number
   pose: ThroatPose
+  /** Unit heading down its throat, lips to heart, in the world. */
+  along: readonly [number, number, number]
 }
 
 const DEG = Math.PI / 180
@@ -96,6 +98,7 @@ export function guardianThroat(table: ArcTable): GuardianThroat | null {
   return {
     mouthS,
     heartS,
+    along: [fx / len, fy / len, fz / len],
     pose: {
       x: table.x[m] - lz * Math.sin(yaw) * GUARDIAN_SCALE,
       y: table.y[m] - ly * GUARDIAN_SCALE,
