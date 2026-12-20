@@ -10,9 +10,9 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { FORMATIONS, TRACKSIDE } from '@/entities/spawning/spawnPlacement'
 import { createHeightFunction, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
-import type { RiddenLevel, WhaleBreachSpec } from '@/types/level'
+import type { RiddenLevel } from '@/types/level'
 import { maxGroundUnder } from './seaPlacement'
-import { BREACH, WHALE_LENGTH, breachPhase, breachSite, rideHeading, whalePose, type WhalePose } from './whaleBreach'
+import { BREACH, WHALE_LENGTH, breachPhase, breachSite, rideHeading, whalePose, type WhaleBreachSpec, type WhalePose } from './whaleBreach'
 
 const WHALE_LEVELS = shippedLevels().filter((l): l is RiddenLevel & { mechanics: { whale: WhaleBreachSpec } } => !!l.mechanics?.whale)
 const HALF = WHALE_LENGTH / 2

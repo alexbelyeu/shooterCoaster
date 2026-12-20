@@ -346,60 +346,6 @@ export interface EnemyWave {
   carriers?: number
 }
 
-/** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH` in `biomes/ocean/whaleBreach.ts`. */
-export interface WhaleBreachSpec {
-  /** Level seconds at the ride's own pace (`rideProfile`): it runs on ride distance, so slow-mo slows it with the car. */
-  startSeconds: number
-  /** Out along the rider's heading at mid-breach, past the drawn terrain's edge. */
-  lead: number
-  /** Turned off that heading (radians, toward the ride's left). */
-  aim: number
-}
-
-/**
- * Where Free the Whale's netted whale hangs (#1380, #1521, `biomes/ocean/whaleRescue.ts`): beside the track's first glass
- * tunnel, so it is the same every run. Its size and floats are the whale's own (`RESCUE_LENGTH`, `FLOATS`).
- */
-export interface WhaleRescueSpec {
-  /** Its place along the tunnel (0 entry, 1 exit). */
-  at: number
-  /** Which side of the ride: 1 right, -1 left. */
-  side: 1 | -1
-  /** Its centre this far from the rails, in plan. */
-  offset: number
-  /** Its centre this far above the rails. */
-  up: number
-}
-
-/**
- * A whirlpool that opens in the sea mid-run (Ocean's Maelstrom, #1378): its eye at (`x`, `z`), off the rails, starting to
- * open at `openSeconds` and full at `fullSeconds` (level seconds at the ride's own pace), open to the end of the run; the
- * Kraken's first tentacle rises out of its eye. Its shape is `FUNNEL` in `biomes/ocean/maelstrom.ts`.
- */
-export interface MaelstromSpec {
-  x: number
-  z: number
-  openSeconds: number
-  fullSeconds: number
-}
-
-/** Ocean's Rogue Wave (#1375): one swell that rolls at the ride and passes under its crest; its shape is `ROGUE_WAVE` in `biomes/ocean/rogueWave.hot.ts`. */
-export interface RogueWaveSpec {
-  /** Level seconds at the ride's own pace when the car tops the crest the wave passes under (it runs on ride distance, like the whale). */
-  crestSeconds: number
-}
-
-/** A rock arch standing across the rails, the ride threading it (#865: level 3's corkscrew through a sea stack). */
-export interface SeaArchSpec {
-  /** Where the arch crosses the rails, in plan, and the rails' heading there (radians, `atan2(dx, dz)`). */
-  x: number
-  z: number
-  heading: number
-  /** The opening: its width at the waterline's centre and the underside of its crown, in world y. */
-  span: number
-  crownY: number
-}
-
 /**
  * Each level mechanic's config by its id (#1726): a mechanic module, `biomes/<biome>/mechanics/<id>.ts`, adds its own entry
  * by declaration merging (`declare module '@/types/level'`), so a new mechanic never edits this file.

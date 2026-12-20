@@ -8,11 +8,10 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { RogueWaveSpec } from '@/types/level'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import type { Vec3 } from '@/utils/vec3'
 import { WATER_COLOURS } from '../../shared/waterSurface'
-import { rogueWaveSite } from './rogueWave'
+import { rogueWaveSite, type RogueWaveSpec } from './rogueWave'
 import {
   ROGUE_WAVE, SECTION_SAMPLES, crestTaper, rogueWaveNow, shapeWave, waveSeconds, waveVisible, wavePoint,
 } from './rogueWave.hot'

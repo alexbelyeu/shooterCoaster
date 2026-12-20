@@ -8,13 +8,13 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
 import { withTunnels } from '@/track/setPieces'
 import { getTrackDimensions } from '@/track/trackDimensions'
-import type { RiddenLevel, RogueWaveSpec } from '@/types/level'
+import type { RiddenLevel } from '@/types/level'
 import { createRng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
 import {
   ROGUE_WAVE, SECTION_SAMPLES, createWaveShape, shapeWave, surfPoint, waveSeconds, waveVisible, wavePoint,
 } from './rogueWave.hot'
-import { rogueWaveSite, surfSlots, waveSurfaceAt } from './rogueWave'
+import { rogueWaveSite, surfSlots, waveSurfaceAt, type RogueWaveSpec } from './rogueWave'
 import { rideHeading } from './whaleBreach'
 
 const WAVE_LEVELS = shippedLevels().filter((l): l is RiddenLevel & { mechanics: { rogueWave: RogueWaveSpec } } => !!l.mechanics?.rogueWave)

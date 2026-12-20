@@ -6,8 +6,22 @@
  */
 import type { ArcTable } from '@/track/arcLength'
 import { sampleAtOrAfter } from '@/track/setPieces'
-import type { WhaleRescueSpec } from '@/types/level'
 import { rideHeading } from './whaleBreach'
+
+/**
+ * Where Free the Whale's netted whale hangs (#1380, #1521): beside the track's first glass
+ * tunnel, so it is the same every run. Its size and floats are the whale's own (`RESCUE_LENGTH`, `FLOATS`).
+ */
+export interface WhaleRescueSpec {
+  /** Its place along the tunnel (0 entry, 1 exit). */
+  at: number
+  /** Which side of the ride: 1 right, -1 left. */
+  side: 1 | -1
+  /** Its centre this far from the rails, in plan. */
+  offset: number
+  /** Its centre this far above the rails. */
+  up: number
+}
 
 /** The netted whale's length; where it hangs is the level's (`WhaleRescueSpec`). */
 export const RESCUE_LENGTH = 80
