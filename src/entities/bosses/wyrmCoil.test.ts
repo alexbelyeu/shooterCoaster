@@ -3,9 +3,9 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { withCoil } from '@/track/setPieces'
 import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
-import { COIL_CAR, COIL_REACH, COIL_STEP, WYRM_COIL, buildCoil } from './wyrmCoil'
+import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil } from './wyrmCoil'
 import {
-  COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartPoint, heartS, pulseBetween,
+  COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartInView, pulseBetween,
   pulseTell, type CoilFrame, type CoilPose,
 } from './wyrmCoil.hot'
 
@@ -77,31 +77,22 @@ describe('the Wyrm coil (#1414)', () => {
     expect(widest).toBeLessThanOrEqual(COIL_CAR.nearMiss)
   })
 
-  it('holds the heart ahead of the car in its view, clear of the rails', () => {
-    let worstBearing = 0
-    let worstGap = Infinity
-    for (let s = coil.start + 900; s < coil.to; s += 25) {
-      const car = carAt(s)
-      const ahead = carAt(s + 20)
-      const hx = ahead.x - car.x
-      const hz = ahead.z - car.z
-      const heart = heartPoint(P(), coilFrame(f, coil, heartS(s)))
-      const dx = heart.x - car.x
-      const dz = heart.z - car.z
-      const fwd = (dx * hx + dz * hz) / Math.hypot(hx, hz)
-      const bearing = (Math.acos(Math.max(-1, Math.min(1, fwd / Math.hypot(dx, dz)))) * 180) / Math.PI
-      if (heartS(s) > s + 150) worstBearing = Math.max(worstBearing, bearing)
-      worstGap = Math.min(worstGap, toPath(heart) - COIL_REACH.heart - COIL_CAR.radius)
+  it('holds the heart in front of the rider, steady through the view\'s shake (#2028)', () => {
+    const cam = { x: 100, y: 50, z: -20 }
+    const look = { x: 0.6, y: -0.1, z: -Math.sqrt(1 - 0.37) }
+    const heart = heartInView(P(), cam, look, 1 / 60, true)
+    expect(Math.hypot(heart.x - cam.x, heart.y - cam.y, heart.z - cam.z)).toBeCloseTo(WYRM_COIL.heartAhead)
+    expect(heart.x - cam.x).toBeCloseTo(look.x * WYRM_COIL.heartAhead)
+    // A shake swings the look 2° either way each frame: the heart moves under a tenth of that from the view's centre.
+    const shake = (2 * Math.PI) / 180
+    let worst = 0
+    for (let i = 0; i < 60; i++) {
+      const a = i % 2 ? shake : -shake
+      const shaken = { x: look.x * Math.cos(a) - look.z * Math.sin(a), y: look.y, z: look.x * Math.sin(a) + look.z * Math.cos(a) }
+      heartInView(heart, cam, shaken, 1 / 60, false)
+      worst = Math.max(worst, Math.hypot(heart.x - cam.x - look.x * WYRM_COIL.heartAhead, heart.z - cam.z - look.z * WYRM_COIL.heartAhead))
     }
-    expect(worstBearing).toBeLessThan(40)
-    expect(worstGap).toBeGreaterThan(0)
-  })
-
-  it('keeps the heart ahead of a car at or past the span\'s end, on frames that reach it', () => {
-    for (const s of [coil.to - 40, coil.to, coil.to + 100, coil.to + 400]) {
-      expect(heartS(s)).toBeGreaterThanOrEqual(s + WYRM_COIL.heartAhead)
-    }
-    expect(coil.start + (coil.count - 1) * COIL_STEP).toBeGreaterThanOrEqual(coil.to + 400)
+    expect(worst).toBeLessThan(WYRM_COIL.heartAhead * shake * 0.1)
   })
 
   it('tells before each pulse: the coils clench, then the pulse fires once', () => {

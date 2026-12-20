@@ -9,8 +9,6 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
 import { WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
-import { distanceAtT } from '@/track/arcLength.hot'
-import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
 import { flatForward, frameAnchor, lookSlope } from './bossAim.hot'
@@ -19,7 +17,7 @@ import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { WYRM_COIL, buildCoil, type WyrmCoil } from './wyrmCoil'
 import {
-  COIL_RISE, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartPoint, heartS, pulseBetween, pulseTell, type CoilFrame,
+  COIL_RISE, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartInView, pulseBetween, pulseTell, type CoilFrame,
   type CoilPose,
 } from './wyrmCoil.hot'
 import { MINE_WYRM, WYRM_ROCK } from './bossSpecs'
@@ -78,6 +76,7 @@ const _rest = new THREE.Vector3()
 const _aim = new THREE.Vector3()
 const _head = new THREE.Vector3()
 const _look = new THREE.Vector3()
+const _view = new THREE.Vector3()
 const _face = new THREE.Vector3()
 const _a = new THREE.Vector3()
 const _b = new THREE.Vector3()
@@ -182,24 +181,23 @@ export default function MineWyrm(props: BossProps) {
 
   // Its body wound round the rails (`wyrmCoil.hot.ts`), its heart held ahead of the car on the helix's inner side.
   const coilRound = useCallback(
-    ({ root, parts, age, sinceDefeat, retract }: BossFrame, coil: WyrmCoil, sinceCoil: number) => {
+    ({ root, parts, age, dt, sinceDefeat, retract }: BossFrame, coil: WyrmCoil, sinceCoil: number) => {
       const fighting = sinceDefeat < 0
       const seg = segRef.current
       const ridge = ridgeRef.current
+      camera.getWorldDirection(_view)
+      heartInView(root.position, _cam, _view, dt, !sim.coiled)
       if (!sim.coiled) {
         sim.coiled = true
         sim.sinceCoil = sinceCoil
         if (seg) seg.count = SEGMENTS
         if (ridge) ridge.count = SEGMENTS
-        heartPoint(_p, coilFrame(sim.frame, coil, coil.from))
-        burst(_p, WYRM_DUST_DEATH_STYLE, RISE_TRAUMA)
+        burst(root.position, WYRM_DUST_DEATH_STYLE, RISE_TRAUMA)
       }
-      const carS = distanceAtT(track, rideProgress())
       const clench = fighting ? pulseTell(sinceCoil) : 0
       const pose = coilPose(sim.pose, sinceCoil, sinceDefeat, clench)
 
-      heartPoint(_head, coilFrame(sim.frame, coil, heartS(carS)))
-      root.position.copy(_head)
+      _head.copy(root.position)
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()
       retract('heart', fighting && sinceCoil < COIL_RISE.riseS)
@@ -256,7 +254,7 @@ export default function MineWyrm(props: BossProps) {
       }
       sim.sinceCoil = sinceCoil
     },
-    [sim, track, throwRock],
+    [sim, camera, throwRock],
   )
 
   const move = useCallback(
