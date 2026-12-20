@@ -12,7 +12,11 @@ import type { ArcTable } from '@/track/arcLength'
  * - `heartAhead`: how far along the rider's look the heart holds, following it over `heartTau` s (`heartInView`, #2028), so it
  *   stays in front of the rider before, through and past the span (a late kill); off the rails' frame it stood at the top
  *   edge of the view, out of sight most of its window.
- * - `clench`: how much tighter the coils draw on a pulse's tell; `headOut`: its head lies that much wider at the span's end.
+ * - `clench`: how much tighter the coils draw on a pulse's tell.
+ * - `neck`: segments from its head, held behind the heart in front of the rider (#2074), back to the spiral at the span's end;
+ *   `headGirth` its head's scale there.
+ * - `clearEye`: no segment comes nearer the rider's eye than this (`keepClear`): a coil passing the car at the spiral's radius
+ *   filled the view with its plates.
  */
 export const WYRM_COIL = {
   radius: 170,
@@ -24,11 +28,13 @@ export const WYRM_COIL = {
   heartAhead: 230,
   heartTau: 0.18,
   clench: 22,
-  headOut: 70,
+  neck: 10,
+  headGirth: 0.65,
+  clearEye: 250,
 } as const
 
-/** How far its parts reach round their centres at the coil's girth: a segment (its plates and back crystals), its head, the heart. */
-export const COIL_REACH = { segment: 1.3 * 95 * WYRM_COIL.girth, head: 1.3 * 95 * 1.45 * WYRM_COIL.girth, heart: 75 } as const
+/** How far its parts reach round their centres at the coil's girth: a segment (its plates and back crystals), the heart. */
+export const COIL_REACH = { segment: 1.3 * 95 * WYRM_COIL.girth, heart: 75 } as const
 
 /** The car's half-size round its middle, and the room its coils keep from it: at least `gap`, at most `nearMiss` (a near miss). */
 export const COIL_CAR = { radius: 10, gap: 60, nearMiss: 150 } as const

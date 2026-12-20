@@ -23,8 +23,11 @@ export const WYRM = {
 /** The level-1 Blimp's helix heading (`GoldenBlimp.tsx`): it holds where the rider looks through the mine's helix too. */
 export const WYRM_HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0.4 }
 
-/** It bursts out of the rock over `riseS`, from `depth` under where it holds. */
-export const WYRM_RISE = { riseS: 1.6, depth: 800 } as const
+/**
+ * It bursts out of the rock over `riseS`, from `depth` under where it holds; its back crystals open `openS` in, once they
+ * are out of the rock (#2074: open from the start, they were hidden in it for 1.3 s, the fight's opening out of sight).
+ */
+export const WYRM_RISE = { riseS: 0.8, depth: 800, openS: 0.6 } as const
 
 /** One hunt's stages in seconds: wait, rear and turn to the sound, strike, hold the bite, draw back, dive with its crystals shut. */
 export const WYRM_HUNT = { first: 0.8, idleS: 1.2, tellS: 0.9, lungeS: 0.45, holdS: 0.4, backS: 0.75, diveS: 1.0, sink: 520, rear: 160 } as const

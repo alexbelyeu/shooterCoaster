@@ -98,12 +98,13 @@ export const WYRM_HEART_GEO = mergePainted([
   shard(CYAN, [0, 0, 0], [Math.PI / 2, 0, Math.PI / 4], 40),
 ])
 
-export const WYRM_ROCK_GEO = mergePainted([basalt(new THREE.DodecahedronGeometry(48, 0), pose([0, 0, 0], [0.4, 0.2, 0], [1, 0.8, 1.15]))])
+/** A rock off the roof, small enough not to fill the view as it passes the car (#2074). */
+export const WYRM_ROCK_GEO = mergePainted([basalt(new THREE.DodecahedronGeometry(34, 0), pose([0, 0, 0], [0.4, 0.2, 0], [1, 0.8, 1.15]))])
 
-/** Basalt under the lantern-orange rim the lanterns light from below. */
+/** Basalt under the lantern-orange rim the lanterns light from below, bright enough to outline it in the dark (#2074). */
 export const WYRM_STONE_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.92, flatShading: true }),
-  { color: '#ff9a3c', intensity: 0.75, power: 2.2 },
+  { color: '#ff9a3c', intensity: 1.1, power: 2.2 },
 )
 
 /** Its crystals, unlit and bright like the cavern's (`mineMaterials.ts` `crystalMaterial`), so the bloom takes them. */
