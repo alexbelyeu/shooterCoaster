@@ -5,8 +5,8 @@ import { withCoil } from '@/track/setPieces'
 import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
 import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil } from './wyrmCoil'
 import {
-  COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartInView, pulseBetween,
-  pulseTell, type CoilFrame, type CoilPose,
+  COIL_HEAD, COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, heartInView,
+  pulseBetween, pulseTell, type CoilFrame, type CoilPose,
 } from './wyrmCoil.hot'
 
 const table = withCoil(buildArcTable(createTrackCurve(MINE_LEVEL_TRACK)), MINE_LEVEL_TRACK.coil)
@@ -34,7 +34,7 @@ const carAt = (s: number) => {
   return { x: f.cx, y: f.cy + f.half, z: f.cz }
 }
 
-/** Its segments' and head's centres `since` s after it closed, `sinceDefeat` after it fell (-1 fighting). */
+/** Its segments' centres `since` s after it closed, `sinceDefeat` after it fell (-1 fighting). */
 function body(since: number, sinceDefeat: number) {
   coilPose(p, since, sinceDefeat, pulseTell(since))
   const out: { q: { x: number; y: number; z: number }; reach: number; s: number }[] = []
@@ -42,8 +42,6 @@ function body(since: number, sinceDefeat: number) {
     const s = coilSegmentS(coil, i)
     out.push({ q: coilPoint(P(), coilFrame(f, coil, s), coilAngle(coil, s, since), p), reach: COIL_REACH.segment, s })
   }
-  p.radius += WYRM_COIL.headOut
-  out.push({ q: coilPoint(P(), coilFrame(f, coil, coil.to), coilAngle(coil, coil.to, since), p), reach: COIL_REACH.head, s: coil.to })
   return out
 }
 
@@ -55,7 +53,7 @@ describe('the Wyrm coil (#1414)', () => {
     expect(Math.max(...coil.half)).toBeGreaterThan(40)
   })
 
-  it('keeps every segment and its head clear of the car path as it closes and while it fights', () => {
+  it('keeps every segment clear of the car path as it closes and while it fights', () => {
     let worst = Infinity
     const times: [number, number][] = []
     for (let t = 0; t < 12; t += 0.1) times.push([t, -1])
@@ -93,6 +91,12 @@ describe('the Wyrm coil (#1414)', () => {
       worst = Math.max(worst, Math.hypot(heart.x - cam.x - look.x * WYRM_COIL.heartAhead, heart.z - cam.z - look.z * WYRM_COIL.heartAhead))
     }
     expect(worst).toBeLessThan(WYRM_COIL.heartAhead * shake * 0.1)
+  })
+
+  it('raises its head behind the heart as it closes (#2074)', () => {
+    expect(headDrop(0)).toBeCloseTo(COIL_HEAD.under)
+    expect(headDrop(COIL_HEAD.riseS)).toBe(0)
+    expect(COIL_HEAD.riseS).toBeLessThan(COIL_RISE.riseS)
   })
 
   it('tells before each pulse: the coils clench, then the pulse fires once', () => {
