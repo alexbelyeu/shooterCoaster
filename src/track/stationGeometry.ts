@@ -21,25 +21,19 @@ const STRIPES = 10
 /** The sign's lowest edge, in eye heights over the rails: the car and the rider's view pass under it. */
 export const SIGN_BOTTOM = 2.25
 
-const _hsl = { h: 0, s: 0, l: 0 }
-const _other = { h: 0, s: 0, l: 0 }
 /** Linear luminance the awning's colour stays under, so its cream stripes read beside it. */
 const MAX_LUMINANCE = 0.2
 
-/** A colour's chroma, its HSL into `hsl`. */
-function chroma(c: RGB, hsl: typeof _hsl): number {
-  new THREE.Color(c[0], c[1], c[2]).getHSL(hsl)
-  return hsl.s * (1 - Math.abs(2 * hsl.l - 1))
-}
+const chroma = (c: RGB) => Math.max(...c) - Math.min(...c)
 
 /**
  * The world's colour for the awning, posts and platforms, from its track's two colours: the more colourful, darkened
  * until cream stripes read beside it; a grey track (no colour of its own) takes the fair's vermilion.
  */
 export function stationTint(color1: RGB, color2: RGB): THREE.Color {
-  const pick = chroma(color1, _hsl) >= chroma(color2, _other) ? _hsl : _other
-  if (pick.s * (1 - Math.abs(2 * pick.l - 1)) < 0.12) return new THREE.Color(VERMILION)
-  const tint = new THREE.Color().setHSL(pick.h, Math.max(pick.s, 0.55), Math.min(pick.l, 0.5))
+  const pick = chroma(color1) >= chroma(color2) ? color1 : color2
+  if (chroma(pick) < 0.12) return new THREE.Color(VERMILION)
+  const tint = new THREE.Color(...pick)
   const luminance = tint.r * 0.2126 + tint.g * 0.7152 + tint.b * 0.0722
   return luminance > MAX_LUMINANCE ? tint.multiplyScalar(MAX_LUMINANCE / luminance) : tint
 }
