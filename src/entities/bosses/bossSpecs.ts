@@ -239,16 +239,18 @@ export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const
 /**
  * Sky Harbour's finale (#1174, the Kite Fortress since #1755): the two storm lanterns on its wing sails, then its storm
  * core, each shut while its sails shudder (`gemsShut`, #1059). Hp for a fight of 12 s or more at the pacing step's
- * `PLAYER_HITS_PER_SECOND`.
+ * `PLAYER_HITS_PER_SECOND`, done before the run's 60 s at 2 hits a second (#2105): the core outlasts its first open
+ * beat (4.5 s) at 3 hits a second, and light lanterns open it in time for the slower player, who spends hits on the
+ * raiders still in the sky as the fight starts.
  */
 export const STORM_ROC: BossSpec = {
   name: 'The Kite Fortress',
   tell: { seconds: 2.5, label: 'Thunder Below!' },
   reward: 400,
   weakPoints: [
-    { id: 'wing-gem-r', radius: 55, offset: [...ROC_LAYOUT.wingGem], hp: 5, score: 60, phase: 0 },
-    { id: 'wing-gem-l', radius: 55, offset: [-ROC_LAYOUT.wingGem[0], ROC_LAYOUT.wingGem[1], ROC_LAYOUT.wingGem[2]], hp: 5, score: 60, phase: 0 },
-    { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 10, score: 0, phase: 1 },
+    { id: 'wing-gem-r', radius: 55, offset: [...ROC_LAYOUT.wingGem], hp: 4, score: 60, phase: 0 },
+    { id: 'wing-gem-l', radius: 55, offset: [-ROC_LAYOUT.wingGem[0], ROC_LAYOUT.wingGem[1], ROC_LAYOUT.wingGem[2]], hp: 4, score: 60, phase: 0 },
+    { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 14, score: 0, phase: 1 },
   ],
   projectiles: { score: ROC_BOLT.score, max: ROC_BOLT.max },
   endsRun: true,
