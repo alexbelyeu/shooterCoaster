@@ -100,8 +100,9 @@ import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
+import { flickerGate, flickerProblems, flickerSpikes, flickerSummary } from '../scripts/flicker.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
@@ -648,7 +649,9 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   if (seeding.golden && !seeding.golden.earlier && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
     problems.push(`hidden golden target ${JSON.stringify(seeding.golden)}, expected out, hit and its Hidden Gold won`)
   const seededRank = seeding.rank
-  // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays.
+  // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays
+  // (its 3.5 s of stages timed from its start, so slow frames don't add to every stage: #2054).
+  const revealFrom = Date.now()
   const resultsShown = await page
     .waitForFunction(
       (reveal) => {
@@ -662,6 +665,17 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       { timeout: 30000, polling: 250 },
     )
     .then(() => true, () => false)
+  const revealMs = Date.now() - revealFrom
+  // Which part never came, so a red run says whether the screen, its reveal or its fade-in is the slow one.
+  const resultsState = resultsShown
+    ? ''
+    : await page.evaluate(() => {
+        const el = document.querySelector('.results-screen')
+        if (!el) return 'no .results-screen'
+        let opacity = 1
+        for (let n = el; n; n = n.parentElement) opacity = Math.min(opacity, Number(getComputedStyle(n).opacity))
+        return `sequence ${el.getAttribute('data-sequence')}, opacity ${opacity.toFixed(2)}`
+      })
   if (resultsScreen && photo.result?.taken) {
     const developed = await ridePhotoDeveloped(page)
     problems.push(...developed.problems)
@@ -675,6 +689,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const end = await getStats(page)
   const results = resultsScreen ? await resultsScreenProblems(page, id, end, { share }) : { problems: [], screen: null }
   problems.push(...results.problems)
+  if (results.screen && resultsShown) results.screen.revealMs = revealMs
   if (seededRank !== null) {
     const entry = await leaderboardEntryProblems(page, id, seededRank, online, Math.round(end.score))
     problems.push(...entry.problems)
@@ -685,7 +700,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   if (combat.kills === 0) problems.push('no kills (enemies missing or unhittable?)')
   // Only meaningful when something was on screen to aim at.
   if (atStart.onScreenEnemies > 0 && afterFire.shotsFired - atStart.shotsFired === 0) problems.push('autofire never fired at on-screen enemies')
-  if (end.phase !== 'results' || !resultsShown) problems.push(`results screen not shown (phase "${end.phase}")`)
+  if (end.phase !== 'results' || !resultsShown)
+    problems.push(`results screen not shown (phase "${end.phase}"${resultsState ? `, ${resultsState} after ${(revealMs / 1000).toFixed(1)} s` : ''})`)
   if (nearestKilled > 0 && killEvents <= killsBefore && !killCheckSkipped) problems.push('killNearest hits did not produce an enemy:killed event')
   // Kill feedback is rotation-only (#65): the camera never leaves the track pose.
   if (shake.max > 1e-6) problems.push(`camera translated ${shake.max.toFixed(3)} units off the track pose`)
@@ -1384,13 +1400,13 @@ async function worldShareProblems(page, id, rank) {
   if (!want?.startsWith(`I'm #${rank + 1} in the world on `)) problems.push(`world share: shareText(${rank}) is ${JSON.stringify(want)}, not the rank line`)
   const share = await clickWhenHit(page, '.results-share', 'world share: click Share', 30000)
   if (share) return [...problems, share]
-  const linkCopied = await watchCopied(page, 'copy')
+  const linkAnswer = await watchAnswer(page, 'copy')
   // Only once the menu is placed (`data-side`).
   const copy = await clickWhenHit(page, '.share-menu[data-side] .share-copy', 'world share: click Copy link', 10000)
   if (copy) problems.push(copy)
-  const copied = await linkCopied(10000)
+  const answer = await linkAnswer(10000)
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
-  if (!copied || clip !== want) problems.push(`world share: Copy link copied ${JSON.stringify(clip)}, expected ${JSON.stringify(want)}`)
+  problems.push(...copyProblems('world share: Copy link', answer, 10000, clip, want))
   const [file] = await Promise.all([
     page.waitForEvent('download', { timeout: 20000 }).catch(() => null),
     clickWhenHit(page, '.share-menu [data-target="image_download"]', 'world share: click Save image', 10000).then((p) => p && problems.push(p)),
@@ -1581,20 +1597,38 @@ async function scoreCardProblems(page, prefix, fileName, { photo = false } = {})
   return { problems, sizes }
 }
 
-/** Watches share item `target` for "Copied!" from before its click (#464): a poll started after a slow click missed its 2 s. */
-async function watchCopied(page, target) {
+/** Watches the share menu for share item `target`'s answer to its next click, from before the click (#464): the share
+ *  anchor's `data-answer` (`<target> copied|failed <n>`), which stays after the plate's 2 s "Copied!", and the plate's
+ *  label in that same commit (#2055: a slow runner's look for the 2 s label missed it while the copy had worked).
+ *  The returned wait gives `{ ok, label }`, or null when the click got no answer in `timeout` ms. */
+async function watchAnswer(page, target) {
   await page.evaluate((t) => {
-    const seen = (window.__SC_COPIED__ ??= {})
-    seen[t] = false
+    const anchor = document.querySelector('.share-anchor')
+    const answers = (window.__SC_SHARE_ANSWER__ ??= {})
+    answers[t] = null
+    if (!anchor) return
+    const before = anchor.dataset.answer
     const observer = new MutationObserver(() => {
-      if (document.querySelector(`[data-target="${t}"]`)?.textContent !== 'Copied!') return
-      seen[t] = true
+      const a = anchor.dataset.answer
+      if (a === before || !a?.startsWith(`${t} `)) return
+      answers[t] = { ok: a.split(' ')[1] === 'copied', label: document.querySelector(`.share-menu [data-target="${t}"]`)?.textContent ?? null }
       observer.disconnect()
     })
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    observer.observe(anchor, { attributes: true, attributeFilter: ['data-answer'] })
   }, target)
   return (timeout) =>
-    page.waitForFunction((t) => window.__SC_COPIED__[t], target, { timeout, polling: 100 }).then(() => true, () => false)
+    page.waitForFunction((t) => window.__SC_SHARE_ANSWER__[t], target, { timeout, polling: 100 }).then((h) => h.jsonValue(), () => null)
+}
+
+/** Which half of a watched copy went wrong (#2055): no answer, a failed copy, a plate not reading "Copied!", or (with
+ *  `want`) the clipboard. */
+function copyProblems(label, answer, timeout, clip, want) {
+  const clipboard = want === undefined ? '' : ` (clipboard ${clip === want ? 'right' : JSON.stringify(clip)})`
+  if (!answer) return [`${label}: the click got no answer in ${timeout / 1000} s${clipboard}`]
+  if (!answer.ok) return [`${label}: the copy failed, its plate read ${JSON.stringify(answer.label)}${clipboard}`]
+  if (answer.label !== 'Copied!') return [`${label}: copied, but its plate read ${JSON.stringify(answer.label)}, not "Copied!"`]
+  if (want !== undefined && clip !== want) return [`${label}: clipboard ${JSON.stringify(clip)}, expected ${JSON.stringify(want)}`]
+  return []
 }
 
 /** #271: the share menu (every target, in the viewport, off the other buttons, keyboard); never clicks a network link,
@@ -1645,25 +1679,25 @@ async function shareMenuProblems(page, label, { shot, expectClipboard, download 
   }
   if (shot) await page.screenshot({ path: path.join(OUT, shot), timeout: SHOT_TIMEOUT })
   if (expectClipboard !== undefined) {
-    const imageCopied = await watchCopied(page, 'image_copy')
+    const imageAnswer = await watchAnswer(page, 'image_copy')
     const imageClick = await clickWhenHit(page, '.share-menu[data-side] [data-target="image_copy"]', `${label}: click Copy image`, 10000)
     if (imageClick) problems.push(imageClick)
-    const imageShown = await imageCopied(20000)
+    const imageShown = await imageAnswer(20000)
     const image = await page.evaluate(async () => {
       const item = (await navigator.clipboard.read()).find((i) => i.types.includes('image/png'))
       if (!item) return null
       const bitmap = await createImageBitmap(await item.getType('image/png'))
       return `${bitmap.width}x${bitmap.height}`
     }).catch((e) => `error ${e.message}`)
-    if (!imageShown) problems.push(`${label}: Copy image did not show "Copied!"`)
+    const imageProblems = copyProblems(`${label}: Copy image`, imageShown, 20000)
+    if (imageProblems.length) problems.push(...imageProblems)
     else if (image !== '1200x630') problems.push(`${label}: Copy image put ${image} on the clipboard, not the 1200x630 card`)
-    const linkCopied = await watchCopied(page, 'copy')
+    const linkAnswer = await watchAnswer(page, 'copy')
     const linkClick = await clickWhenHit(page, '.share-menu[data-side] .share-copy', `${label}: click Copy link`, 10000)
     if (linkClick) problems.push(linkClick)
-    const copied = await linkCopied(10000)
+    const linkShown = await linkAnswer(10000)
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
-    if (!copied) problems.push(`${label}: Copy link did not show "Copied!"`)
-    else if (clip !== expectClipboard) problems.push(`${label}: clipboard ${JSON.stringify(clip)} != ${JSON.stringify(expectClipboard)}`)
+    problems.push(...copyProblems(`${label}: Copy link`, linkShown, 10000, clip, expectClipboard))
   }
   // The copy clicks leave focus on Copy link.
   const from = await page.evaluate(() => document.activeElement?.getAttribute('data-target'))
@@ -2419,18 +2453,29 @@ async function chunkRetryCheck(page, base, levelId) {
     requests.push(route.request().url())
     return requests.length === 1 ? route.abort() : route.continue()
   })
+  // #2053: hold `staleReload`'s check of the page (a no-store fetch of it) until the failed page asks for the chunk
+  // again, or 10 s, so every runner takes the slow nightly's order: a same-page re-fetch first, the reload after it.
+  await page.route((url) => url.pathname === '/', async (route) => {
+    if (route.request().resourceType() === 'fetch') {
+      const until = Date.now() + 10000
+      while (requests.length < 2 && Date.now() < until) await new Promise((r) => setTimeout(r, 100))
+    }
+    return route.continue()
+  })
   let loads = 0
   page.on('load', () => loads++)
   await page.goto(`${base}/?e2e=1`)
   const problems = []
+  // Wait on the reload itself, not on a second request (#2053): `lazyChunk` forgets a failure, so on a slow runner the
+  // failed page's next `loadLevelScene()` can fetch the chunk again before `staleReload` reloads it.
   const deadline = Date.now() + 30000
-  while (requests.length < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 250))
+  while ((loads < 2 || requests.length < 2) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 250))
   if (!requests.length) problems.push('the level chunk was never requested')
-  else if (requests.length === 1) problems.push('the failed level chunk was never fetched again (the page never reloaded)')
+  else if (loads < 2) problems.push(`the page never reloaded after its level chunk failed (${requests.length} request(s), ${loads} page load)`)
+  else if (requests.length === 1) problems.push('the reloaded page never fetched the level chunk again')
   else {
     await page.waitForLoadState('load')
     await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
-    if (loads < 2) problems.push(`the chunk was fetched again without a reload (${loads} page load)`)
     if (!(await startLevelReady(page, levelId))) problems.push(`${NOT_LOADED(levelId)} after its chunk failed once`)
   }
   return { id: 'chunkRetry', level: levelId, requests: requests.length, loads, problems }
@@ -3061,18 +3106,24 @@ async function bloomCheck(page, id) {
 
 /** Level seconds a pacing step (settled steps, `settledSteps.mjs`: the same run on any runner): 0.5 is 120 steps a run. */
 const PACING_STEP = Number(arg('pacing-step', 0.5))
+/** The pacing step's flicker probe (#2035): the scene canvas drawn down to this many pixels, enough to see a region of the grid light up. */
+const FLICKER_PROBE = { width: 96, height: 54 }
 
 /** Pacing (#450): the whole run played (#925: `PLAYER_HITS_PER_SECOND` on what the rider can shoot), sampled once a settled step; `rideRate` 1 rides as at 60 fps, so the rider meets each wave where a player would. */
 async function pacingCheck(page, id) {
   const problems = []
-  const started = await page.evaluate(([lid, seed, step, rate]) => {
+  const started = await page.evaluate(([lid, seed, step, rate, size]) => {
     const s = window.__SC_TEST__
     s.rideRate = 1
     s.holdLevelTime = false
     // Fired from the settled step, not a frame (#1273): every run's hits see the same targets.
     s.autoFire(true, rate, true)
-    const run = { samples: [], end: null, done: false }
+    const run = { samples: [], probes: [], end: null, done: false }
     s.pacingRun = run
+    // The flicker probe (#2035): the scene drawn down after the render of a step's second held frame. A draw reads the whole
+    // canvas back and waits for the GPU (~50 ms a frame on SwiftShader), so once a step: at every held frame the pacing step
+    // took 11% longer. A step samples on a quiet frame at least 3 held frames on, so what it reads was drawn after the step.
+    s.probeScene(size, () => run.stepper?.heldSinceStep === 2)
     run.stepper = window.__SC_STEP_SETTLED__(step, () => {
       // The step deadline below passed (#535): stop where the run is.
       if (run.abort) return false
@@ -3092,6 +3143,7 @@ async function pacingCheck(page, id) {
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
         })
+        run.probes.push({ t: v.levelTime, luma: s.sceneLuma() })
         // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
         s.playerFire()
       } else if (run.samples.length) {
@@ -3102,7 +3154,7 @@ async function pacingCheck(page, id) {
     run.maxScore = s.levels().find((l) => l.id === lid)?.maxScore ?? 0
     s.startLevel(lid, seed)
     return s.frames
-  }, [id, SEED, PACING_STEP, PLAYER_HITS_PER_SECOND])
+  }, [id, SEED, PACING_STEP, PLAYER_HITS_PER_SECOND, FLICKER_PROBE])
   let last = { frames: started, at: Date.now() }
   // A step that never settles (React committing on every held frame, or a level that never registers its waves) would hold
   // until the job's timeout (#535): each step gets FRAME_DEADLINE_MS, the first the level's load (LEVEL_READY_MS) on top.
@@ -3135,12 +3187,16 @@ async function pacingCheck(page, id) {
       break
     }
   }
-  const { samples, end, stepper, score, maxScore, tally } = await page.evaluate(() => window.__SC_TEST__.pacingRun)
+  const { samples, probes, end, stepper, score, maxScore, tally } = await page.evaluate(() => {
+    window.__SC_TEST__.probeScene(null)
+    return window.__SC_TEST__.pacingRun
+  })
   if (!samples.length) return { id: 'pacing', level: id, problems: [...problems, 'no playing frame sampled'], pacing: null, timeline: [] }
   const pacing = pacingMetrics(samples, end)
   pacing.boss = bossFraming(samples, end)
   pacing.bossTail = bossTail(samples, PACING_STEP)
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
+  pacing.flicker = flickerSpikes(probes.filter((p) => p.luma).map(({ t, luma }) => ({ t, ...FLICKER_PROBE, luma: Buffer.from(luma, 'base64') })))
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
   // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
@@ -3157,13 +3213,17 @@ async function pacingCheck(page, id) {
   const placeholder = isPlaceholder(budget) ? pacing : null
   const { fail, warn } = placeholder
     ? { fail: [], warn: [] }
-    : pacingGate(budget, pacingBudgetProblems(id, pacing, budget), bossFramingProblems(pacing.boss, budget))
+    : pacingGate(budget, pacingBudgetProblems(id, pacing, budget), [...bossStandingProblems(id, pacing.boss), ...bossFramingProblems(pacing.boss, budget)])
   if (warn.length) console.log(`     WARN pacing over budget (known, ${budget.knownOver}): ${warn.join('; ')}`)
   problems.push(...fail)
   const challenge = challengeBudget(BUDGETS, id)
   const hard = challengeGate(pacing.challenge, challenge)
   if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)
   problems.push(...hard.fail)
+  // Flicker (#2035, RIDE-KIT rule 8): no region of the screen spikes more than the level's ceiling.
+  const flicker = flickerGate(budget, flickerProblems(id, pacing.flicker, budget))
+  if (flicker.warn.length) console.log(`     WARN flicker over budget (known, ${budget.flickerKnownOver}): ${flicker.warn.join('; ')}`)
+  problems.push(...flicker.fail)
   // Cut the rope bridge (#1417): the model player shoots level 8's two ropes while its pack is aboard and sends riders down.
   const bridge = await page.evaluate(() => window.__SC_TEST__.bridge())
   if (bridge) {
@@ -6455,7 +6515,7 @@ async function run() {
       : r.id === 'night'
         ? ` ${r.level} skyLuma=${r.skyLuma} draws=${r.drawCalls} tris=${r.triangles}${sceneSummary(r.scene)} enemiesOnScreen=${r.enemies?.onScreen ?? '-'} readable=${r.enemies?.readable ?? '-'} largestPx=${r.enemies?.largestPx ?? '-'}${programGrowthSummary(r.programs)}`
       : r.id === 'pacing'
-        ? ` ${r.pacing ? `${pacingSummary(r.level, r.pacing)}; ${challengeSummary(r.pacing.challenge)}` : r.level} (${r.samples ?? 0} steps, ${r.heldFrames ?? 0} held frames)${programGrowthSummary(r.shaders)}`
+        ? ` ${r.pacing ? `${pacingSummary(r.level, r.pacing)}; ${challengeSummary(r.pacing.challenge)}; ${flickerSummary(r.level, r.pacing.flicker, BUDGETS.pacing?.[r.level])}` : r.level} (${r.samples ?? 0} steps, ${r.heldFrames ?? 0} held frames)${programGrowthSummary(r.shaders)}`
       : r.engine
         ? ` title=${r.engine.title} nodes ${r.engine.nodes.join('->')} position ${r.engine.position.map((p) => p.toFixed(1)).join('->')}s` +
           ` sfxNodes ${r.engine.sfxNodes.join('->')} voices ${r.engine.voices ? `peak ${r.engine.voices.peak}/${r.engine.voices.budget} stolen ${r.engine.voices.stolen} dropped ${r.engine.voices.rejected}` : 'none'}` +
@@ -6555,7 +6615,7 @@ function resultsSummary(s) {
   if (!s) return ''
   const board = s.board ? ` board=${s.board.rows}${s.board.rank !== null ? ` #${Number(s.board.rank) + 1}` : ''}` : ' board=none'
   const entry = s.entry ? ` initials=${s.entry.initials}${s.entry.editing ? '(open)' : ''}` : ''
-  return ` results=${s.stars}★ acc=${/^\d+%/.exec(s.rows.accuracy ?? '')?.[0] ?? 'none'} combo=${/\d+x/.exec(s.rows.combo ?? '')?.[0] ?? 'none'}${board}${entry}`
+  return ` results=${s.stars}★ acc=${/^\d+%/.exec(s.rows.accuracy ?? '')?.[0] ?? 'none'} combo=${/\d+x/.exec(s.rows.combo ?? '')?.[0] ?? 'none'}${board}${entry}${s.revealMs !== undefined ? ` reveal=${(s.revealMs / 1000).toFixed(1)}s` : ''}`
 }
 
 /** Largest bullet screen radius (% of canvas height) since load, and the fresh shot's distance from the muzzle tip. */

@@ -69,10 +69,6 @@ export function coilSegmentS(coil: WyrmCoil, i: number): number {
   return coil.to - ((i + 0.5) / WYRM_COIL.segments) * (coil.to - coil.from)
 }
 
-/** Where the heart holds: `heartAhead` of the car, also past the span's end (a late kill), on the frames to the track's end. */
-export function heartS(carS: number): number {
-  return carS + WYRM_COIL.heartAhead
-}
 
 /** One of the coil's frames, between its samples (see `WyrmCoil`). */
 export interface CoilFrame {
@@ -120,11 +116,14 @@ export function coilPoint(out: Point3, f: CoilFrame, angle: number, p: CoilPose)
   return out
 }
 
-/** The heart: `heartIn` to the helix's inner side of the rails and `heartUp` over the car at frame `f`. */
-export function heartPoint(out: Point3, f: CoilFrame): Point3 {
-  const side = WYRM_COIL.heartIn * f.inner
-  out.x = f.cx + side * f.nx
-  out.y = f.cy + f.half + WYRM_COIL.heartUp
-  out.z = f.cz + side * f.nz
+/**
+ * Moves the heart `out` towards `heartAhead` along the rider's unit look `look` from the eye `cam`, over `heartTau` s
+ * (`snap` puts it there): the view's shake on a pulse moves the cavern round it, not the heart with the view.
+ */
+export function heartInView(out: Point3, cam: Point3, look: Point3, dt: number, snap: boolean): Point3 {
+  const k = snap ? 1 : 1 - Math.exp(-dt / WYRM_COIL.heartTau)
+  out.x += (cam.x + look.x * WYRM_COIL.heartAhead - out.x) * k
+  out.y += (cam.y + look.y * WYRM_COIL.heartAhead - out.y) * k
+  out.z += (cam.z + look.z * WYRM_COIL.heartAhead - out.z) * k
   return out
 }

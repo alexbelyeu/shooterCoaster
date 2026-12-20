@@ -172,7 +172,8 @@ export const MAGMA_TITAN: BossSpec = {
 /**
  * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
  * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
- * 20 s at 2 hits a second (#452).
+ * 20 s at 2 hits a second (#452); the stare's and crown's few hits because a player lands one per target per shot (#2046).
+ * Her fall ends the run (#2032).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
@@ -180,11 +181,12 @@ export const MEDUSA: BossSpec = {
   reward: 500,
   weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
     s.phase === 3
-      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 4, score: 0, phase: 3 }
       : s.phase === 2
-        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 5, score: 0, phase: 2 }
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 3, score: 0, phase: 2 }
         : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
   ),
+  endsRun: true,
 }
 
 /** Local frame: +z = nose, +y up; the root is the cabin's centre. */
@@ -199,7 +201,8 @@ export const HELI_LAYOUT = {
 /**
  * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
  * and round the rooftop circuit (#1408): its hp and its hub's lunges (`HUB_LUNGE`) keep it up into the circuit at the pacing
- * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up.
+ * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up. The hub's 18 hp (#2047): the pacing step
+ * lands one hit a 0.5 s step on it, open 5 steps of each 7, so it falls at ~56 s of the 60; at 30 the timer ended the run first.
  */
 export const HELICOPTER: BossSpec = {
   name: 'The Helicopter',
@@ -208,7 +211,7 @@ export const HELICOPTER: BossSpec = {
   weakPoints: [
     { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 3, score: 60, phase: 0 },
     { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
-    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 30, score: 0, phase: 1 },
+    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 18, score: 0, phase: 1 },
   ],
   endsRun: true,
 }
@@ -280,20 +283,23 @@ export const TEMPLE_GUARDIAN: BossSpec = {
 /** Rocks its strikes shake off the cavern roof: a 20-point kill each; the cap is what the server allows. */
 export const WYRM_ROCK = { score: 20, max: 16, radius: 60 } as const
 
-const wyrmCrystal = (i: number): WeakPointSpec => ({ id: `crystal-${i}`, radius: 70, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
+const wyrmCrystal = (i: number): WeakPointSpec => ({ id: `crystal-${i}`, radius: 70, offset: [0, 0, 0], hp: 3, score: 60, phase: 0 })
 
 /**
  * The Mine Wyrm (level 10, #1337): its four back crystals, sunk and shut through each dive (`wyrmMotion.hot.ts`
- * `crystalsShut`, #1059), then the crystal heart in its jaws once it resurfaces. Hp for a fight of 12 s or more at the
- * pacing step's `PLAYER_HITS_PER_SECOND` with a dive shut each hunt, done before the run's 60 s. Its parts are placed
- * every frame along its body (`offset` unused).
+ * `crystalsShut`, #1059), then the crystal heart once it resurfaces (in the Coil, held in front of the rider,
+ * `wyrmCoil.hot.ts` `heartInView`). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a dive
+ * shut each hunt, done before the run's 60 s: the fight's bats take most of the player's shots, so its crystals take 3 and
+ * the heart, alone in front of the car, 12 (#2028: 5 and 9 left it standing at the end of the review). Its fall ends the
+ * run. Its parts are placed every frame along its body (`offset` unused).
  */
 export const MINE_WYRM: BossSpec = {
   name: 'The Mine Wyrm',
   tell: { seconds: 2.5, label: 'Something Hears You!' },
   reward: 500,
-  weakPoints: [0, 1, 2, 3].map(wyrmCrystal).concat({ id: 'heart', radius: 75, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 }),
+  weakPoints: [0, 1, 2, 3].map(wyrmCrystal).concat({ id: 'heart', radius: 75, offset: [0, 0, 0], hp: 12, score: 0, phase: 1 }),
   projectiles: { score: WYRM_ROCK.score, max: WYRM_ROCK.max },
+  endsRun: true,
 }
 
 export const BOSS_SPECS: Record<BossType, BossSpec> = {

@@ -54,7 +54,8 @@ const TORN = 3
 /** One vine segment (+y, length 1 centred on its origin) with a leaf off its side, painted by vertex colour. */
 function segmentGeometry(): THREE.BufferGeometry {
   const stem = new THREE.CylinderGeometry(VINE_RADIUS, VINE_RADIUS, 1, 5, 1, true).toNonIndexed()
-  const leaf = new THREE.PlaneGeometry(LEAF.width, LEAF.length).toNonIndexed().rotateZ(-0.9).translate(LEAF.length * 0.4, 0.2, 0)
+  // A pointed leaf, not a card (#2014)
+  const leaf = new THREE.CircleGeometry(0.5, 4).toNonIndexed().scale(LEAF.width, LEAF.length, 1).rotateZ(-0.9).translate(LEAF.length * 0.4, 0.2, 0)
   for (const [g, c] of [[stem, VINE_BROWN], [leaf, LEAF_GREEN]] as const) {
     const n = g.attributes.position.count
     const colors = new Float32Array(n * 3)

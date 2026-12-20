@@ -39,6 +39,8 @@ export interface TreeTypeConfig {
   canopyColors: (rng: Rng) => string
   canopyGeoFactory: () => THREE.BufferGeometry
   heightRange: [number, number]
+  /** The biome's own shading on the canopy's (flat-shaded, wind-swayed) material, e.g. the jungle's soft leaves (#2014). */
+  canopyShading?: (material: THREE.MeshPhongMaterial) => void
 }
 
 /** How a biome scatters trees over its terrain (see shared/TreeField.tsx). */

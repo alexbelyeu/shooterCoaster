@@ -9,8 +9,9 @@ import type { ArcTable } from '@/track/arcLength'
  * - `radius`: the spiral from the car's path; `axisUp` the car's middle over the rails.
  * - `pitch`: track distance per wrap; `slide`: wraps a second the coils slide back along the rails towards the car.
  * - `girth`: its segments' scale (its hunting body's is 1); `segments` laid evenly along the span.
- * - `heartAhead`: track distance the heart holds ahead of the car, `heartIn` / `heartUp` off the rails to the helix's inner
- *   side and up, so the seat faces it (framed by construction); it keeps that lead past the span's end too, on the frames to the track's end, so the kill stays open for a late finish.
+ * - `heartAhead`: how far along the rider's look the heart holds, following it over `heartTau` s (`heartInView`, #2028), so it
+ *   stays in front of the rider before, through and past the span (a late kill); off the rails' frame it stood at the top
+ *   edge of the view, out of sight most of its window.
  * - `clench`: how much tighter the coils draw on a pulse's tell; `headOut`: its head lies that much wider at the span's end.
  */
 export const WYRM_COIL = {
@@ -21,8 +22,7 @@ export const WYRM_COIL = {
   girth: 0.55,
   segments: 40,
   heartAhead: 230,
-  heartIn: 60,
-  heartUp: 90,
+  heartTau: 0.18,
   clench: 22,
   headOut: 70,
 } as const

@@ -216,7 +216,8 @@ across the hall all counted. These rules come from that playtest; each says how 
    the boss's arrival, one of its weak points is shootable for at least that share of the fight (60% unless the level's
    budget says more). The ride turns round the boss, not away from it, and the run ends on the fight: the finale is the
    climax, never a slow crawl past empty scenery (checked: `pacing.afterBossSecondsMax`, `bossTailProblems`: the run ends
-   at most that long after the boss falls; ~2.5 s is the target).
+   at most that long after the boss falls; ~2.5 s is the target). The fight ends the run, never the timer: a boss the pacing
+   step's player leaves standing fails the level (`bossStandingProblems`, #2033).
 5. **Waves last** (seen in the review): a wave's enemies spread along the stretch they belong to and stay there (on
    walls, perches, slow orbits), so it is a stretch of shooting, not one cluster killed in a one-second burst at its tell.
 6. **Storyboard beats are contracts** (checked in each ride's track test): every beat of a level's storyboard lands
@@ -227,7 +228,8 @@ across the hall all counted. These rules come from that playtest; each says how 
    pixelated sprite edges, and an effect fades before the camera goes into it.
 8. **No flicker** (seen in the review's `flicker` list): a region of the screen that jumps in brightness for one step and
    comes straight back is a light popping, z-fighting or a blinking sprite. Find each spike's cause; explained ones (a
-   muzzle flash, a kill) go in the PR.
+   muzzle flash, a kill) go in the PR. Checked (#2035): the pacing step counts the same spikes on the scene canvas and
+   fails a level with a region over its `budgets.json` `pacing.flickerSpikesMax` (`flickerKnownOver: "#<open issue>"` warns).
 9. **Something to shoot is not something easy to shoot** (checked: budgets.json `challenge`, `challengeMetrics` in
    `e2e/pacingMetric.mjs`, #1058): rules 1 and 2 are cheapest met by a cluster parked in front of the camera, and that
    makes the run easy (Alex, 25 Nov: "perhaps too easy"). Spread, movement and escape keep a run a skill. The model player

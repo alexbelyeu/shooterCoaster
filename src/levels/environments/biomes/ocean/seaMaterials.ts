@@ -87,7 +87,8 @@ export function createCoralMaterial(glow: number): THREE.MeshPhongMaterial {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * ${glow.toFixed(2)};`,
+      /* glsl */ `#include <emissivemap_fragment>
+  totalEmissiveRadiance += vColor.rgb * ${glow.toFixed(2)};`,
     )
   }
   material.customProgramCacheKey = () => `sc-coral-glow-${glow}`
@@ -109,7 +110,7 @@ export function createKelpMaterial(): AnimatedMaterial<THREE.MeshPhongMaterial> 
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aSway;')
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>
+        /* glsl */ `#include <begin_vertex>
   {
     float ph = instanceMatrix[3].x * 0.05 + instanceMatrix[3].z * 0.03;
     float bend = aSway * aSway * 4.0;
@@ -131,7 +132,7 @@ export function createGullMaterial(): AnimatedMaterial<THREE.MeshBasicMaterial> 
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aFlap;')
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>
+        /* glsl */ `#include <begin_vertex>
   {
     float id = float(gl_InstanceID);
     float burst = 0.35 + 0.65 * smoothstep(-0.2, 0.6, sin(uTime * 0.6 + id * 2.3));

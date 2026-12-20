@@ -7,6 +7,7 @@ import { buildMechanicsRide } from '@/track/elements/mechanicsRide'
 import { dropPieceLength, trackGaps, withMechanics } from '@/track/mechanics'
 import { dropHeading, dropPiecePosition } from '@/track/mechanics.hot'
 import { buildDropPieceGeometry, buildMechanicsGeometry } from '@/track/mechanicsGeometry'
+import { stationTint } from '@/track/stationGeometry'
 import { buildRidePlan } from '@/track/rideV2'
 import { planDistance, planStopShare, planTimeAt } from '@/track/rideV2.hot'
 import type { RideMechanic } from '@/types/level'
@@ -191,7 +192,7 @@ overview('overview', table, scene)
   const red: [number, number, number] = [0.85, 0.2, 0.15]
   const yellow: [number, number, number] = [0.95, 0.85, 0.3]
   const rails = buildTrackGeometry(mech.curve, mechTable, dims, 4000, red, yellow, trackGaps(mech.mechanics, mechTable.length, pieceLength))
-  const structures = buildMechanicsGeometry(mech.curve, mechTable, mech.mechanics, dims)!
+  const structures = buildMechanicsGeometry(mech.curve, mechTable, mech.mechanics, dims, stationTint(red, yellow))!
   const structureMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 })
   const pieceGeometry = buildDropPieceGeometry(dims, red, yellow)
   // The breakable jump's rails, their own mesh here (the game merges them into the track's and collapses them, #1498).

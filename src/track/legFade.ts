@@ -12,7 +12,7 @@ export function withLegFade<T extends THREE.Material>(material: T, haze: TowerHa
       .replace('#include <project_vertex>', '#include <project_vertex>\nvScLegY = (modelMatrix * vec4(transformed, 1.0)).y;')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vScLegY;')
-      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      .replace('#include <dithering_fragment>', /* glsl */ `#include <dithering_fragment>
 {
   float scHaze = 1.0 - smoothstep(${haze.y.toFixed(1)}, ${(haze.y + haze.fade).toFixed(1)}, vScLegY);
 #ifdef USE_FOG
