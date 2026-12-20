@@ -22,7 +22,8 @@ import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import type { WeakPointSpec } from './bossModel'
 import { KRAKEN } from './bossSpecs'
 import {
-  KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
+  KRAKEN_ARMS_GEO, KRAKEN_EYE_FACE_GEO, KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT,
+  KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_KEY, KRAKEN_SKIN_MAT,
 } from './krakenAssets'
 import {
   createChain, dragSpan, GRIP, PAD_LOW, RAM, SURFACE, UNDER, type Chain, type HeadFrame, type RamFrame, type Spot, type TentacleFrame,
@@ -81,6 +82,10 @@ const _ramFrom = new THREE.Vector3()
 const _ramTo = new THREE.Vector3()
 /** The eye squashed this flat while it is shut under the sea. */
 const EYE_SHUT_SCALE = 0.15
+/** The skin's camera light while the head is over the rider under the sea, fading as it surfaces (#2123). */
+const UNDER_KEY = 0.9
+/** Its arms (`KRAKEN_ARMS_GEO`) spread from this far out under the head toward the rider, this far under the sea. */
+const SPRAWL = { out: 120, y: -35 } as const
 
 /**
  * Lays tentacle `i`'s segments root-local, rising at (px, pz) and leaning along (dx, dz), and sets its pad on the
@@ -131,7 +136,12 @@ export function layTentacle(
 
 function renderWeakPoint(w: WeakPointSpec) {
   return w.id === 'eye'
-    ? <mesh geometry={KRAKEN_EYE_GEO} material={KRAKEN_EYE_MAT} />
+    ? (
+      <>
+        <mesh geometry={KRAKEN_EYE_GEO} material={KRAKEN_EYE_MAT} />
+        <mesh geometry={KRAKEN_EYE_FACE_GEO} material={KRAKEN_SKIN_MAT} />
+      </>
+    )
     : <mesh geometry={KRAKEN_PAD_GEO} material={KRAKEN_PAD_MAT} />
 }
 
@@ -153,6 +163,7 @@ export default function Kraken(props: BossProps) {
   const segmentsRef = useRef<THREE.InstancedMesh>(null)
   const foamRef = useRef<THREE.InstancedMesh>(null)
   const headRef = useRef<THREE.Group>(null)
+  const armsRef = useRef<THREE.Mesh>(null)
   const whaleRef = useRef<THREE.Mesh>(null)
 
   const foamGeo = useMemo(() => createFoamRingGeometry(), [])
@@ -255,7 +266,8 @@ export default function Kraken(props: BossProps) {
       const segments = segmentsRef.current
       const foamRings = foamRef.current
       const head = headRef.current
-      if (!segments || !foamRings || !head) return
+      const arms = armsRef.current
+      if (!segments || !foamRings || !head || !arms) return
       camera.getWorldPosition(_cam)
       camera.getWorldDirection(_fwd)
       _fwd.y = 0
@@ -459,15 +471,21 @@ export default function Kraken(props: BossProps) {
       const headY = (under ? _under.y : 0) + pose.y
       const tilt = under ? UNDER.tilt * (1 - sim.rise) : 0
       head.visible = headRun.mode === 'up'
+      KRAKEN_SKIN_KEY.value = under ? UNDER_KEY * (1 - sim.rise) : 0
       head.position.set(hx, headY, hz)
       head.rotation.set(tilt, yaw, 0, 'YXZ')
-      foamRings.setMatrixAt(HEAD_FOAM, headRun.mode === 'up' ? _m.makeScale(H.rx * 0.92, 1, H.rx * 0.92).setPosition(hx, 0, hz) : ZERO)
+      arms.visible = head.visible
+      arms.position.set(hx + Math.sin(yaw) * SPRAWL.out, pose.y + SPRAWL.y, hz + Math.cos(yaw) * SPRAWL.out)
+      arms.rotation.y = yaw
+      // No foam ring while the head hangs over the rider under the sea: seen from under it, it washed the view white (#2123).
+      foamRings.setMatrixAt(HEAD_FOAM, headRun.mode === 'up' && !(under && sim.rise === 0) ? _m.makeScale(H.rx * 0.92, 1, H.rx * 0.92).setPosition(hx, 0, hz) : ZERO)
       if (eye) {
         if (eyeAlive) eye.visible = headRun.mode === 'up'
         if (headRun.mode === 'up' && pose.emerge > 0.3) {
           const off = tippedEye(_eyeOff, tilt)
           eye.position.set(hx + Math.sin(yaw) * off.out, headY + off.y, hz + Math.cos(yaw) * off.out)
-          eye.rotation.set(tilt, yaw, 0, 'YXZ')
+          // It watches the rider: tipped down with the head under the sea it looked past them, showing its lid (#2123).
+          eye.lookAt(_cam)
         } else eye.position.set(0, PARKED_Y, 0)
         eye.scale.y = eyeShutNow ? EYE_SHUT_SCALE : 1
         if (eyeAlive) KRAKEN_EYE_MAT.emissiveIntensity = 0.9 + 0.5 * Math.sin(headRun.tau * 6)
@@ -514,6 +532,7 @@ export default function Kraken(props: BossProps) {
       <group ref={headRef}>
         <mesh geometry={KRAKEN_HEAD_GEO} material={KRAKEN_SKIN_MAT} />
       </group>
+      <mesh ref={armsRef} geometry={KRAKEN_ARMS_GEO} material={KRAKEN_SKIN_MAT} />
     </>
   )
   // After the water (renderOrder 0), which writes no depth.

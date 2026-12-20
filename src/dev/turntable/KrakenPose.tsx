@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
 import { layTentacle } from '@/entities/bosses/Kraken'
 import {
-  KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
+  KRAKEN_ARMS_GEO, KRAKEN_EYE_FACE_GEO, KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT, KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT,
 } from '@/entities/bosses/krakenAssets'
 import { createChain, type HeadFrame, type TentacleFrame } from '@/entities/bosses/krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from '@/entities/bosses/bossBodies'
@@ -23,7 +23,8 @@ const TENTACLE_ANGLES = [-2.2, -1.1, Math.PI, 1.1, 2.2]
 export default function KrakenPose() {
   const segmentsRef = useRef<THREE.InstancedMesh>(null)
   const headRef = useRef<THREE.Mesh>(null)
-  const eyeRef = useRef<THREE.Mesh>(null)
+  const eyeRef = useRef<THREE.Group>(null)
+  const armsRef = useRef<THREE.Mesh>(null)
   const pads = useRef<(THREE.Mesh | null)[]>([]).current
   const sim = useMemo(
     () => ({
@@ -36,7 +37,7 @@ export default function KrakenPose() {
 
   useFrame(() => {
     const segments = segmentsRef.current
-    if (!segments || !headRef.current || !eyeRef.current) return
+    if (!segments || !headRef.current || !eyeRef.current || !armsRef.current) return
     const tau = gameTime()
     for (let i = 0; i < TENTACLE_ANGLES.length; i++) {
       const a = TENTACLE_ANGLES[i]
@@ -50,13 +51,18 @@ export default function KrakenPose() {
     const pose = headFrame(sim.head, tau, H.riseS + H.upS, H.sinkS)
     headRef.current.position.y = pose.y
     eyeRef.current.position.set(0, pose.y + H.eyeUp, H.eyeOut)
+    armsRef.current.position.set(0, pose.y - 35, 120)
   })
 
   return (
     <group>
       <instancedMesh ref={segmentsRef} args={[KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT, T.count * T.segments]} frustumCulled={false} />
       <mesh ref={headRef} geometry={KRAKEN_HEAD_GEO} material={KRAKEN_SKIN_MAT} />
-      <mesh ref={eyeRef} geometry={KRAKEN_EYE_GEO} material={KRAKEN_EYE_MAT} />
+      <mesh ref={armsRef} geometry={KRAKEN_ARMS_GEO} material={KRAKEN_SKIN_MAT} />
+      <group ref={eyeRef}>
+        <mesh geometry={KRAKEN_EYE_GEO} material={KRAKEN_EYE_MAT} />
+        <mesh geometry={KRAKEN_EYE_FACE_GEO} material={KRAKEN_SKIN_MAT} />
+      </group>
       {TENTACLE_ANGLES.map((_, i) => (
         <mesh key={i} ref={(m) => void (pads[i] = m)} geometry={KRAKEN_PAD_GEO} material={KRAKEN_PAD_MAT} />
       ))}
