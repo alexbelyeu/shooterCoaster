@@ -2,9 +2,10 @@
  * Ring the Bell (#1368), level 1's shoot-to-trigger set piece, pure: the High Striker beside the lift hill and the
  * fireworks battery its bell fires over the first drop. `HighStriker.tsx` draws and runs it.
  *
- * Each hit on the striker's pad drives the puck a notch up its column, and the puck falls back `FALL_NOTCHES_PER_S`
- * a second; at `RING_NOTCHES` the bell rings. Rung before the crest (`BELL_WINDOW`), the battery fires `SHELL_COUNT`
- * shells over the drop at fixed level times: each rises from the battery to its apex, a bonus target (`BELL_SHELL`,
+ * A hit on the striker's pad swings the mallet and drives the puck a notch up its column; hits while the mallet comes
+ * back up (`STRIKE_GAP_S`) are lost, and the puck falls back `FALL_NOTCHES_PER_S` a second. At `RING_NOTCHES` the bell
+ * rings: a few seconds of steady hitting, never one burst (#2009). Rung before the crest (`BELL_WINDOW`), the battery
+ * fires `SHELL_COUNT` shells over the drop at fixed level times: each rises from the battery to its apex, a bonus target (`BELL_SHELL`,
  * outside `maxScore`) that bursts into fireworks when shot, or at its apex unscored. Not rung, they fizzle on the pad.
  * Times are level seconds; places are world units on the park's ride (`parkTrack.ts`).
  */
@@ -18,10 +19,15 @@ export const STRIKER_PAD_ID = 'striker-pad'
 export const SHELL_ID_PREFIX = 'bell-shell-'
 export const shellId = (i: number) => `${SHELL_ID_PREFIX}${i}`
 
-/** Notches to the bell: at the blaster's 16 shots a second about two seconds of steady fire, misses and the fall included. */
-export const RING_NOTCHES = 20
-/** How fast the puck falls back between hits. */
-export const FALL_NOTCHES_PER_S = 1
+/**
+ * Notches to the bell (#2009): held fire (a strike every `STRIKE_GAP_S`) rings it in 2 s, the pacing gate's model player
+ * (3 hits a second) in about 2.7 s and a weaker one (2 a second) in 4 s: inside the ~5 s the lift keeps the pad in view.
+ */
+export const RING_NOTCHES = 8
+/** How fast the puck slides back between hits. */
+export const FALL_NOTCHES_PER_S = 0.2
+/** The mallet's swing: the least time between two strikes that count, so each is its own jump of the puck. */
+export const STRIKE_GAP_S = 0.25
 /** Level seconds its pad takes hits: the lift hill, from the first sight of it to the crest. */
 export const BELL_WINDOW = { from: 3, until: 12 } as const
 
@@ -76,14 +82,17 @@ export function padOpen(s: StrikerState, t: number): boolean {
   return s.rungAt === null && t >= BELL_WINDOW.from && t < BELL_WINDOW.until
 }
 
-/** A hit on the pad at `t`: a notch up. True when it rings the bell. */
-export function strike(s: StrikerState, t: number): boolean {
-  if (!padOpen(s, t)) return false
+/** What a hit on the pad did: nothing (pad shut, or the mallet still swinging), a notch up, or rang the bell. */
+export type Strike = 'lost' | 'up' | 'rang'
+
+/** A hit on the pad at `t`. */
+export function strike(s: StrikerState, t: number): Strike {
+  if (!padOpen(s, t) || t - s.at < STRIKE_GAP_S) return 'lost'
   s.notches = notchesAt(s, t) + 1
   s.at = t
-  if (s.notches < RING_NOTCHES) return false
+  if (s.notches < RING_NOTCHES) return 'up'
   s.rungAt = t
-  return true
+  return 'rang'
 }
 
 /** The puck's height up the scale, 0 (rest) to 1 (the bell), at `t`. */

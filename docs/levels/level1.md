@@ -45,6 +45,8 @@ Built (#1367): five balloon colours round the wheel in every wave, a call every 
 - **Ring the Bell** (#1368, shot to trigger, 5–15 s): a High Striker beside the lift hill. Hits on its pad drive the
   puck up; ring the bell before the crest and the fireworks battery fires over the first drop, shells rising as
   targets. The first thing a new player does *to* the park.
+  Built (#2009): a strike counts once per mallet swing (0.25 s) and eight notches ring it, so the review's model player
+  (3 hits a second) rings it at 6.1 s after 3 s of the puck climbing in view; 2 hits a second rings it at 7.5 s.
 - **The Hall of Mirrors** (#1369, 15.5–17 s): the tunnel becomes the fair's mirror maze. Balloons hang in it with
   their reflections in the panels; shoot the real one, and a shot reflection shatters its mirror. It fills the run's
   one gap, and it is the only level where you tell a target from its double.
