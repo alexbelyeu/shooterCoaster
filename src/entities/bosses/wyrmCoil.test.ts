@@ -6,7 +6,7 @@ import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
 import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil } from './wyrmCoil'
 import {
   COIL_HEAD, COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, heartInView,
-  keepClear, pulseBetween, pulseTell, type CoilFrame, type CoilPose,
+  pulseBetween, pulseTell, type CoilFrame, type CoilPose,
 } from './wyrmCoil.hot'
 
 const table = withCoil(buildArcTable(createTrackCurve(MINE_LEVEL_TRACK)), MINE_LEVEL_TRACK.coil)
@@ -93,16 +93,10 @@ describe('the Wyrm coil (#1414)', () => {
     expect(worst).toBeLessThan(WYRM_COIL.heartAhead * shake * 0.1)
   })
 
-  it('raises its head behind the heart as it closes, and keeps every segment clear of the eye (#2074)', () => {
-    expect(headDrop(0, -1)).toBeCloseTo(COIL_HEAD.under)
-    expect(headDrop(COIL_HEAD.riseS, -1)).toBe(0)
+  it('raises its head behind the heart as it closes (#2074)', () => {
+    expect(headDrop(0)).toBeCloseTo(COIL_HEAD.under)
+    expect(headDrop(COIL_HEAD.riseS)).toBe(0)
     expect(COIL_HEAD.riseS).toBeLessThan(COIL_RISE.riseS)
-    expect(headDrop(5, COIL_SLACK.seconds)).toBeCloseTo(COIL_SLACK.sink)
-    const eye = { x: 10, y: 20, z: 30 }
-    const near = keepClear({ x: 60, y: 20, z: 30 }, eye)
-    expect(near).toEqual({ x: 10 + WYRM_COIL.clearEye, y: 20, z: 30 })
-    const far = { x: 10, y: 20, z: 30 + WYRM_COIL.clearEye + 1 }
-    expect(keepClear({ ...far }, eye)).toEqual(far)
   })
 
   it('tells before each pulse: the coils clench, then the pulse fires once', () => {

@@ -17,7 +17,7 @@ import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { WYRM_COIL, buildCoil, type WyrmCoil } from './wyrmCoil'
 import {
-  COIL_HEAD, COIL_RISE, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, heartInView, keepClear, pulseBetween,
+  COIL_HEAD, COIL_RISE, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, heartInView, pulseBetween,
   pulseTell, type CoilFrame, type CoilPose,
 } from './wyrmCoil.hot'
 import { MINE_WYRM, WYRM_ROCK } from './bossSpecs'
@@ -221,7 +221,7 @@ export default function MineWyrm(props: BossProps) {
       // Its head behind the heart in front of the rider, the heart in its jaws (#2074); its neck runs back from it, away
       // from the rider, to the spiral at the span's end, and the body spirals back from there.
       _d.copy(_head).addScaledVector(_view, COIL_HEAD.behind)
-      _d.y -= headDrop(sinceCoil, sinceDefeat)
+      _d.y -= fighting ? headDrop(sinceCoil) : pose.down
       const head = headRef.current
       if (head) {
         head.position.copy(_d).sub(root.position)
@@ -230,10 +230,9 @@ export default function MineWyrm(props: BossProps) {
       }
       _d.addScaledVector(_view, NECK * WYRM_COIL.headGirth)
       _c.copy(_d).addScaledVector(_view, 420)
-      _c.y += 60
       coilPoint(_a, coilFrame(sim.frame, coil, coil.to), coilAngle(coil, coil.to, sinceCoil), pose)
-      _b.lerpVectors(_a, _c, 0.35)
-      _b.y += 260
+      _b.copy(_a)
+      _b.y += 300
       _prev.copy(_d)
       const g = WYRM_COIL.girth
       let next = 0
@@ -244,7 +243,8 @@ export default function MineWyrm(props: BossProps) {
           const s = coilSegmentS(coil, j)
           coilPoint(_p, coilFrame(sim.frame, coil, s), coilAngle(coil, s, sinceCoil), pose)
         }
-        keepClear(_p, _cam)
+        // Never nearer the eye than `clearEye`: a coil passing the car filled the view with its plates.
+        if (_p.distanceTo(_cam) < WYRM_COIL.clearEye) _p.sub(_cam).setLength(WYRM_COIL.clearEye).add(_cam)
         _m.lookAt(_prev, _p, UP)
         _q.setFromRotationMatrix(_m)
         _s.set(g, g, Math.max(g, _prev.distanceTo(_p) / (WYRM.segment * 0.95)))

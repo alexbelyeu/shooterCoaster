@@ -67,24 +67,9 @@ export function coilPose(out: CoilPose, sinceCoil: number, sinceDefeat: number, 
   return out
 }
 
-/** How far under its place its head is `sinceCoil` s after it closed: rising behind the heart, then sinking with the slack. */
-export function headDrop(sinceCoil: number, sinceDefeat: number): number {
-  const rise = COIL_HEAD.under * (1 - smooth(clamp01(sinceCoil / COIL_HEAD.riseS)))
-  return rise + (sinceDefeat < 0 ? 0 : COIL_SLACK.sink * smooth(clamp01(sinceDefeat / COIL_SLACK.seconds)))
-}
-
-/** Pushes `p` straight out from the eye `cam` to at least `WYRM_COIL.clearEye` from it. */
-export function keepClear(p: Point3, cam: Point3): Point3 {
-  const dx = p.x - cam.x
-  const dy = p.y - cam.y
-  const dz = p.z - cam.z
-  const d = Math.hypot(dx, dy, dz)
-  if (d >= WYRM_COIL.clearEye || d < 1e-3) return p
-  const k = WYRM_COIL.clearEye / d
-  p.x = cam.x + dx * k
-  p.y = cam.y + dy * k
-  p.z = cam.z + dz * k
-  return p
+/** How far under its place its head is `sinceCoil` s after it closed, rising behind the heart (it sinks with the coil's slack). */
+export function headDrop(sinceCoil: number): number {
+  return COIL_HEAD.under * (1 - smooth(clamp01(sinceCoil / COIL_HEAD.riseS)))
 }
 
 /** The spiral's angle at track distance `s`, sliding back along the rails as it turns. */
