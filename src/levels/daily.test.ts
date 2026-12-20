@@ -3,7 +3,7 @@ import { getAllLevels, getLevelConfig } from './LevelRegistry'
 import type { ScoreEntry } from '@/types/game'
 import {
   DAILY_KEEP_DAYS,
-  DAILY_LEVELS,
+  DAILY_ROTATIONS,
   currentStreak,
   dailyKey,
   dailyLevel,
@@ -31,18 +31,33 @@ describe('daily run', () => {
     expect(dailyLevel(morning)).toBe(dailyLevel('2026-10-31'))
   })
 
-  it('changes the seed every day and rotates through the first three levels', () => {
+  it('changes the seed every day and rotates through the first three levels before 2027', () => {
     const keys = Array.from({ length: 30 }, (_, i) => dailyKey(new Date(Date.UTC(2026, 9, 20 + i))))
     expect(new Set(keys.map(dailySeed)).size).toBe(keys.length)
     const levels = keys.map(dailyLevel)
     for (let i = 1; i < levels.length; i++) expect(levels[i]).not.toBe(levels[i - 1])
-    expect(new Set(levels)).toEqual(new Set(DAILY_LEVELS))
+    expect(new Set(levels)).toEqual(new Set(['level1', 'level2', 'level3']))
   })
 
-  it('only picks levels that exist and open the campaign', () => {
-    const first = getAllLevels().slice(0, DAILY_LEVELS.length).map((l) => l.id)
-    expect([...DAILY_LEVELS]).toEqual(first)
-    for (const id of DAILY_LEVELS) expect(getLevelConfig(id)).toBeDefined()
+  it('keeps the level past days had, so their boards and ghosts stay valid', () => {
+    const past = { '2026-10-31': 'level1', '2026-11-01': 'level2', '2026-11-23': 'level3', '2026-12-20': 'level3', '2026-12-31': 'level2' }
+    for (const [key, level] of Object.entries(past)) expect(dailyLevel(key), key).toBe(level)
+  })
+
+  it('rotates every world in campaign order from 2027, none twice in ten days', () => {
+    const ids = getAllLevels().map((l) => l.id)
+    const keys = Array.from({ length: 365 }, (_, i) => dailyKey(new Date(Date.UTC(2027, 0, 1 + i))))
+    const levels = keys.map(dailyLevel)
+    expect(levels.slice(0, ids.length)).toEqual(ids)
+    for (let i = 0; i + ids.length <= levels.length; i++) expect(new Set(levels.slice(i, i + ids.length)).size).toBe(ids.length)
+  })
+
+  it('covers every shipped world in its latest rotation, which only ever adds days after the last', () => {
+    // A world added to the registry needs a new rotation from a day after its deploy (and the same in api/_lib/daily.ts).
+    expect(DAILY_ROTATIONS[DAILY_ROTATIONS.length - 1].worlds).toBe(getAllLevels().length)
+    for (let i = 1; i < DAILY_ROTATIONS.length; i++) expect(DAILY_ROTATIONS[i].from > DAILY_ROTATIONS[i - 1].from).toBe(true)
+    for (const r of DAILY_ROTATIONS) expect(r.worlds).toBeLessThanOrEqual(getAllLevels().length)
+    for (const key of ['2026-12-31', '2027-01-01', '2030-06-15']) expect(getLevelConfig(dailyLevel(key))).toBeDefined()
   })
 })
 

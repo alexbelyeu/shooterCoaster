@@ -1,9 +1,18 @@
 /** Daily Run: one seeded run per UTC day, so every player shares it. */
 import { hashString } from '@/utils/rng'
 import type { ScoreEntry } from '@/types/game'
+import { getAllLevels } from './LevelRegistry'
 
-/** The levels the daily rotates through: the first three, so a new visitor can play it (campaign locks stay). */
-export const DAILY_LEVELS = ['level1', 'level2', 'level3'] as const
+/**
+ * The daily's rotations, oldest first: from `from` (a UTC day key) on, day by day through the registry's first `worlds`
+ * levels in campaign order, starting at the first. Past days keep their level, so their boards and ghosts stay valid
+ * (#2125): when a world ships, add an entry dated after its deploy instead of changing one, and the same one in
+ * api/_lib/daily.ts. The first entry is the original levels 1–3 rotation by day number since the epoch.
+ */
+export const DAILY_ROTATIONS: readonly { from: string; worlds: number }[] = [
+  { from: '1970-01-01', worlds: 3 },
+  { from: '2027-01-01', worlds: 10 },
+]
 
 /** Daily bests older than this many days are dropped on save. */
 export const DAILY_KEEP_DAYS = 30
@@ -37,8 +46,12 @@ export function dailySeed(date: Date | string): number {
   return hashString(`daily-${keyOf(date)}`)
 }
 
-export function dailyLevel(date: Date | string): (typeof DAILY_LEVELS)[number] {
-  return DAILY_LEVELS[dayNumber(keyOf(date)) % DAILY_LEVELS.length]
+/** The day's level: any world, campaign-locked or not, and never one that repeats within its rotation's length. */
+export function dailyLevel(date: Date | string): string {
+  const day = dayNumber(keyOf(date))
+  let rotation = DAILY_ROTATIONS[0]
+  for (const r of DAILY_ROTATIONS) if (dayNumber(r.from) <= day) rotation = r
+  return getAllLevels()[(day - dayNumber(rotation.from)) % rotation.worlds].id
 }
 
 /**
