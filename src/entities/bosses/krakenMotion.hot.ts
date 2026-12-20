@@ -77,19 +77,17 @@ export function padShut(tau: number, sinkAt: number, seed: number): boolean {
 }
 
 /**
- * How far an arm stands lowered (world units) for its pad to sit `PAD_LOW.ndc` up the view, given where its spot's waterline
- * (`waterY`) and its pad at full height (`topY`) project, in NDC y; 0 when the pad is low enough or either is off the view.
+ * How far an arm stands lowered (in arm lengths, off its `emerge`) `dt` s after `drop`: moving at `PAD_LOW.rate` toward
+ * where its pad sits `PAD_LOW.ndc` up the view, given where its spot's waterline (`waterY`) and its pad at full height
+ * (`topY`) project, in NDC y (none when the pad is low enough).
  */
-export function padDrop(waterY: number, topY: number): number {
-  if (topY <= PAD_LOW.ndc || topY <= waterY) return 0
-  return PAD_LOW.top * Math.min(PAD_LOW.maxDrop, (topY - PAD_LOW.ndc) / (topY - waterY))
+export function padDrop(drop: number, waterY: number, topY: number, dt: number): number {
+  const want = topY > PAD_LOW.ndc && topY > waterY ? (PAD_LOW.top / ARM_LENGTH) * Math.min(PAD_LOW.maxDrop, (topY - PAD_LOW.ndc) / (topY - waterY)) : 0
+  const step = PAD_LOW.rate * dt
+  return drop + Math.max(-step, Math.min(step, want - drop))
 }
 
-/** `current` moved toward `target` by at most `PAD_LOW.rate × dt`. */
-export function easeDrop(current: number, target: number, dt: number): number {
-  const step = PAD_LOW.rate * dt
-  return current + Math.max(-step, Math.min(step, target - current))
-}
+const ARM_LENGTH = KRAKEN_TENTACLE.segments * KRAKEN_TENTACLE.segLen
 
 export function segmentRadius(k: number): number {
   const T = KRAKEN_TENTACLE

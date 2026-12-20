@@ -106,13 +106,13 @@ export const GRIP = {
  * An arm stands lower in the water while its pad would stand high in the rider's view (#2031): on the run in to the
  * Maelstrom the rider rides low and looks down at the sea, and a pad at its full `top` over the water sat above the aim.
  * It sinks until the pad is `ndc` up the view (NDC y, under the review's central 0.6), by at most `maxDrop` of `top`,
- * moving `rate` world units a second.
+ * moving `rate` arm lengths a second.
  */
 export const PAD_LOW = {
   top: KRAKEN_TENTACLE.segLen * (KRAKEN_TENTACLE.padSegment + 0.55),
   ndc: 0.5,
   maxDrop: 0.5,
-  rate: 260,
+  rate: 0.75,
 } as const
 
 export const UNDER = { reach: 400, lead: 200, eyeY: -4, tilt: 0.9, openS: 2.6, shutS: 0.4 } as const

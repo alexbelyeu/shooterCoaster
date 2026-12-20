@@ -29,7 +29,7 @@ import {
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, behind, dragAlong, easeDrop, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
+  armsLetGo, behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
   segmentRadius, slamImpactBetween, spotAt, tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -61,7 +61,7 @@ interface Run {
   sinkS: number
   wait: number
   spot: Spot
-  /** How far it stands lowered so its pad stays in the aim (#2031). */
+  /** Arm lengths it stands lowered so its pad stays in the aim (#2031). */
   drop: number
 }
 
@@ -381,12 +381,10 @@ export default function Kraken(props: BossProps) {
         const f = tentacleFrame(sim.tentacle, run.tau, run.sinkAt, i)
         // Where its waterline and its pad at full height fall in the view: on the run in to the Maelstrom the pad stood
         // over the aim, so the arm stands lower in the water (#2031).
-        _p.set(run.spot.x, root.position.y, run.spot.z).project(camera)
-        const waterY = _p.y
-        const waterInView = _p.z < 1
-        _p.set(run.spot.x, root.position.y + PAD_LOW.top, run.spot.z).project(camera)
-        run.drop = easeDrop(run.drop, waterInView && _p.z < 1 ? padDrop(waterY, _p.y) : 0, dt)
-        const chain = layChain(sim.chain, f.emerge - run.drop / (T.segments * T.segLen), f.bend)
+        const waterY = _p.set(run.spot.x, 0, run.spot.z).project(camera).y
+        _p.set(run.spot.x, PAD_LOW.top, run.spot.z).project(camera)
+        run.drop = padDrop(run.drop, waterY, _p.z < 1 ? _p.y : 0, dt)
+        const chain = layChain(sim.chain, f.emerge - run.drop, f.bend)
         const cy = Math.cos(f.yaw)
         const sy = Math.sin(f.yaw)
         const dx = run.spot.outX * cy - run.spot.outZ * sy
