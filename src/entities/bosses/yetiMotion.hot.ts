@@ -58,9 +58,10 @@ export const YETI_RISE = {
  * valley as a boss, and `wade` (world units) deep so its resting fists stand ~350 over the snow it stands on. Deeper, a
  * crest between it and the rider hid them; shallower, its raised fists went over the top of the frame. On a ridge over
  * the valley its feet stand no higher than `underEye` under the rider's eye as it rises: feet at the eye, its raised
- * fists stood over 0.6 of the way up the frame.
+ * fists stood over 0.6 of the way up the frame, and at 160 under it the ridges it picked held it under 470 px tall; at 260
+ * it stands ~320–540 px (the Titan and the Medusa reach 540, the full frame).
  */
-export const YETI_STAND = { scale: 1.4, wade: 220, underEye: 160 } as const
+export const YETI_STAND = { scale: 1.4, wade: 220, underEye: 260 } as const
 
 /** Holds a ridge until the rider is about to pass it, loses sight of it (`unseenS`) or `holdS` is up, then lopes to the next. */
 export const YETI_ROAM = {
