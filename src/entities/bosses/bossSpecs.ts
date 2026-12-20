@@ -172,7 +172,8 @@ export const MAGMA_TITAN: BossSpec = {
 /**
  * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
  * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
- * 20 s at 2 hits a second (#452). Her fall ends the run (#2032).
+ * 20 s at 2 hits a second (#452); the stare's and crown's few hits because a player lands one per target per shot (#2046).
+ * Her fall ends the run (#2032).
  */
 export const MEDUSA: BossSpec = {
   name: 'Medusa',
@@ -180,9 +181,9 @@ export const MEDUSA: BossSpec = {
   reward: 500,
   weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
     s.phase === 3
-      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 6, score: 0, phase: 3 }
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 4, score: 0, phase: 3 }
       : s.phase === 2
-        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 5, score: 0, phase: 2 }
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 3, score: 0, phase: 2 }
         : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
   ),
   endsRun: true,

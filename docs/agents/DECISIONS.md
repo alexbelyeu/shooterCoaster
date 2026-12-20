@@ -4737,3 +4737,109 @@ cutting ocean's 0.6 KB would mean dropping cues from its set.
 
 **Consequences:** +2 KB total ceiling for a P1 audio feature that ships in every world. Gym and ocean are now full again
 (50.1 / 51, 26.6 / 27): the next set piece in either gets a trim issue before another raise.
+
+## 2026-12-19 — Boss defeat cue 2.5 dB lower in every world (Sound designer, #1978)
+
+**Context:** Level 1's boss mix held its short-term max at −12.9 LUFS (target −15…−13) in the 3 s after the defeat, where the
+defeat cue, the score's sting and the kills all land. Each world's defeat is baked peak-normalised (`bake.ts`), so trimming a
+part inside the cue (its crash, its brass) changed nothing: only the catalog level moves it.
+**Decision:** `ARCADE_SOUNDS.bossDefeat` goes from −10 to −12.5 dB (`src/audio/sfxDesign.ts`), for every world. The score's
+sting carries the moment a bar later; the cue is the impact under it.
+**Consequences:** level 1's boss mix measures −13.2 LUFS short-term max. Other worlds' boss mixes only get quieter at the
+defeat; raise it back per world only with a render that shows the sting still clear of −13.
+
+## 2026-12-19 — world-mine 29 → 30 KB for the Ghost Shift (Director, #1982)
+
+**Context:** PR #1817 (the Ghost Shift, #1411) measures world-mine 30058 B gz against 29 KB, 362 B over. #1951 sized mine 29
+from main's 26.3 KB, but main's mine grew to 27.2 KB with the Mine Wyrm (#1718) before the shift landed. The builder already
+cut 222 B (stamp lift into the shader, `/* glsl */`-tagged snippets, `tAtDistance` reuse); what remains is the feature itself
+(the ore stamp alone is ~0.45 KB), and shared JS (527.8 / 528) has no room to move code into.
+
+**Decision:** `worldChunkGzipKB.mine` 29 → 30, `jsTotalGzipKB` 825 → 826 (the sum). Keeping the whole shift, ore stamp included,
+over cutting a machine from a finished P-level set piece.
+
+**Consequences:** Mine has ~0.6 KB left after #1817. This is the mine chunk's fourth raise for the same level (25 → 28 → 29 → 30):
+the next mine set piece that doesn't fit gets a trim issue first, not another raise.
+
+## 2026-12-19 — world-mine stays at 30 KB; the mine floor fits by trimming (Director, #1988)
+
+**Context:** PR #1989 (#1840, level 10's dressed floor) measures world-mine 31.1 KB gz against 30, ~1.1 KB over, and asked
+for 30 → 32. The same day #1982 raised mine 29 → 30 for the Ghost Shift and said the next mine set piece that doesn't fit
+gets a trim first, not another raise (it would be the fifth: 25 → 28 → 29 → 30). The floor is dressing, not a mechanic, and
+its new pure module alone is ~1.4 KB gz.
+
+**Decision:** Refused. `worldChunkGzipKB.mine` stays 30 and `jsTotalGzipKB` 826. #1989 fits under 30 KB itself, in this
+order: tighten `mineFloor.ts` (table-driven placement, fewer distinct piece kinds, shared helpers with `mineLayout`);
+trim existing mine-chunk code it touches (duplicate GLSL snippets, dead branches, the #1825 pure stamp/cart rules once
+merged); only then drop parts (puddles and heaps ~0.6 KB, then the floor material ~0.3 KB). Relief and the beam-instanced
+rails, timbers and rubble are the parts to keep.
+
+**Consequences:** The mine chunk's room is now earned by trims. Any later level 10 build issue whose PR doesn't fit carries
+its own trim in the same PR; the Director raises mine again only with a measured trim already on `main`.
+
+## 2026-12-19 — world-mine 30 → 31 KB for level 10's floor, after its trims (Director, #1991)
+
+**Context:** #1988 refused a raise and asked #1989 (#1840) to fit by trimming. The builder trimmed 227 B on the branch
+(one dispose loop in `Features.tsx`, the shell cull removed, dressing sited on a grid) and measured trims that didn't pay
+(shared `onBeforeCompile` helper +13 B, terser unsafe flags −51 B over the whole build). It is still 535 B over: main's mine
+chunk grew ~0.6 KB with #1825 after the first estimate. Relief alone fits but doesn't show in the level 10 shot, so it
+wouldn't meet #1840. Funding the floor from Mine Wyrm, `mineEnemyAssets` or the score would cut play for dressing.
+
+**Decision:** Raised. `worldChunkGzipKB.mine` 30 → 31, `jsTotalGzipKB` 826 → 827 (the sum); shared JS stays 528. The trim
+#1988 required was done and measured in the same PR, which is the condition it set for later level 10 work.
+
+**Consequences:** This is the mine chunk's fifth raise (25 → 28 → 29 → 30 → 31) and its last for M4. #1989 leaves ~0.2 KB.
+Any further mine work that doesn't fit funds itself from mine code in the same PR, or drops parts; the Director won't
+raise mine again before M5.
+
+## 2026-12-19 — The Big Screen's feed goes to a drone the rider can't see; the review counts it on air (Builder, #2008)
+
+**Context:** the review reported the Big Screen live for 0.0 s. Two causes: the review renders at `--quality low`, which
+shows the still card by design (#1409), and on medium the model player shot each feed drone within about a second of it
+going on air (2.5 s live in 23–29 s, cut by kills).
+**Decision:** the feed takes the nearest drone the rider can't see (outside the view's diagonal cone, widened by its
+body; `bigScreen.hot.ts` `riderSees`), on any side of the car (a passed drone films the car's tail), one in view only when none is hidden, and one hiding the screen last; after `HOLD_SECONDS` a drone that comes into view
+gives way to a hidden one. Shooting it, once it is in view, still cuts to static. The review's `big screen:` live
+seconds count the feed on air with the screen in view (`bigScreen().onAir`), the same on every tier; its feed
+pictures are still 0 on low.
+**Consequences:** a filming drone behind the car is allowed (it was not before). Restoring "only drones ahead" brings
+the kills back to the feed. The low tier still draws no feed.
+
+## 2026-12-19 — New pacing budget: afterBossSecondsMax per level (Builder, #2010)
+
+**Context:** RIDE-KIT rule 4 says the run ends on the fight, and the ride review measured the run after the boss falls
+(`bossTail`), but nothing gated it: on 19 Dec level 1 ran 4.9 s past its boss's kill, level 2 4.5–5.0 s, level 6 4.4 s.
+**Decision:** `budgets.json` `pacing.<level>.afterBossSecondsMax`: the smoke's `pacing` step fails a level whose run goes on
+longer than that after the boss falls (`bossTailProblems` in `e2e/pacingMetric.mjs`, under the entry's `knownOver` like the
+gap and share). Set at the higher of the nightly pacing step and the ride review on main, rounded up to the next 0.5 s
+(a ratchet, not a raise); level 10's boss is never beaten by the model player in either, so it takes the loosest measured
+value, 5 s. A boss left standing passes this gate: whether it can be beaten is the framing and challenge gates' job.
+**Consequences:** ~2.5 s is the target. A level issue that shortens its ending lowers its own value in the same PR; raising one
+is the Director's (hard rule 6).
+
+## 2026-12-20 — Level 7's Big Screen grows from its mount, and its lens sees past the towers (Builder, #2019)
+
+**Context:** The Big Screen was on air for most of 23–29 s but read as nothing: 168 × 94.5 at 900–1300 out, its lower
+part behind the street's far towers and the wave banner, and the feed's picture was mostly a tower's wall, because the
+drone on air (picked for range and for being out of the rider's view) seldom had a clear line to the car.
+**Decision:** The screen is 1.75× (294 × 165.4), grown from its mount: its east end stays at the tower's north wall and its
+foot at 233 up, so it grows outward and upward (its centre moves; the mount does not). The feed camera's near plane sits
+`FEED_CLEAR` (40) short of the car instead of testing the drones' sightlines against the towers: a long lens looking past
+the towers gives the same picture of the car as a clear one, and it costs one line and no tower list in the feed's rules.
+The lens frames 9 units round the car (was 26), its narrowest field of view 3° (was 8°).
+**Consequences:** From about 27 s the screen's top half shows above the "Grid Down!" banner with the car on its rails in the
+picture. At 24–27 s it is still under the wave banner ("Spotted!") in the review: moving the screen higher, or the banner,
+is the Director's call (follow-up issue). Feed cost unchanged (192 × 108, 15 fps).
+
+## 2026-12-20 — world-jungle 32 → 33 KB for level 8's foliage; jungle's last raise for M4 (Director, #2041)
+
+**Context:** #2014 (PR #2042) makes level 8's foliage read as leaves (sun/shade leaf shader, the ferns' leaflet cut,
+wrapped normals, the creeper restyle). main's jungle chunk is 31.9 KB of 32; the PR adds ~0.9 KB gz after its own trim
+(+1.2 → +0.9 by normal-wrapping the existing props instead of rebuilding geometry; level 8 triangles unchanged). The
+offered cut, the leaf grain (~0.25 KB), would still leave the chunk over 32, so it doesn't avoid a raise.
+
+**Decision:** Raised. `worldChunkGzipKB.jungle` 32 → 33, `jsTotalGzipKB` 827 → 828 (the sum); shared JS stays 528. The PR
+keeps all its parts, grain included (~32.8 of 33). Same rule as mine in #1991: the trim was done and measured first.
+
+**Consequences:** Fourth jungle raise (27 → 29 → 32 → 33) and its last for M4, ~0.2 KB left. Later jungle work that
+doesn't fit funds itself from jungle code in the same PR, or drops parts; the Director won't raise jungle again before M5.
