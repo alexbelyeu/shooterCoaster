@@ -8,14 +8,13 @@ import { defineHook } from './defineHook'
  * `ringTheBell.test.ts` pins them equal). */
 const STRIKER_PAD_ID = 'striker-pad'
 const SHELL_ID_PREFIX = 'bell-shell-'
-const RING_NOTCHES = 20
 
 declare module '../e2eHook' {
   interface SCTestApi {
     /** Level 1's High Striker: null unless mounted (the day ride); the puck, the bell, its shells, and what is on screen now. */
     striker: () => E2EStriker | null
-    /** Hit the striker's pad through processHit (no accuracy counted) until the bell rings; false when the pad isn't up (outside its window, or rung). */
-    ringBell: () => boolean
+    /** Hit the striker's pad once through processHit (no accuracy counted), as a bullet would; false when the pad isn't up (outside its window, or rung). */
+    strikePad: () => boolean
     /** Hit a shell in flight through processHit, as a bullet would; false when none is up. */
     shootShell: () => boolean
   }
@@ -55,13 +54,10 @@ function readStriker(): E2EStriker | null {
 export default defineHook({
   install: () => ({
     striker: readStriker,
-    ringBell: () => {
-      for (let i = 0; i <= RING_NOTCHES; i++) {
-        const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)
-        if (!pad) return i > 0 // the ringing hit takes the pad down
-        processHit(pad, false)
-      }
-      return false
+    strikePad: () => {
+      const pad = getCollisionTargets().find((t) => t.id === STRIKER_PAD_ID)
+      if (pad) processHit(pad, false)
+      return !!pad
     },
     shootShell: () => {
       const shell = getCollisionTargets().find((t) => t.id.startsWith(SHELL_ID_PREFIX))

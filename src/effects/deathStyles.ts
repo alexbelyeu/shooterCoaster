@@ -322,6 +322,15 @@ export const LAVA_CHUNKS = (count: number) =>
 export const LAVA_SPARKS = (count: number) =>
   layer({ shape: 'spark', count, colors: ['#ff6a10', '#ffb030', '#ff3a08', '#fff0c0'], glow: 3.5, speed: [30, 130], up: 60, drag: 1.4, gravity: 120, size: 2.6, hold: 0.2 })
 
+/** The High Striker's bell rung (#2009): a brass flash and a ring of sparks at the bell, seen from the lift. */
+export const BELL_RING_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'spark', count: 24, colors: ['#fff4c0', '#ffd24a', '#e0a010'], glow: 5, speed: [60, 140], drag: 3, size: 2.2 }),
+    layer({ shape: 'mote', count: 10, colors: ['#ffe680', '#fff4c0'], glow: 3, speed: [10, 40], drag: 2, size: 5, hold: 0.3 }),
+  ],
+  lifetime: 1.2, scale: 2, lift: 0, flash: 7, flashColor: '#ffd75a', sound: 'snap',
+}
+
 /** Ring the Bell's shells left unlit (#1368): the bell not rung, each fizzles on the battery in a grey puff and a few sparks. */
 export const SHELL_FIZZLE_DEATH_STYLE: DeathStyle = {
   layers: [
