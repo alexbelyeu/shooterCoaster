@@ -102,6 +102,7 @@ import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
 import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
+import { flickerGate, flickerProblems, flickerSpikes, flickerSummary } from '../scripts/flicker.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
@@ -3061,18 +3062,24 @@ async function bloomCheck(page, id) {
 
 /** Level seconds a pacing step (settled steps, `settledSteps.mjs`: the same run on any runner): 0.5 is 120 steps a run. */
 const PACING_STEP = Number(arg('pacing-step', 0.5))
+/** The pacing step's flicker probe (#2035): the scene canvas drawn down to this many pixels, enough to see a region of the grid light up. */
+const FLICKER_PROBE = { width: 96, height: 54 }
 
 /** Pacing (#450): the whole run played (#925: `PLAYER_HITS_PER_SECOND` on what the rider can shoot), sampled once a settled step; `rideRate` 1 rides as at 60 fps, so the rider meets each wave where a player would. */
 async function pacingCheck(page, id) {
   const problems = []
-  const started = await page.evaluate(([lid, seed, step, rate]) => {
+  const started = await page.evaluate(([lid, seed, step, rate, size]) => {
     const s = window.__SC_TEST__
     s.rideRate = 1
     s.holdLevelTime = false
     // Fired from the settled step, not a frame (#1273): every run's hits see the same targets.
     s.autoFire(true, rate, true)
-    const run = { samples: [], end: null, done: false }
+    const run = { samples: [], probes: [], end: null, done: false }
     s.pacingRun = run
+    // The flicker probe (#2035): the scene drawn down after the render of a step's second held frame. A draw reads the whole
+    // canvas back and waits for the GPU (~50 ms a frame on SwiftShader), so once a step: at every held frame the pacing step
+    // took 11% longer. A step samples on a quiet frame at least 3 held frames on, so what it reads was drawn after the step.
+    s.probeScene(size, () => run.stepper?.heldSinceStep === 2)
     run.stepper = window.__SC_STEP_SETTLED__(step, () => {
       // The step deadline below passed (#535): stop where the run is.
       if (run.abort) return false
@@ -3092,6 +3099,7 @@ async function pacingCheck(page, id) {
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
         })
+        run.probes.push({ t: v.levelTime, luma: s.sceneLuma() })
         // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
         s.playerFire()
       } else if (run.samples.length) {
@@ -3102,7 +3110,7 @@ async function pacingCheck(page, id) {
     run.maxScore = s.levels().find((l) => l.id === lid)?.maxScore ?? 0
     s.startLevel(lid, seed)
     return s.frames
-  }, [id, SEED, PACING_STEP, PLAYER_HITS_PER_SECOND])
+  }, [id, SEED, PACING_STEP, PLAYER_HITS_PER_SECOND, FLICKER_PROBE])
   let last = { frames: started, at: Date.now() }
   // A step that never settles (React committing on every held frame, or a level that never registers its waves) would hold
   // until the job's timeout (#535): each step gets FRAME_DEADLINE_MS, the first the level's load (LEVEL_READY_MS) on top.
@@ -3135,12 +3143,16 @@ async function pacingCheck(page, id) {
       break
     }
   }
-  const { samples, end, stepper, score, maxScore, tally } = await page.evaluate(() => window.__SC_TEST__.pacingRun)
+  const { samples, probes, end, stepper, score, maxScore, tally } = await page.evaluate(() => {
+    window.__SC_TEST__.probeScene(null)
+    return window.__SC_TEST__.pacingRun
+  })
   if (!samples.length) return { id: 'pacing', level: id, problems: [...problems, 'no playing frame sampled'], pacing: null, timeline: [] }
   const pacing = pacingMetrics(samples, end)
   pacing.boss = bossFraming(samples, end)
   pacing.bossTail = bossTail(samples, PACING_STEP)
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
+  pacing.flicker = flickerSpikes(probes.filter((p) => p.luma).map(({ t, luma }) => ({ t, ...FLICKER_PROBE, luma: Buffer.from(luma, 'base64') })))
   const shaders = await programsAfterWarmup(page)
   gatePrograms(problems, shaders)
   // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
@@ -3164,6 +3176,10 @@ async function pacingCheck(page, id) {
   const hard = challengeGate(pacing.challenge, challenge)
   if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)
   problems.push(...hard.fail)
+  // Flicker (#2035, RIDE-KIT rule 8): no region of the screen spikes more than the level's ceiling.
+  const flicker = flickerGate(budget, flickerProblems(id, pacing.flicker, budget))
+  if (flicker.warn.length) console.log(`     WARN flicker over budget (known, ${budget.flickerKnownOver}): ${flicker.warn.join('; ')}`)
+  problems.push(...flicker.fail)
   // Cut the rope bridge (#1417): the model player shoots level 8's two ropes while its pack is aboard and sends riders down.
   const bridge = await page.evaluate(() => window.__SC_TEST__.bridge())
   if (bridge) {
@@ -6455,7 +6471,7 @@ async function run() {
       : r.id === 'night'
         ? ` ${r.level} skyLuma=${r.skyLuma} draws=${r.drawCalls} tris=${r.triangles}${sceneSummary(r.scene)} enemiesOnScreen=${r.enemies?.onScreen ?? '-'} readable=${r.enemies?.readable ?? '-'} largestPx=${r.enemies?.largestPx ?? '-'}${programGrowthSummary(r.programs)}`
       : r.id === 'pacing'
-        ? ` ${r.pacing ? `${pacingSummary(r.level, r.pacing)}; ${challengeSummary(r.pacing.challenge)}` : r.level} (${r.samples ?? 0} steps, ${r.heldFrames ?? 0} held frames)${programGrowthSummary(r.shaders)}`
+        ? ` ${r.pacing ? `${pacingSummary(r.level, r.pacing)}; ${challengeSummary(r.pacing.challenge)}; ${flickerSummary(r.level, r.pacing.flicker, BUDGETS.pacing?.[r.level])}` : r.level} (${r.samples ?? 0} steps, ${r.heldFrames ?? 0} held frames)${programGrowthSummary(r.shaders)}`
       : r.engine
         ? ` title=${r.engine.title} nodes ${r.engine.nodes.join('->')} position ${r.engine.position.map((p) => p.toFixed(1)).join('->')}s` +
           ` sfxNodes ${r.engine.sfxNodes.join('->')} voices ${r.engine.voices ? `peak ${r.engine.voices.peak}/${r.engine.voices.budget} stolen ${r.engine.voices.stolen} dropped ${r.engine.voices.rejected}` : 'none'}` +
