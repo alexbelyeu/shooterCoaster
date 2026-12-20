@@ -380,3 +380,18 @@ export function challengeGate(c, budget) {
   }
   return budget.knownOver ? { fail: [], warn: problems } : { fail: problems, warn: [] }
 }
+
+/**
+ * The run's score by where it came from (#1746, #2011): `scoreBy`'s sources, largest first, and `other` for what none
+ * of them tallied (absent when every point is named, as it should be: a nonzero `other` is a source the e2e hook misses).
+ */
+export function scoreBySource(score, scoreBy) {
+  // A source back at 0 (`kills mid-pop` once every pop has ended) is left out.
+  const by = Object.entries(scoreBy).filter(([, v]) => v !== 0).sort((a, b) => b[1] - a[1])
+  const other = Math.round(score - by.reduce((n, [, v]) => n + v, 0))
+  if (other !== 0) by.push(['other', other])
+  return by
+}
+
+/** `scoreBySource` as the review prints it: `score 1200: kills 800, combo 400`. */
+export const scoreBySummary = (score, scoreBy) => `score ${score}: ${scoreBySource(score, scoreBy).map(([k, v]) => `${k} ${v}`).join(', ')}`
