@@ -53,6 +53,34 @@ export function flickerSpikes(probes, grid = FLICKER_GRID) {
   return [...found.values()].sort((a, b) => b.count - a.count)
 }
 
+/**
+ * Regions over the level's `budgets.json` `pacing.flickerSpikesMax` (#2035, RIDE-KIT rule 8), each named with its first three
+ * spike times. A level without a ceiling has nothing to fail.
+ * @param {ReturnType<typeof flickerSpikes>} spikes
+ * @param {{ flickerSpikesMax?: number } | undefined} budget
+ */
+export function flickerProblems(level, spikes, budget) {
+  const max = budget?.flickerSpikesMax
+  if (max == null) return []
+  return spikes
+    .filter((s) => s.count > max)
+    .map((s) => `${level} flicker: ${s.region} ${s.count} spikes over budget ${max} (at ${s.times.slice(0, 3).map((t) => `${t} s`).join(', ')})`)
+}
+
+/** `flickerKnownOver: "#<open issue>"` (its own key, so it never excuses a pacing ceiling) warns until that issue lands. */
+export function flickerGate(budget, problems) {
+  return budget?.flickerKnownOver ? { fail: [], warn: problems } : { fail: problems, warn: [] }
+}
+
+/** The pacing step's line: the worst region and the ceiling, `level3 flicker: worst low-mid 4/8 6 spikes (first at 12.5 s), ceiling 9`. */
+export function flickerSummary(level, spikes, budget) {
+  const worst = spikes[0]
+  const ceiling = budget?.flickerSpikesMax != null ? `, ceiling ${budget.flickerSpikesMax}` : ''
+  return worst
+    ? `${level} flicker: worst ${worst.region} ${worst.count} spikes (first at ${worst.first.toFixed(1)} s)${ceiling}`
+    : `${level} flicker: no spike${ceiling}`
+}
+
 /** Decodes an 8-bit RGB / RGBA non-interlaced PNG (what CDP returns) to luma rows. */
 export function pngLuma(buf) {
   const width = buf.readUInt32BE(16)
