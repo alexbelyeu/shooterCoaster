@@ -22,17 +22,11 @@ export const TITAN_RISE = {
    * back in the frame about a second after it went.
    */
   resurfaceS: 1.1,
-  /**
-   * Waist-deep in the lava, and on the rock once it wades out: deep enough that its shoulder vents stand inside the middle
-   * half of the rider's view at `RIVER_SPOT.ideal` (#2013; knee-deep, they sat at the top of the frame).
-   */
+  /** Waist-deep in the lava (and on the rock once it wades out), so its vents stand in the middle half of the view (#2013). */
   wadeDepth: 430,
 } as const
 
-/**
- * Wades after the rider once it has fallen behind, too far off to the side or held `holdS`. Off to the side is past 0.5 rad
- * (#2013: at 0.95 it stood a third of the frame off centre with its vents open), still wider than every perch slot.
- */
+/** Wades after the rider once behind, 0.5 rad off its look (0.95 left it a third of the frame off, #2013), or held `holdS`. */
 export const TITAN_WADE = {
   holdS: 8,
   speed: 650,
@@ -71,10 +65,7 @@ export const TITAN_PERCH: PerchConfig = {
   clearance: 50,
 }
 
-/**
- * Rise spots on the lava rivers: this far ahead of the rider, at most `maxOff` radians off its heading. Far and narrow enough
- * that the open weak points stand in the middle of the frame (#2013: 1650 ahead and 0.6 rad put them off its top and side).
- */
+/** Rise spots on the lava rivers this far ahead of the rider, at most `maxOff` rad off its heading: mid-frame (#2013). */
 export const RIVER_SPOT = {
   minAhead: 1700,
   maxAhead: 2700,

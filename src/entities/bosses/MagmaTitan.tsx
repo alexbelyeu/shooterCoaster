@@ -267,8 +267,7 @@ export default function MagmaTitan(props: BossProps) {
         }
       }
 
-      // Each weak point opens and shuts on the beat (`titanShut`), and stays shut while it climbs out of the lava, where the
-      // rider could not hit it anyway (#2013): the vents burst open as it stands.
+      // Each weak point opens and shuts on the beat (`titanShut`), shut while it climbs out of the lava that hides it (#2013).
       const climbing = age - sim.riseFrom < sim.riseS
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const w = WEAK_POINTS[i].id
