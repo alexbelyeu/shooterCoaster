@@ -1,0 +1,2 @@
+- `src/ui/`: `ShareMenu.tsx` keeps a plate's last answer after its 2 s "Copied!" goes back (`Flash.shown`) and writes it on `.share-anchor` as `data-answer` (`<target> copied|failed <n>`), which the smoke reads (#2055).
+- `e2e/`, `scripts/`: the smoke's share copy checks (`smoke.mjs` `watchAnswer`, `copyProblems`: desktop, phone and the World share) wait on `.share-anchor`'s `data-answer` and read the plate's label in that same commit, not a look for the 2 s "Copied!", and their problem line names which half failed (no answer, failed copy, plate label, clipboard) (#2055).

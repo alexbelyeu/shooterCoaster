@@ -24,11 +24,13 @@ import { downloadBlob, renderScoreCard } from '@/ui/scoreCardImage'
 const FLASH_MS = 2000
 
 type FlashTarget = 'copy' | 'image_copy' | 'image_download'
-/** A menu item's answer to its click (#254): "Copied!", or why nothing happened. `n` restarts the timer on a second click. */
+/** A menu item's answer to its click (#254): "Copied!", or why nothing happened. `n` restarts the timer on a second click.
+ *  Kept after its plate goes back (`shown` false) as the anchor's `data-answer`, which the smoke reads (#2055). */
 interface Flash {
   target: FlashTarget
   ok: boolean
   n: number
+  shown: boolean
 }
 const FAILED_LABEL: Record<FlashTarget, string> = { copy: "Couldn't copy", image_copy: "Couldn't copy", image_download: "Couldn't save" }
 
@@ -83,11 +85,11 @@ export default function ShareMenu({ card, onShared, avoid = [], prerender = fals
   }
 
   function showFlash(target: FlashTarget, ok: boolean) {
-    setFlash((f) => ({ target, ok, n: (f?.n ?? 0) + 1 }))
+    setFlash((f) => ({ target, ok, n: (f?.n ?? 0) + 1, shown: true }))
   }
 
   function plateLabel(target: FlashTarget, idle: string): string {
-    if (flash?.target !== target) return idle
+    if (!flash?.shown || flash.target !== target) return idle
     return flash.ok ? 'Copied!' : FAILED_LABEL[target]
   }
 
@@ -142,8 +144,8 @@ export default function ShareMenu({ card, onShared, avoid = [], prerender = fals
   }, [prerender, card, photo])
 
   useEffect(() => {
-    if (!flash) return
-    const timer = setTimeout(() => setFlash(null), FLASH_MS)
+    if (!flash?.shown) return
+    const timer = setTimeout(() => setFlash((f) => f && { ...f, shown: false }), FLASH_MS)
     return () => clearTimeout(timer)
   }, [flash])
 
@@ -206,7 +208,7 @@ export default function ShareMenu({ card, onShared, avoid = [], prerender = fals
   }
 
   return (
-    <div ref={anchorRef} className="share-anchor">
+    <div ref={anchorRef} className="share-anchor" data-answer={flash ? `${flash.target} ${flash.ok ? 'copied' : 'failed'} ${flash.n}` : undefined}>
       <button
         ref={buttonRef}
         className="fair-plate results-share"
