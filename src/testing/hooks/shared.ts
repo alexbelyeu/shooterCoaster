@@ -53,3 +53,16 @@ export function onScreenNDC(t: CollisionTarget, camera: THREE.Camera, out: THREE
   out.copy(t.getPosition()).project(camera)
   return out.z < 1 && Math.abs(out.x) <= 1 && Math.abs(out.y) <= 1
 }
+
+/** The share of the view's half width and height a framed set piece sits inside (#2030). */
+export const FRAMED = 0.8
+
+/** Whether the world point `at` is framed: ahead of the camera and inside the middle `FRAMED` of the view, a target yet or not. */
+export function framedNDC(at: THREE.Vector3 | null): boolean {
+  const camera = probe.camera
+  if (!camera || !at) return false
+  camera.getWorldDirection(_fwd)
+  if (_v.copy(at).sub(camera.position).dot(_fwd) <= 0) return false
+  _aim.copy(at).project(camera)
+  return _aim.z < 1 && Math.abs(_aim.x) <= FRAMED && Math.abs(_aim.y) <= FRAMED
+}

@@ -2,7 +2,7 @@
 import { getCollisionTargets, processHit } from '@/combat/CollisionManager'
 import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { e2eLevelTime, e2eSluice } from '../e2eState'
-import { _aim, onScreenNDC, probe } from './shared'
+import { _aim, framedNDC, onScreenNDC, probe } from './shared'
 import { defineHook } from './defineHook'
 
 declare module '../e2eHook' {
@@ -27,8 +27,9 @@ export interface E2ESluice {
   masksLive: boolean
   masksShot: number
   splashes: number
-  /** Whether the glyph is a target now and in the view; live masks in the view. */
+  /** Whether the glyph is a target now and in the view; whether it is framed (in the middle `FRAMED` of the view, a target yet or not, #2080); live masks in the view. */
   glyphOnScreen: boolean
+  glyphFramed: boolean
   masksOnScreen: number
 }
 
@@ -44,7 +45,7 @@ function readSluice(): E2ESluice | null {
     else masksOnScreen += 1
   }
   const { hits, hitsToShut, shutAt, dryFront, dryAt, masksLive, masksShot, splashes } = s
-  return { hits, hitsToShut, shutAt, dryFront, dryAt, levelTime: e2eLevelTime, masksLive, masksShot, splashes, glyphOnScreen, masksOnScreen }
+  return { hits, hitsToShut, shutAt, dryFront, dryAt, levelTime: e2eLevelTime, masksLive, masksShot, splashes, glyphOnScreen, glyphFramed: framedNDC(s.glyph), masksOnScreen }
 }
 
 export default defineHook({

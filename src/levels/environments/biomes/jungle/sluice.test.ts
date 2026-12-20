@@ -21,7 +21,10 @@ import {
   createSluice,
   dryFront,
   gateOpen,
+  GLYPH_GLOW,
   glyphCentre,
+  glyphGlow,
+  glyphHalo,
   hitGate,
   maskCentre,
   resetSluice,
@@ -129,5 +132,18 @@ describe("the falls' gate and shrine on level 8's ride (#1416)", () => {
 
   it('lets the car ride through no water once the sheet is dry: it crosses at a height the front has passed', () => {
     for (const c of curtainCrossings(table)) expect(wetAt(DRY_END, sheetDown(table.y[c.index]))).toBe(0)
+  })
+
+  it('beats the glyph and its halo while it waits, and dulls it once shut (#2080)', () => {
+    const s = createSluice()
+    const over = Array.from({ length: 60 }, (_, i) => glyphGlow(s, i / 60 / GLYPH_GLOW.rate, 0))
+    expect(Math.min(...over)).toBeCloseTo(1, 2)
+    expect(Math.max(...over)).toBeGreaterThan(1 + GLYPH_GLOW.depth * 0.95)
+    expect(glyphGlow(s, 0, 1)).toBeCloseTo(1 + GLYPH_GLOW.hitKick)
+    expect(glyphHalo(s, 0.5 / GLYPH_GLOW.rate)).toBeCloseTo(GLYPH_GLOW.haloOpacity)
+    expect(glyphHalo(s, 0)).toBeGreaterThan(0)
+    s.shutAt = 3
+    expect(glyphGlow(s, 4, 0)).toBe(GLYPH_GLOW.shut)
+    expect(glyphHalo(s, 4)).toBe(0)
   })
 })

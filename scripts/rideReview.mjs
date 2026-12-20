@@ -194,7 +194,7 @@ async function run(browser, url) {
       const sluice = t.sluice()
       if (sluice) {
         if (fire && sluice.shutAt === null && sight.ids.includes('sluice-glyph')) t.shutFalls()
-        row.sluice = { glyph: sluice.glyphOnScreen, masks: sluice.masksOnScreen, shut: sluice.shutAt !== null, dry: sluice.dryFront }
+        row.sluice = { glyph: sluice.glyphOnScreen, framed: sluice.glyphFramed && sluice.shutAt === null, masks: sluice.masksOnScreen, shut: sluice.shutAt !== null, dry: sluice.dryFront }
       }
       // The Singing Geode (#1413): a firing review shoots its crystal once it is in view, so the sheet shows the cavern outlined.
       const geode = t.geode()
@@ -427,7 +427,7 @@ try {
   // Shut the falls (#1416): when the glyph and the shrine's live masks were in view, and when the gate shut.
   if (r.samples.some((s) => s.sluice)) {
     const shut = r.samples.find((s) => s.sluice?.shut && s.t !== null)
-    console.log(`  shut the falls: glyph up and on screen ${seen('sluice', 'glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${seen('sluice', 'masks')}`)
+    console.log(`  shut the falls: glyph framed before it shut ${seen('sluice', 'framed')}; up and on screen ${seen('sluice', 'glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${seen('sluice', 'masks')}`)
   }
   // The Singing Geode (#1413): how long its crystal was framed before it sang (#2030), when it was a target in view, and when it sang.
   if (r.samples.some((s) => s.geode)) {
