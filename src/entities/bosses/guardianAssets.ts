@@ -10,9 +10,11 @@ import { GUARDIAN_THROAT } from './guardianThroat'
 // hanging off its crown and shoulders, and the top tier of the temple it tears out of round its chest. Its glyphs (eyes,
 // brow, two on the chest) glow gold while open and are stone plates while shut.
 
-const STONE = ['#6f7a62', '#66705a', '#78826a', '#5e6853'] as const
-const MOSS = ['#56702f', '#4a6428', '#3e5524'] as const
-const TEMPLE_STONE = ['#8c876f', '#7f7b66', '#958e74'] as const
+// Dark and spread wide (#2076): the jungle's sun and cream sky light lift every face a long way, so the old mid greys lit to
+// a pale khaki barely darker than the horizon, and one shade to the next too close to tell its blocks apart.
+const STONE = ['#4e5a46', '#414b3a', '#58624c', '#38412f'] as const
+const MOSS = ['#3f5a1f', '#34501a', '#2a4316'] as const
+const TEMPLE_STONE = ['#6a6450', '#5a5544', '#76705a'] as const
 const VINE = '#2f4a1e'
 const SHADOW = '#1e2018'
 const TOOTH = '#b8b394'
@@ -24,7 +26,10 @@ const _b = new THREE.Vector3()
 const _c = new THREE.Vector3()
 const _col = new THREE.Color()
 
-/** Stone placed by `matrix`, painted per triangle: moss where it faces up, else one of `shades` hashed by position. */
+/**
+ * Stone placed by `matrix`, painted per quad (two triangles in turn, as a box or cylinder lays them out): moss where it faces
+ * up, else one of `shades` hashed by position, so a block cut into courses reads as laid masonry.
+ */
 function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonly string[] = STONE): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo
   if (g !== geo) geo.dispose()
@@ -33,17 +38,20 @@ function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonl
   g.computeVertexNormals()
   const pos = g.attributes.position
   const colors = new Float32Array(pos.count * 3)
-  for (let i = 0; i < pos.count; i += 3) {
-    _a.fromBufferAttribute(pos, i)
-    _b.fromBufferAttribute(pos, i + 1)
-    _c.fromBufferAttribute(pos, i + 2)
-    const cx = (_a.x + _b.x + _c.x) / 3
-    const cy = (_a.y + _b.y + _c.y) / 3
-    const cz = (_a.z + _b.z + _c.z) / 3
-    const up = _b.sub(_a).cross(_c.sub(_a)).normalize().y
-    const hash = Math.abs(Math.floor(cx * 0.031 + cy * 0.017 + cz * 0.023))
-    _col.set(up > 0.55 ? MOSS[hash % MOSS.length] : shades[hash % shades.length])
-    for (let k = 0; k < 3; k++) _col.toArray(colors, (i + k) * 3)
+  for (let i = 0; i < pos.count; i += 6) {
+    const n = Math.min(6, pos.count - i)
+    _a.set(0, 0, 0)
+    for (let k = 0; k < n; k++) _a.add(_b.fromBufferAttribute(pos, i + k))
+    _a.divideScalar(n)
+    const hash = Math.abs(Math.floor(_a.x * 0.031 + _a.y * 0.017 + _a.z * 0.023))
+    for (let t = i; t < i + n; t += 3) {
+      _a.fromBufferAttribute(pos, t)
+      _b.fromBufferAttribute(pos, t + 1)
+      _c.fromBufferAttribute(pos, t + 2)
+      const up = _b.sub(_a).cross(_c.sub(_a)).normalize().y
+      _col.set(up > 0.55 ? MOSS[hash % MOSS.length] : shades[hash % shades.length])
+      for (let k = 0; k < 3; k++) _col.toArray(colors, (t + k) * 3)
+    }
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   return g
@@ -51,8 +59,13 @@ function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonl
 
 type V3 = [number, number, number]
 
+/** Its stone's courses: a block is cut into cells about this big, each its own shade (#2076). */
+const COURSE = 75
+
+const courses = (length: number) => Math.max(1, Math.round(length / COURSE))
+
 const block = (size: V3, at: V3, rotation: V3 = [0, 0, 0], shades?: readonly string[]) =>
-  stone(new THREE.BoxGeometry(size[0], size[1], size[2]), pose(at, rotation), shades)
+  stone(new THREE.BoxGeometry(size[0], size[1], size[2], courses(size[0]), courses(size[1]), courses(size[2])), pose(at, rotation), shades)
 
 const flat = (geo: THREE.BufferGeometry, color: string, at: V3, rotation: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]) =>
   paintedAt(geo, color, pose(at, rotation, scale))
@@ -161,20 +174,26 @@ export const GUARDIAN_GLYPH_SHUT_GEO = mergePainted([block([136, 136, 26], [0, 0
 /** A hurled block, mossed on top. */
 export const GUARDIAN_RUBBLE_GEO = mergePainted([stone(new THREE.DodecahedronGeometry(58, 0), pose([0, 0, 0], [0.3, 0.5, 0], [1, 0.8, 1.1]))])
 
+/**
+ * Its fog: a tenth of the scene's (#2076), as the Yeti's (#2005), so the jungle's cream haze doesn't lift its dark stone back
+ * towards the sky 1.4 km+ ahead. Most of its old pallor was its own pale stone in the jungle's light (`STONE`), not the fog.
+ */
+const GUARDIAN_FOG = 0.1
+
 export const GUARDIAN_STONE_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.95, flatShading: true }),
-  { color: '#ffe2a0', intensity: 0.45, power: 2.6 },
+  { color: '#ffe2a0', intensity: 0.45, power: 2.6, fog: GUARDIAN_FOG },
 )
 
 /** Its throat's stone: the same shader with its rim all but out, so the tunnel's grazing walls stay dark round the heart. */
 export const GUARDIAN_THROAT_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.95, flatShading: true }),
-  { color: '#ffb84a', intensity: 0.06, power: 2.6 },
+  { color: '#ffb84a', intensity: 0.06, power: 2.6, fog: GUARDIAN_FOG },
 )
 
 export const GUARDIAN_GLYPH_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.4, emissive: GOLD, emissiveIntensity: 1.5 }),
-  { color: GOLD_HOT, intensity: 0.9, power: 2 },
+  { color: GOLD_HOT, intensity: 0.9, power: 2, fog: GUARDIAN_FOG },
 )
 
 /** For ShaderWarmup (`warmable.ts`). */
