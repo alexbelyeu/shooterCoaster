@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
-import { withKeyLight, withRim } from '@/entities/enemies/enemyRim'
+import { withRim } from '@/entities/enemies/enemyRim'
 import { buildCarGeometry } from '@/track/coasterCar'
 import { createRng } from '@/utils/rng'
 import type { Warmable } from '@/entities/enemies/warmable'
@@ -137,13 +137,13 @@ export const YETI_BODY_GEO = mergePainted([
  */
 const YETI_FOG = 0.1
 
-/** Level 4's low sun backlights it through the fight, which left a glassy ghost in violet shade (#2097). */
-const YETI_KEY = { color: '#fff4e6', intensity: 3.6, direction: [-0.4, 0.3, 0.85] as [number, number, number] }
+/** Its key light: level 4's low sun backlights it through the fight, which left a glassy ghost in violet shade (#2097). */
+const YETI_KEY = 1
 
-export const YETI_FUR_MAT = withKeyLight(withRim(
+export const YETI_FUR_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.9, flatShading: true }),
-  { color: '#e6f2ff', intensity: 0.35, power: 3, fog: YETI_FOG },
-), 'yeti-key', YETI_KEY)
+  { color: '#bfe6ff', intensity: 0.35, power: 3, fog: YETI_FOG, key: YETI_KEY },
+)
 
 /** Head about its neck; +z its face. */
 export const YETI_HEAD_GEO = mergePainted([
@@ -184,10 +184,10 @@ export const YETI_CHEST_GEO = mergePainted([
   paintedAt(new THREE.OctahedronGeometry(1, 0), ICE, pose([0, 0, 14], [0, 0, 0], [46, 60, 22])),
 ])
 
-export const YETI_CHEST_MAT = withKeyLight(withRim(
+export const YETI_CHEST_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: '#1a5a88', emissiveIntensity: 0.4 }),
-  { color: '#bfe6ff', intensity: 0.5, power: 2.2, fog: YETI_FOG },
-), 'yeti-key', YETI_KEY)
+  { color: '#bfe6ff', intensity: 0.5, power: 2.2, fog: YETI_FOG, key: YETI_KEY },
+)
 
 export const YETI_CHEST_EXPOSED_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, emissive: '#5fd8ff', emissiveIntensity: 2 }),
