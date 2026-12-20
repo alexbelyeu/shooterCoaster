@@ -879,7 +879,8 @@ describe('hits never exceed targets (#1745)', () => {
     store().startRun(id)
     // Every wave met (the hard route's too) and every enemy a kill frees: the spawner's tally, all of it shot.
     const spawned = level.enemies.reduce((n, w) => addedBy(w).reduce((m, g) => m + g.count, n + w.count), 0)
-    store().setEnemyCounts(enemyCounts(spawned, spawned, 0))
+    const { hit, total } = enemyCounts(spawned, spawned, 0)
+    store().setEnemyCounts(hit, total)
     // Every kill the combo counts besides: boss weak points, the golden target, bonus targets and the rest.
     for (let i = 0; i < limits[id].maxKills; i++) store().registerKill()
     expect(store().kills).toBeGreaterThan(spawned)
@@ -888,7 +889,8 @@ describe('hits never exceed targets (#1745)', () => {
 
   it('reads an escaped enemy as a miss, kept in the total, mid-run (#2101)', () => {
     store().startRun('level1')
-    store().setEnemyCounts(enemyCounts(10, 4, 1))
+    const { hit, total } = enemyCounts(10, 4, 1)
+    store().setEnemyCounts(hit, total)
     for (let i = 0; i < 12; i++) store().registerKill()
     expect(hitsLine()).toEqual({ hit: 4, total: 10 })
   })

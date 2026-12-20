@@ -163,11 +163,10 @@ interface GameState {
   timeRemaining: number
   setTimeRemaining: (t: number) => void
 
-  enemiesRemaining: number
-  totalEnemies: number
-  /** Counted enemies killed; read through `targetsHit`. */
+  /** The kill strip (`enemyCounts`): counted enemies killed, of every one that came at the rider (#2101). */
   enemiesHit: number
-  setEnemyCounts: (counts: { remaining: number; total: number; hit: number }) => void
+  totalEnemies: number
+  setEnemyCounts: (hit: number, total: number) => void
 
   /** The live boss, for the HUD; null when none is up. */
   boss: BossHud | null
@@ -329,8 +328,8 @@ export function medalRun(s: GameState): MedalRun | null {
  * pause board and results all read it; `kills` counts every kill the combo does (boss weak points, the golden target,
  * bonus targets), which is no count of the level's targets.
  */
-export function targetsHit(s: Pick<GameState, 'totalEnemies' | 'enemiesHit'>): number {
-  return Math.min(s.enemiesHit, s.totalEnemies)
+export function targetsHit(s: Pick<GameState, 'enemiesHit'>): number {
+  return s.enemiesHit
 }
 
 export const useGameStore = create<GameState>()(
@@ -471,10 +470,9 @@ export const useGameStore = create<GameState>()(
       timeRemaining: 0,
       setTimeRemaining: (t) => set({ timeRemaining: t }),
 
-      enemiesRemaining: 0,
-      totalEnemies: 0,
       enemiesHit: 0,
-      setEnemyCounts: ({ remaining, total, hit }) => set({ enemiesRemaining: remaining, totalEnemies: total, enemiesHit: hit }),
+      totalEnemies: 0,
+      setEnemyCounts: (hit, total) => set({ enemiesHit: hit, totalEnemies: total }),
 
       setSlowMo: (timeScale, frenzy) => set({ timeScale, frenzy }),
 

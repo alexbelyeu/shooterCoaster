@@ -608,7 +608,8 @@ export default function EnemySpawner({
   /** Those events, `|`-joined: a stable effect dependency. */
   const releaseEvents = useMemo(() => [...new Set(waves.flatMap((w) => (w.releasedBy ? [w.releasedBy] : [])))].join('|'), [waves])
   const goneEnemies = useRef(new Set<string>())
-  const escapedEnemies = useRef(new Set<string>())
+  /** Counted enemies gone unshot (`onEscape`): misses. */
+  const escapedEnemies = useRef(0)
   /** Golden balloons popped or floated off: outside the kill tally, but one still up is something left to shoot. */
   const goneGolden = useRef(new Set<string>())
   const bossBeaten = useRef(false)
@@ -671,7 +672,7 @@ export default function EnemySpawner({
     lastWaveTick.current = null
     released.current.clear()
     goneEnemies.current.clear()
-    escapedEnemies.current.clear()
+    escapedEnemies.current = 0
     goneGolden.current.clear()
     bossBeaten.current = false
     cleared.current = false
@@ -680,7 +681,7 @@ export default function EnemySpawner({
     joinedTypes.current.clear()
     mountedJoins.current = 0
     setJoined([])
-    useGameStore.getState().setEnemyCounts(enemyCounts(totalEnemyCount, 0, 0))
+    useGameStore.getState().setEnemyCounts(0, totalEnemyCount)
     setGeneration((g) => g + 1)
   }, [runId, initialActiveWave, waves, totalEnemyCount])
 
@@ -694,7 +695,7 @@ export default function EnemySpawner({
 
   const setEnemyCounts = useGameStore((s) => s.setEnemyCounts)
   useEffect(() => {
-    setEnemyCounts(enemyCounts(totalEnemyCount, 0, 0))
+    setEnemyCounts(0, totalEnemyCount)
   }, [totalEnemyCount, setEnemyCounts])
 
   useEffect(() => {
@@ -705,9 +706,9 @@ export default function EnemySpawner({
 
   const publishCounts = useCallback(() => {
     const spawned = totalEnemyCount + joinedEnemies.current
-    const counts = enemyCounts(spawned, goneEnemies.current.size, escapedEnemies.current.size)
-    useGameStore.getState().setEnemyCounts(counts)
-    return counts.remaining
+    const { remaining, total, hit } = enemyCounts(spawned, goneEnemies.current.size, escapedEnemies.current)
+    useGameStore.getState().setEnemyCounts(hit, total)
+    return remaining
   }, [totalEnemyCount])
 
   /**
@@ -812,7 +813,7 @@ export default function EnemySpawner({
     const targets = getCollisionTargets()
     const eye = getThree().camera.position
     const eyeLift = Math.max(0, eye.y - trackTable.y[indexAtT(trackTable, t)])
-    let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current.size)
+    let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current)
     for (let i = 0; i < targets.length; i++) {
       const type = enemyTypes.get(targets[i].id) ?? joinedTypes.current.get(targets[i].id)
       const p = targets[i].getPosition()
@@ -837,17 +838,6 @@ export default function EnemySpawner({
     return () => eventBus.off('boss:defeated', onDefeated)
   }, [boss])
 
-  useEffect(() => {
-    const gone = goneEnemies.current
-    const escaped = escapedEnemies.current
-    const golden = goneGolden.current
-    return () => {
-      gone.clear()
-      escaped.clear()
-      golden.clear()
-    }
-  }, [])
-
   const onKill = useCallback(
     (id: string) => {
       goneEnemies.current.add(id)
@@ -862,8 +852,7 @@ export default function EnemySpawner({
   // #2101); no last-kill slow-mo. A bystander is in no count.
   const onEscape = useCallback(
     (id: string) => {
-      if (goneEnemies.current.has(id)) return
-      escapedEnemies.current.add(id)
+      escapedEnemies.current++
       recordE2EEscape(id)
       publishCounts()
     },
