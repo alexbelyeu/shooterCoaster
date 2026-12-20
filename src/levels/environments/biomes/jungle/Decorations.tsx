@@ -8,6 +8,7 @@ import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/sh
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
 import { onTemple, ruinsByTheRide, STAIR_RUN, undergrowth, vineGates } from './jungleLayout'
+import { withLeafShade } from './jungleShaders'
 import {
   fernGeometry,
   giantGeometry,
@@ -96,8 +97,9 @@ function leafTints(count: number, rng: () => number): THREE.Color[] {
 /**
  * The jungle round the ride (#870, #1193): ferns and broadleaf clumps over the trench walls, wet stone breaking up the
  * turf, buttressed giants by the rails with vines slung between them over the rider, and the ruins: broken columns,
- * fallen blocks, half-buried heads, stairs up the walls and the standing ruin walls the temple spiders swarm on. Placement
- * is `jungleLayout.ts`'s (the walls `walls.ts`'s); nine draws.
+ * fallen blocks, half-buried heads, stairs up the walls and the standing ruin walls the temple spiders swarm on. The
+ * leaves soft-shaded with a leaf grain, the ferns' fronds cut into leaflets (#2014). Placement is `jungleLayout.ts`'s
+ * (the walls `walls.ts`'s); ten draws.
  */
 export default function JungleDecorations({ groundFn, track }: BiomeDecorationsProps) {
   const geos = useMemo(
@@ -115,7 +117,11 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
   )
   const stone = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }), [])
   const leaves = useMemo(
-    () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide }),
+    () => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })),
+    [],
+  )
+  const fronds = useMemo(
+    () => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), true),
     [],
   )
 
@@ -171,8 +177,9 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
       for (const g of Object.values(geos)) g.dispose()
       stone.dispose()
       leaves.dispose()
+      fronds.dispose()
     },
-    [geos, stone, leaves],
+    [geos, stone, leaves, fronds],
   )
   useEffect(() => () => vines.dispose(), [vines])
   const ruinWalls = useMemo(() => ruinWallsGeometry(groundFn), [groundFn])
@@ -186,7 +193,7 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
       <mesh geometry={ruinWalls} material={stone} />
       <StaticInstances matrices={ruins.stairs} geometry={geos.stair} material={stone} />
       <StaticInstances matrices={flora.rocks} geometry={geos.rock} material={stone} />
-      <StaticInstances matrices={flora.ferns} colors={flora.fernTints} geometry={geos.fern} material={leaves} />
+      <StaticInstances matrices={flora.ferns} colors={flora.fernTints} geometry={geos.fern} material={fronds} />
       <StaticInstances matrices={flora.shrubs} colors={flora.shrubTints} geometry={geos.shrub} material={leaves} />
       <StaticInstances matrices={flora.giants} geometry={geos.giant} material={leaves} />
       <mesh geometry={vines} material={leaves} />
