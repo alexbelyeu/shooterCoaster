@@ -22,7 +22,7 @@ import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perc
 import { aimAtRider, flatForward } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
-  YETI_PERCH, YETI_RISE, YETI_WADE, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
+  YETI_PERCH, YETI_RISE, YETI_STAND, YETI_LAST_ROAR, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, underFrameTop,
   openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
@@ -94,12 +94,12 @@ function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: n
   const ground = groundFn(x, z)
   camera.getWorldDirection(_look)
   const tanHalfFov = Math.tan(((camera as THREE.PerspectiveCamera).fov ?? 60) * (Math.PI / 360))
-  const rise = ground - YETI_WADE + YETI_BODY.head[1] - _cam.y
+  const rise = ground - YETI_STAND.wade + YETI_STAND.scale * YETI_BODY.head[1] - _cam.y
   const pitch = Math.asin(_look.y)
   const away = Math.hypot(x - _cam.x, z - _cam.z)
   return underFrameTop(rise / away, pitch, tanHalfFov * top)
     && (nearer <= 0 || underFrameTop(rise / Math.max(away - nearer, 1), pitch, tanHalfFov * YETI_ROAM.holdTop))
-    && sightClear(groundFn, _cam.x, _cam.y, _cam.z, x, ground - YETI_WADE + YETI_BODY.fistRest[1], z)
+    && sightClear(groundFn, _cam.x, _cam.y, _cam.z, x, ground - YETI_STAND.wade + YETI_STAND.scale * YETI_BODY.fistRest[1], z)
 }
 
 /** Its spot within `YETI_ROAM.viewAngle` of where the rider looks, and its head at most `top` up the frame. */
@@ -371,7 +371,7 @@ export default function Yeti(props: BossProps) {
       // Aboard, everything is placed by ride distance ahead of the rider's seat, so the moving car frames it.
       const rideS = distanceAtT(track, rideProgress())
       let y = 0
-      let scale = 1
+      let scale: number = YETI_STAND.scale
       let lean = 0
       let climb = 0
       let seat = -1
@@ -387,14 +387,15 @@ export default function Yeti(props: BossProps) {
         z = _at.z - Math.sin(h.yaw) * tp.out
         const baseY = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip
         y = baseY + (groundFn(x, z) - 2 - baseY) * tp.drop
-        scale = sim.landed ? YETI_BOARD.scale : sim.bound.scale
+        scale = sim.landed ? YETI_BOARD.scale : sim.bound.scale * YETI_STAND.scale ** (1 - sim.bound.t)
       } else if (boarding && !sim.landed) {
         const b = boundAt(sim.bound, age - sim.boardAt)
         placeOnTrain(track, rideS, 0)
         x = sim.fromX + (_at.x - sim.fromX) * b.t
         z = sim.fromZ + (_at.z - sim.fromZ) * b.t
         y = Math.max(sim.fromY + (_at.y + YETI_BOARD.carTop - sim.fromY) * b.t, groundFn(x, z)) + b.lift
-        scale = b.scale
+        // It shrinks from its size on the ridge to the brute on the car.
+        scale = b.scale * YETI_STAND.scale ** (1 - b.t)
         // Its chest is hit at its true size on the ridge, growing to `hitScale` times it as it lands.
         scaleHits(scale * (1 + (YETI_BOARD.hitScale - 1) * b.t))
       } else if (boarding) {
@@ -407,7 +408,7 @@ export default function Yeti(props: BossProps) {
         scaleHits(scale * YETI_BOARD.hitScale)
         climb = climbing(sim.board, age)
         lean = 0.5 * climb - 0.45 * stagger(sim.board, age)
-      }
+      } else scaleHits(scale)
 
       const target = Math.atan2(_cam.x - x, _cam.z - z)
       if (!sim.toppling) sim.yaw = sim.placed ? approachAngle(sim.yaw, target, 1 - Math.exp(-dt / TURN_TAU)) : target
@@ -416,7 +417,7 @@ export default function Yeti(props: BossProps) {
       // On the snow under its feet, not on a crest under its middle.
       const centre = groundFn(x, z)
       const ground = Math.max((centre + groundFn(x + 112 * cy, z - 112 * sy) + groundFn(x - 112 * cy, z + 112 * sy)) / 3, centre - 60)
-      if (!boarding) y = ground - YETI_WADE + riseOffset(age) + lift + toppleSink(sinceDefeat)
+      if (!boarding) y = ground - YETI_STAND.wade + riseOffset(age) + lift + toppleSink(sinceDefeat)
       root.scale.setScalar(scale)
       root.rotation.order = 'YXZ'
       root.rotation.y = sim.yaw

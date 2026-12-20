@@ -82,7 +82,7 @@ export const YETI_BODY = {
    */
   fistRest: [300, 330, 90] as const,
   fistRoar: [330, 560, 170] as const,
-  fistBack: [220, 720, -170] as const,
+  fistBack: [240, 620, -190] as const,
   fistForward: [180, 560, 300] as const,
   elbowOut: 70,
   elbowBack: 50,

@@ -47,10 +47,11 @@ export const YETI_RISE = {
 } as const
 
 /**
- * How deep it stands in the drifts (#2005): level 4's fight puts it on the valley floor at the rider's eye height, so its
- * fists stood in the top third of the frame; thigh-deep, the open fists are in its middle.
+ * How big it stands on its ridge and how deep in the drifts (#2005): 1.4 times its true size, so it looms over level 4's
+ * valley as a boss, and `wade` (world units) deep so its resting fists stand ~240 over the snow it stands on. Deeper, a
+ * crest between it and the rider hid them; shallower, its raised fists went over the top of the frame.
  */
-export const YETI_WADE = 170
+export const YETI_STAND = { scale: 1.4, wade: 220 } as const
 
 /** Holds a ridge until the rider is about to pass it, loses sight of it (`unseenS`) or `holdS` is up, then lopes to the next. */
 export const YETI_ROAM = {
