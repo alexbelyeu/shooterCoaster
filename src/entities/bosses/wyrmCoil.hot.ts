@@ -6,9 +6,10 @@ import { COIL_STEP, WYRM_COIL, type WyrmCoil } from './wyrmCoil'
 
 /**
  * It bursts out of the rock in loops `burst` wider than it ends, `under` below, drawing in over `riseS`: they widen by more
- * than they sink, so the loops never come nearer the car than the coil does.
+ * than they sink, so the loops never come nearer the car than the coil does. Its heart opens `heartOpenS` in, half way
+ * through the rise (#2038: shut through all of it, the dive and the rise left nothing to shoot for 2 s).
  */
-export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250 } as const
+export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250, heartOpenS: 0.6 } as const
 
 /** The heart pulses every `every` s from `first` s after the coil closes; the coils clench through the `tellS` before each. */
 export const COIL_PULSE = { first: COIL_RISE.riseS, every: 2.6, tellS: 0.8 } as const

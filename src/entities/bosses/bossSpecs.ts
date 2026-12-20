@@ -283,21 +283,22 @@ export const TEMPLE_GUARDIAN: BossSpec = {
 /** Rocks its strikes shake off the cavern roof: a 20-point kill each; the cap is what the server allows. */
 export const WYRM_ROCK = { score: 20, max: 16, radius: 60 } as const
 
-const wyrmCrystal = (i: number): WeakPointSpec => ({ id: `crystal-${i}`, radius: 70, offset: [0, 0, 0], hp: 3, score: 60, phase: 0 })
+const wyrmCrystal = (i: number): WeakPointSpec => ({ id: `crystal-${i}`, radius: 70, offset: [0, 0, 0], hp: 1, score: 60, phase: 0 })
 
 /**
  * The Mine Wyrm (level 10, #1337): its four back crystals, sunk and shut through each dive (`wyrmMotion.hot.ts`
  * `crystalsShut`, #1059), then the crystal heart once it resurfaces (in the Coil, held in front of the rider,
  * `wyrmCoil.hot.ts` `heartInView`). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a dive
- * shut each hunt, done before the run's 60 s: the fight's bats take most of the player's shots, so its crystals take 3 and
- * the heart, alone in front of the car, 12 (#2028: 5 and 9 left it standing at the end of the review). Its fall ends the
- * run. Its parts are placed every frame along its body (`offset` unused).
+ * shut each hunt, done before the run's 60 s at 2 hits a second too. The colony's leftovers fill the helix from ~44 s to
+ * ~52 s and take every shot of a player who shoots the nearest, so the crystals break at one hit each, before they come
+ * (#2038: at 3 each a 2 hits/s player broke two by 60 s), and the heart, alone in front of the car, holds the fight's
+ * length at 24 (#2028: 5 and 9 left it standing at the end of the review). Its fall ends the run. Its parts are placed every frame along its body (`offset` unused).
  */
 export const MINE_WYRM: BossSpec = {
   name: 'The Mine Wyrm',
   tell: { seconds: 2.5, label: 'Something Hears You!' },
   reward: 500,
-  weakPoints: [0, 1, 2, 3].map(wyrmCrystal).concat({ id: 'heart', radius: 75, offset: [0, 0, 0], hp: 12, score: 0, phase: 1 }),
+  weakPoints: [0, 1, 2, 3].map(wyrmCrystal).concat({ id: 'heart', radius: 75, offset: [0, 0, 0], hp: 24, score: 0, phase: 1 }),
   projectiles: { score: WYRM_ROCK.score, max: WYRM_ROCK.max },
   endsRun: true,
 }

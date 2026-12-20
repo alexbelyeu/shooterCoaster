@@ -200,7 +200,7 @@ export default function MineWyrm(props: BossProps) {
       _head.copy(root.position)
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()
-      retract('heart', fighting && sinceCoil < COIL_RISE.riseS)
+      retract('heart', fighting && sinceCoil < COIL_RISE.heartOpenS)
       // The heart turns to the last echo (it still hunts by sound), else to the rider, and swells on the tell.
       const heart = parts.get('heart')
       if (heart) {
@@ -278,6 +278,9 @@ export default function MineWyrm(props: BossProps) {
       if (currentPhase(state) >= 1 && sim.heartAt < 0) {
         sim.heartAt = age
         sim.nextVolley = age + WYRM_HEART.diveS
+        // Its plunge for the heart jolts the cavern like a bite: a rock off the roof either side of the car (#2038).
+        throwRock(1)
+        throwRock(-1)
       }
       const sinceHeart = sim.heartAt < 0 ? -1 : age - sim.heartAt
       const diving = heartDive(sinceHeart)

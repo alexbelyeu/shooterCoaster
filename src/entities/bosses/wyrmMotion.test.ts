@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEchoPings, emitPing } from '@/combat/echo'
 import { MINE_WYRM } from './bossSpecs'
+import { COIL_RISE } from './wyrmCoil.hot'
 import {
   HUNT_PERIOD, Stage, WYRM_FRAME, WYRM_HEAR, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, clampToFrame, crystalsShut,
   earFlare, huntAt, lungeReach, pickLungeTarget, rearAmount, sinkDepth, tellBegan, type HuntState,
@@ -100,7 +101,7 @@ describe('mine wyrm motion', () => {
         if (!crystalsShut(hunt(t))) hits += hitsPerSecond / 60
         t += 1 / 60
       }
-      return t + WYRM_HEART.diveS + heart / hitsPerSecond
+      return t + WYRM_HEART.diveS / 2 + COIL_RISE.heartOpenS + heart / hitsPerSecond
     }
     expect(fight(3)).toBeGreaterThanOrEqual(12)
     expect(fight(2)).toBeLessThanOrEqual(20)
