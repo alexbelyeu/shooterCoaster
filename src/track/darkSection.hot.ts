@@ -32,3 +32,20 @@ export const DARK_LIT = { value: 0 }
  * down across the rails, #1419). 0 (nothing there) leaves a gated section lit; ungated sections ignore it.
  */
 export const DARK_GATE = { value: 0 }
+
+/** The muzzle flash's light in the dark (`DarkSections`): by default it pops to full on a shot and is gone this many seconds later. */
+export const FLASH_POP_SECONDS = 0.11
+/** With a section's `flashFade`, how long the light takes to ease up to full after a shot. */
+export const FLASH_RISE_SECONDS = 0.1
+
+/**
+ * The muzzle flash's light, 0..1, `sinceShot` seconds after the last shot, `delta` seconds on from `level`. Without `fade` it
+ * pops to full and is gone `FLASH_POP_SECONDS` later. With `fade` (`DarkSectionSpec.flashFade`, #2029) it eases up over
+ * `FLASH_RISE_SECONDS` from wherever it is and out over `fade`, so a held trigger in a long dark ride holds a soft glow that
+ * swells with each shot rather than strobing the floor ahead at the blaster's rate.
+ */
+export function stepFlash(level: number, sinceShot: number, delta: number, fade?: number): number {
+  if (!fade) return Math.max(0, 1 - sinceShot / FLASH_POP_SECONDS)
+  if (sinceShot < FLASH_RISE_SECONDS) return Math.min(1, level + delta / FLASH_RISE_SECONDS)
+  return Math.max(0, level - delta / fade)
+}
