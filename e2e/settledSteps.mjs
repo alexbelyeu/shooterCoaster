@@ -53,7 +53,7 @@ export function installSettledStepper() {
   }
   window.__SC_STEP_SETTLED__ = (step, settled) => {
     const s = window.__SC_TEST__
-    const run = { steps: 0, heldFrames: 0, done: false }
+    const run = { steps: 0, heldFrames: 0, heldSinceStep: 0, done: false }
     const channel = new MessageChannel()
     let answered = true
     channel.port1.onmessage = () => { answered = true }
@@ -78,6 +78,8 @@ export function installSettledStepper() {
         heldSinceStep++
         quiet = heldSinceStep >= MIN_HELD_FRAMES && answered && probe.commits === seen && !renderPending()
       }
+      // Held frames since the last step, for a caller that reads what a held frame drew (the pacing step's flicker probe, #2035).
+      run.heldSinceStep = heldSinceStep
       seen = probe.commits
       if (answered) {
         answered = false
