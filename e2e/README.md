@@ -287,7 +287,8 @@ limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier take
 entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, so it never excuses a `pacing` ceiling) (`challengeGate`).
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
 why. Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
-the review as `after the boss:` with the enemies alive at the defeat and at the end.
+the review as `after the boss:` with the enemies alive at the defeat and at the end. The pacing step fails a level whose run
+goes on longer than its `pacing.afterBossSecondsMax` after the boss falls (`bossTailProblems`, #2010; a boss left standing passes).
 On a level with belay duty (#1391, level 6) the review prints `belay duty:`, the climbers saved and the whippers with their
 level times (`stats().climbersSaved` / `whippers`), and records the running counts as `saved` / `whippers` in each `review.json` row.
 On a level with gusts the review labels each gust frame `gust ← 100%` (direction and strength) and prints `crosswind:` with the gusts' seconds, the share of them with something shootable and the "Read the Wind!" hits.

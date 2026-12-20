@@ -1,0 +1,1 @@
+- `e2e/`: the smoke's `pacing` step gates the run after the boss falls: pure `bossTailProblems` in `e2e/pacingMetric.mjs` (called from `pacingBudgetProblems`) fails a level whose `bossTail` is over its `budgets.json` `pacing.<level>.afterBossSecondsMax`; a boss left standing passes (`pacingMetric.test.ts`, #2010).
