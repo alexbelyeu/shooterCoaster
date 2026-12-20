@@ -16,6 +16,7 @@ import {
   STRIKER_PAD_ID,
   STRIKER,
   STRIKER_SIZE,
+  STRIKE_GAP_S,
   apexAt,
   createStriker,
   launchAt,
@@ -35,50 +36,64 @@ function fire(hitsPerSecond: number, from: number, seconds: number): number | nu
   const s = createStriker()
   for (let k = 0; k * (1 / hitsPerSecond) < seconds; k++) {
     const t = from + k / hitsPerSecond
-    if (strike(s, t)) return t
+    if (strike(s, t) === 'rang') return t
   }
   return null
 }
 
 describe('the High Striker (#1368)', () => {
-  it('drives the puck a notch up per hit and lets it fall back a notch a second', () => {
+  it('drives the puck a notch up per strike and lets it fall back between them', () => {
     const s = createStriker()
-    for (let i = 0; i < 5; i++) strike(s, 6)
-    expect(notchesAt(s, 6)).toBe(5)
-    expect(notchesAt(s, 7)).toBeCloseTo(5 - FALL_NOTCHES_PER_S)
+    for (let i = 0; i < 5; i++) expect(strike(s, 5 + i * STRIKE_GAP_S)).toBe('up')
+    const last = 5 + 4 * STRIKE_GAP_S
+    expect(notchesAt(s, last)).toBeCloseTo(5 - 4 * STRIKE_GAP_S * FALL_NOTCHES_PER_S)
+    expect(notchesAt(s, last + 1)).toBeCloseTo(notchesAt(s, last) - FALL_NOTCHES_PER_S)
     expect(notchesAt(s, 30)).toBe(0)
-    expect(puckFraction(s, 6)).toBeCloseTo(5 / RING_NOTCHES)
-    strike(s, 8)
-    expect(notchesAt(s, 8)).toBeCloseTo(5 - 2 * FALL_NOTCHES_PER_S + 1)
+    expect(puckFraction(s, last)).toBeCloseTo(notchesAt(s, last) / RING_NOTCHES)
+  })
+
+  it('loses a hit while the mallet swings, so a burst is one notch, not the bell', () => {
+    const s = createStriker()
+    expect(strike(s, 5)).toBe('up')
+    for (let i = 1; i < 16; i++) expect(strike(s, 5 + i * (STRIKE_GAP_S / 16))).toBe('lost')
+    expect(notchesAt(s, 5)).toBe(1)
+    expect(strike(s, 5 + STRIKE_GAP_S)).toBe('up')
   })
 
   it('rings at RING_NOTCHES, and stays rung with the puck at the bell', () => {
     const s = createStriker()
-    for (let i = 1; i < RING_NOTCHES; i++) expect(strike(s, 5)).toBe(false)
-    expect(strike(s, 5)).toBe(true)
-    expect(s.rungAt).toBe(5)
+    // Strikes faster than the fall, which stops once the bell rings.
+    let t = 5
+    let last: string = 'up'
+    for (let i = 0; i < 2 * RING_NOTCHES && last !== 'rang'; i++, t += STRIKE_GAP_S) last = strike(s, t)
+    expect(last).toBe('rang')
+    expect(s.rungAt).toBeCloseTo(t - STRIKE_GAP_S)
     expect(puckFraction(s, 11)).toBe(1)
-    expect(strike(s, 6)).toBe(false)
+    expect(strike(s, 11)).toBe('lost')
     resetStriker(s)
     expect(s.rungAt).toBeNull()
     expect(notchesAt(s, 6)).toBe(0)
   })
 
-  it('takes about two seconds of steady fire to ring, and never rings on a trickle', () => {
-    // The blaster's 16 shots a second with a third missed, from 5 s: rung in about two seconds.
-    const rang = fire(16 * (2 / 3), 5, 6)
-    expect(rang).not.toBeNull()
-    expect(rang! - 5).toBeGreaterThan(1.5)
-    expect(rang! - 5).toBeLessThan(2.5)
-    // The pacing gate's model player, 3 hits a second: still climbing when the crest closes the pad.
-    expect(fire(3, BELL_WINDOW.from, 20)).toBeNull()
+  it('rings in a short contest: seconds of hitting, inside the window for a weaker player, never on a trickle (#2009)', () => {
+    // Held fire, the blaster's 16 shots a second: the mallet's swing paces it, two seconds from the first hit.
+    const held = fire(16, BELL_WINDOW.from, 20)! - BELL_WINDOW.from
+    expect(held).toBeGreaterThan(1.5)
+    expect(held).toBeLessThan(2.5)
+    // The pacing gate's model player, 3 hits a second: over two and a half seconds of climbing, so from the pad's first
+    // sight plus a reaction it rings no earlier than 6 s.
+    expect(fire(3, BELL_WINDOW.from, 20)! - BELL_WINDOW.from).toBeGreaterThan(2.5)
+    // A weaker player, 2 a second, rings within 4.5 s of starting: the ~5 s the lift keeps the pad in view.
+    expect(fire(2, BELL_WINDOW.from, 20)! - BELL_WINDOW.from).toBeLessThanOrEqual(4.5)
+    // A trickle never gets there.
+    expect(fire(0.75, BELL_WINDOW.from, 20)).toBeNull()
   })
 
   it('takes hits only on the lift hill, before the crest', () => {
     const s = createStriker()
-    for (let i = 0; i < RING_NOTCHES; i++) strike(s, BELL_WINDOW.from - 0.5)
+    expect(strike(s, BELL_WINDOW.from - 0.5)).toBe('lost')
     expect(notchesAt(s, BELL_WINDOW.from - 0.5)).toBe(0)
-    for (let i = 0; i < RING_NOTCHES; i++) expect(strike(s, BELL_WINDOW.until)).toBe(false)
+    expect(strike(s, BELL_WINDOW.until)).toBe('lost')
   })
 
   it("launches its shells after the crest, one at a time, each rising to its apex and gone after it", () => {
@@ -181,10 +196,9 @@ describe('Ring the Bell on level 1\u2019s ride', () => {
 })
 
 describe('the test hook (#1682)', () => {
-  it('spells out the pad, shell and notch constants it would otherwise import', () => {
+  it('spells out the pad and shell ids it would otherwise import', () => {
     const hook = readFileSync('src/testing/hooks/ringTheBell.ts', 'utf8')
     expect(hook).toContain(`const STRIKER_PAD_ID = '${STRIKER_PAD_ID}'`)
     expect(hook).toContain(`const SHELL_ID_PREFIX = '${SHELL_ID_PREFIX}'`)
-    expect(hook).toContain(`const RING_NOTCHES = ${RING_NOTCHES}`)
   })
 })

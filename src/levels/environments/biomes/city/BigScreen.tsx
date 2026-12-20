@@ -300,7 +300,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     view.tanHalfFov = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     view.aspect = cam.aspect
     const inView = screenInView(view, centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height)
-    const on = stepFeed(feed, now, carFrame, drones, count, run.shotId, inView ? run.sight : null)
+    const on = stepFeed(feed, now, carFrame, drones, count, run.shotId, inView ? run.sight : null, view)
     run.shotId = null
     const mode = feedMode(feed, now, liveScreen && inView && on >= 0)
     run.mode = mode

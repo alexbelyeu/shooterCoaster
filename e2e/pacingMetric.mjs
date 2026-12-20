@@ -126,10 +126,13 @@ export function pacingSummary(level, m) {
   return `${level} pacing: no target ${(m.noTargetShare * 100).toFixed(0)}% of ${m.runSeconds.toFixed(0)} s, ${gap}${boss}`
 }
 
-/** Problems against the level's `budgets.json` `pacing` ceilings (`longestGapSeconds`, `noTargetShare`). */
+/**
+ * Problems against the level's `budgets.json` `pacing` ceilings (`longestGapSeconds`, `noTargetShare`, and `afterBossSecondsMax`
+ * on `m.bossTail`).
+ */
 export function pacingBudgetProblems(level, m, budget) {
   if (!budget) return [`no pacing budget for ${level} in budgets.json`]
-  const problems = []
+  const problems = bossTailProblems(level, m.bossTail, budget)
   if (m.longestGapSeconds > budget.longestGapSeconds) {
     const g = m.longestGap
     problems.push(`longest gap ${g.seconds.toFixed(1)} s at ${g.start.toFixed(1)} s (track ${g.track.toFixed(2)}) over budget ${budget.longestGapSeconds} s`)
@@ -255,6 +258,16 @@ export function bossTail(samples, step) {
     liveAtDefeat: samples[beaten].live ?? null,
     liveAtEnd: last.live ?? null,
   }
+}
+
+/**
+ * The run ends on its boss (#2010, RIDE-KIT rule 4): a level whose run goes on more than `afterBossSecondsMax` after the boss
+ * falls fails. A boss left standing is the framing and challenge gates' to judge, so it passes here.
+ */
+export function bossTailProblems(level, tail, budget) {
+  const max = budget?.afterBossSecondsMax
+  if (max == null || !tail || tail.seconds <= max) return []
+  return [`${level} run ends ${tail.seconds.toFixed(1)} s after the boss falls at ${tail.beatenAt.toFixed(1)} s, over its ${max} s afterBossSecondsMax`]
 }
 
 export function bossTailSummary(tail) {

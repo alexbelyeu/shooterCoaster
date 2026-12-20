@@ -8,7 +8,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { DEATH_STYLES, SHELL_FIZZLE_DEATH_STYLE } from '@/effects/deathStyles'
+import { BELL_RING_DEATH_STYLE, DEATH_STYLES, SHELL_FIZZLE_DEATH_STYLE } from '@/effects/deathStyles'
 import { FIREWORK_LAUNCH_EVENT, FIREWORK_SHOW_EVENT, type FireworkLaunch } from '@/effects/fireworks'
 import { BELL_SHELL } from '@/levels/scoring'
 import { e2eStriker, isE2E } from '@/testing/e2eState'
@@ -36,7 +36,8 @@ import {
 } from './ringTheBell'
 
 const COLUMN_WIDTH = 12
-const PUCK = { width: 16, height: 7, depth: 5 } as const
+/** The puck: wider than the column and dark against it, so each strike's jump reads from the lift (#2009). */
+const PUCK = { width: 26, height: 12, depth: 8 } as const
 /** The scale's painted bands up the column, bottom to top, one every `BAND` units. */
 const BAND = 12
 const BANDS = ['#c8102e', '#f4efe6', '#ffc21a'] as const
@@ -99,7 +100,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
   const assets = useMemo(
     () => ({
       props: buildProps(strikerY, batteryY),
-      puck: painted(new THREE.BoxGeometry(PUCK.width, PUCK.height, PUCK.depth), '#ffd23f'),
+      puck: painted(new THREE.BoxGeometry(PUCK.width, PUCK.height, PUCK.depth), '#1c2147'),
       shell: buildShell(),
       material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
       shellMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
@@ -136,10 +137,12 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
       radiusSq: STRIKER_SIZE.padHitRadius ** 2,
       onHit: () => {
         const t = levelSeconds()
-        const rang = strike(run.striker, t)
+        const hit = strike(run.striker, t)
+        if (hit === 'lost') return
         sfx().striker(puckFraction(run.striker, t), placeSound(run.pad))
-        if (!rang) return
+        if (hit === 'up') return
         sfx().bell(placeSound(run.bell))
+        getExplosionPool()?.explode(run.bell, BELL_RING_DEATH_STYLE)
         unregisterCollisionTarget(STRIKER_PAD_ID)
         run.padUp = false
       },

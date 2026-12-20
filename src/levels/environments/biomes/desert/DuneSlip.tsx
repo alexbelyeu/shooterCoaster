@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { placeSound, sfx } from '@/audio/sfx'
 import { gameTime } from '@/core/gameClock'
-import { SAND_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
+import { DUNE_SLIDE_DUST_STYLE } from '@/effects/worldDeathStyles/desert'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import type { KillBonus } from '@/entities/enemies/killPop'
 import { BURIED, DUNE_SLIP_CRACK_ID } from '@/levels/scoring'
@@ -28,11 +28,9 @@ const LIP_SAMPLES = 24
 const SKIRT = 4
 /** The slide's sheet over the ground or the face, its settled depth (thickest at the toe), and the wave of sand at its front. */
 const SHEET = { lift: 3, toeDepth: 24, faceDepth: 4, bulge: 26, bulgeLength: 45 } as const
-/** Game seconds between dust bursts along the running front. */
-const DUST_EVERY = 0.22
+/** Game seconds between dust bursts along the running front: a burst lives 2.2 s, so the slide holds ~7 of the pool's 10 slots. */
+const DUST_EVERY = 0.3
 const BURIED_BONUS: KillBonus = { points: BURIED.score, label: 'Buried Alive!' }
-/** The sand burst blown up big: the dust the slide's front throws up as it pours down the dune. */
-const DUST_STYLE = { ...SAND_BURST_DEATH_STYLE, lifetime: 2.6, scale: 11 }
 
 /** The world height of the dune's surface at (u, v) in its frame: the ground plus its rise. */
 function surfaceY(site: SlipSite, groundFn: HeightFunction, u: number, v: number): number {
@@ -280,7 +278,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       const v = (s.dustSide - 1) * 0.6 * slideHalfWidth(front)
       const row = Math.min(SHEET_GRID.u, Math.round((front / RUN) * SHEET_GRID.u))
       dust.set(site.x + site.fx * front - site.fz * v, base[row * cols + mid] + SHEET.bulge, site.z + site.fz * front + site.fx * v)
-      getExplosionPool()?.explode(dust, DUST_STYLE)
+      getExplosionPool()?.explode(dust, DUNE_SLIDE_DUST_STYLE)
     }
     if (front >= RUN) {
       s.settled = true
