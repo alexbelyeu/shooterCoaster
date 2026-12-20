@@ -648,7 +648,9 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   if (seeding.golden && !seeding.golden.earlier && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
     problems.push(`hidden golden target ${JSON.stringify(seeding.golden)}, expected out, hit and its Hidden Gold won`)
   const seededRank = seeding.rank
-  // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays.
+  // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays
+  // (its 3.5 s of stages timed from its start, so slow frames don't add to every stage: #2054).
+  const revealFrom = Date.now()
   const resultsShown = await page
     .waitForFunction(
       (reveal) => {
@@ -662,6 +664,17 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       { timeout: 30000, polling: 250 },
     )
     .then(() => true, () => false)
+  const revealMs = Date.now() - revealFrom
+  // Which part never came, so a red run says whether the screen, its reveal or its fade-in is the slow one.
+  const resultsState = resultsShown
+    ? ''
+    : await page.evaluate(() => {
+        const el = document.querySelector('.results-screen')
+        if (!el) return 'no .results-screen'
+        let opacity = 1
+        for (let n = el; n; n = n.parentElement) opacity = Math.min(opacity, Number(getComputedStyle(n).opacity))
+        return `sequence ${el.getAttribute('data-sequence')}, opacity ${opacity.toFixed(2)}`
+      })
   if (resultsScreen && photo.result?.taken) {
     const developed = await ridePhotoDeveloped(page)
     problems.push(...developed.problems)
@@ -675,6 +688,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const end = await getStats(page)
   const results = resultsScreen ? await resultsScreenProblems(page, id, end, { share }) : { problems: [], screen: null }
   problems.push(...results.problems)
+  if (results.screen && resultsShown) results.screen.revealMs = revealMs
   if (seededRank !== null) {
     const entry = await leaderboardEntryProblems(page, id, seededRank, online, Math.round(end.score))
     problems.push(...entry.problems)
@@ -685,7 +699,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   if (combat.kills === 0) problems.push('no kills (enemies missing or unhittable?)')
   // Only meaningful when something was on screen to aim at.
   if (atStart.onScreenEnemies > 0 && afterFire.shotsFired - atStart.shotsFired === 0) problems.push('autofire never fired at on-screen enemies')
-  if (end.phase !== 'results' || !resultsShown) problems.push(`results screen not shown (phase "${end.phase}")`)
+  if (end.phase !== 'results' || !resultsShown)
+    problems.push(`results screen not shown (phase "${end.phase}"${resultsState ? `, ${resultsState} after ${(revealMs / 1000).toFixed(1)} s` : ''})`)
   if (nearestKilled > 0 && killEvents <= killsBefore && !killCheckSkipped) problems.push('killNearest hits did not produce an enemy:killed event')
   // Kill feedback is rotation-only (#65): the camera never leaves the track pose.
   if (shake.max > 1e-6) problems.push(`camera translated ${shake.max.toFixed(3)} units off the track pose`)
@@ -6566,7 +6581,7 @@ function resultsSummary(s) {
   if (!s) return ''
   const board = s.board ? ` board=${s.board.rows}${s.board.rank !== null ? ` #${Number(s.board.rank) + 1}` : ''}` : ' board=none'
   const entry = s.entry ? ` initials=${s.entry.initials}${s.entry.editing ? '(open)' : ''}` : ''
-  return ` results=${s.stars}★ acc=${/^\d+%/.exec(s.rows.accuracy ?? '')?.[0] ?? 'none'} combo=${/\d+x/.exec(s.rows.combo ?? '')?.[0] ?? 'none'}${board}${entry}`
+  return ` results=${s.stars}★ acc=${/^\d+%/.exec(s.rows.accuracy ?? '')?.[0] ?? 'none'} combo=${/\d+x/.exec(s.rows.combo ?? '')?.[0] ?? 'none'}${board}${entry}${s.revealMs !== undefined ? ` reveal=${(s.revealMs / 1000).toFixed(1)}s` : ''}`
 }
 
 /** Largest bullet screen radius (% of canvas height) since load, and the fresh shot's distance from the muzzle tip. */

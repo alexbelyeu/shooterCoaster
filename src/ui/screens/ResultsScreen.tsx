@@ -12,7 +12,7 @@ import type { ShareMethod } from '@/ui/share'
 import { scoreCardRun } from '@/ui/scoreCard'
 import type { LeaderboardEntry } from '@/types/game'
 import { onlineEndpoint, onlineLeaderboard, onlinePlan, runAccuracy, worldRows, type OnlineEntry } from '@/app/onlineLeaderboard'
-import { isNewRecord, nextStarLine, runLines } from './resultsStats'
+import { isNewRecord, nextStarLine, revealStageDelay, runLines } from './resultsStats'
 import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystanders'
 import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
@@ -85,6 +85,8 @@ export default function ResultsScreen() {
   const submitOnline = useRef<((letters: string) => void) | null>(null)
   const lettersRef = useRef('')
   const left = useRef(false)
+  /** When the reveal began (`performance.now()`): every stage is timed from it. */
+  const revealStart = useRef<number | null>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   /** Only once the submission placed the run (#445): never block Share on it. */
   const worldRank = world?.rank ?? null
@@ -177,11 +179,12 @@ export default function ResultsScreen() {
 
   useEffect(() => {
     if (done) return
+    revealStart.current ??= performance.now()
     const timer = setTimeout(() => {
       if (left.current) return
       if (stage + 1 === STAGE.star) setChase(true)
       setStage(stage + 1)
-    }, STAGE_AT_MS[stage + 1] - STAGE_AT_MS[stage])
+    }, revealStageDelay(STAGE_AT_MS, stage + 1, performance.now() - revealStart.current))
     return () => clearTimeout(timer)
   }, [stage, done])
 

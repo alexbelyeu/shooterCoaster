@@ -96,3 +96,12 @@ export function bulbRing(top: number, side: number): { x: number; y: number }[] 
 export function bulbStar(index: number, count: number): number {
   return Math.min(2, Math.floor((index * 3) / count))
 }
+
+/**
+ * How long until reveal stage `next` (its start in `atMs`) when `elapsedMs` have passed since the reveal began.
+ * Timed from the start, not from the last stage: each stage's render waits for a frame, which on a slow device
+ * (~1 s a frame) would otherwise add to every gap and stretch the 3.5 s reveal to ~30 s (#2054).
+ */
+export function revealStageDelay(atMs: readonly number[], next: number, elapsedMs: number): number {
+  return Math.max(0, atMs[next] - elapsedMs)
+}
