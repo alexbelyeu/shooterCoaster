@@ -38,7 +38,7 @@ import {
 import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
-const LANTERN_LIGHT = { reach: 420, strength: 5 } as const
+const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
 const CRYSTAL_LIGHT = { reach: 520, strength: 3.5, minHeight: 90 } as const
 const GEODE_LIGHT = { reach: 380, strength: 3 } as const
 /** The lanterns' glow sprites, world units across, and how bright; their mirror's share of that. */

@@ -23,9 +23,12 @@ export const GEODE_SONG = {
   /** The crystals' wave: the width of its bright front, in world units, and how long the cavern glows after it. */
   waveWidth: 140,
   glowSeconds: 3,
-  /** The hum before it is shot: a pulse this many times a second, rising as the car comes within `humReach`. */
+  /**
+   * The hum before it is shot: a pulse this many times a second, rising as the car comes within `humReach`: from across
+   * the lake, so the crystal is marked out among the spire's while the crossing points at it (#2030).
+   */
   humRate: 1.3,
-  humReach: 1600,
+  humReach: 2600,
 } as const
 
 /** Where the crystal is shot: `hitShare` of the way up its axis from its foot. */

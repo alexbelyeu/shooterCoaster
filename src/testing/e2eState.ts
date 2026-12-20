@@ -302,6 +302,8 @@ export const e2eGeode = {
   mounted: false,
   /** The level seconds its crystal sang, or null. */
   sangAt: null as number | null,
+  /** Its crystal's hit point (where it is shot), set on mount. */
+  at: null as THREE.Vector3 | null,
 }
 
 /**

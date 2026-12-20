@@ -200,7 +200,7 @@ async function run(browser, url) {
       const geode = t.geode()
       if (geode) {
         if (fire && geode.sangAt === null && geode.crystalOnScreen) t.singGeode()
-        row.geode = { crystal: geode.crystalOnScreen, sangAt: t.geode().sangAt }
+        row.geode = { crystal: geode.crystalOnScreen, framed: geode.crystalFramed && geode.sangAt === null, sangAt: t.geode().sangAt }
       }
       // The dune slip (#1364): a firing review shoots the crack once it is shootable, so the sheet shows the slide.
       if (sight.ids.includes('dune-slip-crack')) row.slip = { crack: true, shot: fire && t.slipDune() }
@@ -429,10 +429,12 @@ try {
     const shut = r.samples.find((s) => s.sluice?.shut && s.t !== null)
     console.log(`  shut the falls: glyph up and on screen ${seen('sluice', 'glyph')}; ${shut ? `shut at ${shut.t.toFixed(1)} s` : 'never shut'}; masks on screen ${seen('sluice', 'masks')}`)
   }
-  // The Singing Geode (#1413): when its crystal was a target in view, and when it sang.
+  // The Singing Geode (#1413): how long its crystal was framed before it sang (#2030), when it was a target in view, and when it sang.
   if (r.samples.some((s) => s.geode)) {
     const sang = r.samples.find((s) => s.geode?.sangAt != null)
-    console.log(`  singing geode: crystal on screen ${seen('geode', 'crystal')}; ${sang ? `sang at ${sang.geode.sangAt.toFixed(1)} s (level time)` : 'never sang'}`)
+    console.log(
+      `  singing geode: crystal framed before it sang ${seen('geode', 'framed')}; a target on screen ${seen('geode', 'crystal')}; ${sang ? `sang at ${sang.geode.sangAt.toFixed(1)} s (level time)` : 'never sang'}`,
+    )
   }
   // Grid Down (#1406): the city's lit share as the front crosses it, and after the boss falls.
   const grid = r.samples.filter((s) => s.grid && s.t !== null)

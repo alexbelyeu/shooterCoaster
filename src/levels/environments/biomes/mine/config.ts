@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { ColorRamp } from '@/levels/environments/shared/types'
+import type { ColorRamp, TerrainGlow } from '@/levels/environments/shared/types'
 import { type HeightFunction, segmentDistance } from '@/utils/terrainNoise'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 
@@ -9,11 +9,24 @@ import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 /** The cave's floor (the terrain mesh): dark wet rock, the lake bed darker under the water. */
 export const COLOR_RAMP: ColorRamp = {
   stops: [
-    { height: -60, color: new THREE.Color(0x0e0c14) },
-    { height: 0, color: new THREE.Color(0x3a3036) },
-    { height: 20, color: new THREE.Color(0x5a4a42) },
+    { height: -60, color: new THREE.Color(0x14121c) },
+    { height: 0, color: new THREE.Color(0x52464e) },
+    { height: 20, color: new THREE.Color(0x7a6658) },
   ],
-  cliffColor: new THREE.Color(0x5a4a42),
+  cliffColor: new THREE.Color(0x7a6658),
+}
+
+/**
+ * The floor's own glow (#2030): the crystals' cold light it holds, brightest on the lake's shore where they stand. The
+ * drift and the cavern ride dark (`darkSections`), which dims every lit surface; this keeps the rock under the track
+ * there from going flat black.
+ */
+export const FLOOR_GLOW: TerrainGlow = {
+  color: 0x4a3e66,
+  intensity: 0.6,
+  // Mottled, so the rock keeps a grain where the lights no longer reach it
+  sample: (x, z) =>
+    (0.35 + 0.65 * Math.max(0, 1 - Math.abs(lakeDepthShare(x, z)) / 0.5)) * (0.7 + 0.3 * Math.sin(x * 0.013 + Math.sin(z * 0.009) * 2) * Math.cos(z * 0.011)),
 }
 
 /** The hall's inside (world units, centred on the origin): it holds the whole track, towers and ride. */

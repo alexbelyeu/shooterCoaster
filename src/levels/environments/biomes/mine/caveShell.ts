@@ -108,12 +108,14 @@ export interface BakedLight {
 }
 
 /**
- * The cold key's direction (towards the light; the atmosphere's sun, so the lit props agree) and the ambient the darkest rock keeps, both linear multipliers on the
- * rock's colour (the rock is ~0.05 linear: an ambient near 1 keeps it readable, never black).
+ * The cold key's direction (towards the light; the atmosphere's sun, so the lit props agree), the ambient the darkest rock
+ * keeps, and the crystals' and lanterns' light thrown up off the cavern floor onto every face that looks down (the roof,
+ * the overhangs): linear multipliers on the rock's colour (the rock is ~0.05 linear, so the darkest face still reads, #2030).
  */
 const KEY = new THREE.Vector3(...ATMOSPHERES.mine.sunDirection).normalize()
 const KEY_COLOR = new THREE.Color(0.45, 0.75, 1.1)
-const AMBIENT = new THREE.Color(0.7, 0.6, 0.85)
+const AMBIENT = new THREE.Color(1.2, 1.0, 1.55)
+const BOUNCE = new THREE.Color(1.1, 1.0, 1.8)
 
 const ROCK = new THREE.Color(HALL_COLORS.rock)
 const ROCK_DARK = new THREE.Color(HALL_COLORS.rockDark)
@@ -131,6 +133,7 @@ function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLigh
   const strata = 0.5 + 0.5 * Math.sin(cy * 0.02 + Math.sin(cx * 0.004) * 2 + Math.cos(cz * 0.003))
   _rock.copy(ROCK_DARK).lerp(ROCK, 0.35 + 0.65 * strata)
   _lit.copy(AMBIENT).add(_tmp.copy(KEY_COLOR).multiplyScalar(Math.max(0, _n.dot(KEY))))
+  _lit.add(_tmp.copy(BOUNCE).multiplyScalar(Math.max(0, -_n.y)))
   for (const l of lights) {
     const lx = l.x - cx
     const ly = l.y - cy
