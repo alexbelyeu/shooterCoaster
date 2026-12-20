@@ -24,6 +24,11 @@ export interface RimOptions {
   power?: number
   /** Multiplier on the scene fog factor for this material (1 = normal fog). */
   fog?: number
+  /**
+   * A white key light from the camera, on this material alone, for a boss the sun backlights (#2097);
+   * a scene light instead would change every program's light count and recompile them all mid-ride.
+   */
+  key?: number
 }
 
 export interface RimUniforms {
@@ -31,12 +36,14 @@ export interface RimUniforms {
   uRimIntensity: { value: number }
   uRimPower: { value: number }
   uEnemyFog: { value: number }
+  uKey: { value: number }
+  uRimLift: typeof RIM_LIFT
 }
 
 type LitMaterial = THREE.MeshPhongMaterial | THREE.MeshStandardMaterial
 
 /** Warm white, ~0.6 — the default from the readability spec (issue #15). */
-export const DEFAULT_RIM: Required<RimOptions> = {
+export const DEFAULT_RIM: Required<Omit<RimOptions, 'key'>> = {
   color: '#fff0dc',
   intensity: 0.6,
   power: 2.5,
@@ -62,28 +69,26 @@ export function setRimLift(lift: number): void {
 
 const RIM_PARS = /* glsl */ `
 uniform vec3 uRimColor;
-uniform float uRimIntensity;
-uniform float uRimLift;
-uniform float uRimPower;
-uniform float uEnemyFog;
+uniform float uRimIntensity, uRimLift, uRimPower, uEnemyFog, uKey;
 `
 
 const RIM_APPLY = /* glsl */ `
 {
   float rimNdV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   outgoingLight += uRimColor * (uRimIntensity * uRimLift * pow(1.0 - rimNdV, uRimPower));
+  outgoingLight += diffuseColor.rgb * (uKey * rimNdV);
 }
 #include <opaque_fragment>
 `
 
 const ENEMY_FOG = /* glsl */ `
 #ifdef USE_FOG
-  #ifdef FOG_EXP2
-    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
-  #else
-    float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
-  #endif
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor * uEnemyFog );
+#ifdef FOG_EXP2
+float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+#else
+float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+#endif
+gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor * uEnemyFog);
 #endif
 `
 
@@ -98,14 +103,12 @@ export function withRim<T extends LitMaterial>(material: T, options: RimOptions 
     uRimIntensity: { value: options.intensity ?? DEFAULT_RIM.intensity },
     uRimPower: { value: options.power ?? DEFAULT_RIM.power },
     uEnemyFog: { value: options.fog ?? DEFAULT_RIM.fog },
+    uKey: { value: options.key ?? 0 },
+    uRimLift: RIM_LIFT,
   }
   material.userData.rim = uniforms
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uRimColor = uniforms.uRimColor
-    shader.uniforms.uRimIntensity = uniforms.uRimIntensity
-    shader.uniforms.uRimLift = RIM_LIFT
-    shader.uniforms.uRimPower = uniforms.uRimPower
-    shader.uniforms.uEnemyFog = uniforms.uEnemyFog
+    Object.assign(shader.uniforms, uniforms)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${RIM_PARS}`)
       .replace('#include <opaque_fragment>', RIM_APPLY)
