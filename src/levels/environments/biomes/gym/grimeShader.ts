@@ -162,18 +162,24 @@ const matFragment = /* glsl */ `
 }
 `
 
-/** The nearest strip-light fixture's warm pool, lit like a downlight with some spill up onto the roof: falls off with distance, only on faces turned to it. */
+/**
+ * The nearest strip-light fixture's warm pool, lit like a downlight with some spill up onto the roof: falls off with distance, only on faces turned to it.
+ * A fixture is a strip along x, so a face turned along x under it (Alaska-S's flank, #2094) sees the strip's end on its side: the
+ * nearest point alone sits straight above such a face and left it unlit, black against the lit walls round it.
+ */
 const poolFragment = /* glsl */ `
 {
-  float lampX = clamp(vGrimePos.x, ${f(stripLightXs[0])}, ${f(stripLightXs[stripLightXs.length - 1])});
-  lampX = floor(lampX / ${f(STRIP_LIGHTS.spacing)} + 0.5) * ${f(STRIP_LIGHTS.spacing)};
-  lampX += clamp(vGrimePos.x - lampX, ${f(-STRIP_LIGHTS.length / 2)}, ${f(STRIP_LIGHTS.length / 2)});
+  float lampMid = clamp(vGrimePos.x, ${f(stripLightXs[0])}, ${f(stripLightXs[stripLightXs.length - 1])});
+  lampMid = floor(lampMid / ${f(STRIP_LIGHTS.spacing)} + 0.5) * ${f(STRIP_LIGHTS.spacing)};
+  float lampX = lampMid + clamp(vGrimePos.x - lampMid, ${f(-STRIP_LIGHTS.length / 2)}, ${f(STRIP_LIGHTS.length / 2)});
   float lampZ = clamp(floor((vGrimePos.z - ${f(STRIP_LIGHTS.rows[0])}) / ${f(ROW_GAP)} + 0.5) * ${f(ROW_GAP)} + ${f(STRIP_LIGHTS.rows[0])}, ${f(STRIP_LIGHTS.rows[0])}, ${f(STRIP_LIGHTS.rows[STRIP_LIGHTS.rows.length - 1])});
   vec3 toLamp = vec3(lampX, ${f(stripLightY)}, lampZ) - vGrimePos;
   float dist2 = max(dot(toLamp, toLamp), 0.25);
   float invDist = inversesqrt(dist2);
   float dirY = toLamp.y * invDist;
   float facing = max(dot(grimeWorldN, toLamp), 0.0) * invDist;
+  vec3 toEnd = vec3(lampMid + sign(grimeWorldN.x) * ${f(STRIP_LIGHTS.length / 2)} - vGrimePos.x, toLamp.yz);
+  facing = max(facing, max(dot(grimeWorldN, toEnd), 0.0) * inversesqrt(max(dot(toEnd, toEnd), 0.25)));
   float cone = smoothstep(0.35, 0.85, dirY) + ${f(STRIP_LIGHTS.uplight)} * smoothstep(0.0, 0.6, -dirY);
   float pool = ${f(STRIP_LIGHTS.pool)} * facing * cone / (1.0 + dist2 * ${invSquare(STRIP_LIGHTS.reach)});
   pool *= mix(1.0, ${f(BLACKLIGHT.pools)}, uDarkness) * uHouseLights;
