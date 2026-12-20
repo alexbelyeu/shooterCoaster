@@ -192,6 +192,8 @@ export interface DarkSectionSpec {
   to: number
   ramp: number
   flashReach: number
+  /** Seconds the muzzle flash's light fades over (`stepFlash`, #2029); unset, it pops. */
+  flashFade?: number
   look?: DarkLook
   reach?: number
   /** A floor it is ridden over (level 2's passage through the Pyramid, #937), `below` the rails and `halfWidth` either side of

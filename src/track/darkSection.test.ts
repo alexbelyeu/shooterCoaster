@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DARK_GATE, darkSectionAt, darkSectionDepth } from './darkSection.hot'
+import { DARK_GATE, darkSectionAt, darkSectionDepth, FLASH_RISE_SECONDS, stepFlash } from './darkSection.hot'
 import type { DarkSectionSpec } from '@/types/level'
 
 const cave = { from: 0.3, to: 0.4, ramp: 0.02, flashReach: 100 }
@@ -49,5 +49,32 @@ describe('a gated dark section (#1419)', () => {
     expect(depthAt(0.35, 1)).toBe(1)
     expect(depthAt(0.31, 1)).toBeCloseTo(0.5, 6)
     expect(depthAt(0.35, 0, [cave])).toBe(1)
+  })
+})
+
+describe('stepFlash, the muzzle flash in the dark (#2029)', () => {
+  it('pops to full on a shot and is gone 0.11 s later without a fade', () => {
+    expect(stepFlash(0, 0, 1 / 60)).toBe(1)
+    expect(stepFlash(1, 0.12, 1 / 60)).toBe(0)
+  })
+
+  it('with a fade, a trigger held at 3 shots a second never lets the light drop below half, and the first shot eases up', () => {
+    const dt = 1 / 60
+    let level = 0
+    let since = Infinity
+    let low = 1
+    for (let frame = 0; frame < 600; frame++) {
+      if (frame % 20 === 0) since = 0
+      level = stepFlash(level, since, dt, 0.8)
+      since += dt
+      if (frame > 60) low = Math.min(low, level)
+    }
+    expect(low).toBeGreaterThan(0.5)
+    expect(stepFlash(0, 0, dt, 0.8)).toBeCloseTo(dt / FLASH_RISE_SECONDS)
+  })
+
+  it('fades to dark over its fade once the trigger is let go', () => {
+    expect(stepFlash(1, 0.5, 0.4, 0.8)).toBeCloseTo(0.5)
+    expect(stepFlash(0.1, 1, 0.4, 0.8)).toBe(0)
   })
 })

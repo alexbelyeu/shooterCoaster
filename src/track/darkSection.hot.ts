@@ -32,3 +32,16 @@ export const DARK_LIT = { value: 0 }
  * down across the rails, #1419). 0 (nothing there) leaves a gated section lit; ungated sections ignore it.
  */
 export const DARK_GATE = { value: 0 }
+
+export const FLASH_POP_SECONDS = 0.11
+export const FLASH_RISE_SECONDS = 0.1
+
+/**
+ * The dark-section muzzle flash's light, 0..1: a `FLASH_POP_SECONDS` pop per shot, or with `fade` (#2029) an ease up over
+ * `FLASH_RISE_SECONDS` and out over `fade`, so a held trigger holds a glow rather than strobing the floor at the blaster's rate.
+ */
+export function stepFlash(level: number, sinceShot: number, delta: number, fade?: number): number {
+  if (!fade) return Math.max(0, 1 - sinceShot / FLASH_POP_SECONDS)
+  if (sinceShot < FLASH_RISE_SECONDS) return Math.min(1, level + delta / FLASH_RISE_SECONDS)
+  return Math.max(0, level - delta / fade)
+}

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { useGameStore } from '@/store/useGameStore'
-import { DARK_LIT, DARKNESS, darkSectionAt, darkSectionDepth } from '@/track/darkSection.hot'
+import { DARK_LIT, DARKNESS, darkSectionAt, darkSectionDepth, stepFlash } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { DarkLook, DarkSectionSpec } from '@/types/level'
 import type { AtmosphereConfig } from '../atmosphere'
@@ -40,8 +40,7 @@ const LOOKS: Record<DarkLook, Look> = {
  */
 const SUNLIT = { light: 0.8, envIntensity: 0.6, fogFar: 0.85, fogColor: 0x6b4518, glow: 0xffc061 } as const
 
-/** The muzzle flash's light at its peak, and how long it lasts (ms) after each shot. */
-const FLASH = { intensity: 2.2, ms: 110 } as const
+const FLASH_INTENSITY = 2.2
 /**
  * The flash is a spot from the rider's eye, its axis `pitch` radians below the view's forward and its cone `angle` wide
  * either side, so its top edge sits at the view's horizon: it lights the rats and the floor ahead and never a low
@@ -82,7 +81,8 @@ export default function DarkSections({
   const scene = useThree((s) => s.scene)
   const flashRef = useRef<THREE.SpotLight>(null)
   const flashAim = useMemo(() => new THREE.Object3D(), [])
-  const flashLeft = useRef(0)
+  const sinceShot = useRef(Infinity)
+  const flashLevel = useRef(0)
   const colours = useMemo(
     () => ({
       fog: new THREE.Color(),
@@ -103,7 +103,7 @@ export default function DarkSections({
 
   useEffect(() => {
     const onFire = () => {
-      flashLeft.current = FLASH.ms
+      sinceShot.current = 0
     }
     eventBus.on('weapon:fire', onFire)
     const testApi = window.__SC_TEST__
@@ -119,7 +119,8 @@ export default function DarkSections({
   useFrame(({ camera }, delta) => {
     const t = rideProgress()
     const depth = darkSectionDepth(sections, t)
-    const kind = darkSectionAt(sections, t)?.look ?? 'blacklight'
+    const section = darkSectionAt(sections, t)
+    const kind = section?.look ?? 'blacklight'
     const look = LOOKS[kind]
     const dark = colours.dark[kind]
     DARKNESS.value = depth
@@ -150,13 +151,15 @@ export default function DarkSections({
     if (!flash) return
     flash.position.copy(camera.position)
     flashAim.position.copy(FLASH_AIM).applyQuaternion(camera.quaternion).add(camera.position)
-    flash.intensity = look.flash === false ? 0 : FLASH.intensity * depth * Math.min(Math.max(flashLeft.current, 0) / FLASH.ms, 1)
+    const step = isFeedbackHeld() ? 0 : delta * useGameStore.getState().timeScale
+    flashLevel.current = stepFlash(flashLevel.current, sinceShot.current, step, section?.flashFade)
+    sinceShot.current += step
+    flash.intensity = look.flash === false ? 0 : FLASH_INTENSITY * depth * flashLevel.current
     const testApi = window.__SC_TEST__
     if (testApi) {
       testApi.darkSection.depth = depth
       testApi.darkSection.flash = flash.intensity
     }
-    if (flashLeft.current > 0 && !isFeedbackHeld()) flashLeft.current -= delta * useGameStore.getState().timeScale * 1000
   })
 
   return (
