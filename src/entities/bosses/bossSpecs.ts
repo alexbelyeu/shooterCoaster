@@ -200,7 +200,8 @@ export const HELI_LAYOUT = {
 /**
  * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
  * and round the rooftop circuit (#1408): its hp and its hub's lunges (`HUB_LUNGE`) keep it up into the circuit at the pacing
- * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up.
+ * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up. The hub's 18 hp (#2047): the pacing step
+ * lands one hit a 0.5 s step on it, open 5 steps of each 7, so it falls at ~56 s of the 60; at 30 the timer ended the run first.
  */
 export const HELICOPTER: BossSpec = {
   name: 'The Helicopter',
@@ -209,7 +210,7 @@ export const HELICOPTER: BossSpec = {
   weakPoints: [
     { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 3, score: 60, phase: 0 },
     { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
-    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 30, score: 0, phase: 1 },
+    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 18, score: 0, phase: 1 },
   ],
   endsRun: true,
 }
