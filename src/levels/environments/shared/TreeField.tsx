@@ -59,10 +59,11 @@ function TreeTypeInstances({
     () => withTreeWind(new THREE.MeshPhongMaterial({ color: treeType.trunkColor, flatShading: true }), TRUNK_PART, fill),
     [treeType, fill],
   )
-  const canopyMat = useMemo(
-    () => withTreeWind(new THREE.MeshPhongMaterial({ flatShading: true, vertexColors: true }), CANOPY_PART, fill),
-    [fill],
-  )
+  const canopyMat = useMemo(() => {
+    const material = withTreeWind(new THREE.MeshPhongMaterial({ flatShading: true, vertexColors: true }), CANOPY_PART, fill)
+    treeType.canopyShading?.(material)
+    return material
+  }, [treeType, fill])
 
   const instanceColorAttr = useMemo(() => {
     const n = trees.length

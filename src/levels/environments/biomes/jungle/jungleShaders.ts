@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
+import { FROND_LEAFLETS, FROND_SWEEP } from './foliage'
 
 // Jungle Ruins' mist banks lying in the valleys (#870); the waterfall's sheet is `shared/waterfall.ts`.
 
@@ -195,4 +196,88 @@ export function createBloomMaterial(): { material: THREE.MeshStandardMaterial; g
   }
   material.customProgramCacheKey = () => 'sc-jungle-bloom'
   return { material, growth }
+}
+
+// Leaves (#2014): warm where they face the sun, cool in the shade, a grain of leaf-sized light and dark faded out where a
+// leaf is smaller than a pixel or two (as the lawn's blade grain is, #1738), and fern fronds cut into leaflets
+// (`foliage.ts` `frondLeaf`). For smooth-shaded materials: the tint reads `vNormal`.
+
+/** Leaf cells a world unit: one about two units across. */
+const LEAF_GRAIN = 0.45
+
+const LEAF_VERTEX_PARS = /* glsl */ `
+varying vec3 vLeafWorld;
+#ifdef SC_FROND
+attribute vec2 frond;
+varying vec2 vFrond;
+#endif
+`
+
+const LEAF_VERTEX = /* glsl */ `
+vec4 leafWorld = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+leafWorld = instanceMatrix * leafWorld;
+#endif
+vLeafWorld = (modelMatrix * leafWorld).xyz;
+#ifdef SC_FROND
+vFrond = frond;
+#endif
+`
+
+const LEAF_FRAGMENT_PARS = /* glsl */ `
+varying vec3 vLeafWorld;
+#ifdef SC_FROND
+varying vec2 vFrond;
+#endif
+${valueNoiseGlsl}
+`
+
+// The sun / shade tint is `foliage.ts` `foliageTint` on the view-space normal's share of up.
+const LEAF_FRAGMENT = /* glsl */ `
+{
+  float up = smoothstep(-0.6, 0.8, dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+  diffuseColor.rgb *= vec3(0.52, 0.62, 0.7) + up * vec3(0.66, 0.46, 0.1);
+  vec3 q = vLeafWorld * ${LEAF_GRAIN};
+  float grain = (vnoise(q.xz) + vnoise(q.xy + 17.0) + vnoise(q.zy + 31.0)) / 3.0;
+  float fine = clamp(length(fwidth(q)) * 1.5, 0.0, 1.0);
+  diffuseColor.rgb *= mix(0.62 + 0.76 * grain, 1.0, fine);
+}
+#ifdef SC_FROND
+{
+  float side = abs(vFrond.x - 0.5) * 2.0;
+  float phase = vFrond.y * ${FROND_LEAFLETS}.0 - side * ${FROND_SWEEP};
+  float aa = fwidth(phase);
+  float width = 0.46 * sqrt(max(0.0, 1.0 - side));
+  float leaf = 1.0 - smoothstep(width - aa, width + aa, abs(fract(phase) - 0.5));
+  if (side > 0.08 && mix(leaf, 1.0, smoothstep(0.2, 0.45, aa)) < 0.5) discard;
+  diffuseColor.rgb *= 0.85 + 0.3 * side;
+}
+#endif
+`
+
+/**
+ * Adds the leaf grain (and with `frond`, the leaflet cut over a geometry's `frond` attribute) to a lit material, after
+ * whatever its `onBeforeCompile` already does (the trees' wind); returns the same material.
+ */
+export function withLeafShade<T extends THREE.Material>(material: T, frond = false): T {
+  const before = material.onBeforeCompile.bind(material)
+  const beforeKey = material.customProgramCacheKey.bind(material)
+  if (frond) material.defines = { ...material.defines, SC_FROND: '' }
+  material.onBeforeCompile = (shader, renderer) => {
+    before(shader, renderer)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${LEAF_VERTEX_PARS}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${LEAF_VERTEX}`)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${LEAF_FRAGMENT_PARS}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${LEAF_FRAGMENT}`)
+  }
+  material.customProgramCacheKey = () => `${beforeKey()}+sc-leaf${frond ? '-frond' : ''}`
+  return material
+}
+
+/** The jungle's tree crowns (`TreeTypeConfig.canopyShading`): smooth, so the crowns' wrapped normals show, and leaf grain. */
+export function leafCanopy(material: THREE.MeshPhongMaterial): void {
+  material.flatShading = false
+  withLeafShade(material)
 }
