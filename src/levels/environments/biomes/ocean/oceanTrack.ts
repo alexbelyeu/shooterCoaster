@@ -27,7 +27,8 @@
  *
  * `oceanTrack.test.ts` holds it to the beats and to its clearances (the seabed, the arch, the water over the tunnel).
  */
-import type { RideBeat, RideMechanic, RideV2Spec, SeaArchSpec, SpeedZone, SplineTrackParams, TunnelSpec } from '@/types/level'
+import type { RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams, TunnelSpec } from '@/types/level'
+import type { SeaArchSpec } from './seaArch'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
 import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
 import { airtimeHill, bankedTurn, corkscrew, helix } from '@/track/elements/elements'

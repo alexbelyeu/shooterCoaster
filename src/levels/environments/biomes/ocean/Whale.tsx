@@ -8,11 +8,10 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 import { distanceAtT } from '@/track/arcLength.hot'
 import type { MechanicProps } from '@/levels/levelMechanics'
-import type { WhaleBreachSpec } from '@/types/level'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { createWhaleGeometry } from './seaProps'
 import {
-  SPLASH_FALL, WHALE_LENGTH, breachPhase, breachSite, whalePose, type WhalePose,
+  SPLASH_FALL, WHALE_LENGTH, breachPhase, breachSite, whalePose, type WhaleBreachSpec, type WhalePose,
 } from './whaleBreach'
 
 /** Mild: the whale is ~3.7 km off (none with reduced motion, `effectiveShakeScale`). */

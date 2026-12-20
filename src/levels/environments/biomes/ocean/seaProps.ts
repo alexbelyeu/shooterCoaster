@@ -1,8 +1,7 @@
 import * as THREE from 'three'
 import { GeometryWriter, buildRingedRock } from '../../shared/ringedRock'
 import { mergePainted, paintedAt, paintedPolygon, pose } from '../../shared/paintedParts'
-import type { SeaArchSpec } from '@/types/level'
-import { ARCH_DEPTH, ARCH_JITTER, ARCH_LEG_ANGLE, ARCH_TUBE, seaArchShape } from './seaArch'
+import { ARCH_DEPTH, ARCH_JITTER, ARCH_LEG_ANGLE, ARCH_TUBE, seaArchShape, type SeaArchSpec } from './seaArch'
 import { KELP_HEIGHT, ROCK_CAP_RISE, ROCK_RINGS, STACK_CAP_RISE, STACK_RINGS } from './seaDimensions'
 
 /** Ocean prop geometry with heights baked in: instances only get a uniform scale + yaw. */

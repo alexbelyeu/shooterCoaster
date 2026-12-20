@@ -10,11 +10,10 @@ import { WHALE_FLOAT, WHALE_FREED } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eWhale, isE2E } from '@/testing/e2eState'
 import type { MechanicProps } from '@/levels/levelMechanics'
-import type { WhaleRescueSpec } from '@/types/level'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { createWhaleGeometry } from './seaProps'
-import { FLOAT, FLOAT_COUNT, FREED_LABEL, RESCUE_LENGTH, isFreed, rescueSite } from './whaleRescue'
+import { FLOAT, FLOAT_COUNT, FREED_LABEL, RESCUE_LENGTH, isFreed, rescueSite, type WhaleRescueSpec } from './whaleRescue'
 import { SWIM, floatsOpen, rescuePose, type WhaleRescuePose } from './whaleRescue.hot'
 
 const L = RESCUE_LENGTH
