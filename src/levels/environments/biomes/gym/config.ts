@@ -165,7 +165,7 @@ export const BUILDING = {
   duct: '#a9afb4',
   concrete: '#74777b',
   rail: '#d0302a',
-  ropeZone: '#232325',
+  ropeZone: '#3d5274',
   daylight: '#b9d6f2',
   strip: '#ffe2b0',
   doorGlass: '#33475a',
