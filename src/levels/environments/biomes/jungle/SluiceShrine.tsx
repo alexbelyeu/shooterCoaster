@@ -8,7 +8,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
+import { GUARDIAN_DUST_DEATH_STYLE, SHRINE_MASK_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { e2eSluice, isE2E } from '@/testing/e2eState'
@@ -177,7 +177,7 @@ export default function SluiceShrine() {
         run.masksDirty = true
         unregisterCollisionTarget(maskId(i))
         scoreKill(SHRINE_MASK.score)
-        emitKill(mask.at, SHRINE_MASK.score, GUARDIAN_PART_DEATH_STYLE)
+        emitKill(mask.at, SHRINE_MASK.score, SHRINE_MASK_DEATH_STYLE)
         if (isE2E) e2eSluice.masksShot += 1
       },
     }))

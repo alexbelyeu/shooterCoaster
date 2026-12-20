@@ -44,7 +44,7 @@ import {
   ROC_PART_DEATH_STYLE,
   ROC_THUNDER_DEATH_STYLE,
 } from '@/effects/worldDeathStyles/sky'
-import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
+import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE, SHRINE_MASK_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { MEDUSA_DEFEAT_BURST_YS } from '@/entities/bosses/medusaMotion'
 import { TITAN_BREAK_POINTS } from '@/entities/bosses/titanMotion.hot'
 import { HELI_FALL } from '@/entities/bosses/helicopterMotion.hot'
@@ -83,6 +83,7 @@ const ALL: [string, DeathStyle][] = [
   ['rocThunder', ROC_THUNDER_DEATH_STYLE],
   ['rocCloud', ROC_CLOUD_DEATH_STYLE],
   ['guardianPart', GUARDIAN_PART_DEATH_STYLE],
+  ['shrineMask', SHRINE_MASK_DEATH_STYLE],
   ['guardianBreak', GUARDIAN_BREAK_DEATH_STYLE],
   ['guardianDust', GUARDIAN_DUST_DEATH_STYLE],
   ['guardianDustCloud', GUARDIAN_DUST_CLOUD_DEATH_STYLE],

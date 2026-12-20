@@ -171,3 +171,75 @@ export function templeTorches(): [number, number, number][] {
   for (const sx of [-1, 1]) torches.push([sx * 34, TEMPLE.tiers * h + 30, shrineFront + 8])
   return torches
 }
+
+/** The passage's torches (#1238) down both walls, `inset` off them (past their glow's radius, or the wall cuts its sprite square). */
+export const PASSAGE_TORCH = { spacing: 110, height: 30, inset: 10 } as const
+
+/** Where the passage's torches burn, model frame: a pair across the passage every `spacing`, door to door. */
+export function passageTorches(): [number, number, number][] {
+  const { z, halfWidth } = TEMPLE_PASSAGE
+  const run = Math.floor((2 * TEMPLE.base - PASSAGE_TORCH.spacing) / PASSAGE_TORCH.spacing)
+  const out: [number, number, number][] = []
+  for (let k = 0; k <= run; k++) {
+    for (const side of [-1, 1]) out.push([(k - run / 2) * PASSAGE_TORCH.spacing, PASSAGE_TORCH.height, z + side * (halfWidth - PASSAGE_TORCH.inset)])
+  }
+  return out
+}
+
+/** How far a torch's light reaches: at this distance it has fallen to half. */
+const TORCH_REACH = 26
+
+/** The torches' light on a point (#2124): each falls off as 1 / (1 + (d / `TORCH_REACH`)⁴), summed, a pool with a soft edge. */
+export function torchLight(x: number, y: number, z: number, torches: readonly (readonly number[])[]): number {
+  let light = 0
+  for (const [tx, ty, tz] of torches) light += 1 / (1 + (((x - tx) ** 2 + (y - ty) ** 2 + (z - tz) ** 2) / TORCH_REACH ** 2) ** 2)
+  return light
+}
+
+/** The stone in the dark (no torch near), the torchlight's strength and warmth on it, half the mortar's width, and how far the masonry stands off the temple's stone. */
+const LINER_DARK = 0.03
+const LINER_GAIN = 0.9
+const LINER_WARM = [1, 0.68, 0.38]
+const MORTAR = 0.4
+const LINER_STANDOFF = 1
+
+/**
+ * The passage's masonry (#2124), model frame: ashlar courses down both walls and flagstones on the floor, every other row
+ * offset by half a block, each block its own quad a mortar's width short of its neighbours (the temple's dark face behind
+ * reads as the mortar). Its colours bake the torches' light in (`torchLight`), so it draws unlit: the stone glows warm round
+ * each torch and falls dark between them, and the floor's pools of light show the rider the way through.
+ */
+export function passageLinerGeometry(): THREE.BufferGeometry {
+  const { z, halfWidth, height } = TEMPLE_PASSAGE
+  const w = tierHalfWidth(0)
+  const torches = passageTorches()
+  const rng = createRng(2124)
+  const stone = new THREE.Color()
+  const position: number[] = []
+  const color: number[] = []
+  const across = halfWidth - LINER_STANDOFF
+  // Each surface: its rows' count and span, a block's length, and the point a block's (along, across its row) corner is at.
+  const surfaces: [number, number, number, number, (a: number, b: number) => number[]][] = [
+    [6, 0, height, 20, (a, b) => [a, b, z - across]],
+    [6, 0, height, 20, (a, b) => [a, b, z + across]],
+    [4, z - across, z + across, 26, (a, b) => [a, LINER_STANDOFF, b]],
+  ]
+  for (const [rows, from, to, length, at] of surfaces) {
+    const row = (to - from) / rows
+    for (let r = 0; r < rows; r++) {
+      for (let x = -w - ((r % 2) * length) / 2; x < w; x += length) {
+        const shade = stone.set(STONE[Math.floor(rng() * STONE.length)]).multiplyScalar(0.75 + rng() * 0.4).toArray()
+        const [a0, a1, b0, b1] = [Math.max(x, -w) + MORTAR, Math.min(x + length, w) - MORTAR, from + r * row + MORTAR, from + (r + 1) * row - MORTAR]
+        for (const [a, b] of [[a0, b0], [a1, b0], [a1, b1], [a0, b0], [a1, b1], [a0, b1]]) {
+          const p = at(a, b)
+          const light = LINER_GAIN * torchLight(p[0], p[1], p[2], torches)
+          position.push(...p)
+          color.push(...LINER_WARM.map((warm, c) => shade[c] * (LINER_DARK + light * warm)))
+        }
+      }
+    }
+  }
+  return new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+    .setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
+}
