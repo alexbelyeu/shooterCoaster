@@ -680,7 +680,7 @@ export default function EnemySpawner({
     joinedTypes.current.clear()
     mountedJoins.current = 0
     setJoined([])
-    useGameStore.getState().setEnemyCounts(totalEnemyCount, totalEnemyCount)
+    useGameStore.getState().setEnemyCounts(enemyCounts(totalEnemyCount, 0, 0))
     setGeneration((g) => g + 1)
   }, [runId, initialActiveWave, waves, totalEnemyCount])
 
@@ -694,7 +694,7 @@ export default function EnemySpawner({
 
   const setEnemyCounts = useGameStore((s) => s.setEnemyCounts)
   useEffect(() => {
-    setEnemyCounts(totalEnemyCount, totalEnemyCount)
+    setEnemyCounts(enemyCounts(totalEnemyCount, 0, 0))
   }, [totalEnemyCount, setEnemyCounts])
 
   useEffect(() => {
@@ -705,9 +705,9 @@ export default function EnemySpawner({
 
   const publishCounts = useCallback(() => {
     const spawned = totalEnemyCount + joinedEnemies.current
-    const { remaining, total } = enemyCounts(spawned, goneEnemies.current.size, escapedEnemies.current.size)
-    useGameStore.getState().setEnemyCounts(remaining, total)
-    return remaining
+    const counts = enemyCounts(spawned, goneEnemies.current.size, escapedEnemies.current.size)
+    useGameStore.getState().setEnemyCounts(counts)
+    return counts.remaining
   }, [totalEnemyCount])
 
   /**
@@ -858,10 +858,11 @@ export default function EnemySpawner({
 
   const onGoldenGone = useCallback((id: string) => { goneGolden.current.add(id) }, [])
 
-  // Gone without a kill (a climber topped out): off the total, so never a kill (#480); no last-kill slow-mo. A bystander
-  // is in no count.
+  // Gone without a kill (a climber topped out, a target flown past): a miss, kept in the total but never a kill (#480,
+  // #2101); no last-kill slow-mo. A bystander is in no count.
   const onEscape = useCallback(
     (id: string) => {
+      if (goneEnemies.current.has(id)) return
       escapedEnemies.current.add(id)
       recordE2EEscape(id)
       publishCounts()

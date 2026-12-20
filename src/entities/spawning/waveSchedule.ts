@@ -64,14 +64,15 @@ export function waveWindows(delays: readonly number[], bossAt: number | undefine
 }
 
 /**
- * The HUD's kill strip from the spawner's tally: an enemy that escaped (a climber topping out) leaves the total, so it
- * never reads as a kill (#480). Bystanders are never in `spawned`.
+ * The HUD's kill strip from the spawner's tally (#2101): every counted enemy that came at the rider stays in the total, so it
+ * only grows as enemies join. One that escaped (a climber topping out, a target flying past) is a miss: never hit (#480), and
+ * no longer left to shoot. Bystanders are never in `spawned`.
  */
-export function enemyCounts(spawned: number, killed: number, escaped: number): { remaining: number; total: number } {
-  return { remaining: enemiesLeft(spawned, killed, escaped), total: Math.max(0, spawned - escaped) }
+export function enemyCounts(spawned: number, killed: number, escaped: number): { remaining: number; total: number; hit: number } {
+  return { remaining: enemiesLeft(spawned, killed, escaped), total: spawned, hit: Math.min(killed, spawned) }
 }
 
-/** `enemyCounts`' remaining alone, for a per-frame check. */
+/** `enemyCounts`' remaining alone, for a per-frame check: neither killed nor escaped. */
 export function enemiesLeft(spawned: number, killed: number, escaped: number): number {
-  return Math.max(0, Math.max(0, spawned - escaped) - killed)
+  return Math.max(0, spawned - killed - escaped)
 }

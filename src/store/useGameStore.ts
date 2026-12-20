@@ -165,7 +165,9 @@ interface GameState {
 
   enemiesRemaining: number
   totalEnemies: number
-  setEnemyCounts: (remaining: number, total: number) => void
+  /** Counted enemies killed; read through `targetsHit`. */
+  enemiesHit: number
+  setEnemyCounts: (counts: { remaining: number; total: number; hit: number }) => void
 
   /** The live boss, for the HUD; null when none is up. */
   boss: BossHud | null
@@ -322,12 +324,13 @@ export function medalRun(s: GameState): MedalRun | null {
 }
 
 /**
- * The run's targets hit (#1745): the spawner's tally of its counted enemies, so never more than `totalEnemies`. The HUD,
+ * The run's targets hit (#1745): the spawner's tally of its counted enemies, so never more than `totalEnemies`; an escaped
+ * enemy stays in the total as a miss (#2101). The HUD,
  * pause board and results all read it; `kills` counts every kill the combo does (boss weak points, the golden target,
  * bonus targets), which is no count of the level's targets.
  */
-export function targetsHit(s: Pick<GameState, 'totalEnemies' | 'enemiesRemaining'>): number {
-  return s.totalEnemies - s.enemiesRemaining
+export function targetsHit(s: Pick<GameState, 'totalEnemies' | 'enemiesHit'>): number {
+  return Math.min(s.enemiesHit, s.totalEnemies)
 }
 
 export const useGameStore = create<GameState>()(
@@ -470,7 +473,8 @@ export const useGameStore = create<GameState>()(
 
       enemiesRemaining: 0,
       totalEnemies: 0,
-      setEnemyCounts: (remaining, total) => set({ enemiesRemaining: remaining, totalEnemies: total }),
+      enemiesHit: 0,
+      setEnemyCounts: ({ remaining, total, hit }) => set({ enemiesRemaining: remaining, totalEnemies: total, enemiesHit: hit }),
 
       setSlowMo: (timeScale, frenzy) => set({ timeScale, frenzy }),
 
