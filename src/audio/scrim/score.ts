@@ -165,8 +165,6 @@ interface PatternRef {
 
 interface ParsedSong {
   title: string
-  composer: string
-  about: string
   tempo: number
   beats: number
   steps: number
@@ -189,7 +187,7 @@ function parse(text: string): { song: ParsedSong; errors: ScoreError[] } {
   const errors: ScoreError[] = []
   const err = (ln: number, msg: string) => errors.push({ line: ln, msg })
   const song: ParsedSong = {
-    title: 'Untitled', composer: '', about: '', tempo: 120, beats: 4, steps: 4, swing: 0,
+    title: 'Untitled', tempo: 120, beats: 4, steps: 4, swing: 0,
     reverb: 0.3, voices: [], voiceMap: {}, patterns: {}, patternOrder: [], play: [], loop: [], boss: [], sting: [], stops: {},
   }
   let cur: RawPattern | null = null
@@ -274,8 +272,8 @@ function parse(text: string): { song: ParsedSong; errors: ScoreError[] } {
 
     switch (kw) {
       case 'title': song.title = restStr || song.title; break
-      case 'composer': case 'by': song.composer = restStr; break
-      case 'about': song.about = restStr; break
+      // Credits and prose the game never shows: read and dropped (the build strips them from shipped scores too)
+      case 'composer': case 'by': case 'about': break
       case 'tempo': target.tempo = num(restStr, 20, 400, 120); break
       case 'beats': target.beats = Math.round(num(restStr, 1, 16, 4)); break
       case 'steps': target.steps = Math.round(num(restStr, 1, 12, 4)); break
@@ -483,8 +481,6 @@ export interface Timeline {
 
 export interface CompiledSong {
   title: string
-  composer: string
-  about: string
   tempo: number
   beats: number
   steps: number
@@ -497,7 +493,6 @@ export interface CompiledSong {
   /** ShooterCoaster: the victory sting played once on the boss's defeat, before the loop again (`sting` line). */
   sting: Timeline
   errors: ScoreError[]
-  patternCount: number
 }
 
 interface ResolvedPattern {
@@ -649,8 +644,8 @@ export function compile(text: string): CompiledSong {
 
   errors.sort((a, b) => a.line - b.line)
   return {
-    title: song.title, composer: song.composer, about: song.about, tempo: song.tempo,
+    title: song.title, tempo: song.tempo,
     beats: song.beats, steps: song.steps, reverb: song.reverb,
-    voices, intro, loop, boss, sting, errors, patternCount: song.patternOrder.length,
+    voices, intro, loop, boss, sting, errors,
   }
 }

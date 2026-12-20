@@ -13,7 +13,9 @@ const CREAM = '#f6e7c1'
 const VERMILION = '#d9301f'
 /** The awning's height over the rails in eye heights, and its stripes over its length. */
 export const EAVE = 2.4
-const STRIPES = 10
+const STRIPES = 8
+/** How far the awning's ridge stands over its eaves, in eye heights. */
+const RISE = 0.7
 
 const chroma = (c: RGB) => Math.max(...c) - Math.min(...c)
 
@@ -31,17 +33,19 @@ const place = new THREE.Matrix4()
 
 /**
  * The station at GO (#2034), a fairground ride's loading platform in eye heights, in the track's frame at the car's start
- * (x right, y up, z forward, the rails' centre at the origin): platforms in the world's `tint`,
- * barber-striped posts, and an awning striped in the tint and cream with marquee bulbs along its eaves.
+ * (x right, y up, z forward, the rails' centre at the origin): platforms in the world's `tint`, barber-striped posts, a
+ * pitched awning striped in the tint and cream with marquee bulbs along its eaves, and the fair's oxblood sign lined in
+ * gilt over the exit (#2050).
  */
 export function stationParts(dims: TrackDimensions, tint: THREE.Color): THREE.BufferGeometry[] {
   const along = STATION_EYES * (0.5 - STATION_BEHIND)
   const side = dims.railGauge / dims.eyeHeight + 0.9
   const half = side + 0.8
   const stripe = (STATION_EYES * 1.05) / STRIPES
+  const pitch = Math.atan2(RISE, half)
   const parts: THREE.BufferGeometry[] = []
-  const box = (size: [number, number, number], x: number, y: number, z: number, color: THREE.ColorRepresentation) =>
-    parts.push(paintedAt(new THREE.BoxGeometry(...size), color, place.makeTranslation(x, y, z)))
+  const box = (size: [number, number, number], x: number, y: number, z: number, color: THREE.ColorRepresentation, roll = 0) =>
+    parts.push(paintedAt(new THREE.BoxGeometry(...size), color, place.makeRotationZ(roll).setPosition(x, y, z)))
   for (const s of [1, -1]) {
     box([1.4, 0.35, STATION_EYES], s * side, dims.spineOffset / dims.eyeHeight, along, tint)
     // Two posts a side, each four bands from the ground to the eaves.
@@ -49,9 +53,14 @@ export function stationParts(dims: TrackDimensions, tint: THREE.Color): THREE.Bu
   }
   for (let i = 0; i < STRIPES; i++) {
     const z = along + stripe * (i + 0.5 - STRIPES / 2)
-    box([2 * half, 0.07, stripe], 0, EAVE, z, i % 2 ? CREAM : tint)
-    // A bulb on every other stripe, both eaves: the level 7 smoke holds the scene to its triangle budget.
-    if (!(i % 2)) for (const s of [1, -1]) box([0.16, 0.16, 0.16], s * half, EAVE - 0.1, z, CREAM)
+    for (const s of [1, -1]) {
+      // Each stripe pitched from the ridge down to its eave, so the rider sees both slopes' stripes.
+      box([Math.hypot(half, RISE) + 0.04, 0.07, stripe], (s * half) / 2, EAVE + RISE / 2, z, i % 2 ? CREAM : tint, -s * pitch)
+      // A bulb on every other stripe: the level 7 smoke holds the scene to its triangle budget.
+      if (!(i % 2)) box([0.16, 0.16, 0.16], s * half, EAVE - 0.1, z, CREAM)
+    }
   }
+  // The sign in the gable just past the awning's front (3.375): a gilt lining with the oxblood board standing proud of it.
+  for (const [w, h, d, color] of [[1.7, 0.62, 0.04, '#e9b53d'], [1.4, 0.4, 0.08, '#5b1220']] as const) box([w, h, d], 0, EAVE + RISE / 2, 3.45, color)
   return parts
 }
