@@ -15,7 +15,8 @@ export interface Panel {
 
 interface PieceBase {
   id: string
-  name: string
+  /** Alex's name for it; the build strips it with his notes (`vite.config.ts`), so nothing in the game reads it. */
+  name?: string
   x: number
   z: number
   /** Degrees; the piece faces local +z (0 → +z, 90 → +x). */
@@ -325,7 +326,7 @@ export function archAxial(p: Vec3): number {
   return (p.x - ARCH.centre.x) * ARCH.axis.x + (p.z - ARCH.centre.z) * ARCH.axis.z
 }
 
-const flame = PIECES.find((p): p is PieceOf<'block'> => p.kind === 'block' && p.name === 'Flame')
+const flame = PIECES.find((p): p is PieceOf<'block'> => p.kind === 'block' && p.id === 'blk-flame')
 if (!flame) throw new Error('blockout has no Flame')
 const flameBox = pieceBoxes(flame)[0]
 /** The Flame boulder: centre, its flared footprint (half sizes along x/z at rot 0) and top. */
