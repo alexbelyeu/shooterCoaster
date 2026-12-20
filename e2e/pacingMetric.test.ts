@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossTail, bossTailProblems, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -239,6 +239,16 @@ describe('bossTail', () => {
     ])
   })
 
+  it('fails a boss that arrived and never fell, naming the level, its arrival and its framed seconds (#2033)', () => {
+    const samples = run(null, 60).map((s) => ({ ...s, bossFramed: s.t >= 40 && s.t < 52.5 }))
+    expect(bossStandingProblems('level10', bossFraming(samples, 60))).toEqual([
+      'level10 boss arrived at 40.0 s and never fell, shootable 12.5 s of its 20 s fight',
+    ])
+    expect(bossStandingProblems('level10', bossFraming(run(44, 60), 60))).toEqual([])
+    // No boss fight (none today) passes.
+    expect(bossStandingProblems('level10', bossFraming([{ t: 0, bossStage: 'none' }], 60))).toEqual([])
+  })
+
   it('reaches the pacing line', () => {
     const samples = run(44, 60)
     const m = { ...pacingMetrics(samples, 60), boss: bossFraming(samples, 60), bossTail: bossTail(samples, 0.5) }
@@ -257,6 +267,12 @@ describe('pacingGate', () => {
     expect(pacingGate({}, ['gap'], ['boss'])).toEqual({ fail: ['gap', 'boss'], warn: [] })
     expect(pacingGate({ knownOver: '#1' }, ['gap'], ['boss'])).toEqual({ fail: [], warn: ['gap', 'boss'] })
     expect(pacingGate({ knownOver: '#1', knownOverOnly: 'boss' }, ['gap'], ['boss'])).toEqual({ fail: ['gap'], warn: ['boss'] })
+  })
+
+  it('warns a boss left standing under a knownOver, as it does the boss floor (#2033)', () => {
+    const standing = bossStandingProblems('level10', { arrivedAt: 40, beatenAt: null, fightSeconds: 20, framedSeconds: 12.5 })
+    expect(pacingGate({}, [], standing).fail).toEqual(standing)
+    expect(pacingGate({ knownOver: '#2028', knownOverOnly: 'boss' }, [], standing)).toEqual({ fail: [], warn: standing })
   })
 })
 
