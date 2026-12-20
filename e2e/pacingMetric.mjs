@@ -197,8 +197,9 @@ const AIM_MIN_WINDOW_S = 0.5
 
 /**
  * The boss's exposed windows against the rider's aim (#1749): the fight split where its open weak points (`bossOpen`) change,
- * and per window the share shootable with the nearest open part within `AIM_CENTRAL`.
- * @param {{ t: number, bossStage?: string, bossOpen?: string, bossCentre?: number | null }[]} samples
+ * and per window the share shootable with the nearest open part within `AIM_CENTRAL`, and the tallest its body stood on
+ * screen (`bossPx`, #2005; null when the samples carry none).
+ * @param {{ t: number, bossStage?: string, bossOpen?: string, bossCentre?: number | null, bossPx?: number | null }[]} samples
  * @param {ReturnType<typeof bossFraming>} boss
  */
 export function bossAim(samples, boss) {
@@ -215,24 +216,27 @@ export function bossAim(samples, boss) {
       cur = null
       continue
     }
-    if (cur?.open !== s.bossOpen) windows.push((cur = { start: s.t, seconds: 0, central: 0, open: s.bossOpen }))
+    if (cur?.open !== s.bossOpen) windows.push((cur = { start: s.t, seconds: 0, central: 0, open: s.bossOpen, px: null }))
     cur.seconds += dt
+    if (s.bossPx != null && s.bossPx > (cur.px ?? -1)) cur.px = s.bossPx
     if (s.bossFramed && s.bossCentre != null && s.bossCentre <= AIM_CENTRAL) cur.central += dt
   }
   const timed = windows.filter((w) => w.seconds >= AIM_MIN_WINDOW_S)
   const seconds = timed.reduce((n, w) => n + w.seconds, 0)
   return {
-    windows: timed.map((w) => ({ start: round(w.start, 2), seconds: round(w.seconds, 2), open: w.open, centralShare: round(w.central / w.seconds, 3) })),
+    windows: timed.map((w) => ({ start: round(w.start, 2), seconds: round(w.seconds, 2), open: w.open, centralShare: round(w.central / w.seconds, 3), largestPx: w.px })),
+    largestPx: timed.reduce((m, w) => (w.px != null && w.px > (m ?? -1) ? w.px : m), null),
     centralShare: seconds > 0 ? round(timed.reduce((n, w) => n + w.central, 0) / seconds, 3) : 0,
     mostlyCentral: timed.filter((w) => w.central / w.seconds > 0.5).length,
   }
 }
 
-/** `open part central 72% of the fight; 9 of 11 windows mostly central; worst 20% at 41.2 s (tail-0,tail-1)` */
+/** `open part central 72% of the fight; 9 of 11 windows mostly central; worst 20% at 41.2 s (tail-0,tail-1); largest 310 px tall` */
 export function bossAimSummary(a) {
   const worst = a.windows.reduce((w, x) => (!w || x.centralShare < w.centralShare ? x : w), null)
   const tail = worst ? `; worst ${(worst.centralShare * 100).toFixed(0)}% at ${worst.start.toFixed(1)} s (${worst.open})` : ''
-  return `open part central ${(a.centralShare * 100).toFixed(0)}% of the fight; ${a.mostlyCentral} of ${a.windows.length} windows mostly central${tail}`
+  const size = a.largestPx != null ? `; largest ${a.largestPx} px tall` : ''
+  return `open part central ${(a.centralShare * 100).toFixed(0)}% of the fight; ${a.mostlyCentral} of ${a.windows.length} windows mostly central${tail}${size}`
 }
 
 /**
