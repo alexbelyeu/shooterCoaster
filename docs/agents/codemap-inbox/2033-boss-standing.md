@@ -1,0 +1,1 @@
+- `e2e/`: the pacing step fails a boss that arrived and never fell (pure `bossStandingProblems` in `e2e/pacingMetric.mjs`, pinned in `pacingMetric.test.ts`); it goes in `pacingGate`'s boss bucket, so a level's `knownOverOnly: "boss"` warns it while its gap and share still fail (#2033).
