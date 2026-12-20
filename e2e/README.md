@@ -293,6 +293,11 @@ why. Both print how long the run went on after its boss fell (`bossTail`, #1006:
 the review as `after the boss:` with the enemies alive at the defeat and at the end. The pacing step fails a level whose run
 goes on longer than its `pacing.afterBossSecondsMax` after the boss falls (`bossTailProblems`, #2010), and one whose boss arrived and never fell (`bossStandingProblems`, #2033: a boss problem, so
 `knownOverOnly: "boss"` warns it while the gap and share still hold).
+**Flicker** (#2035, `docs/RIDE-KIT.md` rule 8): on each sampled step the run also draws the scene canvas (no HUD) down to 96×54 in
+the frame that rendered it and counts the review's spikes on it (pure `scripts/flicker.mjs` `flickerSpikes`, `flicker.test.ts`):
+a region of the 8×6 grid whose brightness jumps for one step and comes straight back. The line ends `level3 flicker: worst low-mid 4/8 6 spikes (first at 12.5 s), ceiling 9`,
+`pacing.json` keeps each level's `flicker` regions, and a level with a region over its `pacing.flickerSpikesMax` fails naming the
+region and its first three spike times (`flickerProblems`); `flickerKnownOver: "#<open issue>"` warns instead (`flickerGate`).
 On a level with belay duty (#1391, level 6) the review prints `belay duty:`, the climbers saved and the whippers with their
 level times (`stats().climbersSaved` / `whippers`), and records the running counts as `saved` / `whippers` in each `review.json` row.
 On a level with gusts the review labels each gust frame `gust ← 100%` (direction and strength) and prints `crosswind:` with the gusts' seconds, the share of them with something shootable and the "Read the Wind!" hits.
@@ -388,7 +393,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 | `pickup` | `weaponTypes.test.ts`, `pickupPlacement.test.ts`, `useGameStore.test.ts` (a run starts with the blaster) | the shot pickup, fan and badge |
 | `split` | `balloonSplit.test.ts` (the loose balloons' count, flight and escape, the bunch bonus, level 1's maxScore) | a balloon animal popped in a page, its loose balloons on screen |
 | `audio` | `src/audio/scrim/*.test.ts` (layers, scheduler, score), `arcade.test.ts`, `AudioEngine.test.ts` | the score engine and arcade SFX in a page |
-| `pacing` | `pacingMetric.test.ts` (share, longest gap, the GO grace and boss tell left out, the budget lines, the challenge measures and their gate) | the whole run of every level, sampled |
+| `pacing` | `pacingMetric.test.ts` (share, longest gap, the GO grace and boss tell left out, the budget lines, the challenge measures and their gate; `flicker.test.ts`, the flicker ceiling) | the whole run of every level, sampled |
 | `share` | `share.test.ts`, `scoreCard.test.ts`, `popoverPlacement.test.ts` | the menu, clipboard, download |
 | `mobileMenus` | `pauseMenu.test.ts`, `initialsEntry.test.ts`, `share.test.ts` | phone layouts of the menus |
 
