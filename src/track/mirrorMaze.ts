@@ -27,6 +27,21 @@ export const MIRROR = {
 /** The tube's balloons (`EnemyWave.tunnel`): drawn at this share of a balloon's size × `trackScale`, to fit the tube. */
 export const TUBE_BALLOON_SCALE = 0.08
 
+/**
+ * Each pair of panels' funhouse warp, round the tube in turn (#2102): `stretch` scales what the glass shows up it (a tall
+ * mirror, a squat one, a true one), `wobble` bends it side to side, as a share of the glass's half width.
+ */
+const WARPS = [
+  { stretch: 1.35, wobble: 0.04 },
+  { stretch: 0.72, wobble: 0.04 },
+  { stretch: 1, wobble: 0.16 },
+] as const
+
+/** The warp of the `pair`th pair of panels down the tube (`mirrorPanels` lists them a pair at a time). */
+export function panelWarp(pair: number): { stretch: number; wobble: number } {
+  return WARPS[((pair % WARPS.length) + WARPS.length) % WARPS.length]
+}
+
 /** Where the tube's balloons hang, × `trackScale`: out from the rails' centre, and up from the rails. */
 const HANG = { out: [3.2, 4.8], up: [5.5, 7.5] } as const
 /** Arc units (× `trackScale`) of the tube kept free at its mouth and its end. */

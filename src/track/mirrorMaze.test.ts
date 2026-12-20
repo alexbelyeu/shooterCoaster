@@ -6,7 +6,7 @@ import { createTrackCurve } from './curves/createTrackCurve'
 import { buildArcTable } from './arcLength'
 import { getTrackDimensions } from './trackDimensions'
 import { getTunnelDims, withTunnels } from './setPieces'
-import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, placeInTube, reflectAcross, reflectionInPanel, spawnNumber, tableFrame, tubeSlots, type MirrorPanel } from './mirrorMaze'
+import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, panelWarp, placeInTube, reflectAcross, reflectionInPanel, spawnNumber, tableFrame, tubeSlots, type MirrorPanel } from './mirrorMaze'
 
 const level = shippedLevel('level1')
 const { trackScale } = getTrackDimensions(level.track)
@@ -86,6 +86,18 @@ describe('mirrorMaze (#1369)', () => {
     expect(reflectionInPanel(p, along(p, -40, -3, 0), along(p, 30, 4, 0), MIRROR.lift, out)).toBe(0)
     expect(reflectionInPanel(p, eye, along(p, 400, 4, 0), MIRROR.lift, out)).toBe(0)
     expect(reflectionInPanel(p, eye, along(p, 30, 4, 40), MIRROR.lift, out)).toBe(0)
+  })
+
+  it('warps the panels like a funhouse: tall, squat and wavy in turn, each pair the same, within a readable range (#2102)', () => {
+    const warps = [0, 1, 2, 3, -1].map(panelWarp)
+    expect(warps[0]).toEqual(warps[3])
+    expect(warps[4]).toEqual(warps[2])
+    expect(warps.some((w) => w.stretch > 1.2) && warps.some((w) => w.stretch < 0.8)).toBe(true)
+    for (const w of warps) {
+      expect(w.stretch).toBeGreaterThanOrEqual(0.6)
+      expect(w.stretch).toBeLessThanOrEqual(1.5)
+      expect(w.wobble).toBeLessThan(0.25)
+    }
   })
 
   it("hangs the tube's balloons inside its clearance, down the whole tube, either side of the rails", () => {
