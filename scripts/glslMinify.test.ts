@@ -36,6 +36,16 @@ describe('minifyGlsl', () => {
     expect(minifyGlsl(nested)).toBe(nested)
   })
 
+  it('reads past quoted strings in an interpolation', () => {
+    const src = glsl('\n  // pick one\n  #include <${v >= 154 ? "a}" : \'b\'}>\n')
+    expect(minifyGlsl(src)).toBe(glsl('\n#include <${v >= 154 ? "a}" : \'b\'}>\n'))
+  })
+
+  it("strips three-stdlib's Sky, whose fragment shader picks an include by version (#2023)", () => {
+    const out = minifyGlsl(fs.readFileSync(path.resolve('node_modules/three-stdlib/objects/Sky.js'), 'utf8'))
+    expect(out).not.toMatch(/\/\/ (constants for atmospheric scattering|optical length)/)
+  })
+
   it('drops the spaces around punctuation, never beside + - or on a preprocessor line', () => {
     const src = glsl('\n  #define F (x)\n  float d = max( a,  b ) * 2.0 / c;\n  y = a - -b + +c;\n  z = p < q ? r : s;\n')
     expect(minifyGlsl(src)).toBe(glsl('\n#define F (x)\nfloat d=max(a,b)*2.0/c;\ny=a - -b + +c;\nz=p<q?r:s;\n'))
