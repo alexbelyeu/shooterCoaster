@@ -6,6 +6,8 @@ import { SCORE_VALUES } from '@/levels/scoring'
  * of the first ones charges it (its bell swells and glows, its worth doubles); the last pops it at its full charge, four
  * times its base. A charged jelly left `window` seconds without a next hit dives (`SEA_DIVE.diveS` long) and takes its
  * charge with it, unscored. So the rider stays on a jelly for the big pop, or leaves it and lets it go.
+ * Each charging hit is a link in the combo's chain too (#2073, `registerChainHit`), so three shots a jelly feed the combo
+ * as three kills would.
  */
 export const JELLY_CHARGE = {
   /** Shots to pop one: every hit before the last charges it. */

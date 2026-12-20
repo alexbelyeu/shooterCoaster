@@ -3,10 +3,15 @@
  * them all, so no world pays several times what the others do. The model is an aiming player, not the pacing step's
  * perfect one (which hits whatever it aims at, so it can't see a hit sphere drawn far wider than its enemy): each shot
  * lands a normally distributed miss of `AIM_MISS` world units from where it aimed, so a member of a wave is hit with
- * `hitChance` of its hit radius and earns its points that often. The combo multiplies a run's score roughly with its
- * hits, so this ranks the worlds as their scores do. Pure: the unit test runs it over the registry.
+ * `hitChance` of its hit radius and earns its points that often.
+ *
+ * The combo pays most of a run's score (#2073: 55-75% in the ride review), and its multiplier climbs with the links in the
+ * chain, so a world whose enemies take several shots each paid half the others' combo until each of those shots was a
+ * link: `chainLinks` holds every level's links near the median's, and `finalBandProblems` checks the ride review's final
+ * scores and their shares of `maxScore` (`FINAL_BAND`). Pure: the unit test runs it over the registry.
  */
-import type { EnemyType, EnemyWave } from '@/types/level'
+import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
+import { FULL_CHARGE } from './jellyCharge'
 import { SCORE_VALUES } from './scoring'
 
 /** The model player's miss, world units (one axis): it hits a typical enemy (hit radius 55) with about three shots in five. */
@@ -35,4 +40,33 @@ export function bandShares(scores: Readonly<Record<string, number>>): Record<str
   const mid = sorted.length / 2
   const median = sorted.length % 2 ? sorted[Math.floor(mid)] : (sorted[mid - 1] + sorted[mid]) / 2
   return Object.fromEntries(Object.entries(scores).map(([id, s]) => [id, s / median]))
+}
+
+/** A whole run's band (#2073): its final score, and that score's share of `maxScore`, each within this of the median level's. */
+export const FINAL_BAND = { min: 0.7, max: 1.4 } as const
+
+/**
+ * The links a level's roster puts in the combo's chain: one a kill, and one for each charging hit on a jelly on a level that
+ * charges them (`useGameStore` `registerChainHit`). The model player lands the same hits a second everywhere, so these set
+ * how fast its chain climbs the tiers.
+ */
+export function chainLinks(level: Pick<LevelConfig, 'enemies' | 'jellyCharge'>, linksPerJelly: number = FULL_CHARGE): number {
+  return level.enemies.reduce((n, w) => n + w.count * (level.jellyCharge && w.type === 'jellyfish' ? linksPerJelly : 1), 0)
+}
+
+/** A level's ride review: its final score and `maxScore`. */
+export interface ReviewedRun {
+  score: number
+  maxScore: number
+}
+
+/** Each level whose final score or `score / maxScore` is outside `FINAL_BAND` of the median level's, as a line. */
+export function finalBandProblems(runs: Readonly<Record<string, ReviewedRun>>): string[] {
+  const score = bandShares(Object.fromEntries(Object.entries(runs).map(([id, r]) => [id, r.score])))
+  const share = bandShares(Object.fromEntries(Object.entries(runs).map(([id, r]) => [id, r.score / r.maxScore])))
+  const out = (x: number) => x < FINAL_BAND.min || x > FINAL_BAND.max
+  return Object.keys(runs).flatMap((id) => [
+    ...(out(score[id]) ? [`${id}: score ${score[id].toFixed(2)}x the median level's`] : []),
+    ...(out(share[id]) ? [`${id}: score / maxScore ${share[id].toFixed(2)}x the median level's`] : []),
+  ])
 }

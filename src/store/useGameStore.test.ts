@@ -100,6 +100,15 @@ describe('combo', () => {
     expect(store().bestCombo).toBe(4)
   })
 
+  it('a chain hit (a jelly charged, #2073) is a link in the chain but not a kill', () => {
+    store().registerKill()
+    advanceGameTime(1.5)
+    for (let i = 0; i < 3; i++) store().registerChainHit()
+    expect(store().combo).toMatchObject({ count: 4, multiplier: 2, lastKillTime: 1.5 })
+    expect(store().kills).toBe(1)
+    expect(store().bestCombo).toBe(4)
+  })
+
   it('resetCombo clears it', () => {
     store().registerKill()
     store().resetCombo()

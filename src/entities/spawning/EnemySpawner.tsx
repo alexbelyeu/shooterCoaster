@@ -826,7 +826,7 @@ export default function EnemySpawner({
 
   useEffect(() => {
     // A boss whose defeat ends the run (#1498) clears it at the kill, whatever is still up.
-    const endsRun = boss ? BOSS_SPECS[boss.type].endsRun : false
+    const endsRun = boss && BOSS_SPECS[boss.type].endsRun
     const onDefeated = () => {
       bossBeaten.current = true
       if (!endsRun || cleared.current) return

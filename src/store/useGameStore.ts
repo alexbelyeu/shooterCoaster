@@ -149,6 +149,8 @@ interface GameState {
   combo: ComboState
   /** Call before `addScore`, so the kill scores at the tier it reaches. */
   registerKill: () => void
+  /** A hit that feeds the chain without a kill (a jelly's charging hit, #2073): counts in the combo, not in `kills`. */
+  registerChainHit: () => void
   resetCombo: () => void
 
   weapon: WeaponState
@@ -250,6 +252,14 @@ export function freeFrames(frames: readonly { width: number; height: number }[])
 }
 
 const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
+
+/** The chain one more link long (or restarted, if it lapsed), and the best chain of the run. */
+function chained({ combo: { count, lastKillTime }, bestCombo }: Pick<GameState, 'combo' | 'bestCombo'>): Pick<GameState, 'combo' | 'bestCombo'> {
+  const now = gameTime()
+  const next = comboExpired(count, lastKillTime, now) ? 1 : count + 1
+  return { bestCombo: Math.max(bestCombo, next), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
+}
+
 /** The per-run state a fresh store and every `startRun` begin from. */
 const FRESH_RUN = {
   score: 0,
@@ -448,17 +458,8 @@ export const useGameStore = create<GameState>()(
       },
       addWhipper: () => set((s) => ({ whippers: s.whippers + 1 })),
 
-      registerKill: () =>
-        set((s) => {
-          const now = gameTime()
-          const { count: prev, lastKillTime } = s.combo
-          const count = comboExpired(prev, lastKillTime, now) ? 1 : prev + 1
-          return {
-            kills: s.kills + 1,
-            bestCombo: Math.max(s.bestCombo, count),
-            combo: { count, multiplier: comboMultiplier(count), lastKillTime: now },
-          }
-        }),
+      registerKill: () => set((s) => ({ kills: s.kills + 1, ...chained(s) })),
+      registerChainHit: () => set(chained),
       resetCombo: () => set({ combo: NO_COMBO }),
 
       pickUpWeapon: (id) => set({ weapon: applyPickup(id, gameTime()) }),
