@@ -2,7 +2,7 @@
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
 import {
-  GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
+  GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
   type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
@@ -197,11 +197,11 @@ export function dragAlong(span: DragSpan, x: number, z: number): number {
 }
 
 /**
- * Whether the head goes under with the rider at (x, z), `along` the drag: within `UNDER.reach` of the sea's edge and with
- * room for its lead before the stretch ends. Anywhere else (summoned early, or the rider already out) it surfaces.
+ * Whether the head goes under with the rider at (x, z), `along` the drag: within `UNDER.reach` of the sea's edge and
+ * before it would start surfacing at the climb out. Anywhere else (summoned early, or the rider already out) it surfaces.
  */
 export function goesUnder(span: DragSpan, along: number, x: number, z: number): boolean {
-  return along < span.length - UNDER.lead && Math.hypot(x - span.x, z - span.z) < UNDER.reach
+  return along < span.length + SURFACE.from && Math.hypot(x - span.x, z - span.z) < UNDER.reach
 }
 
 /**
@@ -260,18 +260,40 @@ export function ramFrame(out: RamFrame, t: number): RamFrame {
   return out
 }
 
-/** The eye's offset from the head's centre, tipped face down by `UNDER.tilt`: down (`y`, negative) and toward the rider (`out`). */
-export const UNDER_EYE = {
-  y: KRAKEN_HEAD.eyeUp * Math.cos(UNDER.tilt) - KRAKEN_HEAD.eyeOut * Math.sin(UNDER.tilt),
-  out: KRAKEN_HEAD.eyeUp * Math.sin(UNDER.tilt) + KRAKEN_HEAD.eyeOut * Math.cos(UNDER.tilt),
+/** The eye's offset from the head's centre with the head tipped face down by `tilt`: up (`y`) and toward the rider (`out`). */
+export function tippedEye(out: { y: number; out: number }, tilt: number): { y: number; out: number } {
+  out.y = KRAKEN_HEAD.eyeUp * Math.cos(tilt) - KRAKEN_HEAD.eyeOut * Math.sin(tilt)
+  out.out = KRAKEN_HEAD.eyeUp * Math.sin(tilt) + KRAKEN_HEAD.eyeOut * Math.cos(tilt)
+  return out
 }
 
-/** The head's centre over the span, its eye `eyeAlong` along it at `UNDER.eyeY`, facing back along it at the rider. */
-export function headUnder(out: Vec3, span: DragSpan, eyeAlong: number): Vec3 {
-  const along = eyeAlong + UNDER_EYE.out
-  out.x = span.x + span.dirX * along
-  out.y = UNDER.eyeY - UNDER_EYE.y
-  out.z = span.z + span.dirZ * along
+/** `tippedEye` at `UNDER.tilt`: the eye's offset while the head is over the rider under the sea. */
+export const UNDER_EYE = tippedEye({ y: 0, out: 0 }, UNDER.tilt)
+
+/** How far the head has surfaced (0 over the rider under the sea, 1 up beside the rails) with the rider `along` the drag. */
+export function surfacing(span: DragSpan, along: number): number {
+  return smooth((along - span.length - SURFACE.from) / (SURFACE.to - SURFACE.from))
+}
+
+const _eye = { y: 0, out: 0 }
+
+/** The yaw `share` of the way from `from` to `to`, the short way round. */
+export function turnToward(from: number, to: number, share: number): number {
+  const d = to - from
+  return from + (d - Math.round(d / (2 * Math.PI)) * 2 * Math.PI) * share
+}
+
+/**
+ * The head's centre over the span, its eye `eyeAlong` along it, facing back along it at the rider: tipped face down with its
+ * eye at `UNDER.eyeY` while under (`rise` 0); `rise` (`surfacing`) of the way to its surface pose, `SURFACE.side` to the right.
+ */
+export function headUnder(out: Vec3, span: DragSpan, eyeAlong: number, rise = 0): Vec3 {
+  const eye = tippedEye(_eye, UNDER.tilt * (1 - rise))
+  const along = eyeAlong + eye.out
+  const side = UNDER.side + (SURFACE.side - UNDER.side) * rise
+  out.x = span.x + span.dirX * along + span.dirZ * side
+  out.y = (UNDER.eyeY - eye.y) * (1 - rise)
+  out.z = span.z + span.dirZ * along - span.dirX * side
   return out
 }
 
