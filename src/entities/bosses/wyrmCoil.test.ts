@@ -3,7 +3,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { withCoil } from '@/track/setPieces'
 import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
-import { COIL_CAR, COIL_REACH, COIL_STEP, WYRM_COIL, buildCoil } from './wyrmCoil'
+import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil } from './wyrmCoil'
 import {
   COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, heartInView, pulseBetween,
   pulseTell, type CoilFrame, type CoilPose,
