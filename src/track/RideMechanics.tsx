@@ -6,6 +6,7 @@ import type { TrackCurve } from './curves/TrackCurve'
 import type { ArcTable } from './arcLength'
 import type { TrackDimensions } from './trackDimensions'
 import { buildDropPieceGeometry, buildMechanicsGeometry } from './mechanicsGeometry'
+import { stationTint } from './stationGeometry'
 import { dropHeading, dropPiecePosition } from './mechanics.hot'
 import { dropPieceLength, junctionOf } from './mechanics'
 import { useWorld } from '@/levels/environments/worlds'
@@ -52,7 +53,10 @@ function DropPiece({ curve, table, drop, geometry, material, dims }: {
  */
 export default function RideMechanics({ curve, table, mechanics, dims, color1, color2, trackMaterial }: RideMechanicsProps) {
   const { TrackSwitch } = useWorld()
-  const structures = useMemo(() => buildMechanicsGeometry(curve, table, mechanics, dims), [curve, table, mechanics, dims])
+  const structures = useMemo(
+    () => buildMechanicsGeometry(curve, table, mechanics, dims, stationTint(color1, color2)),
+    [curve, table, mechanics, dims, color1, color2],
+  )
   const structureMaterial = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 }), [])
   const drops = mechanics.filter((m) => m.kind === 'dropTrack')
   const piece = useMemo(() => (drops.length ? buildDropPieceGeometry(dims, color1, color2) : null), [drops.length, dims, color1, color2])
