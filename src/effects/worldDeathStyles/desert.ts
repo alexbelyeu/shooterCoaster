@@ -11,11 +11,23 @@ export const SCORPION_SHARD_DEATH_STYLE: DeathStyle = {
   lifetime: 1.7, scale: 2.2, lift: 0, flash: 3, flashColor: '#ffb060', sound: 'crunch',
 }
 
-/** Sand thrown up where the scorpion bursts out, stabs or goes under: big slow motes and a few clods, no flash. */
+const SAND = ['#e2c58f', '#d4ae74', '#c9a46a']
+
+/** Sand thrown up where the scorpion bursts out, stabs or goes under: soft dust puffs, grains pouring back down and a few clods, no flash. */
 export const SAND_BURST_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'mote', count: 40, colors: ['#e2c58f', '#d4ae74', '#c9a46a', '#f0d9a8'], glow: 1.05, speed: [15, 70], up: 45, drag: 1.8, gravity: 20, size: 7, hold: 0.45 }),
-    layer({ shape: 'chunk', count: 8, colors: ['#c9a46a', '#a98058'], speed: [25, 70], up: 80, drag: 0.5, gravity: 170, size: 5, spin: 5, hold: 0.7 }),
+    layer({ shape: 'dust', count: 14, colors: SAND, speed: [10, 45], up: 30, drag: 1.8, gravity: 4, size: 9, spin: 1.2, hold: 0.35 }),
+    layer({ shape: 'drop', count: 24, colors: SAND, speed: [20, 60], up: 70, drag: 0.9, gravity: 150, size: 1.1, hold: 0.5 }),
+    layer({ shape: 'chunk', count: 5, colors: ['#c9a46a', '#a98058'], speed: [25, 70], up: 80, drag: 0.5, gravity: 170, size: 3.5, spin: 5, hold: 0.7 }),
   ],
   lifetime: 1.9, scale: 3, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+}
+
+/** The dune slip's front (`DuneSlip.tsx`): dust billows and falling grains at the slide's scale, no clods (#2006). */
+export const DUNE_SLIDE_DUST_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'dust', count: 16, colors: SAND, speed: [6, 26], up: 12, drag: 1.4, gravity: -3, size: 10, spin: 0.8, hold: 0.4 }),
+    layer({ shape: 'drop', count: 30, colors: SAND, speed: [10, 40], up: 45, drag: 0.8, gravity: 110, size: 0.8, hold: 0.5 }),
+  ],
+  lifetime: 2.2, scale: 8, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }

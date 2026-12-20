@@ -786,9 +786,11 @@ export default function EnemySpawner({
       levelTime: RUN_SECONDS - useGameStore.getState().timeRemaining,
       due: nextWaveDue(waveDelays, waveProgress.current),
       lastTick: lastWaveTick.current,
+      roosts,
+      table: trackTable,
     }))
     return () => registerE2EWaves(null)
-  }, [waveDelays])
+  }, [waveDelays, roosts, trackTable])
   const tellWave = useCallback((i: number) => {
     if (onRoute(waves[i], useGameStore.getState().route)) eventBus.emit('wave:incoming', waves[i].waveLabel)
   }, [waves])

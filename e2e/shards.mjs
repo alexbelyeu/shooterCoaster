@@ -89,7 +89,7 @@ export const SHARDS = {
   level7: { levels: ['level7'], steps: ['ride'] },
   level8: { levels: ['level8'], steps: ['ride'] },
   level9: { levels: ['level9'], steps: ['ride'] },
-  level10: { levels: ['level10'], steps: ['ride'] },
+  level10: { levels: ['level10'], steps: ['ride'] }, // the ride step's roost check: level10-roost.png, a near miss wakes it (#1994)
   mobile: { steps: ['mobile'] },
 }
 
