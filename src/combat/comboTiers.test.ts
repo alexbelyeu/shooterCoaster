@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  keptAliveAt,
   COMBO_TIERS, FRENZY, LAST_KILL, comboExpired, comboMultiplier, comboTierIndex, comboWindowS, frenzyStage, frenzyTimeScale, slowMoScale,
 } from './comboTiers'
 
@@ -28,6 +29,23 @@ describe('combo tiers', () => {
     expect(comboExpired(15, 10, 11.39)).toBe(false)
     expect(comboExpired(15, 10, 11.4)).toBe(true)
     expect(comboExpired(0, 0, 1000)).toBe(false)
+  })
+})
+
+describe('keptAliveAt (#2170: an open boss weak point hit)', () => {
+  it("restarts a live chain's window at the hit, as a kill does", () => {
+    expect(keptAliveAt(20, 10, 11.3)).toBe(11.3)
+    // Hits every 0.5 s carry a 5× chain far past its 1.4 s window.
+    let last = 10
+    for (let t = 10.5; t <= 30; t += 0.5) {
+      expect(comboExpired(20, last, t)).toBe(false)
+      last = keptAliveAt(20, last, t)
+    }
+  })
+
+  it('never revives a lapsed chain or starts one', () => {
+    expect(keptAliveAt(20, 10, 11.4)).toBe(10)
+    expect(keptAliveAt(0, 0, 5)).toBe(0)
   })
 })
 

@@ -91,13 +91,17 @@ function inDrift(t: ArcTable, i: number): boolean {
   return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z + 60
 }
 
-/** The arc samples of the timber sets down the shaft and along the drift, `SET.every` apart. */
+/**
+ * The arc samples of the timber sets down the shaft and along the drift, `SET.every` apart. None on the shaft's foot, where
+ * the track still drops within 60 of the floor (#2173): the car comes out of the drop pitched down, and a set there filled
+ * the frame's sides with its posts just as the skeleton miners showed.
+ */
 function driftSets(t: ArcTable): number[] {
   const at: number[] = []
   let next = 0
   for (let i = 0; i < t.count; i++) {
     if (inDrift(t, i) && t.s[i] >= next) {
-      at.push(i)
+      if (!(t.y[i] < FLOOR_Y + 60 && tangent(t, i)[1] < -0.05)) at.push(i)
       next = t.s[i] + SET.every
     }
   }
