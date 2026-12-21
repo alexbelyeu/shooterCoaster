@@ -4,10 +4,10 @@ import { ARCH_RADIUS, archFeet } from './landmarkDimensions'
 
 describe('landmarkDimensions', () => {
   it('puts the arch feet where the rotated, scaled group draws its pillars', () => {
-    const arch = { pos: [600, 0, 1400] as const, rotY: 2.8, scale: 1.15 }
+    const arch = { x: 600, y: 0, z: 1400, yaw: 2.8, scale: 1.15 }
     const group = new THREE.Object3D()
-    group.position.set(...arch.pos)
-    group.rotation.y = arch.rotY
+    group.position.set(arch.x, arch.y, arch.z)
+    group.rotation.y = arch.yaw
     group.updateMatrixWorld()
     archFeet(arch).forEach((foot, i) => {
       const side = i === 0 ? -1 : 1

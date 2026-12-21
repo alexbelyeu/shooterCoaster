@@ -6,103 +6,71 @@ import {
   ARCH_PILLAR_RADIUS,
   ARCH_RADIUS,
 } from '../../landmarkDimensions'
-import { HARD, SOFT } from './mesaRock'
+import { capRing, HARD, pushBlock, SOFT, stitchRings, toGeometry } from './mesaRock'
 
-// A rock arch as the mesas' sandstone (#2145): two banded pillars under a half-ring cut through the same strata, and two
+// A rock arch as the mesas' sandstone (#2145): two banded pillars under a half ring cut through the same strata, and two
 // fallen blocks; scale 1, feet at local x ±ARCH_RADIUS, base at y 0 (buried a little).
 
-const PILLAR_SIDES = 10
-const PILLAR_ROW = 12
+const SIDES = 10
+const PILLAR_ROWS = 18
+const SPAN_ROWS = 18
 const BURY = 10
-const RING_SEGMENTS = 18
-const TUBE_SIDES = 8
-const TUBE_RADIUS = ARCH_PILLAR_RADIUS * 0.8
 const STRATUM = 11
 
-export function buildArchRock(seed = 31): THREE.BufferGeometry {
-  const rng = createRng(seed)
+/** One set of horizontal strata through both pillars and the span, as wind cuts an arch from a single fin. */
+function hardness(y: number): number {
+  const h = Math.sin(Math.floor(y / STRATUM) * 91.7) * 4375.85
+  return h - Math.floor(h)
+}
+
+export function buildArchRock(): THREE.BufferGeometry {
+  const rng = createRng(31)
   const pos: number[] = []
   const col: number[] = []
   const idx: number[] = []
   const c = new THREE.Color()
 
-  // One set of horizontal strata through both pillars and the span, as wind cuts an arch from a single fin.
-  const top = ARCH_PILLAR_HEIGHT + ARCH_RADIUS + TUBE_RADIUS
-  const strata: number[] = []
-  let hard = 0.5
-  for (let y = -BURY; y <= top + STRATUM; y += STRATUM) {
-    if (rng() < 0.65) hard = rng()
-    strata.push(hard)
-  }
-  const hardness = (y: number) => strata[Math.max(0, Math.floor((y + BURY) / STRATUM))]
-
-  const paint = (y: number, a: number) => {
-    c.copy(SOFT).lerp(HARD, hardness(y) * 0.85 + y / 2000)
-    // Varnish streaks down the faces
-    c.multiplyScalar(1 - 0.12 * Math.max(0, Math.sin(5 * a + 2)) ** 3)
-    col.push(c.r, c.g, c.b)
-  }
-
-  /** Joins `rows` rings of `sides` vertices starting at vertex `base` into a closed tube. */
-  const stitch = (base: number, rows: number, sides: number) => {
-    for (let k = 0; k + 1 < rows; k++) {
-      for (let i = 0; i < sides; i++) {
-        const p = base + k * sides + i
-        const q = base + k * sides + ((i + 1) % sides)
-        idx.push(p, p + sides, q, q, p + sides, q + sides)
-      }
+  /**
+   * A ring of the sweep around centre (ox, oy) in the plane of (ux, uy, 0) and z. Hard strata stand proud and soft ones
+   * are cut back, never past `max`; the faces paler higher up, streaked with varnish.
+   */
+  const ring = (ox: number, oy: number, ux: number, uy: number, r0: number, max: number) => {
+    const phase = rng() * 0.4
+    for (let i = 0; i < SIDES; i++) {
+      const a = ((i + phase) / SIDES) * Math.PI * 2
+      const cos = Math.cos(a)
+      const r = Math.min(r0 * (1 + (hardness(oy + uy * cos * r0) - 0.5) * 0.14 + 0.04 * Math.sin(3 * a + oy * 0.03)), max)
+      const y = oy + uy * cos * r
+      pos.push(ox + ux * cos * r, y, Math.sin(a) * r)
+      c.copy(SOFT).lerp(HARD, hardness(y) * 0.85 + y / 2000)
+      c.multiplyScalar(1 - 0.12 * Math.max(0, Math.sin(5 * a + 2)) ** 3)
+      col.push(c.r, c.g, c.b)
     }
   }
 
   for (const side of [-1, 1]) {
-    const cx = side * ARCH_RADIUS
     const base = pos.length / 3
-    const rows = Math.ceil((ARCH_PILLAR_HEIGHT + BURY) / PILLAR_ROW) + 1
-    for (let k = 0; k < rows; k++) {
-      const t = k / (rows - 1)
-      const y = -BURY + t * (ARCH_PILLAR_HEIGHT + BURY)
-      const phase = (rng() - 0.5) * 0.4
-      const taper = ARCH_PILLAR_BASE_RADIUS + (ARCH_PILLAR_RADIUS - ARCH_PILLAR_BASE_RADIUS) * Math.max(0, y / ARCH_PILLAR_HEIGHT)
-      for (let i = 0; i < PILLAR_SIDES; i++) {
-        const a = ((i + phase) / PILLAR_SIDES) * Math.PI * 2
-        // Hard strata stand proud and soft ones are cut back, never past the footprint
-        const d = k === 0 ? 0 : (hardness(y) - 0.5) * 0.14 + 0.04 * Math.sin(3 * a + y * 0.03) + (rng() - 0.5) * 0.03
-        const r = Math.min(taper * (1 + d), ARCH_PILLAR_BASE_RADIUS)
-        pos.push(cx + Math.cos(a) * r, y, Math.sin(a) * r)
-        paint(y, a)
-      }
+    for (let k = 0; k <= PILLAR_ROWS; k++) {
+      const t = k / PILLAR_ROWS
+      ring(side * ARCH_RADIUS, -BURY + t * (ARCH_PILLAR_HEIGHT + BURY), 1, 0, ARCH_PILLAR_BASE_RADIUS + (ARCH_PILLAR_RADIUS - ARCH_PILLAR_BASE_RADIUS) * t, ARCH_PILLAR_BASE_RADIUS)
     }
-    stitch(base, rows, PILLAR_SIDES)
+    stitchRings(idx, base, PILLAR_ROWS + 1, SIDES)
     // Flat top under the span's end
-    const centre = pos.length / 3
-    pos.push(cx, ARCH_PILLAR_HEIGHT, 0)
-    paint(ARCH_PILLAR_HEIGHT, 0)
-    const last = base + (rows - 1) * PILLAR_SIDES
-    for (let i = 0; i < PILLAR_SIDES; i++) idx.push(last + i, centre, last + ((i + 1) % PILLAR_SIDES))
+    capRing(pos, col, idx, side * ARCH_RADIUS, ARCH_PILLAR_HEIGHT, 0, c, SIDES)
   }
 
-  // The span: a half ring in the XY plane from one pillar top to the other, its tube wobbling with the strata
+  // The span: a half ring in the XY plane from one pillar top to the other
   const span = pos.length / 3
-  for (let s = 0; s <= RING_SEGMENTS; s++) {
-    const theta = (s / RING_SEGMENTS) * Math.PI
-    const ox = Math.cos(theta) * ARCH_RADIUS
-    const oy = ARCH_PILLAR_HEIGHT + Math.sin(theta) * ARCH_RADIUS
-    for (let i = 0; i < TUBE_SIDES; i++) {
-      const a = (i / TUBE_SIDES) * Math.PI * 2
-      const ny = Math.cos(a)
-      const y0 = oy + Math.sin(theta) * ny * TUBE_RADIUS
-      const r = TUBE_RADIUS * (1 + (hardness(y0) - 0.5) * 0.16 + (rng() - 0.5) * 0.04)
-      const x = ox + Math.cos(theta) * ny * r
-      const y = oy + Math.sin(theta) * ny * r
-      pos.push(x, y, Math.sin(a) * r)
-      paint(y, a + theta)
-    }
+  for (let k = 0; k <= SPAN_ROWS; k++) {
+    const theta = (k / SPAN_ROWS) * Math.PI
+    const ux = Math.cos(theta)
+    const uy = Math.sin(theta)
+    ring(ux * ARCH_RADIUS, ARCH_PILLAR_HEIGHT + uy * ARCH_RADIUS, ux, uy, ARCH_PILLAR_RADIUS * 0.8, ARCH_PILLAR_RADIUS)
   }
-  stitch(span, RING_SEGMENTS + 1, TUBE_SIDES)
+  stitchRings(idx, span, SPAN_ROWS + 1, SIDES)
 
   // Fallen blocks either side of the span
   const block = new THREE.IcosahedronGeometry(1, 0)
-  const p = block.attributes.position
   const m = new THREE.Matrix4()
   const q = new THREE.Quaternion()
   const e = new THREE.Euler()
@@ -110,22 +78,8 @@ export function buildArchRock(seed = 31): THREE.BufferGeometry {
   const s = new THREE.Vector3()
   for (const side of [-1, 1]) {
     m.compose(v.set(side * ARCH_RADIUS * 0.6, 12, side * 20), q.setFromEuler(e.set(rng(), rng() * 6, rng())), s.set(17, 12, 15))
-    c.copy(SOFT).lerp(HARD, 0.2 + rng() * 0.5)
-    const base = pos.length / 3
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(m)
-      pos.push(v.x, v.y, v.z)
-      col.push(c.r, c.g, c.b)
-      idx.push(base + i)
-    }
+    pushBlock(pos, col, idx, block, m, c.copy(SOFT).lerp(HARD, 0.2 + rng() * 0.5))
   }
   block.dispose()
-
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  geo.setIndex(idx)
-  geo.computeVertexNormals()
-  geo.computeBoundingSphere()
-  return geo
+  return toGeometry(pos, col, idx)
 }
