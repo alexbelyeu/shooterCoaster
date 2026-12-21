@@ -80,7 +80,7 @@ varying float vShift;`)
 }
 
 /**
- * The cave shell's rock (#2129): its baked vertex colours under a grain in two scales (so no face is one flat fill), and
+ * The cave shell's rock (#2129; its mesh sits at the origin, so `transformed` is the world position): its baked vertex colours under a grain in two scales (so no face is one flat fill), and
  * veins along one level line of the coarse grain, crystal-blue east of x = 0 and ore-gold west of it, catching what
  * light the rock has. A vein narrower than a pixel fades with its cover rather than shimmering.
  */
@@ -88,16 +88,16 @@ export function rockMaterial(): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = after(shader.vertexShader, '#include <common>', 'varying vec3 vRock;')
-    shader.vertexShader = after(shader.vertexShader, '#include <begin_vertex>', 'vRock = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    shader.vertexShader = after(shader.vertexShader, '#include <begin_vertex>', 'vRock = transformed;')
     shader.fragmentShader = after(shader.fragmentShader, '#include <common>', `varying vec3 vRock;\n${valueNoiseGlsl}`)
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <color_fragment>',
-      /* glsl */ `vec2 q = vec2(vRock.x + vRock.y * 0.7, vRock.z - vRock.y * 0.6);
+      /* glsl */ `vec2 q = vRock.xz + vRock.y * vec2(0.7, -0.6);
 float g = vnoise(q * 0.05);
-float fw = fwidth(g);
+float w = 0.01 + fwidth(g);
 diffuseColor.rgb *= 0.75 + 0.3 * (g + 0.6 * vnoise(q.yx * 0.17));
-diffuseColor.rgb += (1.0 - smoothstep(0.0, 0.01 + fw, abs(g - 0.5))) * 0.01 / (0.01 + fw) * (vRock.x > 0.0 ? vec3(0.55, 0.9, 1.0) : vec3(1.0, 0.62, 0.25)) * (0.08 + 1.8 * diffuseColor.g);`,
+diffuseColor.rgb += max(0.0, w - abs(g - 0.5)) * 0.01 / (w * w) * vec3(0.55, 0.9, 1) * (0.08 + 1.8 * diffuseColor.g);`,
     )
   }
   material.customProgramCacheKey = () => 'mine-rock'

@@ -214,7 +214,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const dot = buildDotTexture()
     const web = cobwebTexture()
     return {
-      shell: mergeGeometries([buildCaveShell(lights, layout.stalactites), buildGeode(lights, layout.geodeFacing)]),
+      shell: mergeGeometries([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
       shellMat: rockMaterial(),
       beam: unitBeam(),
       beamMat: new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }),
