@@ -2,6 +2,7 @@ import { clamp01, inWindow, smooth, windowCycle } from './bossCycle.hot'
 import type { Point3 } from './bossProjectile.hot'
 import type { PerchConfig } from './scorpionMotion.hot'
 import { YETI_BODY } from './bossBodies'
+import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 
 /** The Yeti's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left. */
 
@@ -272,4 +273,23 @@ export function frameCeiling(view: ArrayLike<number>, proj: ArrayLike<number>, x
   if (k <= 0) return Infinity
   const y = -(p5 * ay + p9t * az) / k
   return az + view[6] * y < 0 ? y : Infinity
+}
+
+/**
+ * Which resting fists (at height `fistY`) the snow leaves in sight of the eye, standing at (`x`, `z`) facing it: 1 its left, 2 its right (#2192).
+ * Not the line to its middle: a crest between its fists hid both from level 4's valley at 42-44 s while that line stayed clear.
+ */
+export function restingFistsInSight(
+  ground: HeightFunction, ex: number, ey: number, ez: number, x: number, fistY: number, z: number, scale: number, guard = 0,
+): number {
+  const dx = ex - x
+  const dz = ez - z
+  const d = Math.hypot(dx, dz)
+  if (d === 0) return 3
+  const ahead = (YETI_BODY.fistRest[2] * scale) / d
+  const across = (YETI_BODY.fistRest[0] * scale * (1 - YETI_LAST_FIST_IN * guard)) / d
+  const fx = x + dx * ahead
+  const fz = z + dz * ahead
+  return (sightClear(ground, ex, ey, ez, fx + dz * across, fistY, fz - dx * across) ? 1 : 0)
+    | (sightClear(ground, ex, ey, ez, fx - dz * across, fistY, fz + dx * across) ? 2 : 0)
 }
