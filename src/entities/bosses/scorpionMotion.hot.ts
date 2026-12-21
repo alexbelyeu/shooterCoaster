@@ -93,12 +93,12 @@ const LOOP_FLIP = 0.5
 const _planted = { x: 0, z: 0 }
 
 /**
- * Each frame of the fight on the sand: while it `strikes`, plants it where it stands (`x`, `z`) at the strike's start and
- * lays `perch` on the plant for the rider's look (`lookX`, `lookZ`) now. False (and the plant let go) between strikes, on
- * a loop's flip, or where the plant is on the track: its slots place it then.
+ * Each frame of the fight on the sand: while it strikes (`strike`, its `strikeClock`; -1 with no fight), plants it where it
+ * stands (`x`, `z`) at the strike's start and lays `perch` on the plant for the rider's look (`lookX`, `lookZ`) now. False
+ * (and the plant let go) between strikes, on a loop's flip, or where the plant is on the track: its slots place it then.
  */
-export function holdPlant(plant: StrikePlant, perch: Perch, input: PerchInput, strikes: boolean, lookX: number, lookZ: number, x: number, z: number): boolean {
-  if (!strikes || lookX * input.forwardX + lookZ * input.forwardZ < LOOP_FLIP) {
+export function holdPlant(plant: StrikePlant, perch: Perch, input: PerchInput, strike: number, lookX: number, lookZ: number, x: number, z: number): boolean {
+  if (!inWindow(STRIKE_WINDOW, strike) || lookX * input.forwardX + lookZ * input.forwardZ < LOOP_FLIP) {
     plant.on = false
     return false
   }

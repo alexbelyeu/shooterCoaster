@@ -22,11 +22,11 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, STRIKE_WINDOW, windupDue, holdPlant, type StrikePlant, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, holdPlant, type StrikePlant, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
-import { aimAtRider, flatForward } from './bossAim.hot'
-import { inWindow, smooth } from './bossCycle.hot'
+import { aimAtRider, riderLook } from './bossAim.hot'
+import { smooth } from './bossCycle.hot'
 import { SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const B = SCORPION_BODY
@@ -56,7 +56,6 @@ const EXIT_SECONDS = SCORPION_RISE.sinkS + 0.6
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 const _seen = new THREE.Vector3()
-const _look = new THREE.Vector3()
 
 /** A perch it can burst out on: its claws and its raised stinger both well inside the rider's frame as it looks now, no dune
  * between. Near slots put a tail ~480 tall over the top of the frame, and a lift's pitch puts the near sand under it (#937). */
@@ -329,8 +328,7 @@ export default function GiantScorpion(props: BossProps) {
       }
       // It plants its feet for a strike where the windup found its tail in the middle of the view, held on the rider's look
       // (#2176): scuttling on to its slot beside the ride carried the struck tail to the frame's edge in a second.
-      flatForward(camera, _look)
-      if (holdPlant(sim.plant, sim.perch, input, frame !== null && inWindow(STRIKE_WINDOW, sim.strike), _look.x, _look.z, sim.lastX, sim.lastZ)) return false
+      if (holdPlant(sim.plant, sim.perch, input, frame ? sim.strike : -1, riderLook.x, riderLook.z, sim.lastX, sim.lastZ)) return false
       // A far slot (`SEEN_PERCH` only) is held: `pickPerch` doesn't know it and would pull the perch back under the frame.
       // Once the ride has passed it, it gives way to `pickPerch` rather than waiting on a seen slot that may not come.
       if (sim.perch.slot >= PERCH.slots.length && !perchBehind(sim.perch, input)) return false

@@ -130,11 +130,7 @@ function DesertProps({ heightFn }: Pick<BiomeDecorationsProps, 'heightFn'>) {
 
   useEffect(() => {
     return () => {
-      rockGeo.dispose(); rockMat.dispose()
-      twGeo.dispose(); twMat.dispose()
-      boneGeo.dispose(); boneMat.dispose()
-      skullGeo.dispose(); skullMat.dispose()
-      flowerGeo.dispose(); flowerMat.dispose()
+      for (const o of [rockGeo, rockMat, twGeo, twMat, boneGeo, boneMat, skullGeo, skullMat, flowerGeo, flowerMat]) o.dispose()
     }
   }, [rockGeo, rockMat, twGeo, twMat, boneGeo, boneMat, skullGeo, skullMat, flowerGeo, flowerMat])
 

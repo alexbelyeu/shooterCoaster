@@ -278,10 +278,7 @@ export default function Cacti({ heightFn }: { heightFn: HeightFunction }) {
 
   useEffect(() => {
     return () => {
-      saguaroTrunkGeo.dispose(); saguaroCapGeo.dispose(); saguaroArmGeo.dispose()
-      barrelGeo.dispose(); barrelFlowerGeo.dispose()
-      columnarGeo.dispose(); columnarCapGeo.dispose()
-      cactusMat.dispose(); barrelMat.dispose(); flowerMat2.dispose()
+      for (const o of [saguaroTrunkGeo, saguaroCapGeo, saguaroArmGeo, barrelGeo, barrelFlowerGeo, columnarGeo, columnarCapGeo, cactusMat, barrelMat, flowerMat2]) o.dispose()
     }
   }, [saguaroTrunkGeo, saguaroCapGeo, saguaroArmGeo, barrelGeo, barrelFlowerGeo, columnarGeo, columnarCapGeo, cactusMat, barrelMat, flowerMat2])
 

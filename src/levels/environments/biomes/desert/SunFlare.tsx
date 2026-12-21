@@ -153,9 +153,7 @@ export default function SunFlare({
 
   useEffect(() => {
     return () => {
-      geometry.dispose()
-      coreMat.dispose()
-      ghostMat.dispose()
+      for (const o of [geometry, coreMat, ghostMat]) o.dispose()
     }
   }, [geometry, coreMat, ghostMat])
 
