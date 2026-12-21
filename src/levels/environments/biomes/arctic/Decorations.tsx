@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useEffect } from 'react'
+import { useMemo, useEffect } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '../../shared/types'
 import { createRng } from '@/utils/rng'
@@ -7,137 +7,74 @@ import SnowDrifts from './SnowDrifts'
 import { POND_MAX_RADIUS, arcticSites } from './decorationSites'
 import { roundCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
+import StaticInstances from '../../shared/StaticInstances'
+import { eulerScaleMatrix, flatOnGround } from '../../shared/yawScaleMatrix'
+
 /** The ice column's base radius (scale 1), which its contact shadow reads too. */
 const COLUMN_BASE_RADIUS = 4
 
+function iceColumnGeometry() {
+  const points: THREE.Vector2[] = []
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12
+    points.push(new THREE.Vector2(COLUMN_BASE_RADIUS * (1 - t * 0.7) + Math.sin(t * 6) * 0.3, t * 60))
+  }
+  return new THREE.LatheGeometry(points, 10)
+}
+
 export default function ArcticDecorations(props: BiomeDecorationsProps) {
   const { heightFn, track } = props
-  const { boulders: boulderPositions, columns: columnPositions, ponds: pondPositions } = useMemo(() => arcticSites(track, heightFn), [track, heightFn])
-  const boulderGeo = useMemo(() => new THREE.DodecahedronGeometry(1, 0), [])
-  const boulderMat = useMemo(() => new THREE.MeshPhongMaterial({ color: '#d8e0e8', flatShading: true }), [])
+  const sites = useMemo(() => arcticSites(track, heightFn), [track, heightFn])
 
-  const boulderConfigs = useMemo(() => {
-    const rng = createRng(2413)
-    return boulderPositions.map(() => {
-      const s = 4 + rng() * 12
-      return { s, tilt: new THREE.Euler(rng() * 0.5, rng() * Math.PI * 2, rng() * 0.5) }
-    })
-  }, [boulderPositions])
-
-  const setBoulderRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const mat = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    for (let i = 0; i < boulderPositions.length; i++) {
-      const p = boulderPositions[i]
-      const { s, tilt } = boulderConfigs[i]
-      q.setFromEuler(tilt)
-      mat.compose(
-        new THREE.Vector3(p.x, p.y + s * 0.3, p.z),
-        q,
-        new THREE.Vector3(s, s * 0.7, s),
-      )
-      mesh.setMatrixAt(i, mat)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [boulderPositions, boulderConfigs])
-
-  const columnGeo = useMemo(() => {
-    const iceColumnPoints: THREE.Vector2[] = []
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12
-      const r = COLUMN_BASE_RADIUS * (1 - t * 0.7) + Math.sin(t * 6) * 0.3
-      iceColumnPoints.push(new THREE.Vector2(r, t * 60))
-    }
-    return new THREE.LatheGeometry(iceColumnPoints, 10)
-  }, [])
-  const columnMat = useMemo(() => new THREE.MeshPhongMaterial({
-    color: '#b0d8f0',
-    flatShading: true,
-    transparent: true,
-    opacity: 0.7,
+  const assets = useMemo(() => ({
+    boulderGeo: new THREE.DodecahedronGeometry(1, 0),
+    boulderMat: new THREE.MeshPhongMaterial({ color: '#d8e0e8', flatShading: true }),
+    columnGeo: iceColumnGeometry(),
+    columnMat: new THREE.MeshPhongMaterial({ color: '#b0d8f0', flatShading: true, transparent: true, opacity: 0.7 }),
+    pondGeo: new THREE.CircleGeometry(1, 24),
+    pondMat: new THREE.MeshPhongMaterial({
+      color: '#88bbdd', emissive: '#304858', emissiveIntensity: 0.2, flatShading: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide,
+    }),
   }), [])
-  const columnScales = useMemo(() => {
-    const rng = createRng(2414)
-    return columnPositions.map(() => 0.5 + rng())
-  }, [columnPositions])
+  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
 
-  useContactShadows(
-    useMemo(
-      () => [
-        ...boulderPositions.map((p, i) => roundCaster(p.x, p.z, boulderConfigs[i].s * 0.85, 0.4, 0.8)),
+  const { boulders, columns, ponds, casters } = useMemo(() => {
+    const boulderRng = createRng(2413)
+    const columnRng = createRng(2414)
+    const pondRng = createRng(2415)
+    const boulderSizes: number[] = []
+    const columnScales = sites.columns.map(() => 0.5 + columnRng())
+    return {
+      boulders: sites.boulders.map((p) => {
+        const s = 4 + boulderRng() * 12
+        boulderSizes.push(s)
+        const tilt = new THREE.Euler(boulderRng() * 0.5, boulderRng() * Math.PI * 2, boulderRng() * 0.5)
+        return eulerScaleMatrix(p.x, p.y + s * 0.3, p.z, tilt, s, s * 0.7, s)
+      }),
+      columns: sites.columns.map((p, i) => {
+        const s = columnScales[i]
+        return eulerScaleMatrix(p.x, p.y + (60 * s) / 2, p.z, new THREE.Euler(), s, s, s)
+      }),
+      ponds: sites.ponds.map((p) => {
+        const s = 15 + pondRng() * (POND_MAX_RADIUS - 15)
+        return eulerScaleMatrix(p.x, p.y + 0.5, p.z, flatOnGround(pondRng() * Math.PI * 2), s, s * (0.6 + pondRng() * 0.4), 1)
+      }),
+      casters: [
+        ...sites.boulders.map((p, i) => roundCaster(p.x, p.z, boulderSizes[i] * 0.85, 0.4, 0.8)),
         // Translucent ice: a lighter shadow.
-        ...columnPositions.map((p, i) => roundCaster(p.x, p.z, COLUMN_BASE_RADIUS * columnScales[i], 0.3, 1.2)),
+        ...sites.columns.map((p, i) => roundCaster(p.x, p.z, COLUMN_BASE_RADIUS * columnScales[i], 0.3, 1.2)),
       ],
-      [boulderPositions, boulderConfigs, columnPositions, columnScales],
-    ),
-  )
-
-  const setColumnRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const mat = new THREE.Matrix4()
-    const quat = new THREE.Quaternion()
-    const scale = new THREE.Vector3()
-    for (let i = 0; i < columnPositions.length; i++) {
-      const p = columnPositions[i]
-      const s = columnScales[i]
-      const h = 60 * s
-      scale.set(s, s, s)
-      mat.compose(new THREE.Vector3(p.x, p.y + h / 2, p.z), quat, scale)
-      mesh.setMatrixAt(i, mat)
     }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [columnPositions, columnScales])
-
-  const pondGeo = useMemo(() => new THREE.CircleGeometry(1, 24), [])
-  const pondMat = useMemo(() => new THREE.MeshPhongMaterial({
-    color: '#88bbdd',
-    emissive: '#304858',
-    emissiveIntensity: 0.2,
-    flatShading: true,
-    transparent: true,
-    opacity: 0.6,
-    side: THREE.DoubleSide,
-  }), [])
-
-  const setPondRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const rng = createRng(2415)
-    const mat = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const euler = new THREE.Euler()
-    for (let i = 0; i < pondPositions.length; i++) {
-      const p = pondPositions[i]
-      const s = 15 + rng() * (POND_MAX_RADIUS - 15)
-      euler.set(-Math.PI / 2, 0, rng() * Math.PI * 2)
-      q.setFromEuler(euler)
-      mat.compose(
-        new THREE.Vector3(p.x, p.y + 0.5, p.z),
-        q,
-        new THREE.Vector3(s, s * (0.6 + rng() * 0.4), 1),
-      )
-      mesh.setMatrixAt(i, mat)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [pondPositions])
-
-  useEffect(() => {
-    return () => {
-      boulderGeo.dispose(); boulderMat.dispose()
-      columnGeo.dispose(); columnMat.dispose()
-      pondGeo.dispose(); pondMat.dispose()
-    }
-  }, [boulderGeo, boulderMat, columnGeo, columnMat, pondGeo, pondMat])
+  }, [sites])
+  useContactShadows(casters)
 
   return (
     <>
       <IceCrystals {...props} />
       <SnowDrifts {...props} />
-      <instancedMesh ref={setBoulderRef} args={[boulderGeo, boulderMat, boulderPositions.length]} frustumCulled />
-      <instancedMesh ref={setColumnRef} args={[columnGeo, columnMat, columnPositions.length]} frustumCulled />
-      {pondPositions.length > 0 && (
-        <instancedMesh ref={setPondRef} args={[pondGeo, pondMat, pondPositions.length]} frustumCulled />
-      )}
+      <StaticInstances geometry={assets.boulderGeo} material={assets.boulderMat} matrices={boulders} />
+      <StaticInstances geometry={assets.columnGeo} material={assets.columnMat} matrices={columns} />
+      <StaticInstances geometry={assets.pondGeo} material={assets.pondMat} matrices={ponds} />
     </>
   )
 }
