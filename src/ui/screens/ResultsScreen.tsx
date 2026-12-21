@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { m } from 'framer-motion'
 import { medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { runNextStar } from '@/levels/scoring'
@@ -18,6 +17,7 @@ import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
 import ResultsMarquee from './ResultsMarquee'
 import ResultsKillCam from './ResultsKillCam'
+import Animated from '@/ui/Animated'
 import { FairBoard, FairMedal, FairStars } from '@/ui/Fair'
 import { levelMedals, medalsWon } from '@/levels/medals'
 import { isReloadDue, reloadIfDue } from '@/app/staleReload'
@@ -253,8 +253,6 @@ export default function ResultsScreen() {
 
   const nextName = nextLevel ? (getLevelConfig(nextLevel)?.name ?? nextLevel) : null
   const next = runNextStar(run.score, config)
-  const instant = { duration: 0 }
-  const reveal = (from: number) => (stage >= from ? 'shown' : 'hidden')
   const entryOpen = done && initials !== null
   const starsShown = done ? stars : Math.max(0, Math.min(stars, stage - STAGE.star + 1))
   const bystanders = bystanderType(config.enemies)
@@ -366,12 +364,11 @@ export default function ResultsScreen() {
         )}
 
         {(!daily || world) && (
-          <m.div
+          <Animated
             className="results-board-slot"
-            initial={false}
-            variants={{ hidden: { opacity: 0, x: 24 }, shown: { opacity: 1, x: 0 } }}
-            animate={reveal(STAGE.stats)}
-            transition={done ? instant : { duration: 0.3 }}
+            from={false}
+            to={stage >= STAGE.stats ? { opacity: 1, transform: 'translateX(0px)' } : { opacity: 0, transform: `translateX(${reducedMotion ? 0 : 24}px)` }}
+            enter={done ? undefined : { duration: 0.3 }}
           >
             <ResultsLeaderboard
               board={world?.board ?? board}
@@ -381,7 +378,7 @@ export default function ResultsScreen() {
               onKey={initialsInput}
               onSlot={(slot) => initials && setInitials({ ...initials, slot })}
             />
-          </m.div>
+          </Animated>
         )}
       </div>
     </div>

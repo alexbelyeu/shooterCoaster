@@ -3785,3 +3785,143 @@ span:is(.fair-board-shadow, .fair-board) {
 .crosshair-svg .crosshair-windsock {
   transition: opacity 0.2s ease-out;
 }
+
+/* The level select's prize shelf (#2225): under the title, ten hooks a row, on narrow screens; beside it, in two rows, on
+   the wall layout, where a 1280x720 screen has no height to spare. */
+.prize-shelf {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.prize-shelf-line {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--fair-cream);
+}
+
+.prize-shelf-hooks {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  row-gap: 4px;
+  width: min(340px, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prize-hook {
+  position: relative;
+  height: 40px;
+}
+
+/* The plank each row of hooks hangs from: oxblood-deep on a hard tar edge, one piece across the row. */
+.prize-hook::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--fair-oxblood-deep);
+  box-shadow: 0 2px 0 var(--fair-tar);
+}
+
+.prize-hook[data-spare] {
+  display: none;
+}
+
+.prize-hook::after {
+  content: '';
+  position: absolute;
+  inset: 5px 0 0;
+  background: var(--prize) center top / contain no-repeat;
+  transform-origin: 50% 0;
+}
+
+/* The prizes are painted in the house colours (--fair-tar, gilt, gilt-block, cream, sky) as CSS, not JSX: shared JS has
+   no room for them. */
+.prize-hook {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.prize-hook[data-prize='pennant'] {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V9' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round'%3E%3Crect x='3' y='8.5' width='18' height='2.2' rx='1' fill='%239a6414'/%3E%3Cpath d='M4.5 10.7h15L12 31z' fill='%23f6e7c1'/%3E%3Ccircle cx='12' cy='15.5' r='2.4' fill='%23e9b53d'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.prize-hook[data-prize='goldfish'] {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V9.5' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round'%3E%3Cpath d='M10.4 9.5h3.2l-.6 3c4.6 1.6 7.5 5.2 7.5 9.6a8.5 8.5 0 0 1-17 0c0-4.4 2.9-8 7.5-9.6z' fill='%2363b7e6'/%3E%3Cpath d='M7.6 23c1.6-2.6 4.6-3 6.6-1.4l2.8-1.8v5.2l-2.8-1.8c-2 1.6-5 1.2-6.6-1.4z' fill='%23e9b53d'/%3E%3C/g%3E%3Ccircle cx='9.6' cy='22.6' r='.8' fill='%231b110d'/%3E%3C/svg%3E");
+}
+
+.prize-hook[data-prize='plush'] {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V9.5' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round' fill='%239a6414'%3E%3Ccircle cx='7.6' cy='11' r='2.4'/%3E%3Ccircle cx='16.4' cy='11' r='2.4'/%3E%3Cellipse cx='12' cy='25.5' rx='6.4' ry='6.6'/%3E%3Ccircle cx='12' cy='14.6' r='5'/%3E%3Cellipse cx='12' cy='16.4' rx='2.3' ry='1.7' fill='%23f6e7c1'/%3E%3C/g%3E%3Ccircle cx='10' cy='13.6' r='.8' fill='%231b110d'/%3E%3Ccircle cx='14' cy='13.6' r='.8' fill='%231b110d'/%3E%3C/svg%3E");
+}
+
+.prize-hook[data-prize='duck'] {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V16' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round' fill='%23e9b53d'%3E%3Cpath d='M4.5 22.5c0-3.6 3.6-6.2 8.4-6.2 3.2 0 5 1.6 7.6 1.2-.6 4.8-3.6 8.2-8.6 8.2H8c-2 0-3.5-1.2-3.5-3.2z'/%3E%3Ccircle cx='7.6' cy='15.4' r='3.4'/%3E%3Cpath d='M4.6 14.6 1.4 15.8l3.4 1z'/%3E%3C/g%3E%3Ccircle cx='7' cy='14.6' r='.8' fill='%231b110d'/%3E%3C/svg%3E");
+}
+
+/* A won prize swings once on its hook as the screen opens. */
+.prize-hook[data-prize]::after {
+  animation: fair-prize-swing 0.6s ease-out both;
+}
+
+@keyframes fair-prize-swing {
+  0% { transform: rotate(14deg); }
+  40% { transform: rotate(-8deg); }
+  70% { transform: rotate(3deg); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prize-hook[data-prize]::after { animation: none; }
+}
+.reduce-motion .prize-hook[data-prize]::after {
+  animation: none;
+}
+
+@media (min-width: 960px) and (min-height: 521px) {
+  .level-select-header {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 0 1.25rem;
+  }
+
+  .prize-shelf {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: row;
+    gap: 0.75rem;
+  }
+
+  .level-select-total {
+    grid-column: 4;
+  }
+
+  .prize-shelf-line {
+    flex: none;
+    width: 6.5em;
+    text-align: right;
+  }
+
+  .prize-shelf-hooks {
+    flex: 1;
+    grid-template-columns: repeat(var(--wide-row), minmax(0, 1fr));
+    row-gap: 1px;
+    width: auto;
+  }
+
+  .level-select-header {
+    margin-bottom: 0.1rem;
+  }
+
+  .prize-hook {
+    height: 27px;
+  }
+
+  .prize-hook[data-spare] {
+    display: block;
+  }
+}

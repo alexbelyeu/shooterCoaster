@@ -2504,48 +2504,27 @@ async function chunkRetryCheck(page, base, levelId) {
 }
 
 /**
- * #938: a run starting as framer's `motionFeatures` chunk lands must still swap the title for the HUD (the title stayed
- * up over the run, its PLAY under the crosshair, #933). The chunk waits on a gate. With `ticks` a number, the page opens
- * it and starts the run that many scheduler tasks later (0: ahead of React's render for the features; 1–2: as the
- * title's enter fade has just started, a leave framer never completed). With `ticks` null the run starts with the gate
- * still closed and it opens two frames later, the features reaching a title already leaving.
+ * #938: a run starting as the title fades in must still swap the title for the HUD (the title stayed up over the run, its
+ * PLAY under the crosshair, #933, when framer's lazy animation features landed mid-fade; the fades run on the Web
+ * Animations API since #2213). The run starts `ticks` scheduler tasks after the test hook is up: 0 ahead of the title's
+ * first paint, 1–2 as its enter fade has just started.
  */
 async function lateMotionCheck(page, base, levelId, ticks) {
-  // The chunk is read from the build on disk, not with `route.fetch()`: that second request to the preview server could
-  // die with ECONNRESET and took the whole shard down as an uncaught rejection (PR #1479's level1-steps). Its file name
-  // carries the content hash, so a file of that name in DIST is the chunk the page asked for; only `--url` against
-  // another build falls back to fetching it.
-  await page.route(/\/motionFeatures-[^/]*\.js$/, async (route) => {
-    const local = path.join(DIST, 'assets', path.basename(new URL(route.request().url()).pathname))
-    const source = fs.existsSync(local) ? fs.readFileSync(local, 'utf8') : await (await route.fetch()).text()
-    const body = `await new Promise((r) => { window.__SC_MOTION_GATE__ = r });\n${source}`
-    await route.fulfill({ status: 200, contentType: 'text/javascript', body })
-  })
   await page.goto(`${base}/?e2e=1`)
-  await page.waitForFunction(() => !!window.__SC_TEST__ && !!window.__SC_MOTION_GATE__, null, { timeout: 30000 })
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
   await page.evaluate(async ([id, n]) => {
-    const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
     const task = () => new Promise((r) => {
       const c = new MessageChannel()
       c.port1.onmessage = () => r()
       c.port2.postMessage(0)
     })
-    if (n === null) {
-      window.__SC_TEST__.startLevel(id)
-      await frame()
-      await frame()
-      window.__SC_MOTION_GATE__()
-      return
-    }
-    window.__SC_MOTION_GATE__()
-    for (let i = 0; i < 50; i++) await null
     for (let i = 0; i < n; i++) await task()
     window.__SC_TEST__.startLevel(id)
   }, [levelId, ticks])
   const hud = await waitVisible(page, '.hud-score', 10000)
   const title = await page.evaluate(() => !!document.querySelector('.title-logo'))
   if (hud && !title) return []
-  return [`with the animation features landing ${ticks === null ? 'two frames after the run started' : `${ticks} task(s) before the run started`}, ${title ? 'the title stayed up' : 'the title left'} and the HUD ${hud ? 'mounted' : 'never mounted'} (${await runReport(page, levelId, { width: 1280, height: 720 })})`]
+  return [`with the run starting ${ticks} task(s) after the hook, ${title ? 'the title stayed up' : 'the title left'} and the HUD ${hud ? 'mounted' : 'never mounted'} (${await runReport(page, levelId, { width: 1280, height: 720 })})`]
 }
 
 /** Sense of speed (#27) at the default Screen-shake setting: streaks and bank at top speed, within the caps (speed.png). */
@@ -4078,14 +4057,15 @@ async function levelSelectCheck(page, levels) {
     Object.values(scores).map((e, i) => [e.level, [{ initials: champions[i], score: e.score, stars: e.stars, date: 1 }]]),
   )
   // Reloaded so the cards come back from localStorage.
-  // #879: the first level has won two of its four medals (#1304: the fourth its Hidden Gold).
+  // #879: the first level has won two of its four medals (#1304: the fourth its Hidden Gold); #2225: the second its Hidden Gold.
   const firstMedals = 2
+  const goldLevel = levels[1]?.id ?? null
   await medalsReady(page)
-  await page.evaluate(([s, b, lid, n]) => {
+  await page.evaluate(([s, b, lid, n, gid]) => {
     window.__SC_TEST__.setSavedScores(s)
     window.__SC_TEST__.setLeaderboards(b)
-    window.__SC_TEST__.setSavedMedals({ [lid]: window.__SC_TEST__.levelMedalIds(lid).slice(0, n) })
-  }, [scores, boards, levels[0].id, firstMedals])
+    window.__SC_TEST__.setSavedMedals({ [lid]: window.__SC_TEST__.levelMedalIds(lid).slice(0, n), ...(gid ? { [gid]: ['hiddenGold'] } : {}) })
+  }, [scores, boards, levels[0].id, firstMedals, goldLevel])
   await page.reload({ waitUntil: 'load' })
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
   await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
@@ -4110,6 +4090,17 @@ async function levelSelectCheck(page, levels) {
       initials: cards.filter((c) => c.dataset.level).map((c) => c.querySelector('.level-card-initials')?.textContent ?? null),
       hScroll: root ? root.scrollWidth > root.clientWidth : true,
       focused: document.activeElement?.dataset?.level ?? null,
+      shelf: (() => {
+        const shelf = document.querySelector('.prize-shelf')
+        const prizes = [...document.querySelectorAll('.prize-hook[data-prize]')].filter((h) => h.getBoundingClientRect().height > 0)
+        return {
+          won: Number(shelf?.dataset.won ?? -1),
+          gold: Number(shelf?.dataset.gold ?? -1),
+          hooks: document.querySelectorAll('.prize-hook').length,
+          shown: prizes.map((h) => h.dataset.prize),
+          line: shelf?.querySelector('.prize-shelf-line')?.textContent ?? '',
+        }
+      })(),
       medals: cards
         .filter((c) => c.dataset.level)
         .map((c) => [c.querySelectorAll('.level-medal').length, c.querySelectorAll('.level-medal[data-earned="true"]').length]),
@@ -4126,7 +4117,13 @@ async function levelSelectCheck(page, levels) {
   if (JSON.stringify(layout.initials) !== JSON.stringify(expectInitials))
     problems.push(`card initials ${JSON.stringify(layout.initials)} after a reload, expected ${JSON.stringify(expectInitials)}`)
   if (layout.hScroll) problems.push('level select scrolls sideways')
-  const expectMedals = levels.map((_, i) => (i >= expectOpen ? [0, 0] : [4, i === 0 ? firstMedals : 0]))
+  const expectMedals = levels.map((_, i) => (i >= expectOpen ? [0, 0] : [4, i === 0 ? firstMedals : i === 1 ? 1 : 0]))
+  // #2225: the prize shelf hangs one prize per star and Hidden Gold in the save, on one hook of four per world.
+  const expectGold = goldLevel ? 1 : 0
+  const { shelf } = layout
+  if (shelf.won !== expectStars + expectGold || shelf.gold !== expectGold || shelf.hooks !== levels.length * 4 || shelf.shown.length !== shelf.won)
+    problems.push(`prize shelf ${JSON.stringify(shelf)}, expected ${expectStars} star prizes and ${expectGold} Hidden Gold on ${levels.length * 4} hooks`)
+  else if (expectGold && !shelf.shown.includes('duck')) problems.push(`no Hidden Gold duck on the prize shelf: ${shelf.shown.join(',')}`)
   if (JSON.stringify(layout.medals) !== JSON.stringify(expectMedals))
     problems.push(`card medals [shown, won] ${JSON.stringify(layout.medals)} after a reload, expected ${JSON.stringify(expectMedals)}`)
 
@@ -6390,7 +6387,7 @@ async function run() {
       // The aborted request is the one expected error.
       r.errors = [...errors.filter((e) => !/Failed to load resource: net::ERR_FAILED/.test(e)), ...(await page.evaluate(() => window.__SC_TEST__.errors))]
       await ctx.close()
-      for (const ticks of [0, 1, 2, null]) {
+      for (const ticks of [0, 1, 2]) {
         const lateCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
         const late = await lateCtx.newPage()
         collectErrors(late, r.errors)
@@ -6493,6 +6490,7 @@ async function run() {
         ? ` ${r.daily.dateKey} ${r.daily.level} seed=${r.daily.seed} digest=${r.daily.digest} again=${r.daily.digestAgain} record=${r.daily.record} replaySeed=${r.daily.replaySeed}`
       : r.levelSelect
         ? ` cards=${r.levelSelect.cards} locked=${r.levelSelect.locked} stars=${r.levelSelect.total} top=${r.levelSelect.initials.filter(Boolean).join(',')}` +
+          (r.levelSelect.shelf ? ` prizes=${r.levelSelect.shelf.shown.join(',')}` : '') +
           (r.levelSelect.keyboard ? ` keys: ${r.levelSelect.focused} <- ${r.levelSelect.keyboard.left}, locked ${r.levelSelect.keyboard.locked} Enter -> ${r.levelSelect.keyboard.phaseAfterLocked}, Enter -> ${r.levelSelect.keyboard.level} ${r.levelSelect.keyboard.phase}` : '')
       : r.settings
         ? ` card ${JSON.stringify(r.settings.card)} quality ${r.settings.quality.join(' -> ')} (reload) music ${r.settings.musicVolume} textures ${r.settings.textures.join(' -> ')}`
@@ -6546,7 +6544,7 @@ async function run() {
           ` sfxNodes ${r.engine.sfxNodes.join('->')} voices ${r.engine.voices ? `peak ${r.engine.voices.peak}/${r.engine.voices.budget} stolen ${r.engine.voices.stolen} dropped ${r.engine.voices.rejected}` : 'none'}` +
           ` ducked=${r.engine.ducked} layers ${r.engine.layers ? `up ${r.engine.layers.rise.join('->')} paused ${r.engine.layers.paused} resumed ${r.engine.layers.resumed} down ${r.engine.layers.fall.join('->')}` : 'none'} paused at ${r.engine.pausedHeld?.at.toFixed(1)}s (${r.engine.pausedHeld?.after2s.toFixed(1)} 2 s later, resumed ${r.engine.pausedHeld?.resumedAt?.toFixed(1)}) results=${r.engine.results}`
       : r.id === 'chunkRetry'
-        ? ` ${r.level}: the level chunk's first request aborted, ${r.requests} request(s) over ${r.loads} page load(s); runs started as the animation features landed and before them`
+        ? ` ${r.level}: the level chunk's first request aborted, ${r.requests} request(s) over ${r.loads} page load(s); runs started 0-2 tasks into the title's fade`
       : r.speed
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.mobile
