@@ -9,8 +9,8 @@ const ROW = 9
 const TALUS_TOP = MESA_RINGS[1].y
 const BOULDERS = 12
 
-const SOFT = new THREE.Color(0x8e3f2a)
-const HARD = new THREE.Color(0xeab67e)
+export const SOFT = new THREE.Color(0x8e3f2a)
+export const HARD = new THREE.Color(0xeab67e)
 const TALUS = new THREE.Color(0xc4824f)
 const TOP = new THREE.Color(0xc98552)
 

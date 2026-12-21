@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { levelTime } from '@/store/useGameStore'
 import type { BiomeFeaturesProps } from '../../shared/types'
 import Pyramid from '../../Pyramid'
-import RockArches from '../../RockArches'
+import Arches from './Arches'
 import { ARCH_PILLAR_BASE_RADIUS, archFeet, PYRAMID_HALF_BASE, PYRAMID_HEIGHT } from '../../landmarkDimensions'
 import { layoutDesert, MESA_CLIFF_RADIUS, MESA_HEIGHT, MESA_SHADOW_RADIUS, MESA_TOP_RADIUS } from './desertLayout'
 import DustDevils from './DustDevils'
@@ -62,7 +62,7 @@ export default function DesertFeatures({ heightFn, groundFn, track, darkSections
   return (
     <>
       <Pyramid position={[PYRAMID.x, pyramidY, PYRAMID.z]} yaw={PYRAMID.yaw} passage={PYRAMID_PASSAGE} lampGlow={atmosphere.lampGlow} />
-      <RockArches arches={ARCHES} />
+      <Arches arches={ARCHES} />
       <Mesas mesas={layout.mesas} />
       <DustDevils devils={layout.devils} groundFn={groundFn} />
       {/* A Night Ride's moon doesn't flare (#880), nor light the tomb. The mirror lights the first dark section, which on
