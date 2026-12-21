@@ -92,6 +92,9 @@ export const YETI_ROAM = {
    * valley rides at ~150 a second under ridges ~850 above the eye, so the nearest seen slot went over the top of the frame
    * in a second or two, and it lost the rider mid-roar. */
   closeIn: 450,
+  /** … and it picks a ridge whose resting fists the rider will still see from this far on down the track, when one is (#2179):
+   * through level 4's turn at 41 s a ridge in sight as it was picked went behind the valley wall a second later. */
+  sightAhead: 300,
 } as const
 
 /** Its ridges, [ahead, across] of the rider: 1.25 times as far ahead and 0.8 as far across as they were before it stood 1.4 times its size (#2005), so its raised fists fit the frame and its outer fist stays off the edge. */
@@ -235,8 +238,24 @@ export function lopeAt(out: Lope, u: number): Lope {
  * ridge fight, a pale cut-off face, and its bound onto the train left only its legs in view. Where its ridge or the bound
  * would put the crown higher, it stands smaller (on a ridge no smaller than `minScale`, from `YETI_STAND.scale`): deeper in
  * the drifts instead, a valley wall hid all but its head. The cap eases over `easeS` so it doesn't ride the camera's shake.
+ * Where even `minScale` would cut its crown off (#2179: level 4's turn at 41 s, where only ridges ~1100 away are in sight),
+ * it shrinks on, to `cutScale` at least, to keep the crown under `cutTop`; once a ridge has it under `leaveScale`, the rider
+ * is closing in on it, and it lopes on.
  */
-export const YETI_FRAME = { crown: 980, top: 0.72, minScale: 0.75, easeS: 0.1 } as const
+export const YETI_FRAME = { crown: 980, top: 0.72, minScale: 0.75, easeS: 0.1, cutTop: 0.95, cutScale: 0.55, leaveScale: 0.65 } as const
+
+/**
+ * Its scale on a ridge (into `out.scale`, from `YETI_STAND.scale` down to `floor`) that keeps its crown under `ceil`, its
+ * feet at `y`: smaller, it stands higher in the drifts (never over the `ground`), its resting fists where they stood at full
+ * size. Returns that raise.
+ */
+export function ridgeFit(out: { scale: number }, ceil: number, y: number, ground: number, floor: number): number {
+  const R = YETI_BODY.fistRest[1]
+  const s = Math.min(YETI_STAND.scale, Math.max(floor, (ceil - y - YETI_STAND.scale * R) / (YETI_FRAME.crown - R)))
+  const raise = Math.min((YETI_STAND.scale - s) * R, Math.max(0, ground - y))
+  out.scale = Math.min(YETI_STAND.scale, Math.max(floor, (ceil - y - raise) / YETI_FRAME.crown))
+  return raise
+}
 
 /**
  * The highest world y a point at (`x`, `z`) may stand and still project at most `top` up the frame, for a camera with
