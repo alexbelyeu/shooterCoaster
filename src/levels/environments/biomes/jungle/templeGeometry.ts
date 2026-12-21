@@ -179,9 +179,13 @@ export function torchLight(x: number, y: number, z: number, torches: readonly nu
   return light
 }
 
-/** The passage's stone in torchlight at full strength (the temple's tan, warmed), and in the dark with no torch near. */
+/**
+ * The passage's stone in torchlight at full strength (the temple's tan, warmed), in the dark with no torch near, and the floor's
+ * even light: pools of torchlight on it streamed under the car as a strobe (the review's flicker, #2151).
+ */
 const LINER_LIT = [0.27, 0.16, 0.06]
 const LINER_DARK = 0.03
+const LINER_FLOOR = 0.35
 
 /**
  * The passage's masonry (#2124), model frame: ashlar courses down both walls and flagstones on the floor, every other row
@@ -196,13 +200,14 @@ export function passageLinerGeometry(torches: readonly number[]): THREE.BufferGe
   const position: number[] = []
   const color: number[] = []
   const across = halfWidth - 1
-  // Each surface: its rows' count and span, a block's length, and the point at a block's (along, across its row) corner.
-  const surfaces: [number, number, number, number, (a: number, b: number) => number[]][] = [
-    [6, 0, height, 20, (a, b) => [a, b, z - across]],
-    [6, 0, height, 20, (a, b) => [a, b, z + across]],
+  // Each surface: its rows' count and span, a block's length, the point at a block's (along, across its row) corner, and
+  // whether the torches light it (the floor has its own even light)
+  const surfaces: [number, number, number, number, (a: number, b: number) => number[], boolean?][] = [
+    [6, 0, height, 20, (a, b) => [a, b, z - across], true],
+    [6, 0, height, 20, (a, b) => [a, b, z + across], true],
     [4, z - across, z + across, 26, (a, b) => [a, 1, b]],
   ]
-  for (const [rows, from, to, length, at] of surfaces) {
+  for (const [rows, from, to, length, at, lit] of surfaces) {
     const row = (to - from) / rows
     for (let r = 0; r < rows; r++) {
       for (let x = -w - ((r % 2) * length) / 2; x < w; x += length) {
@@ -210,7 +215,7 @@ export function passageLinerGeometry(torches: readonly number[]): THREE.BufferGe
         const [a0, a1, b0, b1] = [Math.max(x, -w) + 0.4, Math.min(x + length, w) - 0.4, from + r * row + 0.4, from + (r + 1) * row - 0.4]
         for (const [a, b] of [[a0, b0], [a1, b0], [a1, b1], [a0, b0], [a1, b1], [a0, b1]]) {
           const p = at(a, b)
-          const light = shade * (LINER_DARK + torchLight(p[0], p[1], p[2], torches))
+          const light = shade * (LINER_DARK + (lit ? torchLight(p[0], p[1], p[2], torches) : LINER_FLOOR))
           position.push(...p)
           color.push(...LINER_LIT.map((c) => c * light))
         }
