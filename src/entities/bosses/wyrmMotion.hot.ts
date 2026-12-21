@@ -160,9 +160,10 @@ export function tailAt(out: Point3, cam: Point3, h: FlatDir, side: number, groun
   return out
 }
 
-/** How far under its hold the whole front is pushed: rising out of the rock, diving, and sinking away on defeat. */
-export const WYRM_DEFEAT = { sinkS: 2.4, depth: 1000, burstEvery: 0.5, bursts: 4 } as const
+/** Its fall: `sinkS` into the rock, a burst down its back or coils every `burstEvery`, the last the fair's confetti (#2121). */
+export const WYRM_DEFEAT = { sinkS: 2.4, depth: 1000, burstEvery: 0.4, bursts: 4 } as const
 
+/** How far under its hold the whole front is pushed: rising out of the rock, diving, and sinking away on defeat. */
 export function sinkDepth(age: number, h: HuntState, sinceDefeat: number, diving: number): number {
   const rise = WYRM_RISE.depth * (1 - smooth(clamp01(age / WYRM_RISE.riseS)))
   const dive = WYRM_HUNT.sink * Math.max(diveSink(h), diving)

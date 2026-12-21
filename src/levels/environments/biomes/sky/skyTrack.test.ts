@@ -52,9 +52,9 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
     expect(flat(steepAt, HARBOUR.x, HARBOUR.z)).toBeGreaterThan(HARBOUR.radius)
   })
 
-  it('dives under the cloud sea once, inside the whiteout, and rides high over it everywhere else', () => {
+  it('dives under the cloud sea once, inside the storm, and rides high over it everywhere else', () => {
     const [white] = track.darkSections!
-    expect(white.look).toBe('cloud')
+    expect(white.look).toBe('storm')
     const eye = getTrackDimensions(track).eyeHeight
     let low = Infinity
     let highOutside = Infinity

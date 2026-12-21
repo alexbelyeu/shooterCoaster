@@ -25,7 +25,7 @@ export const COIL_PULSE = { first: COIL_RISE.riseS, every: 2.6, tellS: 0.8 } as 
  * Slack: over `seconds` the coils loosen by `loosen` and fall `away` from the helix and `sink` into the rock, the loops
  * widening by more than they move, so none crosses the car's rails as it rides out.
  */
-export const COIL_SLACK = { seconds: 2.4, loosen: 420, away: 240, sink: 320 } as const
+export const COIL_SLACK = { seconds: 1.6, loosen: 420, away: 240, sink: 320 } as const
 
 /** How it lies this frame: the spiral's widening, and how far it is pushed off the helix and down. */
 export interface CoilPose {
@@ -62,7 +62,7 @@ export function coilPose(out: CoilPose, sinceCoil: number, sinceDefeat: number, 
     const k = smooth(clamp01(sinceDefeat / COIL_SLACK.seconds))
     out.radius += COIL_SLACK.loosen * k
     out.away = COIL_SLACK.away * k * k
-    out.down += COIL_SLACK.sink * k * k
+    out.down += COIL_SLACK.sink * k
   }
   return out
 }
