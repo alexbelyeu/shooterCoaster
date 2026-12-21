@@ -19,7 +19,8 @@ import { BYSTANDER_PENALTY } from '@/levels/scoring'
 import { targetsHit, useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
 import { COMBO_LAPSES } from '@/combat/comboRuntime.hot'
-import { belayHunting, countsInTally, e2eBullets, e2eFreeze, runTally } from '../e2eState'
+import { belayHunting, countsInTally, e2eBoss, e2eBullets, e2eFreeze, runTally } from '../e2eState'
+import { chainAtRisk } from '../chainKeeper'
 import { _aim, _v, _w, isBonus, isBossTarget, isLive, isMounted, onScreenNDC, probe, modelPlayer } from './shared'
 import { readSight } from './sight'
 import { defineHook } from './defineHook'
@@ -171,11 +172,18 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   if (useGameStore.getState().phase !== 'playing') return
   const shootable = new Set(readSight().ids)
   camera.getWorldPosition(_w)
-  const victims = getCollisionTargets()
+  const nearest = getCollisionTargets()
     .filter((t) => shootable.has(t.id))
     .map((t) => ({ t, d: t.getPosition().distanceToSquared(_w) }))
     .sort((a, b) => a.d - b.d)
-    .slice(0, due)
+  // A 2×+ chain about to lapse (#2182): the nearest open boss weak point takes the first hit, which keeps the chain (#2170).
+  const { combo } = useGameStore.getState()
+  if (chainAtRisk(combo.count, comboTime() - combo.lastKillTime, rate)) {
+    const retracted = e2eBoss.handle?.state().retracted
+    const open = nearest.findIndex(({ t }) => isBossTarget(t) && !retracted?.has(t.id.slice(t.id.lastIndexOf(':') + 1)))
+    if (open > 0) nearest.unshift(...nearest.splice(open, 1))
+  }
+  const victims = nearest.slice(0, due)
   if (!victims.length) return
   // The shot's look only: a real bullet, throttled on wall-clock time, would land extra hits
   // that depend on the runner's speed. processHit is the one path that hits here.
