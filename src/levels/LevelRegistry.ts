@@ -662,7 +662,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'stormRoc',
     }), [44], { type: 'kiteRaider', count: 2, formation: 'v', formationSpread: 4, releasedBy: 'fortress:launch', weight: 1 }),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
-    // the whiteout (16–17 s) or the Kite Fortress's fight.
+    // the storm in the cloud deck (16–17 s) or the Kite Fortress's fight.
     crosswind: [
       { start: 5, end: 10, dir: 1, strength: 0.8 },
       { start: 18, end: 22, dir: -1, strength: 1 },
