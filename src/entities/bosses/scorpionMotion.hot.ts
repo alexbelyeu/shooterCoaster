@@ -88,6 +88,28 @@ export function plantedAt(out: { x: number; z: number }, plant: StrikePlant, cam
   out.z = camZ + lookZ * plant.ahead + lookX * plant.side
 }
 
+/** The look this far off the eased heading (a cosine) is a loop's flip, not a turn: a planted strike lets go. */
+const LOOP_FLIP = 0.5
+const _planted = { x: 0, z: 0 }
+
+/**
+ * Each frame of the fight on the sand: while it `strikes`, plants it where it stands (`x`, `z`) at the strike's start and
+ * lays `perch` on the plant for the rider's look (`lookX`, `lookZ`) now. False (and the plant let go) between strikes, on
+ * a loop's flip, or where the plant is on the track: its slots place it then.
+ */
+export function holdPlant(plant: StrikePlant, perch: Perch, input: PerchInput, strikes: boolean, lookX: number, lookZ: number, x: number, z: number): boolean {
+  if (!strikes || lookX * input.forwardX + lookZ * input.forwardZ < LOOP_FLIP) {
+    plant.on = false
+    return false
+  }
+  if (!plant.on) plantStrike(plant, input.camera.x, input.camera.z, lookX, lookZ, x, z)
+  plantedAt(_planted, plant, input.camera.x, input.camera.z, lookX, lookZ)
+  if (!perchClear(input, _planted.x, _planted.z)) return false
+  perch.x = _planted.x
+  perch.z = _planted.z
+  return true
+}
+
 /** The view's turn rate (rad/s), eased so one frame's jolt doesn't count. */
 export function easeTurn(turn: number, fromYaw: number, toYaw: number, dt: number): number {
   if (dt <= 0) return turn
