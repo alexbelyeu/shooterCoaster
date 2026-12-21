@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
-import { SEA_DIVE } from './seaDive.hot'
+import { SEA_DIVE, swimDepthY } from './seaDive.hot'
+import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { SHARK_BODY_GEO, SHARK_MAT, SHARK_TAIL_GEO, SHARK_TAIL_ROOT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 import { SHOAL_FLEE, huntTarget, scareShoal } from './shoalFlee.hot'
@@ -18,6 +19,8 @@ const TURN_ROLL = 0.45
 /** A surfer's drift along the crest either side of its mark (units) and its rate (radians a second). */
 const SURF_SWAY = 28
 const SURF_SWAY_RATE = 0.8
+/** Its fin's height over the sea while the rider is above it. */
+const SURFACE_Y = 2
 
 /**
  * A toy shark (brief: docs/art/ENEMIES.md) in two draw calls, body and tail, nose to the rider, circling beside the
@@ -38,6 +41,8 @@ export default function Shark(props: EnemyProps) {
   const placed = props.orbit
   const orbit = useMemo(() => (placed ? { ...drawn, ...placed } : drawn), [drawn, placed])
   const startTime = useRef<number | null>(null)
+  // Its swimming height before a dive: the surface, or the rider's depth in the glass tunnel (`swimDepthY`).
+  const swimY = useRef<number | null>(null)
   // The direction it swims, (sin, cos) of its heading in world x / z.
   const heading = useRef({ x: 0, z: 1 })
   const modelRef = useRef<THREE.Group>(null)
@@ -86,7 +91,8 @@ export default function Shark(props: EnemyProps) {
       }
       const sunk = mark ? 0 : dive(mesh, time)
       if (sunk >= 1) return 'escaped' as const
-      mesh.position.y = 2 - sunk * SEA_DIVE.depth
+      swimY.current = swimDepthY(swimY.current ?? SURFACE_Y, camera.position.y, SURFACE_Y, WATER_Y, delta)
+      mesh.position.y = swimY.current - sunk * SEA_DIVE.depth
       if (shoals) for (const s of shoals) scareShoal(mesh.position.x, mesh.position.z, h.x, h.z, time, s)
 
       const beat = Math.sin(time * SWIM_RATE + swim)
@@ -96,7 +102,7 @@ export default function Shark(props: EnemyProps) {
         rigRef.current.rotation.x = 0.04 * Math.sin(time * SWIM_RATE * 0.5 + swim)
       }
     },
-    [orbit, dive, surf, shoal, shoals],
+    [orbit, dive, surf, shoal, shoals, camera],
   )
 
   const onHit = useCallback(() => {

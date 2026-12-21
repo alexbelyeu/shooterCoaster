@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, bossAim, bossAimSummary, bossFraming, bossTail, bossTailSummary, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossTail, bossTailSummary, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
@@ -128,12 +128,14 @@ async function run(browser, url) {
         live: st.liveEnemies,
         kills: st.kills,
         combo: st.combo,
+        lapses: st.comboLapses,
         saved: st.climbersSaved,
         whippers: st.whippers,
         bystanders: st.onScreenBystanders,
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
         bossAboard: sight.bossAboard,
+        bossCrown: sight.bossCrown == null ? null : Math.round(sight.bossCrown * 100) / 100,
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
@@ -208,7 +210,8 @@ async function run(browser, url) {
       if (sight.ids.includes('dune-slip-crack')) row.slip = { crack: true, shot: fire && t.slipDune() }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
-        const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
+        const cropText = row.bossStage === 'active' && row.bossCrown > 1 ? ', CUT OFF at the top' : ''
+        const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}${cropText}` : ''
         const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
         const windText = row.wind ? ` · gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%` : ''
         const gridText = row.grid ? ` · city ${Math.round(row.grid.litShare * 100)}% lit` : ''
@@ -295,12 +298,24 @@ try {
       `longest out of sight ${boss.longestUnframed.seconds.toFixed(1)} s from ${boss.longestUnframed.start.toFixed(1)} s`)
   } else console.log('  boss: never reached its fight')
   if (aim) console.log(`  boss aim: ${bossAimSummary(aim)}`)
+  // #2172: a boss that keeps itself whole in frame says how high its crown stands; any step it is over the top edge is counted.
+  const crowns = r.samples.filter((s) => s.bossStage === 'active' && s.bossCrown != null)
+  if (crowns.length) {
+    const cut = crowns.filter((s) => s.bossCrown > 1)
+    const top = Math.max(...crowns.map((s) => s.bossCrown))
+    console.log(`  boss crown: highest ${top.toFixed(2)} up the frame, cut off ${cut.length} of ${crowns.length} steps${cut.length ? ` (${cut.slice(0, 6).map((s) => `${s.t.toFixed(1)} s`).join(', ')})` : ''}`)
+  }
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
-  // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain).
-  const lost = r.samples.flatMap((s, i) => (i > 0 && s.combo < r.samples[i - 1].combo && r.samples[i - 1].combo >= 4
-    ? [`${s.t?.toFixed(1)} s (${r.samples[i - 1].combo}, boss ${s.bossStage})`] : []))
-  console.log(`  combo lost: ${lost.join(', ') || 'never'}`)
+  // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
+  const lost = chainLosses(r.samples.filter((s) => s.t !== null))
+  console.log(`  combo lost: ${lost.map((l) => `${l.t.toFixed(1)} s (${l.chain}, boss ${l.bossStage}${l.lapsed ? '' : ', a hazard'})`).join(', ') || 'never'}`)
+  const bossChain = bossChainProblems(LEVEL, lost)
+  // Gated for the default player only: a weaker one (`--hits`) may still lose it.
+  if (bossChain.length && HITS === PLAYER_HITS_PER_SECOND) {
+    console.log(`  CHAIN LOST IN THE BOSS FIGHT: ${bossChain.join('; ')}`)
+    process.exitCode = 1
+  }
   // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
   console.log(`  ${scoreBySummary(r.result.score, r.result.scoreBy ?? {})}`)
   // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).

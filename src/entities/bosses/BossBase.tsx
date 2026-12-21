@@ -157,6 +157,8 @@ export default function BossBase({
       const after = applyHit(before, wpId)
       if (after === before) return
       stateRef.current = after
+      // A hit on an open weak point keeps the chain alive, as a kill does (#2170); a shut or armoured part never reaches here.
+      useGameStore.getState().keepChain()
       const index = spec.weakPoints.findIndex((w) => w.id === wpId)
       const part = parts.get(wpId)
       const partFx = fx[index]
@@ -188,6 +190,7 @@ export default function BossBase({
   }, [id, fx, parts])
 
   syncRef.current = (state: BossState) => {
+    let open = false
     spec.weakPoints.forEach((w, i) => {
       const shieldKey = `boss-shield:${id}:${w.id}`
       const shield = !!w.glances && state.retracted.has(w.id) && weakPointHp(state, w.id) > 0 && w.phase === currentPhase(state)
@@ -205,6 +208,7 @@ export default function BossBase({
       }
       const key = targetId(w.id)
       const want = isExposed(state, w.id)
+      open ||= want
       if (want && !registered.has(key)) {
         const position = positions[i]
         const target = registerCollisionTarget({
@@ -214,12 +218,14 @@ export default function BossBase({
           onHit: () => hit(w.id),
         })
         registered.set(key, target)
-        COMBO_HOLD.boss = false // its first window is open: the chain held since its banner runs again (#2128)
       } else if (!want && registered.has(key)) {
         registered.delete(key)
         unregisterCollisionTarget(key)
       }
     })
+    // Its own lull holds the chain, as its arrival does (#2128): from its banner to its first open window, and from each
+    // window's shutting to the next's opening (#2170). An open window's hits keep the chain alive (`hit`).
+    COMBO_HOLD.boss = !open && !isDefeated(state)
   }
 
   const targetKeys = useMemo(() => spec.weakPoints.map((w) => targetId(w.id)), [spec, targetId])
@@ -267,6 +273,7 @@ export default function BossBase({
     return () => {
       for (const key of registered.keys()) unregisterCollisionTarget(key)
       registered.clear()
+      COMBO_HOLD.boss = false
       useGameStore.getState().setBoss(null)
     }
   }, [active, publishHud, registered])

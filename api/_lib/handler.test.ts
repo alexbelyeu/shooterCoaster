@@ -185,12 +185,13 @@ describe('GET /api/leaderboard', () => {
 
 describe('the Daily Run board (#854)', () => {
   const today = '2026-11-05'
-  const daily = { ...run, level: dayLevel(today), daily: today }
+  // The day's level may allow fewer kills than `run`'s 100 (level 3: 98, #2171).
+  const daily = { ...run, level: dayLevel(today), daily: today, kills: Math.min(run.kills, LEVEL_LIMITS[dayLevel(today)].maxKills) }
   const scores = (top: PublicEntry[]) => top.map((e) => e.score)
 
   it("keeps daily and campaign rows apart: each board and rank counts its own", async () => {
     const { db, deps } = setup()
-    await postScore(post({ ...run, level: daily.level, score: 5000 }, '7.7.7.7'), deps)
+    await postScore(post({ ...run, level: daily.level, kills: daily.kills, score: 5000 }, '7.7.7.7'), deps)
     const res = await postScore(post(daily), deps)
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ rank: 1, top: [{ score: 2400 }] })
@@ -245,7 +246,8 @@ describe('the Daily Run board (#854)', () => {
 
 describe('the Daily Run ghost (#1042)', () => {
   const today = '2026-11-05'
-  const daily = { ...run, level: dayLevel(today), daily: today }
+  // The day's level may allow fewer kills than `run`'s 100 (level 3: 98, #2171).
+  const daily = { ...run, level: dayLevel(today), daily: today, kills: Math.min(run.kills, LEVEL_LIMITS[dayLevel(today)].maxKills) }
   /** `src/combat/ghost.ts`' format: `samples` samples aiming mid-view, the flag byte `flags`. */
   const ghostOf = (samples: number, flags = 0, stepMs = 50) => `1;${stepMs};${btoa(String.fromCharCode(0, 2, flags).repeat(samples))}`
   const getGhost = (day: string) => new Request(`https://scoaster.com/api/leaderboard?daily=${day}&ghost=1`)

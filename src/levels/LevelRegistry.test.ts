@@ -98,12 +98,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 4958, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
       ['level2', 'giantScorpion', 3705],
-      ['level3', 'kraken', 5426],
+      ['level3', 'kraken', 4958],
       ['level4', 'yeti', 3340],
       ['level5', 'magmaTitan', 3926],
       ['level6', 'medusa', 3998],
@@ -347,7 +347,7 @@ describe('computeMaxScore', () => {
     }
     const level3 = getLevelConfig('level3')!.enemies
     expect(level3.filter((w) => w.shoal).length).toBe(1)
-    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(23)
+    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(20)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {
