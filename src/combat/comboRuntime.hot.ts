@@ -1,7 +1,7 @@
 /**
  * Combo upkeep ticked by `GameTimer` on playing frames: the game and combo clocks, lapsed chains and starting the 5× slow-mo.
- * The combo clock holds while a boss arrives (`holdComboForBoss`, from its banner until its first weak point opens to
- * shots, #2128): the game's own lull never runs a chain's window out.
+ * The combo clock holds while a boss arrives (`holdComboForBoss`, from its banner until a weak point is open to
+ * shots in the rider's view, #2128): the game's own lull never runs a chain's window out.
  * Emits 'combo:broken' { count, tier } when a 2×+ chain lapses or is broken (`breakCombo`) and 'combo:frenzy' { count } on entering 5×.
  */
 import { useGameStore } from '@/store/useGameStore'
@@ -36,7 +36,7 @@ export function holdComboForBoss(): void {
   bossArriving = true
 }
 
-/** Its first weak point opened to shots (`BossBase`), or the boss went: the window runs again from where it stood. */
+/** A weak point is open to shots and in view (`BossBase`), or the boss went: the window runs again from where it stood. */
 export function releaseComboHold(): void {
   bossArriving = false
 }

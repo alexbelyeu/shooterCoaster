@@ -70,7 +70,7 @@ declare module '../e2eHook' {
     /** Viewport (CSS px) positions of up to n live on-screen enemies (no boss weak points), nearest
      *  first, so a test can tap / click real input at them. */
     enemyScreenPoints: (n: number) => { x: number; y: number }[]
-    /** Set the live combo chain to `count` kills, the last one now (game time), so the next kill extends it. */
+    /** Set the live combo chain to `count` kills, the last one now (the combo clock), so the next kill extends it. */
     primeCombo: (count: number) => void
     /** Whether pointer input has the trigger held (released on blur / tab hide). */
     triggerHeld: () => boolean
