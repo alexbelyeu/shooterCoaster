@@ -5,6 +5,7 @@ import { createFoamMaterial, createFoamRingGeometry } from './seaMaterials'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
 import { useDispose } from '../../shared/useDispose'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** The ring's inner edge, in leg half-thicknesses: wider than the leg, so the wash reads round a thin steel post. */
 const RING_INNER = 3.5
@@ -24,7 +25,7 @@ export default function TowerFoam({ legs }: { legs: readonly WaterlineLeg[] }) {
   useDispose(geometry, foam.material)
 
   useFrame(({ clock }) => {
-    foam.uTime.value = clock.elapsedTime
+    foam.uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   return <StaticInstances matrices={matrices} geometry={geometry} material={foam.material} renderOrder={1} />

@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { dustDevilCenter, type DustDevil } from './desertLayout'
 import { useDispose } from '../../shared/useDispose'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** Rings stacked per column. */
 const RINGS = 10
@@ -78,7 +79,7 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
   useFrame(({ clock }) => {
     const mesh = meshRef.current
     if (!mesh) return
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     const { foot, matrix, position, quaternion, scale, up } = tmp
     for (let d = 0; d < devils.length; d++) {
       const devil = devils[d]

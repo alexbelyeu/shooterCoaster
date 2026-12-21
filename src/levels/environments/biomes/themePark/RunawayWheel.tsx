@@ -18,6 +18,7 @@ import { rollPhase, stallTip, wheelPose, type WheelPose } from './runawayWheel.h
 import { paletteColors, type Stall } from './parkSpec'
 import { buildStallGeometries, createStallMaterials } from './stallGeometry'
 import { useDispose } from '../../shared/useDispose'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 const GONDOLAS = 12
 /** A phase step this big is a jump (the smoke's `rideTo`, Boss Rush), not the ride: no sounds, dust or shake. */
@@ -175,7 +176,7 @@ export default function RunawayWheel({
     const last = state.phase
     state.phase = u
     // On its stand it turns as the other wheels do.
-    if (u <= 0) state.idle += ROTATION_SPEED * delta
+    if (u <= 0) state.idle += ROTATION_SPEED * feedbackSeconds(delta)
     const pose = wheelPose(roll, u, groundFn, state.pose)
     stand.rotation.z = pose.standLean
     body.position.set(pose.x, pose.y, pose.z)

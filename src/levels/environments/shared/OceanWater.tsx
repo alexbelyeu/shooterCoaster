@@ -7,6 +7,7 @@ import { WATER_WAVE_GLSL } from './waterWaves'
 import { valueNoiseGlsl } from './noiseGlsl'
 import { SEABED_MAX_Y, SEABED_MIN_Y, WATER_COLOURS, seabedHeightTexels, waterGridCoords } from './waterSurface'
 import { useDispose } from './useDispose'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** 75-unit cells over the terrain, where the swell shows, then out past the camera's far plane (11000) to the horizon. */
 const WATER_GRID = waterGridCoords(3000, 80, 12000, 10)
@@ -206,7 +207,7 @@ export default function OceanWater({
   useDispose(geometry, seabed, material)
 
   useFrame(({ clock }) => {
-    uTime.value = clock.elapsedTime
+    uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   return <mesh geometry={geometry} material={material} rotation={[-Math.PI / 2, 0, 0]} />

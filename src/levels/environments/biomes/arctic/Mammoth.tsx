@@ -7,7 +7,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { SNOW_BURST_DEATH_STYLE } from '@/effects/deathStyles'
-import { isE2E, type E2EMammothState } from '@/testing/e2eState'
+import { feedbackSeconds, isE2E, type E2EMammothState } from '@/testing/e2eState'
 import { createRng } from '@/utils/rng'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { mergePainted, painted, paintedAt } from '../../shared/paintedParts'
@@ -266,7 +266,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       const cracked = crackFraction(state)
       assets.cracks.setDrawRange(0, 2 * Math.round(cracked * CRACK_LINES * CRACK_STEPS))
       assets.iceMaterial.emissiveIntensity = 0.35 * cracked
-      run.shake = Math.max(0, run.shake - delta * 8)
+      run.shake = Math.max(0, run.shake - feedbackSeconds(delta) * 8)
       block.position.set(BLOCK.x + Math.sin(t * 90) * run.shake * 1.5, blockY, BLOCK.z)
     }
 

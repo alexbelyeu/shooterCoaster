@@ -8,7 +8,7 @@ import { composerSceneTarget } from '@/canvas/post/composerTargets'
 import { useQualityProfile } from '@/canvas/useRenderBudget'
 import { HOVER_DRONE_IDS } from '@/entities/enemies/hoverDroneMotion'
 import { useGameStore } from '@/store/useGameStore'
-import { e2eBigScreen, isE2E } from '@/testing/e2eState'
+import { e2eBigScreen, isE2E, sceneSeconds } from '@/testing/e2eState'
 import type { ArcTable } from '@/track/arcLength'
 import { indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -257,7 +257,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       run.shotId = null
       run.renders = 0
     }
-    parts.uniforms.time.value = state.clock.elapsedTime
+    parts.uniforms.time.value = sceneSeconds(state.clock.elapsedTime)
     // Paused, or before and after the run: the screen holds what it shows
     if (phase !== 'playing') return
     const now = levelSeconds()
@@ -303,7 +303,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       run.lastDraw = -Infinity
     }
     run.inView = inView
-    const elapsed = state.clock.elapsedTime
+    const elapsed = sceneSeconds(state.clock.elapsedTime)
     if (mode === 'live' && elapsed - run.lastDraw >= 1 / FEED_FPS) {
       run.lastDraw = elapsed
       const { camera, car, target } = parts

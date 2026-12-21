@@ -15,7 +15,7 @@ import { createFoamMaterial, createFoamRingGeometry } from '@/levels/environment
 import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/seaPlacement'
 import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
 import { createWhaleGeometry } from '@/levels/environments/biomes/ocean/seaProps'
-import { e2eWhale, isE2E } from '@/testing/e2eState'
+import { e2eWhale, isE2E, sceneSeconds } from '@/testing/e2eState'
 import { createRng, hashString } from '@/utils/rng'
 import { SEA_SPRAY_EVENT } from '@/ui/hud/SnowSplat'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -218,7 +218,7 @@ export default function Kraken(props: BossProps) {
   }, [runSeed])
 
   useFrame(({ clock }) => {
-    foam.uTime.value = clock.elapsedTime
+    foam.uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   const surface = useCallback(

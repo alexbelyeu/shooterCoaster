@@ -7,6 +7,7 @@ import { createCoralClusterGeometry, createKelpClumpGeometry } from './seaProps'
 import { createCoralMaterial, createKelpMaterial } from './seaMaterials'
 import StaticInstances from '../../shared/StaticInstances'
 import { useDispose } from '../../shared/useDispose'
+import { sceneSeconds } from '@/testing/e2eState'
 
 // Warm tints only: coral must not share a hue with the jellyfish (pastel pink, blue, lilac, mint).
 const CORAL_TINTS = [0xffffff, 0xffd2b0, 0xffe48a, 0xffb39a]
@@ -25,7 +26,7 @@ export default function Reef({ coral, kelp }: { coral: readonly SeabedProp[]; ke
   useDispose(coralGeo, kelpGeo, coralMat, kelpMat.material)
 
   useFrame(({ clock }) => {
-    kelpMat.uTime.value = clock.elapsedTime
+    kelpMat.uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   return (

@@ -11,6 +11,7 @@ import {
 } from './landmarkDimensions'
 import { buildDotTexture, LAMP_WARM } from './shared/lampGlow'
 import { useDispose } from './shared/useDispose'
+import { sceneSeconds } from '@/testing/e2eState'
 
 interface PyramidProps {
   position?: [number, number, number]
@@ -52,7 +53,7 @@ function Torches({ glow }: { glow: number }) {
   useDispose(assets.geometry, assets.material)
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     const flicker = glow * (1.5 + 0.2 * Math.sin(t * 9.1) + 0.15 * Math.sin(t * 23.7))
     assets.material.color.setRGB(flicker, flicker * 0.42, flicker * 0.08)
   })
@@ -67,7 +68,7 @@ export default function Pyramid({ position = [800, 0, -600], yaw = 0, passage, l
   const torchGlow = useRef<THREE.PointsMaterial>(null)
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     if (capstoneRef.current) {
       capstoneRef.current.rotation.y = t * 0.5
     }

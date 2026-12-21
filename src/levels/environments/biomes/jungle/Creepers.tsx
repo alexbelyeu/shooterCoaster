@@ -9,7 +9,7 @@ import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { CREEPER_CUT_DEATH_STYLE, CREEPER_SNAG_DEATH_STYLE } from './creeperStyles'
 import { emitBonus } from '@/combat/bonusScore'
-import { recordE2EOvergrowth } from '@/testing/e2eState'
+import { feedbackSeconds, recordE2EOvergrowth } from '@/testing/e2eState'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
@@ -194,7 +194,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
 
   useFrame(({ camera }, delta) => {
     const { phase: gamePhase, timeScale } = useGameStore.getState()
-    const dt = gamePhase === 'playing' ? delta * timeScale : 0
+    const dt = gamePhase === 'playing' ? feedbackSeconds(delta) * timeScale : 0
     const t = rideProgress()
     const was = state.was
     state.was = t

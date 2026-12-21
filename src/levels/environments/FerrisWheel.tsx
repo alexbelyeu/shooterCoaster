@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { mergePainted, painted } from './shared/paintedParts'
 import { setLampGlow } from './shared/lampGlow'
 import { useDispose } from './shared/useDispose'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 interface FerrisWheelProps {
   position?: [number, number, number]
@@ -150,7 +151,7 @@ export default function FerrisWheel({
   useFrame((_, delta) => {
     const wheel = wheelRef.current
     if (!wheel) return
-    wheel.rotation.z += ROTATION_SPEED * delta
+    wheel.rotation.z += ROTATION_SPEED * feedbackSeconds(delta)
     placeGondolas(wheel.rotation.z)
   })
 
