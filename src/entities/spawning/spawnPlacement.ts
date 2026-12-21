@@ -1121,7 +1121,11 @@ export function nearestWall(walls: readonly WallSurface[], p: Vec3): WallSurface
   return best
 }
 
-/** The spot on any wall the rider sees face-on, in frame and within reading distance in the most `views`; the nearest to the first on a tie. */
+/**
+ * The spot on any wall the rider sees face-on, in frame and within reading distance in the most `views`, each view counted
+ * by how square-on it sees the wall (#2141: level 6's cave walls the car runs at beat its roof seen edge-on); the nearest
+ * to the first on a tie.
+ */
 function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame[], reach: number, margin: number): { wall: WallSurface; u: number; v: number } {
   const spot = { x: 0, y: 0, z: 0 }
   let best = { wall: walls[0], u: walls[0].width / 2, v: walls[0].height / 2 }
@@ -1141,7 +1145,7 @@ function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame
         for (const view of views) {
           const d = sub(view.eye, spot)
           const facing = dot(d, normal) / Math.max(1e-6, Math.hypot(d.x, d.y, d.z))
-          if (facing >= SWARM_MIN_FACING && inRiderFrame(view, spot, reach)) seen++
+          if (facing >= SWARM_MIN_FACING && inRiderFrame(view, spot, reach)) seen += facing
         }
         const dist = Math.hypot(spot.x - views[0].eye.x, spot.y - views[0].eye.y, spot.z - views[0].eye.z)
         if (seen > bestSeen || (seen === bestSeen && dist < bestDist)) {
