@@ -351,10 +351,11 @@ const LEVELS: LevelConfig[] = [
         skuas(),
         // Five each: eight of the snowmen come with the brutes instead, for them to throw (#1609).
         snowmen('snowman', undefined, 5),
-        snowmen('snowman', undefined, 5),
-        skuas(),
-        skuas(),
-        { ...skuas(undefined, 12), formationSpread: 2, weight: 0.5 },
+        // The skuas after them come a second sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122).
+        { ...snowmen('snowman', undefined, 5), weight: 1.2 },
+        { ...skuas(), weight: 2.4 },
+        { ...skuas(), weight: 1.8 },
+        { ...skuas(undefined, 12), formationSpread: 2, weight: 1.1 },
         // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
         // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
         { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 220, side: 80, up: 0 }, formationSpread: 0.7, weight: 10.5 },
