@@ -100,7 +100,7 @@ import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlicker } from '../scripts/flicker.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
@@ -3159,6 +3159,7 @@ async function pacingCheck(page, id) {
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress, live: st.liveEnemies,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
+          combo: st.combo, lapses: st.comboLapses,
         })
         run.probes.push({ t: v.levelTime, luma: s.sceneLuma() })
         // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
@@ -3233,6 +3234,10 @@ async function pacingCheck(page, id) {
     : pacingGate(budget, pacingBudgetProblems(id, pacing, budget), [...bossStandingProblems(id, pacing.boss), ...bossFramingProblems(pacing.boss, budget)])
   if (warn.length) console.log(`     WARN pacing over budget (known, ${budget.knownOver}): ${warn.join('; ')}`)
   problems.push(...fail)
+  // A boss fight never runs the chain out (#2170, #2182): a 2×+ chain that lapses with the boss active fails.
+  const chain = bossChainGate(budget, bossChainProblems(id, chainLosses(samples)))
+  if (chain.warn.length) console.log(`     WARN chain lost in the boss fight (known, ${budget.chainKnownOver}): ${chain.warn.join('; ')}`)
+  problems.push(...chain.fail)
   const challenge = challengeBudget(BUDGETS, id)
   const hard = challengeGate(pacing.challenge, challenge)
   if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)

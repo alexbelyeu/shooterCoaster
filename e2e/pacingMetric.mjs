@@ -307,6 +307,16 @@ export function bossChainProblems(level, losses) {
     .map((l) => `${level} lost a ${l.chain}-link chain at ${l.t.toFixed(1)} s with the boss active`)
 }
 
+/**
+ * The pacing step's boss-chain gate (#2182): `chainKnownOver: "#<open issue>"` (its own key, so it never excuses a pacing
+ * ceiling or the boss's framing) warns until that issue lands.
+ * @param {{ chainKnownOver?: string } | undefined} budget
+ * @param {string[]} problems
+ */
+export function bossChainGate(budget, problems) {
+  return budget?.chainKnownOver ? { fail: [], warn: problems } : { fail: problems, warn: [] }
+}
+
 export function bossTailSummary(tail) {
   if (!tail) return 'boss never beaten'
   const live = tail.liveAtDefeat != null ? `, ${tail.liveAtDefeat} alive at the defeat, ${tail.liveAtEnd} at the end` : ''
