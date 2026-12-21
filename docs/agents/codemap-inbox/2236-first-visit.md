@@ -1,0 +1,1 @@
+- `e2e/`: the smoke's `firstVisit` (desktop, `level1` shard) and `mobileFirstVisit` (phone, `level2` shard) time a stranger's visit from the link to the title, the ride and the first kill (#2236); the stages, the verdict against `budgets.json` `firstVisit` (report only while absent) and the report line are pure `e2e/firstVisit.mjs` (`firstVisit.test.ts`).
