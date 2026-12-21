@@ -56,6 +56,14 @@ describe.each([
     expect(mouth.from * table.length + mouth.length).toBeGreaterThan(station.to * table.length)
   })
 
+  it('is out of the lava tube onto the plain by 2 s, the tube lit by lava (#2174)', () => {
+    const mouth = track.tunnels![0]
+    expect(mouth.lava).toBe(true)
+    const out = plan.distance.findIndex((d) => d >= mouth.from * table.length + mouth.length) / PLAN_RATE
+    expect(out).toBeGreaterThan(0)
+    expect(out).toBeLessThan(2)
+  })
+
   it('drops inside the cone, clear of its wall', () => {
     const drop = track.mechanics!.find((m) => m.kind === 'dropTrack')!
     for (const t of [drop.from, (drop.from + drop.to) / 2, drop.to]) {

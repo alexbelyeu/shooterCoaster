@@ -3,8 +3,9 @@
  * turtle (`src/track/elements/`) round the Inferno, in world units, the volcano (`volcanoGeometry.ts`) north-east of the
  * plain. The storyboard, with the second each beat lands (`BEATS`):
  *
- * - **0 s, the station** at the mouth of a lava tube west of the volcano: GO launches it east through the glowing tube.
- * - **4–16 s, the lift hill**: a chain east up out of the tube's channel, straight at the volcano's flank.
+ * - **0 s, the station** in a short lava tube west of the volcano, its far mouth framing the volcano: GO launches it east
+ *   out of the tube, onto the plain by 2 s.
+ * - **4–16 s, the lift hill**: a chain east up the plain, straight at the volcano's flank.
  * - **16 s, into the volcano**: through a hole in the flank at the lift's top, onto the drop tower inside the cone.
  * - **18 s, the drop tower**: the car stops, then falls upright with its piece of track down the hollow cone, the crater
  *   glowing far overhead (the first drop).
@@ -50,8 +51,12 @@ const SPEED = { launch: 200, lift: 100, fall: 230, camel: 300, turntable: 60, ba
 export const VOLCANO_BASE_Y = 76
 
 const STATION = { x: -500, y: 40, z: VOLCANO_SITE.z } as const
-/** The lava tube: from the station's mouth, round the car waiting for GO, to `length` units past the station. */
-const TUBE = { length: 420 } as const
+/**
+ * The straight east out of the station, `length` long, and the lava tube on it: from the station's mouth, round the car
+ * waiting for GO, to `past` units beyond the station, so the car is out on the plain with the volcano ahead by 2 s and the
+ * tube's far mouth frames it from the first frame (#2174: the tube ran the whole straight, 4 s of a dark tunnel).
+ */
+const TUBE = { length: 420, past: 60 } as const
 /** The lift: from `fromX` up to the hole in the flank, level with the drop tower's top (`INFERNO_TOWER`, which the plug faces). */
 const LIFT = { fromX: 150, holeUp: INFERNO_TOWER.topUp } as const
 /** How far past the flank the level run out of the volcano goes before it starts down. */
@@ -83,8 +88,6 @@ export interface InfernoRide {
   markers: RideBuilder['markers']
   mechanics: RideMechanic[]
   zones: { kind: SpeedZone['kind']; from: number; to: number; speed: number; accel?: number }[]
-  /** The lava tube's exit, by control point index: it runs from the station's mouth. */
-  tube: number
   /** The booster's start on the backwards stretch, by control point index. */
   boost: number
 }
@@ -118,7 +121,6 @@ export function buildInfernoRide(): InfernoRide {
 
   mechanics.push(station(b, { speed: SPEED.launch }))
   b.mark('straight', () => b.straight(TUBE.length))
-  const tubeTo = b.points.length - 1
   b.mark('straight', () => straightTo(b, 'x', LIFT.fromX))
   zone('lift', SPEED.lift, () => b.mark('liftHill', () => straightTo(b, 'x', holeX, { rise: VOLCANO_BASE_Y + LIFT.holeUp - y(), ease: 10 * EYE })))
   b.mark('straight', () => straightTo(b, 'x', INFERNO_TOWER.x))
@@ -149,7 +151,7 @@ export function buildInfernoRide(): InfernoRide {
     ),
   )
   zone('brake', SPEED.brake, () => b.mark('straight', () => straightTo(b, 'x', STATION.x - SPACING)))
-  return { points: b.points, markers: b.markers, mechanics, zones, tube: tubeTo, boost }
+  return { points: b.points, markers: b.markers, mechanics, zones, boost }
 }
 
 /** The ride's v2 spec, mechanics, lava tube and the storyboard's beats placed on the built track. */
@@ -169,14 +171,16 @@ export function buildInfernoTrack(): SplineTrackParams {
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
   const length = buildArcTable(curve).length
   const mouth = 2 * getTunnelDims(getTrackDimensions({ scalar: SCALAR }).trackScale).portalDepth
-  const tunnels: TunnelSpec[] = [{ from: mouth / length, length: share(ride.tube) * length - mouth }]
+  const mechanics = placeMechanics(curve, ride.mechanics)
+  const stationEnd = mechanics.find((m) => m.kind === 'station')!.to * length
+  const tunnels: TunnelSpec[] = [{ from: mouth / length, length: stationEnd + TUBE.past - mouth, lava: true }]
   return {
     curve: 'spline',
     controlPoints: points,
     scalar: SCALAR,
     ride: 'v2',
     rideV2,
-    mechanics: placeMechanics(curve, ride.mechanics),
+    mechanics,
     tunnels,
     color1: 0x2a2a2a,
     color2: 0xff4400,

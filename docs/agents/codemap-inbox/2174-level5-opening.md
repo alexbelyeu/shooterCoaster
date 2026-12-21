@@ -1,0 +1,2 @@
+- `src/track/`: `TunnelSpec.lava` (#2174) lights a tube with lava, not lamps: `lavaTunnelColours` (`tunnelGeometry.ts`, pinned in `tunnelGeometry.test.ts`) gives orange rings and strips on a warm basalt wall; `setPieces.ts` carries the flag onto the table's span and `TrackTunnels.tsx` picks the colours (a level's solid tubes share one mesh).
+- `src/levels/environments/`: level 5's lava tube (`infernoTrack.ts` `TUBE.past`) ends 60 units past the station, so the car is out on the plain by 1.9 s (`infernoTrack.test.ts` pins under 2 s and `lava`).

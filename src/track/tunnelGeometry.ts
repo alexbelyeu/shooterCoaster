@@ -63,6 +63,16 @@ export function tunnelColours(color1: readonly number[], color2: readonly number
     light: c2.clone().lerp(new THREE.Color(1, 1, 1), 0.7),
   }
 }
+
+/** Level 5's lava tube (#2174): the rings and strips burn lava orange and the wall is warm basalt, so the ride opens in lava light. */
+export function lavaTunnelColours(color1: readonly number[], color2: readonly number[]): TunnelColours {
+  const colours = tunnelColours(color1, color2)
+  colours.inner.setRGB(0.09, 0.025, 0.012)
+  colours.rib.setRGB(0.12, 0.04, 0.02)
+  colours.light.setRGB(1, 0.36, 0.06)
+  return colours
+}
+
 interface Frame {
   /** The tube's centre. */
   c: THREE.Vector3
