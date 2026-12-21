@@ -30,11 +30,11 @@ const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ah
 /** Nearer still down the first drop and under the highway (16–24 s), where the street turns within 450 and its towers hid the ring. */
 const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 }, spotter: true } as const
 /**
- * The Helicopter's escorts (#1753): a ring of five down the street ahead every two seconds of its fight, something to
+ * The Helicopter's escorts (#1753): a ring of five down the street ahead every four seconds of its fight, a second sooner than first, something to
  * shoot while its hub is shut between lunges. Its kill ends the run (`endsRun`), so an escort left up is a lost score.
  */
 const ESCORT_RING = { ...NEAR_RING, count: 5 } as const
-const ESCORTS_AT = [41, 43, 45, 47]
+const ESCORTS_AT = [42, 46, 50]
 /**
  * Three drones for the second the last ring is shot and the next is still flying in (#2104): a formation takes ~1.5 s to
  * fly into view, so each comes about that long before the frame would empty.
@@ -514,10 +514,10 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    // 154 drones (20 of them the Helicopter's escorts, 15 the fill rings) and 26 bots, 2830, + 58 drones shot blind (the V's, the lift rings' and
+    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4060
-    maxScore: 154 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
+    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3985
+    maxScore: 149 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
