@@ -39,6 +39,21 @@ export const NORMAL_BUILD_SECONDS = 33
 export const FAIL_FACTOR = 1.5
 /** CI stops a shard still running at this multiple of its budget, past the latest a slow runner may pass. */
 export const WATCHDOG_FACTOR = MAX_RUNNER_SLOWNESS * FAIL_FACTOR * 1.15
+/** Seconds the watchdog leaves before the CI job's own timeout, for writing results.json and uploading the artifact. */
+export const JOB_END_MARGIN = 60
+
+/**
+ * When CI's watchdog stops a shard, in seconds from now: at WATCHDOG_FACTOR times its budget, or sooner when the job's
+ * timeout (`deadline`, epoch seconds, SC_JOB_DEADLINE from ci.yml) would cancel it first. #2212: on a runner that took
+ * 4 min over `npm ci` and 205 s to build, level1-steps (budget 300, watchdog 17.3 min) had 16.6 min of its 25 left, so
+ * the job was cancelled with no time result and no failing step named.
+ */
+export function watchdogSeconds({ budget, deadline = null, now }) {
+  const atFactor = WATCHDOG_FACTOR * budget
+  if (!Number.isFinite(deadline)) return { seconds: atFactor, byDeadline: false }
+  const left = Math.max(0, deadline - now - JOB_END_MARGIN)
+  return left < atFactor ? { seconds: left, byDeadline: true } : { seconds: atFactor, byDeadline: false }
+}
 
 /** Wall ms per rendered frame of the run's rides (the slowest, if more than one), or null with no ride. */
 export function rideMsPerFrame(results) {
