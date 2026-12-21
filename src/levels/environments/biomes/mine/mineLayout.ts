@@ -416,9 +416,12 @@ function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
   return carts
 }
 
-/** A cold lantern's post: from the floor (or the lake's bed) up to the lantern sat on it. */
+/**
+ * A cold lantern's post: from the floor (or the lake's bed) up to the lantern sat on it. Iron, dark as the dead lantern on
+ * it: a timber's glow lit the one beside the track across the lake (30 s) mid-grey, a one-step flash at the frame's edge (#2195).
+ */
 function lanternPosts(lanterns: readonly ShiftLantern[], beams: Beam[]) {
-  for (const { at: [x, y, z] } of lanterns) beams.push({ a: [x, hallFloor(x, z), z], b: [x, y - 6, z], thick: 4 })
+  for (const { at: [x, y, z] } of lanterns) beams.push({ a: [x, hallFloor(x, z), z], b: [x, y - 6, z], thick: 4, iron: true })
 }
 
 /** The cart loop's old track (`CART_LOOP`): two iron rails round the ellipse on timber sleepers. */
