@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from './shared/paintedParts'
 import { setLampGlow } from './shared/lampGlow'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 const SWING_RAD_S = 0.9
 const SWING_TILT = 0.62
@@ -61,7 +62,7 @@ export default function SwingRide({
   useEffect(() => setLampGlow(assets.material, 0.3 * lampGlow), [assets, lampGlow])
   const topRef = useRef<THREE.Mesh>(null)
   useFrame((_, delta) => {
-    if (topRef.current) topRef.current.rotation.y += SWING_RAD_S * Math.min(delta, 0.1)
+    if (topRef.current) topRef.current.rotation.y += SWING_RAD_S * Math.min(feedbackSeconds(delta), 0.1)
   })
   return (
     <group position={position}>

@@ -8,6 +8,7 @@ import { createBreachingRockGeometry, createSeaStackGeometry } from './seaProps'
 import { createFoamMaterial, createFoamRingGeometry } from './seaMaterials'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** Inner edge tucked just inside the rock where it crosses the water. */
 function foamMatrix(p: SeabedProp, rings: readonly RockRing[]): THREE.Matrix4 {
@@ -55,7 +56,7 @@ export default function SeaStacks({
   useEffect(() => () => foam.material.dispose(), [foam])
 
   useFrame(({ clock }) => {
-    foam.uTime.value = clock.elapsedTime
+    foam.uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   return (

@@ -10,6 +10,7 @@ import { createLavaMaterial } from '../../LavaShader'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createLavaRiverGeometries } from './lavaRivers'
 import { CONE_FLOOD, createFlowMaterial, volcanoBaseY } from './volcanoShared'
+import { sceneSeconds } from '@/testing/e2eState'
 
 const ERUPTION_TRAUMA = 0.8
 const ERUPTION_TRAUMA_MS = 3000
@@ -77,7 +78,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
   }, [runId, lavaRiverMat, riverIntensity])
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     lavaRiverMat.uniforms.uTime.value = t
     lavaFlowMat.uniforms.uTime.value = t
 

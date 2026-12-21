@@ -11,6 +11,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import type { DarkSectionSpec } from '@/types/level'
 import { MIRROR_AIM, MIRROR_CENTRE, PASSAGE, SUN_MIRROR, pyramidToWorld, type SunBeam } from './sunMirror'
 import { mirrorOpen, sunBeam } from './sunMirror.hot'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 const TARGET_ID = 'sun-mirror'
 /** The fair's sign when the light goes in. */
@@ -277,7 +278,7 @@ export default function SunMirror({
     }
     if (age.current >= 0) {
       const { phase, timeScale } = useGameStore.getState()
-      if (phase === 'playing') age.current += delta * timeScale
+      if (phase === 'playing') age.current += feedbackSeconds(delta) * timeScale
     }
     const beam = sunBeam(age.current, beamRef.current)
     DARK_LIT.value = beam.glow

@@ -8,7 +8,7 @@ import { DEATH_STYLES } from '@/effects/deathStyles'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { WHALE_FLOAT, WHALE_FREED } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
-import { e2eWhale, isE2E } from '@/testing/e2eState'
+import { e2eWhale, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -128,7 +128,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
         for (let i = 0; i < FLOAT_COUNT; i++) unregisterCollisionTarget(floatId(i))
       }
     }
-    if (state.freedAge >= 0 && phase === 'playing') state.freedAge += delta * timeScale
+    if (state.freedAge >= 0 && phase === 'playing') state.freedAge += feedbackSeconds(delta) * timeScale
     const pose = rescuePose(site, state.freedAge, timeRemaining, state.pose)
     const w = whale.current
     w.visible = pose.visible

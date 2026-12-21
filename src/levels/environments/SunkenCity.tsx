@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import StaticInstances from './shared/StaticInstances'
+import { sceneSeconds } from '@/testing/e2eState'
 
 interface SunkenCityProps {
   position: [number, number, number]
@@ -119,7 +120,7 @@ export default function SunkenCity({ position }: SunkenCityProps) {
   const city = useMemo(() => layoutCity(), [])
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     // Rotate floating crystal
     if (crystalRef.current) {
       crystalRef.current.rotation.y = t * 0.5
