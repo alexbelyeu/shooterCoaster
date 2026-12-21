@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -9,6 +9,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { glyphFlare, type BloomSpan } from './bloom'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
 import { passageLinerGeometry, TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
+import { useDispose } from '../../shared/useDispose'
 
 /** The masonry is drawn within this (squared; 700) of the temple's centre (its bottom tier is 330 each side). */
 const NEAR_TEMPLE_SQ = 490000
@@ -62,7 +63,7 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
     }
   }, [])
 
-  useEffect(() => () => Object.values(a).forEach((r) => r.dispose()), [a])
+  useDispose(a)
 
   // The masonry is in the scene only with the car near the temple: mounted from the start it turned the level's 20 s frame
   // (the jump, a long way off) into a flat green slab (#2151)

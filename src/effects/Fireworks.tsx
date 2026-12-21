@@ -40,6 +40,7 @@ import {
   type BurstPattern,
 } from './fireworks'
 import type { Vec3 } from '@/utils/vec3'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 
 /** Age of a free slot: before any launch, so every point is hidden. */
 const IDLE_AGE = -1e4
@@ -205,8 +206,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     material.uniforms.uHalfHeightPx.value = halfHeightPx
   }, [material, halfHeightPx])
 
-  useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => material.dispose(), [material])
+  useDispose(geometry, material)
 
   useLayoutEffect(() => {
     if (pointsRef.current) pointsRef.current.visible = false

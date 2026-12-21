@@ -7,6 +7,7 @@ import { createCarGeometry, createCarMaterial } from './carModel'
 import { driveTraffic, writeTraffic } from './traffic.hot'
 import type { Traffic as TrafficLayout } from './trafficPaths'
 import { liveLitAt } from './gridLights'
+import { useDispose } from '../../shared/useDispose'
 
 /**
  * The city's traffic (#324): every car in one instanced draw call, thinned by the quality's `particleScale`; scenery,
@@ -30,14 +31,7 @@ export default function Traffic({ traffic }: { traffic: TrafficLayout }) {
     mesh.count = Math.round(traffic.count * particleShare(isCoarsePointer, particleScale))
   }, [mesh, traffic, particleScale])
 
-  useEffect(() => () => void mesh.dispose(), [mesh])
-  useEffect(
-    () => () => {
-      geometry.dispose()
-      material.dispose()
-    },
-    [geometry, material],
-  )
+  useDispose(mesh, geometry, material)
 
   useFrame((_, delta) => {
     driveTraffic(traffic, mesh.count, delta, driven, liveLitAt)

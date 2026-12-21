@@ -10,6 +10,7 @@ import {
   PYRAMID_SHRINK,
 } from './landmarkDimensions'
 import { buildDotTexture, LAMP_WARM } from './shared/lampGlow'
+import { useDispose } from './shared/useDispose'
 
 interface PyramidProps {
   position?: [number, number, number]
@@ -48,10 +49,7 @@ function Torches({ glow }: { glow: number }) {
     const material = new THREE.MeshBasicMaterial({ toneMapped: false })
     return { geometry, material, matrices: torchMatrices() }
   }, [])
-  useEffect(() => () => {
-    assets.geometry.dispose()
-    assets.material.dispose()
-  }, [assets])
+  useDispose(assets.geometry, assets.material)
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime

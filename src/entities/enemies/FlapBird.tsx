@@ -12,6 +12,7 @@ import { useSlipAway } from './useSlipAway'
 import type { SlipAway } from './slipAway.hot'
 import { CARRION_STAGE, carrionPose, createCarrion, joinFlock, leaveFlock, postCrow, type CarrionPose } from './carrion.hot'
 import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose } from './birdEnemyAssets'
+import { useDispose } from '../../levels/environments/shared/useDispose'
 
 /** Flap rates (radians of flap phase per game second) while hovering and in a dive. */
 const CROW_FLAP_HOVER = 4.5
@@ -76,7 +77,7 @@ export default function FlapBird(props: FlapBirdProps) {
   const sway = Math.sin(moveAngle) - 0.5 * Math.cos(moveAngle)
   const flap = useMemo(() => ({ value: new THREE.Vector2() }), [])
   const featherMat = useMemo(() => createBirdFeatherMaterial(flap), [flap])
-  useEffect(() => () => featherMat.dispose(), [featherMat])
+  useDispose(featherMat)
   const rigRef = useRef<THREE.Group>(null)
   const phase = useRef(flapOffset)
   const camera = useThree((s) => s.camera)

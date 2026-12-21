@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -24,6 +24,7 @@ import {
   vinesGeometry,
 } from './jungleProps'
 import { JUNGLE_LEVEL_WALLS } from './jungleLevel'
+import { useDispose } from '../../shared/useDispose'
 
 /** A broken column, unit radius and about four high: a mossy drum on a plinth, its top snapped off at a slant. */
 function columnGeometry(): THREE.BufferGeometry {
@@ -172,18 +173,9 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     }
   }, [groundFn, track])
 
-  useEffect(
-    () => () => {
-      for (const g of Object.values(geos)) g.dispose()
-      stone.dispose()
-      leaves.dispose()
-      fronds.dispose()
-    },
-    [geos, stone, leaves, fronds],
-  )
-  useEffect(() => () => vines.dispose(), [vines])
+  useDispose(geos, stone, leaves, fronds, vines)
   const ruinWalls = useMemo(() => ruinWallsGeometry(groundFn), [groundFn])
-  useEffect(() => () => ruinWalls.dispose(), [ruinWalls])
+  useDispose(ruinWalls)
 
   return (
     <>

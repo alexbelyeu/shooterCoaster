@@ -13,6 +13,7 @@ import { FLAME, HALL, PIT, floorAt, toWorld } from './blockout'
 import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, FIRE_RAIN, fireAlarm, newAlarmState } from './fireAlarm.hot'
 import { HOUSE_LIGHTS } from './grimeShader'
 import { GYM_SCALE } from './scale'
+import { useDispose } from '../../shared/useDispose'
 
 /** The smoke's sheets under the trusses (their bottom chord is at 22.5 m): metres up; the wall ride rolls through them. */
 const SMOKE_SHEETS = [19.6, 20.8, 22] as const
@@ -281,13 +282,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
       sfx().rain(0)
     }
   }, [])
-  useEffect(
-    () => () => {
-      for (const g of [smoke, rain, beacons, signs]) g.dispose()
-      for (const m of Object.values(materials)) m.dispose()
-    },
-    [smoke, rain, beacons, signs, materials],
-  )
+  useDispose(smoke, rain, beacons, signs, materials)
 
   const state = useRef(newAlarmState()).current
   /** The level second last frame, to announce the alarm once as play crosses it (not at a Boss Rush stage's start). */

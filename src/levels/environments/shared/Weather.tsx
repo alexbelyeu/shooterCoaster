@@ -9,6 +9,7 @@ import { newBoostTrack, resetBoost, stepBoost } from './particlePresets'
 import type { FogModifiers } from './sceneFog'
 import { createStreakGeometry, createStreakMaterial, stepStreaks } from './viewStreaks'
 import { maxWeatherStreaks, WEATHER_LOOKS, weatherFog, type LevelWeather } from './weatherPulse'
+import { useDispose } from './useDispose'
 
 /**
  * A level's weather pulse (#798) from its wave's `weather:start`, on game time, its envelope a particle boost's
@@ -24,8 +25,7 @@ export default function Weather({ weather, atmosphere, fog }: { weather: LevelWe
   const [pulse] = useState(() => ({ track: newBoostTrack(), envelope: 0 }))
   const runId = useGameStore((s) => s.runId)
 
-  useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => material.dispose(), [material])
+  useDispose(geometry, material)
 
   useEffect(() => {
     const onWeather = (which: unknown) => {

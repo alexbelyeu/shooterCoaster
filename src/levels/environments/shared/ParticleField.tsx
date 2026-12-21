@@ -7,6 +7,7 @@ import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { e2eParticles, isE2E } from '@/testing/e2eState'
 import type { ParticleFieldPreset } from './types'
 import { newBoostTrack, particleCounts, resetBoost, stepBoost } from './particlePresets'
+import { useDispose } from './useDispose'
 
 const vertexShader = /* glsl */ `
   uniform float uTime;
@@ -166,7 +167,7 @@ export default function ParticleField({ preset, anchor, dim }: { preset: Particl
       if (report) e2eParticles.mounted = false
     }
   }, [geometry, base, boostCount, anchor])
-  useEffect(() => () => material.dispose(), [material])
+  useDispose(material)
 
   useEffect(() => {
     const event = preset.boost?.event

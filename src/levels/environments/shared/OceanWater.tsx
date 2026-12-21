@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { AtmosphereConfig } from '../atmosphere'
@@ -6,6 +6,7 @@ import { TERRAIN_MESH_SEGMENTS, type HeightFunction } from '@/utils/terrainNoise
 import { WATER_WAVE_GLSL } from './waterWaves'
 import { valueNoiseGlsl } from './noiseGlsl'
 import { SEABED_MAX_Y, SEABED_MIN_Y, WATER_COLOURS, seabedHeightTexels, waterGridCoords } from './waterSurface'
+import { useDispose } from './useDispose'
 
 /** 75-unit cells over the terrain, where the swell shows, then out past the camera's far plane (11000) to the horizon. */
 const WATER_GRID = waterGridCoords(3000, 80, 12000, 10)
@@ -202,9 +203,7 @@ export default function OceanWater({
     [atmosphere, seabed, terrainSize],
   )
 
-  useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => seabed.dispose(), [seabed])
-  useEffect(() => () => material.dispose(), [material])
+  useDispose(geometry, seabed, material)
 
   useFrame(({ clock }) => {
     uTime.value = clock.elapsedTime

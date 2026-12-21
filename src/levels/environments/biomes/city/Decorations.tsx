@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
@@ -7,6 +7,7 @@ import { createNeonMaterial, createTowerGeometry, neonGeometry, towerMatrix, use
 import { createTowerMaterial } from './cityShaders'
 import Traffic from './Traffic'
 import { laneRuns, layoutTraffic } from './trafficPaths'
+import { useDispose } from '../../shared/useDispose'
 
 /** The city (#323): the towers and skyline in one instanced draw call, all the neon in one more, the traffic (#324) in a third. */
 export default function CityDecorations({ groundFn, track }: BiomeDecorationsProps) {
@@ -26,15 +27,7 @@ export default function CityDecorations({ groundFn, track }: BiomeDecorationsPro
     [layout, groundFn],
   )
 
-  useEffect(
-    () => () => {
-      towerGeometry.dispose()
-      towerMaterial.dispose()
-      neonMaterial.dispose()
-    },
-    [towerGeometry, towerMaterial, neonMaterial],
-  )
-  useEffect(() => () => neon.dispose(), [neon])
+  useDispose(towerGeometry, towerMaterial, neonMaterial, neon)
 
   return (
     <>

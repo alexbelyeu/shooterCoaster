@@ -9,6 +9,7 @@ import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { FLAME_EMBERS, buildFlameTongues, buildSmokePuffs, emberAnchor, fireFlicker, fireFootprint, fireHeights, shimmerColumn, smokeCount, tongueCount } from './flameFire'
 import { FIRE_RAIN } from './fireAlarm.hot'
 import { FIRE_FLICKER } from './grimeShader'
+import { useDispose } from '../../shared/useDispose'
 
 const tongueVertex = /* glsl */ `
   #include <fog_pars_vertex>
@@ -341,10 +342,7 @@ export default function FlameFire() {
     tongues.instanceCount = tongueCount(isCoarsePointer, particleScale)
     smoke.instanceCount = smokeCount(isCoarsePointer, particleScale)
   }, [tongues, smoke, particleScale])
-  useEffect(() => () => tongues.dispose(), [tongues])
-  useEffect(() => () => smoke.dispose(), [smoke])
-  useEffect(() => () => tongueMaterial.dispose(), [tongueMaterial])
-  useEffect(() => () => smokeMaterial.dispose(), [smokeMaterial])
+  useDispose(tongues, smoke, tongueMaterial, smokeMaterial)
   useEffect(
     () => () => {
       HEAT_SHIMMER.shimmerAmp.value = 0

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '../../shared/types'
 import { getThemeParkLayout } from './layout'
@@ -12,6 +12,7 @@ import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
 import { FLOWERS, SHIRTS, SKINS, buildPersonGeometry, buildPlanterGeometry } from './crowd'
 import { mergePainted, painted } from '../../shared/paintedParts'
+import { useDispose } from '../../shared/useDispose'
 
 function Hedges({ hedges }: { hedges: ThemeParkLayout['hedges'] }) {
   const assets = useMemo(
@@ -22,7 +23,7 @@ function Hedges({ hedges }: { hedges: ThemeParkLayout['hedges'] }) {
     }),
     [],
   )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
   return <StaticInstances placements={hedges} geometry={assets.hedge} material={assets.green} />
 }
 
@@ -66,7 +67,7 @@ function Crowd({ visitors, flowerBeds, benches, queueRails }: Pick<ThemeParkLayo
     }),
     [],
   )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
   const shirts = useMemo(() => visitors.map((v) => SHIRTS[v.shirt]), [visitors])
   const skins = useMemo(() => visitors.map((v) => SKINS[v.skin]), [visitors])
   const flowers = useMemo(() => flowerBeds.map((b) => FLOWERS[b.color]), [flowerBeds])

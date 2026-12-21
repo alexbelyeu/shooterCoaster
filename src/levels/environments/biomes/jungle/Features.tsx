@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -22,6 +22,7 @@ import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { bridgePostsGeometry, raysGeometry, sluiceStoneGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
 import TemplePassage from './TemplePassage'
+import { useDispose } from '../../shared/useDispose'
 
 const CLIFF_BANDS = ['#6c6a55', '#5b5a48', '#7a765e', '#4f5440'].map((c) => new THREE.Color(c))
 const CLIFF_MOSS = new THREE.Color('#4a6a2a')
@@ -146,13 +147,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
     mistMat.uniforms.uTime.value = clock.elapsedTime
   })
 
-  useEffect(
-    () => () => {
-      for (const g of [stone, sheet, water, mist, rays]) g.dispose()
-      for (const m of [stoneMat, sheetMat, poolMat, mistMat, rayMat]) m.dispose()
-    },
-    [stone, sheet, water, mist, rays, stoneMat, sheetMat, poolMat, mistMat, rayMat],
-  )
+  useDispose(stone, sheet, water, mist, rays, stoneMat, sheetMat, poolMat, mistMat, rayMat)
 
   return (
     <>

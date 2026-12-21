@@ -11,6 +11,7 @@ import { trackExtent } from '../../shared/trackScatter'
 import { CITY_REACH } from './cityLayout'
 import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, litShare, RELIGHT, relightDistrict, stepGrid } from './grid'
 import { LIVE_GRID, resetGrid, writeGridUniforms } from './gridLights'
+import { useDispose } from '../../shared/useDispose'
 
 /** The arc's quad (units across) at the substation, ~1500 from the crest: the flash and its sparks. */
 const ARC_SIZE = 520
@@ -87,14 +88,13 @@ export default function GridDown({ track }: { track: ArcTable }) {
   }, [])
   useEffect(
     () => () => {
-      material.dispose()
-      geometry.dispose()
       resetGrid()
       DUSK.value = 0
       if (isE2E) e2eGrid.mounted = false
     },
-    [material, geometry],
+    [],
   )
+  useDispose(material, geometry)
 
   useFrame(({ camera }) => {
     const t = levelTime()

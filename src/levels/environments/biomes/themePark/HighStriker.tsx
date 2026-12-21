@@ -34,6 +34,7 @@ import {
   shellPosition,
   strike,
 } from './ringTheBell'
+import { useDispose } from '../../shared/useDispose'
 
 const COLUMN_WIDTH = 12
 /** The puck: wider than the column and dark against it, so each strike's jump reads from the lift (#2009). */
@@ -107,7 +108,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
     }),
     [strikerY, batteryY],
   )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
 
   const puckRef = useRef<THREE.Mesh>(null)
   const shellsRef = useRef<THREE.InstancedMesh>(null)

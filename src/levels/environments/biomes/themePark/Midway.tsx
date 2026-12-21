@@ -15,6 +15,7 @@ import {
 import { type StallGeometry, buildStallGeometries, createStallMaterials } from './stallGeometry'
 import StaticInstances from '../../shared/StaticInstances'
 import { buildDotTexture, setLampGlow } from '../../shared/lampGlow'
+import { useDispose } from '../../shared/useDispose'
 
 /** Above 1 so the bulbs clear the bloom threshold (the material is not tone-mapped). */
 const BULB_COLORS = ['#fff2c0', '#ffd040', '#ff6a5a', '#7ad0ff', '#9cff8a'].map((c) =>
@@ -53,7 +54,7 @@ function Poles({ poles, material }: { poles: Pole[]; material: THREE.Material })
     () => new THREE.CylinderGeometry(0.5, 0.7, height, 5, 1, true).translate(0, height / 2, 0),
     [height],
   )
-  useEffect(() => () => geometry.dispose(), [geometry])
+  useDispose(geometry)
   const placements = useMemo(
     () => poles.map((p) => ({ x: p.x, y: p.y + p.height - height, z: p.z, yaw: 0 })),
     [poles, height],
@@ -125,10 +126,7 @@ export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout;
   const { stalls, lightPoles, buntingPoles, lightWires, buntingWires, bulbs, flags, path, walks } = layout
 
   const stallGeometries = useMemo(() => buildStallGeometries(), [])
-  useEffect(
-    () => () => stallGeometries.forEach((g) => (g.neutral.dispose(), g.accent.dispose())),
-    [stallGeometries],
-  )
+  useDispose(stallGeometries)
 
   const assets = useMemo(() => {
     const bulbTex = buildDotTexture()
@@ -161,7 +159,7 @@ export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout;
       }),
     }
   }, [lightWires, buntingWires, bulbs, path, walks])
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
   useEffect(() => {
     assets.bulbMat.color.setScalar(1 + 0.8 * lampGlow)
     assets.bulbMat.size = BULB_SIZE * (1 + 0.4 * lampGlow)

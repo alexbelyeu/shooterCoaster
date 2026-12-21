@@ -1,9 +1,10 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { WaterlineLeg } from '@/track/supportTowers'
 import { createFoamMaterial, createFoamRingGeometry } from './seaMaterials'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
+import { useDispose } from '../../shared/useDispose'
 
 /** The ring's inner edge, in leg half-thicknesses: wider than the leg, so the wash reads round a thin steel post. */
 const RING_INNER = 3.5
@@ -20,13 +21,7 @@ export default function TowerFoam({ legs }: { legs: readonly WaterlineLeg[] }) {
     [legs],
   )
 
-  useEffect(
-    () => () => {
-      geometry.dispose()
-      foam.material.dispose()
-    },
-    [geometry, foam],
-  )
+  useDispose(geometry, foam.material)
 
   useFrame(({ clock }) => {
     foam.uTime.value = clock.elapsedTime

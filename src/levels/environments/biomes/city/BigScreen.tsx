@@ -19,6 +19,7 @@ import {
   type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 import { LANDMARK_SITE } from './config'
+import { useDispose } from '../../shared/useDispose'
 
 /**
  * The layer the feed camera draws: the meshes named in `FEED_MESHES` and the scene's lights (the same lights as the
@@ -199,17 +200,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     }
   }, [ground])
 
-  useEffect(() => {
-    const { target, card, car, material, geometry } = parts
-    return () => {
-      target.dispose()
-      card.dispose()
-      car.geometry.dispose()
-      ;(car.material as THREE.Material).dispose()
-      material.dispose()
-      geometry.dispose()
-    }
-  }, [parts])
+  useDispose(parts.target, parts.card, parts.car.geometry, parts.car.material, parts.material, parts.geometry)
 
   // The car's material is drawn only by the feed: compile it now, as the feed will draw it (into a target, the scene's lights).
   useEffect(() => {

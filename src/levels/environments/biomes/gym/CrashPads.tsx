@@ -6,6 +6,7 @@ import { sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { PAD, PADS, PAD_OPENED, PAD_YAW, padOpen } from './crashPads'
 import { GYM_SCALE } from './scale'
+import { useDispose } from '../../shared/useDispose'
 
 const W = PAD.w * GYM_SCALE
 const H = PAD.h * GYM_SCALE
@@ -30,7 +31,7 @@ export default function CrashPads() {
     }),
     [],
   )
-  useEffect(() => () => [assets.half, assets.buckle, assets.brass, ...assets.pads].forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
   const hinges = useRef<(THREE.Group | null)[]>([])
   const ages = useRef(PADS.map(() => -1)).current
 
