@@ -79,7 +79,7 @@ export default function Moorings({ active, airship, material }: { active: boolea
   const assets = useMemo(
     () => ({
       crate: buildCrate(),
-      crateMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }),
+      crateMat: islandMaterial(),
     }),
     [],
   )

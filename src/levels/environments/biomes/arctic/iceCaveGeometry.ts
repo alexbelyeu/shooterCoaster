@@ -93,8 +93,8 @@ export function buildIceCaveGeometry(
     }
   }
 
-  const shell = new FacetBuffer()
-  const ice = new FacetBuffer()
+  const shell = facetBuffer()
+  const ice = facetBuffer()
   const shade = new THREE.Color()
   for (let k = 0; k < sections; k++) {
     for (let j = 0; j < facets; j++) {
@@ -118,30 +118,28 @@ const UNLIT = [0, 0, 0, 0]
 const BACKLIT = [1, 1, 1, 1]
 
 /** Flat-faceted triangles with a colour and an `aEmissive` glow per vertex. */
-class FacetBuffer {
-  private positions: number[] = []
-  private colours: number[] = []
-  private emissive: number[] = []
-
-  quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, colour: THREE.Color, glow = VEIN, e = UNLIT) {
-    this.tri(a, b, c, colour, glow, e[0], e[1], e[2])
-    this.tri(a, c, d, colour, glow, e[0], e[2], e[3])
-  }
-
-  private tri(a: Vec3, b: Vec3, c: Vec3, colour: THREE.Color, glow: THREE.Color, ea: number, eb: number, ec: number) {
-    for (const [p, e] of [[a, ea], [b, eb], [c, ec]] as const) {
-      this.positions.push(p.x, p.y, p.z)
-      this.colours.push(colour.r, colour.g, colour.b)
-      this.emissive.push(glow.r * e, glow.g * e, glow.b * e)
-    }
-  }
-
-  build(): THREE.BufferGeometry {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colours, 3))
-    geometry.setAttribute('aEmissive', new THREE.Float32BufferAttribute(this.emissive, 3))
-    geometry.computeVertexNormals()
-    return geometry
+function facetBuffer() {
+  const positions: number[] = []
+  const colours: number[] = []
+  const emissive: number[] = []
+  const tri = (corners: readonly Vec3[], colour: THREE.Color, glow: THREE.Color, e: readonly number[]) =>
+    corners.forEach((p, k) => {
+      positions.push(p.x, p.y, p.z)
+      colours.push(colour.r, colour.g, colour.b)
+      emissive.push(glow.r * e[k], glow.g * e[k], glow.b * e[k])
+    })
+  return {
+    quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, colour: THREE.Color, glow = VEIN, e = UNLIT) {
+      tri([a, b, c], colour, glow, e)
+      tri([a, c, d], colour, glow, [e[0], e[2], e[3]])
+    },
+    build() {
+      const geometry = new THREE.BufferGeometry()
+        .setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+        .setAttribute('color', new THREE.Float32BufferAttribute(colours, 3))
+        .setAttribute('aEmissive', new THREE.Float32BufferAttribute(emissive, 3))
+      geometry.computeVertexNormals()
+      return geometry
+    },
   }
 }
