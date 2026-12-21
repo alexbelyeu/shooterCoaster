@@ -84,11 +84,11 @@ figures in git history (`git log -p docs/agents/STATE.md`).
 1. **PR CI cancelled from outside the repo** (#1829, `needs-alex`): from 11 Dec every PR's `verify` was cancelled
    ("canceled by @alexbelyeu", likely a tool on his token). On 16 Dec #1858's PR run went green (06:36Z), and
    fresh runs for the eight approved or blocked PRs were queued at 06:58Z. If those are cancelled too, it is still on.
-2. **`main` green; the nightly is down to one open fix.** The 18 Dec nightly on `0529830a` (run 50292525847) was
-   red only in `main` and `rides`. Its `main` failures (level1 world share, `hidden-pause`, the portrait settings
-   card) were fixed by #1947, #1946 and #1943 and deployed 19 Dec with `d1711004`; #1939 (`boss level5`) passed.
-   level7's results share ("Copy link did not show Copied!") was the same frame-counted Playwright click #1947 fixed
-   for the world share; #1980 moves the results share menu onto `clickWhenHit`. #1203 closes on the next green nightly.
+2. **`main` green; the nightly's last reds are in the checks, not the game (21 Dec).** The 20 Dec nightly on
+   `73f1e9ff` (run 50620947939) passed every part job but ended with exit 124. The `deep` part hit its 60 min cap in
+   `night level9` (3542 s in; it took 2071–3500 s on other nights), and #2164 splits it into `deep` + `deep-late`.
+   level1's world share "Copy link" failed because that build's e2e came before #2060, which is live since
+   `678d9d9f` (21 Dec). #1203 closes on the next green nightly.
 3. **Budgets** this run settles: world-jungle 27 → 29 for the Bloom (#1828) and world-themePark 19 → 21 for the
    Blimp folding into its chunk (#1836), both applied by their PRs. Shared JS stays 530. The world cues (#1764)
    fit once the Mine Wyrm takes the Blimp out of shared JS.
