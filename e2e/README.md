@@ -468,10 +468,10 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Back-to-back deploys: the job's concurrency group cancels the older run, which reports nothing.
 - **Nightly full smoke** (06:00 UTC): every step on every level, so it is also where the deep checks the PR shards leave
   out run (#372, "Two depths" above). One run outgrew its 60 min cap once level 6 joined every deep step (#570), so it runs
-  as eight parallel jobs, each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|modes|rides|rides-late|deep|pacing|pacing-mid|pacing-late> --url <site> --seconds 10`
+  as nine parallel jobs (plus `slow`), each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|modes|rides|rides-late|deep|deep-late|pacing|pacing-mid|pacing-late> --url <site> --seconds 10`
   (`e2e/shards.mjs` `NIGHTLY_PARTS`: `main` the title / landing / level select / settings, first-level and phone steps and level 1's ride / tour / shot / results / share,
   `modes` the daily, Boss Rush and Grand Tour and the same five steps on levels 2–4, `rides` on levels 5–7 and `rides-late` on every later level,
-  `deep` wave / weather / boss / pickup / split / switch / dark / audio, `pacing` levels 1–4's whole runs, `pacing-mid` levels 5–7's and `pacing-late` every later level's.
+  `deep` wave / weather / bloom / boss, `deep-late` pickup / split / switch / dark / audio / night (one `deep` hit the cap on 20 Dec), `pacing` levels 1–4's whole runs, `pacing-mid` levels 5–7's and `pacing-late` every later level's.
   The same build's part takes 1.2–1.9× longer on one night's runner than on another's, so each is sized to keep a third of its cap free on the slow one
   (#1046, #1203, #1693: `main` with levels 1–4 took 36 min one night and stopped at the cap the next; `pacing-late` with levels 6–10 took 3532 s);
   `shards.test.ts` holds the parts to the full run, to the workflow's matrix and to 4 whole runs and 4 rides each).
