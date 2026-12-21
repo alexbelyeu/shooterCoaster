@@ -80,11 +80,13 @@ function surfers(count: number, waveLabel: string): PacedWave {
 /**
  * Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. Spread 8, not
  * 6 (#1466): at 6 the bloom's two late lines put four in one aim circle for four seconds (28–32 s), over level3's
- * `bunchingP90Max` once the run ended at the Kraken's defeat instead of cruising on to 60 s.
+ * `bunchingP90Max` once the run ended at the Kraken's defeat instead of cruising on to 60 s. Spread 5 (#2171) once the lines
+ * were of five and six and the bloom's jellies of three: at 8 a line's far fish stood 1000+ away behind the sea stacks,
+ * never shootable and never seen, so never diving, alive through the fight (bunching p90 stays 3).
  */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 8, weight }
+  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 5, weight }
 }
 
 /**
@@ -258,10 +260,10 @@ const LEVELS: LevelConfig[] = [
     description: 'Aim for the snout!',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 18 (`jellyCharge.ts`): 3600 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5426
+    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 3168 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 4958
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 50 * 18 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400,
+    maxScore: 33 * 24 * 4 + 34 * 25 + 20 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -275,14 +277,17 @@ const LEVELS: LevelConfig[] = [
         // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
         // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
         // spread 8: what the rider leaves charging stays on screen, and more put four in one aim circle (`challenge` bunching).
+        // Jelly lines of three, each jelly worth 24 (a line pays what a line of four did, `scoreBand.ts`), and fish lines
+        // spread 5 (#2171): at 3 hits a second the rider pops a jelly a second, so lines of five dived unshot and a line's
+        // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
         // The waves end by ~32 s and the last jelly line is out at ~26 s, so the sea is clear for the Kraken at 38 s: a jelly
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
-        jellyfishLine(5, 7, 1, 2, 'Into the Deep!'), jellyfishLine(5, 7, -1), jellyfishLine(5, 7), jellyfishLine(5, 7, -1),
-        jellyfishLine(5, 7), jellyfishLine(5, 7, -1, 1),
+        jellyfishLine(3, 7, 1, 2, 'Into the Deep!'), jellyfishLine(3, 7, -1), jellyfishLine(3, 7), jellyfishLine(3, 7, -1),
+        jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'),
-        jellyfishLine(4, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(4, 8, 1, 1.5), flyingFish(8, 2),
-        jellyfishLine(4, 8), shoal(3, 1, 10, 1), jellyfishLine(4, 8, 1, 1), jellyfishLine(4, 8, 1, 1.5),
-        flyingFish(8, 5), shoal(4, 1, 10, 14.5),
+        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(3, 8, 1, 1.5), flyingFish(7, 2),
+        jellyfishLine(3, 8), shoal(4, 1, 10, 1), jellyfishLine(3, 8, 1, 1), jellyfishLine(3, 8, 1, 1.5),
+        flyingFish(6, 5), shoal(3, 1, 10, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
