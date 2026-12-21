@@ -1,8 +1,19 @@
 import * as THREE from 'three'
+import { HARD, SOFT } from './mesaRock'
 
 /** Wind blows along this angle in XZ (radians); ripple crests run across it. */
 const WIND_ANGLE = 0.6
 const RIPPLE_STRENGTH = 0.08
+/** Steep ground is the mesas' sandstone, in level strata this many units deep (#2209). */
+const STRATUM = 14
+
+/**
+ * The sand's bounce on shaded stone, or the cutting's walls and the Pyramid's west face read as a night sky: a share of the
+ * stone's own colour, off the sky's light so a dark section and a Night Ride dim it.
+ */
+export const BOUNCE = 'totalEmissiveRadiance += diffuseColor.rgb * hemisphereLights[0].skyColor.g * 0.55;'
+
+const glsl = (c: THREE.Color) => `vec3(${c.toArray().map((v) => v.toFixed(4)).join(', ')})`
 
 const vertexHead = /* glsl */ `
 varying vec3 vSandPos;
@@ -67,6 +78,13 @@ const fragmentBody = /* glsl */ `
   // No branch on the per-pixel mask: sandRipples() takes fwidth(), which is
   // undefined where a 2x2 pixel quad straddles a non-uniform branch.
   diffuseColor.rgb *= 1.0 + ${RIPPLE_STRENGTH.toFixed(3)} * flatness * sandiness * sandRipples(vSandPos.xz);
+  // Dunes cut to a bank show the rock under them; the strata blend to one tone once a few px deep.
+  float layer = vSandPos.y / ${STRATUM.toFixed(1)} + 0.5 * sandNoise(vSandPos.xz * 0.012);
+  float grain = mix(sandHash(vec2(floor(layer), 3.0)), sandHash(vec2(floor(layer) + 1.0, 3.0)), smoothstep(0.85, 1.0, fract(layer)));
+  float hard = mix(grain, 0.5, smoothstep(0.15, 0.5, fwidth(layer)));
+  float bank = 1.0 - smoothstep(0.76, 0.9, dot(normal, upView));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glsl(SOFT)}, ${glsl(HARD)}, hard), 0.9 * bank);
+  ${BOUNCE.replace('0.55', '0.4 * bank')}
 }
 `
 
@@ -89,7 +107,7 @@ export function patchSandShader(shader: { vertexShader: string; fragmentShader: 
   shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', fragmentBody)
 }
 
-/** Flat-shaded vertex-coloured Phong plus wind-blown ripples (±8% luminance) on flat sand. */
+/** Flat-shaded vertex-coloured Phong plus wind-blown ripples (±8% luminance) on flat sand and sandstone strata on steep banks. */
 export function createSandTerrainMaterial(): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true })
   material.onBeforeCompile = patchSandShader

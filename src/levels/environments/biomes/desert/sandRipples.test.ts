@@ -21,6 +21,16 @@ describe('patchSandShader', () => {
     expect(body).not.toMatch(/\bif\s*\(/)
   })
 
+  it('bands steep ground in strata before lighting, with no branch round fwidth()', () => {
+    const shader = { vertexShader: THREE.ShaderLib.phong.vertexShader, fragmentShader: THREE.ShaderLib.phong.fragmentShader }
+    patchSandShader(shader)
+    const f = shader.fragmentShader
+    const at = f.indexOf('0.9 * bank')
+    expect(at).toBeGreaterThan(f.indexOf('float bank'))
+    expect(at).toBeLessThan(f.indexOf('#include <lights_phong_fragment>'))
+    expect(f.slice(f.indexOf('float layer'), at)).not.toMatch(/\bif\s*\(/)
+  })
+
   it("cuts the Giant Scorpion's sinkhole out of the ground (#1365)", () => {
     const shader = { vertexShader: THREE.ShaderLib.phong.vertexShader, fragmentShader: THREE.ShaderLib.phong.fragmentShader, uniforms: {} }
     patchSandShader(shader)
