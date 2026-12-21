@@ -55,7 +55,7 @@ function entry(level: string, score: number, stars: number): ScoreEntry {
 }
 
 describe('combo', () => {
-  it('first kill starts a 1x combo at the game time', () => {
+  it('first kill starts a 1x combo at the combo clock', () => {
     advanceGameTime(10)
     store().registerKill()
     expect(store().combo).toEqual({ count: 1, multiplier: 1, lastKillTime: 10 })
@@ -72,7 +72,7 @@ describe('combo', () => {
     expect(store().combo.count).toBe(15)
   })
 
-  it("a kill after the tier's game-time window starts a new chain", () => {
+  it("a kill after the tier's combo-clock window starts a new chain", () => {
     store().registerKill()
     advanceGameTime(1.99)
     store().registerKill()
@@ -879,20 +879,20 @@ describe('hits never exceed targets (#1745)', () => {
     store().startRun(id)
     // Every wave met (the hard route's too) and every enemy a kill frees: the spawner's tally, all of it shot.
     const spawned = level.enemies.reduce((n, w) => addedBy(w).reduce((m, g) => m + g.count, n + w.count), 0)
-    const { remaining, total } = enemyCounts(spawned, spawned, 0)
-    store().setEnemyCounts(remaining, total)
+    const { hit, total } = enemyCounts(spawned, spawned, 0)
+    store().setEnemyCounts(hit, total)
     // Every kill the combo counts besides: boss weak points, the golden target, bonus targets and the rest.
     for (let i = 0; i < limits[id].maxKills; i++) store().registerKill()
-    expect(store().kills).toBeGreaterThan(total)
+    expect(store().kills).toBeGreaterThan(spawned)
     expect(hitsLine()).toEqual({ hit: spawned, total: spawned })
   })
 
-  it('stays within the targets left after a climber escapes, mid-run', () => {
+  it('reads an escaped enemy as a miss, kept in the total, mid-run (#2101)', () => {
     store().startRun('level1')
-    const { remaining, total } = enemyCounts(10, 4, 1)
-    store().setEnemyCounts(remaining, total)
+    const { hit, total } = enemyCounts(10, 4, 1)
+    store().setEnemyCounts(hit, total)
     for (let i = 0; i < 12; i++) store().registerKill()
-    expect(hitsLine()).toEqual({ hit: 4, total: 9 })
+    expect(hitsLine()).toEqual({ hit: 4, total: 10 })
   })
 
   it('covers every level, the ten shipped at least', () => {

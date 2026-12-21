@@ -15,8 +15,10 @@ export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250, heartOpenS: 0.1 }
 /**
  * Its head in the coil (#2074): `behind` the heart along the rider's look, so the heart sits in its jaws, rising from `under`
  * below over `riseS`. Off the rails' frame at the span's end it was out of the view the whole fight, the heart a lone blob.
+ * It looks at a point `lift` over the rider's eye, its nose raised, so its hung jaw shows under its mouth (#2132: facing the
+ * rider square on, the snout's ring hid the jaw behind it).
  */
-export const COIL_HEAD = { behind: 2.1 * 95 * WYRM_COIL.headGirth, under: 220, riseS: 0.45 } as const
+export const COIL_HEAD = { behind: 2.1 * 95 * WYRM_COIL.headGirth, under: 220, riseS: 0.45, lift: 120 } as const
 
 /** The heart pulses every `every` s from `first` s after the coil closes; the coils clench through the `tellS` before each. */
 export const COIL_PULSE = { first: COIL_RISE.riseS, every: 2.6, tellS: 0.8 } as const
@@ -25,7 +27,7 @@ export const COIL_PULSE = { first: COIL_RISE.riseS, every: 2.6, tellS: 0.8 } as 
  * Slack: over `seconds` the coils loosen by `loosen` and fall `away` from the helix and `sink` into the rock, the loops
  * widening by more than they move, so none crosses the car's rails as it rides out.
  */
-export const COIL_SLACK = { seconds: 2.4, loosen: 420, away: 240, sink: 320 } as const
+export const COIL_SLACK = { seconds: 1.6, loosen: 420, away: 240, sink: 320 } as const
 
 /** How it lies this frame: the spiral's widening, and how far it is pushed off the helix and down. */
 export interface CoilPose {
@@ -62,7 +64,7 @@ export function coilPose(out: CoilPose, sinceCoil: number, sinceDefeat: number, 
     const k = smooth(clamp01(sinceDefeat / COIL_SLACK.seconds))
     out.radius += COIL_SLACK.loosen * k
     out.away = COIL_SLACK.away * k * k
-    out.down += COIL_SLACK.sink * k * k
+    out.down += COIL_SLACK.sink * k
   }
   return out
 }

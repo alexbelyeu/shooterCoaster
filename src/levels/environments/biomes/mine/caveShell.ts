@@ -20,33 +20,35 @@ export const SHELL = {
   n: 4,
 } as const
 
-/** How far the rock is pushed in or out of the smooth shell, as a share of its radius. */
-const LUMP = 0.07
-
-/** Directions and phases of the rock's lumps: a few broad swells and finer knobs. */
-const WAVES = (() => {
-  const rng = createRng(1184)
-  return Array.from({ length: 14 }, (_, k) => {
+/** `count` random directions and phases, their frequency rising from `f0` by `df`, their weights falling and summing to `share`. */
+function waves(seed: number, count: number, f0: number, df: number, share: number) {
+  const rng = createRng(seed)
+  const out = Array.from({ length: count }, (_, k) => {
     const theta = rng() * Math.PI * 2
     const z = rng() * 2 - 1
     const r = Math.sqrt(1 - z * z)
-    return { dx: r * Math.cos(theta), dy: z, dz: r * Math.sin(theta), freq: 3 + k * 1.6, amp: 1 / (1 + k * 0.45), phase: rng() * Math.PI * 2 }
+    return { dx: r * Math.cos(theta), dy: z, dz: r * Math.sin(theta), freq: f0 + k * df, amp: 1 / (1 + k * 0.45), phase: rng() * Math.PI * 2 }
   })
-})()
-const WAVE_SUM = WAVES.reduce((s, w) => s + w.amp, 0)
+  const sum = out.reduce((s, w) => s + w.amp, 0)
+  for (const w of out) w.amp *= share / sum
+  return out
+}
 
-/** The rock's lumpiness along a unit direction, in [-1, 1]. */
-function lump(dx: number, dy: number, dz: number): number {
+/** The rock pushed in or out of the smooth shell, as a share of its radius: broad swells (7%), then crags (3%, #2129). */
+const RELIEF = [...waves(1184, 14, 3, 1.6, 0.07), ...waves(2129, 10, 30, 7, 0.03)]
+
+/** How far the rock stands out of the smooth shell along a unit direction, as a share of its radius (> 0 a recess). */
+function relief(dx: number, dy: number, dz: number): number {
   let n = 0
-  for (const w of WAVES) n += w.amp * Math.sin(w.freq * (dx * w.dx + dy * w.dy + dz * w.dz) + w.phase)
-  return n / WAVE_SUM
+  for (const w of RELIEF) n += w.amp * Math.sin(w.freq * (dx * w.dx + dy * w.dy + dz * w.dz) + w.phase)
+  return n
 }
 
 /** Distance from the shell's centre to its rock along unit direction (dx, dy, dz). */
 export function shellRadius(dx: number, dy: number, dz: number): number {
   const { a, b, c, n } = SHELL
   const smooth = (Math.abs(dx / a) ** n + Math.abs(dy / b) ** n + Math.abs(dz / c) ** n) ** (-1 / n)
-  return smooth * (1 + LUMP * lump(dx, dy, dz))
+  return smooth * (1 + relief(dx, dy, dz))
 }
 
 /** How far inside the rock (along the shell's radius) enemies keep: the hall's box alone leaves its corners in the rock. */
@@ -119,6 +121,10 @@ const BOUNCE = new THREE.Color(1.1, 1.0, 1.8)
 
 const ROCK = new THREE.Color(HALL_COLORS.rock)
 const ROCK_DARK = new THREE.Color(HALL_COLORS.rockDark)
+/** Patches of iron-stained rock through the brown, so the cave is not one tint (#2129). */
+const OCHRE = new THREE.Color(0x56402e)
+/** How much darker the rock is deep in a recess (#2129). */
+const RECESS = 5
 
 const _rock = new THREE.Color()
 const _lit = new THREE.Color()
@@ -132,6 +138,7 @@ function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLigh
   // Strata: darker bands with height, a lighter streak here and there
   const strata = 0.5 + 0.5 * Math.sin(cy * 0.02 + Math.sin(cx * 0.004) * 2 + Math.cos(cz * 0.003))
   _rock.copy(ROCK_DARK).lerp(ROCK, 0.35 + 0.65 * strata)
+  _rock.lerp(OCHRE, Math.max(0, Math.sin(cx * 0.0031 + Math.cos(cz * 0.0023) * 2.5) * Math.sin(cz * 0.0027 + cy * 0.004)) * 0.6)
   _lit.copy(AMBIENT).add(_tmp.copy(KEY_COLOR).multiplyScalar(Math.max(0, _n.dot(KEY))))
   _lit.add(_tmp.copy(BOUNCE).multiplyScalar(Math.max(0, -_n.y)))
   for (const l of lights) {
@@ -147,9 +154,13 @@ function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLigh
   _rock.multiply(_lit)
 }
 
-/** The shell's geometry, flat shaded (non-indexed), its colours lit by the key and `lights`. */
-export function buildCaveShell(lights: readonly BakedLight[], segments = 96): THREE.BufferGeometry {
-  const sphere = new THREE.SphereGeometry(1, segments, segments / 2).toNonIndexed()
+/**
+ * The shell's geometry, flat shaded (non-indexed) on a geodesic sphere (no rows of like faces), its colours lit by the key
+ * and `lights`, darker in the recesses (#2129).
+ * `detail` 20 keeps the faces of the old 96-segment sphere: level 10's scene sits at its triangle budget.
+ */
+export function buildCaveShell(lights: readonly BakedLight[], detail = 20): THREE.BufferGeometry {
+  const sphere = new THREE.IcosahedronGeometry(1, detail)
   const pos = sphere.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const dx = pos.getX(i)
@@ -164,11 +175,13 @@ export function buildCaveShell(lights: readonly BakedLight[], segments = 96): TH
     _e1.set(pos.getX(i + 1) - pos.getX(i), pos.getY(i + 1) - pos.getY(i), pos.getZ(i + 1) - pos.getZ(i))
     _e2.set(pos.getX(i + 2) - pos.getX(i), pos.getY(i + 2) - pos.getY(i), pos.getZ(i + 2) - pos.getZ(i))
     _n.crossVectors(_e1, _e2).normalize()
-    const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3
-    const cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3
-    const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3
-    if (_n.x * (SHELL.x - cx) + _n.y * (SHELL.y - cy) + _n.z * (SHELL.z - cz) < 0) _n.negate()
-    bakeRock(cx, cy, cz, lights)
+    const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3 - SHELL.x
+    const cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3 - SHELL.y
+    const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3 - SHELL.z
+    if (_n.x * cx + _n.y * cy + _n.z * cz > 0) _n.negate()
+    bakeRock(cx + SHELL.x, cy + SHELL.y, cz + SHELL.z, lights)
+    const len = Math.hypot(cx, cy, cz)
+    _rock.multiplyScalar(Math.max(0.35, 1 - RECESS * relief(cx / len, cy / len, cz / len)))
     for (let k = 0; k < 3; k++) _rock.toArray(colors, (i + k) * 3)
   }
   sphere.setAttribute('color', new THREE.BufferAttribute(colors, 3))

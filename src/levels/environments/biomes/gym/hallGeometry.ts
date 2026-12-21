@@ -417,8 +417,10 @@ function mural(shapes: readonly MuralShape[], m: THREE.Matrix4, out: THREE.Buffe
 }
 
 /** An axis-aligned box in blockout x / y / z. */
-function hallBox(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: THREE.ColorRepresentation, out: THREE.BufferGeometry[]): void {
-  out.push(paint(box(x0, x1, y0, y1, z0, z1), color, IDENTITY))
+function hallBox(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: THREE.ColorRepresentation, out: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const g = paint(box(x0, x1, y0, y1, z0, z1), color, IDENTITY)
+  out.push(g)
+  return g
 }
 
 /** The building: white walls (open to the Training Area and the glass gym room), roof, trusses, ducts, strip lights, maroon steel, murals. */
@@ -439,7 +441,12 @@ function building(out: Parts): void {
   const wall = BUILDING.wall
   // East wall, open under the Training Area's roof.
   hallBox(-t, tx0, low, H, -t, 0, wall, out.solid)
-  hallBox(tx0, tx1, training.base, H, -t, 0, wall, out.solid)
+  // Over the cave's mouth, holds on its face into the hall up to the windows (#2141): the car runs at it into the cave,
+  // and it filled a third of the frame bare.
+  const sill = piece('windows', 'win-training').base
+  const head = hallBox(tx0, tx1, training.base, sill, -t, 0, wall, out.solid)
+  hallBox(tx0, tx1, sill, H, -t, 0, wall, out.solid)
+  out.climb.push({ positions: head.attributes.position.array, accept: (_x, _y, nz) => nz > 0.7, density: 0.6, volumes: 0.012 })
   hallBox(tx1, W + t, low, H, -t, 0, wall, out.solid)
   // The Training Area annex's own walls round its cave.
   hallBox(tx0 - t, tx0, 0, training.base, tz0 - t, 0, wall, out.solid)

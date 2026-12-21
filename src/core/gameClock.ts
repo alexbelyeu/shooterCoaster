@@ -1,16 +1,27 @@
 /** Game-time seconds of the run (`delta × timeScale` on playing frames only), advanced and reset by `combat/comboRuntime.hot.ts`. */
 let seconds = 0
+/** The combo's clock: game time less the seconds its window was held (a boss's arrival, #2128). Chains are timed on it. */
+let combo = 0
 
 export function gameTime(): number {
   return seconds
 }
 
-export function advanceGameTime(dt: number): void {
-  if (dt > 0) seconds += dt
+/** `holdCombo`: the combo clock stays where it is (a boss arriving, `combat/comboRuntime.hot.ts`). */
+export function advanceGameTime(dt: number, holdCombo = false): void {
+  if (dt > 0) {
+    seconds += dt
+    if (!holdCombo) combo += dt
+  }
 }
 
 export function resetGameTime(): void {
   seconds = 0
+  combo = 0
+}
+
+export function comboTime(): number {
+  return combo
 }
 
 let level = 0

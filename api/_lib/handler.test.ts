@@ -6,7 +6,7 @@ import { MAX_GHOST_CHARS, RATE_LIMIT } from './rules'
 import fs from 'node:fs'
 import path from 'node:path'
 import { LEVEL_LIMITS } from './levelLimits'
-import { DAILY_LEVELS, dayLevel } from './daily'
+import { dayLevel } from './daily'
 
 type Row = Submission & { ipHash: string; createdAt: number; day?: string; ghost?: string }
 
@@ -203,7 +203,7 @@ describe('the Daily Run board (#854)', () => {
   it("takes yesterday's daily, not an older or a future one, and only on the day's level", async () => {
     const { db, deps } = setup()
     expect((await postScore(post({ ...daily, level: dayLevel('2026-11-04'), daily: '2026-11-04' }), deps)).status).toBe(200)
-    const other = DAILY_LEVELS.find((l) => l !== daily.level)!
+    const other = Object.keys(LEVEL_LIMITS).find((l) => l !== daily.level)!
     for (const body of [
       { ...daily, level: dayLevel('2026-11-03'), daily: '2026-11-03' },
       { ...daily, level: dayLevel('2026-11-06'), daily: '2026-11-06' },
@@ -216,6 +216,21 @@ describe('the Daily Run board (#854)', () => {
 
   it('400s a bad day on GET', async () => {
     for (const day of ['2026-13-01', 'today', '']) expect((await getBoard(getDaily(day), setup().deps)).status).toBe(400)
+  })
+
+  it('takes a daily on every world, at its campaign score bound, from the day the rotation covers all ten (#2125)', async () => {
+    const levels = Object.keys(LEVEL_LIMITS)
+    for (let d = 0; d < levels.length; d++) {
+      const day = new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10)
+      const level = dayLevel(day)
+      const db = fakeDb(() => Date.parse(`${day}T12:00:00Z`))
+      const deps: Deps = { db, salt: 'secret', now: () => Date.parse(`${day}T12:00:00Z`) }
+      const { maxScore, maxKills } = LEVEL_LIMITS[level]
+      const res = await postScore(post({ ...run, level, score: maxScore, kills: Math.min(run.kills, maxKills), daily: day }), deps)
+      expect(res.status, `${day} ${level}`).toBe(200)
+      expect(db.rows[0]).toMatchObject({ level, day })
+    }
+    expect(new Set(levels.map((_, d) => dayLevel(new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10))))).toEqual(new Set(levels))
   })
 
   it('503s daily calls before the migration while the campaign board keeps working', async () => {

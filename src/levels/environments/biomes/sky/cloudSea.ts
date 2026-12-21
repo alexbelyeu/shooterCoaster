@@ -34,13 +34,8 @@ transformed.y = min(transformed.y, ${CLOUD_Y.toFixed(1)});
 vCloudPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 `
 
-const fragmentHead = /* glsl */ `
-uniform float uCloudTime;
-uniform float uHoleRadius;
-uniform vec3 uCloudLit;
-uniform vec3 uCloudShade;
-varying vec3 vCloudPos;
-
+/** Value noise in four octaves, 0..1: the cloud sea's billows and the storm's masses (`stormVeil.ts`). */
+export const cloudFbmGlsl = /* glsl */ `
 ${valueNoiseGlsl}
 
 float cloudFbm(vec2 p) {
@@ -54,6 +49,16 @@ float cloudFbm(vec2 p) {
   }
   return sum;
 }
+`
+
+const fragmentHead = /* glsl */ `
+uniform float uCloudTime;
+uniform float uHoleRadius;
+uniform vec3 uCloudLit;
+uniform vec3 uCloudShade;
+varying vec3 vCloudPos;
+
+${cloudFbmGlsl}
 
 // Billow height 0..1 at world xz: two warps, the first feeding the second, drifting on the wind.
 float billows(vec2 xz) {

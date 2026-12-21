@@ -40,7 +40,7 @@ import {
 import type { Vec3 } from '@/utils/vec3'
 import { releasedEntry, type WaveRelease } from './waveRelease'
 import {
-  ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
+  ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, needWalls, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
 import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves } from './waveSchedule'
 import type { HardRoute, TowMechanic } from '@/track/mechanics'
@@ -221,8 +221,7 @@ function generateEnemies(
     const { surface, scatter } = ENEMY_PLACEMENT[wave.type]
     if (wave.bystanders) {
       const { type, count } = wave.bystanders
-      if (ENEMY_PLACEMENT[type].scatter !== 'wall') throw new Error(`bystander ${type} must climb a wall`)
-      if (walls.length === 0) throw new Error("bystanders climb the ride's walls (LevelRide.walls)")
+      needWalls(walls)
       // Their wall is picked when the wave activates, like a swarm's.
       for (const swarm of bystanderSlots(count, rng)) {
         enemies.push({
@@ -285,7 +284,6 @@ function generateEnemies(
       continue
     }
     if (scatter === 'wall') {
-      if (wave.formation && wave.formation !== 'scatter') throw new Error(`${wave.type} climbs a wall: no formation`)
       for (const wall of wallSlots(wave.count, walls, rng)) {
         const position = toVector3(wallPoint(wall.wall, wall.u, wall.v, WALL_STANDOFF, { x: 0, y: 0, z: 0 }))
         enemies.push({ ...next(), position, slot: null, trackside: null, wall, ...base })
@@ -293,8 +291,7 @@ function generateEnemies(
       continue
     }
     if (scatter === 'swarm') {
-      if (wave.formation && wave.formation !== 'scatter') throw new Error(`${wave.type} swarms on a wall: no formation`)
-      if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
+      needWalls(walls)
       for (const swarm of swarmSlots(wave.count, rng, wave.formationSpread)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, swarm, ...base })
       }
@@ -502,7 +499,7 @@ export default function EnemySpawner({
         })
       }
       if (members[0]?.swarm) {
-        const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections })
+        const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections, lead: wave.swarmLead })
         return members.map((e, i) => {
           const wall = slots[i]
           return [e.id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, ENEMY_PLACEMENT[wave.type].fit!.standoff, { x: 0, y: 0, z: 0 })), wall }]
@@ -608,7 +605,8 @@ export default function EnemySpawner({
   /** Those events, `|`-joined: a stable effect dependency. */
   const releaseEvents = useMemo(() => [...new Set(waves.flatMap((w) => (w.releasedBy ? [w.releasedBy] : [])))].join('|'), [waves])
   const goneEnemies = useRef(new Set<string>())
-  const escapedEnemies = useRef(new Set<string>())
+  /** Counted enemies gone unshot (`onEscape`): misses. */
+  const escapedEnemies = useRef(0)
   /** Golden balloons popped or floated off: outside the kill tally, but one still up is something left to shoot. */
   const goneGolden = useRef(new Set<string>())
   const bossBeaten = useRef(false)
@@ -671,7 +669,7 @@ export default function EnemySpawner({
     lastWaveTick.current = null
     released.current.clear()
     goneEnemies.current.clear()
-    escapedEnemies.current.clear()
+    escapedEnemies.current = 0
     goneGolden.current.clear()
     bossBeaten.current = false
     cleared.current = false
@@ -680,7 +678,7 @@ export default function EnemySpawner({
     joinedTypes.current.clear()
     mountedJoins.current = 0
     setJoined([])
-    useGameStore.getState().setEnemyCounts(totalEnemyCount, totalEnemyCount)
+    useGameStore.getState().setEnemyCounts(0, totalEnemyCount)
     setGeneration((g) => g + 1)
   }, [runId, initialActiveWave, waves, totalEnemyCount])
 
@@ -694,7 +692,7 @@ export default function EnemySpawner({
 
   const setEnemyCounts = useGameStore((s) => s.setEnemyCounts)
   useEffect(() => {
-    setEnemyCounts(totalEnemyCount, totalEnemyCount)
+    setEnemyCounts(0, totalEnemyCount)
   }, [totalEnemyCount, setEnemyCounts])
 
   useEffect(() => {
@@ -705,8 +703,8 @@ export default function EnemySpawner({
 
   const publishCounts = useCallback(() => {
     const spawned = totalEnemyCount + joinedEnemies.current
-    const { remaining, total } = enemyCounts(spawned, goneEnemies.current.size, escapedEnemies.current.size)
-    useGameStore.getState().setEnemyCounts(remaining, total)
+    const { remaining, total, hit } = enemyCounts(spawned, goneEnemies.current.size, escapedEnemies.current)
+    useGameStore.getState().setEnemyCounts(hit, total)
     return remaining
   }, [totalEnemyCount])
 
@@ -812,7 +810,7 @@ export default function EnemySpawner({
     const targets = getCollisionTargets()
     const eye = getThree().camera.position
     const eyeLift = Math.max(0, eye.y - trackTable.y[indexAtT(trackTable, t)])
-    let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current.size)
+    let left = enemiesLeft(totalEnemyCount + joinedEnemies.current, goneEnemies.current.size, escapedEnemies.current)
     for (let i = 0; i < targets.length; i++) {
       const type = enemyTypes.get(targets[i].id) ?? joinedTypes.current.get(targets[i].id)
       const p = targets[i].getPosition()
@@ -837,17 +835,6 @@ export default function EnemySpawner({
     return () => eventBus.off('boss:defeated', onDefeated)
   }, [boss])
 
-  useEffect(() => {
-    const gone = goneEnemies.current
-    const escaped = escapedEnemies.current
-    const golden = goneGolden.current
-    return () => {
-      gone.clear()
-      escaped.clear()
-      golden.clear()
-    }
-  }, [])
-
   const onKill = useCallback(
     (id: string) => {
       goneEnemies.current.add(id)
@@ -858,11 +845,11 @@ export default function EnemySpawner({
 
   const onGoldenGone = useCallback((id: string) => { goneGolden.current.add(id) }, [])
 
-  // Gone without a kill (a climber topped out): off the total, so never a kill (#480); no last-kill slow-mo. A bystander
-  // is in no count.
+  // Gone without a kill (a climber topped out, a target flown past): a miss, kept in the total but never a kill (#480,
+  // #2101); no last-kill slow-mo. A bystander is in no count.
   const onEscape = useCallback(
     (id: string) => {
-      escapedEnemies.current.add(id)
+      escapedEnemies.current++
       recordE2EEscape(id)
       publishCounts()
     },

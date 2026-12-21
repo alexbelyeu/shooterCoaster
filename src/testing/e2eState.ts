@@ -116,7 +116,7 @@ export function recordE2ESquads(squads: ReadonlyMap<number, Squad>) {
   for (const [wave, squad] of squads) e2eSquads.set(wave, squad)
 }
 
-/** An enemy gone unscored (`onEscape`: one that slipped away, a climber topped out): off the kill count's total (#1059). */
+/** An enemy gone unscored (`onEscape`: one that slipped away, a climber topped out): a miss, kept in the kill count's total (#2101). */
 export function recordE2EEscape(id: string) {
   if (isE2E) runTally.escaped.add(id)
 }

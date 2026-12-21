@@ -13,7 +13,7 @@ import { BALLOON_SPLIT } from './balloonSplit'
 import { belayMaxBonus } from '@/combat/belay'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import { jellyChargeBonus } from './jellyCharge'
-import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
+import { ENEMY_PLACEMENT, wakesAllowed } from '@/entities/spawning/enemyPlacement'
 import { shippedLevels } from './shippedLevels'
 import { thunderheadBonus } from '@/entities/enemies/puffMerge'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -109,7 +109,7 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 3998],
       ['level7', 'helicopter', 3790],
       ['level8', 'templeGuardian', 3755],
-      ['level9', 'stormRoc', 3700],
+      ['level9', 'stormRoc', 3580],
       ['level10', 'mineWyrm', 4725],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
@@ -145,6 +145,14 @@ describe('LevelRegistry', () => {
     },
   )
 
+  it('a wall enemy (a climber, a swarm) has no formation: `EnemySpawner` scatters it on the walls whatever the wave says', () => {
+    for (const level of levels) {
+      for (const w of level.enemies) {
+        if (ENEMY_PLACEMENT[w.type].surface === 'wall') expect(w.formation ?? 'scatter', `${level.id} ${w.type}`).toBe('scatter')
+      }
+    }
+  })
+
   it('only formation waves are drawn at a scale, and only the Medusa stare rats (#1904)', () => {
     const scaled = levels.flatMap((l) => l.enemies.filter((w) => w.scale !== undefined).map((w) => ({ level: l.id, w })))
     expect(scaled.length).toBeGreaterThan(0)
@@ -167,9 +175,9 @@ describe('LevelRegistry', () => {
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)
   })
 
-  it("the Kite Fortress launches its fight's two Vs of kite raiders once it is up", () => {
+  it("the Kite Fortress launches its fight's pair of kite raiders once it is up", () => {
     const launched = levels.flatMap((l) => l.enemies.filter((w) => w.releasedBy === ROC_LAUNCH.event).map((w) => ({ l, w })))
-    expect(launched).toHaveLength(2)
+    expect(launched).toHaveLength(1)
     for (const { l, w } of launched) {
       expect(l.boss?.type).toBe('stormRoc')
       expect(w.type).toBe('kiteRaider')

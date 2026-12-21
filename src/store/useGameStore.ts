@@ -15,7 +15,7 @@ import {
   type Leaderboards,
 } from './leaderboard'
 import { seedFromQuery } from '@/utils/rng'
-import { gameTime } from '@/core/gameClock'
+import { comboTime, gameTime } from '@/core/gameClock'
 import { markStartup } from '@/core/startupMarks'
 import { comboExpired, comboMultiplier, type FrenzyStage } from '@/combat/comboTiers'
 import { startPhaseFor } from './startPhase'
@@ -163,9 +163,10 @@ interface GameState {
   timeRemaining: number
   setTimeRemaining: (t: number) => void
 
-  enemiesRemaining: number
+  /** The kill strip (`enemyCounts`): counted enemies killed, of every one that came at the rider (#2101). */
+  enemiesHit: number
   totalEnemies: number
-  setEnemyCounts: (remaining: number, total: number) => void
+  setEnemyCounts: (hit: number, total: number) => void
 
   /** The live boss, for the HUD; null when none is up. */
   boss: BossHud | null
@@ -255,7 +256,7 @@ const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
 
 /** The chain one more link long (or restarted, if it lapsed), and the best chain of the run. */
 function chained({ combo: { count, lastKillTime }, bestCombo }: Pick<GameState, 'combo' | 'bestCombo'>): Pick<GameState, 'combo' | 'bestCombo'> {
-  const now = gameTime()
+  const now = comboTime()
   const next = comboExpired(count, lastKillTime, now) ? 1 : count + 1
   return { bestCombo: Math.max(bestCombo, next), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
 }
@@ -322,12 +323,13 @@ export function medalRun(s: GameState): MedalRun | null {
 }
 
 /**
- * The run's targets hit (#1745): the spawner's tally of its counted enemies, so never more than `totalEnemies`. The HUD,
+ * The run's targets hit (#1745): the spawner's tally of its counted enemies, so never more than `totalEnemies`; an escaped
+ * enemy stays in the total as a miss (#2101). The HUD,
  * pause board and results all read it; `kills` counts every kill the combo does (boss weak points, the golden target,
  * bonus targets), which is no count of the level's targets.
  */
-export function targetsHit(s: Pick<GameState, 'totalEnemies' | 'enemiesRemaining'>): number {
-  return s.totalEnemies - s.enemiesRemaining
+export function targetsHit(s: Pick<GameState, 'enemiesHit'>): number {
+  return s.enemiesHit
 }
 
 export const useGameStore = create<GameState>()(
@@ -468,9 +470,9 @@ export const useGameStore = create<GameState>()(
       timeRemaining: 0,
       setTimeRemaining: (t) => set({ timeRemaining: t }),
 
-      enemiesRemaining: 0,
+      enemiesHit: 0,
       totalEnemies: 0,
-      setEnemyCounts: (remaining, total) => set({ enemiesRemaining: remaining, totalEnemies: total }),
+      setEnemyCounts: (hit, total) => set({ enemiesHit: hit, totalEnemies: total }),
 
       setSlowMo: (timeScale, frenzy) => set({ timeScale, frenzy }),
 
