@@ -6,7 +6,7 @@ import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_GLANCE_DEATH_STYLE, BOSS_PART_DEATH_STYLE, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_GLANCE_DEATH_STYLE, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
@@ -38,8 +38,6 @@ export interface BossFrame {
   forfeit: (weakPoint: string) => void
   /** Its weak points are hit at `scale` times their spec radius from now on (the Yeti shrunk aboard the train, #1385). */
   scaleHits: (scale: number) => void
-  /** Its defeat's confetti bursts at `scale` times their size and spread (the Yeti aboard: full size they flew past the rider as slabs, #2122). */
-  scaleDefeatBurst: (scale: number) => void
 }
 
 export interface BossProps {
@@ -133,7 +131,6 @@ export default function BossBase({
   /** Its registered collision targets by key, so `scaleHits` can resize them. */
   const registered = useRef(new Map<string, CollisionTarget>()).current
   const hitScale = useRef(1)
-  const burstScale = useRef(1)
   /** The weak points `retract` changed during this frame's `move` (e2e only). */
   const flipped = useRef(new Set<string>()).current
   const clock = useRef({ age: 0, defeatedAt: -1, told: false, placed: false, announced: false })
@@ -234,10 +231,6 @@ export default function BossBase({
     }
   }, [registered, spec, targetKeys])
 
-  const scaleDefeatBurst = useCallback((scale: number) => {
-    burstScale.current = scale
-  }, [])
-
   const retract = useCallback((wpId: string, retracted: boolean) => {
     const before = stateRef.current
     const after = setRetracted(before, wpId, retracted)
@@ -305,11 +298,7 @@ export default function BossBase({
       if (isE2E) e2eBoss.stage = 'defeated'
       const event: BossDefeatedEvent = { id, position: bodyRef.current?.getWorldPosition(new THREE.Vector3()) ?? part.getWorldPosition(new THREE.Vector3()) }
       eventBus.emit('boss:defeated', event)
-      if (defeatBurst) {
-        const k = burstScale.current
-        const style = scaleDeathStyle(defeatBurst, k)
-        for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(k).add(event.position), style)
-      }
+      if (defeatBurst) for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(event.position).add(o), defeatBurst)
     },
     [id, spec, parts, fx, publishHud, deathStyle, defeatBurst],
   )
@@ -354,7 +343,6 @@ export default function BossBase({
     frame.retract = retract
     frame.forfeit = forfeit
     frame.scaleHits = scaleHits
-    frame.scaleDefeatBurst = scaleDefeatBurst
     flipped.clear()
     move(frame)
     // Announced once placed, so the arrival is heard from where the boss is.

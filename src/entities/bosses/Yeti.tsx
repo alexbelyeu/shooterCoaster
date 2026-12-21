@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
@@ -47,9 +47,12 @@ const LAND_TRAUMA = [0.12, 250] as const
 const SPLAT_TRAUMA = [0.25, 300] as const
 const FALL_TRAUMA = [0.7, 900] as const
 const EXIT_SECONDS = YETI_RISE.toppleS + YETI_RISE.sinkS + 0.5
+/** Its defeat confetti aboard, at its size on the car: full size the bursts flew past the rider as slabs (#2122). */
+const ABOARD_BURST = scaleDeathStyle(BOSS_DEFEAT_DEATH_STYLE, YETI_BOARD.scale)
 
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
+const _burstAt = new THREE.Vector3()
 const _ndc = new THREE.Vector3()
 const _car = new THREE.Object3D()
 const _at: Point3 = { x: 0, y: 0, z: 0 }
@@ -202,6 +205,7 @@ export default function Yeti(props: BossProps) {
       toppling: false,
       topple: { roll: 0, out: 0, drop: 0 } as Topple,
       fellSeat: 0,
+      burst: false,
     }),
     [],
   )
@@ -273,13 +277,20 @@ export default function Yeti(props: BossProps) {
   )
 
   const move = useCallback(
-    ({ root, parts, state, dt, age, sinceDefeat, retract, scaleHits, scaleDefeatBurst }: BossFrame) => {
+    ({ root, parts, state, dt, age, sinceDefeat, retract, scaleHits }: BossFrame) => {
       const limbs = limbsRef.current
       const cars = carsRef.current
       const head = headRef.current
       const mouth = mouthRef.current
       if (!limbs || !head || !mouth || !cars) return
       const fighting = sinceDefeat < 0
+      if (!fighting && !sim.burst) {
+        // Its own defeat burst (not BossBase's `defeatBurst`), so it can shrink with it aboard; shared JS has no room (#2122).
+        sim.burst = true
+        const k = sim.landed ? YETI_BOARD.scale : 1
+        root.getWorldPosition(_p)
+        for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(k).add(_p), sim.landed ? ABOARD_BURST : BOSS_DEFEAT_DEATH_STYLE)
+      }
       aim(dt, false)
 
       const lastPhase = currentPhase(state) === 1
@@ -412,7 +423,6 @@ export default function Yeti(props: BossProps) {
         y = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip - jolt * carLoad(seat, 0)
         scale = YETI_BOARD.scale
         scaleHits(scale * YETI_BOARD.hitScale)
-        scaleDefeatBurst(scale)
         climb = climbing(sim.board, age)
         lean = 0.5 * climb - 0.45 * stagger(sim.board, age)
       } else scaleHits(scale)
@@ -534,7 +544,6 @@ export default function Yeti(props: BossProps) {
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={EXIT_SECONDS}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
       deathStyle={YETI_PART_DEATH_STYLE}
     >
       <instancedMesh ref={balls.ref} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_THROW.pool]} visible={active} frustumCulled={false} count={0} />
