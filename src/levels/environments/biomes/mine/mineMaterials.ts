@@ -79,13 +79,10 @@ varying float vShift;`)
   return material
 }
 
-/** The rock's veins (#2129): crystal (east of x = 0) or ore, faint in the dark and catching what light the rock has. */
-const VEIN = { crystal: 'vec3(0.55, 0.9, 1.0)', ore: 'vec3(1.0, 0.62, 0.25)', base: 0.08, lit: 1.8 } as const
-
 /**
- * The cave shell's rock (#2129): its baked vertex colours under a grain in two scales (so no face is one flat fill) and
- * winding veins, crystal on one side of the cave and ore on the other, brighter where the rock is lit. A vein narrower
- * than a pixel fades with its cover rather than shimmering.
+ * The cave shell's rock (#2129): its baked vertex colours under a grain in two scales (so no face is one flat fill), and
+ * veins along one level line of the coarse grain, crystal-blue east of x = 0 and ore-gold west of it, catching what
+ * light the rock has. A vein narrower than a pixel fades with its cover rather than shimmering.
  */
 export function rockMaterial(): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })
@@ -97,11 +94,10 @@ export function rockMaterial(): THREE.MeshBasicMaterial {
       shader.fragmentShader,
       '#include <color_fragment>',
       /* glsl */ `vec2 q = vec2(vRock.x + vRock.y * 0.7, vRock.z - vRock.y * 0.6);
-diffuseColor.rgb *= 0.75 + 0.3 * (vnoise(q * 0.05) + 0.6 * vnoise(q.yx * 0.17));
-float v = vnoise(q * 0.012) - 0.5;
-float fw = fwidth(v);
-float vein = smoothstep(0.55, 0.75, vnoise(q * 0.0015)) * (1.0 - smoothstep(0.0, 0.02 + fw, abs(v))) * 0.02 / (0.02 + fw);
-diffuseColor.rgb += vein * (vRock.x > 0.0 ? ${VEIN.crystal} : ${VEIN.ore}) * (${VEIN.base} + ${VEIN.lit.toFixed(1)} * diffuseColor.g);`,
+float g = vnoise(q * 0.05);
+float fw = fwidth(g);
+diffuseColor.rgb *= 0.75 + 0.3 * (g + 0.6 * vnoise(q.yx * 0.17));
+diffuseColor.rgb += (1.0 - smoothstep(0.0, 0.01 + fw, abs(g - 0.5))) * 0.01 / (0.01 + fw) * (vRock.x > 0.0 ? vec3(0.55, 0.9, 1.0) : vec3(1.0, 0.62, 0.25)) * (0.08 + 1.8 * diffuseColor.g);`,
     )
   }
   material.customProgramCacheKey = () => 'mine-rock'
