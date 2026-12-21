@@ -50,6 +50,9 @@ const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOri
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
 /** Straight down the track: out of the cone the rider sees only through its exit hole, so anything off to the side is hidden. */
 const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
+/** From the drop tower's top: further than the track's fall and floor turn stay in view, so the line stands across the cone's
+ *  floor straight ahead of where the stopped car looks (`formationFrame`'s fallback), not under it (#2174). */
+const TOWER_IMPS = { ahead: 1000, side: 0, up: 0 }
 
 /**
  * Level 3's jellyfish (#937): a small line every 2 s, each placed in view where the rider is when it arrives, so one is
@@ -399,9 +402,13 @@ const LEVELS: LevelConfig[] = [
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
         // runs down the rails into the entry hole between them, the one place the flank leaves in view there; the imps
-        // come two seconds before the drop, so they are on the cone's floor as the car falls and stand in the entry hole's view; a spiral straight down the
+        // come as the car stops on the drop tower's top, across the cone's floor straight ahead of it (`ahead` past where the track
+        // leaves the view, so they stand where the rider looks, #2174: placed along the track they stood under the car, out of
+        // sight, and the hold showed a bare wall for 1.4 s), shot through the hold and the fall; a spiral straight down the
         // track ahead of the exit hole, then a column through it (single file down the rails, the one shape the rider sees in
-        // there), then the imps out on the plain. The tube's own wave is a column too: anything off the rails' line is in the rock.
+        // there), coming a second sooner so it is in view as the car turns at the floor, the eruption's embers still flying in (#2174),
+        // then the imps out on the plain, a little sooner than they were, as the first golem line is shot (#2174: a second with nothing
+        // on the first camelback). The tube's own wave is a column too: anything off the rails' line is in the rock.
         { type: 'emberWisp', count: 4, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
@@ -409,14 +416,14 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 16, formation: 'spiral', formationSpread: 2, formationOrigin: NEAR_EMBERS, weight: 4 },
         { type: 'emberWisp', count: 8, formation: 'column', weight: 2 },
         { type: 'emberWisp', count: 23, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 3.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
-        { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 4, weight: 4 },
-        { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
+        { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
+        { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 2 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
         { type: 'infernalDrake', count: 4, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
-        { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 3, weight: 2.5 },
-        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 1.5 },
+        { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 3, weight: 1.8 },
+        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 2.2 },
         { type: 'lavaGolem', count: 6, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 3, weight: 1 },
         { type: 'lavaGolem', count: 6, formation: 'line', formationSpread: 3, weight: 1 },
         { type: 'lavaGolem', count: 5, formation: 'line', formationSpread: 3, weight: 1 },
@@ -427,12 +434,13 @@ const LEVELS: LevelConfig[] = [
     }),
     // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
     // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
-    // Two are the drakes' (#1387): one of "Drakes Descend!" takes the 26 s bomb over the golems' line, one of the last `v`
-    // the 33 s bomb, each flung short of the rails before the Titan arrives unless the rider shoots it first.
+    // Two are the drakes' (#1387): one of "Drakes Descend!" takes the 31 s bomb, one of the last `v` the 33 s bomb, each flung
+    // short of the rails before the Titan arrives unless the rider shoots it first. The first was the 26 s bomb (#2174): its
+    // drake carried it over the camelbacks, in view half a second behind the nearer golems, and its fling broke every chain.
     // The plug (#1379) on the cone's wall blows to start the eruption; the Overflow (#1386): the lava rises over the plain
     // from 22 s to 40 s, round the rails, after the plug blows.
     mechanics: {
-      lavaBombs: { at: [4, 11, 23, 26, 28, 31, 33, 35], caught: [26, 33] },
+      lavaBombs: { at: [4, 11, 23, 26, 28, 31, 33, 35], caught: [31, 33] },
       volcanoPlug: true,
       overflow: true,
     },
