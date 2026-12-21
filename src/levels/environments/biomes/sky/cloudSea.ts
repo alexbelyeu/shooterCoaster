@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { ATMOSPHERES, type AtmosphereConfig } from '@/levels/environments/atmosphere'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
+import { DARKNESS } from '@/track/darkSection.hot'
 import { CLOUD, CLOUD_Y } from './config'
 import { EDGE, EDGE_FRAY, PARTING } from './cloudParting'
 
@@ -9,6 +10,8 @@ import { EDGE, EDGE_FRAY, PARTING } from './cloudParting'
 // billows towards it (the moon's, from the same quarter, on a Night Ride), drifting slowly; the scene fog (its colour the sky's peach horizon) takes the far sea, so the
 // mesh's edge never shows. From the jump's landing the clouds part (#1400): the shader cuts a hole by `CLOUD_HOLE`, its
 // edge `cloudParting.ts` `holeEdge`, a uniform from the first frame (radius 0), so the tear compiles nothing mid-run.
+// The dive into the storm (#2207): finer billows near the rider, so the sea rushing up reads as cloud, not a flat sheet,
+// and as the storm closes in (`DARKNESS`) the sea turns the storm's colours and, close to the rider, tears into wisps.
 
 /** Game seconds, written by `Features.tsx` each frame: the billows drift with it. */
 export const CLOUD_TIME = { value: 0 }
@@ -54,6 +57,7 @@ float cloudFbm(vec2 p) {
 const fragmentHead = /* glsl */ `
 uniform float uCloudTime;
 uniform float uHoleRadius;
+uniform float uDark;
 uniform vec3 uCloudLit;
 uniform vec3 uCloudShade;
 varying vec3 vCloudPos;
@@ -105,10 +109,17 @@ const fragmentBody = /* glsl */ `
   float puff = smoothstep(0.25, 0.7, h);
   // Detail fades to the average once a billow is a few px across, so the far sea never sparkles
   float near = 1.0 - smoothstep(0.004, 0.02, fwidth(vCloudPos.x) * 0.0016);
+  float fine = cloudFbm(vCloudPos.xz * 0.012 + uCloudTime * 0.06);
+  // The near sea tears into wisps in the last of the dive, streaming past the rider
+  float cam = distance(vCloudPos, cameraPosition);
+  if (fine < uDark * (0.8 - smoothstep(60.0, 300.0, cam))) discard;
   float light = mix(0.7, 0.35 + 0.45 * puff + 0.35 * lit, near);
-  diffuseColor.rgb = mix(uCloudShade, uCloudLit, clamp(light, 0.0, 1.0));
+  // Finer billows close up shade the lit tops, so the sea rushing up has a texture
+  diffuseColor.rgb = mix(uCloudShade, uCloudLit, clamp(light - (0.6 - fine) * (1.0 - smoothstep(0.02, 0.1, fwidth(vCloudPos.x) * 0.012)), 0.0, 1.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, uCloudLit * 1.15, rimLight * 0.7);
   diffuseColor.rgb = mix(diffuseColor.rgb, uCloudShade, rimShade);
+  // Into the storm veil's colours, fully inside its radius (stormVeil.ts STORM_VEIL_RADIUS), so the sea nearer than it is no pale disc
+  diffuseColor.rgb = mix(diffuseColor.rgb, fogColor * (0.4 + h), uDark * min(cam / 700.0, 1.0));
 }
 `
 
@@ -126,6 +137,7 @@ export function createCloudSeaMaterial(atmosphere: AtmosphereConfig): THREE.Mesh
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCloudTime = CLOUD_TIME
     shader.uniforms.uHoleRadius = CLOUD_HOLE
+    shader.uniforms.uDark = DARKNESS
     shader.uniforms.uCloudLit = lit
     shader.uniforms.uCloudShade = shade
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
