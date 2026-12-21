@@ -370,7 +370,9 @@ export const e2eBoss: {
   projectiles: (() => readonly THREE.Vector3[]) | null
   /** The car of the train it stands on (0 the front car), for a boss that boards it (the Yeti, #1385); null off the train. */
   aboard: number | null
-} = { summon: null, stage: 'none', told: false, tellEvent: null, handle: null, projectiles: null, aboard: null }
+  /** How far up the frame its crown stands (NDC, over 1 cut off by the top edge), for a boss that keeps itself whole in frame (the Yeti, #2172). */
+  crown: number | null
+} = { summon: null, stage: 'none', told: false, tellEvent: null, handle: null, projectiles: null, aboard: null, crown: null }
 
 export const isBossId = (id: string) => id.startsWith('boss:')
 
