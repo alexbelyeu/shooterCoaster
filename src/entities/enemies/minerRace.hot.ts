@@ -8,9 +8,12 @@
  * little ahead of the car for the first `hold` of the rail, then drops back, and is gone once it is behind the car.
  */
 export const RACE = {
-  /** Arc units ahead of the car the first cart of a wave keeps pace, and how much further each next one keeps. */
-  ahead: 40,
-  gap: 60,
+  /**
+   * Arc units ahead of the car the first cart of a wave keeps pace, and how much further each next one keeps: far enough
+   * that all three ride in the middle of the frame, not off its right edge beside the car (#2173).
+   */
+  ahead: 100,
+  gap: 50,
   /** Carts in a wave before the places repeat. */
   slots: 3,
   /** Share of the car's run along the rail the carts keep pace for; by its end they have dropped `dropBack` further behind. */
