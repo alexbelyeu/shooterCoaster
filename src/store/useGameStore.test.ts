@@ -55,7 +55,7 @@ function entry(level: string, score: number, stars: number): ScoreEntry {
 }
 
 describe('combo', () => {
-  it('first kill starts a 1x combo at the game time', () => {
+  it('first kill starts a 1x combo at the combo clock', () => {
     advanceGameTime(10)
     store().registerKill()
     expect(store().combo).toEqual({ count: 1, multiplier: 1, lastKillTime: 10 })
@@ -72,7 +72,7 @@ describe('combo', () => {
     expect(store().combo.count).toBe(15)
   })
 
-  it("a kill after the tier's game-time window starts a new chain", () => {
+  it("a kill after the tier's combo-clock window starts a new chain", () => {
     store().registerKill()
     advanceGameTime(1.99)
     store().registerKill()

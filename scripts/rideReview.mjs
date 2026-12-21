@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/:
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`, and `px`: each one's drawn size on screen by type, #2141) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes on the pacing gate's measure (`flicker.mjs` `sceneFlicker`, #2079: a scene region that
  *     jumps in brightness for one step and comes back, the next step);
@@ -122,10 +122,12 @@ async function run(browser, url) {
         track: t.rideProgress,
         targets: sight.shootable,
         byType: sight.byType,
+        px: sight.pxByType,
         occluded: sight.occluded,
         tiny: sight.tiny,
         live: st.liveEnemies,
         kills: st.kills,
+        combo: st.combo,
         saved: st.climbersSaved,
         whippers: st.whippers,
         bystanders: st.onScreenBystanders,
@@ -295,6 +297,10 @@ try {
   if (aim) console.log(`  boss aim: ${bossAimSummary(aim)}`)
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain).
+  const lost = r.samples.flatMap((s, i) => (i > 0 && s.combo < r.samples[i - 1].combo && r.samples[i - 1].combo >= 4
+    ? [`${s.t?.toFixed(1)} s (${r.samples[i - 1].combo}, boss ${s.bossStage})`] : []))
+  console.log(`  combo lost: ${lost.join(', ') || 'never'}`)
   // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
   console.log(`  ${scoreBySummary(r.result.score, r.result.scoreBy ?? {})}`)
   // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).
