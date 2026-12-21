@@ -8,7 +8,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { type RideSpeeds } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { BOSS_KILL_HOLD_SECONDS, FOLLOWS_RIDER, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
+import { BOSS_KILL_HOLD_SECONDS, FOLLOWS_RIDER, LEAVES_UNSEEN, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { ENEMY_SILHOUETTE, maxReadableDistance } from '../enemies/enemyReadability'
 import { useGameStore } from '@/store/useGameStore'
@@ -181,6 +181,8 @@ interface Placed {
 const NO_WALLS: readonly WallSurface[] = []
 const NO_DARK_SECTIONS: readonly DarkSectionSpec[] = []
 const NO_BREAK_OUT: readonly BreakOutSlot[] = []
+/** Seconds between looks for enemies gone out of the rest of the run's reach (`LEAVES_UNSEEN`, #2173). */
+const LEAVE_CHECK_SECONDS = 0.5
 
 const toVector3 = (p: Vec3) => new THREE.Vector3(p.x, p.y, p.z)
 
@@ -614,6 +616,10 @@ export default function EnemySpawner({
   const cleared = useRef(false)
   /** Level time of the next boss-win check, every quarter second once the boss is beaten (#983). */
   const nextClearCheck = useRef(0)
+  /** Level time of the next look for enemies gone out of reach (`LEAVES_UNSEEN`), and those found: they slip away. */
+  const nextLeaveCheck = useRef(0)
+  const leaving = useRef(new Set<string>())
+  const leaves = useCallback((id: string) => leaving.current.has(id), [])
   const reach = useMemo(() => runReach(trackTable, rideSpeeds), [trackTable, rideSpeeds])
   const bossRideAt = useMemo(() => {
     if (!boss || !BOSS_SPECS[boss.type].arriveOnRide) return undefined
@@ -674,6 +680,8 @@ export default function EnemySpawner({
     bossBeaten.current = false
     cleared.current = false
     nextClearCheck.current = 0
+    nextLeaveCheck.current = 0
+    leaving.current.clear()
     joinedEnemies.current = 0
     joinedTypes.current.clear()
     mountedJoins.current = 0
@@ -799,6 +807,18 @@ export default function EnemySpawner({
     const levelTime = RUN_SECONDS - s.timeRemaining
     tickWaves(waveDelays, levelTime, waveProgress.current, tellWave, activateWave)
     lastWaveTick.current = levelTime
+    // An enemy that leaves once out of reach (#2173) slips away when the rest of the run never has it in range, in view and in sight.
+    if (levelTime >= nextLeaveCheck.current) {
+      nextLeaveCheck.current = levelTime + LEAVE_CHECK_SECONDS
+      const t = rideProgress()
+      const eyeLift = Math.max(0, getThree().camera.position.y - trackTable.y[indexAtT(trackTable, t)])
+      const targets = getCollisionTargets()
+      for (let i = 0; i < targets.length; i++) {
+        const type = enemyTypes.get(targets[i].id)
+        if (type && LEAVES_UNSEEN.has(type) &&
+          outOfReach(targets[i].getPosition(), ENEMY_SILHOUETTE[type], reach, groundFn, eyeLift, t, levelTime, maxReadableDistance(type))) leaving.current.add(targets[i].id)
+      }
+    }
     // The boss beaten with nothing left to shoot or still to come: GameTimer ends the run after the defeat's hold (#961).
     // An enemy the rest of the run never has in range, in view and in sight counts as gone (#983); a follower only when it
     // is also too far behind to fly back before the run ends (#1124).
@@ -899,6 +919,7 @@ export default function EnemySpawner({
             roostIndex={enemy.roostSlot}
             flock={flocks[enemy.waveIndex]}
             onEscape={enemy.bystander ? undefined : onEscape}
+            leaves={leaves}
             bystander={enemy.bystander}
             echo={waves[enemy.waveIndex].echo}
             colour={enemy.colour}

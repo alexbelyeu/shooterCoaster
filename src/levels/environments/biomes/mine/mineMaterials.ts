@@ -56,6 +56,21 @@ float shiftGlow(float c) {
 }
 `
 
+/**
+ * The timbers, rails and ore (#2173): lit like any prop, and glowing half their own instance colour too, which carries the
+ * lanterns' baked light (`timberLight`), so a post by a lantern reads warm in the dark and none goes black against the rock.
+ */
+export function timberMaterial(): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true })
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = after(shader.fragmentShader, '#include <emissivemap_fragment>', /* glsl */ `#ifdef USE_COLOR
+totalEmissiveRadiance += vColor.rgb * 0.5;
+#endif`)
+  }
+  material.customProgramCacheKey = () => 'mine-timber'
+  return material
+}
+
 /** The lanterns' bodies: a cold one (`aCatch` ≥ 0) is dead iron and dark glass until the Ghost Shift reaches it, then burns the ghost lanterns' green. */
 export function lanternMaterial(uShift: { value: number }): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) })

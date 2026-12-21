@@ -28,6 +28,29 @@ export function beamMatrix(b: Beam): THREE.Matrix4 {
   return along(b.a, _d.normalize(), length, b.thick)
 }
 
+/** How far a lantern's light reaches along the timbers, and how bright it is at the lantern. */
+const TIMBER_LIGHT = { reach: 160, strength: 2.4 } as const
+
+/**
+ * The lanterns' warm light on a timber (#2173), baked once: falling off with the square of the share of `TIMBER_LIGHT.reach`
+ * from each lantern to the nearest point of the beam, summed. The shaft's and the trestle's posts by a lantern catch its
+ * light instead of standing black against the rock.
+ */
+export function timberLight(b: Beam, lanterns: readonly (readonly number[])[]): number {
+  const dx = b.b[0] - b.a[0]
+  const dy = b.b[1] - b.a[1]
+  const dz = b.b[2] - b.a[2]
+  const len2 = dx * dx + dy * dy + dz * dz || 1
+  let light = 0
+  for (const l of lanterns) {
+    const k = Math.min(1, Math.max(0, ((l[0] - b.a[0]) * dx + (l[1] - b.a[1]) * dy + (l[2] - b.a[2]) * dz) / len2))
+    const d = Math.hypot(b.a[0] + dx * k - l[0], b.a[1] + dy * k - l[1], b.a[2] + dz * k - l[2])
+    const f = Math.max(0, 1 - d / TIMBER_LIGHT.reach)
+    light += TIMBER_LIGHT.strength * f * f
+  }
+  return light
+}
+
 /**
  * A unit crystal: a hexagonal prism with a pointed tip, its foot at the origin, 1 tall and 1 across. Lit in its colours:
  * each facet a shade of its own, the tip brightest, the foot dark where it grows out of the rock.
