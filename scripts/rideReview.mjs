@@ -247,7 +247,8 @@ async function run(browser, url) {
   const result = await hook((id) => {
     const t = window.__SC_TEST__
     const { score, kills, targetsHit, totalEnemies } = t.stats()
-    return { score, maxScore: t.levels().find((l) => l.id === id)?.maxScore ?? 0, ...t.runTally(), jellies: t.jellies(), golemFeeds: t.golemFeeds(), hits: { hit: targetsHit, of: totalEnemies, kills } }
+    const level = t.levels().find((l) => l.id === id)
+    return { score, maxScore: level?.maxScore ?? 0, starThresholds: level?.starThresholds ?? [], ...t.runTally(), jellies: t.jellies(), golemFeeds: t.golemFeeds(), hits: { hit: targetsHit, of: totalEnemies, kills } }
   }, LEVEL)
   return { samples, probes, sheet, end, result, errors: [...errors, ...pageErrors], renderSeconds: Math.round((Date.now() - started) / 1000) }
 }
@@ -318,6 +319,9 @@ try {
   }
   // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
   console.log(`  ${scoreBySummary(r.result.score, r.result.scoreBy ?? {})}`)
+  // The stars the run earns (#2206): its score over maxScore against the level's star thresholds, combo included.
+  const share = r.result.maxScore > 0 ? Math.round(r.result.score) / r.result.maxScore : 0
+  console.log(`  stars: ${r.result.starThresholds.filter((t) => share >= t).length} of 3 (score ${share.toFixed(2)}x maxScore; thresholds ${r.result.starThresholds.join(' / ')})`)
   // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).
   const { hit, of, kills } = r.result.hits
   console.log(`  results: ${hit} of ${of} hit (${kills} kills counted)${hit > of ? ', MORE HIT THAN TARGETS' : ''}`)

@@ -1249,7 +1249,7 @@ async function resultsScreenProblems(page, id, stats, { share }) {
     return {
       rows, buttons, stars, board, levelName: level?.name ?? null, shareText: s.shareText(),
       nextLevel: next ? { id: next.id, unlocked: next.unlocked } : null,
-      keys: el.querySelector('.results-keys')?.textContent ?? '',
+      keys: el.querySelector('.results-keys')?.textContent ?? '', nextStar: el.querySelector('.results-next')?.textContent ?? '',
       score: el.querySelector('.results-score-value')?.textContent ?? '', text: el.textContent,
       photo: (() => {
         const img = el.querySelector('.results-photo img')
@@ -1268,6 +1268,9 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   problems.push(...(await resultsActionsProblems(page, 'desktop')))
   // #1309: this run never met its boss, so no kill-cam card (and no empty frame for one).
   if (screen.killCam) problems.push('the results show a kill-cam card for a run that never beat its boss')
+  // #2206: under three stars the results say how far the next one is; with all three, a bow.
+  const nextLine = screen.stars < 3 ? /^[\d,]+ more for the (first|second|third) star$/ : /^All three stars/
+  if (!nextLine.test(screen.nextStar)) problems.push(`results next-star line "${screen.nextStar}" doesn't fit ${screen.stars} star(s)`)
   // #844: the run's best, kept on the level, leaves a ghost for its next ride.
   if (stats.score > 0 && !(await page.evaluate((lid) => localStorage.getItem(`shootercoaster-ghost:${lid}`), id))) problems.push(`no ghost stored for ${id}'s best run`)
   if (share) {
