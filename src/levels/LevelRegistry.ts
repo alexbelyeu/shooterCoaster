@@ -30,12 +30,18 @@ const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ah
 /** Nearer still down the first drop and under the highway (16–24 s), where the street turns within 450 and its towers hid the ring. */
 const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 }, spotter: true } as const
 /**
- * The Helicopter's escorts (#1753): a ring of five down the street ahead every four seconds of its fight, something to
+ * The Helicopter's escorts (#1753): a ring of five down the street ahead every two seconds of its fight, something to
  * shoot while its hub is shut between lunges. Its kill ends the run (`endsRun`), so an escort left up is a lost score.
  */
 const ESCORT_RING = { ...NEAR_RING, count: 5 } as const
-const ESCORTS_AT = [42, 44, 46, 48]
+const ESCORTS_AT = [41, 43, 45, 47]
+/**
+ * Three drones for the second the last ring is shot and the next is still flying in (#2104): a formation takes ~1.5 s to
+ * fly into view, so each comes about that long before the frame would empty.
+ */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
+/** Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and near in it (#2104). */
+const UNDER_DECK = { ahead: 150, side: 0, up: 5 } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
@@ -548,7 +554,7 @@ const LEVELS: LevelConfig[] = [
         { ...DROP_RING, weight: 2, count: 9 },
         { ...DROP_RING, weight: 1, count: 9 },
         { ...FILL_RING, formationOrigin: { ahead: 180, side: 0, up: 50 }, weight: 1 },
-        { ...DROP_RING, weight: 2, count: 9 },
+        { ...DROP_RING, formationOrigin: UNDER_DECK, weight: 2, count: 9 },
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
         { ...FILL_RING, weight: 1 },
         { ...NEAR_RING, weight: 2, count: 9 },

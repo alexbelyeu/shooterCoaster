@@ -34,9 +34,9 @@ const DRONE_FRAME = [
   painted(new THREE.SphereGeometry(0.8, 8, 5), DRONE_BODY, [0, -0.2, 1.9]),
 ]
 
-/** What burns on the drone: the rotor rings and the eye in cyan, a magenta tail light. */
+/** What burns on the drone: the rotor rings (eight-sided like the puck, #2104: half its triangles were the rings) and the eye in cyan, a magenta tail light. */
 const DRONE_LIGHTS = [
-  ...ROTORS.map((p) => painted(new THREE.TorusGeometry(1.15, 0.16, 3, 14), DRONE_GLOW, [p[0], p[1] + 0.25, p[2]], [Math.PI / 2, 0, 0])),
+  ...ROTORS.map((p) => painted(new THREE.TorusGeometry(1.15, 0.16, 3, 8), DRONE_GLOW, [p[0], p[1] + 0.25, p[2]], [Math.PI / 2, 0, 0])),
   painted(new THREE.SphereGeometry(0.5, 8, 5), DRONE_GLOW, [0, -0.2, 2.45]),
   painted(new THREE.BoxGeometry(0.9, 0.3, 0.3), DRONE_TAIL, [0, 0.1, -2.35]),
 ]

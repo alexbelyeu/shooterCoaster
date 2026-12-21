@@ -1,5 +1,6 @@
 # #2104 level 7: fill rings and the towers' wall
 
-- `src/levels/LevelRegistry.ts` level 7: `FILL_RING` (three drones, spread 6) sits in the paced roster at 2, 5, 11, 19 (high, 180 ahead, where the drop's turn hides the rings) and 24 s, so the frame doesn't empty between waves; the V comes at 1 s. Pinned by `LevelRegistry.test.ts` (maxScore 4060, 2–4 enemies a second).
+- `src/levels/LevelRegistry.ts` level 7: `FILL_RING` (three drones, spread 6) sits in the paced roster at 2, 5, 11, 19 (high, 180 ahead, where the drop's turn hides the rings) and 24 s, so the frame doesn't empty between waves; the V comes at 1 s. The ring at 20 s hangs low and near (`UNDER_DECK`, 150 ahead, 5 up), in the band of street the highway's deck leaves in view at 21–23 s. The Helicopter's escorts come at 41, 43, 45 and 47 s. Pinned by `LevelRegistry.test.ts` (maxScore 4060, 2–4 enemies a second).
 - `src/levels/environments/biomes/city/rides.ts`: level 7's golden target at 25.5 s, 20 left and 35 up, shootable ~3 s down the street.
 - `src/levels/environments/biomes/city/cityShaders.ts` tower facade: a dim frame round the panes and lit corners (≥ 1.5 px), dimmer in Grid Down, so near windows and the neon blades read as on a wall, not floating panels.
+- `src/entities/enemies/cityEnemyAssets.ts`: the hover drone's four rotor rings are eight-sided like its puck (`TorusGeometry` 14 → 8 tubular segments), 668 → 524 triangles a drone, which keeps level 7's scene under its 210,000 triangle ceiling at the smoke's 10 s sample with the fill rings up.
