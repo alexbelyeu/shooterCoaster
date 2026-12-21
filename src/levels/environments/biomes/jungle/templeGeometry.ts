@@ -171,3 +171,53 @@ export function templeTorches(): [number, number, number][] {
   for (const sx of [-1, 1]) torches.push([sx * 34, TEMPLE.tiers * h + 30, shrineFront + 8])
   return torches
 }
+
+/** The torches' light on a point (#2124): each falls off as 1 / (1 + (d / 26)⁴), summed, a pool with a soft edge (half at 26 units). */
+export function torchLight(x: number, y: number, z: number, torches: readonly number[]): number {
+  let light = 0
+  for (let i = 0; i < torches.length; i += 3) light += 1 / (1 + (((x - torches[i]) ** 2 + (y - torches[i + 1]) ** 2 + (z - torches[i + 2]) ** 2) / 676) ** 2)
+  return light
+}
+
+/** The passage's stone in torchlight at full strength (the temple's tan, warmed), and in the dark with no torch near. */
+const LINER_LIT = [0.27, 0.16, 0.06]
+const LINER_DARK = 0.03
+
+/**
+ * The passage's masonry (#2124), model frame: ashlar courses down both walls and flagstones on the floor, every other row
+ * offset by half a block, each block its own quad 0.8 short of its neighbours (the temple's dark face behind, 1 unit back,
+ * reads as the mortar). Its colours bake the torches' light in (`torchLight`), so it draws unlit: the stone glows warm round
+ * each torch and falls dark between them, and the floor's pools of light show the rider the way through.
+ */
+export function passageLinerGeometry(torches: readonly number[]): THREE.BufferGeometry {
+  const { z, halfWidth, height } = TEMPLE_PASSAGE
+  const w = tierHalfWidth(0)
+  const rng = createRng(2124)
+  const position: number[] = []
+  const color: number[] = []
+  const across = halfWidth - 1
+  // Each surface: its rows' count and span, a block's length, and the point at a block's (along, across its row) corner.
+  const surfaces: [number, number, number, number, (a: number, b: number) => number[]][] = [
+    [6, 0, height, 20, (a, b) => [a, b, z - across]],
+    [6, 0, height, 20, (a, b) => [a, b, z + across]],
+    [4, z - across, z + across, 26, (a, b) => [a, 1, b]],
+  ]
+  for (const [rows, from, to, length, at] of surfaces) {
+    const row = (to - from) / rows
+    for (let r = 0; r < rows; r++) {
+      for (let x = -w - ((r % 2) * length) / 2; x < w; x += length) {
+        const shade = 0.75 + rng() * 0.4
+        const [a0, a1, b0, b1] = [Math.max(x, -w) + 0.4, Math.min(x + length, w) - 0.4, from + r * row + 0.4, from + (r + 1) * row - 0.4]
+        for (const [a, b] of [[a0, b0], [a1, b0], [a1, b1], [a0, b0], [a1, b1], [a0, b1]]) {
+          const p = at(a, b)
+          const light = shade * (LINER_DARK + torchLight(p[0], p[1], p[2], torches))
+          position.push(...p)
+          color.push(...LINER_LIT.map((c) => c * light))
+        }
+      }
+    }
+  }
+  return new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+    .setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
+}

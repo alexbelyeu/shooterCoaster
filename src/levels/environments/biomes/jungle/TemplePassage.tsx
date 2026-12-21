@@ -8,7 +8,7 @@ import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { glyphFlare, type BloomSpan } from './bloom'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
-import { TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
+import { passageLinerGeometry, TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
 
 /** Torches down both walls, `inset` off them (past the glow's radius, or the wall cuts its sprite square), glyph panels between. */
 const TORCH = { spacing: 110, height: 30, glow: 18, inset: 10 } as const
@@ -26,7 +26,8 @@ function shaded(g: THREE.BufferGeometry, shade: number): THREE.BufferGeometry {
 
 /**
  * The dark ride's passage through the temple's bottom tier (#1238), in the temple's frame: torches and glyph panels down
- * both walls, emissive with no lights (the dark section's muzzle flash is the only one), like the Desert pyramid's passage.
+ * both walls, emissive with no lights (the dark section's muzzle flash is the only one), like the Desert pyramid's passage,
+ * over masonry with the torches' light baked in (`passageLinerGeometry`, #2124), so the stone round each torch reads lit.
  * The glyphs carved round its tiers outside, dim, and as the car leaves by the east door every glyph flares gold and stays
  * aglow (the Bloom, #1418: `glyphFlare`).
  */
@@ -49,6 +50,8 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
     const dot = buildDotTexture()
     return {
       torches: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(torches, 3)),
+      liner: passageLinerGeometry(torches),
+      linerMat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
       glyphs: mergeGeometries(panels),
       dot,
       glyphMat: new THREE.MeshBasicMaterial({ color: GOLD, vertexColors: true, toneMapped: false }),
@@ -64,6 +67,7 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
 
   return (
     <group position={[TEMPLE.x, TEMPLE.ground, TEMPLE.z]} rotation-y={TEMPLE.yaw}>
+      <mesh geometry={a.liner} material={a.linerMat} />
       <mesh geometry={a.glyphs} material={a.glyphMat} />
       <points geometry={a.torches} material={a.glowMat} />
     </group>

@@ -5,7 +5,7 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, onTerraces, sampleTrackPath, type Terrace } from '@/utils/terrainNoise'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { FALLS, RAVINE, RIDE_EYE, TEMPLE } from './config'
+import { FALLS, RAVINE, RIDE_EYE, TEMPLE, TEMPLE_PASSAGE } from './config'
 import {
   eyeAt,
   FIREFLIES,
@@ -25,7 +25,7 @@ import {
   VINE_EYE_CLEARANCE,
   vineGates,
 } from './jungleLayout'
-import { templeTorches, tierHalfWidth } from './templeGeometry'
+import { passageLinerGeometry, templeTorches, tierHalfWidth, torchLight } from './templeGeometry'
 
 const curve = createTrackCurve(shippedLevel('level8').track)
 const table = buildArcTable(curve)
@@ -254,5 +254,40 @@ describe('the Night Ride (#1296)', () => {
     const ledges = new Set(torches.map(([, y]) => y))
     expect(ledges.size).toBeGreaterThanOrEqual(TEMPLE.tiers)
     expect(torches.every(([x, , z]) => Math.abs(x) <= tierHalfWidth(0) && Math.abs(z) <= tierHalfWidth(0))).toBe(true)
+  })
+})
+
+describe('the passage is a lit shrine (#2124)', () => {
+  const { halfWidth, height } = TEMPLE_PASSAGE
+  // A pair of torches across the passage, 110 apart, as `TemplePassage` hangs them (30 up, 10 off each wall).
+  const spacing = 110
+  const torches = [-1, 0, 1].flatMap((k) => [-1, 1].flatMap((side) => [k * spacing, 30, TEMPLE_PASSAGE.z + side * (halfWidth - 10)]))
+  const [x0, y0, z0] = torches
+  const wall = Math.sign(z0) * (halfWidth - 1)
+
+  it('lights the wall round each torch and leaves it dark between them', () => {
+    const lit = torchLight(x0, y0, wall, torches)
+    const between = torchLight(x0 + spacing / 2, y0, wall, torches)
+    expect(lit).toBeGreaterThan(0.6)
+    expect(lit).toBeGreaterThan(4 * between)
+  })
+
+  it('lays its masonry inside the passage, the stone near a torch brighter than between', () => {
+    const g = passageLinerGeometry(torches)
+    const p = g.getAttribute('position')
+    const c = g.getAttribute('color')
+    let near = 0
+    let far = Infinity
+    for (let i = 0; i < p.count; i++) {
+      expect(Math.abs(p.getZ(i))).toBeLessThan(halfWidth)
+      expect(p.getY(i)).toBeGreaterThanOrEqual(0)
+      expect(p.getY(i)).toBeLessThanOrEqual(height)
+      expect(Math.abs(p.getX(i))).toBeLessThanOrEqual(tierHalfWidth(0))
+      const d = Math.hypot(p.getX(i) - x0, p.getY(i) - y0, p.getZ(i) - z0)
+      if (d < 16) near = Math.max(near, c.getX(i))
+      if (Math.abs(p.getX(i) - x0 - spacing / 2) < 4) far = Math.min(far, c.getX(i))
+    }
+    expect(near).toBeGreaterThan(4 * far)
+    g.dispose()
   })
 })
