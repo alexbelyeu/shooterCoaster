@@ -7,15 +7,6 @@ export const GUARDIAN_PART_DEATH_STYLE: DeathStyle = {
   lifetime: 1.8, scale: 3.4, lift: 0, flash: 8, flashColor: '#ffc83a', sound: 'crunch',
 }
 
-/**
- * A shrine mask shot (level 8's dry falls, #2124): the guardian glyph's crack of stone with sparks a third its size, so
- * the masks shot beside the rails throw gold flecks and shaded rubble, not pale squares filling the view.
- */
-export const SHRINE_MASK_DEATH_STYLE: DeathStyle = {
-  ...GUARDIAN_PART_DEATH_STYLE,
-  layers: [STONE_CHUNKS(8, 8), layer({ shape: 'spark', count: 36, colors: ['#ffc83a', '#ffb020'], glow: 3, speed: [40, 140], up: 40, drag: 1.6, gravity: 90, size: 0.8, hold: 0.2 })],
-}
-
 /** Its tell, and each slam: dust shaken loose, raining down. */
 export const GUARDIAN_DUST_DEATH_STYLE: DeathStyle = {
   layers: [

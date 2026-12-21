@@ -8,10 +8,10 @@ import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { glyphFlare, type BloomSpan } from './bloom'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
-import { PASSAGE_TORCH, passageLinerGeometry, passageTorches, TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
+import { passageLinerGeometry, TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
 
-/** The torches' glow sprite's size; glyph panels hang between them. */
-const TORCH_GLOW = 18
+/** Torches down both walls, `inset` off them (past the glow's radius, or the wall cuts its sprite square), glyph panels between. */
+const TORCH = { spacing: 110, height: 30, glow: 18, inset: 10 } as const
 const GLYPH = { width: 28, height: 9, y: 20 } as const
 /** The glyphs' gold, and how much brighter it burns at the flare's height (`glyphFlare`): unlit, the faces' carvings are dim. */
 const GOLD = new THREE.Color('#ffaa00')
@@ -34,24 +34,28 @@ function shaded(g: THREE.BufferGeometry, shade: number): THREE.BufferGeometry {
 export default function TemplePassage({ track, span }: { track: ArcTable; span: BloomSpan }) {
   const a = useMemo(() => {
     const { z, halfWidth } = TEMPLE_PASSAGE
-    const torches = passageTorches()
+    const run = Math.floor((2 * TEMPLE.base - TORCH.spacing) / TORCH.spacing)
+    const torches: number[] = []
     const panels: THREE.BufferGeometry[] = []
-    for (let k = 0; k < torches.length - 2; k++) {
-      const [x, , tz] = torches[k]
-      panels.push(shaded(new THREE.BoxGeometry(GLYPH.width, GLYPH.height, 2).translate(x + PASSAGE_TORCH.spacing / 2, GLYPH.y, z + Math.sign(tz - z) * (halfWidth - 1)), 1))
+    for (let k = 0; k <= run; k++) {
+      const x = (k - run / 2) * TORCH.spacing
+      for (const side of [-1, 1]) {
+        torches.push(x, TORCH.height, z + side * (halfWidth - TORCH.inset))
+        if (k < run) panels.push(shaded(new THREE.BoxGeometry(GLYPH.width, GLYPH.height, 2).translate(x + TORCH.spacing / 2, GLYPH.y, z + side * (halfWidth - 1)), 1))
+      }
     }
     for (const { at, yaw } of templeGlyphs()) {
       panels.push(shaded(new THREE.PlaneGeometry(TEMPLE_GLYPH.width, TEMPLE_GLYPH.height).rotateY(yaw).translate(...at), CARVED))
     }
     const dot = buildDotTexture()
     return {
-      torches: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(torches.flat(), 3)),
-      liner: passageLinerGeometry(),
+      torches: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(torches, 3)),
+      liner: passageLinerGeometry(torches),
       linerMat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
       glyphs: mergeGeometries(panels),
       dot,
       glyphMat: new THREE.MeshBasicMaterial({ color: GOLD, vertexColors: true, toneMapped: false }),
-      glowMat: new THREE.PointsMaterial({ map: dot, transparent: true, depthWrite: false, toneMapped: false, color: '#ffb050', size: TORCH_GLOW, blending: THREE.AdditiveBlending }),
+      glowMat: new THREE.PointsMaterial({ map: dot, transparent: true, depthWrite: false, toneMapped: false, color: '#ffb050', size: TORCH.glow, blending: THREE.AdditiveBlending }),
     }
   }, [])
 
