@@ -14,6 +14,16 @@ import { CAP_BASE_Y, CAP_RADIUS, CAP_TIP_Y, FLAGS, type Flag } from './gustTells
 /** A keel's depth under its turf, in island radii. */
 export const KEEL_DEPTH = HARBOUR.depth / HARBOUR.radius
 
+const UP = new THREE.Vector3(0, 1, 0)
+
+/** From `a` to `b`: how long, and the matrix that lays a middle-centred +y thing of that length between them. */
+export function between(a: THREE.Vector3, b: THREE.Vector3): { length: number; matrix: THREE.Matrix4 } {
+  const along = b.clone().sub(a)
+  const length = along.length()
+  const matrix = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, along.divideScalar(length)))
+  return { length, matrix: matrix.setPosition(a.clone().add(b).multiplyScalar(0.5)) }
+}
+
 /** The material the islands and harbour props are painted in (their vertex colours, flat shaded). Callers dispose. */
 export function islandMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })
@@ -152,27 +162,26 @@ function pierParts(): THREE.BufferGeometry[] {
 /** The lighthouse (white tower in red bands, gallery, lamp room, red cap), the mooring mast and the station's pier, in world units on the harbour's turf. */
 export function harbourGeometry(): THREE.BufferGeometry {
   const { x, z, height: h, radius: r } = LIGHTHOUSE
-  const at = (px: number, py: number, pz: number): [number, number, number] => [px, py, pz]
   const top = HARBOUR.top
   const band = (_x: number, y: number) => (Math.floor(((y + h / 2) / h) * 6) % 2 ? '#c8352e' : '#f6f1e6')
   const mast = MAST.height
   const parts = [
     // Lighthouse: a stone footing, the banded tower, the gallery, the lamp room's glazing bars and the cap
-    painted(new THREE.CylinderGeometry(r * 1.9, r * 2.2, 24, 12), '#a8977f', at(x, top + 12, z)),
-    paintedAt(new THREE.CylinderGeometry(r * 0.72, r, h, 12, 6), band, pose(at(x, top + 24 + h / 2, z))),
-    painted(new THREE.CylinderGeometry(r * 1.15, r * 1.0, 8, 12), '#2c2a30', at(x, top + 24 + h + 4, z)),
+    painted(new THREE.CylinderGeometry(r * 1.9, r * 2.2, 24, 12), '#a8977f', [x, top + 12, z]),
+    paintedAt(new THREE.CylinderGeometry(r * 0.72, r, h, 12, 6), band, pose([x, top + 24 + h / 2, z])),
+    painted(new THREE.CylinderGeometry(r * 1.15, r * 1.0, 8, 12), '#2c2a30', [x, top + 24 + h + 4, z]),
     ...[0, 1, 2, 3, 4, 5].map((k) => {
       const a = (k / 6) * Math.PI * 2
-      return painted(new THREE.BoxGeometry(2.5, 30, 2.5), '#2c2a30', at(x + Math.sin(a) * r * 0.6, top + 24 + h + 23, z + Math.cos(a) * r * 0.6))
+      return painted(new THREE.BoxGeometry(2.5, 30, 2.5), '#2c2a30', [x + Math.sin(a) * r * 0.6, top + 24 + h + 23, z + Math.cos(a) * r * 0.6])
     }),
-    painted(new THREE.ConeGeometry(CAP_RADIUS, CAP_TIP_Y - CAP_BASE_Y, 12), '#c8352e', at(x, (CAP_BASE_Y + CAP_TIP_Y) / 2, z)),
+    painted(new THREE.ConeGeometry(CAP_RADIUS, CAP_TIP_Y - CAP_BASE_Y, 12), '#c8352e', [x, (CAP_BASE_Y + CAP_TIP_Y) / 2, z]),
     // Mooring mast: a tapered dark iron tower, cross braces, and a head cap the airship's nose is tied to
-    painted(new THREE.CylinderGeometry(4, 14, mast, 4), '#3b3640', at(MAST.x, top + mast / 2, MAST.z)),
-    ...[0.25, 0.5, 0.75].map((f) => painted(new THREE.BoxGeometry(34 * (1 - f * 0.7), 3, 3), '#5a525e', at(MAST.x, top + mast * f, MAST.z))),
-    painted(new THREE.CylinderGeometry(9, 6, 12, 8), '#c8352e', at(MAST.x, top + mast + 6, MAST.z)),
+    painted(new THREE.CylinderGeometry(4, 14, mast, 4), '#3b3640', [MAST.x, top + mast / 2, MAST.z]),
+    ...[0.25, 0.5, 0.75].map((f) => painted(new THREE.BoxGeometry(34 * (1 - f * 0.7), 3, 3), '#5a525e', [MAST.x, top + mast * f, MAST.z])),
+    painted(new THREE.CylinderGeometry(9, 6, 12, 8), '#c8352e', [MAST.x, top + mast + 6, MAST.z]),
     ...pierParts(),
     // The windsocks' and pennants' staffs (#1468, `gustTells.ts`); their cloth follows, swung by `flagSwing.ts`
-    ...FLAGS.map((f) => painted(new THREE.CylinderGeometry(f.length * 0.025, f.length * 0.035, f.y - f.base + 2, 5), '#2c2a30', at(f.x, (f.base + f.y) / 2, f.z))),
+    ...FLAGS.map((f) => painted(new THREE.CylinderGeometry(f.length * 0.025, f.length * 0.035, f.y - f.base + 2, 5), '#2c2a30', [f.x, (f.base + f.y) / 2, f.z])),
   ]
   for (const part of parts) tagFlag(part, 0, 0, 0, 0)
   return sunShaded(mergePainted([...parts, ...FLAGS.map(flagCloth)]))
