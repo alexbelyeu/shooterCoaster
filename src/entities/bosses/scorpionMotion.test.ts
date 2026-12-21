@@ -11,7 +11,7 @@ import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated,
 import { inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SEEN_PERCH, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
-  lungeAmount, lungeImpactBetween, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, STUB_SLOT, type Perch, type TailPose, type PerchInput,
+  lungeAmount, lungeImpactBetween, plantStrike, plantedAt, PLANT_SIDE, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, STUB_SLOT, type Perch, type TailPose, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 
@@ -333,5 +333,21 @@ describe('leadLook', () => {
     expect(out.sign).toBe(-1)
     leadLook(out, 0, -1, 1, 0, 1)
     expect(Math.atan2(out.x, -out.z)).toBeCloseTo(Math.PI / 2 + 0.6)
+  })
+})
+
+describe('plantStrike (#2176)', () => {
+  it('holds a strike on the rider look, stepped in towards it, as the view turns and the rider rides on', () => {
+    const plant = { ahead: 0, side: 0, on: false }
+    // Rider at the origin looking down +z; it stands 900 ahead, 400 to the right (right of +z is −x).
+    plantStrike(plant, 0, 0, 0, 1, -400, 900)
+    expect(plant).toEqual({ ahead: 900, side: 400 * PLANT_SIDE, on: true })
+    const at = { x: 0, z: 0 }
+    // The rider rides on 300 and the view turns a quarter left (+x): the plant comes round with it.
+    plantedAt(at, plant, 0, 300, 1, 0)
+    expect(at.x).toBeCloseTo(900)
+    expect(at.z).toBeCloseTo(300 + 400 * PLANT_SIDE)
+    // Its bearing off the look is narrower than where the windup found it.
+    expect(Math.atan2(plant.side, plant.ahead)).toBeLessThan(Math.atan2(400, 900))
   })
 })

@@ -58,6 +58,58 @@ export const STRIKE_WINDOW: ExposureWindow = {
  */
 export const STRIKE_HOLD = { ndc: 0.5, turn: 0.35, reperchS: 0.5, maxS: 2 } as const
 
+/** Where it plants its feet for a strike: [ahead, side] on the rider's look, side + to the right; `on` while planted. */
+export interface StrikePlant {
+  ahead: number
+  side: number
+  on: boolean
+}
+
+/** It steps this share of the way in from its side towards the rider's look as it plants. */
+export const PLANT_SIDE = 0.6
+
+/**
+ * Plants it for a strike (#2176) where the windup found it (`x`, `z`), on the look (`lookX`, `lookZ`, unit, flat) of a rider
+ * at `camX`, `camZ`, stepped `PLANT_SIDE` of the way in: held there on the look while it strikes, the struck tail stays in
+ * the middle of the frame, where scuttling on to its slot beside the ride carried it to the edge in a second.
+ */
+export function plantStrike(out: StrikePlant, camX: number, camZ: number, lookX: number, lookZ: number, x: number, z: number): void {
+  const dx = x - camX
+  const dz = z - camZ
+  out.ahead = dx * lookX + dz * lookZ
+  // Right of a heading (fx, fz) is (−fz, fx).
+  out.side = (dz * lookX - dx * lookZ) * PLANT_SIDE
+  out.on = true
+}
+
+/** Where `plant` stands for a rider at `camX`, `camZ` looking along `lookX`, `lookZ` now. */
+export function plantedAt(out: { x: number; z: number }, plant: StrikePlant, camX: number, camZ: number, lookX: number, lookZ: number): void {
+  out.x = camX + lookX * plant.ahead - lookZ * plant.side
+  out.z = camZ + lookZ * plant.ahead + lookX * plant.side
+}
+
+/** The look this far off the eased heading (a cosine) is a loop's flip, not a turn: a planted strike lets go. */
+const LOOP_FLIP = 0.5
+const _planted = { x: 0, z: 0 }
+
+/**
+ * Each frame of the fight on the sand: while it strikes (`strike`, its `strikeClock`; -1 with no fight), plants it where it
+ * stands (`x`, `z`) at the strike's start and lays `perch` on the plant for the rider's look (`lookX`, `lookZ`) now. False
+ * (and the plant let go) between strikes, on a loop's flip, or where the plant is on the track: its slots place it then.
+ */
+export function holdPlant(plant: StrikePlant, perch: Perch, input: PerchInput, strike: number, lookX: number, lookZ: number, x: number, z: number): boolean {
+  if (!inWindow(STRIKE_WINDOW, strike) || lookX * input.forwardX + lookZ * input.forwardZ < LOOP_FLIP) {
+    plant.on = false
+    return false
+  }
+  if (!plant.on) plantStrike(plant, input.camera.x, input.camera.z, lookX, lookZ, x, z)
+  plantedAt(_planted, plant, input.camera.x, input.camera.z, lookX, lookZ)
+  if (!perchClear(input, _planted.x, _planted.z)) return false
+  perch.x = _planted.x
+  perch.z = _planted.z
+  return true
+}
+
 /** The view's turn rate (rad/s), eased so one frame's jolt doesn't count. */
 export function easeTurn(turn: number, fromYaw: number, toYaw: number, dt: number): number {
   if (dt <= 0) return turn
