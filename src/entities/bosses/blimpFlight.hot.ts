@@ -91,10 +91,29 @@ export function hullFloor(ground: Ground, p: BlimpPose, clearance: number, dx = 
   return p.balloons ? Math.max(hull, pointsFloor(BALLOON_POINTS, ground, p, clearance, dx, dz)) : hull
 }
 
-/** Where it hovers before the tow, `age` s after it arrived: sets `p`'s place and heading to the anchor's, returns its y. */
-export function hoverAnchor(p: BlimpPose, ex: number, ey: number, ez: number, hx: number, hz: number, age: number, ground: Ground): number {
+/**
+ * The local x the hover crosses the view with: the middle of the towed balloons still up (`hp` in `GOLDEN_BLIMP`'s weak
+ * point order, its balloons first), else the hull's tail. Crossing with its tail, the last balloons hung 600 units left of
+ * it and the drop's bank into the tow tipped them to the frame's top corner (#2175).
+ */
+export function balloonsLeftX(hp: readonly number[]): number {
+  let sum = 0
+  let n = 0
+  for (let i = 0; i < balloons.length; i++) {
+    if (hp[i] <= 0) continue
+    sum += balloons[i][0]
+    n++
+  }
+  return n ? sum / n : 0
+}
+
+/**
+ * Where it hovers before the tow, `age` s after it arrived, its local x `centre` on the crossing: sets `p`'s place and
+ * heading to the anchor's, returns its y.
+ */
+export function hoverAnchor(p: BlimpPose, ex: number, ey: number, ez: number, hx: number, hz: number, age: number, ground: Ground, centre = 0): number {
   const { ahead, above, side, crossSeconds } = BLIMP_HOVER
-  const across = side * (2 * Math.min(1, age / crossSeconds) - 1) + weaveAcross(age)
+  const across = side * (2 * Math.min(1, age / crossSeconds) - 1) + weaveAcross(age) - centre
   p.rx = -hz
   p.rz = hx
   p.x = ex + hx * ahead + p.rx * across

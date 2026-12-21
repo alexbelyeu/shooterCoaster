@@ -15,7 +15,7 @@ import {
 import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
-import { BLIMP_HOVER, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
+import { BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
 import { BLIMP_TOW as TOW, BLIMP_HANDOFF, crashDrift, crippledDrop, crippledPitch, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
@@ -55,7 +55,10 @@ const _anchor = new THREE.Vector3()
 const _towAnchor = new THREE.Vector3()
 const _camPos = new THREE.Vector3()
 const _look = new THREE.Vector3()
-/** Local x the tow centres in the view while balloons are left, between them and the hull. */
+/**
+ * Local x the tow centres in the view while balloons are left: halfway from here, between them and the hull, to the middle
+ * of those still up (`balloonsLeftX`), so the last ones aren't at the frame's edge as "Hold on!" begins (#2175).
+ */
 const BALLOONS_X = -150
 /** Then the gondola sits this far beside the rider's line of sight, so the grapple's hook near the car doesn't cover its target (#1889). */
 const GONDOLA_ASIDE = 80
@@ -100,8 +103,9 @@ export default function GoldenBlimp(props: BossProps) {
     headZ: 0,
     /** 0 hovering as before the tow, 1 on its anchor. */
     blend: 0,
-    /** Local x it centres in the rider's view on the tow. */
+    /** Local x it centres in the rider's view on the tow, and on its crossing before it (`balloonsLeftX`). */
     centre: BALLOONS_X,
+    hoverCentre: 0,
     /** Seconds after its defeat it started to fall, and it touched the ground; -1 until then. */
     fallFrom: -1,
     landedAt: -1,
@@ -186,14 +190,16 @@ export default function GoldenBlimp(props: BossProps) {
       const pose = motion.pose
       pose.balloons = currentPhase(state) === 0
       camera.getWorldPosition(_camPos)
-      _anchor.y = hoverAnchor(pose, _camPos.x, _camPos.y, _camPos.z, h.x, h.z, age, groundFn)
+      const balloonsX = balloonsLeftX(state.hp)
+      motion.hoverCentre = motion.placed ? motion.hoverCentre + (balloonsX - motion.hoverCentre) * (1 - Math.exp(-dt / BLIMP_HOVER.followTau)) : balloonsX
+      _anchor.y = hoverAnchor(pose, _camPos.x, _camPos.y, _camPos.z, h.x, h.z, age, groundFn, motion.hoverCentre)
       _anchor.x = pose.x
       _anchor.z = pose.z
       // Summoned on the tow or its "Hold on!", it is already on its tow place.
       if (!motion.placed && carrying) motion.blend = 1
       motion.blend += ((carrying ? 1 : 0) - motion.blend) * (1 - Math.exp(-dt / TOW.blendTau))
       if (motion.blend > 0.001) {
-        const centre = settling ? hullX - BLIMP_HANDOFF.side : currentPhase(state) === 0 ? BALLOONS_X : hullX + GONDOLA_ASIDE
+        const centre = settling ? hullX - BLIMP_HANDOFF.side : currentPhase(state) === 0 ? (balloonsX + BALLOONS_X) / 2 : hullX + GONDOLA_ASIDE
         motion.centre += (centre - motion.centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), motion.centre)
         if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
