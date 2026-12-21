@@ -42,7 +42,7 @@ if (serviceWorkerEnabled(__BUILT_ON_VERCEL__, __PORTAL_BUILD__, search) && 'serv
 
 const analyticsOn = analyticsEnabled(__BUILT_ON_VERCEL__, search, internal)
 if (analyticsOn) {
-  const runEvents = createRunEvents()
+  const runEvents = createRunEvents(() => performance.now())
   useGameStore.subscribe((next, prev) => {
     const event = runEvents.change(prev, next)
     if (event) track(event.name, event.props)
