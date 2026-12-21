@@ -272,7 +272,7 @@ describe('the passage is a lit shrine (#2124)', () => {
     expect(lit).toBeGreaterThan(4 * between)
   })
 
-  it('lays its masonry inside the passage, the stone near a torch brighter than between', () => {
+  it('lays its masonry inside the passage, the wall near a torch brighter than between', () => {
     const g = passageLinerGeometry(torches)
     const p = g.getAttribute('position')
     const c = g.getAttribute('color')
@@ -285,7 +285,9 @@ describe('the passage is a lit shrine (#2124)', () => {
       expect(Math.abs(p.getX(i))).toBeLessThanOrEqual(tierHalfWidth(0))
       const d = Math.hypot(p.getX(i) - x0, p.getY(i) - y0, p.getZ(i) - z0)
       if (d < 16) near = Math.max(near, c.getX(i))
-      if (Math.abs(p.getX(i) - x0 - spacing / 2) < 4) far = Math.min(far, c.getX(i))
+      // Between two torches on the walls (the floor has its own even light)
+      const onWall = Math.abs(Math.abs(p.getZ(i) - TEMPLE_PASSAGE.z) - (halfWidth - 1)) < 1e-3
+      if (onWall && Math.abs(p.getX(i) - x0 - spacing / 2) < 6) far = Math.min(far, c.getX(i))
     }
     expect(near).toBeGreaterThan(4 * far)
     g.dispose()
