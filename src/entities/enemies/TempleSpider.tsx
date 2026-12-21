@@ -113,7 +113,7 @@ const CUT_LOOSE_BONUS = { points: 0, label: CUT_LOOSE }
 /** One of the pack crossing level 8's rope bridge (#1417): cut, it holds on until `letGo` for its spot, falls, and is a kill `RIDERS.fallS` later. */
 function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot }) {
   const pose = useRef(restPose()).current
-  const on = useRef({ clock: 0, u: bridge.u, fallAt: -1, fallX: 0, fallY: 0, fallZ: 0, tilt: 0, spin: 0 }).current
+  const on = useRef({ clock: 0, u: bridge.u, fallAt: -1, from: new THREE.Vector3(), tilt: 0, spin: 0 }).current
   const fallen = useRef(false)
   // On the deck from its first frame (`RIDERS.boardS` after the wave), off it shot, fallen, away or unmounted: `BRIDGE.aboard`.
   const rider = useRef<Rider>({ deck: 'waiting' }).current
@@ -123,7 +123,9 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
     (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, now: number, moved: number) => {
       if (on.fallAt >= 0) {
         const t = now - on.fallAt
-        mesh.position.set(on.fallX, on.fallY - 0.5 * RIDERS.gravity * t * t, on.fallZ + 40 * t)
+        mesh.position.copy(on.from)
+        mesh.position.y -= 0.5 * RIDERS.gravity * t * t
+        mesh.position.z += 40 * t
         on.spin += moved * 7
         mesh.rotation.set(on.tilt + on.spin, on.spin * 0.6, 0)
         if (t < RIDERS.fallS) return 'doomed' as const
@@ -148,9 +150,7 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
       if (pose.angle >= letGo(on.u)) {
         leave(rider)
         on.fallAt = now
-        on.fallX = mesh.position.x
-        on.fallY = mesh.position.y
-        on.fallZ = mesh.position.z
+        on.from.copy(mesh.position)
         on.tilt = mesh.rotation.x
       }
       if (BRIDGE.cutAt >= 0) return 'doomed' as const
