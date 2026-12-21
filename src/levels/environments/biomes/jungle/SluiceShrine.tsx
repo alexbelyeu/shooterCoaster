@@ -11,7 +11,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { GUARDIAN_DUST_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { e2eSluice, isE2E } from '@/testing/e2eState'
+import { e2eSluice, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { mergePainted, painted } from '../../shared/paintedParts'
 import { STONE, sluiceGateFoot } from './jungleProps'
 import {
@@ -221,7 +221,7 @@ export default function SluiceShrine() {
     const drop = slabDrop(sluice, t)
     glyphCentre(drop, run.glyph)
     slab.position.set(run.gateFoot.x, run.gateFoot.y + GATE.slabHeight / 2 + GATE.lift * (1 - drop), run.gateFoot.z)
-    run.flash = Math.max(0, run.flash - delta * 4)
+    run.flash = Math.max(0, run.flash - feedbackSeconds(delta) * 4)
     const shut = sluice.shutAt !== null
     assets.glyphMaterial.color.setScalar(glyphGlow(sluice, t, run.flash))
     const halo = glyphHalo(sluice, t)

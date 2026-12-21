@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
-import { e2eParticles, isE2E } from '@/testing/e2eState'
+import { e2eParticles, isE2E, sceneSeconds } from '@/testing/e2eState'
 import type { ParticleFieldPreset } from './types'
 import { newBoostTrack, particleCounts, resetBoost, stepBoost } from './particlePresets'
 
@@ -184,7 +184,7 @@ export default function ParticleField({ preset, anchor, dim }: { preset: Particl
 
   useFrame(({ clock }) => {
     const u = material.uniforms
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     u.uTime.value = t
     const boost = preset.boost
     if (!boost) return

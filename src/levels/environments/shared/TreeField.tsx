@@ -5,6 +5,7 @@ import { hslToRgb } from './scatter'
 import type { BiomeTreeConfig, TreeTypeConfig } from './types'
 import type { PlacedTree } from './treePlacement'
 import { bakeCrownShade, CANOPY_PART, treeWindTime, TRUNK_PART, withTreeWind } from './treeWind'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** A level's trees (`placeTrees`), swaying in the wind. */
 export default function TreeField({ trees, config }: { trees: readonly PlacedTree[]; config: BiomeTreeConfig }) {
@@ -20,7 +21,7 @@ export default function TreeField({ trees, config }: { trees: readonly PlacedTre
   }, [trees])
 
   useFrame(({ clock }) => {
-    treeWindTime.value = clock.elapsedTime
+    treeWindTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   if (trees.length === 0) return null

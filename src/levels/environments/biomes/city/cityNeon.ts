@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { addGridUniforms, gridLitGlsl } from './gridLights'
 import type { NeonColor, NeonSign, Tower } from './cityLayout'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** sRGB neon; the material scales them past the bloom threshold. */
 export const NEON_RGB: Record<NeonColor, number> = { magenta: 0xff2fb0, cyan: 0x2ee8ff, amber: 0xffa424 }
@@ -59,7 +60,7 @@ const neonTime = { value: 0 }
 /** Each component that draws city neon calls this. */
 export function useNeonClock(): void {
   useFrame(({ clock }) => {
-    neonTime.value = clock.elapsedTime
+    neonTime.value = sceneSeconds(clock.elapsedTime)
   })
 }
 
