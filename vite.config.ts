@@ -4,7 +4,7 @@ import path from 'path'
 import fs from 'fs'
 import { createHash } from 'crypto'
 import { build as esbuild } from 'esbuild'
-import { minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
+import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { tagThrows } from './scripts/errorTags.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
@@ -38,7 +38,8 @@ function stripBlockoutNotes(): Plugin {
 
 // Strips the comments and indentation from the shaders' glsl-tagged source in builds (scripts/glslMinify.mjs): the game's,
 // and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's shader
-// chunks are plain strings: they lose their leading tabs only (#1507).
+// chunks are plain strings: they lose their leading tabs only (#1507), and the programs of materials the game never
+// uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions.
 function minifyGlslPlugin(): Plugin {
   return {
     name: 'minify-glsl',
@@ -46,10 +47,12 @@ function minifyGlslPlugin(): Plugin {
     enforce: 'pre',
     transform(code, id) {
       const game = /\/src\/.*\.tsx?$/.test(id)
+      if (id.endsWith('/node_modules/postprocessing/build/index.js')) return { code: dropUnusedBlendFunctions(code), map: null }
       if (!game && !/\/node_modules\/(three|three-stdlib|@react-three\/drei)\/.*\.js$/.test(id)) return null
       const chunks = /\/node_modules\/three\/build\/three\.(module|core)\.js$/.test(id)
       if (!chunks && !code.includes('/* glsl */')) return null
-      const out = minifyGlsl(chunks ? stripChunkIndent(code) : code)
+      const lib = id.endsWith('/three.module.js') ? dropUnusedThreeChunks(code) : code
+      const out = minifyGlsl(chunks ? stripChunkIndent(lib) : lib)
       return out === code ? null : { code: out, map: null }
     },
   }
@@ -155,15 +158,18 @@ export default defineConfig(({ mode }) => {
       __BLENDER_CROW__: JSON.stringify(mode === 'development' || process.env.SC_BLENDER_CROW === '1'),
     },
     resolve: {
-      alias: {
-        '@': path.resolve(__dirname, './src'),
-      },
+      alias: [
+        { find: '@', replacement: path.resolve(__dirname, './src') },
+        // zustand's `traditional` (r3f's stores) takes useSyncExternalStore from the shim for React < 18; React 19 has it (#2204).
+        { find: /^use-sync-external-store\/shim\/with-selector(\.js)?$/, replacement: 'use-sync-external-store/with-selector.js' },
+      ],
     },
     build: {
       outDir: portal ? 'dist-portal' : turntable ? 'dist-turntable' : 'dist',
       // Vite's default floor (Chrome 87, Firefox 78, Safari 14) has esbuild lower every `?.` (a Chrome 87-90 V8 bug) and
       // class fields (Firefox 78, Safari 14). Mid-2021 browsers ship both natively: ~1.7 KB gz less JS (#834, DECISIONS).
-      target: ['es2020', 'chrome91', 'edge91', 'firefox90', 'safari15'],
+      // No `es2020` entry: it held class fields back to `__publicField` calls in every browser (#2204).
+      target: ['chrome91', 'edge91', 'firefox90', 'safari15'],
       sourcemap: false,
       // Terser over esbuild's minifier: ~24 KB gz less JS in all, ~12 of it at startup, for ~8 s more build (#1026, DECISIONS).
       // Two passes is where it stops paying (a third saves nothing measurable). Builds drop `console.warn` / `console.log`

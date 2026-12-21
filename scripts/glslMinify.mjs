@@ -139,3 +139,55 @@ export function minifyGlsl(code) {
 export function stripChunkIndent(code) {
   return code.replace(/(?<!\\)\\n(?:\\t)+/g, '\\n')
 }
+
+/**
+ * Three's built-in programs the game never draws with: toon, matcap, normal, dashed line, sprite and shadow-catcher
+ * materials. WebGLPrograms keeps every ShaderLib entry, so their GLSL ships unless cut here (~2 KB gz of shared JS,
+ * #2204). `shaderCuts.test.ts` fails if `src/` starts using one of these materials.
+ */
+export const UNUSED_THREE_CHUNKS = [
+  'meshtoon_vert', 'meshtoon_frag', 'lights_toon_fragment', 'lights_toon_pars_fragment', 'gradientmap_pars_fragment',
+  'meshmatcap_vert', 'meshmatcap_frag', 'meshnormal_vert', 'meshnormal_frag', 'linedashed_vert', 'linedashed_frag',
+  'sprite_vert', 'sprite_frag', 'shadow_vert', 'shadow_frag',
+]
+
+/**
+ * Empties the GLSL of `UNUSED_THREE_CHUNKS` in three's `build/three.module.js`: finds each in the `ShaderChunk` table
+ * (`\tmeshtoon_vert: vertex$4,`) and blanks the string its variable holds. Throws when a chunk or its string is not
+ * where three 0.172 puts it, so a three upgrade that moves them fails the build instead of shipping the text.
+ * @param {string} code
+ * @returns {string}
+ */
+export function dropUnusedThreeChunks(code) {
+  let out = code
+  for (const name of UNUSED_THREE_CHUNKS) {
+    const ident = new RegExp(`\\n\\t${name}: ([\\w$]+),?\\n`).exec(out)?.[1]
+    const decl = ident && new RegExp(`\\n(?:const|var) ${ident.replace(/\$/g, '\\$')} = "(?:[^"\\\\]|\\\\.)*";`).exec(out)
+    if (!decl) throw new Error(`dropUnusedThreeChunks: no ShaderChunk.${name} in three's build`)
+    out = out.slice(0, decl.index) + decl[0].replace(/"[\s\S]*"/, '""') + out.slice(decl.index + decl[0].length)
+  }
+  return out
+}
+
+/** The postprocessing blend functions the game composites with: bloom adds, tone mapping replaces, the grade and heat
+ * shimmer effects take `Effect`'s default, NORMAL. `shaderCuts.test.ts` holds `src/` to these. */
+export const USED_BLEND_FUNCTIONS = ['ADD', 'NORMAL', 'SRC']
+
+/**
+ * Empties the GLSL of every other blend function in postprocessing's `build/index.js` (~30 of them, kept by its
+ * `blendFunctions` map whatever the game picks, #2204). Throws when the map isn't where postprocessing 6.38 puts it.
+ * @param {string} code
+ * @returns {string}
+ */
+export function dropUnusedBlendFunctions(code) {
+  const map = /\nvar blendFunctions = [^\n]*new Map\(\[\n([\s\S]*?)\n\]\);/.exec(code)
+  if (!map) throw new Error("dropUnusedBlendFunctions: no blendFunctions map in postprocessing's build")
+  let out = code
+  for (const [, fn, ident] of map[1].matchAll(/\[BlendFunction\.(\w+), (\w+)\]/g)) {
+    if (USED_BLEND_FUNCTIONS.includes(fn) || ident === 'null') continue
+    const decl = new RegExp(`\\nvar ${ident} = \`[^\`]*\`;`).exec(out)
+    if (!decl) throw new Error(`dropUnusedBlendFunctions: no ${ident} in postprocessing's build`)
+    out = out.slice(0, decl.index) + `\nvar ${ident} = \`\`;` + out.slice(decl.index + decl[0].length)
+  }
+  return out
+}
