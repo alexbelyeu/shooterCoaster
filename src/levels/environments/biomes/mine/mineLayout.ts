@@ -40,13 +40,6 @@ export interface Cart {
   yaw: number
 }
 
-/** A cobweb in a timber set's corner: the corner, and the web's two edges from it (along the cap, down the post). */
-export interface Web {
-  at: V3
-  along: V3
-  down: V3
-}
-
 /** A height mirrored about the lake's surface. */
 export const mirrorY = (y: number) => 2 * LAKE_SURFACE.y - y
 
@@ -70,7 +63,6 @@ export interface MineLayout {
   carts: Cart[]
   /** The side rail beside the drift (`SIDE_RAIL`, the skeleton miners' race, #1339): its centre line, every `RAIL_STEP` units of the track. */
   sideRail: V3[]
-  webs: Web[]
   drips: Drip[]
   /** The pulley blocks at the foot of the headframe's chains. */
   pulleys: V3[]
@@ -82,12 +74,8 @@ export interface MineLayout {
 
 /** The timber sets round the track in the shaft and the drift: half their width, their cap over the rails, their spacing. */
 export const SET = { half: 26, cap: 34, every: 110, thick: 5 } as const
-/** The cobwebs' legs (world units): no deeper into a set's corner than this, well clear of the car. */
-const WEB = { min: 7, max: 13 } as const
-
-/** What hangs in the air: the sets' cobwebs and drips. */
+/** What hangs in the air: the sets' drips. */
 interface Air {
-  webs: Web[]
   drips: Drip[]
 }
 
@@ -172,14 +160,9 @@ function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: b
   if (rng && air) setAir(p, up, right, rng, air)
 }
 
-/** A web in one or both top corners of the set at `p`, and a drip off the cap beside the post. */
+/** A drip off the cap beside one or both posts of the set at `p`. */
 function setAir(p: V3, up: V3, right: V3, rng: () => number, air: Air) {
   for (const s of [1, -1]) {
-    const corner = add(add(p, right, s * (SET.half - SET.thick / 2)), up, SET.cap - SET.thick / 2)
-    if (rng() < 0.55) {
-      const size = WEB.min + rng() * (WEB.max - WEB.min)
-      air.webs.push({ at: corner, along: add([0, 0, 0], right, -s * size), down: add([0, 0, 0], up, -size * (0.8 + rng() * 0.4)) })
-    }
     if (rng() < 0.35) {
       const at = add(add(p, right, s * (SET.half - 3)), up, SET.cap - SET.thick)
       air.drips.push({ at, fall: Math.max(10, at[1] - hallFloor(at[0], at[2])) })
@@ -466,7 +449,7 @@ function stampFrame(beams: Beam[]) {
 export function mineLayout(t: ArcTable): MineLayout {
   const beams: Beam[] = []
   const lanterns: V3[] = []
-  const air: Air = { webs: [], drips: [] }
+  const air: Air = { drips: [] }
   const pulleys: V3[] = []
   const rng = createRng(1340_1)
   let bents = 0
