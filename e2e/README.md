@@ -363,6 +363,7 @@ results, so `prod-e2e-results-slow/throttle.json` is the trend, night by night, 
 `budgets.json` `throttle` ceiling (#848, `throttleGateProblem` in `e2e/slowPass.mjs`: `level1 cpu 4x: longest frame 4700 ms, over its
 4600 ms ceiling (budgets.json throttle.level1.maxFrameMs)`; also a level it rides with no ceiling, or a rate other than the section's
 `rate`). Only that part is gated: `--cpu-throttle` anywhere else reports the numbers; reproduce a failure with `--nightly-part slow`.
+The boss step runs whole under `--cpu-throttle` too (#2241).
 The frames of 100 ms or more stay a trend with no ceiling: the settled stepper draws as many frames a step as the runner needs, and at
 4x nearly all of them are over 100 ms, so the count follows how many frames were drawn (a faster runner can count more).
 
