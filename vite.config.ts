@@ -4,6 +4,8 @@ import path from 'path'
 import fs from 'fs'
 import { createHash } from 'crypto'
 import { build as esbuild } from 'esbuild'
+import { minify } from 'terser'
+import { linkNames } from './scripts/linkNames.mjs'
 import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { tagThrows } from './scripts/errorTags.mjs'
@@ -139,6 +141,18 @@ function serviceWorker(): Plugin {
 
 // `vite build --mode portal` (`npm run build:portal`): relative asset URLs, so the zip plays from any sub-path.
 // `vite build --mode turntable` (`npm run turntable`): only the dev pages (the enemy turntable, the ride elements), into dist-turntable/.
+/** Renames each minified chunk's imports and exports to the names the chunks share them by (scripts/linkNames.mjs, #2222). An output plugin, so it runs after Vite's terser. */
+function linkNamesPlugin(): Plugin {
+  return {
+    name: 'link-names',
+    async renderChunk(code) {
+      const nameCache = { vars: { props: linkNames(this.parse(code)) }, props: { props: {} } }
+      const out = await minify(code, { ecma: 2020, module: true, compress: false, nameCache })
+      return { code: out.code ?? code, map: null }
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const portal = mode === 'portal'
   const turntable = mode === 'turntable'
@@ -180,6 +194,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         ...(turntable && { input: [path.resolve(__dirname, 'turntable.html'), path.resolve(__dirname, 'rides.html')] }),
         output: {
+          plugins: [linkNamesPlugin()],
           // Folds shared chunks under ~2.5 KB (bossAim, trackScatter, the score layers, perfRecorder, screenShake, the
           // service worker's registrar…) into a chunk that imports them: each costs its own gzip frame and import lines.
           // 1000 → 2500 saved 1.5 KB gz in all for +0.6 KB at startup (#1507; 1000 was #1030's, when startup had no room).
