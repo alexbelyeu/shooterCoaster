@@ -22,7 +22,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, firstRiseHeld, stubStand, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, holdPlant, type StrikePlant, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, firstRiseHeld, standGround, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, holdPlant, type StrikePlant, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, lookSlope, riderLook } from './bossAim.hot'
@@ -42,7 +42,6 @@ const TURN_TAU = 0.6
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
 /** How far its middle may sit below a crest under it. */
-const MAX_BELLY_DIP = 90
 const MOUND_RADIUS = 300
 const MOUND_HEIGHT = 90
 const MOUND_SETTLE = 120
@@ -372,11 +371,7 @@ export default function GiantScorpion(props: BossProps) {
         layMound(moundRef.current, sim.mound)
       }
       const fighting = sinceDefeat < 0
-      if (sim.holding) {
-        camera.getWorldDirection(_p)
-        sim.holding = fighting && firstRiseHeld(age, lookSlope(_p))
-        if (sim.holding) sim.riseFrom = age
-      }
+      if (sim.holding && (sim.holding = fighting && firstRiseHeld(age, lookSlope(camera.getWorldDirection(_p))))) sim.riseFrom = age
       // The dive (#1365): with the claws and the tail broken and the ride on the final lift, it sinks where it stands, the
       // sinkhole opens and it bursts out of the throat, where its stinger is fought. Broken sooner, the stinger is fought
       // on the sand until then.
@@ -449,21 +444,7 @@ export default function GiantScorpion(props: BossProps) {
         root.position.x = x - sy * FUNNEL_TAIL[1]
         root.position.z = z - cy * FUNNEL_TAIL[1]
       } else {
-        // On the sand under its feet, not on a crest under its middle (its belly may brush that).
-        let sum = centre
-        for (let s = 0; s < 2; s++) {
-          const side = s === 0 ? 1 : -1
-          for (let leg = 0; leg < B.feet.length; leg++) {
-            footStep(sim.step, sim.gait, leg, side)
-            const lx = side * B.feet[leg][0]
-            const lz = B.feet[leg][1] + sim.step.dz
-            const g = groundFn(x + lx * cy + lz * sy, z - lx * sy + lz * cy)
-            sim.footGround[s * B.feet.length + leg] = g
-            sum += g
-          }
-        }
-        ground = Math.max(sum / (2 * B.feet.length + 1), centre - MAX_BELLY_DIP)
-        if (currentPhase(state) > 0) ground = stubStand(ground, groundFn(x + sy * B.tailBase[1], z + cy * B.tailBase[1]))
+        ground = standGround(sim.footGround, sim.step, sim.gait, groundFn, x, z, sy, cy, centre, currentPhase(state) > 0)
       }
       const dive = sinceDive >= 0 && !sim.inFunnel ? -SCORPION_RISE.depth * smooth(sinceDive / SINKHOLE.diveS) : 0
       root.position.y = ground + riseOffset(age - sim.riseFrom, sinceDefeat) + dive

@@ -173,9 +173,11 @@ export function firstRiseHeld(age: number, slope: number): boolean {
 
 export const STUB_STAND = { clear: 90, rearMax: 140 } as const
 
-/** The bare stub's body over `ground`, raised (at most `rearMax`) so its stinger stands `clear` over `behind`, the sand under it (#2176: it sank into a dune flank). */
-export function stubStand(ground: number, behind: number): number {
-  return Math.max(ground, Math.min(behind + STUB_STAND.clear - SCORPION_BODY.tailBase[0], ground + STUB_STAND.rearMax))
+/** The bare stub's body over `ground`, raised (at most `rearMax`) so its stinger stands `clear` over the sand under it (#2176: it sank into a dune flank); it stands at `x`, `z` facing yaw (`sin`, `cos`). */
+export function stubStand(ground: number, groundFn: (x: number, z: number) => number, x: number, z: number, sin: number, cos: number): number {
+  const [tailY, tailZ] = SCORPION_BODY.tailBase
+  const behind = groundFn(x + sin * tailZ, z + cos * tailZ)
+  return Math.max(ground, Math.min(behind + STUB_STAND.clear - tailY, ground + STUB_STAND.rearMax))
 }
 
 /** Where a ground boss may stand: [ahead, side] of the rider in preference order, on either side, and its footprint. */
@@ -401,6 +403,33 @@ export function footStep(out: FootStep, phase: number, leg: number, side: 1 | -1
   out.dz = -Math.cos(u) * G.step
   out.lift = Math.max(0, Math.sin(u)) * G.lift
   return out
+}
+
+const MAX_BELLY_DIP = 90
+
+/**
+ * Its body's height at `x`, `z` facing yaw (`sin`, `cos`), with `centre` the sand there: on the sand under its feet (each
+ * foot's into `footGround`), not on a crest under its middle (its belly may brush that); raised by `stubStand` for the bare stub.
+ */
+export function standGround(
+  footGround: Float32Array, step: FootStep, gait: number, groundFn: (x: number, z: number) => number,
+  x: number, z: number, sin: number, cos: number, centre: number, stub: boolean,
+): number {
+  const feet = SCORPION_BODY.feet
+  let sum = centre
+  for (let s = 0; s < 2; s++) {
+    const side = s === 0 ? 1 : -1
+    for (let leg = 0; leg < feet.length; leg++) {
+      footStep(step, gait, leg, side)
+      const lx = side * feet[leg][0]
+      const lz = feet[leg][1] + step.dz
+      const g = groundFn(x + lx * cos + lz * sin, z - lx * sin + lz * cos)
+      footGround[s * feet.length + leg] = g
+      sum += g
+    }
+  }
+  const ground = Math.max(sum / (2 * feet.length + 1), centre - MAX_BELLY_DIP)
+  return stub ? stubStand(ground, groundFn, x, z, sin, cos) : ground
 }
 
 /** Gait phase after moving `dist` in `dt` seconds. */
