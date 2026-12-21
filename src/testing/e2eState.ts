@@ -160,6 +160,16 @@ export function levelTimeStep(delta: number): number {
   return stopStep.step
 }
 
+/**
+ * Seconds a frame of `delta` ages the shot's look (muzzle flash, its light in a dark section, recoil, kill pop): the level's
+ * step while a test steps the level (`timerStep`, the settled stepper), else the frame time. On the frame time a held frame
+ * drew a shot's 0.11 s flash or not by how fast the runner drew the frames before it, and level 7's flicker probe read
+ * 3 spikes locally and 13-19 on CI (#2200).
+ */
+export function feedbackSeconds(delta: number): number {
+  return isE2E && window.__SC_TEST__?.timerStep != null ? levelTimeStep(delta) : delta
+}
+
 /** True while a test holds the level timer (`holdLevelTime`); never in normal play. */
 export function levelTimeHeld(): boolean {
   return isE2E && window.__SC_TEST__?.holdLevelTime === true

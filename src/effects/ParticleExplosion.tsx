@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
-import { e2eDeaths, isE2E } from '@/testing/e2eState'
+import { e2eDeaths, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { setExplosionPool } from './explosionPoolHandle'
 import {
@@ -268,7 +268,7 @@ export default function ParticleExplosionPool() {
 
   useFrame(({ camera }, delta) => {
     const { phase, timeScale } = useGameStore.getState()
-    const dt = phase === 'paused' ? 0 : delta * timeScale
+    const dt = phase === 'paused' ? 0 : feedbackSeconds(delta) * timeScale
     const held = isFeedbackHeld()
     const { slots, sets } = pool
     let dirty = false
