@@ -39,10 +39,11 @@ function stripBlockoutNotes(): Plugin {
   }
 }
 
-// Strips the comments and indentation from the shaders' glsl-tagged source in builds (scripts/glslMinify.mjs): the game's,
-// and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's shader
-// chunks are plain strings: they lose their leading tabs only (#1507), and the programs of materials the game never
-// uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions.
+// Strips the comments and indentation from the shaders' glsl-tagged source in builds, and renames their functions'
+// parameters and locals to one letter, which is what a build's shader errors name (scripts/glslMinify.mjs): the
+// game's, and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's
+// shader chunks are plain strings: they lose their leading tabs only (#1507), and the programs of materials the game
+// never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions.
 function minifyGlslPlugin(): Plugin {
   return {
     name: 'minify-glsl',
