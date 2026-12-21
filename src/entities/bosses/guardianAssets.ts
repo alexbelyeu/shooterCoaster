@@ -167,6 +167,9 @@ const lipBand = (inset: number, thick: number, deep: number, shades?: readonly s
     return block([len + thick * 0.4, thick, deep], [(x0 + x1) / 2 + nx * out, (y0 + y1) / 2 + ny * out, T.mouthZ + deep / 2], [0, 0, Math.atan2(y1 - y0, x1 - x0)], shades, LIP_UNDER)
   })
 
+/** Its fangs, x along the lip, length, root: four upper, then four lower between them. */
+const FANGS = [[48, 24, 9], [82, 32, 11], [118, 58, 15], [152, 22, 10], [64, 26, 10], [100, 34, 11], [136, 50, 14], [166, 16, 8]] as const
+
 /** A fang off the lip at `x`, `length` long, its root `root` wide; `up` for the lower jaw's. */
 const fang = (x: number, length: number, root: number, up: boolean, color: string) => {
   const edge = M.cy + (up ? -1 : 1) * (mawHalfHeight(x) + 6)
@@ -174,18 +177,18 @@ const fang = (x: number, length: number, root: number, up: boolean, color: strin
   return flat(geo, color, [x, edge, LIP_FRONT - 22], [up ? 0.12 : -0.12, 0, 0])
 }
 
-/** A crack: a jagged dark line of `steps` from `at`, drawn on a face looking along +z. */
-const crack = (at: V3, steps: number, heading: number, step = 12) => {
-  const parts: THREE.BufferGeometry[] = []
-  let [x, y] = at
-  for (let k = 0; k < steps; k++) {
-    const a = heading + [-0.45, 0.3, -0.15, 0.5][k % 4]
-    const len = step * (1 + (k % 3) * 0.3)
-    parts.push(flat(new THREE.BoxGeometry(len, 3.5, 1.5), SHADOW, [x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2, at[2]], [0, 0, a]))
+/** A crack across a lip's face at `x`, a jagged dark line out from the opening: up the upper lip, or (`k` odd) down the lower. */
+const crack = (x: number, k: number) => {
+  const dir = k % 2 ? -1 : 1
+  let y = M.cy + dir * (mawHalfHeight(x) + 2)
+  return [-0.45, 0.3, -0.15].map((bend, j) => {
+    const a = dir * Math.PI / 2 + bend
+    const len = 8 + j * 3
+    const part = flat(new THREE.BoxGeometry(len, 3.5, 1.5), SHADOW, [x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2, LIP_FRONT + 0.8], [0, 0, a])
     x += Math.cos(a) * len
     y += Math.sin(a) * len
-  }
-  return parts
+    return part
+  })
 }
 
 /** Where the mouth's funnel narrows into the gullet: the tunnel from here back to the heart. */
@@ -235,16 +238,7 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
   ...lipBand(0, M.lip, M.depth),
   ...lipBand(-M.bead, 11, M.depth + 12, LIP_BEAD),
   // Upper fangs hang between the lower ones; the long ones are its tusks, well clear of the car's way down the middle.
-  ...SIDES.flatMap((side) => [
-    fang(side * 48, 24, 9, false, TOOTH),
-    fang(side * 82, 32, 11, false, TOOTH_STAINED),
-    fang(side * 118, 58, 15, false, TOOTH),
-    fang(side * 152, 22, 10, false, TOOTH_STAINED),
-    fang(side * 64, 26, 10, true, TOOTH_STAINED),
-    fang(side * 100, 34, 11, true, TOOTH),
-    fang(side * 136, 50, 14, true, TOOTH),
-    fang(side * 166, 16, 8, true, TOOTH_STAINED),
-  ]),
+  ...SIDES.flatMap((side) => FANGS.map(([x, length, root], k) => fang(side * x, length, root, k > 3, k % 2 ? TOOTH_STAINED : TOOTH))),
   // Moss on its lips and in the corners of its mouth, creepers hanging off its upper lip.
   ...SIDES.flatMap((side) => [
     mossClump([side * 70, M.cy + M.ry + M.lip + 2, LIP_FRONT - 24], 34),
@@ -253,13 +247,8 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
     vine([side * 132, M.cy + M.ry + 22, LIP_FRONT + 4], 46, side * 0.06),
     vine([side * 178, M.cy + 10, LIP_FRONT - 4], 64, side * 0.1),
   ]),
-  // Cracks across its lips, cheeks and brow.
-  ...[-150, -36, 96].flatMap((x) => crack([x, M.cy + mawHalfHeight(x) + 2, LIP_FRONT + 0.8], 3, Math.PI / 2, 8)),
-  ...[-104, 40, 150].flatMap((x) => crack([x, M.cy - mawHalfHeight(x) - 2, LIP_FRONT + 0.8], 3, -Math.PI / 2, 8)),
-  ...crack([-120, 598, 242.8], 3, -1.3),
-  ...crack([60, 598, 242.8], 3, -1.7),
-  ...crack([150, 664, 190.8], 3, -1.4, 14),
-  ...crack([-160, 520, 190.8], 2, -1.3),
+  // Cracks across its lips.
+  ...[-150, -104, -36, 40, 96, 150].flatMap(crack),
   // Its gullet.
   ...mawFunnel(),
   flat(new THREE.BoxGeometry(2 * (T.halfWidth + TUNNEL_WALL), 10, TUNNEL_LEN), GULLET[0], [0, T.floorY - 5, TUNNEL_MID]),
