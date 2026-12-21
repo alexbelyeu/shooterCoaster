@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEA_DIVE, diveProgress, divingY, fleeSeenAt } from './seaDive.hot'
+import { SEA_DIVE, diveProgress, divingY, fleeSeenAt, swimDepthY } from './seaDive.hot'
 
 const STAY = 5
 
@@ -31,3 +31,20 @@ describe('sea dive (#1059)', () => {
   })
 })
 
+
+describe('swimDepthY (#2171)', () => {
+  it('holds the surface while the rider is above the sea and eases down to its eye in the glass tunnel', () => {
+    expect(swimDepthY(2, 30, 2, 0, 0.1)).toBe(2)
+    const step = swimDepthY(2, -18, 2, 0, 0.1)
+    expect(step).toBeLessThan(2)
+    expect(step).toBeGreaterThan(-18)
+    let y = 2
+    for (let i = 0; i < 60; i++) y = swimDepthY(y, -18, 2, 0, 0.1)
+    expect(y).toBeCloseTo(-18, 0)
+  })
+
+  it('never overshoots on a long frame', () => {
+    expect(swimDepthY(2, -18, 2, 0, 5)).toBe(-18)
+    expect(swimDepthY(-18, 30, 2, 0, 5)).toBe(2)
+  })
+})

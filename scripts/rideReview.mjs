@@ -134,6 +134,7 @@ async function run(browser, url) {
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
         bossAboard: sight.bossAboard,
+        bossCrown: sight.bossCrown == null ? null : Math.round(sight.bossCrown * 100) / 100,
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
@@ -208,7 +209,8 @@ async function run(browser, url) {
       if (sight.ids.includes('dune-slip-crack')) row.slip = { crack: true, shot: fire && t.slipDune() }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
-        const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}` : ''
+        const cropText = row.bossStage === 'active' && row.bossCrown > 1 ? ', CUT OFF at the top' : ''
+        const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}${cropText}` : ''
         const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
         const windText = row.wind ? ` · gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%` : ''
         const gridText = row.grid ? ` · city ${Math.round(row.grid.litShare * 100)}% lit` : ''
@@ -295,6 +297,13 @@ try {
       `longest out of sight ${boss.longestUnframed.seconds.toFixed(1)} s from ${boss.longestUnframed.start.toFixed(1)} s`)
   } else console.log('  boss: never reached its fight')
   if (aim) console.log(`  boss aim: ${bossAimSummary(aim)}`)
+  // #2172: a boss that keeps itself whole in frame says how high its crown stands; any step it is over the top edge is counted.
+  const crowns = r.samples.filter((s) => s.bossStage === 'active' && s.bossCrown != null)
+  if (crowns.length) {
+    const cut = crowns.filter((s) => s.bossCrown > 1)
+    const top = Math.max(...crowns.map((s) => s.bossCrown))
+    console.log(`  boss crown: highest ${top.toFixed(2)} up the frame, cut off ${cut.length} of ${crowns.length} steps${cut.length ? ` (${cut.slice(0, 6).map((s) => `${s.t.toFixed(1)} s`).join(', ')})` : ''}`)
+  }
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
   // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain).

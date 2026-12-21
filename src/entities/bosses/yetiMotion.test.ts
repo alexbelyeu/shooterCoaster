@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { scoreLimits } from '@/levels/scoreLimits'
 import { AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
@@ -9,7 +10,7 @@ import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { inWindow, timeToWindow } from './bossCycle.hot'
 import {
   CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  YETI_LAST_FIST_IN, openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
+  YETI_LAST_FIST_IN, frameCeiling, openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -167,5 +168,28 @@ describe('the opening throw (#1692)', () => {
     }
     expect(inWindow(YETI_ROAR, openingRoarT(roarT + 1 / 60, false))).toBe(true)
     expect(openingRoarT(YETI_ROAR.first + 1, false)).toBe(YETI_ROAR.first + 1)
+  })
+})
+
+describe('frameCeiling (#2172)', () => {
+  const ndcY = (cam: THREE.Camera, x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(cam).y
+
+  it('is the height that projects at the given fraction up the frame, for a level or pitched camera', () => {
+    for (const pitch of [0, 0.15, -0.2]) {
+      const cam = new THREE.PerspectiveCamera(80, 16 / 9, 1, 5000)
+      cam.position.set(30, 100, 40)
+      cam.rotation.set(pitch, 0.3, 0, 'YXZ')
+      cam.updateMatrixWorld()
+      const x = 30 - 1200 * Math.sin(0.3) + 200
+      const z = 40 - 1200 * Math.cos(0.3)
+      const y = frameCeiling(cam.matrixWorldInverse.elements, cam.projectionMatrix.elements, x, z, 0.88)
+      expect(ndcY(cam, x, y, z)).toBeCloseTo(0.88, 6)
+    }
+  })
+
+  it('is Infinity for a point behind the camera', () => {
+    const cam = new THREE.PerspectiveCamera(80, 16 / 9, 1, 5000)
+    cam.updateMatrixWorld()
+    expect(frameCeiling(cam.matrixWorldInverse.elements, cam.projectionMatrix.elements, 0, 500, 0.88)).toBe(Infinity)
   })
 })
