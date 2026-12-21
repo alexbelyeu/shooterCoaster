@@ -19,7 +19,10 @@ const CANVAS = new THREE.Color('#f5e6c8')
 const WOOD = new THREE.Color('#8b5a2b')
 const DARK = new THREE.Color('#3b2618')
 const WHITE = new THREE.Color('#ffffff')
+const GILT = new THREE.Color('#e9b53d')
 const STRIPES = 6
+/** How far wall stripes stand off their wall, against z-fighting. */
+const PROUD = 0.08
 
 /** Box from y0 to y1, centred on (x, z). */
 function box(w: number, y0: number, y1: number, d: number, color: THREE.Color, x = 0, z = 0) {
@@ -44,6 +47,19 @@ function stripedSlope(
   }
 }
 
+/**
+ * Canvas striped in the stall's colour down its back wall (#2208), from y0 to y1: a stall seen from behind is still a
+ * fair booth, not a plain cream box. Three quads, standing PROUD off the wall (the title draws every stall, so no more).
+ */
+function stripedWalls(halfW: number, back: number, y0: number, y1: number, accent: THREE.BufferGeometry[]) {
+  const bz = back - PROUD
+  for (let k = 0; k < STRIPES; k += 2) {
+    const xa = -halfW + (2 * halfW * (k + 0.5)) / STRIPES
+    const xb = xa + (2 * halfW) / STRIPES
+    accent.push(quad([xa, y0, bz], [xb, y0, bz], [xb, y1, bz], [xa, y1, bz], WHITE))
+  }
+}
+
 /** Gable-roofed booth with a striped canvas roof and a serving hatch. */
 function stripedRoofStall(): StallGeometry {
   const neutral = [
@@ -52,6 +68,7 @@ function stripedRoofStall(): StallGeometry {
     box(W - 5, 5, 6, 3.5, WOOD, 0, (D - 2) / 2 + 1.5),
   ]
   const accent: THREE.BufferGeometry[] = []
+  stripedWalls((W - 2) / 2, -(D - 2) / 2, 0, 12, accent)
   const rw = W + 2
   stripedSlope(12, D / 2 + 3, 21, 0, rw, accent, neutral)
   stripedSlope(12, -D / 2 - 1.5, 21, 0, rw, accent, neutral)
@@ -71,6 +88,7 @@ function counterStall(): StallGeometry {
     box(W, 9, 10, 5, WOOD, 0, D / 2 - 3),
   ]
   const accent = [box(W - 4, -SKIRT, 9, 4, WHITE, 0, D / 2 - 3)]
+  stripedWalls(W / 2 - 1, -D / 2, 0, 14, accent)
   const front = D / 2 + 4
   stripedSlope(15, front, 19, -D / 2, W + 2, accent, neutral)
   // Valance
@@ -84,20 +102,30 @@ function counterStall(): StallGeometry {
   return { neutral: mergePainted(neutral), accent: mergePainted(accent) }
 }
 
-/** Kiosk with a framed sign board; its marquee bulbs come from the layout. */
+/**
+ * Kiosk with a framed sign board; its marquee bulbs come from the layout. Behind the board a striped roof slopes down to
+ * the back wall, and the board is painted on its back too, in a gilt frame (#2208): the rider passes many from behind.
+ */
 function signStall(): StallGeometry {
+  const signBottom = SIGN_Y - SIGN_HEIGHT / 2 - 1
+  const ridge = SIGN_Z - 1.5
   const neutral = [
     box(W - 2, -SKIRT, 15, D - 2, CANVAS),
     box(W - 7, 5, 11, 0.6, DARK, 0, (D - 2) / 2),
     box(W - 5, 5, 6, 3.5, WOOD, 0, (D - 2) / 2 + 1.5),
-    box(SIGN_WIDTH + 2, SIGN_Y - SIGN_HEIGHT / 2 - 1, SIGN_Y + SIGN_HEIGHT / 2 + 1, 0.8, WHITE, 0, SIGN_Z - 0.6),
-    box(1, 16.5, SIGN_Y, 1, WOOD, -SIGN_WIDTH / 3, SIGN_Z - 1),
-    box(1, 16.5, SIGN_Y, 1, WOOD, SIGN_WIDTH / 3, SIGN_Z - 1),
+    box(SIGN_WIDTH + 2, signBottom, SIGN_Y + SIGN_HEIGHT / 2 + 1, 0.8, GILT, 0, SIGN_Z - 0.6),
+    box(1, 16.5, signBottom, 1, WOOD, -SIGN_WIDTH / 3, SIGN_Z - 1),
+    box(1, 16.5, signBottom, 1, WOOD, SIGN_WIDTH / 3, SIGN_Z - 1),
   ]
   const accent = [
     box(W, 15, 16.5, D + 2, WHITE),
     box(SIGN_WIDTH, SIGN_Y - SIGN_HEIGHT / 2, SIGN_Y + SIGN_HEIGHT / 2, 1, WHITE, 0, SIGN_Z),
+    box(SIGN_WIDTH - 2, SIGN_Y - SIGN_HEIGHT / 2 + 0.5, SIGN_Y + SIGN_HEIGHT / 2 - 0.5, 0.4, WHITE, 0, SIGN_Z - 1.2),
   ]
+  stripedWalls((W - 2) / 2, -(D - 2) / 2, 0, 14, accent)
+  const back = -D / 2 - 1.5
+  stripedSlope(16.5, back, 19.5, ridge, W + 1, accent, neutral)
+  for (const x of [-(W + 1) / 2, (W + 1) / 2]) neutral.push(tri([x, 16.5, back], [x, 19.5, ridge], [x, 16.5, ridge], CANVAS))
   return { neutral: mergePainted(neutral), accent: mergePainted(accent) }
 }
 
