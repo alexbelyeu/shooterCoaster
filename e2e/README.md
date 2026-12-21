@@ -56,6 +56,15 @@ after Enter it must POST once (level, RES, the shown score, kills, accuracy 0..1
 its frenzy-end rerun is seeded a full board out of reach and must show the board with no rank and no initials entry: the World board (fetched for that level), with nothing submitted;
 `shareText()` must match the share format with the shown score, stars, level name and the `/go/share` link (`share_copy` campaign); a real Share click must open the share menu (#271) with Save image focused and every target in order (Save image, Copy image, Copy link, X, Reddit, Bluesky, Threads, WhatsApp, Facebook, LinkedIn, Email; items 44 px), inside the viewport and covering no other results button, each link carrying its own `utm_campaign=share_<target>`; Copy image must show "Copied!" and put the 1200×630 PNG on the clipboard, Copy link must show "Copied!" and put `shareText()` on the clipboard (both copies read from `.share-anchor`'s `data-answer` and the plate's label in that commit, #2055), ArrowDown must move focus to Copy image, Esc must close the menu with focus back on Share (network links are never clicked), and Save image must download `shootercoaster-<id>-<score>.png` and close the menu. `scoreCard('feed' | 'story')` must draw a 1200×630 and a 1080×1920 PNG (not blank: ≥ 20 KB) named after the level and score. Every page of a local run fails on a request to another origin
 (not with `--url`). `--dist <dir> --base <path>` previews another build folder under a sub-path (`smoke:portal`: the title and level 1's ride, shot and results, what a sub-path and the no-other-origin rule can break; the rest of the game is the same code the site's shards and nightly cover, #486).
+**The first visit** (`firstVisit` on desktop, `mobileFirstVisit` on the phone profile, #2236) times what a stranger waits through: a
+new context (empty storage) opens the site with `countdown=1`, presses PLAY as soon as it takes clicks, sits through the loading
+screen, the intro and Ready / Set / GO, and rides level 1 until the model player (3 hits a second on what is in sight, as in `pacing`)
+has its first kill. `firstVisit.times` in `results.json` holds ms from navigation to `titleMs` (`playReady`), `rideMs` (`firstPlayingFrame`) and `killMs`, `killLevelTime`
+the kill's level time, which a slow runner doesn't stretch, and `startup` every startup mark between; the report prints
+`desktop, from the link: title usable …, ride started …, first kill …`. Shots: `first-kill.png`, `mobile-first-kill.png` (HUD complete, inside the viewport). A stage
+never reached fails by name. Limits come from `budgets.json` `firstVisit` (`{ "desktop": { "titleMs", "rideMs", "killMs" }, "phone": … }`, any subset; only
+the Director sets it); a stage with none is only reported (`e2e/firstVisit.mjs`).
+
 `npm run smoke` also passes `--mobile`:
 an iPhone 13-like touch context (390x844) taps WORLDS (at its centre, `tapCentre`: its pulse never settles, so no Playwright stability wait) and a level (the title music must ramp out from full and be disposed, the level music ramp in), then in portrait and
 again in 844x390 landscape taps the canvas 10x, each tap 15–30 px off an on-screen
@@ -359,7 +368,7 @@ The frames of 100 ms or more stay a trend with no ceiling: the settled stepper d
 
 ## Steps, shards and the time budget (`e2e/shards.mjs`, #353)
 
-Every check above belongs to a named step: `title`, `landing`, `levelSelect`, `daily`, `settings`, `mobile` (the phone
+Every check above belongs to a named step: `title`, `firstVisit` and `mobileFirstVisit` (above), `landing`, `levelSelect`, `daily`, `settings`, `mobile` (the phone
 run's touch play: taps, aim assist, aspect, HUD, audio, up to the Pause tap) and `mobileMenus` (the rest of the phone run on
 the same page: pause card, settings, boss bar, initials entry, results, share, music switches) (no level); `frenzy` (the
 first level's FRENZY kill, leaderboard entry and frenzy-end rerun, inside its ride), `seed`, `quality`, `pause`
@@ -369,11 +378,11 @@ gate, the enemy probe, combat, the level's end), on the ride's own page `tour` (
 `pacing` (every level, a whole run on its own page) and `wave`, `weather`, `bloom`, `boss`, `pickup`, `split`, `audio`, `night` (only on the levels in `e2e/shards.mjs` `STEP_LEVELS`, where each
 check takes its level from; `boss`'s are `e2e/bossChecks.mjs`'s). A step that runs on another's page needs it in the same run (`tour` needs `ride`, `share` and `frenzy` need `ride` and
 `results`, `mobileMenus` needs `mobile`). `--steps ride,boss --levels level2` runs just those. Without `--steps` every
-desktop step runs, plus `mobile` and `mobileMenus` with `--mobile`; `--skip-desktop` leaves `title`, plus the phone run with `--mobile`.
+desktop step runs, plus `mobileFirstVisit`, `mobile` and `mobileMenus` with `--mobile`; `--skip-desktop` leaves `title`, plus the phone run with `--mobile`.
 
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
-job each (`ci.yml` matrix): `ui` (title, landing), `menus` (levelSelect, settings), `level1` (ride, shot, results), `level1-steps`
-(quality, speed, chunkRetry), `level2`…`level5` (ride) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
+job each (`ci.yml` matrix): `ui` (title, landing), `menus` (levelSelect, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
+(quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
 `shards.mjs`: daily, frenzy, seed, pause, countdown, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red

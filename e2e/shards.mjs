@@ -5,7 +5,7 @@
 
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
-export const UI_STEPS = ['title', 'landing', 'levelSelect', 'daily', 'bossRush', 'grandTour', 'settings', 'mobile', 'mobileMenus']
+export const UI_STEPS = ['title', 'firstVisit', 'landing', 'levelSelect', 'daily', 'bossRush', 'grandTour', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
 /** On the run's first level; `frenzy` happens inside its ride and `seed` compares against that ride's spawns. */
 export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry']
 /** `tour`, `shot`, `results`, `share` and `falls` check the ride's own page (`tour` before the ride, the others after its combat). */
@@ -42,7 +42,7 @@ const NEEDS = {
   dark: ['switch'],
 }
 
-const PHONE_STEPS = ['mobile', 'mobileMenus']
+const PHONE_STEPS = ['mobileFirstVisit', 'mobile', 'mobileMenus']
 
 /**
  * The nightly production run of the full smoke, split into parallel jobs (prod-smoke.yml's `nightly-part` matrix, #570):
@@ -81,13 +81,16 @@ export const NIGHTLY_PARTS = {
   slow: { steps: ['ride', 'results'], levels: ['level1', 'level3'], cpuThrottle: 4, gatePrograms: true, gateLongFrames: true, extra: true },
 }
 
-/** One `smoke (<name>)` CI job each (ci.yml matrix, budgets.json `smokeSeconds`); `shot` and `results` don't depend on the level. */
+/**
+ * One `smoke (<name>)` CI job each (ci.yml matrix, budgets.json `smokeSeconds`); `shot` and `results` don't depend on the level.
+ * The first visits (#2236) ride level 1 whatever the shard: `ui` and `mobile` had no room for a minute more.
+ */
 export const SHARDS = {
   ui: { steps: ['title', 'landing'] },
   menus: { steps: ['levelSelect', 'settings'] },
-  level1: { levels: ['level1'], steps: ['ride', 'shot', 'results'] },
+  level1: { levels: ['level1'], steps: ['firstVisit', 'ride', 'shot', 'results'] },
   'level1-steps': { levels: ['level1'], steps: ['quality', 'speed', 'chunkRetry'] },
-  level2: { levels: ['level2'], steps: ['ride'] },
+  level2: { levels: ['level2'], steps: ['ride', 'mobileFirstVisit'] },
   level3: { levels: ['level3'], steps: ['ride'] },
   level4: { levels: ['level4'], steps: ['ride'] },
   level5: { levels: ['level5'], steps: ['ride'] },
