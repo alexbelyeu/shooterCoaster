@@ -8,7 +8,8 @@ import { POND_MAX_RADIUS, arcticSites } from './decorationSites'
 import { roundCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
-import { eulerScaleMatrix, flatOnGround } from '../../shared/yawScaleMatrix'
+import { pose } from '../../shared/paintedParts'
+import { flatOnGround } from '../../shared/yawScaleMatrix'
 
 /** The ice column's base radius (scale 1), which its contact shadow reads too. */
 const COLUMN_BASE_RADIUS = 4
@@ -48,16 +49,16 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
       boulders: sites.boulders.map((p) => {
         const s = 4 + boulderRng() * 12
         boulderSizes.push(s)
-        const tilt = new THREE.Euler(boulderRng() * 0.5, boulderRng() * Math.PI * 2, boulderRng() * 0.5)
-        return eulerScaleMatrix(p.x, p.y + s * 0.3, p.z, tilt, s, s * 0.7, s)
+        const tilt: [number, number, number] = [boulderRng() * 0.5, boulderRng() * Math.PI * 2, boulderRng() * 0.5]
+        return pose([p.x, p.y + s * 0.3, p.z], tilt, [s, s * 0.7, s])
       }),
       columns: sites.columns.map((p, i) => {
         const s = columnScales[i]
-        return eulerScaleMatrix(p.x, p.y + (60 * s) / 2, p.z, new THREE.Euler(), s, s, s)
+        return pose([p.x, p.y + (60 * s) / 2, p.z], [0, 0, 0], [s, s, s])
       }),
       ponds: sites.ponds.map((p) => {
         const s = 15 + pondRng() * (POND_MAX_RADIUS - 15)
-        return eulerScaleMatrix(p.x, p.y + 0.5, p.z, flatOnGround(pondRng() * Math.PI * 2), s, s * (0.6 + pondRng() * 0.4), 1)
+        return pose([p.x, p.y + 0.5, p.z], flatOnGround(pondRng() * Math.PI * 2), [s, s * (0.6 + pondRng() * 0.4), 1])
       }),
       casters: [
         ...sites.boulders.map((p, i) => roundCaster(p.x, p.z, boulderSizes[i] * 0.85, 0.4, 0.8)),
