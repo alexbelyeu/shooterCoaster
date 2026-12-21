@@ -228,16 +228,7 @@ export default function SunMirror({
   }, [])
   useEffect(
     () => () => {
-      assets.frame.dispose()
-      assets.bronze.dispose()
-      assets.face.dispose()
-      assets.faceMaterial.dispose()
-      assets.shaft.dispose()
-      assets.shaftTexture.dispose()
-      assets.shaftMaterial.dispose()
-      assets.glyphs.dispose()
-      assets.glyphTexture.dispose()
-      assets.glyphMaterial.dispose()
+      for (const a of Object.values(assets)) a.dispose()
     },
     [assets],
   )

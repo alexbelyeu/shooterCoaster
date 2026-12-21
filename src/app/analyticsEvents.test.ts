@@ -55,7 +55,7 @@ describe('analyticsEventFor', () => {
   })
 
   it('sends level_complete with the stars the results screen shows', () => {
-    const score = level1.maxScore * 0.64
+    const score = level1.maxScore * 1.6
     expect(analyticsEventFor(snap('playing'), snap('results', { score, timeRemaining: 0 }))).toEqual({
       name: 'level_complete',
       props: { level: 'level1', stars: 2 },

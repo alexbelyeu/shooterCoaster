@@ -151,7 +151,7 @@ jobs:
           retention-days: 14
 
   # Each shard builds the commit itself (~30 s), quicker than waiting on a shared build job; its
-  # smokeSeconds watchdog (3.45x the budget, e2e/shardTime.mjs) stops it inside timeout-minutes.
+  # smokeSeconds watchdog (3.45x the budget, e2e/shardTime.mjs) stops it, or before SC_JOB_DEADLINE if sooner (#2212).
   # The shards the PR needs (scripts/ciPlan.cjs `smokeShards`): a level-local PR runs `ui` and its levels' shards, anything
   # shared every shard (ALL_SHARDS, held to e2e/shards.mjs by e2e/shards.test.ts), as do main and the nightly.
   smoke:
@@ -170,6 +170,10 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.changes.outputs.smoke || '["none"]') }}
     steps:
+      # When timeout-minutes above cancels the job: the smoke's watchdog stops first, so a slow runner's shard
+      # fails with its time result and screenshots instead of a bare cancel (e2e/shardTime.mjs watchdogSeconds, #2212).
+      - run: echo "SC_JOB_DEADLINE=$(( $(date +%s) + 25 * 60 ))" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4

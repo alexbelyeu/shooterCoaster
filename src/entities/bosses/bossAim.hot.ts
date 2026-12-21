@@ -12,6 +12,8 @@ export function flatForward(camera: THREE.Object3D, out: THREE.Vector3): THREE.V
 }
 
 const _fwd = new THREE.Vector3()
+/** The rider's flat look as `aimAtRider` last read it, not eased: unit, y 0. */
+export const riderLook: Readonly<THREE.Vector3> = _fwd
 
 /** Each frame: the camera's position into `cam`, its heading eased through the loops into `aim`, both into `input` for `pickPerch`. */
 export function aimAtRider(camera: THREE.Object3D, cam: THREE.Vector3, aim: { heading: FlatDir; headed: boolean }, input: PerchInput, dt: number): void {

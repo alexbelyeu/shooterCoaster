@@ -181,8 +181,9 @@ describe('fitText', () => {
 describe('scoreCardRun', () => {
   it('reads the level, stars and stats of a campaign run', () => {
     const level = getAllLevels()[0]
-    const run = scoreCardRun({ levelId: level.id, score: level.maxScore + 0.4, bestCombo: 9, hits: 3, shotsFired: 4, mode: { mode: 'campaign' } })
-    expect(run).toMatchObject({ levelName: level.name, biome: level.biome, score: Math.round(level.maxScore), stars: 3, bestCombo: 9, accuracy: '75%', daily: null, worldRank: null })
+    const threeStars = Math.ceil(level.starThresholds[2] * level.maxScore)
+    const run = scoreCardRun({ levelId: level.id, score: threeStars + 0.4, bestCombo: 9, hits: 3, shotsFired: 4, mode: { mode: 'campaign' } })
+    expect(run).toMatchObject({ levelName: level.name, biome: level.biome, score: threeStars, stars: 3, bestCombo: 9, accuracy: '75%', daily: null, worldRank: null })
   })
 
   it('earns the star the shown score earns, as the results screen and its music do, 0.4 under a threshold (#797)', () => {

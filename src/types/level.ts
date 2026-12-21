@@ -382,7 +382,7 @@ export interface LevelConfig {
    */
   ride?: LevelRide
   enemies: EnemyWave[]
-  starThresholds: [number, number, number] // 1-star, 2-star, 3-star percentages
+  starThresholds: [number, number, number] // 1-star, 2-star, 3-star shares of maxScore, combo included (`scoring.ts` `STAR_SHARES`)
   /** Finale: the boss arrives `at` seconds of level time after the start (its tell comes before). Spec in `entities/bosses/bossSpecs.ts`. */
   boss?: { type: BossType; at: number }
   /** Bonus golden balloons (`GOLDEN_BALLOON`), out for the whole ride and outside `maxScore`; none when unset. */
