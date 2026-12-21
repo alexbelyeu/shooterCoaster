@@ -92,14 +92,9 @@ function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS:
 }
 
 /**
- * Its raised fists (where it roars and winds up, the highest it is shot at) at most `top` up the frame (1 is the top edge)
- * and `side` across it from the middle, its fists at rest in sight of the rider's eye (the lowest; wading, #2005), for the
- * camera as it is now: a ridge behind a valley wall, or one up a wall over the rider, is passed over for one in view (#937).
- * Measured at its full size: a ridge is picked and held as before, and it stands smaller there only to keep its crown in the
- * frame (`YETI_FRAME`, #2172); measured at that size, a ridge it shrank on read as lost and it loped off the frame in the turn at 41 s.
- * With `later` (the rider's eye `YETI_ROAM.sightAhead` on down the track), its resting fists must be clear of the snow from
- * there too: in level 4's turn at 41 s a ridge in sight as it was picked went behind the valley wall as the car came round (#2179).
- * Each resting fist is judged at `scale` (#2192): `live` names the fists that count, and `all` wants every one clear, else any.
+ * Whether its raised fists stand at most `top` up the frame (1 is the top edge) and `side` across it, with its resting fists in sight.
+ * `later` (the rider's eye `YETI_ROAM.sightAhead` on) must see the resting fists too, so a ridge isn't lost round the turn (#2179).
+ * `live` masks the fists that count; `all` wants every one clear of the snow, else any (#2192).
  */
 function inFrame(
   camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, cap: number, top: number, side: number, nearer = 0, later: Point3 | null = null,
@@ -249,10 +244,8 @@ export default function Yeti(props: BossProps) {
     }
 
     /**
-     * `repick` moves `perch` to a clear ridge ahead; `lead` lays its slots ahead of the turn the rider is in (`leadLook`,
-     * from the eased heading before this frame's aim), for the rise: level 4's Yeti rises as the helix lets out, and a ridge
-     * picked on the look as it was then left the frame as the car came round, so it was lost and loped its first two
-     * seconds (#937). Not for a lope: once the helix is behind, the eased heading's lag points at the turn just made.
+     * `repick` moves `perch` to a clear ridge ahead; `lead` lays its slots ahead of the turn the rider is in, for the rise only:
+     * past the helix, the eased heading's lag points at the turn just made (#937).
      */
     const aim = (dt: number, repick: boolean, lead = false) => {
       const lagX = look.heading.x

@@ -1,8 +1,6 @@
 /**
- * Build-time names for what chunks share (`vite.config.ts`, #2222). Rollup already gives every binding that crosses
- * chunks a one- or two-letter name, then terser picks each chunk's local name on its own, so the lists at a chunk's ends
- * read `import{de as a,a0 as i}`: pairs of random letters gzip can't fold. Naming the local binding after the shared one
- * leaves `import{de,a0}`.
+ * Build-time names for what chunks share (`vite.config.ts`, #2222): terser names each chunk's locals on its own, so import
+ * lists read `import{de as a,a0 as i}`, letter pairs gzip can't fold; named after the shared binding they are `import{de,a0}`.
  */
 const SHORT = /^(?!do$|if$|in$)[A-Za-z_$][\w$]?$/
 
