@@ -248,16 +248,13 @@ issue contract in PROTOCOL.md, with the milestone set. Items filed as issues are
 repeated here. Rewritten 2026-12-21: the last list's "Night Rides for levels 8 and 9" had already shipped (#1298).
 While builders keep one open PR per level (decision 2026-12-07), prefer items that touch no level's own files.
 
-1. **The prize booth** (M5) — the fair's prize shelf on the level select: every star and Hidden Gold won hangs a prize
-   (a plush, a goldfish bag, a pennant) drawn in `src/ui/Fair.tsx`'s style (`docs/art/PERSONALITY.md`); a reason to
-   go back for the next star. Local storage only, no new network calls.
-2. **First-visit flow timed in the smoke** (M5) — link → title → first kill on desktop and phone as a measured step
+1. **First-visit flow timed in the smoke** (M5) — link → title → first kill on desktop and phone as a measured step
    with a budget in `budgets.json` (Director sets the number), and a report line; the first 30 seconds criterion's gate.
-3. **A level-select card that sells each world** (M5) — the card shows the world's own 10 s frame (pre-rendered at
+2. **A level-select card that sells each world** (M5) — the card shows the world's own 10 s frame (pre-rendered at
    build time like the poster, #376) and its best stars, so a stranger picks by the look.
-4. **Results that celebrate** (M5) — a new best, a first star and a first 3★ each get their own moment on the results
+3. **Results that celebrate** (M5) — a new best, a first star and a first 3★ each get their own moment on the results
    screen (fanfare from the world's cue set, the prize from item 1), within the results' reveal timing (#2062).
-5. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
+4. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
    hold 250 draws by batching alone.
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,

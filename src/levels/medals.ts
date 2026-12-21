@@ -60,8 +60,10 @@ export const NO_RUN: MedalRun = {
 }
 
 const medal = (id: string, name: string, line: string, feat: Feat): Medal => ({ id, name, line, feat })
+/** The id of every world's fourth medal, its Hidden Gold (#1304). */
+export const HIDDEN_GOLD_ID = 'hiddenGold'
 /** Every world's fourth medal (#1304): its line names the world, never where on the ride the target is. */
-const hiddenGold = (line: string): Medal => medal('hiddenGold', 'Hidden Gold', line, { kind: 'goldenTarget' })
+const hiddenGold = (line: string): Medal => medal(HIDDEN_GOLD_ID, 'Hidden Gold', line, { kind: 'goldenTarget' })
 
 export const LEVEL_MEDALS: Readonly<Record<string, readonly [Medal, Medal, Medal, Medal]>> = {
   level1: [
