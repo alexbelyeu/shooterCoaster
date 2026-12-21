@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
-import { islandGeometry, islandMaterial } from '@/levels/environments/biomes/sky/skyGeometry'
+import { between, islandGeometry, islandMaterial } from '@/levels/environments/biomes/sky/skyGeometry'
 import { ROC_LAYOUT } from './bossSpecs'
 import { ROC_CARRY } from './stormRocMotion.hot'
 
@@ -25,20 +25,10 @@ const IRON = '#34343e'
 const GLOW = '#dff8ff'
 
 type V3 = [number, number, number]
-const _a = new THREE.Vector3()
-const _b = new THREE.Vector3()
-const _q = new THREE.Quaternion()
-const _up = new THREE.Vector3(0, 1, 0)
-const _one = new THREE.Vector3(1, 1, 1)
-
 /** A box `thick` square from `a` to `b`, in `color`. */
 function beam(a: V3, b: V3, thick: number, color: THREE.ColorRepresentation, deep = thick): THREE.BufferGeometry {
-  _a.set(...a)
-  _b.set(...b).sub(_a)
-  const len = _b.length()
-  _q.setFromUnitVectors(_up, _b.divideScalar(len))
-  const m = new THREE.Matrix4().compose(_a.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), _q, _one)
-  return paintedAt(new THREE.BoxGeometry(thick, len, deep), color, m)
+  const { length, matrix } = between(new THREE.Vector3(...a), new THREE.Vector3(...b))
+  return paintedAt(new THREE.BoxGeometry(thick, length, deep), color, matrix)
 }
 
 /** Alternate `stripes` red and cream panels across a sail `wide`, by a triangle's place along it. */
@@ -62,8 +52,8 @@ function boxCell(c: V3, hx: number, hz: number, bands: readonly (readonly [numbe
     const y = cy + (y0 + y1) / 2
     for (const s of [-1, 1]) {
       // Front and back, then the sides: between the longerons, so no face lies on another.
-      parts.push(paintedAt(new THREE.BoxGeometry(2 * hx - spar, h, 4, stripes, 1, 1), striped(2 * hx - spar, stripes), new THREE.Matrix4().makeTranslation(cx, y, cz + s * hz)))
-      parts.push(paintedAt(new THREE.BoxGeometry(4, h, 2 * hz - spar, 1, 1, stripes), (_x, _y, z) => striped(2 * hz - spar, stripes)(z), new THREE.Matrix4().makeTranslation(cx + s * hx, y, cz)))
+      parts.push(paintedAt(new THREE.BoxGeometry(2 * hx - spar, h, 4, stripes, 1, 1), striped(2 * hx - spar, stripes), pose([cx, y, cz + s * hz])))
+      parts.push(paintedAt(new THREE.BoxGeometry(4, h, 2 * hz - spar, 1, 1, stripes), (_x, _y, z) => striped(2 * hz - spar, stripes)(z), pose([cx + s * hx, y, cz])))
     }
     for (const ry of [y0, y1]) {
       for (const s of [-1, 1]) {
@@ -75,25 +65,22 @@ function boxCell(c: V3, hx: number, hz: number, bands: readonly (readonly [numbe
   return parts
 }
 
+/** `k` steps of `step` on from `a`. */
+const stepped = (a: V3, step: V3, k: number): V3 => [a[0] + step[0] * k, a[1] + step[1] * k, a[2] + step[2] * k]
+
 /** A chain of `links` iron links from `a` towards `b`, each turned a quarter from the last. */
 function chain(a: V3, b: V3, links: number, wide = 9): THREE.BufferGeometry[] {
-  const parts: THREE.BufferGeometry[] = []
-  for (let i = 0; i < links; i++) {
-    const s0 = i / links
-    const s1 = (i + 1.15) / links
-    const p = (s: number): V3 => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s]
-    parts.push(beam(p(s0), p(Math.min(s1, 1)), i % 2 ? wide : 3, IRON, i % 2 ? 3 : wide))
-  }
-  return parts
+  const step: V3 = [(b[0] - a[0]) / links, (b[1] - a[1]) / links, (b[2] - a[2]) / links]
+  return Array.from({ length: links }, (_, i) =>
+    beam(stepped(a, step, i), stepped(a, step, Math.min(i + 1.15, links)), i % 2 ? wide : 3, IRON, i % 2 ? 3 : wide))
 }
 
 /** A kite tail of `bows` red and cream bow ties on a cord from `a`, streaming by `step` each. */
 function tail(a: V3, step: V3, bows: number): THREE.BufferGeometry[] {
-  const at = (k: number): V3 => [a[0] + step[0] * k, a[1] + step[1] * k, a[2] + step[2] * k]
-  const parts: THREE.BufferGeometry[] = [beam(a, at(bows), 2.5, CREAM)]
+  const parts: THREE.BufferGeometry[] = [beam(a, stepped(a, step, bows), 2.5, CREAM)]
   for (let k = 1; k <= bows; k++) {
-    const c = k % 2 ? RED : CREAM
-    for (const s of [-1, 1]) parts.push(painted(new THREE.ConeGeometry(11, 22, 3).scale(1, 1, 0.3), c, [at(k)[0] + s * 11, at(k)[1], at(k)[2]], [0, 0, s * Math.PI / 2]))
+    const [x, y, z] = stepped(a, step, k)
+    for (const s of [-1, 1]) parts.push(painted(new THREE.ConeGeometry(11, 22, 3).scale(1, 1, 0.3), k % 2 ? RED : CREAM, [x + s * 11, y, z], [0, 0, s * Math.PI / 2]))
   }
   return parts
 }
@@ -117,7 +104,7 @@ function flag(at: V3, tall: number): THREE.BufferGeometry[] {
   const top: V3 = [at[0], at[1] + tall, at[2]]
   return [
     beam(at, top, 5, TIMBER),
-    paintedAt(new THREE.ConeGeometry(34, 130, 3).scale(0.12, 1, 1), (_x, y) => (y > 20 ? YELLOW : NAVY), new THREE.Matrix4().compose(_a.set(at[0], top[1] - 32, at[2] - 65), _q.setFromAxisAngle(_b.set(1, 0, 0), -Math.PI / 2), _one)),
+    paintedAt(new THREE.ConeGeometry(34, 130, 3).scale(0.12, 1, 1), (_x, y) => (y > 20 ? YELLOW : NAVY), pose([at[0], top[1] - 32, at[2] - 65], [-Math.PI / 2, 0, 0])),
   ]
 }
 
@@ -167,11 +154,9 @@ const WING_STRIPS = 6
  * left wing is this mirrored.
  */
 export const ROC_WING_GEO = sunShaded(mergePainted([
-  beam([0, sparY(0), 0], [WING_OUT, sparY(WING_OUT), 0], 13, TIMBER),
-  beam([0, -sparY(0), 0], [WING_OUT, -sparY(WING_OUT), 0], 13, TIMBER),
+  ...[1, -1].map((s) => beam([0, s * sparY(0), 0], [WING_OUT, s * sparY(WING_OUT), 0], 13, TIMBER)),
   beam([0, 0, 0], [WING_OUT, 0, 0], 10, TIMBER_LIGHT),
-  beam([0, sparY(0), -8], [WING_OUT, -sparY(WING_OUT), -8], 8, TIMBER),
-  beam([0, -sparY(0), -8], [WING_OUT, sparY(WING_OUT), -8], 8, TIMBER),
+  ...[1, -1].map((s) => beam([0, s * sparY(0), -8], [WING_OUT, -s * sparY(WING_OUT), -8], 8, TIMBER)),
   ...Array.from({ length: WING_STRIPS }, (_, i) => {
     const w = WING_OUT / WING_STRIPS
     const x = w * (i + 0.5)

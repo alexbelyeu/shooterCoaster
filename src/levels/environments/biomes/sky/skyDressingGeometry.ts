@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { mergePainted, painted, paintedAt, pose, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { ISLAND_COLORS } from './config'
-import { airshipGeometry } from './skyGeometry'
+import { airshipGeometry, between } from './skyGeometry'
 import { PROP, type Prop, type PropKind, type Rope, type SkyDressing } from './skyDressing'
 
 // Sky Harbour's island dressing (#1754): each prop kind built once per colourway at scale 1, copied to every place
@@ -155,61 +155,49 @@ function mast(): THREE.BufferGeometry[] {
   ]
 }
 
-/** A turf-topped prism of stone in bands, unit radius, its top at y 0, 1 deep (scaled to its terrace). */
-function terrace(): THREE.BufferGeometry[] {
-  const turf = ISLAND_COLORS.turf
-  const band = (_x: number, y: number) => (y > -0.01 ? turf : Math.floor(-y * 3) % 2 ? '#9a7f6e' : ISLAND_COLORS.stone)
-  return [paintedAt(new THREE.CylinderGeometry(1, 1.04, 1, 9, 1).translate(0, -0.5, 0), band, pose([0, 0, 0]))]
-}
+/** A prism 1 deep, its top (radius `rTop`) at y 0 and painted `top`, its foot `rFoot` across, scaled to its terrace, crag or pond. */
+const plinth = (rTop: number, rFoot: number, sides: number, rings: number, top: string | number, stone: (y: number) => THREE.ColorRepresentation) =>
+  [paintedAt(new THREE.CylinderGeometry(rTop, rFoot, 1, sides, rings).translate(0, -0.5, 0), (_x, y) => (y > -0.01 ? top : stone(y)), pose([0, 0, 0]))]
 
-/** A crag of rough stone, mossy on top, unit radius at its foot, its top at y 0, 1 deep. */
-function crag(stone: THREE.ColorRepresentation): THREE.BufferGeometry[] {
-  return [paintedAt(new THREE.CylinderGeometry(0.55, 1, 1, 6, 2).translate(0, -0.5, 0), (_x, y) => (y > -0.01 ? '#7a9a4a' : stone), pose([0, 0, 0]))]
-}
-
-/** A pond in a stone basin, unit radius, its water at y 0. */
-function pond(): THREE.BufferGeometry[] {
-  return [paintedAt(new THREE.CylinderGeometry(1, 1.06, 1, 18, 1).translate(0, -0.5, 0), (_x, y) => (y > -0.01 ? '#5fa8c8' : '#a8977f'), pose([0, 0, 0]))]
-}
+/** Turf on stone in bands. */
+const terrace = () => plinth(1, 1.04, 9, 1, ISLAND_COLORS.turf, (y) => (Math.floor(-y * 3) % 2 ? '#9a7f6e' : ISLAND_COLORS.stone))
+/** Rough stone, mossy on top. */
+const crag = (stone: THREE.ColorRepresentation) => plinth(0.55, 1, 6, 2, '#7a9a4a', () => stone)
+/** Water in a stone basin. */
+const pond = () => plinth(1, 1.06, 18, 1, '#5fa8c8', () => '#a8977f')
 
 /** A root (or vine) hanging 1 down from its top at the origin. */
 const root = (color: string) => [painted(new THREE.ConeGeometry(0.04, 1, 4, 1, true).rotateX(Math.PI).translate(0, -0.5, 0), color)]
 
 /** Each kind's colourways, built once (a prop's `variant` picks one, wrapping). */
 function templates(): Record<PropKind, THREE.BufferGeometry[]> {
-  const one = (parts: THREE.BufferGeometry[]) => mergePainted(parts)
   return {
-    cottage: [['#f2e6cf', '#c8352e'], ['#e8c9a0', '#3d6e8f'], ['#d7e3e8', '#7a4e33']].map(([w, r]) => one(cottage(w, r))),
-    warehouse: [['#a8573f', '#5a525e'], ['#8b6b4a', '#8a4b33']].map(([w, r]) => one(warehouse(w, r))),
-    customs: [one(customs())],
-    tree: ['#4f8a3a', '#6aa84f', '#e39bb0'].map((c) => one(tree(c))),
-    pine: ['#2f6b3f', '#3e7d4a'].map((c) => one(pine(c))),
-    lamp: [one(lamp())],
-    crates: ['#a87c4f', '#8f6a40'].map((c) => one(crates(c))),
-    dock: [one(dock())],
-    crane: [one(crane())],
-    mast: [one(mast())],
+    cottage: [['#f2e6cf', '#c8352e'], ['#e8c9a0', '#3d6e8f'], ['#d7e3e8', '#7a4e33']].map(([w, r]) => mergePainted(cottage(w, r))),
+    warehouse: [['#a8573f', '#5a525e'], ['#8b6b4a', '#8a4b33']].map(([w, r]) => mergePainted(warehouse(w, r))),
+    customs: [mergePainted(customs())],
+    tree: ['#4f8a3a', '#6aa84f', '#e39bb0'].map((c) => mergePainted(tree(c))),
+    pine: ['#2f6b3f', '#3e7d4a'].map((c) => mergePainted(pine(c))),
+    lamp: [mergePainted(lamp())],
+    crates: ['#a87c4f', '#8f6a40'].map((c) => mergePainted(crates(c))),
+    dock: [mergePainted(dock())],
+    crane: [mergePainted(crane())],
+    mast: [mergePainted(mast())],
     airship: [airshipGeometry(true)],
-    terrace: [one(terrace())],
-    crag: [ISLAND_COLORS.stone, '#9c8070'].map((c) => one(crag(c))),
-    pond: [one(pond())],
-    root: ['#5a4230', '#4f8a3a'].map((c) => one(root(c))),
+    terrace: [mergePainted(terrace())],
+    crag: [ISLAND_COLORS.stone, '#9c8070'].map((c) => mergePainted(crag(c))),
+    pond: [mergePainted(pond())],
+    root: ['#5a4230', '#4f8a3a'].map((c) => mergePainted(root(c))),
   }
 }
 
 /** Kinds sized by radius and height (x and z by `scale`, y by their height), not uniformly. */
 const STRETCHED: Partial<Record<PropKind, number>> = { terrace: 3, crag: 4, pond: 1 }
 
-const UP = new THREE.Vector3(0, 1, 0)
-
 function propMatrix(p: Prop, out: THREE.Matrix4): THREE.Matrix4 {
+  // A stretched one's top at its height, its foot `sink` into the ground under it
   const sink = STRETCHED[p.kind]
-  if (sink !== undefined) {
-    // Its top at its height, its foot `sink` into the ground under it
-    return pose([p.x, p.y + p.height, p.z], [0, p.yaw, 0], [p.scale, p.height + sink, p.scale], out)
-  }
-  if (p.kind === 'root') return pose([p.x, p.y, p.z], [0, p.yaw, 0], [p.height, p.height, p.height], out)
-  return pose([p.x, p.y, p.z], [0, p.yaw, 0], [p.scale, p.scale, p.scale], out)
+  const across = p.kind === 'root' ? p.height : p.scale
+  return pose([p.x, sink ? p.y + p.height : p.y, p.z], [0, p.yaw, 0], [across, sink ? p.height + sink : across, across], out)
 }
 
 const PENNANTS = ['#c8352e', '#f2b33d', '#f6f1e6', '#3d6e8f']
@@ -222,12 +210,9 @@ function ropeParts(r: Rope): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = []
   const runs = 3
   for (let k = 0; k < runs; k++) {
-    const p = point(k / runs)
-    const q = point((k + 1) / runs)
-    const dir = q.clone().sub(p)
-    const g = new THREE.CylinderGeometry(0.5, 0.5, dir.length(), 3, 1, true)
-    const m = new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize()), new THREE.Vector3(1, 1, 1))
-    parts.push(paintedAt(g, '#3b2f28', m))
+    const { length, matrix } = between(point(k / runs), point((k + 1) / runs))
+    const g = new THREE.CylinderGeometry(0.5, 0.5, length, 3, 1, true)
+    parts.push(paintedAt(g, '#3b2f28', matrix))
   }
   if (r.pennants) {
     const n = Math.floor(a.distanceTo(b) / 9)
