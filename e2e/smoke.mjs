@@ -487,7 +487,7 @@ async function runReport(page, id, vp) {
  * (its enemy type's style, not the default fireball) must be live in the shot.
  * `shot`, `results` and `share` run the steps of those names on this page (#372).
  */
-async function playLevel(page, id, { frenzy = false, leaderboard = false, online = null, shot: freshShot = false, results: resultsScreen = false, share = false } = {}) {
+async function playLevel(page, id, { frenzy = false, leaderboard = false, online = null, shot: freshShot = false, results: resultsScreen = false, share = false, falls: fallsStep = false } = {}) {
   const problems = []
   // Hold the level timer for every check below (the game clock still runs): however long they take on a slow runner,
   // the run can't time out and no wave or boss comes due under them. Released in the turn that ends the level.
@@ -622,8 +622,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
 
   const photo = await ridePhotoProblems(page, id)
   problems.push(...photo.problems)
-  const falls = await fallsShot(page, id)
-  problems.push(...falls.problems)
+  if (fallsStep) problems.push(...(await fallsShot(page, id)).problems)
   // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
@@ -6296,7 +6295,7 @@ async function run() {
     const roost = await roostCheck(page, id)
     problems.push(...roost.problems)
     stats.roost = roost.result
-    const play = await playLevel(page, id, { frenzy, leaderboard: frenzy, online, shot: has('shot'), results: has('results'), share: has('share') })
+    const play = await playLevel(page, id, { frenzy, leaderboard: frenzy, online, shot: has('shot'), results: has('results'), share: has('share'), falls: has('falls') })
       .finally(() => page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false }).catch(() => {}))
     problems.push(...play.problems)
     const shaders = await programsAfterWarmup(page)
