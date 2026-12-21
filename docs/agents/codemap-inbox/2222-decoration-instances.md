@@ -1,0 +1,2 @@
+- `src/levels/environments/`: the volcanic, arctic and desert `Decorations.tsx` build each scatter layer's matrices in a memo and mount them through `shared/StaticInstances.tsx`; `shared/yawScaleMatrix.ts` also holds `eulerScaleMatrix` (position, Euler, per-axis scale) and `flatOnGround(yaw)` for discs lying on the ground.
+- `src/levels/environments/`: gym `blockout.ts`'s `BLOCKOUT_BOXES` is read only by tests and marked `/* @__PURE__ */`, so builds drop it (and `treeSolidBoxes`) from the gym chunk.
