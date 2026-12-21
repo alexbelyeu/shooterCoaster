@@ -262,7 +262,7 @@ export function treeSolidBoxes(t: PieceOf<'tree'>): OrientedBox[] {
 }
 
 /** Every piece's solid volume, the Tree's with its gap and caves open: what the ride keeps clear of. */
-export const BLOCKOUT_BOXES: readonly OrientedBox[] = PIECES.flatMap((p) => (p.kind === 'tree' ? treeSolidBoxes(p) : pieceBoxes(p)))
+export const BLOCKOUT_BOXES: readonly OrientedBox[] = /* @__PURE__ */ PIECES.flatMap((p) => (p.kind === 'tree' ? treeSolidBoxes(p) : pieceBoxes(p)))
 
 // ---- Named anchors: what the track, spawns and the boss are built round. ----
 
