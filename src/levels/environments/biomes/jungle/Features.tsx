@@ -140,11 +140,12 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
   useContactShadows(useMemo(() => [roundCaster(TEMPLE.x, TEMPLE.z, TEMPLE.base * 1.3, 0.5)], []))
 
   useFrame(({ clock, camera }) => {
-    sheetMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
+    const t = sceneSeconds(clock.elapsedTime)
+    sheetMat.uniforms.uTime.value = t
     sheetMat.uniforms.uRider.value.copy(camera.position)
     const sluice = mountedSluice.state
     sheetMat.uniforms.uDry.value = sluice ? dryFront(sluice, levelSeconds()) : 0
-    mistMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
+    mistMat.uniforms.uTime.value = t
   })
 
   useEffect(
