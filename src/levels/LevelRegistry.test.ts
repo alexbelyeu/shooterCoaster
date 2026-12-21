@@ -13,7 +13,7 @@ import { BALLOON_SPLIT } from './balloonSplit'
 import { belayMaxBonus } from '@/combat/belay'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import { jellyChargeBonus } from './jellyCharge'
-import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
+import { ENEMY_PLACEMENT, wakesAllowed } from '@/entities/spawning/enemyPlacement'
 import { shippedLevels } from './shippedLevels'
 import { thunderheadBonus } from '@/entities/enemies/puffMerge'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -144,6 +144,14 @@ describe('LevelRegistry', () => {
       for (const fight of level.enemies.filter((w) => inFight(level, w))) expect(Number.isInteger(fight.spawnDelay) && fight.spawnDelay! < RUN_SECONDS).toBe(true)
     },
   )
+
+  it('a wall enemy (a climber, a swarm) has no formation: `EnemySpawner` scatters it on the walls whatever the wave says', () => {
+    for (const level of levels) {
+      for (const w of level.enemies) {
+        if (ENEMY_PLACEMENT[w.type].surface === 'wall') expect(w.formation ?? 'scatter', `${level.id} ${w.type}`).toBe('scatter')
+      }
+    }
+  })
 
   it('only formation waves are drawn at a scale, and only the Medusa stare rats (#1904)', () => {
     const scaled = levels.flatMap((l) => l.enemies.filter((w) => w.scale !== undefined).map((w) => ({ level: l.id, w })))

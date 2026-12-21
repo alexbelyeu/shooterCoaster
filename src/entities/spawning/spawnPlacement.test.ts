@@ -677,6 +677,27 @@ describe('placeWallSwarm (#516)', () => {
     expect(placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls: [wallAt('ahead', 400)], slots, ride: STILL }).every((p) => !p.after)).toBe(true)
   })
 
+  it("lands level 6's lanternflies' lead groups whole (#2127): the scouts at once, the swarm's first two six strong before the rest come three or four at a time", () => {
+    const { level, table: gym, rideFor } = world(shippedLevels().find((l) => l.id === 'level6')!)
+    const [scouts, swarm] = level.enemies.filter((w) => w.type === 'lanternfly')
+    expect(swarm.waveLabel).toBe('Lanternflies!')
+    const sizes = (wave: EnemyWave) => {
+      const placed = placeWallSwarm({ table: gym, riderIndex: 0, type: wave.type, walls: level.walls!, slots: swarmSlots(wave.count, createRng(3)), ride: rideFor(wave), lead: wave.swarmLead })
+      const by = new Map<number, number>()
+      for (const p of placed) by.set(p.after ?? 0, (by.get(p.after ?? 0) ?? 0) + 1)
+      return [...by.values()]
+    }
+    const scoutSizes = sizes(scouts)
+    expect(scoutSizes[0]).toBe(scouts.swarmLead![0])
+    const swarmSizes = sizes(swarm)
+    expect([swarmSizes[0], swarmSizes[0] + swarmSizes[1]]).toEqual(swarm.swarmLead)
+    for (const n of swarmSizes.slice(2)) expect(n === 3 || n === 4).toBe(true)
+    expect(swarmSizes.reduce((a, b) => a + b, 0)).toBe(swarm.count)
+    // Without a lead the members split evenly, as before.
+    const even = placeWallSwarm({ table: gym, riderIndex: 0, type: swarm.type, walls: level.walls!, slots: swarmSlots(swarm.count, createRng(3)), ride: rideFor(swarm) })
+    expect(new Set(even.map((p) => p.after ?? 0)).size).toBe(14)
+  })
+
   it("keeps a swarm seen from a dark section on its walls (#1238): level 8's passage spiders, not a ruin past the temple's stone", () => {
     const { level, table: jungle, rideFor } = world(shippedLevels().find((l) => l.id === 'level8')!)
     const profile = rideProfile(jungle, rideModel(level.track, jungle), RUN_SECONDS)
