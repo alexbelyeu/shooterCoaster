@@ -12,7 +12,7 @@ describe('Charge the Jelly (#1374)', () => {
     const j = createJellyCharge()
     expect([chargeJelly(j, 1), chargeJelly(j, 1.3), chargeJelly(j, 1.6)]).toEqual(['charged', 'charged', 'popped'])
     expect(j.charge).toBe(FULL_CHARGE)
-    expect(jellyWorth(base, j.charge)).toBe(72)
+    expect(jellyWorth(base, j.charge)).toBe(base * 4)
   })
 
   it('dives a charged jelly a second after its last hit with no next one; an uncharged one is left to its sea dive', () => {
