@@ -126,9 +126,9 @@ function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
  * of the cloud sea ahead on its anchor chains and rides the storm in the rider's frame, its sails shuddering in the gusts,
  * diving at the car after a lightning flash, throwing ball lightning from its storm core. Shoot the storm lanterns on its
  * wing sails, lit only while its sails hold steady. Then its crane claws carry rocks (#1402): it tears one off the islands
- * below, hangs over the track ahead with it, its core open only while the claws are full, and drops it on the rails: shoot
- * it apart as it falls or it smashes onto the track ahead. Struck down, it lets go, its wing sails fold and it falls into
- * the clouds.
+ * below, hangs over the track ahead with it and drops it on the rails: shoot it apart as it falls or it smashes onto the
+ * track ahead. Its core is open all through, but while the rock falls. Struck down, it lets go, its wing sails fold and it
+ * falls into the clouds.
  */
 export default function StormRoc(props: BossProps) {
   const { id, active, groundFn, track } = props
@@ -308,8 +308,8 @@ export default function StormRoc(props: BossProps) {
       diveAt(_dive, fighting && wings ? age : -1)
       carryAt(_carry, fighting && !wings ? age - sim.wingsAt : -1)
       rocPose(_pose, age, _dive, sinceDefeat)
-      // It fights back (#1059): its lanterns shut while its sails shudder, then its core but while a rock is in its claws.
-      const shut = fighting && (wings ? gemsShut(age) : !chestOpen(_carry))
+      // It fights back (#1059): its lanterns shut while its sails shudder, then its core while the rock it let go falls.
+      const shut = fighting && (wings ? gemsShut(age) : !chestOpen(_carry, sim.rock.held || sim.rock.falling))
       for (const w of STORM_ROC.weakPoints) retract(w.id, shut)
 
       const slope = lookSlope(camera.getWorldDirection(_fwd))
