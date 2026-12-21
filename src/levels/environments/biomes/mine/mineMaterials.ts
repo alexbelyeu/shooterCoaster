@@ -57,14 +57,22 @@ float shiftGlow(float c) {
 `
 
 /**
- * The timbers, rails and ore (#2173): lit like any prop, and glowing half their own instance colour too, which carries the
- * lanterns' baked light (`timberLight`), so a post by a lantern reads warm in the dark and none goes black against the rock.
+ * How much of its own colour a timber glows. At half, the drift's posts the car brushes past at the frame's edge read the
+ * navy of the cave behind them, so a post every other flicker step lit the band and went (level 10's pacing step, #2195);
+ * at this they stand clear of it.
+ */
+const TIMBER_GLOW = 0.65
+
+/**
+ * The timbers, rails and ore (#2173): lit like any prop, and glowing `TIMBER_GLOW` of their own instance colour too, which
+ * carries the lanterns' baked light (`timberLight`), so a post by a lantern reads warm in the dark and none goes black
+ * against the rock.
  */
 export function timberMaterial(): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true })
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = after(shader.fragmentShader, '#include <emissivemap_fragment>', /* glsl */ `#ifdef USE_COLOR
-totalEmissiveRadiance += vColor.rgb * 0.5;
+totalEmissiveRadiance += vColor.rgb * ${TIMBER_GLOW.toFixed(2)};
 #endif`)
   }
   material.customProgramCacheKey = () => 'mine-timber'

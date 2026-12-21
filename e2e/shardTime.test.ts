@@ -128,9 +128,12 @@ describe('a runner read by its build and wall time scaled past the render (#1935
     expect(wallSlowness(1.66)).toBe(MAX_RUNNER_SLOWNESS)
   })
 
+  // level7's smokeSeconds when #1934 ran (re-baselined to 390 on 21 Dec, #2198): these cases pin that run.
+  const LEVEL7_BUDGET_1934 = 210
+
   it('warns on #1934 (level7 8.9 min, ride 1493 ms/frame on a 900 normal, built in 49 s), with every check green', () => {
     const level7 = (buildSeconds: number | null) => judgeShardTime({
-      shard: 'level7', seconds: 537, budget: budgets.smokeSeconds.level7, msPerFrame: 1493,
+      shard: 'level7', seconds: 537, budget: LEVEL7_BUDGET_1934, msPerFrame: 1493,
       normalMsPerFrame: budgets.smokeRideMsPerFrame.level7, enforced: true, buildSeconds,
     })
     expect(level7(49)).toMatchObject({
@@ -153,7 +156,7 @@ describe('a runner read by its build and wall time scaled past the render (#1935
 
   it('still fails a shard that is slow on a normal-speed runner past FAIL_FACTOR times its budget', () => {
     const level7 = judgeShardTime({
-      shard: 'level7', seconds: budgets.smokeSeconds.level7 * FAIL_FACTOR + 1, budget: budgets.smokeSeconds.level7,
+      shard: 'level7', seconds: LEVEL7_BUDGET_1934 * FAIL_FACTOR + 1, budget: LEVEL7_BUDGET_1934,
       msPerFrame: budgets.smokeRideMsPerFrame.level7, normalMsPerFrame: budgets.smokeRideMsPerFrame.level7, enforced: true, buildSeconds: NORMAL_BUILD_SECONDS,
     })
     expect(level7).toMatchObject({ ok: false, level: 'error', slowness: 1, text: 'level7 shard took 5.3 min, budget 3.5, fails past 5.3' })
