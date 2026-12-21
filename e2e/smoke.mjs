@@ -169,7 +169,7 @@ try {
   process.exit(2)
 }
 const has = (step) => PLAN.steps.has(step)
-// --cpu-throttle <rate> (or the nightly `slow` part): the ride step on a slow machine (#536), CDP's CPU throttling for the ride;
+// --cpu-throttle <rate> (or the nightly `slow` part): the ride step on a slow machine (#536), CDP's CPU throttling for the ride (the boss step runs whole under it, #2241);
 // records its longest frame and its frames of 100 ms or more per level, from the end of the warm-up (#541), into throttle.json (#539).
 const CPU_THROTTLE = Number(arg('cpu-throttle', PLAN.cpuThrottle ?? 1))
 // --gate-programs (or a nightly part with `gatePrograms`: `slow`, `pacing`, #539): a level whose run compiled a shader
@@ -3338,8 +3338,7 @@ async function bossCheck(page, check) {
   const boss = () => page.evaluate(() => window.__SC_TEST__.boss())
   const events = () => page.evaluate(() => ({ ...window.__SC_TEST__.bossEvents }))
   const playing = async () => (await page.evaluate(() => window.__SC_TEST__.phase())) === 'playing'
-  // Before the start: the timer already runs while `levelReady` waits for the shader warm-up, over 5 s on a slow runner, so
-  // a hold set after it held level 9 inside its first gust, which blew the real bullet off the storm lantern (#2241).
+  // Before the start: the timer runs while `levelReady` waits for the shader warm-up, on a slow runner into level 9's first gust (#2241).
   if (holdLevelTime) await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
   if (!(await startLevelReady(page, level))) return { id: 'boss', problems: [NOT_LOADED(level)] }
   await waitFrames(page, 2, { minMs: 1000, maxMs: 30000 })
@@ -6471,7 +6470,6 @@ async function run() {
   // 6c. The finales: summoned, shot down in phase order (<level>-boss.png, <level>-boss-down.png)
   for (const check of has('boss') ? BOSS_CHECKS.filter((c) => wanted.includes(c.level)) : []) {
     await pageStep('boss', check.level, async (page) => {
-      // `--cpu-throttle` reproduces a slow runner's level time and frames here too (#2241); the page closes with the step.
       if (CPU_THROTTLE > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE })
       return bossCheck(page, check)
     })
