@@ -4,9 +4,10 @@
  * shader's text as written, indentation and comments included (~4.5 KB gz of the LevelScene chunk).
  *
  * Per line of shader text: drop `//` and `/* *\/` comments, the indentation and trailing spaces,
- * then the lines left empty. Then the functions' own names go down to one letter (`shortenLocals`). Newlines stay (preprocessor lines end at one). Text touching a
- * `${…}` keeps its spaces on that side (`float ${name}`), and a literal that can't be stripped
- * safely (a comment running into a `${…}`, a nested template literal) is left exactly as written.
+ * then the lines left empty. Then the functions' own names go down to one letter (`shortenLocals`).
+ * Newlines stay (preprocessor lines end at one). Text touching a `${…}` keeps its spaces on that
+ * side (`float ${name}`), and a literal that can't be stripped safely (a comment running into a
+ * `${…}`, a nested template literal) is left exactly as written.
  */
 
 const TAG = /\/\*\s*glsl\s*\*\/\s*`/g
@@ -105,8 +106,12 @@ const TYPE = '(?:float|u?int|bool|[biu]?vec[234]|mat[234])'
 /** A function's head, or a snippet's bare block (`{ float d=…; }`, patched into one of three's programs). */
 const SCOPE = new RegExp(`(?<![\\w.])(?:void|${TYPE}) \\w+\\([^(){};]*\\)\\s*\\{|(?<=^|[;}\\n]\\s*)\\{`, 'g')
 const DECLARATION = new RegExp(`(?<=^|[;{}(\\n])(?:const )?(?:(?:high|medium|low)p )?${TYPE} (?=\\w+(?:[=;,[]|$))`, 'gm')
-/** A `${…}` that can only be a number or a colour: `toFixed`, or the shaders' formatters (`f`, `glslVec3`, `glslColor`, `glslLinear`). */
-const NUMBER_EXPR = /^\$\{(?:[^`]*\.toFixed\(\d*\)|(?:f|glslVec3|glslColor|glslLinear)\([^`]*\))\}$/
+/** The shaders' formatters, trusted by name to return a plain number or colour: `glslMinify.test.ts` holds their definitions in `src/` to known ones. */
+export const NUMBER_HELPERS = ['f', 'glslVec3', 'glslColor', 'glslLinear']
+/** One balanced `(…)`, up to three deep; deeper, or with a quote in it, doesn't match, which only leaves the names long. */
+const PARENS = '\\([^()`\'"]*(?:\\([^()`\'"]*(?:\\([^()`\'"]*\\)[^()`\'"]*)*\\)[^()`\'"]*)*\\)'
+/** A `${…}` that can only be a number or a colour: one `….toFixed(n)` or `NUMBER_HELPERS` call with nothing beside it. */
+const NUMBER_EXPR = new RegExp(`^\\$\\{(?:(?:[\\w.]|\\[[^\\][()\`'"]*\\]|${PARENS})+\\.toFixed\\(\\d*\\)|(?:${NUMBER_HELPERS.join('|')})${PARENS})\\}$`)
 /** Lower case only: postprocessing's tone mapping defines `A` to `F` as macros. */
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'
 
@@ -157,7 +162,8 @@ function shortenFunction(fn, bodyAt, reserved) {
   /** Each name's declarations as [where it stands, from where its scope can use it, the scope's end]. @type {Map<string, [number, number, number][]>} */
   const scopes = new Map()
   const add = (name, at, from, to) => scopes.set(name, [...(scopes.get(name) ?? []), [at, from, to]])
-  for (const m of fn.slice(1, bodyAt).matchAll(/(\w+)(?=(?:\[\w+\])?\s*[,)])/g)) add(m[1], 0, 0, fn.length)
+  // Only a word after its type is a parameter's name: `(void)` declares none
+  for (const m of fn.slice(1, bodyAt).matchAll(/(?<=[\w\]]\s+)(\w+)(?=(?:\[\w+\])?\s*[,)])/g)) add(m[1], 0, 0, fn.length)
   DECLARATION.lastIndex = bodyAt
   for (let m; (m = DECLARATION.exec(fn)); ) {
     const to = blockEnd(fn, m.index)
@@ -176,7 +182,7 @@ function shortenFunction(fn, bodyAt, reserved) {
 
 /**
  * Shortens the parameters and locals of the functions written whole in one shader literal (#2222). A function is left as it is
- * when text from elsewhere may land in it and name a local: an `#include`, a `#define`, or a `${…}` that isn't a `toFixed` number.
+ * when text from elsewhere may land in it and name a local: an `#include`, a `#define`, or a `${…}` that isn't a number (`NUMBER_EXPR`).
  * @param {string[]} quasis
  * @param {string[]} exprs
  * @returns {string[]}
@@ -205,7 +211,8 @@ function shortenLocals(quasis, exprs) {
 }
 
 /**
- * Strips the GLSL in every `/* glsl *\/` template literal of a module's source.
+ * Strips the GLSL in every `/* glsl *\/` template literal of a module's source, and renames its functions' parameters
+ * and locals to one letter (`shortenLocals`).
  * @param {string} code
  * @returns {string}
  */
