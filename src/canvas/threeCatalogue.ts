@@ -6,7 +6,6 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
-  DodecahedronGeometry,
   Fog,
   Group,
   HemisphereLight,
@@ -24,7 +23,6 @@ import {
   PointsMaterial,
   SphereGeometry,
   SpotLight,
-  TorusGeometry,
 } from 'three'
 
 /**
@@ -41,7 +39,6 @@ export const threeCatalogue = {
   ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
-  DodecahedronGeometry,
   Fog,
   Group,
   HemisphereLight,
@@ -59,5 +56,4 @@ export const threeCatalogue = {
   PointsMaterial,
   SphereGeometry,
   SpotLight,
-  TorusGeometry,
 }

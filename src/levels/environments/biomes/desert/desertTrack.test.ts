@@ -81,7 +81,7 @@ describe.each([
   it('swerves through the esses (#1059) clear of the rock arches', () => {
     const points = sample(0, 1, 2000).map(rideFrameToWorld)
     for (const a of ARCHES) {
-      const nearest = Math.min(...points.map((p) => Math.hypot(p.x - a.pos[0], p.z - a.pos[2])))
+      const nearest = Math.min(...points.map((p) => Math.hypot(p.x - a.x, p.z - a.z)))
       expect(nearest).toBeGreaterThan(ARCH_REACH * a.scale + 60)
     }
   })

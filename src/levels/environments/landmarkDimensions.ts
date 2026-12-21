@@ -18,16 +18,19 @@ export const ARCH_PILLAR_RADIUS = 20
 export const ARCH_PILLAR_BASE_RADIUS = ARCH_PILLAR_RADIUS * 1.3
 export const ARCH_REACH = ARCH_RADIUS + ARCH_PILLAR_BASE_RADIUS
 
+/** Where an arch stands, turned by `yaw` about its centre: the placement its instance is drawn at. */
 export interface ArchConfig {
-  pos: readonly [number, number, number]
-  rotY: number
+  x: number
+  y: number
+  z: number
+  yaw: number
   scale: number
 }
 
-/** World XZ of an arch's two pillar bases (local ±x rotated by `rotY`, as the group draws them). */
+/** World XZ of an arch's two pillar bases (local ±x turned by `yaw`, as its instance is drawn). */
 export function archFeet(a: ArchConfig): { x: number; z: number }[] {
   const r = ARCH_RADIUS * a.scale
-  const cos = Math.cos(a.rotY)
-  const sin = Math.sin(a.rotY)
-  return [-1, 1].map((side) => ({ x: a.pos[0] + side * r * cos, z: a.pos[2] - side * r * sin }))
+  const cos = Math.cos(a.yaw)
+  const sin = Math.sin(a.yaw)
+  return [-1, 1].map((side) => ({ x: a.x + side * r * cos, z: a.z - side * r * sin }))
 }
