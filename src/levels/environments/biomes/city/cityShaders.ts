@@ -87,6 +87,13 @@ const towerFragmentBody = /* glsl */ `
     * step(vCityTower.z - 5.0, vCityPos.y) * step(vCityPos.y, vCityTower.z - 2.0) * (1.0 - smoothstep(0.8, 1.6, px));
   totalEmissiveRadiance += dark * (vec3(0.3, 0.38, 0.62) * roofLine * 0.9 + vec3(1.0, 0.06, 0.03) * lamp * 3.0);
 #endif
+  // The wall itself (#2104): a dim frame round the panes and lit corners (never under 1.5 px), so near windows and the
+  // signs read as on a tower, not as pale panels floating against the night sky; dimmer in the blackout.
+  float cornerAcross = abs(vCityNormal.x) > 0.5 ? vCityLocal.y : vCityLocal.x;
+  float cornerW = max(0.012, 1.5 * fwidth(cornerAcross));
+  float corner = smoothstep(0.5 - cornerW - fwidth(cornerAcross), 0.5 - cornerW, abs(cornerAcross));
+  vec3 facade = vec3(0.045, 0.05, 0.12) * (0.3 + 0.7 * (1.0 - pane) * aa * ground) + vec3(0.1, 0.12, 0.23) * corner;
+  totalEmissiveRadiance += facade * wall * mix(0.35, 1.0, vGridLit);
   totalEmissiveRadiance += windows * 1.6 + rim * vec3(0.25, 0.85, 1.0) * 1.4;
 }
 `
