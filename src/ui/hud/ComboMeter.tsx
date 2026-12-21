@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
-import { gameTime } from '@/core/gameClock'
+import { comboTime } from '@/core/gameClock'
 import { COMBO_TIERS, comboTierIndex, comboWindowS } from '@/combat/comboTiers'
 import type { ComboBrokenEvent } from '@/combat/comboRuntime.hot'
 
@@ -38,7 +38,7 @@ export default function ComboMeter() {
     const windowS = comboWindowS(count)
     let raf = 0
     const draw = () => {
-      const left = Math.min(1, Math.max(0, (gameTime() - lastKillTime) / windowS))
+      const left = Math.min(1, Math.max(0, (comboTime() - lastKillTime) / windowS))
       fillRef.current?.style.setProperty('stroke-dashoffset', String(RING_C * left))
       raf = requestAnimationFrame(draw)
     }

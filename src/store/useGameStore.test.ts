@@ -3,7 +3,7 @@ import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, runBest, targetsHit, useGa
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { tourKey, tourStages } from '@/levels/grandTour'
 import { loadFraction, reportLoad } from '@/core/loadProgress'
-import { advanceGameTime, resetGameTime } from '@/core/gameClock'
+import { advanceComboTime, advanceGameTime, resetGameTime } from '@/core/gameClock'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import type { ScoreEntry } from '@/types/game'
 import { dailySeed } from '@/levels/daily'
@@ -55,8 +55,8 @@ function entry(level: string, score: number, stars: number): ScoreEntry {
 }
 
 describe('combo', () => {
-  it('first kill starts a 1x combo at the game time', () => {
-    advanceGameTime(10)
+  it('first kill starts a 1x combo at the combo clock', () => {
+    advanceComboTime(10)
     store().registerKill()
     expect(store().combo).toEqual({ count: 1, multiplier: 1, lastKillTime: 10 })
   })
@@ -66,17 +66,17 @@ describe('combo', () => {
     for (let i = 0; i < 15; i++) {
       store().registerKill()
       mults.push(store().combo.multiplier)
-      advanceGameTime(1.39)
+      advanceComboTime(1.39)
     }
     expect(mults).toEqual([1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 5])
     expect(store().combo.count).toBe(15)
   })
 
-  it("a kill after the tier's game-time window starts a new chain", () => {
+  it("a kill after the tier's combo-clock window starts a new chain", () => {
     store().registerKill()
-    advanceGameTime(1.99)
+    advanceComboTime(1.99)
     store().registerKill()
-    advanceGameTime(2)
+    advanceComboTime(2)
     store().registerKill()
     expect(store().combo.count).toBe(1)
     expect(store().combo.multiplier).toBe(1)
@@ -92,9 +92,9 @@ describe('combo', () => {
   it('bestCombo tracks the longest streak of the run, not the current one', () => {
     for (let i = 0; i < 4; i++) {
       store().registerKill()
-      advanceGameTime(0.1)
+      advanceComboTime(0.1)
     }
-    advanceGameTime(3)
+    advanceComboTime(3)
     store().registerKill()
     expect(store().combo.count).toBe(1)
     expect(store().bestCombo).toBe(4)
@@ -102,7 +102,7 @@ describe('combo', () => {
 
   it('a chain hit (a jelly charged, #2073) is a link in the chain but not a kill', () => {
     store().registerKill()
-    advanceGameTime(1.5)
+    advanceComboTime(1.5)
     for (let i = 0; i < 3; i++) store().registerChainHit()
     expect(store().combo).toMatchObject({ count: 4, multiplier: 2, lastKillTime: 1.5 })
     expect(store().kills).toBe(1)

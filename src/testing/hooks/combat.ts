@@ -11,7 +11,7 @@ import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flas
 import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
 import { eventBus } from '@/core/EventBus'
-import { gameTime } from '@/core/gameClock'
+import { comboTime, gameTime } from '@/core/gameClock'
 import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { FULL_CHARGE } from '@/levels/jellyCharge'
@@ -359,7 +359,7 @@ export default defineHook({
         return out
       },
       primeCombo: (count: number) =>
-        useGameStore.setState({ combo: { count, multiplier: comboMultiplier(count), lastKillTime: gameTime() } }),
+        useGameStore.setState({ combo: { count, multiplier: comboMultiplier(count), lastKillTime: comboTime() } }),
       triggerHeld: () => getPointerState().down,
       aimPoint: () => {
         const p = getPointerState()
