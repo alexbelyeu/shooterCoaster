@@ -133,6 +133,26 @@ const SEED = Number(arg('seed', 1337))
 // --level-chunk-delay <ms>: every page gets the lazy level chunk (and the medals chunk, #1201) this late, the slow runner of #464; every step must pass with it.
 const LEVEL_CHUNK_DELAY_MS = Number(arg('level-chunk-delay', 0))
 const DIST = arg('dist', 'dist')
+// --daily-date <YYYY-MM-DD>: every page's clock reads that UTC day (at the same time of day, still running), so the Daily
+// card and step play that day's world: `--daily-date 2027-01-10 --steps levelSelect,daily` is the last world's daily (#2125).
+const DAILY_DATE = arg('daily-date')
+const DATE_SHIFT_MS = DAILY_DATE ? Date.parse(`${DAILY_DATE}T00:00:00Z`) - Math.floor(Date.now() / 86_400_000) * 86_400_000 : 0
+if (Number.isNaN(DATE_SHIFT_MS)) throw new Error(`--daily-date ${DAILY_DATE}: expected YYYY-MM-DD`)
+
+/** `Date` read `shift` ms later, in the page: `new Date()` and `Date.now()` move, timers and `performance.now()` don't. */
+function shiftPageDate(shift) {
+  const RealDate = Date
+  class ShiftedDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(RealDate.now() + shift)
+      else super(...args)
+    }
+    static now() {
+      return RealDate.now() + shift
+    }
+  }
+  globalThis.Date = ShiftedDate
+}
 // Level the speed check rides (default: the first level in the run), e.g. a water level for the streaks over the sea.
 const SPEED_LEVEL = arg('speed-level')
 // Path the build is served under: '/' for the site, a sub-path for the portal zip.
@@ -6120,6 +6140,7 @@ async function run() {
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
     // Settled level steps for the ride and pacing (`settledSteps.mjs`): defined before React loads.
     await ctx.addInitScript(installSettledStepper)
+    if (DATE_SHIFT_MS) await ctx.addInitScript(shiftPageDate, DATE_SHIFT_MS)
     const page = await ctx.newPage()
     if (LEVEL_CHUNK_DELAY_MS > 0) await delayLevelChunk(page)
     const errors = []
