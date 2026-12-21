@@ -205,7 +205,7 @@ describe('createRunEvents', () => {
     expect(events.pageHide(last())).toEqual(abandon('countdown'))
   })
 
-  it('keeps every run to at most two events: level_start and one ending', () => {
+  it('keeps every run to two events, level_start and one ending, even abandoned then restored and played to its results', () => {
     for (const phases of [
       ['loading', 'intro', 'countdown', 'playing', 'results'],
       ['loading', 'intro', 'countdown', 'playing', 'paused', 'title'],
@@ -214,7 +214,6 @@ describe('createRunEvents', () => {
       const run = ride(phases)
       const hide = run.events.pageHide(run.last())
       if (hide) run.sent.push(hide.name)
-      // A run still going on pagehide is abandoned; restored from the back/forward cache, it plays on to its results.
       if (hide) run.step(snap('playing'))
       if (hide) run.step(snap('results'))
       expect(run.sent.length).toBe(2)
