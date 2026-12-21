@@ -11,7 +11,7 @@ import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
 import { maxReadableDistance } from '../enemies/enemyReadability'
 import {
-  BYSTANDER_SPACING, ENEMY_PLACEMENT, WATER_DEPTH, WATER_Y, climbableWalls, wallNormal, wallPoint,
+  BYSTANDER_SPACING, ENEMY_PLACEMENT, WATER_DEPTH, WATER_Y, climbableWalls, needWalls, wallNormal, wallPoint,
   type Surface, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
 import { CLIMB } from '../enemies/climbMotion'
@@ -1161,14 +1161,17 @@ function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame
  * stretch starts, so the wave is a stretch of shooting (#928).
  */
 export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, darkSections, lead = [] }: PlaceSwarmInput): WallSlot[] {
-  if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
+  needWalls(walls)
   const reach = maxReadableDistance(type)
   // A bystander's wall is the one the lanternflies' swarm would take (`placeWallClimbers`).
   const { margin } = ENEMY_PLACEMENT[type].fit ?? HOP
   // `lead`'s groups first, then the rest evenly over up to `SWARM_GROUPS` in all, `SWARM_GROUP_MIN` or more each.
   const led = lead[lead.length - 1] ?? 0
   const rest = slots.length - led
-  const groups = lead.length + Math.max(1, Math.min(SWARM_GROUPS - lead.length, Math.floor(rest / SWARM_GROUP_MIN)))
+  const even = Math.max(1, Math.min(SWARM_GROUPS - lead.length, Math.floor(rest / SWARM_GROUP_MIN)))
+  // Where each group's members end: slot `i` is in the first group that ends after it.
+  const ends = lead.concat(Array.from({ length: even }, (_, j) => led + ((j + 1) * rest) / even))
+  const groups = ends.length
   const arrivals = Array.from({ length: groups }, (_, g) => swarmArrival(ride, g, groups))
   const spots = Array.from({ length: groups }, (_, g) => {
     const views: RiderFrame[] = []
@@ -1182,8 +1185,7 @@ export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, da
     return bestSwarmSpot(dark.length ? dark : walls, views, reach, margin)
   })
   return slots.map((s, i) => {
-    const k = lead.findIndex((end) => i < end)
-    const g = k < 0 ? lead.length + Math.floor(((i - led) * (groups - lead.length)) / rest) : k
+    const g = ends.findIndex((end) => i < end)
     const { wall, u, v } = spots[g]
     const mu = Math.min(margin, wall.width / 2)
     const mv = Math.min(margin, wall.height / 2)

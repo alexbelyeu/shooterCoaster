@@ -40,7 +40,7 @@ import {
 import type { Vec3 } from '@/utils/vec3'
 import { releasedEntry, type WaveRelease } from './waveRelease'
 import {
-  ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
+  ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, needWalls, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
 import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves } from './waveSchedule'
 import type { HardRoute, TowMechanic } from '@/track/mechanics'
@@ -221,8 +221,7 @@ function generateEnemies(
     const { surface, scatter } = ENEMY_PLACEMENT[wave.type]
     if (wave.bystanders) {
       const { type, count } = wave.bystanders
-      if (ENEMY_PLACEMENT[type].scatter !== 'wall') throw new Error(`bystander ${type} must climb a wall`)
-      if (walls.length === 0) throw new Error("bystanders climb the ride's walls (LevelRide.walls)")
+      needWalls(walls)
       // Their wall is picked when the wave activates, like a swarm's.
       for (const swarm of bystanderSlots(count, rng)) {
         enemies.push({
@@ -284,8 +283,10 @@ function generateEnemies(
       }
       continue
     }
+    if ((scatter === 'wall' || scatter === 'swarm') && wave.formation && wave.formation !== 'scatter') {
+      throw new Error(`${wave.type} lands on a wall: no formation`)
+    }
     if (scatter === 'wall') {
-      if (wave.formation && wave.formation !== 'scatter') throw new Error(`${wave.type} climbs a wall: no formation`)
       for (const wall of wallSlots(wave.count, walls, rng)) {
         const position = toVector3(wallPoint(wall.wall, wall.u, wall.v, WALL_STANDOFF, { x: 0, y: 0, z: 0 }))
         enemies.push({ ...next(), position, slot: null, trackside: null, wall, ...base })
@@ -293,8 +294,7 @@ function generateEnemies(
       continue
     }
     if (scatter === 'swarm') {
-      if (wave.formation && wave.formation !== 'scatter') throw new Error(`${wave.type} swarms on a wall: no formation`)
-      if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
+      needWalls(walls)
       for (const swarm of swarmSlots(wave.count, rng, wave.formationSpread)) {
         enemies.push({ ...next(), position: null, slot: null, trackside: null, swarm, ...base })
       }
