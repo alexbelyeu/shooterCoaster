@@ -56,13 +56,14 @@ export const WYRM_RIDGE_GEO = mergePainted([
 const H = R * 1.45
 /**
  * Its blunt head, facing +z: a basalt skull, a heavy brow, a snout ring of stone teeth round a dark mouth, and a lower jaw
- * hung open under it, so the heart it holds out sits in its jaws (#2121).
+ * hung open under it, low enough to show under the snout seen face on (#2132), so the heart it holds out sits in its jaws
+ * (#2121).
  */
 export const WYRM_HEAD_GEO = (() => {
   const parts: THREE.BufferGeometry[] = [
     paintedAt(new THREE.IcosahedronGeometry(1, 1), BASALT, pose([0, 0, 0], [0, 0, 0], [H, H * 0.85, H * 1.25])),
     paintedAt(new THREE.SphereGeometry(1, 8, 4), BASALT, pose([0, H * 0.68, H * 0.35], [0.25, 0, 0], [H * 0.85, H * 0.22, H * 0.55])),
-    paintedAt(new THREE.SphereGeometry(1, 8, 4), BASALT, pose([0, -H * 0.85, H * 0.95], [0.45, 0, 0], [H * 0.7, H * 0.2, H * 0.6])),
+    paintedAt(new THREE.SphereGeometry(1, 8, 4), BASALT, pose([0, -H * 1.1, H * 0.95], [0.6, 0, 0], [H * 0.7, H * 0.2, H * 0.6])),
     paintedAt(new THREE.CylinderGeometry(H * 0.78, H * 0.92, H * 0.5, 10, 1, true).rotateX(Math.PI / 2), BASALT, pose([0, -H * 0.1, H * 1.05])),
     paintedAt(new THREE.CircleGeometry(H * 0.7, 12), MOUTH, pose([0, -H * 0.1, H * 1.18])),
   ]

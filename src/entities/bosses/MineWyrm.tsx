@@ -229,7 +229,7 @@ export default function MineWyrm(props: BossProps) {
       if (head) {
         head.position.copy(_d).sub(root.position)
         head.scale.setScalar(WYRM_COIL.headGirth)
-        head.lookAt(_look.copy(_cam).setY(_cam.y - pose.away * 4))
+        head.lookAt(_look.copy(_cam).setY(_cam.y + COIL_HEAD.lift - pose.away * 4))
       }
       _d.addScaledVector(_view, NECK * WYRM_COIL.headGirth)
       _c.copy(_d).addScaledVector(_view, 420)

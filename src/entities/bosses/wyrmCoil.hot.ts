@@ -15,8 +15,10 @@ export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250, heartOpenS: 0.1 }
 /**
  * Its head in the coil (#2074): `behind` the heart along the rider's look, so the heart sits in its jaws, rising from `under`
  * below over `riseS`. Off the rails' frame at the span's end it was out of the view the whole fight, the heart a lone blob.
+ * It looks at a point `lift` over the rider's eye, its nose raised, so its hung jaw shows under its mouth (#2132: facing the
+ * rider square on, the snout's ring hid the jaw behind it).
  */
-export const COIL_HEAD = { behind: 2.1 * 95 * WYRM_COIL.headGirth, under: 220, riseS: 0.45 } as const
+export const COIL_HEAD = { behind: 2.1 * 95 * WYRM_COIL.headGirth, under: 220, riseS: 0.45, lift: 120 } as const
 
 /** The heart pulses every `every` s from `first` s after the coil closes; the coils clench through the `tellS` before each. */
 export const COIL_PULSE = { first: COIL_RISE.riseS, every: 2.6, tellS: 0.8 } as const
