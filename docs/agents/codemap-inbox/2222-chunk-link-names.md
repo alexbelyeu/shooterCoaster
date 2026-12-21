@@ -1,0 +1,2 @@
+- `scripts/`: `linkNames.mjs` (test beside it) gives a minified chunk's imports and exports the names the chunks share; `vite.config.ts`'s `linkNamesPlugin` runs it as an output plugin, after terser.
+- `src/entities/bosses/`: `Yeti.tsx` and `MineWyrm.tsx` keep their fight state as locals of the memo that returns `move` and `tell`, not as an object's fields: terser shortens a local's name, not a field's.
