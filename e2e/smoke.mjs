@@ -6128,15 +6128,10 @@ async function runMobile(browser, base) {
   }
 }
 
-/** How long each stage of a first visit may take before it counts as never reached: far past a slow runner's, so only a visit that hangs meets it. */
+/** Far past a slow runner's stages, so only a visit that hangs meets them. */
 const FIRST_VISIT_WAIT_MS = { title: 60000, ride: 120000, kill: 60000 }
 
-/**
- * A stranger's first visit (#2236): a new context (empty storage, cold cache) opens the site, clicks or taps PLAY the
- * moment it works, sits through the loading screen, the intro and Ready / Set / GO (`countdown=1`), and rides level 1 until
- * the model player (`PLAYER_HITS_PER_SECOND` on what is in sight) has its first kill. Times are the page's own ms from navigation: the
- * startup marks `playReady` and `firstPlayingFrame`, and the frame the kill counts on. The kill's shot is frozen there.
- */
+/** A stranger's first visit (#2236): the model player shoots, so the kill waits on what is in sight, not on a bullet landing at ~2 fps. */
 async function firstVisitCheck(browser, base, id, viewport) {
   const phone = viewport === 'phone'
   const ctx = await browser.newContext(phone ? PHONE : { viewport: { width: 1280, height: 720 } })
@@ -6172,8 +6167,6 @@ async function firstVisitCheck(browser, base, id, viewport) {
   })
   const times = { titleMs: startup.playReady ?? null, rideMs: startup.firstPlayingFrame ?? null, killMs: kill?.ms ?? null }
   problems.push(...firstVisitProblems(viewport, times, BUDGETS.firstVisit))
-  // The HUD's hit count renders a frame or two behind the kill.
-  if (kill) await waitFrames(page, 2, { maxMs: 10000, pollMs: 50 })
   const shot = await page.screenshot({ path: path.join(OUT, phone ? 'mobile-first-kill.png' : 'first-kill.png'), timeout: SHOT_TIMEOUT })
   if (kill) {
     if (level !== 'level1') problems.push(`PLAY on a first visit started ${level}, not level1`)
