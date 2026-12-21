@@ -20,7 +20,8 @@ export const SCORE_VALUES: Record<EnemyType, number> = {
   skua: 15,
   scorpion: 20,
   shark: 25,
-  jellyfish: 18,
+  // 24, not 18 (#2171): level 3's lines are of three, so a line pays what a line of four did.
+  jellyfish: 24,
   flyingFish: 12,
   snowman: 20,
   snowmanScout: 15,
