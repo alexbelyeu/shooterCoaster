@@ -33,6 +33,14 @@ export function comboExpired(count: number, lastKillTime: number, now: number): 
   return count > 0 && now - lastKillTime >= comboWindowS(count)
 }
 
+/**
+ * The chain's last-link time after a hit that keeps it alive without a link (an open boss weak point, #2170): `now` while
+ * the chain is live, else as it was, so a lapsed chain is never revived.
+ */
+export function keptAliveAt(count: number, lastKillTime: number, now: number): number {
+  return count > 0 && !comboExpired(count, lastKillTime, now) ? now : lastKillTime
+}
+
 /** Slow-mo on entering the top tier. Seconds are real (playing) time, not game time. */
 export const FRENZY = {
   durationS: 1.5,

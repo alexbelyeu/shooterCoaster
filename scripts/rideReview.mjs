@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, bossAim, bossAimSummary, bossFraming, bossTail, bossTailSummary, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossTail, bossTailSummary, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
@@ -128,6 +128,7 @@ async function run(browser, url) {
         live: st.liveEnemies,
         kills: st.kills,
         combo: st.combo,
+        lapses: st.comboLapses,
         saved: st.climbersSaved,
         whippers: st.whippers,
         bystanders: st.onScreenBystanders,
@@ -297,10 +298,15 @@ try {
   if (aim) console.log(`  boss aim: ${bossAimSummary(aim)}`)
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
-  // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain).
-  const lost = r.samples.flatMap((s, i) => (i > 0 && s.combo < r.samples[i - 1].combo && r.samples[i - 1].combo >= 4
-    ? [`${s.t?.toFixed(1)} s (${r.samples[i - 1].combo}, boss ${s.bossStage})`] : []))
-  console.log(`  combo lost: ${lost.join(', ') || 'never'}`)
+  // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
+  const lost = chainLosses(r.samples.filter((s) => s.t !== null))
+  console.log(`  combo lost: ${lost.map((l) => `${l.t.toFixed(1)} s (${l.chain}, boss ${l.bossStage}${l.lapsed ? '' : ', a hazard'})`).join(', ') || 'never'}`)
+  const bossChain = bossChainProblems(LEVEL, lost)
+  // Gated for the default player only: a weaker one (`--hits`) may still lose it.
+  if (bossChain.length && HITS === PLAYER_HITS_PER_SECOND) {
+    console.log(`  CHAIN LOST IN THE BOSS FIGHT: ${bossChain.join('; ')}`)
+    process.exitCode = 1
+  }
   // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
   console.log(`  ${scoreBySummary(r.result.score, r.result.scoreBy ?? {})}`)
   // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).

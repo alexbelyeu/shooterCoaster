@@ -157,6 +157,8 @@ export default function BossBase({
       const after = applyHit(before, wpId)
       if (after === before) return
       stateRef.current = after
+      // A hit on an open weak point keeps the chain alive, as a kill does (#2170); a shut or armoured part never reaches here.
+      useGameStore.getState().keepChain()
       const index = spec.weakPoints.findIndex((w) => w.id === wpId)
       const part = parts.get(wpId)
       const partFx = fx[index]
