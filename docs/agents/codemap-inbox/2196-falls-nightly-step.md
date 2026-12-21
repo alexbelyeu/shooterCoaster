@@ -1,0 +1,1 @@
+- `e2e/`: level 8's Shut-the-falls shots (`fallsShot`, `level8-falls*.png`) are the nightly-only `falls` step (`shards.mjs` `STEP_LEVELS`/`NEEDS`, on the ride's page, in `RIDE_STEPS`), off the level8 PR shard for time (#2196).

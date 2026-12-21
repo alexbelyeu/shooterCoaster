@@ -24,7 +24,7 @@ it fails as a stalled render loop only if the frames haven't rendered by 4× `--
 `<id>-enemy.png` (4× close-up of the largest on-screen enemy, time frozen), on level6 `level6-bystander.png` (#518: first in
 its combat, two kills (their real shot left to land or fly out first) and a primed 5-chain, then `shootBystander()` on a live climber: the score must drop by the penalty it returns
 (floored at 0; any level whose `stats().levelBystanders` is above 0 gets this check), the combo reset, no kill or hit counted, `bystandersHit` 1 and the don't-shoot hint shown; the shot holds the red
-"−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
+"−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 with the nightly's `falls` step `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
 behind the curtain's chord, time frozen: with the sluice gate open the sheet must run; then `shutFalls()` with the car in the gate's window, the level timer
 run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
 and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
@@ -374,7 +374,7 @@ desktop step runs, plus `mobile` and `mobileMenus` with `--mobile`; `--skip-desk
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
 job each (`ci.yml` matrix): `ui` (title, landing), `menus` (levelSelect, settings), `level1` (ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
-`shards.mjs`: daily, frenzy, seed, pause, countdown, tour, wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
+`shards.mjs`: daily, frenzy, seed, pause, countdown, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red
 nightly opens the `agent:prod-broken` P1 issue the Maintainer takes first. To reproduce one, run its step:
@@ -396,6 +396,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 | `wave` | `waveSchedule.test.ts` (tell 1 s early, on time, no replay after a pause), `spawnPlacement.test.ts` (the V) | the V of crows on screen |
 | `weather` | `weatherPulse.test.ts` (the fog back to the biome's own, the levels' pulses) | the pulse on screen, the enemies in it |
 | `bloom` | `bloom.test.ts` (the growth over ride distance, the nave clear of the ride, the jump and the Guardian's clearing) | the nave grown over the helix, nothing grown before the east door |
+| `falls` | `sluice.test.ts` (the gate's window, the sheet drying from the lip, the masks going live, the gate and shrine placed on level 8's ride) | the sheet running and then dry on screen, the masks awake behind it (#2196: off the level8 PR shard for time) |
 | `boss` | `bossModel.test.ts`, `krakenMotion.test.ts`, `scorpionMotion.test.ts` (the `turntable` workflow draws every boss on PRs touching `src/entities/`) | the full fights |
 | `pickup` | `weaponTypes.test.ts`, `pickupPlacement.test.ts`, `useGameStore.test.ts` (a run starts with the blaster) | the shot pickup, fan and badge |
 | `split` | `balloonSplit.test.ts` (the loose balloons' count, flight and escape, the bunch bonus, level 1's maxScore) | a balloon animal popped in a page, its loose balloons on screen |
