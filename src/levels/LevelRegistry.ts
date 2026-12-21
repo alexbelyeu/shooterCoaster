@@ -722,14 +722,18 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 2 },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 1 },
-        { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
+        // Wider than the other early rings (#2185): two of its survivors and two of the trestle's and the shaft's drifted into one
+        // aim circle at 24 s, a 4+ bunch across two seconds of the `challenge` line.
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 4.5, weight: 1 },
+        { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
         // The skeleton miners (#1339) wait on the side rail beside the drift and race the car along it (9.8-15 s on the
-        // ride): a second ahead of it, so the rider sees their carts parked as the car comes down to them.
+        // ride). Where their carts sit follows the car (`minerRace.hot.ts`), not the wave's time: at 10 s, not 9, the banner
+        // lands as they come into view with the car levelling out of the shaft, in the middle of the frame by 10.6 s,
+        // not at its top edge on the bend (#2185). The shaft's spiral takes the extra second from the drift's ring.
         { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 1 },
         // Six, not eight, in the drift's two flocks (#1610): its roosts are the rest.
         { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, weight: 1, echo: true },
-        { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 2, echo: true },
+        { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 1, echo: true },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1, echo: true },
