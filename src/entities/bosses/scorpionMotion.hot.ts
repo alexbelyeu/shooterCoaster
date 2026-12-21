@@ -405,6 +405,7 @@ export function footStep(out: FootStep, phase: number, leg: number, side: 1 | -1
   return out
 }
 
+/** How far its middle may sit below a crest under it. */
 const MAX_BELLY_DIP = 90
 
 /**

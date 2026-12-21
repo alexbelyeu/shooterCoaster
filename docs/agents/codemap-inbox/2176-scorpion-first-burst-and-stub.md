@@ -6,3 +6,5 @@ clock for that long, so the fight keeps its order (level 2's first claw window w
 most `rearMax`), and `weakPointSeen` tests the top of each weak point's hit sphere: on level 2's final turn the stub
 backed onto a dune flank, its stinger sank into the sand at 44 s and it burrowed again in the middle of the view.
 Pinned by `scorpionMotion.test.ts` "firstRiseHeld and stubStand".
+`src/effects/` — the fireworks' bus events are in `fireworkEvents.ts`, apart from `fireworks.ts`, so `LevelAudio` importing them no
+longer puts the show in the shared JS: it ships in world-themePark (#2176).

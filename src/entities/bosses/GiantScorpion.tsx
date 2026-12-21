@@ -41,7 +41,6 @@ const PLANT_FOLLOW_TAU = 0.12
 const TURN_TAU = 0.6
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
-/** How far its middle may sit below a crest under it. */
 const MOUND_RADIUS = 300
 const MOUND_HEIGHT = 90
 const MOUND_SETTLE = 120
