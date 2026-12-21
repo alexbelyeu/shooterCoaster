@@ -283,9 +283,6 @@ function generateEnemies(
       }
       continue
     }
-    if ((scatter === 'wall' || scatter === 'swarm') && wave.formation && wave.formation !== 'scatter') {
-      throw new Error(`${wave.type} lands on a wall: no formation`)
-    }
     if (scatter === 'wall') {
       for (const wall of wallSlots(wave.count, walls, rng)) {
         const position = toVector3(wallPoint(wall.wall, wall.u, wall.v, WALL_STANDOFF, { x: 0, y: 0, z: 0 }))
