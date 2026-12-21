@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { useGameStore } from '@/store/useGameStore'
 import { DARK_LIT, DARKNESS, darkSectionAt, darkSectionDepth, stepFlash } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -154,7 +155,7 @@ export default function DarkSections({
     if (!flash) return
     flash.position.copy(camera.position)
     flashAim.position.copy(FLASH_AIM).applyQuaternion(camera.quaternion).add(camera.position)
-    const step = isFeedbackHeld() ? 0 : delta * useGameStore.getState().timeScale
+    const step = isFeedbackHeld() ? 0 : feedbackSeconds(delta) * useGameStore.getState().timeScale
     flashLevel.current = stepFlash(flashLevel.current, sinceShot.current, step, section?.flashFade)
     sinceShot.current += step
     flash.intensity = look.flash === false ? 0 : FLASH_INTENSITY * depth * flashLevel.current

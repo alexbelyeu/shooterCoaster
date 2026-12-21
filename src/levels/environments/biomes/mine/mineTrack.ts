@@ -173,7 +173,7 @@ export function buildMineTrack(): SplineTrackParams {
   // Dark from the drift's foot to the run's end (#1410, Echo: a shot pings and shows the bats; the cavern beyond is unlit,
   // the Ghost Shift's, #1411), the light going over the drift's first eighth and coming back on the way home to the station.
   const from = share(ride.drift.from)
-  const darkSections = [{ from, to: 1, ramp: (share(ride.drift.to) - from) / 8, flashReach: 300, flashFade: 0.8, look: 'cave' as const }]
+  const darkSections = [{ from, to: 1, ramp: (share(ride.drift.to) - from) / 8, flashReach: 300, flashFade: 1.2, look: 'cave' as const }]
   return {
     curve: 'spline',
     controlPoints: points,
