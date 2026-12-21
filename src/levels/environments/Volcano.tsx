@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import SmokeColumn from './SmokeColumn'
 import { createTerrainMaterial } from './shared/terrainMesh'
 import { CONE_HOLE, VOLCANO, buildLavaStreaks, buildVolcanoRock } from './volcanoGeometry'
+import { sceneSeconds } from '@/testing/e2eState'
 
 interface VolcanoProps {
   position: [number, number, number]
@@ -107,7 +108,7 @@ export default function Volcano({ position, lavaMaterial, holes, flood }: Volcan
   }, [rockGeo, rockMat, streakGeo])
 
   useFrame(({ clock }) => {
-    if (coreRef.current) coreRef.current.emissiveIntensity = 2.5 + Math.sin(clock.elapsedTime * 2) * 0.8
+    if (coreRef.current) coreRef.current.emissiveIntensity = 2.5 + Math.sin(sceneSeconds(clock.elapsedTime) * 2) * 0.8
   })
 
   return (

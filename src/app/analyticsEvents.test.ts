@@ -95,9 +95,10 @@ describe('analyticsEventFor', () => {
   })
 })
 
-/** Feeds `createRunEvents` a run through `phases` from the title; returns it, the events sent and the last snapshot. */
+/** Feeds `createRunEvents` a run through `phases` from the title; returns it, the events sent, the last snapshot and its clock. */
 function ride(phases: GamePhase[], extra: Partial<RunSnapshot> = {}) {
-  const events = createRunEvents()
+  let ms = 5000
+  const events = createRunEvents(() => ms)
   const sent: string[] = []
   let prev = snap('title', { runId: 0, currentLevel: null })
   const step = (next: RunSnapshot) => {
@@ -106,7 +107,8 @@ function ride(phases: GamePhase[], extra: Partial<RunSnapshot> = {}) {
     prev = next
   }
   for (const phase of phases) step(snap(phase, extra))
-  return { events, sent, step, last: () => prev }
+  const wait = (seconds: number) => (ms += seconds * 1000)
+  return { events, sent, step, wait, last: () => prev }
 }
 
 describe('createRunEvents', () => {
@@ -116,12 +118,43 @@ describe('createRunEvents', () => {
     const stages = ['loading', 'intro', 'countdown'] as const
     for (const [i, stage] of stages.entries()) {
       const { events, last } = ride(stages.slice(0, i + 1) as GamePhase[])
-      expect(events.pageHide(last())).toEqual(abandon(stage))
+      expect(events.pageHide(last())).toEqual(abandon(stage === 'loading' ? 'loading_0' : stage))
       expect(events.pageHide(last())).toBeNull()
     }
     const { events, step } = ride(['loading', 'intro', 'countdown', 'playing'])
     step(snap('playing', { timeRemaining: RUN_SECONDS * 0.65 }))
     expect(events.pageHide(snap('playing', { timeRemaining: RUN_SECONDS * 0.65 }))).toEqual(abandon('playing_30'))
+  })
+
+  it.each([
+    [0, 'loading_0'],
+    [2.999, 'loading_0'],
+    [3, 'loading_3'],
+    [9.999, 'loading_3'],
+    [10, 'loading_10'],
+    [29.999, 'loading_10'],
+    [30, 'loading_30'],
+    [600, 'loading_30'],
+  ])('after %s s on the loading screen an abandon reports %s', (seconds, stage) => {
+    const { events, wait, last } = ride(['loading'])
+    wait(seconds)
+    expect(events.pageHide(last())).toEqual(abandon(stage))
+  })
+
+  it.each(['results', 'loading'] as const)("a new run's loading screen starts its own count (from %s)", (from) => {
+    const { events, step, wait, last } = ride(from === 'results' ? ['loading', 'countdown', 'playing', from] : [from])
+    wait(40)
+    step(snap('loading', { runId: 2, runFrom: 'results' }))
+    wait(4)
+    expect(events.pageHide(last())).toEqual(abandon('loading_3'))
+  })
+
+  it('store changes during a load do not restart the count', () => {
+    const { events, step, wait, last } = ride(['loading'])
+    wait(8)
+    step(snap('loading', { score: 1 }))
+    wait(4)
+    expect(events.pageHide(last())).toEqual(abandon('loading_10'))
   })
 
   it('names the stage the run paused in: closing a tab blurs and hides it first', () => {
@@ -172,7 +205,7 @@ describe('createRunEvents', () => {
     expect(events.pageHide(last())).toEqual(abandon('countdown'))
   })
 
-  it('keeps every run to at most two events: level_start and one ending', () => {
+  it('keeps every run to two events, level_start and one ending, even abandoned then restored and played to its results', () => {
     for (const phases of [
       ['loading', 'intro', 'countdown', 'playing', 'results'],
       ['loading', 'intro', 'countdown', 'playing', 'paused', 'title'],
@@ -181,7 +214,6 @@ describe('createRunEvents', () => {
       const run = ride(phases)
       const hide = run.events.pageHide(run.last())
       if (hide) run.sent.push(hide.name)
-      // A run still going on pagehide is abandoned; restored from the back/forward cache, it plays on to its results.
       if (hide) run.step(snap('playing'))
       if (hide) run.step(snap('results'))
       expect(run.sent.length).toBe(2)

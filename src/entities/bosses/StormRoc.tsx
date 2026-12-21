@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
@@ -92,6 +92,11 @@ function flash(side: -1 | 0 | 1, trauma: readonly [number, number]) {
   eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
 }
 
+function dropBolt(b: Bolt) {
+  b.live = false
+  unregisterCollisionTarget(b.id)
+}
+
 /** Lays `ROC_ARC_SEGMENTS` jittered segments of arc `k` from `a` to `b` (root frame), arched up over its head, into `mesh` from instance `k × segments`. */
 function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE.Vector3) {
   const n = ROC_ARC_SEGMENTS
@@ -111,15 +116,9 @@ function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE
   }
 }
 
-const wingGem = <mesh geometry={ROC_WING_GEM_GEO} material={ROC_GEM_MAT} />
-const wingGemShut = <mesh geometry={ROC_WING_GEM_GEO} material={ROC_GEM_SHUT_MAT} />
-const chestGem = <mesh geometry={ROC_CHEST_GEM_GEO} material={ROC_GEM_MAT} />
-const chestGemShut = <mesh geometry={ROC_CHEST_GEM_GEO} material={ROC_GEM_SHUT_MAT} />
-
-function renderWeakPoint(w: WeakPointSpec, exposed: boolean) {
-  if (w.id === 'chest-gem') return exposed ? chestGem : chestGemShut
-  return exposed ? wingGem : wingGemShut
-}
+const renderWeakPoint = (w: WeakPointSpec, exposed: boolean) => (
+  <mesh geometry={w.id === 'chest-gem' ? ROC_CHEST_GEM_GEO : ROC_WING_GEM_GEO} material={exposed ? ROC_GEM_MAT : ROC_GEM_SHUT_MAT} />
+)
 
 /**
  * Sky Harbour's finale, the Kite Fortress (#1755, in the Storm Roc's place, #1174): the kite raiders' mothership rises out
@@ -187,101 +186,6 @@ export default function StormRoc(props: BossProps) {
     [id],
   )
 
-  const layBolts = useCallback(() => {
-    const mesh = bolts.current
-    if (!mesh) return
-    let n = 0
-    for (let i = 0; i < sim.bolts.length; i++) {
-      const b = sim.bolts[i]
-      if (!b.live) continue
-      _q.setFromEuler(_e.set(b.age * 7, b.age * 5 + i, 0))
-      // eslint-disable-next-line sc/no-math-random -- cosmetic: ball lightning flickers in size
-      mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _s.copy(_one).multiplyScalar(0.85 + 0.3 * Math.random())))
-    }
-    mesh.count = n
-    mesh.instanceMatrix.needsUpdate = true
-  }, [sim])
-
-  const dropBolt = useCallback((b: Bolt) => {
-    b.live = false
-    unregisterCollisionTarget(b.id)
-  }, [])
-
-  const shootBolt = useCallback(
-    (b: Bolt) => {
-      if (!b.live) return
-      dropBolt(b)
-      // A normal kill with no pop: it bursts on the hit.
-      scoreKill(ROC_BOLT.score)
-      emitKill(b.pos.clone(), ROC_BOLT.score, ROC_BOLT_DEATH_STYLE)
-      layBolts()
-    },
-    [dropBolt, layBolts],
-  )
-
-  const throwBolt = useCallback(
-    (from: THREE.Vector3) => {
-      const b = sim.bolts.find((s) => !s.live)
-      if (!b) return
-      b.from.copy(from)
-      b.pos.copy(from)
-      b.live = true
-      b.age = 0
-      b.prevS = 0
-      b.side = sim.nextSide
-      sim.nextSide = -sim.nextSide as 1 | -1
-      registerCollisionTarget({
-        id: b.id,
-        getPosition: () => b.pos,
-        radiusSq: ROC_BOLT.radius * ROC_BOLT.radius,
-        onHit: () => shootBolt(b),
-      })
-    },
-    [sim, shootBolt],
-  )
-
-  /** The rock stops falling: shot apart in the air, or smashed onto the rails (`landed`). */
-  const endRock = useCallback(
-    (landed: boolean) => {
-      const r = sim.rock
-      if (!r.falling) return
-      r.falling = false
-      unregisterCollisionTarget(r.id)
-      const pool = getExplosionPool()
-      if (landed) {
-        pool?.explode(r.to, GUARDIAN_BREAK_DEATH_STYLE)
-        pool?.explode(r.to, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
-        eventBus.emit(CAMERA_TRAUMA_EVENT, SMASH_TRAUMA[0], SMASH_TRAUMA[1])
-        // On a breakable span the rails there are gone: the car jumps the break (#1498).
-        breakSpanAt(track.t[r.toIndex])
-      } else {
-        // It pays nothing: its points are its lanterns and core, and shooting the rock saves the rails.
-        pool?.explode(r.mid, GUARDIAN_BREAK_DEATH_STYLE)
-      }
-    },
-    [sim, track],
-  )
-
-  /** Lets the rock go where it is now, to fall onto the rails ahead of the car. */
-  const dropRock = useCallback(() => {
-    const r = sim.rock
-    const car = indexAtT(track, rideProgress())
-    const aimed = spanLandingIndex(track, car, breakableSpansOnShow())
-    const i = aimed >= 0 ? aimed : landingIndex(track, car, r.pos.x, r.pos.z)
-    r.to.set(track.x[i], track.y[i] + ROCK_KEEL, track.z[i])
-    r.toIndex = i
-    r.from.copy(r.pos)
-    r.s = 0
-    r.fallS = rockFallSeconds(r.from.y - r.to.y)
-    r.falling = true
-    registerCollisionTarget({
-      id: r.id,
-      getPosition: () => r.mid,
-      radiusSq: ROC_CARRY.rockRadius * ROC_CARRY.rockRadius,
-      onHit: () => endRock(false),
-    })
-  }, [sim, track, endRock])
-
   // Mounted once a run: the islands its last run carried off are back.
   useEffect(putIslandsBack, [])
 
@@ -297,10 +201,91 @@ export default function StormRoc(props: BossProps) {
       if (sim.rock.falling) unregisterCollisionTarget(sim.rock.id)
       if (isE2E) e2eBoss.projectiles = null
     }
-  }, [sim, dropBolt])
+  }, [sim])
 
-  const move = useCallback(
-    ({ root, camera, retract, state, dt, age, sinceDefeat }: BossFrame) => {
+  const move = useMemo(() => {
+    const layBolts = () => {
+      const mesh = bolts.current
+      if (!mesh) return
+      let n = 0
+      for (let i = 0; i < sim.bolts.length; i++) {
+        const b = sim.bolts[i]
+        if (!b.live) continue
+        _q.setFromEuler(_e.set(b.age * 7, b.age * 5 + i, 0))
+        // eslint-disable-next-line sc/no-math-random -- cosmetic: ball lightning flickers in size
+        mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _s.copy(_one).multiplyScalar(0.85 + 0.3 * Math.random())))
+      }
+      mesh.count = n
+      mesh.instanceMatrix.needsUpdate = true
+    }
+
+    const shootBolt = (b: Bolt) => {
+      if (!b.live) return
+      dropBolt(b)
+      // A normal kill with no pop: it bursts on the hit.
+      scoreKill(ROC_BOLT.score)
+      emitKill(b.pos.clone(), ROC_BOLT.score, ROC_BOLT_DEATH_STYLE)
+      layBolts()
+    }
+
+    const throwBolt = (from: THREE.Vector3) => {
+      const b = sim.bolts.find((s) => !s.live)
+      if (!b) return
+      b.from.copy(from)
+      b.pos.copy(from)
+      b.live = true
+      b.age = 0
+      b.prevS = 0
+      b.side = sim.nextSide
+      sim.nextSide = -sim.nextSide as 1 | -1
+      registerCollisionTarget({
+        id: b.id,
+        getPosition: () => b.pos,
+        radiusSq: ROC_BOLT.radius * ROC_BOLT.radius,
+        onHit: () => shootBolt(b),
+      })
+    }
+
+    /** The rock stops falling: shot apart in the air, or smashed onto the rails (`landed`). */
+    const endRock = (landed: boolean) => {
+      const r = sim.rock
+      if (!r.falling) return
+      r.falling = false
+      unregisterCollisionTarget(r.id)
+      const pool = getExplosionPool()
+      if (landed) {
+        pool?.explode(r.to, GUARDIAN_BREAK_DEATH_STYLE)
+        pool?.explode(r.to, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+        eventBus.emit(CAMERA_TRAUMA_EVENT, SMASH_TRAUMA[0], SMASH_TRAUMA[1])
+        // On a breakable span the rails there are gone: the car jumps the break (#1498).
+        breakSpanAt(track.t[r.toIndex])
+      } else {
+        // It pays nothing: its points are its lanterns and core, and shooting the rock saves the rails.
+        pool?.explode(r.mid, GUARDIAN_BREAK_DEATH_STYLE)
+      }
+    }
+
+    /** Lets the rock go where it is now, to fall onto the rails ahead of the car. */
+    const dropRock = () => {
+      const r = sim.rock
+      const car = indexAtT(track, rideProgress())
+      const aimed = spanLandingIndex(track, car, breakableSpansOnShow())
+      const i = aimed >= 0 ? aimed : landingIndex(track, car, r.pos.x, r.pos.z)
+      r.to.set(track.x[i], track.y[i] + ROCK_KEEL, track.z[i])
+      r.toIndex = i
+      r.from.copy(r.pos)
+      r.s = 0
+      r.fallS = rockFallSeconds(r.from.y - r.to.y)
+      r.falling = true
+      registerCollisionTarget({
+        id: r.id,
+        getPosition: () => r.mid,
+        radiusSq: ROC_CARRY.rockRadius * ROC_CARRY.rockRadius,
+        onHit: () => endRock(false),
+      })
+    }
+
+    const move = ({ root, camera, retract, state, dt, age, sinceDefeat }: BossFrame) => {
       const fighting = sinceDefeat < 0
       if (fighting && sim.wingsAt < 0 && currentPhase(state) > 0) sim.wingsAt = age
       const wings = sim.wingsAt < 0
@@ -433,9 +418,10 @@ export default function StormRoc(props: BossProps) {
         if (s >= 1 + ROC_THROW.overshoot || !fighting) dropBolt(b)
       }
       layBolts()
-    },
-    [groundFn, sim, throwBolt, dropBolt, layBolts, dropRock, endRock],
-  )
+    }
+
+    return move
+  }, [groundFn, sim, track])
 
   const body = (
     <>

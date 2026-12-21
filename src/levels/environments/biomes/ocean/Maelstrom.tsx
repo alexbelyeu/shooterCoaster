@@ -11,6 +11,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { FUNNEL, funnelDepth, funnelRadius, maelstromOpen, maelstromSite, type MaelstromSpec } from './maelstrom'
 import { MAELSTROM_NOW } from './maelstromNow'
+import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
 
 /** Rings from the eye to the rim (closer together at the eye, where the wall is steep) and segments round it. */
 const RINGS = 24
@@ -211,7 +212,7 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
     const radius = funnelRadius(open)
     // A new run (Replay) starts shut, with no Kraken in it yet.
     if (open <= 0) MAELSTROM_NOW.risen = false
-    fill.current = MAELSTROM_NOW.risen ? Math.min(1, fill.current + delta / FUNNEL.fillSeconds) : 0
+    fill.current = MAELSTROM_NOW.risen ? Math.min(1, fill.current + feedbackSeconds(delta) / FUNNEL.fillSeconds) : 0
     const depth = funnelDepth(open, fill.current)
     MAELSTROM_NOW.x = site.x
     MAELSTROM_NOW.z = site.z
@@ -229,7 +230,7 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
     spray.scale.set(radius * FUNNEL.hole, FUNNEL.spray * (0.4 + 0.6 * open), radius * FUNNEL.hole)
     uniforms.uOpen.value = open
     uniforms.uDepth.value = depth
-    uniforms.uTime.value = clock.elapsedTime
+    uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   return (

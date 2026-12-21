@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { WATER_WAVE_GLSL } from '../../shared/waterWaves'
 
-/** `uTime` must be advanced with `clock.elapsedTime`, the water's clock, so foam stays on the waves. */
+/** `uTime` must be advanced with `sceneSeconds(clock.elapsedTime)`, the water's clock, so foam stays on the waves. */
 export interface AnimatedMaterial<T extends THREE.Material> {
   material: T
   uTime: { value: number }

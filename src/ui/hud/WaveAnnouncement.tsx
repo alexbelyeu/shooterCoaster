@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { m, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
+import Animated from '@/ui/Animated'
 import { eventBus } from '@/core/EventBus'
 import { FairBoard } from '@/ui/Fair'
 
@@ -39,11 +40,11 @@ export default function WaveAnnouncement() {
       <div className="wave-announcement">
         <AnimatePresence>
           {text && (
-            <m.div key={text} className="wave-banner" exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <Animated key={text} className="wave-banner" exit={{ opacity: 0 }} leave={{ duration: 0.2 }}>
               <FairBoard className="wave-card" shadowClassName="wave-card-shadow fair-hook">
                 <span className="wave-banner-text fair-title">{text}</span>
               </FairBoard>
-            </m.div>
+            </Animated>
           )}
         </AnimatePresence>
       </div>

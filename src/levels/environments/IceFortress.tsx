@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
+import { sceneSeconds } from '@/testing/e2eState'
 
 interface IceFortressProps {
   position: [number, number, number]
@@ -136,7 +137,7 @@ export default function IceFortress({ position }: IceFortressProps) {
   }, [sideTowers])
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     if (crystalRef.current) {
       crystalRef.current.rotation.y = t * 0.6
       crystalRef.current.position.y = 140 + Math.sin(t * 0.7) * 5

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { gradientNoiseGlsl } from './shared/noiseGlsl'
+import { sceneSeconds } from '@/testing/e2eState'
 
 interface Puff {
   y: number
@@ -146,7 +147,7 @@ export default function SmokeColumn({ puffs }: SmokeColumnProps) {
   useEffect(() => () => material.dispose(), [material])
 
   useFrame(({ clock }) => {
-    material.uniforms.uTime.value = clock.elapsedTime
+    material.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   return <mesh geometry={geometry} material={material} />

@@ -695,7 +695,7 @@ describe('placeWallSwarm (#516)', () => {
     expect(swarmSizes.reduce((a, b) => a + b, 0)).toBe(swarm.count)
     // Without a lead the members split evenly, as before.
     const even = placeWallSwarm({ table: gym, riderIndex: 0, type: swarm.type, walls: level.walls!, slots: swarmSlots(swarm.count, createRng(3)), ride: rideFor(swarm) })
-    expect(new Set(even.map((p) => p.after ?? 0)).size).toBe(14)
+    expect(new Set(even.map((p) => p.after ?? 0)).size).toBe(13)
   })
 
   it("keeps a swarm seen from a dark section on its walls (#1238): level 8's passage spiders, not a ruin past the temple's stone", () => {

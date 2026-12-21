@@ -6,6 +6,7 @@ import { sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { PAD, PADS, PAD_OPENED, PAD_YAW, padOpen } from './crashPads'
 import { GYM_SCALE } from './scale'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 const W = PAD.w * GYM_SCALE
 const H = PAD.h * GYM_SCALE
@@ -59,7 +60,7 @@ export default function CrashPads() {
   useFrame((_, delta) => {
     const { phase, timeScale } = useGameStore.getState()
     for (let i = 0; i < ages.length; i++) {
-      if (ages[i] >= 0 && phase === 'playing') ages[i] += delta * timeScale
+      if (ages[i] >= 0 && phase === 'playing') ages[i] += feedbackSeconds(delta) * timeScale
       const hinge = hinges.current[i]
       if (hinge) hinge.rotation.z = -Math.PI * padOpen(ages[i])
     }

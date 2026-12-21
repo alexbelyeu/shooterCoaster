@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { GullOrbit } from './seaPlacement'
 import { createGullGeometry } from './seaProps'
 import { createGullMaterial } from './seaMaterials'
+import { sceneSeconds } from '@/testing/e2eState'
 
 const BANK = 0.35
 // Big enough to read as birds (not specks) above stacks 1300+ units away.
@@ -34,7 +35,7 @@ export default function Seabirds({ orbits }: { orbits: readonly GullOrbit[] }) {
   useFrame(({ clock }) => {
     const mesh = meshRef.current
     if (!mesh) return
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     gull.uTime.value = t
     const { matrix, position, quaternion, euler, scale } = tmp
     for (let i = 0; i < orbits.length; i++) {
