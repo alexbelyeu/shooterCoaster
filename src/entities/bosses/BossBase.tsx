@@ -5,6 +5,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
+import { COMBO_HOLD } from '@/combat/comboRuntime.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_GLANCE_DEATH_STYLE, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
@@ -213,6 +214,7 @@ export default function BossBase({
           onHit: () => hit(w.id),
         })
         registered.set(key, target)
+        COMBO_HOLD.boss = false // its first window is open: the chain held since its banner runs again (#2128)
       } else if (!want && registered.has(key)) {
         registered.delete(key)
         unregisterCollisionTarget(key)

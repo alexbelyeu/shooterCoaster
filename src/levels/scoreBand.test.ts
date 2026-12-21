@@ -55,10 +55,10 @@ describe('final score band (#2073)', () => {
     ])
   })
 
-  it('passes all ten reviews once a jelly charging is a link', () => {
+  it('passes all ten reviews once a jelly charging is a link and the chain holds through a boss arrival (#2128, 21 Dec)', () => {
     const after = runs({
-      level1: [8541, 3749], level2: [9965, 3705], level3: [9742, 5426], level4: [7670, 3340], level5: [9721, 3926],
-      level6: [12057, 3998], level7: [7885, 3790], level8: [10290, 3755], level9: [9940, 3700], level10: [10445, 4725],
+      level1: [8541, 3749], level2: [9965, 3704], level3: [10119, 5426], level4: [7670, 3341], level5: [10105, 3926],
+      level6: [13322, 3998], level7: [8425, 3790], level8: [10860, 3755], level9: [9895, 3580], level10: [11480, 4724],
     })
     expect(finalBandProblems(after)).toEqual([])
   })
