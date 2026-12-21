@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
-import { withRim } from '@/entities/enemies/enemyRim'
+import { mergePainted, painted, paintedAt } from '@/levels/environments/shared/paintedParts'
+import { withRim, type RimUniforms } from '@/entities/enemies/enemyRim'
 import { KRAKEN_HEAD } from './bossBodies'
 import type { Warmable } from '@/entities/enemies/warmable'
 
@@ -56,6 +56,9 @@ export const KRAKEN_SKIN_MAT = withRim(
   { color: '#9ff2ff', intensity: 0.7, power: 3 },
 )
 
+/** The skin's light from the camera (`withRim`'s `key`): off above the sea; under it, where the sun can't reach the belly (#2123). */
+export const KRAKEN_SKIN_KEY = (KRAKEN_SKIN_MAT.userData.rim as RimUniforms).uKey
+
 /** Sucker pad facing −x: a salmon rim around a glowing coral cup. */
 export const KRAKEN_PAD_GEO = mergePainted([
   painted(new THREE.TorusGeometry(25, 8, 8, 22), KRAKEN_SUCKER, [0, 0, 0], [0, Math.PI / 2, 0]),
@@ -76,7 +79,10 @@ function paintHead(sun: THREE.Color, skin: THREE.Color, blotch: THREE.Color) {
   }
 }
 
-/** A low dome with a mantle swelling up behind it, +z towards the rider; the eye sits in a dark socket under a heavy brow. */
+/**
+ * A low dome with a mantle swelling up behind it, +z towards the rider; the eye sits in a dark socket under a heavy brow.
+ * Underneath, a pale belly closes it.
+ */
 function headGeo(): THREE.BufferGeometry {
   const { rx, ry, rz, eyeRadius, eyeUp, eyeOut } = KRAKEN_HEAD
   const paint = paintHead(new THREE.Color(KRAKEN_SUN), new THREE.Color(KRAKEN_TEAL), new THREE.Color(KRAKEN_DARK))
@@ -90,20 +96,57 @@ function headGeo(): THREE.BufferGeometry {
     g.deleteAttribute('uv')
     paintTriangles(g, paint)
   }
+  // The belly closes the dome's open bottom (its rim at y −0.37 ry), flatter than the dome.
+  const belly = painted(new THREE.SphereGeometry(1, 26, 5, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38).scale(rx, ry * 0.7, rz), KRAKEN_UNDERSIDE, [0, -ry * 0.11, 0])
   const socket = painted(new THREE.TorusGeometry(eyeRadius * 1.02, 9, 8, 24), KRAKEN_DARK, [0, eyeUp, eyeOut - 10])
   const brow = painted(new THREE.TorusGeometry(eyeRadius * 1.15, 15, 8, 22, Math.PI), KRAKEN_DARK, [0, eyeUp + 8, eyeOut - 12], [-0.3, 0, 0])
-  return mergePainted([dome, mantle, socket, brow])
+  return mergePainted([dome, mantle, belly, socket, brow])
 }
 
 export const KRAKEN_HEAD_GEO = headGeo()
 
-/** One big eye looking along +z: a gold iris, a slit pupil and a white glint. */
-export const KRAKEN_EYE_GEO = mergePainted([
-  painted(new THREE.SphereGeometry(KRAKEN_HEAD.eyeRadius, 20, 14), '#ffd23a'),
-  painted(new THREE.BoxGeometry(8, KRAKEN_HEAD.eyeRadius * 1.5, 4), '#0a0a0a', [0, 0, KRAKEN_HEAD.eyeRadius * 0.97]),
-  painted(new THREE.SphereGeometry(KRAKEN_HEAD.eyeRadius * 0.2, 10, 6), '#ffffff', [
-    KRAKEN_HEAD.eyeRadius * 0.38, KRAKEN_HEAD.eyeRadius * 0.4, KRAKEN_HEAD.eyeRadius * 0.83,
-  ]),
+/** One arm lying out along `turn` radians round from +z: a curled, drooping cone, teal on top and salmon (suckers) under. */
+function arm(turn: number, len: number): THREE.BufferGeometry {
+  const curl = len * 0.35 * Math.sign(turn)
+  const droop = len * 0.15
+  const cone = new THREE.ConeGeometry(30, len, 7, 6, true).translate(0, len / 2, 0).rotateZ(-Math.PI / 2)
+  const pos = cone.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const t = pos.getX(i) / len
+    pos.setY(i, pos.getY(i) - droop * t * t)
+    pos.setZ(i, pos.getZ(i) + curl * t * t)
+  }
+  const top = new THREE.Color(KRAKEN_TEAL)
+  const under = new THREE.Color(KRAKEN_UNDERSIDE)
+  const at = new THREE.Matrix4().makeRotationY(turn - Math.PI / 2).setPosition(Math.sin(turn) * 40, 0, Math.cos(turn) * 40)
+  return paintedAt(cone, (x, y) => (y < -droop * (x / len) ** 2 ? under : top), at)
+}
+
+/**
+ * Eight arms spread flat from under the eye, +z towards the rider, never straight at it (#2123). Laid level just under
+ * the sea whatever the head's tilt, so from under the sea they lead the rider's eye to it and from above they lurk.
+ */
+export const KRAKEN_ARMS_GEO = mergePainted(
+  [[0.3, 300], [0.5, 340], [0.72, 320], [0.92, 280]].flatMap(([k, len]) => [arm(Math.PI * k, len), arm(-Math.PI * k, len)]),
+)
+
+const EYE_R = KRAKEN_HEAD.eyeRadius
+/** A cap of a sphere `r` round the eye's centre, `theta` wide about +z (where the eye looks). */
+const eyeCap = (r: number, theta: number) => new THREE.SphereGeometry(r, 20, 5, 0, Math.PI * 2, 0, theta).rotateX(Math.PI / 2)
+
+/** The eye's ball, looking along +z: the gold that glows (`KRAKEN_EYE_MAT`), the weak point. */
+export const KRAKEN_EYE_GEO = painted(new THREE.SphereGeometry(EYE_R, 20, 14), '#ffd23a')
+
+/**
+ * What makes the ball an eye, in the skin's material so it doesn't glow with the ball (#2123): a dark amber
+ * iris round a tall black pupil, a white glint, and heavy lids over its top and bottom.
+ */
+export const KRAKEN_EYE_FACE_GEO = mergePainted([
+  painted(eyeCap(EYE_R * 1.01, 0.45), '#c86a12'),
+  painted(eyeCap(EYE_R * 1.02, 0.25).scale(1, 1.7, 1), '#050505'),
+  painted(new THREE.SphereGeometry(EYE_R * 0.14, 10, 6), '#ffffff', [EYE_R * 0.3, EYE_R * 0.38, EYE_R * 0.88]),
+  painted(new THREE.SphereGeometry(EYE_R * 1.14, 22, 6, 0, Math.PI * 2, 0, Math.PI * 0.28), KRAKEN_SUN, [0, 0, 0], [0.25, 0, 0]),
+  painted(new THREE.SphereGeometry(EYE_R * 1.12, 22, 5, 0, Math.PI * 2, Math.PI * 0.78, Math.PI * 0.22), KRAKEN_TEAL, [0, 0, 0], [-0.25, 0, 0]),
 ])
 
 export const KRAKEN_EYE_MAT = withRim(
