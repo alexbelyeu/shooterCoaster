@@ -136,11 +136,6 @@ const ROOSTS_AT = [9, 15]
  */
 const STARE_RATS = 3
 /**
- * Level 6's lanternflies drawn (and hit) this much larger (#2127): their swarm lands on walls across the gym, where at their own
- * size the 20 Dec ride review read them as specks under the "Lanternflies!" banner.
- */
-const LANTERNFLY_WAVE_SCALE = 1.4
-/**
  * Drawn this much larger, spaced wider to match (#1904): her stare holds the view ~850 units out, where a rat at its own size is
  * a ten-pixel fleck that reads as rubble on the pit floor. Their hit spheres grow with them.
  */
@@ -492,9 +487,9 @@ const LEVELS: LevelConfig[] = [
         { type: 'dustBunny', count: 9, weight: 1, perch: true },
         { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
-        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7], scale: LANTERNFLY_WAVE_SCALE },
-        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2.5, swarmLead: [6, 6], scale: LANTERNFLY_WAVE_SCALE },
-        { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2, scale: LANTERNFLY_WAVE_SCALE, bystanders: { type: 'climber', count: 3 } },
+        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7] },
+        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2.5, swarmLead: [6, 12] },
+        { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 14, waveLabel: 'The Pack!', weight: 8, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],

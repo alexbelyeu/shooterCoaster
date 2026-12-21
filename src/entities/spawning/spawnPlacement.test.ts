@@ -677,7 +677,7 @@ describe('placeWallSwarm (#516)', () => {
     expect(placeWallSwarm({ table, riderIndex: 0, type: 'lanternfly', walls: [wallAt('ahead', 400)], slots, ride: STILL }).every((p) => !p.after)).toBe(true)
   })
 
-  it("lands level 6's lanternflies' lead groups whole (#2127): the scouts at once, the swarm's first two before the rest come three or four at a time", () => {
+  it("lands level 6's lanternflies' lead groups whole (#2127): the scouts at once, the swarm's first two six strong before the rest come three or four at a time", () => {
     const { level, table: gym, rideFor } = world(shippedLevels().find((l) => l.id === 'level6')!)
     const [scouts, swarm] = level.enemies.filter((w) => w.type === 'lanternfly')
     expect(swarm.waveLabel).toBe('Lanternflies!')
@@ -690,7 +690,7 @@ describe('placeWallSwarm (#516)', () => {
     const scoutSizes = sizes(scouts)
     expect(scoutSizes[0]).toBe(scouts.swarmLead![0])
     const swarmSizes = sizes(swarm)
-    expect(swarmSizes.slice(0, 2)).toEqual(swarm.swarmLead)
+    expect([swarmSizes[0], swarmSizes[0] + swarmSizes[1]]).toEqual(swarm.swarmLead)
     for (const n of swarmSizes.slice(2)) expect(n === 3 || n === 4).toBe(true)
     expect(swarmSizes.reduce((a, b) => a + b, 0)).toBe(swarm.count)
     // Without a lead the members split evenly, as before.
