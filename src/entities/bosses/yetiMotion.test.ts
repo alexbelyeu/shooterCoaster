@@ -225,30 +225,32 @@ describe('ridgeFit (#2172, #2179)', () => {
 })
 
 describe('restingFistsInSight (#2192)', () => {
-  // The eye at the origin, the Yeti 1000 down +z facing it: its resting fists stand ±300·scale across, 110·scale nearer.
+  // The eye at the origin, the Yeti 1000 down +z facing it; its left fist stands at -x.
   const crest = (hides: (x: number) => boolean) => (x: number, z: number) => (Math.abs(z - 500) < 50 && hides(x) ? 1000 : 0)
-  const fists = (ground: (x: number, z: number) => number) => restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, 1)
+  const fists = (ground: (x: number, z: number) => number, guard = 0) => restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, 1, guard)
 
-  it('counts both on open snow', () => {
-    expect(fists(() => 0)).toBe(2)
+  it('sees both on open snow', () => {
+    expect(fists(() => 0)).toBe(3)
   })
 
-  it('counts neither behind a crest with a gap only in front of its middle', () => {
+  it('sees neither behind a crest open only in front of its middle, where the line to it is clear', () => {
     expect(fists(crest((x) => Math.abs(x) > 30))).toBe(0)
-    // The line to its middle, all that counted before, is clear.
     expect(sightClear(crest((x) => Math.abs(x) > 30), 0, 100, 0, 0, 400, 1000)).toBe(true)
   })
 
-  it('counts the one fist a crest leaves in sight', () => {
+  it('names the fist a crest leaves in sight', () => {
     expect(fists(crest((x) => x > 30))).toBe(1)
-    expect(fists(crest((x) => x < -30))).toBe(1)
+    expect(fists(crest((x) => x < -30))).toBe(2)
+  })
+
+  it('draws its last fist in with its guard', () => {
+    expect(fists(crest((x) => x < -100))).toBe(2)
+    expect(fists(crest((x) => x < -100), 1)).toBe(3)
   })
 
   it('stands its fists wider the bigger it is', () => {
-    // A crest only past 200 across hides the fists of a Yeti at full size (±420 at 1000) but not at 0.55 (±165).
     const ground = crest((x) => Math.abs(x) > 100)
     expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_STAND.scale)).toBe(0)
-    expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_FRAME.cutScale)).toBe(2)
+    expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_FRAME.cutScale)).toBe(3)
   })
 })
-

@@ -99,10 +99,11 @@ function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS:
  * frame (`YETI_FRAME`, #2172); measured at that size, a ridge it shrank on read as lost and it loped off the frame in the turn at 41 s.
  * With `later` (the rider's eye `YETI_ROAM.sightAhead` on down the track), its resting fists must be clear of the snow from
  * there too: in level 4's turn at 41 s a ridge in sight as it was picked went behind the valley wall as the car came round (#2179).
+ * Each resting fist is judged at `scale` (#2192): `live` names the fists that count, and `all` wants every one clear, else any.
  */
 function inFrame(
   camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, cap: number, top: number, side: number, nearer = 0, later: Point3 | null = null,
-  scale: number = YETI_FRAME.minScale, fists = 2,
+  scale: number = YETI_FRAME.minScale, live = 3, all = false,
 ): boolean {
   const feet = Math.min(groundFn(x, z) - YETI_STAND.wade, cap)
   const raised = feet + YETI_STAND.scale * YETI_BODY.fistRoar[1]
@@ -111,8 +112,14 @@ function inFrame(
   // As the rider `nearer` would see it: that much nearer along the same line (at or past the eye, never in frame).
   const k = nearer / Math.hypot(x - _cam.x, z - _cam.z)
   return (nearer <= 0 || onFrame(camera, x + (_cam.x - x) * k, raised, z + (_cam.z - z) * k, YETI_ROAM.holdTop, Infinity))
-    && restingFistsInSight(groundFn, _cam.x, _cam.y, _cam.z, x, rest, z, scale) >= fists
-    && (later === null || restingFistsInSight(groundFn, later.x, later.y, later.z, x, rest, z, scale) >= fists)
+    && fistsSeen(groundFn, _cam, x, rest, z, scale, live, all)
+    && (later === null || fistsSeen(groundFn, later, x, rest, z, scale, live, all))
+}
+
+/** Whether the snow leaves all, or any, of its `live` fists (a `restingFistsInSight` mask) in sight from `eye`. */
+function fistsSeen(groundFn: HeightFunction, eye: Point3, x: number, fistY: number, z: number, scale: number, live: number, all: boolean): boolean {
+  const seen = restingFistsInSight(groundFn, eye.x, eye.y, eye.z, x, fistY, z, scale, live === 3 ? 0 : 1) & live
+  return all ? seen === live : seen !== 0
 }
 
 /** Whether a point stands in front of the camera, at most `top` up the frame and `side` across it from the middle (NDC). */
@@ -176,6 +183,9 @@ export default function Yeti(props: BossProps) {
       closeIn: 0 as number,
       /** Whether `input.seen` also wants its resting fists clear of the snow from where the rider will be (`YETI_ROAM.sightAhead`). */
       later: false,
+      /** Its live fists (a `restingFistsInSight` mask), and whether `input.seen` wants all of them clear of the snow or any one (#2192). */
+      live: 3,
+      allFists: true,
       lopeStart: -1,
       fromX: 0,
       fromZ: 0,
@@ -236,7 +246,7 @@ export default function Yeti(props: BossProps) {
       camera: { x: 0, z: 0 },
       forwardX: 0,
       forwardZ: -1,
-      seen: (x, z) => inFrame(camera, groundFn, x, z, sim.feetCap, sim.top, YETI_ROAM.pickSide, sim.closeIn, sim.later ? _later : null),
+      seen: (x, z) => inFrame(camera, groundFn, x, z, sim.feetCap, sim.top, YETI_ROAM.pickSide, sim.closeIn, sim.later ? _later : null, YETI_FRAME.minScale, sim.live, sim.allFists),
     }),
     [track, groundFn, camera, sim],
   )
@@ -271,9 +281,10 @@ export default function Yeti(props: BossProps) {
       pointAtLoopDistance(track, rideS + YETI_ROAM.sightAhead, _later)
       _later.y += _cam.y - _now.y
       let seen = false
-      for (let c = 0; c < 4 && !seen; c++) {
+      for (let c = 0; c < 6 && !seen; c++) {
         sim.closeIn = c % 2 === 0 ? YETI_ROAM.closeIn : 0
-        sim.later = c < 2
+        sim.allFists = c < 2
+        sim.later = c < 4
         for (let i = 0; i < YETI_ROAM.pickTops.length && !seen; i++) {
           sim.top = YETI_ROAM.pickTops[i]
           seen = pickSeenPerch(sim.perch, input, YETI_PERCH)
@@ -360,6 +371,8 @@ export default function Yeti(props: BossProps) {
 
       const leftAlive = weakPointHp(state, FISTS[0]) > 0
       const rightAlive = weakPointHp(state, FISTS[1]) > 0
+      // Both fists stand in for its body once neither is left.
+      sim.live = leftAlive === rightAlive ? 3 : leftAlive ? 1 : 2
       const hp = weakPointHp(state, FISTS[0]) + weakPointHp(state, FISTS[1]) + weakPointHp(state, 'chest')
       if (!sim.placed) sim.feetCap = camera.getWorldPosition(_cam).y - YETI_STAND.underEye
       if (!sim.placed) {
@@ -369,7 +382,7 @@ export default function Yeti(props: BossProps) {
         sim.anchorZ = sim.perch.z
         sim.holdStart = age
         sim.seenAt = age
-      } else if (sim.lopeStart >= 0 || hp < sim.hp || inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, sim.feetCap, Math.max(YETI_ROAM.holdTop, sim.top), YETI_ROAM.holdSide, 0, null, sim.standScale, 1)) {
+      } else if (sim.lopeStart >= 0 || hp < sim.hp || inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, sim.feetCap, Math.max(YETI_ROAM.holdTop, sim.top), YETI_ROAM.holdSide, 0, null, sim.standScale, sim.live)) {
         sim.seenAt = age
       }
       sim.hp = hp
@@ -377,7 +390,7 @@ export default function Yeti(props: BossProps) {
       // The rider closing in will soon have its head over the top of the frame: on before it does, roar or not.
       // So will its crown, once it has shrunk to `leaveScale` to keep it in (#2179).
       const crowded = sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (sim.standScale < YETI_FRAME.leaveScale
-        || (age - sim.holdStart >= YETI_ROAM.unseenS && !inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, sim.feetCap, YETI_ROAM.holdTop, YETI_ROAM.holdSide, YETI_ROAM.closeIn, null, sim.standScale, 1)))
+        || (age - sim.holdStart >= YETI_ROAM.unseenS && !inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, sim.feetCap, YETI_ROAM.holdTop, YETI_ROAM.holdSide, YETI_ROAM.closeIn, null, sim.standScale, sim.live)))
       // A roar the rider can't see is no use: lost, it lopes on even through one.
       if (!boarding && sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
         const dx = sim.anchorX - _cam.x

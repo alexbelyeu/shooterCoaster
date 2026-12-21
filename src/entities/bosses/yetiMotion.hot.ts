@@ -276,21 +276,20 @@ export function frameCeiling(view: ArrayLike<number>, proj: ArrayLike<number>, x
 }
 
 /**
- * How many of its two resting fists the snow leaves in sight of the eye at (`ex`, `ey`, `ez`) when it stands at (`x`, `z`)
- * facing the eye, its resting fists at world height `fistY`, `scale` its size (#2192): a crest between its fists hid both from
- * level 4's valley at 42-44 s while the line to its middle stayed clear, so it never counted itself lost.
+ * Which resting fists (at height `fistY`) the snow leaves in sight of the eye, standing at (`x`, `z`) facing it: 1 its left, 2 its right (#2192).
+ * Not the line to its middle: a crest between its fists hid both from level 4's valley at 42-44 s while that line stayed clear.
  */
 export function restingFistsInSight(
-  ground: HeightFunction, ex: number, ey: number, ez: number, x: number, fistY: number, z: number, scale: number,
+  ground: HeightFunction, ex: number, ey: number, ez: number, x: number, fistY: number, z: number, scale: number, guard = 0,
 ): number {
   const dx = ex - x
   const dz = ez - z
   const d = Math.hypot(dx, dz)
-  if (d === 0) return 2
+  if (d === 0) return 3
   const ahead = (YETI_BODY.fistRest[2] * scale) / d
-  const across = (YETI_BODY.fistRest[0] * scale) / d
+  const across = (YETI_BODY.fistRest[0] * scale * (1 - YETI_LAST_FIST_IN * guard)) / d
   const fx = x + dx * ahead
   const fz = z + dz * ahead
-  return (sightClear(ground, ex, ey, ez, fx - dz * across, fistY, fz + dx * across) ? 1 : 0)
-    + (sightClear(ground, ex, ey, ez, fx + dz * across, fistY, fz - dx * across) ? 1 : 0)
+  return (sightClear(ground, ex, ey, ez, fx + dz * across, fistY, fz - dx * across) ? 1 : 0)
+    | (sightClear(ground, ex, ey, ez, fx - dz * across, fistY, fz + dx * across) ? 2 : 0)
 }
