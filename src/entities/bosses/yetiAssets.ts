@@ -141,7 +141,7 @@ const YETI_FOG = 0.1
 const YETI_KEY = 1
 
 export const YETI_FUR_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.9, flatShading: true }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }),
   { color: '#bfe6ff', intensity: 0.35, power: 3, fog: YETI_FOG, key: YETI_KEY },
 )
 
@@ -185,12 +185,12 @@ export const YETI_CHEST_GEO = mergePainted([
 ])
 
 export const YETI_CHEST_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: '#1a5a88', emissiveIntensity: 0.4 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: '#1a5a88', emissiveIntensity: 0.4 }),
   { color: '#bfe6ff', intensity: 0.5, power: 2.2, fog: YETI_FOG, key: YETI_KEY },
 )
 
 export const YETI_CHEST_EXPOSED_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, emissive: '#5fd8ff', emissiveIntensity: 2 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: '#5fd8ff', emissiveIntensity: 2 }),
   { color: '#e0f6ff', intensity: 1, power: 2, fog: YETI_FOG },
 )
 
@@ -198,7 +198,7 @@ export const SNOWBALL_GEO = new THREE.IcosahedronGeometry(44, 1).deleteAttribute
 
 // Faintly ice-lit so it reads against the pale sky and the snow.
 export const SNOWBALL_MAT = withRim(
-  new THREE.MeshStandardMaterial({ color: '#f4f8ff', roughness: 0.8, metalness: 0, flatShading: true, emissive: '#3a8ad0', emissiveIntensity: 0.35 }),
+  new THREE.MeshStandardMaterial({ color: '#f4f8ff', roughness: 0.8, flatShading: true, emissive: '#3a8ad0', emissiveIntensity: 0.35 }),
   { color: '#8fe0ff', intensity: 1.1, power: 1.8 },
 )
 
