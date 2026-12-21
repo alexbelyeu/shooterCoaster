@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { WAVE_TELL_SECONDS, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves, waveWindows } from './waveSchedule'
+import { WAVE_TELL_SECONDS, enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves, waveWindows } from './waveSchedule'
 
 /** Ticks the schedule at each elapsed time; returns the events in order. */
 function run(delays: number[], times: number[], progress = newWaveProgress(delays.length)) {
@@ -98,11 +98,26 @@ describe('waveWindows', () => {
 })
 
 describe('enemyCounts', () => {
-  it('an escaped enemy leaves the total and is never a kill (#480)', () => {
-    expect(enemyCounts(10, 0, 0)).toEqual({ remaining: 10, total: 10 })
-    expect(enemyCounts(10, 3, 0)).toEqual({ remaining: 7, total: 10 })
-    // A climber topping out: killed (total − remaining) stays 3.
-    expect(enemyCounts(10, 3, 1)).toEqual({ remaining: 6, total: 9 })
-    expect(enemyCounts(2, 1, 1)).toEqual({ remaining: 0, total: 1 })
+  it('an escaped enemy stays in the total as a miss, never a hit (#480, #2101)', () => {
+    expect(enemyCounts(10, 0, 0)).toEqual({ remaining: 10, total: 10, hit: 0 })
+    expect(enemyCounts(10, 3, 0)).toEqual({ remaining: 7, total: 10, hit: 3 })
+    // A climber topping out: still 3 hit of 10, and no longer left to shoot.
+    expect(enemyCounts(10, 3, 1)).toEqual({ remaining: 6, total: 10, hit: 3 })
+    // Every enemy killed or escaped: nothing left, so the run can clear.
+    expect(enemyCounts(2, 1, 1)).toEqual({ remaining: 0, total: 2, hit: 1 })
+    expect(enemiesLeft(5, 2, 3)).toBe(0)
+  })
+
+  it('the total never shrinks over a run, and hit never passes it (#2101)', () => {
+    // A run's tally step by step: joins grow `spawned`, kills and escapes only ever add.
+    const steps: [number, number, number][] = [[10, 0, 0], [10, 2, 1], [10, 2, 4], [14, 3, 4], [14, 3, 9], [17, 6, 9], [17, 6, 11]]
+    let lastTotal = 0
+    for (const [spawned, killed, escaped] of steps) {
+      const { remaining, total, hit } = enemyCounts(spawned, killed, escaped)
+      expect(total).toBeGreaterThanOrEqual(lastTotal)
+      expect(hit).toBeLessThanOrEqual(total)
+      expect(hit + remaining + escaped).toBe(total)
+      lastTotal = total
+    }
   })
 })

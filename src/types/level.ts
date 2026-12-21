@@ -184,7 +184,7 @@ export interface TunnelSpec {
  * A dark section (#752): from track parameter `from` to `to` (the ride's t, as `rideProgress` reports it), the light easing
  * down over `ramp` of t after `from` and back up over the `ramp` before `to`; it may not cross the track's seam. While
  * dark, a shot's muzzle flash lights what is ahead of and below the rider's view within `flashReach` world units. `look` is how it is dark
- * (`DarkSections.tsx` `LOOKS`): `blacklight` (the default, the gym's cave), `ice` (level 4's ice cave, a blue glow) or `cloud` (level 9's dip through the cloud deck, a whiteout). `reach`, when a set-piece
+ * (`DarkSections.tsx` `LOOKS`): `blacklight` (the default, the gym's cave), `ice` (level 4's ice cave, a blue glow) or `storm` (level 9's dip through the cloud deck, a lightning storm). `reach`, when a set-piece
  * is built over it (level 4's vault, #911), is how far from the centreline (XZ) that reaches: `trackClearance.ts` keeps props out, as a tunnel's.
  */
 export interface DarkSectionSpec {
@@ -203,7 +203,7 @@ export interface DarkSectionSpec {
   gated?: boolean
 }
 
-export type DarkLook = 'blacklight' | 'ice' | 'cloud' | 'cave'
+export type DarkLook = 'blacklight' | 'ice' | 'storm' | 'cave'
 
 /**
  * How a wave arrives; anything but `scatter` (the default) is laid out ahead of the rider by `spawnPlacement.ts`. A `column`
@@ -245,11 +245,14 @@ export interface EnemyWave {
   scale?: number
   /** Scales the formation's spacing, a trackside wave's far side or a swarm's disc (default 1): a wider spread puts fewer members in one aim-assist circle (#1059). */
   formationSpread?: number
+  /** A wall swarm's members landed by the end of each of its first groups, the first landing with the wave, before the rest arrive group by group (`placeWallSwarm`): level 6's lanternflies fill the frame under their banner (#2127). */
+  swarmLead?: readonly number[]
   /**
-   * Bystanders who come with the wave (#518): people, not targets, so a wall type (`ENEMY_PLACEMENT`) on the level's
-   * `walls`. Shooting one costs `BYSTANDER_PENALTY` and the combo; they are never kills, `maxScore` or the kill count.
+   * Bystanders who come with the wave (#518): people, not targets, so climbers (the one wall type in
+   * `ENEMY_PLACEMENT`, so the type rules out any other) on the level's `walls`. Shooting one costs `BYSTANDER_PENALTY` and the
+   * combo; they are never kills, `maxScore` or the kill count.
    */
-  bystanders?: { type: EnemyType; count: number }
+  bystanders?: { type: 'climber'; count: number }
   /**
    * Only a run on this route meets the wave (#720): 'hard', a run that shot its track's junction switch. It arrives on the
    * branch (`spawnPlacement.ts` `HardRoute`) while the car rides it; on the easy route it never spawns and never joins the

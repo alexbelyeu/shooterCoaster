@@ -61,6 +61,8 @@ const HEARD_TURN_S = 1.5
 const PULSE_SWELL = 0.35
 /** Its back crystals burst at these segments of the coil as it goes slack. */
 const SLACK_BURSTS = [6, 16, 26, 36] as const
+/** Its fall's bursts in turn (`WYRM_DEFEAT.bursts`). */
+const FALL_BURSTS = [WYRM_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, BOSS_DEFEAT_DEATH_STYLE]
 const TELL_DUST_EVERY_S = 0.35
 const TELL_RUMBLE = [0.12, 500] as const
 /** How fast the body's tail swings to the other side after a dive, seconds. */
@@ -221,12 +223,13 @@ export default function MineWyrm(props: BossProps) {
       // Its head behind the heart in front of the rider, the heart in its jaws (#2074); its neck runs back from it, away
       // from the rider, to the spiral at the span's end, and the body spirals back from there.
       _d.copy(_head).addScaledVector(_view, COIL_HEAD.behind)
-      _d.y -= fighting ? headDrop(sinceCoil) : pose.down
+      // Slain, its head slumps nearly twice as far as its coils sink, nose first (#2121).
+      _d.y -= fighting ? headDrop(sinceCoil) : pose.down * 1.8
       const head = headRef.current
       if (head) {
         head.position.copy(_d).sub(root.position)
         head.scale.setScalar(WYRM_COIL.headGirth)
-        head.lookAt(_cam)
+        head.lookAt(_look.copy(_cam).setY(_cam.y + COIL_HEAD.lift - pose.away * 4))
       }
       _d.addScaledVector(_view, NECK * WYRM_COIL.headGirth)
       _c.copy(_d).addScaledVector(_view, 420)
@@ -265,10 +268,6 @@ export default function MineWyrm(props: BossProps) {
           burst(_p.copy(root.position).addScaledVector(_view, BURST_BEHIND), WYRM_CRYSTAL_DEATH_STYLE, PULSE_TRAUMA)
           throwRock(sim.throws % 2 === 0 ? 1 : -1, _p)
         }
-      } else if (sim.bursts < WYRM_DEFEAT.bursts && sinceDefeat >= sim.bursts * WYRM_DEFEAT.burstEvery) {
-        // Slack: crystals burst down its coils as they loosen and slide off the helix into the rock.
-        burst(_p.copy(sim.self[1 + (sim.bursts % CRYSTALS)]), sim.bursts === 0 ? WYRM_DUST_DEATH_STYLE : WYRM_CRYSTAL_DEATH_STYLE)
-        sim.bursts++
       }
       sim.sinceCoil = sinceCoil
     },
@@ -307,6 +306,12 @@ export default function MineWyrm(props: BossProps) {
       if (ECHO_PINGS.serial !== sim.heardSerial) {
         sim.heardSerial = ECHO_PINGS.serial
         if (pickLungeTarget(ECHO_PINGS.list, now, sim.self, _aim)) sim.heardAt = age
+      }
+
+      // Defeat: its crystals burst one by one down its back, or its coils as they slide off the helix, as it sinks away into
+      // the rock; the fair's confetti last, once its fall is seen (#2121).
+      if (!fighting && sim.bursts < WYRM_DEFEAT.bursts && sinceDefeat >= sim.bursts * WYRM_DEFEAT.burstEvery) {
+        burst(_p.copy(sim.self[1 + (sim.bursts % CRYSTALS)]), FALL_BURSTS[sim.bursts++])
       }
 
       // The Coil (#1414): half way through its dive it bursts out of the rock wrapped round the helix's last turns.
@@ -414,11 +419,6 @@ export default function MineWyrm(props: BossProps) {
           sim.nextVolley = age + WYRM_HEART.volleyEvery
           throwRock(sim.throws % 2 === 0 ? 1 : -1)
         }
-      } else if (sim.bursts < WYRM_DEFEAT.bursts && sinceDefeat >= sim.bursts * WYRM_DEFEAT.burstEvery) {
-        // Defeat: its crystals burst one by one down its back as it sinks away into the rock.
-        const at = sim.self[1 + (sim.bursts % CRYSTALS)]
-        burst(_p.copy(at), sim.bursts === 0 ? WYRM_DUST_DEATH_STYLE : WYRM_CRYSTAL_DEATH_STYLE)
-        sim.bursts++
       }
 
       rocks.step(dt, camera)
@@ -429,7 +429,7 @@ export default function MineWyrm(props: BossProps) {
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
     if (w.id === 'heart') return exposed ? <mesh geometry={WYRM_HEART_GEO} material={WYRM_CRYSTAL_MAT} /> : null
     if (!exposed) return <mesh geometry={WYRM_CRYSTAL_SHUT_GEO} material={WYRM_STONE_MAT} />
-    return <mesh geometry={w.id.endsWith('1') || w.id.endsWith('3') ? WYRM_VIOLET_OPEN_GEO : WYRM_CYAN_OPEN_GEO} material={WYRM_CRYSTAL_MAT} />
+    return <mesh geometry={/[13]$/.test(w.id) ? WYRM_VIOLET_OPEN_GEO : WYRM_CYAN_OPEN_GEO} material={WYRM_CRYSTAL_MAT} />
   }, [])
 
   const body = (
@@ -452,7 +452,6 @@ export default function MineWyrm(props: BossProps) {
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={EXIT_SECONDS}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
       deathStyle={WYRM_CRYSTAL_DEATH_STYLE}
     >
       <instancedMesh ref={rocks.ref} args={[WYRM_ROCK_GEO, WYRM_STONE_MAT, ROCK_FLIGHT.pool]} visible={active} frustumCulled={false} count={0} />

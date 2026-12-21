@@ -223,6 +223,12 @@ describe('buildDailyCard', () => {
     expect(card.levelName).toBe(all.find((l) => l.id === card.levelId)!.name)
   })
 
+  it("names and themes a late world on its day, whatever the campaign has unlocked (#2125)", () => {
+    const last = all[all.length - 1]
+    const card = buildDailyCard(new Date('2027-01-10T08:00:00Z'), all, {}, { count: 0, lastKey: null })
+    expect(card).toMatchObject({ levelId: last.id, levelName: last.name, biome: last.biome })
+  })
+
   it('reads 0 for a best from another day and for a broken streak', () => {
     const card = buildDailyCard(now, all, { '2026-10-30': entry('level1', 99, 1) }, { count: 5, lastKey: '2026-10-28' })
     expect(card.bestScore).toBe(0)

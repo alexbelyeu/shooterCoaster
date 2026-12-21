@@ -6,7 +6,7 @@
  * - **0 s, the station** on Harbour Island's east shore: GO launches it west along the harbour.
  * - **5 s, the lift hill**: round north and up a chain past the lighthouse, close on the right, to the island's north edge.
  * - **~14 s, the first drop**: over a level crest past the edge and down (60°) off it, through the cloud sea's top.
- * - **~16–17 s, the cloud deck**: a dip under the clouds in a whiteout (a dark section with the `cloud` look).
+ * - **~16–17 s, the cloud deck**: a dip under the clouds into a lightning storm (a dark section with the `storm` look, #2100).
  * - **~17–18 s, the waterfall**: climbing back out north past the waterfall pouring off `FALL_ISLE`, close on the right.
  * - **~19–23 s, round west and back south** to the jump's line.
  * - **~25 s, the jump gap**: boosted off the first of the `JUMP_ISLES`, the rails broken over the gap, onto the second.
@@ -51,8 +51,8 @@ const LIFT = { run: 700, topY: 300 } as const
 const CREST_RUN = 2 * SPACING
 /** The first drop, off the island's edge and into the cloud deck. */
 const DROP = { grade: 60 * DEG, top: 40, bottom: 400 } as const
-/** The dip's floor under the cloud sea's top, its run there, and the dark section's edge: the rails under `whiteY` ride white. */
-const DIP = { y: CLOUD_Y - 45, run: 4 * SPACING, whiteY: CLOUD_Y + 150 } as const
+/** The dip's floor under the cloud sea's top, its run there, and the dark section's edge: the rails under `stormY` ride in the storm. */
+const DIP = { y: CLOUD_Y - 45, run: 4 * SPACING, stormY: CLOUD_Y + 150 } as const
 /** Climbing back out of the cloud deck north past `FALL_ISLE`'s waterfall, to `y` by `past` beyond it. */
 const CLIMB = { y: 130, past: 300 } as const
 /** The U-turn west onto the jump's line: two left corners. */
@@ -115,7 +115,7 @@ export function buildSkyRide(): SkyRide {
     b.pitch(DROP.grade, DROP.bottom)
   })
   zone('brake', SPEED.dip, () => b.mark('straight', () => b.straight(DIP.run)))
-  // Out of the white, north past the waterfall pouring off FALL_ISLE on the right
+  // Out of the storm, north past the waterfall pouring off FALL_ISLE on the right
   zone('lift', SPEED.climb, () => b.mark('straight', () => straightTo(b, 'z', FALL_ISLE.z - CLIMB.past, { rise: CLIMB.y - y(), ease: 24 * EYE })))
   zone('brake', SPEED.run, () => {
     corner(LEFT, { radius: TURN_BACK.radius })
@@ -166,11 +166,11 @@ export function buildSkyTrack(): SplineTrackParams {
     return { at: share(at === 'end' ? m.to : at === 'middle' ? Math.round((m.from + m.to) / 2) : m.from), second }
   })
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
-  // The dip under the cloud sea's top rides white (#1175): the dark-section mechanism with the `cloud` look, from the first
-  // control point under `DIP.whiteY` to the last, the white closing in and opening out over a quarter of it each way.
-  const under = points.flatMap((p, i) => (p.y < DIP.whiteY ? [i] : []))
-  const white = { from: share(under[0] - 1), to: share(under[under.length - 1] + 1) }
-  const darkSections = [{ ...white, ramp: (white.to - white.from) / 4, flashReach: 100, look: 'cloud' as const }]
+  // The dip under the cloud sea's top rides through a storm (#1175, #2100): the dark-section mechanism with the `storm` look, from
+  // the first control point under `DIP.stormY` to the last, the storm closing in and opening out over a quarter of it each way.
+  const under = points.flatMap((p, i) => (p.y < DIP.stormY ? [i] : []))
+  const storm = { from: share(under[0] - 1), to: share(under[under.length - 1] + 1) }
+  const darkSections = [{ ...storm, ramp: (storm.to - storm.from) / 4, flashReach: 100, look: 'storm' as const }]
   return {
     curve: 'spline',
     controlPoints: points,

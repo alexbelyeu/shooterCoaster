@@ -103,6 +103,12 @@ describe('the throttled nightly pass (#539)', () => {
     expect(steps('main')).toEqual(expect.arrayContaining(['title', 'mobile', 'mobileMenus', 'frenzy', 'pause']))
   })
 
+  it('splits the deep checks between `deep` (boss fights) and `deep-late`, each step in one of them (#1203)', () => {
+    const steps = (p: string) => [...planRun({ nightlyPart: p }).steps]
+    expect(steps('deep')).toEqual(['wave', 'weather', 'bloom', 'boss'])
+    expect(steps('deep-late')).toEqual(['pickup', 'split', 'switch', 'dark', 'audio', 'night'])
+  })
+
   it('splits the pacing runs between `pacing`, `pacing-mid` and `pacing-late`, a level added later going to `pacing-late` (#1203, #1693)', () => {
     const withNew = [...levels, 'level99']
     const paced = (p: string) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).filter(([s]) => s === 'pacing').map(([, l]) => l)

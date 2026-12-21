@@ -6,10 +6,10 @@ import { createRng } from '@/utils/rng'
 import type { Warmable } from '@/entities/enemies/warmable'
 
 // ── The Yeti (Antarctica) ──
-// Blue-grey fur, never white on the snow; a blue face and palms, navy claws and feet so it reads from the ridge.
+// White fur over blue-grey shade; a blue face and palms, navy claws and feet so it reads from the ridge.
 
 const FUR_LIGHT = ['#dbe4f0', '#cdd8e8', '#e6edf6']
-const FUR_SHADE = ['#8ea2bf', '#7f94b3', '#9aaecb']
+const FUR_SHADE = ['#6f84a8', '#647a9e', '#7a8eb2']
 const FACE_BLUE = '#2f4f8f'
 const NAVY = '#1d2a4a'
 const NAVY_DEEP = '#121a30'
@@ -137,9 +137,12 @@ export const YETI_BODY_GEO = mergePainted([
  */
 const YETI_FOG = 0.1
 
+/** Its key light: level 4's low sun backlights it through the fight, which left a glassy ghost in violet shade (#2097). */
+const YETI_KEY = 1
+
 export const YETI_FUR_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.9, flatShading: true }),
-  { color: '#bfe6ff', intensity: 0.7, power: 2.4, fog: YETI_FOG },
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }),
+  { color: '#bfe6ff', intensity: 0.35, power: 3, fog: YETI_FOG, key: YETI_KEY },
 )
 
 /** Head about its neck; +z its face. */
@@ -182,12 +185,12 @@ export const YETI_CHEST_GEO = mergePainted([
 ])
 
 export const YETI_CHEST_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: '#1a5a88', emissiveIntensity: 0.4 }),
-  { color: '#bfe6ff', intensity: 0.5, power: 2.2, fog: YETI_FOG },
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: '#1a5a88', emissiveIntensity: 0.4 }),
+  { color: '#bfe6ff', intensity: 0.5, power: 2.2, fog: YETI_FOG, key: YETI_KEY },
 )
 
 export const YETI_CHEST_EXPOSED_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, emissive: '#5fd8ff', emissiveIntensity: 2 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: '#5fd8ff', emissiveIntensity: 2 }),
   { color: '#e0f6ff', intensity: 1, power: 2, fog: YETI_FOG },
 )
 
@@ -195,7 +198,7 @@ export const SNOWBALL_GEO = new THREE.IcosahedronGeometry(44, 1).deleteAttribute
 
 // Faintly ice-lit so it reads against the pale sky and the snow.
 export const SNOWBALL_MAT = withRim(
-  new THREE.MeshStandardMaterial({ color: '#f4f8ff', roughness: 0.8, metalness: 0, flatShading: true, emissive: '#3a8ad0', emissiveIntensity: 0.35 }),
+  new THREE.MeshStandardMaterial({ color: '#f4f8ff', roughness: 0.8, flatShading: true, emissive: '#3a8ad0', emissiveIntensity: 0.35 }),
   { color: '#8fe0ff', intensity: 1.1, power: 1.8 },
 )
 

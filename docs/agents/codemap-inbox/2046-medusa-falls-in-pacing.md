@@ -1,1 +1,0 @@
-- `src/entities/bosses/`: the Medusa's stare snakes take 3 hits each and the crown snake 4 (`MEDUSA`, #2046), so the pacing step's player beats her (beaten at 55 s, a 15 s fight, seed 1337): her one-at-a-time phases are where its one hit per target per shot (`playerFireTick`) slows it, and `medusaMotion.test.ts` pins her 26 hp.
