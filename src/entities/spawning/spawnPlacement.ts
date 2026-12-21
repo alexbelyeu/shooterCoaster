@@ -11,7 +11,7 @@ import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
 import { maxReadableDistance } from '../enemies/enemyReadability'
 import {
-  BYSTANDER_SPACING, ENEMY_PLACEMENT, WATER_DEPTH, WATER_Y, climbableWalls, wallNormal, wallPoint,
+  BYSTANDER_SPACING, ENEMY_PLACEMENT, WATER_DEPTH, WATER_Y, climbableWalls, needWalls, wallNormal, wallPoint,
   type Surface, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
 import { CLIMB } from '../enemies/climbMotion'
@@ -1074,6 +1074,8 @@ export interface PlaceSwarmInput {
   ride: RideAhead
   /** The track's dark sections: a group seen from inside one lands only on its `dark` walls. */
   darkSections?: readonly Pick<DarkSectionSpec, 'from' | 'to'>[]
+  /** Members landed by the end of each of the first groups, the first landing with the wave (a wave's `swarmLead`); the rest split into groups as without it. */
+  lead?: readonly number[]
 }
 
 /**
@@ -1158,12 +1160,18 @@ function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame
  * clustered round the spot its stretch of the ride sees most (`bestSwarmSpot`) and arriving (`WallSlot.after`) as its
  * stretch starts, so the wave is a stretch of shooting (#928).
  */
-export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, darkSections }: PlaceSwarmInput): WallSlot[] {
-  if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
+export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, darkSections, lead = [] }: PlaceSwarmInput): WallSlot[] {
+  needWalls(walls)
   const reach = maxReadableDistance(type)
   // A bystander's wall is the one the lanternflies' swarm would take (`placeWallClimbers`).
   const { margin } = ENEMY_PLACEMENT[type].fit ?? HOP
-  const groups = Math.max(1, Math.min(SWARM_GROUPS, Math.floor(slots.length / SWARM_GROUP_MIN)))
+  // `lead`'s groups first, then the rest evenly over up to `SWARM_GROUPS` in all, `SWARM_GROUP_MIN` or more each.
+  const led = lead[lead.length - 1] ?? 0
+  const rest = slots.length - led
+  const even = Math.max(1, Math.min(SWARM_GROUPS - lead.length, Math.floor(rest / SWARM_GROUP_MIN)))
+  // Where each group's members end: slot `i` is in the first group that ends after it.
+  const ends = lead.concat(Array.from({ length: even }, (_, j) => led + ((j + 1) * rest) / even))
+  const groups = ends.length
   const arrivals = Array.from({ length: groups }, (_, g) => swarmArrival(ride, g, groups))
   const spots = Array.from({ length: groups }, (_, g) => {
     const views: RiderFrame[] = []
@@ -1177,7 +1185,7 @@ export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, da
     return bestSwarmSpot(dark.length ? dark : walls, views, reach, margin)
   })
   return slots.map((s, i) => {
-    const g = Math.floor((i * groups) / slots.length)
+    const g = ends.findIndex((end) => i < end)
     const { wall, u, v } = spots[g]
     const mu = Math.min(margin, wall.width / 2)
     const mv = Math.min(margin, wall.height / 2)

@@ -245,11 +245,14 @@ export interface EnemyWave {
   scale?: number
   /** Scales the formation's spacing, a trackside wave's far side or a swarm's disc (default 1): a wider spread puts fewer members in one aim-assist circle (#1059). */
   formationSpread?: number
+  /** A wall swarm's members landed by the end of each of its first groups, the first landing with the wave, before the rest arrive group by group (`placeWallSwarm`): level 6's lanternflies fill the frame under their banner (#2127). */
+  swarmLead?: readonly number[]
   /**
-   * Bystanders who come with the wave (#518): people, not targets, so a wall type (`ENEMY_PLACEMENT`) on the level's
-   * `walls`. Shooting one costs `BYSTANDER_PENALTY` and the combo; they are never kills, `maxScore` or the kill count.
+   * Bystanders who come with the wave (#518): people, not targets, so climbers (the one wall type in
+   * `ENEMY_PLACEMENT`, so the type rules out any other) on the level's `walls`. Shooting one costs `BYSTANDER_PENALTY` and the
+   * combo; they are never kills, `maxScore` or the kill count.
    */
-  bystanders?: { type: EnemyType; count: number }
+  bystanders?: { type: 'climber'; count: number }
   /**
    * Only a run on this route meets the wave (#720): 'hard', a run that shot its track's junction switch. It arrives on the
    * branch (`spawnPlacement.ts` `HardRoute`) while the car rides it; on the easy route it never spawns and never joins the
