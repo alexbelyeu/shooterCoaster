@@ -12,7 +12,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { holdComboForBoss, releaseComboHold } from '@/combat/comboRuntime.hot'
+import { COMBO_HOLD } from '@/combat/comboRuntime.hot'
 
 type Stage = Exclude<E2EBossStage, 'none' | 'defeated'>
 
@@ -48,9 +48,6 @@ export default function BossSpawner({ boss, track, groundFn, rideAt, tow }: Boss
     eventBus.on(BOSS_CALL.event, onCall)
     return () => eventBus.off(BOSS_CALL.event, onCall)
   }, [])
-
-  // A run that ends (or a boss that unmounts) before its first weak point opens leaves no held chain behind.
-  useEffect(() => releaseComboHold, [])
 
   const advance = useCallback((next: Stage) => {
     stageRef.current = next
@@ -89,7 +86,7 @@ export default function BossSpawner({ boss, track, groundFn, rideAt, tow }: Boss
     const rideKey = levelTimeHeld() || calledRef.current !== null ? undefined : rideAt
     if (stageRef.current === 'waiting' && (summoned || stageDue(elapsed, at - spec.tell.seconds, t, rideKey?.tell))) {
       advance('incoming')
-      holdComboForBoss()
+      COMBO_HOLD.boss = true
       eventBus.emit('wave:incoming', spec.tell.label)
       if (spec.tell.event !== undefined) eventBus.emit(spec.tell.event, spec.tell.eventArg)
       return

@@ -7,8 +7,12 @@ export function gameTime(): number {
   return seconds
 }
 
-export function advanceGameTime(dt: number): void {
-  if (dt > 0) seconds += dt
+/** `holdCombo`: the combo clock stays where it is (a boss arriving, `combat/comboRuntime.hot.ts`). */
+export function advanceGameTime(dt: number, holdCombo = false): void {
+  if (dt > 0) {
+    seconds += dt
+    if (!holdCombo) combo += dt
+  }
 }
 
 export function resetGameTime(): void {
@@ -18,10 +22,6 @@ export function resetGameTime(): void {
 
 export function comboTime(): number {
   return combo
-}
-
-export function advanceComboTime(dt: number): void {
-  if (dt > 0) combo += dt
 }
 
 let level = 0

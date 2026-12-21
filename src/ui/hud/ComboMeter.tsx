@@ -9,7 +9,7 @@ const RING_R = 26
 const RING_C = 2 * Math.PI * RING_R
 const LOST_MS = 900
 
-/** Centre-bottom combo meter; its ring drains on the game clock, so pause and slow-mo hold it like the window itself. */
+/** Centre-bottom combo meter; its ring drains on the combo clock, so pause, slow-mo and a boss's arrival hold it like the window itself. */
 export default function ComboMeter() {
   const count = useGameStore((s) => s.combo.count)
   const lastKillTime = useGameStore((s) => s.combo.lastKillTime)

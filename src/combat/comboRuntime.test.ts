@@ -3,7 +3,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { FRENZY } from './comboTiers'
-import { comboHeld, holdComboForBoss, releaseComboHold, resetComboRuntime, tickCombo } from './comboRuntime.hot'
+import { COMBO_HOLD, resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { resetSlowMo, setTimeScaleOverride, tickSlowMo } from './slowMo.hot'
 
 // zustand's persist wants window.localStorage; a bare in-memory one is enough here.
@@ -89,11 +89,11 @@ describe('combo break', () => {
 describe('boss arrival (#2128)', () => {
   it('a chain survives a boss arrival longer than its window, and the window then runs on from where it stood', () => {
     kills(5)
-    holdComboForBoss()
+    COMBO_HOLD.boss = true
     for (let i = 0; i < 60; i++) tick(0.1)
     expect(store().combo.count).toBe(5)
     expect(gameTime() - comboTime()).toBeCloseTo(6)
-    releaseComboHold()
+    COMBO_HOLD.boss = false
     tick(1.5)
     expect(store().combo.count).toBe(5)
     tick(0.3)
@@ -103,7 +103,7 @@ describe('boss arrival (#2128)', () => {
 
   it('a kill during the arrival still chains', () => {
     kills(5)
-    holdComboForBoss()
+    COMBO_HOLD.boss = true
     tick(4)
     store().registerKill()
     expect(store().combo.count).toBe(6)
@@ -111,18 +111,18 @@ describe('boss arrival (#2128)', () => {
 
   it('still breaks on the same gap once the boss is open to shots', () => {
     kills(5)
-    holdComboForBoss()
+    COMBO_HOLD.boss = true
     tick(0.5)
-    releaseComboHold()
+    COMBO_HOLD.boss = false
     tick(3.5)
     expect(store().combo.count).toBe(0)
     expect(broken.mock.calls[0][0]).toMatchObject({ count: 5, tier: 1 })
   })
 
   it('a new run starts unheld', () => {
-    holdComboForBoss()
+    COMBO_HOLD.boss = true
     resetComboRuntime()
-    expect(comboHeld()).toBe(false)
+    expect(COMBO_HOLD.boss).toBe(false)
   })
 })
 

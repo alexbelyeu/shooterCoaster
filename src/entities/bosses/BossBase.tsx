@@ -5,7 +5,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
-import { comboHeld, releaseComboHold } from '@/combat/comboRuntime.hot'
+import { COMBO_HOLD } from '@/combat/comboRuntime.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_GLANCE_DEATH_STYLE, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
@@ -23,13 +23,6 @@ const BOSS_HIT_FLASH_MS = 60
 const GLANCE_EVERY = 0.15
 const _eventAt = new THREE.Vector3()
 const _burstAt = new THREE.Vector3()
-const _seen = new THREE.Vector3()
-
-/** Whether a weak point's target is in front of the camera and inside the view: open to the rider's shots. */
-function inView(target: CollisionTarget, camera: THREE.Camera): boolean {
-  _seen.copy(target.getPosition()).project(camera)
-  return _seen.z > -1 && _seen.z < 1 && Math.abs(_seen.x) <= 1 && Math.abs(_seen.y) <= 1
-}
 
 export interface BossFrame {
   root: THREE.Group
@@ -221,6 +214,7 @@ export default function BossBase({
           onHit: () => hit(w.id),
         })
         registered.set(key, target)
+        COMBO_HOLD.boss = false // its first window is open: the chain held since its banner runs again (#2128)
       } else if (!want && registered.has(key)) {
         registered.delete(key)
         unregisterCollisionTarget(key)
@@ -329,16 +323,6 @@ export default function BossBase({
       return
     }
     c.placed = true
-    // The chain held since its banner (#2128) runs again once a weak point is open and in the rider's view.
-    if (comboHeld()) {
-      for (let i = 0; i < targetKeys.length; i++) {
-        const target = registered.get(targetKeys[i])
-        if (target && inView(target, camera)) {
-          releaseComboHold()
-          break
-        }
-      }
-    }
 
     for (let i = 0; i < fx.length; i++) {
       const f = fx[i]
