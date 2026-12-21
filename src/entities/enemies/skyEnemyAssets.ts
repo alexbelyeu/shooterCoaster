@@ -65,7 +65,6 @@ export const KITE_GEO = sunShaded(mergePainted([
 export const KITE_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.7,
-  metalness: 0,
   flatShading: true,
   side: THREE.DoubleSide,
 }), { color: '#fff1d8', intensity: 0.5, power: 2.5 })
@@ -105,7 +104,6 @@ export const PUFF_GEO = sunShaded(mergePainted([
 export const PUFF_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.9,
-  metalness: 0,
   flatShading: true,
 }), { color: '#e4e0ff', intensity: 0.6, power: 2.2 })
 
