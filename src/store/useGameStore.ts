@@ -15,7 +15,7 @@ import {
   type Leaderboards,
 } from './leaderboard'
 import { seedFromQuery } from '@/utils/rng'
-import { gameTime } from '@/core/gameClock'
+import { comboTime, gameTime } from '@/core/gameClock'
 import { markStartup } from '@/core/startupMarks'
 import { comboExpired, comboMultiplier, type FrenzyStage } from '@/combat/comboTiers'
 import { startPhaseFor } from './startPhase'
@@ -256,7 +256,7 @@ const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
 
 /** The chain one more link long (or restarted, if it lapsed), and the best chain of the run. */
 function chained({ combo: { count, lastKillTime }, bestCombo }: Pick<GameState, 'combo' | 'bestCombo'>): Pick<GameState, 'combo' | 'bestCombo'> {
-  const now = gameTime()
+  const now = comboTime()
   const next = comboExpired(count, lastKillTime, now) ? 1 : count + 1
   return { bestCombo: Math.max(bestCombo, next), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
 }

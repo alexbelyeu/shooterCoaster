@@ -12,6 +12,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { RUN_SECONDS } from '@/levels/pacing'
+import { COMBO_HOLD } from '@/combat/comboRuntime.hot'
 
 type Stage = Exclude<E2EBossStage, 'none' | 'defeated'>
 
@@ -85,6 +86,7 @@ export default function BossSpawner({ boss, track, groundFn, rideAt, tow }: Boss
     const rideKey = levelTimeHeld() || calledRef.current !== null ? undefined : rideAt
     if (stageRef.current === 'waiting' && (summoned || stageDue(elapsed, at - spec.tell.seconds, t, rideKey?.tell))) {
       advance('incoming')
+      COMBO_HOLD.boss = true
       eventBus.emit('wave:incoming', spec.tell.label)
       if (spec.tell.event !== undefined) eventBus.emit(spec.tell.event, spec.tell.eventArg)
       return

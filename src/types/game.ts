@@ -48,7 +48,7 @@ export interface LeaderboardEntry {
 export interface ComboState {
   count: number
   multiplier: number
-  /** Game-time seconds (`core/gameClock.ts`) of the last kill. */
+  /** Combo-clock seconds (`core/gameClock.ts` `comboTime`) of the last kill. */
   lastKillTime: number
 }
 
