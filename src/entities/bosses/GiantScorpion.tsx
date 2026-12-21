@@ -22,11 +22,11 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, perchClear, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, STRIKE_WINDOW, windupDue, plantStrike, plantedAt, type StrikePlant, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
-import { aimAtRider } from './bossAim.hot'
-import { smooth } from './bossCycle.hot'
+import { aimAtRider, flatForward } from './bossAim.hot'
+import { inWindow, smooth } from './bossCycle.hot'
 import { SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const B = SCORPION_BODY
@@ -36,6 +36,8 @@ const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 const FOLLOW_TAU = 1
 /** The bare stub on the sand scuttles after its perch faster, so a turning view doesn't leave it at the frame's edge (#1864). */
 const STUB_FOLLOW_TAU = 0.35
+/** Planted for a strike (`plantStrike`) it keeps up with the rider's look closely. */
+const PLANT_FOLLOW_TAU = 0.12
 const TURN_TAU = 0.6
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
@@ -54,6 +56,10 @@ const EXIT_SECONDS = SCORPION_RISE.sinkS + 0.6
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 const _seen = new THREE.Vector3()
+const _look = new THREE.Vector3()
+const _plantAt = { x: 0, z: 0 }
+/** The look this far off its eased heading (a cosine) is a loop's flip, not a turn: a planted strike lets go. */
+const LOOP_FLIP = 0.5
 
 /** A perch it can burst out on: its claws and its raised stinger both well inside the rider's frame as it looks now, no dune
  * between. Near slots put a tail ~480 tall over the top of the frame, and a lift's pitch puts the near sand under it (#937). */
@@ -240,6 +246,8 @@ export default function GiantScorpion(props: BossProps) {
       headed: false,
       perch: { x: 0, z: 0, slot: 0, sign: 1 } as Perch,
       lead: { x: 0, z: -1, sign: 1 as 1 | -1 },
+      /** Where it planted its feet for this strike, [ahead, side] on the rider's look (`on` false: not planted). */
+      plant: { ahead: 0, side: 0, on: false } as StrikePlant,
       perched: false,
       placed: false,
       /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
@@ -318,8 +326,22 @@ export default function GiantScorpion(props: BossProps) {
       // The bare stub keeps its slot on the rider's look as it is now, so it scuttles along as the view turns rather than
       // standing where the view left it at the frame's edge (#1864).
       if (stub) {
+        sim.plant.on = false
         if (pickPerch(sim.perch, input, SEEN_PERCH)) sim.perched = true
         return false
+      }
+      // It plants its feet for a strike where the windup found its tail in the middle of the view, held on the rider's look
+      // (#2176): scuttling on to its slot beside the ride carried the struck tail to the frame's edge in a second.
+      flatForward(camera, _look)
+      if (!frame || !inWindow(STRIKE_WINDOW, sim.strike) || _look.x * input.forwardX + _look.z * input.forwardZ < LOOP_FLIP) sim.plant.on = false
+      else {
+        if (!sim.plant.on) plantStrike(sim.plant, _cam.x, _cam.z, _look.x, _look.z, sim.lastX, sim.lastZ)
+        plantedAt(_plantAt, sim.plant, _cam.x, _cam.z, _look.x, _look.z)
+        if (perchClear(input, _plantAt.x, _plantAt.z)) {
+          sim.perch.x = _plantAt.x
+          sim.perch.z = _plantAt.z
+          return false
+        }
       }
       // A far slot (`SEEN_PERCH` only) is held: `pickPerch` doesn't know it and would pull the perch back under the frame.
       // Once the ride has passed it, it gives way to `pickPerch` rather than waiting on a seen slot that may not come.
@@ -406,7 +428,8 @@ export default function GiantScorpion(props: BossProps) {
         sim.lastX = p.x
         sim.lastZ = p.z
       } else if (fighting) {
-        const k = 1 - Math.exp(-dt / (!sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU))
+        const tau = sim.plant.on ? PLANT_FOLLOW_TAU : !sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU
+        const k = 1 - Math.exp(-dt / tau)
         follow.x += (p.x - follow.x) * k
         follow.z += (p.z - follow.z) * k
       }

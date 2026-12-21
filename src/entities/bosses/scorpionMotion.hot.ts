@@ -58,6 +58,36 @@ export const STRIKE_WINDOW: ExposureWindow = {
  */
 export const STRIKE_HOLD = { ndc: 0.5, turn: 0.35, reperchS: 0.5, maxS: 2 } as const
 
+/** Where it plants its feet for a strike: [ahead, side] on the rider's look, side + to the right; `on` while planted. */
+export interface StrikePlant {
+  ahead: number
+  side: number
+  on: boolean
+}
+
+/** It steps this share of the way in from its side towards the rider's look as it plants. */
+export const PLANT_SIDE = 0.6
+
+/**
+ * Plants it for a strike (#2176) where the windup found it (`x`, `z`), on the look (`lookX`, `lookZ`, unit, flat) of a rider
+ * at `camX`, `camZ`, stepped `PLANT_SIDE` of the way in: held there on the look while it strikes, the struck tail stays in
+ * the middle of the frame, where scuttling on to its slot beside the ride carried it to the edge in a second.
+ */
+export function plantStrike(out: StrikePlant, camX: number, camZ: number, lookX: number, lookZ: number, x: number, z: number): void {
+  const dx = x - camX
+  const dz = z - camZ
+  out.ahead = dx * lookX + dz * lookZ
+  // Right of a heading (fx, fz) is (−fz, fx).
+  out.side = (dz * lookX - dx * lookZ) * PLANT_SIDE
+  out.on = true
+}
+
+/** Where `plant` stands for a rider at `camX`, `camZ` looking along `lookX`, `lookZ` now. */
+export function plantedAt(out: { x: number; z: number }, plant: StrikePlant, camX: number, camZ: number, lookX: number, lookZ: number): void {
+  out.x = camX + lookX * plant.ahead - lookZ * plant.side
+  out.z = camZ + lookZ * plant.ahead + lookX * plant.side
+}
+
 /** The view's turn rate (rad/s), eased so one frame's jolt doesn't count. */
 export function easeTurn(turn: number, fromYaw: number, toYaw: number, dt: number): number {
   if (dt <= 0) return turn
