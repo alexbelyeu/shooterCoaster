@@ -4,7 +4,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import { sampleAtOrAfter } from '@/track/setPieces'
 import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
-import { SHELL, shellRadius } from './caveShell'
+import { SHELL, roofHeight, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
 import { floorDressing, oreLumps } from './mineFloor'
 
@@ -61,6 +61,15 @@ export interface Drip {
   fall: number
 }
 
+/** A stalactite hanging from the roof at `at`: `length` down to its tip (moved `lean` in x and z), `radius` at the root, its cone turned by `turn`. */
+export interface Stalactite {
+  at: V3
+  length: number
+  radius: number
+  lean: [number, number]
+  turn: number
+}
+
 export interface MineLayout {
   beams: Beam[]
   lanterns: V3[]
@@ -78,6 +87,7 @@ export interface MineLayout {
   geodeFacing: number
   /** The Ghost Shift (#1411): the cavern's cold lanterns on their posts, which catch as its front passes (`ghostShift.ts`). */
   shift: ShiftLantern[]
+  stalactites: Stalactite[]
 }
 
 /** The timber sets round the track in the shaft and the drift: half their width, their cap over the rails, their spacing. */
@@ -389,6 +399,33 @@ function crystals(t: ArcTable): Crystal[] {
   return out
 }
 
+/** The roof's stalactites (#2129): how many, how long, how far their whole length keeps from the track and the headframe's wheel. */
+const STALACTITES = { count: 110, minLength: 50, maxLength: 240, clear: 110, wheel: 260 } as const
+
+/** Stalactites over the hall, rooted in the roof, their tips clear of the track, the wheel and its chains. */
+function stalactites(t: ArcTable): Stalactite[] {
+  const rng = createRng(2129)
+  const out: Stalactite[] = []
+  for (let tries = 0; out.length < STALACTITES.count && tries < 1500; tries++) {
+    const a = rng() * Math.PI * 2
+    const d = Math.sqrt(rng()) * 0.85
+    const x = SHELL.x + Math.cos(a) * d * SHELL.a
+    const z = SHELL.z + Math.sin(a) * d * SHELL.c
+    const y = roofHeight(x, z) + 15
+    if (y < FLOOR_Y + 500) continue
+    const length = STALACTITES.minLength + rng() ** 2 * (STALACTITES.maxLength - STALACTITES.minLength)
+    if (Math.hypot(x - HEADFRAME.x, z - HEADFRAME.z) < STALACTITES.wheel) continue
+    let clear = true
+    for (let i = 0; i < t.count && clear; i += 4) {
+      const dy = Math.max(0, y - length - t.y[i], t.y[i] - y)
+      clear = Math.hypot(t.x[i] - x, dy, t.z[i] - z) > STALACTITES.clear + length * 0.3
+    }
+    if (!clear) continue
+    out.push({ at: [x, y, z], length, radius: length * (0.16 + rng() * 0.12), lean: [(rng() - 0.5) * length * 0.2, (rng() - 0.5) * length * 0.2], turn: rng() * Math.PI })
+  }
+  return out
+}
+
 /** Ore carts on short spurs beside the floor-level straights, off the track: two carts on each spur. */
 function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
   const index = buildTrackIndex(t)
@@ -500,5 +537,5 @@ export function mineLayout(t: ArcTable): MineLayout {
   const all = crystals(t)
   const singing = geodeCrystals(rng, facing, all)
   floorDressing(t, beams, all.filter((c) => c.at[1] < FLOOR_Y + 10).map((c) => c.at))
-  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys, shift }
+  return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys, shift, stalactites: stalactites(t) }
 }

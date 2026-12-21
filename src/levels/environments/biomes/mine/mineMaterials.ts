@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
 import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP } from './config'
 import { GEODE_SONG } from './singingGeode'
+import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 
 // The Haunted Mine's patched materials (#1340): the lake's mirror, its misty surface, and the points that glow and drip.
 //
@@ -75,6 +76,35 @@ varying float vShift;`)
     )
   }
   material.customProgramCacheKey = () => 'mine-lantern'
+  return material
+}
+
+/** The rock's veins (#2129): crystal (east of x = 0) or ore, faint in the dark and catching what light the rock has. */
+const VEIN = { crystal: 'vec3(0.55, 0.9, 1.0)', ore: 'vec3(1.0, 0.62, 0.25)', base: 0.08, lit: 1.8 } as const
+
+/**
+ * The cave shell's rock (#2129): its baked vertex colours under a grain in two scales (so no face is one flat fill) and
+ * winding veins, crystal on one side of the cave and ore on the other, brighter where the rock is lit. A vein narrower
+ * than a pixel fades with its cover rather than shimmering.
+ */
+export function rockMaterial(): THREE.MeshBasicMaterial {
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = after(shader.vertexShader, '#include <common>', 'varying vec3 vRock;')
+    shader.vertexShader = after(shader.vertexShader, '#include <begin_vertex>', 'vRock = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    shader.fragmentShader = after(shader.fragmentShader, '#include <common>', `varying vec3 vRock;\n${valueNoiseGlsl}`)
+    shader.fragmentShader = after(
+      shader.fragmentShader,
+      '#include <color_fragment>',
+      /* glsl */ `vec2 q = vec2(vRock.x + vRock.y * 0.7, vRock.z - vRock.y * 0.6);
+diffuseColor.rgb *= 0.75 + 0.3 * (vnoise(q * 0.05) + 0.6 * vnoise(q.yx * 0.17));
+float v = vnoise(q * 0.012) - 0.5;
+float fw = fwidth(v);
+float vein = smoothstep(0.55, 0.75, vnoise(q * 0.0015)) * (1.0 - smoothstep(0.0, 0.02 + fw, abs(v))) * 0.02 / (0.02 + fw);
+diffuseColor.rgb += vein * (vRock.x > 0.0 ? ${VEIN.crystal} : ${VEIN.ore}) * (${VEIN.base} + ${VEIN.lit.toFixed(1)} * diffuseColor.g);`,
+    )
+  }
+  material.customProgramCacheKey = () => 'mine-rock'
   return material
 }
 
@@ -279,19 +309,13 @@ export function lakeSurfaceMaterial(uTime: { value: number }): THREE.MeshBasicMa
 uniform vec3 uMist;
 uniform vec3 uSheen;
 varying vec3 vLakeWorld;
-float lakeHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float lakeNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(lakeHash(i), lakeHash(i + vec2(1.0, 0.0)), f.x), mix(lakeHash(i + vec2(0.0, 1.0)), lakeHash(i + vec2(1.0, 1.0)), f.x), f.y);
-}`,
+${valueNoiseGlsl}`,
     )
     shader.fragmentShader = after(
       shader.fragmentShader,
       '#include <color_fragment>',
       /* glsl */ `vec2 vLakeXZ = vLakeWorld.xz;
-float mist = lakeNoise(vLakeXZ * 0.006 + uTime * vec2(0.03, 0.012)) * lakeNoise(vLakeXZ * 0.015 - uTime * vec2(0.02, 0.045));
+float mist = vnoise(vLakeXZ * 0.006 + uTime * vec2(0.03, 0.012)) * vnoise(vLakeXZ * 0.015 - uTime * vec2(0.02, 0.045));
 mist = smoothstep(0.12, 0.6, mist);
 float grazing = 1.0 - normalize(cameraPosition - vLakeWorld).y;
 float sheen = grazing * grazing * grazing;

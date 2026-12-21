@@ -177,4 +177,17 @@ describe("level 10's ride from the brief and its cave (#1341)", () => {
     expect(singing.height).toBeGreaterThan(SPIRE.height * 0.5)
     expect(Math.atan2(singing.at[2] - SPIRE.z, singing.at[0] - SPIRE.x)).toBeCloseTo(layout.geodeFacing, 5)
   })
+
+  it('hangs stalactites from the roof, every one clear of the track and the headframe (#2129)', () => {
+    expect(layout.stalactites.length).toBeGreaterThan(60)
+    let nearest = Infinity
+    for (const st of layout.stalactites) {
+      const tip = [st.at[0] + st.lean[0], st.at[1] - st.length, st.at[2] + st.lean[1]]
+      expect(st.at[1]).toBeGreaterThan(roofHeight(st.at[0], st.at[2]))
+      expect(tip[1]).toBeGreaterThan(FLOOR_Y + 300)
+      for (let i = 0; i < table.count; i++) nearest = Math.min(nearest, toSegment([table.x[i], table.y[i], table.z[i]], st.at, tip))
+      expect(Math.hypot(st.at[0] - HEADFRAME.x, st.at[2] - HEADFRAME.z)).toBeGreaterThan(HEADFRAME.radius * 2)
+    }
+    expect(nearest).toBeGreaterThan(100)
+  })
 })

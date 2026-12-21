@@ -35,7 +35,7 @@ import {
   webMatrix,
   wheelGeometry,
 } from './mineGeometry'
-import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
+import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
@@ -214,8 +214,8 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const dot = buildDotTexture()
     const web = cobwebTexture()
     return {
-      shell: mergeGeometries([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
-      shellMat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }),
+      shell: mergeGeometries([buildCaveShell(lights, layout.stalactites), buildGeode(lights, layout.geodeFacing)]),
+      shellMat: rockMaterial(),
       beam: unitBeam(),
       beamMat: new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }),
       beamMatrices: layout.beams.map(beamMatrix),
