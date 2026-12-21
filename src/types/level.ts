@@ -178,6 +178,11 @@ export interface TunnelSpec {
    * showing in them as reflections a shot shatters (`track/mirrorMaze.ts`, `MirrorMaze.tsx`).
    */
   mirror?: boolean
+  /**
+   * A lava tube (level 5's, #2174): lit by lava, not lamps: molten orange rings and strips, their glow spilling warm on a
+   * basalt wall (`lavaTunnelColours`). A level's solid tubes are one mesh, so one lava tube lights them all.
+   */
+  lava?: boolean
 }
 
 /**
