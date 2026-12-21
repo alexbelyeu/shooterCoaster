@@ -1074,6 +1074,8 @@ export interface PlaceSwarmInput {
   ride: RideAhead
   /** The track's dark sections: a group seen from inside one lands only on its `dark` walls. */
   darkSections?: readonly Pick<DarkSectionSpec, 'from' | 'to'>[]
+  /** Members in each of the first groups, the first landing with the wave (a wave's `swarmLead`); the rest split into groups as without it. */
+  lead?: readonly number[]
 }
 
 /**
@@ -1158,12 +1160,12 @@ function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame
  * clustered round the spot its stretch of the ride sees most (`bestSwarmSpot`) and arriving (`WallSlot.after`) as its
  * stretch starts, so the wave is a stretch of shooting (#928).
  */
-export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, darkSections }: PlaceSwarmInput): WallSlot[] {
+export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, darkSections, lead }: PlaceSwarmInput): WallSlot[] {
   if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
   const reach = maxReadableDistance(type)
   // A bystander's wall is the one the lanternflies' swarm would take (`placeWallClimbers`).
   const { margin } = ENEMY_PLACEMENT[type].fit ?? HOP
-  const groups = Math.max(1, Math.min(SWARM_GROUPS, Math.floor(slots.length / SWARM_GROUP_MIN)))
+  const { groups, groupOf } = swarmGroups(slots.length, lead)
   const arrivals = Array.from({ length: groups }, (_, g) => swarmArrival(ride, g, groups))
   const spots = Array.from({ length: groups }, (_, g) => {
     const views: RiderFrame[] = []
@@ -1177,7 +1179,7 @@ export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, da
     return bestSwarmSpot(dark.length ? dark : walls, views, reach, margin)
   })
   return slots.map((s, i) => {
-    const g = Math.floor((i * groups) / slots.length)
+    const g = groupOf[i]
     const { wall, u, v } = spots[g]
     const mu = Math.min(margin, wall.width / 2)
     const mv = Math.min(margin, wall.height / 2)
@@ -1189,6 +1191,22 @@ export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, da
       after: arrivals[g],
     }
   })
+}
+
+/** Each member's group: `lead`'s sizes first, then the rest evenly over up to `SWARM_GROUPS` in all, `SWARM_GROUP_MIN` or more each. */
+function swarmGroups(count: number, lead: readonly number[] = []): { groups: number; groupOf: number[] } {
+  const groupOf: number[] = []
+  let led = 0
+  for (const n of lead) {
+    const size = Math.min(Math.round(n), count - groupOf.length)
+    if (size <= 0) break
+    for (let k = 0; k < size; k++) groupOf.push(led)
+    led++
+  }
+  const rest = count - groupOf.length
+  const after = Math.max(1, Math.min(SWARM_GROUPS - led, Math.floor(rest / SWARM_GROUP_MIN)))
+  for (let k = 0; k < rest; k++) groupOf.push(led + Math.floor((k * after) / rest))
+  return { groups: led + (rest ? after : 0) || 1, groupOf }
 }
 
 /**

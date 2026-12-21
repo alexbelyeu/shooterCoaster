@@ -502,10 +502,10 @@ export default function EnemySpawner({
         })
       }
       if (members[0]?.swarm) {
-        const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections })
+        const slots = placeWallSwarm({ table, riderIndex, type: wave.type, walls, slots: members.map((e) => e.swarm!), ride, darkSections, lead: wave.swarmLead })
         return members.map((e, i) => {
           const wall = slots[i]
-          return [e.id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, ENEMY_PLACEMENT[wave.type].fit!.standoff, { x: 0, y: 0, z: 0 })), wall }]
+          return [e.id, { position: toVector3(wallPoint(wall.wall, wall.u, wall.v, ENEMY_PLACEMENT[wave.type].fit!.standoff, { x: 0, y: 0, z: 0 })), wall, scale: wave.scale }]
         })
       }
       // On their walls already, where they enter: never pushed out of the near field.

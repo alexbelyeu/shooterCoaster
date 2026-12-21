@@ -136,6 +136,11 @@ const ROOSTS_AT = [9, 15]
  */
 const STARE_RATS = 3
 /**
+ * Level 6's lanternflies drawn (and hit) this much larger (#2127): their swarm lands on walls across the gym, where at their own
+ * size the 20 Dec ride review read them as specks under the "Lanternflies!" banner.
+ */
+const LANTERNFLY_WAVE_SCALE = 1.4
+/**
  * Drawn this much larger, spaced wider to match (#1904): her stare holds the view ~850 units out, where a rat at its own size is
  * a ten-pixel fleck that reads as rubble on the pit floor. Their hit spheres grow with them.
  */
@@ -456,13 +461,14 @@ const LEVELS: LevelConfig[] = [
     // teach the don't-shoot rule from the start. The waves follow the storyboard (#768): dust over the launch, more from
     // 5 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
     // through the roll across it, rats in the Training Area's dark cave (11 s, as the last of the dust is shot) and on the
-    // mats after it, 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), a few lanternflies at 15 s on
-    // the cave's roof the car rides under, then the lanternflies (#575), 48 of them from 16 s (#1187), their swarm in groups
-    // landing one after another, the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
+    // mats after it, 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
+    // the cave's roof the car rides under, seven of them at once so the banner has a swarm under it (#2127), then the
+    // lanternflies (#575), 48 of them from 16 s (#1187), their swarm in groups landing one after another, the first two six
+    // strong (#2127), the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
     // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
     // rider looks as it lands (`placeWallSwarm`), then on the roof the car looks up into as it rolls over the top (#948),
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
-    // (#957), nine more from 24 s in three groups between the swarm's (#1187: the climb had a second and a half with
+    // (#957), six more from 24 s in two groups between the swarm's (#1187: the climb had a second and a half with
     // nothing to shoot), and the pack, 30 of them so more are in sight on the way down into the pit, from 25 s, as the last
     // lanternflies are shot (#1033), 14 of them, then 16 more at 33 s as the car turns up out of the pit, eight sitting on
     // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`) and eight ahead on the climb out and the helix,
@@ -486,9 +492,9 @@ const LEVELS: LevelConfig[] = [
         { type: 'dustBunny', count: 9, weight: 1, perch: true },
         { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
-        { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2 },
-        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2 },
-        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
+        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7], scale: LANTERNFLY_WAVE_SCALE },
+        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2.5, swarmLead: [6, 6], scale: LANTERNFLY_WAVE_SCALE },
+        { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2, scale: LANTERNFLY_WAVE_SCALE, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 14, waveLabel: 'The Pack!', weight: 8, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],

@@ -13,7 +13,7 @@ import { BALLOON_SPLIT } from './balloonSplit'
 import { belayMaxBonus } from '@/combat/belay'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import { jellyChargeBonus } from './jellyCharge'
-import { wakesAllowed } from '@/entities/spawning/enemyPlacement'
+import { ENEMY_PLACEMENT, wakesAllowed } from '@/entities/spawning/enemyPlacement'
 import { shippedLevels } from './shippedLevels'
 import { thunderheadBonus } from '@/entities/enemies/puffMerge'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -145,16 +145,20 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('only formation waves are drawn at a scale, and only the Medusa stare rats (#1904)', () => {
+  it('only formation and wall swarm waves are drawn at a scale: the Medusa stare rats (#1904) and the lanternflies (#2127)', () => {
     const scaled = levels.flatMap((l) => l.enemies.filter((w) => w.scale !== undefined).map((w) => ({ level: l.id, w })))
     expect(scaled.length).toBeGreaterThan(0)
     for (const { level, w } of scaled) {
       expect(level).toBe('level6')
-      expect(w.releasedBy).toBe(STONE_GAZE.event)
-      // `EnemySpawner` passes `scale` from a formation's placement only.
-      expect(w.formation && w.formation !== 'scatter').toBe(true)
+      // `EnemySpawner` passes `scale` from a formation's placement and a wall swarm's only.
+      if (w.type === 'lanternfly') expect(ENEMY_PLACEMENT[w.type].scatter).toBe('swarm')
+      else {
+        expect(w.releasedBy).toBe(STONE_GAZE.event)
+        expect(w.formation && w.formation !== 'scatter').toBe(true)
+      }
       expect(w.scale!).toBeGreaterThan(1)
     }
+    expect(getLevelConfig('level6')!.enemies.filter((w) => w.type === 'lanternfly').every((w) => w.scale! > 1)).toBe(true)
   })
 
   it("one eruption wave in the Inferno, released by its plug, before the Magma Titan, whose tell is the final eruption", () => {

@@ -241,10 +241,12 @@ export interface EnemyWave {
   formation?: Formation
   /** Overrides the formation's default anchor. */
   formationOrigin?: FormationOrigin
-  /** A formation wave's members drawn (and hit) at this share of their size (default 1): level 6's stare rats, far out on the pit floor in stone (#1904). */
+  /** A formation or wall swarm wave's members drawn (and hit) at this share of their size (default 1): level 6's stare rats, far out on the pit floor in stone (#1904), and its lanternflies, read from across the gym (#2127). */
   scale?: number
   /** Scales the formation's spacing, a trackside wave's far side or a swarm's disc (default 1): a wider spread puts fewer members in one aim-assist circle (#1059). */
   formationSpread?: number
+  /** A wall swarm's first groups' sizes, the first landing with the wave, before the rest arrive group by group (`placeWallSwarm`): level 6's lanternflies fill the frame under their banner (#2127). */
+  swarmLead?: readonly number[]
   /**
    * Bystanders who come with the wave (#518): people, not targets, so a wall type (`ENEMY_PLACEMENT`) on the level's
    * `walls`. Shooting one costs `BYSTANDER_PENALTY` and the combo; they are never kills, `maxScore` or the kill count.
