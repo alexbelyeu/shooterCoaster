@@ -5,7 +5,7 @@ import { formatRushTime } from '@/levels/bossRush'
 import type { BiomeType } from '@/types/level'
 import { dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
 import { biomeTheme } from '@/ui/theme'
-import { FairBoard, FairMedal, FairPrize, FairStar, FairStars } from '@/ui/Fair'
+import { FairBoard, FairMedal, FairStar, FairStars } from '@/ui/Fair'
 import { levelMedals } from '@/levels/medals'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { prepareSfx, sfx } from '@/audio/sfx'
@@ -505,17 +505,7 @@ function PrizeShelfRow({ shelf }: { shelf: PrizeShelf }) {
       <p className="prize-shelf-line">{shelfLine(shelf)}</p>
       <ul className="prize-shelf-hooks" style={{ '--wide-row': Math.ceil(shelf.hooks.length / 2) } as CSSProperties} aria-hidden="true">
         {shelf.hooks.map((hook, i) => (
-          <li
-            key={i}
-            className="prize-hook"
-            data-prize={hook.prize ?? undefined}
-            data-world={hook.levelId ?? undefined}
-            data-spare={hook.spare || undefined}
-            title={hook.title || undefined}
-            style={{ '--i': i } as CSSProperties}
-          >
-            <FairPrize kind={hook.prize} />
-          </li>
+          <li key={i} className="prize-hook" data-prize={hook.prize ?? undefined} data-spare={hook.spare || undefined} />
         ))}
       </ul>
     </section>

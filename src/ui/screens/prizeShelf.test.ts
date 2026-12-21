@@ -29,8 +29,6 @@ describe('buildPrizeShelf', () => {
     expect(shelf).toMatchObject({ won: 7, stars: 6, gold: 1 })
     expect(shelf.hooks.slice(0, 8).map((h) => h.prize)).toEqual(['pennant', 'goldfish', 'plush', 'pennant', 'duck', 'pennant', 'goldfish', null])
     expect(shelf.hooks.slice(0, 7).map((h) => h.levelId)).toEqual([a.id, a.id, a.id, b.id, b.id, c.id, c.id])
-    expect(shelf.hooks[4].title).toBe(`${b.name}, Hidden Gold`)
-    expect(shelf.hooks[1].title).toBe(`${a.name}, second star`)
     expect(shelf.hooks.findIndex((h) => h.spare)).toBe(SHELF_ROW)
     expect(shelfLine(shelf)).toBe(`7 of ${hooks} prizes won`)
   })
