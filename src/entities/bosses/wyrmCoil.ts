@@ -14,7 +14,7 @@ import type { ArcTable } from '@/track/arcLength'
  *   edge of the view, out of sight most of its window.
  * - `clench`: how much tighter the coils draw on a pulse's tell.
  * - `neck`: segments from its head, held behind the heart in front of the rider (#2074), back to the spiral at the span's end;
- *   `headGirth` its head's scale there.
+ *   `headGirth` its head's scale there, big enough that its eyes and jaw reach past the heart's star round it (#2132).
  * - `clearEye`: no segment comes nearer the rider's eye than this: a coil passing the car at the spiral's radius filled the
  *   view with its plates.
  */
@@ -29,7 +29,7 @@ export const WYRM_COIL = {
   heartTau: 0.18,
   clench: 22,
   neck: 10,
-  headGirth: 0.65,
+  headGirth: 0.95,
   clearEye: 250,
 } as const
 
