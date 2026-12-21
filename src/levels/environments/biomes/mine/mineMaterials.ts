@@ -97,7 +97,7 @@ export function rockMaterial(): THREE.MeshBasicMaterial {
 float g = vnoise(q * 0.05);
 float w = 0.01 + fwidth(g);
 diffuseColor.rgb *= 0.75 + 0.3 * (g + 0.6 * vnoise(q.yx * 0.17));
-diffuseColor.rgb += max(0.0, w - abs(g - 0.5)) * 0.01 / (w * w) * vec3(0.55, 0.9, 1) * (0.08 + 1.8 * diffuseColor.g);`,
+diffuseColor.rgb += max(0.0, w - abs(g - 0.5)) * 0.01 / (w * w) * (vRock.x > 0.0 ? vec3(0.55, 0.9, 1) : vec3(1, 0.62, 0.25)) * (0.08 + 1.8 * diffuseColor.g);`,
     )
   }
   material.customProgramCacheKey = () => 'mine-rock'

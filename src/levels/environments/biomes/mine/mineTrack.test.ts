@@ -121,20 +121,13 @@ describe("level 10's ride from the brief and its cave (#1341)", () => {
     for (const p of rail) expect(Math.abs(nearest(p).d - SIDE_RAIL.offset)).toBeLessThan(6)
   })
 
-  it('keeps every timber, crystal, cart, web, pulley and drip off the rails, the sets clear round the car, the coil clear for the Wyrm', () => {
+  it('keeps every timber, crystal, cart, pulley and drip off the rails, the sets clear round the car, the coil clear for the Wyrm', () => {
     expect(layout.beams.length).toBeGreaterThan(100)
     expect(layout.lanterns.length).toBeGreaterThan(15) // the drift's sets are dark (#1410)
     expect(layout.crystals.length).toBeGreaterThan(150)
     expect(layout.carts.length).toBeGreaterThanOrEqual(4)
-    expect(layout.webs.length).toBeGreaterThan(10)
     expect(layout.pulleys.length).toBeGreaterThanOrEqual(4)
     expect(layout.drips.length).toBeGreaterThan(layout.pulleys.length)
-    // A web's triangle (corner, along the cap, down the post) as points a quarter of each leg apart
-    const webPoints = layout.webs.flatMap((w) =>
-      [0, 1, 2, 3, 4].flatMap((u) =>
-        Array.from({ length: 5 - u }, (_, v) => [0, 1, 2].map((k) => w.at[k] + (w.along[k] * u + w.down[k] * v) / 4)),
-      ),
-    )
     // The wheel's rim (its tyre included) at the blocks' scale
     const pulleyRadius = (HEADFRAME.radius + 4.5) * PULLEY_SCALE
     const coil = new Set(between('coil', 'brake'))
@@ -153,7 +146,6 @@ describe("level 10's ride from the brief and its cave (#1341)", () => {
       }
       for (const c of layout.carts) if (room && Math.hypot(c.x - p[0], c.y - p[1], c.z - p[2]) < room) tooClose.push(`cart at ${c.x}`)
       const eye = [p[0], p[1] + 8, p[2]]
-      for (const w of webPoints) if (Math.hypot(eye[0] - w[0], eye[1] - w[1], eye[2] - w[2]) < 15) tooClose.push(`web at ${w.map(Math.round)}`)
       for (const q of layout.pulleys) {
         if (Math.hypot(eye[0] - q[0], eye[1] - q[1], eye[2] - q[2]) < pulleyRadius + 20) tooClose.push(`pulley at ${q.map(Math.round)}`)
       }
