@@ -155,13 +155,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
   }, [site, groundFn])
   useEffect(
     () => () => {
-      assets.dune.dispose()
-      assets.lip.dispose()
-      assets.crack.dispose()
-      assets.sheet.geo.dispose()
-      assets.sand.dispose()
-      assets.fresh.dispose()
-      assets.crackMaterial.dispose()
+      for (const o of [assets.dune, assets.lip, assets.crack, assets.sheet.geo, assets.sand, assets.fresh, assets.crackMaterial]) o.dispose()
     },
     [assets],
   )

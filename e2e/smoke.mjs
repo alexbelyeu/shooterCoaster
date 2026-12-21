@@ -98,7 +98,7 @@ import { arg, launchBrowser, startPreview, stopPreview } from '../scripts/headle
 import { TITLE_UI, getFrames, ignored, imageStats, looksBlank, tapCentre, waitDrawsSettled, waitFrames, waitVisible } from './pageChecks.mjs'
 import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
-import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
+import { judgeShardTime, runnerMeasure, watchdogSeconds } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
 import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
@@ -1249,7 +1249,7 @@ async function resultsScreenProblems(page, id, stats, { share }) {
     return {
       rows, buttons, stars, board, levelName: level?.name ?? null, shareText: s.shareText(),
       nextLevel: next ? { id: next.id, unlocked: next.unlocked } : null,
-      keys: el.querySelector('.results-keys')?.textContent ?? '',
+      keys: el.querySelector('.results-keys')?.textContent ?? '', nextStar: el.querySelector('.results-next')?.textContent ?? '',
       score: el.querySelector('.results-score-value')?.textContent ?? '', text: el.textContent,
       photo: (() => {
         const img = el.querySelector('.results-photo img')
@@ -1268,6 +1268,9 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   problems.push(...(await resultsActionsProblems(page, 'desktop')))
   // #1309: this run never met its boss, so no kill-cam card (and no empty frame for one).
   if (screen.killCam) problems.push('the results show a kill-cam card for a run that never beat its boss')
+  // #2206: under three stars the results say how far the next one is; with all three, a bow.
+  const nextLine = screen.stars < 3 ? /^[\d,]+ more for the (first|second|third) star$/ : /^All three stars/
+  if (!nextLine.test(screen.nextStar)) problems.push(`results next-star line "${screen.nextStar}" doesn't fit ${screen.stars} star(s)`)
   // #844: the run's best, kept on the level, leaves a ghost for its next ride.
   if (stats.score > 0 && !(await page.evaluate((lid) => localStorage.getItem(`shootercoaster-ghost:${lid}`), id))) problems.push(`no ghost stored for ${id}'s best run`)
   if (share) {
@@ -6589,7 +6592,8 @@ async function redeployedMidRun() {
  * A --shard run's smokeSeconds budget (#353), judged by `shardTime.mjs` (#394: scaled up on a runner whose ride rendered
  * slower than its level's `smokeRideMsPerFrame`, #1148, or in a shard with no ride whose render probe did, #1804, or that built
  * the commit slower, SC_BUILD_SECONDS from ci.yml, #1935; #487: over it warns, past FAIL_FACTOR times it fails): enforced
- * on CI only, where WATCHDOG_FACTOR times the budget also stops the run before the job timeout.
+ * on CI only, where a watchdog stops the run at WATCHDOG_FACTOR times the budget, or before the job timeout if sooner
+ * (`watchdogSeconds`, #2212).
  */
 function startTimeBudget(runStarted) {
   if (!arg('shard')) return null
@@ -6603,9 +6607,12 @@ function startTimeBudget(runStarted) {
   const buildSeconds = Number(process.env.SC_BUILD_SECONDS) || null
   const annotate = (level, text) => process.env.GITHUB_ACTIONS && console.log(`::${level} title=smoke ${shard}::${text}`)
   if (enforced) {
-    const limit = WATCHDOG_FACTOR * budget
+    const deadline = Number(process.env.SC_JOB_DEADLINE) || null
+    const { seconds: limit, byDeadline } = watchdogSeconds({ budget, deadline, now: Date.now() / 1000 })
     setTimeout(() => {
-      const text = `${shard} shard still running after ${(limit / 60).toFixed(1)} min, budget ${(budget / 60).toFixed(1)}: stopped`
+      const elapsed = (Date.now() - runStarted) / 60000
+      const text = `${shard} shard still running after ${elapsed.toFixed(1)} min, budget ${(budget / 60).toFixed(1)}: stopped` +
+        (byDeadline ? ' before the CI job timeout' : '')
       annotate('error', text)
       console.log(`FAIL time       ${text}`)
       results.push({ id: 'time', ok: false, problems: [text], shard, seconds: (Date.now() - runStarted) / 1000, budget, errors: [] })

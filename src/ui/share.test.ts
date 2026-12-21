@@ -62,7 +62,7 @@ describe('sharePayload', () => {
   it("takes the card's level name, shown score and stars, so the line can't disagree with the card (#375)", () => {
     const fmt = new Intl.NumberFormat('en-US')
     for (const level of getAllLevels()) {
-      const card = scoreCardRun({ levelId: level.id, score: level.maxScore, bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'campaign' } })!
+      const card = scoreCardRun({ levelId: level.id, score: Math.ceil(level.starThresholds[2] * level.maxScore), bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'campaign' } })!
       expect(sharePayload(card, 'copy').text, level.id).toBe(`I scored ${fmt.format(card.score)} ★★★ on ${level.name} in ShooterCoaster 🎢 — beat me:`)
     }
   })
