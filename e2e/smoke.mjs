@@ -109,6 +109,7 @@ import { BOSS_CHECKS } from './bossChecks.mjs'
 import { runStep } from './runStep.mjs'
 import { gotoPage } from './gotoPage.mjs'
 import { createRideDeadline } from './rideDeadline.mjs'
+import { firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
 
 const SECONDS = Number(arg('seconds', 10))
 const OUT = path.resolve(arg('out', 'e2e-results'))
@@ -1400,7 +1401,7 @@ async function onlineSubmitProblems(page, id, online, score) {
  * own click waits for the element to be stable and scrolled into view, both counted in animation frames, which a slow
  * runner's long frames (~540 ms, some over 5 s) ran past the click's timeout. Returns the problem, or null.
  */
-async function clickWhenHit(page, selector, label, timeout) {
+async function clickWhenHit(page, selector, label, timeout, press = ({ x, y }) => page.mouse.click(x, y)) {
   const at = await page
     .waitForFunction((sel) => {
       const el = document.querySelector(sel)
@@ -1412,7 +1413,7 @@ async function clickWhenHit(page, selector, label, timeout) {
     }, selector, { timeout, polling: 100 })
     .then((h) => h.jsonValue(), () => null)
   if (!at) return `${label}: ${selector} never came up under its own middle in ${timeout / 1000} s`
-  return page.mouse.click(at.x, at.y).then(() => null, (e) => `${label}: ${e.message}`)
+  return press(at).then(() => null, (e) => `${label}: ${e.message}`)
 }
 
 /** #445: once the World board places the run, Copy link copies the rank line and Save image saves the card with its ribbon (`<id>-card-world.png`). */
@@ -1781,6 +1782,10 @@ async function resultsActionsProblems(page, label) {
 }
 
 const MOBILE_LEVEL = 'level1'
+// Full-screen 390x844 portrait (the descriptor's 664 px viewport assumes Safari's toolbars); DPR 2 instead of 3 keeps
+// software rendering tolerable.
+const { defaultBrowserType: _unused, ...IPHONE } = devices['iPhone 13']
+const PHONE = { ...IPHONE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }
 /** HUD the first-person weapon must stay clear of (#65). */
 const WEAPON_HUD_SELECTORS = '.hud-panel, .hud-combo, .hud-pause-button, .mute-button'
 /** Max angle between the barrel and the tracer on screen (#65). */
@@ -5875,10 +5880,7 @@ async function phoneImageShareProblems(page) {
 /** Touch playtest on a phone-sized viewport: real taps through the whole flow. */
 async function runMobile(browser, base) {
   const started = Date.now()
-  const { defaultBrowserType: _unused, ...iphone } = devices['iPhone 13']
-  // Full-screen 390x844 portrait (the descriptor's 664 px viewport assumes Safari's
-  // toolbars); DPR 2 instead of 3 keeps software rendering tolerable.
-  const ctx = await browser.newContext({ ...iphone, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+  const ctx = await browser.newContext(PHONE)
   const page = await ctx.newPage()
   if (LEVEL_CHUNK_DELAY_MS > 0) await delayLevelChunk(page)
   const errors = []
@@ -6126,6 +6128,65 @@ async function runMobile(browser, base) {
   }
 }
 
+/** How long each stage of a first visit may take before it counts as never reached: far past a slow runner's, so only a visit that hangs meets it. */
+const FIRST_VISIT_WAIT_MS = { title: 60000, ride: 120000, kill: 60000 }
+
+/**
+ * A stranger's first visit (#2236): a new context (empty storage, cold cache) opens the site, clicks or taps PLAY the
+ * moment it works, sits through the loading screen, the intro and Ready / Set / GO (`countdown=1`), and rides level 1 until
+ * the model player (`PLAYER_HITS_PER_SECOND` on what is in sight) has its first kill. Times are the page's own ms from navigation: the
+ * startup marks `playReady` and `firstPlayingFrame`, and the frame the kill counts on. The kill's shot is frozen there.
+ */
+async function firstVisitCheck(browser, base, id, viewport) {
+  const phone = viewport === 'phone'
+  const ctx = await browser.newContext(phone ? PHONE : { viewport: { width: 1280, height: 720 } })
+  const page = await ctx.newPage()
+  if (LEVEL_CHUNK_DELAY_MS > 0) await delayLevelChunk(page)
+  const errors = []
+  collectErrors(page, errors)
+  const reached = (check, timeout) => page.waitForFunction(check, null, { timeout, polling: 50 }).then(() => true, () => false)
+  await gotoPage(page, `${base}/?e2e=1&countdown=1&seed=${SEED}`, { waitUntil: 'commit' }, { onRetry: () => { errors.length = 0 } })
+
+  const problems = []
+  let kill = null
+  if (await reached(() => window.__SC_TEST__?.initTimings().playReady !== undefined, FIRST_VISIT_WAIT_MS.title)) {
+    await page.evaluate((rate) => {
+      const api = window.__SC_TEST__
+      api.autoFire(true, rate)
+      const watch = () => {
+        if (api.stats().kills === 0) return requestAnimationFrame(watch)
+        window.__firstKill = { ms: Math.round(performance.now()), levelTime: api.rideLevelTime() }
+        api.autoFire(false)
+        api.setTimeScale(0)
+      }
+      watch()
+    }, PLAYER_HITS_PER_SECOND)
+    const pressed = await clickWhenHit(page, '.title-screen .title-play', 'PLAY', 30000, phone ? ({ x, y }) => page.touchscreen.tap(x, y) : undefined)
+    if (pressed) problems.push(pressed)
+    const riding = await reached(() => window.__SC_TEST__.initTimings().firstPlayingFrame !== undefined, FIRST_VISIT_WAIT_MS.ride)
+    if (riding && (await reached(() => window.__firstKill, FIRST_VISIT_WAIT_MS.kill))) kill = await page.evaluate(() => window.__firstKill)
+  }
+  const { startup, level, phase } = await page.evaluate(() => {
+    const api = window.__SC_TEST__
+    return { startup: api?.initTimings() ?? {}, level: api?.stats().currentLevel, phase: api?.phase() }
+  })
+  const times = { titleMs: startup.playReady ?? null, rideMs: startup.firstPlayingFrame ?? null, killMs: kill?.ms ?? null }
+  problems.push(...firstVisitProblems(viewport, times, BUDGETS.firstVisit))
+  // The HUD's hit count renders a frame or two behind the kill.
+  if (kill) await waitFrames(page, 2, { maxMs: 10000, pollMs: 50 })
+  const shot = await page.screenshot({ path: path.join(OUT, phone ? 'mobile-first-kill.png' : 'first-kill.png'), timeout: SHOT_TIMEOUT })
+  if (kill) {
+    if (level !== 'level1') problems.push(`PLAY on a first visit started ${level}, not level1`)
+    if (phase !== 'playing') problems.push(`the first kill's shot is in phase "${phase}", not the ride`)
+    problems.push(...(await hudLayoutProblems(page, `first visit (${viewport})`)).problems)
+    if (looksBlank(await imageStats(page, shot))) problems.push("the first kill's shot looks blank")
+  }
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__?.errors ?? [])))
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  await ctx.close()
+  return { id, ok: problems.length === 0, problems, errors, firstVisit: { viewport, times, killLevelTime: kill?.levelTime ?? null, startup } }
+}
+
 async function run() {
   const runStarted = Date.now()
   const budget = startTimeBudget(runStarted)
@@ -6207,6 +6268,8 @@ async function run() {
     }, 'title')
   }
   await t.ctx.close()
+
+  if (has('firstVisit')) await step(() => firstVisitCheck(browser, base, 'firstVisit', 'desktop'), 'firstVisit')
 
   // 1a. Campaign landing path; not for portal builds (--base), which portals serve at their own path.
   if (has('landing') && !arg('base')) await step(() => landingPathCheck(browser, base), 'landing')
@@ -6451,7 +6514,8 @@ async function run() {
   }
   if (Object.keys(pacing).length) fs.writeFileSync(path.join(OUT, 'pacing.json'), JSON.stringify({ step: PACING_STEP, seed: SEED, levels: pacing }))
 
-  // 7. Touch playtest on a phone viewport (--mobile)
+  // 7. The first visit and the touch playtest on a phone viewport (--mobile)
+  if (has('mobileFirstVisit')) await step(() => firstVisitCheck(browser, base, 'mobileFirstVisit', 'phone'), 'mobileFirstVisit')
   if (has('mobile')) await step(() => runMobile(browser, base), `mobile-${MOBILE_LEVEL}`)
 
   // A shard with no ride reads the runner from the probe (#1804); with a ride, the ride says it.
@@ -6480,6 +6544,8 @@ async function run() {
       : r.id === 'title'
       ? (r.title ? ` 6 s later: turned ${r.title.turnedDeg.toFixed(1)} deg, moved ${r.title.moved.toFixed(0)}; hint "${r.title.hint}"; attract ${r.title.attract ? `bars ${r.title.attract.bars.join(' / ')}` : 'none'}; key -> ${r.title.opened ? 'levelSelect' : 'stuck'}` : '') +
         ` draws=${r.drawCalls} scene objs=${r.scene?.objects} tris=${r.scene?.triangles}; poster: ${r.posterShots} load shots, off by ${JSON.stringify(r.posterOffsets ?? {})}; s: ${Object.entries(r.laps ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')}`
+      : r.firstVisit
+        ? ` ${firstVisitSummary(r.firstVisit)}`
       : r.landing
         ? ` ${r.landing.requested} -> ${r.landing.pathname}${r.landing.search} phase=${r.landing.phase} internal marker=${r.landing.marker} failed requests=${r.landing.failed}`
       : r.grandTour

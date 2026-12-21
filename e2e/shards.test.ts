@@ -28,8 +28,8 @@ describe('smoke shards (#353, #372)', () => {
     expect(sharded.filter((k) => k.startsWith('ride@')).sort()).toEqual(levels.map((l) => `ride@${l}`).sort())
   })
 
-  it('keep the title, the phone run and the ride level-independent checks on the PR', () => {
-    for (const k of ['title@-', 'mobile@-', 'shot@level1', 'results@level1']) expect(sharded).toContain(k)
+  it('keep the title, both first visits, the phone run and the ride level-independent checks on the PR', () => {
+    for (const k of ['title@-', 'firstVisit@-', 'mobileFirstVisit@-', 'mobile@-', 'shot@level1', 'results@level1']) expect(sharded).toContain(k)
   })
 
   it('leave the deep checks to the nightly run', () => {
@@ -140,9 +140,9 @@ describe('the throttled nightly pass (#539)', () => {
 
 describe('planRun', () => {
   it('runs every desktop step by default, the phone run with --mobile', () => {
-    expect([...planRun().steps]).toEqual(STEPS.filter((s: string) => s !== 'mobile' && s !== 'mobileMenus'))
+    expect([...planRun().steps]).toEqual(STEPS.filter((s: string) => !s.startsWith('mobile')))
     expect(planRun({ mobile: true }).steps.has('mobileMenus')).toBe(true)
-    expect([...planRun({ mobile: true, skipDesktop: true }).steps].sort()).toEqual(['mobile', 'mobileMenus', 'title'])
+    expect([...planRun({ mobile: true, skipDesktop: true }).steps].sort()).toEqual(['mobile', 'mobileFirstVisit', 'mobileMenus', 'title'])
     expect([...planRun({ skipDesktop: true }).steps]).toEqual(['title'])
   })
 
