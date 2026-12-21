@@ -18,7 +18,7 @@ export interface ComboBrokenEvent {
 let prevTier = 0
 /** Real playing seconds since this run's last frenzy started. */
 let sinceFrenzy = Infinity
-/** A boss is on its way and none of its weak points has opened to shots yet. */
+/** A boss is on its way and none of its open weak points is in the rider's view yet. */
 let bossArriving = false
 
 const brokenEvent: ComboBrokenEvent = { count: 0, tier: 0 }
