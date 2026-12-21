@@ -4,7 +4,7 @@ import { initAudio } from '@/audio/AudioEngine'
 import { prepareSfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
-import { m } from 'framer-motion'
+import Animated from '@/ui/Animated'
 import { markStartup } from '@/core/startupMarks'
 import { titleAction, type TitleAction } from './titleKeys'
 import { handPosterToUi, posterShown } from '@/app/poster'
@@ -137,83 +137,90 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
   return (
     <div className={attract ? 'title-screen is-attract' : 'title-screen'}>
       {/* Over the poster its still logo is already drawn: this one lands on it at rest, no build-in. */}
-      <m.h1
+      <Animated
+        as="h1"
         className="title-logo"
         aria-label={LOGO_TEXT}
-        initial={overPoster ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.3, ease: 'easeOut' }}
+        from={!overPoster && { opacity: 0 }}
+        to={{ opacity: 1 }}
+        enter={{ duration: 0.3, ease: 'easeOut' }}
       >
         <TitleLogo still={reduced} />
-      </m.h1>
+      </Animated>
 
       <p className="title-tagline fair-over-ride">
         {SUBTITLE_WORDS.map((word, i) => (
-          <m.span
+          <Animated
+            as="span"
             key={word}
-            initial={overPoster ? false : { opacity: 0, y: reduced ? 0 : 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.6 + i * 0.2 }}
+            from={!overPoster && { opacity: 0, transform: `translateY(${reduced ? 0 : 10}px)` }}
+            to={{ opacity: 1, transform: 'translateY(0px)' }}
+            enter={{ duration: 0.4, delay: 0.6 + i * 0.2 }}
           >
             {word}
-          </m.span>
+          </Animated>
         ))}
       </p>
 
       {/* Over the poster the plates are simply there, on the poster's; otherwise they fade in on opacity alone. */}
-      <m.button
+      <Animated
+        as="button"
         className="fair-plate fair-go title-play"
         onClick={() => void leave('play')}
-        initial={overPoster ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.4, delay: playIn }}
+        from={!overPoster && { opacity: 0 }}
+        to={{ opacity: 1 }}
+        enter={{ duration: 0.4, delay: playIn }}
       >
         Play
-      </m.button>
+      </Animated>
 
       <div className="title-row">
-        <m.button
+        <Animated
+          as="button"
           className="fair-plate worlds-button"
           onClick={() => void leave('worlds')}
-          initial={overPoster ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.4, delay: playIn + 0.2 }}
+          from={!overPoster && { opacity: 0 }}
+          to={{ opacity: 1 }}
+          enter={{ duration: 0.4, delay: playIn + 0.2 }}
         >
           Worlds
-        </m.button>
-        <m.button
+        </Animated>
+        <Animated
+          as="button"
           className="fair-plate settings-button"
           onClick={onSettings}
-          initial={overPoster ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.4, delay: playIn + 0.2 }}
+          from={!overPoster && { opacity: 0 }}
+          to={{ opacity: 1 }}
+          enter={{ duration: 0.4, delay: playIn + 0.2 }}
         >
           Settings
-        </m.button>
+        </Animated>
       </div>
 
       {showHint && (
-        <m.p
+        <Animated
+          as="p"
           className="title-hint fair-over-ride"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.4, delay: playIn + 0.6 }}
+          from={{ opacity: 0 }}
+          to={{ opacity: 1 }}
+          enter={{ duration: 0.4, delay: playIn + 0.6 }}
         >
           {hint}
-        </m.p>
+        </Animated>
       )}
 
-      <m.p
+      <Animated
+        as="p"
         className="credits fair-over-ride"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5, delay: playIn + 0.5 }}
+        from={{ opacity: 0 }}
+        to={{ opacity: 1 }}
+        enter={{ duration: 0.5, delay: playIn + 0.5 }}
       >
         A Three.js game by{' '}
         <a href="https://github.com/alexbelyeu/shooterCoaster" target="_blank" rel="noreferrer">
           Alex Belyeu
         </a>
-      </m.p>
+      </Animated>
 
       {internal && <p className="internal-marker fair-over-ride">Internal device, not tracked</p>}
 

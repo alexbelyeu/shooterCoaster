@@ -34,6 +34,7 @@ import {
   wheelGeometry,
 } from './mineGeometry'
 import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial, timberMaterial } from './mineMaterials'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
@@ -255,7 +256,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
   const clock = useRef({ ridden: -1, stamp: { source: STAMP_CLOCK.none, offset: 0, bars: 0, bar: -1 } as StampClock })
 
   useFrame(({ clock: frame, camera }) => {
-    assets.uTime.value = frame.elapsedTime
+    assets.uTime.value = sceneSeconds(frame.elapsedTime)
     const ridden = ghostShift ? distanceAtT(track, rideProgress()) : -1
     assets.uShift.value = ridden
     const c = clock.current

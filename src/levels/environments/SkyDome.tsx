@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { AtmosphereConfig } from './atmosphere'
 import { valueNoiseGlsl } from './shared/noiseGlsl'
 import { blendLight, createLiveLight, DUSK } from './shared/dusk'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /**
  * Procedural per-biome sky dome, centred on the camera and drawn first with depth off
@@ -194,7 +195,7 @@ export default function SkyDome({ atmosphere }: { atmosphere: AtmosphereConfig }
   useFrame(({ camera, clock }) => {
     // Keep the dome centred on the camera so it never clips the far plane
     mesh.position.copy(camera.position)
-    const t = clock.elapsedTime * speed
+    const t = sceneSeconds(clock.elapsedTime) * speed
     ;(material.uniforms.uCloudOffset.value as THREE.Vector2).set(t, t * 0.35)
     if (!dusk || dusk.shown === DUSK.value) return
     dusk.shown = DUSK.value

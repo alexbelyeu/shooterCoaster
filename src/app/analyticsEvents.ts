@@ -12,13 +12,18 @@ export type AnalyticsEvent =
   | { name: 'level_complete'; props: { level: string; stars: number } }
   /** `progress_pct`: share of the level timer used, floored to tens. */
   | { name: 'level_quit'; props: { level: string; progress_pct: number } }
-  /** The page went away mid-run (#1208). `stage`: `loading`, `intro`, `countdown`, or `playing_<progress_pct>` once the
-   * ride has started (`level_quit`'s tens): one property, not two, within the 2-property cap. */
+  /** The page went away mid-run (#1208). `stage` folds in the seconds waited on the loading screen (#2226) or the ride's
+   * `level_quit` tens: one property, not two, within the 2-property cap. */
   | { name: 'level_abandon'; props: { level: string; stage: AbandonStage } }
   /** `level` is `daily` for a Daily Run's share (#268), like `level_start`'s `from`: the day's level follows from its date. */
   | { name: 'share'; props: { level: string; method: ShareMethod } }
 
-export type AbandonStage = 'loading' | 'intro' | 'countdown' | `playing_${number}`
+/** Each bucket is named after the seconds it starts at; the last is open-ended. */
+const LOADING_BUCKETS = [30, 10, 3, 0] as const
+
+type LoadingStage = `loading_${(typeof LOADING_BUCKETS)[number]}`
+
+export type AbandonStage = LoadingStage | 'intro' | 'countdown' | `playing_${number}`
 
 /** Bus event the results screen emits on a completed share: `(levelId, method, daily)`. */
 export const SHARED_EVENT = 'results:shared'
@@ -40,6 +45,10 @@ export interface RunSnapshot {
 
 export function tensPercent(fraction: number): number {
   return Math.min(100, Math.max(0, Math.floor(fraction * 10) * 10))
+}
+
+function loadingStage(waitedMs: number): LoadingStage {
+  return `loading_${LOADING_BUCKETS.find((from) => waitedMs >= from * 1000) ?? 0}`
 }
 
 const isSideMode = (mode: RunMode) => mode.mode === 'bossRush' || mode.mode === 'grandTour'
@@ -77,18 +86,18 @@ type StagePhase = Exclude<InRunPhase, 'paused'>
 /**
  * A run's custom events from store changes and `pagehide` (#1208): `level_start` plus exactly one of `level_complete`,
  * `level_quit` or `level_abandon`. An abandoned run restored from the back/forward cache reports nothing more, so a run
- * never sends two endings. No DOM: `main.tsx` feeds it the store and the window's `pagehide`.
+ * never sends two endings. No DOM: `main.tsx` feeds it the store, the window's `pagehide` and a clock in milliseconds.
  */
-export function createRunEvents() {
-  let open: { runId: number; stage: StagePhase } | null = null
+export function createRunEvents(clock: () => number) {
+  let open: { runId: number; stage: StagePhase; since: number } | null = null
   let abandonedRunId: number | null = null
 
   return {
     change(prev: RunSnapshot, next: RunSnapshot): AnalyticsEvent | null {
       if (next.phase !== prev.phase || next.runId !== prev.runId) {
         if (isSideMode(next.runMode) || !isInRun(next.phase)) open = null
-        else if (next.phase !== 'paused') open = { runId: next.runId, stage: next.phase }
-        else if (open?.runId !== next.runId) open = { runId: next.runId, stage: 'playing' }
+        else if (next.phase !== 'paused') open = { runId: next.runId, stage: next.phase, since: clock() }
+        else if (open?.runId !== next.runId) open = { runId: next.runId, stage: 'playing', since: clock() }
       }
       const event = analyticsEventFor(prev, next)
       if (event && event.name !== 'level_start' && next.runId === abandonedRunId) return null
@@ -99,8 +108,10 @@ export function createRunEvents() {
       const config = now.currentLevel ? getLevelConfig(now.currentLevel) : undefined
       if (!config) return null
       abandonedRunId = open.runId
-      const stage: AbandonStage =
-        open.stage === 'playing' ? `playing_${tensPercent(1 - now.timeRemaining / RUN_SECONDS)}` : open.stage
+      let stage: AbandonStage
+      if (open.stage === 'loading') stage = loadingStage(clock() - open.since)
+      else if (open.stage === 'playing') stage = `playing_${tensPercent(1 - now.timeRemaining / RUN_SECONDS)}`
+      else stage = open.stage
       return { name: 'level_abandon', props: { level: config.id, stage } }
     },
   }

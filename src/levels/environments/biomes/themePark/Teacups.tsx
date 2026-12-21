@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '../../shared/paintedParts'
 import { setLampGlow } from '../../shared/lampGlow'
 import { PALETTE } from './parkSpec'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 const SPIN_RAD_S = 0.5
 const DECK_TOP = 1.2
@@ -59,7 +60,7 @@ export default function Teacups({
   useEffect(() => setLampGlow(assets.material, 0.3 * lampGlow), [assets, lampGlow])
   const turntableRef = useRef<THREE.Mesh>(null)
   useFrame((_, delta) => {
-    if (turntableRef.current) turntableRef.current.rotation.y += SPIN_RAD_S * Math.min(delta, 0.1)
+    if (turntableRef.current) turntableRef.current.rotation.y += SPIN_RAD_S * Math.min(feedbackSeconds(delta), 0.1)
   })
   return (
     <group position={position}>

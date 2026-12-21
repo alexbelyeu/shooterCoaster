@@ -9,6 +9,7 @@ import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { FLAME_EMBERS, buildFlameTongues, buildSmokePuffs, emberAnchor, fireFlicker, fireFootprint, fireHeights, shimmerColumn, smokeCount, tongueCount } from './flameFire'
 import { FIRE_RAIN } from './fireAlarm.hot'
 import { FIRE_FLICKER } from './grimeShader'
+import { sceneSeconds } from '@/testing/e2eState'
 
 const tongueVertex = /* glsl */ `
   #include <fog_pars_vertex>
@@ -354,7 +355,7 @@ export default function FlameFire() {
   )
 
   useFrame(({ clock, camera }, delta) => {
-    const t = clock.elapsedTime
+    const t = sceneSeconds(clock.elapsedTime)
     tongueMaterial.uniforms.uTime.value = t
     smokeMaterial.uniforms.uTime.value = t
     const fire = 1 - FIRE_RAIN.value

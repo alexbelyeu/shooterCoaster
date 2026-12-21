@@ -1,5 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { m, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
+import Animated from '@/ui/Animated'
+import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 
@@ -40,6 +42,7 @@ function popupClass(popup: ScorePopup): string {
  */
 export default function ScorePopups() {
   const [popups, setPopups] = useState<ScorePopup[]>([])
+  const reducedMotion = usePrefersReducedMotion()
   const pendingRef = useRef<ScorePopup[]>([])
   const flushScheduled = useRef(false)
   const timeoutIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -99,13 +102,14 @@ export default function ScorePopups() {
     <div className="score-popups-container">
       <AnimatePresence>
         {popups.map((popup) => (
-          <m.div
+          <Animated
             key={popup.id}
             className={popupClass(popup)}
-            initial={{ opacity: 1, x: popup.screenX, y: popup.screenY, scale: 0.5 }}
-            animate={{ opacity: popup.held ? 1 : 0, x: popup.screenX, y: popup.screenY - 60, scale: 1 }}
+            // Reduced motion: it fades and grows where it ends, without the rise.
+            from={{ opacity: 1, transform: `translate(${popup.screenX}px,${popup.screenY - (reducedMotion ? 60 : 0)}px) scale(.5)` }}
+            to={{ opacity: popup.held ? 1 : 0, transform: `translate(${popup.screenX}px,${popup.screenY - 60}px) scale(1)` }}
             exit={{ opacity: 0 }}
-            transition={{ duration: popup.label ? 1.9 : 0.9, ease: 'easeOut' }}
+            enter={{ duration: popup.label ? 1.9 : 0.9, ease: 'easeOut' }}
           >
             {popup.shatter && <span className="score-popup-shatter">Shatter!</span>}
             {popup.score === 0 && popup.label ? popup.label : (
@@ -117,7 +121,7 @@ export default function ScorePopups() {
             {popup.multiplier > 1 && (
               <span className="score-popup-combo">×{popup.multiplier}</span>
             )}
-          </m.div>
+          </Animated>
         ))}
       </AnimatePresence>
     </div>

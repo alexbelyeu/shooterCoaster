@@ -5,6 +5,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { e2eDeaths, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
+import { createRng } from '@/utils/rng'
 import { setExplosionPool } from './explosionPoolHandle'
 import {
   CHUNKS_PER_SLOT,
@@ -95,6 +96,17 @@ function colorOf(hex: string): THREE.Color {
 
 const _color = new THREE.Color()
 
+/**
+ * The burst's cosmetic jitter (directions, spins, sizes, colours). Under the test hook each burst draws it from a seed of
+ * where it went off, so a test run draws the same sparks every time: on `Math.random` a splash beside the camera filled a
+ * different half of the frame each run, and level 8's flicker probe moved with it (#2211).
+ */
+let jitter: () => number = Math.random
+
+function burstSeed(at: THREE.Vector3): number {
+  return (Math.round(at.x * 8) * 73856093) ^ (Math.round(at.y * 8) * 19349663) ^ (Math.round(at.z * 8) * 83492791)
+}
+
 function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleSetName): number {
   const base = s * set.perSlot
   let n = 0
@@ -103,24 +115,24 @@ function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleS
     if (particleSet(l) !== which) continue
     for (let p = 0; p < l.count && n < set.perSlot; p++, n++) {
       const i = base + n
-      const z = Math.random() * 2 - 1
-      const a = Math.random() * Math.PI * 2
+      const z = jitter() * 2 - 1
+      const a = jitter() * Math.PI * 2
       const r = Math.sqrt(1 - z * z)
-      const speed = (l.speed[0] + Math.random() * (l.speed[1] - l.speed[0])) * style.scale
+      const speed = (l.speed[0] + jitter() * (l.speed[1] - l.speed[0])) * style.scale
       set.vel[i * 3] = r * Math.cos(a) * speed
       set.vel[i * 3 + 1] = r * Math.sin(a) * speed + l.up * style.scale
       set.vel[i * 3 + 2] = z * speed
-      const az = Math.random() * 2 - 1
-      const aa = Math.random() * Math.PI * 2
+      const az = jitter() * 2 - 1
+      const aa = jitter() * Math.PI * 2
       const ar = Math.sqrt(1 - az * az)
       set.axis[i * 3] = ar * Math.cos(aa)
       set.axis[i * 3 + 1] = ar * Math.sin(aa)
       set.axis[i * 3 + 2] = az
-      set.phase[i] = Math.random() * Math.PI * 2
-      set.spin[i] = (Math.random() * 2 - 1) * l.spin
-      set.size[i] = l.size * style.scale * (0.7 + Math.random() * 0.6)
+      set.phase[i] = jitter() * Math.PI * 2
+      set.spin[i] = (jitter() * 2 - 1) * l.spin
+      set.size[i] = l.size * style.scale * (0.7 + jitter() * 0.6)
       set.layer[i] = li
-      _color.copy(colorOf(l.colors[Math.floor(Math.random() * l.colors.length)]))
+      _color.copy(colorOf(l.colors[Math.floor(jitter() * l.colors.length)]))
       if (which !== 'chunks') _color.multiplyScalar(l.glow)
       set.mesh.setColorAt(i, _color)
     }
@@ -242,6 +254,7 @@ export default function ParticleExplosionPool() {
       slot.serial = ++pool.serial
       slot.style = style
       slot.origin.set(position.x, position.y + style.lift, position.z)
+      if (isE2E) jitter = createRng(burstSeed(position))
       slot.counts.glow = launch(sets.glow, s, style, 'glow')
       slot.counts.chunks = launch(sets.chunks, s, style, 'chunks')
       slot.counts.dust = launch(sets.dust, s, style, 'dust')

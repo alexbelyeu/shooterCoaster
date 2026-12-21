@@ -17,6 +17,7 @@ import { OVERFLOW, calderaGlow, overflowLevel, skimValleys, treeCatches } from '
 import { DUSK } from '../../shared/dusk'
 import { LAKE_LIGHT } from './lakeLight'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** The flows pour from the rim to the foot over these level seconds, ahead of the lake's rise. */
 const FLOWS = { from: OVERFLOW.from - 3, seconds: 5 } as const
@@ -106,8 +107,8 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
     const level = overflowLevel(t)
     DUSK.value = LAKE_LIGHT.value = calderaGlow(t)
     const { sheetMat, flowGeo, flowMat } = assets
-    sheetMat.uniforms.uTime.value = clock.elapsedTime
-    flowMat.uniforms.uTime.value = clock.elapsedTime
+    sheetMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
+    flowMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
     sheetMat.uniforms.uLevel.value = level
     if (sheet.current) sheet.current.position.y = level
 
@@ -119,7 +120,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
       for (let i = 0; i < burning.length; i++) {
         const { tree, at } = burning[i]
         const grown = Math.min(Math.max((t - at) / FLAME.growS, 0), 1)
-        const size = tree.height * grown * (1 + FLAME.flicker * Math.sin(clock.elapsedTime * 9 + i * 1.7))
+        const size = tree.height * grown * (1 + FLAME.flicker * Math.sin(sceneSeconds(clock.elapsedTime) * 9 + i * 1.7))
         _p.set(tree.x, Math.max(tree.y, level), tree.z)
         _s.set(size * FLAME.width, size * FLAME.height, size * FLAME.width)
         mesh.setMatrixAt(i, _m.compose(_p, _q, _s))

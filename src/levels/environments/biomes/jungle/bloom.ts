@@ -3,6 +3,7 @@ import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
 import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { HeightFunction } from '@/utils/terrainNoise'
+import { smoothstep } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
 import { CLIFF, GUARDIAN_SITE, RIDE_EYE } from './config'
 import { onTemple, type Firefly, type Prop, type Shaft } from './jungleLayout'
@@ -41,20 +42,15 @@ export function bloomSpan(table: ArcTable, speeds: RideSpeeds): BloomSpan {
   }
 }
 
-const smooth = (u: number) => {
-  const x = Math.min(1, Math.max(0, u))
-  return x * x * (3 - 2 * x)
-}
-
 /** How grown the jungle is with the car `ridden` along: 0 before the east door, eased to 1 by `grown`, held. */
 export function bloomGrowth(span: BloomSpan, ridden: number): number {
-  return smooth((ridden - span.wake) / (span.grown - span.wake))
+  return smoothstep((ridden - span.wake) / (span.grown - span.wake))
 }
 
 /** The temple's glyphs: unlit before the east door, flaring to 1 there, dying down to `GLYPH_REST` by `flareEnd`. */
 export function glyphFlare(span: BloomSpan, ridden: number): number {
   if (ridden < span.wake) return 0
-  return GLYPH_REST + (1 - GLYPH_REST) * (1 - smooth((ridden - span.wake) / (span.flareEnd - span.wake)))
+  return GLYPH_REST + (1 - GLYPH_REST) * (1 - smoothstep((ridden - span.wake) / (span.flareEnd - span.wake)))
 }
 
 interface Vec3 {
