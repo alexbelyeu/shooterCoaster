@@ -4,6 +4,7 @@
  * Places are a bearing from the cliff's centre (`RideBuilder`'s headings) and a radius out from it. Drawn by `SluiceShrine.tsx`.
  */
 import { SHRINE_MASK } from '@/levels/scoring'
+import { smoothstep } from '@/utils/ease'
 import type { Vec3 } from '@/utils/vec3'
 import { CLIFF, FALLS } from './config'
 import { CURTAIN } from './curtain'
@@ -144,8 +145,7 @@ export function dryFront(s: SluiceState, t: number): number {
 
 /** How much water is left at `down` (0 the lip, 1 the foot) with the dry front at `front`: 1 below it, 0 above (the shader's edge). */
 export function wetAt(front: number, down: number): number {
-  const e = Math.min(1, Math.max(0, (down - (front - DRY_SOFT)) / DRY_SOFT))
-  return e * e * (3 - 2 * e)
+  return smoothstep((down - (front - DRY_SOFT)) / DRY_SOFT)
 }
 
 /** The sheet's `down` (0 the lip, 1 the foot) at world height `y`. */
