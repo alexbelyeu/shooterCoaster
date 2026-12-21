@@ -73,6 +73,8 @@ export interface EnemyProps {
   flock?: Flock
   /** It got away unshot (a climber topped out): gone, unscored. */
   onEscape?: (id: string) => void
+  /** Asked each frame: true once the spawner finds it out of the rest of the run's reach (`LEAVES_UNSEEN`), and it slips away as if escaped. */
+  leaves?: (id: string) => boolean
   /** Carries a spider clutch to drop on the rails ahead (#1612, level 8's toucans, `toucanCarry.ts`). */
   carries?: boolean
   /** Not a target (#518): a hit costs the penalty and the combo (`combat/bystanderHit.ts`), never a kill. */
@@ -157,6 +159,7 @@ export default function EnemyBase({
   radius,
   onKill,
   onEscape,
+  leaves,
   bystander = false,
   bonus = false,
   entry,
@@ -362,7 +365,7 @@ export default function EnemyBase({
       }
       if (held && stone.current) return
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
-      const outcome = updatePosition(meshRef.current, spawnPosition, now, moved)
+      const outcome = leaves?.(id) ? 'escaped' : updatePosition(meshRef.current, spawnPosition, now, moved)
       if (outcome === 'fell') kill()
       else if (outcome === 'doomed') unregisterCollisionTarget(id)
       else if (outcome === 'escaped') {

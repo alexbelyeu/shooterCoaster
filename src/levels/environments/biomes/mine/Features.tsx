@@ -25,6 +25,7 @@ import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } 
 import { scores } from './scores'
 import {
   beamMatrix,
+  timberLight,
   cartGeometry,
   crystalMatrix,
   lanternGeometry,
@@ -32,7 +33,7 @@ import {
   unitCrystal,
   wheelGeometry,
 } from './mineGeometry'
-import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial } from './mineMaterials'
+import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial, timberMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
@@ -46,6 +47,9 @@ const MIRRORED_GLOW = 0.4
 const DRIP = { size: 0.07, color: new THREE.Color(0.55, 0.75, 0.85), cycle: 1.6, cycleSpread: 2.2 } as const
 /** Spilled ore: dark rock, a copper glint now and then. */
 const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
+/** How much of the lanterns' colour their light (`timberLight`) adds to a timber's (#2173). */
+const TIMBER_WARMTH = 0.12
+const _warm = new THREE.Color()
 /** The stamp's beat when no score plays: level 10's own bar, from its score. */
 const STAMP_METER = scoreMeter(scores.level10)
 const STAMP_HEARD = 1600
@@ -202,10 +206,12 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       shell: mergeGeometries([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
       shellMat: rockMaterial(),
       beam: unitBeam(),
-      beamMat: new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }),
+      beamMat: timberMaterial(),
       beamMatrices: layout.beams.map(beamMatrix),
+      // Each its own shade, then the lanterns' light on it (its material glows the colour: `timberMaterial`)
       beamColors: layout.beams.map((b) =>
-        b.iron ? iron : b.ore ? ORE[rng() < 0.2 ? 1 : 0] : timber.clone().multiplyScalar(0.75 + rng() * 0.5),
+        (b.iron ? iron.clone() : b.ore ? ORE[rng() < 0.2 ? 1 : 0].clone() : timber.clone().multiplyScalar(0.75 + rng() * 0.5))
+          .add(_warm.copy(warm).multiplyScalar(TIMBER_WARMTH * timberLight(b, layout.lanterns))),
       ),
       crystal,
       crystalMat: crystalMaterial(GEODE_GLOW),
