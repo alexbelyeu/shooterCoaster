@@ -22,20 +22,20 @@
     "touchP95": 33.4
   },
   "smokeSeconds": {
-    "_comment": "Wall time of each CI smoke shard (e2e/shards.mjs), checked by the smoke on CI (#353): 1.5x the slowest CI run on #411 (2026-11-07, the PR depth of #372: four runs, ui and menus one; runs swung up to ~60%), rounded up to 30 s, ui and menus to 120 s; mobile 1.3x. Over budget is a warning; a shard fails only past 1.5x it (scaled up for a slow runner, e2e/shardTime.mjs, #487). level6 and level7 (#1148): the median of each shard's last ten CI runs on main (29 Nov), rounded up to 30 s. level1-steps 300 (6 Dec, Alex): it had grown past 210 with level 1 and failed green PRs on time alone.",
+    "_comment": "Wall time of each CI smoke shard (e2e/shards.mjs), checked by the smoke on CI (#353): 1.5x the slowest CI run on #411 (2026-11-07, the PR depth of #372: four runs, ui and menus one; runs swung up to ~60%), rounded up to 30 s, ui and menus to 120 s; mobile 1.3x. Over budget is a warning; a shard fails only past 1.5x it (scaled up for a slow runner, e2e/shardTime.mjs, #487). level6 and level7 (#1148): the median of each shard's last ten CI runs on main (29 Nov), rounded up to 30 s. level1-steps 300 (6 Dec, Alex): it had grown past 210 with level 1 and failed green PRs on time alone. Ride shards re-baselined 21 Dec (Director, #2198) by the #1148 rule, the median of each shard's last ten CI runs on main rounded up to 30 s: level1 300, level3 240, level5 210, level7 390, level9 330, level10 210; level8 240 (its median 278 less the ~40 s of falls shots PR #2197 moves to the nightly).",
     "ui": 120,
     "menus": 120,
-    "level1": 240,
+    "level1": 300,
     "level1-steps": 300,
     "level2": 210,
-    "level3": 180,
+    "level3": 240,
     "level4": 180,
-    "level5": 180,
+    "level5": 210,
     "level6": 360,
-    "level7": 210,
-    "level8": 180,
-    "level9": 180,
-    "level10": 180,
+    "level7": 390,
+    "level8": 240,
+    "level9": 330,
+    "level10": 210,
     "mobile": 240
   },
   "smokeRideMsPerFrame": {
