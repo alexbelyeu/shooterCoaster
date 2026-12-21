@@ -31,6 +31,7 @@ import RideMechanics from './RideMechanics'
 import type { SpanIndexRange } from './BreakableRails'
 import { breakableSpans, dropPieceLength, junctionOf, trackGaps } from './mechanics'
 import type { RideMechanic } from '@/types/level'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 
 interface TrackMeshProps {
   curve: TrackCurve
@@ -59,13 +60,10 @@ const FOOTING_LIFT = 0.5
 function createTrackMaterial(glow: number, railShader?: World['railShader']): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.3 })
   if (glow > 0) {
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.uTrackGlow = { value: glow }
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uTrackGlow;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vColor.rgb * uTrackGlow;')
-    }
-    material.customProgramCacheKey = () => 'track-glow'
+    patchShader(material, 'track-glow', { uTrackGlow: { value: glow } }, {}, {
+      common: 'uniform float uTrackGlow;',
+      emissivemap_fragment: 'totalEmissiveRadiance += vColor.rgb * vColor.rgb * uTrackGlow;',
+    })
   }
   // The rails turn to stone with the hall under the Medusa's stare (#1395): only the gym's world sets a `railShader`.
   const hazed = withTrackHaze(withMinThickness(material, RAIL_PIXEL_FLOOR))

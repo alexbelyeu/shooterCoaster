@@ -195,23 +195,19 @@ export function createSeaArchGeometry(spec: SeaArchSpec): THREE.BufferGeometry {
     const rnd = (k: number) => ((h * k) % 1 + 1) % 1 - 0.5
     pos.setXYZ(i, v.x + rnd(1) * 2 * ARCH_JITTER, v.y + rnd(7) * 2 * ARCH_JITTER, v.z + rnd(13) * 2 * ARCH_JITTER)
   }
-  const geo = torus.toNonIndexed()
-  torus.dispose()
   const lower = c(0x6c665c)
   const upper = c(0xa39680)
   const moss = c(0x6f9a44)
-  const p = geo.getAttribute('position')
-  const colors = new Float32Array(p.count * 3)
   const col = new THREE.Color()
-  for (let i = 0; i < p.count; i += 3) {
-    // One colour a face: by its height, moss where it faces the sky up top.
-    const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3
-    const share = THREE.MathUtils.clamp((y + radius * 0.5) / (radius * 1.5 + ARCH_TUBE), 0, 1)
-    col.copy(lower).lerp(upper, share)
-    if (y > radius) col.lerp(moss, 0.7)
-    for (let k = 0; k < 3; k++) col.toArray(colors, (i + k) * 3)
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  // One colour a face: by its height, moss where it faces the sky up top.
+  const geo = paintedAt(
+    torus,
+    (_x, y) => {
+      col.copy(lower).lerp(upper, THREE.MathUtils.clamp((y + radius * 0.5) / (radius * 1.5 + ARCH_TUBE), 0, 1))
+      return y > radius ? col.lerp(moss, 0.7) : col
+    },
+    new THREE.Matrix4(),
+  )
   geo.computeVertexNormals()
   return geo
 }

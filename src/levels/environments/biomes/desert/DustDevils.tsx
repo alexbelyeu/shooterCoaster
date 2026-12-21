@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { dustDevilCenter, type DustDevil } from './desertLayout'
 import { sceneSeconds } from '@/testing/e2eState'
+import { patchShader } from '../../shared/patchShader'
 
 /** Rings stacked per column. */
 const RINGS = 10
@@ -28,21 +29,15 @@ function createDustMaterial(): THREE.MeshBasicMaterial {
     depthWrite: false,
     side: THREE.DoubleSide,
   })
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aFade;\nvarying float vFade;\nvarying vec2 vDustUv;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade;\nvDustUv = uv;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFade;\nvarying vec2 vDustUv;')
-      .replace(
-        '#include <alphamap_fragment>',
-        /* glsl */ `#include <alphamap_fragment>
-        float spiral = 0.55 + 0.45 * sin(vDustUv.x * 18.85 + vDustUv.y * 5.0);
+  patchShader(material, 'desert-dust-devil', {}, {
+    common: 'attribute float aFade;\nvarying float vFade;\nvarying vec2 vDustUv;',
+    begin_vertex: 'vFade = aFade;\nvDustUv = uv;',
+  }, {
+    common: 'varying float vFade;\nvarying vec2 vDustUv;',
+    alphamap_fragment: /* glsl */ `        float spiral = 0.55 + 0.45 * sin(vDustUv.x * 18.85 + vDustUv.y * 5.0);
         spiral *= 0.7 + 0.3 * sin(vDustUv.x * 43.98 - vDustUv.y * 9.0);
         diffuseColor.a *= vFade * spiral * sin(3.14159 * vDustUv.y);`,
-      )
-  }
-  material.customProgramCacheKey = () => 'desert-dust-devil'
+  })
   return material
 }
 

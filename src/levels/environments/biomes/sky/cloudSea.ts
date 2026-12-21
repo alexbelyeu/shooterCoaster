@@ -4,6 +4,7 @@ import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { DARKNESS } from '@/track/darkSection.hot'
 import { CLOUD, CLOUD_Y } from './config'
 import { EDGE, EDGE_FRAY, PARTING } from './cloudParting'
+import { patchShader } from '../../shared/patchShader'
 
 // The cloud sea (#1172): Sky Harbour's floor, the terrain mesh drawn as billows of cloud far under the ride. Domain-warped
 // fbm with a rotation per octave (the level-design skill's shader rules), lit from the low sun by the slope of the
@@ -123,8 +124,6 @@ const fragmentBody = /* glsl */ `
 }
 `
 
-const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
-
 /**
  * Unlit (the billows carry their own light) under the scene fog; one program, day or night. Painted for the run's atmosphere:
  * `NIGHT_CLOUD` on a Night Ride (its `lampGlow`), the dawn's `CLOUD` by day.
@@ -134,17 +133,12 @@ export function createCloudSeaMaterial(atmosphere: AtmosphereConfig): THREE.Mesh
   const lit = { value: new THREE.Color(look.lit) }
   const shade = { value: new THREE.Color(look.shade) }
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff })
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uCloudTime = CLOUD_TIME
-    shader.uniforms.uHoleRadius = CLOUD_HOLE
-    shader.uniforms.uDark = DARKNESS
-    shader.uniforms.uCloudLit = lit
-    shader.uniforms.uCloudShade = shade
-    shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
-    shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
-    shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
-    shader.fragmentShader = inject(shader.fragmentShader, '#include <color_fragment>', fragmentBody)
-  }
-  material.customProgramCacheKey = () => 'sky-cloud-sea'
+  patchShader(material, 'sky-cloud-sea', { uCloudTime: CLOUD_TIME, uHoleRadius: CLOUD_HOLE, uDark: DARKNESS, uCloudLit: lit, uCloudShade: shade }, {
+    common: vertexHead,
+    begin_vertex: vertexBody,
+  }, {
+    common: fragmentHead,
+    color_fragment: fragmentBody,
+  })
   return material
 }

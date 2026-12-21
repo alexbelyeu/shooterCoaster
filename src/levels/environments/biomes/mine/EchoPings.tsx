@@ -70,11 +70,11 @@ export default function EchoPings() {
       const age = now - ping.at
       const level = ping.serial === 0 ? 0 : flareLevel(age)
       if (level === 0) continue
-      _toCamera.set(camera.position.x - ping.x, camera.position.y - ping.y, camera.position.z - ping.z)
+      _toCamera.copy(camera.position).sub(ping)
       const distance = _toCamera.length()
       const size = Math.min(FLARE_SIZE, distance * FLARE_ANGLE)
       // Half its width toward the rider, so the rock it lands on doesn't cut the glow in half.
-      _at.set(ping.x, ping.y, ping.z).addScaledVector(_toCamera, Math.min(0.5, (size * 0.5) / Math.max(distance, 1)))
+      _at.copy(ping).addScaledVector(_toCamera, Math.min(0.5, (size * 0.5) / Math.max(distance, 1)))
       _matrix.compose(_at, camera.quaternion, _scale.set(size, size, size))
       ECHO_FLARE.setMatrixAt(n, _matrix)
       ECHO_FLARE.setColorAt(n++, _fade.copy(WARM).multiplyScalar(level))

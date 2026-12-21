@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react'
+import { useContext, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameClockStep } from '@/core/gameClock'
@@ -52,90 +52,91 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
   const grapple = useRef<THREE.Mesh>(null)
   const hook = useRef<THREE.Mesh>(null)
   const [step] = useState(gameClockStep)
-  const m = useRef({
-    placed: false,
-    heading: { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 },
-    heldOn: false,
+
+  const fly = useMemo(() => {
+    let placed = false
+    const h = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
+    let heldOn = false
     /** Whether its hook has locked on to the car this run. */
-    caught: false,
-    age: 0,
+    let caught = false
+    let age = 0
     /** Seconds since the car went back on the rails. */
-    left: 0,
+    let left = 0
     /** Whether it has set the car down on the rails, and let it go, this run. */
-    setDown: false,
-    released: false,
-  }).current
+    let setDown = false
+    let released = false
 
-  useFrame(({ camera }) => {
-    const g = root.current
-    if (!g) return
-    const dt = step()
-    const t = rideProgress()
-    const approachFrom = tow.from - APPROACH.track / track.length
-    const holdOn = BLIMP_TOW.holdOn / track.length
-    const stage = towStage(t, tow.from, tow.to, holdOn)
-    if (t < approachFrom || (stage === 'after' && m.left > LEAVE_SECONDS)) {
-      // Before it comes (a restart rides back here) and once it has gone.
-      g.visible = false
-      if (t < approachFrom) {
-        m.placed = m.heldOn = m.caught = m.setDown = m.released = false
-        m.age = m.left = 0
+    return (camera: THREE.Camera) => {
+      const g = root.current
+      if (!g) return
+      const dt = step()
+      const t = rideProgress()
+      const approachFrom = tow.from - APPROACH.track / track.length
+      const holdOn = BLIMP_TOW.holdOn / track.length
+      const stage = towStage(t, tow.from, tow.to, holdOn)
+      if (t < approachFrom || (stage === 'after' && left > LEAVE_SECONDS)) {
+        // Before it comes (a restart rides back here) and once it has gone.
+        g.visible = false
+        if (t < approachFrom) {
+          placed = heldOn = caught = setDown = released = false
+          age = left = 0
+        }
+        return
       }
-      return
-    }
-    g.visible = true
-    m.age += dt
-    if (stage === 'after') {
-      if (m.caught && !m.setDown) {
-        m.setDown = true
-        eventBus.emit(BLIMP_SET_DOWN_EVENT)
+      g.visible = true
+      age += dt
+      if (stage === 'after') {
+        if (caught && !setDown) {
+          setDown = true
+          eventBus.emit(BLIMP_SET_DOWN_EVENT)
+        }
+        left += dt
       }
-      m.left += dt
-    }
-    if (stage !== 'before' && !m.heldOn) {
-      m.heldOn = true
-      eventBus.emit('wave:incoming', 'Hold on!')
-    }
+      if (stage !== 'before' && !heldOn) {
+        heldOn = true
+        eventBus.emit('wave:incoming', 'Hold on!')
+      }
 
-    flatForward(camera, _fwd)
-    leadHeading(m.heading, _fwd.x, _fwd.z, dt, !m.placed, HEADING)
-    const h = m.heading
-    camera.getWorldPosition(_eye)
-    towAnchor(_anchor, _eye, h.x, h.z, camera.getWorldDirection(_look), hullX)
-    if (stage === 'before') {
-      // Sailing in: from far ahead and high to its tow place, eased to rest there.
-      const a = THREE.MathUtils.smoothstep(t, approachFrom, tow.from - holdOn)
-      _far.set(_eye.x + h.x * APPROACH.ahead + h.z * hullX, 0, _eye.z + h.z * APPROACH.ahead - h.x * hullX)
-      _far.y = Math.max(_eye.y + APPROACH.above, heightFn(_far.x, _far.z) + APPROACH.clearance)
-      _anchor.lerpVectors(_far, _anchor, a)
-    }
-    _anchor.y += escapeClimb(m.left - BLIMP_HANDOFF.hold)
+      flatForward(camera, _fwd)
+      leadHeading(h, _fwd.x, _fwd.z, dt, !placed, HEADING)
+      camera.getWorldPosition(_eye)
+      towAnchor(_anchor, _eye, h.x, h.z, camera.getWorldDirection(_look), hullX)
+      if (stage === 'before') {
+        // Sailing in: from far ahead and high to its tow place, eased to rest there.
+        const a = THREE.MathUtils.smoothstep(t, approachFrom, tow.from - holdOn)
+        _far.set(_eye.x + h.x * APPROACH.ahead + h.z * hullX, 0, _eye.z + h.z * APPROACH.ahead - h.x * hullX)
+        _far.y = Math.max(_eye.y + APPROACH.above, heightFn(_far.x, _far.z) + APPROACH.clearance)
+        _anchor.lerpVectors(_far, _anchor, a)
+      }
+      _anchor.y += escapeClimb(left - BLIMP_HANDOFF.hold)
 
-    if (!m.placed) {
-      g.position.copy(_anchor)
-      m.placed = true
-    } else {
-      g.position.x = _anchor.x
-      g.position.z = _anchor.z
-      g.position.y += (_anchor.y - g.position.y) * (1 - Math.exp(-dt / BLIMP_TOW.blendTau))
-    }
-    g.rotation.set(Math.sin(m.age * 0.5) * 0.03, Math.atan2(-h.x, -h.z), Math.sin(m.age * 0.7) * 0.03)
-    if (prop.current) prop.current.rotation.x += PROP_SPIN * dt
+      if (!placed) {
+        g.position.copy(_anchor)
+        placed = true
+      } else {
+        g.position.x = _anchor.x
+        g.position.z = _anchor.z
+        g.position.y += (_anchor.y - g.position.y) * (1 - Math.exp(-dt / BLIMP_TOW.blendTau))
+      }
+      g.rotation.set(Math.sin(age * 0.5) * 0.03, Math.atan2(-h.x, -h.z), Math.sin(age * 0.7) * 0.03)
+      if (prop.current) prop.current.rotation.x += PROP_SPIN * dt
 
-    if (stage === 'carried' && !m.caught) {
-      m.caught = true
-      eventBus.emit(BLIMP_GRAPPLE_EVENT)
+      if (stage === 'carried' && !caught) {
+        caught = true
+        eventBus.emit(BLIMP_GRAPPLE_EVENT)
+      }
+      // Its line drops to the car through the "Hold on!" and takes it as the rails end (#1888); it holds the car onto the
+      // rails at the tow's end and lets go, the line whipping up as it reels in (#1890).
+      const whip = whipProgress(left)
+      if (whip > 0 && caught && !released) {
+        released = true
+        eventBus.emit(BLIMP_RELEASE_EVENT)
+      }
+      const reach = stage === 'before' ? 0 : grappleReach(t, tow.from, BLIMP_TOW.drop / track.length)
+      if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, g, _eye, h.x, h.z, tow.cable, reach, whip)
     }
-    // Its line drops to the car through the "Hold on!" and takes it as the rails end (#1888); it holds the car onto the
-    // rails at the tow's end and lets go, the line whipping up as it reels in (#1890).
-    const whip = whipProgress(m.left)
-    if (whip > 0 && m.caught && !m.released) {
-      m.released = true
-      eventBus.emit(BLIMP_RELEASE_EVENT)
-    }
-    const reach = stage === 'before' ? 0 : grappleReach(t, tow.from, BLIMP_TOW.drop / track.length)
-    if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, g, _eye, h.x, h.z, tow.cable, reach, whip)
-  })
+  }, [heightFn, step, tow, track])
+  useFrame(({ camera }) => fly(camera))
 
   return (
     <>

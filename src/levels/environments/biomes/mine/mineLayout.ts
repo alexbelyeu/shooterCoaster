@@ -6,7 +6,7 @@ import { sampleAtOrAfter } from '@/track/setPieces'
 import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
-import { floorDressing, oreLumps } from './mineFloor'
+import { beam, floorDressing, oreLumps } from './mineFloor'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
 // the rails.
@@ -128,13 +128,17 @@ function onLift(t: ArcTable, i: number): boolean {
 }
 
 
+/** `v` at length 1 (a zero `v` as it is). */
+function unit(v: V3): V3 {
+  const l = Math.hypot(...v) || 1
+  return [v[0] / l, v[1] / l, v[2] / l]
+}
+
 /** The track's unit tangent at sample `i`, from its neighbours. */
 function tangent(t: ArcTable, i: number): V3 {
   const a = Math.max(0, i - 2)
   const b = Math.min(t.count - 1, i + 2)
-  const d: V3 = [t.x[b] - t.x[a], t.y[b] - t.y[a], t.z[b] - t.z[a]]
-  const l = Math.hypot(...d) || 1
-  return [d[0] / l, d[1] / l, d[2] / l]
+  return unit([t.x[b] - t.x[a], t.y[b] - t.y[a], t.z[b] - t.z[a]])
 }
 
 const add = (p: V3, q: V3, k = 1): V3 => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k]
@@ -143,10 +147,13 @@ const add = (p: V3, q: V3, k = 1): V3 => [p[0] + q[0] * k, p[1] + q[1] * k, p[2]
 function frameAt(t: ArcTable, i: number): { f: V3; up: V3; right: V3 } {
   const f = tangent(t, i)
   const dot = f[1]
-  const up0: V3 = [-f[0] * dot, 1 - f[1] * dot, -f[2] * dot]
-  const ul = Math.hypot(...up0)
-  const up: V3 = [up0[0] / ul, up0[1] / ul, up0[2] / ul]
+  const up = unit([-f[0] * dot, 1 - f[1] * dot, -f[2] * dot])
   return { f, up, right: [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]] }
+}
+
+/** Adds a crystal to `out`. */
+function crystal(out: Crystal[], at: V3, dir: V3, height: number, radius: number, violet: boolean) {
+  out.push({ at, dir, height, radius, violet })
 }
 
 /** A timber set across the track at sample `i`: two posts down to the floor (or the shaft's lining) and a cap; a lantern on its right post, or (`both`) on each. */
@@ -156,9 +163,9 @@ function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: b
   const below = Math.min(40, Math.max(8, p[1] - hallFloor(p[0], p[2])))
   for (const s of [1, -1]) {
     const foot = add(add(p, right, s * SET.half), up, -below)
-    beams.push({ a: foot, b: add(add(p, right, s * SET.half), up, SET.cap + SET.thick / 2), thick: SET.thick })
+    beam(beams, foot, add(add(p, right, s * SET.half), up, SET.cap + SET.thick / 2), SET.thick)
   }
-  beams.push({ a: add(add(p, right, -SET.half - 4), up, SET.cap), b: add(add(p, right, SET.half + 4), up, SET.cap), thick: SET.thick })
+  beam(beams, add(add(p, right, -SET.half - 4), up, SET.cap), add(add(p, right, SET.half + 4), up, SET.cap), SET.thick)
   if (lit) lanterns.push(add(add(p, right, SET.half - 7), up, SET.cap - 7))
   if (lit && both) lanterns.push(add(add(p, right, 7 - SET.half), up, SET.cap - 7))
   if (rng && air) setAir(p, up, right, rng, air)
@@ -208,11 +215,11 @@ export function sideRailLine(t: ArcTable): SideRail {
 function sideRailBeams({ line, side }: SideRail, beams: Beam[]) {
   for (let k = 0; k < line.length; k++) {
     const c = line[k]
-    beams.push({ a: add(add(c, side[k], 11), [0, -1.5, 0]), b: add(add(c, side[k], -11), [0, -1.5, 0]), thick: 2.4 })
-    if (k % 4 === 0) beams.push({ a: [c[0], hallFloor(c[0], c[2]), c[2]], b: [c[0], c[1] - 2.5, c[2]], thick: 4 })
+    beam(beams, add(add(c, side[k], 11), [0, -1.5, 0]), add(add(c, side[k], -11), [0, -1.5, 0]), 2.4)
+    if (k % 4 === 0) beam(beams, [c[0], hallFloor(c[0], c[2]), c[2]], [c[0], c[1] - 2.5, c[2]], 4)
     if (k > 0) {
       for (const g of [1, -1]) {
-        beams.push({ a: add(line[k - 1], side[k - 1], g * SIDE_RAIL.gauge), b: add(c, side[k], g * SIDE_RAIL.gauge), thick: 1.6, iron: true })
+        beam(beams, add(line[k - 1], side[k - 1], g * SIDE_RAIL.gauge), add(c, side[k], g * SIDE_RAIL.gauge), 1.6, true)
       }
     }
   }
@@ -226,15 +233,15 @@ function trestleBent(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit:
   const floor = hallFloor(x, z)
   const splay = BENT.foot + (top - floor) * 0.1
   const leg = (s: number, y: number): V3 => [x + s * (BENT.top + (splay - BENT.top) * (1 - (y - floor) / (top - floor))), y, z]
-  for (const s of [1, -1]) beams.push({ a: leg(s, floor), b: leg(s, top), thick: BENT.thick })
+  for (const s of [1, -1]) beam(beams, leg(s, floor), leg(s, top), BENT.thick)
   // Ledgers every 120 up, and a diagonal brace between each pair
   let prev = floor
   for (let y = floor + 120; y < top - 30; y += 120) {
-    beams.push({ a: leg(-1, y), b: leg(1, y), thick: BENT.thick - 2 })
-    beams.push({ a: leg(-1, prev), b: leg(1, y), thick: BENT.thick - 2 })
+    beam(beams, leg(-1, y), leg(1, y), BENT.thick - 2)
+    beam(beams, leg(-1, prev), leg(1, y), BENT.thick - 2)
     prev = y
   }
-  beams.push({ a: leg(-1, top - 30), b: leg(1, top - 30), thick: BENT.thick })
+  beam(beams, leg(-1, top - 30), leg(1, top - 30), BENT.thick)
   if (lit) lanterns.push(leg(1, top - 10))
 }
 
@@ -243,16 +250,16 @@ function headframe(beams: Beam[], lanterns: V3[]) {
   const { x, y, z } = HEADFRAME
   const floor = hallFloor(x, z)
   for (const s of [1, -1]) {
-    beams.push({ a: [x + s * 150, floor, z], b: [x + s * 60, y + 30, z], thick: 12 })
-    beams.push({ a: [x + s * 150, floor, z + 140], b: [x + s * 60, y + 30, z], thick: 9 })
+    beam(beams, [x + s * 150, floor, z], [x + s * 60, y + 30, z], 12)
+    beam(beams, [x + s * 150, floor, z + 140], [x + s * 60, y + 30, z], 9)
   }
   for (const h of [0.45, 0.75]) {
     const yy = floor + (y - floor) * h
     const w = 150 - 90 * h
-    beams.push({ a: [x - w, yy, z], b: [x + w, yy, z], thick: 8 })
+    beam(beams, [x - w, yy, z], [x + w, yy, z], 8)
   }
-  beams.push({ a: [x - 70, y, z], b: [x + 70, y, z], thick: 10, iron: true })
-  beams.push({ a: [x, y - HEADFRAME.radius, z], b: [x + 40, FLOOR_Y + 40, z], thick: 1.5, iron: true })
+  beam(beams, [x - 70, y, z], [x + 70, y, z], 10, true)
+  beam(beams, [x, y - HEADFRAME.radius, z], [x + 40, FLOOR_Y + 40, z], 1.5, true)
   lanterns.push([x + 62, y - 40, z + 12], [x - 62, y - 40, z + 12], [x + 110, floor + (y - floor) * 0.45 + 12, z + 8])
 }
 
@@ -273,7 +280,7 @@ function headframeChains(beams: Beam[], pulleys: V3[], drips: Drip[]) {
     const top = floor + (y - floor) * h - 4
     const cx = x + (150 - 90 * h) * out
     for (let d = 0; d + CHAIN.link <= length; d += CHAIN.link + CHAIN.gap) {
-      beams.push({ a: [cx, top - d - CHAIN.link, z], b: [cx, top - d, z], thick: CHAIN.thick, iron: true })
+      beam(beams, [cx, top - d - CHAIN.link, z], [cx, top - d, z], CHAIN.thick, true)
     }
     const block: V3 = [cx, top - length - 6, z]
     pulleys.push(block)
@@ -284,14 +291,13 @@ function headframeChains(beams: Beam[], pulleys: V3[], drips: Drip[]) {
 /** Crystals in a cluster round `at`: a tall one and smaller ones leaning out from it. */
 function cluster(rng: () => number, at: V3, up: V3, size: number, out: Crystal[]) {
   const violet = rng() < 0.4
-  out.push({ at, dir: up, height: size, radius: size * 0.16, violet })
+  crystal(out, at, up, size, size * 0.16, violet)
   const n = 2 + Math.floor(rng() * 4)
   for (let k = 0; k < n; k++) {
     const lean = 0.35 + rng() * 0.5
     const a = rng() * Math.PI * 2
     const d: V3 = [up[0] + Math.cos(a) * lean, up[1], up[2] + Math.sin(a) * lean]
-    const l = Math.hypot(...d)
-    out.push({ at, dir: [d[0] / l, d[1] / l, d[2] / l], height: size * (0.35 + rng() * 0.45), radius: size * 0.12, violet: rng() < 0.5 ? violet : !violet })
+    crystal(out, at, unit(d), size * (0.35 + rng() * 0.45), size * 0.12, rng() < 0.5 ? violet : !violet)
   }
 }
 
@@ -314,14 +320,13 @@ function geodeCrystals(rng: () => number, facing: number, out: Crystal[]): numbe
     const at: V3 = [gx + Math.cos(a) * r * inner, gy + dy * (GEODE.height - GEODE.thick), gz + Math.sin(a) * r * inner]
     if (at[1] < FLOOR_Y + 2) continue
     const d: V3 = [-Math.cos(a), 0.5 + rng() * 0.5, -Math.sin(a)]
-    const l = Math.hypot(...d)
     const size = 16 + rng() * 30
-    out.push({ at, dir: [d[0] / l, d[1] / l, d[2] / l], height: size, radius: size * 0.2, violet: rng() < 0.8 })
+    crystal(out, at, unit(d), size, size * 0.2, rng() < 0.8)
     placed++
   }
   const r = inner * 0.7
   const lean = 0.12
-  out.push({ at: [gx + Math.cos(facing) * r, FLOOR_Y - 4, gz + Math.sin(facing) * r], dir: [Math.cos(facing) * lean, Math.sqrt(1 - lean * lean), Math.sin(facing) * lean], height: 300, radius: 20, violet: false })
+  crystal(out, [gx + Math.cos(facing) * r, FLOOR_Y - 4, gz + Math.sin(facing) * r], [Math.cos(facing) * lean, Math.sqrt(1 - lean * lean), Math.sin(facing) * lean], 300, 20, false)
   return out.length - 1
 }
 
@@ -331,13 +336,12 @@ function crystals(t: ArcTable): Crystal[] {
   const index = buildTrackIndex(t)
   const out: Crystal[] = []
   const foot: V3 = [SPIRE.x, FLOOR_Y, SPIRE.z]
-  out.push({ at: foot, dir: [0, 1, 0], height: SPIRE.height, radius: SPIRE.radius, violet: false })
+  crystal(out, foot, [0, 1, 0], SPIRE.height, SPIRE.radius, false)
   for (let k = 0; k < 7; k++) {
     const a = (k / 7) * Math.PI * 2 + rng()
     const lean = 0.3 + rng() * 0.25
     const d: V3 = [Math.cos(a) * lean, 1, Math.sin(a) * lean]
-    const l = Math.hypot(...d)
-    out.push({ at: [SPIRE.x + Math.cos(a) * 30, FLOOR_Y, SPIRE.z + Math.sin(a) * 30], dir: [d[0] / l, d[1] / l, d[2] / l], height: SPIRE.height * (0.35 + rng() * 0.3), radius: SPIRE.radius * 0.6, violet: k % 2 === 0 })
+    crystal(out, [SPIRE.x + Math.cos(a) * 30, FLOOR_Y, SPIRE.z + Math.sin(a) * 30], unit(d), SPIRE.height * (0.35 + rng() * 0.3), SPIRE.radius * 0.6, k % 2 === 0)
   }
   for (let tries = 0, placed = 0; placed < 46 && tries < 2000; tries++) {
     const x = CAVERN.minX + rng() * (CAVERN.maxX - CAVERN.minX - 200)
@@ -398,17 +402,17 @@ function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
       for (const g of [1, -1]) {
         const ox = -fz * SPUR.gauge * g
         const oz = fx * SPUR.gauge * g
-        beams.push({ a: [ends[0][0] + ox, y, ends[0][1] + oz], b: [ends[2][0] + ox, y, ends[2][1] + oz], thick: 1.6, iron: true })
+        beam(beams, [ends[0][0] + ox, y, ends[0][1] + oz], [ends[2][0] + ox, y, ends[2][1] + oz], 1.6, true)
       }
       for (let k = -0.5; k <= 0.5; k += 1 / 16) {
         const x = cx + fx * SPUR.length * k
         const z = cz + fz * SPUR.length * k
-        beams.push({ a: [x + fz * 11, y - 1.5, z - fx * 11], b: [x - fz * 11, y - 1.5, z + fx * 11], thick: 2.4 })
+        beam(beams, [x + fz * 11, y - 1.5, z - fx * 11], [x - fz * 11, y - 1.5, z + fx * 11], 2.4)
       }
       const yaw = Math.atan2(fx, fz)
       for (const k of [-0.22, 0.12]) carts.push({ x: cx + fx * SPUR.length * k, y: y + 1, z: cz + fz * SPUR.length * k, yaw })
       const [ex, ez] = ends[2]
-      beams.push({ a: [ex - fz * 18, FLOOR_Y, ez + fx * 18], b: [ex - fz * 18, FLOOR_Y + 46, ez + fx * 18], thick: 4 })
+      beam(beams, [ex - fz * 18, FLOOR_Y, ez + fx * 18], [ex - fz * 18, FLOOR_Y + 46, ez + fx * 18], 4)
       lanterns.push([ex - fz * 18, FLOOR_Y + 40, ez + fx * 18 + 4])
       break
     }
@@ -421,7 +425,7 @@ function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
  * it: a timber's glow lit the one beside the track across the lake (30 s) mid-grey, a one-step flash at the frame's edge (#2195).
  */
 function lanternPosts(lanterns: readonly ShiftLantern[], beams: Beam[]) {
-  for (const { at: [x, y, z] } of lanterns) beams.push({ a: [x, hallFloor(x, z), z], b: [x, y - 6, z], thick: 4, iron: true })
+  for (const { at: [x, y, z] } of lanterns) beam(beams, [x, hallFloor(x, z), z], [x, y - 6, z], 4, true)
 }
 
 /** The cart loop's old track (`CART_LOOP`): two iron rails round the ellipse on timber sleepers. */
@@ -434,10 +438,10 @@ function cartLoopTrack(beams: Beam[]) {
     return [x + (rx + g) * Math.cos(a), y, z + (rz + g) * Math.sin(a)]
   }
   for (let k = 0; k < n; k++) {
-    for (const g of [-7, 7]) beams.push({ a: at(k, g), b: at(k + 1, g), thick: 1.6, iron: true })
+    for (const g of [-7, 7]) beam(beams, at(k, g), at(k + 1, g), 1.6, true)
     const [ax, , az] = at(k + 0.5, -11)
     const [bx, , bz] = at(k + 0.5, 11)
-    beams.push({ a: [ax, y - 1.5, az], b: [bx, y - 1.5, bz], thick: 2.4 })
+    beam(beams, [ax, y - 1.5, az], [bx, y - 1.5, bz], 2.4)
   }
 }
 
@@ -448,9 +452,9 @@ function stampFrame(beams: Beam[]) {
   const ax = Math.cos(yaw)
   const az = -Math.sin(yaw)
   const p = (k: number, y: number): V3 => [x + ax * k, y, z + az * k]
-  beams.push({ a: p(-half, FLOOR_Y + 6), b: p(half, FLOOR_Y + 6), thick: 14 })
-  for (const k of [-half, half]) beams.push({ a: p(k, FLOOR_Y), b: p(k, FLOOR_Y + height + 8), thick: 6 })
-  beams.push({ a: p(-half, FLOOR_Y + height), b: p(half, FLOOR_Y + height), thick: 7 })
+  beam(beams, p(-half, FLOOR_Y + 6), p(half, FLOOR_Y + 6), 14)
+  for (const k of [-half, half]) beam(beams, p(k, FLOOR_Y), p(k, FLOOR_Y + height + 8), 6)
+  beam(beams, p(-half, FLOOR_Y + height), p(half, FLOOR_Y + height), 7)
 }
 
 export function mineLayout(t: ArcTable): MineLayout {

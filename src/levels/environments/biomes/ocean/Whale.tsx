@@ -48,7 +48,7 @@ export default function Whale({ config: spec, track, speeds }: MechanicProps<Wha
     if (!mesh.visible) return
     const { pose, at } = state
     whalePose(site, u, pose)
-    mesh.position.set(pose.x, pose.y, pose.z)
+    mesh.position.copy(pose)
     mesh.rotation.set(-pose.pitch, Math.atan2(site.dirX, site.dirZ), pose.roll)
 
     if (u - last > MAX_PHASE_STEP) return

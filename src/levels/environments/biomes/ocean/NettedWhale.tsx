@@ -10,6 +10,7 @@ import { WHALE_FLOAT, WHALE_FREED } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eWhale, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import type { MechanicProps } from '@/levels/levelMechanics'
+import { vec } from '../../shared/paintedParts'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { createWhaleGeometry } from './seaProps'
@@ -72,7 +73,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
     state.freedAge = -1
     state.stage = 'waiting'
     const mesh = floats.current
-    const positions = site.floats.map((f) => new THREE.Vector3(f.x, f.y, f.z))
+    const positions = site.floats.map((f) => vec(f))
     state.targets = positions.map((at, i) => {
       mesh?.setMatrixAt(i, _m.makeTranslation(at))
       const hide = () => {
@@ -98,7 +99,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
           if (!freed) return
           state.freedAge = 0
           useGameStore.getState().freeWhale()
-          _p.set(site.x, site.y, site.z)
+          _p.copy(site)
           sfx().whaleSong(placeSound(_p))
           eventBus.emit('wave:announce', FREED_LABEL)
         },
@@ -132,7 +133,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
     const pose = rescuePose(site, state.freedAge, timeRemaining, state.pose)
     const w = whale.current
     w.visible = pose.visible
-    w.position.set(pose.x, pose.y, pose.z)
+    w.position.copy(pose)
     w.rotation.set(-pose.pitch, pose.yaw, pose.roll)
     if (net.current) {
       net.current.visible = state.freedAge < SWIM.netS

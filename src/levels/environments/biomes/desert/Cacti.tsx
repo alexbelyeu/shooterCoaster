@@ -1,37 +1,32 @@
-import { useMemo, useCallback, useEffect } from 'react'
+import { useMemo, useEffect } from 'react'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import { scatterPositions } from '../../shared/scatter'
 import { offSinkhole } from '@/entities/bosses/scorpionSinkhole'
-import { roundCaster } from '../../shared/contactShadows'
+import { roundCaster, type ShadowCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
+import StaticInstances from '../../shared/StaticInstances'
+import { pose } from '../../shared/paintedParts'
 
 /** The columnar cactus trunk's base radius (scale 1), which its contact shadow reads too. */
 const COLUMNAR_BASE_RADIUS = 4
 
 /** Saguaro, barrel and columnar cacti (rendered first by DesertDecorations). */
 export default function Cacti({ heightFn }: { heightFn: HeightFunction }) {
-  const saguaroPositions = useMemo(() => scatterPositions(createRng(2310), 40, 400, 2800, heightFn).filter(offSinkhole), [heightFn])
-  const barrelPositions = useMemo(() => scatterPositions(createRng(2311), 50, 300, 2800, heightFn).filter(offSinkhole), [heightFn])
-  const columnarPositions = useMemo(() => scatterPositions(createRng(2312), 60, 400, 2800, heightFn).filter(offSinkhole), [heightFn])
+  const [saguaroPositions, barrelPositions, columnarPositions] = useMemo(
+    () => [40, 50, 60].map((count, i) => scatterPositions(createRng(2310 + i), count, i === 1 ? 300 : 400, 2800, heightFn).filter(offSinkhole)),
+    [heightFn],
+  )
   useContactShadows(useMemo(() => saguaroPositions.map((p) => roundCaster(p.x, p.z, 4, 0.5, 1.5)), [saguaroPositions]))
 
-  const cactusMat = useMemo(() => new THREE.MeshPhongMaterial({
-    color: '#2a7d3a',
-    specular: '#558844',
-    shininess: 20,
-    flatShading: true,
-  }), [])
-
-  const barrelMat = useMemo(() => new THREE.MeshPhongMaterial({
-    color: '#3a8a3a',
-    specular: '#558844',
-    shininess: 20,
-    flatShading: true,
-  }), [])
-
-  const flowerMat2 = useMemo(() => new THREE.MeshPhongMaterial({ color: '#ff4466', flatShading: true }), [])
+  const [cactusMat, barrelMat, flowerMat2] = useMemo(
+    () => [
+      ...['#2a7d3a', '#3a8a3a'].map((color) => new THREE.MeshPhongMaterial({ color, specular: '#558844', shininess: 20, flatShading: true })),
+      new THREE.MeshPhongMaterial({ color: '#ff4466', flatShading: true }),
+    ],
+    [],
+  )
 
   const saguaroTrunkGeo = useMemo(() => {
     const pts: THREE.Vector2[] = []
@@ -48,233 +43,67 @@ export default function Cacti({ heightFn }: { heightFn: HeightFunction }) {
   const saguaroCapGeo = useMemo(() => new THREE.SphereGeometry(3, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), [])
   const saguaroArmGeo = useMemo(() => new THREE.CylinderGeometry(1.8, 2, 1, 8), [])
 
-  // Deterministic arm configs per saguaro (0, 1, or 2 arms)
-  const saguaroConfigs = useMemo(() => {
+  /** Trunks, their caps, and the arms (a level piece out from the trunk, an upright one at its end): 0, 1 (the right) or 2 a cactus. */
+  const saguaros = useMemo(() => {
     const rng = createRng(2313)
-    return saguaroPositions.map(() => {
+    const trunks: THREE.Matrix4[] = []
+    const caps: THREE.Matrix4[] = []
+    const arms: THREE.Matrix4[] = []
+    for (const { x, y, z } of saguaroPositions) {
       const r = rng()
       const trunkH = 50 + rng() * 40
-      const armCount = r < 0.2 ? 0 : r < 0.6 ? 1 : 2
-      const leftArmH = 15 + rng() * 20
-      const rightArmH = 15 + rng() * 20
-      const leftArmY = trunkH * (0.3 + rng() * 0.3)
-      const rightArmY = trunkH * (0.3 + rng() * 0.3)
-      const yRot = rng() * Math.PI * 2
-      return { trunkH, armCount, leftArmH, rightArmH, leftArmY, rightArmY, yRot }
-    })
+      const heights = [15 + rng() * 20, 15 + rng() * 20]
+      const rises = heights.map(() => trunkH * (0.3 + rng() * 0.3))
+      // The trunk's geometry is 40 units tall
+      trunks.push(pose([x, y, z], [0, rng() * Math.PI * 2, 0], [1, trunkH / 40, 1]))
+      caps.push(pose([x, y + trunkH, z]))
+      for (const [i, side] of [-1, 1].entries()) {
+        if (r < (i ? 0.2 : 0.6)) continue
+        arms.push(
+          pose([x + side * 7, y + rises[i], z], [0, 0, (-side * Math.PI) / 2], [1, 10, 1]),
+          pose([x + side * 12, y + rises[i] + heights[i] / 2, z], undefined, [1, heights[i], 1]),
+        )
+      }
+    }
+    return { trunks, caps, arms }
   }, [saguaroPositions])
-
-  // Saguaro trunk InstancedMesh — scale Y by trunkH/40 since geo is 40 units tall
-  const setSaguaroTrunkRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const e = new THREE.Euler()
-    for (let i = 0; i < saguaroPositions.length; i++) {
-      const p = saguaroPositions[i]
-      const c = saguaroConfigs[i]
-      const yScale = c.trunkH / 40
-      e.set(0, c.yRot, 0)
-      q.setFromEuler(e)
-      m.compose(
-        new THREE.Vector3(p.x, p.y, p.z),
-        q,
-        new THREE.Vector3(1, yScale, 1),
-      )
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [saguaroPositions, saguaroConfigs])
-
-  const setSaguaroCapRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    for (let i = 0; i < saguaroPositions.length; i++) {
-      const p = saguaroPositions[i]
-      const c = saguaroConfigs[i]
-      m.makeTranslation(p.x, p.y + c.trunkH, p.z)
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [saguaroPositions, saguaroConfigs])
-
-  // Arm InstancedMeshes — horizontal + vertical segments, per side
-  const setSaguaroLArmHRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const e = new THREE.Euler()
-    for (let i = 0; i < saguaroPositions.length; i++) {
-      const p = saguaroPositions[i]
-      const c = saguaroConfigs[i]
-      if (c.armCount >= 2) {
-        e.set(0, 0, Math.PI / 2)
-        q.setFromEuler(e)
-        m.compose(
-          new THREE.Vector3(p.x - 7, p.y + c.leftArmY, p.z),
-          q,
-          new THREE.Vector3(1, 10, 1),
-        )
-      } else {
-        m.compose(new THREE.Vector3(0, -9999, 0), new THREE.Quaternion(), new THREE.Vector3(0, 0, 0))
-      }
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [saguaroPositions, saguaroConfigs])
-
-  const setSaguaroLArmVRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    for (let i = 0; i < saguaroPositions.length; i++) {
-      const p = saguaroPositions[i]
-      const c = saguaroConfigs[i]
-      if (c.armCount >= 2) {
-        m.makeTranslation(p.x - 12, p.y + c.leftArmY + c.leftArmH / 2, p.z)
-        m.scale(new THREE.Vector3(1, c.leftArmH, 1))
-      } else {
-        m.compose(new THREE.Vector3(0, -9999, 0), new THREE.Quaternion(), new THREE.Vector3(0, 0, 0))
-      }
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [saguaroPositions, saguaroConfigs])
-
-  const setSaguaroRArmHRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const e = new THREE.Euler()
-    for (let i = 0; i < saguaroPositions.length; i++) {
-      const p = saguaroPositions[i]
-      const c = saguaroConfigs[i]
-      if (c.armCount >= 1) {
-        e.set(0, 0, -Math.PI / 2)
-        q.setFromEuler(e)
-        m.compose(
-          new THREE.Vector3(p.x + 7, p.y + c.rightArmY, p.z),
-          q,
-          new THREE.Vector3(1, 10, 1),
-        )
-      } else {
-        m.compose(new THREE.Vector3(0, -9999, 0), new THREE.Quaternion(), new THREE.Vector3(0, 0, 0))
-      }
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [saguaroPositions, saguaroConfigs])
-
-  const setSaguaroRArmVRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    for (let i = 0; i < saguaroPositions.length; i++) {
-      const p = saguaroPositions[i]
-      const c = saguaroConfigs[i]
-      if (c.armCount >= 1) {
-        m.makeTranslation(p.x + 12, p.y + c.rightArmY + c.rightArmH / 2, p.z)
-        m.scale(new THREE.Vector3(1, c.rightArmH, 1))
-      } else {
-        m.compose(new THREE.Vector3(0, -9999, 0), new THREE.Quaternion(), new THREE.Vector3(0, 0, 0))
-      }
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [saguaroPositions, saguaroConfigs])
 
   const barrelGeo = useMemo(() => new THREE.SphereGeometry(1, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), [])
   const barrelFlowerGeo = useMemo(() => new THREE.ConeGeometry(0.4, 1, 5), [])
 
-  // Pre-compute per-instance configs so body + flower use matching values
-  const barrelConfigs = useMemo(() => {
+  const barrels = useMemo(() => {
     const rng = createRng(2314)
-    return barrelPositions.map(() => {
+    const casters: ShadowCaster[] = []
+    const bodies: THREE.Matrix4[] = []
+    const flowers: THREE.Matrix4[] = []
+    for (const { x, y, z } of barrelPositions) {
       const radius = 4 + rng() * 5
       const height = radius * (1.2 + rng() * 0.6)
-      const yRot = rng() * Math.PI * 2
-      const hasFlower = rng() < 0.6
-      return { radius, height, yRot, hasFlower }
-    })
+      casters.push(roundCaster(x, z, radius, 0.5, 0.8))
+      bodies.push(pose([x, y, z], [0, rng() * Math.PI * 2, 0], [radius, height, radius]))
+      if (rng() < 0.6) flowers.push(pose([x, y + height * 0.9, z], undefined, [3, 3, 3]))
+    }
+    return { casters, bodies, flowers }
   }, [barrelPositions])
-  useContactShadows(
-    useMemo(() => barrelPositions.map((p, i) => roundCaster(p.x, p.z, barrelConfigs[i].radius, 0.5, 0.8)), [barrelPositions, barrelConfigs]),
-  )
-
-  const setBarrelRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const e = new THREE.Euler()
-    for (let i = 0; i < barrelPositions.length; i++) {
-      const p = barrelPositions[i]
-      const c = barrelConfigs[i]
-      e.set(0, c.yRot, 0)
-      q.setFromEuler(e)
-      m.compose(
-        new THREE.Vector3(p.x, p.y, p.z),
-        q,
-        new THREE.Vector3(c.radius, c.height, c.radius),
-      )
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [barrelPositions, barrelConfigs])
-
-  const setBarrelFlowerRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    for (let i = 0; i < barrelPositions.length; i++) {
-      const p = barrelPositions[i]
-      const c = barrelConfigs[i]
-      if (c.hasFlower) {
-        m.makeTranslation(p.x, p.y + c.height * 0.9, p.z)
-        m.scale(new THREE.Vector3(3, 3, 3))
-      } else {
-        m.compose(new THREE.Vector3(0, -9999, 0), new THREE.Quaternion(), new THREE.Vector3(0, 0, 0))
-      }
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [barrelPositions, barrelConfigs])
+  useContactShadows(barrels.casters)
 
   const columnarGeo = useMemo(() => new THREE.CylinderGeometry(3.5, COLUMNAR_BASE_RADIUS, 30, 10), [])
   const columnarCapGeo = useMemo(() => new THREE.SphereGeometry(3.5, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), [])
 
-  // Pre-compute per-instance scale so trunk and cap use the same value
-  const columnarScales = useMemo(() => {
+  const columnars = useMemo(() => {
     const rng = createRng(2315)
-    return columnarPositions.map(() => 0.8 + rng() * 1.2)
+    const casters: ShadowCaster[] = []
+    const trunks: THREE.Matrix4[] = []
+    const caps: THREE.Matrix4[] = []
+    for (const { x, y, z } of columnarPositions) {
+      const s = 0.8 + rng() * 1.2
+      casters.push(roundCaster(x, z, COLUMNAR_BASE_RADIUS * s, 0.5, 1.2))
+      trunks.push(pose([x, y + 15 * s, z], undefined, [s, s, s]))
+      caps.push(pose([x, y + 30 * s, z], undefined, [s, 1, s]))
+    }
+    return { casters, trunks, caps }
   }, [columnarPositions])
-  useContactShadows(
-    useMemo(() => columnarPositions.map((p, i) => roundCaster(p.x, p.z, COLUMNAR_BASE_RADIUS * columnarScales[i], 0.5, 1.2)), [columnarPositions, columnarScales]),
-  )
-
-  const setColumnarRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    for (let i = 0; i < columnarPositions.length; i++) {
-      const p = columnarPositions[i]
-      const s = columnarScales[i]
-      const h = 30 * s
-      m.makeTranslation(p.x, p.y + h / 2, p.z)
-      m.scale(new THREE.Vector3(s, s, s))
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [columnarPositions, columnarScales])
-
-  const setColumnarCapRef = useCallback((mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new THREE.Matrix4()
-    for (let i = 0; i < columnarPositions.length; i++) {
-      const p = columnarPositions[i]
-      const s = columnarScales[i]
-      const h = 30 * s
-      m.makeTranslation(p.x, p.y + h, p.z)
-      m.scale(new THREE.Vector3(s, 1, s))
-      mesh.setMatrixAt(i, m)
-    }
-    mesh.instanceMatrix.needsUpdate = true
-  }, [columnarPositions, columnarScales])
+  useContactShadows(columnars.casters)
 
   useEffect(() => {
     return () => {
@@ -284,19 +113,13 @@ export default function Cacti({ heightFn }: { heightFn: HeightFunction }) {
 
   return (
     <>
-      {/* Saguaro: trunk, cap and up to 4 arm segments */}
-      <instancedMesh ref={setSaguaroTrunkRef} args={[saguaroTrunkGeo, cactusMat, saguaroPositions.length]} frustumCulled />
-      <instancedMesh ref={setSaguaroCapRef} args={[saguaroCapGeo, cactusMat, saguaroPositions.length]} frustumCulled />
-      <instancedMesh ref={setSaguaroLArmHRef} args={[saguaroArmGeo, cactusMat, saguaroPositions.length]} frustumCulled />
-      <instancedMesh ref={setSaguaroLArmVRef} args={[saguaroArmGeo, cactusMat, saguaroPositions.length]} frustumCulled />
-      <instancedMesh ref={setSaguaroRArmHRef} args={[saguaroArmGeo, cactusMat, saguaroPositions.length]} frustumCulled />
-      <instancedMesh ref={setSaguaroRArmVRef} args={[saguaroArmGeo, cactusMat, saguaroPositions.length]} frustumCulled />
-
-      <instancedMesh ref={setBarrelRef} args={[barrelGeo, barrelMat, barrelPositions.length]} frustumCulled />
-      <instancedMesh ref={setBarrelFlowerRef} args={[barrelFlowerGeo, flowerMat2, barrelPositions.length]} frustumCulled />
-
-      <instancedMesh ref={setColumnarRef} args={[columnarGeo, cactusMat, columnarPositions.length]} frustumCulled />
-      <instancedMesh ref={setColumnarCapRef} args={[columnarCapGeo, cactusMat, columnarPositions.length]} frustumCulled />
+      <StaticInstances geometry={saguaroTrunkGeo} material={cactusMat} matrices={saguaros.trunks} />
+      <StaticInstances geometry={saguaroCapGeo} material={cactusMat} matrices={saguaros.caps} />
+      <StaticInstances geometry={saguaroArmGeo} material={cactusMat} matrices={saguaros.arms} />
+      <StaticInstances geometry={barrelGeo} material={barrelMat} matrices={barrels.bodies} />
+      <StaticInstances geometry={barrelFlowerGeo} material={flowerMat2} matrices={barrels.flowers} />
+      <StaticInstances geometry={columnarGeo} material={cactusMat} matrices={columnars.trunks} />
+      <StaticInstances geometry={columnarCapGeo} material={cactusMat} matrices={columnars.caps} />
     </>
   )
 }

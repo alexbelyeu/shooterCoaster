@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { STREET_GRID } from './config'
-import { addGridUniforms, gridLitGlsl } from './gridLights'
+import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
+import { patchShader } from '../../shared/patchShader'
 
 /**
  * Neon Metropolis's two patched materials (#323): the towers' window grid and the wet asphalt with its street grid.
@@ -105,16 +106,13 @@ const towerFragmentBody = /* glsl */ `
 export function createTowerMaterial({ generator = false } = {}): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: 0.55 })
   if (generator) material.defines = { CITY_GENERATOR: '' }
-  material.onBeforeCompile = (shader) => {
-    addGridUniforms(shader)
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${towerVertexHead}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${towerVertexBody}`)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${towerFragmentHead}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${towerFragmentBody}`)
-  }
-  material.customProgramCacheKey = () => (generator ? 'city-tower-windows-generator' : 'city-tower-windows')
+  patchShader(material, generator ? 'city-tower-windows-generator' : 'city-tower-windows', GRID_UNIFORMS, {
+    common: towerVertexHead,
+    begin_vertex: towerVertexBody,
+  }, {
+    common: towerFragmentHead,
+    emissivemap_fragment: towerFragmentBody,
+  })
   return material
 }
 
@@ -173,15 +171,13 @@ const asphaltRoughness = /* glsl */ `
 /** The city's ground: wet asphalt streets and pale pavement blocks on the vertex-coloured terrain (`COLOR_RAMP`). */
 export function createAsphaltMaterial(): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 })
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${asphaltVertexHead}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${asphaltVertexBody}`)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${asphaltFragmentHead}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${asphaltColour}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${asphaltRoughness}`)
-  }
-  material.customProgramCacheKey = () => 'city-wet-asphalt'
+  patchShader(material, 'city-wet-asphalt', {}, {
+    common: asphaltVertexHead,
+    begin_vertex: asphaltVertexBody,
+  }, {
+    common: asphaltFragmentHead,
+    color_fragment: asphaltColour,
+    roughnessmap_fragment: asphaltRoughness,
+  })
   return material
 }

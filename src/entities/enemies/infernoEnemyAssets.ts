@@ -5,6 +5,7 @@ import { withEmissivePatch, withRim } from './enemyRim'
 import { setFlashMaterial } from './hitFlash'
 import { IMP_ORANGE, IMP_DARK, OBSIDIAN as OBSIDIAN_HEX, LAVA, LAVA_HOT, DRAKE_CHARCOAL, DRAKE_MEMBRANE, DRAKE_GLOW, WISP_EMBER, WISP_FLAME, WISP_WHITE, WISP_RIM, WISP_RIBBON_ROOT, WISP_RIBBON_TIP } from './enemyPalette'
 import type { Warmable } from './warmable'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 
 // Inferno's enemies as characters (#463, #813, briefs in docs/art/ENEMIES.md): the Ember Wisp, the Fire
 // Imp, the Lava Golem and the Infernal Drake. Every part is vertex-painted and merged per moving part; +z faces the
@@ -112,19 +113,15 @@ export const EMBER_WISP_RIBBON_MAT = (() => {
     vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, fog: false,
   })
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uFlicker = EMBER_WISP_FLICKER
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uFlicker;\nattribute float aRibbon;')
-      .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
-{
+  patchShader(material, 'sc-wisp-ribbon', { uFlicker: EMBER_WISP_FLICKER }, {
+    common: 'uniform float uFlicker;\nattribute float aRibbon;',
+    begin_vertex: /* glsl */ `{
   float ph = uFlicker * 7.0 + dot(modelMatrix[3].xyz, vec3(0.013, 0.007, 0.011)) - aRibbon * 4.0 + position.x * 0.4;
   float a = aRibbon * aRibbon;
   transformed.x += sin(ph) * 0.9 * a;
   transformed.z += cos(ph * 0.8) * 0.5 * a;
-}`)
-  }
-  material.customProgramCacheKey = () => 'sc-wisp-ribbon'
+}`,
+  })
   return material
 })()
 
