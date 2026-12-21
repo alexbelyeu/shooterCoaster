@@ -11,6 +11,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import type { DarkSectionSpec } from '@/types/level'
 import { MIRROR_AIM, MIRROR_CENTRE, PASSAGE, SUN_MIRROR, pyramidToWorld, type SunBeam } from './sunMirror'
 import { mirrorOpen, sunBeam } from './sunMirror.hot'
+import { useDispose } from '../../shared/useDispose'
 import { feedbackSeconds } from '@/testing/e2eState'
 
 const TARGET_ID = 'sun-mirror'
@@ -226,12 +227,7 @@ export default function SunMirror({
       glyphMaterial: new THREE.MeshBasicMaterial({ map: glyphTexture, color: new THREE.Color().setScalar(GLYPHS.dim), toneMapped: false }),
     }
   }, [])
-  useEffect(
-    () => () => {
-      for (const a of Object.values(assets)) a.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   /** The thrown shaft: from the mirror's face to the doorway's mouth, along +x of its own frame. */
   const throwShaft = useMemo(() => {

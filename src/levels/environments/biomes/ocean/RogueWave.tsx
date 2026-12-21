@@ -15,6 +15,7 @@ import { rogueWaveSite, type RogueWaveSpec } from './rogueWave'
 import {
   ROGUE_WAVE, SECTION_SAMPLES, crestTaper, rogueWaveNow, shapeWave, waveSeconds, waveVisible, wavePoint,
 } from './rogueWave.hot'
+import { useDispose } from '../../shared/useDispose'
 
 /**
  * The Rogue Wave's spray as the car clears its lip (#1375), either side of the car: many fine drops held close to where
@@ -119,12 +120,7 @@ export default function RogueWave({ config: spec, track, speeds }: MechanicProps
     }
   }, [site])
 
-  useEffect(() => {
-    return () => {
-      geometry.dispose()
-      material.dispose()
-    }
-  }, [geometry, material])
+  useDispose(geometry, material)
 
   useFrame(() => {
     const mesh = meshRef.current

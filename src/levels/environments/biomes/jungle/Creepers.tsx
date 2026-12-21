@@ -32,6 +32,7 @@ import {
   type Creeper,
   CREEPER_CUT,
 } from './overgrowth'
+import { useDispose } from '../../shared/useDispose'
 
 const SEGMENTS = 28
 const VINE_RADIUS = 0.7 * RIDE_EYE
@@ -153,15 +154,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
     }
   }, [])
 
-  useEffect(
-    () => () => {
-      assets.segment.dispose()
-      assets.vineMaterial.dispose()
-      assets.knot.dispose()
-      assets.knotMaterial.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   useEffect(() => {
     const mesh = vines.current

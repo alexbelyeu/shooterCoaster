@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
@@ -33,6 +33,7 @@ import {
   armsLetGo, behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
   segmentRadius, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
 } from './krakenMotion.hot'
+import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const T = KRAKEN_TENTACLE
 const H = KRAKEN_HEAD
@@ -170,8 +171,7 @@ export default function Kraken(props: BossProps) {
 
   const foamGeo = useMemo(() => createFoamRingGeometry(), [])
   const foam = useMemo(() => createFoamMaterial(ATMOSPHERES.ocean.fogFar * 0.4, ATMOSPHERES.ocean.fogFar), [])
-  useEffect(() => () => foamGeo.dispose(), [foamGeo])
-  useEffect(() => () => foam.material.dispose(), [foam])
+  useDispose(foamGeo, foam.material)
   const whale = useMemo(
     () => ({
       geometry: createWhaleGeometry(RAM.length),
@@ -180,10 +180,7 @@ export default function Kraken(props: BossProps) {
     }),
     [],
   )
-  useEffect(() => () => {
-    whale.geometry.dispose()
-    whale.material.dispose()
-  }, [whale])
+  useDispose(whale.geometry, whale.material)
 
   const world = useMemo(
     () => ({ index: buildTrackIndex(track), avoid: seaObstacles(oceanLayout(groundFn, track)), span: dragSpan(track) }),

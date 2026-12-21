@@ -7,6 +7,7 @@ import { build as esbuild } from 'esbuild'
 import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { tagThrows } from './scripts/errorTags.mjs'
+import { constToLet } from './scripts/constToLet.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
 /**
@@ -88,6 +89,17 @@ function tagThrowsPlugin(): Plugin {
   }
 }
 
+/** Builds declare with `let` inside functions, which terser and gzip pack smaller than a mix with `const` (scripts/constToLet.mjs, #2222). */
+function constToLetPlugin(): Plugin {
+  return {
+    name: 'const-to-let',
+    apply: 'build',
+    renderChunk(code) {
+      return { code: constToLet(code, this.parse(code)), map: null }
+    },
+  }
+}
+
 /**
  * r3f's `Canvas` runs `extend(THREE)`, which keeps every three.js export in the bundle. Builds register only the classes
  * the game's JSX builds instead (`src/canvas/threeCatalogue.ts`, #1189). Fails the build if r3f no longer has that line.
@@ -146,7 +158,7 @@ export default defineConfig(({ mode }) => {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
   return {
     base: portal ? './' : '/',
-    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), stripScrimNotesPlugin(), tagThrowsPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
+    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), stripScrimNotesPlugin(), tagThrowsPlugin(), constToLetPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
     define: {
       // Vercel sets VERCEL=1 during its builds; gates Web Analytics (src/app/analyticsGate.ts). Portal builds never send it.
       __BUILT_ON_VERCEL__: JSON.stringify(process.env.VERCEL === '1' && !portal),
@@ -172,11 +184,12 @@ export default defineConfig(({ mode }) => {
       target: ['chrome91', 'edge91', 'firefox90', 'safari15'],
       sourcemap: false,
       // Terser over esbuild's minifier: ~24 KB gz less JS in all, ~12 of it at startup, for ~8 s more build (#1026, DECISIONS).
-      // Two passes is where it stops paying (a third saves nothing measurable). Builds drop `console.warn` / `console.log`
+      // Three passes is where it stops paying (a fourth finds ~20 B more, in one world), and `inline: 1` keeps a helper with
+      // arguments a call, which gzips smaller than its body pasted at each use (#2222, DECISIONS). Builds drop `console.warn` / `console.log`
       // calls, three's ~80 warnings with their text (~1.8 KB gz, #1507): no player reads them, the smoke and telemetry read
       // only errors, and `npm run dev` (unminified) still prints them. `console.error` stays.
       minify: 'terser',
-      terserOptions: { ecma: 2020, module: true, compress: { passes: 2, pure_funcs: ['console.warn', 'console.log'] } },
+      terserOptions: { ecma: 2020, module: true, compress: { passes: 3, inline: 1, pure_funcs: ['console.warn', 'console.log'] } },
       rollupOptions: {
         ...(turntable && { input: [path.resolve(__dirname, 'turntable.html'), path.resolve(__dirname, 'rides.html')] }),
         output: {

@@ -17,6 +17,7 @@ import { RUNAWAY, RUNAWAY_WHEEL, STAND_HUB, type RunawayRoll, type StallHit } fr
 import { rollPhase, stallTip, wheelPose, type WheelPose } from './runawayWheel.hot'
 import { paletteColors, type Stall } from './parkSpec'
 import { buildStallGeometries, createStallMaterials } from './stallGeometry'
+import { useDispose } from '../../shared/useDispose'
 import { feedbackSeconds } from '@/testing/e2eState'
 
 const GONDOLAS = 12
@@ -84,15 +85,7 @@ export default function RunawayWheel({
   const angles = useMemo(() => gondolaAngles(GONDOLAS), [])
   const assets = useMemo(() => ferrisWheelAssets(r, angles), [r, angles])
   const stallAssets = useMemo(() => ({ geometries: buildStallGeometries(), ...createStallMaterials() }), [])
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
-  useEffect(
-    () => () => {
-      stallAssets.geometries.forEach((g) => (g.neutral.dispose(), g.accent.dispose()))
-      stallAssets.neutral.dispose()
-      stallAssets.accent.dispose()
-    },
-    [stallAssets],
-  )
+  useDispose(assets, stallAssets)
   useEffect(() => {
     setLampGlow(assets.tinted, 0.45 * lampGlow)
     setLampGlow(stallAssets.neutral, 0.18 * lampGlow)
