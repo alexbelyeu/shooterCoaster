@@ -19,6 +19,7 @@ import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
   GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
   GUARDIAN_JAW_GEO, GUARDIAN_MOUTH_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_THROAT_GEO, GUARDIAN_THROAT_MAT,
+  GUARDIAN_GLOW_GEO, GUARDIAN_GLOW_MAT,
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
@@ -90,7 +91,7 @@ export default function TempleGuardian(props: BossProps) {
   const jawRef = useRef<THREE.Group>(null)
   const heartKey = `boss:${id}:heart`
   const mouthRef = useRef<THREE.Mesh>(null)
-  const throatRef = useRef<THREE.Mesh>(null)
+  const throatRef = useRef<THREE.Group>(null)
   const rubble = useBossProjectiles(id, RUBBLE)
   const throat = useMemo(() => guardianThroat(track), [track])
   // Its throat's dark section stays lit unless it is down across the rails (`DARK_GATE`): lit again when it goes.
@@ -272,7 +273,10 @@ export default function TempleGuardian(props: BossProps) {
     <>
       <mesh geometry={GUARDIAN_BODY_GEO} material={GUARDIAN_STONE_MAT} />
       <mesh ref={mouthRef} geometry={GUARDIAN_MOUTH_GEO} material={GUARDIAN_STONE_MAT} />
-      <mesh ref={throatRef} geometry={GUARDIAN_THROAT_GEO} material={GUARDIAN_THROAT_MAT} visible={false} />
+      <group ref={throatRef} visible={false}>
+        <mesh geometry={GUARDIAN_THROAT_GEO} material={GUARDIAN_THROAT_MAT} />
+        <mesh geometry={GUARDIAN_GLOW_GEO} material={GUARDIAN_GLOW_MAT} />
+      </group>
       <group ref={jawRef} position={GUARDIAN_JAW_AT}>
         <mesh geometry={GUARDIAN_JAW_GEO} material={GUARDIAN_STONE_MAT} />
       </group>

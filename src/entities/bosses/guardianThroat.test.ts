@@ -10,7 +10,7 @@ import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { GUARDIAN_BODY } from './bossBodies'
 import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { GUARDIAN_DIVE, GUARDIAN_SCALE, GUARDIAN_THROAT_DEFEAT, nextStance, throatFall, throatRecoil } from './guardianMotion.hot'
-import { GUARDIAN_THROAT, guardianThroat } from './guardianThroat'
+import { GUARDIAN_MAW, GUARDIAN_THROAT, guardianThroat } from './guardianThroat'
 
 const track = shippedLevel('level8').track
 const table = buildArcTable(createTrackCurve(track))
@@ -43,6 +43,14 @@ describe("the Temple Guardian's throat (#1419)", () => {
       worst = Math.max(worst, Math.abs(p.x) + carHalf - halfWidth, Math.abs(p.y - railY) - 2, floorY - p.y, p.y + eye / GUARDIAN_SCALE + 4 - roofY)
     }
     expect(worst).toBeLessThan(0)
+  })
+
+  it('opens its mouth round the throat: the lips, bead and all, clear of the car riding in (#2130)', () => {
+    const { rx, ry, cy, bead } = GUARDIAN_MAW
+    const { halfWidth, floorY, roofY } = GUARDIAN_THROAT
+    expect(cy + ry - bead).toBeGreaterThanOrEqual(roofY)
+    expect(cy - ry + bead).toBeLessThanOrEqual(floorY)
+    expect(rx).toBeGreaterThan(halfWidth)
   })
 
   it('dives once its eyes break and rears up if the car reaches it unbroken', () => {
