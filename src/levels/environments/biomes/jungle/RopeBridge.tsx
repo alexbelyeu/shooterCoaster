@@ -37,8 +37,8 @@ const SETTLED_S = SWING.dropS + 5
 const WRAP_LOOK = { rope: 0xd8b878, glint: 2.7 } as const
 const ROPE_COLOR = 0xa58a5c
 
-const _a: Vec3 = { x: 0, y: 0, z: 0 }
-const _b: Vec3 = { x: 0, y: 0, z: 0 }
+const _a = new THREE.Vector3()
+const _b = new THREE.Vector3()
 const _dir = new THREE.Vector3()
 const _z = new THREE.Vector3(0, 0, 1)
 const _o = new THREE.Object3D()
@@ -46,9 +46,9 @@ const _wrapColor = new THREE.Color()
 
 /** Rope segment `i` from `a` to `b`: the unit box stretched along +z between them. */
 function setSegment(mesh: THREE.InstancedMesh, i: number, a: Vec3, b: Vec3, hidden = false): void {
-  _dir.set(b.x - a.x, b.y - a.y, b.z - a.z)
+  _dir.subVectors(b, a)
   const length = _dir.length()
-  _o.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+  _o.position.addVectors(a, b).multiplyScalar(0.5)
   _o.quaternion.setFromUnitVectors(_z, _dir.divideScalar(length || 1))
   _o.scale.set(ROPE_THICK, ROPE_THICK, hidden ? 0 : length)
   _o.updateMatrix()
@@ -98,8 +98,9 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
     }
   }, [assets])
   const wrapAt = useMemo(() => SIDES.map((side) => {
-    const p = ropeWrap(side, { x: 0, y: 0, z: 0 })
-    return new THREE.Vector3(p.x, p.y, p.z)
+    const p = new THREE.Vector3()
+    ropeWrap(side, p)
+    return p
   }), [])
 
   const pose = useRef(restPose()).current
@@ -168,8 +169,7 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
     swingBridge(BRIDGE.cutAt < 0 ? -1 : age, pose)
     for (let i = 0; i < PLANKS; i++) {
       const u = (i + 0.5) / PLANKS
-      deckPoint(pose, u, 0, -0.8, _a)
-      _o.position.set(_a.x, _a.y, _a.z)
+      deckPoint(pose, u, 0, -0.8, _o.position)
       _o.rotation.set(-deckSlope(pose, u), 0, 0)
       _o.scale.copy(PLANK_SIZE)
       _o.updateMatrix()

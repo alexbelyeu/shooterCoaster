@@ -71,6 +71,33 @@ describe('minifyGlsl', () => {
   })
 })
 
+describe('minifyGlsl shortens locals', () => {
+  const same = (body: string) => expect(minifyGlsl(glsl(body))).toBe(glsl(body))
+
+  it("a function's parameters and locals, never a swizzle, a call or a global", () => {
+    const src = '\nuniform float uTime;\nfloat wave(vec2 spot,out float crest){\nfloat phase=spot.x+uTime,xy=2.0;\ncrest=sin(phase)*xy;\nreturn crest*spot.xy.x;\n}\n'
+    expect(minifyGlsl(glsl(src))).toBe(glsl('\nuniform float uTime;\nfloat wave(vec2 a,out float b){\nfloat c=a.x+uTime,d=2.0;\nb=sin(c)*d;\nreturn b*a.xy.x;\n}\n'))
+  })
+
+  it("a snippet's bare block, but not what it shares with the program round it", () => {
+    expect(minifyGlsl(glsl('\nfloat shade=0.0;\n{\nfloat rim=vRim*${K.toFixed(1)};\nshade=rim;\n}\n'))).toContain('float shade=0.0;\n{\n')
+    expect(minifyGlsl(glsl('\n{\nfloat rim=vRim;\nshade=rim;\n}\n'))).toBe(glsl('\n{\nfloat a=vRim;\nshade=a;\n}\n'))
+  })
+
+  it('takes no letter the function already uses', () => {
+    expect(minifyGlsl(glsl('\n{\nfloat rim=a*b;\nc=rim;\n}\n'))).toBe(glsl('\n{\nfloat d=a*b;\nc=d;\n}\n'))
+  })
+
+  it.each([
+    ['an outer name read in its own initialiser', '\n{\nfloat fog=fog*2.0;\nshade=fog;\n}\n'],
+    ['an outer name used past the inner scope', '\n{\nif(on){\nfloat fog=1.0;\nshade=fog;\n}\nshade=fog;\n}\n'],
+    ['a name that is also called', '\n{\nfloat noise=noise(vPos);\n}\n'],
+    ['a name a preprocessor line uses', '\n#define LIT rim*2.0\n{\nfloat rim=1.0;\nshade=LIT;\n}\n'],
+    ['an #include inside', '\nvoid main(){\nvec3 transformed=position;\n#include <project_vertex>\n}\n'],
+    ['an interpolation that may be code', '\n{\nfloat rim=1.0;\n${body}\n}\n'],
+  ])('leaves %s', (_, body) => same(body))
+})
+
 describe('stripChunkIndent', () => {
   it("drops the tabs after each newline escape of three's chunk strings, nothing else", () => {
     const src = 'var a = "\\n#ifdef A\\n\\tfloat x = f( y );\\n\\t\\t#include <b>\\n#endif";\nvar b = "\\\\n\\t";'

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
@@ -70,77 +70,78 @@ function renderWeakPoint(w: WeakPointSpec) {
 export default function Helicopter(props: BossProps) {
   const { groundFn, track } = props
   const camera = useThree((s) => s.camera)
-  const motion = useRef({
-    placed: false, heading: { x: 0, z: -1, rate: 0, lastX: 0, lastZ: -1 }, tell: 0, fallFrom: 0, nextSmoke: 0, crashed: false, exposedAt: -1,
-  }).current
   const rotor = useRef<THREE.Group>(null)
   const beam = useRef<THREE.Group>(null)
   const cone = useRef<THREE.Mesh>(null)
   const pool = useRef<THREE.Mesh>(null)
 
-  // The tell: the beam sweeps in from off the side of the frame, from up where it will drop in from.
-  const tell = useCallback(
-    (dt: number) => {
+  const { move, tell } = useMemo(() => {
+    let placed = false
+    const heading = { x: 0, z: -1, rate: 0, lastX: 0, lastZ: -1 }
+    let tellAge = 0
+    let fallFrom = 0
+    let nextSmoke = 0
+    let crashed = false
+    let exposedAt = -1
+
+    // The tell: the beam sweeps in from off the side of the frame, from up where it will drop in from.
+    const tell = (dt: number) => {
       if (!beam.current || !cone.current || !pool.current) return
-      const first = motion.tell === 0
-      motion.tell += dt
+      const first = tellAge === 0
+      tellAge += dt
       flatForward(camera, _fwd)
-      leadHeading(motion.heading, _fwd.x, _fwd.z, dt, first, HELI_HEADING)
+      leadHeading(heading, _fwd.x, _fwd.z, dt, first, HELI_HEADING)
       camera.getWorldPosition(_cam)
-      anchorAt(_lamp, _cam, motion.heading, 0, groundFn).y += HELI.dropIn
-      const k = motion.tell / HELICOPTER.tell.seconds
-      spotAt(_spot, _cam, motion.heading, beamSpot(_beam, motion.tell, k), groundFn)
+      anchorAt(_lamp, _cam, heading, 0, groundFn).y += HELI.dropIn
+      const k = tellAge / HELICOPTER.tell.seconds
+      spotAt(_spot, _cam, heading, beamSpot(_beam, tellAge, k), groundFn)
       layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
       // From 0 on the first frame (its step is 0), which also clears a previous fight's opacity off the shared material.
       HELI_BEAM_MAT.opacity = BEAM_OPACITY * smooth(k)
-    },
-    [motion, camera, groundFn],
-  )
+    }
 
-  const move = useCallback(
-    ({ root, parts, camera, state, retract, dt, age, sinceDefeat }: BossFrame) => {
+    const move = ({ root, parts, camera, state, retract, dt, age, sinceDefeat }: BossFrame) => {
       const fighting = sinceDefeat < 0
       const tailLost = weakPointHp(state, 'tail-rotor') <= 0
       heliPose(_pose, age, tailLost, sinceDefeat)
       // It fights back (#1059): the hub only in its lunges.
-      if (fighting && motion.exposedAt < 0 && currentPhase(state) === 1) motion.exposedAt = age
-      const lunging = fighting && motion.exposedAt >= 0
-      if (lunging) _pose.pitch += lungePitch(age - motion.exposedAt)
-      retract('hub', lunging && hubShut(age - motion.exposedAt))
+      if (fighting && exposedAt < 0 && currentPhase(state) === 1) exposedAt = age
+      const lunging = fighting && exposedAt >= 0
+      if (lunging) _pose.pitch += lungePitch(age - exposedAt)
+      retract('hub', lunging && hubShut(age - exposedAt))
       const slope = lookSlope(camera.getWorldDirection(_fwd))
       flatForward(camera, _fwd)
-      leadHeading(motion.heading, _fwd.x, _fwd.z, dt, !motion.placed, HELI_HEADING)
-      const h = motion.heading
+      leadHeading(heading, _fwd.x, _fwd.z, dt, !placed, HELI_HEADING)
       camera.getWorldPosition(_cam)
       const t = rideProgress()
-      anchorAt(_anchor, _cam, h, age, groundFn, slope, railRise(track, t))
+      anchorAt(_anchor, _cam, heading, age, groundFn, slope, railRise(track, t))
       // Out of the canyon ahead of the car's climb, then round the rooftop circuit with it once the hub is the target (#1408)
       _anchor.y = Math.max(_anchor.y, climbFloor(track, t))
-      if (motion.exposedAt >= 0) {
+      if (exposedAt >= 0) {
         const w = orbitWeight(turnCircle(_turn, track, t).radius)
         if (w > 0) _anchor.lerp(orbitAt(_orbit, _cam, _turn), w)
       }
       if (!fighting) {
-        _anchor.x += h.x * fallOut(sinceDefeat)
-        _anchor.z += h.z * fallOut(sinceDefeat)
+        _anchor.x += heading.x * fallOut(sinceDefeat)
+        _anchor.z += heading.z * fallOut(sinceDefeat)
       }
       _anchor.y += _pose.dy + dropInHeight(age)
 
       const k = 1 - Math.exp(-dt / HELI.followTau)
-      if (!motion.placed) {
+      if (!placed) {
         root.rotation.order = 'YXZ'
         root.position.copy(_anchor)
-        motion.placed = true
+        placed = true
       } else if (fighting) {
         root.position.lerp(_anchor, k)
-        motion.fallFrom = root.position.y
+        fallFrom = root.position.y
       } else {
         root.position.x += (_anchor.x - root.position.x) * k
         root.position.z += (_anchor.z - root.position.z) * k
         const street = groundFn(root.position.x, root.position.z)
-        root.position.y = Math.max(street + CRASH_CLEARANCE, motion.fallFrom - _pose.drop)
-        if (!motion.crashed && root.position.y <= street + CRASH_CLEARANCE) {
-          motion.crashed = true
+        root.position.y = Math.max(street + CRASH_CLEARANCE, fallFrom - _pose.drop)
+        if (!crashed && root.position.y <= street + CRASH_CLEARANCE) {
+          crashed = true
           root.visible = false
           getExplosionPool()?.explode(root.position, HELI_CRASH_DEATH_STYLE)
         }
@@ -148,7 +149,7 @@ export default function Helicopter(props: BossProps) {
       // Nose (+z) back at the rider, and with its hub the target tipped down to a rider below so the hub on its rotor shows
       // from the climb's foot (#1408).
       if (lunging) _pose.pitch += faceDown(root.position.y - _cam.y, Math.hypot(_cam.x - root.position.x, _cam.z - root.position.z))
-      root.rotation.set(_pose.pitch, Math.atan2(-h.x, -h.z) + _pose.yaw, _pose.roll)
+      root.rotation.set(_pose.pitch, Math.atan2(-heading.x, -heading.z) + _pose.yaw, _pose.roll)
 
       const spin = fighting ? 1 : Math.max(0, 1 - sinceDefeat / HELI_FALL.exitSeconds)
       if (rotor.current) rotor.current.rotation.y += HELI.mainRotor * dt * spin
@@ -157,8 +158,8 @@ export default function Helicopter(props: BossProps) {
       HELI_HUB_MAT.emissiveIntensity = isExposed(state, 'hub') ? 0.7 + 0.5 * Math.sin(age * 7) : 0
 
       root.updateMatrixWorld(true)
-      if (!fighting && !motion.crashed && sinceDefeat >= motion.nextSmoke) {
-        motion.nextSmoke = sinceDefeat + HELI_FALL.smokeEvery
+      if (!fighting && !crashed && sinceDefeat >= nextSmoke) {
+        nextSmoke = sinceDefeat + HELI_FALL.smokeEvery
         if (tail) getExplosionPool()?.explode(tail.getWorldPosition(_at), HELI_SMOKE_DEATH_STYLE)
       }
 
@@ -169,14 +170,15 @@ export default function Helicopter(props: BossProps) {
         beam.current.visible = false
         return
       }
-      spotAt(_spot, _cam, h, beamSpot(_beam, motion.tell + age), groundFn)
+      spotAt(_spot, _cam, heading, beamSpot(_beam, tellAge + age), groundFn)
       lamp.lookAt(_spot)
       lamp.getWorldPosition(_lamp)
       layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
       HELI_BEAM_MAT.opacity = BEAM_OPACITY
-    },
-    [groundFn, motion, track],
-  )
+    }
+
+    return { move, tell }
+  }, [camera, groundFn, track])
 
   const body = (
     <>

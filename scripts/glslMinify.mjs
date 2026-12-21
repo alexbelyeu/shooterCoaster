@@ -4,7 +4,7 @@
  * shader's text as written, indentation and comments included (~4.5 KB gz of the LevelScene chunk).
  *
  * Per line of shader text: drop `//` and `/* *\/` comments, the indentation and trailing spaces,
- * then the lines left empty. Newlines stay (preprocessor lines end at one). Text touching a
+ * then the lines left empty. Then the functions' own names go down to one letter (`shortenLocals`). Newlines stay (preprocessor lines end at one). Text touching a
  * `${…}` keeps its spaces on that side (`float ${name}`), and a literal that can't be stripped
  * safely (a comment running into a `${…}`, a nested template literal) is left exactly as written.
  */
@@ -101,6 +101,109 @@ function minifyPart(text, afterExpr, beforeExpr) {
   return out.join('\n')
 }
 
+const TYPE = '(?:float|u?int|bool|[biu]?vec[234]|mat[234])'
+/** A function's head, or a snippet's bare block (`{ float d=…; }`, patched into one of three's programs). */
+const SCOPE = new RegExp(`(?<![\\w.])(?:void|${TYPE}) \\w+\\([^(){};]*\\)\\s*\\{|(?<=^|[;}\\n]\\s*)\\{`, 'g')
+const DECLARATION = new RegExp(`(?<=^|[;{}(\\n])(?:const )?(?:(?:high|medium|low)p )?${TYPE} (?=\\w+(?:[=;,[]|$))`, 'gm')
+/** A `${…}` that can only be a number or a colour: `toFixed`, or the shaders' formatters (`f`, `glslVec3`, `glslColor`, `glslLinear`). */
+const NUMBER_EXPR = /^\$\{(?:[^`]*\.toFixed\(\d*\)|(?:f|glslVec3|glslColor|glslLinear)\([^`]*\))\}$/
+/** Lower case only: postprocessing's tone mapping defines `A` to `F` as macros. */
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz'
+
+/** Index just past the `}` closing the block open at `from`, or -1. @param {string} text @param {number} from */
+function blockEnd(text, from) {
+  let depth = 1
+  for (let i = from; i < text.length; i++) {
+    if (text[i] === '{') depth++
+    else if (text[i] === '}' && --depth === 0) return i + 1
+  }
+  return -1
+}
+
+/** The names a declaration's list gives from `at` (`a=f(x,y),b;` → a, b): where each stands, and where its initialiser ends. @param {string} text @param {number} at */
+function declared(text, at) {
+  const names = []
+  let depth = 0
+  let expectName = true
+  for (let i = at; i < text.length; i++) {
+    const c = text[i]
+    if (expectName) {
+      const name = /^\s*(\w+)/.exec(text.slice(i, i + 80))
+      if (!name) break
+      i += name[0].length - 1
+      names.push({ name: name[1], at: i + 1 - name[1].length, until: i + 1 })
+      expectName = false
+      continue
+    }
+    names[names.length - 1].until = i
+    if ('(['.includes(c)) depth++
+    else if (')]'.includes(c)) {
+      if (--depth < 0) break
+    } else if (c === ';' || c === '{') break
+    else if (c === ',' && depth === 0) expectName = true
+  }
+  return names
+}
+
+/**
+ * Gives one function's parameters and locals one-letter names. A name keeps its text when anything but this function's own
+ * code could mean it: used outside the scope that declares it (a uniform or varying of that name) or in its own initialiser
+ * (`float fog=fog*2.0;` reads an outer one), called, or in `reserved`.
+ * @param {string} fn from its `(` to its closing `}`
+ * @param {number} bodyAt where its body starts in `fn`
+ * @param {Set<string>} reserved
+ */
+function shortenFunction(fn, bodyAt, reserved) {
+  /** Each name's declarations as [where it stands, from where its scope can use it, the scope's end]. @type {Map<string, [number, number, number][]>} */
+  const scopes = new Map()
+  const add = (name, at, from, to) => scopes.set(name, [...(scopes.get(name) ?? []), [at, from, to]])
+  for (const m of fn.slice(1, bodyAt).matchAll(/(\w+)(?=(?:\[\w+\])?\s*[,)])/g)) add(m[1], 0, 0, fn.length)
+  DECLARATION.lastIndex = bodyAt
+  for (let m; (m = DECLARATION.exec(fn)); ) {
+    const to = blockEnd(fn, m.index)
+    for (const { name, at, until } of declared(fn, m.index + m[0].length)) add(name, at, until, to)
+  }
+  const used = new Set([...(fn.match(/[A-Za-z_]\w*/g) ?? []), ...reserved])
+  const free = [...LETTERS].filter((l) => !used.has(l))
+  const short = new Map()
+  for (const [name, spans] of scopes) {
+    if (name.length < 2 || reserved.has(name) || !free.length) continue
+    const uses = [...fn.matchAll(new RegExp(`(?<![\\w.])${name}(?!\\w)(\\()?`, 'g'))]
+    if (uses.every((u) => !u[1] && spans.some(([at, from, to]) => u.index === at || (u.index >= from && u.index < to)))) short.set(name, free.shift())
+  }
+  return fn.replace(/(?<![\w.])[A-Za-z_]\w*/g, (name) => short.get(name) ?? name)
+}
+
+/**
+ * Shortens the parameters and locals of the functions written whole in one shader literal (#2222). A function is left as it is
+ * when text from elsewhere may land in it and name a local: an `#include`, a `#define`, or a `${…}` that isn't a `toFixed` number.
+ * @param {string[]} quasis
+ * @param {string[]} exprs
+ * @returns {string[]}
+ */
+function shortenLocals(quasis, exprs) {
+  // Each `${…}` stands as one private-use character, which no identifier pattern matches
+  const HOLE = '\uE000'
+  const text = quasis.join(HOLE)
+  const holeAt = (at) => text.slice(0, at).split(HOLE).length - 1
+  const reserved = new Set((text.match(/^\s*#.*$/gm) ?? []).join(' ').match(/[A-Za-z_]\w*/g) ?? [])
+  let out = ''
+  let from = 0
+  SCOPE.lastIndex = 0
+  for (let m; (m = SCOPE.exec(text)); ) {
+    const end = blockEnd(text, SCOPE.lastIndex)
+    if (end < 0) break
+    const start = m.index + Math.max(0, m[0].indexOf('('))
+    const fn = text.slice(start, end)
+    const bodyAt = SCOPE.lastIndex - start
+    SCOPE.lastIndex = end
+    if (/#\s*(?:include|define)/.test(fn) || exprs.slice(holeAt(start), holeAt(end)).some((e) => !NUMBER_EXPR.test(e))) continue
+    out += text.slice(from, start) + shortenFunction(fn, bodyAt, reserved)
+    from = end
+  }
+  return (out + text.slice(from)).split(HOLE)
+}
+
 /**
  * Strips the GLSL in every `/* glsl *\/` template literal of a module's source.
  * @param {string} code
@@ -119,9 +222,10 @@ export function minifyGlsl(code) {
     const mini = quasis.map((q, k) => minifyPart(q, k > 0, k < exprs.length))
     TAG.lastIndex = end
     if (mini.some((q) => q === null)) continue
-    let body = mini[0]
+    const short = shortenLocals(mini, exprs)
+    let body = short[0]
     exprs.forEach((e, k) => {
-      body += e + mini[k + 1]
+      body += e + short[k + 1]
     })
     out += code.slice(from, bodyStart) + body + '`'
     from = end

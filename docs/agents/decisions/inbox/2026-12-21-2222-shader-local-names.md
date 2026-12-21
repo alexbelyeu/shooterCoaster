@@ -1,0 +1,4 @@
+## 2026-12-21 — Builds shorten the shaders' local names (Builder, #2222)
+**Context:** The world chunks need ~1 KB gz each back. Shader literals ship with their locals' names as written, which the JS minifier can't touch.
+**Decision:** `scripts/glslMinify.mjs` renames parameters and locals to one lower-case letter, only inside a whole function or bare block and only when nothing outside it can mean the name. Lower case only: postprocessing's tone mapping defines `A` to `F` as macros. `f`, `glslVec3`, `glslColor` and `glslLinear` in a `${…}` are taken to return plain numbers or colours, so never give those names to a helper that returns shader code reading a local.
+**Consequences:** Shared JS and every world shrink (up to ~200 B gz a world). A shader error from a build names the short locals; the dev server keeps the source's names. A code patch that searches a game shader's text for a local's name won't find it in builds.
