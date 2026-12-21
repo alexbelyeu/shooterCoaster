@@ -24,7 +24,7 @@ export function writeGridUniforms(): void {
   const districts = GRID_UNIFORMS.uGridDistricts.value
   for (let i = 0; i < DISTRICT.max; i++) {
     const d = LIVE_GRID.districts[i]
-    districts[i].set(d.x, d.z, i < LIVE_GRID.relit ? d.radius : -1e9, DISTRICT.edge)
+    districts[i].set(d.x, d.z, d.radius, DISTRICT.edge)
   }
 }
 

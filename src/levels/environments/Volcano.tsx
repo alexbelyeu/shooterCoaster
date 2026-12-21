@@ -19,7 +19,11 @@ export interface VolcanoFlood {
   uFloodAt: { value: THREE.Vector3 }
 }
 
-/** The flood's colour (HDR, so Bloom takes the brightest of it) and its reach from the hole, world units. */
+/**
+ * The flood's colour (HDR, so Bloom takes the brightest of it) and its reach from the hole, world units. It lights the wall as
+ * ledged rock lit from its floor (#2098), not one flat orange sheet: a face turned from the hole keeps 0.2 of it, the wall
+ * dims to 0.08 by 600 above the hole, and strata 130 tall (wavering round the cone) keep 0.3 in their shadowed part.
+ */
 const FLOOD = { color: new THREE.Color(0xff5a18).multiplyScalar(1.6), reach: 2400 } as const
 
 /** Holes the rock's shader cuts; unused slots sit far away. */
@@ -44,13 +48,15 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>\nfor (int i = 0; i < ${MAX_HOLES}; i++) if (distance(vHoleWorld, uHoles[i]) < ${CONE_HOLE.radius.toFixed(1)}) discard;`,
       )
-    // The flood lights the inside only (its back faces), brightest round the hole and over the whole cone further off.
+    // The flood lights the inside only (its back faces), brightest round the hole and over the whole cone further off, on the
+    // faces turned to the hole (the flat-shaded `normal`, view space), low on the wall and on each stratum's lit part.
     if (flood) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uFlood;\nuniform vec3 uFloodAt;\nuniform vec3 uFloodColor;')
         .replace(
           '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance += uFloodColor * uFlood * (0.3 + 0.7 * (1.0 - smoothstep(0.0, ${FLOOD.reach.toFixed(1)}, distance(vHoleWorld, uFloodAt))));`,
+          `#include <emissivemap_fragment>
+if(!gl_FrontFacing){vec3 r=vHoleWorld-uFloodAt;float b=fract(r.y/130.+.12*(sin(r.x*.013+r.z*.004)+.7*sin(r.z*.031-r.x*.017)));totalEmissiveRadiance+=uFloodColor*uFlood*(.2+.8*max(dot(normal,normalize((viewMatrix*vec4(uFloodAt,1.)).xyz+vViewPosition)),0.))*mix(1.,.08,smoothstep(0.,600.,r.y))*(1.-.7*smoothstep(0.,${FLOOD.reach}.,length(r)))*mix(.3,.75+.25*b,smoothstep(.35,.5,b));}`,
         )
     }
   }

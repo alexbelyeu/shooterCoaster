@@ -13,7 +13,9 @@ import { createLavaMaterial } from '../../LavaShader'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createFlowMaterial, volcanoBaseY } from './volcanoShared'
-import { OVERFLOW, overflowLevel, skimValleys, treeCatches } from './overflow'
+import { OVERFLOW, calderaGlow, overflowLevel, skimValleys, treeCatches } from './overflow'
+import { DUSK } from '../../shared/dusk'
+import { LAKE_LIGHT } from './lakeLight'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
 
 /** The flows pour from the rim to the foot over these level seconds, ahead of the lake's rise. */
@@ -41,7 +43,10 @@ const _q = new THREE.Quaternion()
 const _s = new THREE.Vector3()
 const _at = new THREE.Vector3()
 
-/** Level 5's Overflow (#1386, `overflow.ts`, its `mechanics.overflow`): one sheet, one flows mesh and one instanced flame set. */
+/**
+ * Level 5's Overflow (#1386, `overflow.ts`, its `mechanics.overflow`): one sheet, one flows mesh and one instanced flame set.
+ * It also brings the caldera's light (`DUSK`, #2098) up with the lake, and the lake's light on the rock round it (`LAKE_LIGHT`).
+ */
 export default function Overflow({ heightFn, groundFn, track, trees }: Pick<MechanicProps<true>, 'heightFn' | 'groundFn' | 'track' | 'trees'>) {
   const baseY = volcanoBaseY(heightFn)
   const octaves = useFbmOctaves()
@@ -70,6 +75,14 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
     assets.flameMat.dispose()
   }, [assets])
 
+  useEffect(
+    () => () => {
+      DUSK.value = 0
+      LAKE_LIGHT.value = 0
+    },
+    [],
+  )
+
   const burning = useMemo(
     () =>
       trees
@@ -91,6 +104,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
   useFrame(({ clock }) => {
     const t = levelTime()
     const level = overflowLevel(t)
+    DUSK.value = LAKE_LIGHT.value = calderaGlow(t)
     const { sheetMat, flowGeo, flowMat } = assets
     sheetMat.uniforms.uTime.value = clock.elapsedTime
     flowMat.uniforms.uTime.value = clock.elapsedTime

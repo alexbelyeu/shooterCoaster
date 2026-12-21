@@ -14,6 +14,8 @@ import { e2eMirrors, isE2E } from '@/testing/e2eState'
 import type { ArcTable } from './arcLength'
 import type { TunnelDims } from './setPieces'
 import { MIRROR, TUBE_BALLOON_SCALE, mirrorPanels, reflectionInPanel, spawnNumber, type MirrorPanel } from './mirrorMaze'
+import { MIRROR_PANEL_ATTRIBUTE, createMirrorGlassMaterial } from './mirrorGlass'
+import { panelWarp } from './mirrorWarp'
 
 /** Reflections drawn at once: each tube balloon shows in a panel or two either side. */
 const MAX_REFLECTIONS = 24
@@ -30,6 +32,13 @@ const BULBS_UP = 3
 const BULB_COLOUR = new THREE.Color(2.4, 1.9, 1.1)
 /** Where an idle reflection's hit target waits: below the world, as a dead enemy's does. */
 const PARKED = new THREE.Vector3(0, -9999, 0)
+/** The striped canopy over the tube between its light rings (#2102): its stripes, lit warm by the bulbs below. */
+const CANOPY_STRIPES: [THREE.Color, THREE.Color] = [new THREE.Color('#a8202c').multiplyScalar(0.42), new THREE.Color('#f0dcb0').multiplyScalar(0.26)]
+const CANOPY_STRIPE_COUNT = 12
+/** Half the canopy's arch, from straight up: its edges hang just over the panels' frames. */
+const CANOPY_HALF_ARC = Math.PI / 3
+/** The canopy stands this far (× `trackScale`) inside the light rings. */
+const CANOPY_CLEAR = 0.3
 
 /** The panel's own axes as a rotation: x along the glass (mirrored on the left wall), y up it, z out of it into the tube. */
 function panelBasis(p: MirrorPanel, out: THREE.Matrix4): THREE.Matrix4 {
@@ -40,15 +49,19 @@ function panelBasis(p: MirrorPanel, out: THREE.Matrix4): THREE.Matrix4 {
   )
 }
 
-/** The glass: a silvered sheen down it, brighter on a diagonal (unlit, so it reads in the dark tube); instance colour darkens a shattered one. */
-function glassGeometry(): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(1, 1, 4, 4)
+/**
+ * The canopy: a unit arch over the tube (x across, y up, z along it, -0.5 to 0.5), red and cream tent stripes from its crown
+ * down, brightest at its edges where the bulbs light it. Vertex-coloured, unlit.
+ */
+function canopyGeometry(): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(1, 1, 1, CANOPY_STRIPE_COUNT, 1, true, -CANOPY_HALF_ARC, 2 * CANOPY_HALF_ARC).rotateX(-Math.PI / 2).toNonIndexed()
   const pos = g.attributes.position
   const colours = new Float32Array(pos.count * 3)
   for (let i = 0; i < pos.count; i++) {
-    const band = Math.exp(-(((pos.getX(i) + pos.getY(i) * 0.6) * 3) ** 2))
-    const k = 0.3 + 0.12 * (pos.getY(i) + 0.5) + 0.35 * band
-    colours.set([k * 0.86, k * 0.92, k], i * 3)
+    // Six corners (two triangles) to a stripe.
+    const stripe = CANOPY_STRIPES[Math.floor(i / 6) % 2]
+    const lit = 0.55 + (0.45 * Math.abs(pos.getX(i))) / Math.sin(CANOPY_HALF_ARC)
+    colours.set([stripe.r * lit, stripe.g * lit, stripe.b * lit], i * 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
   return g
@@ -56,13 +69,15 @@ function glassGeometry(): THREE.BufferGeometry {
 
 /**
  * The Hall of Mirrors (#1369): a mirror tunnel's panels and the reflections of whatever enemy is in the tube, each a decoy
- * hit target (no score, no aim assist; a hit shatters its panel). Four instanced draws.
+ * hit target (no score, no aim assist; a hit shatters its panel), and the striped canopy over it. Five instanced draws.
  */
 export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTable; dims: TunnelDims; trackScale: number }) {
   const panels = useMemo(
     () => (table.tunnels ?? []).flatMap((span) => (span.mirror ? mirrorPanels(table, span, dims, trackScale) : [])),
     [table, dims, trackScale],
   )
+  /** Each panel's warp, by its pair (`mirrorPanels` lists them a pair at a time). */
+  const warps = useMemo(() => panels.map((_, i) => panelWarp(Math.floor(i / 2))), [panels])
   const bounds = useMemo(() => {
     const box = new THREE.Box3()
     for (const p of panels) box.expandByPoint(new THREE.Vector3(p.centre.x, p.centre.y, p.centre.z))
@@ -70,7 +85,24 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
   }, [panels, trackScale])
 
   const frames = useMemo(() => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.2 }), panels.length), [panels])
-  const glass = useMemo(() => new THREE.InstancedMesh(glassGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true }), panels.length), [panels])
+  const glass = useMemo(() => {
+    const geometry = new THREE.PlaneGeometry(1, 1)
+    const perPanel = new Float32Array(panels.length * 4)
+    panels.forEach((p, i) => perPanel.set([Math.floor(i / 2) % FRAME_PAINT.length, p.side, warps[i].stretch, warps[i].wobble], i * 4))
+    geometry.setAttribute(MIRROR_PANEL_ATTRIBUTE, new THREE.InstancedBufferAttribute(perPanel, 4))
+    // Between neighbouring panels' centres (a pair apart in the list); the rings' spacing in a tube of one pair.
+    const pitch = panels.length > 2 ? Math.abs(panels[2].s - panels[0].s) : dims.ribSpacing
+    const material = createMirrorGlassMaterial({
+      pitch,
+      gap: 2 * (dims.radius - MIRROR.inset * trackScale),
+      frame: MIRROR.frame * trackScale,
+      ring: dims.ribLength / 2,
+      paints: FRAME_PAINT,
+      stripes: CANOPY_STRIPES,
+    })
+    return new THREE.InstancedMesh(geometry, material, panels.length)
+  }, [panels, warps, dims, trackScale])
+  const canopy = useMemo(() => new THREE.InstancedMesh(canopyGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), Math.floor(panels.length / 2)), [panels])
   const bulbs = useMemo(() => {
     const perPanel = 2 * BULBS_ACROSS + 2 * BULBS_UP
     const material = new THREE.MeshBasicMaterial({ color: BULB_COLOUR, toneMapped: false })
@@ -93,6 +125,8 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
     const q = new THREE.Quaternion()
     const corner = new THREE.Vector3()
     let b = 0
+    const centre = new THREE.Vector3()
+    const canopyRadius = dims.radius - dims.ribDepth - CANOPY_CLEAR * trackScale
     panels.forEach((p, i) => {
       q.setFromRotationMatrix(panelBasis(p, basis))
       const w = p.halfWidth + MIRROR.frame * trackScale
@@ -123,24 +157,37 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
         bulb(1, v)
         bulb(-1, v)
       }
+      // The pair's canopy, round the tube's centre between them, spanning the open wall to the light rings either side.
+      if (i % 2 === 1) {
+        const left = panels[i - 1]
+        const drop = MIRROR.up * trackScale - dims.centreUp
+        centre.set((p.centre.x + left.centre.x) / 2 - p.up.x * drop, (p.centre.y + left.centre.y) / 2 - p.up.y * drop, (p.centre.z + left.centre.z) / 2 - p.up.z * drop)
+        basis.makeBasis(
+          new THREE.Vector3(-p.normal.x, -p.normal.y, -p.normal.z),
+          new THREE.Vector3(p.up.x, p.up.y, p.up.z),
+          new THREE.Vector3(p.along.x, p.along.y, p.along.z),
+        )
+        q.setFromRotationMatrix(basis)
+        canopy.setMatrixAt((i - 1) / 2, m.compose(centre, q, size.set(canopyRadius, canopyRadius, 2 * (p.halfWidth + 0.8 * MIRROR.ringClear * trackScale))))
+      }
     })
-    for (const mesh of [frames, glass, bulbs]) {
+    for (const mesh of [frames, glass, bulbs, canopy]) {
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       mesh.computeBoundingSphere()
     }
     if (isE2E) e2eMirrors.panels = panels.length
-  }, [panels, frames, glass, bulbs, trackScale])
+  }, [panels, frames, glass, bulbs, canopy, dims, trackScale])
 
   useEffect(
     () => () => {
-      for (const mesh of [frames, glass, bulbs, reflections]) {
+      for (const mesh of [frames, glass, bulbs, canopy, reflections]) {
         if (mesh !== reflections) mesh.geometry.dispose()
         ;(mesh.material as THREE.Material).dispose()
         mesh.dispose()
       }
     },
-    [frames, glass, bulbs, reflections],
+    [frames, glass, bulbs, canopy, reflections],
   )
 
   // Per-frame scratch and each reflection's state: where it is drawn and the panel it shows in (-1: none).
@@ -230,7 +277,8 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
           slotAt[n].copy(drawn)
           slotPanel[n] = j
           const scale = k * TUBE_BALLOON_SCALE * trackScale
-          reflections.setMatrixAt(n, m.compose(drawn, q, s.setScalar(scale)))
+          // Stretched with its glass's funhouse warp.
+          reflections.setMatrixAt(n, m.compose(drawn, q, s.set(scale, scale * warps[j].stretch, scale)))
           const decoy = decoys[n]
           if (decoy) decoy.radiusSq = (ENEMY_RADII.balloon * scale) ** 2
           reflections.setColorAt(n, REFLECTION_TINTS[colour])
@@ -252,6 +300,7 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
       <primitive object={frames} name="mirror-frames" />
       <primitive object={glass} name="mirror-glass" />
       <primitive object={bulbs} name="mirror-bulbs" />
+      <primitive object={canopy} name="mirror-canopy" />
       <primitive object={reflections} name="mirror-reflections" />
     </>
   )

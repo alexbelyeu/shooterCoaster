@@ -290,6 +290,17 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     },
     // No sun glow in the ash sky, but the haze still burns orange towards the volcano's key light
     aerialFog: { strength: 0.6 },
+    // The caldera's glow (#2098), brought up by the Overflow as its lake fills the plain (`calderaGlow`): the ash lit from
+    // below, an ember skyline the far ridges and the Magma Titan stand dark against, the rock lit by the lava round it.
+    dusk: {
+      sky: { zenith: 0x2a0e0a, horizon: 0xa83a18, sunColor: 0x000000, sunGlow: 0, cloudColor: 0x8a3a1e },
+      sunDirection: [0.8, 0.3, -0.5],
+      sunLightColor: 0xff7a3a,
+      sunLightIntensity: 1.5,
+      hemiSkyColor: 0x8a4430,
+      hemiGroundColor: 0x8a2a0a,
+      hemiIntensity: 1.1,
+    },
   },
   // Climbing Gym (#517), an interior: the dome is never seen (the hall's ceiling covers it) but bakes the walls'
   // reflections. Bushwick-dim since #593: the "sun" is cool daylight slanting in from the high windows, the hemisphere

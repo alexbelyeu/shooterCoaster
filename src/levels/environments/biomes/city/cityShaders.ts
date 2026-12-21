@@ -23,6 +23,7 @@ const towerVertexHead = /* glsl */ `
 varying vec3 vCityPos;
 varying vec3 vCityNormal;
 varying vec3 vCityTower; // x: seed, y: base, z: top
+varying vec2 vCityLocal; // the unit box's x, z: -0.5 to 0.5 across the footprint
 varying float vGridLit;
 ${gridLitGlsl}
 `
@@ -31,6 +32,7 @@ ${gridLitGlsl}
 const towerVertexBody = /* glsl */ `
 vCityPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
 vCityNormal = normal;
+vCityLocal = transformed.xz;
 vCityTower = vec3(
   fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453),
   instanceMatrix[3].y,
@@ -43,6 +45,7 @@ const towerFragmentHead = /* glsl */ `
 varying vec3 vCityPos;
 varying vec3 vCityNormal;
 varying vec3 vCityTower;
+varying vec2 vCityLocal;
 varying float vGridLit;
 ${HASH}
 `
@@ -50,7 +53,8 @@ ${HASH}
 // Lit windows by storey and bay, a share of them per tower; past a few pixels a window fades to the facade's average
 // glow so the far towers shimmer neither in nor out. Some towers wear a cool rim at the roof line for the dark rule.
 // Grid Down (#1406): the windows and rim go out with the tower's block; on the generator (the hero tower) a few floors
-// and the rim stay lit.
+// and the rim stay lit. In the dark (#2099) a moonlit roof line (never under 1.5 px, so the far skyline doesn't shimmer)
+// and steady red aircraft lamps on tall towers' corners (faded before they go sub-pixel) keep it readable.
 const towerFragmentBody = /* glsl */ `
 {
   float seed = vCityTower.x;
@@ -75,6 +79,13 @@ const towerFragmentBody = /* glsl */ `
 #else
   windows *= vGridLit;
   rim *= vGridLit;
+  float dark = 1.0 - vGridLit;
+  float px = fwidth(vCityPos.y);
+  float roofLine = step(vCityTower.z - max(1.6, 1.5 * px), vCityPos.y) * wall;
+  float edgeAcross = abs(vCityNormal.x) > 0.5 ? vCityLocal.y : vCityLocal.x;
+  float lamp = step(220.0, vCityTower.z - vCityTower.y) * step(0.43, abs(edgeAcross)) * wall
+    * step(vCityTower.z - 5.0, vCityPos.y) * step(vCityPos.y, vCityTower.z - 2.0) * (1.0 - smoothstep(0.8, 1.6, px));
+  totalEmissiveRadiance += dark * (vec3(0.3, 0.38, 0.62) * roofLine * 0.9 + vec3(1.0, 0.06, 0.03) * lamp * 3.0);
 #endif
   totalEmissiveRadiance += windows * 1.6 + rim * vec3(0.25, 0.85, 1.0) * 1.4;
 }
