@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -8,7 +8,10 @@ import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { glyphFlare, type BloomSpan } from './bloom'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
-import { TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
+import { passageLinerGeometry, TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
+
+/** The masonry is drawn within this (squared; 700) of the temple's centre (its bottom tier is 330 each side). */
+const NEAR_TEMPLE_SQ = 490000
 
 /** Torches down both walls, `inset` off them (past the glow's radius, or the wall cuts its sprite square), glyph panels between. */
 const TORCH = { spacing: 110, height: 30, glow: 18, inset: 10 } as const
@@ -26,7 +29,8 @@ function shaded(g: THREE.BufferGeometry, shade: number): THREE.BufferGeometry {
 
 /**
  * The dark ride's passage through the temple's bottom tier (#1238), in the temple's frame: torches and glyph panels down
- * both walls, emissive with no lights (the dark section's muzzle flash is the only one), like the Desert pyramid's passage.
+ * both walls, emissive with no lights (the dark section's muzzle flash is the only one), like the Desert pyramid's passage,
+ * over masonry with the torches' light baked in (`passageLinerGeometry`, #2124), so the stone round each torch reads lit.
  * The glyphs carved round its tiers outside, dim, and as the car leaves by the east door every glyph flares gold and stays
  * aglow (the Bloom, #1418: `glyphFlare`).
  */
@@ -49,6 +53,8 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
     const dot = buildDotTexture()
     return {
       torches: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(torches, 3)),
+      liner: passageLinerGeometry(torches),
+      linerMat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
       glyphs: mergeGeometries(panels),
       dot,
       glyphMat: new THREE.MeshBasicMaterial({ color: GOLD, vertexColors: true, toneMapped: false }),
@@ -58,12 +64,20 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
 
   useEffect(() => () => Object.values(a).forEach((r) => r.dispose()), [a])
 
-  useFrame(() => {
+  // The masonry is in the scene only with the car near the temple: mounted from the start it turned the level's 20 s frame
+  // (the jump, a long way off) into a flat green slab (#2151)
+  const [near, setNear] = useState(false)
+  useFrame(({ camera: { position } }) => {
+    const dx = position.x - TEMPLE.x
+    const dz = position.z - TEMPLE.z
+    const isNear = dx * dx + dz * dz < NEAR_TEMPLE_SQ
+    if (isNear !== near) setNear(isNear)
     a.glyphMat.color.copy(GOLD).multiplyScalar(1 + FLARE_GAIN * glyphFlare(span, distanceAtT(track, rideProgress())))
   })
 
   return (
     <group position={[TEMPLE.x, TEMPLE.ground, TEMPLE.z]} rotation-y={TEMPLE.yaw}>
+      {near && <mesh geometry={a.liner} material={a.linerMat} />}
       <mesh geometry={a.glyphs} material={a.glyphMat} />
       <points geometry={a.torches} material={a.glowMat} />
     </group>

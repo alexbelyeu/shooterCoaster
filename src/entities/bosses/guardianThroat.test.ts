@@ -11,6 +11,7 @@ import { GUARDIAN_BODY } from './bossBodies'
 import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { GUARDIAN_DIVE, GUARDIAN_SCALE, GUARDIAN_THROAT_DEFEAT, nextStance, throatFall, throatRecoil } from './guardianMotion.hot'
 import { GUARDIAN_THROAT, guardianThroat } from './guardianThroat'
+import { JUNGLE_GUARDIAN_THROAT } from '@/levels/environments/biomes/jungle/jungleLevel'
 
 const track = shippedLevel('level8').track
 const table = buildArcTable(createTrackCurve(track))
@@ -23,6 +24,10 @@ describe("the Temple Guardian's throat (#1419)", () => {
     expect(throat.heartS - throat.mouthS).toBeCloseTo((GUARDIAN_THROAT.mouthZ - GUARDIAN_THROAT.heartZ) * GUARDIAN_SCALE, 3)
     expect(throat.heartS / table.length).toBeGreaterThan(0.85)
     expect(GUARDIAN_BODY.heart[2]).toBe(GUARDIAN_THROAT.heartZ)
+  })
+
+  it('is what the boss reads: the ride generator baked this very throat into level 8’s ride data (#2151)', () => {
+    expect(JUNGLE_GUARDIAN_THROAT).toEqual(throat)
   })
 
   it('keeps every part of it out of the car’s way: the rails run down the middle of its throat, under its roof', () => {
