@@ -8,10 +8,11 @@ import {
 } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { YETI_BODY } from './bossBodies'
+import { sightClear } from '@/utils/terrainNoise'
 import { inWindow, timeToWindow } from './bossCycle.hot'
 import {
   CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  YETI_FRAME, YETI_STAND, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
+  YETI_FRAME, YETI_STAND, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, restingFistsInSight, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -222,3 +223,32 @@ describe('ridgeFit (#2172, #2179)', () => {
     expect(r + out.scale * YETI_FRAME.crown).toBeCloseTo(ceil)
   })
 })
+
+describe('restingFistsInSight (#2192)', () => {
+  // The eye at the origin, the Yeti 1000 down +z facing it: its resting fists stand ±300·scale across, 110·scale nearer.
+  const crest = (hides: (x: number) => boolean) => (x: number, z: number) => (Math.abs(z - 500) < 50 && hides(x) ? 1000 : 0)
+  const fists = (ground: (x: number, z: number) => number) => restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, 1)
+
+  it('counts both on open snow', () => {
+    expect(fists(() => 0)).toBe(2)
+  })
+
+  it('counts neither behind a crest with a gap only in front of its middle', () => {
+    expect(fists(crest((x) => Math.abs(x) > 30))).toBe(0)
+    // The line to its middle, all that counted before, is clear.
+    expect(sightClear(crest((x) => Math.abs(x) > 30), 0, 100, 0, 0, 400, 1000)).toBe(true)
+  })
+
+  it('counts the one fist a crest leaves in sight', () => {
+    expect(fists(crest((x) => x > 30))).toBe(1)
+    expect(fists(crest((x) => x < -30))).toBe(1)
+  })
+
+  it('stands its fists wider the bigger it is', () => {
+    // A crest only past 200 across hides the fists of a Yeti at full size (±420 at 1000) but not at 0.55 (±165).
+    const ground = crest((x) => Math.abs(x) > 100)
+    expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_STAND.scale)).toBe(0)
+    expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_FRAME.cutScale)).toBe(2)
+  })
+})
+
