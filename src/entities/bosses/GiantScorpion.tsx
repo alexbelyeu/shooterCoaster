@@ -22,10 +22,10 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, holdPlant, type StrikePlant, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, firstRiseHeld, stubStand, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, holdPlant, type StrikePlant, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
-import { aimAtRider, riderLook } from './bossAim.hot'
+import { aimAtRider, lookSlope, riderLook } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import { SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
@@ -103,7 +103,8 @@ function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: Bo
     const part = parts.get(wps[i].id)
     if (!part) continue
     part.getWorldPosition(_wp)
-    if (pointInFrame(camera, groundFn, _wp.x, _wp.y, _wp.z, WEAK_POINT_NDC)) return true
+    // The top of its hit sphere: a stinger half in the sand is still a target, not a reason to burrow again.
+    if (pointInFrame(camera, groundFn, _wp.x, _wp.y + wps[i].radius, _wp.z, WEAK_POINT_NDC)) return true
   }
   return false
 }
@@ -249,6 +250,8 @@ export default function GiantScorpion(props: BossProps) {
       /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
       riseFrom: 0,
       unseen: 0,
+      /** Its first burst is still waiting for the view to come up (`firstRiseHeld`). */
+      holding: true,
       /** How tall it stands for `inFrame`: the raised tail, or the bare stub once only the stinger is left. */
       top: STINGER_HEIGHT,
       yaw: 0,
@@ -369,6 +372,11 @@ export default function GiantScorpion(props: BossProps) {
         layMound(moundRef.current, sim.mound)
       }
       const fighting = sinceDefeat < 0
+      if (sim.holding) {
+        camera.getWorldDirection(_p)
+        sim.holding = fighting && firstRiseHeld(age, lookSlope(_p))
+        if (sim.holding) sim.riseFrom = age
+      }
       // The dive (#1365): with the claws and the tail broken and the ride on the final lift, it sinks where it stands, the
       // sinkhole opens and it bursts out of the throat, where its stinger is fought. Broken sooner, the stinger is fought
       // on the sand until then.
@@ -455,10 +463,11 @@ export default function GiantScorpion(props: BossProps) {
           }
         }
         ground = Math.max(sum / (2 * B.feet.length + 1), centre - MAX_BELLY_DIP)
+        if (currentPhase(state) > 0) ground = stubStand(ground, groundFn(x + sy * B.tailBase[1], z + cy * B.tailBase[1]))
       }
       const dive = sinceDive >= 0 && !sim.inFunnel ? -SCORPION_RISE.depth * smooth(sinceDive / SINKHOLE.diveS) : 0
       root.position.y = ground + riseOffset(age - sim.riseFrom, sinceDefeat) + dive
-      if (!sim.placed) {
+      if (!sim.placed && !sim.holding) {
         sim.placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)
       }
@@ -486,7 +495,8 @@ export default function GiantScorpion(props: BossProps) {
       sim.turn = easeTurn(sim.turn, sim.lookYaw, yaw, dt)
       sim.lookYaw = yaw
       const lastStrike = sim.strike
-      if (fighting) {
+      // Its strikes keep time from the burst, not from the arrival.
+      if (fighting && !sim.holding) {
         sim.tailCentral = !windupDue(lastStrike, dt) || tailAimed(camera, groundFn, frame)
         sim.strike = strikeClock(lastStrike, dt, sim.tailCentral && sim.turn < STRIKE_HOLD.turn, sim.strikeHeld)
         sim.strikeHeld = sim.strike === lastStrike ? sim.strikeHeld + dt : 0
@@ -495,7 +505,7 @@ export default function GiantScorpion(props: BossProps) {
       const strike = sim.strike
       const lunge = fighting ? lungeAmount(strike) : 0
       const wps = state.spec.weakPoints
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && scorpionPartShut(wps, state.hp, i, strike))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (sim.holding || scorpionPartShut(wps, state.hp, i, strike)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'

@@ -163,6 +163,21 @@ export const SCORPION_RISE = {
   sinkS: 1.5,
 } as const
 
+/** Bursting while the view is pitched down the last drop stood its claws at the top of the frame (#2176). */
+export const FIRST_RISE = { slope: -0.45, maxS: 0.6 } as const
+
+/** Its first burst waits, buried and shut, while the look is pitched (`lookSlope`) below `slope`, at most `maxS`. */
+export function firstRiseHeld(age: number, slope: number): boolean {
+  return age < FIRST_RISE.maxS && slope < FIRST_RISE.slope
+}
+
+export const STUB_STAND = { clear: 90, rearMax: 140 } as const
+
+/** The bare stub's body over `ground`, raised (at most `rearMax`) so its stinger stands `clear` over `behind`, the sand under it (#2176: it sank into a dune flank). */
+export function stubStand(ground: number, behind: number): number {
+  return Math.max(ground, Math.min(behind + STUB_STAND.clear - SCORPION_BODY.tailBase[0], ground + STUB_STAND.rearMax))
+}
+
 /** Where a ground boss may stand: [ahead, side] of the rider in preference order, on either side, and its footprint. */
 export interface PerchConfig {
   slots: readonly (readonly [number, number])[]

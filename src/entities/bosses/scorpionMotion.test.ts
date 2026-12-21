@@ -11,7 +11,7 @@ import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated,
 import { inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SEEN_PERCH, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
-  lungeAmount, lungeImpactBetween, plantStrike, plantedAt, PLANT_SIDE, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, STUB_SLOT, type Perch, type TailPose, type PerchInput,
+  lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STUB_STAND, stubStand, plantStrike, plantedAt, PLANT_SIDE, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, STUB_SLOT, type Perch, type TailPose, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 
@@ -349,5 +349,20 @@ describe('plantStrike (#2176)', () => {
     expect(at.z).toBeCloseTo(300 + 400 * PLANT_SIDE)
     // Its bearing off the look is narrower than where the windup found it.
     expect(Math.atan2(plant.side, plant.ahead)).toBeLessThan(Math.atan2(400, 900))
+  })
+})
+
+describe('firstRiseHeld and stubStand (#2176)', () => {
+  it('holds the first burst while the view is pitched down the drop, never past maxS', () => {
+    expect(firstRiseHeld(0.1, -0.7)).toBe(true)
+    expect(firstRiseHeld(0.1, FIRST_RISE.slope + 0.05)).toBe(false)
+    expect(firstRiseHeld(FIRST_RISE.maxS, -0.9)).toBe(false)
+  })
+
+  it('raises the bare stub so its stinger clears the sand behind it, within rearMax', () => {
+    const tailY = SCORPION_BODY.tailBase[0]
+    expect(stubStand(100, 100)).toBe(100)
+    expect(stubStand(100, 200) + tailY).toBe(200 + STUB_STAND.clear)
+    expect(stubStand(100, 1000)).toBe(100 + STUB_STAND.rearMax)
   })
 })
