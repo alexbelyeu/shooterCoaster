@@ -107,6 +107,23 @@ export const SPOTTER_BEAM_MAT = new THREE.MeshBasicMaterial({
   // Its outside only: a car inside the cone (locked on) would see the whole inner wall wash the frame.
   fog: false,
 })
+/**
+ * View depths over which the beam's cone fades in (#2200): a sweep that passes the lens fills half the frame for one
+ * step and is gone the next, the flicker RIDE-KIT rule 8 counts. The lamp's face (local z of 2 or less) keeps its glow.
+ */
+export const SPOTTER_BEAM_NEAR_FADE: readonly [number, number] = [20, 110]
+SPOTTER_BEAM_MAT.onBeforeCompile = (shader) => {
+  const [near, far] = SPOTTER_BEAM_NEAR_FADE
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vBeamDepth;\nvarying float vBeamZ;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvBeamDepth = -mvPosition.z;\nvBeamZ = position.z;')
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vBeamDepth;\nvarying float vBeamZ;')
+    .replace(
+      '#include <opaque_fragment>',
+      `#include <opaque_fragment>\ngl_FragColor.rgb *= mix(1.0, smoothstep(${near.toFixed(1)}, ${far.toFixed(1)}, vBeamDepth), step(2.0, vBeamZ));`,
+    )
+}
 /** Every spotter's searchlight in one draw call. */
 export const SPOTTER_BEAM_FLEET = new EnemyFleet(SPOTTER_BEAM_GEO, SPOTTER_BEAM_MAT, 16)
 SPOTTER_BEAM_FLEET.renderOrder = 2

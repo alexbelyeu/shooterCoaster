@@ -82,6 +82,8 @@ const _ramFrom = new THREE.Vector3()
 const _ramTo = new THREE.Vector3()
 /** The eye squashed this flat while it is shut under the sea. */
 const EYE_SHUT_SCALE = 0.15
+/** The head this far out of the sea shows its eye; lower, the eye is parked out of sight. */
+const EYE_OUT_EMERGE = 0.3
 /** The skin's camera light while the head is over the rider under the sea, fading as it surfaces (#2123). */
 const UNDER_KEY = 0.9
 /** Its arms (`KRAKEN_ARMS_GEO`) spread from this far out under the head toward the rider, this far under the sea. */
@@ -363,7 +365,11 @@ export default function Kraken(props: BossProps) {
       }
       // Over the stretch under the sea it shuts every few seconds, counted from when the rider goes under.
       const eyeShutNow = eyeAlive && sim.under && eyeShutUnder(sim.underT, sim.rammed)
-      retract('eye', eyeShutNow)
+      const pose = headFrame(sim.headPose, headRun.mode === 'up' ? headRun.tau : -1, headRun.sinkAt, headRun.sinkS)
+      const eyeOut = headRun.mode === 'up' && pose.emerge > EYE_OUT_EMERGE
+      // Parked below the sea (the head waiting or still rising), the eye is shut too (#2182): nothing to shoot, so the
+      // chain holds as through its other lulls (#2170) instead of running out while the head surfaces.
+      retract('eye', eyeAlive && (eyeShutNow || !eyeOut))
       const ox = root.position.x
       const oz = root.position.z
 
@@ -464,7 +470,6 @@ export default function Kraken(props: BossProps) {
       const eye = parts.get('eye')
       const hx = headRun.spot.x - root.position.x
       const hz = headRun.spot.z - root.position.z
-      const pose = headFrame(sim.headPose, headRun.mode === 'up' ? headRun.tau : -1, headRun.sinkAt, headRun.sinkS)
       const under = sim.under && span !== null
       const facing = Math.atan2(_cam.x - headRun.spot.x, _cam.z - headRun.spot.z)
       const yaw = under ? turnToward(Math.atan2(-span.dirX, -span.dirZ), facing, sim.rise) : facing
@@ -481,7 +486,7 @@ export default function Kraken(props: BossProps) {
       foamRings.setMatrixAt(HEAD_FOAM, headRun.mode === 'up' && !(under && sim.rise === 0) ? _m.makeScale(H.rx * 0.92, 1, H.rx * 0.92).setPosition(hx, 0, hz) : ZERO)
       if (eye) {
         if (eyeAlive) eye.visible = headRun.mode === 'up'
-        if (headRun.mode === 'up' && pose.emerge > 0.3) {
+        if (eyeOut) {
           const off = tippedEye(_eyeOff, tilt)
           eye.position.set(hx + Math.sin(yaw) * off.out, headY + off.y, hz + Math.cos(yaw) * off.out)
           // It watches the rider: tipped down with the head under the sea it looked past them, showing its lid (#2123).

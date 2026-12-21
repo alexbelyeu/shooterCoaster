@@ -100,7 +100,7 @@ import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, runnerMeasure, WATCHDOG_FACTOR } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlicker } from '../scripts/flicker.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
@@ -487,7 +487,7 @@ async function runReport(page, id, vp) {
  * (its enemy type's style, not the default fireball) must be live in the shot.
  * `shot`, `results` and `share` run the steps of those names on this page (#372).
  */
-async function playLevel(page, id, { frenzy = false, leaderboard = false, online = null, shot: freshShot = false, results: resultsScreen = false, share = false } = {}) {
+async function playLevel(page, id, { frenzy = false, leaderboard = false, online = null, shot: freshShot = false, results: resultsScreen = false, share = false, falls: fallsStep = false } = {}) {
   const problems = []
   // Hold the level timer for every check below (the game clock still runs): however long they take on a slow runner,
   // the run can't time out and no wave or boss comes due under them. Released in the turn that ends the level.
@@ -622,8 +622,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
 
   const photo = await ridePhotoProblems(page, id)
   problems.push(...photo.problems)
-  const falls = await fallsShot(page, id)
-  problems.push(...falls.problems)
+  if (fallsStep) problems.push(...(await fallsShot(page, id)).problems)
   // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
@@ -3160,6 +3159,7 @@ async function pacingCheck(page, id) {
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress, live: st.liveEnemies,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
+          combo: st.combo, lapses: st.comboLapses,
         })
         run.probes.push({ t: v.levelTime, luma: s.sceneLuma() })
         // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
@@ -3234,6 +3234,10 @@ async function pacingCheck(page, id) {
     : pacingGate(budget, pacingBudgetProblems(id, pacing, budget), [...bossStandingProblems(id, pacing.boss), ...bossFramingProblems(pacing.boss, budget)])
   if (warn.length) console.log(`     WARN pacing over budget (known, ${budget.knownOver}): ${warn.join('; ')}`)
   problems.push(...fail)
+  // A boss fight never runs the chain out (#2170, #2182): a 2×+ chain that lapses with the boss active fails.
+  const chain = bossChainGate(budget, bossChainProblems(id, chainLosses(samples)))
+  if (chain.warn.length) console.log(`     WARN chain lost in the boss fight (known, ${budget.chainKnownOver}): ${chain.warn.join('; ')}`)
+  problems.push(...chain.fail)
   const challenge = challengeBudget(BUDGETS, id)
   const hard = challengeGate(pacing.challenge, challenge)
   if (hard.warn.length) console.log(`     WARN too easy (known, ${challenge.knownOver}): ${hard.warn.join('; ')}`)
@@ -6296,7 +6300,7 @@ async function run() {
     const roost = await roostCheck(page, id)
     problems.push(...roost.problems)
     stats.roost = roost.result
-    const play = await playLevel(page, id, { frenzy, leaderboard: frenzy, online, shot: has('shot'), results: has('results'), share: has('share') })
+    const play = await playLevel(page, id, { frenzy, leaderboard: frenzy, online, shot: has('shot'), results: has('results'), share: has('share'), falls: has('falls') })
       .finally(() => page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false }).catch(() => {}))
     problems.push(...play.problems)
     const shaders = await programsAfterWarmup(page)

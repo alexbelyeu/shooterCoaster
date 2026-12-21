@@ -7,6 +7,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { isInRun } from '@/store/startPhase'
 import { cameraOffSeat } from '@/core/introShot'
 import { getPointerState } from '@/input/pointerInput'
+import { feedbackSeconds } from '@/testing/e2eState'
 import MuzzleFlash, { type MuzzleAnchor } from './MuzzleFlash'
 import { isFeedbackHeld, lastShot, muzzleTip } from './hitFeedback'
 import { driftAt } from './crosswind'
@@ -122,7 +123,7 @@ export default function WeaponViewModel() {
       return
     }
     const held = isFeedbackHeld()
-    const dt = held || phase === 'paused' ? 0 : delta * (timeScale ?? 1)
+    const dt = held || phase === 'paused' ? 0 : feedbackSeconds(delta) * (timeScale ?? 1)
     const s = state.current
 
     const { width, height } = frame.size

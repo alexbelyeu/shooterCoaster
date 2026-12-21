@@ -24,7 +24,7 @@ it fails as a stalled render loop only if the frames haven't rendered by 4× `--
 `<id>-enemy.png` (4× close-up of the largest on-screen enemy, time frozen), on level6 `level6-bystander.png` (#518: first in
 its combat, two kills (their real shot left to land or fly out first) and a primed 5-chain, then `shootBystander()` on a live climber: the score must drop by the penalty it returns
 (floored at 0; any level whose `stats().levelBystanders` is above 0 gets this check), the combo reset, no kill or hit counted, `bystandersHit` 1 and the don't-shoot hint shown; the shot holds the red
-"−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
+"−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 with the nightly's `falls` step `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
 behind the curtain's chord, time frozen: with the sluice gate open the sheet must run; then `shutFalls()` with the car in the gate's window, the level timer
 run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
 and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
@@ -301,6 +301,10 @@ the ride review counts its own run the same way, #2079): a region of the 8×6 gr
 The line ends `level8 flicker: worst 9 / ceiling 9 (bottom 4/8, first at 14.1 s)` (`— over` past it),
 `pacing.json` keeps each level's `flicker` regions, and a level with a region over its `pacing.flickerSpikesMax` fails naming the
 region and its first three spike times (`flickerProblems`); `flickerKnownOver: "#<open issue>"` warns instead (`flickerGate`).
+**Boss chain** (#2170, #2182): each sample keeps the run's `combo` and `comboLapses`, and a 2×+ chain that lapses with the boss active fails
+(`level9 lost a 40-link chain at 43.5 s with the boss active`, `chainLosses` / `bossChainProblems`); `pacing.chainKnownOver: "#<open issue>"` warns
+instead (`bossChainGate`). The model player keeps its chain as a player would: once two more hits no longer fit in the window, an open boss
+weak point takes its first hit (pure `src/testing/chainKeeper.ts` `chainAtRisk`).
 On a level with belay duty (#1391, level 6) the review prints `belay duty:`, the climbers saved and the whippers with their
 level times (`stats().climbersSaved` / `whippers`), and records the running counts as `saved` / `whippers` in each `review.json` row.
 On a level with gusts the review labels each gust frame `gust ← 100%` (direction and strength) and prints `crosswind:` with the gusts' seconds, the share of them with something shootable and the "Read the Wind!" hits.
@@ -370,7 +374,7 @@ desktop step runs, plus `mobile` and `mobileMenus` with `--mobile`; `--skip-desk
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
 job each (`ci.yml` matrix): `ui` (title, landing), `menus` (levelSelect, settings), `level1` (ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
-`shards.mjs`: daily, frenzy, seed, pause, countdown, tour, wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
+`shards.mjs`: daily, frenzy, seed, pause, countdown, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red
 nightly opens the `agent:prod-broken` P1 issue the Maintainer takes first. To reproduce one, run its step:
@@ -392,6 +396,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 | `wave` | `waveSchedule.test.ts` (tell 1 s early, on time, no replay after a pause), `spawnPlacement.test.ts` (the V) | the V of crows on screen |
 | `weather` | `weatherPulse.test.ts` (the fog back to the biome's own, the levels' pulses) | the pulse on screen, the enemies in it |
 | `bloom` | `bloom.test.ts` (the growth over ride distance, the nave clear of the ride, the jump and the Guardian's clearing) | the nave grown over the helix, nothing grown before the east door |
+| `falls` | `sluice.test.ts` (the gate's window, the sheet drying from the lip, the masks going live, the gate and shrine placed on level 8's ride) | the sheet running and then dry on screen, the masks awake behind it (#2196: off the level8 PR shard for time) |
 | `boss` | `bossModel.test.ts`, `krakenMotion.test.ts`, `scorpionMotion.test.ts` (the `turntable` workflow draws every boss on PRs touching `src/entities/`) | the full fights |
 | `pickup` | `weaponTypes.test.ts`, `pickupPlacement.test.ts`, `useGameStore.test.ts` (a run starts with the blaster) | the shot pickup, fan and badge |
 | `split` | `balloonSplit.test.ts` (the loose balloons' count, flight and escape, the bunch bonus, level 1's maxScore) | a balloon animal popped in a page, its loose balloons on screen |

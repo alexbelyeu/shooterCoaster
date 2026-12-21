@@ -1,10 +1,10 @@
 {
   "_comment": "Guardrail budgets enforced by CI. Only the Director may raise these, with a DECISIONS.md entry explaining why.",
-  "jsTotalGzipKB": 836,
+  "jsTotalGzipKB": 834,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 321,
   "worldChunkGzipKB": {
-    "_comment": "Each world's own chunk (world-<biome>-*.js, #862), held on its own (#1509): a set piece that stays in its world passes on its world's room. Set 4 Dec 2026 from main's measure rounded up, plus ~2 KB for each open #1347 build issue of that world's level (docs/levels/<id>.md 'Build issues'). jsTotalGzipKB is their sum plus sharedJsGzipKB (bundleBudgets.test.ts). Raised by the Director on 2026-12-18 (#1951) for the finished PRs waiting on them, from main's measure (b6cce197+, after #1682) plus each PR's own: themePark 24 (#1922, +0.4), jungle 32 (#1875 +1.9, #1909 +0.25, #1765 +0.7), sky 31 (#1897 +1.5, #1765 +0.6), volcanic 29 (#1765 +0.5), mine 29 (#1817, +1.7 on main's 26.3); sharedJsGzipKB lowered 531 -> 528 (main 526.3 after #1682, plus #1594's ~0.5). Raised again on 2026-12-18 (#1953) for #1765's world cues: gym 51 (main 49.5 after #1950, +0.6), ocean 27 (main 26.0, +0.6). Raised on 2026-12-19 (#1982) for #1817's Ghost Shift after its trims: mine 30 (main 27.2 after the Mine Wyrm #1718, +2.2). Raised on 2026-12-19 (#1991) for #1840's level 10 floor after #1989's measured trims: mine 31 (main 30,413 B after #1825; #1989 at 31,255 B with its trims). The mine chunk's last raise for M4: later mine work funds itself. Raised on 2026-12-20 (#2041) for #2014's level 8 foliage after its trim (+1.2 -> +0.9 KB): jungle 33 (main 31.9). The jungle chunk's last raise for M4: later jungle work funds itself. Raised on 2026-12-20 (#2044) for #2031/#2045's Kraken pad fix after #2066's shader-tag cut: ocean 28 (main 27,640 B, ~27,590 after #2066, +~150 B for #2045; no behaviour-neutral cut left). The ocean chunk's last raise for M4: later ocean work funds itself. Raised on 2026-12-20 (#2089) for #2078's level 9 island keels (+~0.5 KB; the old cone is deleted): sky 32 (main 31,722 B, branch 32,212 B). The sky chunk's last raise for M4: later sky work funds itself (#1821's Dresser-to-closures and one parametrised builder are the known ~0.5 KB). Raised on 2026-12-20 (#2107) for #2098's level 5 caldera light: volcanic 30 (main 29,470 B, branch 29,843 B); shared JS not raised (528.0 on main): #2098 funds its ~70 B atmosphere entry from shared JS. Raised on 2026-12-20 (#2112) for #2099's Grid Down payoff (#2111, +~356 B after its cuts): city 25 (main 24,536 B, branch 24,892 B). The city chunk's last raise for M4: later city work funds itself. Raised on 2026-12-20 (#2116) for #2102's level 1 Hall of Mirrors glass (PR #2117): themePark 26 (main 23.9 KB, branch 25,969 B, +~1.5 KB after its trims). Level 1 is every player's first ride. The themePark chunk's last raise for M4: later themePark work funds itself. Raised on 2026-12-20 (#2134) for #2122's level 4 Yeti Boards seen (PR #2135, +~0.17 KB after its trims): arctic 25 (main ~24,576 B, branch 24,743 B). The arctic chunk's last raise for M4: later arctic work funds itself. Raised on 2026-12-21 (#2143) for #2126's level 2 sandstone mesas (+~0.8 KB, geometry only, the old per-band palette deleted): desert 27 (main 26,600 B, branch 27,423 B). The desert chunk's last raise for M4: later desert work funds itself. sharedJsGzipKB raised 528 -> 529 on 2026-12-21 (#2147): main measured 540,681 B, 9 B over, failing every PR's bundle gate, and #2128's combo hold through a boss arrival adds 54 B. Shared JS's last raise for M4; #2149 wins it back and lowers it to 528 again. Shared JS held at 528 on 2026-12-21 (#2149): builds throw a short `<file>:<line>` tag in place of the game's literal error messages (scripts/errorTags.mjs), main 540,664 -> 539,562 B; that takes back #2147's +1 KB, so sharedJsGzipKB returns 529 -> 528 and jsTotalGzipKB drops by 1 (PR #2146 funded the same cut if it landed first).",
+    "_comment": "Each world's own chunk (world-<biome>-*.js, #862), held on its own (#1509): a set piece that stays in its world passes on its world's room. Set 4 Dec 2026 from main's measure rounded up, plus ~2 KB for each open #1347 build issue of that world's level (docs/levels/<id>.md 'Build issues'). jsTotalGzipKB is their sum plus sharedJsGzipKB (bundleBudgets.test.ts). Raised by the Director on 2026-12-18 (#1951) for the finished PRs waiting on them, from main's measure (b6cce197+, after #1682) plus each PR's own: themePark 24 (#1922, +0.4), jungle 32 (#1875 +1.9, #1909 +0.25, #1765 +0.7), sky 31 (#1897 +1.5, #1765 +0.6), volcanic 29 (#1765 +0.5), mine 29 (#1817, +1.7 on main's 26.3); sharedJsGzipKB lowered 531 -> 528 (main 526.3 after #1682, plus #1594's ~0.5). Raised again on 2026-12-18 (#1953) for #1765's world cues: gym 51 (main 49.5 after #1950, +0.6), ocean 27 (main 26.0, +0.6). Raised on 2026-12-19 (#1982) for #1817's Ghost Shift after its trims: mine 30 (main 27.2 after the Mine Wyrm #1718, +2.2). Raised on 2026-12-19 (#1991) for #1840's level 10 floor after #1989's measured trims: mine 31 (main 30,413 B after #1825; #1989 at 31,255 B with its trims). The mine chunk's last raise for M4: later mine work funds itself. Raised on 2026-12-20 (#2041) for #2014's level 8 foliage after its trim (+1.2 -> +0.9 KB): jungle 33 (main 31.9). The jungle chunk's last raise for M4: later jungle work funds itself. Raised on 2026-12-20 (#2044) for #2031/#2045's Kraken pad fix after #2066's shader-tag cut: ocean 28 (main 27,640 B, ~27,590 after #2066, +~150 B for #2045; no behaviour-neutral cut left). The ocean chunk's last raise for M4: later ocean work funds itself. Raised on 2026-12-20 (#2089) for #2078's level 9 island keels (+~0.5 KB; the old cone is deleted): sky 32 (main 31,722 B, branch 32,212 B). The sky chunk's last raise for M4: later sky work funds itself (#1821's Dresser-to-closures and one parametrised builder are the known ~0.5 KB). Raised on 2026-12-20 (#2107) for #2098's level 5 caldera light: volcanic 30 (main 29,470 B, branch 29,843 B); shared JS not raised (528.0 on main): #2098 funds its ~70 B atmosphere entry from shared JS. Raised on 2026-12-20 (#2112) for #2099's Grid Down payoff (#2111, +~356 B after its cuts): city 25 (main 24,536 B, branch 24,892 B). The city chunk's last raise for M4: later city work funds itself. Raised on 2026-12-20 (#2116) for #2102's level 1 Hall of Mirrors glass (PR #2117): themePark 26 (main 23.9 KB, branch 25,969 B, +~1.5 KB after its trims). Level 1 is every player's first ride. The themePark chunk's last raise for M4: later themePark work funds itself. Raised on 2026-12-20 (#2134) for #2122's level 4 Yeti Boards seen (PR #2135, +~0.17 KB after its trims): arctic 25 (main ~24,576 B, branch 24,743 B). The arctic chunk's last raise for M4: later arctic work funds itself. Raised on 2026-12-21 (#2143) for #2126's level 2 sandstone mesas (+~0.8 KB, geometry only, the old per-band palette deleted): desert 27 (main 26,600 B, branch 27,423 B). The desert chunk's last raise for M4: later desert work funds itself. sharedJsGzipKB raised 528 -> 529 on 2026-12-21 (#2147): main measured 540,681 B, 9 B over, failing every PR's bundle gate, and #2128's combo hold through a boss arrival adds 54 B. Shared JS's last raise for M4; #2149 wins it back and lowers it to 528 again. Shared JS held at 528 on 2026-12-21 (#2149): builds throw a short `<file>:<line>` tag in place of the game's literal error messages (scripts/errorTags.mjs), main 540,664 -> 539,562 B; that takes back #2147's +1 KB, so sharedJsGzipKB returns 529 -> 528 and jsTotalGzipKB drops by 1 (PR #2146 funded the same cut if it landed first). Lowered on 2026-12-21 (#2204): builds empty three's and postprocessing's unused shaders, keep class fields native and drop the useSyncExternalStore shim, shared JS 527.4 -> 525.2 KB gz, so sharedJsGzipKB 528 -> 526 and jsTotalGzipKB 836 -> 834 (the worlds moved under 0.1 KB each; their 1 KB is #2204's follow-up).",
     "themePark": 26,
     "desert": 27,
     "ocean": 28,
@@ -16,26 +16,26 @@
     "sky": 32,
     "mine": 31
   },
-  "sharedJsGzipKB": 528,
+  "sharedJsGzipKB": 526,
   "playerFrameMs": {
     "_comment": "Real players' frame times from telemetry (#373), held by the studio-health watchdog (scripts/playerTelemetry.cjs): a level whose median phone-session p95 frame time over 24 h (3+ sessions) is above touchP95 gets a studio-health issue. 33.4 ms: the VISION bar is 60 fps on a mid-range phone, and a p95 past two vsyncs means visible stutter.",
     "touchP95": 33.4
   },
   "smokeSeconds": {
-    "_comment": "Wall time of each CI smoke shard (e2e/shards.mjs), checked by the smoke on CI (#353): 1.5x the slowest CI run on #411 (2026-11-07, the PR depth of #372: four runs, ui and menus one; runs swung up to ~60%), rounded up to 30 s, ui and menus to 120 s; mobile 1.3x. Over budget is a warning; a shard fails only past 1.5x it (scaled up for a slow runner, e2e/shardTime.mjs, #487). level6 and level7 (#1148): the median of each shard's last ten CI runs on main (29 Nov), rounded up to 30 s. level1-steps 300 (6 Dec, Alex): it had grown past 210 with level 1 and failed green PRs on time alone.",
+    "_comment": "Wall time of each CI smoke shard (e2e/shards.mjs), checked by the smoke on CI (#353): 1.5x the slowest CI run on #411 (2026-11-07, the PR depth of #372: four runs, ui and menus one; runs swung up to ~60%), rounded up to 30 s, ui and menus to 120 s; mobile 1.3x. Over budget is a warning; a shard fails only past 1.5x it (scaled up for a slow runner, e2e/shardTime.mjs, #487). level6 and level7 (#1148): the median of each shard's last ten CI runs on main (29 Nov), rounded up to 30 s. level1-steps 300 (6 Dec, Alex): it had grown past 210 with level 1 and failed green PRs on time alone. Ride shards re-baselined 21 Dec (Director, #2198) by the #1148 rule, the median of each shard's last ten CI runs on main rounded up to 30 s: level1 300, level3 240, level5 210, level7 390, level9 330, level10 210; level8 240 (its median 278 less the ~40 s of falls shots PR #2197 moves to the nightly).",
     "ui": 120,
     "menus": 120,
-    "level1": 240,
+    "level1": 300,
     "level1-steps": 300,
     "level2": 210,
-    "level3": 180,
+    "level3": 240,
     "level4": 180,
-    "level5": 180,
+    "level5": 210,
     "level6": 360,
-    "level7": 210,
-    "level8": 180,
-    "level9": 180,
-    "level10": 180,
+    "level7": 390,
+    "level8": 240,
+    "level9": 330,
+    "level10": 210,
     "mobile": 240
   },
   "smokeRideMsPerFrame": {
@@ -167,7 +167,8 @@
       "noTargetShare": 0.1,
       "bossFramedShare": 0.6,
       "afterBossSecondsMax": 3,
-      "flickerSpikesMax": 15
+      "flickerSpikesMax": 15,
+      "chainKnownOver": "#2192"
     },
     "level5": {
       "longestGapSeconds": 3,

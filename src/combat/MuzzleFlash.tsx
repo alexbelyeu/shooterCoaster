@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { CAMERA_LAYER_ORDER } from '@/core/cameraLayers'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { MUZZLE_FLASH_MS, isFeedbackHeld, lastShot } from './hitFeedback'
 import { WEAPONS } from './weapons/weaponTypes'
 
@@ -105,7 +106,7 @@ export default function MuzzleFlash({ anchor }: { anchor: MuzzleAnchor }) {
 
     if (!isFeedbackHeld()) {
       const timeScale = useGameStore.getState().timeScale
-      remainingMs.current -= delta * timeScale * 1000
+      remainingMs.current -= feedbackSeconds(delta) * timeScale * 1000
     }
   })
 

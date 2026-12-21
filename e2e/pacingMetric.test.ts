@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -328,5 +328,13 @@ describe('chainLosses / bossChainProblems (#2170)', () => {
     ]
     expect(chainLosses(samples).map((l) => [l.bossStage, l.lapsed])).toEqual([['waiting', true], ['active', false], ['defeated', true]])
     expect(bossChainProblems('level4', chainLosses(samples))).toEqual([])
+  })
+})
+
+describe('bossChainGate (#2182)', () => {
+  const problems = ['level4 lost a 7-link chain at 44.0 s with the boss active']
+  it('fails a lost chain, and only warns under chainKnownOver until its issue lands', () => {
+    expect(bossChainGate({ gapMax: 2 }, problems)).toEqual({ fail: problems, warn: [] })
+    expect(bossChainGate({ chainKnownOver: '#2192' }, problems)).toEqual({ fail: [], warn: problems })
   })
 })

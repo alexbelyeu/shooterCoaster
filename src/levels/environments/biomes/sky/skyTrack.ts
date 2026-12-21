@@ -62,8 +62,11 @@ const JUMP = { booster: 10 * EYE, ramp: 12 * EYE, lead: 240 } as const
 const CREST = { rise: 40, crestRadius: 160, angle: 24 * DEG } as const
 /** The corkscrew round the mooring mast: its rails' height and length (one slow roll), its middle level with the mast, braked to from `slow` before it. */
 const CORK = { y: 170, length: 480, slow: 3 * SPACING } as const
-/** The helix down round Harbour Island's south-west, from `z`, ending heading east along its south shore. */
-const HELIX = { z: 680, radius: 280, turns: 1.25, drop: 60, bank: 30 * DEG } as const
+/**
+ * The helix down round Harbour Island's south-west, from `z`, ending heading east along its south shore. Banked 20°: at 30°
+ * the camera's lean held the horizon past 40° all through it, straight after the corkscrew's roll (#2177).
+ */
+const HELIX = { z: 680, radius: 280, turns: 1.25, drop: 60, bank: 20 * DEG } as const
 /** How hard the corkscrew's and the finale's brakes slow the car (units/s²): twice the ride's gravity. */
 const BRAKE_ACCEL = 2 * RIDE_V2_DEFAULTS.gravity
 /** The finale's height, eased into along its straight before the first break. */
