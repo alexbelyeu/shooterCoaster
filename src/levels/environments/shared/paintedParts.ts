@@ -53,6 +53,9 @@ export function paintedAt(
   return g
 }
 
+/** `p` as a new three vector. */
+export const vec = (p: THREE.Vector3Like): THREE.Vector3 => new THREE.Vector3().copy(p)
+
 /** Local transform as a matrix (into `out`, or a new one), as three composes position / rotation / scale. */
 export function pose(
   position: [number, number, number],
@@ -98,7 +101,7 @@ export function placedParts(parts: [geo: THREE.BufferGeometry, position: Vec3, r
   return g
 }
 
-/** Disposes the parts. */
+/** Merges the parts (painted, or any whose attributes match) and disposes them. */
 export function mergePainted(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const g = mergeGeometries(parts)
   for (const p of parts) p.dispose()

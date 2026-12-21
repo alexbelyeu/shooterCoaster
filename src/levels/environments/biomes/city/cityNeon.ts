@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
-import { addGridUniforms, gridLitGlsl } from './gridLights'
+import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
 import type { NeonColor, NeonSign, Tower } from './cityLayout'
 import { sceneSeconds } from '@/testing/e2eState'
+import { patchShader } from '../../shared/patchShader'
 
 /** sRGB neon; the material scales them past the bloom threshold. */
 export const NEON_RGB: Record<NeonColor, number> = { magenta: 0xff2fb0, cyan: 0x2ee8ff, amber: 0xffa424 }
@@ -106,17 +107,13 @@ export function createNeonMaterial({ generator = false } = {}): THREE.MeshBasicM
   const material = new THREE.MeshBasicMaterial({ vertexColors: true })
   material.color.setScalar(NEON_GAIN)
   if (generator) material.defines = { CITY_GENERATOR: '' }
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uNeonTime = neonTime
-    addGridUniforms(shader)
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${neonVertexHead}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${neonVertexBody}`)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${neonFragmentHead}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= neonLevel(vNeon, uNeonTime) * vGridLit;')
-  }
-  material.customProgramCacheKey = () => (generator ? 'city-neon-generator' : 'city-neon')
+  patchShader(material, generator ? 'city-neon-generator' : 'city-neon', { uNeonTime: neonTime, ...GRID_UNIFORMS }, {
+    common: neonVertexHead,
+    begin_vertex: neonVertexBody,
+  }, {
+    common: neonFragmentHead,
+    color_fragment: 'diffuseColor.rgb *= neonLevel(vNeon, uNeonTime) * vGridLit;',
+  })
   return material
 }
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergePainted } from '@/levels/environments/shared/paintedParts'
 import type { BiomeTreeConfig, ColorRamp } from '@/levels/environments/shared/types'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { BIOME_TERRAIN_CONFIGS, type NoiseTerrainConfig } from '@/utils/terrainNoise'
@@ -33,9 +33,7 @@ function umbrellaCrown(): THREE.BufferGeometry {
     [0.1, -0.02, -0.6, 0.7],
     [-0.35, 0.08, -0.4, 0.6],
   ].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 0).scale(1, 0.45, 1).translate(x, y, z))
-  const crown = mergeGeometries(clumps)
-  clumps.forEach((g) => g.dispose())
-  return wrapNormals(crown.scale(0.75, 1, 0.75), 0.4)
+  return wrapNormals(mergePainted(clumps).scale(0.75, 1, 0.75), 0.4)
 }
 
 export const TREES: BiomeTreeConfig = {

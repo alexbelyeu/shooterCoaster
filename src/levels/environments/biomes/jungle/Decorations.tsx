@@ -4,7 +4,7 @@ import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { scatterNearTrack, settleOnGround, trackExtent } from '@/levels/environments/shared/trackScatter'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
-import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, pose, vec } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
 import { onTemple, ruinsByTheRide, STAIR_RUN, undergrowth, vineGates } from './jungleLayout'
@@ -63,7 +63,7 @@ function ruinWallsGeometry(groundFn: HeightFunction): THREE.BufferGeometry {
     if (!wall.id.startsWith('ruin')) continue
     const { origin: o, right: r, up: u, width, height } = wall
     const out = new THREE.Vector3(r.y * u.z - r.z * u.y, r.z * u.x - r.x * u.z, r.x * u.y - r.y * u.x)
-    basis.makeBasis(new THREE.Vector3(r.x, r.y, r.z), new THREE.Vector3(u.x, u.y, u.z), out).setPosition(o.x, o.y, o.z)
+    basis.makeBasis(vec(r), vec(u), out).setPosition(vec(o))
     const w = width / stacks
     for (let k = 0; k < stacks; k++) {
       let low = o.y

@@ -14,6 +14,7 @@ import type { DarkSectionSpec } from '@/types/level'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { buildIceCaveGeometry, iceCaveSpan } from './iceCaveGeometry'
 import { THAW, thawSlots, type ThawSlot } from './iceCaveThaw'
+import { patchShader } from '../../shared/patchShader'
 
 /** Faceted, vertex-coloured ice whose veins (`aEmissive`) glow as the ride goes dark (`DARKNESS`). Caller disposes. */
 function createIceCaveMaterial(clear: boolean): THREE.MeshStandardMaterial {
@@ -21,16 +22,13 @@ function createIceCaveMaterial(clear: boolean): THREE.MeshStandardMaterial {
   // The inner shell is see-through (#1382): the frozen snowmen show behind it, against the outer shell's backlit inside.
   // Drawn first of the see-through things (`renderOrder`), writing no depth, so nothing inside the cave sorts behind it.
   if (clear) Object.assign(material, { transparent: true, opacity: 0.6, depthWrite: false })
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uDarkness = DARKNESS
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aEmissive;\nvarying vec3 vVein;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvVein = aEmissive;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uDarkness;\nvarying vec3 vVein;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vVein * (0.15 + 1.6 * uDarkness);')
-  }
-  material.customProgramCacheKey = () => 'ice-cave'
+  patchShader(material, 'ice-cave', { uDarkness: DARKNESS }, {
+    common: 'attribute vec3 aEmissive;\nvarying vec3 vVein;',
+    begin_vertex: 'vVein = aEmissive;',
+  }, {
+    common: 'uniform float uDarkness;\nvarying vec3 vVein;',
+    emissivemap_fragment: 'totalEmissiveRadiance += vVein * (0.15 + 1.6 * uDarkness);',
+  })
   return material
 }
 
@@ -56,7 +54,7 @@ const _burst = new THREE.Vector3()
 /** The ice bursting off the wall's inner face where a snowman breaks out: the explosion pool's shards, snow and flash, and its crunch. */
 function burst(slot: ThawSlot) {
   const { from, facing, thickness } = slot
-  _burst.set(from.x + facing.x * thickness / 2, from.y + facing.y * thickness / 2, from.z + facing.z * thickness / 2)
+  _burst.copy(facing).multiplyScalar(thickness / 2).add(from)
   getExplosionPool()?.explode(_burst, ICE_BREAK_OUT_DEATH_STYLE)
   sfx().kill(1, ICE_BREAK_OUT_DEATH_STYLE.sound, placeSound(_burst))
 }
@@ -95,7 +93,7 @@ function Thaw({ table, slots }: { table: ArcTable; slots: readonly ThawSlot[] })
         continue
       }
       // The snowman's model centred on its slot, flattened into the ice.
-      _p.set(slot.from.x - slot.up.x * THAW.centre, slot.from.y - slot.up.y * THAW.centre, slot.from.z - slot.up.z * THAW.centre)
+      _p.copy(slot.up).multiplyScalar(-THAW.centre).add(slot.from)
       frozen.setMatrixAt(i, slotBasis(_m, slot).scale(_s.set(1.3, 1.3, 1.3 * THAW.flatten)).setPosition(_p))
     }
     frozen.instanceMatrix.needsUpdate = true

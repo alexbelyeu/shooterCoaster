@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { gameTime } from '@/core/gameClock'
 import { audioNow, isAudioReady } from '@/audio/AudioEngine'
 import { scrimPlayer } from '@/audio/musicEngine'
@@ -98,9 +97,7 @@ function minePoints(layout: MineLayout, warm: THREE.Color): THREE.BufferGeometry
 /** A ghost cart on the loop: the skeleton miner's cart, body and skull (#1339) in one piece, riding it for good. */
 function ghostCartGeometry(): THREE.BufferGeometry {
   const head = MINER_HEAD_GEO.clone().translate(MINER_NECK[0], MINER_NECK[1], MINER_NECK[2])
-  const g = mergeGeometries([MINER_CART_GEO, MINER_BODY_GEO, head])
-  head.dispose()
-  return g
+  return mergePainted([MINER_CART_GEO.clone(), MINER_BODY_GEO.clone(), head])
 }
 
 function piece(part: THREE.BufferGeometry, index: number): THREE.BufferGeometry {
@@ -122,16 +119,14 @@ function machinesGeometry(): THREE.BufferGeometry {
     g.rotateY(ORE_STAMP.yaw).translate(ORE_STAMP.x + ax * k, FLOOR_Y + 12, ORE_STAMP.z + az * k)
     parts.push(g)
   }
-  const merged = mergeGeometries(parts)
-  for (const g of [cart, head, ...parts]) g.dispose()
-  return merged
+  cart.dispose()
+  head.dispose()
+  return mergePainted(parts)
 }
 
 /** Static pieces sharing one material, baked at their matrices into one draw. */
 function baked(pieces: readonly (readonly [THREE.BufferGeometry, readonly THREE.Matrix4[]])[]): THREE.BufferGeometry {
-  const parts = pieces.flatMap(([g, matrices]) => matrices.map((m) => g.clone().applyMatrix4(m)))
-  const merged = mergeGeometries(parts)
-  for (const g of parts) g.dispose()
+  const merged = mergePainted(pieces.flatMap(([g, matrices]) => matrices.map((m) => g.clone().applyMatrix4(m))))
   for (const [g] of pieces) g.dispose()
   return merged
 }
@@ -204,7 +199,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     stampLifts(-1, STAMP_METER.beats, machineUniforms.uLift.value)
     const dot = buildDotTexture()
     return {
-      shell: mergeGeometries([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
+      shell: mergePainted([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
       shellMat: rockMaterial(),
       beam: unitBeam(),
       beamMat: timberMaterial(),

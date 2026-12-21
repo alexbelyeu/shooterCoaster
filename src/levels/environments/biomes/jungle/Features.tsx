@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { levelSeconds } from '@/core/gameClock'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import { buildRingedRock } from '@/levels/environments/shared/ringedRock'
@@ -49,10 +48,7 @@ function waterGeometry(): THREE.BufferGeometry {
     .rotateX(-Math.PI / 2)
     .rotateY(Math.atan2(-dz, dx))
     .translate((RAVINE.ax + RAVINE.bx) / 2, RAVINE.y + 3, (RAVINE.az + RAVINE.bz) / 2)
-  const water = mergeGeometries([pool, river])
-  pool.dispose()
-  river.dispose()
-  return water
+  return mergePainted([pool, river])
 }
 
 /** The cliff as rings over the pool's ground: buried at its foot, its lip overhanging so the fall drops clear. */

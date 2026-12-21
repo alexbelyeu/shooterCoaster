@@ -14,6 +14,11 @@ type V3 = [number, number, number]
 /** A site in each `every`-unit square of the floor, `near` off the rails and `clear` of any standing prop; `r` each kind's reach. */
 const SITE = { every: 70, near: 60, clear: 30, r: [22, 45, 34] } as const
 
+/** Adds a beam from `a` to `b` to `beams` (`iron` or `ore` in place of timber). */
+export function beam(beams: Beam[], a: V3, b: V3, thick: number, iron?: boolean, ore?: boolean): void {
+  beams.push({ a, b, thick, iron, ore })
+}
+
 /** `n` lumps of ore spilled on the floor round (x, z), `r0` to `r0 + dr` out (the carts' spilled ore shares it). */
 export function oreLumps(rng: () => number, x: number, z: number, r0: number, dr: number, n: number, beams: Beam[]): void {
   for (let k = 0; k < n; k++) {
@@ -24,7 +29,7 @@ export function oreLumps(rng: () => number, x: number, z: number, r0: number, dr
     const lz = z + Math.sin(a) * d
     const tilt = rng() * Math.PI
     const y = hallFloor(lx, lz)
-    beams.push({ a: [lx, y - size * 0.3, lz], b: [lx + Math.cos(tilt) * size, y + size * 0.4, lz + Math.sin(tilt) * size], thick: size, ore: true })
+    beam(beams, [lx, y - size * 0.3, lz], [lx + Math.cos(tilt) * size, y + size * 0.4, lz + Math.sin(tilt) * size], size, false, true)
   }
 }
 
@@ -46,7 +51,7 @@ export function floorDressing(t: ArcTable, beams: Beam[], feet: readonly V3[]): 
     taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > tr + r + 15)
   /** A timber (or rail) lying from (ax, az) to (bx, bz), `lift` over the floor at its first end and `lift2` at its second. */
   const lay = (ax: number, az: number, bx: number, bz: number, lift: number, lift2: number, thick: number, iron?: boolean) =>
-    beams.push({ a: [ax, hallFloor(ax, az) + lift, az], b: [bx, hallFloor(bx, bz) + lift2, bz], thick, iron })
+    beam(beams, [ax, hallFloor(ax, az) + lift, az], [bx, hallFloor(bx, bz) + lift2, bz], thick, iron)
 
   // Only on the rubble's swells (`rubble` 3+), which already keep off the drift's lane, the machines and the spire
   for (let gx = -HALL.halfWidth; gx < HALL.halfWidth; gx += SITE.every) {
@@ -70,7 +75,7 @@ export function floorDressing(t: ArcTable, beams: Beam[], feet: readonly V3[]): 
         // A timber prop left standing, leaning, and a beam fallen from it with one end up on the floor's rubble
         const tall = 30 + rng() * 18
         const lean = (rng() - 0.5) * 14
-        beams.push({ a: [x, hallFloor(x, z) - 2, z], b: [x + uz * lean, hallFloor(x, z) + tall, z - ux * lean], thick: 5 })
+        beam(beams, [x, hallFloor(x, z) - 2, z], [x + uz * lean, hallFloor(x, z) + tall, z - ux * lean], 5)
         lay(x + uz * 10, z - ux * 10, x + uz * 10 + ux * 30, z - ux * 10 + uz * 30, 2.5, 7, 5)
       }
     }

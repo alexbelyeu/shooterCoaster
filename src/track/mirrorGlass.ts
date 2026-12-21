@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 
 /**
  * The Hall of Mirrors' glass (#2102): no render target, a fake in the fragment shader. Facing glass down both walls shows
@@ -112,17 +113,13 @@ vec3 hallOfMirrors() {
 
 export function createMirrorGlassMaterial(hall: MirrorHall): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial()
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uHall = { value: new THREE.Vector4(hall.pitch, hall.gap, hall.frame, hall.ring) }
-    shader.uniforms.uPaint = { value: hall.paints.slice(0, 4) }
-    shader.uniforms.uStripe = { value: [...hall.stripes] }
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\n${VERTEX_MAIN}`)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${FRAGMENT_PARS}`)
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = hallOfMirrors();\n#include <color_fragment>')
-  }
-  material.customProgramCacheKey = () => 'mirror-glass'
+  patchShader(material, 'mirror-glass', { uHall: { value: new THREE.Vector4(hall.pitch, hall.gap, hall.frame, hall.ring) }, uPaint: { value: hall.paints.slice(0, 4) }, uStripe: { value: [...hall.stripes] } }, {
+    common: VERTEX_PARS,
+    project_vertex: VERTEX_MAIN,
+  }, {
+    common: FRAGMENT_PARS,
+    // Before `color_fragment`, whose panel colours tint it
+    map_fragment: 'diffuseColor.rgb = hallOfMirrors();',
+  })
   return material
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, paintedPolygon, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, paintedPolygon, pose, vec } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Prop, Shaft, VineGate } from './jungleLayout'
 import { CLIFF } from './config'
@@ -119,11 +119,7 @@ export function stairGeometry(run: number): THREE.BufferGeometry {
 
 /** A stair's placement: turned to the rails, its rise in y only. */
 export function stairMatrix(p: Prop): THREE.Matrix4 {
-  return new THREE.Matrix4().compose(
-    new THREE.Vector3(p.x, p.y, p.z),
-    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw),
-    new THREE.Vector3(1, p.scale, 1),
-  )
+  return pose([p.x, p.y, p.z], [0, p.yaw, 0], [1, p.scale, 1])
 }
 
 const _up = new THREE.Vector3(0, 1, 0)
@@ -157,26 +153,25 @@ function leaf(p: THREE.Vector3, size: number, yaw: number): THREE.BufferGeometry
   return paintedPolygon(
     [0, 0, 0, size * 0.35, -size * 0.5, 0.1, 0, -size, 0, 0, 0, 0, 0, -size, 0, -size * 0.35, -size * 0.5, -0.1],
     LEAF,
-  ).applyMatrix4(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromAxisAngle(_up, yaw), new THREE.Vector3(1, 1, 1)))
+  ).rotateY(yaw).translate(p.x, p.y, p.z)
 }
 
 /** Every gate's vines and strands, leaves along them, in world space: one geometry. */
 export function vinesGeometry(gates: readonly VineGate[]): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
-  const v = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z)
   let n = 0
   for (const gate of gates) {
     for (const rope of gate.ropes) {
       for (let k = 1; k < rope.length; k++) {
-        const a = v(rope[k - 1])
-        const b = v(rope[k])
+        const a = vec(rope[k - 1])
+        const b = vec(rope[k])
         parts.push(strand(a, b, 0.7, VINE))
         parts.push(leaf(a.lerp(b, 0.5), 3.2, n++ * 2.1))
       }
     }
     for (const [top, bottom] of gate.strands) {
-      const a = v(top)
-      const b = v(bottom)
+      const a = vec(top)
+      const b = vec(bottom)
       parts.push(strand(a, b, 0.4, VINE))
       parts.push(leaf(b, 2.6, n++ * 2.1), leaf(a.lerp(b, 0.5), 2.6, n++ * 2.1))
     }
@@ -200,7 +195,7 @@ export function raysGeometry(
   const position: number[] = []
   const color: number[] = []
   for (const s of shafts) {
-    const foot = new THREE.Vector3(s.x, s.y, s.z)
+    const foot = vec(s)
     const top = foot.clone().addScaledVector(axis, s.height)
     for (const side of sides) {
       for (const [x0, x1] of [[-1, 0], [0, 1]]) {
@@ -235,7 +230,7 @@ export function bridgePostsGeometry(): THREE.BufferGeometry {
 }
 
 /** A world matrix in a frame at `origin`, turned `yaw` about +y (its +z out from the cliff, +x across). */
-function frame(origin: THREE.Vector3, yaw: number): THREE.Matrix4 {
+function frame(origin: THREE.Vector3Like, yaw: number): THREE.Matrix4 {
   return pose([origin.x, origin.y, origin.z], [0, yaw, 0])
 }
 
@@ -250,7 +245,7 @@ export function sluiceGateFoot(): THREE.Vector3 {
  */
 export function sluiceStoneGeometry(): THREE.BufferGeometry {
   const gate = frame(sluiceGateFoot(), GATE.bearing)
-  const shrine = frame(new THREE.Vector3(SHRINE_FRAME.x, SHRINE_FRAME.y, SHRINE_FRAME.z), SHRINE.bearing)
+  const shrine = frame(SHRINE_FRAME, SHRINE.bearing)
   const at = (m: THREE.Matrix4, geo: THREE.BufferGeometry, color: string, p: [number, number, number]) => paintedAt(geo, color, m.clone().multiply(pose(p)))
   const { width, postHeight } = GATE
   const { halfWidth, height } = SHRINE

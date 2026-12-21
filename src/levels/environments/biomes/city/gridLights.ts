@@ -40,13 +40,6 @@ resetGrid()
 /** The power at (x, z) now. */
 export const liveLitAt = (x: number, z: number): number => litAt(LIVE_GRID, x, z)
 
-/** Adds the uniforms to a material's shader (`onBeforeCompile`). */
-export function addGridUniforms(shader: THREE.WebGLProgramParametersWithUniforms): void {
-  shader.uniforms.uGridDown = GRID_UNIFORMS.uGridDown
-  shader.uniforms.uGridUp = GRID_UNIFORMS.uGridUp
-  shader.uniforms.uGridDistricts = GRID_UNIFORMS.uGridDistricts
-}
-
 /** `gridLit(xz)`: 1 powered, 0 out, as `grid.ts` `litAt`. For the vertex shader's head. */
 export const gridLitGlsl = /* glsl */ `
 uniform vec4 uGridDown;

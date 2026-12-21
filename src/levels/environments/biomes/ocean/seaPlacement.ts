@@ -66,17 +66,13 @@ export interface BreachingRockOptions {
 
 /** Each rock is scaled so its top lands `topRange` above the water, whatever the depth. */
 export function placeBreachingRocks(groundFn: HeightFunction, opts: BreachingRockOptions): SeabedProp[] {
-  const { count, track, minDist, maxDist, maxRadius, footprint, height, topRange, spacing, rng } = opts
+  const { count, footprint, height, topRange, spacing, rng } = opts
   const candidates = scatterNearTrack({
+    ...opts,
     count: count * 4,
-    track,
     heightFn: groundFn,
-    minDist,
-    maxDist,
-    maxRadius,
     maxSlope: Math.PI / 3,
     bias: 1.4,
-    rng,
   })
   const out: SeabedProp[] = []
   for (const p of candidates) {
@@ -106,17 +102,13 @@ export interface ReefOptions {
 }
 
 export function placeReef(groundFn: HeightFunction, opts: ReefOptions): SeabedProp[] {
-  const { count, track, minDist, maxDist, maxRadius, maxGroundY, scaleRange, rng } = opts
+  const { count, maxGroundY, scaleRange, rng } = opts
   const candidates = scatterNearTrack({
+    ...opts,
     count: count * 2,
-    track,
     heightFn: groundFn,
-    minDist,
-    maxDist,
-    maxRadius,
     maxSlope: Math.PI / 5,
     bias: 1.2,
-    rng,
   })
   const out: SeabedProp[] = []
   for (const p of candidates) {

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergePainted, painted, vec } from '../../shared/paintedParts'
+import { patchShader } from '../../shared/patchShader'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { sfx } from '@/audio/sfx'
@@ -44,6 +45,9 @@ const SNAG_TRAUMA = 0.5
 const SNAG_TRAUMA_MS = 350
 const SNAG_AHEAD = 3 * RIDE_EYE
 const CUT_BONUS = { points: CREEPER_CUT.score, label: CREEPER_CUT.label }
+const _at = new THREE.Vector3()
+const _ahead = new THREE.Vector3()
+const _matrix = new THREE.Matrix4()
 const targetId = (i: number) => `creeper-${i}`
 
 /** A creeper's phase: not yet grown, growing across the rails (its knot shootable once it shows), cut, or torn through. */
@@ -54,21 +58,12 @@ const TORN = 3
 
 /** One vine segment (+y, length 1 centred on its origin) with a leaf off its side, painted by vertex colour. */
 function segmentGeometry(): THREE.BufferGeometry {
-  const stem = new THREE.CylinderGeometry(VINE_RADIUS, VINE_RADIUS, 1, 5, 1, true).toNonIndexed()
   // A pointed leaf, not a card (#2014)
-  const leaf = new THREE.CircleGeometry(0.5, 4).toNonIndexed().scale(LEAF.width, LEAF.length, 1).rotateZ(-0.9).translate(LEAF.length * 0.4, 0.2, 0)
-  for (const [g, c] of [[stem, VINE_BROWN], [leaf, LEAF_GREEN]] as const) {
-    const n = g.attributes.position.count
-    const colors = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-    g.deleteAttribute('uv')
-  }
-  const merged = mergeGeometries([stem, leaf])
-  stem.dispose()
-  leaf.dispose()
-  if (!merged) throw new Error('creeper segment merge failed')
-  return merged
+  const leaf = new THREE.CircleGeometry(0.5, 4).scale(LEAF.width, LEAF.length, 1).rotateZ(-0.9).translate(LEAF.length * 0.4, 0.2, 0)
+  return mergePainted([
+    painted(new THREE.CylinderGeometry(VINE_RADIUS, VINE_RADIUS, 1, 5, 1, true), VINE_BROWN),
+    painted(leaf, LEAF_GREEN),
+  ])
 }
 
 const VINE_PARS = /* glsl */ `
@@ -93,21 +88,19 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
   const count = creepers.length
   const vines = useRef<THREE.InstancedMesh>(null)
   const knots = useRef<THREE.InstancedMesh>(null)
-  const state = useMemo(
-    () => ({ phase: new Uint8Array(count), age: new Float32Array(count), gone: new Float32Array(count), hittable: new Uint8Array(count), was: 0 }),
+  const lastT = useRef(0)
+  const [phase, age, gone, hittable] = useMemo(
+    () => [new Uint8Array(count), new Float32Array(count), new Float32Array(count), new Uint8Array(count)],
     [count],
   )
 
   const assets = useMemo(() => {
     const uCreeper = { value: creepers.map(() => new THREE.Vector2()) }
     const vineMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })
-    vineMaterial.onBeforeCompile = (shader) => {
-      shader.uniforms.uCreeper = uCreeper
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${VINE_PARS}`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VINE_GROW}`)
-    }
-    vineMaterial.customProgramCacheKey = () => 'sc-creeper-vine'
+    patchShader(vineMaterial, 'sc-creeper-vine', { uCreeper }, {
+      common: VINE_PARS,
+      begin_vertex: VINE_GROW,
+    })
     const segment = segmentGeometry()
     const vine = new Float32Array(count * SEGMENTS * 2)
     const matrices: THREE.Matrix4[] = []
@@ -137,12 +130,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
       vineMaterial,
       knot: new THREE.IcosahedronGeometry(OVERGROWTH.knotRadius * RIDE_EYE, 1),
       knotMaterial: new THREE.MeshStandardMaterial({ color: '#e8662a', emissive: '#ff7a2a', emissiveIntensity: 0.35, roughness: 0.6, flatShading: true }),
-      positions: creepers.map((c) => new THREE.Vector3(c.x, c.y, c.z)),
-      at: new THREE.Vector3(),
-      ahead: new THREE.Vector3(),
-      matrix: new THREE.Matrix4(),
-      scale: new THREE.Vector3(),
-      noTurn: new THREE.Quaternion(),
+      positions: creepers.map((c) => vec(c)),
     }
   }, [creepers, count, groundFn])
 
@@ -165,9 +153,9 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
 
   const knotTargets = useMemo(() => {
     const cut = (i: number) => {
-      if (state.phase[i] !== GROWING) return
-      state.phase[i] = CUT
-      state.gone[i] = 0
+      if (phase[i] !== GROWING) return
+      phase[i] = CUT
+      gone[i] = 0
       unregisterCollisionTarget(targetId(i))
       emitBonus(assets.positions[i], CUT_BONUS, { sound: CREEPER_CUT_DEATH_STYLE.sound })
       getExplosionPool()?.explode(assets.positions[i], CREEPER_CUT_DEATH_STYLE)
@@ -180,73 +168,73 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
       radiusSq: (OVERGROWTH.hitRadius * RIDE_EYE) ** 2,
       onHit: () => cut(i),
     }))
-  }, [assets, creepers, state])
+  }, [assets, creepers, gone, phase])
 
   useEffect(() => {
-    state.phase.fill(WAITING)
-    state.hittable.fill(0)
-    state.was = 0
+    phase.fill(WAITING)
+    hittable.fill(0)
+    lastT.current = 0
     resetRideDrag()
     return () => {
       for (const target of knotTargets) unregisterCollisionTarget(target.id)
     }
-  }, [knotTargets, runId, state])
+  }, [hittable, knotTargets, phase, runId])
 
   useFrame(({ camera }, delta) => {
     const { phase: gamePhase, timeScale } = useGameStore.getState()
     const dt = gamePhase === 'playing' ? feedbackSeconds(delta) * timeScale : 0
     const t = rideProgress()
-    const was = state.was
-    state.was = t
+    const was = lastT.current
+    lastT.current = t
     let any = false
     for (let i = 0; i < count; i++) {
       const c: Creeper = creepers[i]
       const crossing = creeperCrossing(c, was, t)
-      if (crossing === 'grow' && state.phase[i] === WAITING) {
-        state.phase[i] = GROWING
-        state.age[i] = 0
+      if (crossing === 'grow' && phase[i] === WAITING) {
+        phase[i] = GROWING
+        age[i] = 0
         recordE2EOvergrowth('grown')
-      } else if (crossing === 'reach' && state.phase[i] === GROWING) {
-        state.phase[i] = TORN
-        state.gone[i] = 0
+      } else if (crossing === 'reach' && phase[i] === GROWING) {
+        phase[i] = TORN
+        gone[i] = 0
         unregisterCollisionTarget(targetId(i))
         snagRide(SNAG_DRAG)
-        camera.getWorldDirection(assets.ahead)
-        assets.at.copy(camera.position).addScaledVector(assets.ahead, SNAG_AHEAD)
-        getExplosionPool()?.explode(assets.at, CREEPER_SNAG_DEATH_STYLE)
+        camera.getWorldDirection(_ahead)
+        _at.copy(camera.position).addScaledVector(_ahead, SNAG_AHEAD)
+        getExplosionPool()?.explode(_at, CREEPER_SNAG_DEATH_STYLE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, SNAG_TRAUMA, SNAG_TRAUMA_MS)
         sfx().kill(1, 'flutter', null)
         recordE2EOvergrowth('snagged')
       }
 
-      const p = state.phase[i]
+      const p = phase[i]
       let growth = 0
       let gap = 0
       if (p !== WAITING) {
-        const shown = knotScale(creeperGrowth(state.age[i])) > 0
-        state.age[i] += dt
-        growth = creeperGrowth(state.age[i])
+        const shown = knotScale(creeperGrowth(age[i])) > 0
+        age[i] += dt
+        growth = creeperGrowth(age[i])
         if (p === GROWING && !shown && knotScale(growth) > 0) {
           registerCollisionTarget(knotTargets[i])
-          state.hittable[i] = 1
+          hittable[i] = 1
         }
         const k = assets.positions[i]
-        if (p === GROWING && state.hittable[i] && !knotTakesHits(k.x - camera.position.x, k.y - camera.position.y, k.z - camera.position.z, RIDE_EYE)) {
+        if (p === GROWING && hittable[i] && !knotTakesHits(k.x - camera.position.x, k.y - camera.position.y, k.z - camera.position.z, RIDE_EYE)) {
           unregisterCollisionTarget(targetId(i))
-          state.hittable[i] = 0
+          hittable[i] = 0
         }
         if (p === CUT || p === TORN) {
-          state.gone[i] += dt
-          gap = creeperGap(state.gone[i], p === TORN)
+          gone[i] += dt
+          gap = creeperGap(gone[i], p === TORN)
         }
         if (gap < 1) any = true
       }
       assets.uCreeper.value[i].set(growth, gap * 1.1)
       const knot = knots.current
       if (knot) {
-        const pulse = 1 + 0.08 * Math.sin(state.age[i] * 7)
-        assets.scale.setScalar(Math.max(knotScale(growth) * (1 - gap) * pulse, 1e-4))
-        knot.setMatrixAt(i, assets.matrix.compose(assets.positions[i], assets.noTurn, assets.scale))
+        const pulse = 1 + 0.08 * Math.sin(age[i] * 7)
+        const size = Math.max(knotScale(growth) * (1 - gap) * pulse, 1e-4)
+        knot.setMatrixAt(i, _matrix.makeScale(size, size, size).setPosition(assets.positions[i]))
       }
     }
     if (knots.current) {

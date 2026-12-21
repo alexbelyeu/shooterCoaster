@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { FLAGS, flagPose, type FlagPose } from './gustTells'
+import { patchShader } from '../../shared/patchShader'
 
 // The harbour's windsocks and pennants swing in its own draw (#1468): their cloth is merged into the harbour mesh at
 // rest (`skyGeometry.ts` `flagCloth`, each vertex tagged `aFlag`: hoist + flag number), and the vertex shader turns each
@@ -38,14 +39,11 @@ export function createFlagSwing(): FlagSwing {
 
 /** Patches `material` (the harbour's) to swing the flags by `swing`; returns it. */
 export function withFlagSwing<T extends THREE.Material>(material: T, swing: FlagSwing): T {
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uFlagPose = swing.uniform
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${SWING_PARS}`)
-      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${SWING_NORMAL}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWING_VERTEX}`)
-  }
-  material.customProgramCacheKey = () => 'sc-flag-swing'
+  patchShader(material, 'sc-flag-swing', { uFlagPose: swing.uniform }, {
+    common: SWING_PARS,
+    beginnormal_vertex: SWING_NORMAL,
+    begin_vertex: SWING_VERTEX,
+  })
   return material
 }
 

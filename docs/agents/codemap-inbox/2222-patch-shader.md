@@ -1,0 +1,4 @@
+- `src/levels/environments/shared/patchShader.ts`: `patchShader(material, key, uniforms, vertex, fragment)` adds GLSL after three's named shader chunks and sets the program key. World, track and enemy materials that extend one of three's built-in shaders use it; one that chains an earlier `onBeforeCompile` (`withLeafShade`, `withTreeWind`, the rim's patches) still writes its own (#2222).
+- `src/levels/environments/shared/paintedParts.ts`: `vec(p)` is a plain `{ x, y, z }` as a three vector, and `mergePainted` also merges unpainted parts whose attributes match (#2222).
+- `src/levels/environments/biomes/mine/mineFloor.ts`: `beam` adds one beam to a layout's list, for the floor and `mineLayout.ts` (#2222).
+- `src/entities/bosses/GoldenBlimp.tsx`, `TowCarrier.tsx`: a flight's state is closure locals in one `useMemo` (#2222).
