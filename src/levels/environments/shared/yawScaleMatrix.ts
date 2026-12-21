@@ -21,10 +21,5 @@ export function yawScaleMatrix(pos: { x: number; y: number; z: number }, yaw: nu
   )
 }
 
-/** A part at (x, y, z), turned by `rotation` and scaled per axis. */
-export function eulerScaleMatrix(x: number, y: number, z: number, rotation: THREE.Euler, sx: number, sy: number, sz: number): THREE.Matrix4 {
-  return new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(rotation), _s.set(sx, sy, sz))
-}
-
-/** Lying flat on the ground, face up, turned `yaw` about the vertical. */
-export const flatOnGround = (yaw: number) => new THREE.Euler(-Math.PI / 2, 0, yaw)
+/** Rotation for `pose`: lying flat on the ground, face up, turned `yaw` about the vertical. */
+export const flatOnGround = (yaw: number): [number, number, number] => [-Math.PI / 2, 0, yaw]

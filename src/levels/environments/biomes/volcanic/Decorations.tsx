@@ -6,7 +6,8 @@ import { scatterPositions } from '../../shared/scatter'
 import { roundCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
-import { eulerScaleMatrix, flatOnGround } from '../../shared/yawScaleMatrix'
+import { pose } from '../../shared/paintedParts'
+import { flatOnGround } from '../../shared/yawScaleMatrix'
 
 /** Base radii (scale 1) the geometry and its contact shadow both read. */
 const SHARD_BASE_RADIUS = 2
@@ -33,10 +34,10 @@ export default function VolcanicDecorations({ heightFn }: BiomeDecorationsProps)
     const rng = createRng(2514)
     return scatterPositions(createRng(2510), 150, 100, 5000, heightFn).map((p) => {
       const h = 8 + rng() * 17
-      const tilt = new THREE.Euler(rng() * 0.3, rng() * Math.PI * 2, rng() * 0.3)
+      const tilt: [number, number, number] = [rng() * 0.3, rng() * Math.PI * 2, rng() * 0.3]
       const sx = 1 + rng()
       const sz = 1 + rng()
-      return { p, sx, sz, matrix: eulerScaleMatrix(p.x, p.y + h * 0.4, p.z, tilt, sx, h / 15, sz) }
+      return { p, sx, sz, matrix: pose([p.x, p.y + h * 0.4, p.z], tilt, [sx, h / 15, sz]) }
     })
   }, [heightFn])
 
@@ -44,7 +45,7 @@ export default function VolcanicDecorations({ heightFn }: BiomeDecorationsProps)
     const rng = createRng(2515)
     return scatterPositions(createRng(2511), 30, 200, 4000, heightFn, Math.PI / 6).map((p) => {
       const s = 8 + rng() * 12
-      return eulerScaleMatrix(p.x, p.y + 5, p.z, flatOnGround(rng() * Math.PI * 2), s, s * (0.6 + rng() * 0.4), 1)
+      return pose([p.x, p.y + 5, p.z], flatOnGround(rng() * Math.PI * 2), [s, s * (0.6 + rng() * 0.4), 1])
     })
   }, [heightFn])
 
@@ -52,7 +53,7 @@ export default function VolcanicDecorations({ heightFn }: BiomeDecorationsProps)
     const rng = createRng(2516)
     return scatterPositions(createRng(2512), 80, 50, 4500, heightFn).map((p) => {
       const s = 3 + rng() * 5
-      return eulerScaleMatrix(p.x, p.y + 3, p.z, flatOnGround(rng() * Math.PI * 2), s, s, 1)
+      return pose([p.x, p.y + 3, p.z], flatOnGround(rng() * Math.PI * 2), [s, s, 1])
     })
   }, [heightFn])
 
@@ -62,8 +63,8 @@ export default function VolcanicDecorations({ heightFn }: BiomeDecorationsProps)
       const sx = 0.5 + rng() * 1.5
       const sy = 0.5 + rng() * 1.5
       const sz = 0.5 + rng() * 1.5
-      const tilt = new THREE.Euler(rng() * 0.5, rng() * Math.PI * 2, rng() * 0.5)
-      return { p, sx, sz, matrix: eulerScaleMatrix(p.x, p.y + sy * 3, p.z, tilt, sx, sy, sz) }
+      const tilt: [number, number, number] = [rng() * 0.5, rng() * Math.PI * 2, rng() * 0.5]
+      return { p, sx, sz, matrix: pose([p.x, p.y + sy * 3, p.z], tilt, [sx, sy, sz]) }
     })
   }, [heightFn])
 
