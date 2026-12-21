@@ -1,11 +1,11 @@
 /**
  * The gym's sport walls as climbable `WallSurface`s (#518, pure): Alaska, the Lagoon, the Shield and the Starr, where its
  * climbers (bystanders) go up. A surface is flat, so an overhanging profile gets the plane from its foot to its top,
- * stood off the foot far enough that no panel of the real profile comes through it. Plus two perches, where only the
- * lanternflies land: the roof over Alaska's top (#948) and the roof of the Training Area's cave (#1187).
+ * stood off the foot far enough that no panel of the real profile comes through it. Plus perches, where only the
+ * lanternflies land: the roof over Alaska's top (#948) and the Training Area cave's boulder walls (#2141).
  */
 import type { WallSurface } from '@/types/level'
-import { HALL, PIECES, SLAB_THICKNESS, STAR, piece, pieceAxes, pieceToBlockout, toWorld, type BlockoutPiece, type Panel } from './blockout'
+import { HALL, PIECES, STAR, pieceAxes, pieceToBlockout, toWorld, type BlockoutPiece, type Panel } from './blockout'
 import { GYM_SCALE } from './scale'
 
 type SportWall = Extract<BlockoutPiece, { kind: 'sport' | 'boulder' }>
@@ -47,9 +47,9 @@ function surface(p: SportWall, from: number, to: number, suffix = ''): WallSurfa
   }
 }
 
-function sportWall(id: string): SportWall {
+function sportWall(id: string, kind: SportWall['kind'] = 'sport'): SportWall {
   const p = PIECES.find((q) => q.id === id)
-  if (p?.kind !== 'sport') throw new Error(`blockout has no sport wall "${id}"`)
+  if (p?.kind !== kind) throw new Error(`blockout has no ${kind} wall "${id}"`)
   return p
 }
 
@@ -79,25 +79,9 @@ function roofPerch(): WallSurface {
   }
 }
 
-/** The Training Area's cave roof (#1187): the car rides under it into the cave (~15.5–17 s), where no wall is in frame. */
-const CAVE_ROOF = piece('floor', 'ewsmmqw')
-/** Metres of the cave's roof from its back wall that take a swarm: the front, by the hall, is behind the car once it turns. */
-const CAVE_PERCH_DEPTH = 8
-
-/** The cave roof's underside over its back `CAVE_PERCH_DEPTH`, facing down, where a swarm group lands instead. */
-function caveRoofPerch(): WallSurface {
-  const { x, z, w, d: roofDepth, base } = CAVE_ROOF
-  const d = Math.min(roofDepth, CAVE_PERCH_DEPTH)
-  return {
-    id: 'roof-cave',
-    origin: toWorld({ x: x - w / 2, y: base - SLAB_THICKNESS, z: z - roofDepth / 2 }),
-    right: { x: 1, y: 0, z: 0 },
-    up: { x: 0, y: 0, z: 1 },
-    width: w * GYM_SCALE,
-    height: d * GYM_SCALE,
-    perch: true,
-  }
-}
+/** The Training Area cave's boulder walls a swarm takes (#2141): its back wall the car rides in at (~16 s), and the north
+ * one it turns along (~18 s), both face-on where the cave's roof (#1187's perch) was edge-on. */
+const CAVE_WALLS = ['b-training', 'b-training-n']
 
 export const GYM_WALLS: readonly WallSurface[] = [
   ...CLIMBED.flatMap((id) => {
@@ -108,5 +92,8 @@ export const GYM_WALLS: readonly WallSurface[] = [
     return [surface(p, -half, star - STAR_CLEAR, '-left'), surface(p, star + STAR_CLEAR, half, '-right')]
   }),
   roofPerch(),
-  caveRoofPerch(),
+  ...CAVE_WALLS.map((id) => {
+    const p = sportWall(id, 'boulder')
+    return { ...surface(p, -p.length / 2, p.length / 2), perch: true }
+  }),
 ]

@@ -14,8 +14,10 @@ export const ROC = {
   /**
    * Its anchor ahead of the rider on the rider's heading, `above` the point the camera looks at that far ahead (the
    * Helicopter's rule, #966), never lower than `minClearance` over the floor under it (the cloud sea, or the harbour's turf).
+   * Far enough that its whole silhouette, wing tips, cupola and crane claws, stands in the view with sky round it (#2081):
+   * at 640 one sail panel filled the frame.
    */
-  ahead: 640,
+  ahead: 800,
   above: 90,
   minClearance: 160,
   maxLookSlope: 0.4,
@@ -47,7 +49,7 @@ export const BEAT_SWING = 0.75
  * Its dive at the car, every `period` s from `first`: the tell (a lightning flash and arcs crackling between its outer cells)
  * for `tellS`, the dive in to `near` ahead and `drop` lower over `diveS`, then the climb back over `climbS`.
  */
-export const ROC_DIVE = { first: 5.5, period: 8, tellS: 0.9, diveS: 1.1, climbS: 1.7, near: 300, drop: 110 } as const
+export const ROC_DIVE = { first: 5.5, period: 8, tellS: 0.9, diveS: 1.1, climbS: 1.7, near: 680, drop: 110 } as const
 
 /** Its ball lightning, from its core while its sails hold steady, passing the camera `side` to one side (alternating) and `drop` below. */
 export const ROC_THROW = { every: 2.4, flightS: 2.2, side: 90, drop: 20, wobble: 26, overshoot: 0.12, pool: 6 } as const

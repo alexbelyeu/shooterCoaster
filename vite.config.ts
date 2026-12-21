@@ -6,6 +6,7 @@ import { createHash } from 'crypto'
 import { build as esbuild } from 'esbuild'
 import { minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
+import { tagThrows } from './scripts/errorTags.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
 /**
@@ -68,6 +69,23 @@ function stripScrimNotesPlugin(): Plugin {
 }
 
 /**
+ * Builds throw `Error('<file>:<line>')` (the file's name without its extension) in place of the game's literal error
+ * messages (scripts/errorTags.mjs, #2149). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
+ */
+function tagThrowsPlugin(): Plugin {
+  const src = path.resolve(__dirname, 'src') + '/'
+  return {
+    name: 'tag-throws',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.startsWith(src) || /^(testing|dev)\//.test(id.slice(src.length)) || !/\.tsx?$/.test(id) || !code.includes('throw new Error(')) return null
+      return { code: tagThrows(code, path.basename(id).replace(/\.tsx?$/, '')), map: null }
+    },
+  }
+}
+
+/**
  * r3f's `Canvas` runs `extend(THREE)`, which keeps every three.js export in the bundle. Builds register only the classes
  * the game's JSX builds instead (`src/canvas/threeCatalogue.ts`, #1189). Fails the build if r3f no longer has that line.
  */
@@ -125,7 +143,7 @@ export default defineConfig(({ mode }) => {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
   return {
     base: portal ? './' : '/',
-    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), stripScrimNotesPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
+    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), stripScrimNotesPlugin(), tagThrowsPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
     define: {
       // Vercel sets VERCEL=1 during its builds; gates Web Analytics (src/app/analyticsGate.ts). Portal builds never send it.
       __BUILT_ON_VERCEL__: JSON.stringify(process.env.VERCEL === '1' && !portal),

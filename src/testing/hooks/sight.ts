@@ -5,7 +5,7 @@ import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import { windNow } from '@/combat/crosswind.hot'
 import { currentPhase } from '@/entities/bosses/bossModel'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
-import { ENEMY_SILHOUETTE, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
+import { ENEMY_SILHOUETTE, REFERENCE_FOV_DEG, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enemies/enemyReadability'
 import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { callIndexAt } from '@/levels/barkerCall'
@@ -49,6 +49,8 @@ export interface E2ESight extends SightCounts {
   bossAboard: number | null
   /** The shootable enemies by type (#928: how long a wave's own enemies last). */
   byType: Record<string, number>
+  /** Each shootable enemy's `ENEMY_SILHOUETTE` on screen in CSS px, by type, smallest first (#2141: how well a wave reads, not just whether). */
+  pxByType: Record<string, number[]>
   /** The most shootable enemies inside one aim-assist circle (#1058, `bunching`). */
   bunch: number
   /** The active boss's phase and each weak point of it left standing, with why it is or isn't shootable (#1273); null with no boss in play. */
@@ -78,7 +80,7 @@ export interface E2EBossSight {
   parts: { id: string; hp: number; verdict: BossPartVerdict }[]
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, byType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0, stone: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, byType: {}, pxByType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0, stone: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -132,12 +134,17 @@ export function readSight(): E2ESight {
   const counts = countSight(targets, cam, occluders)
   const bossFramed = e2eBoss.stage === 'active' && counts.ids.some((id) => isBossId(id))
   const byType: Record<string, number> = {}
-  for (const id of counts.ids) {
-    const type = enemyRegistry.get(id)?.type
-    if (type) byType[type] = (byType[type] ?? 0) + 1
+  const pxByType: Record<string, number[]> = {}
+  const fov = cam instanceof THREE.PerspectiveCamera ? cam.fov : REFERENCE_FOV_DEG
+  for (const t of targets) {
+    const type = counts.ids.includes(t.id) ? enemyRegistry.get(t.id)?.type : undefined
+    if (!type) continue
+    byType[type] = (byType[type] ?? 0) + 1
+    ;(pxByType[type] ??= []).push(Math.round(projectedPx(t.size, t.position.distanceTo(cam.position), window.innerHeight, fov)))
   }
+  for (const px of Object.values(pxByType)) px.sort((a, b) => a - b)
   return {
-    ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, bossAboard: e2eBoss.aboard, byType, bunch: bunching(targets, counts.ids, cam),
+    ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, bossAboard: e2eBoss.aboard, byType, pxByType, bunch: bunching(targets, counts.ids, cam),
     boss: bossSight(targets, cam, occluders),
     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
     barker: barkerSight(counts.ids),

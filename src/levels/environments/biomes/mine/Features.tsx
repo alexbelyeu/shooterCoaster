@@ -26,16 +26,13 @@ import { scores } from './scores'
 import {
   beamMatrix,
   cartGeometry,
-  cobwebTexels,
   crystalMatrix,
   lanternGeometry,
   unitBeam,
   unitCrystal,
-  unitWeb,
-  webMatrix,
   wheelGeometry,
 } from './mineGeometry'
-import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial } from './mineMaterials'
+import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial } from './mineMaterials'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
@@ -49,8 +46,6 @@ const MIRRORED_GLOW = 0.4
 const DRIP = { size: 0.07, color: new THREE.Color(0.55, 0.75, 0.85), cycle: 1.6, cycleSpread: 2.2 } as const
 /** Spilled ore: dark rock, a copper glint now and then. */
 const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
-/** The cobwebs: dusty grey, half see-through. */
-const WEB = { color: 0xa8a4b4, opacity: 0.6, texels: 64 } as const
 /** The stamp's beat when no score plays: level 10's own bar, from its score. */
 const STAMP_METER = scoreMeter(scores.level10)
 const STAMP_HEARD = 1600
@@ -146,22 +141,13 @@ function stampHeadGeometry(): THREE.BufferGeometry {
   ])
 }
 
-function cobwebTexture(): THREE.DataTexture {
-  const texture = new THREE.DataTexture(cobwebTexels(WEB.texels), WEB.texels, WEB.texels)
-  texture.generateMipmaps = true
-  texture.minFilter = THREE.LinearMipmapLinearFilter
-  texture.magFilter = THREE.LinearFilter
-  texture.needsUpdate = true
-  return texture
-}
-
 /**
  * The Haunted Mine's cave (#1184, #1340): the rock shell lit by what is in it, with the great geode round the spire's
  * foot; the timber (sets, trestle, headframe and its chains, cart spurs, side rail, spilled ore: one instanced draw); the lanterns;
  * the crystal clusters (unlit, glowing in their own colours: the cavern's cold light) and their mirror in the lake; the
- * lake's misty surface; the sets' cobwebs; one draw of points (the lanterns' glow and its mirror, the drips); the ore
+ * lake's misty surface; one draw of points (the lanterns' glow and its mirror, the drips); the ore
  * carts, the headframe's wheel and its pulleys (one painted draw); the Ghost Shift's ghost carts and stamp heads, moved in
- * their shader (`machinesMaterial`, `ghostShift.hot.ts`). Nine draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
+ * their shader (`machinesMaterial`, `ghostShift.hot.ts`). Eight draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
  * On level 10 the geode's crystal sings (the `singingGeode` mechanic, #1413) and lights the crystals through their material's `GEODE_GLOW`.
  */
 export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
@@ -212,10 +198,9 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     cartPlaces(0, machineUniforms.uCart.value)
     stampLifts(-1, STAMP_METER.beats, machineUniforms.uLift.value)
     const dot = buildDotTexture()
-    const web = cobwebTexture()
     return {
       shell: mergeGeometries([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
-      shellMat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }),
+      shellMat: rockMaterial(),
       beam: unitBeam(),
       beamMat: new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }),
       beamMatrices: layout.beams.map(beamMatrix),
@@ -231,17 +216,6 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       lanternMatrices: [...layout.lanterns, ...layout.shift.map((l) => l.at)].map(([x, y, z]) => new THREE.Matrix4().makeTranslation(x, y, z)),
       lake: new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(LAKE.rx, 1, LAKE.rz).translate(LAKE.x, LAKE_SURFACE.y, LAKE.z),
       lakeMat: lakeSurfaceMaterial(uTime),
-      webs: unitWeb(),
-      web,
-      webMat: new THREE.MeshBasicMaterial({
-        map: web,
-        color: WEB.color,
-        transparent: true,
-        opacity: WEB.opacity,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-      webMatrices: layout.webs.map(webMatrix),
       points: minePoints(layout, warm),
       dot,
       pointsMat: minePointsMaterial(dot, GLOW_SIZE, uTime, uShift),
@@ -302,7 +276,6 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       <StaticInstances matrices={assets.crystalMatrices} colors={assets.crystalColors} geometry={assets.crystal} material={assets.crystalMat} />
       <StaticInstances matrices={assets.lanternMatrices} geometry={assets.lantern} material={assets.lanternMat} />
       <mesh geometry={assets.lake} material={assets.lakeMat} />
-      <StaticInstances matrices={assets.webMatrices} geometry={assets.webs} material={assets.webMat} />
       {/* Drawn after the lake's surface, which the mirrored glow lies under */}
       <points geometry={assets.points} material={assets.pointsMat} renderOrder={1} />
       <mesh geometry={assets.props} material={assets.paintMat} />

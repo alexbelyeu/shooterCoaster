@@ -176,9 +176,14 @@ export function climbableWalls(walls: readonly WallSurface[]): readonly WallSurf
   return walls.filter((w) => !w.perch)
 }
 
+/** Throws unless the ride has walls: the one check every wall wave makes, so its message ships once. */
+export function needWalls<T>(walls: readonly T[]): readonly T[] {
+  if (walls.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
+  return walls
+}
+
 export function wallSlots(count: number, walls: readonly WallSurface[], rng: Rng): WallSlot[] {
-  const climbable = climbableWalls(walls)
-  if (climbable.length === 0) throw new Error("wall enemies need the ride's walls (LevelRide.walls)")
+  const climbable = needWalls(climbableWalls(walls))
   return Array.from({ length: count }, () => {
     const wall = climbable[Math.floor(rng() * climbable.length)]
     const margin = Math.min(CLIMB.margin, wall.width / 2)

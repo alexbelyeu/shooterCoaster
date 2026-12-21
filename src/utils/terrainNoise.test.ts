@@ -114,11 +114,11 @@ describe('createHeightFunction', () => {
     const { curve, samples } = trackSamplesFor(level)
     const h = biomeHeightFunction(level.biome, samples)
     // Level 9 dives through its cloud sea's top, the floor there, in the whiteout (#1175): no ground to clear
-    const inCloud = (u: number) => level.track.darkSections?.some((d) => d.look === 'cloud' && u >= d.from && u <= d.to) ?? false
+    const inStorm = (u: number) => level.track.darkSections?.some((d) => d.look === 'storm' && u >= d.from && u <= d.to) ?? false
 
     it(`keeps terrain at least TRACK_CLEARANCE (${TRACK_CLEARANCE}) below every track sample`, () => {
       samples.forEach((s, i) => {
-        if (!inCloud(i / samples.length)) expect(h(s.x, s.z)).toBeLessThanOrEqual(s.y - TRACK_CLEARANCE + 1e-9)
+        if (!inStorm(i / samples.length)) expect(h(s.x, s.z)).toBeLessThanOrEqual(s.y - TRACK_CLEARANCE + 1e-9)
       })
     })
 
@@ -127,7 +127,7 @@ describe('createHeightFunction', () => {
       const n = samples.length
       for (let i = 0; i < n; i++) {
         const p = curve.getPointAt((i + 0.5) / n)
-        if (!inCloud((i + 0.5) / n)) expect(h(p.x, p.z)).toBeLessThan(p.y)
+        if (!inStorm((i + 0.5) / n)) expect(h(p.x, p.z)).toBeLessThan(p.y)
       }
     })
   })

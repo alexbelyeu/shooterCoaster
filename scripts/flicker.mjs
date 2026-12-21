@@ -1,9 +1,8 @@
-import zlib from 'node:zlib'
-
 /**
  * Flicker spikes (#925, `rideReview.mjs`): a screen region whose brightness jumps for one step and comes straight back.
  * The camera moves smoothly, so a region that does that is a light popping on and off, z-fighting or a sprite blinking
  * (the gym's Training Area ceiling, Alex's playtest of 23 Nov), not the ride.
+ * The pacing gate and the ride review count it one way, `sceneFlicker` (#2079).
  */
 
 /** Regions across and down the screen. */
@@ -11,6 +10,11 @@ export const FLICKER_GRID = { cols: 8, rows: 6 }
 /** Luma (0-255) a region must jump to count, and how near its step-before value it must come back. */
 export const FLICKER_JUMP = 18
 export const FLICKER_RETURN = 6
+
+/** The scene canvas (no HUD) drawn down to this, enough to see a region of the grid light up. */
+export const FLICKER_PROBE = { width: 96, height: 54 }
+/** Level seconds between counted probes: the pacing step's settled step, which every `flickerSpikesMax` was set on. */
+export const FLICKER_STEP_S = 0.5
 
 const ROW_NAMES = ['top', 'upper', 'high-mid', 'low-mid', 'lower', 'bottom']
 
@@ -72,58 +76,27 @@ export function flickerGate(budget, problems) {
   return budget?.flickerKnownOver ? { fail: [], warn: problems } : { fail: problems, warn: [] }
 }
 
-/** The pacing step's line: the worst region and the ceiling, `level3 flicker: worst low-mid 4/8 6 spikes (first at 12.5 s), ceiling 9`. */
-export function flickerSummary(level, spikes, budget) {
-  const worst = spikes[0]
-  const ceiling = budget?.flickerSpikesMax != null ? `, ceiling ${budget.flickerSpikesMax}` : ''
-  return worst
-    ? `${level} flicker: worst ${worst.region} ${worst.count} spikes (first at ${worst.first.toFixed(1)} s)${ceiling}`
-    : `${level} flicker: no spike${ceiling}`
+/**
+ * Spikes on a run's `__SC_TEST__.sceneLuma()` probes, one counted every `step` of level time, so the review's 0.1 s steps meet the gate's frames.
+ * @param {{ t: number, luma: string }[]} probes in time order ('' before the first draw)
+ */
+export function sceneFlicker(probes, step = FLICKER_STEP_S) {
+  const kept = []
+  let next = -Infinity
+  for (const p of probes) {
+    if (!p.luma || p.t < next - 1e-3) continue // 0.1 s steps sum to 0.4999…
+    kept.push({ t: p.t, ...FLICKER_PROBE, luma: Buffer.from(p.luma, 'base64') })
+    next = p.t + step
+  }
+  return flickerSpikes(kept)
 }
 
-/** Decodes an 8-bit RGB / RGBA non-interlaced PNG (what CDP returns) to luma rows. */
-export function pngLuma(buf) {
-  const width = buf.readUInt32BE(16)
-  const height = buf.readUInt32BE(20)
-  const colorType = buf[25]
-  const channels = colorType === 6 ? 4 : colorType === 2 ? 3 : 0
-  if (buf[24] !== 8 || !channels || buf[28] !== 0) throw new Error(`pngLuma: unsupported PNG (depth ${buf[24]}, colour ${colorType})`)
-  const idat = []
-  for (let at = 8; at < buf.length; ) {
-    const len = buf.readUInt32BE(at)
-    if (buf.toString('ascii', at + 4, at + 8) === 'IDAT') idat.push(buf.subarray(at + 8, at + 8 + len))
-    at += 12 + len
-  }
-  const raw = zlib.inflateSync(Buffer.concat(idat))
-  const stride = width * channels
-  const prev = new Uint8Array(stride)
-  const row = new Uint8Array(stride)
-  const luma = new Float32Array(width * height)
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)]
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1))
-    for (let i = 0; i < stride; i++) {
-      const a = i >= channels ? row[i - channels] : 0
-      const b = prev[i]
-      const c = i >= channels ? prev[i - channels] : 0
-      let v = line[i]
-      if (filter === 1) v += a
-      else if (filter === 2) v += b
-      else if (filter === 3) v += (a + b) >> 1
-      else if (filter === 4) {
-        const p = a + b - c
-        const pa = Math.abs(p - a)
-        const pb = Math.abs(p - b)
-        const pc = Math.abs(p - c)
-        v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c
-      }
-      row[i] = v & 255
-    }
-    for (let x = 0; x < width; x++) {
-      const i = x * channels
-      luma[y * width + x] = 0.2126 * row[i] + 0.7152 * row[i + 1] + 0.0722 * row[i + 2]
-    }
-    prev.set(row)
-  }
-  return { width, height, luma }
+/** The pacing step's and the review's line: `level8 flicker: worst 27 / ceiling 9 — over (bottom 5/8, first at 12.5 s)`. */
+export function flickerSummary(level, spikes, budget) {
+  const worst = spikes[0]
+  const max = budget?.flickerSpikesMax
+  const count = worst?.count ?? 0
+  const verdict = max == null ? ', no ceiling' : ` / ceiling ${max}${count > max ? ` — over${budget.flickerKnownOver ? ` (known, ${budget.flickerKnownOver})` : ''}` : ''}`
+  const where = worst ? ` (${worst.region}, first at ${worst.first.toFixed(1)} s)` : ''
+  return `${level} flicker: worst ${count}${verdict}${where}`
 }

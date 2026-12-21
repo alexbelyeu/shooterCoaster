@@ -351,10 +351,11 @@ const LEVELS: LevelConfig[] = [
         skuas(),
         // Five each: eight of the snowmen come with the brutes instead, for them to throw (#1609).
         snowmen('snowman', undefined, 5),
-        snowmen('snowman', undefined, 5),
-        skuas(),
-        skuas(),
-        { ...skuas(undefined, 12), formationSpread: 2, weight: 0.5 },
+        // The skuas after them come a second sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122).
+        { ...snowmen('snowman', undefined, 5), weight: 1.2 },
+        { ...skuas(), weight: 2.4 },
+        { ...skuas(), weight: 1.8 },
+        { ...skuas(undefined, 12), formationSpread: 2, weight: 1.1 },
         // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
         // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
         { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 220, side: 80, up: 0 }, formationSpread: 0.7, weight: 10.5 },
@@ -456,14 +457,16 @@ const LEVELS: LevelConfig[] = [
     // teach the don't-shoot rule from the start. The waves follow the storyboard (#768): dust over the launch, more from
     // 5 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
     // through the roll across it, rats in the Training Area's dark cave (11 s, as the last of the dust is shot) and on the
-    // mats after it, 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), a few lanternflies at 15 s on
-    // the cave's roof the car rides under, then the lanternflies (#575), 48 of them from 16 s (#1187), their swarm in groups
-    // landing one after another, the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
+    // mats after it, 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
+    // the cave's roof the car rides under, seven of them at once so the banner has a swarm under it (#2127), then the
+    // lanternflies (#575), 48 of them from 16 s (#1187), their swarm in groups landing one after another, the first two six
+    // strong (#2127), the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
     // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
     // rider looks as it lands (`placeWallSwarm`), then on the roof the car looks up into as it rolls over the top (#948),
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
-    // (#957), nine more from 24 s in three groups between the swarm's (#1187: the climb had a second and a half with
-    // nothing to shoot), and the pack, 30 of them so more are in sight on the way down into the pit, from 25 s, as the last
+    // (#957), six more from 23 s in two groups between the swarm's (#1187: the climb had a second and a half with
+    // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, 30 of them so
+    // more are in sight on the way down into the pit, from 25 s, as the last
     // lanternflies are shot (#1033), 14 of them, then 16 more at 33 s as the car turns up out of the pit, eight sitting on
     // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`) and eight ahead on the climb out and the helix,
     // where the run had its one gap (36.8 s).
@@ -474,7 +477,7 @@ const LEVELS: LevelConfig[] = [
     // `MAT_DIVE`), so a missed one is a lost score.
     // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
     // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
-    // Alaska beside the climbing car (24 s) and the pack.
+    // Alaska beside the climbing car (23 s) and the pack.
     // Her stare lets six rats loose as the stone leaves her eyes (#1892): it catches them where they land, stone pests, one hit
     // each. They wait from her fight's first second.
     ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK }), paceLevel({
@@ -486,9 +489,9 @@ const LEVELS: LevelConfig[] = [
         { type: 'dustBunny', count: 9, weight: 1, perch: true },
         { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
-        { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2 },
-        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2 },
-        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
+        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7] },
+        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
+        { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 14, waveLabel: 'The Pack!', weight: 8, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],
@@ -621,11 +624,11 @@ const LEVELS: LevelConfig[] = [
     description: 'Kite raiders and storm puffs over a sea of cloud',
     order: 9,
     biome: 'sky',
-    // 148 kites and puffs paced and 10 in the fight (2370) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
-    // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3310, + the crosswind's
-    // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3550, + six thunderheads (#1401, two in each
-    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3700
-    maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20,
+    // 148 kites and puffs paced and 2 in the fight (2250) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
+    // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3190, + the crosswind's
+    // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3430, + six thunderheads (#1401, two in each
+    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3580
+    maxScore: 150 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -636,9 +639,10 @@ const LEVELS: LevelConfig[] = [
     // at 33 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
     // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
     // (the first puff wave introduces the puff alone, before its gust).
-    // Two Vs of kite raiders in the Fortress's fight (#1498): the finale's slow straight and its jumps outlast the Fortress's
+    // A pair of kite raiders in the Fortress's fight (#1498): the finale's slow straight and its jumps outlast the Fortress's
     // carries, and the rider had nothing to shoot while it flew off with a rock. It launches them out of its central cell
-    // (#1796, `ROC_LAUNCH.event`).
+    // (#1796, `ROC_LAUNCH.event`). One pair, not two Vs of five (#2105): a 2 hits/s player was still breaking the lanterns
+    // when they came and spent half its hits on them, so the storm core opened too late to fall before the run ended.
     // Sky mantas (#1344) rise out of the hole once the clouds have parted, under the corkscrew (31 s) and the helix (33 s).
     ...withWavesAt(paceLevel({
       waves: [
@@ -658,9 +662,9 @@ const LEVELS: LevelConfig[] = [
         { ...SKY_MANTAS, weight: 12 },
       ],
       boss: 'stormRoc',
-    }), [44, 51], { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 4, releasedBy: 'fortress:launch', weight: 1 }),
+    }), [44], { type: 'kiteRaider', count: 2, formation: 'v', formationSpread: 4, releasedBy: 'fortress:launch', weight: 1 }),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
-    // the whiteout (16–17 s) or the Kite Fortress's fight.
+    // the storm in the cloud deck (16–17 s) or the Kite Fortress's fight.
     crosswind: [
       { start: 5, end: 10, dir: 1, strength: 0.8 },
       { start: 18, end: 22, dir: -1, strength: 1 },

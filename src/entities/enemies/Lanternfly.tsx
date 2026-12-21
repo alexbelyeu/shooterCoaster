@@ -13,8 +13,9 @@ import { useBelayHunt } from './useBelayHunt'
 import { useGameStore } from '@/store/useGameStore'
 import { FIRE_ALARM, GROUNDED_AFTER } from '@/levels/environments/biomes/gym/fireAlarm.hot'
 
-// Reads on the gym's walls from the ride, on a phone (#665); HOP's distances and SWARM_SPACING scale with it.
-const LANTERNFLY_SCALE = 7
+// Reads on the gym's walls from the ride, on a phone (#665): 10 draws the scouts ~24 px face-on at ~800 units (#2141).
+// HOP, SWARM_SPACING, its hit radius and `ENEMY_SILHOUETTE` keep the x7 figures, so spots and hops are unchanged.
+const LANTERNFLY_SCALE = 10
 
 /**
  * A spotted lanternfly (#516) in one draw call (#632): lands on its wall, sits, crawls, and hops and glides about it

@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { tagThrows } from './errorTags.mjs'
+
+describe('tagThrows', () => {
+  it('swaps each literal thrown message for its file and line', () => {
+    const src = [
+      'export function check(n: number): void {',
+      "  if (n < 0) throw new Error('n: must be positive')",
+      '  if (n > 9) throw new Error("n: at most 9")',
+      '  if (n === 5) throw new Error(`n ${n}: not five`)',
+      '  if (n === 6)',
+      '    throw new Error(',
+      "      'n: not six',",
+      '    )',
+      '}',
+    ].join('\n')
+    const out = tagThrows(src, 'check').split('\n')
+    expect(out[1]).toBe('  if (n < 0) throw new Error("check:2")')
+    expect(out[2]).toBe('  if (n > 9) throw new Error("check:3")')
+    expect(out[3]).toBe('  if (n === 5) throw new Error("check:4")')
+    expect(out.slice(4).join('\n')).toBe('  if (n === 6)\n    throw new Error("check:6")\n}')
+  })
+
+  it('leaves a message that is not one literal, and an Error that is not thrown', () => {
+    const src = [
+      'throw new Error(why)',
+      "throw new Error('a: ' + why)",
+      'throw new Error(`a ${`b`}`)',
+      "reject(new Error('no audio'))",
+      "throw new Error('it\\'s quoted')",
+    ].join('\n')
+    expect(tagThrows(src, 'f')).toBe(src.replace("throw new Error('it\\'s quoted')", 'throw new Error("f:5")'))
+  })
+})

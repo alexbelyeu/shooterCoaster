@@ -68,7 +68,10 @@ export const NIGHTLY_PARTS = {
   modes: { steps: [...MODE_STEPS, ...RIDE_STEPS], levels: MODES_LEVELS },
   rides: { steps: RIDE_STEPS, levels: RIDES_LEVELS },
   'rides-late': { steps: RIDE_STEPS, exceptLevels: [...MAIN_LEVELS, ...MODES_LEVELS, ...RIDES_LEVELS] },
-  deep: { steps: ['wave', 'weather', 'bloom', 'boss', 'pickup', 'split', 'switch', 'dark', 'audio', 'night'] },
+  // One `deep` part hit its 60 min cap in `night` (20 Dec, 3542 s in on a slow runner; 3500 s on 18 Dec): the boss
+  // fights stay here (up to 2520 s), the rest moved to `deep-late` (up to ~2200 s on that runner).
+  deep: { steps: ['wave', 'weather', 'bloom', 'boss'] },
+  'deep-late': { steps: ['pickup', 'split', 'switch', 'dark', 'audio', 'night'] },
   pacing: { steps: ['pacing'], levels: PACING_LEVELS, gatePrograms: true },
   'pacing-mid': { steps: ['pacing'], levels: PACING_MID_LEVELS, gatePrograms: true },
   'pacing-late': { steps: ['pacing'], exceptLevels: [...PACING_LEVELS, ...PACING_MID_LEVELS], gatePrograms: true },
