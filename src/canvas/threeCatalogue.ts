@@ -1,6 +1,5 @@
 import {
   AmbientLight,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   ConeGeometry,
@@ -13,7 +12,6 @@ import {
   Line,
   LineSegments,
   Mesh,
-  MeshPhongMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
   PerspectiveCamera,
@@ -33,7 +31,6 @@ import {
  */
 export const threeCatalogue = {
   AmbientLight,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   ConeGeometry,
@@ -46,7 +43,6 @@ export const threeCatalogue = {
   Line,
   LineSegments,
   Mesh,
-  MeshPhongMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
   PerspectiveCamera,
