@@ -258,9 +258,19 @@ export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): n
 }
 
 /**
- * Stars earned for `score` against `maxScore`. Thresholds are fractions of
- * maxScore for 1, 2 and 3 stars. Returns 0-3. `score` includes the combo
- * multiplier while `maxScore` is the base, so the fraction can pass 1: it is clamped there.
+ * Every level's star thresholds (#2206), as shares of `maxScore`. `maxScore` is the base (every point at 1x) while a run's
+ * score carries the combo (up to `COMBO_TIERS`' 5x), so a share passes 1 and the ride review's players sit far apart on it
+ * (seed 1337): one landing a hit a second (`--hits 1`) scores 0.56-1.15, the default three a second 2.7-3.5. Real first runs
+ * score far less (W50: 23 of 28 finishes under a first star of 0.2-0.3), so the first star sits under a player who hits a
+ * quarter of every wave and never chains (0.09 on level 3, whose jellies' charge bonuses are much of its maxScore); the
+ * second between the review's two players; the third over the default one, for a player who also kills more and keeps
+ * the 5x through the bonuses (a perfect run is ~4.8). `LevelRegistry.test.ts` pins all three.
+ */
+export const STAR_SHARES: [number, number, number] = [0.08, 1.4, 4]
+
+/**
+ * Stars earned for `score` against `maxScore`. Thresholds are shares of maxScore for 1, 2 and 3 stars (`STAR_SHARES`);
+ * `score` includes the combo multiplier while `maxScore` is the base, so a share past 1 counts. Returns 0-3.
  */
 export function computeStars(
   score: number,
@@ -268,7 +278,7 @@ export function computeStars(
   thresholds: readonly [number, number, number],
 ): 0 | 1 | 2 | 3 {
   if (!(maxScore > 0)) return 0
-  const pct = Math.min(1, score / maxScore)
+  const pct = score / maxScore
   if (pct >= thresholds[2]) return 3
   if (pct >= thresholds[1]) return 2
   if (pct >= thresholds[0]) return 1

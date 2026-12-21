@@ -1,6 +1,6 @@
 import type { EnemyType, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
-import { GEODE_SINGS, REPAIR, THE_CATCH, UNCORKED } from './scoring'
+import { GEODE_SINGS, REPAIR, STAR_SHARES, THE_CATCH, UNCORKED } from './scoring'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 // Level 1's ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
@@ -207,9 +207,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'goldenBlimp',
     }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
-    // A first run that hits a third of the balloons scores about 22% of maxScore (#1761, LevelRegistry.test.ts): the
-    // first star sits under it, so a stranger's first finish earns one. The second and third are #1058's.
-    starThresholds: [0.2, 0.6, 0.9],
+    starThresholds: STAR_SHARES,
     environment: {
       hasTrees: true,
       treeCount: 120,
@@ -267,7 +265,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'giantScorpion',
       bossAt: 32,
     }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
-    starThresholds: [0.25, 0.55, 0.85],
+    starThresholds: STAR_SHARES,
     environment: {},
     // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.
     mechanics: { haboob: true, duneSlip: true },
@@ -310,7 +308,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'kraken',
       bossAt: 38,
     }),
-    starThresholds: [0.25, 0.55, 0.85],
+    starThresholds: STAR_SHARES,
     environment: { hasWater: true },
     mechanics: {
       /** The corkscrew threads it (#865). */
@@ -387,7 +385,7 @@ const LEVELS: LevelConfig[] = [
     }),
     // Throws allies (#1609): snowmen among the brutes, for them to hurl at the car (`bruteThrow.hot.ts`).
     { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }),
-    starThresholds: [0.2, 0.5, 0.8],
+    starThresholds: STAR_SHARES,
     // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
     combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
     environment: {
@@ -464,7 +462,7 @@ const LEVELS: LevelConfig[] = [
       volcanoPlug: true,
       overflow: true,
     },
-    starThresholds: [0.25, 0.55, 0.85],
+    starThresholds: STAR_SHARES,
     environment: {
       hasTrees: true,
       treeCount: 60,
@@ -526,7 +524,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'medusa',
       branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
     })),
-    starThresholds: [0.25, 0.55, 0.85],
+    starThresholds: STAR_SHARES,
     environment: {},
   },
   {
@@ -586,7 +584,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'helicopter',
     }), ESCORTS_AT, ESCORT_RING),
-    starThresholds: [0.25, 0.55, 0.85],
+    starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
     // the city comes back on from where the Helicopter falls.
@@ -647,7 +645,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'templeGuardian',
     }), [41, 45, 49, 53], FIGHT_LEFT), [42, 47, 51, 55], FIGHT_RIGHT), [57], FIGHT_LAST),
-    starThresholds: [0.25, 0.55, 0.85],
+    starThresholds: STAR_SHARES,
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
   },
@@ -703,7 +701,7 @@ const LEVELS: LevelConfig[] = [
       { start: 18, end: 22, dir: -1, strength: 1 },
       { start: 26, end: 29, dir: 1, strength: 1 },
     ],
-    starThresholds: [0.25, 0.55, 0.85],
+    starThresholds: STAR_SHARES,
     // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
     // jump gap (#1400): the rest of the ride hangs over the world below.
     mechanics: { moorings: true, cloudParting: true },
@@ -768,7 +766,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'mineWyrm',
     }), [41, 47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, weight: 1, echo: true }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
-    starThresholds: [0.25, 0.55, 0.85],
+    starThresholds: STAR_SHARES,
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
     environment: { hasTrees: false, hasWater: false },
   },
