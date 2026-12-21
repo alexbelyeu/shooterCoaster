@@ -100,7 +100,7 @@ export function buildArchRock(seed = 31): THREE.BufferGeometry {
   }
   stitch(span, RING_SEGMENTS + 1, TUBE_SIDES)
 
-  // Fallen blocks either side, where the old rubble lay
+  // Fallen blocks either side of the span
   const block = new THREE.IcosahedronGeometry(1, 0)
   const p = block.attributes.position
   const m = new THREE.Matrix4()
