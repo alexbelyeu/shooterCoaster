@@ -464,8 +464,9 @@ const LEVELS: LevelConfig[] = [
     // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
     // rider looks as it lands (`placeWallSwarm`), then on the roof the car looks up into as it rolls over the top (#948),
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
-    // (#957), six more from 24 s in two groups between the swarm's (#1187: the climb had a second and a half with
-    // nothing to shoot), and the pack, 30 of them so more are in sight on the way down into the pit, from 25 s, as the last
+    // (#957), six more from 23 s in two groups between the swarm's (#1187: the climb had a second and a half with
+    // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, 30 of them so
+    // more are in sight on the way down into the pit, from 25 s, as the last
     // lanternflies are shot (#1033), 14 of them, then 16 more at 33 s as the car turns up out of the pit, eight sitting on
     // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`) and eight ahead on the climb out and the helix,
     // where the run had its one gap (36.8 s).
@@ -476,7 +477,7 @@ const LEVELS: LevelConfig[] = [
     // `MAT_DIVE`), so a missed one is a lost score.
     // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
     // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
-    // Alaska beside the climbing car (24 s) and the pack.
+    // Alaska beside the climbing car (23 s) and the pack.
     // Her stare lets six rats loose as the stone leaves her eyes (#1892): it catches them where they land, stone pests, one hit
     // each. They wait from her fight's first second.
     ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK }), paceLevel({
@@ -489,8 +490,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
         { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7] },
-        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 8, formationSpread: 2.5, swarmLead: [6, 12] },
-        { type: 'lanternfly', count: 6, weight: 1, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
+        { type: 'lanternfly', count: 48, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
+        { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 14, waveLabel: 'The Pack!', weight: 8, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],
