@@ -23,7 +23,7 @@ import { aimAtRider } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
   YETI_FRAME, YETI_PERCH, YETI_RISE, YETI_STAND, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  frameCeiling, openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
+  frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
@@ -57,6 +57,8 @@ const _ndc = new THREE.Vector3()
 const _car = new THREE.Object3D()
 const _at: Point3 = { x: 0, y: 0, z: 0 }
 const _ahead: Point3 = { x: 0, y: 0, z: 0 }
+const _now: Point3 = { x: 0, y: 0, z: 0 }
+const _later: Point3 = { x: 0, y: 0, z: 0 }
 const BOARD_TRAUMA = [0.5, 450] as const
 const KNOCK_TRAUMA = [0.15, 200] as const
 const _heading = { yaw: 0, pitch: 0 }
@@ -95,8 +97,12 @@ function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS:
  * camera as it is now: a ridge behind a valley wall, or one up a wall over the rider, is passed over for one in view (#937).
  * Measured at its full size: a ridge is picked and held as before, and it stands smaller there only to keep its crown in the
  * frame (`YETI_FRAME`, #2172); measured at that size, a ridge it shrank on read as lost and it loped off the frame in the turn at 41 s.
+ * With `later` (the rider's eye `YETI_ROAM.sightAhead` on down the track), its resting fists must be clear of the snow from
+ * there too: in level 4's turn at 41 s a ridge in sight as it was picked went behind the valley wall as the car came round (#2179).
  */
-function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, cap: number, top: number, side: number, nearer = 0): boolean {
+function inFrame(
+  camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, cap: number, top: number, side: number, nearer = 0, later: Point3 | null = null,
+): boolean {
   const feet = Math.min(groundFn(x, z) - YETI_STAND.wade, cap)
   const raised = feet + YETI_STAND.scale * YETI_BODY.fistRoar[1]
   if (!onFrame(camera, x, raised, z, top, side)) return false
@@ -104,6 +110,7 @@ function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: n
   const k = nearer / Math.hypot(x - _cam.x, z - _cam.z)
   return (nearer <= 0 || onFrame(camera, x + (_cam.x - x) * k, raised, z + (_cam.z - z) * k, YETI_ROAM.holdTop, Infinity))
     && sightClear(groundFn, _cam.x, _cam.y, _cam.z, x, feet + YETI_STAND.scale * YETI_BODY.fistRest[1], z)
+    && (later === null || sightClear(groundFn, later.x, later.y, later.z, x, feet + YETI_STAND.scale * YETI_BODY.fistRest[1], z))
 }
 
 /** Whether a point stands in front of the camera, at most `top` up the frame and `side` across it from the middle (NDC). */
@@ -111,6 +118,8 @@ function onFrame(camera: THREE.Camera, x: number, y: number, z: number, top: num
   _ndc.set(x, y, z).project(camera)
   return _ndc.z <= 1 && _ndc.y <= top && Math.abs(_ndc.x) <= side
 }
+
+const _fit = { scale: 1 }
 
 function snowBurst(x: number, y: number, z: number, trauma: readonly [number, number]) {
   getExplosionPool()?.explode(_p.set(x, y, z), SNOW_BURST_DEATH_STYLE)
@@ -163,6 +172,8 @@ export default function Yeti(props: BossProps) {
       top: 1 as number,
       /** How much nearer the rider may come before its head must still stand under `holdTop` (`YETI_ROAM.closeIn` while picking). */
       closeIn: 0 as number,
+      /** Whether `input.seen` also wants its resting fists clear of the snow from where the rider will be (`YETI_ROAM.sightAhead`). */
+      later: false,
       lopeStart: -1,
       fromX: 0,
       fromZ: 0,
@@ -209,6 +220,8 @@ export default function Yeti(props: BossProps) {
       burst: false,
       /** The eased highest its crown may stand in the world, and the scale on its ridge that keeps it there (`YETI_FRAME`). */
       crownCeil: Infinity,
+      /** The same at `YETI_FRAME.cutTop`, the most its crown may stand before it is cut off. */
+      cutCeil: Infinity,
       standScale: YETI_STAND.scale as number,
     }),
     [],
@@ -221,7 +234,7 @@ export default function Yeti(props: BossProps) {
       camera: { x: 0, z: 0 },
       forwardX: 0,
       forwardZ: -1,
-      seen: (x, z) => inFrame(camera, groundFn, x, z, sim.feetCap, sim.top, YETI_ROAM.pickSide, sim.closeIn),
+      seen: (x, z) => inFrame(camera, groundFn, x, z, sim.feetCap, sim.top, YETI_ROAM.pickSide, sim.closeIn, sim.later ? _later : null),
     }),
     [track, groundFn, camera, sim],
   )
@@ -251,20 +264,26 @@ export default function Yeti(props: BossProps) {
         input.forwardX = sim.lead.x
         input.forwardZ = sim.lead.z
       }
+      const rideS = distanceAtT(track, rideProgress())
+      pointAtLoopDistance(track, rideS, _now)
+      pointAtLoopDistance(track, rideS + YETI_ROAM.sightAhead, _later)
+      _later.y += _cam.y - _now.y
       let seen = false
-      for (let c = 0; c < 2 && !seen; c++) {
-        sim.closeIn = c === 0 ? YETI_ROAM.closeIn : 0
+      for (let c = 0; c < 4 && !seen; c++) {
+        sim.closeIn = c % 2 === 0 ? YETI_ROAM.closeIn : 0
+        sim.later = c < 2
         for (let i = 0; i < YETI_ROAM.pickTops.length && !seen; i++) {
           sim.top = YETI_ROAM.pickTops[i]
           seen = pickSeenPerch(sim.perch, input, YETI_PERCH)
         }
       }
       sim.closeIn = 0
+      sim.later = false
       if (!seen && !pickPerch(sim.perch, input, YETI_PERCH)) firstSlot(sim.perch, input, YETI_PERCH)
       input.forwardX = lookX
       input.forwardZ = lookZ
     },
-    [camera, sim, input],
+    [camera, sim, input, track],
   )
 
   // The tell: snow puffs off the ridge it will climb (the aurora's flare is `YETI.tell.event`).
@@ -354,8 +373,9 @@ export default function Yeti(props: BossProps) {
       sim.hp = hp
       const lost = age - sim.seenAt >= YETI_ROAM.unseenS
       // The rider closing in will soon have its head over the top of the frame: on before it does, roar or not.
-      const crowded = sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && age - sim.holdStart >= YETI_ROAM.unseenS
-        && !inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, sim.feetCap, YETI_ROAM.holdTop, YETI_ROAM.holdSide, YETI_ROAM.closeIn)
+      // So will its crown, once it has shrunk to `leaveScale` to keep it in (#2179).
+      const crowded = sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (sim.standScale < YETI_FRAME.leaveScale
+        || (age - sim.holdStart >= YETI_ROAM.unseenS && !inFrame(camera, groundFn, sim.anchorX, sim.anchorZ, sim.feetCap, YETI_ROAM.holdTop, YETI_ROAM.holdSide, YETI_ROAM.closeIn)))
       // A roar the rider can't see is no use: lost, it lopes on even through one.
       if (!boarding && sim.placed && fighting && sim.lopeStart < 0 && sim.throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
         const dx = sim.anchorX - _cam.x
@@ -444,19 +464,23 @@ export default function Yeti(props: BossProps) {
       // Its rise's overshoot counts in the fit, so it doesn't climb over the top as it hauls itself up.
       if (!boarding) y = Math.min(ground - YETI_STAND.wade, sim.feetCap) + Math.max(0, riseOffset(age))
       // Whole in the frame (#2172): on a ridge, a lope or the bound, it stands smaller rather than put its crown over `YETI_FRAME.top`.
-      const ceil = frameCeiling(camera.matrixWorldInverse.elements, camera.projectionMatrix.elements, x, z, YETI_FRAME.top)
-      sim.crownCeil = !sim.placed || !Number.isFinite(sim.crownCeil) || !Number.isFinite(ceil)
-        ? ceil
-        : sim.crownCeil + (ceil - sim.crownCeil) * (1 - Math.exp(-dt / YETI_FRAME.easeS))
+      const view = camera.matrixWorldInverse.elements
+      const proj = camera.projectionMatrix.elements
+      const ceil = frameCeiling(view, proj, x, z, YETI_FRAME.top)
+      const cut = frameCeiling(view, proj, x, z, YETI_FRAME.cutTop)
+      const ease = 1 - Math.exp(-dt / YETI_FRAME.easeS)
+      const snap = !sim.placed || !Number.isFinite(sim.crownCeil) || !Number.isFinite(ceil)
+      sim.crownCeil = snap ? ceil : sim.crownCeil + (ceil - sim.crownCeil) * ease
+      sim.cutCeil = snap || !Number.isFinite(sim.cutCeil) || !Number.isFinite(cut) ? cut : sim.cutCeil + (cut - sim.cutCeil) * ease
       if (fighting && boarding && !sim.landed) scale = Math.min(scale, (sim.crownCeil - y) / YETI_FRAME.crown)
       else if (fighting && !boarding) {
         // Smaller, it stands higher in the drifts (never over the snow), its resting fists where they stood at full size: its
-        // ridge was picked and is held on them (`inFrame`), and stood lower, a valley wall hid all but its head.
-        const R = YETI_BODY.fistRest[1]
-        const fit = (s: number) => Math.min(YETI_STAND.scale, Math.max(YETI_FRAME.minScale, s))
-        scale = fit((sim.crownCeil - y - YETI_STAND.scale * R) / (YETI_FRAME.crown - R))
-        const raise = Math.min((YETI_STAND.scale - scale) * R, Math.max(0, ground - y))
-        scale = fit((sim.crownCeil - y - raise) / YETI_FRAME.crown)
+        // ridge was picked and is held on them (`inFrame`), and stood lower, a valley wall hid all but its head. A lope's hop counts.
+        // Where even `minScale` would cut its crown off (level 4's turn at 41 s, where only near ridges are in sight, #2179), it
+        // shrinks on to `cutScale` to keep it under `cutTop`.
+        let raise = ridgeFit(_fit, sim.crownCeil - lift, y, ground, YETI_FRAME.minScale)
+        if (y + raise + _fit.scale * YETI_FRAME.crown > sim.cutCeil - lift) raise = ridgeFit(_fit, sim.cutCeil - lift, y, ground, YETI_FRAME.cutScale)
+        scale = _fit.scale
         y += raise
         sim.standScale = scale
       }

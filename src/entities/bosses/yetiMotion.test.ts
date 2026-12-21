@@ -7,10 +7,11 @@ import {
   applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, hpFraction, isDefeated, setRetracted, type BossState,
 } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
+import { YETI_BODY } from './bossBodies'
 import { inWindow, timeToWindow } from './bossCycle.hot'
 import {
   CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  YETI_LAST_FIST_IN, frameCeiling, openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
+  YETI_FRAME, YETI_STAND, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -191,5 +192,33 @@ describe('frameCeiling (#2172)', () => {
     const cam = new THREE.PerspectiveCamera(80, 16 / 9, 1, 5000)
     cam.updateMatrixWorld()
     expect(frameCeiling(cam.matrixWorldInverse.elements, cam.projectionMatrix.elements, 0, 500, 0.88)).toBe(Infinity)
+  })
+})
+
+describe('ridgeFit (#2172, #2179)', () => {
+  const R = YETI_BODY.fistRest[1]
+  const out = { scale: 0 }
+
+  it('stands full size with room, smaller and higher in the drifts under a low ceiling, its resting fists kept', () => {
+    expect(ridgeFit(out, 1e6, 0, 500, YETI_FRAME.minScale)).toBe(0)
+    expect(out.scale).toBe(YETI_STAND.scale)
+    const ceil = 1100
+    const raise = ridgeFit(out, ceil, 0, 500, YETI_FRAME.minScale)
+    expect(out.scale).toBeLessThan(YETI_STAND.scale)
+    expect(raise + out.scale * YETI_FRAME.crown).toBeCloseTo(ceil)
+    expect(raise + out.scale * R).toBeCloseTo(YETI_STAND.scale * R)
+  })
+
+  it('never stands over the snow, and no smaller than its floor, which a lower floor lets it go under to keep its crown in', () => {
+    const raise = ridgeFit(out, 0.9 * YETI_FRAME.crown, 0, 20, YETI_FRAME.minScale)
+    expect(raise).toBe(20)
+    const ceil = 944
+    const m = ridgeFit(out, ceil, 0, 500, YETI_FRAME.minScale)
+    expect(out.scale).toBe(YETI_FRAME.minScale)
+    expect(m + out.scale * YETI_FRAME.crown).toBeGreaterThan(ceil)
+    const r = ridgeFit(out, ceil, 0, 500, YETI_FRAME.cutScale)
+    expect(out.scale).toBeGreaterThan(YETI_FRAME.cutScale)
+    expect(out.scale).toBeLessThan(YETI_FRAME.minScale)
+    expect(r + out.scale * YETI_FRAME.crown).toBeCloseTo(ceil)
   })
 })
