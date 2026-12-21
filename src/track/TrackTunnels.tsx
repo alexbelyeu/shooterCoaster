@@ -6,7 +6,7 @@ import type { TrackCurve } from './curves/TrackCurve'
 import type { ArcTable } from './arcLength'
 import { getTunnelDims, type TunnelDims } from './setPieces'
 import { useWorld } from '@/levels/environments/worlds'
-import { buildTunnelGeometry, ribFade, tunnelColours, tunnelShadowCasters, type TunnelColours } from './tunnelGeometry'
+import { buildTunnelGeometry, lavaTunnelColours, ribFade, tunnelColours, tunnelShadowCasters, type TunnelColours } from './tunnelGeometry'
 
 /**
  * Vertex-coloured, plus the per-vertex `aEmissive` the tunnel's lights glow with; `glass`: see-through. A rib's fragments
@@ -56,9 +56,10 @@ export default function TrackTunnels({
   groundFn: HeightFunction
 }) {
   const dims = useMemo(() => getTunnelDims(trackScale), [trackScale])
-  const colours = useMemo(() => tunnelColours(color1, color2), [color1, color2])
-  useContactShadows(useMemo(() => tunnelShadowCasters(table, dims, groundFn), [table, dims, groundFn]))
   const spans = table.tunnels ?? []
+  const lava = spans.some((s) => s.lava)
+  const colours = useMemo(() => (lava ? lavaTunnelColours : tunnelColours)(color1, color2), [lava, color1, color2])
+  useContactShadows(useMemo(() => tunnelShadowCasters(table, dims, groundFn), [table, dims, groundFn]))
   const { MirrorMaze } = useWorld()
   return (
     <>

@@ -6,7 +6,7 @@ import { buildArcTable } from './arcLength'
 import { getTrackDimensions } from './trackDimensions'
 import { trackFrame } from './trackGeometry'
 import { getTunnelDims, withTunnels } from './setPieces'
-import { buildTunnelGeometry, ribFade, tunnelColours, tunnelShadowCasters } from './tunnelGeometry'
+import { buildTunnelGeometry, lavaTunnelColours, ribFade, tunnelColours, tunnelShadowCasters } from './tunnelGeometry'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -100,5 +100,19 @@ describe('tunnel geometry', () => {
     expect(flat).toEqual([])
     expect(near.length).toBeGreaterThan(5)
     for (const c of near) expect(c.strength).toBeGreaterThan(0)
+  })
+})
+
+describe('lava tube colours (#2174)', () => {
+  const lamps = tunnelColours([0.16, 0.16, 0.16], [1, 0.27, 0])
+  const lava = lavaTunnelColours([0.16, 0.16, 0.16], [1, 0.27, 0])
+
+  it('burns orange where the lamp tube is near white, on a warmer, brighter wall', () => {
+    expect(lamps.light.b).toBeGreaterThan(0.6)
+    expect(lava.light.r).toBe(1)
+    expect(lava.light.g).toBeLessThan(0.5)
+    expect(lava.light.b).toBeLessThan(0.1)
+    expect(lava.inner.r).toBeGreaterThan(lamps.inner.r * 3)
+    expect(lava.inner.r).toBeGreaterThan(lava.inner.b * 4)
   })
 })
