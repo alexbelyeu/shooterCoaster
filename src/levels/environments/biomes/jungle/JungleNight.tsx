@@ -10,6 +10,7 @@ import { TEMPLE } from './config'
 import { fireflies, fireflyCount } from './jungleLayout'
 import { createFireflyMaterial, fireflyGeometry } from './jungleShaders'
 import { templeTorches } from './templeGeometry'
+import { useDispose } from '../../shared/useDispose'
 
 /** The torches' glow and the flame at its heart (world units across), and the fireflies' size. */
 const TORCH = { glow: 46, flame: 12 } as const
@@ -34,7 +35,7 @@ export default function JungleNight({ track, groundFn, glow }: { track: ArcTable
       flyMat: createFireflyMaterial(dot, FIREFLY_SIZE),
     }
   }, [track, groundFn, glow])
-  useEffect(() => () => Object.values(a).forEach((r) => r.dispose()), [a])
+  useDispose(a)
   const { particleScale } = useQualityProfile()
   useEffect(() => {
     const total = a.flies.getAttribute('position').count

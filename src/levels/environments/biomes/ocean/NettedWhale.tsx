@@ -16,6 +16,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { createWhaleGeometry } from './seaProps'
 import { FLOAT, FLOAT_COUNT, FREED_LABEL, RESCUE_LENGTH, isFreed, rescueSite, type WhaleRescueSpec } from './whaleRescue'
 import { SWIM, floatsOpen, rescuePose, type WhaleRescuePose } from './whaleRescue.hot'
+import { useDispose } from '../../shared/useDispose'
 
 const L = RESCUE_LENGTH
 /** The net round the body's near side and top, its ends open: a lattice of dull, weathered rope. */
@@ -57,15 +58,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
     [],
   )
 
-  useEffect(
-    () => () => {
-      for (const key of ['whale', 'net', 'float'] as const) assets[key].dispose()
-      assets.whaleMaterial.dispose()
-      assets.netMaterial.dispose()
-      assets.floatMaterial.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   useEffect(() => {
     if (!site) return

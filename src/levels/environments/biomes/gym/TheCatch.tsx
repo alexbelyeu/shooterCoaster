@@ -20,6 +20,7 @@ import type { RideSpeeds } from '@/track/ridePhysics'
 import { GYM_LEVEL_WALLS } from './gymLevel'
 import { CATCH, CAUGHT_WORD, FALLING_WORD, canCatch, catchSite, catchStage } from './theCatch'
 import { catchPose, newCatchPose } from './theCatch.hot'
+import { useDispose } from '../../shared/useDispose'
 
 const CLIMBER_ID = 'catch-climber'
 const QUICKDRAW_ID = 'catch-quickdraw'
@@ -53,16 +54,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
     }),
     [],
   )
-  useEffect(
-    () => () => {
-      assets.quickdraw.dispose()
-      assets.quickdrawMaterial.dispose()
-      assets.halo.dispose()
-      assets.haloMaterial.dispose()
-      assets.rope.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
   // Faces into the wall, its +y up the wall (`Climber`'s basis).
   const facing = useMemo(() => {
     if (!site) return new THREE.Quaternion()

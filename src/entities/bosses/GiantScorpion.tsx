@@ -28,6 +28,7 @@ import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, riderLook } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import { SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
 const T = SCORPION_TAIL
@@ -222,7 +223,7 @@ export default function GiantScorpion(props: BossProps) {
   const moundRef = useRef<THREE.Mesh>(null)
   const funnelRef = useRef<THREE.Mesh>(null)
   const funnel = useMemo(() => buildFunnel(groundFn), [groundFn])
-  useEffect(() => () => funnel.geo.dispose(), [funnel])
+  useDispose(funnel.geo)
   useEffect(() => () => void SINKHOLE_HOLE.value.set(0, 0, 0), [])
 
   const input = useMemo<PerchInput>(

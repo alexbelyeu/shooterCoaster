@@ -37,6 +37,7 @@ import {
   shrinePoint,
   slabDrop,
 } from './sluice'
+import { useDispose } from '../../shared/useDispose'
 
 /** The fair's sign when the water stops. */
 const DRY_LABEL = 'The Falls Run Dry!'
@@ -135,13 +136,7 @@ export default function SluiceShrine() {
       wallAt: shrinePoint(0, SHRINE.height / 2, -2, new THREE.Vector3()),
     }
   }, [run])
-  useEffect(
-    () => () => {
-      for (const g of [assets.slab, assets.glyph, assets.halo, assets.wall, assets.mask]) g.dispose()
-      for (const m of [assets.stoneMaterial, assets.glyphMaterial, assets.haloMaterial, assets.wallMaterial, assets.maskMaterial]) m.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   const slabRef = useRef<THREE.Group>(null)
   const masksRef = useRef<THREE.InstancedMesh>(null)

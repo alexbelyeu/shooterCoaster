@@ -16,6 +16,7 @@ import { TEMPLE, TEMPLE_HEIGHT } from './config'
 import { fireflyCount } from './jungleLayout'
 import { raysGeometry } from './jungleProps'
 import { createBloomMaterial, createFireflyMaterial, fireflyGeometry } from './jungleShaders'
+import { useDispose } from '../../shared/useDispose'
 
 /** The nave's fireflies at night, a little bigger than the valley's (`JungleNight`). */
 const NAVE_FLY_SIZE = 1.5
@@ -48,10 +49,7 @@ export default function Bloom({
       geometry: bloomGeometry(bloomArches(track, groundFn, span), bloomFlowers(track, groundFn, span)),
     }
   }, [track, groundFn, span])
-  useEffect(() => () => {
-    a.geometry.dispose()
-    a.material.dispose()
-  }, [a])
+  useDispose(a.geometry, a.material)
 
   const shafts = useMemo(() => {
     if (night) return null

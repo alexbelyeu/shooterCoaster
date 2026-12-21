@@ -11,6 +11,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { FUNNEL, funnelDepth, funnelRadius, maelstromOpen, maelstromSite, type MaelstromSpec } from './maelstrom'
 import { MAELSTROM_NOW } from './maelstromNow'
+import { useDispose } from '../../shared/useDispose'
 import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
 import { patchShader } from '../../shared/patchShader'
 
@@ -183,10 +184,7 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
   const sprayRef = useRef<THREE.Mesh>(null)
   const fill = useRef(0)
 
-  useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => material.dispose(), [material])
-  useEffect(() => () => sprayGeometry.dispose(), [sprayGeometry])
-  useEffect(() => () => sprayMaterial.dispose(), [sprayMaterial])
+  useDispose(geometry, material, sprayGeometry, sprayMaterial)
   useEffect(
     () => () => {
       WATER_HOLE.value.set(0, 0, 0)

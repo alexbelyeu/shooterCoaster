@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { gradientNoiseGlsl } from './shared/noiseGlsl'
+import { useDispose } from './shared/useDispose'
 import { sceneSeconds } from '@/testing/e2eState'
 
 interface Puff {
@@ -143,8 +144,7 @@ export default function SmokeColumn({ puffs }: SmokeColumnProps) {
     fog: true,
   }), [octaves])
 
-  useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => material.dispose(), [material])
+  useDispose(geometry, material)
 
   useFrame(({ clock }) => {
     material.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)

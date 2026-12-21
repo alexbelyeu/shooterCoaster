@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { SeabedProp } from './seaPlacement'
@@ -8,6 +8,7 @@ import { createBreachingRockGeometry, createSeaStackGeometry } from './seaProps'
 import { createFoamMaterial, createFoamRingGeometry } from './seaMaterials'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
+import { useDispose } from '../../shared/useDispose'
 import { sceneSeconds } from '@/testing/e2eState'
 
 /** Inner edge tucked just inside the rock where it crosses the water. */
@@ -45,15 +46,7 @@ export default function SeaStacks({
     [stacks, rocks],
   )
 
-  useEffect(() => {
-    return () => {
-      stackGeo.dispose()
-      rockGeo.dispose()
-      foamGeo.dispose()
-      rockMat.dispose()
-    }
-  }, [stackGeo, rockGeo, foamGeo, rockMat])
-  useEffect(() => () => foam.material.dispose(), [foam])
+  useDispose(stackGeo, rockGeo, foamGeo, rockMat, foam.material)
 
   useFrame(({ clock }) => {
     foam.uTime.value = sceneSeconds(clock.elapsedTime)

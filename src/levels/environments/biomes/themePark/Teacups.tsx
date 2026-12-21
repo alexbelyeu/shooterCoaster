@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '../../shared/paintedParts'
 import { setLampGlow } from '../../shared/lampGlow'
 import { PALETTE } from './parkSpec'
+import { useDispose } from '../../shared/useDispose'
 import { feedbackSeconds } from '@/testing/e2eState'
 
 const SPIN_RAD_S = 0.5
@@ -56,7 +57,7 @@ export default function Teacups({
     }),
     [],
   )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
   useEffect(() => setLampGlow(assets.material, 0.3 * lampGlow), [assets, lampGlow])
   const turntableRef = useRef<THREE.Mesh>(null)
   useFrame((_, delta) => {

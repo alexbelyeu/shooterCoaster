@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergePainted, painted } from './shared/paintedParts'
 import { setLampGlow } from './shared/lampGlow'
+import { useDispose } from './shared/useDispose'
 import { feedbackSeconds } from '@/testing/e2eState'
 
 interface FerrisWheelProps {
@@ -114,7 +115,7 @@ export default function FerrisWheel({
   const angles = useMemo(() => gondolaAngles(gondolaCount), [gondolaCount])
   const assets = useMemo(() => ferrisWheelAssets(radius, angles), [radius, angles])
 
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
   useEffect(() => setLampGlow(assets.tinted, 0.45 * lampGlow), [assets, lampGlow])
 
   const placeGondolas = useCallback(

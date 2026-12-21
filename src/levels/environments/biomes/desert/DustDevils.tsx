@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { dustDevilCenter, type DustDevil } from './desertLayout'
+import { useDispose } from '../../shared/useDispose'
 import { sceneSeconds } from '@/testing/e2eState'
 import { patchShader } from '../../shared/patchShader'
 
@@ -68,12 +69,7 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
     [],
   )
 
-  useEffect(() => {
-    return () => {
-      geometry.dispose()
-      material.dispose()
-    }
-  }, [geometry, material])
+  useDispose(geometry, material)
 
   useFrame(({ clock }) => {
     const mesh = meshRef.current

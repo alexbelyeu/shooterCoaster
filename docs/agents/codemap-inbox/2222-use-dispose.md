@@ -1,0 +1,2 @@
+- `src/levels/environments/`: `shared/useDispose.ts` `useDispose(...owned)` disposes a component's `useMemo`d geometries, materials and textures when each changes and on unmount (one line in place of a hand-written effect); `shared/disposeAll.ts` walks arrays and plain records for it (`disposeAll.test.ts`). Pass nothing another component shares.
+- `e2e/`, `scripts/`: `scripts/constToLet.mjs` (`constToLet.test.ts`) turns `const` inside functions into `let` in builds (#2222).

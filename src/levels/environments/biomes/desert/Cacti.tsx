@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
@@ -8,6 +8,7 @@ import { roundCaster, type ShadowCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
 import { pose } from '../../shared/paintedParts'
+import { useDispose } from '../../shared/useDispose'
 
 /** The columnar cactus trunk's base radius (scale 1), which its contact shadow reads too. */
 const COLUMNAR_BASE_RADIUS = 4
@@ -105,11 +106,7 @@ export default function Cacti({ heightFn }: { heightFn: HeightFunction }) {
   }, [columnarPositions])
   useContactShadows(columnars.casters)
 
-  useEffect(() => {
-    return () => {
-      for (const o of [saguaroTrunkGeo, saguaroCapGeo, saguaroArmGeo, barrelGeo, barrelFlowerGeo, columnarGeo, columnarCapGeo, cactusMat, barrelMat, flowerMat2]) o.dispose()
-    }
-  }, [saguaroTrunkGeo, saguaroCapGeo, saguaroArmGeo, barrelGeo, barrelFlowerGeo, columnarGeo, columnarCapGeo, cactusMat, barrelMat, flowerMat2])
+  useDispose(saguaroTrunkGeo, saguaroCapGeo, saguaroArmGeo, barrelGeo, barrelFlowerGeo, columnarGeo, columnarCapGeo, cactusMat, barrelMat, flowerMat2)
 
   return (
     <>

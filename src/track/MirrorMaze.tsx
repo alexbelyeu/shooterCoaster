@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '@/store/useGameStore'
+import type { Vec3 } from '@/utils/vec3'
 import { getCollisionTargets, isEnemyTarget, registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
 import { ENEMY_RADII } from '@/entities/spawning/enemyRadii'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
@@ -40,13 +41,12 @@ const CANOPY_HALF_ARC = Math.PI / 3
 /** The canopy stands this far (× `trackScale`) inside the light rings. */
 const CANOPY_CLEAR = 0.3
 
+/** `v` as three's vector. */
+const vec = (v: Vec3) => new THREE.Vector3().copy(v)
+
 /** The panel's own axes as a rotation: x along the glass (mirrored on the left wall), y up it, z out of it into the tube. */
 function panelBasis(p: MirrorPanel, out: THREE.Matrix4): THREE.Matrix4 {
-  return out.makeBasis(
-    new THREE.Vector3(p.along.x * p.side, p.along.y * p.side, p.along.z * p.side),
-    new THREE.Vector3(p.up.x, p.up.y, p.up.z),
-    new THREE.Vector3(p.normal.x, p.normal.y, p.normal.z),
-  )
+  return out.makeBasis(vec(p.along).multiplyScalar(p.side), vec(p.up), vec(p.normal))
 }
 
 /**
@@ -80,7 +80,7 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
   const warps = useMemo(() => panels.map((_, i) => panelWarp(Math.floor(i / 2))), [panels])
   const bounds = useMemo(() => {
     const box = new THREE.Box3()
-    for (const p of panels) box.expandByPoint(new THREE.Vector3(p.centre.x, p.centre.y, p.centre.z))
+    for (const p of panels) box.expandByPoint(vec(p.centre))
     return box.expandByScalar(PANEL_REACH * trackScale)
   }, [panels, trackScale])
 
@@ -134,17 +134,14 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
       const depth = 0.4 * trackScale
       // The frame's board stands behind the glass, its face a hair behind it.
       const back = depth / 2 + 0.05 * trackScale
-      at.set(p.centre.x - p.normal.x * back, p.centre.y - p.normal.y * back, p.centre.z - p.normal.z * back)
+      at.copy(p.centre).addScaledVector(vec(p.normal), -back)
       frames.setMatrixAt(i, m.compose(at, q, size.set(2 * w, 2 * h, depth)))
       frames.setColorAt(i, FRAME_PAINT[Math.floor(i / 2) % FRAME_PAINT.length])
-      at.set(p.centre.x, p.centre.y, p.centre.z)
+      at.copy(p.centre)
       glass.setMatrixAt(i, m.compose(at, q, size.set(2 * p.halfWidth, 2 * p.halfHeight, 1)))
       glass.setColorAt(i, GLASS)
       const bulb = (u: number, v: number) => {
-        corner.set(u * (p.halfWidth + MIRROR.frame * trackScale * 0.5), v * (p.halfHeight + MIRROR.frame * trackScale * 0.5), 0.1 * trackScale).applyMatrix4(basis)
-        corner.x += p.centre.x
-        corner.y += p.centre.y
-        corner.z += p.centre.z
+        corner.set(u * (p.halfWidth + MIRROR.frame * trackScale * 0.5), v * (p.halfHeight + MIRROR.frame * trackScale * 0.5), 0.1 * trackScale).applyMatrix4(basis).add(p.centre)
         bulbs.setMatrixAt(b++, m.makeTranslation(corner))
       }
       for (let k = 0; k < BULBS_ACROSS; k++) {
@@ -161,12 +158,8 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
       if (i % 2 === 1) {
         const left = panels[i - 1]
         const drop = MIRROR.up * trackScale - dims.centreUp
-        centre.set((p.centre.x + left.centre.x) / 2 - p.up.x * drop, (p.centre.y + left.centre.y) / 2 - p.up.y * drop, (p.centre.z + left.centre.z) / 2 - p.up.z * drop)
-        basis.makeBasis(
-          new THREE.Vector3(-p.normal.x, -p.normal.y, -p.normal.z),
-          new THREE.Vector3(p.up.x, p.up.y, p.up.z),
-          new THREE.Vector3(p.along.x, p.along.y, p.along.z),
-        )
+        centre.copy(p.centre).add(left.centre).multiplyScalar(0.5).addScaledVector(vec(p.up), -drop)
+        basis.makeBasis(vec(p.normal).negate(), vec(p.up), vec(p.along))
         q.setFromRotationMatrix(basis)
         canopy.setMatrixAt((i - 1) / 2, m.compose(centre, q, size.set(canopyRadius, canopyRadius, 2 * (p.halfWidth + 0.8 * MIRROR.ringClear * trackScale))))
       }

@@ -15,6 +15,7 @@ import type { SlipSite } from '@/entities/spawning/slipSpec'
 import { DESERT_SLIP, slideBuries, slideFront, slipOpen } from './duneSlip.hot'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
+import { useDispose } from '../../shared/useDispose'
 
 /** The dune's sand (the terrain's golden dunes), the fresh slide's, paler, and the crack's shadow. */
 const DUNE_SAND = 0xd4b36a
@@ -153,12 +154,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       crackMaterial: new THREE.MeshStandardMaterial({ color: CRACK, roughness: 1 }),
     }
   }, [site, groundFn])
-  useEffect(
-    () => () => {
-      for (const o of [assets.dune, assets.lip, assets.crack, assets.sheet.geo, assets.sand, assets.fresh, assets.crackMaterial]) o.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   const yaw = Math.atan2(-site.fz, site.fx)
   const crestY = useMemo(() => surfaceY(site, groundFn, 0, 0), [site, groundFn])
