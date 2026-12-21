@@ -5,12 +5,13 @@ import { formatRushTime } from '@/levels/bossRush'
 import type { BiomeType } from '@/types/level'
 import { dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
 import { biomeTheme } from '@/ui/theme'
-import { FairBoard, FairMedal, FairStar, FairStars } from '@/ui/Fair'
+import { FairBoard, FairMedal, FairPrize, FairStar, FairStars } from '@/ui/Fair'
 import { levelMedals } from '@/levels/medals'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { prepareSfx, sfx } from '@/audio/sfx'
 import { e2eLevelSelect, isE2E } from '@/testing/e2eState'
 import LevelPostcard from './LevelPostcard'
+import { buildPrizeShelf, shelfLine, type PrizeShelf } from './prizeShelf'
 import {
   STARS_PER_LEVEL,
   buildDailyCard,
@@ -88,6 +89,7 @@ export default function LevelSelectScreen() {
   const rushIndex = dailyIndex + 1
   const tourIndex = rushIndex + 1
   const total = totalStars(cards)
+  const shelf = useMemo(() => buildPrizeShelf(cards), [cards])
   const bossRushBest = useGameStore((s) => s.bossRushBest)
   const bossRushUnlocked = useGameStore((s) => s.bossRushUnlocked)
   const rush = useMemo(
@@ -214,6 +216,7 @@ export default function LevelSelectScreen() {
         <p className="level-select-total" data-stars={total.earned} aria-label={`${total.earned} of ${total.max} stars`}>
           <FairStar earned /> {total.earned} / {total.max}
         </p>
+        <PrizeShelfRow shelf={shelf} />
       </header>
 
       {/* The focused ride's medals (#978) on one prize ticket over the grid, where no card is (#1057); a phone hangs each under its board. */}
@@ -492,5 +495,29 @@ function TourCardButton({ worlds, best, ...rest }: TicketButtonProps & Omit<Tour
       desc="Every ride back to back, one score"
       bestLine={best === null ? 'No score yet' : `Best ${fmt.format(best)}`}
     />
+  )
+}
+
+/** The prize booth's shelf (#2225): a prize on a hook for every star and Hidden Gold won, bare hooks for the rest. */
+function PrizeShelfRow({ shelf }: { shelf: PrizeShelf }) {
+  return (
+    <section className="prize-shelf" data-won={shelf.won} data-gold={shelf.gold}>
+      <p className="prize-shelf-line">{shelfLine(shelf)}</p>
+      <ul className="prize-shelf-hooks" style={{ '--wide-row': Math.ceil(shelf.hooks.length / 2) } as CSSProperties} aria-hidden="true">
+        {shelf.hooks.map((hook, i) => (
+          <li
+            key={i}
+            className="prize-hook"
+            data-prize={hook.prize ?? undefined}
+            data-world={hook.levelId ?? undefined}
+            data-spare={hook.spare || undefined}
+            title={hook.title || undefined}
+            style={{ '--i': i } as CSSProperties}
+          >
+            <FairPrize kind={hook.prize} />
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

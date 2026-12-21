@@ -4078,14 +4078,15 @@ async function levelSelectCheck(page, levels) {
     Object.values(scores).map((e, i) => [e.level, [{ initials: champions[i], score: e.score, stars: e.stars, date: 1 }]]),
   )
   // Reloaded so the cards come back from localStorage.
-  // #879: the first level has won two of its four medals (#1304: the fourth its Hidden Gold).
+  // #879: the first level has won two of its four medals (#1304: the fourth its Hidden Gold); #2225: the second its Hidden Gold.
   const firstMedals = 2
+  const goldLevel = levels[1]?.id ?? null
   await medalsReady(page)
-  await page.evaluate(([s, b, lid, n]) => {
+  await page.evaluate(([s, b, lid, n, gid]) => {
     window.__SC_TEST__.setSavedScores(s)
     window.__SC_TEST__.setLeaderboards(b)
-    window.__SC_TEST__.setSavedMedals({ [lid]: window.__SC_TEST__.levelMedalIds(lid).slice(0, n) })
-  }, [scores, boards, levels[0].id, firstMedals])
+    window.__SC_TEST__.setSavedMedals({ [lid]: window.__SC_TEST__.levelMedalIds(lid).slice(0, n), ...(gid ? { [gid]: ['hiddenGold'] } : {}) })
+  }, [scores, boards, levels[0].id, firstMedals, goldLevel])
   await page.reload({ waitUntil: 'load' })
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
   await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
@@ -4110,6 +4111,17 @@ async function levelSelectCheck(page, levels) {
       initials: cards.filter((c) => c.dataset.level).map((c) => c.querySelector('.level-card-initials')?.textContent ?? null),
       hScroll: root ? root.scrollWidth > root.clientWidth : true,
       focused: document.activeElement?.dataset?.level ?? null,
+      shelf: (() => {
+        const shelf = document.querySelector('.prize-shelf')
+        const prizes = [...document.querySelectorAll('.prize-hook[data-prize]')].filter((h) => h.getBoundingClientRect().height > 0)
+        return {
+          won: Number(shelf?.dataset.won ?? -1),
+          gold: Number(shelf?.dataset.gold ?? -1),
+          hooks: document.querySelectorAll('.prize-hook').length,
+          shown: prizes.map((h) => h.dataset.prize),
+          line: shelf?.querySelector('.prize-shelf-line')?.textContent ?? '',
+        }
+      })(),
       medals: cards
         .filter((c) => c.dataset.level)
         .map((c) => [c.querySelectorAll('.level-medal').length, c.querySelectorAll('.level-medal[data-earned="true"]').length]),
@@ -4126,7 +4138,13 @@ async function levelSelectCheck(page, levels) {
   if (JSON.stringify(layout.initials) !== JSON.stringify(expectInitials))
     problems.push(`card initials ${JSON.stringify(layout.initials)} after a reload, expected ${JSON.stringify(expectInitials)}`)
   if (layout.hScroll) problems.push('level select scrolls sideways')
-  const expectMedals = levels.map((_, i) => (i >= expectOpen ? [0, 0] : [4, i === 0 ? firstMedals : 0]))
+  const expectMedals = levels.map((_, i) => (i >= expectOpen ? [0, 0] : [4, i === 0 ? firstMedals : i === 1 ? 1 : 0]))
+  // #2225: the prize shelf hangs one prize per star and Hidden Gold in the save, on one hook of four per world.
+  const expectGold = goldLevel ? 1 : 0
+  const { shelf } = layout
+  if (shelf.won !== expectStars + expectGold || shelf.gold !== expectGold || shelf.hooks !== levels.length * 4 || shelf.shown.length !== shelf.won)
+    problems.push(`prize shelf ${JSON.stringify(shelf)}, expected ${expectStars} star prizes and ${expectGold} Hidden Gold on ${levels.length * 4} hooks`)
+  else if (expectGold && !shelf.shown.includes('duck')) problems.push(`no Hidden Gold duck on the prize shelf: ${shelf.shown.join(',')}`)
   if (JSON.stringify(layout.medals) !== JSON.stringify(expectMedals))
     problems.push(`card medals [shown, won] ${JSON.stringify(layout.medals)} after a reload, expected ${JSON.stringify(expectMedals)}`)
 
@@ -6493,6 +6511,7 @@ async function run() {
         ? ` ${r.daily.dateKey} ${r.daily.level} seed=${r.daily.seed} digest=${r.daily.digest} again=${r.daily.digestAgain} record=${r.daily.record} replaySeed=${r.daily.replaySeed}`
       : r.levelSelect
         ? ` cards=${r.levelSelect.cards} locked=${r.levelSelect.locked} stars=${r.levelSelect.total} top=${r.levelSelect.initials.filter(Boolean).join(',')}` +
+          (r.levelSelect.shelf ? ` prizes=${r.levelSelect.shelf.shown.join(',')}` : '') +
           (r.levelSelect.keyboard ? ` keys: ${r.levelSelect.focused} <- ${r.levelSelect.keyboard.left}, locked ${r.levelSelect.keyboard.locked} Enter -> ${r.levelSelect.keyboard.phaseAfterLocked}, Enter -> ${r.levelSelect.keyboard.level} ${r.levelSelect.keyboard.phase}` : '')
       : r.settings
         ? ` card ${JSON.stringify(r.settings.card)} quality ${r.settings.quality.join(' -> ')} (reload) music ${r.settings.musicVolume} textures ${r.settings.textures.join(' -> ')}`
