@@ -8,9 +8,7 @@ import Cacti from './Cacti'
 import { roundCaster, type ShadowCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
-import { eulerScaleMatrix } from '../../shared/yawScaleMatrix'
-
-const NO_TURN = new THREE.Euler()
+import { pose } from '../../shared/paintedParts'
 
 /** Desert ground clutter: rocks, tumbleweeds, bones, skulls, flowers. */
 function DesertProps({ heightFn }: Pick<BiomeDecorationsProps, 'heightFn'>) {
@@ -37,22 +35,22 @@ function DesertProps({ heightFn }: Pick<BiomeDecorationsProps, 'heightFn'>) {
       rocks: scatter(2330, 80, 300, 2800, (p, rng) => {
         const s = 3 + rng() * 10
         rockCasters.push(roundCaster(p.x, p.z, s * 0.85, 0.45, 0.8))
-        return eulerScaleMatrix(p.x, p.y + s * 0.4, p.z, new THREE.Euler(rng() * 0.5, rng() * Math.PI * 2, rng() * 0.5), s, s * 0.6, s)
+        return pose([p.x, p.y + s * 0.4, p.z], [rng() * 0.5, rng() * Math.PI * 2, rng() * 0.5], [s, s * 0.6, s])
       }),
       rockCasters,
       tumbleweeds: scatter(2331, 30, 200, 2500, (p, rng) => {
         const s = 2 + rng() * 4
-        return eulerScaleMatrix(p.x, p.y + s, p.z, NO_TURN, s, s, s)
+        return pose([p.x, p.y + s, p.z], [0, 0, 0], [s, s, s])
       }),
       bones: scatter(2332, 15, 500, 2500, (p, rng) =>
-        eulerScaleMatrix(p.x, p.y + 1, p.z, new THREE.Euler(rng() * Math.PI, rng() * Math.PI, 0), 2, 6 + rng() * 4, 2)),
+        pose([p.x, p.y + 1, p.z], [rng() * Math.PI, rng() * Math.PI, 0], [2, 6 + rng() * 4, 2])),
       skulls: scatter(2333, 20, 400, 2500, (p, rng) => {
         const s = 2 + rng() * 2
-        return eulerScaleMatrix(p.x, p.y + s * 0.4, p.z, new THREE.Euler(rng() * 0.3, rng() * Math.PI * 2, rng() * 0.3), s, s * 0.8, s * 0.9)
+        return pose([p.x, p.y + s * 0.4, p.z], [rng() * 0.3, rng() * Math.PI * 2, rng() * 0.3], [s, s * 0.8, s * 0.9])
       }),
       flowers: scatter(2334, 15, 300, 2200, (p, rng) => {
         const s = 2 + rng() * 3
-        return eulerScaleMatrix(p.x, p.y + s * 0.5, p.z, NO_TURN, s, s, s)
+        return pose([p.x, p.y + s * 0.5, p.z], [0, 0, 0], [s, s, s])
       }),
     }
   }, [heightFn])

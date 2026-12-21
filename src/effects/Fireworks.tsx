@@ -7,6 +7,7 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { createRng } from '@/utils/rng'
 import { e2eFireworks, feedbackSeconds, isE2E, sceneSeconds } from '@/testing/e2eState'
+import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT, FIREWORK_SHOW_EVENT, type FireworkLaunch } from './fireworkEvents'
 import {
   BURST_AHEAD,
   BURST_COLORS,
@@ -14,10 +15,6 @@ import {
   BURST_TRAUMA_MS,
   BURST_UP,
   FALLBACK_RISE,
-  FIREWORK_BURST_EVENT,
-  FIREWORK_LAUNCH_EVENT,
-  FIREWORK_SHOW_EVENT,
-  type FireworkLaunch,
   FLIGHT_S,
   GHOST_LAG_S,
   HOLD_BURST_AGE_S,
