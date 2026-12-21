@@ -158,11 +158,7 @@ export default function SunFlare({
     const { dir, forward, ndc } = state
     if (dusk) {
       const k = DUSK.value
-      dir.set(
-        sunDirection[0] + (dusk.sunDirection[0] - sunDirection[0]) * k,
-        sunDirection[1] + (dusk.sunDirection[1] - sunDirection[1]) * k,
-        sunDirection[2] + (dusk.sunDirection[2] - sunDirection[2]) * k,
-      ).normalize()
+      dir.fromArray(sunDirection).lerp(forward.fromArray(dusk.sunDirection), k).normalize()
       const colour = lerpHex(sunColor, dusk.sky.sunColor, k)
       ;(coreMat.uniforms.uColor.value as THREE.Color).setHex(colour)
       ;(ghostMat.uniforms.uColor.value as THREE.Color).setHex(colour)
