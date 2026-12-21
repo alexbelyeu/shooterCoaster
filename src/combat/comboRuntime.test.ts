@@ -3,7 +3,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { FRENZY } from './comboTiers'
-import { COMBO_HOLD, resetComboRuntime, tickCombo } from './comboRuntime.hot'
+import { COMBO_HOLD, COMBO_LAPSES, breakCombo, resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { resetSlowMo, setTimeScaleOverride, tickSlowMo } from './slowMo.hot'
 
 // zustand's persist wants window.localStorage; a bare in-memory one is enough here.
@@ -83,6 +83,31 @@ describe('combo break', () => {
     tick(3)
     expect(store().combo.count).toBe(0)
     expect(broken).not.toHaveBeenCalled()
+  })
+})
+
+describe('boss fight (#2170)', () => {
+  it("open weak point hits carry a 5× chain through a fight many windows long; a hit after it lapsed doesn't revive it", () => {
+    kills(16)
+    for (let i = 0; i < 40; i++) {
+      store().keepChain()
+      tick(0.4)
+    }
+    expect(store().combo.count).toBe(16)
+    expect(broken).not.toHaveBeenCalled()
+    tick(1.5)
+    store().keepChain()
+    expect(store().combo.count).toBe(0)
+  })
+
+  it('counts a lapse for the e2e hook, never a break by a hazard', () => {
+    const before = COMBO_LAPSES.count
+    kills(5)
+    breakCombo()
+    kills(5)
+    tick(2)
+    expect(COMBO_LAPSES.count).toBe(before + 1)
+    expect(broken).toHaveBeenCalledTimes(2)
   })
 })
 

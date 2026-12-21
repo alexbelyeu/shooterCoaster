@@ -280,6 +280,33 @@ export function bossStandingProblems(level, boss) {
   return [`${level} boss arrived at ${boss.arrivedAt.toFixed(1)} s and never fell, shootable ${boss.framedSeconds.toFixed(1)} s of its ${boss.fightSeconds.toFixed(0)} s fight`]
 }
 
+/**
+ * Where the player's chain broke (#2128, #2170): each step whose combo count fell from a 2× chain or better
+ * (`COMBO_TIERS`' 4 links), with the chain it lost, the boss's stage at that step and whether it `lapsed` (its window ran
+ * out: the hook's `comboLapses` rose) rather than a hazard broke it (a Yeti's snowball let by, the Titan's surge).
+ * @param {{ t: number, combo?: number, lapses?: number, bossStage?: string }[]} samples
+ */
+export function chainLosses(samples) {
+  const lost = []
+  for (let i = 1; i < samples.length; i++) {
+    const [a, b] = [samples[i - 1], samples[i]]
+    const before = a.combo ?? 0
+    if (before >= 4 && (b.combo ?? 0) < before) {
+      lost.push({ t: b.t, chain: before, bossStage: b.bossStage ?? 'none', lapsed: (b.lapses ?? 0) > (a.lapses ?? 0) })
+    }
+  }
+  return lost
+}
+
+/**
+ * A boss fight never runs the chain out (#2170): its open weak points' hits keep it alive, so a 2×+ chain that lapses while
+ * the boss is active fails. A hazard's break is the boss's own rule and passes.
+ */
+export function bossChainProblems(level, losses) {
+  return losses.filter((l) => l.lapsed && l.bossStage === 'active')
+    .map((l) => `${level} lost a ${l.chain}-link chain at ${l.t.toFixed(1)} s with the boss active`)
+}
+
 export function bossTailSummary(tail) {
   if (!tail) return 'boss never beaten'
   const live = tail.liveAtDefeat != null ? `, ${tail.liveAtDefeat} alive at the defeat, ${tail.liveAtEnd} at the end` : ''

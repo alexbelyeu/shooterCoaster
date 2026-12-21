@@ -109,6 +109,19 @@ describe('combo', () => {
     expect(store().bestCombo).toBe(4)
   })
 
+  it('keepChain (an open boss weak point hit, #2170) restarts a live window without a link; a lapsed chain stays lapsed', () => {
+    store().registerKill()
+    advanceGameTime(1.5)
+    store().keepChain()
+    expect(store().combo).toMatchObject({ count: 1, multiplier: 1, lastKillTime: 1.5 })
+    advanceGameTime(1.9)
+    store().keepChain()
+    expect(store().combo.lastKillTime).toBeCloseTo(3.4)
+    advanceGameTime(2.5)
+    store().keepChain()
+    expect(store().combo.lastKillTime).toBeCloseTo(3.4)
+  })
+
   it('resetCombo clears it', () => {
     store().registerKill()
     store().resetCombo()

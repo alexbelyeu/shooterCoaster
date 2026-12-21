@@ -26,8 +26,9 @@ export const YETI_LAST_ROAR = { ...YETI_ROAR, period: 4 } as const
  * once, the chest was open on the hit that broke the fist and the review beat it in 11.4 s, under `bossSecondsMin` (12.0 s at 0.8); the
  * boss step already waits a second for the chest (`midSettleS`), so this keeps its fight inside 20 s. 0.7, not 1 (#2122): it
  * reels through its bound onto the train, and a second of it left 1.0 s with nothing to shoot; the chest's tenth hp makes up the time.
+ * 0.3, not 0.7 (#2172): the review's frame mid-bound still had nothing to shoot, and the fight it framed whole runs ~14 s.
  */
-export const YETI_REEL_S = 0.7
+export const YETI_REEL_S = 0.3
 
 export const YETI_THROW = {
   windupS: 0.55,
@@ -227,3 +228,29 @@ export function lopeAt(out: Lope, u: number): Lope {
   return out
 }
 
+
+/**
+ * Whole in the frame (#2172): its crown (the tufts on its head, `crown` over its feet at scale 1) never stands over `top`
+ * of the way up the frame (NDC). Measured on its raised fists alone, its head stood over the top edge for most of its
+ * ridge fight, a pale cut-off face, and its bound onto the train left only its legs in view. Where its ridge or the bound
+ * would put the crown higher, it stands smaller (on a ridge no smaller than `minScale`, from `YETI_STAND.scale`): deeper in
+ * the drifts instead, a valley wall hid all but its head. The cap eases over `easeS` so it doesn't ride the camera's shake.
+ */
+export const YETI_FRAME = { crown: 980, top: 0.72, minScale: 0.75, easeS: 0.1 } as const
+
+/**
+ * The highest world y a point at (`x`, `z`) may stand and still project at most `top` up the frame, for a camera with
+ * view matrix `view` (column-major, three's `matrixWorldInverse.elements`) and projection `proj` (`projectionMatrix.elements`).
+ * Infinity when no height reaches `top` (the camera looks down past it) or the point is behind the camera.
+ */
+export function frameCeiling(view: ArrayLike<number>, proj: ArrayLike<number>, x: number, z: number, top: number): number {
+  // Camera space is linear in the world y: yc = ay + view[5]·y, zc = az + view[6]·y; NDC y = (p5·yc + p9·zc) / -zc.
+  const ay = view[1] * x + view[9] * z + view[13]
+  const az = view[2] * x + view[10] * z + view[14]
+  const p5 = proj[5]
+  const p9t = proj[9] + top
+  const k = p5 * view[5] + p9t * view[6]
+  if (k <= 0) return Infinity
+  const y = -(p5 * ay + p9t * az) / k
+  return az + view[6] * y < 0 ? y : Infinity
+}
