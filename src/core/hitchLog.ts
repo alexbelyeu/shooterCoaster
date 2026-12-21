@@ -25,7 +25,7 @@ export interface FrameSample {
   drawCalls: number
   /** `performance.memory.usedJSHeapSize` (Chrome only), else null. */
   heap: number | null
-  /** ms since the previous sample inside animation-frame callbacks: R3F's loop (every `useFrame`, the render), framer-motion's. */
+  /** ms since the previous sample inside animation-frame callbacks: R3F's loop (every `useFrame`, the render), the results count-up. */
   rafMs: number
   /** ms inside `renderer.render` (the composer's passes): part of `rafMs`, or of `timerMs` for a render a timer runs (the warm-up's). */
   renderMs: number

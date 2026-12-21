@@ -1,5 +1,4 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { animateValue } from 'framer-motion'
 import { bulbRing, bulbStar, counterWheels } from './resultsStats'
 
 const fmt = new Intl.NumberFormat('en-US')
@@ -47,8 +46,13 @@ export default function ResultsMarquee({ score, stars, counting, lit, chase, don
       paint(0)
       return
     }
-    const controls = animateValue({ keyframes: [0, score], duration: COUNT_UP_S * 1000, ease: 'easeOut', onUpdate: paint })
-    return () => controls.stop()
+    const start = performance.now()
+    let frame = requestAnimationFrame(function count(now) {
+      const t = Math.min(1, Math.max(0, now - start) / (COUNT_UP_S * 1000))
+      paint(score * (1 - (1 - t) ** 2))
+      if (t < 1) frame = requestAnimationFrame(count)
+    })
+    return () => cancelAnimationFrame(frame)
   }, [counting, done, score, digits])
 
   const final = String(score)
