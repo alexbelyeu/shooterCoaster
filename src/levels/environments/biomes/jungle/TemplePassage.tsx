@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -9,6 +9,9 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { glyphFlare, type BloomSpan } from './bloom'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
 import { passageLinerGeometry, TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
+
+/** The masonry is drawn within this (squared; 700) of the temple's centre (its bottom tier is 330 each side). */
+const NEAR_TEMPLE_SQ = 490000
 
 /** Torches down both walls, `inset` off them (past the glow's radius, or the wall cuts its sprite square), glyph panels between. */
 const TORCH = { spacing: 110, height: 30, glow: 18, inset: 10 } as const
@@ -61,13 +64,20 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
 
   useEffect(() => () => Object.values(a).forEach((r) => r.dispose()), [a])
 
-  useFrame(() => {
+  // The masonry is in the scene only with the car near the temple: mounted from the start it turned the level's 20 s frame
+  // (the jump, a long way off) into a flat green slab (#2151)
+  const [near, setNear] = useState(false)
+  useFrame(({ camera: { position } }) => {
+    const dx = position.x - TEMPLE.x
+    const dz = position.z - TEMPLE.z
+    const isNear = dx * dx + dz * dz < NEAR_TEMPLE_SQ
+    if (isNear !== near) setNear(isNear)
     a.glyphMat.color.copy(GOLD).multiplyScalar(1 + FLARE_GAIN * glyphFlare(span, distanceAtT(track, rideProgress())))
   })
 
   return (
     <group position={[TEMPLE.x, TEMPLE.ground, TEMPLE.z]} rotation-y={TEMPLE.yaw}>
-      <mesh geometry={a.liner} material={a.linerMat} />
+      {near && <mesh geometry={a.liner} material={a.linerMat} />}
       <mesh geometry={a.glyphs} material={a.glyphMat} />
       <points geometry={a.torches} material={a.glowMat} />
     </group>
