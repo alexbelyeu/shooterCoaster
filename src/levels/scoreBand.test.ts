@@ -62,4 +62,12 @@ describe('final score band (#2073)', () => {
     })
     expect(finalBandProblems(after)).toEqual([])
   })
+
+  it('passes all ten reviews once a boss fight keeps the chain alive (#2170, 21 Dec)', () => {
+    const after = runs({
+      level1: [10942, 3749], level2: [12595, 3704], level3: [12679, 5426], level4: [9400, 3341], level5: [13181, 3926],
+      level6: [12974, 3998], level7: [10150, 3790], level8: [13160, 3755], level9: [12335, 3580], level10: [14030, 4724],
+    })
+    expect(finalBandProblems(after)).toEqual([])
+  })
 })

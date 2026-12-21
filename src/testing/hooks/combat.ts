@@ -18,6 +18,7 @@ import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BYSTANDER_PENALTY } from '@/levels/scoring'
 import { targetsHit, useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
+import { COMBO_LAPSES } from '@/combat/comboRuntime.hot'
 import { belayHunting, countsInTally, e2eBullets, e2eFreeze, runTally } from '../e2eState'
 import { _aim, _v, _w, isBonus, isBossTarget, isLive, isMounted, onScreenNDC, probe, modelPlayer } from './shared'
 import { readSight } from './sight'
@@ -86,6 +87,8 @@ export interface SCTestStats {
   targetsHit: number
   totalEnemies: number
   combo: number
+  /** Chains lapsed this page (`COMBO_LAPSES`, #2170): a fall in `combo` without one is a hazard's break. */
+  comboLapses: number
   timeRemaining: number
   phase: string
   liveEnemies: number
@@ -325,6 +328,7 @@ export default defineHook({
           targetsHit: targetsHit(s),
           totalEnemies: s.totalEnemies,
           combo: s.combo.count,
+          comboLapses: COMBO_LAPSES.count,
           timeRemaining: s.timeRemaining,
           phase: s.phase,
           liveEnemies,

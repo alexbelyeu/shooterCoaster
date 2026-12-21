@@ -17,7 +17,7 @@ import {
 import { seedFromQuery } from '@/utils/rng'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { markStartup } from '@/core/startupMarks'
-import { comboExpired, comboMultiplier, type FrenzyStage } from '@/combat/comboTiers'
+import { comboExpired, comboMultiplier, keptAliveAt, type FrenzyStage } from '@/combat/comboTiers'
 import { startPhaseFor } from './startPhase'
 import { resetLoad } from '@/core/loadProgress'
 import { NO_PICKUP, applyPickup, type PickupWeaponId, type WeaponState } from '@/combat/weapons/weaponTypes'
@@ -151,6 +151,8 @@ interface GameState {
   registerKill: () => void
   /** A hit that feeds the chain without a kill (a jelly's charging hit, #2073): counts in the combo, not in `kills`. */
   registerChainHit: () => void
+  /** A hit on an open boss weak point (#2170): restarts a live chain's window, as a kill does, without a link. */
+  keepChain: () => void
   resetCombo: () => void
 
   weapon: WeaponState
@@ -462,6 +464,11 @@ export const useGameStore = create<GameState>()(
 
       registerKill: () => set((s) => ({ kills: s.kills + 1, ...chained(s) })),
       registerChainHit: () => set(chained),
+      keepChain: () =>
+        set((s) => {
+          const lastKillTime = keptAliveAt(s.combo.count, s.combo.lastKillTime, comboTime())
+          return lastKillTime === s.combo.lastKillTime ? s : { combo: { ...s.combo, lastKillTime } }
+        }),
       resetCombo: () => set({ combo: NO_COMBO }),
 
       pickUpWeapon: (id) => set({ weapon: applyPickup(id, gameTime()) }),
